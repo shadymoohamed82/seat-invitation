@@ -67,7 +67,7 @@ describe("SQL injection is impossible", () => {
     expect(tablesExist()).toBe(true);
     // The real guest is untouched and still checkable-in.
     expect(getGuestById(guest.id)?.checkedInAt).toBeNull();
-    expect(getGuestByEntryCode(guest.entryCode)?.id).toBe(guest.id);
+    expect(getGuestByEntryCode(guest.entryCode!)?.id).toBe(guest.id);
   });
 
   it("a meal carrying SQL is stored as literal text, tables survive", () => {

@@ -205,12 +205,36 @@ export default function CheckInPage() {
       <header className="flex items-start justify-between gap-4">
         <div>
           <p className="eyebrow" style={{ color: "#C9A227" }}>
-            {dict.checkIn}
+            {dict.doorCheckIn}
           </p>
           <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.scanOrType}</h1>
         </div>
         <LanguageToggle />
       </header>
+
+      {/* What this page IS — a first-time host must get it in one glance:
+          on the day, this is the door. (v1.1) */}
+      <p className="mt-3 text-sm opacity-70">{dict.doorCheckInWhat}</p>
+      <section
+        className="mt-4 rounded-2xl border bg-white/60 p-4"
+        style={{ borderColor: "#C9A22744" }}
+        aria-label={dict.doorCheckIn}
+      >
+        <ol className="space-y-2 text-sm">
+          <li className="flex gap-2">
+            <span className="font-bold" style={{ color: "#C9A227" }} dir="ltr">1.</span>
+            <span>{dict.checkInStep1}</span>
+          </li>
+          <li className="flex gap-2">
+            <span className="font-bold" style={{ color: "#C9A227" }} dir="ltr">2.</span>
+            <span>{dict.checkInStep2}</span>
+          </li>
+          <li className="flex gap-2">
+            <span className="font-bold" style={{ color: "#C9A227" }} dir="ltr">3.</span>
+            <span>{dict.checkInStep3}</span>
+          </li>
+        </ol>
+      </section>
 
       {pending > 0 && (
         <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm">
@@ -235,7 +259,7 @@ export default function CheckInPage() {
             onClick={startCamera}
             className="btn-gold w-full rounded-full px-6 py-3.5 text-sm font-bold"
           >
-            📷 {dict.checkIn} — camera
+            {dict.scanCamera}
           </button>
         ) : (
           <>

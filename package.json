@@ -23,6 +23,7 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "autoprefixer": "^10.4.20",
+    "playwright-core": "^1.49.1",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.19.3",
@@ -37,11 +38,13 @@
   "scripts": {
     "build": "NODE_OPTIONS=--max-old-space-size=1536 next build",
     "db:setup": "tsx scripts/seed.ts",
-    "dev": "next dev",
+    "db:repair": "tsx scripts/repair-layout.ts",
+    "dev": "next dev --turbopack",
     "lint": "next lint",
     "start": "next start",
     "test": "vitest run",
-    "test:concurrency": "tsx scripts/concurrency-test.ts"
+    "test:concurrency": "tsx scripts/concurrency-test.ts",
+    "verify:screens": "tsx scripts/verify-screens.ts"
   },
   "version": "1.0.0"
 }

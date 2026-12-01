@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Seat Invitation — Every guest. Every seat. One live map.",
   description:
     "A cinematic invitation where each guest picks their seat in seconds, and the host watches the hall fill live.",
+  icons: { icon: "/favicon.svg" },
 };
 
 export default async function RootLayout({

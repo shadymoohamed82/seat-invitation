@@ -21,6 +21,7 @@
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+import { DEMO_LAYOUT, isLegacyLayout } from "./layout";
 
 export type Db = DatabaseSync;
 
@@ -135,7 +136,59 @@ export function getDb(): DatabaseSync {
   instance.exec("PRAGMA busy_timeout = 5000;");
   instance.exec(SCHEMA);
   db = instance;
+  // One-time repair for databases created by v1 (see below). Runs once
+  // per process, on first open — a code-only fix cannot repair an event
+  // whose tables already carry the old broken coordinates.
+  repairLegacyHallLayouts();
   return db;
+}
+
+/**
+ * Repair v1 hall layouts (v1.1 — the map-overlap fix).
+ *
+ * Shady's laptop already has an event whose tables carry v1's broken
+ * coordinates (long tables at x=5 / x=95, overlapping the round columns).
+ * Shipping new code alone would leave his hall broken, so the first
+ * database open after the update re-applies the corrected DEMO_LAYOUT
+ * coordinates — matched by table label, inside one transaction.
+ *
+ * SAFE BY DESIGN:
+ * - Only events whose tables match the exact v1 signature are touched
+ *   (`isLegacyLayout` in layout.ts: 10 tables, long T-09 at x=5 and
+ *   long T-10 at x=95). Events with a custom layout are never changed.
+ * - Only the tables' x/y change. Seats, guests, bookings and check-ins
+ *   are attached to table ids, so nothing is lost — a guest who already
+ *   booked keeps their exact seat; only where the table is DRAWN moves.
+ * - Idempotent: after the repair the signature no longer matches, so
+ *   running it again changes nothing.
+ *
+ * Returns the ids of the events that were repaired (empty = nothing to do).
+ * The same function is exposed as `npm run db:repair` for a manual run.
+ */
+export function repairLegacyHallLayouts(): string[] {
+  const conn = getDb();
+  const eventIds = rows<{ id: string }>(
+    conn.prepare("SELECT id FROM events").all(),
+  ).map((e) => e.id);
+  const repaired: string[] = [];
+  for (const eventId of eventIds) {
+    const tables = rows<{ label: string; kind: string; x: number; y: number }>(
+      conn
+        .prepare("SELECT label, kind, x, y FROM tables WHERE event_id = ?")
+        .all(eventId),
+    );
+    if (!isLegacyLayout(tables)) continue;
+    withTransaction((tx) => {
+      const update = tx.prepare(
+        "UPDATE tables SET x = ?, y = ? WHERE event_id = ? AND label = ?",
+      );
+      for (const spec of DEMO_LAYOUT) {
+        update.run(spec.x, spec.y, eventId, spec.label);
+      }
+    });
+    repaired.push(eventId);
+  }
+  return repaired;
 }
 
 /** Close the shared connection (tests / scripts). */

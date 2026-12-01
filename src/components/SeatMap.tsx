@@ -3,10 +3,20 @@
 /**
  * The hall twin — the seat map drawn from the venue's LAYOUT data
  * (tables, stage, dance floor, entrance). No photo is involved: the map
- * IS the venue. Tables are positioned by their x/y on a 100×130 hall
+ * IS the venue. Tables are positioned by their x/y on a 100×128 hall
  * plan (stage at the top, dance floor in the centre, entrance at the
  * bottom). Round tables show their seats as dots around the circle;
- * long tables show seats along both long sides.
+ * LONG tables stand VERTICALLY on the far sides, seats running down
+ * both long sides — exactly like the approved hall-twin image.
+ *
+ * GEOMETRY (v1.1 — the map-overlap fix): sizes and positions come from
+ * src/lib/layout.ts, the single source of truth, and are checked by
+ * tests/layout.test.ts at desktop and phone widths. The rules that keep
+ * the map clean: a round table's box is 15% wide with a 1.15 seat orbit
+ * (v1 used 17% / 1.28, so adjacent rows touched), and long tables are
+ * narrow vertical boxes (6.5% × 42%) — v1 drew them 34% wide and
+ * horizontal, hanging 12% off the canvas and on top of the round
+ * columns. Never change a size here without re-running the layout test.
  *
  * Seat colours (locked, approved): glowing gold = available,
  * deep burgundy = booked, gold crown = VIP reserved. A seat held by the
@@ -19,8 +29,23 @@
  * expensive paint on the page); the glow appears only on hover, on the
  * guest's own seats, and in the legend — one or two elements at a time.
  */
-import { memo } from "react";
+import { memo, useLayoutEffect, useRef, useState } from "react";
 import { useLang } from "./LanguageProvider";
+import {
+  DANCE_FLOOR,
+  ENTRANCE,
+  LONG_TABLE_H_PCT,
+  LONG_TABLE_OVERHANG,
+  LONG_TABLE_W_PCT,
+  ROUND_TABLE_H_PCT,
+  ROUND_TABLE_W_PCT,
+  SEAT_ORBIT,
+  STAGE,
+  longSeatDotPx,
+  longSeatHitPx,
+  seatDotPx,
+  seatHitPx,
+} from "@/lib/layout";
 import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 
 export interface SeatMapProps {
@@ -103,6 +128,24 @@ export const SeatMap = memo(function SeatMap({
 }: SeatMapProps) {
   const { dict } = useLang();
 
+  // The map is responsive (full width, max 560px), so the seat dots must
+  // size themselves to the rendered width: 18px dots on a 326px phone map
+  // would touch, and a fixed 36px tap target would cover the neighbouring
+  // seat's centre — a guest's tap would pick the wrong seat. Measure the
+  // real width (before paint, so there is no flash) and use the same
+  // sizing functions the layout test checks (src/lib/layout.ts).
+  const mapRef = useRef<HTMLDivElement>(null);
+  const [mapWidth, setMapWidth] = useState(560);
+  useLayoutEffect(() => {
+    const el = mapRef.current;
+    if (!el) return;
+    const measure = () => setMapWidth(el.clientWidth || 560);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const hallStyle = {
     "--theme-bg": theme.bg,
     "--theme-ink": theme.ink,
@@ -112,6 +155,7 @@ export const SeatMap = memo(function SeatMap({
   return (
     <div style={hallStyle}>
       <div
+        ref={mapRef}
         className="relative mx-auto w-full max-w-[560px] overflow-hidden rounded-2xl border"
         style={{
           aspectRatio: "100 / 128",
@@ -119,26 +163,52 @@ export const SeatMap = memo(function SeatMap({
           background: `linear-gradient(180deg, ${theme.bg} 0%, ${theme.bg} 70%, ${theme.ink}18 100%)`,
         }}
       >
-        {/* Stage — top */}
+        {/* Stage — top (position from layout.ts, the single source of truth). */}
         <div
-          className="absolute left-1/2 top-[2%] h-[7%] w-[56%] -translate-x-1/2 rounded-md border text-center text-[10px] font-semibold tracking-[0.3em] uppercase flex items-center justify-center"
-          style={{ borderColor: `${theme.gold}88`, color: theme.gold, background: `${theme.ink}14` }}
+          className="absolute rounded-md border text-center text-[10px] font-semibold tracking-[0.3em] uppercase flex items-center justify-center"
+          style={{
+            left: `${(STAGE.x0 + STAGE.x1) / 2}%`,
+            top: `${(STAGE.y0 + STAGE.y1) / 2}%`,
+            width: `${STAGE.x1 - STAGE.x0}%`,
+            height: `${STAGE.y1 - STAGE.y0}%`,
+            transform: "translate(-50%, -50%)",
+            borderColor: `${theme.gold}88`,
+            color: theme.gold,
+            background: `${theme.ink}14`,
+          }}
         >
           {dict.stage}
         </div>
 
-        {/* Dance floor — centre */}
+        {/* Dance floor — the wooden floor in the middle of the hall. */}
         <div
-          className="absolute left-1/2 top-1/2 h-[16%] w-[30%] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-dashed flex items-center justify-center text-center text-[10px] tracking-[0.25em] uppercase opacity-70"
-          style={{ borderColor: `${theme.gold}66`, color: theme.ink }}
+          className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[10px] tracking-[0.25em] uppercase opacity-70"
+          style={{
+            left: `${(DANCE_FLOOR.x0 + DANCE_FLOOR.x1) / 2}%`,
+            top: `${(DANCE_FLOOR.y0 + DANCE_FLOOR.y1) / 2}%`,
+            width: `${DANCE_FLOOR.x1 - DANCE_FLOOR.x0}%`,
+            height: `${DANCE_FLOOR.y1 - DANCE_FLOOR.y0}%`,
+            transform: "translate(-50%, -50%)",
+            borderColor: `${theme.gold}66`,
+            color: theme.ink,
+            background: `linear-gradient(135deg, ${theme.ink}14, ${theme.ink}08)`,
+          }}
         >
           {dict.danceFloor}
         </div>
 
-        {/* Entrance — bottom */}
+        {/* Entrance — bottom centre. */}
         <div
-          className="absolute bottom-[1.5%] left-1/2 h-[4%] w-[26%] -translate-x-1/2 rounded-t-md border-b-0 text-center text-[10px] tracking-[0.3em] uppercase flex items-end justify-center pb-0.5 opacity-80"
-          style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
+          className="absolute rounded-t-md border-b-0 text-center text-[10px] tracking-[0.3em] uppercase flex items-end justify-center pb-0.5 opacity-80"
+          style={{
+            left: `${(ENTRANCE.x0 + ENTRANCE.x1) / 2}%`,
+            top: `${(ENTRANCE.y0 + ENTRANCE.y1) / 2}%`,
+            width: `${ENTRANCE.x1 - ENTRANCE.x0}%`,
+            height: `${ENTRANCE.y1 - ENTRANCE.y0}%`,
+            transform: "translate(-50%, -50%)",
+            borderColor: `${theme.gold}88`,
+            color: theme.ink,
+          }}
         >
           {dict.entrance}
         </div>
@@ -149,12 +219,15 @@ export const SeatMap = memo(function SeatMap({
           const top = `${table.y}%`;
           const seats = table.seats;
           const isLong = table.kind === "long";
-          const widthPct = isLong ? 34 : 17;
-          const heightPct = isLong ? 9 : 13.5;
+          // Sizes from layout.ts — the geometry test (tests/layout.test.ts)
+          // proves these do not overlap at desktop and phone widths.
+          const widthPct = isLong ? LONG_TABLE_W_PCT : ROUND_TABLE_W_PCT;
+          const heightPct = isLong ? LONG_TABLE_H_PCT : ROUND_TABLE_H_PCT;
           return (
             <div
               key={table.id}
               className="absolute"
+              data-table={table.label}
               style={{
                 left,
                 top,
@@ -184,14 +257,26 @@ export const SeatMap = memo(function SeatMap({
                   <CrownIcon className="h-4 w-4" />
                 </span>
               )}
-              {/* Table label */}
-              <span
-                className="absolute inset-0 flex items-center justify-center text-[10px] font-bold tracking-wider"
-                style={{ color: theme.ink }}
-                dir="ltr"
-              >
-                {table.label}
-              </span>
+              {/* Table label — centred for round tables; below the table
+                  for long tables (a vertical table is too narrow to hold
+                  its own label). */}
+              {isLong ? (
+                <span
+                  className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold tracking-wider"
+                  style={{ color: theme.ink }}
+                  dir="ltr"
+                >
+                  {table.label}
+                </span>
+              ) : (
+                <span
+                  className="absolute inset-0 flex items-center justify-center text-[10px] font-bold tracking-wider"
+                  style={{ color: theme.ink }}
+                  dir="ltr"
+                >
+                  {table.label}
+                </span>
+              )}
               {/* Seats */}
               {seats.map((seat, i) => {
                 const mine = mySeatIds.has(seat.id);
@@ -200,19 +285,29 @@ export const SeatMap = memo(function SeatMap({
                   !!onSeatClick && (seat.status === "FREE" || mine || selected);
                 let px: number, py: number;
                 if (isLong) {
-                  // Seats along both long sides.
+                  // Vertical long table: seats run down both long sides.
+                  // px sits just outside the box (overhang, % of box width).
                   const half = Math.ceil(seats.length / 2);
-                  const row = i < half ? 0 : 1;
-                  const idx = row === 0 ? i : i - half;
-                  const count = row === 0 ? half : seats.length - half;
-                  px = ((idx + 0.5) / count) * 100;
-                  py = row === 0 ? -14 : 114;
+                  const side = i < half ? 0 : 1; // 0 = left side, 1 = right side
+                  const idx = side === 0 ? i : i - half;
+                  const count = side === 0 ? half : seats.length - half;
+                  px = side === 0 ? -LONG_TABLE_OVERHANG * 100 : 100 + LONG_TABLE_OVERHANG * 100;
+                  py = ((idx + 0.5) / count) * 100;
                 } else {
                   const angle = (i / seats.length) * Math.PI * 2 - Math.PI / 2;
-                  px = 50 + 50 * Math.cos(angle) * 1.28;
-                  py = 50 + 50 * Math.sin(angle) * 1.28;
+                  px = 50 + 50 * Math.cos(angle) * SEAT_ORBIT;
+                  py = 50 + 50 * Math.sin(angle) * SEAT_ORBIT;
                 }
-                const size = compact ? 12 : 18;
+                // Dots and tap targets size to the rendered map width
+                // (see the comment at the top of this component). The
+                // compact picker thumbnails always use the smallest sizes.
+                const size = isLong
+                  ? compact
+                    ? 10
+                    : longSeatDotPx(mapWidth)
+                  : compact
+                    ? 12
+                    : seatDotPx(mapWidth);
                 const dot = (
                   <SeatDot
                     seat={seat}
@@ -223,9 +318,17 @@ export const SeatMap = memo(function SeatMap({
                   />
                 );
                 const key = seat.id;
-                // Hit area 36px (dot is 18px): a guest books in seconds
-                // without thinking, so the tap target must be forgiving.
-                const hit = 36;
+                // Tap target: forgiving, but always smaller than the seat
+                // spacing — it must never cover a neighbouring seat's
+                // centre, or a tap picks the wrong seat (v1 used a fixed
+                // 36px and did exactly that on phones).
+                const hit = isLong
+                  ? compact
+                    ? 24
+                    : longSeatHitPx(mapWidth)
+                  : compact
+                    ? 24
+                    : seatHitPx(mapWidth);
                 if (clickable) {
                   return (
                     <button

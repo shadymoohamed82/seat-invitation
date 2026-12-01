@@ -27,15 +27,59 @@ the event was just created. The host perspective comes first.
 ```bash
 npm install
 npm run db:setup   # seeds the demo event (empty hall)
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:3000 (Turbopack — fast)
 ```
 
-Production build:
+**Judge the speed on the production build, not dev.** Dev mode compiles on
+demand and is always slower on first load; production is the real product:
 
 ```bash
 npm run build
-npm run start
+npm run start      # http://localhost:3000
 ```
+
+Useful commands:
+
+```bash
+npm test                # vitest — 51 tests
+npm run test:concurrency # 24 parallel processes on one seat → exactly 1 winner
+npm run db:repair       # check + repair v1 hall layouts in the database (prints every event's status)
+npm run verify:screens  # screenshot every screen at 1280/390 px + check the map in the real browser
+```
+
+## v1.1 — Hall-map fix + premium review (December 2026, evening)
+
+Shady opened the fixed v1 and found the seat map visually broken — the
+tables overlapped into a pile of dots. The full story, root causes with
+numbers, and measured results are in `REPORT.md` (v1.1 section). Summary:
+
+- **The map is clean now.** The layout lives in one place,
+  `src/lib/layout.ts` (coordinates + geometry + a `checkLayout` function);
+  long tables T-09/T-10 stand **vertically** on the far sides (they were
+  drawn 34% wide and horizontal, hanging 12% off the canvas and on top of
+  the round tables), round tables shrank to 15% with a tighter orbit, the
+  dance floor is bigger. `tests/layout.test.ts` proves zero overlaps at
+  560/358/326/256 px map widths — and proves the old layout fails the same
+  check. `npm run verify:screens` also checks every table's real bounding
+  rectangle in the browser.
+- **Existing databases repair themselves.** `repairLegacyHallLayouts()`
+  runs on first open after the update and re-applies the corrected
+  coordinates by label — guests keep their exact seats. `npm run db:repair`
+  prints every event's layout status.
+- **A tap can't pick the wrong seat anymore.** Dots and tap targets size to
+  the rendered map width (18 px dots on desktop, 14/12 px on phones); the
+  old fixed 36 px target covered neighbouring seats' centres on phones.
+- **Check-in and VIP explain themselves** in one line (EN + AR): door
+  check-in is "guests show the QR card, you scan it with your phone";
+  VIP is "you reserve their seat for them". The general-link page shows
+  "this link is closed" before the form instead of failing after submit.
+- **The host's Approve button now works.** Unapproved general-link guests
+  cannot hold or book (`NOT_APPROVED`); their invitation shows a waiting
+  room that updates live when the host approves.
+- **Dev is fast:** `npm run dev` uses Turbopack (ready in 2.3 s, warm pages
+  83–140 ms). Production first-load: home 206 KB / ~380 ms, dashboard
+  85 KB / ~65 ms, check-in 8 KB / ~90 ms.
+- **51/51 tests, `tsc --noEmit` clean, visual harness PASS.**
 
 ## December 2026 fix — what changed and why
 
@@ -71,7 +115,8 @@ What made it fast:
   1 full fetch.
 - **Seat map that does not re-render 120 dots every 3 s.** `SeatMap` and
   `SeatDot` are memoised; the blurred glow was removed from free seats
-  (hover-only in CSS) and touch targets grew to 36 px.
+  (hover-only glow in CSS). Dots and tap targets size to the rendered map
+  width so a tap never picks the wrong seat (see v1.1 above).
 - **`jsQR` loads only when the camera starts** (dynamic import) — check-in
   First Load JS fell from ~156 kB to 112 kB.
 - **Fonts trimmed** from 20 `@fontsource` imports to 14 (unused Pinyon Script,
@@ -187,7 +232,8 @@ inside small VMs.
 
 - Cinematic invitation (monogram seal, script event name, date/time, guest
   name), EN | عربي toggle.
-- Hall twin from above — real venue photo banner on top, twin map below.
+- Hall twin from above — drawn from the venue's layout data (a photo is
+  an optional organizer-provided thumbnail, never a banner).
   Seat colours: glowing gold = available, deep burgundy = booked, gold
   crown = VIP reserved.
 - 5-minute server-timed hold, then confirm + meal choice + optional note
@@ -325,8 +371,11 @@ src/
     Dashboard.tsx  GuestManager.tsx  InviteFlow.tsx  CheckInPage.tsx
     NewEventForm.tsx  GeneralLinkForm.tsx  LanguageProvider.tsx  ui.tsx
   lib/
-    db.ts        node:sqlite singleton, schema, BEGIN IMMEDIATE transactions
+    db.ts        node:sqlite singleton, schema, BEGIN IMMEDIATE transactions,
+                 legacy hall-layout repair (v1.1)
+    layout.ts    hall layout: coordinates + geometry + checkLayout (v1.1)
     booking.ts   hold / confirm / decline / VIP assign / swap / suggestions
+                 (+ general-link approval gate, v1.1)
     checkin.ts   idempotent check-in + batch sync
     checkin-queue.ts  device outbox (localStorage)
     events.ts    create event + demo hall layout + stats
@@ -338,15 +387,20 @@ src/
 scripts/
   seed.ts            Demo event: Meridian Labs Annual Dinner, empty hall
   concurrency-test.ts  24 processes, one seat, exactly one winner
-tests/               vitest: booking, check-in, parser, security
+  repair-layout.ts   `npm run db:repair` — audit + repair v1 layouts (v1.1)
+  verify-screens.ts  `npm run verify:screens` — screenshots + map checks (v1.1)
+tests/               vitest: booking, check-in, parser, security, layout,
+                     repair (51 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
+public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
 
 ## Tests
 
 ```bash
-npm test                # vitest — 27 tests (booking, check-in, parser, security)
+npm test                # vitest — 51 tests (booking, check-in, parser, security, layout, repair)
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
+npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```
 
 ## Production path: Supabase / Postgres

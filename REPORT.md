@@ -13,6 +13,182 @@ missing before a real public launch.
 (or `npm run dev` for development — but judge speed on the **production**
 build, not dev; see issue #1).
 
+**After `git pull` (v1.1):** the hall-map fix repairs Shady's existing
+database automatically — just restart the server and open the dashboard.
+To check it explicitly: `npm run db:repair` (prints every event's layout
+status). To re-verify every screen yourself:
+`npm run build && npm run start`, then `npm run verify:screens`.
+
+---
+
+## v1.1 — Hall-map fix + premium review (1 December 2026, evening)
+
+Shady opened the fixed v1 and found the seat map visually broken — the
+tables overlapped each other into a pile of dots — and said the product
+still feels heavy and slow, that he does not understand the check-in and
+VIP flows, and asked why premium clients would even talk to us at this
+quality. This pass fixes the map, makes every flow explain itself, makes
+dev fast, and adds a visual verification harness so a broken layout can
+never again pass as "64/64 clicks".
+
+### Issue 6 — The hall map overlapped (the pile of dots)
+**Root cause (proved with numbers, not guessed):** the demo layout
+coordinates in `src/lib/events.ts` and the positioning math in
+`src/components/SeatMap.tsx` were never checked against each other.
+
+| # | Cause | Evidence |
+| --- | --- | --- |
+| 6a | **Long tables T-09/T-10 were drawn HORIZONTALLY, 34% wide, at x=5 / x=95** — 12% off the canvas on each side, sitting directly on top of round tables T-04/T-07. The approved twin image has them standing VERTICALLY on the far sides. | Geometry check on the old layout: T-09 overlaps T-04 by 16.5% × 14.0%; T-10 overlaps T-07 the same; both off-canvas x −12%..22% / 78%..112%. |
+| 6b | **Round-table rows were spaced 20% apart while a seat ring is ~19.8% tall** — adjacent rows touched, and on a phone (dots are fixed px, relatively bigger) the rings overlapped by 1.2%. | Row gap 0.21% desktop, **−1.21% phone**. |
+| 6c | **VIP tables T-01/T-02 sat on the STAGE bar** (y=18, ring reaches y≈8.7%, stage ends at y=9%). | Overlap 20.5% × 0.9% with the stage. |
+| 6d | **The 64/64 click test checked clicks, not geometry.** No test ever asserted that two tables do not overlap. | 18 geometry failures in the old layout, 0 in the click sweep. |
+
+**Fix:** the layout now lives in one place, `src/lib/layout.ts` (single
+source of truth: coordinates + geometry constants + a `checkLayout`
+function), and `SeatMap.tsx` draws from it. New coordinates: VIP tables
+T-01/T-02 at (37, 20)/(63, 20), round tables in two columns at x=24/76
+(y=42/61/80), long tables T-09/T-10 **vertical** at x=6.5/93.5 (6.5% × 42%
+boxes, seats down both long sides, label below the table), a bigger wooden
+dance floor (26% × 30%) in the centre. Round tables shrank 17% → 15% wide
+with a 1.15 seat orbit. `tests/layout.test.ts` (7 tests) proves the new
+layout has **zero overlaps and nothing off-canvas at 560px, 358px, 326px
+and 256px map widths** — and proves the OLD layout fails the same check
+(the regression guard). The visual harness (`npm run verify:screens`)
+also reads every table's real bounding rectangle in the browser and fails
+on any overlap.
+
+**Existing databases:** Shady's laptop already has an event with the old
+coordinates, and code alone cannot repair it. `repairLegacyHallLayouts()`
+in `src/lib/db.ts` runs on first database open after the update: it
+detects the exact v1 signature (10 tables, long T-09 at x=5, long T-10 at
+x=95) and re-applies the corrected coordinates **by label, in one
+transaction**. Only x/y change — seats, guests, bookings and check-ins
+are attached to table ids, so a guest who already booked keeps their
+exact seat. Idempotent; custom layouts are never touched.
+`npm run db:repair` (`scripts/repair-layout.ts`) prints every event's
+layout status so the repair can be seen, not trusted blindly.
+`tests/repair.test.ts` (3 tests) proves the repair keeps bookings and
+leaves custom layouts alone.
+
+### Issue 7 — A tap could pick the wrong seat on a phone
+**Root cause (found by the new visual harness, not by guessing):** the tap
+target was a fixed 36 px while adjacent seats on a round table are only
+~17 px apart on a 326 px phone map — the target covered the neighbouring
+seat's centre, so Playwright (and a guest's finger) hit the wrong seat.
+**Fix:** dots and tap targets now size to the rendered map width
+(`seatDotPx`/`seatHitPx` in `src/lib/layout.ts`, measured with a
+ResizeObserver in `SeatMap.tsx`): 18 px dots / 28 px targets on wide maps,
+14/24 px below 376 px, 12/22 px below 300 px. The layout test asserts at
+every width that dots do not touch and no tap target covers a neighbour's
+centre.
+
+### Issue 8 — Check-in and VIP were not understandable
+**Root cause:** "Check-in" was a bare button and "VIP — Assign seat"
+quoted the guest's own invitation text ("Your seat is reserved: just
+confirm and choose your meal") in the host's dashboard — nonsense to a
+host. **Fix:** plain one-line explanations everywhere, in EN + AR:
+the dashboard now says "Door check-in — on the day, guests show the QR
+card from their invitation at the door, you scan it with your phone to
+let them in"; the check-in page explains itself in 3 numbered steps
+(guest shows QR → you scan or type the code → you see name + table,
+green means they're in); the VIP section says "VIP — you reserve their
+seat for them; their link only shows the reserved seat and asks them to
+confirm and choose a meal", with a labelled guest picker and "then tap a
+free gold seat on the map above". The suggestions button no longer repeats
+the section heading ("Get suggestions"). A leftover debug line that
+printed the theme's hex codes (`#14100D · #F5EEDD · #D4AF37`) on the
+new-event page was removed.
+
+### Issue 9 — General link showed a form that was doomed to fail
+**Root cause (found by the harness):** on an event in private-link mode,
+the general-link page still showed the name form; the guest typed their
+name, submitted, and got a generic "Something went wrong". **Fix:** the
+page checks `linkMode`/`generalOpen` on load and shows "This invitation
+link is closed — the host switched this event to private invitations, or
+closed the general link. Ask the host for your personal invitation link."
+instead of the form; server errors ("This event is full", "General link
+is closed") are now shown as the reason instead of being swallowed.
+
+### Issue 10 — The host's Approve button did nothing
+**Root cause (found in the full review walk):** a guest who registered
+through the general link could hold and book seats **before the host
+approved them** — no code anywhere checked `approved`. Approval was
+cosmetic. **Fix:** `holdSeat` and `confirmBooking` reject unapproved
+general guests (`NOT_APPROVED`); the guest's invitation shows a waiting
+room ("You're on the list — the host hasn't approved your invitation
+yet… keep this page open; it will update when you're approved") and the
+page updates by itself when the host approves (the live version already
+counts approved guests, so the 3 s poll picks it up). Two new tests in
+`tests/booking.test.ts` prove the gate and the approval.
+
+### Issue 11 — Still slow, and a missing favicon
+**Dev speed:** `npm run dev` now uses **Turbopack** (`next dev
+--turbopack`): server ready in 2.3 s (was ~13 s of cold compiles), warm
+page loads 83–140 ms. **Production commands** are now printed in the
+README and in this report so the real speed is judged on the production
+build: `npm run build` then `npm run start`.
+**Favicon:** the app had none — every page logged a 404 console error.
+Added `public/favicon.svg` (gold "M" monogram on the dark ink background)
+and wired it into the layout metadata.
+**Production first-load, re-measured** (fresh browser, `npm run
+verify:screens`, production build):
+
+| Page | Desktop 1280 | Phone 390 |
+| --- | --- | --- |
+| Home `/` | 206 KB, load 384 ms | 206 KB, load 326 ms |
+| Venue picker `/events/new` | 46 KB, load 200 ms | 46 KB, load 147 ms |
+| Dashboard `/events/[id]` | 85 KB, load 65 ms | 85 KB, load 59 ms |
+| Guests `/events/[id]/guests` | 86 KB, load 74 ms | 86 KB, load 62 ms |
+| Check-in `/checkin` | 8 KB, load 91 ms | 8 KB, load 50 ms |
+| General link `/invite/general/[id]` | 49 KB, load 52 ms | 49 KB, load 38 ms |
+
+### Verification harness — `npm run verify:screens`
+`scripts/verify-screens.ts` (playwright-core, devDependency) screenshots
+every main screen at 1280 px and 390 px, measures real first-load
+performance, checks for horizontal overflow and console errors, and —
+the part that matters — **checks the hall map in the real browser**
+(every table's bounding rectangle, no overlaps, nothing off-canvas) on
+the dashboard and on the guest seat map. With `--guest` it also walks the
+whole guest journey on a scratch server (invitation → seat map → hold →
+confirm + meal → QR entry card). Run it against the production build;
+never run `--guest` against the demo database (it books a seat).
+
+### v1.1 test results — 51/51 pass
+`npm test` — 8 files, 51 tests (was 39/39; 12 new: 7 layout geometry +
+3 repair + 2 approval gate). `npm run build` passes (23 routes).
+`npx tsc --noEmit` is clean. Concurrency still 24→1 (unchanged engine).
+Visual harness: **PASS** — no overlapping tables, no overflow, no
+console errors, on both widths, dashboard + guest map + full guest walk.
+
+### v1.1 files changed
+`src/lib/layout.ts` (new), `src/lib/events.ts` (layout moved out),
+`src/lib/db.ts` (legacy-layout repair), `src/lib/booking.ts` (approval
+gate), `src/lib/i18n.ts` (door-check-in / VIP / closed-link / waiting
+copy, EN+AR), `src/components/SeatMap.tsx` (vertical long tables,
+responsive dots/targets, `data-table` hooks), `src/components/Dashboard.tsx`
+(explainers), `src/components/CheckInPage.tsx` (3-step explainer),
+`src/components/GeneralLinkForm.tsx` (closed-link state),
+`src/components/InviteFlow.tsx` (waiting room), `src/components/NewEventForm.tsx`
+(hex leak removed), `src/app/layout.tsx` (favicon),
+`scripts/repair-layout.ts` (new), `scripts/verify-screens.ts` (new),
+`tests/layout.test.ts` (new), `tests/repair.test.ts` (new),
+`tests/booking.test.ts` (approval gate), `tests/injection.test.ts`
+(pre-existing strict-mode type error fixed), `public/favicon.svg` (new),
+`package.json` (Turbopack dev, `db:repair`, `verify:screens`,
+playwright-core devDependency), `.gitignore` (`verify/`), `README.md`,
+`REPORT.md` (this file).
+
+### Still open after v1.1 (see §5/§6)
+- **No settings UI for buyer configuration.** The README promises theme /
+  invitation text / meal options / RSVP questions as configuration, but
+  there is no settings screen yet — meal options are fixed at event
+  creation and the theme comes from the venue. A buyer who wants to change
+  them after creation cannot, without code. This is the next feature to
+  build, not a bug fix.
+- **Host authentication, hosting, Postgres, shared rate limiting,
+  notifications, monitoring, real-device verification, generated music,
+  keep-apart rules** — all still as listed in §5/§6 below.
+
 ---
 
 ## 1. Issues found — with root causes
@@ -152,18 +328,27 @@ keeps the approved 4-screen guest journey. Nothing added that costs weight.
 
 ## 3. Test results
 
-### Unit tests — 39/39 pass
-`npm test` — 6 files, 39 tests, 0 failures (was 27/27 before this fix;
-12 new tests added).
+### Unit tests — 51/51 pass
+`npm test` — 8 files, 51 tests, 0 failures (was 39/39 before the v1.1
+fix; 12 new tests added: 7 layout geometry, 3 repair, 2 approval gate).
 
 | File | Tests | Covers |
 | --- | --- | --- |
-| `tests/booking.test.ts` | 12 | 5-min server hold, second hold refused, atomic confirm+book, decline/rejoin, assign/swap, suggestions |
+| `tests/booking.test.ts` | 14 | 5-min server hold, second hold refused, atomic confirm+book, decline/rejoin, assign/swap, suggestions, general-link approval gate |
 | `tests/checkin.test.ts` | 5 | First scan, second scan returns original time, replay no-op, offline queue |
 | `tests/parse-guest-list.test.ts` | 6 | Paste parsing (Arabic-Indic digits, phones, party size, groups) |
 | `tests/security.test.ts` | 4 | Token randomness, entry-code alphabet, sanitise, rate limit |
-| `tests/injection.test.ts` *(new)* | 5 | `'; DROP TABLE guests; --` as name/token/code/meal; markup-only name rejected |
-| `tests/validation.test.ts` *(new)* | 7 | name/date/token/code/meal/id/note schemas incl. Feb 30 rejection |
+| `tests/injection.test.ts` | 5 | `'; DROP TABLE guests; --` as name/token/code/meal; markup-only name rejected |
+| `tests/validation.test.ts` | 7 | name/date/token/code/meal/id/note schemas incl. Feb 30 rejection |
+| `tests/layout.test.ts` *(new, v1.1)* | 7 | Hall geometry: no overlaps / nothing off-canvas at 560/358/326/256 px; dots don't touch, tap targets never cover a neighbour's centre; old layout fails the same check |
+| `tests/repair.test.ts` *(new, v1.1)* | 3 | v1 layout repaired, bookings kept, idempotent, custom layouts untouched |
+
+### Visual verification — PASS (v1.1)
+`npm run verify:screens` (production build, fresh browser): every main
+screen at 1280 px and 390 px, plus the full guest walk on a scratch
+server (invitation → seat map → hold → confirm + meal → QR entry card).
+**No overlapping tables, no horizontal overflow, no console errors.**
+Performance table in the v1.1 section above.
 
 ### Concurrency — PASS
 `npm run test:concurrency`: **24 simultaneous attempts on one seat →
@@ -223,13 +408,15 @@ Fresh browser, mobile viewport 390×844, production build
 
 ### Ready ✅
 - [x] Production build passes; all pages return 200; zero console errors.
-- [x] 39/39 unit tests, concurrency 24→1, injection tests, 64/64 live clicks.
+- [x] 51/51 unit tests, concurrency 24→1, injection tests, 64/64 live clicks, visual harness PASS (map geometry in the real browser, both widths, dashboard + guest map + full guest walk).
+- [x] Hall map is clean at every width (geometry-tested + browser-checked); v1 databases repair themselves on first open (`npm run db:repair` to verify).
+- [x] Check-in and VIP explain themselves in one line (EN+AR); general-link closed state shown before the form; general-link approval actually gates booking, with a waiting room that updates live.
 - [x] Atomic booking (hold → confirm in one DB step), 5-min server hold,
   idempotent check-in (second scan returns the original time).
 - [x] All inputs validated client + server; SQL injection structurally
   impossible and tested; rate limits on mutations; unguessable revocable
   tokens; per-event isolation.
-- [x] Bilingual EN/AR with RTL; mobile-first (36 px touch targets).
+- [x] Bilingual EN/AR with RTL; mobile-first (responsive touch targets that never cover a neighbour's seat).
 - [x] QR entry card + ICS download; offline check-in outbox with sync.
 - [x] Private-link and general-link modes; VIP reserved seats (gold crown);
   meal choice at confirmation; decline + rejoin.
@@ -237,6 +424,9 @@ Fresh browser, mobile viewport 390×844, production build
   0 bookings. `npm run db:setup` re-seeds it.
 
 ### Still missing before a real public launch ⚠️
+- [ ] **No settings UI for buyer configuration.** Meal options, theme,
+  invitation text and RSVP questions are set at event creation and cannot
+  be changed afterwards without code. The next feature to build.
 - [ ] **Host authentication / multi-host.** Today anyone who opens the
   dashboard URL can see and change everything. There is no login, no
   per-host isolation beyond the event id. **This is the biggest gap — do not
@@ -278,6 +468,10 @@ Fresh browser, mobile viewport 390×844, production build
 4. **Keep-apart seating rules** — deferred earlier; still deferred.
 5. **Demo event name** — currently "Meridian Labs Annual Dinner". Keep it,
    or rename it to something neutral for the portfolio/gig?
+6. **Settings UI for buyer configuration** (v1.1 open item) — build a
+   settings screen so the host can change theme / invitation text / meal
+   options / RSVP questions after creation, or keep configuration at
+   creation time only?
 
 ---
 

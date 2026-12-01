@@ -29,7 +29,7 @@ interface InviteData {
   seats: SeatView[];
 }
 
-type Step = "invite" | "map" | "confirm" | "card" | "declined";
+type Step = "invite" | "map" | "confirm" | "card" | "declined" | "waiting";
 
 export default function InviteFlow({ token }: { token: string }) {
   const { lang, dict } = useLang();
@@ -63,6 +63,8 @@ export default function InviteFlow({ token }: { token: string }) {
         return { title: dict.holdExpiredTitle, reason: dict.holdExpiredWhy, action: dict.holdExpiredNext };
       case "PARTY_LIMIT":
         return { title: dict.partyLimitTitle, reason: dict.partyLimitWhy, action: dict.partyLimitNext };
+      case "NOT_APPROVED":
+        return { title: dict.waitingApprovalTitle, reason: dict.waitingApprovalWhy, action: dict.waitingApprovalNext };
       default:
         return { title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext };
     }
@@ -78,6 +80,14 @@ export default function InviteFlow({ token }: { token: string }) {
       if (next.guest.status === "DECLINED") setStep("declined");
       else if (next.guest.status === "CONFIRMED" || next.guest.status === "ARRIVED") {
         setStep("card");
+      } else if (next.guest.source === "general" && !next.guest.approved) {
+        // Waiting for the host's approval — the live version already
+        // counts approved guests, so this page refreshes by itself the
+        // moment the host approves (see the polling tick below).
+        setStep("waiting");
+      } else {
+        // Approved since the last check: leave the waiting room.
+        setStep((s) => (s === "waiting" ? "invite" : s));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : dict.error);
@@ -601,6 +611,22 @@ export default function InviteFlow({ token }: { token: string }) {
             >
               {dict.undoDecline}
             </button>
+          </section>
+        )}
+
+        {/* Waiting room: this guest came through the general link and the
+            host hasn't approved them yet. No seat map, no booking — the
+            page updates by itself when they're approved. (v1.1) */}
+        {step === "waiting" && (
+          <section className="rise mt-10 text-center">
+            <p className="eyebrow" style={{ color: theme.gold }}>
+              {event.name}
+            </p>
+            <h2 className="font-serif mt-3 text-4xl font-semibold">
+              {dict.waitingApprovalTitle}, {guest.name}
+            </h2>
+            <p className="mt-3 text-sm opacity-80">{dict.waitingApprovalWhy}</p>
+            <p className="mt-2 text-sm font-semibold">{dict.waitingApprovalNext}</p>
           </section>
         )}
       </div>

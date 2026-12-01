@@ -1,16 +1,16 @@
 /**
  * Events and the hall layout.
  *
- * The hall is a plan: tables have (x, y) positions in a 100 × 130 plan
+ * The hall is a plan: tables have (x, y) positions in a 100 × 128 plan
  * (stage at the top, entrance at the bottom), so the on-screen twin map is
- * drawn from the same data the booking engine uses. The demo layout matches
- * the approved hall-twin image: 8 round tables (T-01…T-08, 10 seats each)
- * around a central wooden dance floor, 2 long tables (T-09, T-10, 20 seats
- * each) on the sides, VIP tables T-01/T-02 nearest the stage.
+ * drawn from the same data the booking engine uses. The layout itself
+ * lives in ./layout.ts (single source of truth, with a geometry check);
+ * this file only turns it into database rows.
  */
 import { getDb, row, rows, withTransaction, nowIso } from "./db";
 import { newId } from "./tokens";
 import { getVenue } from "./venues";
+import { DEMO_LAYOUT } from "./layout";
 import type { Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats } from "./types";
 
 export interface CreateEventInput {
@@ -20,28 +20,6 @@ export interface CreateEventInput {
   linkMode?: LinkMode;
   mealOptions?: string[];
 }
-
-interface TableSpec {
-  label: string;
-  kind: "round" | "long";
-  x: number;
-  y: number;
-  vip: boolean;
-  seats: number;
-}
-
-const DEMO_LAYOUT: TableSpec[] = [
-  { label: "T-01", kind: "round", x: 30, y: 18, vip: true, seats: 10 },
-  { label: "T-02", kind: "round", x: 70, y: 18, vip: true, seats: 10 },
-  { label: "T-03", kind: "round", x: 18, y: 38, vip: false, seats: 10 },
-  { label: "T-04", kind: "round", x: 18, y: 58, vip: false, seats: 10 },
-  { label: "T-05", kind: "round", x: 18, y: 78, vip: false, seats: 10 },
-  { label: "T-06", kind: "round", x: 82, y: 38, vip: false, seats: 10 },
-  { label: "T-07", kind: "round", x: 82, y: 58, vip: false, seats: 10 },
-  { label: "T-08", kind: "round", x: 82, y: 78, vip: false, seats: 10 },
-  { label: "T-09", kind: "long", x: 5, y: 58, vip: false, seats: 20 },
-  { label: "T-10", kind: "long", x: 95, y: 58, vip: false, seats: 20 },
-];
 
 export function createEvent(input: CreateEventInput): Event {
   const venue = getVenue(input.venueId);

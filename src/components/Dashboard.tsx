@@ -311,9 +311,12 @@ export default function Dashboard({ eventId }: { eventId: string }) {
             className="rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: `${theme.gold}88` }}
           >
-            {dict.checkIn}
+            {dict.doorCheckIn}
           </Link>
         </div>
+        {/* One line that says what door check-in IS — a first-time host
+            must not have to guess what the button does. (v1.1) */}
+        <p className="mt-2 text-sm opacity-70">{dict.doorCheckInWhat}</p>
 
         {/* Stats */}
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -365,7 +368,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
           </div>
           {assignGuestId && (
             <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold">
-              {dict.assignSeat}: {dict.free} — tap a gold seat for the chosen guest.
+              {dict.vipTapSeat}
             </p>
           )}
         </section>
@@ -456,18 +459,22 @@ export default function Dashboard({ eventId }: { eventId: string }) {
           )}
         </section>
 
-        {/* VIP assign */}
+        {/* VIP assign — the host books FOR the guest in advance. The old
+            copy quoted the guest's own invitation text here, which read
+            like nonsense to a host. Now it says what VIP means, in one
+            line, and what to do next. (v1.1) */}
         <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
           <h2 className="font-serif text-2xl font-semibold">
             {dict.vip} — {dict.assignSeat}
           </h2>
-          <p className="mt-1 text-sm opacity-70">
-            {dict.yourReservedSeat}: {dict.confirmMealOnly}
-          </p>
+          <p className="mt-1 text-sm opacity-70">{dict.vipWhat}</p>
+          <label className="mt-3 block text-sm font-semibold">
+            {dict.vipPickGuest}
+          </label>
           <select
             value={assignGuestId}
             onChange={(e) => setAssignGuestId(e.target.value)}
-            className="mt-3 w-full rounded-xl border bg-white px-3 py-2.5"
+            className="mt-2 w-full rounded-xl border bg-white px-3 py-2.5"
             style={{ borderColor: `${theme.gold}66` }}
           >
             <option value="">—</option>
@@ -478,9 +485,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
             ))}
           </select>
           {assignGuestId && (
-            <p className="mt-2 text-sm font-semibold">
-              Now tap a free seat on the map above.
-            </p>
+            <p className="mt-2 text-sm font-semibold">{dict.vipTapSeat}</p>
           )}
         </section>
 
@@ -494,7 +499,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
               className="rounded-full border px-3 py-1.5 text-xs font-semibold"
               style={{ borderColor: `${theme.gold}88` }}
             >
-              {dict.suggestions}
+              {dict.getSuggestions}
             </button>
           </div>
           {suggestions.length === 0 ? (

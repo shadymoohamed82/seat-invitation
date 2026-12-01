@@ -271,12 +271,6 @@ export default function NewEventForm({
             style={{ borderColor: "#C9A22766" }}
           />
         </label>
-        {selected && (
-          <p className="text-sm opacity-70">
-            {selected.theme.bg} · {selected.theme.ink} ·{" "}
-            {selected.theme.gold}
-          </p>
-        )}
         {error && (
           <ErrorNotice
             title={error.title}

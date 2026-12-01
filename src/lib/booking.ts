@@ -43,6 +43,7 @@ export class BookingError extends Error {
       | "GUEST_NOT_FOUND"
       | "GUEST_DECLINED"
       | "EVENT_NOT_FOUND"
+      | "NOT_APPROVED"
       | "NOT_YOUR_SEAT",
     message: string,
   ) {
@@ -78,6 +79,16 @@ export function holdSeat(
   if (!guest) throw new BookingError("GUEST_NOT_FOUND", "Guest not found");
   if (guest.status === "DECLINED") {
     throw new BookingError("GUEST_DECLINED", "This guest declined the invitation");
+  }
+  // Approval gate (v1.1): a guest who arrived through the general link
+  // cannot book until the host approves them. Without this the dashboard's
+  // Approve button was cosmetic — anyone from a spreading link could take
+  // seats before the host had even seen their name.
+  if (guest.source === "general" && !guest.approved) {
+    throw new BookingError(
+      "NOT_APPROVED",
+      "The host hasn't approved this invitation yet",
+    );
   }
   const event = getEvent(guest.eventId);
   if (!event) throw new BookingError("EVENT_NOT_FOUND", "Event not found");
@@ -164,6 +175,15 @@ export function confirmBooking(
   if (!guest) throw new BookingError("GUEST_NOT_FOUND", "Guest not found");
   if (guest.status === "DECLINED") {
     throw new BookingError("GUEST_DECLINED", "This guest declined the invitation");
+  }
+  // Same approval gate as holdSeat: confirming without a hold is
+  // impossible, but never let an unapproved general guest confirm even
+  // if a hold somehow exists (defense in depth).
+  if (guest.source === "general" && !guest.approved) {
+    throw new BookingError(
+      "NOT_APPROVED",
+      "The host hasn't approved this invitation yet",
+    );
   }
   const now = nowIso();
 

@@ -65,6 +65,21 @@ const en = {
   generalLink: "One general link",
   generalLinkOpen: "General link is open",
   generalLinkClosed: "General link is closed",
+  // What a guest sees when they open a general link that is no longer
+  // open: say so BEFORE they type their name, not after they submit.
+  // (v1.1 — the register form used to accept a name and then fail.)
+  generalLinkClosedTitle: "This invitation link is closed",
+  generalLinkClosedWhy:
+    "The host switched this event to private invitations, or closed the general link.",
+  generalLinkClosedNext: "Ask the host for your personal invitation link.",
+  // What a general-link guest sees while waiting for the host to approve
+  // them. The page updates by itself when they're approved (the live
+  // version already counts approved guests). (v1.1)
+  waitingApprovalTitle: "You're on the list",
+  waitingApprovalWhy:
+    "The host hasn't approved your invitation yet — this usually takes a moment.",
+  waitingApprovalNext:
+    "Keep this page open; it will update when you're approved. Or ask the host to approve you.",
   copyLink: "Copy link",
   copied: "Copied",
   seatCap: "Seat cap for the general link",
@@ -73,11 +88,29 @@ const en = {
   fromGeneralLink: "from general link",
   vip: "VIP",
   assignSeat: "Assign seat",
+  // VIP, explained in one line: the host books FOR the guest in advance —
+  // the guest's link never asks them to choose. (v1.1)
+  vipWhat:
+    "VIP — you reserve their seat for them. Their link only shows the reserved seat and asks them to confirm and choose a meal.",
+  vipPickGuest: "Choose a guest to reserve a seat for",
+  vipTapSeat:
+    "Then tap a free gold seat on the map above — it will show as reserved on their invitation.",
+  getSuggestions: "Get suggestions",
   swapSeats: "Swap seats",
   suggestions: "Seating suggestions",
   apply: "Apply",
   noSuggestions: "No suggestions right now.",
   checkIn: "Check-in",
+  // Door check-in, explained in one line: what it is, when it happens,
+  // and what the host does. A first-time host must get it at a glance —
+  // "Check-in" on its own is jargon. (v1.1)
+  doorCheckIn: "Door check-in",
+  doorCheckInWhat:
+    "On the day, guests show the QR card from their invitation at the door — you scan it with your phone to let them in.",
+  checkInStep1: "The guest shows their QR card at the door",
+  checkInStep2: "You scan it here, or type the entry code",
+  checkInStep3: "You see their name and table — green means they're in",
+  scanCamera: "Scan with camera",
   scanOrType: "Scan a QR or type the entry code",
   entryCode: "Entry code",
   checkInButton: "Check in",
@@ -239,6 +272,15 @@ const ar: Dict = {
   generalLink: "رابط عام واحد",
   generalLinkOpen: "الرابط العام مفتوح",
   generalLinkClosed: "الرابط العام مغلق",
+  generalLinkClosedTitle: "رابط الدعوة هذا مغلق",
+  generalLinkClosedWhy:
+    "قام المضيف بتحويل الفعالية إلى دعوات خاصة، أو أغلق الرابط العام.",
+  generalLinkClosedNext: "اطلب من المضيف رابط دعوتك الشخصي.",
+  waitingApprovalTitle: "أنت على القائمة",
+  waitingApprovalWhy:
+    "لم يوافق المضيف على دعوتك بعد — يستغرق هذا عادةً لحظة.",
+  waitingApprovalNext:
+    "أبقِ هذه الصفحة مفتوحة؛ ستتحدث عند الموافقة عليك. أو اطلب من المضيف الموافقة عليك.",
   copyLink: "نسخ الرابط",
   copied: "تم النسخ",
   seatCap: "الحد الأقصى لمقاعد الرابط العام",
@@ -247,11 +289,24 @@ const ar: Dict = {
   fromGeneralLink: "من الرابط العام",
   vip: "كبار الضيوف",
   assignSeat: "حجز مقعد",
+  vipWhat:
+    "كبار الضيوف — أنت تحجز مقعدهم بنفسك. رابطهم يعرض المقعد المحجوز فقط ويطلب منهم التأكيد واختيار الوجبة.",
+  vipPickGuest: "اختر ضيفاً لتحجز له مقعداً",
+  vipTapSeat:
+    "ثم اضغط على مقعد ذهبي متاح في الخريطة أعلاه — وسيظهر كمحجوز في دعوتهم.",
+  getSuggestions: "احصل على اقتراحات",
   swapSeats: "تبديل المقاعد",
   suggestions: "اقتراحات الجلوس",
   apply: "تطبيق",
   noSuggestions: "لا توجد اقتراحات الآن.",
   checkIn: "تسجيل الدخول",
+  doorCheckIn: "تسجيل الدخول عند الباب",
+  doorCheckInWhat:
+    "يوم الفعالية، يُظهر الضيوف بطاقة QR من دعوتهم عند الباب — وتمسحها بهاتفك لتُدخلهم.",
+  checkInStep1: "يُظهر الضيف بطاقة QR عند الباب",
+  checkInStep2: "تمسحها هنا، أو تكتب كود الدخول",
+  checkInStep3: "ترى اسمه وطاولته — الأخضر يعني أنه دخل",
+  scanCamera: "امسح بالكاميرا",
   scanOrType: "امسح رمز QR أو اكتب كود الدخول",
   entryCode: "كود الدخول",
   checkInButton: "تسجيل الدخول",

@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
-import { listSeats } from "@/lib/events";
-import { saveGuests, getGuestById } from "@/lib/guests";
+import { listSeats, updateEventSettings } from "@/lib/events";
+import {
+  approveGuest,
+  registerGeneralGuest,
+  saveGuests,
+  getGuestById,
+} from "@/lib/guests";
 import {
   assignSeatToGuest,
   confirmBooking,
@@ -146,5 +151,44 @@ describe("booking engine", () => {
         )
         .run(guestB, seatId, new Date().toISOString()),
     ).toThrow();
+  });
+});
+
+/**
+ * General-link approval gate (v1.1): a guest who arrived through the
+ * general link cannot take a seat until the host approves them. Before
+ * this fix the dashboard's Approve button was cosmetic — anyone from a
+ * spreading link could book before the host had even seen their name.
+ */
+describe("general-link approval gate", () => {
+  let eventId: string;
+  let seatId: string;
+
+  beforeEach(() => {
+    const event = makeEvent(`General gate ${Date.now()}-${Math.random()}`);
+    eventId = event.id;
+    updateEventSettings(eventId, { linkMode: "general", generalOpen: true });
+    seatId = listSeats(eventId)[0].id;
+  });
+
+  it("an unapproved general guest cannot hold or confirm a seat", () => {
+    const guest = registerGeneralGuest(eventId, "Walk-in Guest");
+    expect(guest.approved).toBe(false);
+    expect(() => holdSeat(guest.id, seatId)).toThrowError(
+      expect.objectContaining({ code: "NOT_APPROVED" }),
+    );
+    expect(() => confirmBooking(guest.id, "Meat", null)).toThrowError(
+      expect.objectContaining({ code: "NOT_APPROVED" }),
+    );
+    expect(listSeats(eventId).find((s) => s.id === seatId)?.status).toBe("FREE");
+  });
+
+  it("after the host approves, the same guest can hold and confirm", () => {
+    const guest = registerGeneralGuest(eventId, "Walk-in Guest");
+    approveGuest(guest.id);
+    expect(getGuestById(guest.id)?.approved).toBe(true);
+    holdSeat(guest.id, seatId);
+    confirmBooking(guest.id, "Meat", null);
+    expect(listSeats(eventId).find((s) => s.id === seatId)?.status).toBe("BOOKED");
   });
 });

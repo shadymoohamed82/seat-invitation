@@ -59,7 +59,16 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
         body: JSON.stringify({ name: name.trim() }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? dict.error);
+      if (!res.ok) {
+        // Show the server's own reason when it has one ("This event is
+        // full", "General link is closed") instead of a generic error.
+        setError({
+          title: dict.errorTitle,
+          reason: typeof data.error === "string" ? data.error : dict.errorWhy,
+          action: dict.errorNext,
+        });
+        return;
+      }
       router.push(`/invite/${data.token}`);
     } catch {
       setError({
@@ -100,6 +109,38 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     month: "long",
     day: "numeric",
   });
+
+  // The host may have switched this event to private invitations or
+  // closed the general link. Say so up front — never show a name form
+  // that is doomed to fail on submit. (v1.1)
+  const generalOpen = event.linkMode === "general" && event.generalOpen;
+  if (!generalOpen) {
+    return (
+      <main
+        className="min-h-screen"
+        style={{ background: theme?.bg ?? "#FAF6EF", color: theme?.ink ?? "#3B2A1E" }}
+      >
+        <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
+          <div className="flex justify-end">
+            <LanguageToggle />
+          </div>
+          <section className="rise mt-6 text-center">
+            <h1 className="font-script mt-6 text-6xl leading-tight">{event.name}</h1>
+            <p className="mt-2 text-sm opacity-80">
+              {dateStr} · {venue?.name}
+            </p>
+            <div className="mx-auto mt-8 max-w-sm text-start">
+              <ErrorNotice
+                title={dict.generalLinkClosedTitle}
+                reason={dict.generalLinkClosedWhy}
+                action={dict.generalLinkClosedNext}
+              />
+            </div>
+          </section>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main
