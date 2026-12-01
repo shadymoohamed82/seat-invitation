@@ -8,7 +8,7 @@
  * goes to the hall map.
  */
 import { useLang } from "@/components/LanguageProvider";
-import { venueCity, venueName } from "@/lib/i18n";
+import { formatEventDate, formatEventTime, venueCity, venueName } from "@/lib/i18n";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 
 export default function InviteScreen({
@@ -33,22 +33,15 @@ export default function InviteScreen({
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
-  const dateStr = date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-  const timeStr = date.toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const dateStr = formatEventDate(date, lang);
+  const timeStr = formatEventTime(date, lang);
 
   return (
     <section className="rise mt-4 text-center">
-      {/* Monogram seal */}
+      {/* Monogram seal — bigger and heavier in v1.3: it is the first
+          thing the guest sees, and it carries the event's identity. */}
       <div
-        className="mx-auto -mt-8 flex h-16 w-16 items-center justify-center rounded-full border-2 font-serif text-3xl font-bold shadow-lg"
+        className="mx-auto -mt-8 flex h-20 w-20 items-center justify-center rounded-full border-2 font-serif text-4xl font-bold shadow-xl"
         style={{
           borderColor: theme.gold,
           background: theme.bg,
@@ -60,7 +53,7 @@ export default function InviteScreen({
       <p className="eyebrow mt-6" style={{ color: theme.gold }}>
         {dict.cordiallyInvited}
       </p>
-      <h1 className="font-script mt-3 text-6xl leading-tight" style={{ color: theme.ink }}>
+      <h1 className="font-script mt-4 text-6xl leading-tight" style={{ color: theme.ink }}>
         {event.name}
       </h1>
       <div className="divider-diamond mx-auto mt-6 max-w-xs">
@@ -68,9 +61,9 @@ export default function InviteScreen({
           ◆
         </span>
       </div>
-      <p className="mt-6 font-serif text-2xl font-semibold">{guest.name}</p>
+      <p className="mt-6 font-serif text-3xl font-bold">{guest.name}</p>
       {event.inviteText && (
-        <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed opacity-80">
+        <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed opacity-80">
           {event.inviteText}
         </p>
       )}
@@ -81,7 +74,10 @@ export default function InviteScreen({
         {venueName(venue, lang)} · {venueCity(venue, lang)}
       </p>
       {guest.mode === "assigned" && seatsSummary ? (
-        <div className="mt-6 rounded-2xl border p-4" style={{ borderColor: `${theme.gold}66` }}>
+        <div
+          className="mt-6 rounded-2xl border bg-white/60 p-4 shadow-sm"
+          style={{ borderColor: `${theme.gold}66` }}
+        >
           <p className="font-semibold">{dict.yourReservedSeat}</p>
           <p className="mt-1 text-sm opacity-80">
             {seatsSummary} — {dict.confirmMealOnly}

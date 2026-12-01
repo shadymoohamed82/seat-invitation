@@ -124,6 +124,59 @@ are in `REPORT.md` (v1.2 section). Summary:
   migrate on first open. Existing events get a host link from the
   dashboard ("Create a host link") the first time you open them.
 
+## v1.3 — Design & polish: two-step picker, luxury restyle, dark mode (December 2026, night)
+
+Visuals, effects and copy ONLY — no logic, structure or API change.
+Full story and measured results are in `REPORT.md` (v1.3 section).
+Summary:
+
+- **Two-step venue picker.** Step 1 — the shape: exactly two cards,
+  "Round tables" next to "Cinema rows", each with its real map and ONE
+  line saying what it changes. Step 2 — the look: Black & gold /
+  Garden / Grand, each with ONE line saying what it changes. The
+  round preview is the Grand Hall (the classic dinner look) — the
+  first build showed a dark map because the database happens to return
+  the Metropolitan Ballroom first; fixed, and the matching shape card
+  now carries the gold ring so the current choice is visible.
+- **Modern luxury restyle.** Gold is an accent only: the primary
+  button is now deep ink with ivory text and a hairline gold border
+  (was a gold gradient). Heavier guest names, bigger monogram seal,
+  soft shadows on map and cards, 8pt spacing. Dashboard numbers are
+  now sans bold with tabular figures — Cormorant's 1 and 0 read as I
+  and O.
+- **Dark mode, done properly.** `next-themes` 0.4.6 (installed via
+  npm): toggle light → dark → system next to the language toggle on
+  every header, system preference respected, choice persisted, no flash
+  on first paint. Every venue theme derives a dark palette (gold
+  lightened 12%, burgundy lightened 30%); 26 new tests prove WCAG AA
+  contrast for every venue. Screenshots caught the QR ticket going
+  invisible in dark mode — it now stays white in both modes, as a
+  paper ticket should.
+- **Effects:** hover + focus states on everything clickable (2px gold
+  focus outline), selected/held seats get the same gold ring + glow,
+  skeleton loading instead of blank space on dashboard / invitation /
+  settings / general-link, `prefers-reduced-motion` respected.
+- **Every element explained:** map hint ("Tap a gold seat to hold
+  it…"), suggestions explainer, empty states that say what will
+  appear, disabled buttons that say why (check-in, host gate, create,
+  save).
+- **Copy + one date format:** every word reviewed EN + AR; all dates
+  and times come from one place now — "Friday, March 12, 2027 ·
+  07:00 PM" everywhere.
+- **Verified:** 98/98 tests (was 72/72; +26 dark-contrast tests),
+  build passes (30 routes), light AND dark harness runs PASS (no
+  overlaps, no overflow, no console errors). First loads: home
+  216 KB, dashboard 105 KB — +8 KB / +3 KB over the v1.2 budgets,
+  entirely the cost of next-themes (honest note in REPORT.md §v1.3).
+  Dark mode adds ~1 KB. All 68 screenshots (light + dark, EN + AR)
+  in `verify/v1.3-design/` were read, not just generated.
+- **After `git pull` (v1.3):** `npm install` (once — next-themes is
+  new), then `npm run build` → `npm run start`. No DB step needed.
+  Blocked by the fixed rules (for Shady to decide): a two-tap VIP
+  assign (select → confirm) would change the flow's logic, so the
+  dashboard VIP flow stays one-tap; the ring shows on the guest's
+  held seat.
+
 ## December 2026 fix — what changed and why
 
 Shady ran v1 on his laptop and reported three things: it was very slow and

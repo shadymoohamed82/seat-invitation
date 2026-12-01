@@ -32,7 +32,11 @@ export default function SwapSection({
       style={{ borderColor: `${theme.gold}44` }}
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.swapSeats}</h2>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+      <p className="mt-1 text-sm opacity-70">{dict.swapSeatsHint}</p>
+      {seatedGuests.length === 0 ? (
+        <p className="mt-3 text-sm opacity-70">{dict.noSeated}</p>
+      ) : (
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <select
           value={swapA}
           onChange={(e) => onPickA(e.target.value)}
@@ -67,9 +71,7 @@ export default function SwapSection({
         >
           {dict.swapSeats}
         </button>
-      </div>
-      {(!swapA || !swapB) && (
-        <p className="mt-2 text-sm opacity-60">{dict.swapSeatsHint}</p>
+        </div>
       )}
     </section>
   );

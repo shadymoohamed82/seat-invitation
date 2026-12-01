@@ -39,6 +39,9 @@ export default function SuggestionsSection({
           {dict.getSuggestions}
         </button>
       </div>
+      {/* One line saying what a suggestion does — "Get suggestions"
+          on its own doesn't tell a first-time host what will happen. */}
+      <p className="mt-1 text-sm opacity-70">{dict.suggestionsWhat}</p>
       {suggestions.length === 0 ? (
         <p className="mt-2 text-sm opacity-70">{dict.noSuggestions}</p>
       ) : (

@@ -78,9 +78,7 @@ export default function LinksPanel({
         <div className="mt-4 space-y-3">
           <p className="text-sm opacity-70">{dict.privateLinksWhat}</p>
           {guests.length === 0 ? (
-            <p className="text-sm opacity-70">
-              {dict.importGuests} — {dict.privateLinksWhat}
-            </p>
+            <p className="text-sm opacity-70">{dict.noGuestsLinks}</p>
           ) : (
             <ul className="space-y-2">
               {shown.map((g) => {

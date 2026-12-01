@@ -28,7 +28,10 @@ function StatCard({
       className="rounded-2xl border bg-white/70 p-4 text-center shadow-sm"
       style={{ borderColor: accent ? "#C9A227" : "#C9A22733" }}
     >
-      <p className="font-serif text-4xl font-semibold leading-none">{value}</p>
+      {/* Numbers are sans, never serif: Cormorant Garamond's 1 and 0
+          read as I and O at a glance, and these four numbers are the
+          first thing a host reads. Tabular figures keep them aligned. */}
+      <p className="font-sans text-4xl font-bold leading-none tabular-nums">{value}</p>
       <p className="eyebrow mt-2 opacity-70">{label}</p>
     </div>
   );
@@ -56,7 +59,7 @@ export default function StatsSection({
       >
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold">{dict.attendance}</span>
-          <span className="font-serif text-2xl font-semibold" dir="ltr">
+          <span className="font-sans text-2xl font-bold tabular-nums" dir="ltr">
             {stats.attendancePct}%
           </span>
         </div>

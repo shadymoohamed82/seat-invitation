@@ -17,7 +17,8 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ErrorNotice } from "@/components/ui";
+import { useTheme } from "next-themes";
+import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
 import { effectiveTheme } from "@/lib/types";
 import { seatDisplayLabel } from "@/lib/i18n";
 import type { Event, Guest, SeatView, TableWithSeats, Venue } from "@/lib/types";
@@ -39,6 +40,7 @@ type Step = "invite" | "map" | "confirm" | "card" | "declined" | "waiting";
 
 export default function InviteFlow({ token }: { token: string }) {
   const { dict } = useLang();
+  const { resolvedTheme } = useTheme();
   const [data, setData] = useState<InviteData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<Step>("invite");
@@ -291,9 +293,22 @@ export default function InviteFlow({ token }: { token: string }) {
     );
   }
   if (!data) {
+    // Skeleton, shaped like the invitation (seal + script name + CTA)
+    // — the guest never sees a blank page while their link loads.
     return (
-      <main className="mx-auto max-w-xl px-4 pt-16 text-center">
-        <p>{dict.loading}</p>
+      <main className="mx-auto max-w-xl px-4 pb-16 pt-6" aria-busy="true">
+        <div className="flex justify-end gap-2">
+          <Skeleton className="h-7 w-7 rounded-full" />
+          <Skeleton className="h-7 w-20 rounded-full" />
+        </div>
+        <div className="mt-4 flex flex-col items-center">
+          <Skeleton className="h-20 w-20 rounded-full" />
+          <Skeleton className="mt-6 h-3 w-40 rounded-full" />
+          <Skeleton className="mt-4 h-14 w-72 rounded-2xl" />
+          <Skeleton className="mt-6 h-8 w-48 rounded-2xl" />
+          <Skeleton className="mt-4 h-4 w-64 rounded-2xl" />
+          <Skeleton className="mt-8 h-14 w-full rounded-full" />
+        </div>
       </main>
     );
   }
@@ -301,7 +316,7 @@ export default function InviteFlow({ token }: { token: string }) {
   const { guest, event, venue } = data;
   // The theme the host picked in Settings wins; otherwise the venue's
   // own theme. Never venue.theme directly (see lib/types.ts).
-  const theme = effectiveTheme(event, venue);
+  const theme = effectiveTheme(event, venue, resolvedTheme === "dark");
   const confirmSeats =
     guest.mode === "assigned"
       ? seatsSummary
@@ -314,7 +329,10 @@ export default function InviteFlow({ token }: { token: string }) {
     >
       <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
         <div className="flex justify-end">
-          <LanguageToggle />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
         </div>
 
         {step === "invite" && (

@@ -16,12 +16,13 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
-import { CopyButton, ErrorNotice } from "@/components/ui";
+import { ThemeToggle, CopyButton, ErrorNotice } from "@/components/ui";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
-import { venueCity, venueName, venueTagline } from "@/lib/i18n";
-import type { TableWithSeats, Venue } from "@/lib/types";
+import { venueCity, venueName } from "@/lib/i18n";
+import { toDarkTheme, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
 
 export default function NewEventForm({
   venues,
@@ -66,6 +67,51 @@ export default function NewEventForm({
 
   const selected = venues.find((v) => v.id === venueId);
 
+  // Two-step picker (v1.3): Step 1 the SHAPE, Step 2 the LOOK.
+  // Presentation only — the venue data model and the API are untouched:
+  // the shape choice picks that shape's default venue, the look choice
+  // picks the venue itself. Existing events are unaffected.
+  const [step, setStep] = useState<1 | 2>(1);
+  const { resolvedTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
+  // The mini maps are previews of what the guest will see — in dark
+  // mode they preview the dark-derived palette, not the light one.
+  const previewTheme = (t: VenueTheme) => (dark ? toDarkTheme(t) : t);
+  const shape = selected?.layout ?? "round";
+  // The shape preview shows the CANONICAL venue of that shape — the
+  // Grand Hall for round tables (the demo venue, the classic dinner
+  // look), the Summit Hall for cinema rows. NOT the first venue the
+  // database happens to return: that is the Metropolitan Ballroom
+  // (black & gold), and a dark map would make "round tables" look
+  // like a dark theme instead of a shape. Falls back gracefully if
+  // a venue id is ever missing.
+  const roundDefault =
+    venues.find((v) => v.id === "grand-hall") ??
+    venues.find((v) => v.layout === "round") ??
+    venues[0];
+  const cinemaDefault =
+    venues.find((v) => v.id === "summit-hall") ??
+    venues.find((v) => v.layout === "cinema");
+  // Step 2 lists themes in the product's own order (Grand Hall first,
+  // the demo look) — not the database's alphabetical order.
+  const VENUE_ORDER = ["grand-hall", "metropolitan-ballroom", "garden-terrace", "summit-hall"];
+  const orderOf = (id: string) => {
+    const i = VENUE_ORDER.indexOf(id);
+    return i === -1 ? VENUE_ORDER.length : i;
+  };
+  const orderedVenues = (list: Venue[]) =>
+    [...list].sort((a, b) => orderOf(a.id) - orderOf(b.id));
+  const themeLine = (venue: Venue) =>
+    venue.id === "metropolitan-ballroom"
+      ? dict.themeLineBlackGold
+      : venue.id === "garden-terrace"
+        ? dict.themeLineGarden
+        : dict.themeLineGrand;
+  function pickVenue(venue: Venue) {
+    setVenueId(venue.id);
+    setPhoto(venue.photo);
+  }
+
   function validate(): boolean {
     if (!name.trim()) {
       setError({
@@ -95,7 +141,7 @@ export default function NewEventForm({
     if (meals.filter((m) => m.en.trim()).length < 1) {
       setError({
         title: dict.errorTitle,
-        reason: "At least one meal option is required — the guest picks one when they confirm.",
+        reason: dict.mealRequired,
         action: dict.errorNext,
       });
       return false;
@@ -191,64 +237,157 @@ export default function NewEventForm({
       <header className="flex items-start justify-between gap-4">
         <div>
           <p className="eyebrow" style={{ color: "#C9A227" }}>
-            {dict.newEventStep}
+            {step === 1 ? dict.pickerStepShape : dict.pickerStepTheme}
           </p>
           <h1 className="font-serif mt-2 text-4xl font-semibold">
-            {dict.chooseVenue}
+            {step === 1 ? dict.chooseVenue : dict.chooseTheme}
           </h1>
           <p className="mt-2 text-sm opacity-70">{dict.venueNote}</p>
         </div>
-        <LanguageToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
       </header>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        {venues.map((venue) => (
-          <button
-            key={venue.id}
-            type="button"
-            onClick={() => {
-              setVenueId(venue.id);
-              setPhoto(venue.photo);
-            }}
-            className="overflow-hidden rounded-2xl border bg-white text-start shadow-sm transition hover:shadow-md"
-            style={{
-              borderColor:
-                venue.id === venueId ? "#C9A227" : "#C9A22744",
-              boxShadow:
-                venue.id === venueId
-                  ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
-                  : undefined,
-            }}
-          >
-            {/* Miniature twin map — the layout the host is choosing.
-                Each venue draws its OWN shape (round tables vs cinema
-                rows), so the cards are genuinely different (v1.2). */}
-            <div className="p-3" style={{ background: venue.theme.bg }}>
-              <SeatMap
-                tables={layouts[venue.id] ?? []}
-                theme={venue.theme}
-                compact
-                showLegend={false}
-              />
-            </div>
-            <span className="block p-3">
-              <span className="block font-serif text-lg font-semibold">
-                {venueName(venue, lang)}
+      {step === 1 ? (
+        // Step 1 — the SHAPE. Two cards only: round tables or cinema
+        // rows. The three near-identical round-table cards are gone
+        // (v1.2 — P0-2): the venue changes the shape, and one card
+        // per shape is all a host can tell apart. Each card's one
+        // line says exactly what the shape changes.
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          {roundDefault && (
+            <button
+              key="shape-round"
+              type="button"
+              onClick={() => {
+                pickVenue(roundDefault);
+                setStep(2);
+              }}
+              className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
+              style={{
+                borderColor: shape === "round" ? "#C9A227" : "#C9A22744",
+                boxShadow:
+                  shape === "round"
+                    ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
+                    : undefined,
+              }}
+              aria-label={dict.layoutRound}
+            >
+              <div className="p-3" style={{ background: previewTheme(roundDefault.theme).bg }}>
+                <SeatMap
+                  tables={layouts[roundDefault.id] ?? []}
+                  theme={previewTheme(roundDefault.theme)}
+                  compact
+                  showLegend={false}
+                />
+              </div>
+              <span className="block p-4">
+                <span className="block font-serif text-2xl font-semibold">
+                  {dict.layoutRound}
+                </span>
+                <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
+                  {dict.shapeRound}
+                </span>
               </span>
-              <span className="block text-xs opacity-70">
-                {venueCity(venue, lang)} · {venue.capacity} {dict.guests}
+            </button>
+          )}
+          {cinemaDefault && (
+            <button
+              key="shape-cinema"
+              type="button"
+              onClick={() => {
+                pickVenue(cinemaDefault);
+                setStep(2);
+              }}
+              className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
+              style={{
+                borderColor: shape === "cinema" ? "#C9A227" : "#C9A22744",
+                boxShadow:
+                  shape === "cinema"
+                    ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
+                    : undefined,
+              }}
+              aria-label={dict.layoutCinema}
+            >
+              <div className="p-3" style={{ background: previewTheme(cinemaDefault.theme).bg }}>
+                <SeatMap
+                  tables={layouts[cinemaDefault.id] ?? []}
+                  theme={previewTheme(cinemaDefault.theme)}
+                  compact
+                  showLegend={false}
+                />
+              </div>
+              <span className="block p-4">
+                <span className="block font-serif text-2xl font-semibold">
+                  {dict.layoutCinema}
+                </span>
+                <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
+                  {dict.shapeCinema}
+                </span>
               </span>
-              {/* Plain line saying what this venue changes: shape + seats. */}
-              <span className="mt-1 block text-xs font-semibold" style={{ color: "#8A6D1B" }}>
-                {venue.layout === "cinema" ? dict.shapeCinema : dict.shapeRound}
-              </span>
-              <span className="mt-1 block text-xs opacity-70">
-                {venueTagline(venue, lang)}
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
+            </button>
+          )}
+        </div>
+      ) : (
+        // Step 2 — the LOOK. One card per venue of the chosen shape:
+        // the theme is the only thing that changes now, and each card's
+        // one line says which look it is. Cinema has a single look —
+        // its dark theme is fixed, and the line says so.
+        <>
+          <p className="mt-8">
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="text-sm underline"
+            >
+              ← {dict.backToShape}
+            </button>
+          </p>
+          {shape === "cinema" && (
+            <p className="mt-4 text-sm opacity-70">{dict.themeCinemaFixed}</p>
+          )}
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            {orderedVenues(venues.filter((venue) => venue.layout === shape)).map((venue) => (
+                <button
+                  key={venue.id}
+                  type="button"
+                  onClick={() => pickVenue(venue)}
+                  className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
+                  style={{
+                    borderColor:
+                      venue.id === venueId ? "#C9A227" : "#C9A22744",
+                    boxShadow:
+                      venue.id === venueId
+                        ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
+                        : undefined,
+                  }}
+                >
+                  <div className="p-3" style={{ background: previewTheme(venue.theme).bg }}>
+                    <SeatMap
+                      tables={layouts[venue.id] ?? []}
+                      theme={previewTheme(venue.theme)}
+                      compact
+                      showLegend={false}
+                    />
+                  </div>
+                  <span className="block p-4">
+                    <span className="block font-serif text-2xl font-semibold">
+                      {venueName(venue, lang)}
+                    </span>
+                    <span className="block text-sm opacity-70">
+                      {venueCity(venue, lang)} · {venue.capacity} {dict.guests}
+                    </span>
+                    <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
+                      {themeLine(venue)}
+                    </span>
+                  </span>
+                </button>
+              ))}
+          </div>
+        </>
+      )}
 
       {/* Optional venue photo — organizer-provided only. */}
       <section
@@ -369,6 +508,12 @@ export default function NewEventForm({
           >
             + {dict.addMeal}
           </button>
+          {meals.length >= 6 && (
+            <p className="mt-2 text-xs opacity-60">{dict.mealMax}</p>
+          )}
+          {meals.length <= 1 && (
+            <p className="mt-2 text-xs opacity-60">{dict.mealRequired}</p>
+          )}
         </div>
         <label className="block">
           <span className="eyebrow opacity-70">{dict.inviteText}</span>
@@ -415,14 +560,21 @@ export default function NewEventForm({
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={create}
-            disabled={saving || !name.trim() || !date}
-            className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
-          >
-            {saving ? dict.loading : dict.createEvent}
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={create}
+              disabled={saving || !name.trim() || !date}
+              className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+            >
+              {saving ? dict.loading : dict.createEvent}
+            </button>
+            {(!name.trim() || !date) && (
+              <p className="mt-2 text-center text-xs opacity-60">
+                {dict.createNeedsDetails}
+              </p>
+            )}
+          </>
         )}
       </div>
     </main>

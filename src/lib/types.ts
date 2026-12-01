@@ -37,12 +37,105 @@ export interface VenueTheme {
  * `venue.theme` directly — or a theme picked in Settings silently does
  * nothing. Pure and client-safe: it lives here (not in venues.ts, which
  * imports the server-only database) so client components can use it.
+ *
+ * `dark` is the viewer's dark-mode choice (from next-themes). It only
+ * re-derives colours — the venue's identity (which hues, which shape)
+ * is unchanged. A dark theme is NOT the light theme inverted: see
+ * toDarkTheme below.
  */
 export function effectiveTheme(
   event: { themeOverride: VenueTheme | null },
   venue: Venue,
+  dark = false,
 ): VenueTheme {
-  return event.themeOverride ?? venue.theme;
+  const base = event.themeOverride ?? venue.theme;
+  return dark ? toDarkTheme(base) : base;
+}
+
+/** Parse "#RRGGBB" into 0–255 channels. */
+export function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace("#", "");
+  return [
+    parseInt(h.slice(0, 2), 16),
+    parseInt(h.slice(2, 4), 16),
+    parseInt(h.slice(4, 6), 16),
+  ];
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const c = (v: number) =>
+    Math.round(Math.max(0, Math.min(255, v)))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${c(r)}${c(g)}${c(b)}`;
+}
+
+/** Linear mix of two hex colours: t=0 gives a, t=1 gives b. */
+export function mixHex(a: string, b: string, t: number): string {
+  const [r1, g1, b1] = hexToRgb(a);
+  const [r2, g2, b2] = hexToRgb(b);
+  return rgbToHex(
+    r1 + (r2 - r1) * t,
+    g1 + (g2 - g1) * t,
+    b1 + (b2 - b1) * t,
+  );
+}
+
+/** WCAG relative luminance (0–1) for a hex colour. */
+export function relativeLuminance(hex: string): number {
+  const [r, g, b] = hexToRgb(hex).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** WCAG contrast ratio between two hex colours (1–21). */
+export function contrastRatio(a: string, b: string): number {
+  const l1 = relativeLuminance(a);
+  const l2 = relativeLuminance(b);
+  const [hi, lo] = l1 >= l2 ? [l1, l2] : [l2, l1];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * Derive a venue's dark-mode palette from its light palette.
+ *
+ * Researched dark-mode rules (Material Design / WCAG 2.2):
+ * - Never pure black (#000) — halation makes text edges shimmer; the
+ *   darkest surface here is the venue's own dark tone, deepened 8%.
+ * - Never pure white text — the light tone is used as-is (all four
+ *   venues' light tones are warm off-whites, ~#F5EEDD–#FAF6EF).
+ * - Depth comes from lightness, not shadow (shadows don't read on
+ *   dark): surface is one step lighter than the background.
+ * - Brand colours are lightened slightly for dark backgrounds so the
+ *   gold accent still reads as gold, not neon; burgundy is lightened
+ *   more, because dark red on a dark background is invisible.
+ * - Luminance-aware: the darker of (bg, ink) becomes the background,
+ *   the lighter becomes the text — so the already-dark venues
+ *   (Metropolitan, Summit) barely change, and the light venues
+ *   (Grand Hall, Garden Terrace) invert cleanly while keeping their
+ *   own hues. The venue's identity survives the switch.
+ * - Contrast is proven, not assumed: tests/dark-theme.test.ts asserts
+ *   ≥4.5:1 for text on background and muted text on surface, for
+ *   every venue.
+ */
+export function toDarkTheme(theme: VenueTheme): VenueTheme {
+  const darkBg = relativeLuminance(theme.bg) <= relativeLuminance(theme.ink)
+    ? mixHex(theme.bg, "#000000", 0.08)
+    : mixHex(theme.ink, "#000000", 0.08);
+  const darkInk = relativeLuminance(theme.bg) >= relativeLuminance(theme.ink)
+    ? theme.bg
+    : theme.ink;
+  return {
+    bg: darkBg,
+    surface: mixHex(darkBg, darkInk, 0.09),
+    ink: darkInk,
+    muted: mixHex(darkInk, darkBg, 0.25),
+    gold: mixHex(theme.gold, "#FFFFFF", 0.12),
+    goldDeep: theme.goldDeep,
+    burgundy: mixHex(theme.burgundy, "#FFFFFF", 0.3),
+  };
 }
 
 export interface Venue {

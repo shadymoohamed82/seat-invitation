@@ -2,8 +2,9 @@ import Link from "next/link";
 import { listEvents } from "@/lib/events";
 import { listVenues } from "@/lib/venues";
 import { LanguageToggle } from "@/components/LanguageProvider";
+import { ThemeToggle } from "@/components/ui";
 import { cookies } from "next/headers";
-import { getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
+import { formatEventDateTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,10 @@ export default async function Home() {
             {dict.tagline}
           </h1>
         </div>
-        <LanguageToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
       </header>
 
       <div className="mt-8 flex flex-wrap gap-3">
@@ -58,7 +62,7 @@ export default async function Home() {
                 <li key={event.id}>
                   <Link
                     href={`/events/${event.id}`}
-                    className="block overflow-hidden rounded-2xl border bg-white/60 shadow-sm transition hover:shadow-md"
+                    className="card-hover block overflow-hidden rounded-2xl border bg-white/60 shadow-sm"
                     style={{ borderColor: "#C9A22744" }}
                   >
                     {/* Slim theme strip only — the venue name used to
@@ -84,17 +88,7 @@ export default async function Home() {
                       <p className="mt-1 text-sm opacity-70">
                         {venue ? `${venueName(venue, lang)} · ` : ""}
                         <span className="whitespace-nowrap">
-                          {new Date(event.date).toLocaleDateString(undefined, {
-                            weekday: "long",
-                            year: "numeric",
-                            month: "long",
-                            day: "numeric",
-                          })}{" "}
-                          ·{" "}
-                          {new Date(event.date).toLocaleTimeString(undefined, {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
+                          {formatEventDateTime(new Date(event.date), lang)}
                         </span>
                       </p>
                     </div>

@@ -12,10 +12,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ErrorNotice } from "@/components/ui";
+import { useTheme } from "next-themes";
+import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
 import HostGate from "@/components/dashboard/HostGate";
 import { withHost } from "@/lib/host-client";
-import type { Event, Venue, VenueTheme } from "@/lib/types";
+import { toDarkTheme, type Event, type Venue, type VenueTheme } from "@/lib/types";
 
 /** ISO date-time → the "YYYY-MM-DDTHH:mm" a datetime-local input needs. */
 function toLocalInput(iso: string): string {
@@ -83,7 +84,7 @@ export default function SettingsForm({
     if (mealOptions.length < 1) {
       setNotice({
         title: dict.errorTitle,
-        reason: "At least one meal option is required — the guest picks one when they confirm.",
+        reason: dict.mealRequired,
         action: dict.errorNext,
       });
       return;
@@ -142,15 +143,27 @@ export default function SettingsForm({
     );
   }
   if (!event) {
+    // Skeleton, shaped like the settings form — no blank page.
     return (
-      <main className="mx-auto max-w-3xl px-4 pt-16 text-center">
-        <p>{dict.loading}</p>
+      <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
+        <Skeleton className="h-3 w-32 rounded-full" />
+        <Skeleton className="mt-2 h-10 w-1/2 rounded-2xl" />
+        <Skeleton className="mt-6 h-56 rounded-2xl" />
+        <Skeleton className="mt-6 h-40 rounded-2xl" />
+        <Skeleton className="mt-6 h-14 w-full rounded-full" />
       </main>
     );
   }
 
   const venue = venues.find((v) => v.id === event.venueId);
-  const theme: VenueTheme = event.themeOverride ?? venue?.theme ?? venues[0].theme;
+  // Dark mode re-derives the palette (see lib/types.ts) — the settings
+  // page is venue-themed, so it must not stay light in dark mode.
+  const { resolvedTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
+  const baseTheme: VenueTheme =
+    event.themeOverride ?? venue?.theme ?? venues[0].theme;
+  const theme = dark ? toDarkTheme(baseTheme) : baseTheme;
+  const previewTheme = (t: VenueTheme) => (dark ? toDarkTheme(t) : t);
 
   return (
     <main
@@ -165,7 +178,10 @@ export default function SettingsForm({
             </p>
             <h1 className="font-serif mt-1 text-4xl font-semibold">{dict.eventSettings}</h1>
           </div>
-          <LanguageToggle />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
         </header>
 
         <p className="mt-4">
@@ -260,6 +276,12 @@ export default function SettingsForm({
             >
               + {dict.addMeal}
             </button>
+            {meals.length >= 6 && (
+              <p className="mt-2 text-xs opacity-60">{dict.mealMax}</p>
+            )}
+            {meals.length <= 1 && (
+              <p className="mt-2 text-xs opacity-60">{dict.mealRequired}</p>
+            )}
           </div>
 
           <label className="block">
@@ -311,6 +333,9 @@ export default function SettingsForm({
             >
               + {dict.addQuestion}
             </button>
+            {questions.length >= 4 && (
+              <p className="mt-2 text-xs opacity-60">{dict.questionMax}</p>
+            )}
           </div>
 
           <div className="block">
@@ -342,7 +367,10 @@ export default function SettingsForm({
                 >
                   <span
                     className="inline-block h-3 w-3 rounded-full border"
-                    style={{ background: v.theme.bg, borderColor: v.theme.gold }}
+                    style={{
+                      background: previewTheme(v.theme).bg,
+                      borderColor: previewTheme(v.theme).gold,
+                    }}
                   />
                   {v.name}
                 </button>
@@ -358,6 +386,11 @@ export default function SettingsForm({
           >
             {saving ? dict.loading : dict.saveSettings}
           </button>
+          {!saving && (!name.trim() || !date) && (
+            <p className="mt-2 text-center text-xs opacity-60">
+              {dict.createNeedsDetails}
+            </p>
+          )}
         </div>
       </div>
     </main>

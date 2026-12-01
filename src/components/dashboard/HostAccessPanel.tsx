@@ -94,11 +94,8 @@ export default function HostAccessPanel({
             type="button"
             onClick={regenerate}
             disabled={busy}
-            className="rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
-            style={{
-              borderColor: arming ? "#B3261E" : `${theme.gold}88`,
-              color: arming ? "#B3261E" : undefined,
-            }}
+            className={`rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${arming ? "btn-danger-armed" : ""}`}
+            style={arming ? undefined : { borderColor: `${theme.gold}88` }}
           >
             {busy
               ? dict.loading

@@ -2,7 +2,82 @@
 
 /** Small shared client bits: copy-link button, countdown, hold timer. */
 import { useEffect, useState } from "react";
+import { useTheme } from "next-themes";
 import { useLang } from "./LanguageProvider";
+
+/**
+ * Theme toggle — light / dark / system, cycling in that order.
+ *
+ * Researched pattern (next-themes): the server does not know the
+ * theme, so the control renders only after mount — otherwise the
+ * server HTML (no icon) and the client HTML (sun/moon) mismatch and
+ * React warns. The choice is persisted by next-themes (localStorage)
+ * and "System" follows the OS until the user picks otherwise.
+ */
+export function ThemeToggle() {
+  const { dict } = useLang();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  if (!mounted) {
+    // Same size as the real button, so the header never jumps.
+    return <span className="h-7 w-7 shrink-0 rounded-full border border-current opacity-0" aria-hidden />;
+  }
+  const order = ["light", "dark", "system"] as const;
+  const current = (order as readonly string[]).includes(theme ?? "")
+    ? (theme as (typeof order)[number])
+    : "system";
+  const next = order[(order.indexOf(current) + 1) % order.length];
+  const label =
+    current === "light"
+      ? dict.themeLight
+      : current === "dark"
+        ? dict.themeDark
+        : dict.themeSystem;
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(next)}
+      title={`${dict.themeMode}: ${label}`}
+      aria-label={`${dict.themeMode}: ${label}`}
+      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current opacity-80 transition hover:opacity-100 focus-visible:opacity-100"
+    >
+      {current === "light" ? (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+        </svg>
+      ) : current === "dark" ? (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4" aria-hidden>
+          <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4" aria-hidden>
+          <rect x="2" y="4" width="20" height="13" rx="2" />
+          <path d="M8 21h8M12 17v4" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+/**
+ * Skeleton loading block — the shimmer placeholder (researched: skeletons
+ * beat spinners because they show the page's shape, so nothing jumps
+ * when the real content arrives). Colours come from CSS vars so the
+ * shimmer adapts to light AND dark; the animation stops entirely under
+ * prefers-reduced-motion (see globals.css). role="status" so a screen
+ * reader announces loading instead of silence.
+ */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return (
+    <div
+      role="status"
+      aria-label="Loading"
+      className={`skeleton ${className}`}
+    />
+  );
+}
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const { dict } = useLang();

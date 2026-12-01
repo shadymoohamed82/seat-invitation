@@ -14,7 +14,7 @@
  * says "Reminder ready", not "sent".
  */
 import { useLang } from "@/components/LanguageProvider";
-import { venueName } from "@/lib/i18n";
+import { formatEventDate, venueName } from "@/lib/i18n";
 import type { Event, GuestView, Venue, VenueTheme } from "@/lib/types";
 
 export default function NonResponders({
@@ -36,12 +36,7 @@ export default function NonResponders({
 }) {
   const { dict, lang } = useLang();
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const dateText = new Date(event.date).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const dateText = formatEventDate(new Date(event.date), lang);
 
   function remindUrl(guest: GuestView): string {
     const link = `${origin}/invite/${guest.token}`;
@@ -64,7 +59,7 @@ export default function NonResponders({
       </h2>
       <p className="mt-1 text-sm opacity-70">{dict.remindWhat}</p>
       {nonResponders.length === 0 ? (
-        <p className="mt-2 text-sm opacity-70">—</p>
+        <p className="mt-2 text-sm opacity-70">{dict.allReplied}</p>
       ) : (
         <ul className="mt-3 space-y-2">
           {nonResponders.slice(0, 20).map((g) => (

@@ -10,7 +10,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ErrorNotice } from "@/components/ui";
+import { ThemeToggle, ErrorNotice } from "@/components/ui";
+import { formatEventTime } from "@/lib/i18n";
 import {
   drainOutbox,
   loadOutbox,
@@ -28,7 +29,7 @@ interface CheckInOutcome {
 }
 
 export default function CheckInPage() {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CheckInOutcome | null>(null);
@@ -209,7 +210,10 @@ export default function CheckInPage() {
           </p>
           <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.scanOrType}</h1>
         </div>
-        <LanguageToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
       </header>
 
       {/* What this page IS — a first-time host must get it in one glance:
@@ -275,7 +279,7 @@ export default function CheckInPage() {
               className="mt-3 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
               style={{ borderColor: "#C9A22788" }}
             >
-              ✕
+              {dict.stopCamera}
             </button>
           </>
         )}
@@ -311,6 +315,9 @@ export default function CheckInPage() {
         >
           {busy ? dict.loading : dict.checkInButton}
         </button>
+        {!busy && !code.trim() && (
+          <p className="mt-2 text-center text-sm opacity-70">{dict.enterCodeFirst}</p>
+        )}
       </section>
 
       {error && (
@@ -343,10 +350,7 @@ export default function CheckInPage() {
           </p>
           <p className="mt-1 text-sm opacity-70">
             {dict.enteredAt}{" "}
-            {new Date(result.enteredAt).toLocaleTimeString(undefined, {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
+            {formatEventTime(new Date(result.enteredAt), lang)}
           </p>
         </section>
       )}

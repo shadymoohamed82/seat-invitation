@@ -87,12 +87,16 @@ function seatFill(seat: SeatView, mine: boolean, theme: VenueTheme): string {
 const SeatDot = memo(function SeatDot({
   seat,
   mine,
+  selected,
   theme,
   size,
   tableLabel,
 }: {
   seat: SeatView;
   mine: boolean;
+  /** Host-selected (VIP assign, swap) — the same gold ring as "mine",
+   * so "selected" always means the same thing (v1.3). */
+  selected: boolean;
   theme: VenueTheme;
   size: number;
   tableLabel: string;
@@ -103,6 +107,7 @@ const SeatDot = memo(function SeatDot({
         "seat-dot block rounded-full border",
         seat.status === "FREE" ? "seat-dot-available" : "",
         mine ? "seat-dot-mine" : "",
+        selected && !mine ? "seat-dot-selected" : "",
         seat.status === "HELD" && !mine ? "seat-dot-held" : "",
       ].join(" ")}
       style={{
@@ -400,6 +405,7 @@ export const SeatMap = memo(function SeatMap({
                   <SeatDot
                     seat={seat}
                     mine={mine}
+                    selected={selected}
                     theme={theme}
                     size={size}
                     tableLabel={table.label}
@@ -464,7 +470,7 @@ export const SeatMap = memo(function SeatMap({
       </div>
 
       {showLegend && (
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs" style={{ color: theme.ink }}>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs" style={{ color: theme.ink }}>
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: theme.gold, boxShadow: `0 0 8px ${theme.gold}` }} />
             {dict.free}

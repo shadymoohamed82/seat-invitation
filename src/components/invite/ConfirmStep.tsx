@@ -65,21 +65,21 @@ export default function ConfirmStep({
           onDismiss={onDismissNotice}
         />
       )}
-      <div className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: `${theme.gold}44` }}>
+      <div className="mt-6 rounded-2xl border bg-white/60 p-6 shadow-md" style={{ borderColor: `${theme.gold}44` }}>
         <p className="font-semibold">{seatsSummary}</p>
         {holdExpiresAt && guest.mode !== "assigned" && (
           <p className="mt-1 text-sm">
             <HoldTimer expiresAt={holdExpiresAt} onExpire={onHoldExpired} />
           </p>
         )}
-        <h3 className="mt-5 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
-        <div className="mt-3 grid grid-cols-2 gap-3">
+        <h3 className="mt-6 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
+        <div className="mt-4 grid grid-cols-2 gap-4">
           {event.mealOptions.map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => onMeal(m)}
-              className="rounded-2xl border-2 p-4 text-center font-semibold transition"
+              className="rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md"
               style={{
                 borderColor: meal === m ? theme.gold : `${theme.gold}44`,
                 background: meal === m ? `${theme.gold}22` : "transparent",
@@ -103,7 +103,7 @@ export default function ConfirmStep({
           type="button"
           onClick={onConfirm}
           disabled={busy || !meal}
-          className="btn-gold mt-5 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+          className="btn-gold mt-6 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
         >
           {busy ? dict.loading : dict.confirmBooking}
         </button>
@@ -117,7 +117,7 @@ export default function ConfirmStep({
           <button
             type="button"
             onClick={onChangeSeat}
-            className="mt-3 w-full text-sm underline opacity-70"
+            className="mt-4 w-full text-sm underline opacity-70"
           >
             {dict.changeSeat}
           </button>

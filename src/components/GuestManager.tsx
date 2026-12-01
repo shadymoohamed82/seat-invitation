@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { CopyButton, ErrorNotice } from "@/components/ui";
+import { ThemeToggle, CopyButton, ErrorNotice } from "@/components/ui";
 import HostGate from "@/components/dashboard/HostGate";
 import { withHost } from "@/lib/host-client";
 import { seatDisplayLabel } from "@/lib/i18n";
@@ -192,7 +192,10 @@ export default function GuestManager({ eventId }: { eventId: string }) {
           </p>
           <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.guests}</h1>
         </div>
-        <LanguageToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
       </header>
 
       <p className="mt-4">
@@ -356,7 +359,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
           {dict.guests} ({guests.length})
         </h2>
         {guests.length === 0 ? (
-          <p className="mt-2 text-sm opacity-70">—</p>
+          <p className="mt-2 text-sm opacity-70">{dict.noGuestsYet}</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {guests.map((g) => (

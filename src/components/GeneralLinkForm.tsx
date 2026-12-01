@@ -9,13 +9,15 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ErrorNotice } from "@/components/ui";
-import { effectiveTheme } from "@/lib/types";
-import { venueName } from "@/lib/i18n";
+import { useTheme } from "next-themes";
+import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
+import { effectiveTheme, toDarkTheme } from "@/lib/types";
+import { formatEventDate, venueName } from "@/lib/i18n";
 import type { Event, Venue } from "@/lib/types";
 
 export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   const { lang, dict } = useLang();
+  const { resolvedTheme } = useTheme();
   const router = useRouter();
   const [event, setEvent] = useState<Event | null>(null);
   const [venue, setVenue] = useState<Venue | null>(null);
@@ -96,21 +98,31 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     );
   }
   if (!event) {
+    // Skeleton, shaped like the name form — no blank page.
     return (
-      <main className="mx-auto max-w-xl px-4 pt-16 text-center">
-        <p>{dict.loading}</p>
+      <main className="mx-auto max-w-xl px-4 pt-16" aria-busy="true">
+        <div className="flex flex-col items-center">
+          <Skeleton className="h-14 w-72 rounded-2xl" />
+          <Skeleton className="mt-4 h-4 w-56 rounded-2xl" />
+          <Skeleton className="mt-8 h-12 w-full max-w-sm rounded-2xl" />
+          <Skeleton className="mt-4 h-12 w-full max-w-sm rounded-full" />
+        </div>
       </main>
     );
   }
 
-  const theme = event && venue ? effectiveTheme(event, venue) : venue?.theme;
+  // Dark mode re-derives the venue palette (see lib/types.ts). The
+  // venue-only fallback matters too: the closed-link screen has no
+  // event, and it must not flash light in dark mode.
+  const dark = resolvedTheme === "dark";
+  const theme =
+    event && venue
+      ? effectiveTheme(event, venue, dark)
+      : venue
+        ? toDarkTheme(venue.theme)
+        : undefined;
   const date = new Date(event.date);
-  const dateStr = date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const dateStr = formatEventDate(date, lang);
 
   // The host may have switched this event to private invitations or
   // closed the general link. Say so up front — never show a name form
@@ -120,11 +132,17 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     return (
       <main
         className="min-h-screen"
-        style={{ background: theme?.bg ?? "#FAF6EF", color: theme?.ink ?? "#3B2A1E" }}
+        style={{ background: theme?.bg ?? (dark ? "#171310" : "#FAF6EF"), color: theme?.ink ?? (dark ? "#F5EEDD" : "#3B2A1E") }}
       >
         <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
           <div className="flex justify-end">
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <div className="flex items-center gap-2">
+            <ThemeToggle />
             <LanguageToggle />
+          </div>
+            </div>
           </div>
           <section className="rise mt-6 text-center">
             <h1 className="font-script mt-6 text-6xl leading-tight">{event.name}</h1>
@@ -147,11 +165,14 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   return (
     <main
       className="min-h-screen"
-      style={{ background: theme?.bg ?? "#FAF6EF", color: theme?.ink ?? "#3B2A1E" }}
+      style={{ background: theme?.bg ?? (dark ? "#171310" : "#FAF6EF"), color: theme?.ink ?? (dark ? "#F5EEDD" : "#3B2A1E") }}
     >
       <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
         <div className="flex justify-end">
-          <LanguageToggle />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
         </div>
         <section className="rise mt-6 text-center">
           {venue?.photo && (

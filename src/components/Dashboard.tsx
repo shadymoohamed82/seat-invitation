@@ -20,11 +20,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
+import { useTheme } from "next-themes";
 import { SeatMap } from "@/components/SeatMap";
-import { ErrorNotice } from "@/components/ui";
+import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
 import { getHostSecret, withHost } from "@/lib/host-client";
 import { effectiveTheme } from "@/lib/types";
-import { venueCity, venueName } from "@/lib/i18n";
+import { formatEventDateTime, venueCity, venueName } from "@/lib/i18n";
 import type { Event, GuestView, SeatView, TableWithSeats, Venue } from "@/lib/types";
 import HostGate from "./dashboard/HostGate";
 import StatsSection, { type DashboardStats } from "./dashboard/StatsSection";
@@ -51,6 +52,7 @@ interface DashboardData {
 
 export default function Dashboard({ eventId }: { eventId: string }) {
   const { dict, lang } = useLang();
+  const { resolvedTheme } = useTheme();
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [assignGuestId, setAssignGuestId] = useState("");
@@ -243,9 +245,27 @@ export default function Dashboard({ eventId }: { eventId: string }) {
     );
   }
   if (!data) {
+    // Skeleton, shaped like the dashboard (stat cards + map + sections)
+    // — the page never shows a blank "Loading…" while the host waits.
     return (
-      <main className="mx-auto max-w-3xl px-4 pt-16 text-center">
-        <p>{dict.loading}</p>
+      <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex-1">
+            <Skeleton className="h-3 w-32 rounded-full" />
+            <Skeleton className="mt-2 h-10 w-3/4 rounded-2xl" />
+            <Skeleton className="mt-2 h-4 w-1/2 rounded-2xl" />
+          </div>
+          <Skeleton className="h-7 w-20 shrink-0 rounded-full" />
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Skeleton className="h-24 rounded-2xl" />
+          <Skeleton className="h-24 rounded-2xl" />
+          <Skeleton className="h-24 rounded-2xl" />
+          <Skeleton className="h-24 rounded-2xl" />
+        </div>
+        <Skeleton className="mt-3 h-72 rounded-2xl" />
+        <Skeleton className="mt-6 h-40 rounded-2xl" />
+        <Skeleton className="mt-6 h-40 rounded-2xl" />
       </main>
     );
   }
@@ -267,7 +287,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
   const { event, venue, tables, stats, guests } = data;
   // The theme the host picked in Settings wins; otherwise the venue's
   // own theme. Never venue.theme directly (see venues.ts).
-  const theme = effectiveTheme(event, venue);
+  const theme = effectiveTheme(event, venue, resolvedTheme === "dark");
   const hostSecret = getHostSecret(eventId);
   const settingsHref = hostSecret
     ? `/events/${event.id}/settings?host=${encodeURIComponent(hostSecret)}`
@@ -289,20 +309,13 @@ export default function Dashboard({ eventId }: { eventId: string }) {
             </h1>
             <p className="mt-1 text-sm opacity-70">
               {venueName(venue, lang)} · {venueCity(venue, lang)} ·{" "}
-              {new Date(event.date).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
-                weekday: "long",
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}{" "}
-              ·{" "}
-              {new Date(event.date).toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", {
-                hour: "2-digit",
-                minute: "2-digit",
-              })}
+              {formatEventDateTime(new Date(event.date), lang)}
             </p>
           </div>
-          <LanguageToggle />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
         </header>
 
         {notice && (

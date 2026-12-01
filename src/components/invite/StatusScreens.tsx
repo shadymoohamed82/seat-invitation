@@ -13,7 +13,7 @@
  * line says the page is watching.
  */
 import { useLang } from "@/components/LanguageProvider";
-import { venueCity, venueName } from "@/lib/i18n";
+import { formatEventDate, formatEventTime, venueCity, venueName } from "@/lib/i18n";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
 
 export function DeclinedScreen({
@@ -29,7 +29,7 @@ export function DeclinedScreen({
   return (
     <section className="rise mt-10 text-center">
       <h2 className="font-serif text-4xl font-semibold">{dict.declinedTitle}</h2>
-      <p className="mt-3 text-sm opacity-80">{dict.declinedBody}</p>
+      <p className="mt-4 text-sm opacity-80">{dict.declinedBody}</p>
       <button
         type="button"
         onClick={onRejoin}
@@ -55,26 +55,18 @@ export function WaitingScreen({
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
-  const dateStr = date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-  const timeStr = date.toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const dateStr = formatEventDate(date, lang);
+  const timeStr = formatEventTime(date, lang);
 
   return (
     <section className="rise mt-10 text-center">
       <p className="eyebrow" style={{ color: theme.gold }}>
         {event.name}
       </p>
-      <h2 className="font-serif mt-3 text-4xl font-semibold">
+      <h2 className="font-serif mt-4 text-4xl font-semibold">
         {dict.waitingApprovalTitle}, {guestName}
       </h2>
-      <p className="mt-3 text-sm opacity-80">{dict.waitingApprovalWhy}</p>
+      <p className="mt-4 text-sm opacity-80">{dict.waitingApprovalWhy}</p>
       <p className="mt-4 text-sm opacity-80">
         {dateStr} · <span dir="ltr">{timeStr}</span>
         <br />

@@ -18,7 +18,7 @@ const en = {
   hostHome: "Host home",
   events: "Events",
   newEvent: "New event",
-  noEvents: "No events yet — create your first one.",
+  noEvents: "No events yet. Create your first one.",
   createEvent: "Create event",
   chooseVenue: "Choose your venue",
   newEventStep: "New event — Step 1",
@@ -27,7 +27,7 @@ const en = {
   continue: "Continue",
   venueNote: "The invitation and seat map will take this venue's look.",
   venuePhotoHint:
-    "Optional: add one photo of your venue. It is resized on your device before upload and shown as a small thumbnail guests can tap — never a big banner.",
+    "Optional — one photo of your venue. It is resized on your device first, then shown as a small thumbnail guests can tap.",
   addVenuePhoto: "Add a photo of the venue (optional)",
   dashboard: "Live dashboard",
   hallFillingUp: "The hall is filling up",
@@ -52,7 +52,7 @@ const en = {
   pasteList: "Paste your guest list",
   pasteHint:
     "One guest per line: name, optional seat count, optional group after |. Example: Sara — 2 | VIP",
-  uploadExcel: "Or upload an Excel file",
+  uploadExcel: "Upload an Excel file",
   parse: "Review list",
   reviewTitle: "Review before saving",
   saveGuests: "Save guests",
@@ -259,6 +259,10 @@ const en = {
   // Disabled buttons must say why (v1.2 — P1-4).
   pickMealFirst: "Pick a meal to continue.",
   enterNameFirst: "Enter your name to continue.",
+  enterCodeFirst: "Type the entry code to continue.",
+  enterHostLinkFirst: "Paste your host link to continue.",
+  // Camera.
+  stopCamera: "Stop camera",
   backToInvitation: "Back to invitation",
   waitingLive: "Waiting for approval — this page updates itself.",
   linesSkipped: "lines will be skipped",
@@ -278,6 +282,39 @@ const en = {
   themeHint: "The invitation and seat map follow this look.",
   themeVenueDefault: "Venue's own theme",
   saveSettings: "Save settings",
+  // Theme toggle — light / dark / system (v1.3, dark mode).
+  themeMode: "Theme",
+  themeLight: "Light",
+  themeDark: "Dark",
+  themeSystem: "System",
+  // Two-step venue picker (v1.3): shape first, look second. Each card
+  // gets one line saying exactly what it changes.
+  pickerStepShape: "Step 1 — The shape",
+  pickerStepTheme: "Step 2 — The look",
+  chooseTheme: "Choose the look",
+  backToShape: "Back to shape",
+  themeLineGrand: "Warm ivory and wood — the classic dinner look",
+  themeLineBlackGold: "Black and gold — the gala look",
+  themeLineGarden: "Fresh green — the outdoor evening look",
+  themeCinemaFixed:
+    "Cinema rows keep their dark theme — one look, made for the screen.",
+  // Seat map, explained in one line (v1.3): what gold and burgundy mean.
+  mapHint: "Tap a gold seat to hold it — gold is free, burgundy is taken.",
+  // The create button stays disabled until the event has a name and a
+  // date — and says so (v1.3).
+  createNeedsDetails: "Name the event and pick a date to continue.",
+  // Empty states (v1.3): every empty list says what will appear there.
+  allReplied: "Everyone has replied — nothing to chase.",
+  noGuestsYet: "No guests yet — import your list above and their links will appear here.",
+  noGuestsLinks:
+    "No guests yet — add them on the Guests page and their links will appear here.",
+  noUnseated: "Everyone has a seat.",
+  noSeated: "No one has a seat yet — seats appear here once guests book.",
+  suggestionsWhat: "We fill the emptiest tables first and keep groups together.",
+  // Meal limits, explained where the button goes quiet (v1.3).
+  mealRequired: "At least one meal is required — the guest picks one when they confirm.",
+  mealMax: "Up to 6 meal options.",
+  questionMax: "Up to 4 extra questions.",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -288,7 +325,7 @@ const ar: Dict = {
   hostHome: "الرئيسية",
   events: "الفعاليات",
   newEvent: "فعالية جديدة",
-  noEvents: "لا توجد فعاليات بعد — أنشئ أول فعالية.",
+  noEvents: "لا توجد فعاليات بعد. أنشئ أول فعالية.",
   createEvent: "إنشاء الفعالية",
   chooseVenue: "اختر المكان",
   newEventStep: "فعالية جديدة — الخطوة ١",
@@ -297,7 +334,7 @@ const ar: Dict = {
   continue: "متابعة",
   venueNote: "الدعوة وخريطة المقاعد ستأخذان شكل هذا المكان.",
   venuePhotoHint:
-    "اختياري: أضف صورة واحدة لمكانك. يتم تصغيرها على جهازك قبل الرفع وتظهر كمصغّرة صغيرة يمكن للضيوف الضغط عليها — وليست لافتة كبيرة أبداً.",
+    "اختياري — صورة واحدة لمكانك. يتم تصغيرها على جهازك أولاً، ثم تظهر كمصغّرة صغيرة يمكن للضيوف الضغط عليها.",
   addVenuePhoto: "أضف صورة للمكان (اختياري)",
   dashboard: "لوحة المتابعة الحيّة",
   hallFillingUp: "القاعة تمتلئ",
@@ -321,7 +358,7 @@ const ar: Dict = {
   importGuests: "استيراد الضيوف",
   pasteList: "الصق قائمة الضيوف",
   pasteHint: "ضيف في كل سطر: الاسم، وعدد مقاعد اختياري، ومجموعة اختيارية بعد |. مثال: سارة — 2 | VIP",
-  uploadExcel: "أو ارفع ملف Excel",
+  uploadExcel: "ارفع ملف Excel",
   parse: "مراجعة القائمة",
   reviewTitle: "راجع قبل الحفظ",
   saveGuests: "حفظ الضيوف",
@@ -507,6 +544,9 @@ const ar: Dict = {
     "مرحباً {name}! تذكير سريع عن {event} — {date} في {venue}. دعوتك الشخصية: {link}",
   pickMealFirst: "اختر وجبة للمتابعة.",
   enterNameFirst: "أدخل اسمك للمتابعة.",
+  enterCodeFirst: "اكتب كود الدخول للمتابعة.",
+  enterHostLinkFirst: "الصق رابط المضيف للمتابعة.",
+  stopCamera: "إيقاف الكاميرا",
   backToInvitation: "عودة إلى الدعوة",
   waitingLive: "بانتظار الموافقة — هذه الصفحة تتحدث من تلقاء نفسها.",
   linesSkipped: "أسطر سيتم تخطيها",
@@ -524,6 +564,29 @@ const ar: Dict = {
   themeHint: "الدعوة وخريطة المقاعد تتبعان هذا الشكل.",
   themeVenueDefault: "سمة المكان نفسه",
   saveSettings: "حفظ الإعدادات",
+  themeMode: "السمة",
+  themeLight: "فاتح",
+  themeDark: "داكن",
+  themeSystem: "النظام",
+  pickerStepShape: "الخطوة ١ — الشكل",
+  pickerStepTheme: "الخطوة ٢ — الشكل النهائي",
+  chooseTheme: "اختر الشكل النهائي",
+  backToShape: "عودة إلى الشكل",
+  themeLineGrand: "عاجي دافئ وخشب — الشكل الكلاسيكي للعشاء",
+  themeLineBlackGold: "أسود وذهبي — شكل الحفل الرسمي",
+  themeLineGarden: "أخضر منعش — شكل الأمسية الخارجية",
+  themeCinemaFixed: "صفوف السينما تحتفظ بسمتها الداكنة — شكل واحد صُمم للشاشة.",
+  mapHint: "اضغط على مقعد ذهبي لحجزه — الذهبي متاح، والعنابي محجوز.",
+  createNeedsDetails: "سمِّ الفعالية واختر التاريخ للمتابعة.",
+  allReplied: "ردّ الجميع — لا شيء لمتابعته.",
+  noGuestsYet: "لا ضيوف بعد — استورد قائمتك أعلاه وستظهر روابطهم هنا.",
+  noGuestsLinks: "لا ضيوف بعد — أضفهم من صفحة الضيوف وستظهر روابطهم هنا.",
+  noUnseated: "الجميع لديهم مقاعد.",
+  noSeated: "لا أحد لديه مقعد بعد — ستظهر المقاعد هنا بعد حجز الضيوف.",
+  suggestionsWhat: "نملأ الطاولات الأقل ازدحاماً أولاً ونُبقي المجموعات معاً.",
+  mealRequired: "وجبة واحدة على الأقل مطلوبة — يختار الضيف واحدة عند التأكيد.",
+  mealMax: "حتى ٦ خيارات وجبات.",
+  questionMax: "حتى ٤ أسئلة إضافية.",
 };
 
 export const dicts: Record<Lang, Dict> = { en, ar };
@@ -609,6 +672,37 @@ export function mealDisplayName(
   const i = mealOptions.indexOf(meal);
   if (i >= 0 && mealOptionsAr[i]) return mealOptionsAr[i];
   return meal;
+}
+
+/**
+ * Dates and times — ONE format on every screen (v1.3).
+ *
+ * Before, each screen formatted dates inline: most used the same
+ * options, but the home page and check-in used the browser-default
+ * locale, so the same event could read differently on two screens.
+ * Everything now goes through these two helpers — the format cannot
+ * drift again. English: "Friday, March 12, 2027 · 7:00 PM". Arabic:
+ * the same shape in ar-EG (Arabic-Indic digits, as the rest of the
+ * Arabic UI already uses).
+ */
+export function formatEventDate(date: Date, lang: Lang): string {
+  return date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+export function formatEventTime(date: Date, lang: Lang): string {
+  return date.toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+export function formatEventDateTime(date: Date, lang: Lang): string {
+  return `${formatEventDate(date, lang)} · ${formatEventTime(date, lang)}`;
 }
 
 /**

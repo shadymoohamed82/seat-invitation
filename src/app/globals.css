@@ -1,3 +1,33 @@
+/**
+ * Global styles — design tokens, dark mode, and motion.
+ *
+ * DESIGN SYSTEM (v1.3, modern luxury):
+ * - 60/30/10: venue background / ink / gold accent. Gold is an ACCENT
+ *   only — it frames and highlights, it never fills the page. The old
+ *   gold-gradient primary button is gone for exactly this reason: an
+ *   ink button with a gold edge reads expensive; a gold button shouts.
+ * - 8pt spacing: section gaps are 16/24/32px (Tailwind 4/6/8); card
+ *   padding is 16/24px. 4px steps survive only inside a label row.
+ * - Depth is light, never heavy: hairline gold borders + one soft
+ *   shadow per card. Mid-range phones stay fast — no blur shadows on
+ *   120 moving dots (that was the v1 slowness bug); the glow lives on
+ *   the hovered dot only.
+ * - Fonts: Cormorant Garamond (display serif) + Montserrat (UI sans)
+ *   + Great Vibes (script, names only) + Amiri/Cairo (Arabic).
+ *   Heavier weights (600–700) for headings and buttons so text reads
+ *   clearly at arm's length on a phone.
+ *
+ * DARK MODE (v1.3, researched — Material Design / WCAG 2.2):
+ * - next-themes sets a `dark` class on <html> before first paint
+ *   (blocking script, no flash). The class flips two layers here:
+ *   (1) these CSS overrides for the unthemed chrome (page background,
+ *   white cards, red/amber notice colours, native controls via
+ *   color-scheme); (2) the venue palette itself, re-derived in JS
+ *   (lib/types.ts toDarkTheme) and proven by contrast tests.
+ * - Never pure black (#000) or pure white (#FFF) text — halation.
+ *   Dark base is warm #171310; surfaces lift one step (#241D16).
+ * - Gold stays the accent in both modes, lightened slightly for dark.
+ */
 @import "@fontsource/cormorant-garamond/400.css";
 @import "@fontsource/cormorant-garamond/500.css";
 @import "@fontsource/cormorant-garamond/600.css";
@@ -18,6 +48,7 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
   --font-serif: "Cormorant Garamond", "Times New Roman", serif;
   --font-script: "Great Vibes", cursive;
   --font-sans: "Montserrat", system-ui, sans-serif;
@@ -35,6 +66,73 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Native controls (date picker, scrollbars, checkboxes) follow the theme. */
+html.dark {
+  color-scheme: dark;
+}
+
+/* The QR entry card is a paper ticket: it stays white with dark ink
+ * in BOTH modes. The dark .bg-white override below must not touch
+ * it — dark ink on a darkened card would make the entry code
+ * invisible (caught by the v1.3 dark screenshots). */
+.entry-ticket {
+  background: #fff;
+}
+
+/* Unthemed chrome in dark mode — pages with no venue theme (home,
+ * check-in, guests, settings) and every white/amber/red utility card.
+ * Venue-themed mains get their dark palette from toDarkTheme instead. */
+html.dark body {
+  background: #171310;
+  color: #f5eedd;
+}
+html.dark .bg-white {
+  background-color: #241d16;
+}
+html.dark .bg-white\/60 {
+  background-color: rgb(255 255 255 / 0.06);
+}
+html.dark .bg-white\/70 {
+  background-color: rgb(255 255 255 / 0.08);
+}
+html.dark .bg-black\/5 {
+  background-color: rgb(255 255 255 / 0.06);
+}
+html.dark .bg-\[\#FAF6EF\] {
+  background-color: #241d16;
+}
+html.dark .bg-amber-50 {
+  background-color: rgb(251 191 36 / 0.1);
+}
+html.dark .bg-amber-100 {
+  background-color: rgb(251 191 36 / 0.16);
+}
+html.dark .bg-red-50 {
+  background-color: rgb(239 68 68 / 0.12);
+}
+html.dark .text-red-900,
+html.dark .text-red-900\/80,
+html.dark .text-red-800 {
+  color: #fca5a5;
+}
+html.dark .text-amber-800 {
+  color: #fcd34d;
+}
+html.dark .border-amber-300 {
+  border-color: rgb(252 211 77 / 0.45);
+}
+html.dark .border-red-300 {
+  border-color: rgb(252 165 165 / 0.45);
+}
+/* Inputs inherit the page text colour; on dark pages that is light, so
+ * their borders must stay visible. (Their backgrounds are covered by
+ * the .bg-white override above.) */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  border-color: rgb(255 255 255 / 0.2);
+}
+
 /* Arabic: Cairo for UI text, Amiri for serif headings. */
 html[dir="rtl"] body {
   font-family: "Cairo", system-ui, sans-serif;
@@ -48,22 +146,166 @@ html[dir="rtl"] .font-script {
 
 /* Letterspaced caps — the "expensive" heading treatment (best practice). */
 .eyebrow {
-  letter-spacing: 0.35em;
-  text-transform: uppercase;
-  font-size: 0.68rem;
+  font-family: "Montserrat", "Cairo", system-ui, sans-serif;
+  font-size: 0.6875rem;
   font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
 }
 
-/* Gold shimmer on the primary button. */
+/**
+ * Primary button — deep ink, hairline gold border, ivory text.
+ * Gold is the accent here (the border), not the fill. In dark mode
+ * the ink lifts one step so the button still separates from the page.
+ */
 .btn-gold {
-  background: linear-gradient(135deg, #e7c873 0%, #c9a227 45%, #b08d3c 100%);
-  color: #2a1d13;
-  box-shadow:
-    0 10px 30px -8px rgba(176, 141, 60, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  background: #2a1d13;
+  color: #f5eedd;
+  border: 1px solid #c9a227;
+  box-shadow: 0 2px 10px rgb(42 29 19 / 0.18);
 }
-.btn-gold:active {
+.btn-gold:hover:not(:disabled) {
+  background: #3d2c1c;
+  border-color: #d9b84a;
+  box-shadow: 0 4px 16px rgb(42 29 19 / 0.24);
+}
+.btn-gold:active:not(:disabled) {
   transform: translateY(1px);
+}
+html.dark .btn-gold {
+  background: #3d2c1c;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
+}
+html.dark .btn-gold:hover:not(:disabled) {
+  background: #4d3a24;
+}
+
+/* Destructive action, armed state — the red must stay readable on
+ * dark too, so it lives in CSS, not an inline style. */
+.btn-danger-armed {
+  border-color: #b3261e;
+  color: #b3261e;
+}
+html.dark .btn-danger-armed {
+  border-color: #fca5a5;
+  color: #fca5a5;
+}
+
+/* Every clickable element gets a visible hover + focus state (v1.3).
+ * Focus is a gold ring — it reads on light and dark alike, and on
+ * every venue colour, because gold is the one constant accent. */
+button,
+a,
+input,
+select,
+textarea,
+[role="button"] {
+  transition-property: background-color, border-color, box-shadow, opacity;
+  transition-duration: 0.2s;
+  transition-timing-function: ease;
+}
+a:hover {
+  opacity: 0.85;
+}
+/* Buttons whose colours come from inline styles (theme gold, venue
+ * ink) cannot get a hover state from a stylesheet colour rule — the
+ * inline style wins. A brightness filter works on any of them, so
+ * every button brightens slightly on hover, in both themes. */
+button:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+:focus-visible {
+  outline: 2px solid #c9a227;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+html.dark :focus-visible {
+  outline-color: #d9b84a;
+}
+
+/* Venue / shape / theme cards — lift slightly on hover so a tap target
+ * feels alive. */
+.card-hover {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgb(42 29 19 / 0.14);
+}
+html.dark .card-hover:hover {
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+/* Entrance — one soft rise per screen, never a bounce. */
+.rise {
+  animation: rise 0.5s ease both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/**
+ * Skeleton loading (v1.3, researched): a shimmer block shaped like the
+ * content that is coming, so the page never jumps when data arrives.
+ * Colours are translucent so they adapt to light AND dark; the sweep
+ * is a background-position animation (compositor-friendly, no layout
+ * work). role="status" is set on the component itself.
+ */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    rgb(0 0 0 / 0.06) 25%,
+    rgb(0 0 0 / 0.12) 50%,
+    rgb(0 0 0 / 0.06) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+html.dark .skeleton {
+  background: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.06) 25%,
+    rgb(255 255 255 / 0.14) 50%,
+    rgb(255 255 255 / 0.06) 75%
+  );
+  background-size: 200% 100%;
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Thin gold hairline — the invitation divider. */
+.divider-diamond {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.divider-diamond::before,
+.divider-diamond::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    var(--theme-gold, #c9a227),
+    transparent
+  );
 }
 
 /* Seat dots. */
@@ -79,7 +321,23 @@ html[dir="rtl"] .font-script {
   transform: scale(1.25);
   box-shadow: 0 0 10px 1px rgba(201, 162, 39, 0.7);
 }
+.seat-dot:focus-visible {
+  outline: 2px solid #c9a227;
+  outline-offset: 2px;
+}
+/* The guest's own seat — a gold ring, not just a colour change, so a
+ * colour-blind guest can tell it apart. The inner ring uses
+ * --theme-bg, which the map sets from the (possibly dark) theme, so
+ * the ring always matches the hall behind it. */
 .seat-dot-mine {
+  box-shadow:
+    0 0 0 3px var(--theme-bg, #faf6ef),
+    0 0 0 5px var(--theme-gold, #c9a227),
+    0 0 18px 2px rgba(201, 162, 39, 0.8);
+}
+/* A seat the host selected (VIP assign, swap) — the same ring language
+ * as the guest's own seat, so "selected" always means the same thing. */
+.seat-dot-selected {
   box-shadow:
     0 0 0 3px var(--theme-bg, #faf6ef),
     0 0 0 5px var(--theme-gold, #c9a227),
@@ -98,36 +356,16 @@ html[dir="rtl"] .font-script {
   }
 }
 
-/* Subtle entrance animation for cards. */
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+/* Motion is a courtesy, not a requirement: if the guest asked the OS
+ * to reduce motion, everything stops moving. */
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .skeleton,
+  .seat-dot-held {
+    animation: none;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  .seat-dot-available:hover,
+  .card-hover:hover {
+    transform: none;
   }
-}
-.rise {
-  animation: rise 0.5s ease both;
-}
-
-/* Thin gold hairline with a diamond — the invitation divider. */
-.divider-diamond {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.divider-diamond::before,
-.divider-diamond::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(
-    to right,
-    transparent,
-    var(--theme-gold, #c9a227),
-    transparent
-  );
 }

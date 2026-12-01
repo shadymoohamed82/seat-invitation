@@ -24,7 +24,8 @@
  * Env: BASE_URL (default http://localhost:3000), EVENT_ID (default: the
  * first event from /api/events), HOST_SECRET (demo event's host secret),
  * OUT_DIR (default ./verify), CHROME_PATH
- * (default: the Playwright Chromium cache).
+ * (default: the Playwright Chromium cache), DARK=1 (dark-mode pass:
+ * every screenshot is taken in dark mode, with a -dark suffix).
  *
  * WARNING — the --guest walk registers test guests, holds seats and
  * confirms bookings. Run it ONLY against a scratch server, e.g.:
@@ -46,6 +47,12 @@ const CHROME =
     ".cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
   );
 const WITH_GUEST = process.argv.includes("--guest");
+/** DARK=1: screenshot every screen in dark mode too. next-themes
+ * persists the choice in localStorage ("theme" = "dark"); the init
+ * script below sets it before the first paint, exactly like a real
+ * returning dark-mode user. Screenshots get a -dark suffix. */
+const DARK = process.env.DARK === "1";
+const SFX = DARK ? "-dark" : "";
 
 /** Append the host secret to a host URL (the dashboard opens only
  * through the secret link — without it the page shows the host gate). */
@@ -56,6 +63,26 @@ function hostUrl(url: string): string {
 
 const DESKTOP = { width: 1280, height: 900 };
 const PHONE = { width: 390, height: 844 };
+
+/** A browser context that opens in the right theme. Without this,
+ * next-themes would read an empty localStorage and follow the (light)
+ * system preference — the dark screenshots would come out light. */
+async function newContext(
+  browser: import("playwright-core").Browser,
+  viewport: { width: number; height: number },
+) {
+  const ctx = await browser.newContext({ viewport });
+  if (DARK) {
+    await ctx.addInitScript(() => {
+      try {
+        window.localStorage.setItem("theme", "dark");
+      } catch {
+        /* private mode — the page still renders, just light */
+      }
+    });
+  }
+  return ctx;
+}
 
 type PerfRow = {
   page: string;
@@ -80,11 +107,11 @@ async function measure(page: import("playwright-core").Page, url: string, name: 
       totalKb: Math.round(total / 1024),
     };
   });
-  perf.push({ page: name, width: page.viewportSize()!.width, ...m });
+  perf.push({ page: `${name}${SFX}`, width: page.viewportSize()!.width, ...m });
 }
 
 async function shot(page: import("playwright-core").Page, name: string) {
-  await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
+  await page.screenshot({ path: path.join(OUT, `${name}${SFX}.png`), fullPage: true });
 }
 
 /** Fail if any two table boxes overlap or a table hangs off the map. */
@@ -134,7 +161,11 @@ async function main() {
   if (!eventId) {
     const res = await fetch(`${BASE}/api/events`);
     const data = (await res.json()) as { events?: Array<{ id: string }> };
-    eventId = data.events?.[0]?.id ?? "";
+    // /api/events lists newest first; the seeded demo event is the
+    // OLDEST, so take the last one. Taking the first breaks on a
+    // second run: the previous run's cinema event would be picked,
+    // and HOST_SECRET (the demo's) would 403 against it.
+    eventId = data.events?.[data.events.length - 1]?.id ?? "";
   }
   if (!eventId) throw new Error("No event found — is the server running with a seeded database?");
 
@@ -152,7 +183,7 @@ async function main() {
 
   for (const viewport of [DESKTOP, PHONE]) {
     const tag = viewport.width === 390 ? "390" : "1280";
-    const ctx = await browser.newContext({ viewport });
+    const ctx = await newContext(browser, viewport);
     const page = await ctx.newPage();
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(String(e)));
@@ -244,7 +275,7 @@ async function main() {
     // Dashboard again, now with guests — the per-guest links panel.
     for (const viewport of [DESKTOP, PHONE]) {
       const tag = viewport.width === 390 ? "390" : "1280";
-      const ctx = await browser.newContext({ viewport });
+      const ctx = await newContext(browser, viewport);
       const page = await ctx.newPage();
       await page.goto(hostUrl(`${BASE}/events/${eventId}`), { waitUntil: "networkidle" });
       await shot(page, `dashboard-guests-${tag}`);
@@ -271,7 +302,7 @@ async function main() {
     const ar = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
     for (const viewport of [DESKTOP, PHONE]) {
       const tag = viewport.width === 390 ? "390" : "1280";
-      const ctx = await ar.newContext({ viewport });
+      const ctx = await newContext(ar, viewport);
       await ctx.addCookies([
         { name: "seat-invitation-lang", value: "ar", domain: "localhost", path: "/" },
       ]);
@@ -327,7 +358,7 @@ async function guestWalk(
   token: string,
   prefix: string,
 ) {
-  const ctx = await browser.newContext({ viewport: PHONE });
+  const ctx = await newContext(browser, PHONE);
   const page = await ctx.newPage();
   await page.goto(`${BASE}/invite/${token}`, { waitUntil: "networkidle" });
   await shot(page, `${prefix}-invitation-390`);

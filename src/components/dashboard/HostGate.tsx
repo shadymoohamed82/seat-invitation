@@ -17,7 +17,7 @@
  */
 import { useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { CopyButton, ErrorNotice } from "@/components/ui";
+import { ThemeToggle, CopyButton, ErrorNotice } from "@/components/ui";
 import { extractHostSecret } from "@/lib/sanitize";
 import { saveHostSecret } from "@/lib/host-client";
 
@@ -101,7 +101,10 @@ export default function HostGate({
             {eventName} — {dict.hostGateWhy}
           </p>
         </div>
-        <LanguageToggle />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
       </header>
 
       {createdLink ? (
@@ -155,6 +158,9 @@ export default function HostGate({
           >
             {busy ? dict.loading : dict.hostGateButton}
           </button>
+          {!busy && !input.trim() && (
+            <p className="text-center text-sm opacity-70">{dict.enterHostLinkFirst}</p>
+          )}
           {!hasHostSecret && (
             <div className="border-t pt-4 text-center">
               <p className="text-sm opacity-70">{dict.hostGateNoLink}</p>

@@ -364,6 +364,226 @@ Screenshots in `verify/v1.2/` and `verify/v1.2-gate/` are PNGs and are
 
 ---
 
+## v1.3 — Design & polish round: two-step picker, luxury restyle, dark mode (2 December 2026, night)
+
+Shady's brief: visuals, effects and copy ONLY — **no logic, structure
+or API change, and the 72 tests stay green** — plus a proper dark mode
+(Shady's addition), researched first, with packages installed through
+npm where they help. Every screen was verified by reading the
+screenshots, light AND dark, EN + AR, at 1280/390 — not just by the
+harness's geometry checks. Screenshots: `verify/v1.3-design/` (68
+files: 34 light + 34 dark, every main screen; `before/` holds the
+pre-round baseline).
+
+### 1 — Venue picker in two steps
+**Was:** four venue cards in one grid; the three round-table cards
+showed the same map in different colours.
+**Now:** **Step 1 — the shape:** exactly two cards, "Round tables"
+next to "Cinema rows", each with its real map and ONE line saying what
+it changes ("Round tables around a dance floor — dinner style" /
+"Cinema rows facing a stage and main screen"). **Step 2 — the look:**
+the venues of the chosen shape (Black & gold / Garden / Grand), each
+with ONE line saying what it changes ("Black and gold — the gala
+look", "Fresh green — the outdoor evening look", "Warm ivory and wood
+— the classic dinner look"), a "← Back to shape" link, and the note
+that cinema rows keep their dark theme. Presentation only: the shape
+maps to the existing round/cinema layouts, the theme maps to the
+existing presets; the venue data model and APIs are untouched and
+existing events are unaffected.
+Two things the screenshots caught after the first build: (a) the round
+shape card first showed a DARK map — `venues.find(layout === "round")`
+returns the first venue the database happens to return, which is the
+Metropolitan Ballroom (black & gold), not the Grand Hall; the preview
+now names its canonical venue explicitly (Grand Hall for round, Summit
+Hall for cinema, with fallbacks). (b) Step 1 showed no selection — the
+form already has a venue underneath (`venues[0]`); the card whose
+shape matches the current venue now carries the gold ring, so the
+implicit choice is visible. Step-2 cards are listed in the product's
+own order (Grand Hall first), not the database's alphabetical order.
+Proven by `verify/v1.3-design/new-event-1280.png` (light) and
+`new-event-1280-dark.png`, `new-event-ar-390-dark.png`.
+
+### 2 — Modern luxury restyle (invitation, seat map, QR entry card)
+Layout and content are exactly as before; only the look changed.
+`src/app/globals.css` was rewritten as the single source of the
+tokens: **gold is an accent only** — the primary button is now deep
+ink `#2A1D13` with ivory text and a hairline gold border (was a gold
+gradient fill); eyebrow is Montserrat 600 at 0.28em letterspacing;
+guest name is `text-3xl font-bold` (was 2xl semibold), monogram seal
+`h-20 w-20` with a deeper shadow; the map sits in a `rounded-3xl
+shadow-xl` frame; meal cards and the entry ticket carry soft shadows;
+spacing follows an 8pt grid (mt-3 → mt-4 where it broke the grid).
+Stat numbers moved from serif to **sans bold with tabular figures**:
+Cormorant Garamond's 1 and 0 read as I and O at a glance, and the four
+dashboard numbers are the first thing a host reads — proven by
+`verify/v1.3-design/dashboard-390-dark.png` (2 / 1 / 0 / 1, 50%).
+
+### 3 — Respectable effects only
+- **Hover + focus on everything clickable:** all buttons, links,
+  inputs, selects and textareas get a 0.2s ease transition; hover is a
+  `brightness(1.07)` lift (works on inline-styled buttons where a
+  stylesheet colour would lose); `:focus-visible` is a 2px gold
+  `#c9a227` outline, offset 2px.
+- **Selected seat ring:** `.seat-dot-selected` — the same gold ring +
+  glow as a held seat (`0 0 0 3px var(--theme-bg), 0 0 0 5px
+  var(--theme-gold), 0 0 18px 2px rgba(201 162 39 /.8)`), so
+  "selected" always means the same thing; seat dots are keyboard
+  focusable with a gold outline.
+- **Skeleton loading** instead of blank space: a `Skeleton` component
+  (shape-matched shimmer, `role="status"`, `aria-busy`) replaced the
+  four blank "Loading…" states — dashboard (stat cards + map shape),
+  invitation, settings, general-link form.
+- **Transitions** are the existing 0.2s ease on controls plus the
+  step routing; nothing animated for its own sake, and
+  `prefers-reduced-motion` disables rise/shimmer/held animations and
+  hover transforms.
+
+### Dark mode — the researched way
+**Research first** (dark-mode implementation, contrast, skeletons):
+the no-flash rule is a timing problem — only a small synchronous inline
+script in `<head>` can set the theme class before first paint, so the
+library that injects it is used instead of a hand-rolled effect; a
+dark palette is its own system, never an inversion (no pure black,
+surfaces lighter by elevation, brand colours lightened 15–30%); WCAG
+2.2 AA 4.5:1 for normal text, 3:1 for large text; skeletons beat
+spinners.
+**Installed:** `next-themes` **0.4.6** (1 package, via npm) —
+`attribute="class"`, `defaultTheme="system"`, `enableSystem`,
+`disableTransitionOnChange`, `suppressHydrationWarning` on `<html>`,
+choice persisted in localStorage, toggle renders after mount only
+(same-size placeholder before mount, no header jump). The toggle
+cycles light → dark → system (sun / moon / monitor icons) and sits
+next to the language toggle on all 10 headers.
+**Theming:** `src/lib/types.ts` derives the dark palette from each
+venue theme (`toDarkTheme`): darker of bg/ink becomes the background
+(mixed 8% toward black), surface one step lighter (depth through
+lightness, not shadow), muted ink 25% toward background, gold
+lightened 12%, burgundy lightened 30% (dark red on dark is otherwise
+invisible). `tests/dark-theme.test.ts` (26 tests) proves, for every
+venue: ink on bg ≥ 4.5:1, muted on surface ≥ 4.5:1, gold on bg ≥ 3:1,
+burgundy distinct from gold, surface lighter than bg, never pure
+black/white. One test initially failed (garden muted 4.48:1) and the
+mix was corrected 0.30 → 0.25.
+**What the screenshots caught:** the QR entry card went invisible in
+dark mode — the global `html.dark .bg-white` override darkened the
+ticket while its text is forced dark ink. The ticket is now a
+dedicated `.entry-ticket` class that stays white with dark ink in
+BOTH modes (a paper ticket is white in any theme) — proven by
+`verify/v1.3-design/guest-entry-card-390-dark.png`.
+**Harness:** `scripts/verify-screens.ts` gained `DARK=1` (init script
+sets `localStorage.theme = "dark"` before first paint; `-dark`
+filenames). A 403 in the first dark run was a harness bug, not the
+product: it picked the newest event (the cinema one from the light
+run) while `HOST_SECRET` belonged to the demo event. Fixed — the
+harness now takes the OLDEST event (the seeded demo) when `EVENT_ID`
+is not given, and `EVENT_ID` can be passed explicitly.
+
+### 4 — Every element earns its place
+New one-line helpers and empty states (EN + AR): the map now says
+"Tap a gold seat to hold it — gold is free, burgundy is taken."; the
+suggestions section says "We fill the emptiest tables first and keep
+groups together."; empty states say what will appear ("Everyone has
+replied — nothing to chase.", "No one has a seat yet — seats appear
+here once guests book.", "Everyone has a seat."); the check-in button
+says "Type the entry code to continue." when disabled, the host-gate
+button "Paste your host link to continue."; meal/question limits are
+stated ("Up to 6 meal options.", "Up to 4 extra questions."); the
+camera stop button is labelled "Stop camera" (was a bare ✕). The
+"Create event" and "Save settings" buttons now say why they are
+disabled ("Name the event and pick a date to continue.") instead of
+just being grey.
+
+### 5 — Copy + one date format
+Every word was reviewed in EN + AR and shortened where it rambled
+("Optional — one photo of your venue. It is resized on your device
+first, then shown as a small thumbnail guests can tap." — the "never a
+big banner" clause is gone). Dates and times are now produced by ONE
+place, `formatEventDate` / `formatEventTime` /
+`formatEventDateTime` in `src/lib/i18n.ts`, used by every screen:
+"Friday, March 12, 2027 · 7:00 PM" (EN) / "الجمعة، ١٢ مارس ٢٠٢٧ ·
+٧:٠٠ م" (AR). The two stragglers that used the browser-default locale
+(home page, check-in entry time) are migrated; no inline
+`toLocaleDateString` / `toLocaleTimeString` remains outside `i18n.ts`.
+
+### Verification
+- `npm test`: **98/98 pass, 12 files** (was 72/72, 11 files; +26
+  dark-theme tests). No logic, API or test-behaviour change — the
+  only new tests prove the dark palette's contrast.
+- `npm run build`: passes, **30 routes**. First Load JS shared
+  103 kB; /events/[id] 147 kB, /invite/[token] 129 kB, /events/new
+  128 kB, /checkin 119 kB (each +3–4 kB vs v1.2 — the next-themes
+  provider + toggle).
+- `npm run verify:screens -- --guest` (production, fresh browser),
+  light AND dark (`DARK=1`): **PASS — no overlapping tables, no
+  overflow, no console errors.** First-load totals @1280, light:
+  home **216 KB** (~390 ms), dashboard **105 KB** (~90 ms), new-event
+  53 KB, guests 93 KB, settings 92 KB, check-in 10 KB, general-link
+  51 KB; dark is the same within 1 KB (home 217 KB, dashboard
+  106 KB) — dark mode adds no assets. Arabic first loads are heavier
+  (dashboard-ar 488 KB, guest-card-ar 203 KB) because the Arabic
+  fonts (Amiri + Cairo) are bundled locally and download once —
+  noted in v1.2, not a bug.
+- **Budget note, honest:** home is 216 KB vs the ~208 KB budget
+  (+8 KB) and dashboard 105 KB vs ~102 KB (+3 KB). The whole
+  overshoot is the next-themes package. The round decided it is worth
+  it (a correct no-flash system theme is the feature), but if Shady
+  wants the budget back, the toggle could be hand-rolled — at the
+  cost of a flash on first paint.
+- Screenshots were READ, not just generated: picker (light/dark/AR),
+  invitation, map, confirm, entry card, dashboard (EN/AR, light/dark),
+  home, check-in, guests, settings — every main screen in both modes.
+- Not verified in this round (unchanged): real-camera QR scan, a real
+  mid-range phone, Supabase/Postgres behaviour. The selected-seat
+  ring is proven by code (the `.seat-dot-selected` declaration is
+  identical to the already-rendered held-seat ring) — the harness
+  photographs the map before the hold, so no screenshot shows the
+  ring itself.
+
+### Files changed in v1.3
+`package.json`, `package-lock.json` (next-themes 0.4.6),
+`src/app/globals.css`, `src/app/layout.tsx`,
+`src/components/ThemeProvider.tsx` (new), `src/components/ui.tsx`,
+`src/lib/types.ts`, `src/lib/i18n.ts`,
+`src/components/NewEventForm.tsx`, `src/components/SeatMap.tsx`,
+`src/components/Dashboard.tsx`,
+`src/components/dashboard/StatsSection.tsx`,
+`src/components/InviteFlow.tsx`,
+`src/components/invite/InviteScreen.tsx`,
+`src/components/invite/HallStep.tsx`,
+`src/components/invite/ConfirmStep.tsx`,
+`src/components/invite/EntryCard.tsx`,
+`src/components/invite/StatusScreens.tsx`,
+`src/components/SettingsForm.tsx`,
+`src/components/GeneralLinkForm.tsx`,
+`src/components/GuestManager.tsx`, `src/components/CheckInPage.tsx`,
+`src/app/page.tsx`,
+`src/components/dashboard/NonResponders.tsx`,
+`src/components/dashboard/LinksPanel.tsx`,
+`src/components/dashboard/VipAssign.tsx`,
+`src/components/dashboard/SwapSection.tsx`,
+`src/components/dashboard/SuggestionsSection.tsx`,
+`src/components/dashboard/HostGate.tsx`,
+`src/components/dashboard/HostAccessPanel.tsx`, `scripts/verify-screens.ts`,
+`tests/dark-theme.test.ts` (new), `README.md`, `REPORT.md` (this
+file). Screenshots in `verify/v1.3-design/` are PNGs and are **not**
+pushed to GitHub (text-only push); they live in the local copy.
+
+### What the fixed rules prevented (for Shady to decide separately)
+- **Two-tap VIP assign (select seat → confirm):** the dashboard VIP
+  flow is one-tap — pick a guest, tap a seat, it is assigned
+  immediately; there is no "selected, waiting for confirm" state, so
+  the selected-seat ring has nothing to attach to on the dashboard.
+  Adding a confirm step would change the flow's logic, which this
+  round forbade. The ring shows wherever a seat IS in a selected/held
+  state (the guest's held seat). If Shady wants the two-tap VIP flow,
+  that is a v1.4 logic change.
+- **Hand-rolled dark toggle to save 8 KB:** skipped — the researched
+  no-flash approach needs the inline script next-themes injects; a
+  hand-rolled version would flash on first paint. See the budget note
+  above.
+
+---
+
 ## 1. Issues found — with root causes
 
 ### Issue 1 — Very slow and laggy

@@ -63,6 +63,9 @@ export default function HallStep({
       <h2 className="font-serif mt-2 text-center text-3xl font-semibold">
         {dict.pickYourSeat}
       </h2>
+      {/* One line saying what gold and burgundy mean — a first-time
+          guest must not have to learn the legend by trial and error. */}
+      <p className="mt-2 text-center text-sm opacity-70">{dict.mapHint}</p>
       {/* Organizer-provided photo only: a small lazy thumbnail the
           guest can tap to view. The twin map below is the hero. */}
       {venue.photo && (
@@ -111,7 +114,8 @@ export default function HallStep({
           onDismiss={onDismissNotice}
         />
       )}
-      <div className="mt-4">
+      {/* The map is the hero: one soft shadow lifts it off the page. */}
+      <div className="mt-4 rounded-3xl shadow-xl">
         <SeatMap
           tables={tables}
           theme={theme}
@@ -120,7 +124,10 @@ export default function HallStep({
         />
       </div>
       {myHeld.length > 0 && (
-        <div className="mt-4 rounded-2xl border p-4 text-center" style={{ borderColor: `${theme.gold}66` }}>
+        <div
+          className="mt-4 rounded-2xl border bg-white/60 p-4 text-center shadow-sm"
+          style={{ borderColor: `${theme.gold}66` }}
+        >
           <p className="font-semibold">
             {myHeld.map((s) => seatLabelOf(s)).join(", ")}
           </p>
@@ -132,7 +139,7 @@ export default function HallStep({
           <button
             type="button"
             onClick={onConfirm}
-            className="btn-gold mt-3 w-full rounded-full px-6 py-3 text-sm font-bold"
+            className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold"
           >
             {dict.confirmYourSeat}
           </button>
