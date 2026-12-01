@@ -1,0 +1,42 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import { assignSeatToGuest, swapGuestSeats, suggestSeating, unassignSeat } from "@/lib/booking";
+import { getEvent } from "@/lib/events";
+import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { idSchema } from "@/lib/sanitize";
+
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  try {
+    const event = getEvent(id);
+    if (!event) return errorResponse("Event not found", 404);
+    return json({ suggestions: suggestSeating(id) });
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+const swapSchema = z.object({
+  guestAId: idSchema,
+  guestBId: idSchema,
+});
+
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const limited = checkRateLimit(req, "import", `swap:${id}`);
+  if (limited) return limited;
+  const body = await parseBody(req, swapSchema);
+  if (!body.ok) return body.response;
+  try {
+    swapGuestSeats(id, body.data.guestAId, body.data.guestBId);
+    return json({ swapped: true });
+  } catch (err) {
+    return handleError(err);
+  }
+}

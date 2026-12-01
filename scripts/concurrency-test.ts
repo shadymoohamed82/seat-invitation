@@ -1,0 +1,121 @@
+/**
+ * Concurrency test — proves the atomic booking guarantee end to end.
+ *
+ * 24 separate PROCESSES each try to hold + confirm the SAME seat at the
+ * same time (separate processes = separate SQLite connections, the way
+ * real parallel HTTP requests arrive). Exactly one must win; the other 23
+ * must fail with SEAT_UNAVAILABLE, and the database must contain exactly
+ * one booking for that seat.
+ *
+ * Why separate processes: in one Node process, synchronous DatabaseSync
+ * calls cannot interleave, so an in-process test would be trivially safe.
+ * Separate processes exercise the real guarantee — BEGIN IMMEDIATE +
+ * conditional UPDATE + UNIQUE(seat_id) — the way production traffic does.
+ *
+ * Usage: npm run test:concurrency
+ *   (uses a scratch database file, never the dev database)
+ */
+import { spawn, execSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const ATTEMPTS = 24;
+const ROOT = process.cwd();
+
+async function main(): Promise<void> {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "seat-concurrency-"));
+  const dbPath = path.join(tmpDir, "test.db");
+  const env = { ...process.env, DATABASE_PATH: dbPath };
+  // The verification step below reads the DB in THIS process too.
+  process.env.DATABASE_PATH = dbPath;
+
+  // 1. Seed one event + one target seat + one guest per attempt.
+  const seedScript = path.join(tmpDir, "seed-test.ts");
+  fs.writeFileSync(
+    seedScript,
+    `
+import { closeDb } from "${path.join(ROOT, "src/lib/db")}";
+import { ensureVenues } from "${path.join(ROOT, "src/lib/venues")}";
+import { createEvent, listSeats } from "${path.join(ROOT, "src/lib/events")}";
+import { saveGuests } from "${path.join(ROOT, "src/lib/guests")}";
+ensureVenues();
+const event = createEvent({ name: "Concurrency Test Dinner", date: "2027-03-12T19:00:00", venueId: "grand-hall" });
+const seats = listSeats(event.id);
+const guests = saveGuests(event.id, Array.from({ length: ${ATTEMPTS} }, (_, i) => ({ name: "Guest " + (i + 1), partySize: 1 })));
+console.log(JSON.stringify({ eventId: event.id, seatId: seats[0].id, tokens: guests.map((g) => g.token) }));
+closeDb();
+`,
+  );
+  const out = execSync(`npx tsx ${seedScript}`, { env, encoding: "utf8" });
+  const { eventId, seatId, tokens } = JSON.parse(out.trim()) as {
+    eventId: string;
+    seatId: string;
+    tokens: string[];
+  };
+
+  // 2. Fire all attempts at once, each in its own process.
+  const attemptScript = path.join(tmpDir, "attempt.ts");
+  fs.writeFileSync(
+    attemptScript,
+    `
+import { closeDb } from "${path.join(ROOT, "src/lib/db")}";
+import { getGuestByToken } from "${path.join(ROOT, "src/lib/guests")}";
+import { holdSeat, confirmBooking } from "${path.join(ROOT, "src/lib/booking")}";
+const token = process.argv[2];
+const seatId = process.argv[3];
+try {
+  const guest = getGuestByToken(token);
+  if (!guest) throw new Error("no guest");
+  holdSeat(guest.id, seatId);
+  confirmBooking(guest.id, "Meat", null);
+  console.log("WIN");
+} catch (err) {
+  console.log("LOSE:" + (err instanceof Error ? err.message : "error"));
+} finally {
+  closeDb();
+}
+`,
+  );
+  const results = await Promise.all(
+    tokens.map(
+      (token) =>
+        new Promise<string>((resolve) => {
+          const child = spawn("npx", ["tsx", attemptScript, token, seatId], {
+            env,
+            cwd: ROOT,
+          });
+          let data = "";
+          child.stdout.on("data", (d) => (data += d));
+          child.on("close", () => resolve(data.trim()));
+        }),
+    ),
+  );
+
+  // 3. Verify: exactly one winner, exactly one booking in the DB.
+  const { getDb, closeDb } = await import(path.join(ROOT, "src/lib/db"));
+  const db = getDb();
+  const bookings = db
+    .prepare(`SELECT COUNT(*) AS c FROM bookings WHERE seat_id = ?`)
+    .get(seatId) as { c: number };
+  closeDb();
+
+  const wins = results.filter((r) => r === "WIN").length;
+  console.log(`Attempts: ${ATTEMPTS}`);
+  console.log(`Winners:  ${wins}`);
+  console.log(`Losers:   ${ATTEMPTS - wins}`);
+  console.log(`Bookings for the seat in the DB: ${bookings.c}`);
+  console.log(`Event: ${eventId} · Seat: ${seatId}`);
+  if (wins === 1 && bookings.c === 1) {
+    console.log("PASS — exactly one winner, exactly one booking.");
+    process.exit(0);
+  } else {
+    console.error("FAIL — the atomic guarantee did not hold.");
+    process.exit(1);
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

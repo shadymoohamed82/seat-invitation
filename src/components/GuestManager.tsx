@@ -1,0 +1,379 @@
+"use client";
+
+/**
+ * Guest import + management.
+ * Paste messy text or upload Excel → deterministic parse → review screen
+ * (edit names/seat counts, drop rows) → save. Every saved guest gets a
+ * private token link and an entry code. General-link guests appear here
+ * for approve/remove.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useLang, LanguageToggle } from "@/components/LanguageProvider";
+import { CopyButton, ErrorNotice } from "@/components/ui";
+import { parseGuestListExcel, parseGuestListText, type ParsedGuestRow } from "@/lib/parse-guest-list";
+import type { Event, GuestView } from "@/lib/types";
+
+export default function GuestManager({ eventId }: { eventId: string }) {
+  const { dict } = useLang();
+  const [event, setEvent] = useState<Event | null>(null);
+  const [guests, setGuests] = useState<GuestView[]>([]);
+  const [text, setText] = useState("");
+  const [rows, setRows] = useState<ParsedGuestRow[]>([]);
+  const [warnings, setWarnings] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  // Inline error notice (what / why / what to do next) — never an alert().
+  const [notice, setNotice] = useState<{
+    title: string;
+    reason?: string;
+    action?: string;
+  } | null>(null);
+  // Rows the server refused, with the reason for each — nothing is
+  // silently dropped.
+  const [skipped, setSkipped] = useState<{ name: string; reason: string }[]>([]);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const load = useCallback(async () => {
+    const res = await fetch(`/api/events/${eventId}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    setEvent(data.event);
+    setGuests(data.guests);
+  }, [eventId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  function review() {
+    if (text.trim().length === 0) {
+      setNotice({
+        title: dict.pasteEmpty,
+        reason: dict.pasteEmptyWhy,
+        action: dict.pasteEmptyNext,
+      });
+      return;
+    }
+    setNotice(null);
+    const parsed = parseGuestListText(text);
+    setRows(parsed);
+    setWarnings(
+      parsed
+        .filter((r) => r.warning)
+        .map((r) => `${r.source}: ${r.warning}`),
+    );
+    setError(null);
+  }
+
+  async function onExcel(file: File | undefined) {
+    if (!file) return;
+    // Validate before reading: only Excel/CSV, at most 5 MB.
+    const okType =
+      /\.(xlsx|xls|csv)$/i.test(file.name) ||
+      file.type.includes("spreadsheet") ||
+      file.type.includes("csv");
+    if (!okType) {
+      setNotice({
+        title: dict.badFileTitle,
+        reason: dict.badFileWhy,
+        action: dict.badFileNext,
+      });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setNotice({
+        title: dict.fileTooBig,
+        reason: dict.badFileWhy,
+        action: dict.badFileNext,
+      });
+      return;
+    }
+    setNotice(null);
+    setFileName(file.name);
+    try {
+      const buffer = await file.arrayBuffer();
+      const parsed = await parseGuestListExcel(buffer);
+      setRows(parsed);
+      setWarnings(
+        parsed
+          .filter((r) => r.warning)
+          .map((r) => `${r.source}: ${r.warning}`),
+      );
+      setError(null);
+    } catch {
+      setNotice({
+        title: dict.badFileTitle,
+        reason: dict.badFileWhy,
+        action: dict.badFileNext,
+      });
+    }
+  }
+
+  function updateRow(i: number, patch: Partial<ParsedGuestRow>) {
+    setRows((prev) => prev.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
+  }
+
+  async function save() {
+    // Rows the parser could not read have an empty name — they are
+    // reviewed, not saved; the host fixes them on the review screen.
+    const valid = rows.filter((r) => r.name.trim().length > 0);
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/events/${eventId}/guests`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows: valid.map((r) => ({ name: r.name, partySize: r.partySize, group: r.group })) }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? dict.error);
+      setSkipped(data.skipped ?? []);
+      setRows([]);
+      setText("");
+      await load();
+    } catch {
+      setNotice({
+        title: dict.errorTitle,
+        reason: dict.errorWhy,
+        action: dict.errorNext,
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function guestAction(guestId: string, action: string) {
+    await fetch(`/api/events/${eventId}/guests/${guestId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action }),
+    });
+    await load();
+  }
+
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <p className="eyebrow" style={{ color: "#C9A227" }}>
+            {event?.name ?? dict.loading}
+          </p>
+          <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.guests}</h1>
+        </div>
+        <LanguageToggle />
+      </header>
+
+      <p className="mt-4">
+        <Link href={`/events/${eventId}`} className="text-sm underline">
+          ← {dict.backToDashboard}
+        </Link>
+      </p>
+
+      {/* Import */}
+      <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+        <h2 className="font-serif text-2xl font-semibold">{dict.importGuests}</h2>
+        {notice && (
+          <ErrorNotice
+            title={notice.title}
+            reason={notice.reason}
+            action={notice.action}
+            onDismiss={() => setNotice(null)}
+          />
+        )}
+        {fileName && (
+          <p className="mt-2 text-xs opacity-70">
+            {dict.file}: {fileName}
+          </p>
+        )}
+        {skipped.length > 0 && (
+          <div className="mt-3 rounded-2xl border border-amber-300 bg-amber-50 p-4">
+            <p className="text-sm font-semibold">
+              {skipped.length} {dict.skippedRows}
+            </p>
+            <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
+              {skipped.map((row, i) => (
+                <li key={i}>
+                  <span className="font-semibold">{row.name || "—"}</span> —{" "}
+                  {row.reason}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <label className="mt-4 block">
+          <span className="text-sm font-semibold">{dict.pasteList}</span>
+          <span className="mt-1 block text-xs opacity-70">{dict.pasteHint}</span>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={6}
+            dir="auto"
+            placeholder={"Omar Hassan\nFamily of Laila (4)\nSara — 2 | VIP\nAhmed ٣"}
+            className="mt-2 w-full rounded-xl border bg-white px-4 py-3"
+            style={{ borderColor: "#C9A22766" }}
+          />
+        </label>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={review}
+            className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold"
+          >
+            {dict.parse}
+          </button>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="rounded-full border px-5 py-2.5 text-sm font-semibold"
+            style={{ borderColor: "#C9A22788" }}
+          >
+            {dict.uploadExcel}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".xlsx,.xls,.csv"
+            className="hidden"
+            onChange={(e) => onExcel(e.target.files?.[0])}
+          />
+        </div>
+        {warnings.length > 0 && (
+          <ul className="mt-3 space-y-1 text-sm text-amber-800">
+            {warnings.map((w, i) => (
+              <li key={i}>⚠ {w}</li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Review */}
+      {rows.length > 0 && (
+        <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+          <h2 className="font-serif text-2xl font-semibold">
+            {dict.reviewTitle} ({rows.length})
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {rows.map((row, i) => (
+              <li key={i} className="rounded-xl bg-black/5 p-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    value={row.name}
+                    onChange={(e) => updateRow(i, { name: e.target.value })}
+                    dir="auto"
+                    className="min-w-0 flex-1 rounded-lg border bg-white px-2 py-1.5"
+                    style={{ borderColor: "#C9A22766" }}
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={row.partySize}
+                    onChange={(e) => updateRow(i, { partySize: Number(e.target.value) || 1 })}
+                    className="w-16 rounded-lg border bg-white px-2 py-1.5 text-center"
+                    style={{ borderColor: "#C9A22766" }}
+                    aria-label={dict.partySize}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setRows((prev) => prev.filter((_, idx) => idx !== i))}
+                    className="rounded-full px-2 py-1 text-sm font-bold text-red-800"
+                    aria-label={dict.remove}
+                  >
+                    ✕
+                  </button>
+                </div>
+                {row.warning && (
+                  <p className="mt-1 text-xs text-amber-800">
+                    ⚠ {row.warning} <span className="opacity-70">({row.source})</span>
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+          {error && (
+            <ErrorNotice
+              title={dict.errorTitle}
+              reason={error}
+              action={dict.errorNext}
+              onDismiss={() => setError(null)}
+            />
+          )}
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving}
+            className="btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50"
+          >
+            {saving ? dict.loading : `${dict.saveGuests} (${rows.length})`}
+          </button>
+        </section>
+      )}
+
+      {/* Guest list */}
+      <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+        <h2 className="font-serif text-2xl font-semibold">
+          {dict.guests} ({guests.length})
+        </h2>
+        {guests.length === 0 ? (
+          <p className="mt-2 text-sm opacity-70">—</p>
+        ) : (
+          <ul className="mt-3 space-y-2">
+            {guests.map((g) => (
+              <li key={g.id} className="rounded-xl bg-black/5 p-3 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span>
+                    <strong>{g.name}</strong>
+                    <span className="opacity-70"> · {g.partySize} {dict.partySize}</span>
+                    {g.seats.length > 0 && (
+                      <span className="ms-2">
+                        {g.seats.map((s) => `${s.tableLabel} · ${s.seatLabel}`).join(", ")}
+                      </span>
+                    )}
+                  </span>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold">
+                    {g.status}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  {g.token && (
+                    <CopyButton
+                      text={`${origin}/invite/${g.token}`}
+                      label={dict.copyLink}
+                    />
+                  )}
+                  {g.entryCode && (
+                    <code className="rounded bg-white px-2 py-1 text-xs" dir="ltr">
+                      {g.entryCode}
+                    </code>
+                  )}
+                  {g.source === "general" && !g.approved && (
+                    <button
+                      type="button"
+                      onClick={() => guestAction(g.id, "approve")}
+                      className="rounded-full px-3 py-1.5 text-xs font-bold"
+                      style={{ background: "#C9A227", color: "#2A1D13" }}
+                    >
+                      {dict.approve}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => guestAction(g.id, "remove")}
+                    className="rounded-full border px-3 py-1.5 text-xs font-semibold text-red-800"
+                    style={{ borderColor: "#C9A22788" }}
+                  >
+                    {dict.remove}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}

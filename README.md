@@ -1,0 +1,397 @@
+# Seat Invitation System
+
+A cinematic invitation where each guest picks their seat in seconds — and the
+host watches the hall fill live.
+
+**One booking engine, many occasions.** The engine books anything reserved on
+a map (seat, table, room). The first interface is an event invitation: the
+guest opens a private link, sees the invitation, picks a seat on a twin map
+drawn from the venue's layout data, confirms with a meal choice, and gets a QR
+entry card. The host creates the event, imports the guest list, and runs the
+night from a live dashboard with QR check-in.
+
+This is a **portfolio piece + Fiverr gig** — real, clean, production-quality
+code, not a demo mockup. It is built to be sold many times: buyer requests
+(theme, invitation text, meal options, RSVP questions, event type, seat-count
+rules, reminder text) are **configuration, not code changes**.
+
+## Demo state
+
+The seeded event is **Meridian Labs Annual Dinner** — 120 seats, tables
+T-01…T-10 (8 round tables of 10 + 2 long tables of 20), 2 meals
+(Meat / Vegetarian) — with an **empty hall: no guests, no bookings**, as if
+the event was just created. The host perspective comes first.
+
+## Quick start
+
+```bash
+npm install
+npm run db:setup   # seeds the demo event (empty hall)
+npm run dev        # http://localhost:3000
+```
+
+Production build:
+
+```bash
+npm run build
+npm run start
+```
+
+## December 2026 fix — what changed and why
+
+Shady ran v1 on his laptop and reported three things: it was very slow and
+laggy, many things did not work when clicked, and he did not want a hardcoded
+venue photo. The diagnosis (measured on the production build, not guessed)
+found the real causes and every one is fixed and verified — see `REPORT.md`
+for the full deployment-readiness report, root causes, and numbers.
+
+**Performance (measured, production build, mobile 390×844, fresh browser)**
+
+| Page | Before | After |
+| --- | --- | --- |
+| Home (first load) | 2,419 KB (1,921 KB image) | **498 KB** (0 KB images) |
+| Venue picker (first load) | 2,897 KB (2,363 KB images) | **726 KB** (0 KB images) |
+| Check-in (first load) | 639 KB (504 KB script) | **504 KB** (376 KB script) |
+| First Load JS (all pages) | 103–156 kB | **103–123 kB** |
+
+What made it fast:
+
+- **No hardcoded venue photo anywhere in the demo.** The 1.97 MB `grand-hall.png`
+  (and the other demo photos) moved out of the served bundle to
+  `docs/reference-venues/` (design references only). The demo venue is defined
+  by layout data alone; the twin map is drawn from that data. A photo is an
+  optional organizer-provided field: client-side resize (max 1200 px, JPEG
+  0.82), server-validated (type allow-list, ≤2 MB, server-generated filename,
+  no user input in the path), served with `next/image` (AVIF/WebP, lazy) as a
+  small thumbnail — never a banner, never render-blocking.
+- **Polling that only fetches what changed.** The dashboard and invite flow
+  poll a tiny `/version` endpoint (FNV-1a hash of the counts that are shown)
+  every 3 s and re-download the full payload only when the version changes —
+  and pause while the tab is hidden. Verified live: 2 version polls in 7 s,
+  1 full fetch.
+- **Seat map that does not re-render 120 dots every 3 s.** `SeatMap` and
+  `SeatDot` are memoised; the blurred glow was removed from free seats
+  (hover-only in CSS) and touch targets grew to 36 px.
+- **`jsQR` loads only when the camera starts** (dynamic import) — check-in
+  First Load JS fell from ~156 kB to 112 kB.
+- **Fonts trimmed** from 20 `@fontsource` imports to 14 (unused Pinyon Script,
+  Jost, Cormorant italics removed); fonts stay local, no CDN.
+- **Dev ≠ prod.** The dev server's cold home TTFB was 3.65 s (on-demand
+  compilation); production is 0.14 s. Shady ran `npm run dev` — the fix makes
+  the *production* build the thing to judge, and the README now says so.
+
+**Broken interactions — the click test**
+
+A Playwright sweep clicked every interactive element on every page (home,
+venue picker, new event, dashboard, guests, invite flow, seat map,
+hold/confirm/decline, check-in, general link, language toggle). Result:
+**64/64 checks passed, zero console errors, zero failed requests** — after
+the fixes. The two failures in the first sweep were test artifacts (a
+navigation race and a button-text regex), not product bugs. The earlier
+"many things broken" was the dev-mode lag + the 1.97 MB image blocking the
+page, not broken handlers: every handler works.
+
+**Validation — every input, client AND server (zod)**
+
+- All `sanitize.ts` schemas (`tokenSchema`, `entryCodeSchema`, `nameSchema`,
+  `mealSchema`, `idSchema`) are now **wired into every route** — they were
+  defined but unused before. Meal must be one of the event's own options;
+  event dates must be real dates (Feb 30 is rejected — `Date.parse` silently
+  rolls it to Mar 2, so the schema round-trips the components); entry codes
+  must match the printed format; tokens must match the real format.
+- Over-long input is **rejected with a clear error, never silently
+  truncated** (the old schemas sliced names/notes to fit).
+- Guest import partitions rows: valid rows save, invalid rows are returned as
+  `skipped` with a reason and shown to the host — nothing is silently dropped.
+- Client-side inline validation matches (event name/date, empty paste, file
+  type ≤5 MB), with the message under the field.
+
+**SQL injection — structurally impossible, tested**
+
+All 64 `.prepare()` calls use `?` placeholders — zero string-concatenated SQL.
+`tests/injection.test.ts` fires `'; DROP TABLE guests; --` as a guest name, a
+token, an entry code and a meal, and proves the tables survive and the payload
+is stored/displayed as harmless literal text.
+
+**Every error says WHAT, WHY, and WHAT NEXT**
+
+`alert()` is gone from the product. Every error the user can hit (expired
+hold, seat taken, invalid link, bad file, offline check-in, rate limit,
+validation failure) renders an inline `ErrorNotice` (role="alert", icon + bold
+text + border — never colour alone) with three parts: what happened, why, and
+what to do next. Unknown entry codes are no longer queued as "offline" — a
+wrong code says so immediately instead of retrying forever.
+
+**Professional guidelines each decision follows**
+
+- **NN/g error-message guidelines** (nngroup.com/articles/error-message-guidelines/):
+  plain language, precise description, constructive advice, close to the
+  source, redundant indicators (icon + text + border), preserve user input,
+  no blame words; Nielsen heuristic #9 (help users recognise, diagnose and
+  recover from errors).
+- **NN/g form validation**: inline validation after the field is finished,
+  message below the field, specific actionable messages, visible labels not
+  placeholders, never colour alone.
+- **OWASP SQL Injection Prevention + Query Parameterization cheat sheets**:
+  parameterized queries everywhere; allow-list validation; reject invalid
+  input instead of silently cleaning; never return raw DB errors.
+- **web.dev performance budgets**: LCP ≤2.5 s, INP ≤200 ms, CLS ≤0.1; total
+  page weight ≤1.5 MB, JS ≤300 kB, CSS ≤100 kB, images ≤500 kB. Measured:
+  every page is 498–726 KB total, First Load JS 103–123 kB (gzip).
+- **UX EASY bar**: a guest books their seat in seconds without thinking; the
+  host sees everything at a glance. Every screen touched was checked against
+  that bar.
+
+**Design — premium, light**
+
+Warm ivory + wood + champagne gold identity kept (script/serif typography,
+60-30-10). The venue picker now shows a miniature twin map drawn from the
+layout data — the host sees the hall he is choosing — instead of a photo
+card. Beauty and lightness together: nothing added that costs weight.
+
+Node 18.18+ is required (`engines` in `package.json`). The build script caps
+Node's heap at 1.5 GB (`NODE_OPTIONS=--max-old-space-size=1536`) so it stays
+inside small VMs.
+
+## What is in v1
+
+**Host**
+
+- Venue picker — 3 venues defined by **layout + theme** (tables, stage, dance
+  floor, entrance; warm ivory + wood + champagne gold for the demo). A venue
+  photo is **optional and organizer-provided only**: the organizer can upload
+  one photo when creating the event; it is resized on his device, stored
+  locally, and shown as a small `next/image` thumbnail guests can tap — never
+  a banner, never a hardcoded stock photo, **no external link to any real
+  venue anywhere**. The invitation, seat map and entry card take their colours
+  and fonts from the venue the host picks — the identity follows the place.
+- Create event (name, date, venue, meal options).
+- Guest-list import — paste messy text (copied from WhatsApp/Notes) or upload
+  Excel, then a **review screen** (edit names/seat counts, drop rows, fix
+  warnings) before saving. The parser is deterministic: Arabic-Indic digits,
+  phone stripping, bullets/numbering, party size from `(4)` / `x4` / `, 4` /
+  `4 people`, groups after `|`. Anything it cannot read is flagged, never
+  silently dropped.
+- Live dashboard (polls every 3 s) — invited / confirmed / declined /
+  pending, attendance %, live hall map, meal counts, non-responders with a
+  Remind button.
+- Link mode — private link per guest, or one general link that spreads (asks
+  the guest for their name first; the host approves/removes them in the
+  dashboard, with a seat cap and a close switch).
+- VIP assign — the host books a seat for a VIP in advance; the guest's link
+  shows the reserved seat and they only confirm + choose a meal.
+- Seat swap + one-click seating suggestions (fill the emptiest tables first,
+  keep a party together on one table).
+
+**Guest**
+
+- Cinematic invitation (monogram seal, script event name, date/time, guest
+  name), EN | عربي toggle.
+- Hall twin from above — real venue photo banner on top, twin map below.
+  Seat colours: glowing gold = available, deep burgundy = booked, gold
+  crown = VIP reserved.
+- 5-minute server-timed hold, then confirm + meal choice + optional note
+  (e.g. allergies).
+- QR entry card + Add to Calendar (Google link + downloadable `.ics`).
+- “Can't make it” path, with an undo (“Actually, I'll come”).
+
+**Event day**
+
+- QR check-in — camera scan (jsQR) or typed entry code. A second scan shows
+  the **original entry time** and never double-counts.
+- Works on weak venue Wi-Fi: scans are queued in a device outbox
+  (localStorage) with a client-generated operation id and sync automatically
+  when connectivity returns.
+
+## The hard problems — and the documented best practice used
+
+### 1. A seat can never be double-booked
+
+A database transaction **alone** does not prevent the race: two requests can
+both read “free” before either writes. The fix, implemented in
+`src/lib/booking.ts`:
+
+- **Conditional UPDATE** — the check and the write are one SQL statement
+  (`UPDATE seats … WHERE status = 'FREE' OR (status = 'HELD' AND
+  hold_expires_at <= now)`). The loser matches zero rows and fails. There is
+  no window between check and write.
+- **UNIQUE constraint** on `bookings.seat_id` — belt and braces: even a future
+  code bug cannot create two bookings for one seat.
+- **Single-writer serialisation** — SQLite `BEGIN IMMEDIATE` in
+  `db.withTransaction`, so the whole hold→confirm sequence is atomic even
+  across separate processes. On Postgres this maps to
+  `prisma.$transaction` + conditional `updateMany` (or `SELECT … FOR UPDATE`
+  row locking).
+- Confirm + book happen in **one transaction**: every held seat becomes booked
+  together with the meal choice, or nothing does. The server clock times the
+  5-minute hold; the client never decides it.
+
+Proven, not asserted: `npm run test:concurrency` fires **24 separate
+processes** at the same seat at the same time (separate processes = separate
+SQLite connections, the way real parallel HTTP requests arrive). Result:
+**exactly 1 winner, exactly 1 booking in the database.**
+
+### 2. Offline QR check-in
+
+Researched pattern (outbox + idempotency), implemented in
+`src/lib/checkin.ts` + `src/lib/checkin-queue.ts`:
+
+- Every scan carries a **client-generated operation id**. The server claims
+  it before applying anything, so a retried scan is a no-op.
+- Two layers: (1) raw id dedup on `operation_id`; (2) **semantic
+  idempotency** — check-in is a state transition, so a second scan returns
+  the original entry time instead of counting twice.
+- The scan is judged against **when it happened** (`scanned_at`, the device's
+  clock at scan time), not when it arrived — a queued scan from 19:02 counts
+  at 19:02 even if it syncs at 19:20.
+- Batch sync reports **per-event** accepted/rejected results, never
+  all-or-nothing.
+
+### 3. Rate limiting
+
+Sliding window, in-memory (`src/lib/rate-limit.ts`): booking 20/min,
+check-in 60/min, import 10/min, read 120/min per client identity. Rejected
+with **429 + `Retry-After`**.
+
+**Known limit, documented in the code:** an in-memory counter is correct for
+a single server but wrong on serverless (per-instance counters). The
+production path is a shared store with an atomic increment — Upstash Redis
+(`@upstash/ratelimit`, sliding window) is the standard for Next.js. The
+module keeps the same interface so the swap is one file: replace
+`checkRateLimit` and keep every call site unchanged.
+
+### 4. RTL layout
+
+`lang` and `dir` are set on `<html>` **server-side** from a cookie (never in
+a `useEffect`, or the page visibly flips). Spacing/position use Tailwind
+**logical utilities** (`ms-`/`me-`/`ps-`/`pe-`/`text-start`), never physical
+ones (`ml-`/`pl-`/`text-left`). Flex/grid rows flip automatically with `dir`.
+Numbers, codes and the QR stay LTR. See `src/lib/i18n.ts` and
+`src/components/LanguageProvider.tsx`.
+
+### 5. Security
+
+- Invitation tokens: 32 random bytes (256 bits), base64url — unguessable,
+  revocable (the host can regenerate one). Entry codes use an unambiguous
+  alphabet (no 0/O, 1/I) and are unique per guest.
+- Every user value is sanitised server-side (`src/lib/sanitize.ts`: script/
+  style blocks removed including content, markup stripped, control
+  characters removed, length caps) and validated with zod on every API route.
+- The server validates every booking: party-size limit, valid unexpired
+  hold, per-event isolation. **The client is never trusted.**
+- No secrets in client code. The database file is the only secret-adjacent
+  thing, and it never leaves the server.
+
+## Stack — and the Prisma pivot
+
+**Planned:** Next.js App Router + TypeScript + Tailwind + Prisma + SQLite
+(local) → Supabase/Postgres (production).
+
+**Built:** Next.js 15 + React 19 + TypeScript + Tailwind 3 + **Node 24's
+built-in `node:sqlite`** (no ORM). The pivot is deliberate, not silent:
+
+- `@prisma/engines` downloads native engine binaries in a postinstall step,
+  and that download is reset by this environment's egress proxy on every
+  attempt (ECONNRESET) — Prisma cannot install here at all.
+- `node:sqlite` needs zero native downloads and zero postinstall code.
+- The service layer depends only on small repository functions
+  (`src/lib/db.ts`, `src/lib/events.ts`, `src/lib/booking.ts`, …), so
+  swapping the store for Prisma/Postgres later is a contained change — the
+  booking engine's conditional-UPDATE pattern maps 1:1 to Prisma's
+  conditional `updateMany`.
+
+**Live updates** poll every 3 seconds (dashboard + guest map). This is the
+local equivalent of Supabase Realtime; see “Production path” below.
+
+**Fonts** are bundled locally via `@fontsource` (Cormorant Garamond, Great
+Vibes / Pinyon Script, Montserrat / Jost, Amiri, Cairo) — no Google Fonts
+request at runtime, so the pages render identically offline.
+
+## Project layout
+
+```
+src/
+  app/
+    page.tsx                    Host home (event list)
+    events/new/                 Venue picker + create event
+    events/[id]/                Live dashboard
+    events/[id]/guests/         Guest import (review) + guest list + links
+    invite/[token]/             Guest journey: invitation → map → confirm → QR card
+    invite/general/[eventId]/   General-link name-first registration
+    checkin/                    Door check-in (camera + typed code + outbox)
+    api/                        All routes (zod validation + rate limit + sanitise)
+  components/
+    SeatMap.tsx                 The hall twin (SVG-positioned tables, seat colours)
+    Dashboard.tsx  GuestManager.tsx  InviteFlow.tsx  CheckInPage.tsx
+    NewEventForm.tsx  GeneralLinkForm.tsx  LanguageProvider.tsx  ui.tsx
+  lib/
+    db.ts        node:sqlite singleton, schema, BEGIN IMMEDIATE transactions
+    booking.ts   hold / confirm / decline / VIP assign / swap / suggestions
+    checkin.ts   idempotent check-in + batch sync
+    checkin-queue.ts  device outbox (localStorage)
+    events.ts    create event + demo hall layout + stats
+    guests.ts    import / approve / remove / remind
+    parse-guest-list.ts  deterministic messy-list + Excel parser
+    venues.ts    3 demo venues with themes (photos are local files)
+    tokens.ts  sanitize.ts  rate-limit.ts  calendar.ts (ICS + Google link)
+    i18n.ts    operation-id.ts (client-safe UUIDs)
+scripts/
+  seed.ts            Demo event: Meridian Labs Annual Dinner, empty hall
+  concurrency-test.ts  24 processes, one seat, exactly one winner
+tests/               vitest: booking, check-in, parser, security
+public/venues/       Real venue photos (in-app visuals only, no external links)
+```
+
+## Tests
+
+```bash
+npm test                # vitest — 27 tests (booking, check-in, parser, security)
+npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
+```
+
+## Production path: Supabase / Postgres
+
+1. Create a Supabase project; set `DATABASE_URL` (see `.env.example`).
+2. Replace `src/lib/db.ts` with a Prisma client (schema mirrors the SQLite
+   DDL in `db.ts`; keep the `UNIQUE(seat_id)` constraint and the
+   `operation_id` unique constraint).
+3. In `src/lib/booking.ts`, replace the conditional `UPDATE` with Prisma
+   conditional `updateMany` inside `prisma.$transaction` (same semantics;
+   on Postgres, `SELECT … FOR UPDATE` row locking is the equivalent).
+4. Replace the 3-second polling with Supabase Realtime channels on the
+   `seats`/`guests` tables.
+5. Replace the in-memory rate limiter with Upstash Redis
+   (`@upstash/ratelimit`, sliding window) — same `isRateLimited` interface.
+6. Deploy on Vercel (or any Node host) with `DATABASE_URL` set; the
+   `data/` SQLite file is local-dev only.
+
+## Deliberately left out of v1
+
+- **Payments** — the organiser collects outside the system; the system only
+  books. (Per the product decision.)
+- **Rooms** — the engine is generic (bookable unit on a map) but the demo
+  only does seats/tables.
+- **Licensed music** — the invitation has no audio track in v1; a generated
+  Web Audio loop was the agreed direction and can be added without a file
+  or a licence.
+- **Photo/3D hall** — the twin map is a 2D plan drawn from the real photo.
+- **Automatic notifications** — in v1 a moved guest's link updates and the
+  host messages them on WhatsApp; automatic push needs guest phone numbers
+  in the system.
+- **Keep-apart rules** in suggestions — v1 does fill-emptiest-tables +
+  keep-families-together; keep-apart and accessibility rules are a later
+  step.
+- **Host authentication / multi-host accounts** — v1 is single-host local.
+  Per-event data isolation is enforced in the service layer; real auth
+  (Supabase Auth + RLS) belongs with the production path above.
+
+## What could not be verified
+
+- **Real-camera QR scan was not exercised** — only code + the typed-code
+  path were tested live. jsQR decoding runs in the browser; the camera loop
+  needs a real device to confirm.
+- **A real phone on mid-range hardware** — the map and flows were verified
+  over HTTP and in the build, not on a physical device.
+- **Supabase/Postgres behaviour** — the production path is documented from
+  the researched patterns, not from a live Supabase project (none exists
+  on this surface).

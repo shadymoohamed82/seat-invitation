@@ -1,0 +1,23 @@
+import { NextRequest } from "next/server";
+import { eventVersion, getEvent } from "@/lib/events";
+import { errorResponse, handleError, json } from "@/lib/api";
+
+/**
+ * Tiny change fingerprint for an event (~30 bytes). Clients poll this
+ * every 3s and only re-fetch the full dashboard/invite payload when the
+ * version changes — the full payload (~50 KB) no longer crosses the wire
+ * on every tick. See eventVersion() in src/lib/events.ts.
+ */
+export async function GET(
+  _req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  try {
+    const event = getEvent(id);
+    if (!event) return errorResponse("Event not found", 404);
+    return json({ version: eventVersion(id) });
+  } catch (err) {
+    return handleError(err);
+  }
+}

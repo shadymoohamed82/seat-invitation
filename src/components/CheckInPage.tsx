@@ -1,0 +1,331 @@
+"use client";
+
+/**
+ * Event-day check-in — camera scan (jsQR) or typed entry code.
+ *
+ * Weak venue Wi-Fi is a first-class case: if the request fails, the scan
+ * is queued in the device outbox (localStorage) with its own operation
+ * id and syncs automatically when connectivity returns. A second scan of
+ * the same guest shows the ORIGINAL entry time — never a double count.
+ */
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useLang, LanguageToggle } from "@/components/LanguageProvider";
+import { ErrorNotice } from "@/components/ui";
+import {
+  drainOutbox,
+  loadOutbox,
+  queueCheckIn,
+} from "@/lib/checkin-queue";
+import { newOperationId } from "@/lib/operation-id";
+
+interface CheckInOutcome {
+  guestName: string;
+  tableLabel: string | null;
+  seatLabel: string | null;
+  enteredAt: string;
+  alreadyEntered: boolean;
+  queued?: boolean;
+}
+
+export default function CheckInPage() {
+  const { dict } = useLang();
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<CheckInOutcome | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(0);
+  const [cameraOn, setCameraOn] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<{
+    title: string;
+    reason?: string;
+    action?: string;
+  } | null>(null);
+  // jsQR is loaded lazily on first camera use, then cached.
+  const jsqrRef = useRef<typeof import("jsqr").default | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const scanningRef = useRef(false);
+  const lastScanRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
+
+  const refreshPending = useCallback(() => {
+    setPending(loadOutbox().length);
+  }, []);
+
+  const sync = useCallback(async () => {
+    try {
+      const res = await drainOutbox();
+      if (res.accepted > 0 || res.rejected > 0) refreshPending();
+    } catch {
+      // Still offline — the queue stays and will drain on the next try.
+    }
+  }, [refreshPending]);
+
+  useEffect(() => {
+    refreshPending();
+    sync();
+    const id = window.setInterval(sync, 15_000);
+    window.addEventListener("online", sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      window.clearInterval(id);
+      window.removeEventListener("online", sync);
+      window.removeEventListener("focus", sync);
+      stopCamera();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function stopCamera() {
+    scanningRef.current = false;
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraOn(false);
+  }
+
+  async function startCamera() {
+    setCameraError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+      }
+      setCameraOn(true);
+      scanningRef.current = true;
+      scanLoop();
+    } catch {
+      setCameraError(dict.error);
+    }
+  }
+
+  async function scanLoop() {
+    if (!scanningRef.current) return;
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (ctx) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        if (!jsqrRef.current) {
+          try {
+            jsqrRef.current = (await import("jsqr")).default;
+          } catch {
+            window.setTimeout(scanLoop, 1000);
+            return;
+          }
+        }
+        const decoded = jsqrRef.current(image.data, image.width, image.height, {
+          inversionAttempts: "attemptBoth",
+        });
+        if (decoded?.data) {
+          const now = Date.now();
+          if (
+            decoded.data !== lastScanRef.current.code ||
+            now - lastScanRef.current.at > 3000
+          ) {
+            lastScanRef.current = { code: decoded.data, at: now };
+            void submitCode(decoded.data);
+          }
+        }
+      }
+    }
+    window.setTimeout(scanLoop, 250);
+  }
+
+  async function submitCode(rawCode: string) {
+    const clean = rawCode.trim().toUpperCase();
+    if (!clean || busy) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    setResult(null);
+    try {
+      const res = await fetch("/api/checkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          operationId: newOperationId(),
+          code: clean,
+          scannedAt: new Date().toISOString(),
+          deviceLabel: "door",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 404) {
+          // Unknown code: say so clearly, with what to do — and do NOT
+          // queue it, or it would retry forever.
+          setNotice({
+            title: dict.unknownCodeTitle,
+            reason: dict.unknownCodeWhy,
+            action: dict.unknownCodeNext,
+          });
+          return;
+        }
+        throw new Error(data.message ?? dict.unknownCode);
+      }
+      setResult({
+        guestName: data.guestName,
+        tableLabel: data.tableLabel,
+        seatLabel: data.seatLabel,
+        enteredAt: data.enteredAt,
+        alreadyEntered: data.alreadyEntered,
+      });
+      setCode("");
+    } catch {
+      // Offline or unreachable: queue it, don't lose the scan.
+      queueCheckIn(clean, "door");
+      refreshPending();
+      setResult(null);
+      setError(null);
+      setNotice({
+        title: dict.offlineTitle,
+        reason: dict.offlineWhy,
+        action: dict.offlineNext,
+      });
+      void sync();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-xl px-4 pb-16 pt-8">
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <p className="eyebrow" style={{ color: "#C9A227" }}>
+            {dict.checkIn}
+          </p>
+          <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.scanOrType}</h1>
+        </div>
+        <LanguageToggle />
+      </header>
+
+      {pending > 0 && (
+        <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm">
+          <span>
+            <strong dir="ltr">{pending}</strong> {dict.pendingSync}
+          </span>
+          <button
+            type="button"
+            onClick={sync}
+            className="rounded-full border px-3 py-1.5 text-xs font-bold"
+          >
+            {dict.syncNow}
+          </button>
+        </div>
+      )}
+
+      {/* Camera */}
+      <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }}>
+        {!cameraOn ? (
+          <button
+            type="button"
+            onClick={startCamera}
+            className="btn-gold w-full rounded-full px-6 py-3.5 text-sm font-bold"
+          >
+            📷 {dict.checkIn} — camera
+          </button>
+        ) : (
+          <>
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              className="aspect-video w-full rounded-xl bg-black object-cover"
+            />
+            <button
+              type="button"
+              onClick={stopCamera}
+              className="mt-3 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
+              style={{ borderColor: "#C9A22788" }}
+            >
+              ✕
+            </button>
+          </>
+        )}
+        <canvas ref={canvasRef} className="hidden" />
+        {cameraError && (
+          <p className="mt-2 text-sm font-semibold text-red-800">{cameraError}</p>
+        )}
+      </section>
+
+      {/* Typed code */}
+      <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }}>
+        <label className="block">
+          <span className="text-sm font-semibold">{dict.entryCode}</span>
+          <input
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase())}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") void submitCode(code);
+            }}
+            placeholder="ML-7K2Q-48"
+            dir="ltr"
+            autoCapitalize="characters"
+            autoComplete="off"
+            className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-center font-mono text-xl tracking-[0.2em]"
+            style={{ borderColor: "#C9A22766" }}
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => void submitCode(code)}
+          disabled={busy || !code.trim()}
+          className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+        >
+          {busy ? dict.loading : dict.checkInButton}
+        </button>
+      </section>
+
+      {error && (
+        <p className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold">
+          {error}
+        </p>
+      )}
+
+      {notice && (
+        <ErrorNotice
+          title={notice.title}
+          reason={notice.reason}
+          action={notice.action}
+          onDismiss={() => setNotice(null)}
+        />
+      )}
+
+      {result && (
+        <section className="rise mt-6 rounded-2xl border bg-white p-6 text-center shadow-md" style={{ borderColor: "#C9A22766" }}>
+          {result.alreadyEntered && (
+            <p className="eyebrow" style={{ color: "#C9A227" }}>
+              {dict.alreadyEntered}
+            </p>
+          )}
+          <p className="font-serif mt-2 text-3xl font-semibold">
+            {dict.welcomeBack}, {result.guestName}
+          </p>
+          <p className="mt-2 text-lg">
+            {result.tableLabel} · {result.seatLabel}
+          </p>
+          <p className="mt-1 text-sm opacity-70">
+            {dict.enteredAt}{" "}
+            {new Date(result.enteredAt).toLocaleTimeString(undefined, {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </p>
+        </section>
+      )}
+    </main>
+  );
+}

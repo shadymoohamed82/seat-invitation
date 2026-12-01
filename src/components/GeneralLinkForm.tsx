@@ -1,0 +1,167 @@
+"use client";
+
+/**
+ * General link — the host chose "one general link that spreads".
+ * The guest enters their name first; the host sees them in the dashboard
+ * and can approve or remove them.
+ */
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useLang, LanguageToggle } from "@/components/LanguageProvider";
+import { ErrorNotice } from "@/components/ui";
+import type { Event, Venue } from "@/lib/types";
+
+export default function GeneralLinkForm({ eventId }: { eventId: string }) {
+  const { lang, dict } = useLang();
+  const router = useRouter();
+  const [event, setEvent] = useState<Event | null>(null);
+  const [venue, setVenue] = useState<Venue | null>(null);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<{
+    title: string;
+    reason?: string;
+    action?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/events/${eventId}/public`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(dict.error))))
+      .then((d) => {
+        setEvent(d.event);
+        setVenue(d.venue);
+      })
+      .catch(() =>
+        setError({
+          title: dict.invalidLinkTitle,
+          reason: dict.invalidLinkWhy,
+          action: dict.invalidLinkNext,
+        }),
+      );
+  }, [eventId, dict.error]);
+
+  async function register() {
+    if (!name.trim()) {
+      setError({
+        title: dict.nameRequired,
+        reason: dict.nameRequiredWhy,
+        action: dict.nameRequired,
+      });
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/invite/general/${eventId}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? dict.error);
+      router.push(`/invite/${data.token}`);
+    } catch {
+      setError({
+        title: dict.errorTitle,
+        reason: dict.errorWhy,
+        action: dict.errorNext,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (error && !event) {
+    return (
+      <main className="mx-auto max-w-xl px-4 pt-16 text-center">
+        <ErrorNotice
+          title={error.title}
+          reason={error.reason}
+          action={error.action}
+          onDismiss={() => setError(null)}
+        />
+      </main>
+    );
+  }
+  if (!event) {
+    return (
+      <main className="mx-auto max-w-xl px-4 pt-16 text-center">
+        <p>{dict.loading}</p>
+      </main>
+    );
+  }
+
+  const theme = venue?.theme;
+  const date = new Date(event.date);
+  const dateStr = date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+  return (
+    <main
+      className="min-h-screen"
+      style={{ background: theme?.bg ?? "#FAF6EF", color: theme?.ink ?? "#3B2A1E" }}
+    >
+      <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
+        <div className="flex justify-end">
+          <LanguageToggle />
+        </div>
+        <section className="rise mt-6 text-center">
+          {venue?.photo && (
+            <div className="mx-auto flex max-w-sm items-center gap-3 rounded-2xl border p-2 text-start" style={{ borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
+              <Image
+                src={venue.photo}
+                alt={venue.name}
+                width={96}
+                height={64}
+                loading="lazy"
+                className="h-16 w-24 shrink-0 rounded-xl object-cover"
+              />
+              <span className="text-sm opacity-80">{dict.thePlace}</span>
+            </div>
+          )}
+          <h1 className="font-script mt-6 text-6xl leading-tight">{event.name}</h1>
+          <p className="mt-2 text-sm opacity-80">
+            {dateStr} · {venue?.name}
+          </p>
+          <div className="mx-auto mt-8 max-w-sm rounded-2xl border bg-white/60 p-5 text-start" style={{ borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
+            <label className="block">
+              <span className="font-serif text-xl font-semibold">{dict.registerName}</span>
+              <span className="mt-1 block text-xs opacity-70">{dict.registerHint}</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                dir="auto"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") register();
+                }}
+                className="mt-3 w-full rounded-xl border bg-white px-4 py-3"
+                style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}
+              />
+            </label>
+            {error && (
+              <ErrorNotice
+                title={error.title}
+                reason={error.reason}
+                action={error.action}
+                onDismiss={() => setError(null)}
+              />
+            )}
+            <button
+              type="button"
+              onClick={register}
+              disabled={busy || !name.trim()}
+              className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+            >
+              {busy ? dict.loading : dict.registerButton}
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

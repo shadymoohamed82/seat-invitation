@@ -1,0 +1,135 @@
+/**
+ * Input sanitisation and validation.
+ *
+ * BEST PRACTICE: never trust the client. Every value that reaches the
+ * database or is rendered back to a user passes through here:
+ * - React escapes rendered text, but stored data is also cleaned so it is
+ *   safe in every other context (ICS files, QR payloads, CSV exports).
+ * - Length caps stop abuse (giant names, log spam).
+ * - Control characters and markup are stripped, never stored.
+ */
+import { z } from "zod";
+
+/**
+ * Strip markup, scripts, styles and control characters, collapse
+ * whitespace. This is the cleaning step — it does NOT truncate.
+ * Length limits are enforced by the schemas below with a REJECTION
+ * (invalid input → clear error), never by silent truncation: silently
+ * cutting a name or note changes what the user meant.
+ */
+export function cleanText(input: string): string {
+  return (
+    input
+      // Remove script/style blocks INCLUDING their content — stripping
+      // only the tags would leave `alert("x")` behind as stored text.
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, "")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, "")
+      // Strip any remaining HTML/markup.
+      .replace(/<[^>]*>/g, "")
+      // Strip control characters (keep tab/newline out too).
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000-\u001F\u007F]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
+}
+
+/**
+ * Storage guard: clean, then cap at maxLength. Used at the point of
+ * writing to the database as defence in depth — the schemas below
+ * already rejected anything over the limit, so this slice should
+ * normally be a no-op.
+ */
+export function sanitizeText(value: unknown, maxLength = 120): string {
+  if (typeof value !== "string") return "";
+  return cleanText(value).slice(0, maxLength);
+}
+
+export const nameSchema = z
+  .string()
+  .transform((v) => cleanText(v))
+  .refine((v) => v.length >= 1, { message: "Name is required" })
+  .refine((v) => v.length <= 120, {
+    message: "Name is too long — at most 120 characters",
+  });
+
+export const mealSchema = z
+  .string()
+  .transform((v) => cleanText(v))
+  .refine((v) => v.length <= 40, {
+    message: "Meal is too long — at most 40 characters",
+  })
+  .optional();
+
+export const noteSchema = z
+  .string()
+  .transform((v) => cleanText(v))
+  .refine((v) => v.length <= 280, {
+    message: "Note is too long — at most 280 characters",
+  })
+  .optional();
+
+export const idSchema = z
+  .string()
+  .min(1)
+  .max(128)
+  // No control characters — ids are opaque references, never free text.
+  // eslint-disable-next-line no-control-regex
+  .refine((v) => !/[\u0000-\u001F\u007F]/.test(v), {
+    message: "Invalid id",
+  });
+
+/** Strict date-time check: `Date.parse` alone is not enough — V8 rolls
+ * an impossible date forward silently ("2027-02-30" becomes 2 March).
+ * This parses the components and round-trips them, so an impossible
+ * date is REJECTED, never silently turned into a different day. */
+export function isRealDateTime(v: string): boolean {
+  const m = v.match(
+    /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/,
+  );
+  if (!m) return false;
+  const [, y, mo, d, h = "0", mi = "0", s = "0"] = m;
+  const dt = new Date(
+    Number(y),
+    Number(mo) - 1,
+    Number(d),
+    Number(h),
+    Number(mi),
+    Number(s),
+  );
+  return (
+    dt.getFullYear() === Number(y) &&
+    dt.getMonth() === Number(mo) - 1 &&
+    dt.getDate() === Number(d) &&
+    dt.getHours() === Number(h) &&
+    dt.getMinutes() === Number(mi)
+  );
+}
+
+/** A date-time the system can actually schedule (ISO or datetime-local). */
+export const eventDateSchema = z
+  .string()
+  .min(1, "A date and time is required")
+  .refine(isRealDateTime, {
+    message: "That date could not be read — pick it from the calendar",
+  });
+
+/** One meal option, sanitised (never stored with markup). */
+export const mealOptionSchema = z
+  .string()
+  .transform((v) => cleanText(v))
+  .refine((v) => v.length >= 1, { message: "A meal option needs a name" })
+  .refine((v) => v.length <= 40, {
+    message: "A meal option is too long — at most 40 characters",
+  });
+
+export const tokenSchema = z
+  .string()
+  .regex(/^[A-Za-z0-9_-]{20,64}$/, "Invalid token");
+
+export const entryCodeSchema = z
+  .string()
+  .transform((v) => v.trim().toUpperCase().replace(/[^A-Z0-9-]/g, ""))
+  .refine((v) => /^[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{2}$/.test(v), {
+    message: "Invalid entry code format",
+  });
