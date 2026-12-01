@@ -66,7 +66,7 @@ export default function EntryCard({
       <p className="mt-4 text-sm opacity-70">{dict.showAtDoor}</p>
       <div className="mt-6 space-y-2">
         <a
-          href={googleCalendarUrl(event, venue, guest, seatsSummary)}
+          href={googleCalendarUrl(event, venue, guest, seatsSummary, lang)}
           target="_blank"
           rel="noreferrer"
           className="btn-gold block rounded-full px-6 py-3.5 text-sm font-bold"

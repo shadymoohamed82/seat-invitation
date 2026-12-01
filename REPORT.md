@@ -674,6 +674,203 @@ default event stores Arabic meal names.
   host-entered data, so it stays English in the Arabic UI by design —
   a real host's event name behaves the same way.
 
+## v1.4 — Product round: duplicate, calendar language, two-tap VIP, check-in scoping, meal repair (2 December 2026, night)
+
+**Shady's bar for this round:** fix the FLOW end to end — every step
+must have a clear purpose, must work, and must be tested; nothing
+decorative, nothing half-working. And the flow must help the whole
+circle around the annual dinner, not one user: the **HR organizer**
+who runs it, the **finance approver** who needs one clear sentence,
+the **employee guest** who books in seconds, the **door team**
+scanning people in. Each item below names who it serves; a step that
+served none of them is flagged, not polished.
+
+### 1. Duplicate event (Variant 1 from the creative-launch brief)
+**Serves: the HR organizer** (next year's dinner starts from this
+year's setup instead of a blank form). The finance approver gets
+nothing new here — the copy costs the same one event, one price —
+and the guest and door team only meet the copy once it exists.
+**What it is:** a **Duplicate** button on a finished event's card
+(home) and dashboard → a review screen → a new event. The copy takes
+the setup: venue shape + theme, meal options (EN+AR), invitation
+text, RSVP questions, link mode, seat cap, general-link open/closed.
+A checkbox — "Bring the guest list too (names only — nobody is
+booked yet)" — brings names + party sizes only.
+**What NEVER carries over** (by construction — the new event is built
+fresh, nothing is copied row-for-row): bookings, holds, check-ins,
+guest statuses, invitation tokens, entry codes, the host secret (a
+fresh 256-bit secret is provisioned; the old link stays with the old
+event), the old date, the old name.
+**The draft, made airtight:** the copy does not exist until the host
+saves it — the review screen IS the draft, and there is deliberately
+no stored "draft" status, because an event with no name and no date
+cannot be created at all. Both fields start empty; the date field is
+highlighted until set; the Save button stays disabled until both are
+filled. The service (`duplicateEvent`, `src/lib/duplicate.ts`)
+refuses an empty name, an unreadable date, AND a past date — a copy
+with a past date would be "finished" the moment it is created, which
+would defeat the review; the past-date refusal is enforced
+server-side, not just in the browser. The endpoint
+(`POST /api/events/[id]/duplicate`) is host-gated (403 without the
+host secret). After saving, the new host link is shown once, like
+creation, then the host lands on the new dashboard.
+**Visible state:** events now show **Upcoming / Finished** on the
+home card and (via the same helper, `eventState()` in
+`src/lib/types.ts`) drive the Duplicate button — derived from the
+date, never stored, so an event whose date moves in Settings flips
+state on its own.
+**Tests:** `tests/duplicate.test.ts` (7 tests) — setup copies
+exactly, fresh host secret, guest-list copy creates fresh tokens /
+codes with everyone INVITED / unseated / unchecked-in and zero
+bookings or check-ins on the copy, empty copy without the checkbox,
+refusals (unknown source, empty name, bad date, past date), and the
+state derivation. Verified live on the scratch server, not just in
+tests: a 2025 event with a booking and a check-in duplicated with
+guests → 3 guests, all INVITED, no seats, arrived 0.
+
+### 2. Calendar translation (open from v1.3.1)
+**Serves: the employee guest** (their calendar entry is readable in
+their own language) and, second-hand, **the HR organizer** (fewer
+"what time is it?" messages). `buildIcs()` and `googleCalendarUrl()`
+in `src/lib/calendar.ts` now take the guest's language (optional
+`lang`, default `"en"` — the signature change the v1.3.1 report said
+this needed). The `.ics` route reads the language cookie the
+invitation set; the entry card passes its own language to the Google
+link. An Arabic guest gets `كود الدخول:` and `القاعة الكبرى،
+القاهرة`; an English guest gets `Entry code:` and `The Grand Hall,
+Cairo`. The event name stays as typed in both — it is host-entered
+data, like everywhere else. **Tests:** `tests/calendar.test.ts`
+(5 tests) — both builders, both languages, and the default. Verified
+live: a real `.ics` fetched with the Arabic cookie and with the
+English cookie.
+
+### 3. Two-tap VIP assign (blocked in v1.3 by the no-logic rule)
+**Serves: the HR organizer** (a stray tap on the map can no longer
+book a VIP seat by accident) and the **employee guest** (their
+reserved seat is a deliberate choice, not a misclick). Tap 1 selects
+the seat — gold ring on the map, "Selected seat: T-01 · 2" under the
+map and in the VIP panel, with "Nothing is reserved until you
+confirm." Tap 2 is **Reserve this seat** (or Cancel). The assign API
+is unchanged; only the dashboard holds the selection in local state
+until confirm. Picking a different guest drops the selection. The
+one-click suggestion apply is untouched — the host already reviewed
+that suggestion before pressing Apply.
+**Tests:** no new service test was needed (the assign endpoint is
+unchanged and already covered); the behaviour is proven in the
+browser instead — the verify script taps a seat and then reads the
+API: the guest still has 0 seats after tap 1, and the Reserve call
+assigns it. Screenshots: `verify/v1.4/vip-two-tap-1280.png`,
+`vip-two-tap-390.png` (and `-dark`).
+
+### 4. /api/checkin host-gating — investigated, NOT gated (deliberate)
+**Serves: the door team first, the HR organizer second.** The
+decision, honestly: **the scan endpoint stays entry-code based.**
+Gating it with a host secret would break the event-day flow in two
+places that cannot be worked around on the night:
+- The **offline outbox**: a scan queued while the venue Wi-Fi is down
+  carries no host secret and must sync from a device that may never
+  have seen the host link. A secret requirement would strand queued
+  scans — the exact failure the outbox exists to prevent.
+- The **door device**: check-in often runs on a second phone at the
+  door, not the host's own phone. That phone has no host link, and
+  there is no login on the door page to give it one.
+The entry code IS the credential here — the same capability pattern
+as the host link: unguessable, unique per guest, rate-limited, and
+the code is what the guest shows at the door. An attacker who knows
+a code can only check in that one guest, which is what the door
+does anyway.
+**The safe alternative, implemented instead — event scoping:** the
+dashboard's "Door check-in" button now links to
+`/checkin?event=<id>`. The door page shows which event it belongs to
+("Checking in guests for this event only — Meridian Labs Annual
+Dinner") and every scan — live and queued in the outbox — carries
+that event id; the server rejects codes from any other event with the
+same "Unknown entry code" (no cross-event leak). A bare `/checkin`
+(a spare door device, an old bookmark) works exactly as before,
+unscoped. This helps the door team at a venue running two dinners
+the same night, and it makes nothing on the night harder: no secret
+to type, no login, no extra step.
+**Tests:** 3 new tests in `tests/checkin.test.ts` — a scoped scan
+rejects another event's code, accepts its own, an unscoped scan
+still works, and the outbox keeps its scope when it syncs.
+
+### 5. Old events with English-only meals (open from v1.3.1)
+**Serves: the employee guest** (Arabic meal names read right) and
+the **HR organizer** (no per-event fix in Settings). `mapEvent()` —
+the one place every event is read — now fills the built-in default
+(`Meat` → `لحوم`, `Vegetarian` → `نباتي`) ONLY where the Arabic
+field is blank. A host-entered Arabic name is never overwritten, and
+a meal with no built-in default stays blank. Read-time only, so the
+stored row is untouched until the host next saves Settings (which
+then persists the repaired values naturally). The same constant now
+serves creation and repair (was inline in `createEvent()`).
+**Tests:** `tests/meal-repair.test.ts` (3 tests) — blanks filled,
+host value preserved, unknown meal stays blank.
+
+### 6. Nit — invitation-text helper repeated its placeholder
+**Serves: the HR organizer** (a form that says one thing once).
+Both the new-event form and Settings used `inviteTextHint` as the
+placeholder AND the helper under the field. New `inviteTextPlaceholder`
+key ("e.g. We can't wait to celebrate with you!" /
+"مثال: لا نستطيع الانتظار للاحتفال معك!"); the helper keeps
+`inviteTextHint`.
+
+### What this round found while verifying (not decorative)
+- A **hydration bug** in the first build of the duplicate screen:
+  it read the host secret during render, which differs between the
+  server render (no secret) and the client (secret in the URL) —
+  React error #418 on every duplicate page load. Fixed by reading it
+  after mount; the hint appears a beat later. The standard harness
+  caught it because it watches console errors; the dashboard was
+  immune only because it renders a skeleton first. Any future screen
+  that reads a secret must do it after mount, not in render.
+- The duplicate summary does **not** show the theme override by
+  name (there is no theme name in the data model — the venue implies
+  it, and the override is copied server-side). Noted, not fixed:
+  showing a colour swatch would be decoration without a decision
+  behind it.
+
+### Verification
+- `npm test`: **124/124 pass** (was 106/106; +7 duplicate, +5
+  calendar, +3 meal repair, +3 check-in scoping — the two-tap VIP
+  change is proven in the browser, see below).
+- `npm run build`: passes.
+- `npm run test:concurrency`: **24 attempts → exactly 1 winner**,
+  1 booking in the DB.
+- `npm run verify:screens -- --guest` (production, scratch DB,
+  fresh browser): **PASS — no overlapping tables, no overflow, no
+  console errors**, light + dark. Home 218 KB, dashboard 103 KB,
+  guests 91 KB, settings 90 KB, check-in 10 KB.
+- Screenshots: `verify/v1.4/` (88 PNGs, EN + AR, light + dark, 1280
+  + 390 — the standard screens plus `duplicate-*`,
+  `vip-two-tap-*`, `checkin-scoped-*`). Each new screen read back:
+  duplicate review (empty name/date, date highlighted, guest
+  checkbox with count), VIP confirm panel (selected seat + Reserve /
+  Cancel, guest still unseated after tap 1), scoped door page (event
+  name shown), home (Finished badge + Duplicate button on the past
+  event, Upcoming on the future one, no button). Not pushed to
+  GitHub (text-only push).
+
+**Files changed in this round:** `src/lib/i18n.ts` (new v1.4 keys,
+both dictionaries, purity test still green), `src/lib/types.ts`
+(`eventState`), `src/lib/events.ts` (creation inputs extended:
+`generalOpen` / `seatCap` / `customQuestions` / `themeOverride`;
+meal-repair constant hoisted), `src/lib/duplicate.ts` (new),
+`src/lib/calendar.ts` (language), `src/lib/checkin.ts` + both
+check-in routes + `src/lib/checkin-queue.ts` (event scope),
+`src/components/DuplicateForm.tsx` (new), `src/components/Dashboard.tsx`
+(two-tap VIP, Duplicate button, scoped door link),
+`src/components/CheckInPage.tsx` (event scope),
+`src/components/NewEventForm.tsx` + `src/components/SettingsForm.tsx`
+(placeholder nit), `src/app/page.tsx` (state badges, Duplicate
+button), `src/app/events/[id]/duplicate/page.tsx` (new),
+`src/app/api/events/[id]/duplicate/route.ts` (new),
+`src/app/api/invite/[token]/ics/route.ts` (language cookie),
+`src/components/invite/EntryCard.tsx` (Google link language),
+`tests/duplicate.test.ts` (new), `tests/calendar.test.ts` (new),
+`tests/meal-repair.test.ts` (new), `tests/checkin.test.ts`
+(+3 scoping tests), `README.md`, `REPORT.md` (this file).
+
 ---
 
 ## 1. Issues found — with root causes
@@ -893,7 +1090,8 @@ Fresh browser, mobile viewport 390×844, production build
 
 ### Ready ✅
 - [x] Production build passes; all pages return 200; zero console errors.
-- [x] 51/51 unit tests, concurrency 24→1, injection tests, 64/64 live clicks, visual harness PASS (map geometry in the real browser, both widths, dashboard + guest map + full guest walk).
+- [x] 124/124 unit tests, concurrency 24→1, injection tests, visual harness PASS (map geometry in the real browser, both widths, dashboard + guest map + full guest walk, light + dark, EN + AR).
+- [x] Duplicate a finished event (setup + optional guest list, fresh host secret, new name + date required before it can go live); bilingual calendar files (ICS + Google, in the guest's language); two-tap VIP assign (select, then confirm); event-scoped door check-in (the door page shows its event; codes from other events are rejected; the offline outbox keeps its scope).
 - [x] Hall map is clean at every width (geometry-tested + browser-checked); v1 databases repair themselves on first open (`npm run db:repair` to verify).
 - [x] Check-in and VIP explain themselves in one line (EN+AR); general-link closed state shown before the form; general-link approval actually gates booking, with a waiting room that updates live.
 - [x] Atomic booking (hold → confirm in one DB step), 5-min server hold,

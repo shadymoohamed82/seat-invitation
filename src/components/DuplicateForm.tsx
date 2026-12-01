@@ -1,0 +1,293 @@
+"use client";
+
+/**
+ * Duplicate an event (v1.4) — the date-review step.
+ *
+ * The host arrives here from a finished event's Duplicate button. The
+ * screen shows what the copy takes from the old event (venue + shape,
+ * meals EN+AR, invitation text, questions, link mode, seat cap) and
+ * asks for exactly two new things: a name and a date. Both start
+ * EMPTY — the old name and date are never carried over — and the date
+ * field is highlighted until it is set, so a copy can never go live
+ * still saying last year's date. The guest-list checkbox brings names
+ * only; nobody is booked yet.
+ *
+ * The copy is created only when the host saves: until then this screen
+ * IS the draft — no event row exists, so nothing can go live
+ * unreviewed. On save the new host link is shown once, like creation.
+ */
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useLang, LanguageToggle } from "@/components/LanguageProvider";
+import { ThemeToggle, CopyButton, ErrorNotice } from "@/components/ui";
+import { getHostSecret, withHost } from "@/lib/host-client";
+import { formatEventDateTime, venueCity, venueName } from "@/lib/i18n";
+import type { Event, Venue } from "@/lib/types";
+
+export default function DuplicateForm({
+  event,
+  venue,
+  guestCount,
+}: {
+  event: Event;
+  venue: Venue | undefined;
+  guestCount: number;
+}) {
+  const { dict, lang } = useLang();
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [date, setDate] = useState("");
+  const [withGuests, setWithGuests] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<{
+    title: string;
+    reason?: string;
+    action?: string;
+  } | null>(null);
+  const [created, setCreated] = useState<{
+    eventId: string;
+    hostLink: string;
+    hostSecret: string;
+  } | null>(null);
+  // Whether this tab holds the host secret — read AFTER mount (client
+  // only). Reading it during render would differ from the server
+  // render and break hydration; the hint below appears a beat later.
+  const [hasHostSecret, setHasHostSecret] = useState<boolean | null>(null);
+  useEffect(() => {
+    setHasHostSecret(getHostSecret(event.id) !== null);
+  }, [event.id]);
+
+  function validate(): boolean {
+    if (!name.trim()) {
+      setError({
+        title: dict.eventNameRequired,
+        reason: dict.nameRequiredWhy,
+        action: dict.nameRequired,
+      });
+      return false;
+    }
+    const d = new Date(date);
+    if (!date || Number.isNaN(d.getTime())) {
+      setError({
+        title: dict.dateInvalid,
+        reason: dict.dateInvalidWhy,
+        action: dict.dateInvalid,
+      });
+      return false;
+    }
+    if (d.getTime() < Date.now()) {
+      setError({
+        title: dict.datePast,
+        reason: dict.datePastWhy,
+        action: dict.dateInvalid,
+      });
+      return false;
+    }
+    return true;
+  }
+
+  async function duplicate() {
+    if (!validate()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(withHost(`/api/events/${event.id}/duplicate`, event.id), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), date, withGuests }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError({
+          title: res.status === 429 ? dict.rateLimitedTitle : res.status === 403 ? dict.hostGateTitle : dict.errorTitle,
+          reason: res.status === 429 ? dict.rateLimitedWhy : res.status === 403 ? dict.hostGateWhy : dict.errorWhy,
+          action: res.status === 429 ? dict.rateLimitedNext : res.status === 403 ? dict.hostGateButton : dict.errorNext,
+        });
+        return;
+      }
+      setCreated({
+        eventId: data.event.id,
+        hostLink: data.hostLink,
+        hostSecret: data.hostSecret,
+      });
+    } catch {
+      setError({
+        title: dict.errorTitle,
+        reason: dict.errorWhy,
+        action: dict.errorNext,
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <p className="eyebrow" style={{ color: "#C9A227" }}>
+            {dict.duplicateEvent}
+          </p>
+          <h1 className="font-serif mt-2 text-4xl font-semibold">
+            {dict.duplicateTitle}
+          </h1>
+          <p className="mt-2 text-sm opacity-70">{dict.duplicateWhat}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
+      </header>
+
+      {/* What the copy takes — a read-only summary, so the host reviews
+          the setup before the copy exists. */}
+      <section
+        className="mt-8 rounded-2xl border bg-white/60 p-5"
+        style={{ borderColor: "#C9A22744" }}
+      >
+        <h2 className="eyebrow opacity-70">{dict.duplicateCopies}</h2>
+        <p className="font-serif mt-2 text-2xl font-semibold">{event.name}</p>
+        <p className="mt-1 text-sm opacity-70">
+          {venue ? `${venueName(venue, lang)} · ${venueCity(venue, lang)} · ` : ""}
+          <span className="whitespace-nowrap">
+            {formatEventDateTime(new Date(event.date), lang)}
+          </span>
+        </p>
+        <dl className="mt-4 space-y-2 text-sm">
+          <div className="flex gap-2">
+            <dt className="w-28 shrink-0 font-semibold opacity-70">
+              {venue?.layout === "round" ? dict.layoutRound : dict.layoutCinema}
+            </dt>
+            <dd>{venue?.layout === "round" ? dict.shapeRound : dict.shapeCinema}</dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="w-28 shrink-0 font-semibold opacity-70">{dict.mealOptions}</dt>
+            <dd>
+              {event.mealOptions
+                .map((m, i) => (event.mealOptionsAr[i] ? `${m} (${event.mealOptionsAr[i]})` : m))
+                .join(" · ")}
+            </dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="w-28 shrink-0 font-semibold opacity-70">{dict.inviteText}</dt>
+            <dd>{event.inviteText ?? "—"}</dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="w-28 shrink-0 font-semibold opacity-70">{dict.customQuestions}</dt>
+            <dd>{event.customQuestions.length > 0 ? event.customQuestions.join(" · ") : "—"}</dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="w-28 shrink-0 font-semibold opacity-70">{dict.linkMode}</dt>
+            <dd>
+              {event.linkMode === "private" ? dict.privatePerGuest : dict.generalLink}
+              {event.linkMode === "general" &&
+                ` · ${dict.seatCap}: ${event.seatCap ?? dict.noCap}`}
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <div className="mt-6 space-y-4 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+        <label className="block">
+          <span className="eyebrow opacity-70">{dict.duplicateNewName}</span>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={dict.duplicateNewNamePlaceholder}
+            className="mt-2 w-full rounded-xl border bg-white px-4 py-3 font-serif text-xl"
+            style={{ borderColor: "#C9A22766" }}
+          />
+        </label>
+        <label className="block">
+          <span className="eyebrow opacity-70">{dict.duplicateNewDate}</span>
+          <input
+            type="datetime-local"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            aria-invalid={!date}
+            className="mt-2 w-full rounded-xl border bg-white px-4 py-3"
+            style={{
+              borderColor: "#C9A227",
+              // Empty and highlighted: the date is the one thing the
+              // host must not forget — the old date is never copied.
+              boxShadow: date ? undefined : "0 0 0 2px #C9A22755",
+            }}
+          />
+          <span className="mt-1 block text-xs opacity-60">{dict.duplicateDateWhy}</span>
+        </label>
+        <label className="flex items-start gap-3 rounded-xl border bg-white px-4 py-3" style={{ borderColor: "#C9A22766" }}>
+          <input
+            type="checkbox"
+            checked={withGuests}
+            onChange={(e) => setWithGuests(e.target.checked)}
+            disabled={guestCount === 0}
+            className="mt-1 h-4 w-4 shrink-0"
+          />
+          <span>
+            <span className="block text-sm font-semibold">
+              {dict.duplicateGuests}
+              {guestCount > 0 && (
+                <span className="opacity-70" dir="ltr"> ({guestCount})</span>
+              )}
+            </span>
+            <span className="mt-0.5 block text-xs opacity-60">
+              {guestCount === 0 ? dict.duplicateNoGuests : dict.duplicateGuestsWhat}
+            </span>
+          </span>
+        </label>
+        {error && (
+          <ErrorNotice
+            title={error.title}
+            reason={error.reason}
+            action={error.action}
+            onDismiss={() => setError(null)}
+          />
+        )}
+        {created ? (
+          <div
+            className="rounded-2xl border bg-white p-5"
+            style={{ borderColor: "#C9A227" }}
+          >
+            <h2 className="font-serif text-xl font-semibold">{dict.hostLink}</h2>
+            <p className="mt-1 text-sm opacity-80">{dict.duplicateCreated}</p>
+            <p className="mt-2 text-sm opacity-80">{dict.hostAccessWhat}</p>
+            <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+              <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
+                {created.hostLink}
+              </code>
+              <CopyButton text={created.hostLink} label={dict.copyLink} />
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                router.push(`/events/${created.eventId}?host=${created.hostSecret}`)
+              }
+              className="btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+            >
+              {dict.hostGateButton}
+            </button>
+          </div>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={duplicate}
+              disabled={saving || !name.trim() || !date}
+              className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+            >
+              {saving ? dict.loading : dict.duplicateEvent}
+            </button>
+            {(!name.trim() || !date) && (
+              <p className="mt-2 text-center text-xs opacity-60">
+                {dict.createNeedsDetails}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      {hasHostSecret === false && !created && (
+        <p className="mt-4 text-center text-xs opacity-60">{dict.hostGateWhy}</p>
+      )}
+    </main>
+  );
+}

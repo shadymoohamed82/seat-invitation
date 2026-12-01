@@ -6,19 +6,34 @@
  * hall map above; the guest's link then shows the reserved seat and
  * only asks them to confirm (+ meal). One line says what VIP means
  * and what to do next — a first-time host must not have to guess.
+ *
+ * TWO-TAP (v1.4): tapping a seat only SELECTS it (gold ring). Nothing
+ * is assigned until the host presses Reserve — a stray tap on the map
+ * used to book a seat immediately, with no way to notice before it
+ * happened.
  */
 import { useLang } from "@/components/LanguageProvider";
-import type { GuestView, VenueTheme } from "@/lib/types";
+import { seatDisplayLabel } from "@/lib/i18n";
+import type { GuestView, SeatView, VenueTheme } from "@/lib/types";
 
 export default function VipAssign({
   unseatedGuests,
   assignGuestId,
   onPickGuest,
+  selectedSeat,
+  onConfirm,
+  onCancel,
+  busy,
   theme,
 }: {
   unseatedGuests: GuestView[];
   assignGuestId: string;
   onPickGuest: (guestId: string) => void;
+  /** The seat the host tapped on the map — selected, not yet assigned. */
+  selectedSeat: SeatView | null;
+  onConfirm: () => void;
+  onCancel: () => void;
+  busy: boolean;
   theme: VenueTheme;
 }) {
   const { dict } = useLang();
@@ -49,8 +64,36 @@ export default function VipAssign({
               </option>
             ))}
           </select>
-          {assignGuestId && (
+          {assignGuestId && !selectedSeat && (
             <p className="mt-2 text-sm font-semibold">{dict.vipTapSeat}</p>
+          )}
+          {assignGuestId && selectedSeat && (
+            <div className="mt-3 rounded-xl border bg-white p-3" style={{ borderColor: `${theme.gold}66` }}>
+              <p className="text-sm font-semibold">
+                {dict.vipSelectedSeat}:{" "}
+                {seatDisplayLabel(selectedSeat.tableKind, selectedSeat.tableLabel, selectedSeat.label, dict)}
+              </p>
+              <p className="mt-1 text-xs opacity-70">{dict.vipConfirmWhat}</p>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={onConfirm}
+                  disabled={busy}
+                  className="btn-gold rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50"
+                >
+                  {dict.vipConfirmAssign}
+                </button>
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  disabled={busy}
+                  className="rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                  style={{ borderColor: `${theme.gold}88` }}
+                >
+                  {dict.vipCancelSelection}
+                </button>
+              </div>
+            </div>
           )}
         </>
       )}

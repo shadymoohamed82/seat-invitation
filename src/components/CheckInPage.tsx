@@ -37,6 +37,13 @@ export default function CheckInPage() {
   const [pending, setPending] = useState(0);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  // Event scope (v1.4): the dashboard links here as
+  // /checkin?event=<id>, and scans are then scoped to that event.
+  // Read from the URL directly (not useSearchParams) so this page
+  // needs no Suspense boundary. A bare /checkin (a spare door device)
+  // has no scope and works exactly as before.
+  const [scopedEventId, setScopedEventId] = useState<string | null>(null);
+  const [scopedEventName, setScopedEventName] = useState<string | null>(null);
   const [notice, setNotice] = useState<{
     title: string;
     reason?: string;
@@ -66,6 +73,25 @@ export default function CheckInPage() {
   useEffect(() => {
     refreshPending();
     sync();
+    // Event scope: resolve ?event= to a name for the door person, so
+    // they can see which event this door belongs to. A bad id is
+    // ignored — the door must never be blocked by a stale link.
+    try {
+      const eventId = new URLSearchParams(window.location.search).get("event");
+      if (eventId) {
+        setScopedEventId(eventId);
+        void fetch(`/api/events/${encodeURIComponent(eventId)}`, { cache: "no-store" })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (data?.event?.name) setScopedEventName(data.event.name);
+          })
+          .catch(() => {
+            // Unreachable — the page still works unscoped.
+          });
+      }
+    } catch {
+      // No URL — the page still works unscoped.
+    }
     const id = window.setInterval(sync, 15_000);
     window.addEventListener("online", sync);
     window.addEventListener("focus", sync);
@@ -160,6 +186,7 @@ export default function CheckInPage() {
           code: clean,
           scannedAt: new Date().toISOString(),
           deviceLabel: "door",
+          ...(scopedEventId ? { eventId: scopedEventId } : {}),
         }),
       });
       const data = await res.json();
@@ -186,7 +213,7 @@ export default function CheckInPage() {
       setCode("");
     } catch {
       // Offline or unreachable: queue it, don't lose the scan.
-      queueCheckIn(clean, "door");
+      queueCheckIn(clean, "door", scopedEventId ?? undefined);
       refreshPending();
       setResult(null);
       setError(null);
@@ -219,6 +246,14 @@ export default function CheckInPage() {
       {/* What this page IS — a first-time host must get it in one glance:
           on the day, this is the door. (v1.1) */}
       <p className="mt-3 text-sm opacity-70">{dict.doorCheckInWhat}</p>
+      {scopedEventId && (
+        <p className="mt-2 rounded-xl border bg-white/60 px-3 py-2 text-sm font-semibold" style={{ borderColor: "#C9A22744" }}>
+          {dict.checkinScoped}
+          {scopedEventName && (
+            <span className="block font-serif text-lg">{scopedEventName}</span>
+          )}
+        </p>
+      )}
       <section
         className="mt-4 rounded-2xl border bg-white/60 p-4"
         style={{ borderColor: "#C9A22744" }}

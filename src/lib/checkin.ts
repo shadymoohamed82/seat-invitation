@@ -30,6 +30,14 @@ export interface CheckInEvent {
   code: string;
   scannedAt: string; // ISO, when the scan happened on the device
   deviceLabel?: string;
+  /**
+   * Optional event scope (v1.4): when the door page was opened from a
+   * dashboard (`/checkin?event=<id>`), a code only works for THAT
+   * event — a code from another event the same night is rejected, so
+   * two dinners at one venue cannot check each other's guests in.
+   * Omitted (a bare door device) means "any event", exactly as before.
+   */
+  eventId?: string;
 }
 
 export function checkIn(event: CheckInEvent): CheckInResult {
@@ -67,6 +75,13 @@ export function checkIn(event: CheckInEvent): CheckInResult {
 
     const guest = getGuestByEntryCode(event.code);
     if (!guest) {
+      return { ok: false, error: "NOT_FOUND", message: "Unknown entry code" };
+    }
+
+    // Event scope (v1.4): a scoped scan only works for its own event.
+    // The answer is the same "unknown code" — a code from another
+    // event must not reveal that it exists at all.
+    if (event.eventId && guest.eventId !== event.eventId) {
       return { ok: false, error: "NOT_FOUND", message: "Unknown entry code" };
     }
 

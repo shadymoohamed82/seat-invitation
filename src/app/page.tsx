@@ -5,6 +5,7 @@ import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
 import { cookies } from "next/headers";
 import { formatEventDateTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
+import { eventState } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -58,28 +59,40 @@ export default async function Home() {
           <ul className="mt-4 space-y-3">
             {events.map((event) => {
               const venue = venues.get(event.venueId);
+              // Visible state (v1.4), derived from the date: a finished
+              // event offers Duplicate, not another live push.
+              const state = eventState(event);
               return (
-                <li key={event.id}>
-                  <Link
-                    href={`/events/${event.id}`}
-                    className="card-hover block overflow-hidden rounded-2xl border bg-white/60 shadow-sm"
-                    style={{ borderColor: "#C9A22744" }}
-                  >
-                    {/* Slim theme strip only — the venue name used to
-                        appear here AND in the line below (v1.2 — P1-7);
-                        the name now appears once, in the details. */}
-                    {venue && (
-                      <div
-                        className="h-1.5"
-                        style={{
-                          background: `linear-gradient(90deg, ${venue.theme.gold} 0%, ${venue.theme.bg} 100%)`,
-                        }}
-                        aria-hidden
-                      />
-                    )}
+                <li
+                  key={event.id}
+                  className="overflow-hidden rounded-2xl border bg-white/60 shadow-sm"
+                  style={{ borderColor: "#C9A22744" }}
+                >
+                  {/* Slim theme strip only — the venue name used to
+                      appear here AND in the line below (v1.2 — P1-7);
+                      the name now appears once, in the details. */}
+                  {venue && (
+                    <div
+                      className="h-1.5"
+                      style={{
+                        background: `linear-gradient(90deg, ${venue.theme.gold} 0%, ${venue.theme.bg} 100%)`,
+                      }}
+                      aria-hidden
+                    />
+                  )}
+                  <Link href={`/events/${event.id}`} className="card-hover block">
                     <div className="p-4">
-                      <p className="font-serif text-2xl font-semibold">
-                        {event.name}
+                      <p className="flex flex-wrap items-center gap-2 font-serif text-2xl font-semibold">
+                        <span>{event.name}</span>
+                        <span
+                          className="rounded-full border px-2.5 py-0.5 font-sans text-[11px] font-bold tracking-wide"
+                          style={{
+                            borderColor: state === "finished" ? "#6B543F88" : "#C9A22788",
+                            color: state === "finished" ? "#6B543F" : "#8A6D1B",
+                          }}
+                        >
+                          {state === "finished" ? dict.finished : dict.upcoming}
+                        </span>
                       </p>
                       {/* Date + time stay together on one line
                           (v1.2 — P1-7): the date used to wrap mid-phrase
@@ -93,6 +106,17 @@ export default async function Home() {
                       </p>
                     </div>
                   </Link>
+                  {state === "finished" && (
+                    <div className="border-t px-4 py-3" style={{ borderColor: "#C9A22733" }}>
+                      <Link
+                        href={`/events/${event.id}/duplicate`}
+                        className="rounded-full border px-4 py-2 text-sm font-semibold"
+                        style={{ borderColor: "#C9A22788" }}
+                      >
+                        {dict.duplicateEvent}
+                      </Link>
+                    </div>
+                  )}
                 </li>
               );
             })}

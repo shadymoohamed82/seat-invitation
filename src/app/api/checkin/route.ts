@@ -13,6 +13,9 @@ const eventSchema = z.object({
     message: "scannedAt must be a valid date-time",
   }),
   deviceLabel: z.string().max(80).optional(),
+  // Optional event scope (v1.4, safe alternative to host-gating):
+  // a scoped scan only works for that event's codes.
+  eventId: idSchema.optional(),
 });
 
 export async function POST(req: NextRequest) {

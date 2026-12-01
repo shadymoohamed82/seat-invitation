@@ -14,6 +14,9 @@ const syncSchema = z.object({
           message: "scannedAt must be a valid date-time",
         }),
         deviceLabel: z.string().max(80).optional(),
+        // The outbox carries the event scope with the scan (v1.4) —
+        // a queued scan from one event's door stays scoped to it.
+        eventId: idSchema.optional(),
       }),
     )
     .min(1)

@@ -1,0 +1,85 @@
+/**
+ * Duplicate an event (v1.4, Variant 1 from the creative-launch brief).
+ *
+ * One click copies a finished event into a NEW event: the setup carries
+ * over (venue shape + theme, meal options EN+AR, invitation text, RSVP
+ * questions, link mode, seat cap, general-link open/closed), and the
+ * guest list carries over ONLY when the host ticks the box — names and
+ * party sizes only.
+ *
+ * What NEVER carries over, by construction (the new event is built
+ * fresh, nothing is copied row-for-row):
+ * - bookings, holds, check-ins, guest statuses — copied guests are
+ *   created INVITED with no seats and no check-in time (saveGuests
+ *   only ever creates fresh guests);
+ * - invitation tokens and entry codes — saveGuests mints new ones;
+ * - the host secret — createEventWithHostSecret provisions a fresh
+ *   256-bit secret for the new event; the old hash stays with the old
+ *   event;
+ * - the old date and the old name — both must be supplied new, and
+ *   this function refuses an empty name or an unreadable date, so a
+ *   copy can never go live still saying last year's date.
+ *
+ * The copy itself is the draft: no event row exists until the host has
+ * supplied a new name and date (the duplicate screen holds the
+ * pre-filled setup until then). There is deliberately no stored
+ * "draft" status — an event with no name and no date cannot be
+ * created, so nothing can go live unreviewed.
+ */
+import { createEventWithHostSecret, getEvent } from "./events";
+import { listGuests, saveGuests } from "./guests";
+import { cleanText, isRealDateTime } from "./sanitize";
+import type { Event } from "./types";
+
+export interface DuplicateEventInput {
+  /** The new name — required, never the old one. */
+  name: string;
+  /** The new date — required, never the old one. */
+  date: string;
+  /** Copy the guest list too (names + party sizes only). */
+  withGuests?: boolean;
+}
+
+export function duplicateEvent(
+  sourceId: string,
+  input: DuplicateEventInput,
+): { event: Event; hostSecret: string } {
+  const source = getEvent(sourceId);
+  if (!source) throw new Error("Event not found");
+  const name = cleanText(input.name);
+  if (!name) throw new Error("Name is required");
+  if (!isRealDateTime(input.date)) {
+    throw new Error("That date could not be read — pick it from the calendar");
+  }
+  // A copy with a past date would be "finished" the moment it is
+  // created — the review step would have failed silently. The duplicate
+  // flow's whole point is a NEW upcoming event, so the service refuses
+  // a past date here (the plain create route keeps its own behaviour).
+  if (new Date(input.date).getTime() < Date.now()) {
+    throw new Error("That date is in the past.");
+  }
+  // The setup is copied field by field — never the whole row, so the
+  // new event gets its own id, its own hall (fresh FREE seats) and its
+  // own host secret, and nothing else can leak across.
+  const { event, hostSecret } = createEventWithHostSecret({
+    name,
+    date: input.date,
+    venueId: source.venueId,
+    linkMode: source.linkMode,
+    generalOpen: source.generalOpen,
+    seatCap: source.seatCap,
+    mealOptions: source.mealOptions,
+    mealOptionsAr: source.mealOptionsAr,
+    inviteText: source.inviteText ?? undefined,
+    customQuestions: source.customQuestions,
+    themeOverride: source.themeOverride,
+  });
+  if (input.withGuests) {
+    const guests = listGuests(sourceId);
+    saveGuests(
+      event.id,
+      guests.map((g) => ({ name: g.name, partySize: g.partySize })),
+    );
+  }
+  return { event, hostSecret };
+}

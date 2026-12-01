@@ -175,7 +175,43 @@ Summary:
   Blocked by the fixed rules (for Shady to decide): a two-tap VIP
   assign (select → confirm) would change the flow's logic, so the
   dashboard VIP flow stays one-tap; the ring shows on the guest's
-  held seat.
+  held seat. **Done in v1.4 below** — the no-logic rule is lifted for
+  product rounds.
+
+## v1.4 — Product round: duplicate, calendar language, two-tap VIP, check-in scoping, meal repair (December 2026, night)
+
+- **Duplicate a finished event.** A **Duplicate** button on a
+  finished event's card and dashboard opens a review screen: what the
+  copy takes (venue shape + theme, meals EN+AR, invitation text,
+  questions, link mode, seat cap), a new name and a new date — both
+  empty, the date highlighted — and a checkbox to bring the guest
+  list too (names only, nobody booked). The copy never carries
+  bookings, holds, check-ins, statuses, tokens, entry codes, the old
+  date, the old name, or the host secret (a fresh one is generated);
+  the service refuses an empty name, an unreadable date, and a past
+  date, so a copy can never go live saying last year's date. Events
+  show **Upcoming / Finished** on their cards, derived from the date.
+- **Calendar in the guest's language.** The `.ics` file and the
+  Google Calendar link are built in the guest's language — Arabic
+  guests get `كود الدخول:` and the Arabic venue name.
+- **Two-tap VIP assign.** Tapping a seat only selects it (gold ring);
+  **Reserve this seat** confirms. Nothing is assigned until confirm.
+- **Check-in, scoped not gated.** `/api/checkin` stays entry-code
+  based on purpose: host-gating it would strand the offline outbox
+  and break the second phone at the door. Instead the dashboard
+  links to `/checkin?event=<id>`, the door page names its event, and
+  scans (live and queued) only work for that event's codes.
+- **Old events with English-only meals** are repaired on open: the
+  built-in Arabic defaults fill blank fields only, never host-entered
+  names.
+- **Verified:** 124/124 tests (was 106/106; +7 duplicate, +5
+  calendar, +3 meal repair, +3 check-in scoping), build passes,
+  concurrency 24→1, light AND dark harness runs PASS (no overlaps,
+  no overflow, no console errors). Screenshots in `verify/v1.4/`
+  (88 PNGs, EN + AR, light + dark). See `REPORT.md` §v1.4 for the
+  per-item who-it-serves and the check-in gating decision.
+- **After `git pull` (v1.4):** `npm run build` → `npm run start`.
+  No `npm install`, no DB step needed.
 
 ## December 2026 fix — what changed and why
 
@@ -493,7 +529,8 @@ scripts/
   repair-layout.ts   `npm run db:repair` — audit + repair v1 layouts (v1.1)
   verify-screens.ts  `npm run verify:screens` — screenshots + map checks (v1.1/v1.2)
 tests/               vitest: booking, check-in, parser, security, layout,
-                     repair, cinema layout, host auth, settings (72 tests)
+                     repair, cinema layout, host auth, settings, duplicate,
+                     calendar, meal repair (124 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -501,7 +538,7 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 72 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings)
+npm test                # vitest — 124 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair)
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```

@@ -35,12 +35,19 @@ function saveOutbox(events: CheckInEvent[]): void {
 }
 
 /** Append a scan to the outbox. Returns the queued event. */
-export function queueCheckIn(code: string, deviceLabel?: string): CheckInEvent {
+export function queueCheckIn(
+  code: string,
+  deviceLabel?: string,
+  eventId?: string,
+): CheckInEvent {
   const event: CheckInEvent = {
     operationId: newOperationId(),
     code,
     scannedAt: new Date().toISOString(),
     deviceLabel,
+    // The scope rides with the queued scan (v1.4) — a scan queued at
+    // one event's door syncs scoped to that event, never unscoped.
+    ...(eventId ? { eventId } : {}),
   };
   const outbox = loadOutbox();
   outbox.push(event);

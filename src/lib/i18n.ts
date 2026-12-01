@@ -344,6 +344,31 @@ const en = {
   photoTooBig: "That photo is over 5 MB. Please choose a smaller one.",
   photoTooBigServer: "That photo is too big (over 2 MB). Please choose a smaller one.",
   photoProcessFailed: "Could not process this photo.",
+  // v1.4 — event state, duplicate, two-tap VIP, scoped check-in.
+  upcoming: "Upcoming",
+  finished: "Finished",
+  duplicateEvent: "Duplicate event",
+  duplicateTitle: "Duplicate this event",
+  duplicateWhat:
+    "A new copy starts from this event's setup — venue, theme, meals, invitation text, questions, link mode and seat cap. Nothing is booked yet.",
+  duplicateCopies: "Copied from this event",
+  duplicateNewName: "New event name",
+  duplicateNewNamePlaceholder: "e.g. Annual Dinner 2028",
+  duplicateNewDate: "New date & time",
+  duplicateDateWhy: "Pick a new date — the old date is never copied.",
+  duplicateGuests: "Bring the guest list too",
+  duplicateGuestsWhat:
+    "Names only — nobody is booked yet, and everyone gets a fresh invitation link.",
+  duplicateNoGuests: "No guests on this event.",
+  duplicateCreated:
+    "Copy created — save the host link now. It is shown only once.",
+  inviteTextPlaceholder: "e.g. We can't wait to celebrate with you!",
+  noCap: "No cap",
+  vipSelectedSeat: "Selected seat",
+  vipConfirmAssign: "Reserve this seat",
+  vipCancelSelection: "Cancel",
+  vipConfirmWhat: "Nothing is reserved until you confirm.",
+  checkinScoped: "Checking in guests for this event only.",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -639,6 +664,31 @@ const ar: Dict = {
   photoTooBig: "هذه الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.",
   photoTooBigServer: "هذه الصورة كبيرة جداً (أكثر من 2 ميغابايت). اختر صورة أصغر.",
   photoProcessFailed: "تعذّرت معالجة هذه الصورة.",
+  // v1.4 — event state, duplicate, two-tap VIP, scoped check-in.
+  upcoming: "قادمة",
+  finished: "منتهية",
+  duplicateEvent: "تكرار الفعالية",
+  duplicateTitle: "تكرار هذه الفعالية",
+  duplicateWhat:
+    "نسخة جديدة تبدأ من إعدادات هذه الفعالية — المكان، والسمة، والوجبات، ونص الدعوة، والأسئلة، ونوع الرابط، والحد الأقصى للمقاعد. لا يوجد أي حجز بعد.",
+  duplicateCopies: "يُنسخ من هذه الفعالية",
+  duplicateNewName: "اسم الفعالية الجديدة",
+  duplicateNewNamePlaceholder: "مثال: العشاء السنوي ٢٠٢٨",
+  duplicateNewDate: "التاريخ والوقت الجديد",
+  duplicateDateWhy: "اختر تاريخاً جديداً — التاريخ القديم لا يُنسخ أبداً.",
+  duplicateGuests: "أحضر قائمة الضيوف أيضاً",
+  duplicateGuestsWhat:
+    "الأسماء فقط — لا أحد محجوز بعد، وسيحصل الجميع على رابط دعوة جديد.",
+  duplicateNoGuests: "لا يوجد ضيوف في هذه الفعالية.",
+  duplicateCreated:
+    "تم إنشاء النسخة — احفظ رابط المضيف الآن. يُعرض مرة واحدة فقط.",
+  inviteTextPlaceholder: "مثال: لا نستطيع الانتظار للاحتفال معك!",
+  noCap: "بلا حد",
+  vipSelectedSeat: "المقعد المختار",
+  vipConfirmAssign: "احجز هذا المقعد",
+  vipCancelSelection: "إلغاء",
+  vipConfirmWhat: "لن يتم حجز أي شيء حتى تؤكد.",
+  checkinScoped: "تسجيل دخول ضيوف هذه الفعالية فقط.",
 };
 
 export const dicts: Record<Lang, Dict> = { en, ar };

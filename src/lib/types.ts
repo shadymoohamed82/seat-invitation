@@ -52,6 +52,17 @@ export function effectiveTheme(
   return dark ? toDarkTheme(base) : base;
 }
 
+/**
+ * An event's visible state, derived from its date (v1.4) — never stored.
+ * "Finished" is the past: the card offers Duplicate, not another live
+ * dashboard push. The date is the only input, so a finished event that
+ * gets a new date in Settings becomes upcoming again on its own.
+ */
+export function eventState(event: { date: string }): "upcoming" | "finished" {
+  const t = new Date(event.date).getTime();
+  return Number.isNaN(t) || t >= Date.now() ? "upcoming" : "finished";
+}
+
 /** Parse "#RRGGBB" into 0–255 channels. */
 export function hexToRgb(hex: string): [number, number, number] {
   const h = hex.replace("#", "");

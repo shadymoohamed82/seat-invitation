@@ -14,14 +14,29 @@ import { provisionHostSecret } from "./host-auth";
 import { DEMO_LAYOUT, LAYOUTS, type LayoutKind } from "./layout";
 import type { Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats, VenueTheme } from "./types";
 
+/**
+ * The built-in meals carry their Arabic name (v1.3.1). Used at creation
+ * AND at read time: events created before v1.3.1 can carry a blank
+ * Arabic name, and the read-time repair in mapEvent fills it here —
+ * only where the Arabic field is blank, never over host-entered data.
+ */
+export const DEFAULT_MEAL_AR: Record<string, string> = {
+  Meat: "لحوم",
+  Vegetarian: "نباتي",
+};
+
 export interface CreateEventInput {
   name: string;
   date: string; // ISO
   venueId: string;
   linkMode?: LinkMode;
+  generalOpen?: boolean;
+  seatCap?: number | null;
   mealOptions?: string[];
   mealOptionsAr?: string[];
   inviteText?: string;
+  customQuestions?: string[];
+  themeOverride?: VenueTheme | null;
 }
 
 export function createEvent(input: CreateEventInput): Event {
@@ -39,10 +54,6 @@ export function createEvent(input: CreateEventInput): Event {
   // A meal stored in one language only would show English in the
   // Arabic UI (v1.3.1): the built-in defaults carry their Arabic name,
   // so an event created without Arabic names still reads Arabic.
-  const DEFAULT_MEAL_AR: Record<string, string> = {
-    Meat: "لحوم",
-    Vegetarian: "نباتي",
-  };
   for (let i = 0; i < mealOptions.length; i++) {
     if (!mealOptionsAr[i]) mealOptionsAr[i] = DEFAULT_MEAL_AR[mealOptions[i]] ?? "";
   }
@@ -53,17 +64,21 @@ export function createEvent(input: CreateEventInput): Event {
 
   withTransaction((tx) => {
     tx.prepare(
-      `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, meal_options, meal_options_ar, invite_text, created_at)
-       VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+      `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, seat_cap, meal_options, meal_options_ar, invite_text, custom_questions, theme_override, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       eventId,
       input.name,
       input.date,
       input.venueId,
       input.linkMode ?? "private",
+      input.generalOpen === false ? 0 : 1,
+      input.seatCap ?? null,
       JSON.stringify(mealOptions),
       JSON.stringify(mealOptionsAr),
       input.inviteText?.trim() ? input.inviteText.trim() : null,
+      JSON.stringify(input.customQuestions ?? []),
+      input.themeOverride ? JSON.stringify(input.themeOverride) : null,
       nowIso(),
     );
     const insertTable = tx.prepare(
@@ -422,6 +437,16 @@ export function mapEvent(r: Record<string, unknown>): Event {
     (r.meal_options_ar as string) || "[]",
   );
   while (mealOptionsAr.length < mealOptions.length) mealOptionsAr.push("");
+  // One-time repair for events created before v1.3.1 (v1.4): an old
+  // event whose Arabic meal name is blank reads the built-in default
+  // (Meat → لحوم, Vegetarian → نباتي) instead of falling back to
+  // English in the Arabic UI. ONLY blanks are filled — a host-entered
+  // Arabic name is never overwritten. Read-time only, so the stored
+  // row is untouched until the host next saves Settings (which then
+  // persists the repaired values naturally).
+  for (let i = 0; i < mealOptions.length; i++) {
+    if (!mealOptionsAr[i]) mealOptionsAr[i] = DEFAULT_MEAL_AR[mealOptions[i]] ?? "";
+  }
   return {
     id: r.id as string,
     name: r.name as string,

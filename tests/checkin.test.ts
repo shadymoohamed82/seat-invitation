@@ -81,3 +81,61 @@ describe("check-in idempotency", () => {
     expect(rejected[0].reason).toMatch(/Unknown entry code/);
   });
 });
+
+describe("event-scoped check-in (v1.4)", () => {
+  it("a scoped scan only works for its own event's codes", () => {
+    const eventA = makeEvent(`Door A ${Date.now()}-${Math.random()}`);
+    const eventB = makeEvent(`Door B ${Date.now()}-${Math.random()}`);
+    const [guestA] = saveGuests(eventA.id, [{ name: "Guest A", partySize: 1 }]);
+    const wrong = checkIn({
+      operationId: newOperationId(),
+      code: guestA.entryCode!,
+      scannedAt: "2027-03-12T19:02:00.000Z",
+      eventId: eventB.id,
+    });
+    expect(wrong.ok).toBe(false);
+    if (!wrong.ok) expect(wrong.error).toBe("NOT_FOUND");
+    // The same code, scoped to its own event, works.
+    const right = checkIn({
+      operationId: newOperationId(),
+      code: guestA.entryCode!,
+      scannedAt: "2027-03-12T19:02:00.000Z",
+      eventId: eventA.id,
+    });
+    expect(right.ok).toBe(true);
+  });
+
+  it("an unscoped scan still works for any event (bare door device)", () => {
+    const event = makeEvent(`Door open ${Date.now()}-${Math.random()}`);
+    const [guest] = saveGuests(event.id, [{ name: "Guest", partySize: 1 }]);
+    const result = checkIn({
+      operationId: newOperationId(),
+      code: guest.entryCode!,
+      scannedAt: "2027-03-12T19:02:00.000Z",
+    });
+    expect(result.ok).toBe(true);
+  });
+
+  it("the offline outbox keeps its scope when it syncs", () => {
+    const eventA = makeEvent(`Door sync A ${Date.now()}-${Math.random()}`);
+    const eventB = makeEvent(`Door sync B ${Date.now()}-${Math.random()}`);
+    const [guestA] = saveGuests(eventA.id, [{ name: "Guest A", partySize: 1 }]);
+    const { accepted, rejected } = syncCheckIns([
+      {
+        operationId: newOperationId(),
+        code: guestA.entryCode!,
+        scannedAt: "2027-03-12T19:02:00.000Z",
+        eventId: eventB.id, // queued at the wrong door
+      },
+      {
+        operationId: newOperationId(),
+        code: guestA.entryCode!,
+        scannedAt: "2027-03-12T19:03:00.000Z",
+        eventId: eventA.id, // queued at the right door
+      },
+    ]);
+    expect(accepted).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect(rejected[0].reason).toMatch(/Unknown entry code/);
+  });
+});

@@ -520,7 +520,7 @@ export default function NewEventForm({
           <input
             value={inviteText}
             onChange={(e) => setInviteText(e.target.value)}
-            placeholder={dict.inviteTextHint}
+            placeholder={dict.inviteTextPlaceholder}
             maxLength={200}
             className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
             style={{ borderColor: "#C9A22766" }}

@@ -1,9 +1,11 @@
 import { NextRequest } from "next/server";
+import { cookies } from "next/headers";
 import { z } from "zod";
 import { getGuestByToken } from "@/lib/guests";
 import { getEvent } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
 import { buildIcs } from "@/lib/calendar";
+import { LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { errorResponse, handleError, validateTokenParam } from "@/lib/api";
 
 /** Download the .ics calendar file for a confirmed guest. */
@@ -21,7 +23,11 @@ export async function GET(
     if (!event) return errorResponse("Event not found", 404);
     const venue = getVenue(event.venueId);
     const seats = `${event.name}`;
-    const ics = buildIcs(event, venue, guest, seats);
+    // The file is in the GUEST's language (v1.4): the browser sends
+    // the language cookie the invitation itself set.
+    const cookieStore = await cookies();
+    const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+    const ics = buildIcs(event, venue, guest, seats, lang);
     return new Response(ics, {
       status: 200,
       headers: {

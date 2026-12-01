@@ -24,7 +24,7 @@ import { useTheme } from "next-themes";
 import { SeatMap } from "@/components/SeatMap";
 import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
 import { getHostSecret, withHost } from "@/lib/host-client";
-import { effectiveTheme } from "@/lib/types";
+import { effectiveTheme, eventState } from "@/lib/types";
 import { formatEventDateTime, venueCity, venueName } from "@/lib/i18n";
 import type { Event, GuestView, SeatView, TableWithSeats, Venue } from "@/lib/types";
 import HostGate from "./dashboard/HostGate";
@@ -56,6 +56,10 @@ export default function Dashboard({ eventId }: { eventId: string }) {
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [assignGuestId, setAssignGuestId] = useState("");
+  // Two-tap VIP (v1.4): tapping a seat only SELECTS it (gold ring).
+  // The assign happens when the host presses Reserve in VipAssign —
+  // a stray tap on the map must never book a seat by itself.
+  const [selectedSeatId, setSelectedSeatId] = useState<string | null>(null);
   const [swapA, setSwapA] = useState("");
   const [swapB, setSwapB] = useState("");
   const [busy, setBusy] = useState(false);
@@ -181,23 +185,37 @@ export default function Dashboard({ eventId }: { eventId: string }) {
 
   async function onSeatClick(seat: SeatView) {
     if (!assignGuestId) return;
+    // Tap 1 — select. Tapping the same seat again deselects it;
+    // tapping another seat moves the selection. Nothing is assigned.
+    setSelectedSeatId((prev) => (prev === seat.id ? null : seat.id));
+  }
+
+  async function confirmVipAssign() {
+    if (!assignGuestId || !selectedSeatId) return;
     setBusy(true);
     try {
       const res = await fetch(withHost(`/api/events/${eventId}/assign`, eventId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ guestId: assignGuestId, seatId: seat.id }),
+        body: JSON.stringify({ guestId: assignGuestId, seatId: selectedSeatId }),
       });
       if (!res.ok) {
         const d = await res.json();
         setNotice(noticeFor(d.code, res.status));
       } else {
         setAssignGuestId("");
+        setSelectedSeatId(null);
         await load();
       }
     } finally {
       setBusy(false);
     }
+  }
+
+  function pickAssignGuest(guestId: string) {
+    // A different guest means a different seat — drop the selection.
+    setAssignGuestId(guestId);
+    setSelectedSeatId(null);
   }
 
   async function applySuggestion(s: Suggestion) {
@@ -292,6 +310,12 @@ export default function Dashboard({ eventId }: { eventId: string }) {
   const settingsHref = hostSecret
     ? `/events/${event.id}/settings?host=${encodeURIComponent(hostSecret)}`
     : `/events/${event.id}/settings`;
+  // Duplicate lives on the finished event (v1.4): the copy starts
+  // from this event's setup and the host must set a new name + date.
+  const duplicateHref = hostSecret
+    ? `/events/${event.id}/duplicate?host=${encodeURIComponent(hostSecret)}`
+    : `/events/${event.id}/duplicate`;
+  const finished = eventState(event) === "finished";
 
   return (
     <main
@@ -336,7 +360,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
             {dict.viewGuests}
           </Link>
           <Link
-            href="/checkin"
+            href={`/checkin?event=${event.id}`}
             className="rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: `${theme.gold}88` }}
           >
@@ -349,6 +373,15 @@ export default function Dashboard({ eventId }: { eventId: string }) {
           >
             {dict.eventSettings}
           </Link>
+          {finished && (
+            <Link
+              href={duplicateHref}
+              className="rounded-full border px-4 py-2 text-sm font-semibold"
+              style={{ borderColor: `${theme.gold}88` }}
+            >
+              {dict.duplicateEvent}
+            </Link>
+          )}
         </div>
         {/* One line that says what door check-in IS — a first-time host
             must not have to guess what the button does. (v1.1) */}
@@ -376,12 +409,22 @@ export default function Dashboard({ eventId }: { eventId: string }) {
             <SeatMap
               tables={tables}
               theme={theme}
+              selectedSeatIds={selectedSeatId ? new Set([selectedSeatId]) : new Set()}
               onSeatClick={assignGuestId ? onSeatClick : undefined}
             />
           </div>
-          {assignGuestId && (
+          {assignGuestId && !selectedSeatId && (
             <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold">
               {dict.vipTapSeat}
+            </p>
+          )}
+          {assignGuestId && selectedSeatId && (
+            <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold">
+              {dict.vipSelectedSeat}:{" "}
+              {(() => {
+                const seat = data.seats.find((s) => s.id === selectedSeatId);
+                return seat ? `${seat.tableLabel} · ${seat.label}` : "";
+              })()}
             </p>
           )}
         </section>
@@ -399,7 +442,11 @@ export default function Dashboard({ eventId }: { eventId: string }) {
         <VipAssign
           unseatedGuests={unseatedGuests}
           assignGuestId={assignGuestId}
-          onPickGuest={setAssignGuestId}
+          onPickGuest={pickAssignGuest}
+          selectedSeat={data.seats.find((s) => s.id === selectedSeatId) ?? null}
+          onConfirm={confirmVipAssign}
+          onCancel={() => setSelectedSeatId(null)}
+          busy={busy}
           theme={theme}
         />
 
