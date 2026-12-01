@@ -17,6 +17,7 @@ import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
 import HostGate from "@/components/dashboard/HostGate";
 import { withHost } from "@/lib/host-client";
 import { toDarkTheme, type Event, type Venue, type VenueTheme } from "@/lib/types";
+import { venueName } from "@/lib/i18n";
 
 /** ISO date-time → the "YYYY-MM-DDTHH:mm" a datetime-local input needs. */
 function toLocalInput(iso: string): string {
@@ -33,7 +34,7 @@ export default function SettingsForm({
   eventId: string;
   venues: Venue[];
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [event, setEvent] = useState<Event | null>(null);
   const [host, setHost] = useState<boolean | null>(null);
   const [hasHostSecret, setHasHostSecret] = useState(false);
@@ -110,11 +111,13 @@ export default function SettingsForm({
           themeOverride,
         }),
       });
-      const data = await res.json();
+      // The response body is not shown: its error text is English, and
+      // the notice above already says what happened in the UI language.
+      await res.json().catch(() => ({}));
       if (!res.ok) {
         setNotice({
           title: dict.errorTitle,
-          reason: data.error ?? dict.errorWhy,
+          reason: dict.errorWhy,
           action: dict.errorNext,
         });
         return;
@@ -238,8 +241,8 @@ export default function SettingsForm({
                     onChange={(e) =>
                       setMeals(meals.map((m, j) => (j === i ? { ...m, en: e.target.value } : m)))
                     }
-                    placeholder="Meat"
-                    aria-label={`${dict.mealOptions} (English)`}
+                    placeholder={dict.mealNameEn}
+                    aria-label={dict.mealNameEn}
                     className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
                     style={{ borderColor: `${theme.gold}66` }}
                   />
@@ -352,7 +355,7 @@ export default function SettingsForm({
                 }}
               >
                 {dict.themeVenueDefault}
-                {venue ? ` (${venue.name})` : ""}
+                {venue ? ` (${venueName(venue, lang)})` : ""}
               </button>
               {venues.map((v) => (
                 <button
@@ -372,7 +375,7 @@ export default function SettingsForm({
                       borderColor: previewTheme(v.theme).gold,
                     }}
                   />
-                  {v.name}
+                  {venueName(v, lang)}
                 </button>
               ))}
             </div>

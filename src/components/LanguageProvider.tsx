@@ -71,13 +71,13 @@ export function LanguageProvider({
 }
 
 export function LanguageToggle() {
-  const { lang, setLang } = useLang();
+  const { lang, setLang, dict } = useLang();
   return (
     <button
       type="button"
       onClick={() => setLang(lang === "en" ? "ar" : "en")}
       className="shrink-0 whitespace-nowrap rounded-full border border-current px-3 py-1 text-xs font-semibold tracking-widest opacity-80 transition hover:opacity-100"
-      aria-label="Switch language / تغيير اللغة"
+      aria-label={dict.switchLanguage}
     >
       EN | عربي
     </button>

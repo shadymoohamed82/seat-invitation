@@ -13,7 +13,7 @@ import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, CopyButton, ErrorNotice } from "@/components/ui";
 import HostGate from "@/components/dashboard/HostGate";
 import { withHost } from "@/lib/host-client";
-import { seatDisplayLabel } from "@/lib/i18n";
+import { guestStatusLabel, seatDisplayLabel, translateKnownMessage } from "@/lib/i18n";
 import { parseGuestListExcel, parseGuestListText, type ParsedGuestRow } from "@/lib/parse-guest-list";
 import type { Event, GuestView } from "@/lib/types";
 
@@ -73,7 +73,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
     setWarnings(
       parsed
         .filter((r) => r.warning)
-        .map((r) => `${r.source}: ${r.warning}`),
+        .map((r) => `${r.source}: ${translateKnownMessage(r.warning as string, dict)}`),
     );
     setError(null);
   }
@@ -110,7 +110,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
       setWarnings(
         parsed
           .filter((r) => r.warning)
-          .map((r) => `${r.source}: ${r.warning}`),
+          .map((r) => `${r.source}: ${translateKnownMessage(r.warning as string, dict)}`),
       );
       setError(null);
     } catch {
@@ -229,7 +229,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
               {skipped.map((row, i) => (
                 <li key={i}>
                   <span className="font-semibold">{row.name || "—"}</span> —{" "}
-                  {row.reason}
+                  {translateKnownMessage(row.reason, dict)}
                 </li>
               ))}
             </ul>
@@ -247,7 +247,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
             onChange={(e) => setText(e.target.value)}
             rows={6}
             dir="auto"
-            placeholder={"Omar Hassan\nFamily of Laila (4)\nSara — 2 | VIP\nAhmed ٣"}
+            placeholder={dict.pastePlaceholder}
             className="mt-2 w-full rounded-xl border bg-white px-4 py-3"
             style={{ borderColor: "#C9A22766" }}
           />
@@ -323,7 +323,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
                 </div>
                 {row.warning && (
                   <p className="mt-1 text-xs text-amber-800">
-                    ⚠ {row.warning} <span className="opacity-70">({row.source})</span>
+                    ⚠ {translateKnownMessage(row.warning, dict)} <span className="opacity-70">({row.source})</span>
                   </p>
                 )}
               </li>
@@ -377,7 +377,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
                     )}
                   </span>
                   <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold">
-                    {g.status}
+                    {guestStatusLabel(g.status, dict)}
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">

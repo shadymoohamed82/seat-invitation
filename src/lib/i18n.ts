@@ -315,6 +315,35 @@ const en = {
   mealRequired: "At least one meal is required — the guest picks one when they confirm.",
   mealMax: "Up to 6 meal options.",
   questionMax: "Up to 4 extra questions.",
+  // Language purity (v1.3.1): every user-visible string lives here, in
+  // the language of the UI — nothing is hardcoded in a component, and
+  // nothing the server or parser produces in English is shown raw.
+  // The paste-box example, in the language of the UI.
+  pastePlaceholder: "Omar Hassan\nFamily of Laila (4)\nSara — 2 | VIP\nAhmed ٣",
+  // The English-name meal field: its label and placeholder, in the
+  // language of the UI (never a bare "(English)").
+  mealNameEn: "English name",
+  switchLanguage: "Switch language",
+  dismiss: "Dismiss",
+  arrived: "Arrived",
+  waitingApproval: "Waiting approval",
+  addToCalendarGoogle: "Add to Calendar — Google",
+  addToCalendarFile: "Add to Calendar — .ics",
+  metaDescription:
+    "A cinematic invitation where each guest picks their seat in seconds, and the host watches the hall fill live.",
+  // Guest-list parser warnings (the parser produces these in English;
+  // they are translated at render — see translateKnownMessage).
+  warnNoName: "Could not read a name from this line.",
+  warnOnlyNumber: "This line is only a number — no name found.",
+  warnShortName: "Name looks too short — please check it.",
+  skippedNameReason:
+    "The name is empty or unreadable after removing markup — fix it on the review screen.",
+  // Venue-photo problems (validator / upload route / resizer, English).
+  photoNoUpload: "No photo was uploaded. Choose a JPG, PNG or WebP image.",
+  photoNotPhoto: "That file is not a photo. Please choose a JPG, PNG or WebP image.",
+  photoTooBig: "That photo is over 5 MB. Please choose a smaller one.",
+  photoTooBigServer: "That photo is too big (over 2 MB). Please choose a smaller one.",
+  photoProcessFailed: "Could not process this photo.",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -357,8 +386,8 @@ const ar: Dict = {
   guests: "الضيوف",
   importGuests: "استيراد الضيوف",
   pasteList: "الصق قائمة الضيوف",
-  pasteHint: "ضيف في كل سطر: الاسم، وعدد مقاعد اختياري، ومجموعة اختيارية بعد |. مثال: سارة — 2 | VIP",
-  uploadExcel: "ارفع ملف Excel",
+  pasteHint: "ضيف في كل سطر: الاسم، وعدد مقاعد اختياري، ومجموعة اختيارية بعد |. مثال: سارة — 2 | كبار الضيوف",
+  uploadExcel: "ارفع ملف جدول بيانات",
   parse: "مراجعة القائمة",
   reviewTitle: "راجع قبل الحفظ",
   saveGuests: "حفظ الضيوف",
@@ -402,12 +431,12 @@ const ar: Dict = {
   checkIn: "تسجيل الدخول",
   doorCheckIn: "تسجيل الدخول عند الباب",
   doorCheckInWhat:
-    "يوم الفعالية، يُظهر الضيوف بطاقة QR من دعوتهم عند الباب — وتمسحها بهاتفك لتُدخلهم.",
-  checkInStep1: "يُظهر الضيف بطاقة QR عند الباب",
+    "يوم الفعالية، يُظهر الضيوف بطاقة رمز الاستجابة السريعة من دعوتهم عند الباب — وتمسحها بهاتفك لتُدخلهم.",
+  checkInStep1: "يُظهر الضيف بطاقة رمز الاستجابة السريعة عند الباب",
   checkInStep2: "تمسحها هنا، أو تكتب كود الدخول",
   checkInStep3: "ترى اسمه وطاولته — الأخضر يعني أنه دخل",
   scanCamera: "امسح بالكاميرا",
-  scanOrType: "امسح رمز QR أو اكتب كود الدخول",
+  scanOrType: "امسح رمز الاستجابة السريعة أو اكتب كود الدخول",
   entryCode: "كود الدخول",
   checkInButton: "تسجيل الدخول",
   alreadyEntered: "تم الدخول من قبل",
@@ -483,7 +512,7 @@ const ar: Dict = {
   rateLimitedNext: "انتظر بضع ثوانٍ وحاول مجدداً.",
   badFileTitle: "تعذّرت قراءة هذا الملف",
   badFileWhy:
-    "قد يكون نوعه غير صحيح أو تالفاً. نقبل ملفات Excel (.xlsx, .xls) وCSV حتى 5 ميغابايت.",
+    "قد يكون نوعه غير صحيح أو تالفاً. نقبل ملفات جداول البيانات (.xlsx، .xls، .csv) حتى 5 ميغابايت.",
   badFileNext: "تحقق من الملف وحاول مجدداً، أو الصق القائمة كنص بدلاً من ذلك.",
   offlineTitle: "أنت غير متصل",
   offlineWhy:
@@ -587,6 +616,29 @@ const ar: Dict = {
   mealRequired: "وجبة واحدة على الأقل مطلوبة — يختار الضيف واحدة عند التأكيد.",
   mealMax: "حتى ٦ خيارات وجبات.",
   questionMax: "حتى ٤ أسئلة إضافية.",
+  // نقاء اللغة (v1.3.1): كل نص يظهر للمستخدم يعيش هنا، بلغة الواجهة —
+  // لا شيء مكتوب مباشرة في المكوّنات، ولا شيء ينتجه الخادم أو المحلّل
+  // بالإنجليزية يُعرض كما هو.
+  pastePlaceholder: "عمر حسن\nعائلة ليلى (4)\nسارة — 2 | كبار الضيوف\nأحمد ٣",
+  mealNameEn: "الاسم بالإنجليزية",
+  switchLanguage: "تغيير اللغة",
+  dismiss: "إغلاق",
+  arrived: "وصل",
+  waitingApproval: "بانتظار الموافقة",
+  addToCalendarGoogle: "أضف إلى التقويم — جوجل",
+  addToCalendarFile: "أضف إلى التقويم — .ics",
+  metaDescription:
+    "دعوة سينمائية يختار فيها كل ضيف مقعده في ثوانٍ، ويشاهد المضيف القاعة تمتلئ مباشرة.",
+  warnNoName: "تعذّرت قراءة اسم من هذا السطر.",
+  warnOnlyNumber: "هذا السطر رقم فقط — لا يوجد اسم.",
+  warnShortName: "الاسم يبدو قصيراً جداً — تحقق منه.",
+  skippedNameReason:
+    "الاسم فارغ أو غير مقروء بعد إزالة التنسيق — صحّحه في شاشة المراجعة.",
+  photoNoUpload: "لم يتم رفع أي صورة. اختر صورة JPG أو PNG أو WebP.",
+  photoNotPhoto: "هذا الملف ليس صورة. اختر صورة JPG أو PNG أو WebP.",
+  photoTooBig: "هذه الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.",
+  photoTooBigServer: "هذه الصورة كبيرة جداً (أكثر من 2 ميغابايت). اختر صورة أصغر.",
+  photoProcessFailed: "تعذّرت معالجة هذه الصورة.",
 };
 
 export const dicts: Record<Lang, Dict> = { en, ar };
@@ -718,4 +770,81 @@ export function seatDisplayLabel(
 ): string {
   if (tableKind === "row") return `${dict.row} ${tableLabel} · ${dict.seat} ${seatLabel}`;
   return `${tableLabel} · ${seatLabel}`;
+}
+
+/**
+ * Guest status, as a human word in the UI language (v1.3.1).
+ *
+ * The database stores statuses as English codes (INVITED, CONFIRMED,
+ * …) and the guests page used to render the raw code as the badge —
+ * English in the middle of the Arabic UI. Every code maps to a dict
+ * word here; an unknown code falls back to "invited", never to the raw
+ * code.
+ */
+export function guestStatusLabel(status: string, dict: Dict): string {
+  switch (status) {
+    case "CONFIRMED":
+      return dict.confirmed;
+    case "DECLINED":
+      return dict.declined;
+    case "PENDING_APPROVAL":
+      return dict.waitingApproval;
+    case "ARRIVED":
+      return dict.arrived;
+    default:
+      return dict.invited;
+  }
+}
+
+/**
+ * Messages produced in English OUTSIDE the dictionary, translated at
+ * render time (v1.3.1).
+ *
+ * Three producers write plain English strings that used to reach the
+ * screen untouched: the guest-list parser (row warnings), the server
+ * (skipped-row reasons, general-link registration errors, photo-upload
+ * errors) and the photo validator/resizer on the device. Changing
+ * those producers to return keys would change their contracts and
+ * their tests, so instead this table translates each KNOWN English
+ * string to the dict entry that says the same thing — the UI never
+ * shows the English original. An unknown string is returned as-is:
+ * it can only come from an unexpected server failure, and hiding it
+ * would lose the only clue about what happened. Keep this table in
+ * step with the producers: if a producer gains a new message, add its
+ * translation here (tests/language-purity.test.ts fails otherwise).
+ */
+export function translateKnownMessage(text: string, dict: Dict): string {
+  switch (text) {
+    // Guest-list parser (src/lib/parse-guest-list.ts).
+    case "Could not read a name from this line.":
+      return dict.warnNoName;
+    case "This line is only a number — no name found.":
+      return dict.warnOnlyNumber;
+    case "Name looks too short — please check it.":
+      return dict.warnShortName;
+    // Guest import, skipped rows (src/app/api/events/[id]/guests/route.ts).
+    case "The name is empty or unreadable after removing markup — fix it on the review screen.":
+      return dict.skippedNameReason;
+    // General-link registration (src/lib/guests.ts).
+    case "General link is closed for this event":
+      return dict.generalLinkClosedWhy;
+    case "This event is full":
+      return dict.eventFull;
+    case "Event not found":
+      return dict.invalidLinkWhy;
+    // Venue photo (src/lib/photo.ts, src/app/api/venues/[id]/photo/route.ts).
+    case "No photo was uploaded. Choose a JPG, PNG or WebP image.":
+      return dict.photoNoUpload;
+    case "That file is not a photo. Please choose a JPG, PNG or WebP image.":
+    case "That file is not a photo. Please upload a JPG, PNG or WebP image.":
+      return dict.photoNotPhoto;
+    case "That photo is over 5 MB. Please choose a smaller one.":
+      return dict.photoTooBig;
+    case "That photo is too big (over 2 MB). Please choose a smaller one.":
+      return dict.photoTooBigServer;
+    case "Could not process this photo.":
+      return dict.photoProcessFailed;
+    default:
+      return text;
+  }
 }

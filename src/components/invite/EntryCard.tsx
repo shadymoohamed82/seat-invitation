@@ -71,7 +71,7 @@ export default function EntryCard({
           rel="noreferrer"
           className="btn-gold block rounded-full px-6 py-3.5 text-sm font-bold"
         >
-          {dict.addToCalendar} — Google
+          {dict.addToCalendarGoogle}
         </a>
         <a
           href={`/api/invite/${token}/ics`}
@@ -79,7 +79,7 @@ export default function EntryCard({
           className="block rounded-full border px-6 py-3.5 text-sm font-semibold"
           style={{ borderColor: `${theme.gold}88` }}
         >
-          {dict.addToCalendar} — .ics
+          {dict.addToCalendarFile}
         </a>
       </div>
     </section>

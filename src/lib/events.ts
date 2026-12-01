@@ -36,6 +36,16 @@ export function createEvent(input: CreateEventInput): Event {
   // a missing entry ("") falls back to the English name at display time.
   const mealOptionsAr = (input.mealOptionsAr ?? []).slice(0, mealOptions.length);
   while (mealOptionsAr.length < mealOptions.length) mealOptionsAr.push("");
+  // A meal stored in one language only would show English in the
+  // Arabic UI (v1.3.1): the built-in defaults carry their Arabic name,
+  // so an event created without Arabic names still reads Arabic.
+  const DEFAULT_MEAL_AR: Record<string, string> = {
+    Meat: "لحوم",
+    Vegetarian: "نباتي",
+  };
+  for (let i = 0; i < mealOptions.length; i++) {
+    if (!mealOptionsAr[i]) mealOptionsAr[i] = DEFAULT_MEAL_AR[mealOptions[i]] ?? "";
+  }
   // The hall shape comes from the VENUE (v1.2): the venue changes the
   // shape, not just the theme — a round-tables venue builds round
   // tables, a cinema venue builds rows A–H.

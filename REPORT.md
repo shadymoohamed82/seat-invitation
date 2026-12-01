@@ -584,6 +584,98 @@ pushed to GitHub (text-only push); they live in the local copy.
 
 ---
 
+## v1.3.1 — Language-purity round (2 December 2026, night)
+
+**Shady's rule:** the English version shows English words ONLY, the
+Arabic version shows Arabic words ONLY — no mixing anywhere in the UI
+copy. Allowed exceptions: the language toggle itself (`EN | عربي`),
+the WhatsApp brand name, entry codes, URLs, numbers and dates, and
+user-entered data exactly as the host typed it (where a translation
+exists, the UI shows the translation matching the current language).
+
+**What was mixed, and what it is now** (all copy, in `src/lib/i18n.ts`
+unless noted):
+- Arabic dictionary: `Excel` → جدول بيانات (`uploadExcel`,
+  `badFileWhy` — the file extensions `.xlsx/.xls/.csv` stay: they are
+  format codes, not words); `QR` → رمز الاستجابة السريعة
+  (`doorCheckInWhat`, `checkInStep1`, `scanOrType`); `VIP` in the
+  paste example → كبار الضيوف (`pasteHint`).
+- The guest-import placeholder was hardcoded English in both
+  languages → new `pastePlaceholder` key, Arabic example in Arabic.
+- The guests page rendered the raw status code (`INVITED`,
+  `PENDING_APPROVAL`, …) as the badge → `guestStatusLabel()` maps
+  every code to a dictionary word (`أكّد` / `مدعو` / `بانتظار
+  الموافقة` / `وصل`).
+- English strings produced outside the dictionary were shown raw in
+  the Arabic UI: parser warnings, the skipped-row reason, general-link
+  errors (`This event is full`, `General link is closed`), photo
+  errors, and raw API `error` fields (Settings save, host gate, host
+  access, photo upload) → `translateKnownMessage()` in `i18n.ts`
+  translates each known English string at render; the call sites now
+  use it (or the dictionary reason) instead of the raw text. The
+  producers themselves are untouched — no logic, structure or API
+  change.
+- Settings theme picker showed raw English venue names → now
+  `venueName()` (Arabic names from the existing translation table).
+- The meal English-name field had a hardcoded `Meat` placeholder and
+  a `(English)` aria-label → new `mealNameEn` key (`الاسم
+  بالإنجليزية`); the default meat name is now `لحوم` everywhere
+  (was `لحم` in the form and the seed — the dictionary already said
+  `لحوم`).
+- Hardcoded English aria-labels → dictionary: skeleton `Loading`,
+  error-notice `Dismiss`, language toggle `Switch language /
+  تغيير اللغة`.
+- Entry card: `Add to Calendar — Google` → `أضف إلى التقويم — جوجل`
+  (Google transliterated, as WhatsApp already is — `واتساب`); `.ics`
+  stays as a format code.
+- Browser tab: the title/description were hardcoded English →
+  `generateMetadata()` reads them from the dictionary per language
+  (new `metaDescription` key). This is the one place that needed a
+  tiny structural change to make the copy bilingual at all.
+- **Data path (not copy):** an event created without Arabic meal names
+  stored English-only meals, so the Arabic invitation showed `Meat` /
+  `Vegetarian`. `createEvent()` now fills the Arabic name for the
+  built-in defaults (`Meat` → `لحوم`, `Vegetarian` → `نباتي`); events
+  created with explicit Arabic names are unchanged, and older events
+  can still be fixed in Settings (their Arabic fields were always
+  editable there).
+
+**Regression test:** `tests/language-purity.test.ts` (new, 8 tests) —
+scans the EN dictionary for Arabic characters and the AR dictionary
+for Latin letters (minus the allowed exceptions: digits in either
+script, `{placeholders}`, file-format codes `.xlsx/.xls/.csv/.ics`
+and `JPG/PNG/WebP`); checks every guest status, every known
+English producer message, the venue translations, and that a
+default event stores Arabic meal names.
+
+**Verification:**
+- `npm test`: **106/106 pass** (was 98/98; +8 language purity).
+- `npm run build`: passes.
+- `npm run verify:screens -- --guest` (production, fresh browser):
+  **PASS — no overlapping tables, no overflow, no console errors.**
+  Home 216 KB, dashboard 103 KB, guests 91 KB, settings 90 KB.
+- Screenshots: `verify/v1.3.1-language-purity/` (62 PNGs, EN + AR,
+  1280 + 390 — home, new event both picker steps, dashboard, guests,
+  settings, check-in, general link, host gate, guest invitation →
+  map → confirm → QR card, waiting room, cinema dashboard) — each
+  read back and checked pure. Not pushed to GitHub (text-only push).
+
+### Found mixed, NOT fixed within the copy-only rule (for Shady)
+- **Calendar file / Google Calendar event:** the `.ics` description
+  says `Entry code: ML-…` and the location is the raw English venue
+  name (`The Grand Hall, Cairo`) even for an Arabic guest — the
+  calendar builders (`src/lib/calendar.ts`) receive no language, so
+  translating that text needs a signature change, not a copy change.
+- **Older events with English-only meal names:** the create-path fix
+  covers new events only; an old event whose Arabic meal field was
+  left blank still falls back to the English name in Arabic. Fixable
+  in Settings per event, or by a one-time data repair later.
+- **The demo event name** (`Meridian Labs Annual Dinner`) is
+  host-entered data, so it stays English in the Arabic UI by design —
+  a real host's event name behaves the same way.
+
+---
+
 ## 1. Issues found — with root causes
 
 ### Issue 1 — Very slow and laggy

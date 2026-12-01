@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { dirOf, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { dirOf, getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Seat Invitation — Every guest. Every seat. One live map.",
-  description:
-    "A cinematic invitation where each guest picks their seat in seconds, and the host watches the hall fill live.",
-  icons: { icon: "/favicon.svg" },
-};
+// The browser tab is UI copy too: its title and description follow the
+// active language (v1.3.1), from the same dictionary as the screens.
+export async function generateMetadata(): Promise<Metadata> {
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  return {
+    title: `${dict.brand} — ${dict.tagline}`,
+    description: dict.metaDescription,
+    icons: { icon: "/favicon.svg" },
+  };
+}
 
 export default async function RootLayout({
   children,

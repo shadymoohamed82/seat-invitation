@@ -70,10 +70,11 @@ export function ThemeToggle() {
  * reader announces loading instead of silence.
  */
 export function Skeleton({ className = "" }: { className?: string }) {
+  const { dict } = useLang();
   return (
     <div
       role="status"
-      aria-label="Loading"
+      aria-label={dict.loading}
       className={`skeleton ${className}`}
     />
   );
@@ -165,6 +166,7 @@ export function ErrorNotice({
   action?: string;
   onDismiss?: () => void;
 }) {
+  const { dict } = useLang();
   return (
     <div
       role="alert"
@@ -182,7 +184,7 @@ export function ErrorNotice({
         <button
           type="button"
           onClick={onDismiss}
-          aria-label="Dismiss"
+          aria-label={dict.dismiss}
           className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-red-900"
         >
           ✕

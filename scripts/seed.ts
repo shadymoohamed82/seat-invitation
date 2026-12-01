@@ -27,7 +27,7 @@ function main(): void {
     venueId: "grand-hall",
     linkMode: "private",
     mealOptions: ["Meat", "Vegetarian"],
-    mealOptionsAr: ["لحم", "نباتي"],
+    mealOptionsAr: ["لحوم", "نباتي"],
   });
   const seats = db
     .prepare(`SELECT COUNT(*) AS c FROM seats WHERE event_id = ?`)

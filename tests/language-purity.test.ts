@@ -1,0 +1,156 @@
+/**
+ * Language purity (v1.3.1 — Shady's rule).
+ *
+ * The English UI shows English words ONLY; the Arabic UI shows Arabic
+ * words ONLY. No mixing anywhere in the UI copy. This test scans both
+ * dictionaries and everything that renders in place of dictionary
+ * copy, so a mixed string can never come back unnoticed.
+ *
+ * ALLOWED in the scan (the exceptions Shady set):
+ * - Numbers and dates — Latin digits, Arabic-Indic digits (٠-٩) and
+ *   the unified date format are not words.
+ * - {placeholders} in message templates (remindMessage) — replaced at
+ *   render with user data / a URL, never shown as words.
+ * - File-format codes: .xlsx / .xls / .csv / .ics and JPG / PNG / WebP
+ *   — technical identifiers, not words (the words around them, like
+ *   "Excel" or "CSV", must still be translated).
+ * - The language toggle itself (EN | عربي) — it must show both, by
+ *   design. It is a component, not a dictionary string, so it is not
+ *   scanned here; it is covered by the screenshot check instead.
+ * - WhatsApp, entry codes, URLs and user-entered data — none of those
+ *   live in the dictionaries (WhatsApp is transliterated to واتساب in
+ *   the Arabic dictionary; codes and URLs are rendered, not copied).
+ */
+import { describe, expect, it } from "vitest";
+import {
+  dicts,
+  guestStatusLabel,
+  translateKnownMessage,
+  VENUE_I18N,
+  type Dict,
+} from "@/lib/i18n";
+import { parseGuestListText } from "@/lib/parse-guest-list";
+import { useTempDb, makeEvent } from "./setup";
+
+useTempDb();
+
+const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+const LATIN = /[A-Za-z]/;
+// Digits in either script are numbers, not words.
+const DIGITS = /[0-9٠-٩]/g;
+// Template placeholders ({name}, {event}, …) are replaced at render.
+const PLACEHOLDERS = /\{[^}]*\}/g;
+// File-format codes — technical identifiers, not words.
+const FORMAT_CODES = /\.(xlsx|xls|csv|ics)\b|\b(JPG|PNG|WebP)\b/g;
+
+function stripAllowed(value: string): string {
+  return value
+    .replace(PLACEHOLDERS, "")
+    .replace(DIGITS, "")
+    .replace(FORMAT_CODES, "");
+}
+
+function assertPure(value: string, dict: Dict, key: string, lang: string): void {
+  const cleaned = stripAllowed(value);
+  if (lang === "en") {
+    expect(cleaned, `EN[${key}] mixes Arabic: ${JSON.stringify(value)}`).not.toMatch(ARABIC);
+  } else {
+    expect(cleaned, `AR[${key}] mixes Latin: ${JSON.stringify(value)}`).not.toMatch(LATIN);
+  }
+}
+
+describe("dictionary purity", () => {
+  it("EN dictionary: no Arabic characters in any string", () => {
+    for (const [key, value] of Object.entries(dicts.en)) {
+      assertPure(value, dicts.en, key, "en");
+    }
+  });
+
+  it("AR dictionary: no Latin letters in any string (minus the allowed codes)", () => {
+    for (const [key, value] of Object.entries(dicts.ar)) {
+      assertPure(value, dicts.ar, key, "ar");
+    }
+  });
+
+  it("both dictionaries carry exactly the same keys", () => {
+    expect(Object.keys(dicts.ar).sort()).toEqual(Object.keys(dicts.en).sort());
+  });
+
+  it("venue translations are pure in both languages", () => {
+    for (const [id, v] of Object.entries(VENUE_I18N)) {
+      assertPure(v.name.en, dicts.en, `venue:${id}.name`, "en");
+      assertPure(v.city.en, dicts.en, `venue:${id}.city`, "en");
+      assertPure(v.tagline.en, dicts.en, `venue:${id}.tagline`, "en");
+      assertPure(v.name.ar, dicts.ar, `venue:${id}.name`, "ar");
+      assertPure(v.city.ar, dicts.ar, `venue:${id}.city`, "ar");
+      assertPure(v.tagline.ar, dicts.ar, `venue:${id}.tagline`, "ar");
+    }
+  });
+});
+
+describe("guest status badges", () => {
+  it("every stored status code renders as a pure word in both languages", () => {
+    for (const status of ["INVITED", "CONFIRMED", "DECLINED", "PENDING_APPROVAL", "ARRIVED"]) {
+      assertPure(guestStatusLabel(status, dicts.en), dicts.en, `status:${status}`, "en");
+      assertPure(guestStatusLabel(status, dicts.ar), dicts.ar, `status:${status}`, "ar");
+    }
+    // No raw code ever leaks through, in either language.
+    expect(guestStatusLabel("INVITED", dicts.ar)).not.toBe("INVITED");
+    expect(guestStatusLabel("PENDING_APPROVAL", dicts.ar)).not.toContain("PENDING");
+  });
+});
+
+describe("messages produced outside the dictionary", () => {
+  // Every English string a producer can hand the UI — the parser, the
+  // server and the photo validator. If a producer gains a new message,
+  // add it here AND to translateKnownMessage in src/lib/i18n.ts, or
+  // the Arabic UI will show the English original again.
+  const KNOWN_ENGLISH = [
+    // Guest-list parser (src/lib/parse-guest-list.ts).
+    "Could not read a name from this line.",
+    "This line is only a number — no name found.",
+    "Name looks too short — please check it.",
+    // Guest import, skipped rows (src/app/api/events/[id]/guests/route.ts).
+    "The name is empty or unreadable after removing markup — fix it on the review screen.",
+    // General-link registration (src/lib/guests.ts).
+    "General link is closed for this event",
+    "This event is full",
+    "Event not found",
+    // Venue photo (src/lib/photo.ts, src/app/api/venues/[id]/photo/route.ts).
+    "No photo was uploaded. Choose a JPG, PNG or WebP image.",
+    "That file is not a photo. Please choose a JPG, PNG or WebP image.",
+    "That file is not a photo. Please upload a JPG, PNG or WebP image.",
+    "That photo is over 5 MB. Please choose a smaller one.",
+    "That photo is too big (over 2 MB). Please choose a smaller one.",
+    "Could not process this photo.",
+  ];
+
+  it("every known English message translates to pure copy in both languages", () => {
+    for (const text of KNOWN_ENGLISH) {
+      // The English rendering need not be the identical string (some
+      // map to a fuller dict sentence) — it must be pure English.
+      assertPure(translateKnownMessage(text, dicts.en), dicts.en, `known-en:${text}`, "en");
+      const ar = translateKnownMessage(text, dicts.ar);
+      expect(ar, `no Arabic translation for: ${text}`).not.toBe(text);
+      assertPure(ar, dicts.ar, `known:${text}`, "ar");
+    }
+  });
+
+  it("the parser's real warnings translate (no stale copies in this test)", () => {
+    // Each input triggers one of the parser's warnings for real.
+    const rows = parseGuestListText(["1234567", "123", "A"].join("\n"));
+    const warnings = rows.map((r) => r.warning).filter((w): w is string => !!w);
+    expect(warnings).toHaveLength(3);
+    for (const w of warnings) {
+      assertPure(translateKnownMessage(w, dicts.ar), dicts.ar, `parser:${w}`, "ar");
+    }
+  });
+});
+
+describe("default meals carry their Arabic name", () => {
+  it("an event created without Arabic meal names still reads Arabic", () => {
+    const event = makeEvent(`Meals ${Date.now()}`);
+    expect(event.mealOptions).toEqual(["Meat", "Vegetarian"]);
+    expect(event.mealOptionsAr).toEqual(["لحوم", "نباتي"]);
+  });
+});

@@ -21,7 +21,7 @@ import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
 import { ThemeToggle, CopyButton, ErrorNotice } from "@/components/ui";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
-import { venueCity, venueName } from "@/lib/i18n";
+import { venueCity, venueName, translateKnownMessage } from "@/lib/i18n";
 import { toDarkTheme, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
 
 export default function NewEventForm({
@@ -48,7 +48,7 @@ export default function NewEventForm({
   // guest picks one at confirmation; the Arabic name is what the Arabic
   // invitation shows (v1.2 — P1-3).
   const [meals, setMeals] = useState<{ en: string; ar: string }[]>([
-    { en: "Meat", ar: "لحم" },
+    { en: "Meat", ar: "لحوم" },
     { en: "Vegetarian", ar: "نباتي" },
   ]);
   const [inviteText, setInviteText] = useState("");
@@ -199,7 +199,7 @@ export default function NewEventForm({
     if (!file || !selected) return;
     const problem = validatePhotoFile(file);
     if (problem) {
-      setError({ title: dict.badFileTitle, reason: problem, action: dict.badFileNext });
+      setError({ title: dict.badFileTitle, reason: translateKnownMessage(problem, dict), action: dict.badFileNext });
       return;
     }
     setUploading(true);
@@ -218,7 +218,7 @@ export default function NewEventForm({
     } catch (err) {
       setError({
         title: dict.badFileTitle,
-        reason: err instanceof Error ? err.message : dict.errorWhy,
+        reason: err instanceof Error ? translateKnownMessage(err.message, dict) : dict.errorWhy,
         action: dict.badFileNext,
       });
     } finally {
@@ -470,8 +470,8 @@ export default function NewEventForm({
                   onChange={(e) =>
                     setMeals(meals.map((m, j) => (j === i ? { ...m, en: e.target.value } : m)))
                   }
-                  placeholder="Meat"
-                  aria-label={`${dict.mealOptions} (English)`}
+                  placeholder={dict.mealNameEn}
+                  aria-label={dict.mealNameEn}
                   className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
                   style={{ borderColor: "#C9A22766" }}
                 />

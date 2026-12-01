@@ -78,7 +78,7 @@ export default function HostGate({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? dict.errorWhy);
+        setError(dict.errorWhy);
         return;
       }
       setCreatedLink({ hostLink: data.hostLink, hostSecret: data.hostSecret });

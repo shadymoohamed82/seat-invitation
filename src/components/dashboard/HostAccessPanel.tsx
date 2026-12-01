@@ -54,7 +54,7 @@ export default function HostAccessPanel({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error ?? dict.errorWhy);
+        setError(dict.errorWhy);
         return;
       }
       saveHostSecret(event.id, data.hostSecret);

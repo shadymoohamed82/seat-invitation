@@ -12,7 +12,7 @@ import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
 import { effectiveTheme, toDarkTheme } from "@/lib/types";
-import { formatEventDate, venueName } from "@/lib/i18n";
+import { formatEventDate, translateKnownMessage, venueName } from "@/lib/i18n";
 import type { Event, Venue } from "@/lib/types";
 
 export default function GeneralLinkForm({ eventId }: { eventId: string }) {
@@ -64,11 +64,14 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
       });
       const data = await res.json();
       if (!res.ok) {
-        // Show the server's own reason when it has one ("This event is
-        // full", "General link is closed") instead of a generic error.
+        // Show the server's own reason, translated — never its raw
+        // English text ("This event is full", "General link is closed").
         setError({
           title: dict.errorTitle,
-          reason: typeof data.error === "string" ? data.error : dict.errorWhy,
+          reason:
+            typeof data.error === "string"
+              ? translateKnownMessage(data.error, dict)
+              : dict.errorWhy,
           action: dict.errorNext,
         });
         return;
