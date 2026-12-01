@@ -1,0 +1,43 @@
+"use client";
+
+/**
+ * Meal counts (dashboard). Names are shown in the host's language:
+ * the Arabic name the host entered at creation (or in Settings),
+ * falling back to the English name when there is none.
+ */
+import { useLang } from "@/components/LanguageProvider";
+import { mealDisplayName } from "@/lib/i18n";
+import type { Event, VenueTheme } from "@/lib/types";
+import type { DashboardStats } from "./StatsSection";
+
+export default function MealCounts({
+  event,
+  stats,
+  theme,
+}: {
+  event: Event;
+  stats: DashboardStats;
+  theme: VenueTheme;
+}) {
+  const { dict, lang } = useLang();
+  return (
+    <section
+      className="mt-6 rounded-2xl border bg-white/60 p-4"
+      style={{ borderColor: `${theme.gold}44` }}
+    >
+      <h2 className="font-serif text-2xl font-semibold">{dict.mealOptions}</h2>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {event.mealOptions.map((meal) => (
+          <span
+            key={meal}
+            className="rounded-full border px-4 py-2 text-sm font-semibold"
+            style={{ borderColor: `${theme.gold}66` }}
+          >
+            {mealDisplayName(event.mealOptions, event.mealOptionsAr, meal, lang)}:{" "}
+            <span dir="ltr">{stats.meals[meal] ?? 0}</span>
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}

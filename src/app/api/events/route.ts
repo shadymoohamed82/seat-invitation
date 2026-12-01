@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { createEvent, listEvents } from "@/lib/events";
-import { eventDateSchema, idSchema, mealOptionSchema, nameSchema } from "@/lib/sanitize";
+import { createEventWithHostSecret, listEvents } from "@/lib/events";
+import { hostLink } from "@/lib/host-auth";
+import { eventDateSchema, idSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const createSchema = z.object({
@@ -11,6 +12,10 @@ const createSchema = z.object({
   venueId: idSchema,
   linkMode: z.enum(["private", "general"]).optional(),
   mealOptions: z.array(mealOptionSchema).min(1).max(8).optional(),
+  // Arabic meal names, same order as mealOptions ("" = not set).
+  mealOptionsAr: mealOptionsArSchema.optional(),
+  // Short welcome text shown on the guest's invitation.
+  inviteText: inviteTextSchema.optional(),
 });
 
 export async function GET() {
@@ -27,14 +32,21 @@ export async function POST(req: NextRequest) {
   const body = await parseBody(req, createSchema);
   if (!body.ok) return body.response;
   try {
-    const event = createEvent({
+    const { event, hostSecret } = createEventWithHostSecret({
       name: body.data.name,
       date: body.data.date,
       venueId: body.data.venueId,
       linkMode: body.data.linkMode,
       mealOptions: body.data.mealOptions,
+      mealOptionsAr: body.data.mealOptionsAr,
+      inviteText: body.data.inviteText,
     });
-    return json({ event }, 201);
+    // The host secret is returned ONCE, with the event. The host must
+    // save the link now — only its hash is stored (see host-auth.ts).
+    return json(
+      { event, hostSecret, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
+      201,
+    );
   } catch (err) {
     return handleError(err);
   }

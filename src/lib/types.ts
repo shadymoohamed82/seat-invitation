@@ -3,6 +3,8 @@
  * repository functions in db.ts / services map SQLite rows onto them.
  */
 
+import type { LayoutKind } from "./layout";
+
 export type LinkMode = "private" | "general";
 export type SeatStatus = "FREE" | "HELD" | "BOOKED";
 export type GuestStatus =
@@ -28,11 +30,30 @@ export interface VenueTheme {
   burgundy: string;
 }
 
+/**
+ * The theme an event actually renders with: the host's Settings override
+ * wins, otherwise the venue's own theme. Every event screen (dashboard,
+ * invitation, general link, check-in) must use this — never
+ * `venue.theme` directly — or a theme picked in Settings silently does
+ * nothing. Pure and client-safe: it lives here (not in venues.ts, which
+ * imports the server-only database) so client components can use it.
+ */
+export function effectiveTheme(
+  event: { themeOverride: VenueTheme | null },
+  venue: Venue,
+): VenueTheme {
+  return event.themeOverride ?? venue.theme;
+}
+
 export interface Venue {
   id: string;
   name: string;
   city: string;
   capacity: number;
+  /** Which hall shape this venue uses — the venue changes the SHAPE,
+   * not just the theme (v1.2): "round" is round tables around a dance
+   * floor, "cinema" is curved rows facing a stage and main screen. */
+  layout: LayoutKind;
   /**
    * Optional photo of the venue, provided by the ORGANIZER (uploaded
    * when they set up the event). Local path under /public — never an
@@ -55,6 +76,16 @@ export interface Event {
   generalOpen: boolean;
   seatCap: number | null;
   mealOptions: string[];
+  /** Arabic name per meal option, same order as mealOptions ("" = none).
+   * The host enters these at creation or in Settings; the Arabic
+   * invitation shows the Arabic name, the English one shows the English. */
+  mealOptionsAr: string[];
+  /** Short welcome text the host can set in Settings; shown on the
+   * guest's invitation under their name. Null = no extra text. */
+  inviteText: string | null;
+  /** Theme override picked in Settings (one of the venue themes). Null
+   * means "use the venue's own theme". */
+  themeOverride: VenueTheme | null;
   customQuestions: string[];
   status: string;
   createdAt: string;
@@ -64,7 +95,7 @@ export interface HallTable {
   id: string;
   eventId: string;
   label: string;
-  kind: "round" | "long";
+  kind: "round" | "long" | "row";
   /** Position in the hall plan, 0–100 (x) / 0–130 (y). */
   x: number;
   y: number;
@@ -111,7 +142,7 @@ export interface Booking {
 /** A seat enriched with its table, for the map and the dashboard. */
 export interface SeatView extends Seat {
   tableLabel: string;
-  tableKind: "round" | "long";
+  tableKind: "round" | "long" | "row";
   tableVip: boolean;
   tableX: number;
   tableY: number;
@@ -119,7 +150,7 @@ export interface SeatView extends Seat {
 
 /** A guest enriched with their booked seats, for the dashboard. */
 export interface GuestView extends Guest {
-  seats: { tableLabel: string; seatLabel: string }[];
+  seats: { tableLabel: string; tableKind: "round" | "long" | "row"; seatLabel: string }[];
 }
 
 /** A hall table with its seats attached, for the twin map. */

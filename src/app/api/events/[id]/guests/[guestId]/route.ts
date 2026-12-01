@@ -8,6 +8,7 @@ import {
   removeGuest,
 } from "@/lib/guests";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { isHostRequest } from "@/lib/host-auth";
 import { idSchema } from "@/lib/sanitize";
 
 const actionSchema = z.object({
@@ -26,6 +27,14 @@ export async function PATCH(
   if (limited) return limited;
   const body = await parseBody(req, actionSchema);
   if (!body.ok) return body.response;
+  // Approving, removing, reminding or regenerating a guest link is a
+  // host action: no valid host secret, no action.
+  if (!isHostRequest(req, id)) {
+    return errorResponse(
+      "This needs the host link — open the dashboard from your host link and try again.",
+      403,
+    );
+  }
   try {
     const guest = getGuestById(guestId);
     if (!guest || guest.eventId !== id) {

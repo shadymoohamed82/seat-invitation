@@ -10,6 +10,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ErrorNotice } from "@/components/ui";
+import { effectiveTheme } from "@/lib/types";
+import { venueName } from "@/lib/i18n";
 import type { Event, Venue } from "@/lib/types";
 
 export default function GeneralLinkForm({ eventId }: { eventId: string }) {
@@ -101,7 +103,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     );
   }
 
-  const theme = venue?.theme;
+  const theme = event && venue ? effectiveTheme(event, venue) : venue?.theme;
   const date = new Date(event.date);
   const dateStr = date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
     weekday: "long",
@@ -127,7 +129,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           <section className="rise mt-6 text-center">
             <h1 className="font-script mt-6 text-6xl leading-tight">{event.name}</h1>
             <p className="mt-2 text-sm opacity-80">
-              {dateStr} · {venue?.name}
+              {dateStr} · {venue ? venueName(venue, lang) : ""}
             </p>
             <div className="mx-auto mt-8 max-w-sm text-start">
               <ErrorNotice
@@ -156,7 +158,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             <div className="mx-auto flex max-w-sm items-center gap-3 rounded-2xl border p-2 text-start" style={{ borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
               <Image
                 src={venue.photo}
-                alt={venue.name}
+                alt={venueName(venue, lang)}
                 width={96}
                 height={64}
                 loading="lazy"
@@ -167,7 +169,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           )}
           <h1 className="font-script mt-6 text-6xl leading-tight">{event.name}</h1>
           <p className="mt-2 text-sm opacity-80">
-            {dateStr} · {venue?.name}
+            {dateStr} · {venue ? venueName(venue, lang) : ""}
           </p>
           <div className="mx-auto mt-8 max-w-sm rounded-2xl border bg-white/60 p-5 text-start" style={{ borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
             <label className="block">
@@ -200,6 +202,11 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             >
               {busy ? dict.loading : dict.registerButton}
             </button>
+            {/* A disabled button must say why (v1.2 — P1-4): the button
+                is grey until a name is typed, and the line says so. */}
+            {!name.trim() && !busy && (
+              <p className="mt-2 text-center text-sm opacity-70">{dict.enterNameFirst}</p>
+            )}
           </div>
         </section>
       </div>

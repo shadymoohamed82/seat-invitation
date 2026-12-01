@@ -3,13 +3,14 @@ import { listEvents } from "@/lib/events";
 import { listVenues } from "@/lib/venues";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { cookies } from "next/headers";
-import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const cookieStore = await cookies();
-  const dict = getDict(parseLang(cookieStore.get(LANG_COOKIE)?.value));
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
   const events = listEvents();
   const venues = new Map(listVenues().map((v) => [v.id, v]));
 
@@ -60,41 +61,41 @@ export default async function Home() {
                     className="block overflow-hidden rounded-2xl border bg-white/60 shadow-sm transition hover:shadow-md"
                     style={{ borderColor: "#C9A22744" }}
                   >
+                    {/* Slim theme strip only — the venue name used to
+                        appear here AND in the line below (v1.2 — P1-7);
+                        the name now appears once, in the details. */}
                     {venue && (
                       <div
-                        className="flex h-16 items-center justify-between px-4"
+                        className="h-1.5"
                         style={{
-                          background: `linear-gradient(135deg, ${venue.theme.bg} 0%, ${venue.theme.surface} 100%)`,
-                          borderBottom: `3px solid ${venue.theme.gold}`,
+                          background: `linear-gradient(90deg, ${venue.theme.gold} 0%, ${venue.theme.bg} 100%)`,
                         }}
-                      >
-                        <span className="font-serif text-lg font-semibold" style={{ color: venue.theme.ink }}>
-                          {venue.name}
-                        </span>
-                        <span
-                          className="inline-block h-4 w-4 rounded-full border border-white/60"
-                          style={{ background: venue.theme.gold }}
-                          aria-hidden
-                        />
-                      </div>
+                        aria-hidden
+                      />
                     )}
                     <div className="p-4">
                       <p className="font-serif text-2xl font-semibold">
                         {event.name}
                       </p>
+                      {/* Date + time stay together on one line
+                          (v1.2 — P1-7): the date used to wrap mid-phrase
+                          on a phone card. The line may still wrap
+                          between the venue name and the date. */}
                       <p className="mt-1 text-sm opacity-70">
-                        {venue?.name} ·{" "}
-                        {new Date(event.date).toLocaleDateString(undefined, {
-                          weekday: "long",
-                          year: "numeric",
-                          month: "long",
-                          day: "numeric",
-                        })}{" "}
-                        ·{" "}
-                        {new Date(event.date).toLocaleTimeString(undefined, {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
+                        {venue ? `${venueName(venue, lang)} · ` : ""}
+                        <span className="whitespace-nowrap">
+                          {new Date(event.date).toLocaleDateString(undefined, {
+                            weekday: "long",
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                          })}{" "}
+                          ·{" "}
+                          {new Date(event.date).toLocaleTimeString(undefined, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
                       </p>
                     </div>
                   </Link>

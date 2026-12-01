@@ -10,7 +10,7 @@
  */
 import { getDb, closeDb } from "../src/lib/db";
 import { ensureVenues } from "../src/lib/venues";
-import { createEvent, listEvents } from "../src/lib/events";
+import { createEventWithHostSecret, listEvents } from "../src/lib/events";
 
 function main(): void {
   ensureVenues();
@@ -21,12 +21,13 @@ function main(): void {
     closeDb();
     return;
   }
-  const event = createEvent({
+  const { event, hostSecret } = createEventWithHostSecret({
     name: "Meridian Labs Annual Dinner",
     date: "2027-03-12T19:00:00",
     venueId: "grand-hall",
     linkMode: "private",
     mealOptions: ["Meat", "Vegetarian"],
+    mealOptionsAr: ["لحم", "نباتي"],
   });
   const seats = db
     .prepare(`SELECT COUNT(*) AS c FROM seats WHERE event_id = ?`)
@@ -34,6 +35,10 @@ function main(): void {
   console.log(`Seeded: "${event.name}" (${event.id})`);
   console.log(`  Venue: The Grand Hall · ${seats.c} seats · 0 guests · 0 bookings`);
   console.log("  Hall is empty — import a guest list to begin.");
+  // The host link (v1.2 — P0-3): the dashboard opens only through it.
+  // The raw secret is printed ONCE here — only its hash is stored.
+  // Open it after `npm run dev` / `npm run start` (add the host origin):
+  console.log(`  Host link: /events/${event.id}?host=${hostSecret}`);
   closeDb();
 }
 

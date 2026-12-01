@@ -11,6 +11,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice } from "@/components/ui";
+import HostGate from "@/components/dashboard/HostGate";
+import { withHost } from "@/lib/host-client";
+import { seatDisplayLabel } from "@/lib/i18n";
 import { parseGuestListExcel, parseGuestListText, type ParsedGuestRow } from "@/lib/parse-guest-list";
 import type { Event, GuestView } from "@/lib/types";
 
@@ -18,6 +21,10 @@ export default function GuestManager({ eventId }: { eventId: string }) {
   const { dict } = useLang();
   const [event, setEvent] = useState<Event | null>(null);
   const [guests, setGuests] = useState<GuestView[]>([]);
+  // Host access (v1.2 — P0-3): the guests page is host-only. Without a
+  // valid secret the API returns no guests, and the gate is shown.
+  const [host, setHost] = useState<boolean | null>(null);
+  const [hasHostSecret, setHasHostSecret] = useState(false);
   const [text, setText] = useState("");
   const [rows, setRows] = useState<ParsedGuestRow[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -36,11 +43,15 @@ export default function GuestManager({ eventId }: { eventId: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/events/${eventId}`, { cache: "no-store" });
+    const res = await fetch(withHost(`/api/events/${eventId}`, eventId), {
+      cache: "no-store",
+    });
     if (!res.ok) return;
     const data = await res.json();
     setEvent(data.event);
     setGuests(data.guests);
+    setHost(data.host === true);
+    setHasHostSecret(data.hasHostSecret === true);
   }, [eventId]);
 
   useEffect(() => {
@@ -122,7 +133,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(`/api/events/${eventId}/guests`, {
+      const res = await fetch(withHost(`/api/events/${eventId}/guests`, eventId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rows: valid.map((r) => ({ name: r.name, partySize: r.partySize, group: r.group })) }),
@@ -145,7 +156,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
   }
 
   async function guestAction(guestId: string, action: string) {
-    await fetch(`/api/events/${eventId}/guests/${guestId}`, {
+    await fetch(withHost(`/api/events/${eventId}/guests/${guestId}`, eventId), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
@@ -154,6 +165,23 @@ export default function GuestManager({ eventId }: { eventId: string }) {
   }
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
+
+  // Rows with an empty name are reviewed, not saved — the count on the
+  // button must count only the rows that WILL be saved (v1.2 — P1-1:
+  // the old label counted the invalid row too, so the number lied).
+  const validCount = rows.filter((r) => r.name.trim().length > 0).length;
+  const skippedCount = rows.length - validCount;
+
+  if (host === false) {
+    return (
+      <HostGate
+        eventId={eventId}
+        hasHostSecret={hasHostSecret}
+        eventName={event?.name ?? ""}
+        onUnlock={() => load()}
+      />
+    );
+  }
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
@@ -206,7 +234,11 @@ export default function GuestManager({ eventId }: { eventId: string }) {
         )}
         <label className="mt-4 block">
           <span className="text-sm font-semibold">{dict.pasteList}</span>
-          <span className="mt-1 block text-xs opacity-70">{dict.pasteHint}</span>
+          {/* The help text wraps in full (v1.2 — P1-2): it used to be cut
+              off mid-sentence, so the host never saw the format. */}
+          <span className="mt-1 block text-xs leading-relaxed opacity-70">
+            {dict.pasteHint}
+          </span>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -305,11 +337,16 @@ export default function GuestManager({ eventId }: { eventId: string }) {
           <button
             type="button"
             onClick={save}
-            disabled={saving}
+            disabled={saving || validCount === 0}
             className="btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50"
           >
-            {saving ? dict.loading : `${dict.saveGuests} (${rows.length})`}
+            {saving ? dict.loading : `${dict.saveGuests} (${validCount})`}
           </button>
+          {skippedCount > 0 && (
+            <p className="mt-2 text-center text-xs text-amber-800">
+              {skippedCount} {dict.linesSkipped}
+            </p>
+          )}
         </section>
       )}
 
@@ -330,7 +367,9 @@ export default function GuestManager({ eventId }: { eventId: string }) {
                     <span className="opacity-70"> · {g.partySize} {dict.partySize}</span>
                     {g.seats.length > 0 && (
                       <span className="ms-2">
-                        {g.seats.map((s) => `${s.tableLabel} · ${s.seatLabel}`).join(", ")}
+                        {g.seats
+                          .map((s) => seatDisplayLabel(s.tableKind, s.tableLabel, s.seatLabel, dict))
+                          .join(", ")}
                       </span>
                     )}
                   </span>

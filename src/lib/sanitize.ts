@@ -133,3 +133,75 @@ export const entryCodeSchema = z
   .refine((v) => /^[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{2}$/.test(v), {
     message: "Invalid entry code format",
   });
+
+/**
+ * Arabic meal names, one per English option, same order ("" = not set).
+ * The pair is validated together in the create/settings schemas so the
+ * two lists can never drift apart (v1.2 — P1-3).
+ */
+export const mealOptionsArSchema = z
+  .array(
+    z
+      .string()
+      .transform((v) => cleanText(v))
+      .refine((v) => v.length <= 40, {
+        message: "An Arabic meal name is too long — at most 40 characters",
+      }),
+  )
+  .max(8, "Too many meal options (max 8)");
+
+/**
+ * The host's welcome text on the invitation. Free prose, max 200 chars;
+ * markup is stripped by cleanText, so it is safe to render.
+ */
+export const inviteTextSchema = z
+  .string()
+  .transform((v) => cleanText(v))
+  .refine((v) => v.length <= 200, {
+    message: "Invitation text is too long — at most 200 characters",
+  });
+
+/** Custom RSVP questions, e.g. "Any food allergies?". 0–4 questions. */
+export const customQuestionsSchema = z
+  .array(
+    z
+      .string()
+      .transform((v) => cleanText(v))
+      .refine((v) => v.length >= 1, { message: "A question cannot be empty" })
+      .refine((v) => v.length <= 100, {
+        message: "A question is too long — at most 100 characters",
+      }),
+  )
+  .max(4, "Too many questions (max 4)");
+
+/**
+ * A host secret, raw: 32 random bytes as base64url (43 chars). Anything
+ * else cannot be a real secret and is rejected before the hash compare.
+ * A full host link ("...?host=<secret>") is accepted too — the secret is
+ * extracted first (see extractHostSecret).
+ */
+export const hostSecretSchema = z
+  .string()
+  .min(1, "A host link or secret is required")
+  .max(500, "Host link is too long")
+  .refine(
+    (v) => /^[A-Za-z0-9_-]{43}$/.test(extractHostSecret(v)),
+    "That does not look like a host link or secret",
+  );
+
+/**
+ * Pull the raw secret out of a host link ("...?host=<secret>") or a
+ * pasted secret. Returns "" when there is nothing that could be one.
+ */
+export function extractHostSecret(input: string | null | undefined): string {
+  if (!input) return "";
+  const trimmed = input.trim();
+  try {
+    const url = new URL(trimmed);
+    const fromParam = url.searchParams.get("host");
+    if (fromParam) return fromParam;
+  } catch {
+    // Not a URL — treat the whole input as the secret.
+  }
+  return trimmed;
+}

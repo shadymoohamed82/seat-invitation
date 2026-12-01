@@ -1,25 +1,31 @@
 "use client";
 
 /**
- * Guest journey (approved 4 screens):
- *  1. Invitation — monogram seal, script event name, date/time, guest name.
- *  2. Hall twin — the twin map drawn from the venue's layout data
- *     (tables, stage, dance floor, entrance). If the organizer provided
- *     a photo of the place, it appears only as a small optional
- *     thumbnail the guest can tap to view — never a banner, never
- *     render-blocking.
- *  3. Confirm + meal — hold timer, meal cards, optional note.
- *  4. QR entry card — QR + entry code + Add to Calendar.
- * A VIP/assigned guest skips the map: their seat is reserved, they only
- * confirm + choose a meal.
+ * Guest journey — the shell (v1.2 split).
+ *
+ * This file owns ONLY: loading the invitation payload, the 3-second
+ * version poll, the hold/confirm/decline/rejoin actions, and which step
+ * is showing. Each step is one focused component under ./invite/:
+ * InviteScreen (the cinematic invitation), HallStep (the twin map),
+ * ConfirmStep (confirm + meal), EntryCard (the QR card), StatusScreens
+ * (declined + waiting room). A step never fetches: it receives data +
+ * callbacks as props.
+ *
+ * The approved journey, in order: invitation → hall twin → confirm +
+ * meal → QR entry card. A VIP/assigned guest skips the map: their seat
+ * is reserved, they only confirm + choose a meal.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { SeatMap } from "@/components/SeatMap";
-import { ErrorNotice, HoldTimer } from "@/components/ui";
-import { googleCalendarUrl } from "@/lib/calendar";
+import { ErrorNotice } from "@/components/ui";
+import { effectiveTheme } from "@/lib/types";
+import { seatDisplayLabel } from "@/lib/i18n";
 import type { Event, Guest, SeatView, TableWithSeats, Venue } from "@/lib/types";
+import InviteScreen from "./invite/InviteScreen";
+import HallStep, { type MapNotice } from "./invite/HallStep";
+import ConfirmStep from "./invite/ConfirmStep";
+import EntryCard from "./invite/EntryCard";
+import { DeclinedScreen, WaitingScreen } from "./invite/StatusScreens";
 
 interface InviteData {
   guest: Guest;
@@ -32,7 +38,7 @@ interface InviteData {
 type Step = "invite" | "map" | "confirm" | "card" | "declined" | "waiting";
 
 export default function InviteFlow({ token }: { token: string }) {
-  const { lang, dict } = useLang();
+  const { dict } = useLang();
   const [data, setData] = useState<InviteData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<Step>("invite");
@@ -40,20 +46,11 @@ export default function InviteFlow({ token }: { token: string }) {
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
-  const [showPhoto, setShowPhoto] = useState(false);
   // Inline error notice (NN/g: what happened, why, what to do next) —
   // shown next to the action that failed, never an alert() popup.
-  const [notice, setNotice] = useState<{
-    title: string;
-    reason?: string;
-    action?: string;
-  } | null>(null);
+  const [notice, setNotice] = useState<MapNotice | null>(null);
 
-  function noticeFor(code: string | undefined, status: number): {
-    title: string;
-    reason?: string;
-    action?: string;
-  } {
+  function noticeFor(code: string | undefined, status: number): MapNotice {
     if (status === 429)
       return { title: dict.rateLimitedTitle, reason: dict.rateLimitedWhy, action: dict.rateLimitedNext };
     switch (code) {
@@ -144,13 +141,23 @@ export default function InviteFlow({ token }: { token: string }) {
     [data],
   );
   const myHeldIds = useMemo(() => new Set(myHeld.map((s) => s.id)), [myHeld]);
-  const myBookedIds = useMemo(() => new Set(myBooked.map((s) => s.id)), [myBooked]);
   const holdExpiresAt = myHeld[0]?.holdExpiresAt ?? null;
 
-  const tableLabelOf = useCallback(
-    (seat: SeatView) =>
-      data?.tables.find((t) => t.id === seat.tableId)?.label ?? seat.tableId,
-    [data],
+  // How a seat reads to a human — "T-03 · 4" at a table, "Row C · Seat
+  // 12" in a cinema row (v1.2). Used everywhere a seat is named.
+  const seatLabelOf = useCallback(
+    (seat: SeatView) => {
+      const table = data?.tables.find((t) => t.id === seat.tableId);
+      return table
+        ? seatDisplayLabel(table.kind, table.label, seat.label, dict)
+        : `${seat.tableId} · ${seat.label}`;
+    },
+    [data, dict],
+  );
+
+  const seatsSummary = useMemo(
+    () => myBooked.map((s) => seatLabelOf(s)).join(", "),
+    [myBooked, seatLabelOf],
   );
 
   // QR for the entry card, generated on the device from the entry code.
@@ -264,6 +271,18 @@ export default function InviteFlow({ token }: { token: string }) {
     }
   }
 
+  // One shared hold-expiry handler (the map and confirm steps used to
+  // duplicate it): tell the guest why, reload, send them back to the map.
+  const onHoldExpired = useCallback(() => {
+    setNotice({
+      title: dict.holdExpiredTitle,
+      reason: dict.holdExpiredWhy,
+      action: dict.holdExpiredNext,
+    });
+    load();
+    setStep("map");
+  }, [dict.holdExpiredTitle, dict.holdExpiredWhy, dict.holdExpiredNext, load]);
+
   if (error && !data) {
     return (
       <main className="mx-auto max-w-xl px-4 pt-16 text-center">
@@ -280,21 +299,13 @@ export default function InviteFlow({ token }: { token: string }) {
   }
 
   const { guest, event, venue } = data;
-  const theme = venue.theme;
-  const date = new Date(event.date);
-  const dateStr = date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-  const timeStr = date.toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-  const seatsSummary = myBooked
-    .map((s) => `${tableLabelOf(s)} · ${s.label}`)
-    .join(", ");
+  // The theme the host picked in Settings wins; otherwise the venue's
+  // own theme. Never venue.theme directly (see lib/types.ts).
+  const theme = effectiveTheme(event, venue);
+  const confirmSeats =
+    guest.mode === "assigned"
+      ? seatsSummary
+      : myHeld.map((s) => seatLabelOf(s)).join(", ");
 
   return (
     <main
@@ -307,327 +318,79 @@ export default function InviteFlow({ token }: { token: string }) {
         </div>
 
         {step === "invite" && (
-          <section className="rise mt-4 text-center">
-            {/* Monogram seal */}
-            <div
-              className="mx-auto -mt-8 flex h-16 w-16 items-center justify-center rounded-full border-2 font-serif text-3xl font-bold shadow-lg"
-              style={{
-                borderColor: theme.gold,
-                background: theme.bg,
-                color: theme.gold,
-              }}
-            >
-              {event.name.charAt(0).toUpperCase()}
-            </div>
-            <p className="eyebrow mt-6" style={{ color: theme.gold }}>
-              {dict.cordiallyInvited}
-            </p>
-            <h1 className="font-script mt-3 text-6xl leading-tight" style={{ color: theme.ink }}>
-              {event.name}
-            </h1>
-            <div className="divider-diamond mx-auto mt-6 max-w-xs">
-              <span className="text-xs" style={{ color: theme.gold }}>
-                ◆
-              </span>
-            </div>
-            <p className="mt-6 font-serif text-2xl font-semibold">{guest.name}</p>
-            <p className="mt-2 text-sm tracking-wide opacity-80">
-              {dateStr} · <span dir="ltr">{timeStr}</span>
-            </p>
-            <p className="mt-1 text-sm opacity-70">
-              {venue.name} · {venue.city}
-            </p>
-            {guest.mode === "assigned" && myBooked.length > 0 ? (
-              <div className="mt-6 rounded-2xl border p-4" style={{ borderColor: `${theme.gold}66` }}>
-                <p className="font-semibold">{dict.yourReservedSeat}</p>
-                <p className="mt-1 text-sm opacity-80">
-                  {seatsSummary} — {dict.confirmMealOnly}
-                </p>
-              </div>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setStep(guest.mode === "assigned" ? "confirm" : "map")}
-              className="btn-gold mt-8 w-full rounded-full px-6 py-4 text-base font-bold tracking-wide"
-            >
-              {guest.mode === "assigned" ? dict.confirmYourSeat : dict.chooseYourSeat}
-            </button>
-            <button
-              type="button"
-              onClick={decline}
-              disabled={busy}
-              className="mt-4 text-sm underline opacity-70"
-            >
-              {dict.cantMakeIt}
-            </button>
-          </section>
+          <InviteScreen
+            event={event}
+            venue={venue}
+            guest={guest}
+            seatsSummary={seatsSummary}
+            theme={theme}
+            busy={busy}
+            onChooseSeat={() => setStep(guest.mode === "assigned" ? "confirm" : "map")}
+            onDecline={decline}
+          />
         )}
 
         {step === "map" && (
-          <section className="rise mt-4">
-            <p className="eyebrow text-center" style={{ color: theme.gold }}>
-              {dict.realPlace}
-            </p>
-            <h2 className="font-serif mt-2 text-center text-3xl font-semibold">
-              {dict.pickYourSeat}
-            </h2>
-            {/* Organizer-provided photo only: a small lazy thumbnail the
-                guest can tap to view. The twin map below is the hero. */}
-            {venue.photo && (
-              <div className="mt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowPhoto((v) => !v)}
-                  className="flex w-full items-center gap-3 rounded-2xl border p-2 text-start"
-                  style={{ borderColor: `${theme.gold}55` }}
-                >
-                  <Image
-                    src={venue.photo}
-                    alt={venue.name}
-                    width={96}
-                    height={64}
-                    loading="lazy"
-                    className="h-16 w-24 shrink-0 rounded-xl object-cover"
-                  />
-                  <span className="text-sm">
-                    <span className="font-semibold">{dict.thePlace}</span>
-                    <br />
-                    <span className="opacity-70">
-                      {showPhoto ? dict.hidePhoto : dict.viewPhoto}
-                    </span>
-                  </span>
-                </button>
-                {showPhoto && (
-                  <div className="mt-3 overflow-hidden rounded-2xl">
-                    <Image
-                      src={venue.photo}
-                      alt={venue.name}
-                      width={800}
-                      height={500}
-                      loading="lazy"
-                      className="w-full object-cover"
-                    />
-                  </div>
-                )}
-              </div>
-            )}
-            {notice && step === "map" && (
-              <ErrorNotice
-                title={notice.title}
-                reason={notice.reason}
-                action={notice.action}
-                onDismiss={() => setNotice(null)}
-              />
-            )}
-            <div className="mt-4">
-              <SeatMap
-                tables={data.tables}
-                theme={theme}
-                mySeatIds={myHeldIds}
-                onSeatClick={holdSeat}
-              />
-            </div>
-            {myHeld.length > 0 && (
-              <div className="mt-4 rounded-2xl border p-4 text-center" style={{ borderColor: `${theme.gold}66` }}>
-                <p className="font-semibold">
-                  {myHeld.map((s) => `${tableLabelOf(s)} · ${s.label}`).join(", ")}
-                </p>
-                {holdExpiresAt && (
-                  <p className="mt-1 text-sm">
-                    <HoldTimer
-                      expiresAt={holdExpiresAt}
-                      onExpire={() => {
-                      setNotice({
-                      title: dict.holdExpiredTitle,
-                      reason: dict.holdExpiredWhy,
-                      action: dict.holdExpiredNext,
-                    });
-                    load();
-                        setStep("map");
-                      }}
-                    />
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setStep("confirm")}
-                  className="btn-gold mt-3 w-full rounded-full px-6 py-3 text-sm font-bold"
-                >
-                  {dict.confirmYourSeat}
-                </button>
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => setStep("invite")}
-              className="mt-4 w-full text-sm underline opacity-70"
-            >
-              ← {dict.backToDashboard}
-            </button>
-          </section>
+          <HallStep
+            tables={data.tables}
+            venue={venue}
+            theme={theme}
+            myHeld={myHeld}
+            myHeldIds={myHeldIds}
+            holdExpiresAt={holdExpiresAt}
+            seatLabelOf={seatLabelOf}
+            notice={notice}
+            onSeatClick={holdSeat}
+            onConfirm={() => setStep("confirm")}
+            onBack={() => setStep("invite")}
+            onHoldExpired={onHoldExpired}
+            onDismissNotice={() => setNotice(null)}
+          />
         )}
 
         {step === "confirm" && (
-          <section className="rise mt-4">
-            <p className="eyebrow text-center" style={{ color: theme.gold }}>
-              {dict.almostThere}
-            </p>
-            <h2 className="font-serif mt-2 text-center text-3xl font-semibold">
-              {dict.confirmYourSeat}
-            </h2>
-            {notice && step === "confirm" && (
-              <ErrorNotice
-                title={notice.title}
-                reason={notice.reason}
-                action={notice.action}
-                onDismiss={() => setNotice(null)}
-              />
-            )}
-            <div className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: `${theme.gold}44` }}>
-              <p className="font-semibold">
-                {guest.mode === "assigned"
-                  ? seatsSummary
-                  : myHeld.map((s) => `${tableLabelOf(s)} · ${s.label}`).join(", ")}
-              </p>
-              {holdExpiresAt && guest.mode !== "assigned" && (
-                <p className="mt-1 text-sm">
-                  <HoldTimer
-                    expiresAt={holdExpiresAt}
-                    onExpire={() => {
-                      setNotice({
-                        title: dict.holdExpiredTitle,
-                        reason: dict.holdExpiredWhy,
-                        action: dict.holdExpiredNext,
-                      });
-                      load();
-                      setStep("map");
-                    }}
-                  />
-                </p>
-              )}
-              <h3 className="mt-5 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                {event.mealOptions.map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setMeal(m)}
-                    className="rounded-2xl border-2 p-4 text-center font-semibold transition"
-                    style={{
-                      borderColor: meal === m ? theme.gold : `${theme.gold}44`,
-                      background: meal === m ? `${theme.gold}22` : "transparent",
-                    }}
-                  >
-                    {m}
-                  </button>
-                ))}
-              </div>
-              <label className="mt-4 block">
-                <span className="text-sm font-semibold">{dict.anythingWeShouldKnow}</span>
-                <input
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  maxLength={280}
-                  className="mt-2 w-full rounded-xl border bg-white px-4 py-3"
-                  style={{ borderColor: `${theme.gold}66` }}
-                />
-              </label>
-              <button
-                type="button"
-                onClick={confirm}
-                disabled={busy || !meal}
-                className="btn-gold mt-5 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
-              >
-                {busy ? dict.loading : dict.confirmBooking}
-              </button>
-              {guest.mode !== "assigned" && (
-                <button
-                  type="button"
-                  onClick={releaseAndBack}
-                  className="mt-3 w-full text-sm underline opacity-70"
-                >
-                  {dict.changeSeat}
-                </button>
-              )}
-            </div>
-          </section>
+          <ConfirmStep
+            event={event}
+            guest={guest}
+            theme={theme}
+            seatsSummary={confirmSeats}
+            holdExpiresAt={holdExpiresAt}
+            meal={meal}
+            note={note}
+            busy={busy}
+            notice={notice}
+            onMeal={setMeal}
+            onNote={setNote}
+            onConfirm={confirm}
+            onChangeSeat={releaseAndBack}
+            onHoldExpired={onHoldExpired}
+            onDismissNotice={() => setNotice(null)}
+          />
         )}
 
         {step === "card" && (
-          <section className="rise mt-4 text-center">
-            <p className="eyebrow" style={{ color: theme.gold }}>
-              {dict.youAreIn}
-            </p>
-            <h2 className="font-script mt-2 text-5xl leading-tight">{dict.seeYouThere}</h2>
-            <div className="mx-auto mt-6 max-w-sm rounded-3xl border bg-white p-6 shadow-lg" style={{ borderColor: `${theme.gold}66` }}>
-              {qrUrl ? (
-                <img src={qrUrl} alt={dict.entryCode} className="mx-auto h-56 w-56" />
-              ) : (
-                <p className="py-24 text-sm opacity-60">{dict.loading}</p>
-              )}
-              <p className="mt-3 font-mono text-2xl font-bold tracking-[0.2em]" dir="ltr">
-                {guest.entryCode}
-              </p>
-              <p className="mt-3 font-serif text-xl font-semibold">{guest.name}</p>
-              <p className="mt-1 text-sm opacity-80">{seatsSummary}</p>
-              <p className="mt-1 text-sm opacity-70">
-                {dateStr} · <span dir="ltr">{timeStr}</span>
-              </p>
-              {guest.meal && (
-                <p className="mt-1 text-sm font-semibold">{guest.meal}</p>
-              )}
-            </div>
-            <p className="mt-4 text-sm opacity-70">{dict.showAtDoor}</p>
-            <div className="mt-6 space-y-2">
-              <a
-                href={googleCalendarUrl(event, venue, guest, seatsSummary)}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-gold block rounded-full px-6 py-3.5 text-sm font-bold"
-              >
-                {dict.addToCalendar} — Google
-              </a>
-              <a
-                href={`/api/invite/${token}/ics`}
-                download
-                className="block rounded-full border px-6 py-3.5 text-sm font-semibold"
-                style={{ borderColor: `${theme.gold}88` }}
-              >
-                {dict.addToCalendar} — .ics
-              </a>
-            </div>
-          </section>
+          <EntryCard
+            guest={guest}
+            event={event}
+            venue={venue}
+            theme={theme}
+            seatsSummary={seatsSummary}
+            qrUrl={qrUrl}
+            token={token}
+          />
         )}
 
         {step === "declined" && (
-          <section className="rise mt-10 text-center">
-            <h2 className="font-serif text-4xl font-semibold">{dict.declinedTitle}</h2>
-            <p className="mt-3 text-sm opacity-80">{dict.declinedBody}</p>
-            <button
-              type="button"
-              onClick={rejoin}
-              disabled={busy}
-              className="btn-gold mt-8 rounded-full px-6 py-3.5 text-sm font-bold"
-            >
-              {dict.undoDecline}
-            </button>
-          </section>
+          <DeclinedScreen theme={theme} busy={busy} onRejoin={rejoin} />
         )}
 
-        {/* Waiting room: this guest came through the general link and the
-            host hasn't approved them yet. No seat map, no booking — the
-            page updates by itself when they're approved. (v1.1) */}
         {step === "waiting" && (
-          <section className="rise mt-10 text-center">
-            <p className="eyebrow" style={{ color: theme.gold }}>
-              {event.name}
-            </p>
-            <h2 className="font-serif mt-3 text-4xl font-semibold">
-              {dict.waitingApprovalTitle}, {guest.name}
-            </h2>
-            <p className="mt-3 text-sm opacity-80">{dict.waitingApprovalWhy}</p>
-            <p className="mt-2 text-sm font-semibold">{dict.waitingApprovalNext}</p>
-          </section>
+          <WaitingScreen
+            event={event}
+            venue={venue}
+            guestName={guest.name}
+            theme={theme}
+          />
         )}
       </div>
     </main>

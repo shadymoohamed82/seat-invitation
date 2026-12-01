@@ -1,0 +1,176 @@
+"use client";
+
+/**
+ * Host gate — the screen a visitor sees when they open a dashboard
+ * URL without a valid host secret (v1.2 — P0-3, secret-link auth).
+ *
+ * Two ways in, both explained in plain language:
+ * 1. Paste the host link (or just the secret) — it is checked against
+ *    the stored hash; a wrong one says so, plainly.
+ * 2. When the event has NO host link yet (events created before v1.2),
+ *    create one here. The new link is shown ONCE — only its hash is
+ *    stored, so a lost link cannot be recovered, only regenerated.
+ *
+ * The gate never says "access denied" and stops there: it always says
+ * what to do next. And it never reveals whether a secret exists beyond
+ * the one fact the button needs (hasHostSecret).
+ */
+import { useState } from "react";
+import { useLang, LanguageToggle } from "@/components/LanguageProvider";
+import { CopyButton, ErrorNotice } from "@/components/ui";
+import { extractHostSecret } from "@/lib/sanitize";
+import { saveHostSecret } from "@/lib/host-client";
+
+export default function HostGate({
+  eventId,
+  hasHostSecret,
+  eventName,
+  onUnlock,
+}: {
+  eventId: string;
+  hasHostSecret: boolean;
+  eventName: string;
+  /** Called with the verified secret once the host is in. */
+  onUnlock: (secret: string) => void;
+}) {
+  const { dict } = useLang();
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [createdLink, setCreatedLink] = useState<{
+    hostLink: string;
+    hostSecret: string;
+  } | null>(null);
+
+  async function openDashboard() {
+    const secret = extractHostSecret(input);
+    if (!secret) {
+      setError(dict.hostGateWrong);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/events/${eventId}?host=${encodeURIComponent(secret)}`,
+        { cache: "no-store" },
+      );
+      const data = await res.json();
+      if (!res.ok || !data.host) {
+        setError(dict.hostGateWrong);
+        return;
+      }
+      saveHostSecret(eventId, secret);
+      onUnlock(secret);
+    } catch {
+      setError(dict.errorWhy);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createLink() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/events/${eventId}/host-secret`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? dict.errorWhy);
+        return;
+      }
+      setCreatedLink({ hostLink: data.hostLink, hostSecret: data.hostSecret });
+    } catch {
+      setError(dict.errorWhy);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="mx-auto max-w-xl px-4 pb-16 pt-16">
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <p className="eyebrow" style={{ color: "#C9A227" }}>
+            {dict.hostAccess}
+          </p>
+          <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.hostGateTitle}</h1>
+          <p className="mt-2 text-sm opacity-70">
+            {eventName} — {dict.hostGateWhy}
+          </p>
+        </div>
+        <LanguageToggle />
+      </header>
+
+      {createdLink ? (
+        <div className="mt-6 rounded-2xl border bg-white p-5" style={{ borderColor: "#C9A227" }}>
+          <h2 className="font-serif text-xl font-semibold">{dict.hostLink}</h2>
+          <p className="mt-1 text-sm opacity-80">{dict.hostGateCreated}</p>
+          <p className="mt-2 text-sm opacity-80">{dict.hostAccessWhat}</p>
+          <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+            <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
+              {createdLink.hostLink}
+            </code>
+            <CopyButton text={createdLink.hostLink} label={dict.copyLink} />
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              saveHostSecret(eventId, createdLink.hostSecret);
+              onUnlock(createdLink.hostSecret);
+            }}
+            className="btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+          >
+            {dict.hostGateButton}
+          </button>
+        </div>
+      ) : (
+        <div className="mt-6 space-y-4 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+          <label className="block">
+            <span className="eyebrow opacity-70">{dict.hostLink}</span>
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={dict.hostGatePlaceholder}
+              dir="ltr"
+              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
+              style={{ borderColor: "#C9A22766" }}
+            />
+          </label>
+          {error && (
+            <ErrorNotice
+              title={dict.errorTitle}
+              reason={error}
+              action={dict.hostGateWhy}
+              onDismiss={() => setError(null)}
+            />
+          )}
+          <button
+            type="button"
+            onClick={openDashboard}
+            disabled={busy || !input.trim()}
+            className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+          >
+            {busy ? dict.loading : dict.hostGateButton}
+          </button>
+          {!hasHostSecret && (
+            <div className="border-t pt-4 text-center">
+              <p className="text-sm opacity-70">{dict.hostGateNoLink}</p>
+              <button
+                type="button"
+                onClick={createLink}
+                disabled={busy}
+                className="mt-2 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+                style={{ borderColor: "#C9A22788" }}
+              >
+                {dict.hostGateCreate}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </main>
+  );
+}

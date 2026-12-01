@@ -10,8 +10,9 @@
 import { getDb, row, rows, withTransaction, nowIso } from "./db";
 import { newId } from "./tokens";
 import { getVenue } from "./venues";
-import { DEMO_LAYOUT } from "./layout";
-import type { Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats } from "./types";
+import { provisionHostSecret } from "./host-auth";
+import { DEMO_LAYOUT, LAYOUTS, type LayoutKind } from "./layout";
+import type { Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats, VenueTheme } from "./types";
 
 export interface CreateEventInput {
   name: string;
@@ -19,6 +20,8 @@ export interface CreateEventInput {
   venueId: string;
   linkMode?: LinkMode;
   mealOptions?: string[];
+  mealOptionsAr?: string[];
+  inviteText?: string;
 }
 
 export function createEvent(input: CreateEventInput): Event {
@@ -29,11 +32,19 @@ export function createEvent(input: CreateEventInput): Event {
     input.mealOptions && input.mealOptions.length > 0
       ? input.mealOptions
       : ["Meat", "Vegetarian"];
+  // Arabic meal names ride alongside the English ones, same order;
+  // a missing entry ("") falls back to the English name at display time.
+  const mealOptionsAr = (input.mealOptionsAr ?? []).slice(0, mealOptions.length);
+  while (mealOptionsAr.length < mealOptions.length) mealOptionsAr.push("");
+  // The hall shape comes from the VENUE (v1.2): the venue changes the
+  // shape, not just the theme — a round-tables venue builds round
+  // tables, a cinema venue builds rows A–H.
+  const layout = LAYOUTS[venue.layout];
 
   withTransaction((tx) => {
     tx.prepare(
-      `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, meal_options, created_at)
-       VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
+      `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, meal_options, meal_options_ar, invite_text, created_at)
+       VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
     ).run(
       eventId,
       input.name,
@@ -41,6 +52,8 @@ export function createEvent(input: CreateEventInput): Event {
       input.venueId,
       input.linkMode ?? "private",
       JSON.stringify(mealOptions),
+      JSON.stringify(mealOptionsAr),
+      input.inviteText?.trim() ? input.inviteText.trim() : null,
       nowIso(),
     );
     const insertTable = tx.prepare(
@@ -49,7 +62,7 @@ export function createEvent(input: CreateEventInput): Event {
     const insertSeat = tx.prepare(
       `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
     );
-    for (const spec of DEMO_LAYOUT) {
+    for (const spec of layout) {
       const tableId = newId();
       insertTable.run(
         tableId,
@@ -69,6 +82,21 @@ export function createEvent(input: CreateEventInput): Event {
   const created = getEvent(eventId);
   if (!created) throw new Error("Event creation failed");
   return created;
+}
+
+/**
+ * Create an event and its host secret in one step. The raw secret is
+ * returned ONCE — the caller must show it to the host now (the creation
+ * screen shows the host link; only the hash is stored). See host-auth.ts.
+ */
+export function createEventWithHostSecret(input: CreateEventInput): {
+  event: Event;
+  hostSecret: string;
+} {
+  const event = createEvent(input);
+  const hostSecret = provisionHostSecret(event.id);
+  if (!hostSecret) throw new Error("Host secret could not be created");
+  return { event, hostSecret };
 }
 
 export function getEvent(id: string): Event | undefined {
@@ -106,7 +134,7 @@ export function listTables(eventId: string): HallTable[] {
     id: r.id as string,
     eventId: r.event_id as string,
     label: r.label as string,
-    kind: r.kind as "round" | "long",
+    kind: r.kind as "round" | "long" | "row",
     x: r.x as number,
     y: r.y as number,
     vip: (r.vip as number) === 1,
@@ -126,13 +154,15 @@ export function listTablesWithSeats(eventId: string): TableWithSeats[] {  const 
 }
 
 /**
- * The demo hall layout as tables with all seats FREE — used by the venue
- * picker so the host sees the LAYOUT he is choosing (tables, stage,
- * dance floor, entrance), drawn from the same data the booking engine
- * uses. No photo is involved: the layout is the venue.
+ * A layout as tables with all seats FREE — used by the venue picker so
+ * the host sees the LAYOUT he is choosing (tables, stage, dance floor,
+ * entrance — or rows, stage and screen for a cinema venue), drawn from
+ * the same data the booking engine uses. No photo is involved: the
+ * layout is the venue. The picker passes one preview per venue, so the
+ * cards show genuinely different maps.
  */
-export function demoLayoutTables(): TableWithSeats[] {
-  return DEMO_LAYOUT.map((spec, ti) => ({
+export function demoLayoutTables(layout: LayoutKind = "round"): TableWithSeats[] {
+  return LAYOUTS[layout].map((spec, ti) => ({
     id: `demo-${spec.label}`,
     eventId: "",
     label: spec.label,
@@ -303,29 +333,85 @@ export function getSeat(seatId: string): Seat | undefined {
 export function updateEventSettings(
   eventId: string,
   patch: {
+    name?: string;
+    date?: string;
     linkMode?: LinkMode;
     generalOpen?: boolean;
     seatCap?: number | null;
     mealOptions?: string[];
+    mealOptionsAr?: string[];
+    customQuestions?: string[];
+    inviteText?: string | null;
+    themeOverride?: VenueTheme | null;
   },
 ): Event {
   const db = getDb();
   const current = getEvent(eventId);
   if (!current) throw new Error("Event not found");
-  const linkMode = patch.linkMode ?? current.linkMode;
-  const generalOpen =
-    patch.generalOpen !== undefined ? (patch.generalOpen ? 1 : 0) : current.generalOpen ? 1 : 0;
-  const seatCap = patch.seatCap !== undefined ? patch.seatCap : current.seatCap;
+  // Only the fields the caller actually sent are updated — everything
+  // else keeps its current value. Every value is a bound parameter.
+  const sets: string[] = [];
+  const values: (string | number | null)[] = [];
+  if (patch.name !== undefined) {
+    sets.push("name = ?");
+    values.push(patch.name);
+  }
+  if (patch.date !== undefined) {
+    sets.push("date = ?");
+    values.push(patch.date);
+  }
+  if (patch.linkMode !== undefined) {
+    sets.push("link_mode = ?");
+    values.push(patch.linkMode);
+  }
+  if (patch.generalOpen !== undefined) {
+    sets.push("general_open = ?");
+    values.push(patch.generalOpen ? 1 : 0);
+  }
+  if (patch.seatCap !== undefined) {
+    sets.push("seat_cap = ?");
+    values.push(patch.seatCap);
+  }
+  // Meal options and their Arabic names are one list: the Arabic names
+  // ride in the same order, padded with "" so the two never drift apart.
   const mealOptions = patch.mealOptions ?? current.mealOptions;
-  db.prepare(
-    `UPDATE events SET link_mode = ?, general_open = ?, seat_cap = ?, meal_options = ? WHERE id = ?`,
-  ).run(linkMode, generalOpen, seatCap, JSON.stringify(mealOptions), eventId);
+  if (patch.mealOptions !== undefined || patch.mealOptionsAr !== undefined) {
+    const ar = (patch.mealOptionsAr ?? current.mealOptionsAr).slice(0, mealOptions.length);
+    while (ar.length < mealOptions.length) ar.push("");
+    sets.push("meal_options = ?", "meal_options_ar = ?");
+    values.push(JSON.stringify(mealOptions), JSON.stringify(ar));
+  }
+  if (patch.customQuestions !== undefined) {
+    sets.push("custom_questions = ?");
+    values.push(JSON.stringify(patch.customQuestions));
+  }
+  if (patch.inviteText !== undefined) {
+    sets.push("invite_text = ?");
+    values.push(patch.inviteText);
+  }
+  if (patch.themeOverride !== undefined) {
+    sets.push("theme_override = ?");
+    values.push(patch.themeOverride ? JSON.stringify(patch.themeOverride) : null);
+  }
+  if (sets.length > 0) {
+    db.prepare(`UPDATE events SET ${sets.join(", ")} WHERE id = ?`).run(
+      ...values,
+      eventId,
+    );
+  }
   const updated = getEvent(eventId);
   if (!updated) throw new Error("Event update failed");
   return updated;
 }
 
 export function mapEvent(r: Record<string, unknown>): Event {
+  const mealOptions: string[] = JSON.parse(
+    (r.meal_options as string) || '["Meat","Vegetarian"]',
+  );
+  const mealOptionsAr: string[] = JSON.parse(
+    (r.meal_options_ar as string) || "[]",
+  );
+  while (mealOptionsAr.length < mealOptions.length) mealOptionsAr.push("");
   return {
     id: r.id as string,
     name: r.name as string,
@@ -334,7 +420,12 @@ export function mapEvent(r: Record<string, unknown>): Event {
     linkMode: r.link_mode as LinkMode,
     generalOpen: (r.general_open as number) === 1,
     seatCap: (r.seat_cap as number | null) ?? null,
-    mealOptions: JSON.parse((r.meal_options as string) || '["Meat","Vegetarian"]'),
+    mealOptions,
+    mealOptionsAr: mealOptionsAr.slice(0, mealOptions.length),
+    inviteText: (r.invite_text as string | null) ?? null,
+    themeOverride: r.theme_override
+      ? (JSON.parse(r.theme_override as string) as VenueTheme)
+      : null,
     customQuestions: JSON.parse((r.custom_questions as string) || "[]"),
     status: r.status as string,
     createdAt: r.created_at as string,
@@ -352,7 +443,7 @@ export function mapSeatView(r: Record<string, unknown>): SeatView {
     holdExpiresAt: (r.hold_expires_at as string | null) ?? null,
     bookedByGuestId: (r.booked_by_guest_id as string | null) ?? null,
     tableLabel: r.table_label as string,
-    tableKind: r.table_kind as "round" | "long",
+    tableKind: r.table_kind as "round" | "long" | "row",
     tableVip: (r.table_vip as number) === 1,
     tableX: r.table_x as number,
     tableY: r.table_y as number,

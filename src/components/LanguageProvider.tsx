@@ -76,7 +76,7 @@ export function LanguageToggle() {
     <button
       type="button"
       onClick={() => setLang(lang === "en" ? "ar" : "en")}
-      className="rounded-full border border-current px-3 py-1 text-xs font-semibold tracking-widest opacity-80 transition hover:opacity-100"
+      className="shrink-0 whitespace-nowrap rounded-full border border-current px-3 py-1 text-xs font-semibold tracking-widest opacity-80 transition hover:opacity-100"
       aria-label="Switch language / تغيير اللغة"
     >
       EN | عربي

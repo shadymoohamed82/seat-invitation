@@ -23,6 +23,7 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme"> & { theme: VenueTheme })[] = 
     name: "The Grand Hall",
     city: "Cairo",
     capacity: 120,
+    layout: "round",
     photo: null,
     tagline: "Round tables · Wooden dance floor · White drapery",
     theme: {
@@ -40,6 +41,7 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme"> & { theme: VenueTheme })[] = 
     name: "Metropolitan Ballroom",
     city: "Cairo",
     capacity: 200,
+    layout: "round",
     photo: null,
     tagline: "Black & gold · Chandeliers · Gala",
     theme: {
@@ -57,6 +59,7 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme"> & { theme: VenueTheme })[] = 
     name: "The Garden Terrace",
     city: "Cairo",
     capacity: 80,
+    layout: "round",
     photo: null,
     tagline: "Outdoor · Evening · String lights",
     theme: {
@@ -69,13 +72,36 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme"> & { theme: VenueTheme })[] = 
       burgundy: "#6D1A2D",
     },
   },
+  // The second hall shape (v1.2): cinema rows facing a stage and main
+  // screen — the conference shape from the approved screen. Its map is
+  // genuinely different from the round-tables halls above (rows A–H,
+  // centre aisle, VIP rows at the front), which is the whole point of
+  // the venue picker: the venue changes the SHAPE, not just the theme.
+  {
+    id: "summit-hall",
+    name: "The Summit Hall",
+    city: "Cairo",
+    capacity: 128,
+    layout: "cinema",
+    photo: null,
+    tagline: "Cinema rows · Main screen · Keynotes",
+    theme: {
+      bg: "#12151F",
+      surface: "#1A1E2A",
+      ink: "#F2EBD8",
+      muted: "#A8AFC4",
+      gold: "#D4AF37",
+      goldDeep: "#B08D3C",
+      burgundy: "#8E2438",
+    },
+  },
 ];
 
 export function ensureVenues(): void {
   const db = getDb();
   const insert = db.prepare(
-    `INSERT OR IGNORE INTO venues (id, name, city, capacity, photo, tagline, theme)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR IGNORE INTO venues (id, name, city, capacity, layout, photo, tagline, theme)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   for (const v of DEFAULT_VENUES) {
     insert.run(
@@ -83,6 +109,7 @@ export function ensureVenues(): void {
       v.name,
       v.city,
       v.capacity,
+      v.layout,
       v.photo ?? "",
       v.tagline,
       JSON.stringify(v.theme),
@@ -114,6 +141,7 @@ export function listVenues(): Venue[] {
     name: r.name as string,
     city: r.city as string,
     capacity: r.capacity as number,
+    layout: (r.layout as string) === "cinema" ? "cinema" : "round",
     photo: (r.photo as string) || null,
     tagline: r.tagline as string,
     theme: JSON.parse(r.theme as string) as VenueTheme,
@@ -132,6 +160,7 @@ export function getVenue(id: string): Venue | undefined {
     name: found.name as string,
     city: found.city as string,
     capacity: found.capacity as number,
+    layout: (found.layout as string) === "cinema" ? "cinema" : "round",
     photo: (found.photo as string) || null,
     tagline: found.tagline as string,
     theme: JSON.parse(found.theme as string) as VenueTheme,

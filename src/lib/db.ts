@@ -45,7 +45,8 @@ CREATE TABLE IF NOT EXISTS venues (
   capacity INTEGER NOT NULL,
   photo TEXT NOT NULL,
   tagline TEXT NOT NULL DEFAULT '',
-  theme TEXT NOT NULL
+  theme TEXT NOT NULL,
+  layout TEXT NOT NULL DEFAULT 'round'
 );
 CREATE TABLE IF NOT EXISTS events (
   id TEXT PRIMARY KEY,
@@ -56,6 +57,10 @@ CREATE TABLE IF NOT EXISTS events (
   general_open INTEGER NOT NULL DEFAULT 1,
   seat_cap INTEGER,
   meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',
+  meal_options_ar TEXT NOT NULL DEFAULT '[]',
+  invite_text TEXT,
+  theme_override TEXT,
+  host_secret_hash TEXT,
   custom_questions TEXT NOT NULL DEFAULT '[]',
   status TEXT NOT NULL DEFAULT 'active',
   created_at TEXT NOT NULL
@@ -135,12 +140,39 @@ export function getDb(): DatabaseSync {
   instance.exec("PRAGMA foreign_keys = ON;");
   instance.exec("PRAGMA busy_timeout = 5000;");
   instance.exec(SCHEMA);
+  // CREATE TABLE IF NOT EXISTS never adds a column to an existing table,
+  // so columns added after v1.1 are added here, idempotently, to every
+  // database that already exists (Shady's laptop included).
+  migrateColumns(instance);
   db = instance;
   // One-time repair for databases created by v1 (see below). Runs once
   // per process, on first open — a code-only fix cannot repair an event
   // whose tables already carry the old broken coordinates.
   repairLegacyHallLayouts();
   return db;
+}
+
+/**
+ * Add columns that were introduced after a database was first created.
+ * Idempotent: each column is added only when PRAGMA table_info says it
+ * is missing, so running it twice changes nothing.
+ */
+function migrateColumns(instance: DatabaseSync): void {
+  const wanted: Array<{ table: string; column: string; ddl: string }> = [
+    { table: "venues", column: "layout", ddl: "TEXT NOT NULL DEFAULT 'round'" },
+    { table: "events", column: "meal_options_ar", ddl: "TEXT NOT NULL DEFAULT '[]'" },
+    { table: "events", column: "invite_text", ddl: "TEXT" },
+    { table: "events", column: "theme_override", ddl: "TEXT" },
+    { table: "events", column: "host_secret_hash", ddl: "TEXT" },
+  ];
+  for (const { table, column, ddl } of wanted) {
+    const cols = instance
+      .prepare(`PRAGMA table_info(${table})`)
+      .all() as Array<{ name: string }>;
+    if (!cols.some((c) => c.name === column)) {
+      instance.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+    }
+  }
 }
 
 /**

@@ -1,0 +1,150 @@
+"use client";
+
+/**
+ * Guest journey, step 2 — the hall twin (seat map).
+ * The twin map drawn from the venue's layout data; if the organizer
+ * provided a photo of the place, it appears only as a small optional
+ * thumbnail the guest can tap to view — never a banner, never
+ * render-blocking. A held seat shows the hold bar with its timer and
+ * the confirm button; the back link returns to the invitation (not
+ * to any dashboard — a guest has no dashboard).
+ */
+import { useState } from "react";
+import Image from "next/image";
+import { useLang } from "@/components/LanguageProvider";
+import { SeatMap } from "@/components/SeatMap";
+import { ErrorNotice, HoldTimer } from "@/components/ui";
+import { venueName } from "@/lib/i18n";
+import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
+
+export interface MapNotice {
+  title: string;
+  reason?: string;
+  action?: string;
+}
+
+export default function HallStep({
+  tables,
+  venue,
+  theme,
+  myHeld,
+  myHeldIds,
+  holdExpiresAt,
+  seatLabelOf,
+  notice,
+  onSeatClick,
+  onConfirm,
+  onBack,
+  onHoldExpired,
+  onDismissNotice,
+}: {
+  tables: TableWithSeats[];
+  venue: Venue;
+  theme: VenueTheme;
+  myHeld: SeatView[];
+  myHeldIds: Set<string>;
+  holdExpiresAt: string | null;
+  seatLabelOf: (seat: SeatView) => string;
+  notice: MapNotice | null;
+  onSeatClick: (seat: SeatView) => void;
+  onConfirm: () => void;
+  onBack: () => void;
+  onHoldExpired: () => void;
+  onDismissNotice: () => void;
+}) {
+  const { dict, lang } = useLang();
+  const [showPhoto, setShowPhoto] = useState(false);
+
+  return (
+    <section className="rise mt-4">
+      <p className="eyebrow text-center" style={{ color: theme.gold }}>
+        {dict.realPlace}
+      </p>
+      <h2 className="font-serif mt-2 text-center text-3xl font-semibold">
+        {dict.pickYourSeat}
+      </h2>
+      {/* Organizer-provided photo only: a small lazy thumbnail the
+          guest can tap to view. The twin map below is the hero. */}
+      {venue.photo && (
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => setShowPhoto((v) => !v)}
+            className="flex w-full items-center gap-3 rounded-2xl border p-2 text-start"
+            style={{ borderColor: `${theme.gold}55` }}
+          >
+            <Image
+              src={venue.photo}
+              alt={venueName(venue, lang)}
+              width={96}
+              height={64}
+              loading="lazy"
+              className="h-16 w-24 shrink-0 rounded-xl object-cover"
+            />
+            <span className="text-sm">
+              <span className="font-semibold">{dict.thePlace}</span>
+              <br />
+              <span className="opacity-70">
+                {showPhoto ? dict.hidePhoto : dict.viewPhoto}
+              </span>
+            </span>
+          </button>
+          {showPhoto && (
+            <div className="mt-3 overflow-hidden rounded-2xl">
+              <Image
+                src={venue.photo}
+                alt={venueName(venue, lang)}
+                width={800}
+                height={500}
+                loading="lazy"
+                className="w-full object-cover"
+              />
+            </div>
+          )}
+        </div>
+      )}
+      {notice && (
+        <ErrorNotice
+          title={notice.title}
+          reason={notice.reason}
+          action={notice.action}
+          onDismiss={onDismissNotice}
+        />
+      )}
+      <div className="mt-4">
+        <SeatMap
+          tables={tables}
+          theme={theme}
+          mySeatIds={myHeldIds}
+          onSeatClick={onSeatClick}
+        />
+      </div>
+      {myHeld.length > 0 && (
+        <div className="mt-4 rounded-2xl border p-4 text-center" style={{ borderColor: `${theme.gold}66` }}>
+          <p className="font-semibold">
+            {myHeld.map((s) => seatLabelOf(s)).join(", ")}
+          </p>
+          {holdExpiresAt && (
+            <p className="mt-1 text-sm">
+              <HoldTimer expiresAt={holdExpiresAt} onExpire={onHoldExpired} />
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="btn-gold mt-3 w-full rounded-full px-6 py-3 text-sm font-bold"
+          >
+            {dict.confirmYourSeat}
+          </button>
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onBack}
+        className="mt-4 w-full text-sm underline opacity-70"
+      >
+        ← {dict.backToInvitation}
+      </button>
+    </section>
+  );
+}

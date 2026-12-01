@@ -191,6 +191,179 @@ playwright-core devDependency), `.gitignore` (`verify/`), `README.md`,
 
 ---
 
+## v1.2 — REVIEW-v1.2 fix round (1 December 2026, night)
+
+Shady's full audit (REVIEW-v1.2.md) found the dashboard's "Private per
+guest" button did nothing, the three venue cards were the same map in
+different colours, there was no host authentication and no settings UI,
+plus seven smaller clarity items. Shady decided in this round: the venue
+changes the **shape**, not just the theme (two shapes first — round
+tables + cinema rows); host auth is a **secret link first** (accounts
+later); design discussion is deferred until after the fix rounds. Every
+item below was verified by tests, the production build, and screenshots
+of both shapes at 1280/390, EN + AR.
+
+### P0-1 — "Private per guest" now shows the links
+**Was:** the toggle changed an internal mode but nothing visible
+happened — the before/after click screenshots were byte-identical.
+**Now:** private mode lists the first 8 guests inline with name, Copy
+link and WhatsApp send; general mode shows the general link with Copy
+plus the open/close switch and seat cap inline. Both modes carry a
+one-line explainer ("each guest gets their own link — copy it and send
+it on WhatsApp"). Proven by `verify/v1.2/dashboard-390.png` (and
+`dashboard-guests-390.png`).
+
+### P0-2 — Two hall shapes: round tables + cinema rows
+**Was:** every venue drew the same DEMO_LAYOUT; the picker cards
+differed only in background colour.
+**Now:** `src/lib/layout.ts` holds both shapes as the single source of
+truth — round tables (12 tables, 120 seats) and **cinema rows A–H, 16
+seats each (128), VIP rows A–B with crowns, curved rows bending toward
+the stage, centre aisle x46–54, STAGE + main screen at the front**,
+drawn from the approved conference screen. A fourth venue, **The Summit
+Hall** (128 seats, cinema, dark theme), joins the picker; each card
+draws its own shape and states it in plain text under the card
+("Round tables · 120 seats · Warm ivory" / "Cinema rows · 128 seats ·
+Dark & gold"). `checkLayout()` + 8 new tests prove zero overlaps at
+560/358/326/256 px, an empty centre aisle, and tap targets that never
+cover a neighbour. The cinema shape works end to end: host dashboard,
+guest map ("Row A · Seat 1" on the entry card), and check-in — proven
+by `verify/v1.2/dashboard-cinema-1280.png`,
+`guest-cinema-map-390.png`, `guest-cinema-entry-card-390.png`.
+The Meridian Labs demo event (round tables) is unchanged.
+
+### P0-3 — Host auth: secret link (step one, accounts later)
+**Was:** anyone who knew an event id could open the dashboard, the
+guests page and all management actions.
+**Now:** each event gets an unguessable 256-bit host secret (32 random
+bytes, base64url); only its SHA-256 hash is stored. The host link is
+`/events/<id>?host=<secret>`, shown once at creation; the dashboard,
+guests page and settings render a Host Gate without it, and every
+management API (settings, guest import/approve/remove/remind,
+assign, seating, host-secret regeneration) returns 403 without a
+valid secret. The secret is kept in `sessionStorage` (tab-scoped, not
+localStorage) and the dashboard lets the host regenerate it — the old
+link stops working immediately. Guest links are unchanged. Tests
+(`tests/host-auth.test.ts`, 7) prove: no secret → denied, wrong secret
+→ denied, another event's secret → denied, correct → allowed,
+regenerated → old denied, wrong-current regenerate changes nothing.
+**Documented limit:** full host accounts are the next step, not this
+one. `/api/checkin` is deliberately NOT gated in this round — it
+resolves guests by entry code alone with no event context, and the
+offline outbox queue would have to carry the secret; gating it would
+risk the event-day flow. That is an explicit follow-up, not an
+oversight.
+
+### P0-4 — Settings UI
+New `/events/<id>/settings` page (host-gated): change the event name
+and date, meal options (English + Arabic per option), invitation text,
+custom RSVP questions (0–4), and theme (venue's own or any venue's).
+Saves via the gated PATCH; the previous §6 open item "no settings UI"
+is closed by this round.
+
+### P1-1 to P1-7 — the seven smaller items
+- **P1-1** Save button counts only valid import rows; invalid lines are
+  shown as "N lines will be skipped" and never counted.
+- **P1-2** Paste-format help wraps fully and shows the example
+  ("Sara — 2 | VIP").
+- **P1-3** Venue names/cities/taglines are translated in Arabic; the
+  host enters an Arabic name per meal option at creation and in
+  Settings, and the guest's entry card shows it ("لحم" on the Arabic
+  card). The dashboard header date also localizes (was English even in
+  AR mode).
+- **P1-4** Disabled buttons explain why: Confirm shows "Pick a meal to
+  continue" under it; the general-link Continue shows "Enter your name
+  to continue"; the host-gate button says what to paste first.
+- **P1-5** Guest map back link is now "Back to invitation" (a guest has
+  no dashboard).
+- **P1-6** Waiting room shows event date/time + venue, a pulsing live
+  line, and what happens next.
+- **P1-7** Home cards: no duplicated venue header (slim gold strip
+  instead); date + time stay on one line.
+
+### Remind button — verified and made honest
+**Was:** Remind only stamped `reminder_sent_at` in the database and
+changed its label to "Reminder noted". Nothing was ever sent — the
+button pretended to remind.
+**Now:** the dashboard says so in plain text ("opens WhatsApp with a
+ready message — you pick the guest and send it yourself. Nothing is
+sent automatically"), the button opens `wa.me` with a ready message
+(name/event/date/venue/personal link), and after clicking it reads
+"Reminder ready". The timestamp is still recorded.
+
+### Bugs found by the screenshots in this round
+- **Entry-card contrast (cinema theme):** the white QR card inherited
+  the dark theme's light-cream ink — text nearly invisible. The card
+  now forces dark ink (`#2A1D13`).
+- **Language toggle wrapped** ("EN |" / "عربي") at 390 px — now
+  `whitespace-nowrap`.
+- **Settings theme list** showed "The Grand Hall" twice — now says
+  "Venue's own theme (The Grand Hall)".
+
+### Clean-code closing pass (same round)
+Dashboard was 623 lines holding stats, map, meals, links, VIP,
+suggestions, swap and non-responders in one file; InviteFlow was 683
+lines. Both are now shells composing focused components, one job each:
+
+| Before | After |
+| --- | --- |
+| `Dashboard.tsx` 623 | `Dashboard.tsx` 431 + `dashboard/` (9 files, 43–176 lines each: HostGate, LinksPanel, StatsSection, MealCounts, VipAssign, SuggestionsSection, SwapSection, NonResponders, HostAccessPanel) |
+| `InviteFlow.tsx` 683 | `InviteFlow.tsx` 398 + `invite/` (5 files, 94–150 lines: InviteScreen, HallStep, ConfirmStep, EntryCard, StatusScreens) |
+
+Comments explain WHY (e.g. why the secret is hashed, why the photo
+is a thumbnail, why the poll is version-based). One duplicated
+hold-expiry handler was merged into a single `onHoldExpired`; one dead
+value (`myBookedIds`, computed but never used) was removed. No
+behaviour change: tests, build and the full visual harness are green
+after the split, and the guest screenshots are pixel-comparable to the
+pre-split run.
+
+### Verification (v1.2, final run after the split)
+- `npm test`: **72/72 pass** (was 51/51; +8 cinema layout, +7 host
+  auth, +6 settings).
+- `npm run test:concurrency`: **24 attempts → exactly 1 winner, 1
+  booking** (unchanged).
+- `npm run build`: passes, **30 routes** (was 23; + settings page +
+  host-secret API). First Load JS 103–144 kB.
+- `npm run verify:screens -- --guest` (production, fresh browser):
+  **PASS — no overlapping tables, no overflow, no console errors.**
+  DCL/load: home 208 KB ~390 ms, dashboard 102 KB ~40 ms, guests
+  88 KB, settings 87 KB, check-in 8 KB. Arabic first loads are heavier
+  (dashboard-ar 440 KB) because the Arabic fonts (Amiri + Cairo) are
+  bundled locally and download once — noted, not a bug.
+- Screenshots: `verify/v1.2/` (EN + AR, 1280 + 390, both shapes, host
+  + guest + check-in) and `verify/v1.2-gate/` (host gate without a
+  secret — the gate explains itself and its button stays disabled until
+  a link is pasted).
+- Not verified in this round (unchanged): real-camera QR scan, a real
+  mid-range phone, Supabase/Postgres behaviour.
+
+### Files changed in v1.2
+`src/lib/layout.ts`, `src/lib/types.ts`, `src/lib/db.ts`,
+`src/lib/venues.ts`, `src/lib/events.ts`, `src/lib/sanitize.ts`,
+`src/lib/i18n.ts`, `src/lib/host-auth.ts` (new),
+`src/lib/host-client.ts` (new), `src/components/SeatMap.tsx`,
+`src/components/Dashboard.tsx`, `src/components/dashboard/*` (new, 9
+files), `src/components/InviteFlow.tsx`,
+`src/components/invite/*` (new, 5 files),
+`src/components/NewEventForm.tsx`, `src/components/GuestManager.tsx`,
+`src/components/GeneralLinkForm.tsx`, `src/components/SettingsForm.tsx`
+(new), `src/app/page.tsx`, `src/app/events/new/page.tsx`,
+`src/app/events/[id]/settings/page.tsx` (new),
+`src/app/api/events/route.ts`, `src/app/api/events/[id]/route.ts`,
+`src/app/api/events/[id]/host-secret/route.ts` (new),
+`src/app/api/events/[id]/guests/route.ts`,
+`src/app/api/events/[id]/guests/[guestId]/route.ts`,
+`src/app/api/events/[id]/assign/route.ts`,
+`src/app/api/events/[id]/seating/route.ts`, `scripts/seed.ts`,
+`scripts/verify-screens.ts`, `tests/layout-cinema.test.ts` (new),
+`tests/host-auth.test.ts` (new), `tests/settings.test.ts` (new),
+`REVIEW-v1.2.md`, `README.md`, `REPORT.md` (this file).
+Screenshots in `verify/v1.2/` and `verify/v1.2-gate/` are PNGs and are
+**not** pushed to GitHub (text-only push); they live in the local copy.
+
+---
+
 ## 1. Issues found — with root causes
 
 ### Issue 1 — Very slow and laggy

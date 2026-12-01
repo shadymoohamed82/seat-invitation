@@ -1,0 +1,94 @@
+"use client";
+
+/**
+ * Guest journey, side steps — declined and waiting.
+ *
+ * Declined: the guest said they can't make it; the button lets them
+ * undo it (rejoin) instead of a dead end.
+ *
+ * Waiting room: the guest came through the general link and the host
+ * hasn't approved them yet. No seat map, no booking — the page
+ * updates by itself when they're approved. The event details are
+ * shown so the guest knows what they're waiting for, and the live
+ * line says the page is watching.
+ */
+import { useLang } from "@/components/LanguageProvider";
+import { venueCity, venueName } from "@/lib/i18n";
+import type { Event, Venue, VenueTheme } from "@/lib/types";
+
+export function DeclinedScreen({
+  theme,
+  busy,
+  onRejoin,
+}: {
+  theme: VenueTheme;
+  busy: boolean;
+  onRejoin: () => void;
+}) {
+  const { dict } = useLang();
+  return (
+    <section className="rise mt-10 text-center">
+      <h2 className="font-serif text-4xl font-semibold">{dict.declinedTitle}</h2>
+      <p className="mt-3 text-sm opacity-80">{dict.declinedBody}</p>
+      <button
+        type="button"
+        onClick={onRejoin}
+        disabled={busy}
+        className="btn-gold mt-8 rounded-full px-6 py-3.5 text-sm font-bold"
+      >
+        {dict.undoDecline}
+      </button>
+    </section>
+  );
+}
+
+export function WaitingScreen({
+  event,
+  venue,
+  guestName,
+  theme,
+}: {
+  event: Event;
+  venue: Venue;
+  guestName: string;
+  theme: VenueTheme;
+}) {
+  const { dict, lang } = useLang();
+  const date = new Date(event.date);
+  const dateStr = date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+  const timeStr = date.toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  return (
+    <section className="rise mt-10 text-center">
+      <p className="eyebrow" style={{ color: theme.gold }}>
+        {event.name}
+      </p>
+      <h2 className="font-serif mt-3 text-4xl font-semibold">
+        {dict.waitingApprovalTitle}, {guestName}
+      </h2>
+      <p className="mt-3 text-sm opacity-80">{dict.waitingApprovalWhy}</p>
+      <p className="mt-4 text-sm opacity-80">
+        {dateStr} · <span dir="ltr">{timeStr}</span>
+        <br />
+        {venueName(venue, lang)} · {venueCity(venue, lang)}
+      </p>
+      <p className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold">
+        <span
+          className="inline-block h-2.5 w-2.5 animate-pulse rounded-full"
+          style={{ background: theme.gold }}
+          aria-hidden
+        />
+        {dict.waitingLive}
+      </p>
+      <p className="mt-2 text-sm font-semibold">{dict.waitingApprovalNext}</p>
+    </section>
+  );
+}

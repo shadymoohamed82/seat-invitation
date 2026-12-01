@@ -9,17 +9,25 @@
  * (v1 passed 64/64 click checks while the map was visibly broken; clicks
  * cannot see layout. This harness exists so that never happens again.)
  *
+ * v1.2: host pages (dashboard, guests, settings) open only through the
+ * secret host link — pass HOST_SECRET (from `npm run db:setup`, which
+ * prints the demo event's host link) to screenshot the dashboard
+ * itself; without it the harness screenshots the host gate instead,
+ * which is also a valid check. --guest creates a cinema event too and
+ * walks the guest flow on BOTH hall shapes.
+ *
  * Usage:
  *   npm run build && npm run start            # production server on :3000
  *   npm run verify:screens                    # host screens only, no writes
  *   npm run verify:screens -- --guest         # also walk the guest flow
  *
  * Env: BASE_URL (default http://localhost:3000), EVENT_ID (default: the
- * first event from /api/events), OUT_DIR (default ./verify), CHROME_PATH
+ * first event from /api/events), HOST_SECRET (demo event's host secret),
+ * OUT_DIR (default ./verify), CHROME_PATH
  * (default: the Playwright Chromium cache).
  *
- * WARNING — the --guest walk registers a test guest, holds a seat and
- * confirms a booking. Run it ONLY against a scratch server, e.g.:
+ * WARNING — the --guest walk registers test guests, holds seats and
+ * confirms bookings. Run it ONLY against a scratch server, e.g.:
  *   DATABASE_PATH=/tmp/scratch.db npm run start   # in one terminal
  *   BASE_URL=http://localhost:3000 npm run verify:screens -- --guest
  * Never run --guest against the demo database.
@@ -30,6 +38,7 @@ import path from "node:path";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const OUT = process.env.OUT_DIR ?? path.join(process.cwd(), "verify");
+const HOST_SECRET = process.env.HOST_SECRET ?? "";
 const CHROME =
   process.env.CHROME_PATH ??
   path.join(
@@ -37,6 +46,13 @@ const CHROME =
     ".cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
   );
 const WITH_GUEST = process.argv.includes("--guest");
+
+/** Append the host secret to a host URL (the dashboard opens only
+ * through the secret link — without it the page shows the host gate). */
+function hostUrl(url: string): string {
+  if (!HOST_SECRET) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}host=${encodeURIComponent(HOST_SECRET)}`;
+}
 
 const DESKTOP = { width: 1280, height: 900 };
 const PHONE = { width: 390, height: 844 };
@@ -125,8 +141,9 @@ async function main() {
   const pages: Array<{ name: string; url: string }> = [
     { name: "home", url: `${BASE}/` },
     { name: "new-event", url: `${BASE}/events/new` },
-    { name: "dashboard", url: `${BASE}/events/${eventId}` },
-    { name: "guests", url: `${BASE}/events/${eventId}/guests` },
+    { name: "dashboard", url: hostUrl(`${BASE}/events/${eventId}`) },
+    { name: "guests", url: hostUrl(`${BASE}/events/${eventId}/guests`) },
+    { name: "settings", url: hostUrl(`${BASE}/events/${eventId}/settings`) },
     { name: "checkin", url: `${BASE}/checkin` },
     // The general-link page on a private-mode event shows the closed-link
     // message (correct behaviour) — screenshot it as proof.
@@ -151,20 +168,33 @@ async function main() {
         errors.length = 0;
       }
     }
-    // The map geometry, in the real browser, at both widths.
-    await page.goto(`${BASE}/events/${eventId}`, { waitUntil: "networkidle" });
-    await checkMapGeometry(page, `dashboard @${tag}`);
+    // The map geometry, in the real browser, at both widths. (Only when
+    // the dashboard actually rendered — without a host secret the gate
+    // shows instead of the map.)
+    if (HOST_SECRET) {
+      await page.goto(hostUrl(`${BASE}/events/${eventId}`), { waitUntil: "networkidle" });
+      await checkMapGeometry(page, `dashboard @${tag}`);
+    }
     await ctx.close();
   }
 
+  // Guest token for the AR pass below (only set when --guest ran).
+  let guestToken = "";
   if (WITH_GUEST) {
-    console.log("Guest walk: registers a test guest and books a seat — scratch DB only.");
-    // The demo event is in private-link mode, so the walk uses a private
-    // link: create a test guest through the API, then open their invitation.
-    const created = await fetch(`${BASE}/api/events/${eventId}/guests`, {
+    console.log("Guest walk: registers test guests and books seats — scratch DB only.");
+    // Host secret for the demo event, for the host-only guest-import API.
+    const hostQuery = HOST_SECRET ? `?host=${encodeURIComponent(HOST_SECRET)}` : "";
+    // Two test guests, so the dashboard's per-guest links panel (v1.2)
+    // has something to show.
+    const created = await fetch(`${BASE}/api/events/${eventId}/guests${hostQuery}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ rows: [{ name: "Screenshot Test", partySize: 1 }] }),
+      body: JSON.stringify({
+        rows: [
+          { name: "Screenshot Test", partySize: 1 },
+          { name: "Second Guest", partySize: 2 },
+        ],
+      }),
     });
     if (!created.ok) throw new Error(`could not create test guest: ${created.status}`);
     const { guests } = (await created.json()) as {
@@ -172,28 +202,108 @@ async function main() {
     };
     const token = guests[0]?.token;
     if (!token) throw new Error("test guest has no token");
-    const ctx = await browser.newContext({ viewport: PHONE });
-    const page = await ctx.newPage();
-    await page.goto(`${BASE}/invite/${token}`, { waitUntil: "networkidle" });
-    await shot(page, "guest-invitation-390");
-    await page.getByRole("button", { name: /choose your seat/i }).click();
-    await page.waitForTimeout(800);
-    await shot(page, "guest-map-390");
-    await checkMapGeometry(page, "guest map @390");
-    // Hold the first free seat — the confirm screen appears directly.
-    const free = page.locator("[data-table] button").first();
-    await free.click();
-    await page.waitForTimeout(500);
-    await shot(page, "guest-held-390");
-    // Pick a meal (required), then confirm the booking.
-    await page.getByRole("button", { name: /^meat$/i }).click();
-    await page.getByRole("button", { name: /confirm booking/i }).click();
-    await page.waitForTimeout(800);
-    await shot(page, "guest-entry-card-390");
-    await ctx.close();
+    guestToken = token;
+
+    // The second hall shape: a cinema event, created through the API
+    // (which returns its own host secret). Its dashboard + guest map
+    // must be as clean as the round hall's.
+    const cinemaRes = await fetch(`${BASE}/api/events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Tech Summit 2027",
+        date: "2027-04-10T09:00:00",
+        venueId: "summit-hall",
+        linkMode: "private",
+        mealOptions: ["Meat", "Vegetarian"],
+        mealOptionsAr: ["لحم", "نباتي"],
+      }),
+    });
+    if (!cinemaRes.ok) throw new Error(`could not create cinema event: ${cinemaRes.status}`);
+    const cinema = (await cinemaRes.json()) as {
+      event: { id: string };
+      hostSecret: string;
+    };
+    const cinemaId = cinema.event.id;
+    const cinemaHost = `?host=${encodeURIComponent(cinema.hostSecret)}`;
+    const cinemaGuestRes = await fetch(
+      `${BASE}/api/events/${cinemaId}/guests${cinemaHost}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rows: [{ name: "Cinema Guest", partySize: 1 }] }),
+      },
+    );
+    if (!cinemaGuestRes.ok) throw new Error(`could not create cinema guest: ${cinemaGuestRes.status}`);
+    const cinemaGuests = (await cinemaGuestRes.json()) as {
+      guests: Array<{ token: string }>;
+    };
+    const cinemaToken = cinemaGuests.guests[0]?.token;
+    if (!cinemaToken) throw new Error("cinema guest has no token");
+
+    // Dashboard again, now with guests — the per-guest links panel.
+    for (const viewport of [DESKTOP, PHONE]) {
+      const tag = viewport.width === 390 ? "390" : "1280";
+      const ctx = await browser.newContext({ viewport });
+      const page = await ctx.newPage();
+      await page.goto(hostUrl(`${BASE}/events/${eventId}`), { waitUntil: "networkidle" });
+      await shot(page, `dashboard-guests-${tag}`);
+      await checkMapGeometry(page, `dashboard with guests @${tag}`);
+      // Cinema dashboard at both widths.
+      await page.goto(`${BASE}/events/${cinemaId}${cinemaHost}`, { waitUntil: "networkidle" });
+      await shot(page, `dashboard-cinema-${tag}`);
+      await checkMapGeometry(page, `cinema dashboard @${tag}`);
+      await ctx.close();
+    }
+
+    // Guest walk on the round hall (existing flow).
+    await guestWalk(browser, token, "guest");
+    // Guest walk on the cinema hall — same flow, rows instead of tables.
+    await guestWalk(browser, cinemaToken, "guest-cinema");
   }
 
   await browser.close();
+
+  // Arabic pass (v1.2): the same screens in Arabic (RTL), via the
+  // language cookie. Dashboard + picker + settings always; the guest
+  // map only when --guest created a guest token.
+  if (process.env.AR !== "0") {
+    const ar = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
+    for (const viewport of [DESKTOP, PHONE]) {
+      const tag = viewport.width === 390 ? "390" : "1280";
+      const ctx = await ar.newContext({ viewport });
+      await ctx.addCookies([
+        { name: "seat-invitation-lang", value: "ar", domain: "localhost", path: "/" },
+      ]);
+      const page = await ctx.newPage();
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(String(e)));
+      page.on("console", (m) => {
+        if (m.type() === "error") errors.push(m.text());
+      });
+      const arPages: Array<{ name: string; url: string }> = [
+        { name: "dashboard-ar", url: hostUrl(`${BASE}/events/${eventId}`) },
+        { name: "new-event-ar", url: `${BASE}/events/new` },
+        { name: "settings-ar", url: hostUrl(`${BASE}/events/${eventId}/settings`) },
+      ];
+      if (guestToken) {
+        // The guest already booked in the walk above, so this opens on
+        // their entry card — the QR card in Arabic (RTL).
+        arPages.push({ name: "guest-card-ar", url: `${BASE}/invite/${guestToken}` });
+      }
+      for (const p of arPages) {
+        await measure(page, p.url, p.name);
+        await shot(page, `${p.name}-${tag}`);
+        await checkNoHorizontalOverflow(page, `${p.name} @${tag}`);
+      }
+      if (errors.length > 0) {
+        failures.push(`AR @${tag}: console/page errors: ${errors.join(" | ")}`);
+        errors.length = 0;
+      }
+      await ctx.close();
+    }
+    await ar.close();
+  }
 
   console.log("\n== Performance (production, fresh browser) ==");
   for (const r of perf) {
@@ -209,6 +319,33 @@ async function main() {
     for (const f of failures) console.log(`  - ${f}`);
     process.exit(1);
   }
+}
+
+/** One guest journey: invitation → map → hold → meal → confirm → QR card. */
+async function guestWalk(
+  browser: import("playwright-core").Browser,
+  token: string,
+  prefix: string,
+) {
+  const ctx = await browser.newContext({ viewport: PHONE });
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/invite/${token}`, { waitUntil: "networkidle" });
+  await shot(page, `${prefix}-invitation-390`);
+  await page.getByRole("button", { name: /choose your seat/i }).click();
+  await page.waitForTimeout(800);
+  await shot(page, `${prefix}-map-390`);
+  await checkMapGeometry(page, `${prefix} map @390`);
+  // Hold the first free seat — the confirm screen appears directly.
+  const free = page.locator("[data-table] button").first();
+  await free.click();
+  await page.waitForTimeout(500);
+  await shot(page, `${prefix}-held-390`);
+  // Pick a meal (required), then confirm the booking.
+  await page.getByRole("button", { name: /^meat$/i }).click();
+  await page.getByRole("button", { name: /confirm booking/i }).click();
+  await page.waitForTimeout(800);
+  await shot(page, `${prefix}-entry-card-390`);
+  await ctx.close();
 }
 
 main().catch((err) => {

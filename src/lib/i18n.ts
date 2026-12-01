@@ -51,7 +51,7 @@ const en = {
   importGuests: "Import guests",
   pasteList: "Paste your guest list",
   pasteHint:
-    "One guest per line — a name, an optional seat count, an optional group after |.",
+    "One guest per line: name, optional seat count, optional group after |. Example: Sara — 2 | VIP",
   uploadExcel: "Or upload an Excel file",
   parse: "Review list",
   reviewTitle: "Review before saving",
@@ -97,6 +97,7 @@ const en = {
     "Then tap a free gold seat on the map above — it will show as reserved on their invitation.",
   getSuggestions: "Get suggestions",
   swapSeats: "Swap seats",
+  swapSeatsHint: "Pick two guests who already have seats, then swap them.",
   suggestions: "Seating suggestions",
   apply: "Apply",
   noSuggestions: "No suggestions right now.",
@@ -216,6 +217,67 @@ const en = {
   pasteEmptyNext: "Paste the list into the box, then press Review.",
   skippedRows: "rows could not be saved — they need fixing:",
   file: "File",
+  // Hall shapes (v1.2): the venue changes the SHAPE, not just the theme.
+  layoutRound: "Round tables",
+  layoutCinema: "Cinema rows",
+  shapeRound: "Round tables around a dance floor — dinner style",
+  shapeCinema: "Cinema rows facing a stage and main screen",
+  mainScreen: "Main screen",
+  // Host access — the secret link (v1.2). Plain language about what the
+  // link does and what it does NOT do: anyone with it can manage the event.
+  hostAccess: "Host access",
+  hostAccessWhat:
+    "This link opens the dashboard. Anyone with it can manage this event — keep it private. Regenerating it ends the old link.",
+  hostLink: "Host link",
+  regenerateHostLink: "Regenerate host link",
+  hostLinkRegenerateConfirm: "Click again — the old link stops working",
+  hostLinkRegenerated:
+    "New host link created — the old one no longer works. Save the new link now.",
+  hostGateTitle: "This is the host's dashboard",
+  hostGateWhy:
+    "Only the host's link opens this page. Paste your host link or secret below — or create a host link if this event has none yet.",
+  hostGatePlaceholder: "Paste the host link or secret…",
+  hostGateButton: "Open dashboard",
+  hostGateNoLink: "No host link for this event yet?",
+  hostGateCreate: "Create a host link",
+  hostGateCreated: "Host link created — save it now. It is shown only once.",
+  hostGateWrong: "That link doesn't work for this event — check it and try again.",
+  // Invitation links, explained (v1.2 — the P0-1 fix).
+  privateLinksWhat:
+    "Each guest gets their own link — copy it and send it on WhatsApp.",
+  generalLinkWhat:
+    "One link anyone can open — guests write their name first, then you approve them.",
+  sendWhatsApp: "WhatsApp",
+  manageGuests: "Manage guests",
+  // Remind, honestly (v1.2): nothing is sent automatically — the button
+  // opens WhatsApp with a ready message and the host sends it.
+  remindWhat:
+    "Remind opens WhatsApp with a ready message — you pick the guest and send it yourself. Nothing is sent automatically.",
+  remindOpened: "Reminder ready",
+  remindMessage:
+    "Hi {name}! A quick reminder about {event} — {date} at {venue}. Your personal invitation: {link}",
+  // Disabled buttons must say why (v1.2 — P1-4).
+  pickMealFirst: "Pick a meal to continue.",
+  enterNameFirst: "Enter your name to continue.",
+  backToInvitation: "Back to invitation",
+  waitingLive: "Waiting for approval — this page updates itself.",
+  linesSkipped: "lines will be skipped",
+  // Settings (v1.2 — P0-4).
+  eventSettings: "Event settings",
+  settingsSaved: "Settings saved",
+  inviteText: "Invitation text",
+  inviteTextHint: "Shown on the guest's invitation, under their name.",
+  mealNameAr: "Arabic name (optional)",
+  addMeal: "Add a meal",
+  customQuestions: "Extra questions",
+  customQuestionsHint:
+    "Asked when the guest confirms — for example food allergies.",
+  addQuestion: "Add a question",
+  questionPlaceholder: "e.g. Any food allergies?",
+  eventTheme: "Theme",
+  themeHint: "The invitation and seat map follow this look.",
+  themeVenueDefault: "Venue's own theme",
+  saveSettings: "Save settings",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -258,7 +320,7 @@ const ar: Dict = {
   guests: "الضيوف",
   importGuests: "استيراد الضيوف",
   pasteList: "الصق قائمة الضيوف",
-  pasteHint: "ضيف في كل سطر — الاسم، وعدد مقاعد اختياري، ومجموعة اختيارية بعد |.",
+  pasteHint: "ضيف في كل سطر: الاسم، وعدد مقاعد اختياري، ومجموعة اختيارية بعد |. مثال: سارة — 2 | VIP",
   uploadExcel: "أو ارفع ملف Excel",
   parse: "مراجعة القائمة",
   reviewTitle: "راجع قبل الحفظ",
@@ -296,6 +358,7 @@ const ar: Dict = {
     "ثم اضغط على مقعد ذهبي متاح في الخريطة أعلاه — وسيظهر كمحجوز في دعوتهم.",
   getSuggestions: "احصل على اقتراحات",
   swapSeats: "تبديل المقاعد",
+  swapSeatsHint: "اختر ضيفين لديهما مقعدان بالفعل، ثم بدّل بينهما.",
   suggestions: "اقتراحات الجلوس",
   apply: "تطبيق",
   noSuggestions: "لا توجد اقتراحات الآن.",
@@ -409,6 +472,58 @@ const ar: Dict = {
   pasteEmptyNext: "الصق القائمة في المربع، ثم اضغط «مراجعة».",
   skippedRows: "صفوف لم تُحفَظ — تحتاج تصحيحاً:",
   file: "الملف",
+  layoutRound: "طاولات مستديرة",
+  layoutCinema: "صفوف سينما",
+  shapeRound: "طاولات مستديرة حول حلبة رقص — أسلوب عشاء",
+  shapeCinema: "صفوف سينما تواجه مسرحاً وشاشة رئيسية",
+  mainScreen: "الشاشة الرئيسية",
+  hostAccess: "وصول المضيف",
+  hostAccessWhat:
+    "هذا الرابط يفتح اللوحة. أي شخص معه الرابط يمكنه إدارة هذه الفعالية — احتفظ به لنفسك. إعادة توليده تُنهي الرابط القديم.",
+  hostLink: "رابط المضيف",
+  regenerateHostLink: "إعادة توليد رابط المضيف",
+  hostLinkRegenerateConfirm: "اضغط مجدداً — الرابط القديم سيتوقف عن العمل",
+  hostLinkRegenerated:
+    "تم إنشاء رابط مضيف جديد — الرابط القديم لم يعد يعمل. احفظ الرابط الجديد الآن.",
+  hostGateTitle: "هذه لوحة المضيف",
+  hostGateWhy:
+    "رابط المضيف فقط هو الذي يفتح هذه الصفحة. الصق رابط المضيف أو السر أدناه — أو أنشئ رابط مضيف إذا لم يكن لهذه الفعالية رابط بعد.",
+  hostGatePlaceholder: "الصق رابط المضيف أو السر…",
+  hostGateButton: "فتح اللوحة",
+  hostGateNoLink: "لا يوجد رابط مضيف لهذه الفعالية بعد؟",
+  hostGateCreate: "إنشاء رابط مضيف",
+  hostGateCreated: "تم إنشاء رابط المضيف — احفظه الآن. يُعرض مرة واحدة فقط.",
+  hostGateWrong: "هذا الرابط لا يعمل لهذه الفعالية — تحقق منه وحاول مجدداً.",
+  privateLinksWhat:
+    "كل ضيف له رابط خاص به — انسخه وأرسله على واتساب.",
+  generalLinkWhat:
+    "رابط واحد يمكن لأي شخص فتحه — يكتب الضيوف أسماءهم أولاً، ثم توافق عليهم.",
+  sendWhatsApp: "واتساب",
+  manageGuests: "إدارة الضيوف",
+  remindWhat:
+    "التذكير يفتح واتساب برسالة جاهزة — تختار الضيف وترسلها بنفسك. لا يتم إرسال أي شيء تلقائياً.",
+  remindOpened: "التذكير جاهز",
+  remindMessage:
+    "مرحباً {name}! تذكير سريع عن {event} — {date} في {venue}. دعوتك الشخصية: {link}",
+  pickMealFirst: "اختر وجبة للمتابعة.",
+  enterNameFirst: "أدخل اسمك للمتابعة.",
+  backToInvitation: "عودة إلى الدعوة",
+  waitingLive: "بانتظار الموافقة — هذه الصفحة تتحدث من تلقاء نفسها.",
+  linesSkipped: "أسطر سيتم تخطيها",
+  eventSettings: "إعدادات الفعالية",
+  settingsSaved: "تم حفظ الإعدادات",
+  inviteText: "نص الدعوة",
+  inviteTextHint: "يظهر في دعوة الضيف، تحت اسمه.",
+  mealNameAr: "الاسم بالعربية (اختياري)",
+  addMeal: "إضافة وجبة",
+  customQuestions: "أسئلة إضافية",
+  customQuestionsHint: "تُسأل عند تأكيد الضيف — مثلاً حساسية الطعام.",
+  addQuestion: "إضافة سؤال",
+  questionPlaceholder: "مثلاً: أي حساسية طعام؟",
+  eventTheme: "السمة",
+  themeHint: "الدعوة وخريطة المقاعد تتبعان هذا الشكل.",
+  themeVenueDefault: "سمة المكان نفسه",
+  saveSettings: "حفظ الإعدادات",
 };
 
 export const dicts: Record<Lang, Dict> = { en, ar };
@@ -423,4 +538,90 @@ export function dirOf(lang: Lang): "ltr" | "rtl" {
 
 export function parseLang(value: string | null | undefined): Lang {
   return value === "ar" ? "ar" : "en";
+}
+
+/**
+ * Venue names, cities and taglines in both languages (v1.2 — P1-3).
+ * The venue is a product choice, not user input, so it has fixed
+ * translations here. A venue id with no entry falls back to the stored
+ * English text — never to a blank.
+ */
+export const VENUE_I18N: Record<
+  string,
+  { name: Record<Lang, string>; city: Record<Lang, string>; tagline: Record<Lang, string> }
+> = {
+  "grand-hall": {
+    name: { en: "The Grand Hall", ar: "القاعة الكبرى" },
+    city: { en: "Cairo", ar: "القاهرة" },
+    tagline: {
+      en: "Round tables · Wooden dance floor · White drapery",
+      ar: "طاولات مستديرة · حلبة رقص خشبية · ستائر بيضاء",
+    },
+  },
+  "metropolitan-ballroom": {
+    name: { en: "Metropolitan Ballroom", ar: "قاعة متروبوليتان" },
+    city: { en: "Cairo", ar: "القاهرة" },
+    tagline: {
+      en: "Black & gold · Chandeliers · Gala",
+      ar: "أسود وذهبي · ثريات · حفل رسمي",
+    },
+  },
+  "garden-terrace": {
+    name: { en: "The Garden Terrace", ar: "شرفة الحديقة" },
+    city: { en: "Cairo", ar: "القاهرة" },
+    tagline: {
+      en: "Outdoor · Evening · String lights",
+      ar: "في الهواء الطلق · مساءً · أضواء معلّقة",
+    },
+  },
+  "summit-hall": {
+    name: { en: "The Summit Hall", ar: "قاعة القمة" },
+    city: { en: "Cairo", ar: "القاهرة" },
+    tagline: {
+      en: "Cinema rows · Main screen · Keynotes",
+      ar: "صفوف سينما · شاشة رئيسية · مؤتمرات",
+    },
+  },
+};
+
+export function venueName(venue: { id: string; name: string }, lang: Lang): string {
+  return VENUE_I18N[venue.id]?.name[lang] ?? venue.name;
+}
+export function venueCity(venue: { id: string; city: string }, lang: Lang): string {
+  return VENUE_I18N[venue.id]?.city[lang] ?? venue.city;
+}
+export function venueTagline(venue: { id: string; tagline: string }, lang: Lang): string {
+  return VENUE_I18N[venue.id]?.tagline[lang] ?? venue.tagline;
+}
+
+/**
+ * The meal name to show in a locale: the host's Arabic name when the UI
+ * is Arabic and the host entered one, otherwise the English name.
+ * Used everywhere a meal is shown (invite, QR card, dashboard chips).
+ */
+export function mealDisplayName(
+  mealOptions: string[],
+  mealOptionsAr: string[],
+  meal: string,
+  lang: Lang,
+): string {
+  if (lang !== "ar") return meal;
+  const i = mealOptions.indexOf(meal);
+  if (i >= 0 && mealOptionsAr[i]) return mealOptionsAr[i];
+  return meal;
+}
+
+/**
+ * How a booked seat reads to a human: "T-03 · 4" at a round table,
+ * "Row C · Seat 12" in a cinema row. Used by the QR card, dashboard
+ * and check-in.
+ */
+export function seatDisplayLabel(
+  tableKind: string,
+  tableLabel: string,
+  seatLabel: string,
+  dict: Dict,
+): string {
+  if (tableKind === "row") return `${dict.row} ${tableLabel} · ${dict.seat} ${seatLabel}`;
+  return `${tableLabel} · ${seatLabel}`;
 }

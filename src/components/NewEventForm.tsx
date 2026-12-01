@@ -18,18 +18,21 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
-import { ErrorNotice } from "@/components/ui";
+import { CopyButton, ErrorNotice } from "@/components/ui";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
+import { venueCity, venueName, venueTagline } from "@/lib/i18n";
 import type { TableWithSeats, Venue } from "@/lib/types";
 
 export default function NewEventForm({
   venues,
-  layoutTables,
+  layouts,
 }: {
   venues: Venue[];
-  layoutTables: TableWithSeats[];
+  /** One layout preview per venue — the venue changes the SHAPE, so
+   * each card shows its own map (v1.2). */
+  layouts: Record<string, TableWithSeats[]>;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const router = useRouter();
   const [venueId, setVenueId] = useState(venues[0]?.id ?? "");
   const [name, setName] = useState("Meridian Labs Annual Dinner");
@@ -39,6 +42,21 @@ export default function NewEventForm({
     title: string;
     reason?: string;
     action?: string;
+  } | null>(null);
+  // Meal options the host sets now (English + Arabic name each) — the
+  // guest picks one at confirmation; the Arabic name is what the Arabic
+  // invitation shows (v1.2 — P1-3).
+  const [meals, setMeals] = useState<{ en: string; ar: string }[]>([
+    { en: "Meat", ar: "لحم" },
+    { en: "Vegetarian", ar: "نباتي" },
+  ]);
+  const [inviteText, setInviteText] = useState("");
+  // The host link, shown ONCE right after creation (v1.2 — P0-3): the
+  // host must save it; only its hash is stored.
+  const [created, setCreated] = useState<{
+    eventId: string;
+    hostLink: string;
+    hostSecret: string;
   } | null>(null);
   const [photo, setPhoto] = useState<string | null>(
     venues[0]?.photo ?? null,
@@ -74,6 +92,14 @@ export default function NewEventForm({
       });
       return false;
     }
+    if (meals.filter((m) => m.en.trim()).length < 1) {
+      setError({
+        title: dict.errorTitle,
+        reason: "At least one meal option is required — the guest picks one when they confirm.",
+        action: dict.errorNext,
+      });
+      return false;
+    }
     return true;
   }
 
@@ -82,10 +108,19 @@ export default function NewEventForm({
     setSaving(true);
     setError(null);
     try {
+      const mealOptions = meals.map((m) => m.en.trim()).filter(Boolean);
+      const mealOptionsAr = meals.map((m) => m.ar.trim());
       const res = await fetch("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), date, venueId }),
+        body: JSON.stringify({
+          name: name.trim(),
+          date,
+          venueId,
+          mealOptions,
+          mealOptionsAr,
+          inviteText: inviteText.trim() || undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -96,7 +131,13 @@ export default function NewEventForm({
         });
         return;
       }
-      router.push(`/events/${data.event.id}`);
+      // Do NOT navigate away yet: the host link is shown once, here.
+      // The host saves it, then presses Continue to open the dashboard.
+      setCreated({
+        eventId: data.event.id,
+        hostLink: data.hostLink,
+        hostSecret: data.hostSecret,
+      });
     } catch {
       setError({
         title: dict.errorTitle,
@@ -179,10 +220,12 @@ export default function NewEventForm({
                   : undefined,
             }}
           >
-            {/* Miniature twin map — the layout the host is choosing. */}
+            {/* Miniature twin map — the layout the host is choosing.
+                Each venue draws its OWN shape (round tables vs cinema
+                rows), so the cards are genuinely different (v1.2). */}
             <div className="p-3" style={{ background: venue.theme.bg }}>
               <SeatMap
-                tables={layoutTables}
+                tables={layouts[venue.id] ?? []}
                 theme={venue.theme}
                 compact
                 showLegend={false}
@@ -190,13 +233,17 @@ export default function NewEventForm({
             </div>
             <span className="block p-3">
               <span className="block font-serif text-lg font-semibold">
-                {venue.name}
+                {venueName(venue, lang)}
               </span>
               <span className="block text-xs opacity-70">
-                {venue.city} · {venue.capacity} {dict.guests}
+                {venueCity(venue, lang)} · {venue.capacity} {dict.guests}
+              </span>
+              {/* Plain line saying what this venue changes: shape + seats. */}
+              <span className="mt-1 block text-xs font-semibold" style={{ color: "#8A6D1B" }}>
+                {venue.layout === "cinema" ? dict.shapeCinema : dict.shapeRound}
               </span>
               <span className="mt-1 block text-xs opacity-70">
-                {venue.tagline}
+                {venueTagline(venue, lang)}
               </span>
             </span>
           </button>
@@ -271,6 +318,70 @@ export default function NewEventForm({
             style={{ borderColor: "#C9A22766" }}
           />
         </label>
+        {/* Meal options — English name + Arabic name each. The guest
+            picks one at confirmation; the Arabic invitation shows the
+            Arabic name (v1.2 — P1-3). */}
+        <div className="block">
+          <span className="eyebrow opacity-70">{dict.mealOptions}</span>
+          <div className="mt-2 space-y-2">
+            {meals.map((meal, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <input
+                  value={meal.en}
+                  onChange={(e) =>
+                    setMeals(meals.map((m, j) => (j === i ? { ...m, en: e.target.value } : m)))
+                  }
+                  placeholder="Meat"
+                  aria-label={`${dict.mealOptions} (English)`}
+                  className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
+                  style={{ borderColor: "#C9A22766" }}
+                />
+                <input
+                  value={meal.ar}
+                  onChange={(e) =>
+                    setMeals(meals.map((m, j) => (j === i ? { ...m, ar: e.target.value } : m)))
+                  }
+                  placeholder={dict.mealNameAr}
+                  aria-label={dict.mealNameAr}
+                  dir="rtl"
+                  className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
+                  style={{ borderColor: "#C9A22766" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setMeals(meals.filter((_, j) => j !== i))}
+                  disabled={meals.length <= 1}
+                  className="shrink-0 rounded-full border px-3 py-2 text-xs font-semibold disabled:opacity-40"
+                  style={{ borderColor: "#C9A22788" }}
+                  aria-label={dict.remove}
+                >
+                  {dict.remove}
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setMeals([...meals, { en: "", ar: "" }])}
+            disabled={meals.length >= 6}
+            className="mt-2 rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40"
+            style={{ borderColor: "#C9A22788" }}
+          >
+            + {dict.addMeal}
+          </button>
+        </div>
+        <label className="block">
+          <span className="eyebrow opacity-70">{dict.inviteText}</span>
+          <input
+            value={inviteText}
+            onChange={(e) => setInviteText(e.target.value)}
+            placeholder={dict.inviteTextHint}
+            maxLength={200}
+            className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
+            style={{ borderColor: "#C9A22766" }}
+          />
+          <span className="mt-1 block text-xs opacity-60">{dict.inviteTextHint}</span>
+        </label>
         {error && (
           <ErrorNotice
             title={error.title}
@@ -279,14 +390,40 @@ export default function NewEventForm({
             onDismiss={() => setError(null)}
           />
         )}
-        <button
-          type="button"
-          onClick={create}
-          disabled={saving || !name.trim() || !date}
-          className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
-        >
-          {saving ? dict.loading : dict.createEvent}
-        </button>
+        {created ? (
+          <div
+            className="rounded-2xl border bg-white p-5"
+            style={{ borderColor: "#C9A227" }}
+          >
+            <h2 className="font-serif text-xl font-semibold">{dict.hostLink}</h2>
+            <p className="mt-1 text-sm opacity-80">{dict.hostGateCreated}</p>
+            <p className="mt-2 text-sm opacity-80">{dict.hostAccessWhat}</p>
+            <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+              <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
+                {created.hostLink}
+              </code>
+              <CopyButton text={created.hostLink} label={dict.copyLink} />
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                router.push(`/events/${created.eventId}?host=${created.hostSecret}`)
+              }
+              className="btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+            >
+              {dict.hostGateButton}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={create}
+            disabled={saving || !name.trim() || !date}
+            className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+          >
+            {saving ? dict.loading : dict.createEvent}
+          </button>
+        )}
       </div>
     </main>
   );

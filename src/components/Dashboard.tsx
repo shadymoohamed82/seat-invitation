@@ -1,58 +1,56 @@
 "use client";
 
 /**
- * Host live dashboard — polls every 3s (the live-update mechanism for
- * this build; see README for the Supabase Realtime upgrade path).
- * Stat cards, live hall map, meal counts, non-responders with Remind,
- * link-mode toggle, VIP assign, seat swap, one-click suggestions.
+ * Host live dashboard — the shell (v1.2 split).
+ *
+ * This file owns ONLY: loading the event payload, the 3-second version
+ * poll, the host gate, and the action handlers. Everything the host
+ * SEES lives in one focused component per section under
+ * ./dashboard/ — stats, hall map, meals, invitation links, VIP assign,
+ * suggestions, swap, non-responders, host access. A section never
+ * fetches: it receives data + callbacks as props.
+ *
+ * HOST ACCESS (v1.2 — P0-3): the dashboard opens only through the
+ * secret host link. Without a valid secret the API returns the public
+ * map but no guest names and no stats, and this shell renders the
+ * HostGate instead of the dashboard. Every host action below sends
+ * the secret as ?host= (see lib/host-client.ts).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
-import { CopyButton, ErrorNotice } from "@/components/ui";
+import { ErrorNotice } from "@/components/ui";
+import { getHostSecret, withHost } from "@/lib/host-client";
+import { effectiveTheme } from "@/lib/types";
+import { venueCity, venueName } from "@/lib/i18n";
 import type { Event, GuestView, SeatView, TableWithSeats, Venue } from "@/lib/types";
+import HostGate from "./dashboard/HostGate";
+import StatsSection, { type DashboardStats } from "./dashboard/StatsSection";
+import MealCounts from "./dashboard/MealCounts";
+import LinksPanel from "./dashboard/LinksPanel";
+import VipAssign from "./dashboard/VipAssign";
+import SuggestionsSection, { type Suggestion } from "./dashboard/SuggestionsSection";
+import SwapSection from "./dashboard/SwapSection";
+import NonResponders from "./dashboard/NonResponders";
+import HostAccessPanel from "./dashboard/HostAccessPanel";
 
 interface DashboardData {
   event: Event;
   venue: Venue;
   tables: TableWithSeats[];
   seats: SeatView[];
-  stats: {
-    invited: number;
-    confirmed: number;
-    declined: number;
-    pending: number;
-    arrived: number;
-    meals: Record<string, number>;
-    attendancePct: number;
-  };
+  stats: DashboardStats | null;
   guests: GuestView[];
-}
-
-function StatCard({
-  label,
-  value,
-  accent,
-}: {
-  label: string;
-  value: number | string;
-  accent?: boolean;
-}) {
-  return (
-    <div
-      className="rounded-2xl border bg-white/70 p-4 text-center shadow-sm"
-      style={{ borderColor: accent ? "#C9A227" : "#C9A22733" }}
-    >
-      <p className="font-serif text-4xl font-semibold leading-none">{value}</p>
-      <p className="eyebrow mt-2 opacity-70">{label}</p>
-    </div>
-  );
+  /** True when this request carried a valid host secret. */
+  host: boolean;
+  /** True when the event has a host link at all (legacy events may not). */
+  hasHostSecret: boolean;
 }
 
 export default function Dashboard({ eventId }: { eventId: string }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [assignGuestId, setAssignGuestId] = useState("");
@@ -75,6 +73,8 @@ export default function Dashboard({ eventId }: { eventId: string }) {
   } {
     if (status === 429)
       return { title: dict.rateLimitedTitle, reason: dict.rateLimitedWhy, action: dict.rateLimitedNext };
+    if (status === 403)
+      return { title: dict.errorTitle, reason: dict.hostGateWhy, action: dict.hostGateButton };
     if (code === "SEAT_UNAVAILABLE")
       return { title: dict.seatTakenTitle, reason: dict.seatTakenWhy, action: dict.seatTakenNext };
     return { title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext };
@@ -82,7 +82,9 @@ export default function Dashboard({ eventId }: { eventId: string }) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/events/${eventId}`, { cache: "no-store" });
+      const res = await fetch(withHost(`/api/events/${eventId}`, eventId), {
+        cache: "no-store",
+      });
       if (!res.ok) throw new Error(dict.error);
       setData(await res.json());
       setError(null);
@@ -123,7 +125,6 @@ export default function Dashboard({ eventId }: { eventId: string }) {
     return () => window.clearInterval(id);
   }, [eventId, load]);
 
-  const theme = data?.venue.theme;
   const nonResponders = useMemo(
     () => (data?.guests ?? []).filter((g) => g.status === "INVITED"),
     [data],
@@ -139,23 +140,25 @@ export default function Dashboard({ eventId }: { eventId: string }) {
     () => (data?.guests ?? []).filter((g) => g.seats.length > 0),
     [data],
   );
-  const [suggestions, setSuggestions] = useState<
-    { guestId: string; guestName: string; tableLabel: string; seatLabels: string[] }[]
-  >([]);
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
 
   async function refreshSuggestions() {
-    const res = await fetch(`/api/events/${eventId}/seating`);
+    const res = await fetch(withHost(`/api/events/${eventId}/seating`, eventId));
     if (res.ok) setSuggestions((await res.json()).suggestions);
   }
 
   async function patchSettings(patch: Partial<Event>) {
     setBusy(true);
     try {
-      await fetch(`/api/events/${eventId}`, {
+      const res = await fetch(withHost(`/api/events/${eventId}`, eventId), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
       });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setNotice(noticeFor(d.code, res.status));
+      }
       await load();
     } finally {
       setBusy(false);
@@ -163,7 +166,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
   }
 
   async function guestAction(guestId: string, action: string) {
-    await fetch(`/api/events/${eventId}/guests/${guestId}`, {
+    await fetch(withHost(`/api/events/${eventId}/guests/${guestId}`, eventId), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
@@ -178,7 +181,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
     if (!assignGuestId) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/events/${eventId}/assign`, {
+      const res = await fetch(withHost(`/api/events/${eventId}/assign`, eventId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guestId: assignGuestId, seatId: seat.id }),
@@ -195,18 +198,14 @@ export default function Dashboard({ eventId }: { eventId: string }) {
     }
   }
 
-  async function applySuggestion(s: {
-    guestId: string;
-    tableLabel: string;
-    seatLabels: string[];
-  }) {
+  async function applySuggestion(s: Suggestion) {
     if (!data) return;
     const table = data.tables.find((t) => t.label === s.tableLabel);
     if (!table) return;
     for (const label of s.seatLabels) {
       const seat = table.seats.find((x) => x.label === label);
       if (!seat) continue;
-      await fetch(`/api/events/${eventId}/assign`, {
+      await fetch(withHost(`/api/events/${eventId}/assign`, eventId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guestId: s.guestId, seatId: seat.id }),
@@ -220,7 +219,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
     if (!swapA || !swapB || swapA === swapB) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/events/${eventId}/seating`, {
+      const res = await fetch(withHost(`/api/events/${eventId}/seating`, eventId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guestAId: swapA, guestBId: swapB }),
@@ -243,7 +242,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
       </main>
     );
   }
-  if (!data || !theme) {
+  if (!data) {
     return (
       <main className="mx-auto max-w-3xl px-4 pt-16 text-center">
         <p>{dict.loading}</p>
@@ -251,11 +250,28 @@ export default function Dashboard({ eventId }: { eventId: string }) {
     );
   }
 
+  // No valid host secret → the gate, not the dashboard. The event name
+  // and hasHostSecret come from the (public) payload above, so the gate
+  // can say what to do next instead of a bare denial.
+  if (!data.host) {
+    return (
+      <HostGate
+        eventId={eventId}
+        hasHostSecret={data.hasHostSecret}
+        eventName={data.event.name}
+        onUnlock={() => load()}
+      />
+    );
+  }
+
   const { event, venue, tables, stats, guests } = data;
-  const generalLink =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/invite/general/${event.id}`
-      : "";
+  // The theme the host picked in Settings wins; otherwise the venue's
+  // own theme. Never venue.theme directly (see venues.ts).
+  const theme = effectiveTheme(event, venue);
+  const hostSecret = getHostSecret(eventId);
+  const settingsHref = hostSecret
+    ? `/events/${event.id}/settings?host=${encodeURIComponent(hostSecret)}`
+    : `/events/${event.id}/settings`;
 
   return (
     <main
@@ -272,15 +288,15 @@ export default function Dashboard({ eventId }: { eventId: string }) {
               {event.name}
             </h1>
             <p className="mt-1 text-sm opacity-70">
-              {venue.name} ·{" "}
-              {new Date(event.date).toLocaleDateString(undefined, {
+              {venueName(venue, lang)} · {venueCity(venue, lang)} ·{" "}
+              {new Date(event.date).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
                 weekday: "long",
                 year: "numeric",
                 month: "long",
                 day: "numeric",
               })}{" "}
               ·{" "}
-              {new Date(event.date).toLocaleTimeString(undefined, {
+              {new Date(event.date).toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", {
                 hour: "2-digit",
                 minute: "2-digit",
               })}
@@ -313,35 +329,19 @@ export default function Dashboard({ eventId }: { eventId: string }) {
           >
             {dict.doorCheckIn}
           </Link>
+          <Link
+            href={settingsHref}
+            className="rounded-full border px-4 py-2 text-sm font-semibold"
+            style={{ borderColor: `${theme.gold}88` }}
+          >
+            {dict.eventSettings}
+          </Link>
         </div>
         {/* One line that says what door check-in IS — a first-time host
             must not have to guess what the button does. (v1.1) */}
         <p className="mt-2 text-sm opacity-70">{dict.doorCheckInWhat}</p>
 
-        {/* Stats */}
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard label={dict.invited} value={stats.invited} />
-          <StatCard label={dict.confirmed} value={stats.confirmed} accent />
-          <StatCard label={dict.declined} value={stats.declined} />
-          <StatCard label={dict.pending} value={stats.pending} />
-        </div>
-        <div className="mt-3 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
-          <div className="flex items-center justify-between text-sm">
-            <span className="font-semibold">{dict.attendance}</span>
-            <span className="font-serif text-2xl font-semibold" dir="ltr">
-              {stats.attendancePct}%
-            </span>
-          </div>
-          <div className="mt-2 h-2.5 overflow-hidden rounded-full" style={{ background: `${theme.ink}22` }}>
-            <div
-              className="h-full rounded-full transition-all duration-500"
-              style={{ width: `${stats.attendancePct}%`, background: theme.gold }}
-            />
-          </div>
-          <p className="mt-2 text-sm opacity-70">
-            {dict.hallFillingUp} · {stats.arrived} {dict.checkIn.toLowerCase()}
-          </p>
-        </div>
+        {stats && <StatsSection stats={stats} theme={theme} />}
 
         {/* Live hall map */}
         <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
@@ -350,7 +350,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
             <div className="mt-3 flex items-center gap-3">
               <Image
                 src={venue.photo}
-                alt={venue.name}
+                alt={venueName(venue, lang)}
                 width={128}
                 height={80}
                 loading="lazy"
@@ -373,244 +373,52 @@ export default function Dashboard({ eventId }: { eventId: string }) {
           )}
         </section>
 
-        {/* Meal counts */}
-        <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
-          <h2 className="font-serif text-2xl font-semibold">{dict.mealOptions}</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {event.mealOptions.map((meal) => (
-              <span
-                key={meal}
-                className="rounded-full border px-4 py-2 text-sm font-semibold"
-                style={{ borderColor: `${theme.gold}66` }}
-              >
-                {meal}: <span dir="ltr">{stats.meals[meal] ?? 0}</span>
-              </span>
-            ))}
-          </div>
-        </section>
+        {stats && <MealCounts event={event} stats={stats} theme={theme} />}
 
-        {/* Link mode */}
-        <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
-          <h2 className="font-serif text-2xl font-semibold">{dict.invitationLinks}</h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => patchSettings({ linkMode: "private" })}
-              disabled={busy}
-              className="rounded-full px-4 py-2 text-sm font-semibold"
-              style={{
-                background: event.linkMode === "private" ? theme.gold : "transparent",
-                color: event.linkMode === "private" ? "#2A1D13" : theme.ink,
-                border: `1px solid ${theme.gold}88`,
-              }}
-            >
-              {dict.privatePerGuest}
-            </button>
-            <button
-              type="button"
-              onClick={() => patchSettings({ linkMode: "general" })}
-              disabled={busy}
-              className="rounded-full px-4 py-2 text-sm font-semibold"
-              style={{
-                background: event.linkMode === "general" ? theme.gold : "transparent",
-                color: event.linkMode === "general" ? "#2A1D13" : theme.ink,
-                border: `1px solid ${theme.gold}88`,
-              }}
-            >
-              {dict.generalLink}
-            </button>
-          </div>
-          {event.linkMode === "general" && (
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center gap-2">
-                <code className="flex-1 break-all rounded-lg bg-black/5 p-2 text-xs" dir="ltr">
-                  {generalLink}
-                </code>
-                <CopyButton text={generalLink} label={dict.copyLink} />
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={event.generalOpen}
-                    onChange={(e) => patchSettings({ generalOpen: e.target.checked })}
-                  />
-                  {event.generalOpen ? dict.generalLinkOpen : dict.generalLinkClosed}
-                </label>
-                <label className="flex items-center gap-2 text-sm">
-                  {dict.seatCap}
-                  <input
-                    type="number"
-                    min={0}
-                    max={1000}
-                    value={event.seatCap ?? ""}
-                    placeholder="—"
-                    onChange={(e) =>
-                      patchSettings({
-                        seatCap: e.target.value === "" ? null : Number(e.target.value),
-                      })
-                    }
-                    className="w-20 rounded-lg border px-2 py-1"
-                    style={{ borderColor: `${theme.gold}66` }}
-                  />
-                </label>
-              </div>
-            </div>
-          )}
-        </section>
+        <LinksPanel
+          event={event}
+          guests={guests}
+          theme={theme}
+          busy={busy}
+          onPatchSettings={patchSettings}
+        />
 
-        {/* VIP assign — the host books FOR the guest in advance. The old
-            copy quoted the guest's own invitation text here, which read
-            like nonsense to a host. Now it says what VIP means, in one
-            line, and what to do next. (v1.1) */}
-        <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
-          <h2 className="font-serif text-2xl font-semibold">
-            {dict.vip} — {dict.assignSeat}
-          </h2>
-          <p className="mt-1 text-sm opacity-70">{dict.vipWhat}</p>
-          <label className="mt-3 block text-sm font-semibold">
-            {dict.vipPickGuest}
-          </label>
-          <select
-            value={assignGuestId}
-            onChange={(e) => setAssignGuestId(e.target.value)}
-            className="mt-2 w-full rounded-xl border bg-white px-3 py-2.5"
-            style={{ borderColor: `${theme.gold}66` }}
-          >
-            <option value="">—</option>
-            {unseatedGuests.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name} ({g.partySize})
-              </option>
-            ))}
-          </select>
-          {assignGuestId && (
-            <p className="mt-2 text-sm font-semibold">{dict.vipTapSeat}</p>
-          )}
-        </section>
+        <VipAssign
+          unseatedGuests={unseatedGuests}
+          assignGuestId={assignGuestId}
+          onPickGuest={setAssignGuestId}
+          theme={theme}
+        />
 
-        {/* Suggestions */}
-        <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-serif text-2xl font-semibold">{dict.suggestions}</h2>
-            <button
-              type="button"
-              onClick={refreshSuggestions}
-              className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-              style={{ borderColor: `${theme.gold}88` }}
-            >
-              {dict.getSuggestions}
-            </button>
-          </div>
-          {suggestions.length === 0 ? (
-            <p className="mt-2 text-sm opacity-70">{dict.noSuggestions}</p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {suggestions.map((s) => (
-                <li key={s.guestId} className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3 text-sm">
-                  <span>
-                    <strong>{s.guestName}</strong> → {s.tableLabel} ·{" "}
-                    <span dir="ltr">{s.seatLabels.join(", ")}</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => applySuggestion(s)}
-                    className="rounded-full px-3 py-1.5 text-xs font-bold"
-                    style={{ background: theme.gold, color: "#2A1D13" }}
-                  >
-                    {dict.apply}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <SuggestionsSection
+          suggestions={suggestions}
+          onRefresh={refreshSuggestions}
+          onApply={applySuggestion}
+          theme={theme}
+        />
 
-        {/* Seat swap */}
-        <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
-          <h2 className="font-serif text-2xl font-semibold">{dict.swapSeats}</h2>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <select
-              value={swapA}
-              onChange={(e) => setSwapA(e.target.value)}
-              className="flex-1 rounded-xl border bg-white px-3 py-2.5"
-              style={{ borderColor: `${theme.gold}66` }}
-            >
-              <option value="">—</option>
-              {seatedGuests.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name} ({g.seats.map((s) => s.seatLabel).join(", ")})
-                </option>
-              ))}
-            </select>
-            <select
-              value={swapB}
-              onChange={(e) => setSwapB(e.target.value)}
-              className="flex-1 rounded-xl border bg-white px-3 py-2.5"
-              style={{ borderColor: `${theme.gold}66` }}
-            >
-              <option value="">—</option>
-              {seatedGuests.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name} ({g.seats.map((s) => s.seatLabel).join(", ")})
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={doSwap}
-              disabled={busy || !swapA || !swapB}
-              className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50"
-            >
-              {dict.swapSeats}
-            </button>
-          </div>
-        </section>
+        <SwapSection
+          seatedGuests={seatedGuests}
+          swapA={swapA}
+          swapB={swapB}
+          onPickA={setSwapA}
+          onPickB={setSwapB}
+          onSwap={doSwap}
+          busy={busy}
+          theme={theme}
+        />
 
-        {/* Non-responders */}
-        <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
-          <h2 className="font-serif text-2xl font-semibold">
-            {dict.stillWaiting} ({nonResponders.length})
-          </h2>
-          {nonResponders.length === 0 ? (
-            <p className="mt-2 text-sm opacity-70">—</p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {nonResponders.slice(0, 20).map((g) => (
-                <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3 text-sm">
-                  <span>
-                    <strong>{g.name}</strong>
-                    {g.source === "general" && !g.approved && (
-                      <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs">
-                        {dict.fromGeneralLink}
-                      </span>
-                    )}
-                  </span>
-                  <span className="flex gap-2">
-                    {g.source === "general" && !g.approved && (
-                      <button
-                        type="button"
-                        onClick={() => guestAction(g.id, "approve")}
-                        className="rounded-full px-3 py-1.5 text-xs font-bold"
-                        style={{ background: theme.gold, color: "#2A1D13" }}
-                      >
-                        {dict.approve}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => guestAction(g.id, "remind")}
-                      className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                      style={{ borderColor: `${theme.gold}88` }}
-                    >
-                      {reminded.has(g.id) ? dict.reminded : dict.remind}
-                    </button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <NonResponders
+          event={event}
+          venue={venue}
+          nonResponders={nonResponders}
+          reminded={reminded}
+          onApprove={(id) => guestAction(id, "approve")}
+          onRemind={(id) => guestAction(id, "remind")}
+          theme={theme}
+        />
+
+        <HostAccessPanel event={event} theme={theme} />
 
         <p className="mt-6 text-center text-xs opacity-50">
           <Link href="/" className="underline">

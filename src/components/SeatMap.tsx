@@ -7,7 +7,9 @@
  * plan (stage at the top, dance floor in the centre, entrance at the
  * bottom). Round tables show their seats as dots around the circle;
  * LONG tables stand VERTICALLY on the far sides, seats running down
- * both long sides — exactly like the approved hall-twin image.
+ * both long sides — exactly like the approved hall-twin image. A cinema
+ * hall instead shows curved ROWS A–H facing the stage and main screen,
+ * with a centre aisle and VIP rows at the front (v1.2).
  *
  * GEOMETRY (v1.1 — the map-overlap fix): sizes and positions come from
  * src/lib/layout.ts, the single source of truth, and are checked by
@@ -32,6 +34,9 @@
 import { memo, useLayoutEffect, useRef, useState } from "react";
 import { useLang } from "./LanguageProvider";
 import {
+  CINEMA_AISLE_X0_PCT,
+  CINEMA_AISLE_X1_PCT,
+  CINEMA_ROW_BOX_H_PCT,
   DANCE_FLOOR,
   ENTRANCE,
   LONG_TABLE_H_PCT,
@@ -41,8 +46,11 @@ import {
   ROUND_TABLE_W_PCT,
   SEAT_ORBIT,
   STAGE,
+  cinemaSeatMapPos,
   longSeatDotPx,
   longSeatHitPx,
+  rowSeatDotPx,
+  rowSeatHitPx,
   seatDotPx,
   seatHitPx,
 } from "@/lib/layout";
@@ -152,6 +160,17 @@ export const SeatMap = memo(function SeatMap({
     "--theme-gold": theme.gold,
   } as React.CSSProperties;
 
+  // A hall is a cinema hall when it has rows — the map then shows the
+  // main screen on the stage, a centre aisle, and no dance floor.
+  const isCinema = tables.some((t) => t.kind === "row");
+  const rowTables = tables.filter((t) => t.kind === "row");
+  const rowTop = rowTables.length
+    ? Math.min(...rowTables.map((t) => t.y)) - 4
+    : 0;
+  const rowBottom = rowTables.length
+    ? Math.max(...rowTables.map((t) => t.y)) + 4
+    : 0;
+
   return (
     <div style={hallStyle}>
       <div
@@ -163,9 +182,10 @@ export const SeatMap = memo(function SeatMap({
           background: `linear-gradient(180deg, ${theme.bg} 0%, ${theme.bg} 70%, ${theme.ink}18 100%)`,
         }}
       >
-        {/* Stage — top (position from layout.ts, the single source of truth). */}
+        {/* Stage — top (position from layout.ts, the single source of truth).
+            In a cinema hall the stage carries the main screen too. */}
         <div
-          className="absolute rounded-md border text-center text-[10px] font-semibold tracking-[0.3em] uppercase flex items-center justify-center"
+          className={`absolute rounded-md border text-center font-semibold tracking-[0.3em] uppercase flex items-center justify-center ${isCinema ? "text-[9px]" : "text-[10px]"}`}
           style={{
             left: `${(STAGE.x0 + STAGE.x1) / 2}%`,
             top: `${(STAGE.y0 + STAGE.y1) / 2}%`,
@@ -177,25 +197,43 @@ export const SeatMap = memo(function SeatMap({
             background: `${theme.ink}14`,
           }}
         >
-          {dict.stage}
+          {isCinema ? `${dict.stage} · ${dict.mainScreen}` : dict.stage}
         </div>
 
-        {/* Dance floor — the wooden floor in the middle of the hall. */}
-        <div
-          className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[10px] tracking-[0.25em] uppercase opacity-70"
-          style={{
-            left: `${(DANCE_FLOOR.x0 + DANCE_FLOOR.x1) / 2}%`,
-            top: `${(DANCE_FLOOR.y0 + DANCE_FLOOR.y1) / 2}%`,
-            width: `${DANCE_FLOOR.x1 - DANCE_FLOOR.x0}%`,
-            height: `${DANCE_FLOOR.y1 - DANCE_FLOOR.y0}%`,
-            transform: "translate(-50%, -50%)",
-            borderColor: `${theme.gold}66`,
-            color: theme.ink,
-            background: `linear-gradient(135deg, ${theme.ink}14, ${theme.ink}08)`,
-          }}
-        >
-          {dict.danceFloor}
-        </div>
+        {/* Dance floor — the wooden floor in the middle of the hall.
+            A cinema hall has no dance floor; it has a centre aisle. */}
+        {!isCinema && (
+          <div
+            className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[10px] tracking-[0.25em] uppercase opacity-70"
+            style={{
+              left: `${(DANCE_FLOOR.x0 + DANCE_FLOOR.x1) / 2}%`,
+              top: `${(DANCE_FLOOR.y0 + DANCE_FLOOR.y1) / 2}%`,
+              width: `${DANCE_FLOOR.x1 - DANCE_FLOOR.x0}%`,
+              height: `${DANCE_FLOOR.y1 - DANCE_FLOOR.y0}%`,
+              transform: "translate(-50%, -50%)",
+              borderColor: `${theme.gold}66`,
+              color: theme.ink,
+              background: `linear-gradient(135deg, ${theme.ink}14, ${theme.ink}08)`,
+            }}
+          >
+            {dict.danceFloor}
+          </div>
+        )}
+
+        {/* Centre aisle — cinema halls only, between the stage and the entrance. */}
+        {isCinema && (
+          <div
+            className="absolute border-x border-dashed"
+            style={{
+              left: `${CINEMA_AISLE_X0_PCT}%`,
+              top: `${rowTop}%`,
+              width: `${CINEMA_AISLE_X1_PCT - CINEMA_AISLE_X0_PCT}%`,
+              height: `${rowBottom - rowTop}%`,
+              borderColor: `${theme.gold}55`,
+            }}
+            aria-hidden
+          />
+        )}
 
         {/* Entrance — bottom centre. */}
         <div
@@ -219,10 +257,17 @@ export const SeatMap = memo(function SeatMap({
           const top = `${table.y}%`;
           const seats = table.seats;
           const isLong = table.kind === "long";
+          const isRow = table.kind === "row";
           // Sizes from layout.ts — the geometry test (tests/layout.test.ts)
           // proves these do not overlap at desktop and phone widths.
-          const widthPct = isLong ? LONG_TABLE_W_PCT : ROUND_TABLE_W_PCT;
-          const heightPct = isLong ? LONG_TABLE_H_PCT : ROUND_TABLE_H_PCT;
+          // A cinema row spans the full width of the map; its box is only
+          // 6.5% tall (rows are 9.5% apart, so they never touch).
+          const widthPct = isRow ? 100 : isLong ? LONG_TABLE_W_PCT : ROUND_TABLE_W_PCT;
+          const heightPct = isRow
+            ? CINEMA_ROW_BOX_H_PCT
+            : isLong
+              ? LONG_TABLE_H_PCT
+              : ROUND_TABLE_H_PCT;
           return (
             <div
               key={table.id}
@@ -236,18 +281,39 @@ export const SeatMap = memo(function SeatMap({
                 transform: "translate(-50%, -50%)",
               }}
             >
-              {/* Table surface */}
-              <div
-                className="absolute inset-0 rounded-full border shadow-sm"
-                style={{
-                  borderRadius: isLong ? "0.6rem" : "50%",
-                  borderColor: `${theme.gold}aa`,
-                  background: table.vip
-                    ? `linear-gradient(135deg, ${theme.gold}33, ${theme.gold}11)`
-                    : `${theme.ink}0d`,
-                }}
-              />
-              {table.vip && (
+              {/* Table surface — a circle for round tables, a vertical slab
+                  for long tables, a faint horizontal band for a cinema row. */}
+              {isRow ? (
+                <div
+                  className="absolute inset-x-0 top-[12%] bottom-[12%] rounded-full border"
+                  style={{
+                    borderColor: `${theme.gold}44`,
+                    background: `${theme.ink}0a`,
+                  }}
+                  aria-hidden
+                />
+              ) : (
+                <div
+                  className="absolute inset-0 rounded-full border shadow-sm"
+                  style={{
+                    borderRadius: isLong ? "0.6rem" : "50%",
+                    borderColor: `${theme.gold}aa`,
+                    background: table.vip
+                      ? `linear-gradient(135deg, ${theme.gold}33, ${theme.gold}11)`
+                      : `${theme.ink}0d`,
+                  }}
+                />
+              )}
+              {table.vip && isRow ? (
+                <span
+                  className="absolute left-[4.5%] top-1/2 -translate-y-1/2"
+                  style={{ color: theme.gold }}
+                  title={dict.vipReserved}
+                  aria-label={dict.vipReserved}
+                >
+                  <CrownIcon className="h-4 w-4" />
+                </span>
+              ) : table.vip ? (
                 <span
                   className="absolute -top-3 left-1/2 -translate-x-1/2"
                   style={{ color: theme.gold }}
@@ -256,11 +322,19 @@ export const SeatMap = memo(function SeatMap({
                 >
                   <CrownIcon className="h-4 w-4" />
                 </span>
-              )}
+              ) : null}
               {/* Table label — centred for round tables; below the table
                   for long tables (a vertical table is too narrow to hold
-                  its own label). */}
-              {isLong ? (
+                  its own label); at the far left for a cinema row. */}
+              {isRow ? (
+                <span
+                  className="absolute left-[1%] top-1/2 -translate-y-1/2 text-[11px] font-bold tracking-wider"
+                  style={{ color: theme.ink }}
+                  dir="ltr"
+                >
+                  {table.label}
+                </span>
+              ) : isLong ? (
                 <span
                   className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold tracking-wider"
                   style={{ color: theme.ink }}
@@ -284,7 +358,17 @@ export const SeatMap = memo(function SeatMap({
                 const clickable =
                   !!onSeatClick && (seat.status === "FREE" || mine || selected);
                 let px: number, py: number;
-                if (isLong) {
+                if (isRow) {
+                  // Cinema row: the arc position is in MAP-% (from
+                  // layout.ts). The row's box spans the full map width,
+                  // so x carries over; y is converted into box-%.
+                  const pos = cinemaSeatMapPos(table.y, i, seats.length);
+                  px = pos.x;
+                  py =
+                    ((pos.y - (table.y - CINEMA_ROW_BOX_H_PCT / 2)) /
+                      CINEMA_ROW_BOX_H_PCT) *
+                    100;
+                } else if (isLong) {
                   // Vertical long table: seats run down both long sides.
                   // px sits just outside the box (overhang, % of box width).
                   const half = Math.ceil(seats.length / 2);
@@ -301,13 +385,17 @@ export const SeatMap = memo(function SeatMap({
                 // Dots and tap targets size to the rendered map width
                 // (see the comment at the top of this component). The
                 // compact picker thumbnails always use the smallest sizes.
-                const size = isLong
+                const size = isRow
                   ? compact
                     ? 10
-                    : longSeatDotPx(mapWidth)
-                  : compact
-                    ? 12
-                    : seatDotPx(mapWidth);
+                    : rowSeatDotPx(mapWidth)
+                  : isLong
+                    ? compact
+                      ? 10
+                      : longSeatDotPx(mapWidth)
+                    : compact
+                      ? 12
+                      : seatDotPx(mapWidth);
                 const dot = (
                   <SeatDot
                     seat={seat}
@@ -322,13 +410,17 @@ export const SeatMap = memo(function SeatMap({
                 // spacing — it must never cover a neighbouring seat's
                 // centre, or a tap picks the wrong seat (v1 used a fixed
                 // 36px and did exactly that on phones).
-                const hit = isLong
+                const hit = isRow
                   ? compact
                     ? 24
-                    : longSeatHitPx(mapWidth)
-                  : compact
-                    ? 24
-                    : seatHitPx(mapWidth);
+                    : rowSeatHitPx(mapWidth)
+                  : isLong
+                    ? compact
+                      ? 24
+                      : longSeatHitPx(mapWidth)
+                    : compact
+                      ? 24
+                      : seatHitPx(mapWidth);
                 if (clickable) {
                   return (
                     <button

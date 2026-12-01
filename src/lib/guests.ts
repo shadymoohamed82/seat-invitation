@@ -132,7 +132,7 @@ export function listGuests(eventId: string): GuestView[] {
   const bookings = rows<Record<string, unknown>>(
     db
       .prepare(
-        `SELECT b.guest_id, t.label AS table_label, s.label AS seat_label
+        `SELECT b.guest_id, t.label AS table_label, t.kind AS table_kind, s.label AS seat_label
          FROM bookings b
          JOIN seats s ON s.id = b.seat_id
          JOIN tables t ON t.id = s.table_id
@@ -140,11 +140,15 @@ export function listGuests(eventId: string): GuestView[] {
       )
       .all(eventId),
   );
-  const byGuest = new Map<string, { tableLabel: string; seatLabel: string }[]>();
+  const byGuest = new Map<
+    string,
+    { tableLabel: string; tableKind: "round" | "long" | "row"; seatLabel: string }[]
+  >();
   for (const b of bookings) {
     const list = byGuest.get(b.guest_id as string) ?? [];
     list.push({
       tableLabel: b.table_label as string,
+      tableKind: (b.table_kind as string) === "row" ? "row" : (b.table_kind as string) === "long" ? "long" : "round",
       seatLabel: b.seat_label as string,
     });
     byGuest.set(b.guest_id as string, list);

@@ -1,0 +1,78 @@
+"use client";
+
+/** Stat cards + the "hall is filling up" attendance bar (dashboard). */
+import { useLang } from "@/components/LanguageProvider";
+import type { VenueTheme } from "@/lib/types";
+
+export interface DashboardStats {
+  invited: number;
+  confirmed: number;
+  declined: number;
+  pending: number;
+  arrived: number;
+  meals: Record<string, number>;
+  attendancePct: number;
+}
+
+function StatCard({
+  label,
+  value,
+  accent,
+}: {
+  label: string;
+  value: number | string;
+  accent?: boolean;
+}) {
+  return (
+    <div
+      className="rounded-2xl border bg-white/70 p-4 text-center shadow-sm"
+      style={{ borderColor: accent ? "#C9A227" : "#C9A22733" }}
+    >
+      <p className="font-serif text-4xl font-semibold leading-none">{value}</p>
+      <p className="eyebrow mt-2 opacity-70">{label}</p>
+    </div>
+  );
+}
+
+export default function StatsSection({
+  stats,
+  theme,
+}: {
+  stats: DashboardStats;
+  theme: VenueTheme;
+}) {
+  const { dict } = useLang();
+  return (
+    <>
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatCard label={dict.invited} value={stats.invited} />
+        <StatCard label={dict.confirmed} value={stats.confirmed} accent />
+        <StatCard label={dict.declined} value={stats.declined} />
+        <StatCard label={dict.pending} value={stats.pending} />
+      </div>
+      <div
+        className="mt-3 rounded-2xl border bg-white/60 p-4"
+        style={{ borderColor: `${theme.gold}44` }}
+      >
+        <div className="flex items-center justify-between text-sm">
+          <span className="font-semibold">{dict.attendance}</span>
+          <span className="font-serif text-2xl font-semibold" dir="ltr">
+            {stats.attendancePct}%
+          </span>
+        </div>
+        <div
+          className="mt-2 h-2.5 overflow-hidden rounded-full"
+          style={{ background: `${theme.ink}22` }}
+        >
+          <div
+            className="h-full rounded-full transition-all duration-500"
+            style={{ width: `${stats.attendancePct}%`, background: theme.gold }}
+          />
+        </div>
+        <p className="mt-2 text-sm opacity-70">
+          {dict.hallFillingUp} · {stats.arrived} {dict.checkIn.toLowerCase()}
+        </p>
+      </div>
+    </>
+  );
+}

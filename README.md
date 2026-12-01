@@ -41,7 +41,7 @@ npm run start      # http://localhost:3000
 Useful commands:
 
 ```bash
-npm test                # vitest — 51 tests
+npm test                # vitest — 72 tests
 npm run test:concurrency # 24 parallel processes on one seat → exactly 1 winner
 npm run db:repair       # check + repair v1 hall layouts in the database (prints every event's status)
 npm run verify:screens  # screenshot every screen at 1280/390 px + check the map in the real browser
@@ -80,6 +80,49 @@ numbers, and measured results are in `REPORT.md` (v1.1 section). Summary:
   83–140 ms). Production first-load: home 206 KB / ~380 ms, dashboard
   85 KB / ~65 ms, check-in 8 KB / ~90 ms.
 - **51/51 tests, `tsc --noEmit` clean, visual harness PASS.**
+
+## v1.2 — REVIEW-v1.2 fix round (December 2026, night)
+
+Shady's full audit (REVIEW-v1.2.md) plus two decisions: the venue
+changes the **shape**, not just the theme; host auth is a **secret link
+first** (accounts later). Full story, root causes and measured results
+are in `REPORT.md` (v1.2 section). Summary:
+
+- **Two hall shapes.** Round tables (existing) + **cinema rows A–H**
+  (16 seats each, 128 total, VIP rows A–B with crowns, centre aisle,
+  STAGE + main screen). Both live in `src/lib/layout.ts` with
+  `checkLayout()` + tests proving zero overlaps. New venue **The Summit
+  Hall** (cinema, dark theme); the picker draws each venue's real shape
+  and says in plain text what it changes. Cinema works end to end
+  (host + guest + check-in). The Meridian Labs demo event stays round.
+- **Host secret link.** Every event gets an unguessable 256-bit host
+  secret; only its SHA-256 hash is stored. The host link
+  `/events/<id>?host=<secret>` is shown once at creation; without it
+  the dashboard/guests/settings show a Host Gate, and management APIs
+  return 403. Regenerable from the dashboard (old link dies
+  immediately). Guest links are unchanged. Full accounts are the next
+  step, not this one.
+- **Settings UI.** `/events/<id>/settings`: name, date, meal options
+  (EN + Arabic per option), invitation text, RSVP questions, theme —
+  changeable after creation, no code.
+- **Links panel fixed.** "Private per guest" now shows the per-guest
+  links inline (name, Copy, WhatsApp); "One general link" shows the
+  link + copy + open/close inline.
+- **Remind is honest now.** It never sent anything — it only stamped a
+  timestamp. The UI says so and the button opens WhatsApp with a ready
+  message instead.
+- **P1-1–P1-7 all fixed:** save count excludes invalid rows, paste help
+  wraps with an example, venue/meal names translate in AR, disabled
+  buttons say why, guest back link is "Back to invitation", waiting
+  room shows event details + live state, home cards keep date+time on
+  one line.
+- **Clean-code pass.** Dashboard 623 → 431 lines + 9 focused section
+  files; InviteFlow 683 → 398 lines + 5 step files. No behaviour
+  change — tests, build and the visual harness are green after the
+  split.
+- **After `git pull` (v1.2):** no DB step needed — the new columns
+  migrate on first open. Existing events get a host link from the
+  dashboard ("Create a host link") the first time you open them.
 
 ## December 2026 fix — what changed and why
 
@@ -362,6 +405,7 @@ src/
     events/new/                 Venue picker + create event
     events/[id]/                Live dashboard
     events/[id]/guests/         Guest import (review) + guest list + links
+    events/[id]/settings/       Edit event: meals (EN+AR), invite text, questions, theme (v1.2)
     invite/[token]/             Guest journey: invitation → map → confirm → QR card
     invite/general/[eventId]/   General-link name-first registration
     checkin/                    Door check-in (camera + typed code + outbox)
@@ -369,11 +413,17 @@ src/
   components/
     SeatMap.tsx                 The hall twin (SVG-positioned tables, seat colours)
     Dashboard.tsx  GuestManager.tsx  InviteFlow.tsx  CheckInPage.tsx
-    NewEventForm.tsx  GeneralLinkForm.tsx  LanguageProvider.tsx  ui.tsx
+    NewEventForm.tsx  GeneralLinkForm.tsx  SettingsForm.tsx  LanguageProvider.tsx  ui.tsx
+    dashboard/                 Dashboard sections (v1.2): links, stats, meals, VIP,
+                               suggestions, swap, non-responders, host access, gate
+    invite/                    Guest steps (v1.2): invitation, map, confirm, QR card,
+                               declined + waiting
   lib/
     db.ts        node:sqlite singleton, schema, BEGIN IMMEDIATE transactions,
-                 legacy hall-layout repair (v1.1)
-    layout.ts    hall layout: coordinates + geometry + checkLayout (v1.1)
+                 legacy hall-layout repair (v1.1) + v1.2 column migration
+    layout.ts    hall layout: round + cinema shapes + geometry + checkLayout (v1.1/v1.2)
+    host-auth.ts host secret: 256-bit random, hash-only storage, verify (v1.2)
+    host-client.ts  tab-scoped secret storage + ?host= on host API calls (v1.2)
     booking.ts   hold / confirm / decline / VIP assign / swap / suggestions
                  (+ general-link approval gate, v1.1)
     checkin.ts   idempotent check-in + batch sync
@@ -381,16 +431,16 @@ src/
     events.ts    create event + demo hall layout + stats
     guests.ts    import / approve / remove / remind
     parse-guest-list.ts  deterministic messy-list + Excel parser
-    venues.ts    3 demo venues with themes (photos are local files)
+    venues.ts    4 demo venues with themes + layouts (v1.2: The Summit Hall, cinema)
     tokens.ts  sanitize.ts  rate-limit.ts  calendar.ts (ICS + Google link)
     i18n.ts    operation-id.ts (client-safe UUIDs)
 scripts/
   seed.ts            Demo event: Meridian Labs Annual Dinner, empty hall
   concurrency-test.ts  24 processes, one seat, exactly one winner
   repair-layout.ts   `npm run db:repair` — audit + repair v1 layouts (v1.1)
-  verify-screens.ts  `npm run verify:screens` — screenshots + map checks (v1.1)
+  verify-screens.ts  `npm run verify:screens` — screenshots + map checks (v1.1/v1.2)
 tests/               vitest: booking, check-in, parser, security, layout,
-                     repair (51 tests)
+                     repair, cinema layout, host auth, settings (72 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -398,7 +448,7 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 51 tests (booking, check-in, parser, security, layout, repair)
+npm test                # vitest — 72 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings)
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```

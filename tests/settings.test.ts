@@ -1,0 +1,157 @@
+/**
+ * Settings + venue-layout tests (v1.2 — P0-2, P0-4, P1-3).
+ *
+ * - A cinema venue builds rows, a round venue builds tables (the venue
+ *   changes the SHAPE, not just the theme).
+ * - The host can change meal options (with Arabic names), invitation
+ *   text, custom questions and the theme after creation — no code.
+ * - Meal English/Arabic lists can never drift apart: a short Arabic
+ *   list is padded, so index i always means the same meal.
+ * - A database created before v1.2 (no new columns) gains them on first
+ *   open, with its existing events intact.
+ */
+import { describe, expect, it } from "vitest";
+import { DatabaseSync } from "node:sqlite";
+import { useTempDb, makeEvent } from "./setup";
+import { getDb, closeDb } from "@/lib/db";
+import { createEvent, getEvent, listTablesWithSeats, updateEventSettings } from "@/lib/events";
+import { listVenues } from "@/lib/venues";
+
+useTempDb();
+
+describe("venue layouts", () => {
+  it("a cinema venue builds 8 rows of 16 (128 seats); a round venue builds 10 tables (120 seats)", () => {
+    const venues = listVenues();
+    expect(venues.find((v) => v.id === "summit-hall")?.layout).toBe("cinema");
+    expect(venues.find((v) => v.id === "grand-hall")?.layout).toBe("round");
+
+    const cinema = createEvent({
+      name: `Summit ${Date.now()}`,
+      date: "2027-04-10T09:00:00",
+      venueId: "summit-hall",
+    });
+    const cinemaTables = listTablesWithSeats(cinema.id);
+    expect(cinemaTables).toHaveLength(8);
+    expect(cinemaTables.every((t) => t.kind === "row")).toBe(true);
+    expect(cinemaTables.reduce((n, t) => n + t.seats.length, 0)).toBe(128);
+
+    const round = makeEvent(`Round ${Date.now()}-${Math.random()}`);
+    const roundTables = listTablesWithSeats(round.id);
+    expect(roundTables).toHaveLength(10);
+    expect(roundTables.reduce((n, t) => n + t.seats.length, 0)).toBe(120);
+  });
+});
+
+describe("event settings", () => {
+  it("stores meal options with their Arabic names, aligned by index", () => {
+    const event = createEvent({
+      name: `Meals ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+      mealOptions: ["Meat", "Vegan"],
+      mealOptionsAr: ["لحم", "نباتي"],
+    });
+    const saved = getEvent(event.id)!;
+    expect(saved.mealOptions).toEqual(["Meat", "Vegan"]);
+    expect(saved.mealOptionsAr).toEqual(["لحم", "نباتي"]);
+  });
+
+  it("pads a short Arabic meal list so the two lists never drift apart", () => {
+    const event = createEvent({
+      name: `Meals pad ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+      mealOptions: ["Meat", "Vegan", "Kids"],
+      mealOptionsAr: ["لحم"],
+    });
+    const saved = getEvent(event.id)!;
+    expect(saved.mealOptionsAr).toEqual(["لحم", "", ""]);
+  });
+
+  it("lets the host change name, date, meals, invitation text, questions and theme after creation", () => {
+    const event = makeEvent(`Settings ${Date.now()}-${Math.random()}`);
+    const venues = listVenues();
+    const updated = updateEventSettings(event.id, {
+      name: "Renamed Dinner",
+      date: "2027-05-01T20:00:00",
+      mealOptions: ["Fish", "Vegan"],
+      mealOptionsAr: ["سمك", "نباتي"],
+      inviteText: "We can't wait to see you.",
+      customQuestions: ["Any food allergies?"],
+      themeOverride: venues.find((v) => v.id === "metropolitan-ballroom")!.theme,
+    });
+    expect(updated.name).toBe("Renamed Dinner");
+    expect(updated.date).toBe("2027-05-01T20:00:00");
+    expect(updated.mealOptions).toEqual(["Fish", "Vegan"]);
+    expect(updated.mealOptionsAr).toEqual(["سمك", "نباتي"]);
+    expect(updated.inviteText).toBe("We can't wait to see you.");
+    expect(updated.customQuestions).toEqual(["Any food allergies?"]);
+    expect(updated.themeOverride).toEqual(
+      venues.find((v) => v.id === "metropolitan-ballroom")!.theme,
+    );
+  });
+
+  it("leaves untouched fields alone when only some settings change", () => {
+    const event = makeEvent(`Settings partial ${Date.now()}-${Math.random()}`);
+    const before = getEvent(event.id)!;
+    const updated = updateEventSettings(event.id, { name: "Only the name" });
+    expect(updated.name).toBe("Only the name");
+    expect(updated.date).toBe(before.date);
+    expect(updated.mealOptions).toEqual(before.mealOptions);
+    expect(updated.inviteText).toBe(before.inviteText);
+  });
+});
+
+describe("v1.2 column migration", () => {
+  it("adds the new columns to a pre-v1.2 database and keeps its events", () => {
+    // Build a database with the OLD schema (no layout / meal_options_ar /
+    // invite_text / theme_override / host_secret_hash columns), the way
+    // Shady's laptop has one from v1.1 — then open it through getDb().
+    const file = process.env.DATABASE_PATH!;
+    // The shared getDb() instance from earlier tests in this file must
+    // be closed first so the raw connection can write.
+    closeDb();
+    const raw = new DatabaseSync(file);
+    raw.exec("DROP TABLE IF EXISTS events");
+    raw.exec("DROP TABLE IF EXISTS venues");
+    raw.exec(`CREATE TABLE venues (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, city TEXT NOT NULL,
+      capacity INTEGER NOT NULL, photo TEXT NOT NULL,
+      tagline TEXT NOT NULL DEFAULT '', theme TEXT NOT NULL
+    )`);
+    raw.exec(`CREATE TABLE events (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, date TEXT NOT NULL,
+      venue_id TEXT NOT NULL, link_mode TEXT NOT NULL DEFAULT 'private',
+      general_open INTEGER NOT NULL DEFAULT 1, seat_cap INTEGER,
+      meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',
+      custom_questions TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL
+    )`);
+    raw.exec(
+      `INSERT INTO events (id, name, date, venue_id, created_at) VALUES ('old-event', 'Old Dinner', '2027-03-12T19:00:00', 'grand-hall', '2026-12-01T00:00:00')`,
+    );
+    raw.close();
+
+    // First open after the update: the columns appear, the event stays.
+    const db = getDb();
+    const venueCols = db
+      .prepare("PRAGMA table_info(venues)")
+      .all() as { name: string }[];
+    const eventCols = db
+      .prepare("PRAGMA table_info(events)")
+      .all() as { name: string }[];
+    expect(venueCols.map((c) => c.name)).toContain("layout");
+    for (const col of ["meal_options_ar", "invite_text", "theme_override", "host_secret_hash"]) {
+      expect(eventCols.map((c) => c.name)).toContain(col);
+    }
+    expect(getEvent("old-event")?.name).toBe("Old Dinner");
+    // And the migrated event is fully usable with the new fields.
+    const updated = updateEventSettings("old-event", {
+      mealOptions: ["Meat", "Vegan"],
+      mealOptionsAr: ["لحم", "نباتي"],
+      inviteText: "Welcome!",
+    });
+    expect(updated.mealOptionsAr).toEqual(["لحم", "نباتي"]);
+    expect(updated.inviteText).toBe("Welcome!");
+  });
+});

@@ -1,0 +1,69 @@
+"use client";
+
+/** One-click seating suggestions (dashboard). */
+import { useLang } from "@/components/LanguageProvider";
+import type { VenueTheme } from "@/lib/types";
+
+export interface Suggestion {
+  guestId: string;
+  guestName: string;
+  tableLabel: string;
+  seatLabels: string[];
+}
+
+export default function SuggestionsSection({
+  suggestions,
+  onRefresh,
+  onApply,
+  theme,
+}: {
+  suggestions: Suggestion[];
+  onRefresh: () => void;
+  onApply: (s: Suggestion) => void;
+  theme: VenueTheme;
+}) {
+  const { dict } = useLang();
+  return (
+    <section
+      className="mt-6 rounded-2xl border bg-white/60 p-4"
+      style={{ borderColor: `${theme.gold}44` }}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-serif text-2xl font-semibold">{dict.suggestions}</h2>
+        <button
+          type="button"
+          onClick={onRefresh}
+          className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+          style={{ borderColor: `${theme.gold}88` }}
+        >
+          {dict.getSuggestions}
+        </button>
+      </div>
+      {suggestions.length === 0 ? (
+        <p className="mt-2 text-sm opacity-70">{dict.noSuggestions}</p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {suggestions.map((s) => (
+            <li
+              key={s.guestId}
+              className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3 text-sm"
+            >
+              <span>
+                <strong>{s.guestName}</strong> → {s.tableLabel} ·{" "}
+                <span dir="ltr">{s.seatLabels.join(", ")}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onApply(s)}
+                className="rounded-full px-3 py-1.5 text-xs font-bold"
+                style={{ background: theme.gold, color: "#2A1D13" }}
+              >
+                {dict.apply}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

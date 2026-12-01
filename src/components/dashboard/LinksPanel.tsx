@@ -1,0 +1,168 @@
+"use client";
+
+/**
+ * Invitation links (v1.2 — the P0-1 fix).
+ *
+ * BEFORE: the "Private per guest" and "One general link" buttons only
+ * switched a mode flag — the click changed nothing visible, and the
+ * actual links lived on a separate Guests page the host had to find.
+ * A host who pressed the button and saw nothing concluded it was
+ * broken. He was right.
+ *
+ * NOW: each mode shows its links RIGHT HERE, under the buttons, with
+ * one line saying what to do next:
+ * - Private: every guest's own link — name, Copy, and a WhatsApp send
+ *   (opens WhatsApp with a ready message; the host sends it). The
+ *   first 8 guests show inline; the rest live on the Guests page.
+ * - General: the one link, Copy, the open/close switch and the seat
+ *   cap — all inline, as before, now with the explainer line.
+ */
+import Link from "next/link";
+import { useLang } from "@/components/LanguageProvider";
+import { CopyButton } from "@/components/ui";
+import type { Event, GuestView, VenueTheme } from "@/lib/types";
+
+export default function LinksPanel({
+  event,
+  guests,
+  theme,
+  busy,
+  onPatchSettings,
+}: {
+  event: Event;
+  guests: GuestView[];
+  theme: VenueTheme;
+  busy: boolean;
+  onPatchSettings: (patch: Partial<Event>) => void;
+}) {
+  const { dict, lang } = useLang();
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const generalLink = `${origin}/invite/general/${event.id}`;
+  const shown = guests.slice(0, 8);
+
+  function inviteMessage(guest: GuestView): string {
+    const link = `${origin}/invite/${guest.token}`;
+    return lang === "ar"
+      ? `مرحباً ${guest.name}! هذه دعوتك إلى ${event.name}: ${link}`
+      : `Hi ${guest.name}! Here is your invitation to ${event.name}: ${link}`;
+  }
+
+  const modeButton = (mode: "private" | "general", label: string) => (
+    <button
+      type="button"
+      onClick={() => onPatchSettings({ linkMode: mode })}
+      disabled={busy}
+      className="rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-50"
+      style={{
+        background: event.linkMode === mode ? theme.gold : "transparent",
+        color: event.linkMode === mode ? "#2A1D13" : theme.ink,
+        border: `1px solid ${theme.gold}88`,
+      }}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <section
+      className="mt-6 rounded-2xl border bg-white/60 p-4"
+      style={{ borderColor: `${theme.gold}44` }}
+    >
+      <h2 className="font-serif text-2xl font-semibold">{dict.invitationLinks}</h2>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {modeButton("private", dict.privatePerGuest)}
+        {modeButton("general", dict.generalLink)}
+      </div>
+
+      {event.linkMode === "private" ? (
+        <div className="mt-4 space-y-3">
+          <p className="text-sm opacity-70">{dict.privateLinksWhat}</p>
+          {guests.length === 0 ? (
+            <p className="text-sm opacity-70">
+              {dict.importGuests} — {dict.privateLinksWhat}
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {shown.map((g) => {
+                const link = `${origin}/invite/${g.token}`;
+                return (
+                  <li
+                    key={g.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-3 text-sm"
+                  >
+                    <span className="min-w-0">
+                      <strong className="block truncate">{g.name}</strong>
+                      <code className="block truncate text-xs opacity-60" dir="ltr">
+                        {link}
+                      </code>
+                    </span>
+                    <span className="flex shrink-0 gap-2">
+                      <CopyButton text={link} label={dict.copyLink} />
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(inviteMessage(g))}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="rounded-full px-3 py-1.5 text-xs font-bold"
+                        style={{ background: "#25D366", color: "#fff" }}
+                      >
+                        {dict.sendWhatsApp}
+                      </a>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="text-sm">
+            <Link href={`/events/${event.id}/guests`} className="underline">
+              {dict.manageGuests}
+              {guests.length > shown.length ? ` (${guests.length})` : ""}
+            </Link>
+          </p>
+        </div>
+      ) : (
+        <div className="mt-4 space-y-3">
+          <p className="text-sm opacity-70">{dict.generalLinkWhat}</p>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 break-all rounded-lg bg-black/5 p-2 text-xs" dir="ltr">
+              {generalLink}
+            </code>
+            <CopyButton text={generalLink} label={dict.copyLink} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={event.generalOpen}
+                onChange={(e) => onPatchSettings({ generalOpen: e.target.checked })}
+              />
+              {event.generalOpen ? dict.generalLinkOpen : dict.generalLinkClosed}
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              {dict.seatCap}
+              <input
+                type="number"
+                min={0}
+                max={1000}
+                value={event.seatCap ?? ""}
+                placeholder="—"
+                onChange={(e) =>
+                  onPatchSettings({
+                    seatCap: e.target.value === "" ? null : Number(e.target.value),
+                  })
+                }
+                className="w-20 rounded-lg border px-2 py-1"
+                style={{ borderColor: `${theme.gold}66` }}
+              />
+            </label>
+          </div>
+          <p className="text-sm">
+            <Link href={`/events/${event.id}/guests`} className="underline">
+              {dict.manageGuests}
+            </Link>
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,128 @@
+"use client";
+
+/**
+ * Guest journey, step 3 — confirm + meal.
+ * The held seat (or the VIP's reserved seat), the hold timer, meal
+ * cards (shown in the guest's language — the host's Arabic meal names
+ * when set), an optional note, and the confirm button. The button is
+ * disabled until a meal is picked, and the line under it says why —
+ * a disabled button must never leave the guest wondering.
+ */
+import { useLang } from "@/components/LanguageProvider";
+import { ErrorNotice, HoldTimer } from "@/components/ui";
+import { mealDisplayName } from "@/lib/i18n";
+import type { Event, Guest, VenueTheme } from "@/lib/types";
+import type { MapNotice } from "./HallStep";
+
+export default function ConfirmStep({
+  event,
+  guest,
+  theme,
+  seatsSummary,
+  holdExpiresAt,
+  meal,
+  note,
+  busy,
+  notice,
+  onMeal,
+  onNote,
+  onConfirm,
+  onChangeSeat,
+  onHoldExpired,
+  onDismissNotice,
+}: {
+  event: Event;
+  guest: Guest;
+  theme: VenueTheme;
+  seatsSummary: string;
+  holdExpiresAt: string | null;
+  meal: string | null;
+  note: string;
+  busy: boolean;
+  notice: MapNotice | null;
+  onMeal: (meal: string) => void;
+  onNote: (note: string) => void;
+  onConfirm: () => void;
+  onChangeSeat: () => void;
+  onHoldExpired: () => void;
+  onDismissNotice: () => void;
+}) {
+  const { dict, lang } = useLang();
+
+  return (
+    <section className="rise mt-4">
+      <p className="eyebrow text-center" style={{ color: theme.gold }}>
+        {dict.almostThere}
+      </p>
+      <h2 className="font-serif mt-2 text-center text-3xl font-semibold">
+        {dict.confirmYourSeat}
+      </h2>
+      {notice && (
+        <ErrorNotice
+          title={notice.title}
+          reason={notice.reason}
+          action={notice.action}
+          onDismiss={onDismissNotice}
+        />
+      )}
+      <div className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: `${theme.gold}44` }}>
+        <p className="font-semibold">{seatsSummary}</p>
+        {holdExpiresAt && guest.mode !== "assigned" && (
+          <p className="mt-1 text-sm">
+            <HoldTimer expiresAt={holdExpiresAt} onExpire={onHoldExpired} />
+          </p>
+        )}
+        <h3 className="mt-5 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {event.mealOptions.map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => onMeal(m)}
+              className="rounded-2xl border-2 p-4 text-center font-semibold transition"
+              style={{
+                borderColor: meal === m ? theme.gold : `${theme.gold}44`,
+                background: meal === m ? `${theme.gold}22` : "transparent",
+              }}
+            >
+              {mealDisplayName(event.mealOptions, event.mealOptionsAr, m, lang)}
+            </button>
+          ))}
+        </div>
+        <label className="mt-4 block">
+          <span className="text-sm font-semibold">{dict.anythingWeShouldKnow}</span>
+          <input
+            value={note}
+            onChange={(e) => onNote(e.target.value)}
+            maxLength={280}
+            className="mt-2 w-full rounded-xl border bg-white px-4 py-3"
+            style={{ borderColor: `${theme.gold}66` }}
+          />
+        </label>
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={busy || !meal}
+          className="btn-gold mt-5 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+        >
+          {busy ? dict.loading : dict.confirmBooking}
+        </button>
+        {/* A disabled button must say why (v1.2 — P1-4): without a
+            meal picked the button is grey and the guest is told what
+            is missing, instead of wondering why it won't press. */}
+        {!meal && !busy && (
+          <p className="mt-2 text-center text-sm opacity-70">{dict.pickMealFirst}</p>
+        )}
+        {guest.mode !== "assigned" && (
+          <button
+            type="button"
+            onClick={onChangeSeat}
+            className="mt-3 w-full text-sm underline opacity-70"
+          >
+            {dict.changeSeat}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
