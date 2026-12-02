@@ -18,15 +18,17 @@ function StatCard({
   label,
   value,
   accent,
+  theme,
 }: {
   label: string;
   value: number | string;
   accent?: boolean;
+  theme: VenueTheme;
 }) {
   return (
     <div
-      className="rounded-2xl border bg-white/70 p-4 text-center shadow-sm"
-      style={{ borderColor: accent ? "#C9A227" : "#C9A22733" }}
+      className="rounded-2xl border p-4 text-center shadow-sm"
+      style={{ background: theme.surface, borderColor: accent ? "#C9A227" : "#C9A22733" }}
     >
       {/* Numbers are sans, never serif: Cormorant Garamond's 1 and 0
           read as I and O at a glance, and these four numbers are the
@@ -48,14 +50,16 @@ export default function StatsSection({
   return (
     <>
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label={dict.invited} value={stats.invited} />
-        <StatCard label={dict.confirmed} value={stats.confirmed} accent />
-        <StatCard label={dict.declined} value={stats.declined} />
-        <StatCard label={dict.pending} value={stats.pending} />
+        <StatCard label={dict.invited} value={stats.invited} theme={theme} />
+        <StatCard label={dict.confirmed} value={stats.confirmed} accent theme={theme} />
+        <StatCard label={dict.declined} value={stats.declined} theme={theme} />
+        <StatCard label={dict.pending} value={stats.pending} theme={theme} />
       </div>
+      {/* v1.5 (P0-2): the card uses the venue's surface, not fixed
+          white — ivory text on white was unreadable on Summit Hall. */}
       <div
-        className="mt-3 rounded-2xl border bg-white/60 p-4"
-        style={{ borderColor: `${theme.gold}44` }}
+        className="mt-3 rounded-2xl border p-4"
+        style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
       >
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold">{dict.attendance}</span>

@@ -389,8 +389,10 @@ export default function Dashboard({ eventId }: { eventId: string }) {
 
         {stats && <StatsSection stats={stats} theme={theme} />}
 
-        {/* Live hall map */}
-        <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: `${theme.gold}44` }}>
+        {/* Live hall map. v1.5 (P0-2): the card uses the venue's
+            surface, not fixed white — on the Summit Hall's dark
+            background, ivory text on a white card read at ~1.4:1. */}
+        <section className="mt-6 rounded-2xl border p-4" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
           <h2 className="font-serif text-2xl font-semibold">{dict.hallMap}</h2>
           {venue.photo && (
             <div className="mt-3 flex items-center gap-3">
@@ -413,13 +415,17 @@ export default function Dashboard({ eventId }: { eventId: string }) {
               onSeatClick={assignGuestId ? onSeatClick : undefined}
             />
           </div>
+          {/* v1.5 (P0-2): the two hints below were bg-amber-50 — a light
+              amber box with ivory text on the dark Summit theme. They
+              are gold-tinted now, so the text is always the theme's
+              ink on the theme. */}
           {assignGuestId && !selectedSeatId && (
-            <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold">
+            <p className="mt-3 rounded-xl border p-3 text-sm font-semibold" style={{ background: `${theme.gold}22`, borderColor: `${theme.gold}44` }}>
               {dict.vipTapSeat}
             </p>
           )}
           {assignGuestId && selectedSeatId && (
-            <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm font-semibold">
+            <p className="mt-3 rounded-xl border p-3 text-sm font-semibold" style={{ background: `${theme.gold}22`, borderColor: `${theme.gold}44` }}>
               {dict.vipSelectedSeat}:{" "}
               {(() => {
                 const seat = data.seats.find((s) => s.id === selectedSeatId);
@@ -441,6 +447,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
 
         <VipAssign
           unseatedGuests={unseatedGuests}
+          guestCount={guests.length}
           assignGuestId={assignGuestId}
           onPickGuest={pickAssignGuest}
           selectedSeat={data.seats.find((s) => s.id === selectedSeatId) ?? null}
@@ -472,6 +479,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
           event={event}
           venue={venue}
           nonResponders={nonResponders}
+          guestCount={guests.length}
           reminded={reminded}
           onApprove={(id) => guestAction(id, "approve")}
           onRemind={(id) => guestAction(id, "remind")}
@@ -479,12 +487,6 @@ export default function Dashboard({ eventId }: { eventId: string }) {
         />
 
         <HostAccessPanel event={event} theme={theme} />
-
-        <p className="mt-6 text-center text-xs opacity-50">
-          <Link href="/" className="underline">
-            {dict.backToDashboard}
-          </Link>
-        </p>
       </div>
     </main>
   );

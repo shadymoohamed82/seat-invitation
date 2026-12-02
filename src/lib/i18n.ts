@@ -14,7 +14,17 @@ export const LANG_COOKIE = "seat-invitation-lang";
 
 const en = {
   brand: "Seat Invitation",
-  tagline: "Every guest. Every seat. One live map.",
+  // v1.5 (P1-4): the home headline is the decided positioning, word for
+  // word — "The invitation that seats itself."
+  tagline: "The invitation that seats itself.",
+  taglineSub:
+    "Every guest picks their seat in seconds. The host watches the hall fill live. One event, one price.",
+  // Guest counts on the home cards (v1.5 P1-7) — English has one plural.
+  guestCountZero: "0 guests",
+  guestCountOne: "1 guest",
+  guestCountTwo: "2 guests",
+  guestCountFew: "{count} guests",
+  guestCountMany: "{count} guests",
   hostHome: "Host home",
   events: "Events",
   newEvent: "New event",
@@ -29,7 +39,9 @@ const en = {
   venuePhotoHint:
     "Optional — one photo of your venue. It is resized on your device first, then shown as a small thumbnail guests can tap.",
   addVenuePhoto: "Add a photo of the venue (optional)",
-  dashboard: "Live dashboard",
+  // v1.5 (P2-1): was "Live dashboard" — the eyebrow already adds "· Live",
+  // so it read "LIVE DASHBOARD · LIVE". The word now lives in one place.
+  dashboard: "Dashboard",
   hallFillingUp: "The hall is filling up",
   live: "Live",
   invited: "Invited",
@@ -45,6 +57,11 @@ const en = {
   meat: "Meat",
   vegetarian: "Vegetarian",
   stillWaiting: "Still waiting",
+  // v1.5 (P1-5): "Still waiting" shows only the first 20 — say so, and
+  // let the host see them all.
+  showingOf: "Showing {shown} of {total}",
+  showAll: "Show all",
+  showLess: "Show less",
   remind: "Remind",
   reminded: "Reminder noted",
   guests: "Guests",
@@ -128,7 +145,8 @@ const en = {
   chooseYourSeat: "Choose your seat",
   cantMakeIt: "Can't make it?",
   pickYourSeat: "Pick your seat",
-  realPlace: "The real place",
+  // v1.5 (P1-6): the "The real place" eyebrow is gone — the map shows
+  // the venue photo thumbnail when one exists, and nothing when not.
   confirmYourSeat: "Confirm your seat",
   almostThere: "Almost there",
   heldForYou: "Held for you",
@@ -305,10 +323,16 @@ const en = {
   createNeedsDetails: "Name the event and pick a date to continue.",
   // Empty states (v1.3): every empty list says what will appear there.
   allReplied: "Everyone has replied — nothing to chase.",
+  // v1.5 (P1-2): at 0 guests "Everyone has replied" is a lie — the
+  // empty state says what is missing instead.
+  noGuestsWaiting: "No guests yet — import your list to see who hasn't replied.",
   noGuestsYet: "No guests yet — import your list above and their links will appear here.",
   noGuestsLinks:
     "No guests yet — add them on the Guests page and their links will appear here.",
   noUnseated: "Everyone has a seat.",
+  // v1.5 (P1-2): at 0 guests "Everyone has a seat" is a lie — same
+  // rule as noGuestsWaiting above.
+  noGuestsSeats: "No guests yet — add guests first.",
   noSeated: "No one has a seat yet — seats appear here once guests book.",
   suggestionsWhat: "We fill the emptiest tables first and keep groups together.",
   // Meal limits, explained where the button goes quiet (v1.3).
@@ -375,7 +399,18 @@ export type Dict = { [K in keyof typeof en]: string };
 
 const ar: Dict = {
   brand: "دعوة المقعد",
-  tagline: "كل ضيف. كل مقعد. خريطة واحدة حيّة.",
+  // v1.5 (P1-4): العنوان في الرئيسية هو الوضعية المتفق عليها، حرفياً —
+  // "الدعوة التي تُجلسك."
+  tagline: "الدعوة التي تُجلسك.",
+  taglineSub:
+    "كل ضيف يختار مقعده في ثوانٍ. المضيف يشاهد القاعة تمتلئ مباشرة. فعالية واحدة، سعر واحد.",
+  // عدد الضيوف على بطاقات الرئيسية (v1.5 P1-7) — العربية لها صيغ جمع
+  // مختلفة حسب العدد: واحد، اثنان، ٣–١٠، ١١ فأكثر.
+  guestCountZero: "0 ضيوف",
+  guestCountOne: "ضيف واحد",
+  guestCountTwo: "ضيفان",
+  guestCountFew: "{count} ضيوف",
+  guestCountMany: "{count} ضيفاً",
   hostHome: "الرئيسية",
   events: "الفعاليات",
   newEvent: "فعالية جديدة",
@@ -390,7 +425,9 @@ const ar: Dict = {
   venuePhotoHint:
     "اختياري — صورة واحدة لمكانك. يتم تصغيرها على جهازك أولاً، ثم تظهر كمصغّرة صغيرة يمكن للضيوف الضغط عليها.",
   addVenuePhoto: "أضف صورة للمكان (اختياري)",
-  dashboard: "لوحة المتابعة الحيّة",
+  // v1.5 (P2-1): كانت "لوحة المتابعة الحيّة" — والعنوان يضيف "· مباشر"
+  // فتتكرر كلمة "حيّ". الكلمة الآن في مكان واحد.
+  dashboard: "لوحة المتابعة",
   hallFillingUp: "القاعة تمتلئ",
   live: "مباشر",
   invited: "مدعو",
@@ -406,6 +443,11 @@ const ar: Dict = {
   meat: "لحوم",
   vegetarian: "نباتي",
   stillWaiting: "ما زلنا بانتظار",
+  // v1.5 (P1-5): "ما زلنا بانتظار" تعرض أول ٢٠ فقط — نقول ذلك، ونترك
+  // للمضيف رؤية الجميع.
+  showingOf: "عرض {shown} من {total}",
+  showAll: "عرض الكل",
+  showLess: "عرض أقل",
   remind: "ذكّر",
   reminded: "تم تسجيل التذكير",
   guests: "الضيوف",
@@ -477,7 +519,8 @@ const ar: Dict = {
   chooseYourSeat: "اختر مقعدك",
   cantMakeIt: "لن أستطيع الحضور؟",
   pickYourSeat: "اختر مقعدك",
-  realPlace: "المكان الحقيقي",
+  // v1.5 (P1-6): عنوان "المكان الحقيقي" أُزيل — الخريطة تعرض مصغّرة
+  // صورة المكان عند وجودها، ولا شيء عند عدم وجودها.
   confirmYourSeat: "أكّد مقعدك",
   almostThere: "أوشكنا على الانتهاء",
   heldForYou: "محجوز لك",
@@ -633,9 +676,15 @@ const ar: Dict = {
   mapHint: "اضغط على مقعد ذهبي لحجزه — الذهبي متاح، والعنابي محجوز.",
   createNeedsDetails: "سمِّ الفعالية واختر التاريخ للمتابعة.",
   allReplied: "ردّ الجميع — لا شيء لمتابعته.",
+  // v1.5 (P1-2): عند ٠ ضيوف "ردّ الجميع" كذبة — الحالة الفارغة تقول
+  // ما ينقص بدلاً من ذلك.
+  noGuestsWaiting: "لا ضيوف بعد — استورد قائمتك لترى من لم يردّ بعد.",
   noGuestsYet: "لا ضيوف بعد — استورد قائمتك أعلاه وستظهر روابطهم هنا.",
   noGuestsLinks: "لا ضيوف بعد — أضفهم من صفحة الضيوف وستظهر روابطهم هنا.",
   noUnseated: "الجميع لديهم مقاعد.",
+  // v1.5 (P1-2): عند ٠ ضيوف "الجميع لديهم مقاعد" كذبة — نفس القاعدة
+  // مثل noGuestsWaiting أعلاه.
+  noGuestsSeats: "لا ضيوف بعد — أضف الضيوف أولاً.",
   noSeated: "لا أحد لديه مقعد بعد — ستظهر المقاعد هنا بعد حجز الضيوف.",
   suggestionsWhat: "نملأ الطاولات الأقل ازدحاماً أولاً ونُبقي المجموعات معاً.",
   mealRequired: "وجبة واحدة على الأقل مطلوبة — يختار الضيف واحدة عند التأكيد.",
@@ -805,6 +854,23 @@ export function formatEventTime(date: Date, lang: Lang): string {
 
 export function formatEventDateTime(date: Date, lang: Lang): string {
   return `${formatEventDate(date, lang)} · ${formatEventTime(date, lang)}`;
+}
+
+/**
+ * How a guest count reads on a home card (v1.5 P1-7): "1 guest",
+ * "12 guests". Arabic plural rules are not one-form-fits-all — 1 and 2
+ * have their own words, 3–10 take the plural, 11+ take the accusative
+ * singular — so the words live in the dictionary and this helper picks
+ * the right one by the count.
+ */
+export function formatGuestCount(count: number, lang: Lang): string {
+  const d = dicts[lang];
+  if (count === 0) return d.guestCountZero;
+  if (count === 1) return d.guestCountOne;
+  if (count === 2 && lang === "ar") return d.guestCountTwo;
+  if (lang === "ar" && count >= 3 && count <= 10) return d.guestCountFew.replace("{count}", String(count));
+  if (lang === "ar") return d.guestCountMany.replace("{count}", String(count));
+  return d.guestCountMany.replace("{count}", String(count));
 }
 
 /**

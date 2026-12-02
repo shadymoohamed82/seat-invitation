@@ -65,7 +65,9 @@ export default function ConfirmStep({
           onDismiss={onDismissNotice}
         />
       )}
-      <div className="mt-6 rounded-2xl border bg-white/60 p-6 shadow-md" style={{ borderColor: `${theme.gold}44` }}>
+      {/* v1.5 (P0-2): the card and the note field use the venue's
+          surface, not fixed white — see InviteScreen for why. */}
+      <div className="mt-6 rounded-2xl border p-6 shadow-md" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
         <p className="font-semibold">{seatsSummary}</p>
         {holdExpiresAt && guest.mode !== "assigned" && (
           <p className="mt-1 text-sm">
@@ -95,8 +97,8 @@ export default function ConfirmStep({
             value={note}
             onChange={(e) => onNote(e.target.value)}
             maxLength={280}
-            className="mt-2 w-full rounded-xl border bg-white px-4 py-3"
-            style={{ borderColor: `${theme.gold}66` }}
+            className="mt-2 w-full rounded-xl border px-4 py-3"
+            style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
           />
         </label>
         <button

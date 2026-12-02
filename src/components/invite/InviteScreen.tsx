@@ -39,9 +39,14 @@ export default function InviteScreen({
   return (
     <section className="rise mt-4 text-center">
       {/* Monogram seal — bigger and heavier in v1.3: it is the first
-          thing the guest sees, and it carries the event's identity. */}
+          thing the guest sees, and it carries the event's identity.
+          v1.5 (P0-1): this used to carry -mt-8, which pulled the whole
+          section up OVER the header — the header's language toggle sat
+          under the hero and could not be tapped, at 1280 and at 390.
+          The seal now sits below the header like every other step; the
+          toggle-click check in scripts/verify-screens.ts proves it. */}
       <div
-        className="mx-auto -mt-8 flex h-20 w-20 items-center justify-center rounded-full border-2 font-serif text-4xl font-bold shadow-xl"
+        className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-2 font-serif text-4xl font-bold shadow-xl"
         style={{
           borderColor: theme.gold,
           background: theme.bg,
@@ -73,10 +78,13 @@ export default function InviteScreen({
       <p className="mt-1 text-sm opacity-70">
         {venueName(venue, lang)} · {venueCity(venue, lang)}
       </p>
+      {/* v1.5 (P0-2): the reserved-seat box below uses the venue's
+          surface, not fixed white — on the Summit Hall's dark
+          background, ivory text on a white card read at ~1.4:1. */}
       {guest.mode === "assigned" && seatsSummary ? (
         <div
-          className="mt-6 rounded-2xl border bg-white/60 p-4 shadow-sm"
-          style={{ borderColor: `${theme.gold}66` }}
+          className="mt-6 rounded-2xl border p-4 shadow-sm"
+          style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
         >
           <p className="font-semibold">{dict.yourReservedSeat}</p>
           <p className="mt-1 text-sm opacity-80">

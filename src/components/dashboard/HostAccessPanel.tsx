@@ -66,17 +66,22 @@ export default function HostAccessPanel({
     }
   }
 
+  // v1.5 (P0-2): the card below uses the venue's surface, not fixed
+  // white — ivory text on white was unreadable on Summit Hall.
   return (
     <section
-      className="mt-6 rounded-2xl border bg-white/60 p-4"
-      style={{ borderColor: `${theme.gold}44` }}
+      className="mt-6 rounded-2xl border p-4"
+      style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.hostAccess}</h2>
       <p className="mt-1 text-sm opacity-70">{dict.hostAccessWhat}</p>
       {newLink ? (
         <div className="mt-3">
           <p className="text-sm font-semibold">{dict.hostLinkRegenerated}</p>
-          <div className="mt-2 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+          {/* v1.5 (P0-2): was a fixed light-cream box (bg-[#FAF6EF])
+              with ivory text on the dark Summit theme. The page
+              background is the inset now. */}
+          <div className="mt-2 flex items-center gap-2 rounded-xl border px-3 py-2" style={{ background: theme.bg, borderColor: `${theme.gold}44` }}>
             <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
               {newLink}
             </code>

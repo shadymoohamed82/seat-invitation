@@ -873,6 +873,168 @@ button), `src/app/events/[id]/duplicate/page.tsx` (new),
 
 ---
 
+## v1.5 — REVIEW-v1.4 fix round: every audit finding (2 December 2026, night)
+
+The full-system audit (`REVIEW-v1.4.md`, 31 flow checks) found 2 P0s, 7
+P1s and 4 P2s — and showed that both P0s and most P1s SURVIVED v1.4.
+This round fixes all 13, P0 first. No new features; no logic, structure
+or API change beyond what the findings required.
+
+### P0-1 — The language toggle could not be tapped on the guest invitation
+**Root cause (proved in the browser, not guessed):** the monogram seal
+in `InviteScreen.tsx` carried `-mt-8`, which pulled the whole hero
+section up OVER the header — the header's language toggle sat under
+the hero and intercepted every tap, at 1280 and at 390. The old
+harness never caught it because it switches language via cookie, never
+by tapping.
+**Fix:** dropped `-mt-8` — the seal now sits below the header like
+every other step. **The test that catches it from now on:** the
+Playwright harness (`scripts/verify-screens.ts`, `guestWalk`) now
+CLICKS the toggle on the invitation at 390px on BOTH hall shapes and
+asserts `document.dir` flips to `rtl`, then back to `ltr`. If the
+overlap ever returns, the click times out (the hero intercepts the
+tap) and the run fails. Verified live: the toggle-click check ran in
+both the light and dark harness passes.
+
+### P0-2 — The cinema (Summit Hall) dashboard was unreadable in light mode
+**Root cause:** every dashboard and guest card used a fixed
+`bg-white/60` / `bg-white/70` / `bg-white` background while the page
+background was the venue theme's `bg`. On the Summit Hall's dark
+theme, ivory text on a white card read at ~1.4:1. The v1.3 contrast
+tests only covered the DERIVED dark palettes, so no test ever looked
+at a native light theme — that is how it slipped through.
+**Fix:** every card, box, select and input on a venue-themed page now
+uses the venue theme's `surface` (cards) or `bg` (inset boxes):
+`Dashboard.tsx` (hall map, the two gold VIP hints — were `bg-amber-50`),
+all 8 dashboard sections (`StatsSection`, `MealCounts`, `LinksPanel`,
+`VipAssign`, `SuggestionsSection`, `SwapSection`, `NonResponders`,
+`HostAccessPanel`), `SettingsForm`, `InviteScreen`, `HallStep`,
+`ConfirmStep`, `GeneralLinkForm`. The amber badge in `NonResponders`
+and the cream box in `HostAccessPanel` got the same treatment. Pages
+that render on the default body background (`CheckInPage`,
+`GuestManager`, `HostGate`, `NewEventForm`) were checked and do NOT
+have this defect — fixed white is correct there, and dark mode is
+handled by the existing CSS overrides.
+**The test that catches it from now on:** `tests/light-theme.test.ts`
+(20 tests) — for EACH venue's NATIVE light theme, ink-on-surface,
+ink-on-background and muted-on-surface are all ≥ 4.5:1, burgundy is
+distinct from gold, and the surface is a step from the background.
+Measured: ink/surface 13.45 / 15.19 / 9.94 / 13.97 (Grand /
+Metropolitan / Garden / Summit). Verified live: the Summit dashboard
+in light mode is fully readable (screenshot
+`verify/v1.5/dashboard-cinema-1280.png`).
+
+### P1-1 — The new-event form arrived pre-filled with demo data
+**Fix:** name and date start empty, with placeholders
+("e.g. Annual Dinner 2028" for the name, the browser's own empty
+date), matching v1.4's Duplicate review screen. The Create button
+stays disabled until both are set, with the same "Name the event and
+pick a date to continue." line. The meal defaults (Meat / Vegetarian)
+are options, not demo data, and stay.
+
+### P1-2 — Misleading empty states at 0 guests
+**Fix:** "Everyone has a seat" and "Everyone has replied" were lies
+when no guest existed at all. Both sections now take the total guest
+count and say, at 0 guests: "No guests yet — add guests first."
+(`VipAssign`) and "No guests yet — import your list to see who hasn't
+replied." (`NonResponders`). The all-done lines are kept for the
+genuine all-done states.
+
+### P1-3 — Two identical theme toggles on the general-link page
+**Fix:** the closed-link branch of `GeneralLinkForm` had a stray nested
+copy of `<ThemeToggle />` — one ThemeToggle + one LanguageToggle now,
+exactly like the open branch.
+
+### P1-4 — The home headline contradicted the decided positioning
+**Fix:** the headline is now the decided positioning, word for word:
+"The invitation that seats itself." — with the subline "Every guest
+picks their seat in seconds. The host watches the hall fill live. One
+event, one price." underneath. Nothing invented.
+
+### P1-5 — "Still waiting" silently showed only the first 20
+**Fix:** the list now says "Showing 20 of 27" with a Show all / Show
+less toggle. Verified in the real browser against 27 non-responders:
+20 shown → Show all → 27 shown → Show less → 20 shown
+(screenshots `verify/v1.5/still-waiting-20-of-1280.png`,
+`verify/v1.5/still-waiting-show-all-1280.png`).
+
+### P1-6 — "THE REAL PLACE" eyebrow on the guest map with no photo
+**Fix:** the eyebrow is gone. When the organizer provides a venue
+photo, its thumbnail below already says "The place"; when not, nothing
+claims a photo exists. The now-unused `realPlace` key was removed
+from both dictionaries.
+
+### P1-7 — Home cards could not distinguish same-named events
+**Fix:** each card now shows its guest count — "The Grand Hall ·
+Friday, March 12, 2027 · 07:00 PM · 0 guests". The count already
+existed in `listEvents()`; only the rendering was missing. A new
+`formatGuestCount()` helper in `src/lib/i18n.ts` carries the Arabic
+plural rules (1 → "ضيف واحد", 2 → "ضيفان", 3–10 → "{n} ضيوف",
+11+ → "{n} ضيفاً"), covered by 3 new tests in
+`tests/language-purity.test.ts`.
+
+### P2-1 — "LIVE DASHBOARD · LIVE" said LIVE twice
+**Fix:** the `dashboard` dictionary value was "Live dashboard" and the
+eyebrow added "· Live". The value is now "Dashboard" / "لوحة
+المتابعة", so the eyebrow reads "Dashboard · Live" / "لوحة المتابعة ·
+مباشر" — the word lives in one place.
+
+### P2-2 — Self-link "Back to dashboard" at the bottom of the dashboard
+**Fix:** removed. The dashboard IS the page; the link pointed at
+itself. The same key is still used, correctly, by Settings and Guests
+("← Back to dashboard" from those pages back to the dashboard).
+
+### P2-3 — Meal EN/AR inputs had no visible labels
+**Fix:** each meal row in the new-event form AND in Settings now
+carries a visible label above each box — "English name" / "Arabic
+name (optional)" — so the host knows which box is which after
+starting to type (a placeholder disappears on first keystroke).
+
+### P2-4 — The VIP select's label was not associated with the select
+**Fix:** `htmlFor="vip-guest-select"` on the `<label>` and
+`id="vip-guest-select"` on the `<select>`, so screen readers announce
+what it picks.
+
+### Verification (production, scratch DB)
+- `npm test`: **147/147 pass** (was 124 in v1.4; +20 light-theme
+  contrast tests, +3 guest-count tests). Language purity still green
+  — every new dictionary key is pure in both languages.
+- `npm run build`: passes. First-load sizes unchanged from v1.3
+  (home 216 KB, dashboard 105 KB — no new packages).
+- `npm run test:concurrency`: **24 attempts on one seat → exactly 1
+  winner**, exactly 1 booking.
+- `npm run verify:screens -- --guest` (light + dark, EN + AR):
+  **PASS both passes** — no overlapping tables, no overflow, no
+  console errors. Includes the new toggle-click check (both hall
+  shapes, 390px) and the guest walk end to end (invitation → map →
+  hold → meal → confirm → QR entry card). Performance on production:
+  home 217 KB / 451 ms load @1280; dashboard 103 KB / 120 ms.
+  70 screenshots in `verify/v1.5/` (EN + AR, light + dark, 1280 +
+  390), read and checked — the fixed screens are listed per finding
+  above.
+- **After `git pull` (v1.5):** `npm run build` → `npm run start`.
+  No `npm install`, no DB step. Existing events are unaffected (the
+  surface change is render-only; no data migration).
+
+**Files changed in this round:** `src/lib/i18n.ts` (new v1.5 keys in
+both dictionaries, `realPlace` removed, `formatGuestCount`),
+`src/app/page.tsx` (headline subline, guest counts),
+`src/components/NewEventForm.tsx` (empty name/date, meal labels),
+`src/components/SettingsForm.tsx` (surface, meal labels),
+`src/components/Dashboard.tsx` (surface, gold VIP hints, self-link
+removed, guest counts passed down),
+`src/components/dashboard/{StatsSection,MealCounts,LinksPanel,VipAssign,SuggestionsSection,SwapSection,NonResponders,HostAccessPanel}.tsx`
+(surface everywhere; `VipAssign`/`NonResponders` honest empty states;
+`NonResponders` show-all; `VipAssign` label association),
+`src/components/invite/{InviteScreen,HallStep,ConfirmStep}.tsx`
+(`-mt-8` removed, eyebrow removed, surface),
+`src/components/GeneralLinkForm.tsx` (one toggle, surface),
+`scripts/verify-screens.ts` (toggle-click check),
+`tests/light-theme.test.ts` (new), `tests/language-purity.test.ts`
+(+3 guest-count tests), `README.md`, `REPORT.md` (this file).
+
+---
+
 ## 1. Issues found — with root causes
 
 ### Issue 1 — Very slow and laggy

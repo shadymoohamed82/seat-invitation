@@ -23,10 +23,12 @@ export default function SuggestionsSection({
   theme: VenueTheme;
 }) {
   const { dict } = useLang();
+  // v1.5 (P0-2): the card below uses the venue's surface, not fixed
+  // white — ivory text on white was unreadable on Summit Hall.
   return (
     <section
-      className="mt-6 rounded-2xl border bg-white/60 p-4"
-      style={{ borderColor: `${theme.gold}44` }}
+      className="mt-6 rounded-2xl border p-4"
+      style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-serif text-2xl font-semibold">{dict.suggestions}</h2>

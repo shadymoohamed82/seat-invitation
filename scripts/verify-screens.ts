@@ -362,6 +362,25 @@ async function guestWalk(
   const page = await ctx.newPage();
   await page.goto(`${BASE}/invite/${token}`, { waitUntil: "networkidle" });
   await shot(page, `${prefix}-invitation-390`);
+  // v1.5 (P0-1) — the language toggle on the invitation must be
+  // TAPPABLE, not just present: the monogram seal's -mt-8 used to pull
+  // the hero over the header, and the toggle sat under it at 1280 and
+  // at 390. The old harness never caught it — it switches language via
+  // cookie, never by tapping. So click it for real and assert the
+  // document direction flips, then flip it back so the rest of the
+  // walk runs in English. If the overlap ever comes back, the click
+  // times out (the hero intercepts the tap) and the run fails.
+  const langToggle = page.locator('button:has-text("EN | عربي")').first();
+  await langToggle.click({ timeout: 5000 });
+  const dirAfter = await page.evaluate(() => document.documentElement.dir);
+  if (dirAfter !== "rtl") {
+    failures.push(`${prefix} invitation @390: language toggle click did not flip dir to rtl (got ${dirAfter})`);
+  }
+  await langToggle.click({ timeout: 5000 });
+  const dirBack = await page.evaluate(() => document.documentElement.dir);
+  if (dirBack !== "ltr") {
+    failures.push(`${prefix} invitation @390: language toggle click did not flip dir back to ltr (got ${dirBack})`);
+  }
   await page.getByRole("button", { name: /choose your seat/i }).click();
   await page.waitForTimeout(800);
   await shot(page, `${prefix}-map-390`);

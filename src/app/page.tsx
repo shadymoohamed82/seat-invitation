@@ -4,7 +4,7 @@ import { listVenues } from "@/lib/venues";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
 import { cookies } from "next/headers";
-import { formatEventDateTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
+import { formatEventDateTime, formatGuestCount, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import { eventState } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +26,12 @@ export default async function Home() {
           <h1 className="font-serif mt-2 text-4xl font-semibold leading-tight">
             {dict.tagline}
           </h1>
+          {/* v1.5 (P1-4): the subline is the decided positioning, word
+              for word — the headline alone ("The invitation that seats
+              itself.") does not say what the product does. */}
+          <p className="mt-2 max-w-md text-sm leading-relaxed opacity-70">
+            {dict.taglineSub}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />
@@ -103,6 +109,10 @@ export default async function Home() {
                         <span className="whitespace-nowrap">
                           {formatEventDateTime(new Date(event.date), lang)}
                         </span>
+                        {/* v1.5 (P1-7): the guest count — two events
+                            with the same name and venue are now
+                            tellable apart at a glance. */}
+                        {` · ${formatGuestCount(event.guestCount, lang)}`}
                       </p>
                     </div>
                   </Link>

@@ -57,9 +57,9 @@ export default function HallStep({
 
   return (
     <section className="rise mt-4">
-      <p className="eyebrow text-center" style={{ color: theme.gold }}>
-        {dict.realPlace}
-      </p>
+      {/* v1.5 (P1-6): the "The real place" eyebrow is gone — it claimed
+          a photo that was not there. When the organizer provides a
+          venue photo, its thumbnail below already says "The place". */}
       <h2 className="font-serif mt-2 text-center text-3xl font-semibold">
         {dict.pickYourSeat}
       </h2>
@@ -125,8 +125,8 @@ export default function HallStep({
       </div>
       {myHeld.length > 0 && (
         <div
-          className="mt-4 rounded-2xl border bg-white/60 p-4 text-center shadow-sm"
-          style={{ borderColor: `${theme.gold}66` }}
+          className="mt-4 rounded-2xl border p-4 text-center shadow-sm"
+          style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
         >
           <p className="font-semibold">
             {myHeld.map((s) => seatLabelOf(s)).join(", ")}

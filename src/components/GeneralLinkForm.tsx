@@ -138,13 +138,13 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
         style={{ background: theme?.bg ?? (dark ? "#171310" : "#FAF6EF"), color: theme?.ink ?? (dark ? "#F5EEDD" : "#3B2A1E") }}
       >
         <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
+          {/* v1.5 (P1-3): this branch rendered TWO theme toggles — a
+              stray nested copy. One ThemeToggle + one LanguageToggle,
+              exactly like the open branch below. */}
           <div className="flex justify-end">
             <div className="flex items-center gap-2">
               <ThemeToggle />
-              <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <LanguageToggle />
-          </div>
+              <LanguageToggle />
             </div>
           </div>
           <section className="rise mt-6 text-center">
@@ -195,7 +195,10 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           <p className="mt-2 text-sm opacity-80">
             {dateStr} · {venue ? venueName(venue, lang) : ""}
           </p>
-          <div className="mx-auto mt-8 max-w-sm rounded-2xl border bg-white/60 p-5 text-start" style={{ borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
+          {/* v1.5 (P0-2): the card uses the venue's surface, not fixed
+              white — ivory text on white was unreadable on the Summit
+              Hall's dark background. */}
+          <div className="mx-auto mt-8 max-w-sm rounded-2xl border p-5 text-start" style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
             <label className="block">
               <span className="font-serif text-xl font-semibold">{dict.registerName}</span>
               <span className="mt-1 block text-xs opacity-70">{dict.registerHint}</span>
@@ -206,8 +209,8 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                 onKeyDown={(e) => {
                   if (e.key === "Enter") register();
                 }}
-                className="mt-3 w-full rounded-xl border bg-white px-4 py-3"
-                style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}
+                className="mt-3 w-full rounded-xl border px-4 py-3"
+                style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}66` }}
               />
             </label>
             {error && (

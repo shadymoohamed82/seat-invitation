@@ -204,19 +204,22 @@ export default function SettingsForm({
           </div>
         )}
         {saved && (
-          <p className="mt-4 rounded-xl border bg-white/70 p-3 text-sm font-semibold" style={{ borderColor: `${theme.gold}66` }}>
+          <p className="mt-4 rounded-xl border p-3 text-sm font-semibold" style={{ background: theme.surface, borderColor: `${theme.gold}66` }}>
             ✓ {dict.settingsSaved}
           </p>
         )}
 
-        <div className="mt-6 space-y-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: `${theme.gold}44` }}>
+        {/* v1.5 (P0-2): the card and every field below use the venue's
+            surface, not fixed white — ivory text on white was
+            unreadable on Summit Hall. */}
+        <div className="mt-6 space-y-6 rounded-2xl border p-5" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
           <label className="block">
             <span className="eyebrow opacity-70">{dict.eventName}</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 font-serif text-xl"
-              style={{ borderColor: `${theme.gold}66` }}
+              className="mt-2 w-full rounded-xl border px-4 py-3 font-serif text-xl"
+              style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             />
           </label>
 
@@ -226,8 +229,8 @@ export default function SettingsForm({
               type="datetime-local"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="mt-2 w-full rounded-xl border bg-white px-4 py-3"
-              style={{ borderColor: `${theme.gold}66` }}
+              className="mt-2 w-full rounded-xl border px-4 py-3"
+              style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             />
           </label>
 
@@ -235,28 +238,37 @@ export default function SettingsForm({
             <span className="eyebrow opacity-70">{dict.mealOptions}</span>
             <div className="mt-2 space-y-2">
               {meals.map((meal, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <input
-                    value={meal.en}
-                    onChange={(e) =>
-                      setMeals(meals.map((m, j) => (j === i ? { ...m, en: e.target.value } : m)))
-                    }
-                    placeholder={dict.mealNameEn}
-                    aria-label={dict.mealNameEn}
-                    className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
-                    style={{ borderColor: `${theme.gold}66` }}
-                  />
-                  <input
-                    value={meal.ar}
-                    onChange={(e) =>
-                      setMeals(meals.map((m, j) => (j === i ? { ...m, ar: e.target.value } : m)))
-                    }
-                    placeholder={dict.mealNameAr}
-                    aria-label={dict.mealNameAr}
-                    dir="rtl"
-                    className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
-                    style={{ borderColor: `${theme.gold}66` }}
-                  />
+                // v1.5 (P2-3): each meal box now carries a VISIBLE label
+                // saying which language it is — a placeholder alone
+                // disappears the moment the host starts typing.
+                <div key={i} className="flex items-end gap-2">
+                  <label className="min-w-0 flex-1">
+                    <span className="mb-1 block text-xs opacity-70">{dict.mealNameEn}</span>
+                    <input
+                      value={meal.en}
+                      onChange={(e) =>
+                        setMeals(meals.map((m, j) => (j === i ? { ...m, en: e.target.value } : m)))
+                      }
+                      placeholder={dict.mealNameEn}
+                      aria-label={dict.mealNameEn}
+                      className="w-full rounded-xl border px-3 py-2 text-sm"
+                      style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+                    />
+                  </label>
+                  <label className="min-w-0 flex-1">
+                    <span className="mb-1 block text-xs opacity-70">{dict.mealNameAr}</span>
+                    <input
+                      value={meal.ar}
+                      onChange={(e) =>
+                        setMeals(meals.map((m, j) => (j === i ? { ...m, ar: e.target.value } : m)))
+                      }
+                      placeholder={dict.mealNameAr}
+                      aria-label={dict.mealNameAr}
+                      dir="rtl"
+                      className="w-full rounded-xl border px-3 py-2 text-sm"
+                      style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+                    />
+                  </label>
                   <button
                     type="button"
                     onClick={() => setMeals(meals.filter((_, j) => j !== i))}
@@ -294,8 +306,8 @@ export default function SettingsForm({
               onChange={(e) => setInviteText(e.target.value)}
               placeholder={dict.inviteTextPlaceholder}
               maxLength={200}
-              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
-              style={{ borderColor: `${theme.gold}66` }}
+              className="mt-2 w-full rounded-xl border px-4 py-3 text-sm"
+              style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             />
             <span className="mt-1 block text-xs opacity-60">{dict.inviteTextHint}</span>
           </label>
@@ -312,8 +324,8 @@ export default function SettingsForm({
                       setQuestions(questions.map((x, j) => (j === i ? e.target.value : x)))
                     }
                     placeholder={dict.questionPlaceholder}
-                    className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
-                    style={{ borderColor: `${theme.gold}66` }}
+                    className="w-full rounded-xl border px-3 py-2 text-sm"
+                    style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
                   />
                   <button
                     type="button"

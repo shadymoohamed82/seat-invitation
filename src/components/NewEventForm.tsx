@@ -36,8 +36,13 @@ export default function NewEventForm({
   const { dict, lang } = useLang();
   const router = useRouter();
   const [venueId, setVenueId] = useState(venues[0]?.id ?? "");
-  const [name, setName] = useState("Meridian Labs Annual Dinner");
-  const [date, setDate] = useState("2027-03-12T19:00");
+  // v1.5 (P1-1): the form used to arrive pre-filled with demo data
+  // (Meridian Labs Annual Dinner, 2027-03-12) — a host who pressed
+  // Create without looking shipped a demo event. The name and date
+  // start empty now, with placeholders, like v1.4's Duplicate review
+  // screen; the Create button stays disabled until both are set.
+  const [name, setName] = useState("");
+  const [date, setDate] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{
     title: string;
@@ -443,6 +448,7 @@ export default function NewEventForm({
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
+            placeholder={dict.duplicateNewNamePlaceholder}
             className="mt-2 w-full rounded-xl border bg-white px-4 py-3 font-serif text-xl"
             style={{ borderColor: "#C9A22766" }}
           />
@@ -464,28 +470,37 @@ export default function NewEventForm({
           <span className="eyebrow opacity-70">{dict.mealOptions}</span>
           <div className="mt-2 space-y-2">
             {meals.map((meal, i) => (
-              <div key={i} className="flex items-center gap-2">
-                <input
-                  value={meal.en}
-                  onChange={(e) =>
-                    setMeals(meals.map((m, j) => (j === i ? { ...m, en: e.target.value } : m)))
-                  }
-                  placeholder={dict.mealNameEn}
-                  aria-label={dict.mealNameEn}
-                  className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
-                  style={{ borderColor: "#C9A22766" }}
-                />
-                <input
-                  value={meal.ar}
-                  onChange={(e) =>
-                    setMeals(meals.map((m, j) => (j === i ? { ...m, ar: e.target.value } : m)))
-                  }
-                  placeholder={dict.mealNameAr}
-                  aria-label={dict.mealNameAr}
-                  dir="rtl"
-                  className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
-                  style={{ borderColor: "#C9A22766" }}
-                />
+              // v1.5 (P2-3): each meal box now carries a VISIBLE label
+              // saying which language it is — a placeholder alone
+              // disappears the moment the host starts typing.
+              <div key={i} className="flex items-end gap-2">
+                <label className="min-w-0 flex-1">
+                  <span className="mb-1 block text-xs opacity-70">{dict.mealNameEn}</span>
+                  <input
+                    value={meal.en}
+                    onChange={(e) =>
+                      setMeals(meals.map((m, j) => (j === i ? { ...m, en: e.target.value } : m)))
+                    }
+                    placeholder={dict.mealNameEn}
+                    aria-label={dict.mealNameEn}
+                    className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
+                    style={{ borderColor: "#C9A22766" }}
+                  />
+                </label>
+                <label className="min-w-0 flex-1">
+                  <span className="mb-1 block text-xs opacity-70">{dict.mealNameAr}</span>
+                  <input
+                    value={meal.ar}
+                    onChange={(e) =>
+                      setMeals(meals.map((m, j) => (j === i ? { ...m, ar: e.target.value } : m)))
+                    }
+                    placeholder={dict.mealNameAr}
+                    aria-label={dict.mealNameAr}
+                    dir="rtl"
+                    className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
+                    style={{ borderColor: "#C9A22766" }}
+                  />
+                </label>
                 <button
                   type="button"
                   onClick={() => setMeals(meals.filter((_, j) => j !== i))}

@@ -24,6 +24,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dicts,
+  formatGuestCount,
   guestStatusLabel,
   translateKnownMessage,
   VENUE_I18N,
@@ -152,5 +153,31 @@ describe("default meals carry their Arabic name", () => {
     const event = makeEvent(`Meals ${Date.now()}`);
     expect(event.mealOptions).toEqual(["Meat", "Vegetarian"]);
     expect(event.mealOptionsAr).toEqual(["لحوم", "نباتي"]);
+  });
+});
+
+describe("guest count words (v1.5 P1-7)", () => {
+  it("English: one plural form, numbers always Latin", () => {
+    expect(formatGuestCount(0, "en")).toBe("0 guests");
+    expect(formatGuestCount(1, "en")).toBe("1 guest");
+    expect(formatGuestCount(2, "en")).toBe("2 guests");
+    expect(formatGuestCount(120, "en")).toBe("120 guests");
+  });
+
+  it("Arabic: 1 and 2 have their own words, 3–10 the plural, 11+ the accusative", () => {
+    expect(formatGuestCount(0, "ar")).toBe("0 ضيوف");
+    expect(formatGuestCount(1, "ar")).toBe("ضيف واحد");
+    expect(formatGuestCount(2, "ar")).toBe("ضيفان");
+    expect(formatGuestCount(3, "ar")).toBe("3 ضيوف");
+    expect(formatGuestCount(10, "ar")).toBe("10 ضيوف");
+    expect(formatGuestCount(11, "ar")).toBe("11 ضيفاً");
+    expect(formatGuestCount(120, "ar")).toBe("120 ضيفاً");
+  });
+
+  it("both languages stay pure in every count form", () => {
+    for (const n of [0, 1, 2, 3, 10, 11, 120]) {
+      assertPure(formatGuestCount(n, "en"), dicts.en, `count:${n}`, "en");
+      assertPure(formatGuestCount(n, "ar"), dicts.ar, `count:${n}`, "ar");
+    }
   });
 });

@@ -213,6 +213,41 @@ Summary:
 - **After `git pull` (v1.4):** `npm run build` → `npm run start`.
   No `npm install`, no DB step needed.
 
+## v1.5 — REVIEW-v1.4 fix round: every audit finding (December 2026, night)
+
+The full-system audit (`REVIEW-v1.4.md`) found 2 P0s, 7 P1s and 4 P2s.
+All 13 are fixed here — no new features.
+
+- **P0-1: the language toggle works on the guest invitation.** The
+  monogram seal's `-mt-8` pulled the hero over the header, so the
+  toggle sat under it and could not be tapped (1280 and 390). The
+  overlap is gone, and the harness now CLICKS the toggle on the
+  invitation at 390px on both hall shapes and asserts `dir` flips.
+- **P0-2: the cinema dashboard reads in light mode.** Every card on a
+  venue-themed page now uses the venue's `surface` instead of fixed
+  white — ivory text on white read at ~1.4:1 on Summit Hall. A new
+  `tests/light-theme.test.ts` (20 tests) proves ink-on-surface ≥ 4.5:1
+  for EVERY venue's native light theme (the v1.3 tests only covered
+  derived dark palettes — that is how it slipped through).
+- **P1: honest empty states** ("No guests yet — add guests first."),
+  **empty new-event form** (no demo name/date), **one theme toggle**
+  on the general-link page, **the decided home headline** ("The
+  invitation that seats itself." + subline), **"Showing 20 of 27" +
+  Show all** for Still waiting (verified in the browser),
+  **"THE REAL PLACE" eyebrow dropped**, **guest counts on home cards**
+  (with proper Arabic plurals).
+- **P2: "Dashboard · Live"** (no double LIVE), **self-link removed**
+  from the dashboard bottom, **visible English/Arabic labels** on the
+  meal inputs (new-event form + Settings), **VIP label associated**
+  with its select for screen readers.
+- **Verified:** 147/147 tests (was 124; +20 light-theme, +3
+  guest-count), build passes, concurrency 24→1, light AND dark
+  harness runs PASS (no overlaps, no overflow, no console errors).
+  70 screenshots in `verify/v1.5/` (EN + AR, light + dark). See
+  `REPORT.md` §v1.5 for the per-finding root causes.
+- **After `git pull` (v1.5):** `npm run build` → `npm run start`.
+  No `npm install`, no DB step needed.
+
 ## December 2026 fix — what changed and why
 
 Shady ran v1 on his laptop and reported three things: it was very slow and
