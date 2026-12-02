@@ -1,4 +1,4 @@
-import { listVenues } from "@/lib/venues";
+import { listBuiltInVenues } from "@/lib/venues";
 import { layoutTablesForVenue } from "@/lib/events";
 import type { TableWithSeats } from "@/lib/types";
 import NewEventForm from "@/components/NewEventForm";
@@ -6,7 +6,14 @@ import NewEventForm from "@/components/NewEventForm";
 export const dynamic = "force-dynamic";
 
 export default function NewEventPage() {
-  const venues = listVenues();
+  // v2.4.1 (item 4, root fix part 2): the picker must NEVER receive a
+  // custom venue — not even as a prop. The v2.4 fix removed the
+  // "Saved halls" section, but the full venues array was still passed
+  // to the form: the name leaked into the RSC flight payload, and the
+  // main picker (filter: layout === shape) rendered the custom hall
+  // as a visible, selectable card. Filtering here, server-side, closes
+  // both holes at once; the form's own filter is the second layer.
+  const venues = listBuiltInVenues();
   // The layout preview the host sees in the picker is drawn from the
   // same layout data the booking engine uses — the layout IS the venue.
   // Each venue gets its OWN layout (round tables vs cinema rows), so

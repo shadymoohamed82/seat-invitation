@@ -2413,3 +2413,51 @@ removed), `src/components/SeatMap.tsx` (`tabular-nums`),
 (`checkNoSerifDigits`, party-2 guest walk, create-flow above-the-fold
 check), `verify/v2.4/` (screenshots), `README.md`, `DEPLOY.md`,
 `REPORT.md` (this file).
+
+## v2.4.1 — Item 4 root fix, part 2 (2 December 2026)
+
+**Correction to v2.4, found by its own live verification.** The v2.4
+fix removed the "Saved halls" section from the picker — but the live
+proof (create a custom venue, then check `/events/new`) caught that
+it was incomplete: the full venues array was still passed to the
+form, so the custom hall's name leaked into the RSC flight payload
+(1 occurrence in the page HTML), and after clicking "Round tables"
+the main picker rendered the hall as a visible, selectable card
+("Scratch Proof Hall · 40 Guests") — because its filter was
+`venue.layout === shape` with no `isCustom` exclusion, and a custom
+venue's layout is coerced to "round" or "cinema" in `mapVenueRow`.
+The v2.4 deployment (`dpl_9mpEguYpJCKuhG5SB8Mm96m5nna1`) shipped
+with item 4 incomplete; this round completes it and redeploys.
+
+Fix (two layers):
+1. `src/app/events/new/page.tsx` now passes `listBuiltInVenues()`
+   (new in `src/lib/venues.ts` — `listVenues()` filtered to
+   `!isCustom`) to the form. The client never receives a custom
+   venue row: no card, no RSC payload. `listVenues()` still returns
+   everything for the flows that need it (Duplicate, the event's own
+   venue lookup); the custom-creation flow keeps its photo/layout in
+   form state and never depended on the prop.
+2. `src/components/NewEventForm.tsx` main-picker filter is now
+   `!venue.isCustom && venue.layout === shape` — defense in depth
+   if any future caller passes unfiltered venues.
+
+Proof (scratch server, production build, custom venue row present):
+`/events/new` HTML contains the custom name 0 times (was 1), and the
+round picker shows only "The Grand Hall" (was: the custom hall as a
+selectable card). The harness now proves this every run: the
+`--guest` branch creates a custom venue via the API and asserts 0
+occurrences of its name in `/events/new` HTML.
+
+Tests: new `tests/venues.test.ts` (2) — `listBuiltInVenues` lists
+only built-ins; a created custom venue is in `listVenues()` but not
+in `listBuiltInVenues()`. `npm test`: **300/300** (was 298).
+`npm run build` green, `tsc --noEmit` clean. Harness light PASS on
+the fixed build (screenshots in `verify/v2.4.1/`).
+
+### Files changed in v2.4.1 (to be pushed to GitHub with this report)
+
+`src/app/events/new/page.tsx`, `src/lib/venues.ts`
+(`listBuiltInVenues`), `src/components/NewEventForm.tsx` (picker
+filter), `tests/venues.test.ts` (new, 2),
+`scripts/verify-screens.ts` (custom-venue HTML proof),
+`README.md`, `DEPLOY.md`, `REPORT.md` (this file).

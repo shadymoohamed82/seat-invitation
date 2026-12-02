@@ -921,7 +921,7 @@ export default function NewEventForm({
                 <p className="mt-4 text-sm opacity-70">{dict.themeCinemaFixed}</p>
               )}
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                {orderedVenues(venues.filter((venue) => venue.layout === shape)).map((venue) => (
+                {orderedVenues(venues.filter((venue) => !venue.isCustom && venue.layout === shape)).map((venue) => (
                   <button
                     key={venue.id}
                     type="button"

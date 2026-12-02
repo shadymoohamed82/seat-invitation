@@ -41,7 +41,7 @@ npm run start      # http://localhost:3000
 Useful commands:
 
 ```bash
-npm test                # vitest — 298 tests
+npm test                # vitest — 300 tests
 npm run test:concurrency # 24 parallel processes on one seat → exactly 1 winner
 npm run db:repair       # check + repair v1 hall layouts in the database (prints every event's status)
 npm run verify:screens  # screenshot every screen at 1280/390 px + check the map in the real browser
@@ -584,7 +584,12 @@ is a success screen at the top of the page, not the bottom of the
 form. (4) **Saved halls hidden (reverses the v2.3 decision):** custom
 venues no longer appear in the picker for anyone — reachable only via
 Duplicate until host accounts exist; the v2.3.1 startup cleanup stays
-as a safety net. (5) **Deleted events:** `deleteEvent` writes a
+as a safety net. **v2.4.1 correction:** the first v2.4 fix only
+removed the "Saved halls" section — the live proof caught the custom
+hall still rendering as a selectable card in the main picker (and its
+name in the page payload). The picker list is now built-ins only,
+server-side (`listBuiltInVenues`), plus a second filter in the form.
+See `REPORT.md` §v2.4.1. (5) **Deleted events:** `deleteEvent` writes a
 tombstone (`deleted_events` + `deleted_event_invites`) in the same
 transaction, so invite / ICS / version / general-link / public /
 dashboard surfaces answer **410** "This event was deleted by the
@@ -661,8 +666,9 @@ tests/               vitest: booking, check-in, parser, security, layout,
                      calendar, meal repair, postgres (pg-mem, Phase 2),
                      instrumentation + bridge cold-start (v2.1),
                      custom venue parser/generator/service/routes (v2.3),
-                     party size, event stats, tombstones (v2.4)
-                     (298 tests)
+                     party size, event stats, tombstones (v2.4),
+                     picker list built-ins only (v2.4.1)
+                     (300 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -670,7 +676,7 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 298 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem, party size, event stats, tombstones)
+npm test                # vitest — 300 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem, party size, event stats, tombstones)
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```

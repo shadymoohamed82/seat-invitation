@@ -360,6 +360,41 @@ async function main() {
       await ctx.close();
     }
 
+    // v2.4.1 (item 4, root fix part 2): create a custom venue through
+    // the API, then prove /events/new contains NO trace of it — the
+    // v2.4 fix removed the "Saved halls" section but still passed the
+    // full venues array to the form, so the name leaked into the RSC
+    // payload and the main picker rendered the hall as a selectable
+    // card. The picker list is built-ins only now (server-side), so
+    // the name must occur 0 times in the page HTML.
+    {
+      const layout = [
+        { label: "T-01", kind: "round", x: 37, y: 20, vip: true, seats: 10 },
+        { label: "T-02", kind: "round", x: 63, y: 20, vip: true, seats: 10 },
+        { label: "T-03", kind: "round", x: 24, y: 42, vip: false, seats: 10 },
+        { label: "T-04", kind: "round", x: 24, y: 61, vip: false, seats: 10 },
+      ];
+      const theme = { bg: "#171310", surface: "#241D18", ink: "#F5EFE6", muted: "#B8AFA2", gold: "#C9A227", goldDeep: "#8A6D1B", burgundy: "#6E1423" };
+      const res = await fetch(`${BASE}/api/events`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Harness Custom Venue Proof",
+          date: "2027-06-15T19:00",
+          customVenue: { name: "Harness Proof Hall", layout, theme },
+        }),
+      });
+      if (!res.ok) {
+        failures.push(`custom-venue proof: could not create the proof venue (HTTP ${res.status})`);
+      } else {
+        const html = await (await fetch(`${BASE}/events/new`)).text();
+        const hits = html.split("Harness Proof Hall").length - 1;
+        if (hits !== 0) {
+          failures.push(`custom-venue proof: /events/new HTML mentions the custom hall ${hits}x (must be 0)`);
+        }
+      }
+    }
+
     // Guest walk on the round hall (existing flow).
     await guestWalk(browser, token, "guest");
     // Guest walk on the cinema hall — same flow, rows instead of tables.

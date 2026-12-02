@@ -170,6 +170,19 @@ export function listVenues(): Venue[] {
   return found.map(mapVenue);
 }
 
+/**
+ * The picker list (v2.4.1, item 4): built-in halls ONLY. Custom
+ * venues are reachable only via Duplicate until host accounts exist —
+ * they must never reach the new-event form, not even as a prop (the
+ * RSC payload would carry their names, and the main picker would
+ * render them as selectable cards). `listVenues()` above still
+ * returns everything for the flows that need it (Duplicate, the
+ * event's own venue lookup).
+ */
+export function listBuiltInVenues(): Venue[] {
+  return listVenues().filter((v) => !v.isCustom);
+}
+
 export function getVenue(id: string): Venue | undefined {
   ensureVenues();
   const db = getDb();

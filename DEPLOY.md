@@ -274,25 +274,35 @@ Node `26.x`, framework `nextjs`).
   cannot resolve it in a DELETE — rewritten as `NOT IN`
   (fail-closed: `events.venue_id` is NOT NULL).
 
-### v2.4 — Shady's live-test fix round (TO DEPLOY — direct file upload; gitSource still 429s, do NOT call it)
+### v2.4 — Shady's live-test fix round (LIVE — deployment `dpl_9mpEguYpJCKuhG5SB8Mm96m5nna1`, READY 2026-12-02 ~15:57 EET; direct file upload, 96 files; gitSource still 429s, do NOT call it)
 - Full round in `REPORT.md` §v2.4: party-size guest flow, truthful
   zero line, host link at the top of the creation page, saved halls
   hidden, deleted-event tombstones (410s), counters sum to Invited +
   attendance redefined to arrived/invited, serif digits via
   `SansDigits`, check-in page assessed (no change — entry code is the
-  credential). `npm test` is **298/298** (18 new tests), `npm run
+  credential). `npm test` was **298/298** (18 new tests), `npm run
   build` green, `tsc --noEmit` clean, `npm run test:concurrency`
   24→1, harness light + dark PASS. No env changes, no new
   dependencies, no schema migration beyond the two new tombstone
   tables (created by the app's own `SCHEMA` on boot — the live Neon
   DB gets them the same way the local SQLite one did).
-- Live verification after deploy (TODO): 2-seat guest flow; counters
-  after 2+ check-ins; `/events/new` shows no custom halls even with
-  custom venue rows in the DB; deleted-event 410 surfaces; host link
-  above the fold on mobile; hold expiry (full 5-minute wait);
-  decline path EN+AR; QR decode with jsQR (physical phone camera
-  still the only true test — do NOT claim it). Demo event untouched;
-  no test data left on the live DB.
+- ⚠️ **Shipped with item 4 incomplete:** the live proof (create a
+  custom venue, check `/events/new`) caught the custom hall still
+  rendering as a selectable card in the main picker + its name in the
+  page payload. Fixed in v2.4.1 below (redeploy).
+
+### v2.4.1 — Item 4 root fix, part 2 (TO DEPLOY — direct file upload; gitSource still 429s, do NOT call it)
+- Full round in `REPORT.md` §v2.4.1: the v2.4 deploy
+  (`dpl_9mpEguYpJCKuhG5SB8Mm96m5nna1`, READY) shipped item 4
+  incomplete — the live proof caught the custom hall still rendering
+  as a selectable card in the main picker and its name in the page
+  payload. Fixed with a server-side picker list (`listBuiltInVenues`)
+  plus a second filter in the form. `npm test` is **300/300** (2 new
+  venue tests), `npm run build` green, `tsc --noEmit` clean, harness
+  light PASS on the fixed build. Redeploy by direct file upload (96
+  files); live-verify item 4 again first, then the rest of the v2.4
+  live list (2-seat flow, counters, deleted-event 410s, host link
+  above fold, hold expiry, decline path, QR decode).
 
 ### Still open (unchanged)
 - Git auto-deploy needs Shady's 1-minute dashboard click
