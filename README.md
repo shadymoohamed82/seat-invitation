@@ -41,7 +41,7 @@ npm run start      # http://localhost:3000
 Useful commands:
 
 ```bash
-npm test                # vitest — 300 tests
+npm test                # vitest — 301 tests
 npm run test:concurrency # 24 parallel processes on one seat → exactly 1 winner
 npm run db:repair       # check + repair v1 hall layouts in the database (prints every event's status)
 npm run verify:screens  # screenshot every screen at 1280/390 px + check the map in the real browser
@@ -668,7 +668,7 @@ tests/               vitest: booking, check-in, parser, security, layout,
                      custom venue parser/generator/service/routes (v2.3),
                      party size, event stats, tombstones (v2.4),
                      picker list built-ins only (v2.4.1)
-                     (300 tests)
+                     (301 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -676,7 +676,7 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 300 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem, party size, event stats, tombstones)
+npm test                # vitest — 301 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem, party size, event stats, tombstones)
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```

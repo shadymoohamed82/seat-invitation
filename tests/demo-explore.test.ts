@@ -83,6 +83,21 @@ describe("cleanupLiveVerificationEvents", () => {
     expect(cleanupLiveVerificationEvents()).toBe(0);
   });
 
+  it("also deletes the v2.4 orphan rule ('V24 Live Proof', tight cutoff)", () => {
+    // The v2.4 live-verification curl probe created the event and the
+    // truncated output lost its host secret — same pattern as the
+    // v2.2.1 orphan, but with a TIGHT cutoff: the verification
+    // driver's own fresh event shares the name, created after it.
+    const orphan = makeEvent("V24 Live Proof");
+    setCreatedAt(orphan.id, "2026-12-02T14:17:48.359Z");
+    const newer = makeEvent("V24 Live Proof");
+    setCreatedAt(newer.id, "2026-12-02T14:30:00.000Z");
+    expect(cleanupLiveVerificationEvents()).toBe(1);
+    expect(getEvent(orphan.id)).toBeUndefined();
+    expect(getEvent(newer.id)).toBeTruthy();
+    expect(cleanupLiveVerificationEvents()).toBe(0);
+  });
+
   it("the cutoff is after the v2.1 verification run", () => {
     expect(LIVE_VERIFICATION_CUTOFF).toBe("2026-12-03T00:00:00.000Z");
     expect("2026-12-02T10:08:15.192Z" < LIVE_VERIFICATION_CUTOFF).toBe(true);

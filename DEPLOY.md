@@ -304,6 +304,16 @@ Node `26.x`, framework `nextjs`).
   live list (2-seat flow, counters, deleted-event 410s, host link
   above fold, hold expiry, decline path, QR decode).
 
+### v2.4.2 — Orphaned live-test event cleanup rule (TO DEPLOY — direct file upload; gitSource still 429s, do NOT call it)
+- Full round in `REPORT.md` §v2.4.2: a curl probe during the v2.4
+  live verification created "V24 Live Proof" and lost its host
+  secret — the delete API cannot remove it, so one
+  `SCRATCH_CLEANUP_RULES` entry (exact name + tight cutoff
+  2026-12-02T14:20:00Z) removes it on the next cold start. `npm
+  test` is **301/301** (1 new test), `npm run build` green,
+  `tsc --noEmit` clean. After this deploy, verify the orphan is gone
+  from the home page, then run the full v2.4 live verification.
+
 ### Still open (unchanged)
 - Git auto-deploy needs Shady's 1-minute dashboard click
   (Project → Settings → Git → Connect Git Repository) — the MCP

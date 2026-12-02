@@ -81,6 +81,12 @@ export const SCRATCH_CLEANUP_RULES: Array<{ name: string; createdBefore: string 
   // v2.2.1 redeploy verification run: the agent's first delete-test
   // script crashed after creating the event, losing its host secret.
   { name: "Delete Test Dinner", createdBefore: LIVE_VERIFICATION_CUTOFF },
+  // v2.4 live-verification run: a curl probe created "V24 Live Proof"
+  // and the truncated output lost its host secret, so the delete API
+  // cannot remove it. Tight cutoff (orphan created 2026-12-02
+  // 14:17:48Z) — the verification driver's own fresh event shares the
+  // name but is created after the cutoff, so it is never touched.
+  { name: "V24 Live Proof", createdBefore: "2026-12-02T14:20:00.000Z" },
 ];
 
 export function cleanupLiveVerificationEvents(): number {

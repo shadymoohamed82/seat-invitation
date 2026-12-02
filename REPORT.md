@@ -2461,3 +2461,34 @@ the fixed build (screenshots in `verify/v2.4.1/`).
 filter), `tests/venues.test.ts` (new, 2),
 `scripts/verify-screens.ts` (custom-venue HTML proof),
 `README.md`, `DEPLOY.md`, `REPORT.md` (this file).
+
+## v2.4.2 — Cleanup rule for the orphaned live-test event (2 December 2026)
+
+During the v2.4 live verification, a curl probe created the "V24
+Live Proof" event on the live DB and the truncated output lost its
+host secret — so the delete API cannot remove it (same accident as
+the v2.2.1 "Delete Test Dinner" orphan, same established fix).
+The event is visible on the home page until the next deploy's cold
+start removes it, so this round exists only to remove it.
+
+Fix: one rule in `SCRATCH_CLEANUP_RULES` (`src/lib/demo.ts`) —
+exact name "V24 Live Proof" + tight cutoff
+`2026-12-02T14:20:00.000Z` (orphan created 14:17:48Z). The tight
+cutoff matters: the verification driver's own fresh event shares the
+name but is created after the cutoff, so no later cold start can
+touch it. The rule runs on every cold start (wired in
+`src/instrumentation.ts` since v2.2) and is naturally one-time —
+after the first run there is nothing left to delete. The live driver
+(`/tmp/live-v24.py`, not in the repo) was also hardened to retry
+transient transport failures (the first run died on an
+`IncompleteRead` cold-start reset).
+
+Tests: `tests/demo-explore.test.ts` +1 — the orphan (created
+14:17:48Z) is deleted, a same-name event created 14:30:00Z survives,
+second run deletes nothing. `npm test`: **301/301**. `npm run
+build` green, `tsc --noEmit` clean.
+
+### Files changed in v2.4.2 (to be pushed to GitHub with this report)
+
+`src/lib/demo.ts` (orphan rule), `tests/demo-explore.test.ts` (+1),
+`README.md`, `DEPLOY.md`, `REPORT.md` (this file).
