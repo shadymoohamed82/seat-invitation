@@ -97,6 +97,14 @@ export const SCRATCH_CLEANUP_IDS: Array<{ id: string; why: string }> = [
   // (Shady deleted it himself, or a still-running process did) —
   // the rule stays as a guard and is a no-op while it is absent.
   { id: "dbcadcac-946b-4362-98be-79428407e118", why: "Dinner (Shady test, host key lost)" },
+  // v2.6 live verification, 2026-12-02 ~21:5x EET: four hall-type test
+  // events created by the verify script, whose host secrets were lost
+  // (the script read body.id from a wrapped response and saved
+  // nothing). Deleted by id on the next cold start — never by name.
+  { id: "e2fffb2a-511c-4ca0-9402-672db918cedd", why: "V26 Gala Test (v2.6 live verify, host secret lost)" },
+  { id: "12a33f39-556b-41eb-9361-b7dbce2c9d7e", why: "V26 Cabaret Test (v2.6 live verify, host secret lost)" },
+  { id: "7495d564-f8b2-4207-b04c-144a85c49b03", why: "V26 Theatre Test (v2.6 live verify, host secret lost)" },
+  { id: "819b17ee-388b-4f9f-8998-56d10c045b8d", why: "V26 Garden Test (v2.6 live verify, host secret lost)" },
 ];
 
 export const SCRATCH_CLEANUP_RULES: Array<{ name: string; createdBefore: string }> = [

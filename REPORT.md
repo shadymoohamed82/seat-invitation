@@ -3493,11 +3493,12 @@ segment-correct defaults:
 
 ### Test results (this round)
 
-- `npm test`: **501 passed / 0 failed** (was 393 at v2.5.1; +108
-  tests, of which 53 are new v2.6 files: hall-types 13,
+- `npm test`: **505 passed / 0 failed** (was 393 at v2.5.1; +112
+  tests, of which 57 are new v2.6 files: hall-types 13,
   parse-venue-v26 13, host-recovery 12, keep-apart 6, change-booking 7,
-  access-deadline 6, vision 8, door-v26 2 — the remaining +55 are
-  pre-existing tests whose counts moved with the new seed data).
+  access-deadline 6, vision 8, door-v26 2, live-gate-regression 4 —
+  the remaining +55 are pre-existing tests whose counts moved with
+  the new seed data).
 - `npm run build`: green.
 - `npm run test:concurrency`: **24 attempts → exactly 1 winner**,
   1 booking in the DB.
@@ -3505,8 +3506,8 @@ segment-correct defaults:
   DB): **PASS** light and dark, EN + AR — no overlapping tables,
   no overflow, no console errors.
 - Full-suite note: on this VM the default parallel run OOM-killed a
-  worker once (2 OOM kills recorded); the green 501/501 run used
-  `--maxWorkers=1` (157s). The earlier parallel run had 499/501 with
+  worker once (2 OOM kills recorded); the green 505/505 run used
+  `--maxWorkers=1` (76s). The earlier parallel run had 499/501 with
   the only 2 failures being the vision gate test data — fixed since
   (long-table height + zone placement), and the single-worker run
   confirms them green.
@@ -3516,6 +3517,46 @@ segment-correct defaults:
   correction, bare-stage fallback, `assumedFields` six fields only,
   vision long-table footprint, keep-apart suggestions needing a
   run-local map (DB cannot see suggestions).
+
+### Live bug found by live verification — and fixed (banquet 400)
+
+Live verification caught what no unit test did: creating a Banquet
+event returned **400 "This hall cannot be drawn — T-01 overlaps
+STAGE by 34.8% × 0.0%"**. Root cause: the banquet generator gated
+itself against a feature list WITHOUT the stage, while the creation
+path (`createEvent`) re-validates the stored layout against the
+DEFAULT features (stage included) — and the banquet head table at
+y 13 sat on the stage bar (y 2–9) the map draws. The same
+disagreement existed for every parser head-table hall (the custom
+path re-validates the same way). The unit tests only exercised each
+generator's own gate, never the creation-path gate — that is why it
+slipped through.
+
+Fix (one geometry, one gate — `src/lib/custom-venue.ts`): the head
+table now sits at **y 17**, below the stage bar at every rendered
+width (footprint top > 9 at 560/358/326/256); the round rows shift
+**+15** and shrink to **compact scale** when a head table takes the
+front (stage + head table + full-size rows + entrance do not fit in
+one hall); `validateHallSpec` refuses a head table with more than
+**20 round tables** with a clear reason; and both generators now
+prove their maps with the **default gate** (`validateCustomLayout`
+with no feature list) — exactly the gate creation uses. Regression
+coverage: `tests/live-gate-regression.test.ts` (4) — every hall-type
+venue creates an event through `createEventWithHostSecret`, a parser
+head-table hall survives the full custom-venue path, the head table
+clears the stage at all widths, 20 round tables fit / 21 refused
+with the reason. The four orphan test events the first live run left
+behind (host secrets lost to a script bug — see below) are in
+`SCRATCH_CLEANUP_IDS` in `src/lib/demo.ts` and are deleted on the
+next cold start.
+
+Live-verification script bug (own goal, fixed): the first live run
+read `body.id` from the create response, but the response wraps the
+event (`body.event.id`) — the script saved no host secrets, so the
+four events it created (gala, cabaret, theatre, garden) could not be
+deleted through the API. They are the four IDs in
+`SCRATCH_CLEANUP_IDS` above. The script now reads the wrapped shape
+and saves hostSecret + recoveryCode.
 
 ### Live verification
 

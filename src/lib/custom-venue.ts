@@ -197,6 +197,15 @@ export function validateHallSpec(spec: HallSpec): string[] {
   if (!n(spec.roundTables) || !Number.isInteger(spec.roundTables) || spec.roundTables < 0 || spec.roundTables > MAX_ROUND_TABLES) {
     problems.push(`Round tables must be between 0 and ${MAX_ROUND_TABLES}.`);
   }
+  // v2.6 (live fix): a head table takes the front of the room — stage
+  // + head table + round rows + entrance only fit 20 round tables.
+  // Refused here with a reason, not by a bare "does not fit" at the
+  // gate: the host described a hall, they deserve to know the limit.
+  if (spec.headTable && n(spec.roundTables) && spec.roundTables > 20) {
+    problems.push(
+      "A head table leaves room for 20 round tables at most — use fewer round tables, or drop the head table.",
+    );
+  }
   if (!n(spec.seatsPerRound) || !Number.isInteger(spec.seatsPerRound) || spec.seatsPerRound < 6 || spec.seatsPerRound > 12) {
     problems.push("Round tables hold 6 to 12 seats.");
   }
@@ -288,7 +297,13 @@ export function validateHallSpec(spec: HallSpec): string[] {
   if (spec.roundTables > 0) {
     const cols = columnsFor(spec.roundTables);
     const rows = Math.ceil(spec.roundTables / cols);
-    const scale = roundTableScale(spec.roundTables);
+    // v2.6 (live fix): with a head table the round tables shrink to
+  // compact scale — stage + head table + full-size rows + entrance
+  // do not fit in one hall, and the host's hall must not silently
+  // lose its last row to the entrance.
+  const scale = spec.headTable
+    ? Math.min(roundTableScale(spec.roundTables), COMPACT_SCALE)
+    : roundTableScale(spec.roundTables);
     const ys = rowYs(rows, scale);
     // v2.6: a head table at the front pushes the round rows down by
     // the head table's height plus a gap — the fit check must count it.
@@ -387,15 +402,26 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
   const tables: TableSpec[] = [];
   const notes: string[] = [];
   let n = 0;
-  const scale = roundTableScale(spec.roundTables);
+  // v2.6 (live fix): with a head table the round tables shrink to
+  // compact scale — stage + head table + full-size rows + entrance
+  // do not fit in one hall, and the host's hall must not silently
+  // lose its last row to the entrance.
+  const scale = spec.headTable
+    ? Math.min(roundTableScale(spec.roundTables), COMPACT_SCALE)
+    : roundTableScale(spec.roundTables);
   const cols = columnsFor(spec.roundTables);
   const xs = spec.roundTables === 1 ? [50] : COLUMN_X[cols];
   const rows = spec.roundTables === 0 ? 0 : Math.ceil(spec.roundTables / cols);
   const ys = rowYs(rows, scale);
   // v2.6 (P1-1): a head table is drawn FIRST, at the front — a long
   // table lying along the top of the hall — and the round rows start
-  // 10% lower so nothing sits on it. Its seat count is rounded down
-  // to even, like every long table.
+  // 15% lower so nothing sits on it. Its seat count is rounded down
+  // to even, like every long table. y 17 (not 12): the map draws the
+  // stage bar at y 2–9, and the head table's footprint must start
+  // below it — at y 12 the head table sat ON the stage, and the
+  // creation-path gate (which checks the stage) refused the hall
+  // live while the generator's own gate (which skipped the stage)
+  // passed it. One geometry, one gate.
   if (spec.headTable) {
     const headSeats = (spec.headTableSeats ?? 12) % 2 === 0 ? (spec.headTableSeats ?? 12) : (spec.headTableSeats ?? 12) - 1;
     n++;
@@ -403,14 +429,14 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
       label: `T-${String(n).padStart(2, "0")}`,
       kind: "long",
       x: 50,
-      y: 12,
+      y: 17,
       vip: true,
       seats: headSeats,
       hPct: longTableHeightPct(headSeats),
       orient: "h",
       displayName: "Head Table",
     });
-    for (let i = 0; i < ys.length; i++) ys[i] += 10;
+    for (let i = 0; i < ys.length; i++) ys[i] += 15;
     notes.push("The head table sits at the front of the hall, facing the room.");
   }
   // v2.6 (P1-1): mixed table groups — the round tables are drawn
@@ -497,14 +523,12 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
     }
   }
   // The generator proves its own map: a failing layout is a generator
-  // bug, caught here — never a map the host sees.
-  // v2.6: a hall with a head table has no stage bar in the same spot —
-  // the head table IS the front of the room — so the gate checks it
-  // against the entrance (and the dance floor) only, not the stage.
-  const gateFeatures: HallFeature[] = spec.headTable
-    ? [ENTRANCE_FEATURE, ...(danceFloor ? [DANCE_FLOOR_FEATURE] : [])]
-    : layoutFeatures(danceFloor);
-  const failures = validateCustomLayout(tables, gateFeatures);
+  // bug, caught here — never a map the host sees. The gate is the
+  // DEFAULT gate (no feature list): exactly the gate createEvent,
+  // createCustomVenue and updateVenueLayout use on the stored layout.
+  // A generator that gated against a different feature list than
+  // creation is how the banquet hall passed its tests and failed live.
+  const failures = validateCustomLayout(tables);
   if (failures.length > 0) {
     throw new Error(
       `This hall does not fit — ${failures[0]}`,
@@ -803,7 +827,7 @@ export function generateBanquetLayout(longTables = 4, seatsPerLong = 16): HallTy
       label: "T-01",
       kind: "long",
       x: 50,
-      y: 13,
+      y: 17,
       vip: true,
       seats: headSeats,
       hPct: longTableHeightPct(headSeats),
@@ -826,7 +850,12 @@ export function generateBanquetLayout(longTables = 4, seatsPerLong = 16): HallTy
     });
   }
   const features: HallFeature[] = [ENTRANCE_FEATURE];
-  const failures = validateCustomLayout(tables, features);
+  // Default gate (stage included): the banquet has no stage feature
+  // of its own, but the creation path re-validates the stored layout
+  // against the default features — the generator must prove what
+  // creation proves, or the hall passes its tests and fails live
+  // (v2.6 live bug: head table at y 13 sat on the stage bar).
+  const failures = validateCustomLayout(tables);
   if (failures.length > 0) throw new Error(`This hall does not fit — ${failures[0]}`);
   return {
     tables,
