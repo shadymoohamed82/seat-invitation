@@ -333,7 +333,7 @@ Node `26.x`, framework `nextjs`).
   after 2 check-ins, 2nd-scan rule, deleted-event 410s, QR decode
   with jsQR).
 
-### v2.5 — Shady's second live-test fix round (LIVE — deployment `TBD`, READY 2026-12-02; direct file upload, 98 files; gitSource still 429s, do NOT call it)
+### v2.5 — Shady's second live-test fix round (LIVE — deployment `dpl_81hdmV5pFEqRGCuxdUrMfKig8Afi`, READY 2026-12-02 ~21:06 EET; GitHub commit `2d07cb83`; direct file upload, 98 files; gitSource still 429s, do NOT call it)
 - Full round in `REPORT.md` §v2.5: big halls to 300 seats, party
   shortfall refusal + declared shrink, meals per seat, custom
   questions + guest notes, .ics Africa/Cairo (DST-aware), check-in
@@ -364,7 +364,14 @@ Node `26.x`, framework `nextjs`).
   17:57–18:08Z, and "V25 UI Create" had no rule. Cutoffs moved to
   18:15:00Z for "V25 Live Proof", "A"×120 and the new
   "V25 UI Create" rule. Verified live after this deploy: home
-  lists only the demo event (0 guests, 120 seats).
+  lists only the demo event (0 guests, 120 seats); `/api/events`
+  lists exactly 1 event; demo reset without credentials still 401.
+- **Deploy note:** the first `create_deployment` with the 98 files
+  referenced by `{file, sha, size}` failed 400 `missing_files` —
+  blobs referenced from the previous deployment's store did not
+  resolve, so all 98 files were uploaded with `upload_file` first
+  (0 failures), then the same `create_deployment` succeeded. Do not
+  rely on cross-deployment blob references; upload first.
 - Finisher live probes (31/31, fresh events deleted afterwards):
   300-seat hall accepted live (201, 300 seats, 30 tables), party
   shortfall refusal 409 + declared shrink, invited counts people
