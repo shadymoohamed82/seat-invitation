@@ -105,6 +105,13 @@ export const SCRATCH_CLEANUP_IDS: Array<{ id: string; why: string }> = [
   { id: "12a33f39-556b-41eb-9361-b7dbce2c9d7e", why: "V26 Cabaret Test (v2.6 live verify, host secret lost)" },
   { id: "7495d564-f8b2-4207-b04c-144a85c49b03", why: "V26 Theatre Test (v2.6 live verify, host secret lost)" },
   { id: "819b17ee-388b-4f9f-8998-56d10c045b8d", why: "V26 Garden Test (v2.6 live verify, host secret lost)" },
+  // v2.6 live verification, second run, 2026-12-02 ~22:08 EET: the
+  // verify script saved host secrets to /tmp/v26-live.json and the
+  // file was deleted before cleanup ran. Same pattern as above.
+  { id: "bbaaf32d-28d0-4fa4-a115-92bee5c95698", why: "V26 Gala Test, 2nd run (v2.6 live verify, host secret lost)" },
+  { id: "ad07f339-e46f-4255-a611-d567f971f39b", why: "V26 Cabaret Test, 2nd run (v2.6 live verify, host secret lost)" },
+  { id: "b7f4fc1a-630e-4ba8-8962-09a75b48bcc8", why: "V26 Theatre Test, 2nd run (v2.6 live verify, host secret lost)" },
+  { id: "151ef5e6-a558-43c9-8798-db5ecc22fca4", why: "V26 Garden Test, 2nd run (v2.6 live verify, host secret lost)" },
 ];
 
 export const SCRATCH_CLEANUP_RULES: Array<{ name: string; createdBefore: string }> = [
