@@ -3493,10 +3493,10 @@ segment-correct defaults:
 
 ### Test results (this round)
 
-- `npm test`: **505 passed / 0 failed** (was 393 at v2.5.1; +112
-  tests, of which 57 are new v2.6 files: hall-types 13,
+- `npm test`: **506 passed / 0 failed** (was 393 at v2.5.1; +113
+  tests, of which 58 are new v2.6 files: hall-types 13,
   parse-venue-v26 13, host-recovery 12, keep-apart 6, change-booking 7,
-  access-deadline 6, vision 8, door-v26 2, live-gate-regression 4 —
+  access-deadline 6, vision 8, door-v26 2, live-gate-regression 5 —
   the remaining +55 are pre-existing tests whose counts moved with
   the new seed data).
 - `npm run build`: green.
@@ -3541,14 +3541,41 @@ one hall); `validateHallSpec` refuses a head table with more than
 **20 round tables** with a clear reason; and both generators now
 prove their maps with the **default gate** (`validateCustomLayout`
 with no feature list) — exactly the gate creation uses. Regression
-coverage: `tests/live-gate-regression.test.ts` (4) — every hall-type
+coverage: `tests/live-gate-regression.test.ts` (5) — every hall-type
 venue creates an event through `createEventWithHostSecret`, a parser
 head-table hall survives the full custom-venue path, the head table
 clears the stage at all widths, 20 round tables fit / 21 refused
-with the reason. The four orphan test events the first live run left
+with the reason, and `ensureVenues` refreshes a stale hall-type row
+while leaving a custom row untouched. The four orphan test events the first live run left
 behind (host secrets lost to a script bug — see below) are in
 `SCRATCH_CLEANUP_IDS` in `src/lib/demo.ts` and are deleted on the
 next cold start.
+
+### Second live bug — stale seeded banquet row (found by the re-run)
+
+The head-table fix shipped — and the banquet still failed live with
+the SAME 400. The generator was fixed, but the live DB row was not:
+`ensureVenues` used INSERT OR IGNORE, so the first v2.6 deploy had
+seeded the banquet row with the OLD layout (head table y 13) and no
+later deploy ever re-seeded it. The tests passed on the NEW
+generator; live creation validated the OLD stored layout.
+
+Fix (`src/lib/venues.ts`): hall-type rows are GENERATED, never
+user-edited, so `ensureVenues` now refreshes their stored
+`layout_json` / `features_json` / `capacity` from the generator on
+every seed run (custom rows, `hall_type` NULL, are never touched).
+Regression test added to `tests/live-gate-regression.test.ts`: corrupt
+the stored banquet map to y 13, re-seed, assert it comes back y 17 —
+and a custom venue row stays byte-identical. (Side finding while
+writing that test: `getVenue` re-seeds first, so a test must read the
+raw row to assert a corruption stuck.)
+
+Two "failures" in the same live run were script bugs, not product
+bugs: the verify script treated the GET status as the host signal,
+but `GET /api/events/[id]` is public 200 — the `host` flag is the
+signal. Re-checked live with the flag: a revoked deputy reads
+`host: false`, the host secret reads `host: true`, a garbage secret
+reads `host: false`. The script now checks the flag.
 
 Live-verification script bug (own goal, fixed): the first live run
 read `body.id` from the create response, but the response wraps the

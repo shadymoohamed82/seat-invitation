@@ -245,6 +245,26 @@ export function ensureVenues(): void {
       features ? JSON.stringify(features) : null,
       v.hallType,
     );
+    // v2.6 (live fix): hall-type rows are GENERATED, never user-edited
+    // — so the seed refreshes their stored map every time it runs.
+    // INSERT OR IGNORE alone left a stale map behind: the first v2.6
+    // deploy seeded the banquet row with its head table at y 13, and
+    // the fixed generator (y 17) never reached the live row, so
+    // creating a banquet event kept failing 400 on the OLD layout
+    // while every test passed on the NEW generator. Custom rows
+    // (hall_type NULL) are never touched here.
+    if (v.hallType && layoutJson) {
+      const seats = layoutJson.reduce((n, t) => n + t.seats, 0);
+      db.prepare(
+        `UPDATE venues SET layout_json = ?, features_json = ?, capacity = ?
+         WHERE id = ? AND hall_type IS NOT NULL`,
+      ).run(
+        JSON.stringify(layoutJson),
+        features ? JSON.stringify(features) : null,
+        seats,
+        v.id,
+      );
+    }
   }
   // Demo venues never carry a photo: if an older database still has the
   // hardcoded demo photos, clear them. An organizer-provided photo is

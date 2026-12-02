@@ -10,10 +10,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { useTempDb } from "./setup";
+import { getDb } from "@/lib/db";
 import { createEventWithHostSecret } from "@/lib/events";
 import { createCustomVenue, ensureVenues, getVenue } from "@/lib/venues";
 import { generateLayout, validateHallSpec } from "@/lib/custom-venue";
-import { parseVenueDescription } from "@/lib/parse-venue";
+import { parseVenueDescription, type HallSpec } from "@/lib/parse-venue";
 import { tableFootprint } from "@/lib/layout";
 import { DEFAULT_VENUES } from "@/lib/venues";
 
@@ -86,24 +87,83 @@ describe("creation-path gate (live regression)", () => {
   });
 
   it("a head table fits 20 round tables and refuses 21 with a reason", () => {
-    const base = {
+    const base: HallSpec = {
+      roundTables: 0,
       seatsPerRound: 10,
       longTables: 0,
       seatsPerLong: 10,
       vipTables: 0,
+      danceFloor: false,
+      tableGroups: null,
       headTable: true,
       headTableSeats: 12,
-      danceFloor: false,
       stagePosition: "front",
       stageSize: "large",
       screen: false,
       auctionArea: false,
       entrancePosition: "centre",
-    } as never;
+    };
     expect(() => generateLayout({ ...base, roundTables: 20 })).not.toThrow();
     expect(validateHallSpec({ ...base, roundTables: 21 })).toContain(
       "A head table leaves room for 20 round tables at most — use fewer round tables, or drop the head table.",
     );
     expect(() => generateLayout({ ...base, roundTables: 21 })).toThrowError(/20 round tables at most/);
+  });
+
+  it("ensureVenues refreshes a stale hall-type row — and never touches a custom row", () => {
+    ensureVenues();
+    // Corrupt the stored banquet map the way the first v2.6 deploy
+    // left it (head table at y 13, on the stage bar).
+    const stale = getVenue("banquet-hall")!.layoutJson!;
+    const corrupted = stale.map((t) =>
+      t.displayName === "Head Table" ? { ...t, y: 13 } : t,
+    );
+    getDb()
+      .prepare(`UPDATE venues SET layout_json = ? WHERE id = 'banquet-hall'`)
+      .run(JSON.stringify(corrupted));
+    // Read the RAW row: getVenue() re-seeds first, which would
+    // refresh the corruption away before we can assert it stuck.
+    const rawStale = getDb()
+      .prepare(`SELECT layout_json FROM venues WHERE id = 'banquet-hall'`)
+      .get() as { layout_json: string };
+    expect(
+      (JSON.parse(rawStale.layout_json) as Array<{ y: number }>)[0].y,
+    ).toBe(13);
+    // A custom venue must survive the seed untouched.
+    const custom = createCustomVenue({
+      name: "Untouched Custom",
+      layout: generateLayout({
+        roundTables: 4,
+        seatsPerRound: 8,
+        longTables: 0,
+        seatsPerLong: 10,
+        vipTables: 0,
+        danceFloor: false,
+        tableGroups: null,
+        headTable: false,
+        stagePosition: "front",
+        stageSize: "large",
+        screen: false,
+        auctionArea: false,
+        entrancePosition: "centre",
+      } as never).tables,
+      theme: {
+        bg: "#FAF6EF",
+        surface: "#FFFDF8",
+        ink: "#3B2A1E",
+        muted: "#6B543F",
+        gold: "#C9A227",
+        goldDeep: "#B08D3C",
+        burgundy: "#6D1A2D",
+      },
+    });
+    const customBefore = JSON.stringify(getVenue(custom.id)!.layoutJson);
+    ensureVenues();
+    // The stale banquet map is refreshed to the current generator.
+    const refreshed = getVenue("banquet-hall")!.layoutJson!;
+    expect(refreshed[0].y).toBe(17);
+    expect(refreshed[0].displayName).toBe("Head Table");
+    // The custom row is byte-identical.
+    expect(JSON.stringify(getVenue(custom.id)!.layoutJson)).toBe(customBefore);
   });
 });
