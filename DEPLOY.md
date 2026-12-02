@@ -228,6 +228,24 @@ Node `26.x`, framework `nextjs`).
   created in this verification. v2.2 is now fully live AND fully
   pushed to GitHub (see `REPORT.md` §v2.2 files lists).
 
+### v2.3 — Custom Venue (LIVE — deployment `dpl_Rk7VsMQGKYEZ7wEMs9Zuv8aarCbp`, READY 2026-12-02 ~14:26 EET)
+- Full round in `REPORT.md` §v2.3: free-text venue descriptions
+  (EN+AR) → generated hall map → review → tap-to-correct editor →
+  map lock after first booking; photos stored in the DB as data
+  URLs (Vercel Blob free tier checked: Hobby 1 GB storage / 10 GB
+  transfer / 10,000 simple + 2,000 advanced ops per month — fits,
+  but no Blob store exists on the project, so the plan's DB fallback
+  ships). `npm test` is **275/275**, `npm run build` green,
+  `npm run test:concurrency` 24→1, `npm run verify:screens -- --guest`
+  EN+AR light+dark PASS on the final build. Deployed by direct file
+  upload (96 files; gitSource still 429s — do NOT call
+  `create_deployment` with `gitSource`). Live verification passed
+  (see `REPORT.md` §v2.3): AR + EN descriptions, photo stored as a
+  411,959-char data URL and read back, table correction 10→8 seats,
+  full guest flow with double-scan proof, map lock 403 after
+  booking, demo pristine, verification events deleted afterwards —
+  home lists only the demo.
+
 ### Still open (unchanged)
 - Git auto-deploy needs Shady's 1-minute dashboard click
   (Project → Settings → Git → Connect Git Repository) — the MCP

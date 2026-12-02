@@ -1,0 +1,274 @@
+/**
+ * Custom-venue generator tests (v2.3, §2.4) — the full matrix plus a
+ * property-style sweep at all four rendered widths (560/358/326/256).
+ * The generator either returns a map that passes checkLayout
+ * everywhere, or refuses with a clean reason — never a broken map.
+ */
+import { describe, expect, it } from "vitest";
+import {
+  checkLayout,
+  type TableSpec,
+} from "@/lib/layout";
+import {
+  DEFAULT_HALL_SPEC,
+  type HallSpec,
+} from "@/lib/parse-venue";
+import {
+  generateLayout,
+  nextFreeSlot,
+  tablesToSpec,
+  validateCustomLayout,
+  validateHallSpec,
+} from "@/lib/custom-venue";
+
+const WIDTHS = [560, 358, 326, 256];
+
+function spec(patch: Partial<HallSpec>): HallSpec {
+  return { ...DEFAULT_HALL_SPEC, ...patch };
+}
+
+describe("the standard hall", () => {
+  it("generates the approved shape: 8 round × 10 + 2 long × 20 = 120 seats", () => {
+    const { tables, danceFloor } = generateLayout(DEFAULT_HALL_SPEC);
+    expect(tables).toHaveLength(10);
+    expect(tables.filter((t) => t.kind === "round")).toHaveLength(8);
+    expect(tables.filter((t) => t.kind === "long")).toHaveLength(2);
+    expect(tables.reduce((n, t) => n + t.seats, 0)).toBe(120);
+    expect(danceFloor).toBe(true);
+  });
+
+  it("labels T-01…T-10 in reading order, VIP the front two, long tables last", () => {
+    const { tables } = generateLayout(DEFAULT_HALL_SPEC);
+    expect(tables.map((t) => t.label)).toEqual([
+      "T-01", "T-02", "T-03", "T-04", "T-05",
+      "T-06", "T-07", "T-08", "T-09", "T-10",
+    ]);
+    expect(tables.filter((t) => t.vip).map((t) => t.label)).toEqual(["T-01", "T-02"]);
+    expect(tables[8]).toMatchObject({ kind: "long", x: 6.5, y: 61, seats: 20 });
+    expect(tables[9]).toMatchObject({ kind: "long", x: 93.5, y: 61, seats: 20 });
+    // Front row is nearest the stage (smallest y), left to right.
+    expect(tables[0].y).toBeLessThan(tables[2].y);
+    expect(tables[0].x).toBeLessThan(tables[1].x);
+  });
+
+  it("is deterministic — the same spec draws the same hall", () => {
+    expect(generateLayout(spec({ roundTables: 12, longTables: 0 }))).toEqual(
+      generateLayout(spec({ roundTables: 12, longTables: 0 })),
+    );
+  });
+
+  it("passes checkLayout at every rendered width", () => {
+    const { tables } = generateLayout(DEFAULT_HALL_SPEC);
+    for (const w of WIDTHS) expect(checkLayout(tables, w)).toEqual([]);
+  });
+});
+
+describe("the full matrix", () => {
+  it.each([1, 4, 6, 8, 9, 12, 16])(
+    "roundTables=%i × seats 6/8/10/12 × long 0/1/2 × VIP 0/2/4: seat total, labels, front VIP, clean at all widths",
+    (roundTables) => {
+      for (const seats of [6, 8, 10, 12]) {
+        for (const longTables of [0, 1, 2]) {
+          for (const vipTables of [0, 2, 4]) {
+            const s = spec({ roundTables, seatsPerRound: seats, longTables, vipTables });
+            const invalid =
+              (longTables > 0 && roundTables > 8) || vipTables > roundTables;
+            if (invalid) {
+              expect(() => generateLayout(s)).toThrow();
+              continue;
+            }
+            const { tables } = generateLayout(s);
+            expect(tables.reduce((n, t) => n + t.seats, 0)).toBe(
+              roundTables * seats + longTables * 20,
+            );
+            expect(tables.map((t) => t.label)).toEqual(
+              tables.map((_, i) => `T-${String(i + 1).padStart(2, "0")}`),
+            );
+            expect(tables.filter((t) => t.vip)).toHaveLength(vipTables);
+            // VIP tables are the front ones (smallest y, then leftmost x).
+            const sorted = [...tables]
+              .filter((t) => t.kind === "round")
+              .sort((a, b) => a.y - b.y || a.x - b.x);
+            expect(sorted.slice(0, vipTables).every((t) => t.vip)).toBe(true);
+            expect(
+              validateCustomLayout(tables),
+              `round=${roundTables} seats=${seats} long=${longTables} vip=${vipTables}`,
+            ).toEqual([]);
+          }
+        }
+      }
+    },
+  );
+});
+
+describe("property sweep", () => {
+  it("every (round 1–16 × seats {6,8,10,12} × long {0,2}) either passes checkLayout or refuses cleanly — never a broken map", () => {
+    for (let round = 1; round <= 16; round++) {
+      for (const seats of [6, 8, 10, 12]) {
+        for (const long of [0, 2]) {
+          const s = spec({ roundTables: round, seatsPerRound: seats, longTables: long, vipTables: 2 });
+          let made: { tables: TableSpec[] } | null = null;
+          let error: string | null = null;
+          try {
+            made = generateLayout(s);
+          } catch (err) {
+            error = err instanceof Error ? err.message : String(err);
+          }
+          if (made) {
+            expect(
+              validateCustomLayout(made.tables),
+              `round=${round} seats=${seats} long=${long}`,
+            ).toEqual([]);
+          } else {
+            // A clean refusal names the problem in plain language.
+            expect(error).toMatch(/./);
+            expect(error).not.toMatch(/undefined|NaN/);
+          }
+        }
+      }
+    }
+  });
+});
+
+describe("columns, dance floor and long tables", () => {
+  it("9–12 round tables use 3 columns and lose the dance floor (with a note)", () => {
+    const made = generateLayout(spec({ roundTables: 12, longTables: 0 }));
+    expect(new Set(made.tables.filter((t) => t.kind === "round").map((t) => t.x)).size).toBe(3);
+    expect(made.danceFloor).toBe(false);
+    expect(made.notes).toContain("No dance floor fits with this many tables.");
+    expect(validateCustomLayout(made.tables)).toEqual([]);
+  });
+
+  it("13–16 round tables use 4 columns", () => {
+    const made = generateLayout(spec({ roundTables: 16, longTables: 0 }));
+    expect(new Set(made.tables.filter((t) => t.kind === "round").map((t) => t.x)).size).toBe(4);
+    expect(made.tables).toHaveLength(16);
+    expect(validateCustomLayout(made.tables)).toEqual([]);
+  });
+
+  it("one round table is centred, clear of the stage and the dance floor", () => {
+    const { tables } = generateLayout(spec({ roundTables: 1, longTables: 0, vipTables: 0 }));
+    expect(tables).toHaveLength(1);
+    expect(tables[0].x).toBe(50);
+    expect(validateCustomLayout(tables)).toEqual([]);
+  });
+
+  it("long tables + more than 8 round tables is refused, with the reason", () => {
+    // The plan's "drop to 3 columns" cannot work: at 3 columns the
+    // side column's footprint already overlaps the long table
+    // (proved by checkLayout, ~1.7% in x) — so the generator refuses
+    // instead of silently redrawing.
+    expect(() => generateLayout(spec({ roundTables: 9, longTables: 1 }))).toThrow(
+      /sides free/,
+    );
+    expect(validateHallSpec(spec({ roundTables: 12, longTables: 2 }))).toEqual([
+      expect.stringMatching(/sides free/),
+    ]);
+  });
+
+  it("an odd long-table seat count rounds down to even", () => {
+    const { tables } = generateLayout(spec({ roundTables: 4, longTables: 1, seatsPerLong: 19 }));
+    expect(tables.find((t) => t.kind === "long")?.seats).toBe(18);
+  });
+
+  it("the capacity cap refuses over 300 seats (server gate, hand-made layout)", () => {
+    // A generated spec can never reach 300 (16×12 + 2×20 = 232 is
+    // the geometric max), so the cap is proven on a hand-made layout
+    // through the same gate the server uses.
+    const big: TableSpec[] = Array.from({ length: 16 }, (_, i) => ({
+      label: `T-${String(i + 1).padStart(2, "0")}`,
+      kind: "round" as const,
+      x: 50,
+      y: 50,
+      vip: false,
+      seats: 20,
+    }));
+    expect(validateCustomLayout(big)).toEqual([
+      expect.stringMatching(/up to 300 seats/),
+    ]);
+    // …and the largest drawable spec stays under it.
+    expect(
+      validateHallSpec(spec({ roundTables: 16, seatsPerRound: 12, longTables: 0 })),
+    ).toEqual([]);
+  });
+
+  it("more than 16 round tables is refused", () => {
+    expect(validateHallSpec(spec({ roundTables: 17 }))).toEqual([
+      expect.stringMatching(/between 0 and 16/),
+    ]);
+  });
+
+  it("a hall with no tables at all is refused", () => {
+    expect(validateHallSpec(spec({ roundTables: 0, longTables: 0, vipTables: 0 }))).toEqual([
+      expect.stringMatching(/at least one table/),
+    ]);
+  });
+
+  it("editing the seat count never renumbers a table", () => {
+    const a = generateLayout(spec({ roundTables: 6, seatsPerRound: 8 }));
+    const b = generateLayout(spec({ roundTables: 6, seatsPerRound: 12 }));
+    expect(a.tables.map((t) => t.label)).toEqual(b.tables.map((t) => t.label));
+    expect(a.tables.map((t) => `${t.x},${t.y}`)).toEqual(b.tables.map((t) => `${t.x},${t.y}`));
+  });
+});
+
+describe("validateCustomLayout (the server gate)", () => {
+  it("rejects overlapping tables", () => {
+    const bad: TableSpec[] = [
+      { label: "T-01", kind: "round", x: 50, y: 50, vip: false, seats: 10 },
+      { label: "T-02", kind: "round", x: 50, y: 50, vip: false, seats: 10 },
+    ];
+    expect(validateCustomLayout(bad).length).toBeGreaterThan(0);
+  });
+
+  it("rejects a table hanging off the canvas", () => {
+    const bad: TableSpec[] = [
+      { label: "T-01", kind: "round", x: 2, y: 50, vip: false, seats: 10 },
+    ];
+    expect(validateCustomLayout(bad).length).toBeGreaterThan(0);
+  });
+
+  it("rejects duplicate labels and odd long-table seats", () => {
+    const dup: TableSpec[] = [
+      { label: "T-01", kind: "round", x: 24, y: 20, vip: false, seats: 10 },
+      { label: "T-01", kind: "round", x: 76, y: 20, vip: false, seats: 10 },
+    ];
+    expect(validateCustomLayout(dup)).toEqual([expect.stringMatching(/Two tables are called T-01/)]);
+    const odd: TableSpec[] = [
+      { label: "T-01", kind: "long", x: 6.5, y: 61, vip: false, seats: 19 },
+    ];
+    expect(validateCustomLayout(odd)).toEqual([expect.stringMatching(/even seat count/)]);
+  });
+
+  it("accepts the generated standard hall", () => {
+    expect(validateCustomLayout(generateLayout(DEFAULT_HALL_SPEC).tables)).toEqual([]);
+  });
+});
+
+describe("editor helpers", () => {
+  it("nextFreeSlot finds the next front-row slot, and none in a full hall", () => {
+    const small = generateLayout(spec({ roundTables: 4, longTables: 0, vipTables: 0 }));
+    const slot = nextFreeSlot(small.tables);
+    expect(slot).not.toBeNull();
+    expect(slot!.x).toBe(24);
+    // The standard hall (8 round + 2 long) has no free round slot:
+    // a 9th round table would need a third column, which the long
+    // tables block.
+    expect(nextFreeSlot(generateLayout(DEFAULT_HALL_SPEC).tables)).toBeNull();
+    // A full 16-table hall has no slot either.
+    expect(nextFreeSlot(generateLayout(spec({ roundTables: 16, longTables: 0 })).tables)).toBeNull();
+  });
+
+  it("tablesToSpec round-trips a generated layout", () => {
+    const made = generateLayout(spec({ roundTables: 6, seatsPerRound: 8, longTables: 1, seatsPerLong: 14, vipTables: 2 }));
+    const back = tablesToSpec(made.tables);
+    expect(back.roundTables).toBe(6);
+    expect(back.seatsPerRound).toBe(8);
+    expect(back.longTables).toBe(1);
+    expect(back.seatsPerLong).toBe(14);
+    expect(back.vipTables).toBe(2);
+    expect(generateLayout(back).tables.map((t) => `${t.label}:${t.x},${t.y}:${t.seats}`)).toEqual(
+      made.tables.map((t) => `${t.label}:${t.x},${t.y}:${t.seats}`),
+    );
+  });
+});

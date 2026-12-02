@@ -41,7 +41,7 @@ npm run start      # http://localhost:3000
 Useful commands:
 
 ```bash
-npm test                # vitest — 192 tests
+npm test                # vitest — 275 tests
 npm run test:concurrency # 24 parallel processes on one seat → exactly 1 winner
 npm run db:repair       # check + repair v1 hall layouts in the database (prints every event's status)
 npm run verify:screens  # screenshot every screen at 1280/390 px + check the map in the real browser
@@ -555,6 +555,21 @@ re-seeds itself when missing, and a one-time startup cleanup deletes
 the two "Live Verification Dinner" scratch events from the v2.1 live
 check. See `REPORT.md` §v2.2.
 
+**v2.3 — Custom Venue (2 December 2026):** the host describes the
+place in free text (English or Arabic) and the site draws the hall
+twin map from it — deterministic parser (`src/lib/parse-venue.ts`,
+no AI), generator under the same `checkLayout` gate
+(`src/lib/custom-venue.ts`), review screen with understood/assumed
+marks, tap-to-correct editor (stepper, VIP toggle, nudge, row,
+two-tap delete, add table, reset), and a server-side map lock after
+the first booking. A custom venue is a real venue row (`layout_json`
++ `is_custom`), reusable from "Saved halls", carried free by
+Duplicate. Photos are stored **in the database as data URLs**
+(`venues.photo`) — the Vercel Blob free tier fits (Hobby: 1 GB
+storage, 10 GB transfer/month), but no Blob store exists on the
+project yet, so the plan's DB fallback ships and the Blob switch is
+one file (`src/lib/photo-storage.ts`). See `REPORT.md` §v2.3.
+
 **Live updates** poll every 3 seconds (dashboard + guest map). This is the
 local equivalent of Supabase Realtime; see “Production path” below.
 
@@ -614,8 +629,9 @@ scripts/
 tests/               vitest: booking, check-in, parser, security, layout,
                      repair, cinema layout, host auth, settings, duplicate,
                      calendar, meal repair, postgres (pg-mem, Phase 2),
-                     instrumentation + bridge cold-start (v2.1)
-                     (192 tests)
+                     instrumentation + bridge cold-start (v2.1),
+                     custom venue parser/generator/service/routes (v2.3)
+                     (275 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -623,7 +639,7 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 192 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore)
+npm test                # vitest — 275 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem)
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```

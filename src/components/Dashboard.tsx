@@ -48,6 +48,9 @@ interface DashboardData {
   host: boolean;
   /** True when the event has a host link at all (legacy events may not). */
   hasHostSecret: boolean;
+  /** True when the first guest has booked — a custom hall's map is
+   * locked then (v2.3, §3.3) and the edit entry point hides. */
+  layoutLocked: boolean;
 }
 
 export default function Dashboard({
@@ -401,6 +404,23 @@ export default function Dashboard({
             background, ivory text on a white card read at ~1.4:1. */}
         <section className="mt-6 rounded-2xl border p-4" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
           <h2 className="font-serif text-2xl font-semibold">{dict.hallMap}</h2>
+          {/* Custom hall (v2.3, §3.3): the map is editable from
+              Settings until the first booking — then the entry point
+              hides and the screen says why, so the host never walks
+              into a dead end. */}
+          {venue.isCustom && !data.layoutLocked && (
+            <p className="mt-1">
+              <Link
+                href={withHost(`/events/${eventId}/settings`, eventId)}
+                className="text-sm font-semibold underline"
+              >
+                {dict.editMap}
+              </Link>
+            </p>
+          )}
+          {venue.isCustom && data.layoutLocked && (
+            <p className="mt-1 text-sm opacity-70">{dict.mapLocked}</p>
+          )}
           {venue.photo && (
             <div className="mt-3 flex items-center gap-3">
               <Image
@@ -409,6 +429,7 @@ export default function Dashboard({
                 width={128}
                 height={80}
                 loading="lazy"
+                unoptimized={venue.photo.startsWith("data:")}
                 className="h-20 w-32 rounded-xl object-cover"
               />
               <span className="text-sm opacity-70">{dict.thePlace}</span>

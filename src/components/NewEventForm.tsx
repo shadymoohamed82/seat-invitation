@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * New event — Step 1: pick a venue, name the event, set the date.
+ * New event — pick a venue, name the event, set the date.
  *
  * The venue card shows the venue's LAYOUT (a miniature twin map drawn
  * from the same layout data the booking engine uses) — the host sees
@@ -12,6 +12,15 @@
  * A photo is OPTIONAL: the organizer can add one photo of his venue
  * (resized on his device before upload, served via next/image). When a
  * venue has no photo, everything still works — the layout is the venue.
+ *
+ * Custom venue (v2.3): Step 1 gains a third card, "My own hall".
+ * The host describes the place in his own words (Step 2a) — the
+ * parser fills a structured form — checks the generated map side by
+ * side with the photo (Step 2b), corrects small things with tap
+ * controls, then picks a look (Step 3) and creates the event. The
+ * custom venue is created WITH the event (one POST) — a host who
+ * abandons the flow at 2b has created nothing. Saved halls
+ * ("Saved halls") from earlier events can be reused in one tap.
  */
 import { useRef, useState } from "react";
 import Image from "next/image";
@@ -19,10 +28,17 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
+import CustomVenueEditor from "@/components/CustomVenueEditor";
 import { ThemeToggle, CopyButton, ErrorNotice } from "@/components/ui";
-import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
+import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { venueCity, venueName, translateKnownMessage } from "@/lib/i18n";
+import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/parse-venue";
+import { generateLayout, layoutTablesToPreview } from "@/lib/custom-venue";
+import { isDataPhoto } from "@/lib/photo-storage";
 import { toDarkTheme, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
+import type { TableSpec } from "@/lib/layout";
+
+type Step = 1 | "describe" | "review" | 2;
 
 export default function NewEventForm({
   venues,
@@ -30,7 +46,8 @@ export default function NewEventForm({
 }: {
   venues: Venue[];
   /** One layout preview per venue — the venue changes the SHAPE, so
-   * each card shows its own map (v1.2). */
+   * each card shows its own map (v1.2). Custom venues draw their
+   * stored generated map (v2.3). */
   layouts: Record<string, TableWithSeats[]>;
 }) {
   const { dict, lang } = useLang();
@@ -50,8 +67,8 @@ export default function NewEventForm({
     action?: string;
   } | null>(null);
   // Meal options the host sets now (English + Arabic name each) — the
-  // guest picks one at confirmation; the Arabic name is what the Arabic
-  // invitation shows (v1.2 — P1-3).
+  // guest picks one at confirmation; the Arabic name is what the
+  // Arabic invitation shows (v1.2 — P1-3).
   const [meals, setMeals] = useState<{ en: string; ar: string }[]>([
     { en: "Meat", ar: "لحوم" },
     { en: "Vegetarian", ar: "نباتي" },
@@ -76,7 +93,7 @@ export default function NewEventForm({
   // Presentation only — the venue data model and the API are untouched:
   // the shape choice picks that shape's default venue, the look choice
   // picks the venue itself. Existing events are unaffected.
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<Step>(1);
   const { resolvedTheme } = useTheme();
   const dark = resolvedTheme === "dark";
   // The mini maps are previews of what the guest will see — in dark
@@ -117,6 +134,119 @@ export default function NewEventForm({
     setPhoto(venue.photo);
   }
 
+  // --- Custom venue draft (v2.3) ------------------------------------
+  // Kept in form state only: picking a built-in shape discards it
+  // with no warning — it was never saved. Going back to Step 1 keeps
+  // it, so the host never re-types a description.
+  const [customActive, setCustomActive] = useState(false);
+  const [description, setDescription] = useState("");
+  const [customVenueName, setCustomVenueName] = useState("");
+  const [customPhoto, setCustomPhoto] = useState<string | null>(null);
+  const [parsed, setParsed] = useState<ParsedVenueDescription | null>(null);
+  const [spec, setSpec] = useState<HallSpec>(DEFAULT_HALL_SPEC);
+  const [customLayout, setCustomLayout] = useState<TableSpec[] | null>(null);
+  const [customNotes, setCustomNotes] = useState<string[]>([]);
+  const [specError, setSpecError] = useState(false);
+  const [editingMap, setEditingMap] = useState(false);
+  const [customTheme, setCustomTheme] = useState<VenueTheme>(
+    roundDefault?.theme ?? {
+      bg: "#FAF6EF", surface: "#FFFDF8", ink: "#3B2A1E", muted: "#6B543F",
+      gold: "#C9A227", goldDeep: "#B08D3C", burgundy: "#6D1A2D",
+    },
+  );
+  const customFileRef = useRef<HTMLInputElement>(null);
+  const savedHalls = venues.filter((v) => v.isCustom);
+  const customPreview = customLayout ? layoutTablesToPreview(customLayout) : [];
+  const customSeats = customLayout ? customLayout.reduce((n, t) => n + t.seats, 0) : 0;
+
+  function drawHall(fromSpec: HallSpec): boolean {
+    try {
+      const made = generateLayout(fromSpec);
+      setCustomLayout(made.tables);
+      setCustomNotes(made.notes);
+      setSpecError(false);
+      return true;
+    } catch {
+      setSpecError(true);
+      setError({
+        title: dict.customDrawFailed,
+        reason: dict.customDrawFailedWhy,
+        action: dict.customDrawFailedNext,
+      });
+      return false;
+    }
+  }
+
+  function onDrawMyHall() {
+    setError(null);
+    let result: ParsedVenueDescription;
+    try {
+      result = parseVenueDescription(description);
+    } catch {
+      setError({
+        title: dict.customDrawFailed,
+        reason: translateKnownMessage(
+          "That description is too long — at most 500 characters.",
+          dict,
+        ),
+        action: dict.customDrawFailedNext,
+      });
+      return;
+    }
+    setParsed(result);
+    setSpec(result.spec);
+    if (drawHall(result.spec)) setStep("review");
+  }
+
+  function changeSpec(patch: Partial<HallSpec>) {
+    const next = { ...spec, ...patch };
+    setSpec(next);
+    // Every change re-draws the map instantly; a failing spec keeps
+    // the last good map and shows the reason (nothing goes live
+    // from here — creation happens on the final form only).
+    drawHall(next);
+  }
+
+  async function onCustomPhoto(file: File | undefined) {
+    if (!file) return;
+    const problem = validatePhotoFile(file);
+    if (problem) {
+      setError({ title: dict.badFileTitle, reason: translateKnownMessage(problem, dict), action: dict.badFileNext });
+      return;
+    }
+    setUploading(true);
+    setError(null);
+    try {
+      const resized = await resizePhotoFile(file);
+      setCustomPhoto(await fileToDataUrl(resized));
+    } catch (err) {
+      setError({
+        title: dict.badFileTitle,
+        reason: err instanceof Error ? translateKnownMessage(err.message, dict) : dict.errorWhy,
+        action: dict.badFileNext,
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function startCustom() {
+    setCustomActive(true);
+    setStep("describe");
+  }
+
+  function backToShape() {
+    setStep(1);
+  }
+
+  function discardCustom() {
+    setCustomActive(false);
+    setCustomLayout(null);
+    setParsed(null);
+    setSpec(DEFAULT_HALL_SPEC);
+    setStep(1);
+  }
+
   function validate(): boolean {
     if (!name.trim()) {
       setError({
@@ -151,6 +281,14 @@ export default function NewEventForm({
       });
       return false;
     }
+    if (customActive && (!customLayout || specError)) {
+      setError({
+        title: dict.customDrawFailed,
+        reason: dict.customDrawFailedWhy,
+        action: dict.customDrawFailedNext,
+      });
+      return false;
+    }
     return true;
   }
 
@@ -161,17 +299,31 @@ export default function NewEventForm({
     try {
       const mealOptions = meals.map((m) => m.en.trim()).filter(Boolean);
       const mealOptionsAr = meals.map((m) => m.ar.trim());
+      const body: Record<string, unknown> = {
+        name: name.trim(),
+        date,
+        mealOptions,
+        mealOptionsAr,
+        inviteText: inviteText.trim() || undefined,
+      };
+      if (customActive) {
+        const hallName =
+          customVenueName.trim() ||
+          dict.customVenueNameDefault.replace("{seats}", String(customSeats));
+        body.venueId = undefined;
+        body.customVenue = {
+          name: hallName,
+          layout: customLayout,
+          photo: customPhoto,
+          theme: customTheme,
+        };
+      } else {
+        body.venueId = venueId;
+      }
       const res = await fetch("/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          date,
-          venueId,
-          mealOptions,
-          mealOptionsAr,
-          inviteText: inviteText.trim() || undefined,
-        }),
+        body: JSON.stringify(body),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -237,15 +389,32 @@ export default function NewEventForm({
     setPhoto(null);
   }
 
+  const stepTitle =
+    step === 1
+      ? dict.chooseVenue
+      : step === "describe"
+        ? dict.customVenueTitle
+        : step === "review"
+          ? dict.checkMapTitle
+          : dict.chooseTheme;
+  const stepEyebrow =
+    step === 1
+      ? dict.pickerStepShape
+      : step === "describe"
+        ? dict.stepDescribe
+        : step === "review"
+          ? dict.stepReview
+          : dict.pickerStepTheme;
+
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
       <header className="flex items-start justify-between gap-4">
         <div>
           <p className="eyebrow" style={{ color: "#C9A227" }}>
-            {step === 1 ? dict.pickerStepShape : dict.pickerStepTheme}
+            {stepEyebrow}
           </p>
           <h1 className="font-serif mt-2 text-4xl font-semibold">
-            {step === 1 ? dict.chooseVenue : dict.chooseTheme}
+            {stepTitle}
           </h1>
           <p className="mt-2 text-sm opacity-70">{dict.venueNote}</p>
         </div>
@@ -256,122 +425,455 @@ export default function NewEventForm({
       </header>
 
       {step === 1 ? (
-        // Step 1 — the SHAPE. Two cards only: round tables or cinema
-        // rows. The three near-identical round-table cards are gone
-        // (v1.2 — P0-2): the venue changes the shape, and one card
-        // per shape is all a host can tell apart. Each card's one
-        // line says exactly what the shape changes.
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          {roundDefault && (
+        // Step 1 — the SHAPE. Three cards: round tables, cinema rows,
+        // or "My own hall" (custom — describe it, we draw the map).
+        <>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            {roundDefault && (
+              <button
+                key="shape-round"
+                type="button"
+                onClick={() => {
+                  discardCustom();
+                  pickVenue(roundDefault);
+                  setStep(2);
+                }}
+                className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
+                style={{
+                  borderColor: shape === "round" && !customActive ? "#C9A227" : "#C9A22744",
+                  boxShadow:
+                    shape === "round" && !customActive
+                      ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
+                      : undefined,
+                }}
+                aria-label={dict.layoutRound}
+              >
+                <div className="p-3" style={{ background: previewTheme(roundDefault.theme).bg }}>
+                  <SeatMap
+                    tables={layouts[roundDefault.id] ?? []}
+                    theme={previewTheme(roundDefault.theme)}
+                    compact
+                    showLegend={false}
+                  />
+                </div>
+                <span className="block p-4">
+                  <span className="block font-serif text-2xl font-semibold">
+                    {dict.layoutRound}
+                  </span>
+                  <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
+                    {dict.shapeRound}
+                  </span>
+                </span>
+              </button>
+            )}
+            {cinemaDefault && (
+              <button
+                key="shape-cinema"
+                type="button"
+                onClick={() => {
+                  discardCustom();
+                  pickVenue(cinemaDefault);
+                  setStep(2);
+                }}
+                className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
+                style={{
+                  borderColor: shape === "cinema" && !customActive ? "#C9A227" : "#C9A22744",
+                  boxShadow:
+                    shape === "cinema" && !customActive
+                      ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
+                      : undefined,
+                }}
+                aria-label={dict.layoutCinema}
+              >
+                <div className="p-3" style={{ background: previewTheme(cinemaDefault.theme).bg }}>
+                  <SeatMap
+                    tables={layouts[cinemaDefault.id] ?? []}
+                    theme={previewTheme(cinemaDefault.theme)}
+                    compact
+                    showLegend={false}
+                  />
+                </div>
+                <span className="block p-4">
+                  <span className="block font-serif text-2xl font-semibold">
+                    {dict.layoutCinema}
+                  </span>
+                  <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
+                    {dict.shapeCinema}
+                  </span>
+                </span>
+              </button>
+            )}
             <button
-              key="shape-round"
+              key="shape-custom"
               type="button"
-              onClick={() => {
-                pickVenue(roundDefault);
-                setStep(2);
-              }}
+              onClick={startCustom}
               className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
               style={{
-                borderColor: shape === "round" ? "#C9A227" : "#C9A22744",
-                boxShadow:
-                  shape === "round"
-                    ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
-                    : undefined,
+                borderColor: customActive ? "#C9A227" : "#C9A22744",
+                boxShadow: customActive
+                  ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
+                  : undefined,
               }}
-              aria-label={dict.layoutRound}
+              aria-label={dict.customVenueCard}
             >
-              <div className="p-3" style={{ background: previewTheme(roundDefault.theme).bg }}>
-                <SeatMap
-                  tables={layouts[roundDefault.id] ?? []}
-                  theme={previewTheme(roundDefault.theme)}
-                  compact
-                  showLegend={false}
-                />
+              <div className="flex min-h-[120px] items-center justify-center p-3" style={{ background: "#FAF6EF" }}>
+                <span className="font-serif text-5xl" style={{ color: "#C9A227" }} aria-hidden>
+                  ✎
+                </span>
               </div>
               <span className="block p-4">
                 <span className="block font-serif text-2xl font-semibold">
-                  {dict.layoutRound}
+                  {dict.customVenueCard}
                 </span>
                 <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
-                  {dict.shapeRound}
+                  {dict.customVenueLine}
                 </span>
               </span>
             </button>
+          </div>
+          {/* Saved halls (v2.3, §5.2): custom venues described before
+              on this deployment — one tap reuses the hall, no
+              re-describing. Labelled "Saved halls", never claimed
+              private: there are no host accounts yet. */}
+          {savedHalls.length > 0 && (
+            <section className="mt-8">
+              <h2 className="font-serif text-2xl font-semibold">{dict.savedHalls}</h2>
+              <p className="mt-1 text-sm opacity-70">{dict.savedHallsWhat}</p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                {savedHalls.map((hall) => (
+                  <button
+                    key={hall.id}
+                    type="button"
+                    onClick={() => {
+                      setCustomActive(false);
+                      pickVenue(hall);
+                      setStep(2);
+                    }}
+                    className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
+                    style={{ borderColor: "#C9A22744" }}
+                  >
+                    <div className="p-3" style={{ background: previewTheme(hall.theme).bg }}>
+                      <SeatMap
+                        tables={layouts[hall.id] ?? []}
+                        theme={previewTheme(hall.theme)}
+                        compact
+                        showLegend={false}
+                      />
+                    </div>
+                    <span className="block p-4">
+                      <span className="block font-serif text-xl font-semibold">{hall.name}</span>
+                      <span className="block text-sm opacity-70">
+                        {dict.capacitySeats.replace("{seats}", String(hall.capacity))}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
-          {cinemaDefault && (
-            <button
-              key="shape-cinema"
-              type="button"
-              onClick={() => {
-                pickVenue(cinemaDefault);
-                setStep(2);
-              }}
-              className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
-              style={{
-                borderColor: shape === "cinema" ? "#C9A227" : "#C9A22744",
-                boxShadow:
-                  shape === "cinema"
-                    ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
-                    : undefined,
-              }}
-              aria-label={dict.layoutCinema}
-            >
-              <div className="p-3" style={{ background: previewTheme(cinemaDefault.theme).bg }}>
-                <SeatMap
-                  tables={layouts[cinemaDefault.id] ?? []}
-                  theme={previewTheme(cinemaDefault.theme)}
-                  compact
-                  showLegend={false}
+        </>
+      ) : step === "describe" ? (
+        // Step 2a (custom only) — "Describe your place": photo first
+        // (the place itself, not an afterthought), then free text.
+        <section className="mt-8 space-y-4 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+          <p>
+            <button type="button" onClick={backToShape} className="text-sm underline">
+              ← {dict.backToShape}
+            </button>
+          </p>
+          <label className="block">
+            <span className="eyebrow opacity-70">{dict.customVenueName}</span>
+            <input
+              value={customVenueName}
+              onChange={(e) => setCustomVenueName(e.target.value)}
+              placeholder={dict.customVenueNamePlaceholder}
+              maxLength={120}
+              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 font-serif text-xl"
+              style={{ borderColor: "#C9A22766" }}
+            />
+          </label>
+          <div className="block">
+            <span className="eyebrow opacity-70">{dict.thePlace}</span>
+            <p className="mt-1 text-sm opacity-70">{dict.customVenuePhotoLabel}</p>
+            {customPhoto ? (
+              <div className="mt-3 flex items-center gap-3">
+                <Image
+                  src={customPhoto}
+                  alt={customVenueName || dict.customVenueCard}
+                  width={192}
+                  height={128}
+                  loading="lazy"
+                  unoptimized={isDataPhoto(customPhoto)}
+                  className="h-24 w-36 rounded-xl object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => setCustomPhoto(null)}
+                  className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                  style={{ borderColor: "#C9A22788" }}
+                >
+                  {dict.remove}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => customFileRef.current?.click()}
+                disabled={uploading}
+                className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+                style={{ borderColor: "#C9A22788" }}
+              >
+                {uploading ? dict.loading : dict.addVenuePhoto}
+              </button>
+            )}
+            <input
+              ref={customFileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => onCustomPhoto(e.target.files?.[0])}
+            />
+          </div>
+          <label className="block">
+            <span className="eyebrow opacity-70">{dict.customVenueDescLabel}</span>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={dict.customVenueDescPlaceholder}
+              maxLength={500}
+              rows={3}
+              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
+              style={{ borderColor: "#C9A22766" }}
+            />
+          </label>
+          {error && (
+            <ErrorNotice
+              title={error.title}
+              reason={error.reason}
+              action={error.action}
+              onDismiss={() => setError(null)}
+            />
+          )}
+          <button
+            type="button"
+            onClick={onDrawMyHall}
+            disabled={!description.trim()}
+            className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+          >
+            {dict.drawMyHall}
+          </button>
+          {!description.trim() && (
+            <p className="mt-2 text-center text-xs opacity-60">{dict.customVenueDescLabel}</p>
+          )}
+        </section>
+      ) : step === "review" ? (
+        // Step 2b (custom only) — "Check the map": photo + map side
+        // by side, what was understood, the structured form, and the
+        // correction editor. Nothing is saved yet.
+        <section className="mt-8 space-y-4">
+          <p>
+            <button type="button" onClick={() => setStep("describe")} className="text-sm underline">
+              ← {dict.customVenueTitle}
+            </button>
+          </p>
+          {parsed && description.trim() && (
+            <p className="text-sm opacity-80">
+              {dict.youSaid} <span className="font-semibold">{description.trim()}</span>
+            </p>
+          )}
+          {parsed?.suggestCinema && (
+            <ErrorNotice
+              title={dict.rowsSuggestion}
+              onDismiss={() => setParsed(parsed ? { ...parsed, suggestCinema: false } : parsed)}
+            />
+          )}
+          {customPhoto && (
+            <div className="overflow-hidden rounded-2xl">
+              <Image
+                src={customPhoto}
+                alt={customVenueName || dict.customVenueCard}
+                width={800}
+                height={500}
+                loading="lazy"
+                unoptimized={isDataPhoto(customPhoto)}
+                className="w-full object-cover"
+              />
+              <p className="bg-white/60 px-4 py-2 text-sm font-semibold">{dict.thePlace}</p>
+            </div>
+          )}
+          <div className="rounded-3xl shadow-xl">
+            <SeatMap tables={customPreview} theme={previewTheme(customTheme)} />
+          </div>
+          <p className="text-center text-sm font-semibold">
+            {dict.capacitySeats.replace("{seats}", String(customSeats))}
+            {" · "}
+            {dict.capacityTables.replace("{tables}", String(customLayout?.length ?? 0))}
+          </p>
+          {customNotes.map((note) => (
+            <p key={note} className="text-center text-sm opacity-70">
+              {translateKnownMessage(note, dict)}
+            </p>
+          ))}
+          {parsed && parsed.guestCount !== null && parsed.guestCount > customSeats && (
+            <p className="text-center text-sm opacity-70">
+              {dict.guestCountNote
+                .replace("{count}", String(parsed.guestCount))
+                .replace("{seats}", String(customSeats))}
+            </p>
+          )}
+          {parsed?.stageMentioned && (
+            <p className="text-center text-sm opacity-70">{dict.stageFixed}</p>
+          )}
+          {/* What we understood — each field marked understood or
+              assumed; anything unused shown, never silently dropped. */}
+          {parsed && (
+            <div className="rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+              <h2 className="font-serif text-xl font-semibold">{dict.understoodTitle}</h2>
+              <ul className="mt-3 space-y-1 text-sm">
+                <UnderstoodRow label={dict.layoutRound} value={String(spec.roundTables)} understood={parsed.understood.roundTables} dict={dict} />
+                <UnderstoodRow label={dict.seatsPerRound} value={String(spec.seatsPerRound)} understood={parsed.understood.seatsPerRound} dict={dict} />
+                <UnderstoodRow label={dict.longTablesLabel} value={String(spec.longTables)} understood={parsed.understood.longTables} dict={dict} />
+                <UnderstoodRow label={dict.seatsPerLong} value={String(spec.seatsPerLong)} understood={parsed.understood.seatsPerLong} dict={dict} />
+                <UnderstoodRow label={dict.vipTablesLabel} value={String(spec.vipTables)} understood={parsed.understood.vipTables} dict={dict} />
+                <UnderstoodRow label={dict.danceFloor} value={spec.danceFloor ? "✓" : "—"} understood={parsed.understood.danceFloor} dict={dict} />
+              </ul>
+              {parsed.unparsed && (
+                <p className="mt-3 text-sm opacity-70">
+                  {dict.notUsedPart} {parsed.unparsed}
+                </p>
+              )}
+              {!parsed.understood.roundTables &&
+                !parsed.understood.longTables &&
+                !parsed.understood.seatsPerRound && (
+                  <p className="mt-3 text-sm opacity-70">{dict.couldNotRead}</p>
+                )}
+            </div>
+          )}
+          {/* The structured form — always present, fully editable;
+              every change re-draws the map instantly. */}
+          <div className="rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <StepperField
+                label={dict.layoutRound}
+                value={spec.roundTables}
+                min={0}
+                max={16}
+                onChange={(v) => changeSpec({ roundTables: v })}
+              />
+              <SelectField
+                label={dict.seatsPerRound}
+                value={spec.seatsPerRound}
+                options={[6, 8, 10, 12]}
+                onChange={(v) => changeSpec({ seatsPerRound: v })}
+              />
+              <StepperField
+                label={dict.longTablesLabel}
+                value={spec.longTables}
+                min={0}
+                max={2}
+                onChange={(v) => changeSpec({ longTables: v })}
+              />
+              <SelectField
+                label={dict.seatsPerLong}
+                value={spec.seatsPerLong}
+                options={[10, 12, 14, 16, 18, 20]}
+                onChange={(v) => changeSpec({ seatsPerLong: v })}
+              />
+              <StepperField
+                label={dict.vipTablesLabel}
+                value={spec.vipTables}
+                min={0}
+                max={4}
+                onChange={(v) => changeSpec({ vipTables: v })}
+              />
+              <label className="flex items-center gap-2 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={spec.danceFloor}
+                  disabled={spec.roundTables > 8}
+                  onChange={(e) => changeSpec({ danceFloor: e.target.checked })}
+                />
+                {dict.danceFloor}
+              </label>
+            </div>
+            {spec.roundTables > 8 && (
+              <p className="mt-3 text-sm opacity-70">{dict.noDanceFloorNote}</p>
+            )}
+            {specError && error && (
+              <div className="mt-4">
+                <ErrorNotice
+                  title={error.title}
+                  reason={error.reason}
+                  action={error.action}
+                  onDismiss={() => setError(null)}
                 />
               </div>
-              <span className="block p-4">
-                <span className="block font-serif text-2xl font-semibold">
-                  {dict.layoutCinema}
-                </span>
-                <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
-                  {dict.shapeCinema}
-                </span>
-              </span>
+            )}
+          </div>
+          {editingMap && customLayout ? (
+            <CustomVenueEditor
+              initialTables={customLayout}
+              spec={spec}
+              theme={previewTheme(customTheme)}
+              onDone={(tables) => {
+                setCustomLayout(tables);
+                setEditingMap(false);
+              }}
+              onCancel={() => setEditingMap(false)}
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditingMap(true)}
+              className="w-full rounded-full border px-5 py-3 text-sm font-semibold"
+              style={{ borderColor: "#C9A22788" }}
+            >
+              {dict.adjustMap}
             </button>
           )}
-        </div>
+          <button
+            type="button"
+            onClick={() => setStep(2)}
+            disabled={!customLayout || specError}
+            className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+          >
+            {dict.looksRight}
+          </button>
+        </section>
       ) : (
-        // Step 2 — the LOOK. One card per venue of the chosen shape:
-        // the theme is the only thing that changes now, and each card's
-        // one line says which look it is. Cinema has a single look —
-        // its dark theme is fixed, and the line says so.
+        // Step 2 — the LOOK. Built-in flow: one card per venue of the
+        // chosen shape. Custom flow: the three round-venue looks for
+        // the custom hall (Grand Hall by default).
         <>
           <p className="mt-8">
             <button
               type="button"
-              onClick={() => setStep(1)}
+              onClick={() => (customActive ? setStep("review") : setStep(1))}
               className="text-sm underline"
             >
-              ← {dict.backToShape}
+              ← {customActive ? dict.checkMapTitle : dict.backToShape}
             </button>
           </p>
-          {shape === "cinema" && (
-            <p className="mt-4 text-sm opacity-70">{dict.themeCinemaFixed}</p>
-          )}
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            {orderedVenues(venues.filter((venue) => venue.layout === shape)).map((venue) => (
+          {customActive ? (
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              {orderedVenues(venues.filter((v) => !v.isCustom && v.layout === "round")).map((venue) => (
                 <button
                   key={venue.id}
                   type="button"
-                  onClick={() => pickVenue(venue)}
+                  onClick={() => setCustomTheme(venue.theme)}
                   className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
                   style={{
                     borderColor:
-                      venue.id === venueId ? "#C9A227" : "#C9A22744",
+                      JSON.stringify(venue.theme) === JSON.stringify(customTheme) ? "#C9A227" : "#C9A22744",
                     boxShadow:
-                      venue.id === venueId
+                      JSON.stringify(venue.theme) === JSON.stringify(customTheme)
                         ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
                         : undefined,
                   }}
                 >
                   <div className="p-3" style={{ background: previewTheme(venue.theme).bg }}>
                     <SeatMap
-                      tables={layouts[venue.id] ?? []}
+                      tables={customPreview}
                       theme={previewTheme(venue.theme)}
                       compact
                       showLegend={false}
@@ -381,66 +883,113 @@ export default function NewEventForm({
                     <span className="block font-serif text-2xl font-semibold">
                       {venueName(venue, lang)}
                     </span>
-                    <span className="block text-sm opacity-70">
-                      {venueCity(venue, lang)} · {venue.capacity} {dict.guests}
-                    </span>
                     <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
                       {themeLine(venue)}
                     </span>
                   </span>
                 </button>
               ))}
-          </div>
+            </div>
+          ) : (
+            <>
+              {shape === "cinema" && (
+                <p className="mt-4 text-sm opacity-70">{dict.themeCinemaFixed}</p>
+              )}
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                {orderedVenues(venues.filter((venue) => venue.layout === shape)).map((venue) => (
+                  <button
+                    key={venue.id}
+                    type="button"
+                    onClick={() => pickVenue(venue)}
+                    className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
+                    style={{
+                      borderColor:
+                        venue.id === venueId ? "#C9A227" : "#C9A22744",
+                      boxShadow:
+                        venue.id === venueId
+                          ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
+                          : undefined,
+                    }}
+                  >
+                    <div className="p-3" style={{ background: previewTheme(venue.theme).bg }}>
+                      <SeatMap
+                        tables={layouts[venue.id] ?? []}
+                        theme={previewTheme(venue.theme)}
+                        compact
+                        showLegend={false}
+                      />
+                    </div>
+                    <span className="block p-4">
+                      <span className="block font-serif text-2xl font-semibold">
+                        {venueName(venue, lang)}
+                      </span>
+                      <span className="block text-sm opacity-70">
+                        {venueCity(venue, lang)} · {venue.capacity} {dict.guests}
+                      </span>
+                      <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
+                        {themeLine(venue)}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
 
-      {/* Optional venue photo — organizer-provided only. */}
-      <section
-        className="mt-6 rounded-2xl border bg-white/60 p-5"
-        style={{ borderColor: "#C9A22744" }}
-      >
-        <h2 className="font-serif text-xl font-semibold">{dict.thePlace}</h2>
-        <p className="mt-1 text-sm opacity-70">
-          {dict.venuePhotoHint}
-        </p>
-        {photo ? (
-          <div className="mt-3 flex items-center gap-3">
-            <Image
-              src={photo}
-              alt={selected?.name ?? ""}
-              width={192}
-              height={128}
-              loading="lazy"
-              className="h-24 w-36 rounded-xl object-cover"
-            />
+      {/* Optional venue photo — organizer-provided only. Built-in
+          flow: uploads to the selected venue. Custom flow: the photo
+          lives in Step 2a instead, so this section hides. */}
+      {!customActive && (
+        <section
+          className="mt-6 rounded-2xl border bg-white/60 p-5"
+          style={{ borderColor: "#C9A22744" }}
+        >
+          <h2 className="font-serif text-xl font-semibold">{dict.thePlace}</h2>
+          <p className="mt-1 text-sm opacity-70">
+            {dict.venuePhotoHint}
+          </p>
+          {photo ? (
+            <div className="mt-3 flex items-center gap-3">
+              <Image
+                src={photo}
+                alt={selected?.name ?? ""}
+                width={192}
+                height={128}
+                loading="lazy"
+                unoptimized={isDataPhoto(photo)}
+                className="h-24 w-36 rounded-xl object-cover"
+              />
+              <button
+                type="button"
+                onClick={removePhoto}
+                className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                style={{ borderColor: "#C9A22788" }}
+              >
+                {dict.remove}
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
-              onClick={removePhoto}
-              className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+              onClick={() => fileRef.current?.click()}
+              disabled={uploading}
+              className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
               style={{ borderColor: "#C9A22788" }}
             >
-              {dict.remove}
+              {uploading ? dict.loading : dict.addVenuePhoto}
             </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            disabled={uploading}
-            className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
-            style={{ borderColor: "#C9A22788" }}
-          >
-            {uploading ? dict.loading : dict.addVenuePhoto}
-          </button>
-        )}
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          className="hidden"
-          onChange={(e) => onPhoto(e.target.files?.[0])}
-        />
-      </section>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(e) => onPhoto(e.target.files?.[0])}
+          />
+        </section>
+      )}
 
       <div className="mt-6 space-y-4 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
         <label className="block">
@@ -593,5 +1142,101 @@ export default function NewEventForm({
         )}
       </div>
     </main>
+  );
+}
+
+function UnderstoodRow({
+  label,
+  value,
+  understood,
+  dict,
+}: {
+  label: string;
+  value: string;
+  understood: boolean;
+  dict: { assumed: string; understood: string };
+}) {
+  return (
+    <li className="flex items-center justify-between gap-2">
+      <span>
+        {label}: <strong dir="ltr">{value}</strong>
+      </span>
+      <span className={understood ? "font-semibold" : "opacity-60"}>
+        {understood ? dict.understood : dict.assumed}
+      </span>
+    </li>
+  );
+}
+
+function StepperField({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-semibold">{label}</span>
+      <span className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onChange(Math.max(min, value - 1))}
+          disabled={value <= min}
+          className="rounded-full border px-3 py-1.5 text-sm font-bold disabled:opacity-40"
+          style={{ borderColor: "#C9A22788" }}
+          aria-label="−"
+        >
+          −
+        </button>
+        <span className="min-w-8 text-center font-bold" dir="ltr">{value}</span>
+        <button
+          type="button"
+          onClick={() => onChange(Math.min(max, value + 1))}
+          disabled={value >= max}
+          className="rounded-full border px-3 py-1.5 text-sm font-bold disabled:opacity-40"
+          style={{ borderColor: "#C9A22788" }}
+          aria-label="+"
+        >
+          +
+        </button>
+      </span>
+    </label>
+  );
+}
+
+function SelectField({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  options: number[];
+  onChange: (v: number) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-sm font-semibold">{label}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
+        style={{ borderColor: "#C9A22766" }}
+      >
+        {options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

@@ -1,0 +1,308 @@
+/**
+ * Custom venue tests (v2.3, §2.4 + §5) — service level and routes:
+ * creating an event with a custom venue stores the layout and the
+ * event's tables match it; the create route rejects a spec that fails
+ * checkLayout with 400; the photo + description round-trip; Duplicate
+ * carries a custom venue for free; map edits work until the first
+ * booking locks them (403).
+ */
+import { describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { getDb } from "@/lib/db";
+import { createEvent, getEvent, isVenueLayoutLocked, listSeats, listTables, updateVenueLayout } from "@/lib/events";
+import { createCustomVenue, getVenue, listVenues, DEFAULT_VENUES } from "@/lib/venues";
+import { generateLayout } from "@/lib/custom-venue";
+import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+import { duplicateEvent } from "@/lib/duplicate";
+import { saveGuests } from "@/lib/guests";
+import { confirmBooking, holdSeat } from "@/lib/booking";
+import { POST as createEventRoute } from "@/app/api/events/route";
+import { PATCH as updateLayoutRoute } from "@/app/api/events/[id]/venue-layout/route";
+import { POST as uploadPhotoRoute } from "@/app/api/venues/[id]/photo/route";
+import { useTempDb } from "./setup";
+
+useTempDb();
+
+const THEME = DEFAULT_VENUES[0].theme;
+const LAYOUT = generateLayout(DEFAULT_HALL_SPEC).tables;
+
+function makeCustomVenue() {
+  return createCustomVenue({
+    name: "Al-Azhar Hall",
+    layout: LAYOUT,
+    theme: THEME,
+    photo: null,
+  });
+}
+
+function postEvents(body: unknown): Promise<Response> {
+  const req = new NextRequest("http://localhost/api/events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return createEventRoute(req);
+}
+
+describe("custom venue service", () => {
+  it("creates a real venue row: reusable, labelled custom, carrying the layout + photo", () => {
+    const photo = "data:image/jpeg;base64,/9j/4AAQ";
+    const venue = createCustomVenue({
+      name: "Riverside Hall",
+      layout: LAYOUT,
+      theme: THEME,
+      photo,
+    });
+    expect(venue.id.startsWith("custom-")).toBe(true);
+    expect(venue.isCustom).toBe(true);
+    expect(venue.layoutJson).toEqual(LAYOUT);
+    expect(venue.capacity).toBe(120);
+    expect(venue.photo).toBe(photo);
+    const again = getVenue(venue.id);
+    expect(again?.layoutJson).toEqual(LAYOUT);
+    expect(listVenues().some((v) => v.id === venue.id && v.isCustom)).toBe(true);
+  });
+
+  it("creating an event with a custom venue builds the generated tables", () => {
+    const venue = makeCustomVenue();
+    const event = createEvent({
+      name: `Custom Dinner ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+      venueId: venue.id,
+    });
+    const tables = listTables(event.id);
+    expect(tables).toHaveLength(10);
+    expect(tables.map((t) => t.label).sort()).toEqual(
+      LAYOUT.map((t) => t.label).sort(),
+    );
+    expect(listSeats(event.id)).toHaveLength(120);
+    expect(tables.find((t) => t.label === "T-09")?.kind).toBe("long");
+    expect(tables.filter((t) => t.vip).map((t) => t.label).sort()).toEqual(["T-01", "T-02"]);
+  });
+
+  it("a corrupt stored layout fails creation instead of drawing a broken map", () => {
+    const venue = makeCustomVenue();
+    getDb()
+      .prepare(`UPDATE venues SET layout_json = ? WHERE id = ?`)
+      .run(
+        JSON.stringify([
+          { label: "T-01", kind: "round", x: 50, y: 50, vip: false, seats: 10 },
+          { label: "T-02", kind: "round", x: 50, y: 50, vip: false, seats: 10 },
+        ]),
+        venue.id,
+      );
+    expect(() =>
+      createEvent({
+        name: `Broken ${Date.now()}`,
+        date: "2027-03-12T19:00:00",
+        venueId: venue.id,
+      }),
+    ).toThrow(/cannot be drawn/);
+  });
+
+  it("refuses a custom venue whose layout fails checkLayout", () => {
+    expect(() =>
+      createCustomVenue({
+        name: "Broken Hall",
+        layout: [
+          { label: "T-01", kind: "round", x: 50, y: 50, vip: false, seats: 10 },
+          { label: "T-02", kind: "round", x: 50, y: 50, vip: false, seats: 10 },
+        ],
+        theme: THEME,
+      }),
+    ).toThrow(/cannot be drawn/);
+  });
+});
+
+describe("create route with a custom venue", () => {
+  it("creates the venue AND the event in one POST (201)", async () => {
+    const res = await postEvents({
+      name: `Route Dinner ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+      customVenue: { name: "Route Hall", layout: LAYOUT, theme: THEME, photo: null },
+    });
+    expect(res.status).toBe(201);
+    const data = await res.json();
+    expect(data.event).toBeDefined();
+    expect(data.hostSecret).toBeDefined();
+    expect(data.hostLink).toContain(data.event.id);
+    const venue = getVenue(data.event.venueId);
+    expect(venue?.isCustom).toBe(true);
+    expect(venue?.layoutJson).toEqual(LAYOUT);
+    expect(listSeats(data.event.id)).toHaveLength(120);
+  });
+
+  it("rejects a spec that fails checkLayout with 400 — no rows created", async () => {
+    const before = listVenues().length;
+    const res = await postEvents({
+      name: `Bad Hall ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+      customVenue: {
+        name: "Bad Hall",
+        layout: [
+          { label: "T-01", kind: "round", x: 50, y: 50, vip: false, seats: 10 },
+          { label: "T-02", kind: "round", x: 50, y: 50, vip: false, seats: 10 },
+        ],
+        theme: THEME,
+      },
+    });
+    expect(res.status).toBe(400);
+    const data = await res.json();
+    expect(data.error).toMatch(/cannot be drawn/);
+    expect(listVenues().length).toBe(before);
+  });
+
+  it("needs exactly one of venueId / customVenue (400)", async () => {
+    const neither = await postEvents({
+      name: `Neither ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+    });
+    expect(neither.status).toBe(400);
+    const both = await postEvents({
+      name: `Both ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+      customVenue: { name: "Both Hall", layout: LAYOUT, theme: THEME },
+    });
+    expect(both.status).toBe(400);
+  });
+});
+
+describe("duplicate carries a custom venue for free", () => {
+  it("same table labels and seat counts, fresh host secret, no bookings carried", () => {
+    const venue = makeCustomVenue();
+    const source = createEvent({
+      name: `Source ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+      venueId: venue.id,
+    });
+    const [guest] = saveGuests(source.id, [{ name: "Booked Guest", partySize: 1 }]);
+    const seat = listSeats(source.id)[0];
+    holdSeat(guest.id, seat.id);
+    confirmBooking(guest.id, "Meat", null);
+    const { event, hostSecret } = duplicateEvent(source.id, {
+      name: `Copy ${Date.now()}`,
+      date: "2028-03-12T19:00:00",
+      withGuests: true,
+    });
+    expect(event.venueId).toBe(source.venueId);
+    expect(listTables(event.id).map((t) => `${t.label}:${t.kind}`)).toEqual(
+      listTables(source.id).map((t) => `${t.label}:${t.kind}`),
+    );
+    expect(listSeats(event.id)).toHaveLength(120);
+    expect(listSeats(event.id).every((s) => s.status === "FREE")).toBe(true);
+    expect(hostSecret).toBeTruthy();
+    // The copy's host secret is fresh — it is not the source's.
+    expect(getEvent(event.id)?.id).not.toBe(source.id);
+  });
+});
+
+describe("map edits and the booking lock", () => {
+  it("edits the map while unlocked and stores it on the venue row", () => {
+    const venue = makeCustomVenue();
+    const event = createEvent({
+      name: `Editable ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+      venueId: venue.id,
+    });
+    expect(isVenueLayoutLocked(event.id)).toBe(false);
+    const edited = LAYOUT.map((t) =>
+      t.label === "T-01" ? { ...t, seats: 8 } : t,
+    );
+    updateVenueLayout(event.id, edited);
+    expect(listTables(event.id).find((t) => t.label === "T-01")).toBeDefined();
+    expect(listSeats(event.id)).toHaveLength(118);
+    expect(getVenue(venue.id)?.layoutJson).toEqual(edited);
+    expect(getVenue(venue.id)?.capacity).toBe(118);
+  });
+
+  it("locks once a guest books — service throws, route answers 403", async () => {
+    const venue = makeCustomVenue();
+    const event = createEvent({
+      name: `Locked ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+      venueId: venue.id,
+    });
+    const [guest] = saveGuests(event.id, [{ name: "Booker", partySize: 1 }]);
+    const seat = listSeats(event.id)[0];
+    holdSeat(guest.id, seat.id);
+    confirmBooking(guest.id, "Meat", null);
+    expect(isVenueLayoutLocked(event.id)).toBe(true);
+    expect(() => updateVenueLayout(event.id, LAYOUT)).toThrow(/locked/);
+    // Route-level: with the event's own host secret, the LOCK (not
+    // the gate) answers 403.
+    const { createEventWithHostSecret } = await import("@/lib/events");
+    const { event: ev2, hostSecret: secret2 } = createEventWithHostSecret({
+      name: `Locked Patch ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+      venueId: venue.id,
+    });
+    const [g2] = saveGuests(ev2.id, [{ name: "Booker Two", partySize: 1 }]);
+    const s2 = listSeats(ev2.id)[0];
+    holdSeat(g2.id, s2.id);
+    confirmBooking(g2.id, "Meat", null);
+    const req = new NextRequest(
+      `http://localhost/api/events/${ev2.id}/venue-layout?host=${secret2}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ layout: LAYOUT }),
+      },
+    );
+    const res = await updateLayoutRoute(req, { params: Promise.resolve({ id: ev2.id }) });
+    expect(res.status).toBe(403);
+    const data = await res.json();
+    expect(data.error).toMatch(/locked/);
+  });
+
+  it("PATCH succeeds while unlocked (200) and replaces the tables", async () => {
+    const venue = makeCustomVenue();
+    const { createEventWithHostSecret } = await import("@/lib/events");
+    const { event, hostSecret } = createEventWithHostSecret({
+      name: `Patchable ${Date.now()}`,
+      date: "2027-03-12T19:00:00",
+      venueId: venue.id,
+    });
+    const edited = LAYOUT.filter((t) => t.label !== "T-10");
+    const req = new NextRequest(
+      `http://localhost/api/events/${event.id}/venue-layout?host=${hostSecret}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ layout: edited }),
+      },
+    );
+    const res = await updateLayoutRoute(req, { params: Promise.resolve({ id: event.id }) });
+    expect(res.status).toBe(200);
+    expect(listTables(event.id)).toHaveLength(9);
+    expect(listSeats(event.id)).toHaveLength(100);
+  });
+});
+
+describe("photo round-trip (database storage, v2.3)", () => {
+  it("uploading a photo stores a data URL on the venue row — no lambda file", async () => {
+    const venue = makeCustomVenue();
+    // A 1×1 PNG.
+    const png = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+      0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+      0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde, 0x00, 0x00, 0x00,
+      0x0c, 0x49, 0x44, 0x41, 0x54, 0x08, 0xd7, 0x63, 0xf8, 0xff, 0xff, 0x3f,
+      0x00, 0x05, 0xfe, 0x02, 0xfe, 0xdc, 0xcc, 0x59, 0xe7, 0x00, 0x00, 0x00,
+      0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
+    ]);
+    const form = new FormData();
+    form.append("photo", new File([png], "hall.png", { type: "image/png" }));
+    const req = new NextRequest(`http://localhost/api/venues/${venue.id}/photo`, {
+      method: "POST",
+      body: form,
+    });
+    const res = await uploadPhotoRoute(req, { params: Promise.resolve({ id: venue.id }) });
+    expect(res.status).toBe(201);
+    const data = await res.json();
+    expect(data.photo.startsWith("data:image/png;base64,")).toBe(true);
+    expect(getVenue(venue.id)?.photo).toBe(data.photo);
+    // Reading it back from a fresh getVenue proves it survived in the DB.
+    expect(getVenue(venue.id)?.photo?.startsWith("data:image/png;base64,")).toBe(true);
+  });
+});

@@ -66,9 +66,26 @@ export default function HallStep({
       {/* One line saying what gold and burgundy mean — a first-time
           guest must not have to learn the legend by trial and error. */}
       <p className="mt-2 text-center text-sm opacity-70">{dict.mapHint}</p>
-      {/* Organizer-provided photo only: a small lazy thumbnail the
-          guest can tap to view. The twin map below is the hero. */}
-      {venue.photo && (
+      {/* Organizer-provided photo. A CUSTOM venue (v2.3) shows it as
+          a banner above the twin map — the "photo + map" screen: the
+          real place on top, "Pick your seat" below. A built-in venue
+          keeps the small tap-to-view thumbnail (v1.5). */}
+      {venue.photo && venue.isCustom ? (
+        <div className="mt-4 overflow-hidden rounded-2xl">
+          <Image
+            src={venue.photo}
+            alt={venueName(venue, lang)}
+            width={800}
+            height={500}
+            loading="lazy"
+            unoptimized={venue.photo.startsWith("data:")}
+            className="w-full object-cover"
+          />
+          <p className="px-4 py-2 text-sm font-semibold" style={{ background: theme.surface }}>
+            {dict.thePlace}
+          </p>
+        </div>
+      ) : venue.photo ? (
         <div className="mt-4">
           <button
             type="button"
@@ -82,6 +99,7 @@ export default function HallStep({
               width={96}
               height={64}
               loading="lazy"
+              unoptimized={venue.photo.startsWith("data:")}
               className="h-16 w-24 shrink-0 rounded-xl object-cover"
             />
             <span className="text-sm">
@@ -100,12 +118,13 @@ export default function HallStep({
                 width={800}
                 height={500}
                 loading="lazy"
+                unoptimized={venue.photo.startsWith("data:")}
                 className="w-full object-cover"
               />
             </div>
           )}
         </div>
-      )}
+      ) : null}
       {notice && (
         <ErrorNotice
           title={notice.title}

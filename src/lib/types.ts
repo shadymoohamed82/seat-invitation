@@ -168,6 +168,19 @@ export interface Venue {
   photo: string | null;
   tagline: string;
   theme: VenueTheme;
+  /**
+   * Custom venues (v2.3): the generated twin map, stored as JSON.
+   * NULL for the four built-in venues, whose layout comes from
+   * LAYOUTS[venue.layout]. When present, createEvent uses this layout
+   * instead of the built-in one — everything downstream consumes
+   * tables, not layouts, so booking, check-in and SeatMap work
+   * unchanged.
+   */
+  layoutJson: import("./layout").TableSpec[] | null;
+  /** 1 for host-created venues, 0 for built-ins. Saved halls are
+   * visible to anyone on the deployment (no host accounts yet) —
+   * labelled "Saved halls", never claimed private. */
+  isCustom: boolean;
 }
 
 export interface Event {

@@ -1,21 +1,70 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { createEventWithHostSecret, listEvents } from "@/lib/events";
+import { createCustomVenue } from "@/lib/venues";
 import { hostLink } from "@/lib/host-auth";
 import { eventDateSchema, idSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+
+const tableSpecSchema = z.object({
+  label: z.string().min(1).max(16),
+  kind: z.enum(["round", "long"]),
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+  vip: z.boolean(),
+  seats: z.number().int().min(1).max(20),
+});
+
+const themeSchema = z.object({
+  bg: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  surface: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  ink: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  muted: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  gold: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  goldDeep: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  burgundy: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+});
+
+/**
+ * A custom venue, created WITH the event (v2.3, §4): the host
+ * describes the place, the site draws the map, and nothing is saved
+ * until the host presses Create on the final form. The layout is
+ * validated server-side with checkLayout in createCustomVenue —
+ * never trust the client's coordinates — and a failing layout is
+ * refused with 400 before any row exists.
+ */
+const customVenueSchema = z.object({
+  name: nameSchema,
+  layout: z.array(tableSpecSchema).min(1).max(18),
+  // A data URL (database photo, v2.3) or a legacy /venues/ path.
+  photo: z
+    .string()
+    .max(400_000)
+    .refine(
+      (v) => v.startsWith("data:image/") || v.startsWith("/venues/"),
+      { message: "That photo could not be read." },
+    )
+    .nullable()
+    .optional(),
+  theme: themeSchema,
+});
 
 const createSchema = z.object({
   // nameSchema sanitises (strips markup) and requires a real name.
   name: nameSchema,
   date: eventDateSchema,
-  venueId: idSchema,
+  // Exactly one of venueId / customVenue: a built-in (or saved) hall,
+  // or a brand-new custom hall created with the event.
+  venueId: idSchema.optional(),
+  customVenue: customVenueSchema.optional(),
   linkMode: z.enum(["private", "general"]).optional(),
   mealOptions: z.array(mealOptionSchema).min(1).max(8).optional(),
   // Arabic meal names, same order as mealOptions ("" = not set).
   mealOptionsAr: mealOptionsArSchema.optional(),
   // Short welcome text shown on the guest's invitation.
   inviteText: inviteTextSchema.optional(),
+}).refine((v) => !!v.venueId !== !!v.customVenue, {
+  message: "Pick a venue — a saved hall, or describe your own.",
 });
 
 export async function GET() {
@@ -32,10 +81,21 @@ export async function POST(req: NextRequest) {
   const body = await parseBody(req, createSchema);
   if (!body.ok) return body.response;
   try {
+    let venueId = body.data.venueId;
+    if (body.data.customVenue) {
+      const venue = createCustomVenue({
+        name: body.data.customVenue.name,
+        layout: body.data.customVenue.layout,
+        theme: body.data.customVenue.theme,
+        photo: body.data.customVenue.photo ?? null,
+      });
+      venueId = venue.id;
+    }
+    if (!venueId) return errorResponse("Pick a venue — a saved hall, or describe your own.", 400);
     const { event, hostSecret } = createEventWithHostSecret({
       name: body.data.name,
       date: body.data.date,
-      venueId: body.data.venueId,
+      venueId,
       linkMode: body.data.linkMode,
       mealOptions: body.data.mealOptions,
       mealOptionsAr: body.data.mealOptionsAr,

@@ -15,9 +15,12 @@
  * follows the place, it is not fixed.
  */
 import { getDb, row, rows } from "./db";
+import { newId } from "./tokens";
+import { validateCustomLayout } from "./custom-venue";
+import type { TableSpec } from "./layout";
 import type { Venue, VenueTheme } from "./types";
 
-export const DEFAULT_VENUES: (Omit<Venue, "theme"> & { theme: VenueTheme })[] = [
+export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> & { theme: VenueTheme })[] = [
   {
     id: "grand-hall",
     name: "The Grand Hall",
@@ -130,13 +133,21 @@ export function setVenuePhoto(id: string, photo: string | null): Venue | undefin
   return getVenue(id);
 }
 
-export function listVenues(): Venue[] {
-  ensureVenues();
-  const db = getDb();
-  const found = rows<Record<string, unknown>>(
-    db.prepare(`SELECT * FROM venues ORDER BY name`).all(),
-  );
-  return found.map((r) => ({
+/** Map one venues row onto a Venue — layout_json is parsed (and
+ * validated) here, so a corrupt stored layout can never reach the
+ * booking engine as tables. */
+function mapVenue(r: Record<string, unknown>): Venue {
+  let layoutJson: TableSpec[] | null = null;
+  const raw = r.layout_json as string | null;
+  if (raw) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) layoutJson = parsed as TableSpec[];
+    } catch {
+      layoutJson = null;
+    }
+  }
+  return {
     id: r.id as string,
     name: r.name as string,
     city: r.city as string,
@@ -145,7 +156,18 @@ export function listVenues(): Venue[] {
     photo: (r.photo as string) || null,
     tagline: r.tagline as string,
     theme: JSON.parse(r.theme as string) as VenueTheme,
-  }));
+    layoutJson,
+    isCustom: (r.is_custom as number) === 1,
+  };
+}
+
+export function listVenues(): Venue[] {
+  ensureVenues();
+  const db = getDb();
+  const found = rows<Record<string, unknown>>(
+    db.prepare(`SELECT * FROM venues ORDER BY name`).all(),
+  );
+  return found.map(mapVenue);
 }
 
 export function getVenue(id: string): Venue | undefined {
@@ -155,14 +177,65 @@ export function getVenue(id: string): Venue | undefined {
     db.prepare(`SELECT * FROM venues WHERE id = ?`).get(id),
   );
   if (!found) return undefined;
-  return {
-    id: found.id as string,
-    name: found.name as string,
-    city: found.city as string,
-    capacity: found.capacity as number,
-    layout: (found.layout as string) === "cinema" ? "cinema" : "round",
-    photo: (found.photo as string) || null,
-    tagline: found.tagline as string,
-    theme: JSON.parse(found.theme as string) as VenueTheme,
-  };
+  return mapVenue(found);
+}
+
+/**
+ * Create a host-described venue (v2.3): a real venue row, reusable by
+ * later events ("Saved halls") and carried free by Duplicate. The
+ * layout is validated server-side with checkLayout — never trust the
+ * client's coordinates — and the photo rides on the existing column
+ * (a data URL stored in the database, so it survives on hosted; see
+ * photo-storage.ts). Returns the new venue.
+ */
+export function createCustomVenue(input: {
+  name: string;
+  city?: string;
+  layout: TableSpec[];
+  theme: VenueTheme;
+  photo?: string | null;
+}): Venue {
+  const problems = validateCustomLayout(input.layout);
+  if (problems.length > 0) {
+    throw new Error(
+      `This hall cannot be drawn — ${problems[0]}`,
+    );
+  }
+  const seats = input.layout.reduce((n, t) => n + t.seats, 0);
+  const id = `custom-${newId()}`;
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO venues (id, name, city, capacity, photo, tagline, theme, layout, layout_json, is_custom)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'round', ?, 1)`,
+  ).run(
+    id,
+    input.name,
+    input.city ?? "",
+    seats,
+    input.photo ?? "",
+    "Custom hall",
+    JSON.stringify(input.theme),
+    JSON.stringify(input.layout),
+  );
+  const created = getVenue(id);
+  if (!created) throw new Error("Venue creation failed");
+  return created;
+}
+
+/** Replace a custom venue's stored map (map edits, §3) + its capacity. */
+export function updateCustomVenueLayout(id: string, layout: TableSpec[]): Venue {
+  const problems = validateCustomLayout(layout);
+  if (problems.length > 0) {
+    throw new Error(
+      `This hall cannot be drawn — ${problems[0]}`,
+    );
+  }
+  const seats = layout.reduce((n, t) => n + t.seats, 0);
+  const db = getDb();
+  db.prepare(
+    `UPDATE venues SET layout_json = ?, capacity = ? WHERE id = ? AND is_custom = 1`,
+  ).run(JSON.stringify(layout), seats, id);
+  const updated = getVenue(id);
+  if (!updated) throw new Error("Venue not found");
+  return updated;
 }

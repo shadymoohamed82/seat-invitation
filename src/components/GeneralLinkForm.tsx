@@ -186,6 +186,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                 width={96}
                 height={64}
                 loading="lazy"
+                unoptimized={venue.photo.startsWith("data:")}
                 className="h-16 w-24 shrink-0 rounded-xl object-cover"
               />
               <span className="text-sm opacity-80">{dict.thePlace}</span>

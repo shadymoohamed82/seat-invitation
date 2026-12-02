@@ -1,5 +1,5 @@
 import { listVenues } from "@/lib/venues";
-import { demoLayoutTables } from "@/lib/events";
+import { layoutTablesForVenue } from "@/lib/events";
 import type { TableWithSeats } from "@/lib/types";
 import NewEventForm from "@/components/NewEventForm";
 
@@ -10,10 +10,11 @@ export default function NewEventPage() {
   // The layout preview the host sees in the picker is drawn from the
   // same layout data the booking engine uses — the layout IS the venue.
   // Each venue gets its OWN layout (round tables vs cinema rows), so
-  // the cards show genuinely different maps (v1.2).
+  // the cards show genuinely different maps (v1.2). A custom venue
+  // (v2.3) draws its stored generated map.
   const layouts: Record<string, TableWithSeats[]> = {};
   for (const venue of venues) {
-    layouts[venue.id] = demoLayoutTables(venue.layout);
+    layouts[venue.id] = layoutTablesForVenue(venue);
   }
   return <NewEventForm venues={venues} layouts={layouts} />;
 }

@@ -459,6 +459,10 @@ export function getDb(): DbAdapter {
 function migrateColumns(adapter: DbAdapter): void {
   const wanted: Array<{ table: string; column: string; ddl: string }> = [
     { table: "venues", column: "layout", ddl: "TEXT NOT NULL DEFAULT 'round'" },
+    // v2.3 — custom venues: the generated twin map (JSON) + the
+    // host-created flag. Additive only; built-in venues keep NULL/0.
+    { table: "venues", column: "layout_json", ddl: "TEXT" },
+    { table: "venues", column: "is_custom", ddl: "INTEGER NOT NULL DEFAULT 0" },
     { table: "events", column: "meal_options_ar", ddl: "TEXT NOT NULL DEFAULT '[]'" },
     { table: "events", column: "invite_text", ddl: "TEXT" },
     { table: "events", column: "theme_override", ddl: "TEXT" },

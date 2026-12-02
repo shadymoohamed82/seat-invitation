@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { deleteEvent, getEvent, listSeats, listTablesWithSeats, updateEventSettings, eventStats } from "@/lib/events";
+import { deleteEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, updateEventSettings, eventStats } from "@/lib/events";
 import { listGuests } from "@/lib/guests";
 import { getVenue } from "@/lib/venues";
 import { getHostSecretHash, isHostRequest } from "@/lib/host-auth";
@@ -55,6 +55,7 @@ export async function GET(
       stats: host ? eventStats(id) : null,
       guests: host ? listGuests(id) : [],
       host,
+      layoutLocked: isVenueLayoutLocked(id),
       // Whether the event has a host link at all (harmless to reveal —
       // the gate needs it to offer "create a host link" for legacy
       // events instead of "paste your link").

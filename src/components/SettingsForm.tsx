@@ -9,15 +9,21 @@
  * Host-only: the page shows the HostGate without a valid host secret,
  * and saving sends the secret as ?host=.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
+import CustomVenueEditor from "@/components/CustomVenueEditor";
 import HostGate from "@/components/dashboard/HostGate";
 import { withHost } from "@/lib/host-client";
-import { toDarkTheme, type Event, type Venue, type VenueTheme } from "@/lib/types";
-import { venueName } from "@/lib/i18n";
+import { tablesToSpec } from "@/lib/custom-venue";
+import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
+import { isDataPhoto } from "@/lib/photo-storage";
+import { toDarkTheme, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
+import { translateKnownMessage, venueName } from "@/lib/i18n";
+import type { TableSpec } from "@/lib/layout";
 
 /** ISO date-time → the "YYYY-MM-DDTHH:mm" a datetime-local input needs. */
 function toLocalInput(iso: string): string {
@@ -50,6 +56,16 @@ export default function SettingsForm({
   // (same two-tap pattern as regenerate/reset) before it runs.
   const [deleteArming, setDeleteArming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // Custom hall map (v2.3, §3.3): editable from Settings until the
+  // first booking locks it; the photo can be changed here too.
+  const [tables, setTables] = useState<TableWithSeats[] | null>(null);
+  const [layoutLocked, setLayoutLocked] = useState(false);
+  const [editingMap, setEditingMap] = useState(false);
+  const [mapSaving, setMapSaving] = useState(false);
+  const [mapSaved, setMapSaved] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoFileRef = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState<{
     title: string;
     reason?: string;
@@ -66,6 +82,9 @@ export default function SettingsForm({
     setEvent(ev);
     setHost(data.host === true);
     setHasHostSecret(data.hasHostSecret === true);
+    setTables((data.tables as TableWithSeats[]) ?? null);
+    setLayoutLocked(data.layoutLocked === true);
+    setPhoto((data.venue?.photo as string | null) ?? null);
     setName(ev.name);
     setDate(toLocalInput(ev.date));
     setMeals(
@@ -122,8 +141,7 @@ export default function SettingsForm({
     }
   }
 
-  async function save() {
-    const mealOptions = meals.map((m) => m.en.trim()).filter(Boolean);
+  async function save() {    const mealOptions = meals.map((m) => m.en.trim()).filter(Boolean);
     if (mealOptions.length < 1) {
       setNotice({
         title: dict.errorTitle,
@@ -175,6 +193,77 @@ export default function SettingsForm({
     } finally {
       setSaving(false);
     }
+  }
+
+  /** Save an edited custom-hall map (v2.3, §3.3). The route refuses
+   * a locked or failing map with 403/400; the notice stays in the UI
+   * language (the response body is English). */
+  async function saveMap(layout: TableSpec[]) {
+    setMapSaving(true);
+    setMapSaved(false);
+    setNotice(null);
+    try {
+      const res = await fetch(withHost(`/api/events/${eventId}/venue-layout`, eventId), {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ layout }),
+      });
+      await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice({
+          title: res.status === 403 ? dict.mapLocked : dict.errorTitle,
+          reason: res.status === 403 ? undefined : dict.errorWhy,
+          action: dict.errorNext,
+        });
+        return;
+      }
+      setEditingMap(false);
+      setMapSaved(true);
+      await load();
+    } catch {
+      setNotice({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
+    } finally {
+      setMapSaving(false);
+    }
+  }
+
+  async function onPhoto(file: File | undefined) {
+    const venue = venues.find((v) => v.id === event?.venueId);
+    if (!file || !venue) return;
+    const problem = validatePhotoFile(file);
+    if (problem) {
+      setNotice({ title: dict.badFileTitle, reason: translateKnownMessage(problem, dict), action: dict.badFileNext });
+      return;
+    }
+    setUploadingPhoto(true);
+    setNotice(null);
+    try {
+      const resized = await resizePhotoFile(file);
+      const form = new FormData();
+      form.append("photo", resized);
+      const res = await fetch(`/api/venues/${venue.id}/photo`, {
+        method: "POST",
+        body: form,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? dict.error);
+      setPhoto(data.photo);
+    } catch (err) {
+      setNotice({
+        title: dict.badFileTitle,
+        reason: err instanceof Error ? translateKnownMessage(err.message, dict) : dict.errorWhy,
+        action: dict.badFileNext,
+      });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
+  async function removePhoto() {
+    const venue = venues.find((v) => v.id === event?.venueId);
+    if (!venue) return;
+    await fetch(`/api/venues/${venue.id}/photo`, { method: "DELETE" });
+    setPhoto(null);
   }
 
   if (host === false) {
@@ -449,6 +538,106 @@ export default function SettingsForm({
             </p>
           )}
         </div>
+
+        {/* The place — the venue photo can be changed here (v2.3,
+            §5.2). Stored in the database, so it survives on hosted. */}
+        <section
+          className="mt-6 rounded-2xl border p-5"
+          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+        >
+          <h2 className="font-serif text-2xl font-semibold">{dict.thePlace}</h2>
+          <p className="mt-1 text-sm opacity-70">{dict.venuePhotoHint}</p>
+          {photo ? (
+            <div className="mt-3 flex items-center gap-3">
+              <Image
+                src={photo}
+                alt={venue?.name ?? ""}
+                width={192}
+                height={128}
+                loading="lazy"
+                unoptimized={isDataPhoto(photo)}
+                className="h-24 w-36 rounded-xl object-cover"
+              />
+              <button
+                type="button"
+                onClick={removePhoto}
+                className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                style={{ borderColor: `${theme.gold}88` }}
+              >
+                {dict.remove}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => photoFileRef.current?.click()}
+              disabled={uploadingPhoto}
+              className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+              style={{ borderColor: `${theme.gold}88` }}
+            >
+              {uploadingPhoto ? dict.loading : dict.addVenuePhoto}
+            </button>
+          )}
+          <input
+            ref={photoFileRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(e) => onPhoto(e.target.files?.[0])}
+          />
+        </section>
+
+        {/* Custom hall map (v2.3, §3.3): editable here until the first
+            booking locks it. Locked events show the reason, not a
+            dead end. */}
+        {venue?.isCustom && tables && (
+          <section
+            className="mt-6 rounded-2xl border p-5"
+            style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+          >
+            <h2 className="font-serif text-2xl font-semibold">{dict.editMap}</h2>
+            {mapSaved && (
+              <p className="mt-2 text-sm font-semibold">✓ {dict.settingsSaved}</p>
+            )}
+            {layoutLocked ? (
+              <p className="mt-2 text-sm opacity-70">{dict.mapLocked}</p>
+            ) : editingMap ? (
+              <CustomVenueEditor
+                initialTables={tables.map((t) => ({
+                  label: t.label,
+                  kind: t.kind,
+                  x: t.x,
+                  y: t.y,
+                  vip: t.vip,
+                  seats: t.seats.length,
+                }))}
+                spec={tablesToSpec(
+                  tables.map((t) => ({
+                    label: t.label,
+                    kind: t.kind,
+                    x: t.x,
+                    y: t.y,
+                    vip: t.vip,
+                    seats: t.seats.length,
+                  })),
+                )}
+                theme={theme}
+                onDone={(layout) => saveMap(layout)}
+                onCancel={() => setEditingMap(false)}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setEditingMap(true)}
+                disabled={mapSaving}
+                className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+                style={{ borderColor: `${theme.gold}88` }}
+              >
+                {mapSaving ? dict.loading : dict.adjustMap}
+              </button>
+            )}
+          </section>
+        )}
 
         {/* Delete event (v2.2): a separate danger zone below the form —
             the host must not tap it by accident while saving settings. */}

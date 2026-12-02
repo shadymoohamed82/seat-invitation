@@ -27,6 +27,16 @@ export function validatePhotoFile(file: File): string | null {
   return null;
 }
 
+/** Read a File as a data URL (for a photo stored in the database). */
+export function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Could not process this photo."));
+    reader.readAsDataURL(file);
+  });
+}
+
 /** Resize + re-encode to a web-friendly JPEG. Returns a new File. */
 export async function resizePhotoFile(file: File): Promise<File> {
   const bitmap = await createImageBitmap(file);

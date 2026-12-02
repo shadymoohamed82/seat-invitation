@@ -9,9 +9,10 @@
  */
 import { getDb, row, rows, withTransaction, nowIso } from "./db";
 import { newId } from "./tokens";
-import { getVenue } from "./venues";
+import { getVenue, updateCustomVenueLayout } from "./venues";
 import { provisionHostSecret } from "./host-auth";
-import { DEMO_LAYOUT, LAYOUTS, type LayoutKind } from "./layout";
+import { DEMO_LAYOUT, LAYOUTS, type LayoutKind, type TableSpec } from "./layout";
+import { validateCustomLayout, layoutTablesToPreview } from "./custom-venue";
 import type { Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats, VenueTheme } from "./types";
 
 /**
@@ -66,8 +67,18 @@ export function createEvent(input: CreateEventInput): Event {
   }
   // The hall shape comes from the VENUE (v1.2): the venue changes the
   // shape, not just the theme — a round-tables venue builds round
-  // tables, a cinema venue builds rows A–H.
-  const layout = LAYOUTS[venue.layout];
+  // tables, a cinema venue builds rows A–H. A custom venue (v2.3)
+  // carries its own generated map on the venue row: use it instead,
+  // after validating it server-side (never trust stored coordinates
+  // blindly — a corrupt layout_json must fail creation, not draw a
+  // broken map).
+  const layout = venue.layoutJson ?? LAYOUTS[venue.layout];
+  if (venue.layoutJson) {
+    const problems = validateCustomLayout(venue.layoutJson);
+    if (problems.length > 0) {
+      throw new Error(`This hall cannot be drawn — ${problems[0]}`);
+    }
+  }
 
   withTransaction((tx) => {
     tx.prepare(
@@ -183,6 +194,21 @@ export function listTablesWithSeats(eventId: string): TableWithSeats[] {  const 
     byTable.set(seat.tableId, list);
   }
   return tables.map((t) => ({ ...t, seats: byTable.get(t.id) ?? [] }));
+}
+
+/**
+ * A venue's layout as preview tables with all seats FREE — what the
+ * picker draws. Built-in venues use their shape's canonical layout;
+ * a custom venue (v2.3) draws its stored generated map.
+ */
+export function layoutTablesForVenue(venue: {
+  layout: LayoutKind;
+  layoutJson?: import("./layout").TableSpec[] | null;
+}): TableWithSeats[] {
+  if (venue.layoutJson) {
+    return layoutTablesToPreview(venue.layoutJson);
+  }
+  return demoLayoutTables(venue.layout);
 }
 
 /**
@@ -431,6 +457,81 @@ export function updateEventSettings(
       eventId,
     );
   }
+  const updated = getEvent(eventId);
+  if (!updated) throw new Error("Event update failed");
+  return updated;
+}
+
+/**
+ * Is this event's map locked? (v2.3, §3.3) Locked once any guest has
+ * booked — or holds — a seat: the map must not move under them. The
+ * host can still change the event's name, date, meals and text.
+ */
+export function isVenueLayoutLocked(eventId: string): boolean {
+  const db = getDb();
+  const bookings = row<{ n: number }>(
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM bookings b JOIN guests g ON g.id = b.guest_id WHERE g.event_id = ?`,
+      )
+      .get(eventId),
+  );
+  if ((bookings?.n ?? 0) > 0) return true;
+  const held = row<{ n: number }>(
+    db
+      .prepare(`SELECT COUNT(*) AS n FROM seats WHERE event_id = ? AND status != 'FREE'`)
+      .get(eventId),
+  );
+  return (held?.n ?? 0) > 0;
+}
+
+export const VENUE_LAYOUT_LOCKED_MESSAGE =
+  "Seats are already booked — the map is locked so nobody's seat moves.";
+
+/**
+ * Replace an event's twin map (v2.3, §3 — the correction editor).
+ * Only for custom-venue events, only while unlocked, and only with a
+ * layout that passes checkLayout at every rendered width. The old
+ * tables + seats are deleted and re-inserted fresh (all FREE) in one
+ * transaction, and the venue row keeps the edited map so Duplicate
+ * and later events reuse it. Throws on a locked event (the route
+ * answers 403) or an invalid layout (400).
+ */
+export function updateVenueLayout(eventId: string, layout: TableSpec[]): Event {
+  const event = getEvent(eventId);
+  if (!event) throw new Error("Event not found");
+  const venue = getVenue(event.venueId);
+  if (!venue || !venue.isCustom) {
+    throw new Error("Only a custom hall's map can be changed.");
+  }
+  if (isVenueLayoutLocked(eventId)) {
+    throw new Error(VENUE_LAYOUT_LOCKED_MESSAGE);
+  }
+  const problems = validateCustomLayout(layout);
+  if (problems.length > 0) {
+    throw new Error(`This hall cannot be drawn — ${problems[0]}`);
+  }
+  withTransaction((tx) => {
+    // No bookings exist (locked otherwise), but a hold is a seat
+    // status, not a booking row — the lock check above already
+    // refused any non-FREE seat, so deleting seats cannot orphan one.
+    tx.prepare(`DELETE FROM seats WHERE event_id = ?`).run(eventId);
+    tx.prepare(`DELETE FROM tables WHERE event_id = ?`).run(eventId);
+    const insertTable = tx.prepare(
+      `INSERT INTO tables (id, event_id, label, kind, x, y, vip) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const insertSeat = tx.prepare(
+      `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
+    );
+    for (const spec of layout) {
+      const tableId = newId();
+      insertTable.run(tableId, eventId, spec.label, spec.kind, spec.x, spec.y, spec.vip ? 1 : 0);
+      for (let i = 1; i <= spec.seats; i++) {
+        insertSeat.run(newId(), tableId, eventId, String(i));
+      }
+    }
+  });
+  updateCustomVenueLayout(venue.id, layout);
   const updated = getEvent(eventId);
   if (!updated) throw new Error("Event update failed");
   return updated;

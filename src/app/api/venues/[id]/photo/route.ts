@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
-import crypto from "node:crypto";
 import { getVenue, setVenuePhoto } from "@/lib/venues";
+import { isLocalFilePhoto, photoDataUrl } from "@/lib/photo-storage";
 import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
@@ -10,10 +10,12 @@ import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
  * without one; the experience is built from its layout data).
  *
  * Defence in depth: the client resizes before upload, AND the server
- * enforces its own limits — type allow-list, 2 MB cap, and a
- * server-generated filename (the uploaded name is never used as a path,
- * so no traversal is possible). Stored under /public/venues/ and served
- * through next/image (AVIF/WebP, lazy).
+ * enforces its own limits — type allow-list, 2 MB cap. Stored IN THE
+ * DATABASE as a data URL on the venue row (v2.3 — see
+ * src/lib/photo-storage.ts): the old `public/venues/` write went to
+ * the lambda filesystem, which does not persist on Vercel, so a
+ * live-uploaded photo could 404 the next day. Served through
+ * next/image (unoptimized for data URLs, lazy).
  */
 const MAX_BYTES = 2 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -41,12 +43,7 @@ export async function POST(
     if (bytes.length === 0 || bytes.length > MAX_BYTES) {
       return errorResponse("That photo is too big (over 2 MB). Please choose a smaller one.", 400);
     }
-    const ext = f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpg";
-    const filename = `custom-${id}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
-    const dir = path.join(process.cwd(), "public", "venues");
-    await fs.mkdir(dir, { recursive: true });
-    await fs.writeFile(path.join(dir, filename), bytes);
-    const updated = setVenuePhoto(id, `/venues/${filename}`);
+    const updated = setVenuePhoto(id, photoDataUrl(bytes, f.type));
     return json({ photo: updated?.photo ?? null }, 201);
   } catch (err) {
     return handleError(err);
@@ -61,7 +58,9 @@ export async function DELETE(
   try {
     const venue = getVenue(id);
     if (!venue) return errorResponse("Venue not found", 404);
-    if (venue.photo) {
+    // Legacy file photos (pre-v2.3) still live under /public/venues/ —
+    // remove the file. Database photos die with the column value.
+    if (venue.photo && isLocalFilePhoto(venue.photo)) {
       const file = path.join(process.cwd(), "public", venue.photo.replace(/^\//, ""));
       await fs.unlink(file).catch(() => undefined);
     }

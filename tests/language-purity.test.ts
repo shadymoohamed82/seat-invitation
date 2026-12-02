@@ -124,6 +124,9 @@ describe("messages produced outside the dictionary", () => {
     "That photo is over 5 MB. Please choose a smaller one.",
     "That photo is too big (over 2 MB). Please choose a smaller one.",
     "Could not process this photo.",
+    // Custom venue (v2.3): the description parser + the generator.
+    "That description is too long — at most 500 characters.",
+    "No dance floor fits with this many tables.",
   ];
 
   it("every known English message translates to pure copy in both languages", () => {

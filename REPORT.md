@@ -1846,3 +1846,203 @@ UI), `src/lib/i18n.ts` (new keys EN+AR), `tests/host-auth.test.ts`
 (+4), `tests/delete-event.test.ts` (new, +8),
 `tests/demo-explore.test.ts` (new, +6), `README.md`, `REPORT.md`
 (this file), `DEPLOY.md`.
+
+## v2.3 — Custom Venue (2 December 2026)
+
+**What it is:** the host describes the place in free text (English or
+Arabic) — or uploads a photo of it — and the site draws the hall twin
+map from that description. The host checks the map on a review screen
+("You said / What we understood / What we assumed"), corrects it with
+tap controls, and the event is created on the generated map. A custom
+venue is a real venue row, so it is reusable: it appears under
+"Saved halls" on the next event, and Duplicate carries it for free.
+Approved by Shady ("موافق يا هندسة", 13:14 EET) on the plan at
+`~/workspace/research_notes/seat-invitation-custom-venue-20261202/plan.md`;
+built exactly to plan §1–§6, nothing from §7's later rounds (no AI
+vision from the photo, no drag, no stage repositioning, no template
+library).
+
+**The flow (4 steps, one form):** Step 1 — pick a hall shape, or the
+third card "My own hall" (✎), or a saved hall. Step 2a — describe the
+place: hall name, optional photo, description textarea (max 500
+characters), "Draw my hall". Step 2b — check the map: the generated
+SeatMap preview with the photo beside it, capacity ("100 seats ·
+10 tables"), the understood/assumed list, structured steppers/selects
+(round tables, seats per round, long tables, seats per long, VIP,
+dance-floor toggle — disabled when round > 8), "Adjust the map" (tap a
+table → bottom sheet: seats ±2, VIP toggle, nudge ±5%, row front/
+middle/back, two-tap delete, add table, reset), "This looks right —
+continue". Step 2 — pick one of the 3 round-venue looks (Grand Hall
+theme default) for the invitation styling. A host who abandons Step
+2b creates nothing — the custom venue is only created WITH the event,
+in one POST.
+
+**The parser** (`src/lib/parse-venue.ts`, deterministic regexes, no AI,
+no paid API): EN + AR, Arabic-Indic digits, Egyptian dialect
+(ترابيزتين/طاولتين dual, طاولة/ترابيزة/طربيزة, مدورة/دائرية/مستديرة,
+كرسي/مقعد, ضيوف مهمين/كبار الضيوف → VIP, ساحة رقص/دانس فلور,
+من غير/بدون/مفيش/لا يوجد). Last number per field wins on
+contradictions; a VIP count is never a table total (lookaheads);
+"200 guests" alone invents no tables (guest count is a hint only);
+unparsed text comes back to the host, never dropped; every field says
+understood or assumed. A positive "dance floor" mention is understood
+(and "no dance floor" / "بدون ساحة" the opposite; last mention wins).
+
+**Two real bugs the browser found (unit tests had passed):**
+1. *The default long tables leaked in.* The standard hall's 2 long
+   tables were assumed for every description — so "10 round tables
+   of 10" drew a hall the generator refuses (long tables need the
+   sides free beside ≤8 round tables) and the browser showed "We
+   couldn't draw that hall". Fix: when the host named round tables
+   but not long ones, long tables fall to 0 (assumed); the full
+   8+2 default applies only when the host said nothing about tables.
+   Regression tests in `tests/parse-venue.test.ts`.
+2. *The dance floor was never understood positively* — only "no dance
+   floor" had a pattern, so "dance floor in the middle" landed in
+   unparsed. Fix: positive patterns (with lookbehinds so "no dance
+   floor" does not also match positive) + last-mention-wins.
+
+**The generator** (`src/lib/custom-venue.ts`): columns by count
+(≤8→2, 9–12→3, 13–16→4; one table centred), rows from y=20 with the
+round-table footprint pitch, max 4 rows; long tables only at the demo
+side positions; dance floor shown only when no table overlaps it
+(`tableOverlapsDanceFloor`, shared with `SeatMap`); labels T-01… in
+reading order, long tables continue numbering; VIP = first N round
+tables in reading order; odd long-table seats round down to even.
+**Deviation from plan §2.1 step 5, recorded:** the plan says long
+tables + >8 round tables should "drop to 3 columns" — geometrically
+impossible (the 3-column side column overlaps the long table by
+~1.7% in x, proved by `checkLayout`), so the generator **refuses
+with a plain reason** instead of silently redrawing. Max drawable
+spec is 232 seats (16×12 + 2×20); the 300-seat cap is enforced by
+the server gate and proven with a hand-made layout.
+
+**Data model:** custom venue = real `venues` row: `layout_json TEXT`
++ `is_custom INTEGER` (additive migrations in `db.ts`
+`migrateColumns`). `createEvent` uses `venue.layoutJson` when present,
+validated server-side (`validateCustomLayout`: shape rules +
+`checkLayout` at 560/358/326/256 with dance-floor-aware features).
+Map edits (`updateVenueLayout`, PATCH
+`/api/events/[id]/venue-layout`, host-gated) replace tables+seats in
+one transaction and update the venue row, so Duplicate and later
+events reuse the edited map — **until the first booking locks the map**
+(`isVenueLayoutLocked`: any booking OR any non-FREE seat; service
+throws, route answers 403). Delete of a custom-venue event removes
+the event + bookings + check-ins but keeps the venue row (it is a
+Saved hall).
+
+**Photo storage — decision (1) from Shady: Vercel Blob first, DB
+fallback if it does not fit.** Blob free tier checked 2026-12-02
+(Hobby: 1 GB storage, 10 GB transfer/month, 10,000 simple +
+2,000 advanced operations/month, files up to 5 TB; no billing on
+Hobby when exceeded — access blocks until the 30-day window resets).
+The limits fit easily (one photo ≈ one advanced op, ~200 KB each).
+BUT no Blob store and no `BLOB_READ_WRITE_TOKEN` exist on the
+project — provisioning is approval-gated dashboard work — so the
+shipped mechanism is the plan's named fallback: **the photo is
+stored in the database as a data URL** on the venue row
+(`venues.photo` TEXT, ~270 KB base64 per ~200 KB client-resized
+JPEG). It works identically on local SQLite and live Neon, needs no
+token and no new dependency, and travels with the venue row so
+Duplicate carries it free. Documented in `src/lib/photo-storage.ts`
+(Neon 1 GB ≈ ~3,700 photos; the Blob switch is one file). The photo
+route no longer writes `public/venues/` — the §7 precondition
+(lambda-filesystem photo may 404 tomorrow) is resolved: a
+live-uploaded photo is in the DB and stays viewable. `next/image`
+renders data URLs with `unoptimized` at all 5 sites.
+
+**Tests: 275/275 (was 192, +83), 26 files.** New: `tests/parse-venue.test.ts`
+37 (EN+AR incl. Arabic-Indic digits and dialect, defaults assumed,
+unparsed, 500-char cap, contradictions, "200 guests" alone, VIP-not-a-
+total, the two browser-found regressions), `tests/layout-custom.test.ts`
+27 (full matrix round 1–16 × seats 6/8/10/12 × long 0/1/2 × VIP 0/2/4 +
+property sweep, all widths, server gate), `tests/custom-venue.test.ts`
+12 (service + routes: one-POST create 201, route 400 on a failing
+spec with no rows created, exactly-one-of venueId/customVenue 400,
+duplicate carries the map with fresh secret and no bookings, map edit
++ lock + route 403, PATCH 200 while unlocked, photo upload round-trip
+to a data URL), `tests/custom-venue-pg.test.ts` 7 (pg-mem: migrations,
+create, route 201, duplicate, edit, lock, **delete of a booked +
+checked-in custom-venue event — the v2.2.1 lesson, proven on the
+Postgres path**). Language purity: the two new English strings
+("That description is too long — at most 500 characters.",
+"No dance floor fits with this many tables.") added to
+`KNOWN_ENGLISH` in `tests/language-purity.test.ts` (11 tests); the
+purity scan covers all i18n keys, so every new key was checked in
+both languages. `npm run build` green; `npm run test:concurrency`
+**24 attempts → exactly 1 winner**; `npm run verify:screens -- --guest`
+EN+AR light+dark **PASS** on the final build (map/geometry checks,
+no overlap, no overflow, no console errors); a Playwright walk of
+the new flow (card → describe → review 10 tables → theme → create →
+host link) passes on the scratch server, and the review screenshot
+shows the understood/assumed list and the "No dance floor fits with
+this many tables" note exactly as designed.
+
+**First Load JS (build):** home 125 kB, `/events/new` 150 kB,
+`/events/[id]` 158 kB, settings 165 kB, invite 139 kB, check-in
+124 kB, shared 103 kB. Perf (verify harness, local): home DCL
+255 ms / load 475 ms / 221 kB total @1280; dashboard DCL 59 ms.
+
+**What was NOT built (plan §7, later rounds):** AI vision from the
+photo ("draw the map from the photo" — named later round), drag to
+move tables, stage repositioning, template library, rooms (out of
+v1). Saved halls are visible to anyone on the deployment, labelled
+"Saved halls" — never claimed private (decision 3).
+
+**Still open (unchanged from v2.2):** `CRON_SECRET` is not set on
+the Vercel project, so the daily demo-reset cron answers 401 (manual
+"Reset demo" button works); git auto-deploy needs Shady's 1-minute
+dashboard click; real-camera QR + real mid-range phone unverified.
+
+**Live verification (deployment `dpl_Rk7VsMQGKYEZ7wEMs9Zuv8aarCbp`,
+READY, 2026-12-02 ~14:26 EET) — all PASS, via direct API checks:**
+- AR description ("١٠ طاولات مدورة كل واحدة ١٠ كراسي، طاولتين
+  للضيوف المهمين، ساحة رقص في النص") → event created with a custom
+  venue (`custom-26c01b16-…`), 10 tables / 100 seats, T-01/T-02 VIP.
+- EN description ("8 round tables of 10, 2 VIP tables at the front,
+  2 long tables of 20, dance floor in the middle") → 10 tables /
+  120 seats, long tables T-09/T-10.
+- Photo: a 309 KB JPEG uploaded to the photo event's venue; the
+  event GET returns the photo as a `data:image/jpeg;base64,…` URL
+  **411,959 characters long — stored in the database, not the lambda
+  filesystem** (the §7 precondition is resolved live).
+- Table correction on the generated map: PATCH venue-layout T-01
+  10→8 seats → 200; the event then shows 98 seats, T-01 with 8
+  seats, still VIP.
+- Guest flow on the generated map (EN event): import → invite
+  (10 tables / 120 seats) → hold seat T-01/2 (HELD, 5-min expiry)
+  → confirm + Meat → check-in 1st scan ok, `enteredAt`
+  2026-12-02T12:25:49Z, `alreadyEntered: false` → 2nd scan ok,
+  **same** `enteredAt`, `alreadyEntered: true` (no double count);
+  guest ARRIVED, meal Meat. Map lock after booking: PATCH
+  venue-layout → **403**, `layoutLocked: true`.
+- Demo untouched throughout: no-secret GET → 200, `host: true`,
+  0 guests, 10 tables / 120 seats. Home 200, contains "Meridian
+  Labs" and "How it works". The three "Live Verification Dinner"
+  events were deleted via the host-gated DELETE (200 each); after
+  cleanup `/api/events` lists exactly 1 event — the demo.
+
+### Files changed in v2.3 (to be pushed to GitHub with this report)
+`src/lib/parse-venue.ts` (new), `src/lib/custom-venue.ts` (new),
+`src/lib/photo-storage.ts` (new), `src/lib/types.ts` (Venue
+layoutJson/isCustom), `src/lib/db.ts` (migrations), `src/lib/venues.ts`
+(mapVenue, createCustomVenue, updateCustomVenueLayout),
+`src/lib/events.ts` (createEvent layoutJson, layoutTablesForVenue,
+isVenueLayoutLocked, updateVenueLayout), `src/lib/photo.ts`
+(fileToDataUrl), `src/lib/i18n.ts` (~57 new keys EN+AR),
+`src/components/SeatMap.tsx` (dance-floor rule, onTableClick,
+selectedTableLabel), `src/components/CustomVenueEditor.tsx` (new),
+`src/components/NewEventForm.tsx` (rewritten: steps 1/describe/
+review/2), `src/app/events/new/page.tsx` (layoutTablesForVenue),
+`src/app/api/events/route.ts` (rewritten: customVenue schema),
+`src/app/api/events/[id]/venue-layout/route.ts` (new),
+`src/app/api/events/[id]/route.ts` (layoutLocked in GET),
+`src/app/api/venues/[id]/photo/route.ts` (rewritten: DB storage),
+`src/components/invite/HallStep.tsx` (photo banner), `src/components/Dashboard.tsx`
+(layoutLocked, "Change the map"), `src/components/SettingsForm.tsx`
+(photo section + custom-map section), `src/components/GeneralLinkForm.tsx`
+(data-URL image), `next.config.ts` (comment), `tests/parse-venue.test.ts`
+(new, 37), `tests/layout-custom.test.ts` (new, 27),
+`tests/custom-venue.test.ts` (new, 12), `tests/custom-venue-pg.test.ts`
+(new, 7), `tests/language-purity.test.ts` (+2 strings), `README.md`,
+`REPORT.md` (this file), `DEPLOY.md`.

@@ -54,6 +54,7 @@ import {
   seatDotPx,
   seatHitPx,
 } from "@/lib/layout";
+import { tableOverlapsDanceFloor } from "@/lib/custom-venue";
 import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 
 export interface SeatMapProps {
@@ -65,6 +66,12 @@ export interface SeatMapProps {
   selectedSeatIds?: Set<string>;
   /** Called when an available seat is tapped (guest/host flows). */
   onSeatClick?: (seat: SeatView) => void;
+  /** Called when a TABLE is tapped (custom-venue editor). When set,
+   * seat taps still work but do not select the table. */
+  onTableClick?: (table: TableWithSeats) => void;
+  /** The table the editor has selected — drawn with the gold ring,
+   * the same "selected" meaning as VIP assign (v1.3). */
+  selectedTableLabel?: string | null;
   compact?: boolean;
   showLegend?: boolean;
 }
@@ -136,6 +143,8 @@ export const SeatMap = memo(function SeatMap({
   mySeatIds = new Set(),
   selectedSeatIds = new Set(),
   onSeatClick,
+  onTableClick,
+  selectedTableLabel = null,
   compact = false,
   showLegend = true,
 }: SeatMapProps) {
@@ -168,6 +177,11 @@ export const SeatMap = memo(function SeatMap({
   // A hall is a cinema hall when it has rows — the map then shows the
   // main screen on the stage, a centre aisle, and no dance floor.
   const isCinema = tables.some((t) => t.kind === "row");
+  // The dance floor is drawn only when no table sits on it (v2.3):
+  // a 3–4 column custom hall covers it, and drawing one under a
+  // table would lie about the room. The generator uses the same rule.
+  const showDanceFloor =
+    !isCinema && !tables.some((t) => tableOverlapsDanceFloor(t));
   const rowTables = tables.filter((t) => t.kind === "row");
   const rowTop = rowTables.length
     ? Math.min(...rowTables.map((t) => t.y)) - 4
@@ -206,8 +220,10 @@ export const SeatMap = memo(function SeatMap({
         </div>
 
         {/* Dance floor — the wooden floor in the middle of the hall.
-            A cinema hall has no dance floor; it has a centre aisle. */}
-        {!isCinema && (
+            A cinema hall has no dance floor; it has a centre aisle.
+            A custom hall whose tables cover the floor has none either
+            (see showDanceFloor above). */}
+        {showDanceFloor && (
           <div
             className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[10px] tracking-[0.25em] uppercase opacity-70"
             style={{
@@ -278,12 +294,22 @@ export const SeatMap = memo(function SeatMap({
               key={table.id}
               className="absolute"
               data-table={table.label}
+              onClick={onTableClick ? () => onTableClick(table) : undefined}
+              role={onTableClick ? "button" : undefined}
+              aria-label={onTableClick ? table.label : undefined}
               style={{
                 left,
                 top,
                 width: `${widthPct}%`,
                 height: `${heightPct}%`,
                 transform: "translate(-50%, -50%)",
+                cursor: onTableClick ? "pointer" : undefined,
+                outline:
+                  selectedTableLabel === table.label
+                    ? `2px solid ${theme.gold}`
+                    : undefined,
+                outlineOffset: 2,
+                borderRadius: isLong ? "0.6rem" : "50%",
               }}
             >
               {/* Table surface — a circle for round tables, a vertical slab
@@ -432,7 +458,12 @@ export const SeatMap = memo(function SeatMap({
                     <button
                       key={key}
                       type="button"
-                      onClick={() => onSeatClick(seat)}
+                      onClick={(e) => {
+                        // In table-select mode a seat tap must not
+                        // also select the table underneath it.
+                        if (onTableClick) e.stopPropagation();
+                        onSeatClick(seat);
+                      }}
                       className="absolute flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2"
                       style={{
                         left: `${px}%`,
