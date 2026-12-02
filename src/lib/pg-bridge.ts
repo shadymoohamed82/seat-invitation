@@ -28,14 +28,34 @@
  *   in the codebase is idempotent: conditional UPDATEs, INSERTs
  *   guarded by UNIQUE/PK constraints, or plain SELECTs. Transactions
  *   are never retried — a dead tx connection means the tx is gone.
+ * - COLD START (measured on the first live Vercel deploy, 2026-12-02):
+ *   the first ping timed out on EVERY cold start — twice, at 5s and
+ *   at 30s. The worker was not slow: it was already DEAD. Webpack
+ *   had rewritten require.resolve("pg") into a bare module id (a
+ *   number), so the worker's require() threw at startup and the main
+ *   thread, blocked in Atomics.wait, could not see the exit. Fixed
+ *   by resolving the pg path from strings at runtime (see
+ *   resolvePgModulePath) and by answering a failed worker start to
+ *   the first message instead of dying silently. The 30s ping
+ *   timeout + one retry remain as protection for a genuinely slow
+ *   cold start.
  * - Results are capped at 4 MB of JSON per query (far above the
  *   largest payload in this app: the 120-seat hall map is ~100 KB).
  * - The worker is `unref()`d: it never keeps the process alive on
  *   its own, and `close()` terminates it for a clean shutdown.
  */
 import { Worker } from "node:worker_threads";
-import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
 import path from "node:path";
+// Static import on purpose: it forces webpack AND the file tracer
+// (nft) to include the `pg` package in the serverless bundle —
+// webpack bundles its code and nft copies its files to
+// <cwd>/node_modules/pg, which is the path the worker requires (see
+// resolvePgModulePath). Without this import nothing references `pg`
+// statically, so it is absent from the lambda entirely and the
+// worker cannot start. The import itself only loads the driver
+// (Client/Pool classes); it opens no connection.
+import "pg";
 
 export interface PgQueryResult {
   rows: Record<string, unknown>[];
@@ -96,9 +116,17 @@ const WORKER_CODE = `
 const { parentPort, workerData } = require('node:worker_threads');
 let pool = null;
 let memDb = null;
+let initError = null;
 const txClients = new Map();
 const txBackups = new Map();
 function init() {
+  // A failed start must NOT kill the worker silently: the main thread
+  // is blocked in Atomics.wait and cannot see the worker's exit, so a
+  // crash here used to surface only as a ping timeout 30s later (the
+  // first live deploy, 2026-12-02 — require() of a webpack module id).
+  // Instead the error is kept and answered to the first message, so
+  // the caller gets the real cause immediately.
+  try {
   if (workerData.mode === 'pg') {
     const pg = require(workerData.pgModulePath);
     // pg returns COUNT(*) (int8) as a string by default; the service
@@ -116,6 +144,9 @@ function init() {
     memDb = newDb();
     pool = new (memDb.adapters.createPg().Pool)();
   }
+  } catch (e) {
+    initError = String((e && e.message) || e);
+  }
 }
 function reply(sab, payload) {
   const view = new Int32Array(sab);
@@ -132,6 +163,7 @@ function reply(sab, payload) {
 parentPort.on('message', async (msg) => {
   const sab = msg.sab;
   try {
+    if (initError) { reply(sab, { ok: false, error: 'Postgres worker failed to start: ' + initError }); return; }
     if (msg.type === 'ping') { reply(sab, { ok: true }); return; }
     if (msg.type === 'query') {
       const res = await pool.query(msg.sql, msg.params || []);
@@ -184,6 +216,14 @@ init();
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_BUFFER_BYTES = 4 * 1024 * 1024;
+/**
+ * First-ping timeout (see the COLD START note in the module header):
+ * a fresh worker on a 1-vCPU serverless function needs more than 5s
+ * to answer its first ping. 30s gives a cold start ample headroom;
+ * a genuinely dead worker still fails, just later. Tunable at runtime
+ * with PG_BRIDGE_PING_TIMEOUT_MS (see db.ts).
+ */
+export const DEFAULT_PING_TIMEOUT_MS = 30_000;
 
 function detailFor(msg: BridgeRequest): string {
   if (msg.type === "query" || msg.type === "txQuery") {
@@ -210,6 +250,7 @@ export class SyncPgBridge implements SyncPgClient {
     private target: PgBridgeTarget,
     private timeoutMs: number = DEFAULT_TIMEOUT_MS,
     private bufferBytes: number = DEFAULT_BUFFER_BYTES,
+    private pingTimeoutMs: number = DEFAULT_PING_TIMEOUT_MS,
   ) {}
 
   private spawnWorker(): Worker {
@@ -244,9 +285,26 @@ export class SyncPgBridge implements SyncPgClient {
   /** Spawn (if needed) and prove the worker answers, or fail fast. */
   private ensureWorker(): Worker {
     if (this.worker && !this.dead) return this.worker;
-    this.worker = this.spawnWorker();
-    this.dead = false;
-    this.callOnce(this.worker, { type: "ping" }, 5000);
+    // Cold worker startup on a 1-vCPU serverless function takes
+    // several seconds (a new V8 isolate + require('pg') while the main
+    // thread is still loading the server bundle). The old 5s ping
+    // timeout killed a healthy-but-slow worker on EVERY Vercel cold
+    // start. One retry on a fresh worker: the retry starts after the
+    // main thread has finished loading, so it is normally fast — and
+    // a worker that died at startup (bad module path, eval error)
+    // gets a second chance instead of a 30s wait followed by failure.
+    try {
+      this.worker = this.spawnWorker();
+      this.dead = false;
+      this.callOnce(this.worker, { type: "ping" }, this.pingTimeoutMs);
+    } catch {
+      // A timeout here means the worker was too slow (or died at
+      // startup), never that the SQL is wrong — retry once fresh.
+      this.killWorker();
+      this.worker = this.spawnWorker();
+      this.dead = false;
+      this.callOnce(this.worker, { type: "ping" }, this.pingTimeoutMs);
+    }
     return this.worker;
   }
 
@@ -345,20 +403,40 @@ export class SyncPgBridge implements SyncPgClient {
 
 export function createSyncPgClient(
   target: PgBridgeTarget,
-  opts?: { timeoutMs?: number; bufferBytes?: number },
+  opts?: { timeoutMs?: number; bufferBytes?: number; pingTimeoutMs?: number },
 ): SyncPgClient {
-  return new SyncPgBridge(target, opts?.timeoutMs, opts?.bufferBytes);
+  return new SyncPgBridge(
+    target,
+    opts?.timeoutMs,
+    opts?.bufferBytes,
+    opts?.pingTimeoutMs,
+  );
 }
 
 /**
  * Absolute path of the installed `pg` package, for the worker to
- * require. `require.resolve` is tried first (correct under pnpm-style
- * layouts); the cwd fallback covers bundlers that mangle import.meta.
+ * require.
+ *
+ * Computed at RUNTIME from process.cwd() — never with
+ * require.resolve / createRequire(import.meta.url).resolve().
+ * Webpack rewrites require.resolve("pg") into a bare module id (a
+ * number, e.g. 42449) in the server bundle; the worker then did
+ * require(42449), died instantly, and the ping timed out on EVERY
+ * Vercel cold start (first live deploy, 2026-12-02 — the 5s and 30s
+ * timeouts both "waited" on a worker that was already dead, and the
+ * main thread, blocked in Atomics.wait, could not see the exit).
+ * A path built from strings cannot be rewritten, and existsSync
+ * proves the package is really there before the worker is spawned:
+ * if no candidate exists this throws a clear error instead of a
+ * 30s ping timeout.
  */
 export function resolvePgModulePath(): string {
-  try {
-    return createRequire(import.meta.url).resolve("pg");
-  } catch {
-    return path.join(process.cwd(), "node_modules", "pg");
+  const candidates = [path.join(process.cwd(), "node_modules", "pg")];
+  for (const candidate of candidates) {
+    if (existsSync(path.join(candidate, "package.json"))) return candidate;
   }
+  throw new Error(
+    `Postgres bridge: 'pg' package not found at ${candidates.join(", ")} (cwd: ${process.cwd()}). ` +
+      "The worker cannot start without it.",
+  );
 }

@@ -1355,12 +1355,17 @@ notifications — all still out of v1 by design.
 `README.md`, `REPORT.md` (this file).
 Demo photos moved: `public/venues/*` → `docs/reference-venues/`.
 
-## Phase 2 — Postgres swap (2 December 2026, not yet deployed)
+## Phase 2 — Postgres swap (2 December 2026, pushed, deploy blocked on a rate limit)
 
-The swap is implemented in the local copy and tested; it is NOT pushed
-to GitHub and NOT deployed. Live verification against real Neon is
-still open — no `DATABASE_URL` exists outside Vercel, so the parent
-verifies live after deploy (see `DEPLOY.md`).
+The swap is implemented, tested, and PUSHED to GitHub (commit
+`93e9b60b`, main). SSO/deployment protection is DISABLED on the
+Vercel project. The first production deployment was refused with
+HTTP 429 ("GitHub API rate limit exceeded" — Vercel's GitHub fetch;
+zero deployments exist) and, per the rate-limit rule, was not
+retried in that session. Retry the `create_deployment` call from
+`DEPLOY.md` after a few minutes, then verify live. Live
+verification against real Neon is still open — no `DATABASE_URL`
+exists outside Vercel.
 
 ### What changed
 
@@ -1441,6 +1446,38 @@ invite → hold → confirm → check-in) passes 3/3 runs.
 - `npm run test:concurrency` — **24 attempts → exactly 1 winner**,
   1 booking (SQLite path).
 
+### Push + deploy attempt (parent verification, 2 December 2026)
+
+- `npm test` re-run by the parent: **166/166 pass, 18 files**;
+  `npx tsc --noEmit` clean; `npm run build` passes (shared
+  103 kB); `npm run test:concurrency` **24 attempts → exactly 1
+  winner, 1 booking**. The parent also read `pg-bridge.ts`,
+  `db.ts`, `demo.ts`, `instrumentation.ts` and the reset route —
+  the bridge design (one persistent worker, tx client checkout,
+  one retry on dead connections only, never inside a transaction)
+  and the seed/reset race handling are sound.
+- Pushed to GitHub: commit
+  **`93e9b60b31601d74d3add3bb8ea01ad3ee2ae1b2`** on main
+  (123 files; head + `vercel.json` content read back; sync
+  record updated, 9 entries).
+- Vercel: `DATABASE_URL` + `DATABASE_URL_UNPOOLED` confirmed
+  present (production, set by the Neon integration — names only,
+  values never read). SSO/deployment protection DISABLED via
+  `update_project` (`ssoProtection: null`) — verified
+  `enabled: false`.
+- **Deploy BLOCKED:** `create_deployment` from GitHub main
+  (`gitSource` org/repo/ref) was refused with HTTP 429 —
+  "GitHub API rate limit exceeded" (Vercel's GitHub fetch).
+  Zero deployments exist. No retry was attempted in that
+  session, per the rate-limit rule. Retry the call in
+  `DEPLOY.md` after a few minutes, then verify live.
+- Git linking is still open: the MCP `update_project` tool has
+  no `gitRepository` field, so the repo could not be linked
+  through the available tools. First deployment goes through
+  `create_deployment` with `gitSource`; auto-deploy on push
+  needs the 1-minute dashboard link (Project → Settings →
+  Git → Connect Git Repository).
+
 ### What pg-mem cannot prove (needs the live Neon check)
 
 - `listEvents` and `suggestSeating` use `alias.*` selects
@@ -1465,3 +1502,124 @@ invite → hold → confirm → check-in) passes 3/3 runs.
 `scripts/repair-layout.ts`, `tests/postgres.test.ts` (new),
 `package.json`, `package-lock.json`, `.env.example`, `README.md`,
 `REPORT.md` (this file), `DEPLOY.md`.
+
+---
+
+## v2.1 — LIVE on Vercel (2 December 2026)
+
+**Live URL: https://seat-invitation.vercel.app**
+(deployment `dpl_98tuXq5Z49oRLmZGum8BxAAM3bZm`, production, `iad1`,
+Node `26.x`; also `seat-invitation-shady-mohamed.vercel.app`).
+`npm test` **172/172** (was 166/166), `npm run build` green.
+
+### The road to live (honest, in order)
+1. **GitHub route blocked — three 429s.** `create_deployment` with
+   `gitSource` was refused with HTTP 429 ("GitHub API rate limit
+   exceeded", Vercel's GitHub fetch) at ~03:00 EET, 04:06 EET and
+   ~11:21 EET. Never retried in a loop. Shady agreed to the fallback:
+   direct file upload (no GitHub API involved).
+2. **Deployment #1 (`dpl_ARyLQdrKkVUUAZCdC9unHNSvupiM`) — READY, but
+   every request 500.** Runtime error: "Postgres bridge timed out
+   after 5000 ms waiting for ping (worker: still alive)". Log
+   forensics (request-id timestamp vs error timestamp) showed the
+   ping waited the full 5 s on cold starts and ~100 ms on warm
+   ones (cached failed prepare) — it looked like a slow worker, so
+   the first fix was a 30 s ping timeout + one retry + a non-fatal
+   instrumentation seed. That was the wrong diagnosis.
+3. **Deployment #2 (`dpl_2ziQbGhHyUrCZeVbjguBpgjYtoHq`) — still 500,
+   now after 30 s (×2 = 60 s).** The worker was not slow — it was
+   already dead. Reading the built server chunk proved it:
+   `resolvePgModulePath()` compiled to
+   `try { return 42449 } catch { ... }` — webpack had rewritten
+   `createRequire(import.meta.url).resolve("pg")` into a bare
+   module id (a number). The worker did `require(42449)`, threw at
+   startup, and the main thread, blocked in `Atomics.wait`, could
+   not see the exit — so every ping "timed out" on a dead worker.
+   The bug was invisible locally: vitest runs the TypeScript
+   source, where `require.resolve` returns a real path, so all 166
+   tests passed. **Fix (v2.1):** the pg path is computed at runtime
+   from strings only (`process.cwd()` + `node_modules/pg`, proven
+   with `existsSync`), and a worker that fails to start answers
+   its startup error to the first message instead of dying
+   silently. `PG_BRIDGE_PING_TIMEOUT_MS` tunes the (kept) 30 s
+   timeout.
+4. **Deployment #3 (`dpl_FGSAEZbf8sAMn5tp2ZJGYntYe3dj`) — fast,
+   clear failure:** "`pg` package not found at
+   `/var/task/node_modules/pg`". Removing `require.resolve` had
+   also removed the only static reference to `pg`, so the file
+   tracer (nft) stopped including it in the lambda. **Fix:** a
+   static `import "pg"` in `src/lib/pg-bridge.ts` forces webpack +
+   nft to include the package — verified in the local build (every
+   route's `.nft.json` lists the `pg` files; the bundled resolver
+   is still the runtime path computation).
+5. **Deployment #4 — LIVE.** Home 200 on the first cold request.
+
+### Live verification (deployment #4, 2026-12-02 ~10:10 EET)
+- **Home `/`:** 200, 15,510 bytes HTML (3,950 gzip), 1.39 s cold.
+  First load **172,241 bytes gzip total** (HTML + 9 JS chunks).
+- **`/api/events`:** 200 — demo event seeded on first boot:
+  Meridian Labs Annual Dinner (`demo-meridian-labs-annual-dinner`),
+  2027-03-12 19:00, Grand Hall, Meat/Vegetarian, **0 guests**.
+- **Full guest flow** (scratch event "Live Verification Dinner",
+  Grand Hall, private links):
+  create event **201** → import guest **201** (saved 1) →
+  invitation **200** (120 seats, all FREE, 10 tables) → hold seat
+  **200** (HELD, 5-min server expiry) → confirm + meal Meat **200**
+  → guest CONFIRMED, seat BOOKED, entry code `LV-WBUU-T2` →
+  check-in 1st scan **200** (`alreadyEntered: false`, entered
+  10:09:24Z) → 2nd scan **200** (same entry time,
+  `alreadyEntered: true` — no double count).
+- **`/api/demo/reset`** without credentials: **401** (POST and
+  GET, `{"error":"Not authorized"}`). Demo event still 0 guests
+  after the flow.
+- **What pg-mem could not prove is now proven live:** `listEvents`
+  (the events list above) runs on real Neon, the seed-on-first-boot
+  path ran against the real server, and the transaction path
+  (`withTransaction` in `saveGuests`) committed on real Postgres.
+  `suggestSeating` (the other `alias.*` query) was not exercised
+  live — it needs a host-gated call with seated guests; the
+  dialect constructs it uses are proven in tests.
+- **Transient hiccups, retried fine, not product bugs:** one
+  guest-import POST hung 60 s client-side (guest count stayed 0;
+  retry succeeded — cold instance / Neon pooler stall); Python
+  `urllib` dropped the 79 KB invitation JSON mid-stream twice
+  (`IncompleteRead`) while `curl` fetched it 3/3 — a client/proxy
+  quirk, not the server.
+- Two leftover scratch events on the live DB ("Live Verification
+  Dinner" — one with 1 guest checked in, one empty). No
+  delete-event API exists, so they stay; the demo event is
+  untouched.
+
+### Open after going live
+- **Daily demo-reset cron — NOT verified working.** The cron is
+  defined in `vercel.json` (`0 2 * * *` → `/api/demo/reset`) and
+  deployed, and its endpoint is verified live (401 without
+  credentials). But **`CRON_SECRET` is not set on the project**
+  (env vars are only `DATABASE_URL` + `DATABASE_URL_UNPOOLED`),
+  so the cron-authenticated reset cannot work — the daily reset
+  would answer 401. The manual "Reset demo" button (host-secret
+  path) works. Fix: set `CRON_SECRET` in the Vercel dashboard and
+  redeploy; confirm the cron itself in
+  Project → Settings → Cron Jobs (no available tool lists cron
+  jobs, and the build log does not mention them).
+- **Git auto-deploy** still needs Shady's 1-minute dashboard click
+  (Project → Settings → Git → Connect Git Repository). Until then,
+  deploys are manual direct uploads and the repo can drift from
+  live — this round's code fix is pushed to GitHub with the docs
+  (see "Files changed" below) so the repo matches the live site.
+- **Real-camera QR scan** on a physical device; **real mid-range
+  phone** performance (only headless Chromium at mobile viewport
+  so far).
+
+### Files changed in v2.1 (pushed to GitHub with this report)
+`src/lib/pg-bridge.ts` (runtime pg path, static `import "pg"`,
+worker start-error reporting, 30 s ping timeout + retry,
+`DEFAULT_PING_TIMEOUT_MS`, `PG_BRIDGE_PING_TIMEOUT_MS` support),
+`src/lib/db.ts` (ping-timeout env override),
+`src/instrumentation.ts` (non-fatal seed),
+`tests/postgres.test.ts` (+4: default ping timeout, resolver
+returns a real path, real pg-mode worker starts, dead worker
+reports its cause),
+`tests/instrumentation.test.ts` (new, +2: register() never throws
+without a database / without `DATABASE_URL`),
+`README.md`, `REPORT.md` (this file), `DEPLOY.md`.

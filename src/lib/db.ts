@@ -390,12 +390,24 @@ export function getDb(): DbAdapter {
   }
   if (process.env.DATABASE_URL) {
     if (!pgAdapter) {
+      // Ping timeout is tunable for slow cold starts (see the COLD
+      // START note in pg-bridge.ts); an unset or invalid value keeps
+      // the 30s default.
+      const pingTimeoutMs = Number(process.env.PG_BRIDGE_PING_TIMEOUT_MS);
       const adapter = new PgAdapter(
-        createSyncPgClient({
-          mode: "pg",
-          connectionString: process.env.DATABASE_URL,
-          pgModulePath: resolvePgModulePath(),
-        }),
+        createSyncPgClient(
+          {
+            mode: "pg",
+            connectionString: process.env.DATABASE_URL,
+            pgModulePath: resolvePgModulePath(),
+          },
+          {
+            pingTimeoutMs:
+              Number.isFinite(pingTimeoutMs) && pingTimeoutMs > 0
+                ? pingTimeoutMs
+                : undefined,
+          },
+        ),
       );
       // Cache before initDb: the repair inside it calls getDb() again.
       pgAdapter = adapter;

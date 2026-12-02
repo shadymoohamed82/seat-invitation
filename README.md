@@ -41,7 +41,7 @@ npm run start      # http://localhost:3000
 Useful commands:
 
 ```bash
-npm test                # vitest — 72 tests
+npm test                # vitest — 172 tests
 npm run test:concurrency # 24 parallel processes on one seat → exactly 1 winner
 npm run db:repair       # check + repair v1 hall layouts in the database (prints every event's status)
 npm run verify:screens  # screenshot every screen at 1280/390 px + check the map in the real browser
@@ -512,7 +512,7 @@ built-in `node:sqlite`** (no ORM). The pivot is deliberate, not silent:
   swapping the store for Postgres later is a contained change — the
   booking engine's conditional-UPDATE pattern maps 1:1 to Postgres.
 
-**Postgres swap — done (Phase 2, 2 December 2026; not yet deployed):**
+**Postgres swap — done and pushed (Phase 2, 2 December 2026; commit `93e9b60b` on main; deploy blocked — first `create_deployment` refused with HTTP 429, "GitHub API rate limit exceeded", retry per `DEPLOY.md`):**
 production now runs on raw **`pg`** (no ORM, no Prisma — Prisma still
 cannot install here, and raw `pg` needs no native downloads). The store
 is chosen by environment: `DATABASE_URL` set → Postgres (Neon pooled
@@ -534,8 +534,15 @@ event with a fixed id (`DEMO_EVENT_ID`); `POST /api/demo/reset` restores
 it (Vercel Cron daily at 02:00 UTC + a "Reset demo" button on the demo
 dashboard, both host-secret or `CRON_SECRET` gated). Verified with 19
 new `tests/postgres.test.ts` tests on `pg-mem` — see "Tests" below.
-Live verification against real Neon is still open (no `DATABASE_URL`
-exists outside Vercel); it happens after deploy, per `DEPLOY.md`.
+**Live verification against real Neon is DONE (2 December 2026): the
+site is live at https://seat-invitation.vercel.app — see
+`REPORT.md` §v2.1 for the full live end-to-end check (create event →
+import guest → hold → confirm + meal → QR check-in, second scan shows
+entry time, demo reset 401 without credentials).** One live gap
+remains: `CRON_SECRET` is not set on the Vercel project (see
+`DEPLOY.md` §LIVE), so the daily cron cannot authenticate its reset
+yet — the manual reset button works, the daily one needs the secret
+set + a redeploy.
 
 **Live updates** poll every 3 seconds (dashboard + guest map). This is the
 local equivalent of Supabase Realtime; see “Production path” below.
@@ -595,8 +602,9 @@ scripts/
   verify-screens.ts  `npm run verify:screens` — screenshots + map checks (v1.1/v1.2)
 tests/               vitest: booking, check-in, parser, security, layout,
                      repair, cinema layout, host auth, settings, duplicate,
-                     calendar, meal repair, postgres (pg-mem, Phase 2)
-                     (166 tests)
+                     calendar, meal repair, postgres (pg-mem, Phase 2),
+                     instrumentation + bridge cold-start (v2.1)
+                     (172 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -604,12 +612,12 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 166 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem)
+npm test                # vitest — 172 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start)
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```
 
-## Production path: Postgres via raw pg (done, not yet deployed)
+## Production path: Postgres via raw pg (done — live on Vercel)
 
 The swap is implemented (Phase 2, 2 December 2026) and tested with
 `pg-mem`; it has NOT been deployed or verified against real Neon yet.

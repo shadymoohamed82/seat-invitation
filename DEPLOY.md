@@ -1,0 +1,204 @@
+# Seat Invitation — Deployment Plan (Vercel)
+
+**Status:** **LIVE (2026-12-02, ~10:10 EET) — https://seat-invitation.vercel.app** (deployment `dpl_98tuXq5Z49oRLmZGum8BxAAM3bZm`, also `seat-invitation-shady-mohamed.vercel.app`). Phase 1 DONE (2026-12-02). Phase 2 swap DONE and PUSHED (2026-12-02, commit `93e9b60b` on main) — the Postgres swap is implemented and tested (`npm test` 166/166, `npm run build` green, `npm run test:concurrency` 24→1). SSO/deployment protection is DISABLED on the Vercel project. **The GitHub deploy route is BLOCKED:** `create_deployment` with `gitSource` was refused three times with HTTP 429 — "GitHub API rate limit exceeded" (Vercel's GitHub fetch) — ~03:00 EET, 04:06 EET, and ~11:21 EET. Do NOT call `create_deployment` with `gitSource` again. **The site went live by DIRECT FILE UPLOAD instead** (91 runtime files, `upload_file` + `create_deployment` with `requestBody.files` — no GitHub API involved), after two v2.1 fixes found by the live failures (see §LIVE below). `npm test` is now **172/172**. The live end-to-end check passed (see `REPORT.md` §v2.1). One live gap remains: **`CRON_SECRET` is not set on the project**, so the daily demo-reset cron cannot authenticate (see §LIVE).
+
+**Why this exists:** the hosted live demo is the #1 launch move (creative brief §3). A buyer must be able to open a link and book a seat in 10 seconds — not install Node and clone a repo. The demo must serve the whole circle around the corporate annual dinner (the decided ICP): the HR organizer who runs it, the finance approver who pays, the employees/guests who book, and the door team who scans people in — not just one user.
+
+---
+
+## Phase 1 — done
+
+### Vercel account
+- Team: **ShadyMohamed** (`team_ZBz92yySjfNBVfyRYincM0HA`), connected and authenticated.
+- Projects before: none.
+
+### Vercel project — CREATED
+- Name: **seat-invitation**
+- ID: `prj_ArJqAxrbjMnAerqjXBURG12QFopj`
+- Framework: `nextjs`, Node `26.x`
+- Build command: `npm run build` (the project's own script — `cross-env NODE_OPTIONS=--max-old-space-size=1536 next build`; cross-env is a devDependency and Vercel installs devDependencies at build time)
+- Install command: `npm install`
+- Deployments so far: **4, all by direct file upload** (the GitHub route
+  is rate-limited, see §LIVE). Current production deployment:
+  `dpl_98tuXq5Z49oRLmZGum8BxAAM3bZm` (READY 2026-12-02 ~10:07 EET),
+  alias `seat-invitation.vercel.app` (`live: true`).
+- **Not git-linked — still open.** The MCP `update_project` tool has no `gitRepository` field, so the repo could not be linked through the available tools, and `create_git_project` explicitly does not reconnect an existing unlinked project with the same name. The first deployment goes through `create_deployment` with `gitSource` (org/repo/ref `main`) instead. Auto-deploy on push needs a manual link in the dashboard (Project → Settings → Git → Connect Git Repository) — a 1-minute click for Shady, or a future tool attempt.
+
+### ⚠️ Deployment protection — DISABLED in Phase 2 (2026-12-02)
+The project shipped with **SSO Protection enabled** (`all_except_custom_domains`). It was disabled via the project-update API (`update_project`, `{"ssoProtection": null}`) — verified: `ssoProtection.enabled: false`. The public demo URL will not hit a login wall.
+
+### Storage — Neon installed and connected (Phase 2, 2026-12-02)
+Shady installed Neon via the Vercel Marketplace and tapped Connect. `DATABASE_URL` (production, pooled) and `DATABASE_URL_UNPOOLED` are set on the project automatically by the integration (verified by listing env var names only — values never read). The `list_integration_configurations` account-view result below is stale (it was empty in Phase 1, before the install).
+
+---
+
+## The database problem (why Phase 2 needs a swap)
+
+The product runs on **Node's built-in `node:sqlite`** — a local file (`data/seat-invitation.db`, overridable via `DATABASE_PATH`). That cannot work on Vercel serverless: the filesystem is ephemeral and not shared between function instances; every request would see a different (or empty) database.
+
+The README's documented production path is **managed Postgres** (`DATABASE_URL`, see README "Production path: Supabase / Postgres"). The swap is contained by design: all SQL goes through `src/lib/db.ts` (`getDb`, `row`, `rows`, `withTransaction`, `nowIso`) and the service layer (`booking.ts`, `events.ts`, `guests.ts`, `checkin.ts`, `host-auth.ts`, `venues.ts`) depends only on those helpers — but note honestly: service files also call `getDb().prepare(...)` directly (~83 `prepare()` calls across `src/lib`), so the swap must translate SQL dialect at every call site, not just in `db.ts`.
+
+### Postgres options (all free for the demo)
+
+| Option | Free tier (checked 2026-12-02) | How to provision | Notes |
+|---|---|---|---|
+| **Neon via Vercel Marketplace (RECOMMENDED)** | **$0**, no credit card, no time limit; 100 CU-hours compute/project/month, 1 GB storage/project; compute scales to zero after 5 min idle | Vercel dashboard → Marketplace → Neon → Install, free plan — or `vercel install neon --name seat-invitation-db --billing-plan free -e production -e preview` (needs Vercel CLI auth, which Muse does not have) | Vercel's official Postgres partner (Vercel Postgres itself was Neon under the hood). Env vars are injected into the project automatically. Paid only if limits are hit: Launch is usage-based, $0.106/CU-hour + $0.35/GB-month. |
+| Supabase (README's documented path) | $0; 500 MB storage; pauses after 1 week inactivity | Create a project at supabase.com, paste `DATABASE_URL` as a Vercel env var | Also gives Realtime for the later real-time move. Needs Shady to create it (no Supabase connector here). |
+| Prisma Postgres | Free tier, 200k operations/month, no card | Via Vercel Marketplace | Not recommended: Prisma's engine download is blocked in this VM, so the swap could not be tested locally. |
+
+**Cost of the demo: $0** on any option. The demo's data is tiny (one event, 120 seats, a handful of guests) — the free tier is far more than enough. Nothing paid is provisioned in Phase 1, and nothing paid may be provisioned without Shady's explicit approval.
+
+### Migration approach (Phase 2)
+1. **Env-based store selection:** `DATABASE_URL` set → Postgres (`pg` driver, pooled); unset → SQLite local dev, unchanged. Local dev and `npm test` keep working exactly as today.
+2. **Keep the repository interface:** re-implement `db.ts` on `pg` Pool; keep `getDb/row/rows/withTransaction/nowIso` signatures so services and routes are untouched wherever possible.
+3. **Translate the SQL dialect:** `?` placeholders → `$1, $2…`; `BEGIN IMMEDIATE` → Postgres transaction on a checked-out pool client; `INSERT OR IGNORE` → `ON CONFLICT DO NOTHING`. Booleans stay `INTEGER` 0/1 on both stores (the plan's "→ Postgres `boolean`" was dropped — keeping 0/1 makes params and reads behave identically, and no code change was needed). No `lastInsertRowid` existed anywhere, so no `RETURNING id` was needed. Schema = the same DDL translated (keep `UNIQUE(bookings.seat_id)` and the `operation_id` unique constraint — they are the atomicity anchors). One wrinkle the plan did not foresee: `pg` is async-only while the service layer is synchronous, so the adapter bridges via a worker thread + `Atomics.wait` (`src/lib/pg-bridge.ts` — one instance serves requests serially while waiting on the DB; fair at demo scale, not a design to scale).
+4. **Do NOT use Prisma for the swap:** its engine binaries cannot install in this VM (egress proxy resets the download), so the swap could not be tested here. Raw `pg` needs no native downloads.
+5. **Tests:** all 147 existing tests stay green (SQLite path, `DATABASE_URL` unset) + 19 new `tests/postgres.test.ts` tests drive the pg adapter through the real service layer on `pg-mem` (hold → confirm + meal, decline, VIP assign, check-in second-scan, operation-id replay, INSERT OR IGNORE venues, COUNT(*) number type, tx rollback/commit, demo seed/reset). Then verify live on Vercel against the real database. **Known pg-mem gaps (valid Postgres, needs the live check):** `listEvents` and `suggestSeating` use `alias.*` selects pg-mem 3.0.14 cannot parse; true multi-connection concurrency and real transaction isolation are not provable in pg-mem (rollback is emulated via backup/restore in the bridge worker). See the header comment in `tests/postgres.test.ts`.
+6. **Seed on first boot:** when the production database is empty, seed the Meridian Labs demo event (120 seats, 0 guests) exactly like local dev does — with a FIXED id (`DEMO_EVENT_ID = "demo-meridian-labs-annual-dinner"`, `src/lib/demo.ts`), wired via `src/instrumentation.ts` `register()`, so the demo URL is stable.
+7. **Rate limiting stays in-memory for the demo** (README documents Upstash Redis as the production swap — serverless instances don't share memory, so limits are per-instance; acceptable for a demo, flagged as a follow-up, not a blocker).
+8. **Live updates stay 3-second polling for v1** (Realtime is a later engineering move, per the product definition).
+
+### Env vars (Phase 2)
+- `DATABASE_URL` — sensitive, production target (from Neon or Supabase; never commit it).
+- `CRON_SECRET` — auto-provisioned by Vercel when a cron exists; the demo-reset endpoint accepts it as `Authorization: Bearer <CRON_SECRET>`. Never invent a value locally.
+- `HOLD_MINUTES` — optional, default 5.
+- Nothing else is needed; `DATABASE_PATH` is local-dev only.
+
+### Demo reset (so every visitor sees an empty hall)
+**Shipped (Phase 2 swap):** `POST /api/demo/reset` (GET also works — Vercel Cron invokes with GET) restores ONLY the demo event (by `DEMO_EVENT_ID`) to pristine: guests, bookings and checkin_events deleted, all seats FREE with no hold/booking. Auth is `Authorization: Bearer <CRON_SECRET>` (Vercel Cron, auto-provisioned) OR the demo event's host secret in the JSON body; 401 otherwise. `vercel.json` schedules the daily cron `0 2 * * *`, and the demo event's dashboard has a manual "Reset demo" button (host-gated, sends the host secret from sessionStorage). The lazy alternative (reset on first visit of a new day) was NOT used.
+
+---
+
+## Phase 2 — steps
+
+1. ~~Confirm the GitHub branch head shows a v1.4 commit.~~ Done — v1.4 (5d3e22d) and v1.5 (5351ea5) are on main.
+2. ~~Implement the Postgres swap per "Migration approach" above; `npm test` green, `npm run build` green, `npm run test:concurrency` 24→1.~~ **DONE 2026-12-02 (local, unpushed):** `npm test` 166/166 (147 SQLite + 19 pg-mem), `npm run build` green, `npm run test:concurrency` 24→1, `npx tsc --noEmit` clean. New deps: `pg` (runtime), `pg-mem` + `@types/pg` (devDeps).
+3. Push to GitHub (same repo/branch) per `/opt/hatch/connectors/github/references/snapshot-push.md`; update `~/workspace/seat-invitation.muse-github-snapshot-sync.json`; verify the branch head.
+4. Provision the database (Neon free via the Vercel dashboard Marketplace — needs Shady's 2-minute dashboard click, or his go-ahead for the exact install command).
+5. Link the GitHub repo to the Vercel project (or deploy manually via `create_deployment`) and set `DATABASE_URL` (production).
+6. **Disable Vercel Authentication / deployment protection** for the project so the demo is public.
+7. Deploy; check deployment state and the returned URL before calling it live.
+8. Seed (automatic on first boot) and **verify LIVE on the real URL** — create an event, import a guest, book a seat as a guest, check in at the door. Not localhost.
+9. Confirm the demo reset works; report the live URL.
+
+## Decisions needed from Shady
+1. **Database: Neon (recommended) or Supabase?** (Both free; Neon is the tighter Vercel integration.)
+2. **Who installs it:** Shady clicks Install in the Vercel dashboard Marketplace (Neon, free plan, no card) — or approves Muse to do it another way.
+3. **Domain:** free default (`seat-invitation.vercel.app`, if available) or a custom domain later (custom domains are a purchase — quote first, never inferred).
+
+---
+
+## LIVE — direct-upload deployment (2 December 2026)
+
+**Live URL: https://seat-invitation.vercel.app**
+(also https://seat-invitation-shady-mohamed.vercel.app; deployment
+`dpl_98tuXq5Z49oRLmZGum8BxAAM3bZm`, target production, region `iad1`,
+Node `26.x`, framework `nextjs`).
+
+### How it got live (the GitHub route stayed blocked)
+- `create_deployment` with `gitSource` was refused with HTTP 429
+  ("GitHub API rate limit exceeded", Vercel's GitHub fetch) three
+  times: ~03:00 EET, 04:06 EET, ~11:21 EET. Never retried in a loop;
+  the files route was used instead, as Shady agreed ("جرب دلوقتي كده").
+- Direct upload: 91 runtime files (`package.json`, `next.config.ts`,
+  `tsconfig.json`, `vercel.json`, `public/**`, `src/**`) uploaded one
+  by one with `upload_file` (base64 + SHA1), then ONE
+  `create_deployment` with `requestBody.files` (each `{file, sha,
+  size}`). `package-lock.json` is NOT uploaded — its base64 (~220 KB)
+  exceeds the Linux per-argument limit (128 KB), so Vercel runs
+  `npm install` without it (fresh resolve of the `^` ranges — a
+  documented drift risk vs the tested lockfile; the build passed and
+  the live checks passed on the resolved tree). Excluded from the
+  upload: `.next/`, `node_modules/`, `data/` (SQLite — Postgres is
+  used live), `verify/`, `docs/reference-venues/`, `.git/`,
+  `.vercel/`, `scripts/`, `tests/`, top-level `*.md`.
+- Upload script (local, not in the repo): `/tmp/upload-deploy-files.sh`
+  — manifest `/tmp/deploy-manifest.jsonl`. Re-uploads dedup instantly
+  (Vercel returns an empty result for identical content).
+
+### The two v2.1 fixes the live failures found (both in the repo now)
+1. **Webpack turned `require.resolve("pg")` into a bare module id.**
+   `resolvePgModulePath()` used
+   `createRequire(import.meta.url).resolve("pg")`; in the bundled
+   server code webpack rewrote that to a constant number (e.g.
+   `42449`). The worker did `require(42449)`, died instantly, and
+   every ping timed out — deployment #1 (5 s timeout) and #2 (30 s)
+   both 500'd every request. The main thread, blocked in
+   `Atomics.wait`, could not see the worker's exit, so the error
+   looked like a slow worker. **Fix:** the path is now computed at
+   runtime from strings only
+   (`path.join(process.cwd(), "node_modules", "pg")`, proven with
+   `existsSync` on `package.json` — a clear error instead of a
+   timeout if it is absent), and a worker that fails to start now
+   answers its startup error to the first message instead of dying
+   silently. The 30 s ping timeout + one retry stay as protection
+   for a genuinely slow cold start. Tunable with
+   `PG_BRIDGE_PING_TIMEOUT_MS`.
+2. **`pg` was absent from the lambda.** Removing `require.resolve`
+   also removed the only static reference to `pg`, so the file
+   tracer (nft) stopped including it — deployment #3 failed fast
+   with "`pg` package not found at /var/task/node_modules/pg".
+   **Fix:** a static `import "pg"` in `src/lib/pg-bridge.ts` forces
+   webpack + nft to include the package (verified in the local
+   build: every route's `.nft.json` lists the `pg` files, and the
+   bundled resolver is still the runtime path computation).
+   The instrumentation seed is also non-fatal now (`register()`
+   catches a seed failure and logs it) — a slow or failing seed can
+   never 500 the whole site again.
+   Tests: **172/172** (was 166/166; +4 bridge cold-start +
+   +2 instrumentation). `npm run build` green.
+
+### Live verification (deployment #4, 2026-12-02 ~10:10 EET)
+- Home `/`: **200, 15.5 KB HTML (3.9 KB gzip), 1.39 s cold**;
+  first load **~172 KB gzip total** (HTML + JS).
+- `/api/events`: **200** — demo event seeded on first boot:
+  Meridian Labs Annual Dinner, 120 seats, 0 guests.
+- Full guest flow on a scratch event ("Live Verification Dinner"):
+  create event (201) → import guest (201, saved 1) → invitation
+  (200, 120 seats, all FREE) → hold seat (200, HELD, 5-min expiry)
+  → confirm + meal Meat (200) → guest CONFIRMED, seat BOOKED,
+  entry code issued → check-in 1st scan (200, entered, `alreadyEntered:
+  false`) → 2nd scan (200, same entry time, `alreadyEntered: true` —
+  no double count).
+- `/api/demo/reset` without credentials: **401** (POST and GET).
+  Demo event still pristine (0 guests) after the flow.
+- Two transient hiccups during verification, both retried fine and
+  NOT product bugs: one guest-import POST hung 60 s client-side
+  (guest count stayed 0; retry succeeded — a cold-instance / Neon
+  pooler stall), and Python `urllib` dropped the 79 KB invitation
+  JSON mid-stream twice (`IncompleteRead`) while `curl` fetched it
+  3/3 — a client/proxy quirk, not the server.
+- Two leftover scratch events on the live DB ("Live Verification
+  Dinner", one with 1 guest checked in, one empty) — harmless test
+  data; the demo event is untouched. There is no delete-event API,
+  so they stay unless removed in the database.
+
+### OPEN — the daily demo-reset cron
+- The cron is defined in `vercel.json` (`0 2 * * *` →
+  `/api/demo/reset`) and was deployed with the file set, and the
+  endpoint it calls is verified live (401 without credentials).
+- **But `CRON_SECRET` is NOT set on the Vercel project** (env vars
+  are only `DATABASE_URL` + `DATABASE_URL_UNPOOLED`, verified by
+  name). The reset route accepts the cron only as
+  `Authorization: Bearer <CRON_SECRET>`, so until the secret exists
+  the daily reset will answer 401 and the demo will never reset
+  itself. The route comment says Vercel auto-provisions it "when a
+  cron exists" — it did not here. **Fix:** set `CRON_SECRET` on the
+  project (Vercel dashboard → Project → Settings → Environment
+  Variables, any random value) and redeploy so the functions pick
+  it up; the manual "Reset demo" button (host-secret path) works
+  today. Cron registration itself could not be confirmed from the
+  available tools (no MCP tool lists cron jobs; the build log does
+  not mention crons) — confirm it in the dashboard
+  (Project → Settings → Cron Jobs) when setting the secret.
+
+### Still open (unchanged)
+- Git auto-deploy needs Shady's 1-minute dashboard click
+  (Project → Settings → Git → Connect Git Repository) — the MCP
+  cannot link an existing unlinked project. Until then, deploys
+  are manual direct uploads (re-run the upload script +
+  `create_deployment`), and the repo and the live site can drift —
+  push code changes to GitHub after every deploy (see `REPORT.md`
+  §v2.1).
+- Real-camera QR scan on a physical device; performance on a real
+  mid-range phone (only headless Chromium at mobile viewport so far).

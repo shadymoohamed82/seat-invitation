@@ -31,6 +31,8 @@
  *   Neon check after deploy.
  */
 import { createRequire } from "node:module";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   __setDbForTests,
@@ -42,7 +44,7 @@ import {
   translateSqliteToPg,
   withTransaction,
 } from "@/lib/db";
-import { createSyncPgClient } from "@/lib/pg-bridge";
+import { createSyncPgClient, DEFAULT_PING_TIMEOUT_MS, resolvePgModulePath } from "@/lib/pg-bridge";
 import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/lib/demo";
 import {
   createEvent,
@@ -385,5 +387,62 @@ describe("transactions on the Postgres path", () => {
     expect(() =>
       withTransaction(() => withTransaction(() => "inner")),
     ).toThrow(/Nested transactions/);
+  });
+});
+
+describe("bridge cold-start behaviour (Vercel, 2026-12-02)", () => {
+  it("waits 30s for the first ping by default — a cold worker needs more than 5s", () => {
+    expect(DEFAULT_PING_TIMEOUT_MS).toBe(30_000);
+  });
+
+  it("resolvePgModulePath returns a real filesystem path whose package.json exists", () => {
+    // Regression test for the first live deploy: Webpack rewrote
+    // require.resolve("pg") into a bare module id (a NUMBER), so the
+    // worker did require(42449), died at startup, and every ping
+    // timed out. A path must be a string that exists on disk.
+    const p = resolvePgModulePath();
+    expect(typeof p).toBe("string");
+    expect(existsSync(join(p, "package.json"))).toBe(true);
+  });
+
+  it("a real pg-mode worker starts with the resolved path (connection fails, ping does not)", () => {
+    // The worker requires pg and answers its ping; only the actual
+    // query fails, because nothing listens on port 1. If the worker
+    // could not start, this would throw a ping timeout instead.
+    const bridge = createSyncPgClient({
+      mode: "pg",
+      connectionString: "postgresql://127.0.0.1:1/nowhere",
+      pgModulePath: resolvePgModulePath(),
+    });
+    try {
+      expect(() => bridge.query("SELECT 1")).toThrow(/ECONNREFUSED/);
+    } finally {
+      bridge.close();
+    }
+  });
+
+  it("a worker that cannot start reports the real cause at once, instead of a ping timeout", () => {
+    // A worker whose pg module path does not exist keeps the startup
+    // error and answers it to the first message. The 5s ping timeout
+    // here is far above worker boot time (~150ms) and far below the
+    // 30s default: the init error must arrive on the first attempt,
+    // not after a timeout + retry.
+    const bridge = createSyncPgClient(
+      {
+        mode: "pg",
+        connectionString: "postgresql://127.0.0.1:1/nowhere",
+        pgModulePath: "/nonexistent/pg",
+      },
+      { pingTimeoutMs: 5000 },
+    );
+    const started = Date.now();
+    try {
+      expect(() => bridge.query("SELECT 1")).toThrow(
+        /Postgres worker failed to start/,
+      );
+    } finally {
+      bridge.close();
+    }
+    expect(Date.now() - started).toBeLessThan(5000);
   });
 });

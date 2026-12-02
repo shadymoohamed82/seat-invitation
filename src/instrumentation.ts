@@ -15,5 +15,14 @@ export async function register(): Promise<void> {
   if (process.env.NEXT_PHASE === "phase-production-build") return;
   if (!process.env.DATABASE_URL) return;
   const { ensureDemoSeeded } = await import("./lib/demo");
-  ensureDemoSeeded();
+  // The seed must never take the site down: if the database is slow
+  // to answer on a cold start (Neon waking up, worker still starting),
+  // log and continue — the next cold start retries the seed, and the
+  // site serves pages meanwhile. (First live deploy, 2026-12-02: a
+  // 5s bridge ping timeout threw here and made EVERY request 500.)
+  try {
+    ensureDemoSeeded();
+  } catch (err) {
+    console.error("[instrumentation] demo seed failed, continuing:", err);
+  }
 }
