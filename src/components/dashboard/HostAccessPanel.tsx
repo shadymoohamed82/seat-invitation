@@ -32,6 +32,10 @@ export default function HostAccessPanel({
   const [newLink, setNewLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Demo explore (v2.2): taking a host link for the demo needs no
+  // current secret — it only puts a real secret in this tab, which is
+  // what the "Reset demo" button needs.
+  const [claiming, setClaiming] = useState(false);
   // Regenerating ends the old link — a destructive action, so the
   // button asks twice inline (no native confirm dialog) before it runs.
   const [arming, setArming] = useState(false);
@@ -47,6 +51,34 @@ export default function HostAccessPanel({
   const currentLink = secret
     ? `${origin}/events/${event.id}?host=${secret}`
     : null;
+
+  // Demo explore (v2.2): take a host link for the demo. The server's
+  // demo branch regenerates without a current secret (explore mode
+  // already grants everything), and the new link is shown once above
+  // through the shared newLink UI. Once saved, the Reset demo button
+  // below appears.
+  async function claimDemoLink() {
+    setClaiming(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/events/${event.id}/host-secret`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(dict.errorWhy);
+        return;
+      }
+      saveHostSecret(event.id, data.hostSecret);
+      setNewLink(data.hostLink);
+    } catch {
+      setError(dict.errorWhy);
+    } finally {
+      setClaiming(false);
+    }
+  }
 
   async function regenerate() {
     if (!arming) {
@@ -153,7 +185,32 @@ export default function HostAccessPanel({
           </button>
         </div>
       ) : (
-        <p className="mt-3 text-sm opacity-70">{dict.hostGateWhy}</p>
+        // v2.2: on the demo in explore mode, say so plainly instead of
+        // the generic host-link text — no link is needed to explore.
+        <p className="mt-3 text-sm opacity-70">
+          {isDemo ? dict.demoExploreNote : dict.hostGateWhy}
+        </p>
+      )}
+      {/* Demo explore (v2.2): no secret in this tab — offer to take a
+          host link. It grants nothing explore mode doesn't already
+          give; it only puts a real secret in the tab, which the
+          Reset demo button below needs. */}
+      {isDemo && !secret && !newLink && (
+        <div
+          className="mt-4 border-t pt-4"
+          style={{ borderColor: `${theme.gold}44` }}
+        >
+          <p className="text-sm opacity-70">{dict.demoClaimWhat}</p>
+          <button
+            type="button"
+            onClick={claimDemoLink}
+            disabled={claiming}
+            className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            style={{ borderColor: `${theme.gold}88` }}
+          >
+            {claiming ? dict.loading : dict.demoClaim}
+          </button>
+        </div>
       )}
       {/* Demo reset — demo event only, and only when this tab holds the
           host secret (otherwise the endpoint would answer 401 anyway). */}

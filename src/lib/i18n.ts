@@ -29,6 +29,18 @@ const en = {
   events: "Events",
   newEvent: "New event",
   noEvents: "No events yet. Create your first one.",
+  // Home guidance (v2.2): a first-time host must see what to do first.
+  homeGuideTitle: "How it works",
+  homeGuideIntro:
+    "Send each guest a beautiful invitation. They pick their seat in seconds. You watch the hall fill live.",
+  homeGuideStep1: "Create your event",
+  homeGuideStep2: "Import your guests",
+  homeGuideStep3: "Send the links",
+  homeGuideStep4: "Watch the hall fill",
+  homeGuideStep5: "Check guests in at the door",
+  exploreDemo: "Explore the demo as host",
+  exploreDemoWhat:
+    "Open the demo dinner's dashboard — no host link needed. Add guests, book seats, and try the door check-in.",
   createEvent: "Create event",
   chooseVenue: "Choose your venue",
   newEventStep: "New event — Step 1",
@@ -257,9 +269,17 @@ const en = {
     "Wipes every guest, booking and check-in on the demo event and frees all seats — back to the empty hall visitors first see.",
   demoResetConfirm: "Click again — every guest and booking on the demo is deleted",
   demoResetDone: "Demo reset — the hall is empty again.",
+  // Demo explore (v2.2): the demo opens without a host link; taking one
+  // is optional, and only unlocks the Reset demo button.
+  demoExploreNote: "You are exploring the demo — no host link needed.",
+  demoClaim: "Get a host link for this demo",
+  demoClaimWhat:
+    "Take a host link if you want one saved for this event — it also unlocks the Reset demo button below.",
   hostGateTitle: "This is the host's dashboard",
   hostGateWhy:
     "Only the host's link opens this page. Paste your host link or secret below — or create a host link if this event has none yet.",
+  hostGateWhereFrom:
+    "The host link was shown once when the event was created — ask the person who created the event for it.",
   hostGatePlaceholder: "Paste the host link or secret…",
   hostGateButton: "Open dashboard",
   hostGateNoLink: "No host link for this event yet?",
@@ -306,6 +326,11 @@ const en = {
   themeHint: "The invitation and seat map follow this look.",
   themeVenueDefault: "Venue's own theme",
   saveSettings: "Save settings",
+  // Delete event (v2.2): host-only, two-tap confirm, cannot be undone.
+  deleteEvent: "Delete this event",
+  deleteEventWhat:
+    "Deletes the event, its guests, bookings and check-ins. This cannot be undone.",
+  deleteEventConfirm: "Click again — the event and everything in it will be deleted",
   // Theme toggle — light / dark / system (v1.3, dark mode).
   themeMode: "Theme",
   themeLight: "Light",
@@ -421,6 +446,18 @@ const ar: Dict = {
   events: "الفعاليات",
   newEvent: "فعالية جديدة",
   noEvents: "لا توجد فعاليات بعد. أنشئ أول فعالية.",
+  // Home guidance (v2.2): a first-time host must see what to do first.
+  homeGuideTitle: "كيف يعمل",
+  homeGuideIntro:
+    "أرسل لكل ضيف دعوة جميلة. يختار مقعده في ثوانٍ. وتتابع القاعة وهي تمتلئ مباشرة.",
+  homeGuideStep1: "أنشئ فعاليتك",
+  homeGuideStep2: "استورد ضيوفك",
+  homeGuideStep3: "أرسل الروابط",
+  homeGuideStep4: "تابع القاعة وهي تمتلئ",
+  homeGuideStep5: "سجّل دخول الضيوف عند الباب",
+  exploreDemo: "جرّب العرض كمضيف",
+  exploreDemoWhat:
+    "افتح لوحة عشاء العرض التجريبي — لا حاجة لرابط مضيف. أضف ضيوفاً، واحجز مقاعد، وجرّب تسجيل الدخول عند الباب.",
   createEvent: "إنشاء الفعالية",
   chooseVenue: "اختر المكان",
   newEventStep: "فعالية جديدة — الخطوة ١",
@@ -631,9 +668,17 @@ const ar: Dict = {
     "يمسح كل الضيوف والحجوزات وعمليات الدخول في الفعالية التجريبية ويحرر جميع المقاعد — وتعود القاعة فارغة كما يراها الزوار أول مرة.",
   demoResetConfirm: "اضغط مجدداً — سيتم حذف كل الضيوف والحجوزات في العرض",
   demoResetDone: "تمت إعادة تعيين العرض — القاعة فارغة مجدداً.",
+  // Demo explore (v2.2): the demo opens without a host link; taking one
+  // is optional, and only unlocks the Reset demo button.
+  demoExploreNote: "أنت تستكشف العرض — لا حاجة لرابط مضيف.",
+  demoClaim: "احصل على رابط مضيف لهذا العرض",
+  demoClaimWhat:
+    "خذ رابط مضيف إذا أردت واحداً محفوظاً لهذه الفعالية — وهو يفتح أيضاً زر إعادة تعيين العرض بالأسفل.",
   hostGateTitle: "هذه لوحة المضيف",
   hostGateWhy:
     "رابط المضيف فقط هو الذي يفتح هذه الصفحة. الصق رابط المضيف أو السر أدناه — أو أنشئ رابط مضيف إذا لم يكن لهذه الفعالية رابط بعد.",
+  hostGateWhereFrom:
+    "تم عرض رابط المضيف مرة واحدة عند إنشاء الفعالية — اطلبه من الشخص الذي أنشأ الفعالية.",
   hostGatePlaceholder: "الصق رابط المضيف أو السر…",
   hostGateButton: "فتح اللوحة",
   hostGateNoLink: "لا يوجد رابط مضيف لهذه الفعالية بعد؟",
@@ -673,6 +718,11 @@ const ar: Dict = {
   themeHint: "الدعوة وخريطة المقاعد تتبعان هذا الشكل.",
   themeVenueDefault: "سمة المكان نفسه",
   saveSettings: "حفظ الإعدادات",
+  // Delete event (v2.2): host-only, two-tap confirm, cannot be undone.
+  deleteEvent: "احذف هذه الفعالية",
+  deleteEventWhat:
+    "يحذف الفعالية وضيوفها وحجوزاتها وعمليات الدخول. لا يمكن التراجع عن هذا.",
+  deleteEventConfirm: "اضغط مجدداً — سيتم حذف الفعالية وكل ما فيها",
   themeMode: "السمة",
   themeLight: "فاتح",
   themeDark: "داكن",

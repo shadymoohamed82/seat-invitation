@@ -46,6 +46,10 @@ export default function SettingsForm({
   const [themeKey, setThemeKey] = useState<string>("venue");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Delete event (v2.2): destructive, so the button asks twice inline
+  // (same two-tap pattern as regenerate/reset) before it runs.
+  const [deleteArming, setDeleteArming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState<{
     title: string;
     reason?: string;
@@ -79,6 +83,44 @@ export default function SettingsForm({
   useEffect(() => {
     load();
   }, [load]);
+
+  // Delete event (v2.2): host-only (the route answers 403 without a
+  // valid host secret; the demo is deletable in explore mode). After
+  // a successful delete the host goes home — the event is gone.
+  async function deleteThisEvent() {
+    if (!deleteArming) {
+      setDeleteArming(true);
+      return;
+    }
+    setDeleteArming(false);
+    setDeleting(true);
+    setNotice(null);
+    try {
+      const res = await fetch(withHost(`/api/events/${eventId}`, eventId), {
+        method: "DELETE",
+      });
+      // The response body is not shown: its error text is English, and
+      // the notice above already says what happened in the UI language.
+      await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice({
+          title: dict.errorTitle,
+          reason: dict.errorWhy,
+          action: dict.errorNext,
+        });
+        return;
+      }
+      window.location.href = "/";
+    } catch {
+      setNotice({
+        title: dict.errorTitle,
+        reason: dict.errorWhy,
+        action: dict.errorNext,
+      });
+    } finally {
+      setDeleting(false);
+    }
+  }
 
   async function save() {
     const mealOptions = meals.map((m) => m.en.trim()).filter(Boolean);
@@ -407,6 +449,29 @@ export default function SettingsForm({
             </p>
           )}
         </div>
+
+        {/* Delete event (v2.2): a separate danger zone below the form —
+            the host must not tap it by accident while saving settings. */}
+        <section
+          className="mt-6 rounded-2xl border p-5"
+          style={{ background: theme.surface, borderColor: "#B3261E55" }}
+        >
+          <h2 className="font-serif text-2xl font-semibold">{dict.deleteEvent}</h2>
+          <p className="mt-1 text-sm opacity-70">{dict.deleteEventWhat}</p>
+          <button
+            type="button"
+            onClick={deleteThisEvent}
+            disabled={deleting}
+            className={`mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50 ${deleteArming ? "btn-danger-armed" : ""}`}
+            style={deleteArming ? undefined : { borderColor: "#B3261E88", color: "#B3261E" }}
+          >
+            {deleting
+              ? dict.loading
+              : deleteArming
+                ? dict.deleteEventConfirm
+                : dict.deleteEvent}
+          </button>
+        </section>
       </div>
     </main>
   );

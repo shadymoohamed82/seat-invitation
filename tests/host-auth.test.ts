@@ -12,13 +12,25 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import {
+  DEMO_EVENT_ID,
   getHostSecretHash,
   hashSecret,
+  isDemoEvent,
+  isHostRequest,
   provisionHostSecret,
+  regenerateDemoHostSecret,
   regenerateHostSecret,
   verifyHostSecret,
 } from "@/lib/host-auth";
+import { DEMO_EVENT_ID as DEMO_ID_FROM_DEMO } from "@/lib/demo";
 import { createEventWithHostSecret } from "@/lib/events";
+
+/** A minimal request shape — isHostRequest only reads ?host=. */
+function reqWithHost(secret: string | null) {
+  const params = new URLSearchParams();
+  if (secret) params.set("host", secret);
+  return { nextUrl: { searchParams: params } };
+}
 
 useTempDb();
 
@@ -87,5 +99,46 @@ describe("host secret", () => {
     });
     expect(event.id).toBeTruthy();
     expect(verifyHostSecret(event.id, hostSecret)).toBe(true);
+  });
+});
+
+describe("demo explore mode (v2.2)", () => {
+  it("the demo id in host-auth is the same id demo.ts seeds", () => {
+    expect(DEMO_EVENT_ID).toBe(DEMO_ID_FROM_DEMO);
+    expect(DEMO_EVENT_ID).toBe("demo-meridian-labs-annual-dinner");
+  });
+
+  it("isDemoEvent is true only for the demo id", () => {
+    expect(isDemoEvent(DEMO_EVENT_ID)).toBe(true);
+    expect(isDemoEvent("some-other-event")).toBe(false);
+    expect(isDemoEvent("")).toBe(false);
+  });
+
+  it("isHostRequest allows the demo event with NO secret, and still gates non-demo events", () => {
+    // The gate keys on the id, not on how the event was made — no demo
+    // row needs to exist for the gate itself to answer.
+    const other = makeEvent(`Host auth other ${Date.now()}-${Math.random()}`);
+    const otherSecret = provisionHostSecret(other.id)!;
+    expect(isHostRequest(reqWithHost(null), DEMO_EVENT_ID)).toBe(true);
+    expect(isHostRequest(reqWithHost("wrong"), DEMO_EVENT_ID)).toBe(true);
+    expect(isHostRequest(reqWithHost(null), other.id)).toBe(false);
+    expect(isHostRequest(reqWithHost("wrong"), other.id)).toBe(false);
+    expect(isHostRequest(reqWithHost(otherSecret), other.id)).toBe(true);
+    expect(isHostRequest(reqWithHost(otherSecret), DEMO_EVENT_ID)).toBe(true);
+  });
+
+  it("regenerateDemoHostSecret replaces the demo secret without a current one", () => {
+    const { event, hostSecret: oldSecret } = createEventWithHostSecret({
+      id: DEMO_EVENT_ID,
+      name: "Demo explore regen",
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+    });
+    expect(event.id).toBe(DEMO_EVENT_ID);
+    const fresh = regenerateDemoHostSecret();
+    expect(fresh).toBeTruthy();
+    expect(fresh).not.toBe(oldSecret);
+    expect(verifyHostSecret(DEMO_EVENT_ID, oldSecret)).toBe(false);
+    expect(verifyHostSecret(DEMO_EVENT_ID, fresh)).toBe(true);
   });
 });

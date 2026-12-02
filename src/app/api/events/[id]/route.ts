@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { getEvent, listSeats, listTablesWithSeats, updateEventSettings, eventStats } from "@/lib/events";
+import { deleteEvent, getEvent, listSeats, listTablesWithSeats, updateEventSettings, eventStats } from "@/lib/events";
 import { listGuests } from "@/lib/guests";
 import { getVenue } from "@/lib/venues";
 import { getHostSecretHash, isHostRequest } from "@/lib/host-auth";
@@ -84,6 +84,34 @@ export async function PATCH(
   try {
     const event = updateEventSettings(id, body.data);
     return json({ event });
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const limited = checkRateLimit(req, "import", `event:${id}`);
+  if (limited) return limited;
+  // Existence first (the GET route already reveals it with a 404),
+  // then the host gate: a missing event is 404, an existing event
+  // without a valid secret is 403.
+  if (!getEvent(id)) return errorResponse("Event not found", 404);
+  // Deleting is a host action: no valid host secret, no delete. The
+  // demo event is deletable in explore mode (v2.2 — isHostRequest
+  // returns true for it); the seed re-creates it when it is missing.
+  if (!isHostRequest(req, id)) {
+    return errorResponse(
+      "Deleting an event needs the host link — open the dashboard from your host link and try again.",
+      403,
+    );
+  }
+  try {
+    if (!deleteEvent(id)) return errorResponse("Event not found", 404);
+    return json({ ok: true });
   } catch (err) {
     return handleError(err);
   }

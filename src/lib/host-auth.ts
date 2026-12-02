@@ -39,6 +39,25 @@ import crypto from "node:crypto";
 import { getDb, row, withTransaction } from "./db";
 import { newToken } from "./tokens";
 
+/**
+ * The hosted demo event's id — the same value as DEMO_EVENT_ID in
+ * ./demo.ts (re-exported from there, so every import site keeps
+ * working). It lives HERE, not in demo.ts, because demo.ts imports
+ * ./events.ts which imports this file — defining it in demo.ts would
+ * be a circular import.
+ */
+export const DEMO_EVENT_ID = "demo-meridian-labs-annual-dinner";
+
+/**
+ * True only for the hosted demo event. The demo is the product's
+ * front door: every visitor may explore it as host (v2.2). A visitor
+ * who never got a host link — the seed discards the demo's secret —
+ * must still be able to open the demo dashboard, guests and settings.
+ */
+export function isDemoEvent(eventId: string): boolean {
+  return eventId === DEMO_EVENT_ID;
+}
+
 export function hashSecret(secret: string): string {
   return crypto.createHash("sha256").update(secret, "utf8").digest("hex");
 }
@@ -94,6 +113,25 @@ export function regenerateHostSecret(
   return secret;
 }
 
+/**
+ * Regenerate the DEMO event's host secret without a current secret.
+ * Demo-only: explore mode already grants every visitor full
+ * management access to the demo, so a new link grants nothing new —
+ * it only puts a real secret in the visitor's tab, which is what the
+ * "Reset demo" button needs (the reset endpoint answers 401 without
+ * a valid secret or CRON_SECRET). Non-demo events never take this path.
+ */
+export function regenerateDemoHostSecret(): string {
+  const secret = newToken();
+  withTransaction((tx) => {
+    tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
+      hashSecret(secret),
+      DEMO_EVENT_ID,
+    );
+  });
+  return secret;
+}
+
 /** Constant-time check of a candidate secret against the stored hash. */
 export function verifyHostSecret(
   eventId: string,
@@ -127,12 +165,18 @@ export function hostSecretFromRequest(req: {
 
 /**
  * The host gate for an API route: true when the request carries a valid
- * host secret for this event. Routes answer 403 when this is false —
- * never silently serve host data.
+ * host secret for this event, OR when the event is the hosted demo
+ * (v2.2 — explore mode: the demo dashboard, guests and settings open
+ * for any visitor, and their management APIs accept demo calls without
+ * a secret). Non-demo events are unchanged: no valid secret, no access.
+ * Guest flows never consult this function and are unchanged.
  */
 export function isHostRequest(
   req: { nextUrl: { searchParams: URLSearchParams } },
   eventId: string,
 ): boolean {
-  return verifyHostSecret(eventId, hostSecretFromRequest(req));
+  return (
+    isDemoEvent(eventId) ||
+    verifyHostSecret(eventId, hostSecretFromRequest(req))
+  );
 }

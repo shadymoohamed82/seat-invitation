@@ -48,6 +48,7 @@ import { createSyncPgClient, DEFAULT_PING_TIMEOUT_MS, resolvePgModulePath } from
 import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/lib/demo";
 import {
   createEvent,
+  deleteEvent,
   eventStats,
   getEvent,
   listSeats,
@@ -321,6 +322,51 @@ describe("check-in on the Postgres path", () => {
       expect(replay.enteredAt).toBe(first.enteredAt);
       expect(replay.alreadyEntered).toBe(true);
     }
+  });
+});
+
+describe("delete event on the Postgres path", () => {
+  it("deletes an event WITH a confirmed booking and a check-in (v2.2.1)", () => {
+    // Regression test for the live bug found by the v2.2 deploy:
+    // bookings.seat_id has NO ON DELETE CASCADE, so deleting the
+    // event cascaded to the seats while a booking still referenced
+    // one — Postgres refused with a foreign-key violation and the
+    // whole transaction rolled back. SQLite never enforces FKs, so
+    // the SQLite suite passed while live Neon failed. This test runs
+    // on pg-mem, which DOES enforce FKs — it fails on the old code.
+    const event = makePgEvent(`PG Delete ${Date.now()}`);
+    const [guest] = saveGuests(event.id, [{ name: "Booked Guest", partySize: 1 }]);
+    const seat = listSeats(event.id)[0];
+    holdSeat(guest.id, seat.id);
+    confirmBooking(guest.id, "Meat", null);
+    const scanned = checkIn({
+      operationId: newOperationId(),
+      code: guest.entryCode!,
+      scannedAt: "2027-03-12T19:02:00.000Z",
+    });
+    expect(scanned.ok).toBe(true);
+    expect(deleteEvent(event.id)).toBe(true);
+    expect(getEvent(event.id)).toBeUndefined();
+    expect(
+      row<{ n: number }>(
+        getDb().prepare(`SELECT COUNT(*) AS n FROM guests WHERE event_id = ?`).get(event.id),
+      )?.n,
+    ).toBe(0);
+    expect(
+      row<{ n: number }>(
+        getDb().prepare(`SELECT COUNT(*) AS n FROM bookings WHERE guest_id = ?`).get(guest.id),
+      )?.n,
+    ).toBe(0);
+    expect(
+      row<{ n: number }>(
+        getDb().prepare(`SELECT COUNT(*) AS n FROM checkin_events WHERE guest_id = ?`).get(guest.id),
+      )?.n,
+    ).toBe(0);
+    expect(
+      row<{ n: number }>(
+        getDb().prepare(`SELECT COUNT(*) AS n FROM seats WHERE event_id = ?`).get(event.id),
+      )?.n,
+    ).toBe(0);
   });
 });
 

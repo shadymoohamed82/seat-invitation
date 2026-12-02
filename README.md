@@ -41,7 +41,7 @@ npm run start      # http://localhost:3000
 Useful commands:
 
 ```bash
-npm test                # vitest — 172 tests
+npm test                # vitest — 192 tests
 npm run test:concurrency # 24 parallel processes on one seat → exactly 1 winner
 npm run db:repair       # check + repair v1 hall layouts in the database (prints every event's status)
 npm run verify:screens  # screenshot every screen at 1280/390 px + check the map in the real browser
@@ -544,6 +544,17 @@ remains: `CRON_SECRET` is not set on the Vercel project (see
 yet — the manual reset button works, the daily one needs the secret
 set + a redeploy.
 
+**v2.2 — demo explore mode (2 December 2026):** the demo dashboard,
+guests and settings open for ANY visitor without a host secret
+(`isHostRequest` returns true for the demo event id only; non-demo
+events still gate + 403). The home page has a "How it works" strip
+with the host's five steps and an "Explore the demo as host" entry.
+`DELETE /api/events/[id]` (host-gated) removes an event and
+everything in it, with a two-tap confirm in Settings. The demo
+re-seeds itself when missing, and a one-time startup cleanup deletes
+the two "Live Verification Dinner" scratch events from the v2.1 live
+check. See `REPORT.md` §v2.2.
+
 **Live updates** poll every 3 seconds (dashboard + guest map). This is the
 local equivalent of Supabase Realtime; see “Production path” below.
 
@@ -604,7 +615,7 @@ tests/               vitest: booking, check-in, parser, security, layout,
                      repair, cinema layout, host auth, settings, duplicate,
                      calendar, meal repair, postgres (pg-mem, Phase 2),
                      instrumentation + bridge cold-start (v2.1)
-                     (172 tests)
+                     (192 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -612,7 +623,7 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 172 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start)
+npm test                # vitest — 192 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore)
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```

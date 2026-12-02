@@ -142,6 +142,12 @@ export default function HostGate({
               style={{ borderColor: "#C9A22766" }}
             />
           </label>
+          {/* v2.2: a visitor without the link must know WHERE it comes
+              from — it was shown once at creation, so they ask the
+              person who created the event. Only when a link exists. */}
+          {hasHostSecret && (
+            <p className="text-sm opacity-70">{dict.hostGateWhereFrom}</p>
+          )}
           {error && (
             <ErrorNotice
               title={dict.errorTitle}

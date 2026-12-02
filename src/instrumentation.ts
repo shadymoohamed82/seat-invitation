@@ -14,7 +14,7 @@
 export async function register(): Promise<void> {
   if (process.env.NEXT_PHASE === "phase-production-build") return;
   if (!process.env.DATABASE_URL) return;
-  const { ensureDemoSeeded } = await import("./lib/demo");
+  const { ensureDemoSeeded, cleanupLiveVerificationEvents } = await import("./lib/demo");
   // The seed must never take the site down: if the database is slow
   // to answer on a cold start (Neon waking up, worker still starting),
   // log and continue — the next cold start retries the seed, and the
@@ -24,5 +24,17 @@ export async function register(): Promise<void> {
     ensureDemoSeeded();
   } catch (err) {
     console.error("[instrumentation] demo seed failed, continuing:", err);
+  }
+  // One-time test-data cleanup (v2.2): the two "Live Verification
+  // Dinner" scratch events from the v2.1 live-verification run. Guarded
+  // by exact name + creation cutoff inside the function; harmless to
+  // run on every cold start — after the first run there is nothing left.
+  try {
+    const removed = cleanupLiveVerificationEvents();
+    if (removed > 0) {
+      console.log(`[instrumentation] removed ${removed} live-verification scratch event(s)`);
+    }
+  } catch (err) {
+    console.error("[instrumentation] scratch cleanup failed, continuing:", err);
   }
 }

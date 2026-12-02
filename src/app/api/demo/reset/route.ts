@@ -5,9 +5,8 @@
  * target with a GET, while the manual "Reset demo" button on the demo
  * dashboard POSTs. Either way the caller must prove it may reset:
  * - `Authorization: Bearer <CRON_SECRET>` — what Vercel Cron sends
- *   automatically (CRON_SECRET is auto-provisioned by Vercel when a
- *   cron exists; it is never set locally, so the Bearer path simply
- *   cannot match here), OR
+ *   automatically (CRON_SECRET is set on the Vercel project; the cron
+ *   invocation carries the project's value as the Bearer token), OR
  * - `{ "hostSecret": "<the demo event's host secret>" }` in the JSON
  *   body — what the dashboard button sends from sessionStorage.
  * Anything else is 401. When CRON_SECRET is unset, the Bearer check

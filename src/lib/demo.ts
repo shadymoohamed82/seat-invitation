@@ -7,8 +7,9 @@
  * daily reset always targets the same event.
  *
  * - `ensureDemoSeeded()` runs once per server start (see
- *   src/instrumentation.ts). It seeds ONLY when the events table is
- *   empty, so it can never wipe or duplicate a real event. Two cold
+ *   src/instrumentation.ts). It seeds when the demo event is missing —
+ *   on a fresh database, or after a visitor deleted it in explore mode
+ *   (v2.2) — so it can never wipe or duplicate a real event. Two cold
  *   starts racing each other are harmless: both insert the same fixed
  *   id, the loser gets a primary-key violation and finds the event
  *   already there.
@@ -20,26 +21,29 @@
  * Local dev is unchanged: `npm run db:setup` (scripts/seed.ts) still
  * seeds with a random id, as it always did.
  */
-import { getDb, row, withTransaction } from "./db";
-import { createEventWithHostSecret, getEvent } from "./events";
+import { getDb, row, rows, withTransaction } from "./db";
+import { createEventWithHostSecret, deleteEvent, getEvent } from "./events";
+import { DEMO_EVENT_ID } from "./host-auth";
 import { ensureVenues } from "./venues";
 import type { Event } from "./types";
 
-/** Fixed id of the hosted demo event — stable URL, stable reset target. */
-export const DEMO_EVENT_ID = "demo-meridian-labs-annual-dinner";
+/** Re-exported so every existing import site keeps working. */
+export { DEMO_EVENT_ID };
 
 /**
- * Seed the demo event when the database has no events at all.
- * Returns the event and its host secret ONCE (the caller must not log
- * or store the secret — the instrumentation caller discards it), or
- * null when there was nothing to seed.
+ * Seed the demo event when it is missing. Returns the event and its
+ * host secret ONCE (the caller must not log or store the secret — the
+ * instrumentation caller discards it), or null when the demo already
+ * exists.
+ *
+ * Self-healing (v2.2): the demo is a fixture, not user data — in
+ * explore mode any visitor can delete it, so the seed re-creates it
+ * whenever it is missing, even when other events exist. It never
+ * touches any other event: only the fixed demo id is ever inserted.
  */
 export function ensureDemoSeeded(): { event: Event; hostSecret: string } | null {
   const db = getDb();
-  const count = row<{ n: number }>(
-    db.prepare(`SELECT COUNT(*) AS n FROM events`).get(),
-  );
-  if ((count?.n ?? 0) > 0) return null;
+  if (getEvent(DEMO_EVENT_ID)) return null;
   ensureVenues();
   try {
     const { event, hostSecret } = createEventWithHostSecret({
@@ -58,6 +62,44 @@ export function ensureDemoSeeded(): { event: Event; hostSecret: string } | null 
     if (getEvent(DEMO_EVENT_ID)) return null;
     throw err;
   }
+}
+
+/**
+ * One-time cleanup (v2.2): delete the scratch events left on the live
+ * database by live-verification runs, whose host secrets were never
+ * saved, so the delete API cannot remove them. Each rule is an exact
+ * name AND a creation cutoff — a future event that happens to share a
+ * name is never touched. After the first run there is nothing left to
+ * delete, so it is naturally one-time — safe to run on every cold
+ * start. Never touches the demo. Returns how many events were deleted.
+ */
+export const LIVE_VERIFICATION_CUTOFF = "2026-12-03T00:00:00.000Z";
+
+export const SCRATCH_CLEANUP_RULES: Array<{ name: string; createdBefore: string }> = [
+  // v2.1 live-verification run (two events; one was booked).
+  { name: "Live Verification Dinner", createdBefore: LIVE_VERIFICATION_CUTOFF },
+  // v2.2.1 redeploy verification run: the agent's first delete-test
+  // script crashed after creating the event, losing its host secret.
+  { name: "Delete Test Dinner", createdBefore: LIVE_VERIFICATION_CUTOFF },
+];
+
+export function cleanupLiveVerificationEvents(): number {
+  const db = getDb();
+  let removed = 0;
+  for (const rule of SCRATCH_CLEANUP_RULES) {
+    const found = rows<{ id: string }>(
+      db
+        .prepare(
+          `SELECT id FROM events WHERE name = ? AND created_at < ?`,
+        )
+        .all(rule.name, rule.createdBefore),
+    );
+    for (const { id } of found) {
+      deleteEvent(id);
+      removed++;
+    }
+  }
+  return removed;
 }
 
 /**

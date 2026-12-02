@@ -436,6 +436,33 @@ export function updateEventSettings(
   return updated;
 }
 
+/**
+ * Delete an event and everything in it (v2.2). Returns false when the
+ * event does not exist. Tables, seats and keep-apart rules die with
+ * the event row (ON DELETE CASCADE); check-in events reference guests
+ * WITHOUT a cascade, so they go first — and guests go next, because
+ * bookings cascade off guests while bookings.seat_id has NO cascade:
+ * deleting the event row first would cascade to the seats while a
+ * booking still referenced one, and Postgres refuses with a
+ * foreign-key violation (v2.2 live bug — the booked "Live
+ * Verification Dinner" survived the startup cleanup that way;
+ * SQLite never enforces FKs, so the SQLite suite passed while live
+ * Neon failed). One transaction: a half-deleted event is impossible.
+ * The caller (the DELETE route) is host-gated.
+ */
+export function deleteEvent(id: string): boolean {
+  let deleted = false;
+  withTransaction((tx) => {
+    tx.prepare(
+      `DELETE FROM checkin_events WHERE guest_id IN (SELECT id FROM guests WHERE event_id = ?)`,
+    ).run(id);
+    tx.prepare(`DELETE FROM guests WHERE event_id = ?`).run(id);
+    deleted =
+      tx.prepare(`DELETE FROM events WHERE id = ?`).run(id).changes > 0;
+  });
+  return deleted;
+}
+
 export function mapEvent(r: Record<string, unknown>): Event {
   const mealOptions: string[] = JSON.parse(
     (r.meal_options as string) || '["Meat","Vegetarian"]',

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listEvents } from "@/lib/events";
+import { DEMO_EVENT_ID } from "@/lib/demo";
 import { listVenues } from "@/lib/venues";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
@@ -15,6 +16,9 @@ export default async function Home() {
   const dict = getDict(lang);
   const events = listEvents();
   const venues = new Map(listVenues().map((v) => [v.id, v]));
+  // The demo is the front door (v2.2): the explore entry shows only
+  // when the demo event actually exists.
+  const demo = events.find((e) => e.id === DEMO_EVENT_ID);
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
@@ -54,6 +58,48 @@ export default async function Home() {
           {dict.checkIn}
         </Link>
       </div>
+
+      {/* How it works (v2.2): a first-time host must see, at a glance,
+          what the product is and what to do first — the tagline alone
+          does not say it. The demo entry is the front door: the demo
+          dashboard opens without a host link. */}
+      <section
+        className="mt-8 rounded-2xl border bg-white/60 p-5"
+        style={{ borderColor: "#C9A22744" }}
+      >
+        <h2 className="font-serif text-2xl font-semibold">{dict.homeGuideTitle}</h2>
+        <p className="mt-1 text-sm leading-relaxed opacity-70">{dict.homeGuideIntro}</p>
+        <ol className="mt-4 space-y-2 text-sm">
+          {[
+            dict.homeGuideStep1,
+            dict.homeGuideStep2,
+            dict.homeGuideStep3,
+            dict.homeGuideStep4,
+            dict.homeGuideStep5,
+          ].map((step, i) => (
+            <li key={i} className="flex items-baseline gap-2">
+              <span
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
+                style={{ borderColor: "#C9A22788", color: "#8A6D1B" }}
+              >
+                {i + 1}
+              </span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+        {demo && (
+          <div className="mt-5 border-t pt-4" style={{ borderColor: "#C9A22733" }}>
+            <Link
+              href={`/events/${demo.id}`}
+              className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+            >
+              {dict.exploreDemo}
+            </Link>
+            <p className="mt-2 text-sm opacity-70">{dict.exploreDemoWhat}</p>
+          </div>
+        )}
+      </section>
 
       <section className="mt-10">
         <h2 className="eyebrow opacity-70">{dict.events}</h2>

@@ -3,7 +3,9 @@ import { z } from "zod";
 import { getEvent } from "@/lib/events";
 import {
   hostLink,
+  isDemoEvent,
   provisionHostSecret,
+  regenerateDemoHostSecret,
   regenerateHostSecret,
   verifyHostSecret,
 } from "@/lib/host-auth";
@@ -64,6 +66,17 @@ export async function PUT(
   try {
     const event = getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
+    // Demo explore (v2.2): the demo is open to every visitor, so its
+    // host link can be taken without a current secret — the link grants
+    // nothing explore mode doesn't already give; it only puts a real
+    // secret in the visitor's tab, which the "Reset demo" button needs.
+    if (isDemoEvent(id)) {
+      const hostSecret = regenerateDemoHostSecret();
+      return json({
+        hostSecret,
+        hostLink: hostLink(req.nextUrl.origin, id, hostSecret),
+      });
+    }
     const current =
       extractHostSecret(body.data.hostSecret) ||
       req.nextUrl.searchParams.get("host");

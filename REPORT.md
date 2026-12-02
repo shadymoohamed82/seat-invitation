@@ -1623,3 +1623,226 @@ reports its cause),
 `tests/instrumentation.test.ts` (new, +2: register() never throws
 without a database / without `DATABASE_URL`),
 `README.md`, `REPORT.md` (this file), `DEPLOY.md`.
+
+## v2.2 — Demo explore mode, delete event, home guidance (2 December 2026)
+
+**Why:** Shady opened https://seat-invitation.vercel.app and could
+not tell what a host is supposed to do. Two root causes, both
+verified in the code before fixing:
+1. The demo dashboard was LOCKED. The demo event has a host secret
+   created at seed time, and the seed discards it — nobody has it.
+   The Host Gate only offers "create a host link" when an event has
+   NO secret, so for the demo it showed only "paste your host link"
+   — a dead end. The one page a buyer explores first was closed.
+2. The home page listed three events (demo + two "Live
+   Verification Dinner" scratch events from the v2.1 live check)
+   with no delete, and nothing that told a first-time host what to
+   do first.
+
+### What changed
+- **P0 — Demo explore mode (demo event only).** `isHostRequest`
+  (`src/lib/host-auth.ts`) now returns true for the demo event id,
+  so the demo dashboard, guests page and settings page open for
+  ANY visitor without a host secret, and their management APIs
+  accept demo calls without one. The gate is a single choke point,
+  so every host route (settings PATCH, guests, seating, assign,
+  duplicate) inherits it. Non-demo events are UNCHANGED: the gate
+  still shows and management APIs still 403 without a valid secret.
+  Guest flows (invitation, hold, confirm, check-in) never consult
+  the gate and are unchanged. `DEMO_EVENT_ID` moved to
+  `host-auth.ts` (demo.ts re-exports it) because demo.ts →
+  events.ts → host-auth.ts would be a circular import.
+- **P0 — Delete event.** `DELETE /api/events/[id]` (host-gated;
+  demo deletable in explore mode), existence first (404 for a
+  missing event — the GET route already reveals existence the same
+  way), then the gate (403). `deleteEvent()` (`src/lib/events.ts`)
+  removes the event + guests/bookings/check-ins in one transaction;
+  check-in events are deleted first (they reference guests WITHOUT
+  a cascade — same order as `resetDemoEvent`). The UI is a danger
+  zone at the bottom of Settings (two-tap confirm, redirects home).
+- **P0 — Scratch events cleaned up.** Their host secrets were never
+  saved (checked: only names/ids exist in REPORT.md/DEPLOY.md), so
+  the delete API cannot remove them. `cleanupLiveVerificationEvents()`
+  (`src/lib/demo.ts`) runs on every cold start from
+  `src/instrumentation.ts` and deletes events named exactly
+  "Live Verification Dinner" created before 2026-12-03 — a future
+  event sharing the name is never touched, and after the first run
+  there is nothing left, so it is naturally one-time. Documented
+  here as one-time test-data cleanup. The demo event is never touched.
+- **Demo self-healing.** `ensureDemoSeeded()` now seeds whenever the
+  demo event is missing — not only on an empty database — so a
+  visitor deleting the demo in explore mode does not leave the home
+  page without its demo; the next cold start (or reset call)
+  re-creates it. It never touches any other event.
+- **Demo host-link claim.** The demo dashboard's Host access panel
+  shows "You are exploring the demo — no host link needed" and a
+  "Get a host link for this demo" button: PUT
+  `/api/events/[id]/host-secret` regenerates the demo secret with
+  no current secret (explore mode already grants everything, so
+  the link grants nothing new — it only puts a real secret in the
+  visitor's tab, which the "Reset demo" button needs, since the
+  reset endpoint still answers 401 without credentials).
+- **P1 — Home guidance.** A "How it works" strip: one line of what
+  the product is, the host's five steps in order (create event →
+  import guests → send links → watch the hall fill → check in at
+  the door), and an "Explore the demo as host" entry that opens the
+  demo dashboard (shown only when the demo event exists).
+- **P1 — Host gate copy.** When a host link exists but the visitor
+  doesn't have it, the gate now says where it comes from: "The host
+  link was shown once when the event was created — ask the person
+  who created the event for it."
+- **CRON_SECRET (item 6) — NOT DONE in this round.** Setting the
+  production env var via the Vercel MCP needs an approval card;
+  the approval request timed out unanswered, so the value was
+  never set. The daily demo-reset cron (02:00) will still answer
+  401 until `CRON_SECRET` is set on the project and the site is
+  redeployed. No tool lists cron jobs, so whether the cron is even
+  registered is still unconfirmed. The manual "Reset demo" button
+  (host-secret path, now reachable in explore mode via the claim
+  button) works today.
+
+### Verification (local, before deploy)
+- `npm test` **190/190** (was 172/172; +4 host-auth incl. demo
+  gate + claim, +8 delete-event incl. route-level 403/404/200 and
+  demo explore, +6 demo seed/cleanup), `npx tsc --noEmit` clean,
+  `npm run build` green (30 routes), `npm run test:concurrency`
+  24 attempts → exactly 1 winner, 1 booking.
+- Visual harness (`npm run verify:screens -- --guest`, production
+  build, scratch DB) **PASS** — no overlapping tables, no
+  overflow, no console errors. Screenshots read in
+  `verify/v2.2/`: home shows the "How it works" strip with five
+  numbered steps + "Explore the demo as host" and a single demo
+  event card; the demo dashboard renders WITHOUT a host secret
+  (full stats, map, links, VIP, Host access with the explore note
+  + claim button); settings opens in explore mode with the delete
+  zone. First loads @1280: home 219 KB, dashboard 102 KB, guests
+  89 KB, settings 89 KB, check-in 10 KB (AR heavier: dashboard-ar
+  489 KB — locally bundled Arabic fonts, noted, not a bug).
+
+### Live verification (deployment `dpl_FTF78WerUNSFVJi1XZAtLgVPLKhh`, READY, ~13:00 EET)
+- Home `/` 200 (18,415 B HTML): "How it works" + all five steps
+  verbatim + "Explore the demo as host" + demo event. **But one
+  "Live Verification Dinner" was STILL listed** — see the v2.2.1
+  bug below.
+- Demo explore: `GET /api/events/demo-…` with no secret → 200,
+  `host: true`, 120 seats, stats all zero; dashboard page 200, no
+  Host Gate.
+- Scratch lifecycle: create 201 → dashboard API without secret
+  `host: false`, guests `[]`, stats null → PATCH without secret
+  403 → DELETE non-existent 404 → DELETE with secret 200, gone.
+- Guest flow on the demo (then reset clean): claim 200 → import
+  201 → invite 200 → hold 200 (5-min) → confirm + Meat 200 →
+  check-in 1st scan 200 (`alreadyEntered: false`) → 2nd scan 200
+  (same entry time, no double count) → reset with claimed secret
+  200, demo back to 0 guests.
+- `/api/demo/reset` without credentials: 401 (POST and GET).
+- First loads (HTML + referenced chunks, gzip): home ~181 KB,
+  demo dashboard ~211 KB.
+
+### ⚠️ Live bug found by that verification — fixed in v2.2.1 below
+The startup cleanup deleted the empty scratch event but FAILED on
+the booked one (id `77da6bac-…`, 1 guest checked in), every cold
+start, with: `update or delete on table "seats" violates foreign
+key constraint "bookings_seat_id_fkey" on table "bookings"`.
+Root cause: `bookings.seat_id REFERENCES seats(id)` has NO
+`ON DELETE CASCADE`, and `deleteEvent()` deleted check-in events
+then the event row — the cascade to seats hit a seat still
+referenced by a booking and the whole transaction rolled back.
+The same failure hit `DELETE /api/events/[id]` for ANY event with
+a confirmed booking (only booking-less deletes worked). SQLite
+never enforces FKs, so the whole SQLite suite passed while live
+Neon failed — the gap pg-mem (which DOES enforce FKs) now closes.
+
+## v2.2.1 — deleteEvent FK fix (2 December 2026)
+
+**Fix:** `deleteEvent()` (`src/lib/events.ts`) now deletes in the
+order check-in events → guests → event row. Guests go before the
+event because bookings cascade off guests, and deleting the
+bookings first is what lets the seats die. One transaction, same
+as before. `resetDemoEvent` is NOT affected (it deletes guests
+first already). The leftover booked scratch event deletes itself
+on the first cold start after this deploy, via the v2.2 startup
+cleanup — no manual deletion was attempted.
+
+**Test (the regression net):** `tests/postgres.test.ts` +1 —
+"deletes an event WITH a confirmed booking and a check-in" on the
+pg-mem path. It was run BEFORE the fix and failed with exactly
+the live error (`update or delete on table "seats" violates
+foreign key constraint`), then passed after. `npm test` **191/191**
+(21 files), `npx tsc --noEmit` clean, `npm run build` green,
+`npm run test:concurrency` 24 → 1.
+
+**Files changed in v2.2.1:** `src/lib/events.ts` (delete order),
+`tests/postgres.test.ts` (+1), `README.md`, `REPORT.md` (this
+file), `DEPLOY.md`.
+
+**Live verification of the fix (deployment
+`dpl_4uhJ8CaFk89g27YctiuSB1wPdVoV`, READY, ~13:12 EET):**
+- The booked "Live Verification Dinner" (`77da6bac-…`) is GONE —
+  `/api/events` listed exactly 1 event (the demo) right after
+  READY; the startup cleanup deleted it on cold start with the
+  fixed `deleteEvent()`.
+- DELETE on a BOOKED scratch event works: create 201 → import 201
+  → hold 200 → confirm + Meat 200 → check-in 200 → DELETE with
+  host secret 200 `{ok: true}`, gone from `/api/events`.
+- Demo pristine + explore mode: no-secret GET → 200, `host: true`,
+  0 guests, 120 seats. Reset without credentials 401 (POST/GET).
+  Home 200, 18,403 B, 0.59 s (1.15 s cold); demo dashboard 200,
+  9,498 B, 0.44 s.
+- ⚠️ The redeploy agent's first delete-test script crashed
+  mid-run (its own bug: it filtered seats by status `"available"`;
+  the API returns `"FREE"`) AFTER creating scratch event
+  `455d94ba-…` ("Delete Test Dinner") and importing its guest —
+  the host secret lived only in the crashed process and is lost.
+  The event (booked + checked in, 1 guest) sat on home afterwards.
+  Fixed in v2.2.2 below — same cleanup pattern, no API can remove
+  it.
+
+## v2.2.2 — cleanup rule for the orphaned test event (2 December 2026)
+
+**Fix:** `cleanupLiveVerificationEvents()` (`src/lib/demo.ts`) is
+now a small rule list (exact name + creation cutoff each): "Live
+Verification Dinner" < 2026-12-03 (v2.1) and "Delete Test Dinner"
+< 2026-12-03 (the v2.2.1 redeploy agent's crashed-script orphan,
+id `455d94ba-…`). Same guard, same naturally-one-time behaviour.
+Test: `tests/demo-explore.test.ts` +1 (old orphan deleted, newer
+same-named event kept, second run deletes nothing).
+`npm test` **192/192** (21 files), `npx tsc --noEmit` clean,
+`npm run build` green. (Live verification of the cleanup to be
+appended after the redeploy.)
+
+**Files changed in v2.2.2:** `src/lib/demo.ts` (rule list),
+`tests/demo-explore.test.ts` (+1), `README.md`, `REPORT.md` (this
+file), `DEPLOY.md`.
+
+**Live verification of the cleanup (deployment
+`dpl_HkbmBD8dKPHJymSqtUo6khs3SNeA`, READY, ~13:21 EET):**
+- Pre-deploy `/api/events` listed 2 events (demo + orphan);
+  after the deploy, three consecutive calls list exactly 1 event
+  — Meridian Labs Annual Dinner only. Runtime logs prove the
+  mechanism: `[instrumentation] removed 1 live-verification
+  scratch event(s)` on cold start (11:21:42Z; the line also
+  appears once earlier from a second cold-start instance racing
+  the first — end state unambiguous: 1 event, demo untouched).
+- Demo pristine + explore mode: no-secret GET → 200, `host: true`,
+  0 guests, 10 tables / 120 seats. Reset without credentials 401
+  (POST/GET). Home 200 (16,427 B) contains "How it works" and
+  "Explore the demo as host"; demo dashboard page 200 (9,498 B).
+  No scratch events were created in this verification.
+
+### Files changed in v2.2 (to be pushed to GitHub with this report)
+`src/lib/host-auth.ts` (DEMO_EVENT_ID, isDemoEvent, isHostRequest
+demo branch, regenerateDemoHostSecret), `src/lib/demo.ts`
+(self-healing seed, cleanupLiveVerificationEvents),
+`src/lib/events.ts` (deleteEvent), `src/instrumentation.ts`
+(startup cleanup), `src/app/api/events/[id]/route.ts` (DELETE),
+`src/app/api/events/[id]/host-secret/route.ts` (demo claim branch),
+`src/app/api/demo/reset/route.ts` (comment only — CRON_SECRET is
+set on the project, not auto-provisioned), `src/app/page.tsx`
+(home guidance strip), `src/components/dashboard/HostGate.tsx`
+(where-from line), `src/components/SettingsForm.tsx` (delete
+zone), `src/components/dashboard/HostAccessPanel.tsx` (demo claim
+UI), `src/lib/i18n.ts` (new keys EN+AR), `tests/host-auth.test.ts`
+(+4), `tests/delete-event.test.ts` (new, +8),
+`tests/demo-explore.test.ts` (new, +6), `README.md`, `REPORT.md`
+(this file), `DEPLOY.md`.

@@ -1,6 +1,6 @@
 # Seat Invitation — Deployment Plan (Vercel)
 
-**Status:** **LIVE (2026-12-02, ~10:10 EET) — https://seat-invitation.vercel.app** (deployment `dpl_98tuXq5Z49oRLmZGum8BxAAM3bZm`, also `seat-invitation-shady-mohamed.vercel.app`). Phase 1 DONE (2026-12-02). Phase 2 swap DONE and PUSHED (2026-12-02, commit `93e9b60b` on main) — the Postgres swap is implemented and tested (`npm test` 166/166, `npm run build` green, `npm run test:concurrency` 24→1). SSO/deployment protection is DISABLED on the Vercel project. **The GitHub deploy route is BLOCKED:** `create_deployment` with `gitSource` was refused three times with HTTP 429 — "GitHub API rate limit exceeded" (Vercel's GitHub fetch) — ~03:00 EET, 04:06 EET, and ~11:21 EET. Do NOT call `create_deployment` with `gitSource` again. **The site went live by DIRECT FILE UPLOAD instead** (91 runtime files, `upload_file` + `create_deployment` with `requestBody.files` — no GitHub API involved), after two v2.1 fixes found by the live failures (see §LIVE below). `npm test` is now **172/172**. The live end-to-end check passed (see `REPORT.md` §v2.1). One live gap remains: **`CRON_SECRET` is not set on the project**, so the daily demo-reset cron cannot authenticate (see §LIVE).
+**Status:** **LIVE (2026-12-02, ~10:10 EET) — https://seat-invitation.vercel.app** (deployment `dpl_98tuXq5Z49oRLmZGum8BxAAM3bZm`, also `seat-invitation-shady-mohamed.vercel.app`). Phase 1 DONE (2026-12-02). Phase 2 swap DONE and PUSHED (2026-12-02, commit `93e9b60b` on main) — the Postgres swap is implemented and tested (`npm test` 166/166, `npm run build` green, `npm run test:concurrency` 24→1). SSO/deployment protection is DISABLED on the Vercel project. **The GitHub deploy route is BLOCKED:** `create_deployment` with `gitSource` was refused three times with HTTP 429 — "GitHub API rate limit exceeded" (Vercel's GitHub fetch) — ~03:00 EET, 04:06 EET, and ~11:21 EET. Do NOT call `create_deployment` with `gitSource` again. **The site went live by DIRECT FILE UPLOAD instead** (91 runtime files, `upload_file` + `create_deployment` with `requestBody.files` — no GitHub API involved), after two v2.1 fixes found by the live failures (see §LIVE below). `npm test` is now **192/192**. The live end-to-end check passed (see `REPORT.md` §v2.1). One live gap remains: **`CRON_SECRET` is not set on the project**, so the daily demo-reset cron cannot authenticate (see §LIVE).
 
 **Why this exists:** the hosted live demo is the #1 launch move (creative brief §3). A buyer must be able to open a link and book a seat in 10 seconds — not install Node and clone a repo. The demo must serve the whole circle around the corporate annual dinner (the decided ICP): the HR organizer who runs it, the finance approver who pays, the employees/guests who book, and the door team who scans people in — not just one user.
 
@@ -182,15 +182,51 @@ Node `26.x`, framework `nextjs`).
   name). The reset route accepts the cron only as
   `Authorization: Bearer <CRON_SECRET>`, so until the secret exists
   the daily reset will answer 401 and the demo will never reset
-  itself. The route comment says Vercel auto-provisions it "when a
-  cron exists" — it did not here. **Fix:** set `CRON_SECRET` on the
-  project (Vercel dashboard → Project → Settings → Environment
-  Variables, any random value) and redeploy so the functions pick
-  it up; the manual "Reset demo" button (host-secret path) works
-  today. Cron registration itself could not be confirmed from the
-  available tools (no MCP tool lists cron jobs; the build log does
-  not mention crons) — confirm it in the dashboard
+  itself. The route comment said Vercel auto-provisions it "when a
+  cron exists" — it did not here (comment corrected in v2.2).
+  **Fix:** set `CRON_SECRET` on the project (Vercel dashboard →
+  Project → Settings → Environment Variables, any random value, or
+  `create_project_env` via the MCP — needs an approval card; a
+  v2.2 attempt timed out unanswered) and redeploy so the functions
+  pick it up; the manual "Reset demo" button (host-secret path, now
+  reachable in explore mode via the claim button) works today. Cron
+  registration itself could not be confirmed from the available
+  tools (no MCP tool lists cron jobs; the build log does not mention
+  crons) — confirm it in the dashboard
   (Project → Settings → Cron Jobs) when setting the secret.
+
+### v2.2 deploy (LIVE — deployment `dpl_FTF78WerUNSFVJi1XZAtLgVPLKhh`, READY)
+- Code: demo explore mode, delete event, home guidance, demo
+  self-healing seed + one-time scratch cleanup (see `REPORT.md`
+  §v2.2). Deployed by direct file upload again (gitSource still
+  429s — do NOT call `create_deployment` with `gitSource`).
+  `npm test` 190/190 at deploy time. Live verification passed
+  except one bug (see `REPORT.md` §v2.2 "Live verification"):
+  the booked "Live Verification Dinner" (id `77da6bac-…`) survived
+  the startup cleanup — `deleteEvent` failed on Postgres with a
+  foreign-key violation (`bookings.seat_id` has no cascade).
+  Fixed in v2.2.1 (delete order: check-in events → guests →
+  event); redeploy pending. `npm test` is now 192/192.
+
+### v2.2.1 redeploy (LIVE — deployment `dpl_4uhJ8CaFk89g27YctiuSB1wPdVoV`, READY)
+- One-line-order fix in `src/lib/events.ts` + one pg-mem
+  regression test (fails on the old code with exactly the live
+  error, passes after). Redeployed by direct file upload; live
+  verification passed (see `REPORT.md` §v2.2.1): the booked scratch
+  event is gone, DELETE on a booked event works (200), demo pristine
+  + explore mode intact, reset 401. `npm test` was 191/191 at that
+  deploy. One new orphan from the agent's own crashed test script
+  ("Delete Test Dinner", `455d94ba-…`, host secret lost) — fixed in
+  v2.2.2 below.
+
+### v2.2.2 redeploy (LIVE — deployment `dpl_HkbmBD8dKPHJymSqtUo6khs3SNeA`, READY)
+- Cleanup rule list in `src/lib/demo.ts` (+1 test). Redeployed by
+  direct file upload; live verification passed (see `REPORT.md`
+  §v2.2.2): home shows ONLY the demo event (orphan removed on cold
+  start — runtime log proves it), demo pristine, explore mode
+  intact, reset 401. `npm test` is 192/192. No scratch events were
+  created in this verification. v2.2 is now fully live AND fully
+  pushed to GitHub (see `REPORT.md` §v2.2 files lists).
 
 ### Still open (unchanged)
 - Git auto-deploy needs Shady's 1-minute dashboard click
