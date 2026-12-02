@@ -22,7 +22,7 @@ import { tablesToSpec } from "@/lib/custom-venue";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { isDataPhoto } from "@/lib/photo-storage";
 import { toDarkTheme, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
-import { translateKnownMessage, venueName } from "@/lib/i18n";
+import { translateKnownMessage, venueName, seatNoun } from "@/lib/i18n";
 import type { TableSpec } from "@/lib/layout";
 
 /** ISO date-time → the "YYYY-MM-DDTHH:mm" a datetime-local input needs. */
@@ -237,7 +237,9 @@ export default function SettingsForm({
           const seats = affected.reduce((n, m) => n + (mealCounts[m] ?? 0), 0);
           setRemovedMealNames(affected);
           setNotice({
-            title: dict.mealDeleteWarning.replace("{seats}", String(seats)),
+            title: dict.mealDeleteWarning
+              .replace("{seats}", String(seats))
+              .replace("{seatWord}", seatNoun(seats, lang)),
             reason: dict.mealDeleteConfirm,
             action: dict.saveSettings,
           });
@@ -550,10 +552,9 @@ export default function SettingsForm({
                   {mealDeleteArmed === i ? (
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       <span className="max-w-40 text-end text-xs font-semibold">
-                        {dict.mealDeleteWarning.replace(
-                          "{seats}",
-                          String(mealCounts[meal.en] ?? 0),
-                        )}
+                        {dict.mealDeleteWarning
+                          .replace("{seats}", String(mealCounts[meal.en] ?? 0))
+                          .replace("{seatWord}", seatNoun(mealCounts[meal.en] ?? 0, lang))}
                       </span>
                       <span className="flex gap-1">
                         <button

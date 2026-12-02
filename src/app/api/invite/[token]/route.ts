@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getGuestByToken, getDeletedGuestByToken } from "@/lib/guests";
-import { getEvent, getDeletedEventByToken, listSeats, listTablesWithSeats } from "@/lib/events";
+import { getEvent, getDeletedEventByToken, listSeats, listTablesWithSeats, publicEvent } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
 import { sweepExpiredHolds } from "@/lib/booking";
 import { errorResponse, eventDeletedResponse, guestRemovedResponse, handleError, json, validateTokenParam } from "@/lib/api";
@@ -31,7 +31,7 @@ export async function GET(
     sweepExpiredHolds(event.id);
     return json({
       guest,
-      event,
+      event: publicEvent(event),
       venue: getVenue(event.venueId),
       tables: listTablesWithSeats(event.id),
       seats: listSeats(event.id),

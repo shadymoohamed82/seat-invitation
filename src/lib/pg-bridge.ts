@@ -225,8 +225,26 @@ init();
  * fails, just later — the same trade-off the 30s ping timeout below
  * already makes for cold starts, and on real Postgres the data lives
  * server-side, so a killed worker loses nothing.
+ *
+ * v2.5.1 — the 30s raise did NOT fix it: the suite still flaked with
+ * "Postgres bridge timed out after 30000 ms waiting for txQuery".
+ * The root cause is the kill itself. Under vitest's parallel load
+ * (one worker per test file plus one bridge thread each, on ~1.5
+ * CPUs) a HEALTHY worker can be starved past any single fixed
+ * timeout — the timeout proves nothing about the worker, only about
+ * the scheduler. Killing it then destroys the pg-mem database, so
+ * one starved query cascades into every later test in the file.
+ * The fix (callOnce below): a timeout is now a RE-WAIT, not a kill.
+ * The worker already answered its ping, so it is alive — the main
+ * thread waits again on the same SharedArrayBuffer and accepts the
+ * late reply. Only after 3 consecutive 30s waits (90s, far beyond
+ * any scheduling stall) is the worker declared dead and killed.
+ * The ping keeps a single wait: at startup a dead worker must fail
+ * fast so ensureWorker can retry fresh.
  */
 const DEFAULT_TIMEOUT_MS = 30_000;
+/** Extra 30s waits after the first timeout before a worker is killed. */
+const DEFAULT_TIMEOUT_RETRIES = 2;
 const DEFAULT_BUFFER_BYTES = 4 * 1024 * 1024;
 /**
  * First-ping timeout (see the COLD START note in the module header):
@@ -329,17 +347,39 @@ export class SyncPgBridge implements SyncPgClient {
     this.dead = false;
   }
 
-  /** One round trip. Throws on timeout, worker death, or a query error. */
-  private callOnce(worker: Worker, msg: BridgeRequest, timeoutMs?: number): BridgeOkReply {
+  /**
+   * One round trip. Throws on timeout, worker death, or a query error.
+   *
+   * v2.5.1: a timeout re-waits on the same SharedArrayBuffer instead
+   * of killing the worker (see the DEFAULT_TIMEOUT_MS note). The
+   * reply may already be there when the re-wait starts — Atomics.wait
+   * then returns 'not-equal' immediately and the late reply is
+   * accepted. `retries` is 0 for the ping (fail fast at startup) and
+   * DEFAULT_TIMEOUT_RETRIES for real work.
+   */
+  private callOnce(
+    worker: Worker,
+    msg: BridgeRequest,
+    timeoutMs?: number,
+    retries: number = 0,
+  ): BridgeOkReply {
     const sab = new SharedArrayBuffer(this.bufferBytes);
     const view = new Int32Array(sab);
     worker.postMessage({ ...msg, sab });
-    const status = Atomics.wait(view, 0, 0, timeoutMs ?? this.timeoutMs);
-    // Atomics.wait returns 'ok' (woken by the worker's notify),
-    // 'not-equal' (the worker already replied before we started
-    // waiting — a fast query — so the reply is already there), or
-    // 'timed-out'. Only the last one is a failure; treating
-    // 'not-equal' as a timeout made fast queries fail at random.
+    const perWait = timeoutMs ?? this.timeoutMs;
+    let status: string = "timed-out";
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      status = Atomics.wait(view, 0, 0, perWait);
+      // Atomics.wait returns 'ok' (woken by the worker's notify),
+      // 'not-equal' (the worker already replied before we started
+      // waiting — a fast query — so the reply is already there), or
+      // 'timed-out'. Only the last one is a failure; treating
+      // 'not-equal' as a timeout made fast queries fail at random.
+      if (status !== "timed-out") break;
+      // Timed out but the worker answered its ping, so it is alive:
+      // starved, not dead. Wait again rather than killing it (and,
+      // on pg-mem, destroying the whole in-memory database).
+    }
     if (status === "timed-out") {
       this.killWorker();
       const detail =
@@ -347,7 +387,7 @@ export class SyncPgBridge implements SyncPgClient {
           ? ` sql=${msg.sql.slice(0, 120)}`
           : "";
       throw new Error(
-        `Postgres bridge timed out after ${timeoutMs ?? this.timeoutMs} ms waiting for ${msg.type}${detail} (last completed: ${this.lastCompleted}; worker: ${this.lastExit ?? "still alive"})`,
+        `Postgres bridge timed out after ${perWait} ms x ${retries + 1} waits waiting for ${msg.type}${detail} (last completed: ${this.lastCompleted}; worker: ${this.lastExit ?? "still alive"})`,
       );
     }
     const len = Atomics.load(view, 1);
@@ -362,14 +402,16 @@ export class SyncPgBridge implements SyncPgClient {
   private call(msg: BridgeRequest): BridgeOkReply {
     const worker = this.ensureWorker();
     try {
-      return this.callOnce(worker, msg);
+      // Real work re-waits on a starved worker (v2.5.1); the ping in
+      // ensureWorker keeps its single wait so a dead worker fails fast.
+      return this.callOnce(worker, msg, undefined, DEFAULT_TIMEOUT_RETRIES);
     } catch (err) {
       // One retry for a dead pooled connection, on plain statements
       // only (see the module header: every statement here is
       // idempotent, transactions are never retried).
       if (msg.type === "query" && isConnectionError(err)) {
         this.killWorker();
-        return this.callOnce(this.ensureWorker(), msg);
+        return this.callOnce(this.ensureWorker(), msg, undefined, DEFAULT_TIMEOUT_RETRIES);
       }
       throw err;
     }

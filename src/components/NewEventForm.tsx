@@ -33,7 +33,7 @@ import { SeatMap } from "@/components/SeatMap";
 import CustomVenueEditor from "@/components/CustomVenueEditor";
 import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
-import { venueCity, venueName, translateKnownMessage } from "@/lib/i18n";
+import { venueCity, venueName, translateKnownMessage, formatSeatCount, formatTableCount, guestNoun, seatNoun } from "@/lib/i18n";
 import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/parse-venue";
 import { generateLayout, layoutTablesToPreview } from "@/lib/custom-venue";
 import { isDataPhoto } from "@/lib/photo-storage";
@@ -324,7 +324,7 @@ export default function NewEventForm({
       if (customActive) {
         const hallName =
           customVenueName.trim() ||
-          dict.customVenueNameDefault.replace("{seats}", String(customSeats));
+          dict.customVenueNameDefault.replace("{seatCount}", formatSeatCount(customSeats, lang));
         body.venueId = undefined;
         body.customVenue = {
           name: hallName,
@@ -747,9 +747,9 @@ export default function NewEventForm({
             <SeatMap tables={customPreview} theme={previewTheme(customTheme)} />
           </div>
           <p className="text-center text-sm font-semibold">
-            {dict.capacitySeats.replace("{seats}", String(customSeats))}
+            {formatSeatCount(customSeats, lang)}
             {" · "}
-            {dict.capacityTables.replace("{tables}", String(customLayout?.length ?? 0))}
+            {formatTableCount(customLayout?.length ?? 0, lang)}
           </p>
           {customNotes.map((note) => (
             <p key={note} className="text-center text-sm opacity-70">
@@ -760,7 +760,9 @@ export default function NewEventForm({
             <p className="text-center text-sm opacity-70">
               {dict.guestCountNote
                 .replace("{count}", String(parsed.guestCount))
-                .replace("{seats}", String(customSeats))}
+                .replace("{guestWord}", guestNoun(parsed.guestCount, lang))
+                .replace("{seats}", String(customSeats))
+                .replace("{seatWord}", seatNoun(customSeats, lang))}
             </p>
           )}
           {parsed?.stageMentioned && (
@@ -777,7 +779,7 @@ export default function NewEventForm({
                 <UnderstoodRow label={dict.longTablesLabel} value={String(spec.longTables)} understood={parsed.understood.longTables} dict={dict} />
                 <UnderstoodRow label={dict.seatsPerLong} value={String(spec.seatsPerLong)} understood={parsed.understood.seatsPerLong} dict={dict} />
                 <UnderstoodRow label={dict.vipTablesLabel} value={String(spec.vipTables)} understood={parsed.understood.vipTables} dict={dict} />
-                <UnderstoodRow label={dict.danceFloor} value={spec.danceFloor ? "✓" : "—"} understood={parsed.understood.danceFloor} dict={dict} />
+                <UnderstoodRow label={dict.danceFloor} value={spec.danceFloor && spec.roundTables <= 8 ? "✓" : "—"} understood={parsed.understood.danceFloor} dict={dict} />
               </ul>
               {parsed.unparsed && (
                 <p className="mt-3 text-sm opacity-70">

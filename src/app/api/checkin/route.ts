@@ -3,7 +3,7 @@ import { z } from "zod";
 import { checkIn, syncCheckIns, type CheckInEvent } from "@/lib/checkin";
 import { checkRateLimit, handleError, json, parseBody } from "@/lib/api";
 import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
-import { getEvent } from "@/lib/events";
+import { doorPinMatches, getEvent } from "@/lib/events";
 
 const eventSchema = z.object({
   operationId: idSchema,
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     // check a PIN against, exactly as before.
     if (data.eventId) {
       const event = getEvent(data.eventId);
-      if (event?.doorPin && data.pin !== event.doorPin) {
+      if (event?.doorPin && !doorPinMatches(event.doorPin, data.pin)) {
         return json(
           { ok: false, error: "WRONG_PIN", message: "Wrong door PIN" },
           403,

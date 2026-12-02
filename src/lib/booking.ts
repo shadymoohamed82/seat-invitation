@@ -433,15 +433,19 @@ export function swapGuestSeats(
  * so the 20-seat long tables were always the emptiest — and every
  * suggestion landed on the same long table, groups split across it.
  * The rule now is, in order:
- * 1. Keep a group together: a guest joins the table where their group
- *    already sits (booked) or was just suggested, when it fits.
- * 2. Best fit: among the tables that fit the whole party, the one
+ * 1. Keep a group together: a group is placed as ONE unit on a table
+ *    that fits its TOTAL size — its booked table when it fits, else
+ *    the best-fit round table, else a long table. Placing guests one
+ *    at a time let an unrelated party take the rest of a group's
+ *    table between its members (v2.5.1: Alpha 3+3 split).
+ * 2. Best fit: among the tables that fit the whole unit, the one
  *    with the FEWEST free seats — a table fills up instead of every
  *    party spreading onto the emptiest one.
  * 3. Long tables are a last resort: they only take a party that does
  *    not fit any round table (a party over 12), or when no round
  *    table fits at all. A party of 2 never gets a 20-seat long table
  *    while a round table has room.
+ * A unit that fits on no table falls back to per-guest placement.
  * VIP/front tables are suggested for VIP guests only (unchanged).
  * Returns at most one suggestion per unseated party.
  */
@@ -506,47 +510,65 @@ export function suggestSeating(eventId: string): {
   const usedFree = new Map<string, number>();
   const remaining = (t: Record<string, unknown>) =>
     (t.free as number) - (usedFree.get(t.id as string) ?? 0);
-  for (const guest of unseated) {
-    const partySize = guest.party_size as number;
-    const group = (guest.group_name as string | null) ?? null;
-    const fits = (t: Record<string, unknown>) => remaining(t) >= partySize;
-    let table: Record<string, unknown> | undefined;
-    // 1. The group's table, when it fits the whole party.
-    if (group) {
-      const gt = groupTable.get(group);
-      if (gt) table = tables.find((t) => t.label === gt && fits(t));
-    }
-    // 2. Best fit on a round table: fewest free seats that still fit.
-    if (!table) {
-      const roundFits = tables
-        .filter((t) => t.kind === "round" && fits(t))
-        .sort((a, b) => remaining(a) - remaining(b) || String(a.label).localeCompare(String(b.label)));
-      table = roundFits[0];
-    }
-    // 3. Long tables only when no round table fits (party over 12,
-    // or every round table too full) — again best fit first.
-    if (!table) {
-      const longFits = tables
-        .filter((t) => t.kind !== "round" && fits(t))
-        .sort((a, b) => remaining(a) - remaining(b) || String(a.label).localeCompare(String(b.label)));
-      table = longFits[0];
-    }
-    if (!table) continue;
-    const freeSeats = rows<{ label: string }>(
+  // Free seat labels on a table, skipping the ones already suggested
+  // on it this run (suggestions consume the lowest labels first).
+  const takeFreeSeats = (tableId: string, offset: number, n: number): string[] => {
+    const labels = rows<{ label: string }>(
       db
         .prepare(
           `SELECT label FROM seats WHERE table_id = ? AND status = 'FREE' ORDER BY CAST(label AS INTEGER)`,
         )
-        .all(table.id as string),
-    )
-      .map((s) => s.label)
-      .slice(usedFree.get(table.id as string) ?? 0)
-      .slice(0, partySize);
-    if (freeSeats.length < partySize) continue;
-    usedFree.set(
-      table.id as string,
-      (usedFree.get(table.id as string) ?? 0) + partySize,
+        .all(tableId),
+    ).map((s) => s.label);
+    return labels.slice(offset, offset + n);
+  };
+  // Pick a table for `size` seats, in order: the group's booked
+  // table, best-fit round table, best-fit long table. Returns the
+  // table or undefined when nothing fits the whole size.
+  const pickTable = (
+    size: number,
+    group: string | null,
+  ): Record<string, unknown> | undefined => {
+    const fits = (t: Record<string, unknown>) => remaining(t) >= size;
+    if (group) {
+      const gt = groupTable.get(group);
+      if (gt) {
+        const t = tables.find((x) => x.label === gt && fits(x));
+        if (t) return t;
+      }
+    }
+    const bestFit = (kind: string) =>
+      tables
+        .filter((t) => (t.kind as string) === kind && fits(t))
+        .sort(
+          (a, b) =>
+            remaining(a) - remaining(b) ||
+            String(a.label).localeCompare(String(b.label)),
+        )[0];
+    // Long tables are not "round": kind is "long" or "row" (cinema).
+    return (
+      bestFit("round") ??
+      tables
+        .filter((t) => (t.kind as string) !== "round" && fits(t))
+        .sort(
+          (a, b) =>
+            remaining(a) - remaining(b) ||
+            String(a.label).localeCompare(String(b.label)),
+        )[0]
     );
+  };
+  // Place ONE guest on a table that fits their whole party, using the
+  // group's table first. Used as the fallback when a whole unit does
+  // not fit anywhere (better a split suggestion than none).
+  const placeGuest = (guest: Record<string, unknown>): void => {
+    const partySize = guest.party_size as number;
+    const group = (guest.group_name as string | null) ?? null;
+    const table = pickTable(partySize, group);
+    if (!table) return;
+    const offset = usedFree.get(table.id as string) ?? 0;
+    const freeSeats = takeFreeSeats(table.id as string, offset, partySize);
+    if (freeSeats.length < partySize) return;
+    usedFree.set(table.id as string, offset + partySize);
     if (group) groupTable.set(group, table.label as string);
     suggestions.push({
       guestId: guest.id as string,
@@ -555,6 +577,66 @@ export function suggestSeating(eventId: string): {
       tableLabel: table.label as string,
       seatLabels: freeSeats,
     });
+  };
+  // v2.5.1 (item 3): place a GROUP as one unit. The v2.5 code placed
+  // guests one at a time, so between Alpha's first 3 seats and its
+  // second 3, an unrelated party could take the rest of Alpha's
+  // best-fit table (best fit = fewest free seats) — and Alpha's second
+  // member was then suggested onto another table: "we keep groups
+  // together" while splitting one. A unit is placed only on a table
+  // that fits its TOTAL size, so a group lands together whenever any
+  // table fits it. Groups go first (largest first) so a solo party
+  // can never steal the table a group needs; solos follow in
+  // creation order. A unit that fits nowhere falls back to
+  // per-guest placement — a split suggestion beats no suggestion.
+  type Unit = { group: string | null; guests: Record<string, unknown>[]; total: number };
+  const units: Unit[] = [];
+  for (const guest of unseated) {
+    const group = (guest.group_name as string | null) ?? null;
+    if (group) {
+      const unit = units.find((u) => u.group === group);
+      if (unit) {
+        unit.guests.push(guest);
+        unit.total += guest.party_size as number;
+      } else {
+        units.push({ group, guests: [guest], total: guest.party_size as number });
+      }
+    } else {
+      units.push({ group: null, guests: [guest], total: guest.party_size as number });
+    }
+  }
+  units.sort((a, b) => {
+    const aGrouped = a.group !== null ? 0 : 1;
+    const bGrouped = b.group !== null ? 0 : 1;
+    if (aGrouped !== bGrouped) return aGrouped - bGrouped;
+    return b.total - a.total;
+  });
+  for (const unit of units) {
+    const table = pickTable(unit.total, unit.group);
+    if (!table) {
+      for (const guest of unit.guests) placeGuest(guest);
+      continue;
+    }
+    const offset = usedFree.get(table.id as string) ?? 0;
+    const labels = takeFreeSeats(table.id as string, offset, unit.total);
+    if (labels.length < unit.total) {
+      for (const guest of unit.guests) placeGuest(guest);
+      continue;
+    }
+    usedFree.set(table.id as string, offset + unit.total);
+    if (unit.group) groupTable.set(unit.group, table.label as string);
+    let at = 0;
+    for (const guest of unit.guests) {
+      const partySize = guest.party_size as number;
+      suggestions.push({
+        guestId: guest.id as string,
+        guestName: guest.name as string,
+        group: unit.group,
+        tableLabel: table.label as string,
+        seatLabels: labels.slice(at, at + partySize),
+      });
+      at += partySize;
+    }
   }
   return suggestions;
 }

@@ -206,7 +206,16 @@ export interface Event {
   customQuestions: string[];
   /** Optional door PIN for the check-in page (v2.5, B). Null = off:
    * the door page works exactly as before. When set, the door page
-   * asks for the PIN before any code works. */
+   * asks for the PIN before any code works.
+   *
+   * v2.5.1 (P0 SECURITY): this is NEVER the PIN itself. Since v2.5.1
+   * it is stored as `sha256:<hex>` (see hashDoorPin) — a leaked
+   * database backup must not hand out the door PIN, exactly like the
+   * host secret hash. Rows written before v2.5.1 may still hold the
+   * plaintext PIN; doorPinMatches accepts those until the host next
+   * saves Settings (which re-hashes). This field must NEVER be
+   * serialised to a client — use publicEvent() at every API / RSC
+   * boundary. */
   doorPin: string | null;
   status: string;
   createdAt: string;

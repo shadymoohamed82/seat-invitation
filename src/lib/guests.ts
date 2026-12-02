@@ -32,7 +32,7 @@ export function saveGuests(
        VALUES (?, ?, ?, ?, ?, ?, 'INVITED', 'choose', 'private', 1, ?, ?, ?)`,
     );
     for (const r of inputRows) {
-      const name = sanitizeText(r.name, 80);
+      const name = sanitizeText(r.name, 120);
       if (!name) continue;
       const id = newId();
       const token = newToken();
@@ -73,7 +73,7 @@ export function registerGeneralGuest(
   if (event.linkMode !== "general" || !event.generalOpen) {
     throw new Error("General link is closed for this event");
   }
-  const name = sanitizeText(rawName, 80);
+  const name = sanitizeText(rawName, 120);
   if (!name) throw new Error("Name is required");
   // Seat cap: the general link stops registering once the cap is reached.
   if (event.seatCap !== null) {

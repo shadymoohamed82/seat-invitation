@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getEvent, getDeletedEvent } from "@/lib/events";
+import { getEvent, getDeletedEvent, publicEvent } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
 import { errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 
@@ -19,7 +19,7 @@ export async function GET(
       if (tombstone) return eventDeletedResponse(tombstone.eventName);
       return errorResponse("Event not found", 404);
     }
-    return json({ event, venue: getVenue(event.venueId) });
+    return json({ event: publicEvent(event), venue: getVenue(event.venueId) });
   } catch (err) {
     return handleError(err);
   }

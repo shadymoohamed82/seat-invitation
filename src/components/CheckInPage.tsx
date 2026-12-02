@@ -91,7 +91,7 @@ export default function CheckInPage() {
           .then((res) => (res.ok ? res.json() : null))
           .then((data) => {
             if (data?.event?.name) setScopedEventName(data.event.name);
-            if (data?.event?.doorPinSet) setPinNeeded(true);
+            if (data?.doorPinSet) setPinNeeded(true);
           })
           .catch(() => {
             // Unreachable — the page still works unscoped.

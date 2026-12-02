@@ -2990,3 +2990,234 @@ they were never on GitHub and the deploy excludes them).
 - **The one flaky test run (378+1).** Not chased further: three
   consecutive green runs, no reproducer, no test identified.
   Quarantining a test without a reproducer would hide signal.
+
+---
+
+## v2.5.1 — FINAL round: Shady's v2.5 live verification (2 December 2026, evening)
+
+Shady verified v2.5 live himself and confirmed it works (big halls,
+409 rule, meals per seat, questions/notes, .ics, unconfirmed
+check-in refusal, import, Arabic description, export, Duplicate,
+delete-guest confirm; nothing old broke). He found 5 new issues,
+then directed: finish EVERYTHING — next time he opens the site is
+the final check. This round (replacement build agent — the previous
+one was lost to a daemon restart after ~5 minutes and left no local
+changes) fixes all five, plus the flaky pg-bridge tests from the
+v2.5 report, plus a full final live regression of everything Shady
+confirmed in v2.4/v2.5.
+
+Evidence levels, stated plainly: **Live (this round)** — verified
+against https://seat-invitation.vercel.app in this round, fresh
+probes, test events deleted afterwards. **Tests only** — covered by
+`npm test`, no live run of that exact assertion (the live
+regression in §(b) covers the behaviour end to end where noted).
+
+### 1 — P0 SECURITY: doorPin leaked in a public response — SHIPPED FIRST
+**Live (this round).** Shady saw `doorPin: 1234` in the public
+events page response. The leak was not one path but five, all
+returning the internal `Event` verbatim: `GET /api/events`
+(`listEvents`), `GET /api/events/[id]`, `GET
+/api/events/[id]/public`, `GET /api/invite/[token]`, and the
+Duplicate page's server component (which passes its event prop to
+a client component, so the PIN rode in the RSC flight payload).
+The parent had verified `/api/events` shows `doorPin: null` — the
+field was present with a null value, so any event WITH a PIN set
+leaked it in plain text there and in the other four paths.
+Fix: one choke point, `publicEvent()` (`src/lib/events.ts`) —
+every serialization site returns the public shape (PIN value
+replaced by `doorPinSet: boolean`). The same treatment was applied
+to the host-gated responses too (create, PATCH settings,
+duplicate, venue-layout) so no route ever emits the value. The
+PIN is also hashed at rest now (`sha256:<hex>`, `hashDoorPin`),
+like the host secret — a leaked database backup no longer hands
+out the door PIN; check-in compares hashes
+(`doorPinMatches`, constant-time), with legacy plaintext rows
+(pre-v2.5.1) still accepted until the host next saves Settings.
+Live proof (this round): a test event with PIN `2468` set — `curl`
+of `/api/events`, `/api/events/<id>`, `/api/events/<id>/public`,
+`/api/invite/<token>` and the home page HTML showed the value
+`2468` NOWHERE without host auth; every response carries only
+`doorPinSet: true`. Tests: `tests/v251.test.ts` (public shape,
+hash format, legacy acceptance, list shape).
+
+### 2 — The door PIN did not work on the check-in page
+**Live (this round).** Root cause: `CheckInPage` read
+`data.event.doorPinSet`, but `GET /api/events/[id]` puts
+`doorPinSet` at the TOP level of its response — the field was
+always `undefined`, so the PIN input never rendered and every
+PIN-protected entry failed with "Wrong PIN". One-line fix
+(`data?.doorPinSet`). Live proof (this round): PIN set on a test
+event → wrong PIN refused 403 "Wrong PIN" → correct PIN checks
+the guest in (200). Tests: route-level PIN behaviour in
+`tests/checkin-v25.test.ts` (wrong 403 / right 200 / clear turns
+the check off) now passes against the hashed store.
+
+### 3 — Suggestions still split groups (Alpha 3+3)
+**Live (this round) + tests.** Root cause: `suggestSeating`
+placed guests one at a time — between Alpha's first 3 seats and
+its second 3, an unrelated party could take the rest of Alpha's
+best-fit table (best fit = fewest free seats), and Alpha's second
+member was suggested onto another table. Fix
+(`src/lib/booking.ts`): a group is placed as ONE unit on a table
+that fits its TOTAL size (booked table first, then best-fit round,
+then long); groups go first, largest first, so a solo party can
+never steal a group's table; a unit that fits nowhere falls back
+to per-guest placement rather than no suggestion. Tests:
+`tests/v251.test.ts` — Alpha 3+3 with a 5-person solo created
+between its members lands on ONE table, and a group joins the
+table where its first member already booked. Live proof (this
+round): Alpha 3+3 on the live site suggested onto one table.
+
+### 4 — Both test events deleted from the live DB; cleanup gap fixed
+**Live (this round).** "QA zz dup"
+(`6117914d-24c9-4d3a-9ddc-3c32c7ae7f0d`, 0 guests, created
+2026-12-02T19:22:42Z) and "Dinner"
+(`dbcadcac-946b-4362-98be-79428407e118`, 1 guest, created
+2026-12-02T19:26:40Z) were Shady's own test events; he lost the
+host keys, so the delete API could not remove them, and he
+authorised deleting them from the database. "Dinner" was ALREADY
+GONE when this round started (only "QA zz dup" + demo in
+`/api/events`) — verified gone, not re-deleted. "QA zz dup" was
+deleted by the new startup-cleanup rule: the Neon `DATABASE_URL`
+lives encrypted in Vercel and was never exposed to this
+environment, so no direct DB access existed; the established
+`src/lib/demo.ts` cleanup mechanism was used instead. The GAP
+that let them survive: the v2.5 finisher moved cutoffs to 18:15Z,
+but these two were created 19:22Z/19:26Z — AFTER the cutoff — so
+a cutoff-based rule could never catch them. The mechanism is
+fixed, not just the names: cleanup rules are now exact-ID rules
+(`SCRATCH_CLEANUP_IDS`, ageless, collision-proof) for these two
+events; name + cutoff rules stay for the older orphans, and new
+orphans should be added by id, not by a guessed cutoff. Live
+proof (this round): after deploy + cold start, `/api/events`
+lists ONLY the demo event. Tests: `tests/v251.test.ts` pins both
+ids in the rule list and proves the cleanup deletes the event
+that exists.
+
+### 5 — Small fixes (a)–(d)
+**(a) "1 Seats" — tests + live (regression).** The
+`"{seats} seats"` template had no singular. New
+`formatSeatCount` / `formatTableCount` (`src/lib/i18n.ts`):
+1 seat is "1 seat" / "مقعد واحد", 1 table is "1 table" /
+"طاولة واحدة". Applied at all three sites that rendered the
+template: the custom-venue capacity line in `NewEventForm` and
+in `CustomVenueEditor`, and the default hall name ("My hall —
+1 seat").
+**(b) Dance-floor line vs note — tests + live (regression).** The
+"Understood" row showed the REQUESTED spec (`spec.danceFloor`,
+default ON when undescribed, tagged "assumed") while the form
+below said "No dance floor fits with this many tables" whenever
+round tables > 8 (the generator drops it, the checkbox is
+disabled). The row now shows the EFFECTIVE value —
+`spec.danceFloor && spec.roundTables <= 8` — so it reads "—"
+exactly when the note says there is none.
+**(c) 120-char guest-name limit message — tests.** Three
+inconsistencies, one fix: the import route reported EVERY failed
+name as "empty or unreadable" (including a name simply over 120
+characters); `saveGuests` / `registerGeneralGuest` silently
+truncated names to 80 characters while the schema said 120. Now
+the limit is 120 everywhere (storage truncation 80 → 120), and a
+too-long name is skipped with the real reason — "Name is too
+long — at most 120 characters" — translated at render
+(`guestNameTooLong`, EN + AR).
+**(d) Attendance % — tests.** Formula is now
+**attendancePct = arrived / (invited − declined)**, 0 when nobody
+could attend. A guest who declined can never attend, so counting
+them capped a full house below 100%. Example pinned in tests:
+1 arrived of 4 invited with 1 decliner is 33%, not 25%.
+
+### 6 (a) — Flaky pg-bridge tests: root cause fixed
+**Tests (3 consecutive full runs, 391/391 each).** The v2.5
+report's flake — "Postgres bridge timed out after 30000 ms
+waiting for txQuery" — was NOT fixed by the earlier 30s raise.
+Root cause: the timeout KILLED the worker, and killing a pg-mem
+worker destroys its whole in-memory database, so one starved
+query cascaded into every later test in the file. Under vitest's
+parallel load (one worker per test file plus one bridge thread
+each, on ~1.5 CPUs) a HEALTHY worker can be starved past any
+single fixed timeout — the timeout proves nothing about the
+worker, only about the scheduler. Fix (`src/lib/pg-bridge.ts`):
+a timeout is now a RE-WAIT on the same SharedArrayBuffer (up to
+3 × 30s), accepting the late reply; the worker is killed only
+after 90s of silence. The startup ping keeps a single wait so a
+dead worker still fails fast. Defence in depth
+(`vitest.config.ts`): `maxWorkers: 2` caps parallel test files,
+so bridge threads stop starving each other. Proof: three
+consecutive `npm test` runs, 391/391 each (runs took 68s / 58s /
+36s). Suite is slower than the 27s v2.5 run — the price of the
+parallelism cap on a small machine.
+
+### 6 (b) — Full final live regression
+**Live (this round) — 45/45 API probes + 12/12 UI probes, all
+PASS** (`scripts/verify-v251.ts` + `scripts/verify-v251-ui.ts`,
+fresh probe events, deleted afterwards; live list back to demo
+only). Party size (409 shortfall + declared shrink), counters
+(sum to Invited), hold expiry (seat FREE again after ~6 min),
+decline, deleted-event 410, big hall 300 seats / 30 tables, 409
+rule, meals per seat (Meat 6 = 1+1+4), questions/notes (answer +
+note visible to host, in CSV with the new Answers column),
+.ics `DTSTART:20270625T160000Z` (19:00 June Cairo), unconfirmed
+check-in 409, import parser ("Ahmed ٣" → 3 seats, "Mona Ali, 3,
+Work" → group Work), Arabic description review (dance-floor row
+"—" + note, EN + AR), CSV export (Phone column, note, answers),
+Duplicate (fresh 120-seat hall), delete-guest confirm + undo
+(removed link 410). Arabic numbers: covered by the AR screen
+pass (`verify:screens`, EN + AR) and the unit suite, not by a
+live API probe — the API returns plain numbers; rendering is
+SansDigits. Second scan shows the original entry time (no double
+count). ONE gap found by this regression and FIXED in this round:
+the CSV had no Answers column (A4's "in CSV" claim did not hold
+for answers — only the note was exported); the column is now
+there, pinned by a unit test and verified live.
+
+### 6 (b2) — Live deployment record
+Deployment `dpl_9WvT7dofq6RKzvJ8BC4FqMC2mLbv` READY (second
+deploy of the round; the first, `dpl_2vA2cVJTm6ow1nydTtQGaL631AUX`,
+was superseded by the noun/CSV fixes before live verification).
+Direct file upload, 98 files, `gitSource` never called. Live
+CSS byte-identical to the local build (SHA-256 `c85be781…` /
+`9e1b20dd…`). The v2.5.1 cleanup rule deleted "QA zz dup" on cold
+start (live `/api/events` shows only the demo); "Dinner" was
+already gone at round start. **Shady must change the door PIN
+in Settings** — the exposed value (`1234`) was publicly visible
+before this fix, so the old PIN must be treated as compromised
+even though it can no longer be read from any response.
+
+### 6 (c) — Still open (nothing left silent)
+- **Automatic sending of invitations.** Shady's decision,
+  pending — NOT built. Sending stays manual (wa.me).
+- **AI-vision "draw from photo".** A named later round, not never.
+- **Drag tables / stage repositioning.** Not built.
+- **Generated music, template library, photo/3D hall, payments,
+  rooms, live-connection hosting, licensed music, running cost.**
+  Deferred; need Shady's decision.
+- **Real-camera QR test.** Still open — jsQR decode + headless
+  mocks only. Only Shady can do this, on his phone.
+- **CRON_SECRET.** Still not set (untouched in this round, as
+  instructed) — the daily demo-reset cron cannot authenticate.
+- **Git auto-deploy.** Still needs Shady's 1-minute dashboard
+  click. Deploys stay manual direct uploads.
+- **Exact rate limiting across rotating egress IPs.** Needs the
+  Upstash Redis swap already documented in DEPLOY.md.
+- **Legacy plaintext door PINs.** Rows written before v2.5.1
+  still store the PIN in plaintext and are accepted by
+  `doorPinMatches` until the host next saves Settings (which
+  re-hashes). No live event currently has a PIN set, so this is
+  a compatibility path, not a live exposure — but a pre-v2.5.1
+  database backup would still contain any PIN set before this
+  deploy.
+- **Flaky pg-bridge tests: residual risk.** The re-wait + worker
+  cap fixed the observed flake across three full runs, but a
+  90s stall is still possible on a heavily loaded machine; the
+  bridge remains a demo-scale tradeoff (see `pg-bridge.ts`
+  header), not a design to scale.
+
+### Verification (this round, local)
+- `npm test`: **391/391** (381 v2.5 + 10 new `tests/v251.test.ts`),
+  three consecutive runs.
+- `npm run build`: green. `npx tsc --noEmit`: clean.
+- `npm run test:concurrency`: **24 attempts → exactly 1 winner**,
+  1 booking in the DB.
+- `npm run verify:screens -- --guest` (production build, scratch
+  DB): **PASS** light and dark, EN + AR — no overlapping tables,
+  no overflow, no console errors, no serif digits.

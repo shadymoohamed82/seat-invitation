@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { changeEventVenue, getEvent, isVenueLayoutLocked, updateVenueLayout } from "@/lib/events";
+import { changeEventVenue, getEvent, isVenueLayoutLocked, publicEvent, updateVenueLayout } from "@/lib/events";
 import { isHostRequest } from "@/lib/host-auth";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { idSchema } from "@/lib/sanitize";
@@ -67,7 +67,7 @@ export async function PATCH(
     const { event, moved } = updateVenueLayout(id, body.data.layout, {
       confirmLocked: body.data.confirmLocked,
     });
-    return json({ event, moved, locked: isVenueLayoutLocked(id) });
+    return json({ event: publicEvent(event), moved, locked: isVenueLayoutLocked(id) });
   } catch (err) {
     return handleError(err);
   }
@@ -105,7 +105,7 @@ export async function POST(
     const { event, moved } = changeEventVenue(id, body.data.venueId, {
       confirmLocked: body.data.confirmLocked,
     });
-    return json({ event, moved });
+    return json({ event: publicEvent(event), moved });
   } catch (err) {
     return handleError(err);
   }

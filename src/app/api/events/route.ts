@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { createEventWithHostSecret, listEvents } from "@/lib/events";
+import { createEventWithHostSecret, listEvents, publicEvent } from "@/lib/events";
 import { createCustomVenue } from "@/lib/venues";
 import { hostLink } from "@/lib/host-auth";
 import { eventDateSchema, futureEventDateSchema, idSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
     // The host secret is returned ONCE, with the event. The host must
     // save the link now — only its hash is stored (see host-auth.ts).
     return json(
-      { event, hostSecret, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
+      { event: publicEvent(event), hostSecret, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
       201,
     );
   } catch (err) {

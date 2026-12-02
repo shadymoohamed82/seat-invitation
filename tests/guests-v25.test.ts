@@ -74,12 +74,27 @@ describe("CSV export (A13)", () => {
     const csv = buildGuestCsv(event.id);
     const lines = csv.split("\r\n");
     expect(lines[0]).toBe(
-      "Name,Party size,Status,Phone,Group,Meal,Seats,Note,Entry code,Checked in at",
+      "Name,Party size,Status,Phone,Group,Meal,Seats,Note,Answers,Entry code,Checked in at",
     );
     expect(lines[1]).toContain("CSV Guest");
     expect(lines[1]).toContain("2,CONFIRMED,+201001234567,Work,Meat");
     expect(lines[1]).toContain("T-01 1; T-01 2");
     expect(lines[1]).toContain("No nuts, please");
+  });
+
+  it("includes the custom-question answers (v2.5.1: they were missing — only the note was exported)", () => {
+    const event = makeEvent(`CSV answers ${Date.now()}`);
+    const [guest] = saveGuests(event.id, [{ name: "Allergic Guest", partySize: 1 }]);
+    const seats = listSeats(event.id).filter((s) => s.status === "FREE");
+    holdSeat(guest.id, seats[0].id);
+    confirmBooking(guest.id, "Meat", "Arriving late", {
+      answers: { "Any allergies?": "Peanuts" },
+    });
+    const csv = buildGuestCsv(event.id);
+    const lines = csv.split("\r\n");
+    expect(lines[0]).toContain("Answers");
+    expect(lines[1]).toContain("Any allergies?: Peanuts");
+    expect(lines[1]).toContain("Arriving late");
   });
 
   it("quotes fields with commas", () => {

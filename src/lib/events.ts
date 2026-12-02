@@ -7,6 +7,7 @@
  * lives in ./layout.ts (single source of truth, with a geometry check);
  * this file only turns it into database rows.
  */
+import crypto from "node:crypto";
 import { getDb, row, rows, withTransaction, nowIso } from "./db";
 import { newId } from "./tokens";
 import { getVenue, updateCustomVenueLayout } from "./venues";
@@ -154,7 +155,48 @@ export function getEvent(id: string): Event | undefined {
   return mapEvent(r);
 }
 
-export function listEvents(): (Event & { guestCount: number })[] {
+/**
+ * The shape of an event that may leave the server (v2.5.1, P0).
+ *
+ * The v2.5 door PIN leaked because every route returned the internal
+ * Event verbatim: GET /api/events (listEvents), GET /api/events/[id],
+ * GET /api/events/[id]/public, GET /api/invite/[token], and the
+ * Duplicate page's server component (which passes its event prop to
+ * a client component, so the PIN rode in the RSC flight payload).
+ * Every one of those paths now goes through publicEvent(): the PIN
+ * value is replaced by a boolean — the door page only ever needs to
+ * know a PIN IS set, never what it is. A host-authenticated request
+ * gets the same shape: no UI needs the PIN value itself.
+ */
+export type PublicEvent = Omit<Event, "doorPin"> & { doorPinSet: boolean };
+
+export function publicEvent(event: Event): PublicEvent {
+  const { doorPin, ...rest } = event;
+  return { ...rest, doorPinSet: doorPin !== null };
+}
+
+/** Store a door PIN as `sha256:<hex>` — never plaintext (v2.5.1). */
+export function hashDoorPin(pin: string): string {
+  return `sha256:${crypto.createHash("sha256").update(pin, "utf8").digest("hex")}`;
+}
+
+/**
+ * Does this PIN open the door? Accepts the hashed form, and — for
+ * rows written before v2.5.1 — the legacy plaintext PIN, so a PIN set
+ * before this deploy keeps working until the host next saves Settings
+ * (which re-hashes it). The hashed comparison is constant-time.
+ */
+export function doorPinMatches(stored: string | null, pin: string | undefined): boolean {
+  if (!stored || !pin) return false;
+  if (stored.startsWith("sha256:")) {
+    const a = Buffer.from(hashDoorPin(pin), "utf8");
+    const b = Buffer.from(stored, "utf8");
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  return stored === pin;
+}
+
+export function listEvents(): (PublicEvent & { guestCount: number })[] {
   const db = getDb();
   const found = rows<Record<string, unknown>>(
     db
@@ -165,7 +207,7 @@ export function listEvents(): (Event & { guestCount: number })[] {
       .all(),
   );
   return found.map((r) => ({
-    ...mapEvent(r),
+    ...publicEvent(mapEvent(r)),
     guestCount: r.guest_count as number,
   }));
 }
@@ -360,6 +402,8 @@ export interface EventStats {
  * v2.5 (A2/A3/B): the dashboard counts PEOPLE, not groups.
  * - invited/pending/declined are sums of party sizes — a party of 4
  *   is 4 invited people, not 1.
+ * - attendancePct is arrived / (invited - declined) (v2.5.1, 5d):
+ *   decliners are out of the denominator — they can never attend.
  * - confirmed/arrived are BOOKED SEATS: a confirmed party of 4 is 4
  *   confirmed people. (A confirmed guest with no seats cannot exist
  *   any more — confirm requires the full party or a declared
@@ -459,8 +503,14 @@ export function eventStats(eventId: string): EventStats {
       missing: r.party_size - Number(r.booked),
     }));
   // v2.4 (item 6): attendance is ARRIVED / invited — actual attendance.
+  // v2.5.1 (5d): the denominator excludes DECLINED guests — a guest
+  // who said they are not coming can never attend, so counting them
+  // caps the percentage below 100% for a full house. Formula:
+  // attendancePct = arrived / (invited - declined), 0 when nobody
+  // was invited or everyone declined.
+  const attendingBase = invited - declined;
   const attendancePct =
-    invited === 0 ? 0 : Math.round((arrived / invited) * 100);
+    attendingBase === 0 ? 0 : Math.round((arrived / attendingBase) * 100);
   return {
     invited,
     confirmed,
@@ -558,8 +608,9 @@ export function updateEventSettings(
     values.push(patch.themeOverride ? JSON.stringify(patch.themeOverride) : null);
   }
   if (patch.doorPin !== undefined) {
+    // v2.5.1 (P0): hash the PIN at rest — never store it plaintext.
     sets.push("door_pin = ?");
-    values.push(patch.doorPin);
+    values.push(patch.doorPin === null ? null : hashDoorPin(patch.doorPin));
   }
   if (sets.length > 0) {
     db.prepare(`UPDATE events SET ${sets.join(", ")} WHERE id = ?`).run(
@@ -911,9 +962,24 @@ export function buildGuestCsv(eventId: string): string {
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = [
-    ["Name", "Party size", "Status", "Phone", "Group", "Meal", "Seats", "Note", "Entry code", "Checked in at"].join(","),
+    ["Name", "Party size", "Status", "Phone", "Group", "Meal", "Seats", "Note", "Answers", "Entry code", "Checked in at"].join(","),
   ];
   for (const g of guests) {
+    // v2.5.1 (final regression): the custom-question ANSWERS were
+    // missing from the export — the note was there, but the answer
+    // to "Any allergies?" (the point of asking) never left the app.
+    // "Q: A; Q2: A2", empty when the guest answered nothing.
+    let answers = "";
+    const rawAnswers = g.answers as string | null;
+    if (rawAnswers) {
+      try {
+        answers = Object.entries(JSON.parse(rawAnswers) as Record<string, string>)
+          .map(([q, a]) => `${q}: ${a}`)
+          .join("; ");
+      } catch {
+        answers = "";
+      }
+    }
     lines.push(
       [
         esc(g.name as string),
@@ -924,6 +990,7 @@ export function buildGuestCsv(eventId: string): string {
         esc((g.meal as string | null) ?? ""),
         esc((seatsByGuest.get(g.id as string) ?? []).join("; ")),
         esc((g.note as string | null) ?? ""),
+        esc(answers),
         esc((g.entry_code as string | null) ?? ""),
         esc((g.checked_in_at as string | null) ?? ""),
       ].join(","),

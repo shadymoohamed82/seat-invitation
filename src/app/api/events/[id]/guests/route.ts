@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { saveGuests } from "@/lib/guests";
-import { nameSchema, sanitizeText } from "@/lib/sanitize";
+import { cleanText, nameSchema, sanitizeText } from "@/lib/sanitize";
 import { getEvent } from "@/lib/events";
 import { isHostRequest } from "@/lib/host-auth";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
@@ -48,9 +48,16 @@ export async function POST(
     for (const row of body.data.rows) {
       const parsed = nameSchema.safeParse(row.name);
       if (!parsed.success) {
+        // v2.5.1 (5c): the skipped reason used to say "empty or
+        // unreadable" for EVERY failure — including a name that is
+        // simply over the 120-character limit. Report the real
+        // reason: too long, or empty/unreadable.
+        const tooLong = cleanText(row.name).length > 120;
         skipped.push({
           name: row.name.slice(0, 80),
-          reason: "The name is empty or unreadable after removing markup — fix it on the review screen.",
+          reason: tooLong
+            ? "Name is too long — at most 120 characters"
+            : "The name is empty or unreadable after removing markup — fix it on the review screen.",
         });
         continue;
       }

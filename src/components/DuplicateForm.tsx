@@ -23,14 +23,15 @@ import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import { getHostSecret, withHost } from "@/lib/host-client";
 import { formatEventDateTime, venueLine } from "@/lib/i18n";
-import type { Event, Venue } from "@/lib/types";
+import type { Venue } from "@/lib/types";
+import type { PublicEvent } from "@/lib/events";
 
 export default function DuplicateForm({
   event,
   venue,
   guestCount,
 }: {
-  event: Event;
+  event: PublicEvent;
   venue: Venue | undefined;
   guestCount: number;
 }) {

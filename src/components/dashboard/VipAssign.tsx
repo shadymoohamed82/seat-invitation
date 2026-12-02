@@ -13,7 +13,7 @@
  * happened.
  */
 import { useLang } from "@/components/LanguageProvider";
-import { seatDisplayLabel } from "@/lib/i18n";
+import { seatDisplayLabel, seatNoun } from "@/lib/i18n";
 import type { GuestView, SeatView, VenueTheme } from "@/lib/types";
 
 export default function VipAssign({
@@ -40,7 +40,7 @@ export default function VipAssign({
   busy: boolean;
   theme: VenueTheme;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   // v1.5 (P0-2): the card below uses the venue's surface, not fixed
   // white — ivory text on white was unreadable on Summit Hall.
   return (
@@ -85,7 +85,11 @@ export default function VipAssign({
             const picked = unseatedGuests.find((g) => g.id === assignGuestId);
             return picked && picked.partySize > 1 ? (
               <p className="mt-2 text-sm opacity-70">
-                {dict.vipGroupExplain.replace("{n}", String(picked.partySize))}
+                {dict.vipGroupExplain
+                  // "{n}" appears twice (group size, seats to assign):
+                  // replaceAll, or the second one renders literally.
+                  .replaceAll("{n}", String(picked.partySize))
+                  .replace("{seatWord}", seatNoun(picked.partySize, lang))}
               </p>
             ) : null;
           })()}

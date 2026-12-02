@@ -75,6 +75,30 @@ export function ensureDemoSeeded(): { event: Event; hostSecret: string } | null 
  */
 export const LIVE_VERIFICATION_CUTOFF = "2026-12-03T00:00:00.000Z";
 
+/**
+ * v2.5.1 — the cutoff GAP that let two orphans survive: the v2.5
+ * finisher moved the cutoffs to 18:15Z, but Shady's own test events
+ * "QA zz dup" and "Dinner" were created 19:22Z and 19:26Z — AFTER
+ * the cutoff — so no cutoff-based rule could ever catch them, and
+ * their host keys were lost, so the delete API could not remove
+ * them either. A name + cutoff rule only works when the cutoff is
+ * set AFTER the orphan exists, and every later round has to guess
+ * it right. The fix is an exact-ID rule: an id can never collide
+ * with a real event, so it needs no cutoff and never expires. New
+ * orphans should be added by id, not by name + a guessed cutoff.
+ */
+export const SCRATCH_CLEANUP_IDS: Array<{ id: string; why: string }> = [
+  // Shady's own test event, created 2026-12-02 19:22:42Z, 0 guests;
+  // host key lost. Deleted by id — no name rule could catch it
+  // (created after every cutoff in this file).
+  { id: "6117914d-24c9-4d3a-9ddc-3c32c7ae7f0d", why: "QA zz dup (Shady test, host key lost)" },
+  // Shady's own test event, created 2026-12-02 19:26:40Z, 1 guest;
+  // host key lost. Already gone from the live list at v2.5.1 start
+  // (Shady deleted it himself, or a still-running process did) —
+  // the rule stays as a guard and is a no-op while it is absent.
+  { id: "dbcadcac-946b-4362-98be-79428407e118", why: "Dinner (Shady test, host key lost)" },
+];
+
 export const SCRATCH_CLEANUP_RULES: Array<{ name: string; createdBefore: string }> = [
   // v2.1 live-verification run (two events; one was booked).
   { name: "Live Verification Dinner", createdBefore: LIVE_VERIFICATION_CUTOFF },
@@ -129,6 +153,13 @@ export const SCRATCH_CLEANUP_RULES: Array<{ name: string; createdBefore: string 
 export function cleanupLiveVerificationEvents(): number {
   const db = getDb();
   let removed = 0;
+  // Exact-id rules first: ageless, collision-proof (v2.5.1).
+  for (const rule of SCRATCH_CLEANUP_IDS) {
+    if (getEvent(rule.id)) {
+      deleteEvent(rule.id);
+      removed++;
+    }
+  }
   for (const rule of SCRATCH_CLEANUP_RULES) {
     const found = rows<{ id: string }>(
       db

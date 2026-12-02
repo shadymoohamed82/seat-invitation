@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { duplicateEvent } from "@/lib/duplicate";
+import { publicEvent } from "@/lib/events";
 import { hostLink, isHostRequest } from "@/lib/host-auth";
 import { eventDateSchema, nameSchema } from "@/lib/sanitize";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
@@ -40,7 +41,7 @@ export async function POST(
     });
     // Like creation, the host secret is returned ONCE, with the event.
     return json(
-      { event, hostSecret, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
+      { event: publicEvent(event), hostSecret, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
       201,
     );
   } catch (err) {

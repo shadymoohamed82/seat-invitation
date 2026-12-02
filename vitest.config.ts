@@ -8,6 +8,14 @@ export default defineConfig({
     // DATABASE_PATH temp file and its own database singleton.
     isolate: true,
     testTimeout: 30_000,
+    // v2.5.1: cap parallel test files at 2. The suite flaked on
+    // ~1.5-CPU machines because every pg test file spawns its own
+    // bridge worker thread on top of its vitest worker — with the
+    // default (CPU-count) parallelism the pg-mem workers starved
+    // past the bridge timeout and the kill destroyed their in-memory
+    // database (see pg-bridge.ts). Two files at a time keeps the
+    // suite fast on big machines and reliable on small ones.
+    maxWorkers: 2,
   },
   resolve: {
     alias: {

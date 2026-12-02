@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
-import { deleteEvent, getDeletedEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, eventStats } from "@/lib/events";
+import { deleteEvent, getDeletedEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, eventStats, publicEvent } from "@/lib/events";
 import { listGuests } from "@/lib/guests";
 import { getVenue } from "@/lib/venues";
 import { getHostSecretHash, isHostRequest } from "@/lib/host-auth";
@@ -65,7 +65,7 @@ export async function GET(
     // without a valid host secret they are never in the response.
     const host = isHostRequest(req, id);
     return json({
-      event,
+      event: publicEvent(event),
       venue,
       tables: listTablesWithSeats(id),
       seats: listSeats(id),
@@ -132,7 +132,7 @@ export async function PATCH(
       body.data.date !== undefined && body.data.date !== current.date;
     const { confirmMealRemoval: _confirm, ...patch } = body.data;
     const event = updateEventSettings(id, patch);
-    return json({ event, dateChanged });
+    return json({ event: publicEvent(event), dateChanged });
   } catch (err) {
     return handleError(err);
   }

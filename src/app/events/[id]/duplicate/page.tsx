@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { notFound } from "next/navigation";
-import { getEvent } from "@/lib/events";
+import { getEvent, publicEvent } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
 import { listGuests } from "@/lib/guests";
 import DuplicateForm from "@/components/DuplicateForm";
@@ -38,5 +38,5 @@ export default async function DuplicatePage({
   if (!event) notFound();
   const venue = getVenue(event.venueId);
   const guests = listGuests(id);
-  return <DuplicateForm event={event} venue={venue} guestCount={guests.length} />;
+  return <DuplicateForm event={publicEvent(event)} venue={venue} guestCount={guests.length} />;
 }

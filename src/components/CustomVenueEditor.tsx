@@ -19,6 +19,7 @@ import { useMemo, useState } from "react";
 import { SeatMap } from "@/components/SeatMap";
 import { ErrorNotice } from "@/components/ui";
 import { useLang } from "@/components/LanguageProvider";
+import { formatSeatCount, formatTableCount } from "@/lib/i18n";
 import { generateLayout, layoutTablesToPreview, nextFreeSlot, validateCustomLayout } from "@/lib/custom-venue";
 import type { HallSpec } from "@/lib/parse-venue";
 import type { TableSpec } from "@/lib/layout";
@@ -40,7 +41,7 @@ export default function CustomVenueEditor({
   onDone: (tables: TableSpec[]) => void;
   onCancel: () => void;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [tables, setTables] = useState<TableSpec[]>(initialTables);
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
   const [deleteArming, setDeleteArming] = useState(false);
@@ -163,9 +164,9 @@ export default function CustomVenueEditor({
   return (
     <section className="mt-4 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }}>
       <p className="text-center text-sm font-semibold">
-        {dict.capacitySeats.replace("{seats}", String(seats))}
+        {formatSeatCount(seats, lang)}
         {" · "}
-        {dict.capacityTables.replace("{tables}", String(tables.length))}
+        {formatTableCount(tables.length, lang)}
       </p>
       <div className="mt-3">
         <SeatMap

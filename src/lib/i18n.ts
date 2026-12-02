@@ -320,7 +320,7 @@ const en = {
   mapLockedEdit:
     "Seats are already booked — you can still change the map, but booked guests keep their seats when the new map has them.",
   mealDeleteWarning:
-    "This meal is chosen by {seats} seats. Deleting it removes those guests from the meal count.",
+    "This meal is chosen by {seats} {seatWord}. Deleting it removes those guests from the meal count.",
   mealDeleteConfirm: "Delete anyway",
   themeLineCinema: "Dark cinema rows under a big screen — a film-night feel",
   inviteMessage:
@@ -329,7 +329,7 @@ const en = {
     "Hi {name}! Reminder: {event} is on {date} at {time}. Your seat is waiting: {link}",
   swapSeatOf: "{name} — seat {n} of {total} at {table}",
   vipGroupExplain:
-    "VIP assigns one seat at a time. For a group of {n}, assign {n} seats — each guest confirms their own meal.",
+    "VIP assigns one seat at a time. For a group of {n}, assign {n} {seatWord} — each guest confirms their own meal.",
   notFoundTitle: "This page doesn't exist",
   notFoundWhy: "The link may be wrong, or the page was removed.",
   notFoundBack: "Back to the home page",
@@ -508,6 +508,7 @@ const en = {
     "This name appears more than once — check it isn't the same guest twice.",
   skippedNameReason:
     "The name is empty or unreadable after removing markup — fix it on the review screen.",
+  guestNameTooLong: "Name is too long — at most 120 characters",
   // Venue-photo problems (validator / upload route / resizer, English).
   photoNoUpload: "No photo was uploaded. Choose a JPG, PNG or WebP image.",
   photoNotPhoto: "That file is not a photo. Please choose a JPG, PNG or WebP image.",
@@ -560,16 +561,18 @@ const en = {
   adjustMap: "Adjust the map",
   rowsSuggestion: "Rows of chairs — use the Cinema rows shape",
   stageFixed: "The stage stays at the far end in this version.",
-  guestCountNote: "You mentioned {count} guests — this map has {seats} seats.",
+  guestCountNote: "You mentioned {count} {guestWord} — this map has {seats} {seatWord}.",
   capacitySeats: "{seats} seats",
+  capacitySeatOne: "1 seat",
   capacityTables: "{tables} tables",
+  capacityTableOne: "1 table",
   seatsPerRound: "Seats per round table",
   seatsPerLong: "Seats per long table",
   vipTablesLabel: "VIP tables",
   longTablesLabel: "Long tables",
   customVenueName: "Name your hall",
   customVenueNamePlaceholder: "e.g. Al-Azhar Hall",
-  customVenueNameDefault: "My hall — {seats} seats",
+  customVenueNameDefault: "My hall — {seatCount}",
   // v2.4 (item 4): custom halls are HIDDEN from the picker — the
   // "Saved halls" keys are gone with the section. A custom hall is
   // reachable only through Duplicate, until host accounts exist.
@@ -922,7 +925,7 @@ const ar: Dict = {
   mapLockedEdit:
     "المقاعد محجوزة بالفعل — يمكنك تغيير الخريطة، لكن الضيوف المحجوزين يحتفظون بمقاعدهم إذا وجدت في الخريطة الجديدة.",
   mealDeleteWarning:
-    "هذه الوجبة مختارة من {seats} مقاعد. حذفها يزيل هؤلاء الضيوف من عدّ الوجبات.",
+    "هذه الوجبة مختارة من {seats} {seatWord}. حذفها يزيل هؤلاء الضيوف من عدّ الوجبات.",
   mealDeleteConfirm: "احذف على أي حال",
   themeLineCinema: "صفوف سينما داكنة تحت شاشة كبيرة — أجواء ليلة سينمائية",
   inviteMessage:
@@ -931,7 +934,7 @@ const ar: Dict = {
     "مرحباً {name}! تذكير: {event} في {date} الساعة {time}. مقعدك بانتظارك: {link}",
   swapSeatOf: "{name} — المقعد {n} من {total} في {table}",
   vipGroupExplain:
-    "تعيين كبار الشخصيات يكون مقعداً في كل مرة. لمجموعة من {n}، عيّن {n} مقاعد — وكل ضيف يؤكد وجبته بنفسه.",
+    "تعيين كبار الشخصيات يكون مقعداً في كل مرة. لمجموعة من {n}، عيّن {n} {seatWord} — وكل ضيف يؤكد وجبته بنفسه.",
   notFoundTitle: "هذه الصفحة غير موجودة",
   notFoundWhy: "قد يكون الرابط خاطئاً أو تمت إزالة الصفحة.",
   notFoundBack: "العودة إلى الصفحة الرئيسية",
@@ -1085,6 +1088,7 @@ const ar: Dict = {
     "هذا الاسم يظهر أكثر من مرة — تأكد أنه ليس نفس الضيف مرتين.",
   skippedNameReason:
     "الاسم فارغ أو غير مقروء بعد إزالة التنسيق — صحّحه في شاشة المراجعة.",
+  guestNameTooLong: "الاسم طويل جداً — 120 حرفاً كحد أقصى",
   photoNoUpload: "لم يتم رفع أي صورة. اختر صورة JPG أو PNG أو WebP.",
   photoNotPhoto: "هذا الملف ليس صورة. اختر صورة JPG أو PNG أو WebP.",
   photoTooBig: "هذه الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.",
@@ -1138,14 +1142,16 @@ const ar: Dict = {
   stageFixed: "المسرح هيفضل في الآخر في النسخة دي.",
   guestCountNote: "عدد الضيوف اللي قلته {count} — والخريطة دي فيها {seats} مقعد.",
   capacitySeats: "{seats} مقعد",
+  capacitySeatOne: "مقعد واحد",
   capacityTables: "{tables} طاولة",
+  capacityTableOne: "طاولة واحدة",
   seatsPerRound: "عدد الكراسي في الطاولة المدورة",
   seatsPerLong: "عدد الكراسي في الطاولة الطويلة",
   vipTablesLabel: "طاولات كبار الضيوف",
   longTablesLabel: "طاولات طويلة",
   customVenueName: "سمّي قاعتك",
   customVenueNamePlaceholder: "مثال: قاعة الأزهر",
-  customVenueNameDefault: "قاعتي — {seats} مقعد",
+  customVenueNameDefault: "قاعتي — {seatCount}",
   // v2.4 (item 4): القاعات المخصصة مخفية من الاختيار — ومفاتيح
   // "القاعات المحفوظة" ذهبت مع القسم.
   venueDescTooLong: "الوصف ده طويل أوي — ٥٠٠ حرف بالكتير.",
@@ -1322,6 +1328,43 @@ export function formatEventDateTime(date: Date, lang: Lang): string {
  * singular — so the words live in the dictionary and this helper picks
  * the right one by the count.
  */
+/**
+ * Seat / table counts with a real singular (v2.5.1, 5a): a 1-seat hall
+ * used to read "1 Seats" — the "{seats} seats" template has no
+ * singular. One seat is "1 seat" / "مقعد واحد", one table is
+ * "1 table" / "طاولة واحدة".
+ */
+export function formatSeatCount(seats: number, lang: Lang): string {
+  const d = dicts[lang];
+  if (seats === 1) return d.capacitySeatOne;
+  return d.capacitySeats.replace("{seats}", String(seats));
+}
+
+/**
+ * The counted noun, singular-aware (v2.5.1, 5a): "1 seats" rendered
+ * from several templates, not just the capacity line — the meal-delete
+ * warning ("chosen by 1 seats"), the guest-count note ("1 guests"),
+ * the VIP explain ("assign 1 seats"). EN: seat/seats, guest/guests.
+ * AR: 1 مقعد, 2 مقعدان, 3+ مقاعد. The AR guest-count note carries no
+ * guest noun, so guestNoun's AR branch is never rendered (it returns
+ * the plural as a safe fallback).
+ */
+export function seatNoun(n: number, lang: Lang): string {
+  if (lang === "ar") return n === 1 ? "مقعد" : n === 2 ? "مقعدان" : "مقاعد";
+  return n === 1 ? "seat" : "seats";
+}
+
+export function guestNoun(n: number, lang: Lang): string {
+  if (lang === "ar") return "ضيوف";
+  return n === 1 ? "guest" : "guests";
+}
+
+export function formatTableCount(tables: number, lang: Lang): string {
+  const d = dicts[lang];
+  if (tables === 1) return d.capacityTableOne;
+  return d.capacityTables.replace("{tables}", String(tables));
+}
+
 export function formatGuestCount(count: number, lang: Lang): string {
   const d = dicts[lang];
   if (count === 0) return d.guestCountZero;
@@ -1443,6 +1486,8 @@ export function translateKnownMessage(text: string, dict: Dict): string {
     case "This name appears more than once — check it isn't the same guest twice.":
       return dict.warnDuplicateName;
     // Guest import, skipped rows (src/app/api/events/[id]/guests/route.ts).
+    case "Name is too long — at most 120 characters":
+      return dict.guestNameTooLong;
     case "The name is empty or unreadable after removing markup — fix it on the review screen.":
       return dict.skippedNameReason;
     // General-link registration (src/lib/guests.ts).
