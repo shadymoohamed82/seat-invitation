@@ -1,5 +1,12 @@
 /**
- * Data layer — Node's built-in SQLite (`node:sqlite`).
+ * Data layer — TWO stores behind ONE synchronous repository interface.
+ *
+ * - Local dev (no DATABASE_URL): Node's built-in `node:sqlite`
+ *   (`DatabaseSync`), exactly as before — a local file, WAL mode.
+ * - Production (DATABASE_URL set): Postgres via the raw `pg` Pool,
+ *   reached through the synchronous bridge in ./pg-bridge.ts
+ *   (worker_threads + Atomics.wait). See that file for why a bridge
+ *   exists at all and what it costs.
  *
  * STACK NOTE (read before changing this file):
  * The preferred stack was Next.js + Prisma + SQLite. Prisma could not be
@@ -7,25 +14,241 @@
  * native engine binaries, and that download is reset by the egress proxy
  * (ECONNRESET on every attempt, while curl to the same host works). The
  * engine package also failed an execution-risk check, so it must not be
- * run, imported, or pointed at. Rather than silently downgrade, the data
- * layer is written directly on Node 24's built-in `node:sqlite`
- * (DatabaseSync) — zero native downloads, zero postinstall code.
+ * run, imported, or pointed at. The production store is therefore raw
+ * `pg` — no ORM, no native downloads — and the SQLite path stays for
+ * local dev and tests.
  *
- * The service layer (src/lib/booking.ts, events.ts, guests.ts) depends only
- * on the small repository functions in this file, so swapping the store for
- * Prisma/Postgres (Supabase) later is a contained change: re-implement these
- * functions against Prisma and keep every service and route untouched.
- * The concurrency guarantees are identical in both worlds — see the comment
- * on `withTransaction` below and docs in README.md.
+ * THE INTERFACE (what the ~80 call sites use — do not change it):
+ * `getDb()` returns an adapter with `.prepare(sql)` returning
+ * `{ run(...params) -> { changes }, get(...params) -> row|undefined,
+ * all(...params) -> rows[] }`, plus `.exec(sql)`. All SQL in the
+ * codebase is written once, in SQLite dialect; the pg adapter
+ * translates it (see translateSqliteToPg). Services and routes never
+ * see which store is behind them.
+ *
+ * DIALECT DIFFERENCES, and where each one is handled:
+ * - `?` placeholders -> `$1, $2, ...` (translateSqliteToPg; verified:
+ *   no `?` occurs inside a string literal in the codebase's SQL).
+ * - `INSERT OR IGNORE INTO x ...` -> `INSERT INTO x ... ON CONFLICT
+ *   DO NOTHING` (one call site, venues.ts). Same semantics: the PK
+ *   conflict is ignored, everything else still errors.
+ * - `BEGIN IMMEDIATE` -> `BEGIN` on a checked-out pool client
+ *   (withTransaction, pg path). No nested withTransaction exists.
+ * - Booleans stay INTEGER 0/1 columns (approved, general_open, vip)
+ *   on BOTH stores, so params and reads behave identically.
+ * - `COUNT(*)` returns int8 on pg: the bridge sets
+ *   `pg.types.setTypeParser(20, parseInt)` so counts stay numbers.
+ * - `PRAGMA table_info` does not exist on Postgres: migrateColumns
+ *   queries information_schema.columns on the pg path instead.
+ * - The DDL itself is shared verbatim: TEXT/INTEGER/REAL, REFERENCES,
+ *   ON DELETE CASCADE, UNIQUE constraints are all valid Postgres.
+ *   The atomicity anchors — UNIQUE(bookings.seat_id) and
+ *   operation_id UNIQUE — are identical on both stores.
+ *
+ * CONCURRENCY (same guarantee, both stores):
+ * - Conditional UPDATEs (the WHERE clause re-checks the state in the
+ *   same statement) + the UNIQUE constraint on bookings.seat_id mean
+ *   two concurrent attempts on one seat can never both succeed.
+ * - On SQLite, `BEGIN IMMEDIATE` serialises writers. On Postgres the
+ *   same code runs in a real transaction on one checked-out client;
+ *   the conditional UPDATE is atomic there by itself.
  */
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 import { DEMO_LAYOUT, isLegacyLayout } from "./layout";
+import {
+  createSyncPgClient,
+  resolvePgModulePath,
+  type SyncPgClient,
+} from "./pg-bridge";
 
-export type Db = DatabaseSync;
+/**
+ * One prepared statement — the exact surface the call sites use.
+ * Params are the values the codebase passes: strings, numbers, null.
+ */
+export interface Statement {
+  run(...params: unknown[]): { changes: number };
+  get(...params: unknown[]): Record<string, unknown> | undefined;
+  all(...params: unknown[]): Record<string, unknown>[];
+}
 
-let db: DatabaseSync | null = null;
+/** One connection (or one transaction): prepare + exec. */
+export interface DbAdapter {
+  readonly kind: "sqlite" | "pg";
+  prepare(sql: string): Statement;
+  exec(sql: string): void;
+  close(): void;
+}
+
+export type Db = DbAdapter;
+
+/** SQLite adapter: a thin wrapper over DatabaseSync, same behaviour. */
+class SqliteAdapter implements DbAdapter {
+  readonly kind = "sqlite" as const;
+  constructor(private conn: DatabaseSync) {}
+
+  prepare(sql: string): Statement {
+    const stmt = this.conn.prepare(sql);
+    const run = stmt.run.bind(stmt) as unknown as (
+      ...p: unknown[]
+    ) => { changes: number };
+    const get = stmt.get.bind(stmt) as unknown as (
+      ...p: unknown[]
+    ) => unknown;
+    const all = stmt.all.bind(stmt) as unknown as (
+      ...p: unknown[]
+    ) => unknown[];
+    return {
+      run: (...params: unknown[]) => ({ changes: run(...params).changes }),
+      get: (...params: unknown[]) =>
+        (get(...params) ?? undefined) as Record<string, unknown> | undefined,
+      all: (...params: unknown[]) => all(...params) as Record<string, unknown>[],
+    };
+  }
+
+  exec(sql: string): void {
+    this.conn.exec(sql);
+  }
+
+  close(): void {
+    this.conn.close();
+  }
+}
+
+/**
+ * Translate one SQLite-dialect statement to Postgres dialect.
+ * Verified assumption: no `?` occurs inside a string literal in the
+ * codebase's SQL (checked by grep), but the scanner skips single-quoted
+ * literals anyway ('' is an escaped quote), so a literal 'what?' would
+ * survive untouched.
+ */
+export function translateSqliteToPg(sql: string): string {
+  let out = sql;
+  if (/^\s*INSERT\s+OR\s+IGNORE\s+INTO\b/i.test(out)) {
+    out =
+      out.replace(/INSERT\s+OR\s+IGNORE\s+INTO/i, "INSERT INTO").trimEnd() +
+      " ON CONFLICT DO NOTHING";
+  }
+  let result = "";
+  let n = 0;
+  let i = 0;
+  while (i < out.length) {
+    const ch = out[i];
+    if (ch === "'") {
+      result += ch;
+      i++;
+      while (i < out.length) {
+        result += out[i];
+        if (out[i] === "'") {
+          if (out[i + 1] === "'") {
+            result += "'";
+            i += 2;
+            continue;
+          }
+          i++;
+          break;
+        }
+        i++;
+      }
+      continue;
+    }
+    if (ch === "?") {
+      n++;
+      result += `$${n}`;
+      i++;
+      continue;
+    }
+    result += ch;
+    i++;
+  }
+  return result;
+}
+
+/** Postgres adapter: translates SQL, runs it through the sync bridge. */
+class PgAdapter implements DbAdapter {
+  readonly kind = "pg" as const;
+  constructor(
+    private client: SyncPgClient,
+    private txId: string | null = null,
+  ) {}
+
+  private runQuery(
+    sql: string,
+    params: unknown[],
+  ): { rows: Record<string, unknown>[]; rowCount: number } {
+    const translated = translateSqliteToPg(sql);
+    return this.txId
+      ? this.client.txQuery(this.txId, translated, params)
+      : this.client.query(translated, params);
+  }
+
+  prepare(sql: string): Statement {
+    return {
+      run: (...params: unknown[]) => ({
+        changes: this.runQuery(sql, params).rowCount,
+      }),
+      get: (...params: unknown[]) =>
+        this.runQuery(sql, params).rows[0] as
+          | Record<string, unknown>
+          | undefined,
+      all: (...params: unknown[]) =>
+        this.runQuery(sql, params).rows as Record<string, unknown>[],
+    };
+  }
+
+  exec(sql: string): void {
+    if (/^\s*PRAGMA\b/i.test(sql)) {
+      throw new Error("PRAGMA is SQLite-only and must never reach Postgres");
+    }
+    this.runQuery(sql, []);
+  }
+
+  /** Check a client out and BEGIN on it; the returned adapter is the tx. */
+  beginTx(): PgAdapter {
+    if (this.txId) throw new Error("Nested transactions are not supported");
+    return new PgAdapter(this.client, this.client.begin());
+  }
+
+  commit(): void {
+    if (!this.txId) throw new Error("commit() called outside a transaction");
+    this.client.commit(this.txId);
+  }
+
+  rollback(): void {
+    if (!this.txId) throw new Error("rollback() called outside a transaction");
+    this.client.rollback(this.txId);
+  }
+
+  close(): void {
+    // Only the root adapter owns the bridge; a tx adapter never closes it.
+    if (!this.txId) this.client.close();
+  }
+}
+
+/** Build a pg adapter from a bridge client (tests inject pg-mem here). */
+export function createPgAdapter(client: SyncPgClient): DbAdapter {
+  return new PgAdapter(client);
+}
+
+let sqliteAdapter: SqliteAdapter | null = null;
+let pgAdapter: PgAdapter | null = null;
+/**
+ * TEST-ONLY override (see __setDbForTests). Never used by production
+ * code paths: it swaps the singleton the service layer reads, so a
+ * test can drive the real services against pg-mem.
+ */
+let testAdapter: DbAdapter | null = null;
+/** Whether the test adapter has had its schema + migrations run. */
+let testAdapterInitialized = false;
+/** The transaction adapter active inside withTransaction, if any. */
+let currentTx: DbAdapter | null = null;
+
+export function __setDbForTests(adapter: DbAdapter | null): void {
+  testAdapter = adapter;
+  // A fresh adapter needs its schema + migrations on first use.
+  testAdapterInitialized = false;
+}
 
 function resolvePath(): string {
   const configured = process.env.DATABASE_PATH;
@@ -36,7 +259,7 @@ function resolvePath(): string {
   return file;
 }
 
-/** DDL — single source of truth for the schema. Idempotent. */
+/** DDL — single source of truth for the schema. Idempotent. Shared by both stores. */
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS venues (
   id TEXT PRIMARY KEY,
@@ -129,35 +352,99 @@ CREATE TABLE IF NOT EXISTS keep_apart (
 );
 `;
 
-/** Lazily open (and migrate) the database. Reads DATABASE_PATH on first use. */
-export function getDb(): DatabaseSync {
-  if (db) return db;
-  const file = resolvePath();
-  const instance = new DatabaseSync(file);
-  // WAL lets readers proceed while one writer holds the lock; busy_timeout
-  // makes concurrent writers queue instead of failing with SQLITE_BUSY.
-  instance.exec("PRAGMA journal_mode = WAL;");
-  instance.exec("PRAGMA foreign_keys = ON;");
-  instance.exec("PRAGMA busy_timeout = 5000;");
-  instance.exec(SCHEMA);
+function initDb(adapter: DbAdapter): void {
+  adapter.exec(SCHEMA);
   // CREATE TABLE IF NOT EXISTS never adds a column to an existing table,
   // so columns added after v1.1 are added here, idempotently, to every
   // database that already exists (Shady's laptop included).
-  migrateColumns(instance);
-  db = instance;
+  migrateColumns(adapter);
   // One-time repair for databases created by v1 (see below). Runs once
   // per process, on first open — a code-only fix cannot repair an event
   // whose tables already carry the old broken coordinates.
   repairLegacyHallLayouts();
-  return db;
+}
+
+/**
+ * Lazily open (and migrate) the database. Reads DATABASE_URL /
+ * DATABASE_PATH on first use. DATABASE_URL set -> Postgres; unset ->
+ * local SQLite file, exactly as before.
+ */
+export function getDb(): DbAdapter {
+  // Inside withTransaction, every nested service call must use the
+  // transaction's connection — not the pool — or the atomicity is lost
+  // (on SQLite this was invisible: one connection anyway).
+  if (currentTx) return currentTx;
+  if (testAdapter) {
+    if (!testAdapterInitialized) {
+      // Flag first: initDb's repair calls getDb() again, and must see
+      // this adapter as already initializing — not re-enter initDb.
+      testAdapterInitialized = true;
+      try {
+        initDb(testAdapter);
+      } catch (err) {
+        testAdapterInitialized = false;
+        throw err;
+      }
+    }
+    return testAdapter;
+  }
+  if (process.env.DATABASE_URL) {
+    if (!pgAdapter) {
+      const adapter = new PgAdapter(
+        createSyncPgClient({
+          mode: "pg",
+          connectionString: process.env.DATABASE_URL,
+          pgModulePath: resolvePgModulePath(),
+        }),
+      );
+      // Cache before initDb: the repair inside it calls getDb() again.
+      pgAdapter = adapter;
+      try {
+        initDb(adapter);
+      } catch (err) {
+        try {
+          adapter.close();
+        } catch {
+          /* already gone */
+        }
+        pgAdapter = null;
+        throw err;
+      }
+    }
+    return pgAdapter;
+  }
+  if (!sqliteAdapter) {
+    const file = resolvePath();
+    const instance = new DatabaseSync(file);
+    // WAL lets readers proceed while one writer holds the lock; busy_timeout
+    // makes concurrent writers queue instead of failing with SQLITE_BUSY.
+    instance.exec("PRAGMA journal_mode = WAL;");
+    instance.exec("PRAGMA foreign_keys = ON;");
+    instance.exec("PRAGMA busy_timeout = 5000;");
+    const adapter = new SqliteAdapter(instance);
+    sqliteAdapter = adapter;
+    try {
+      initDb(adapter);
+    } catch (err) {
+      try {
+        adapter.close();
+      } catch {
+        /* already gone */
+      }
+      sqliteAdapter = null;
+      throw err;
+    }
+  }
+  return sqliteAdapter;
 }
 
 /**
  * Add columns that were introduced after a database was first created.
- * Idempotent: each column is added only when PRAGMA table_info says it
- * is missing, so running it twice changes nothing.
+ * Idempotent: each column is added only when it is missing, so running
+ * it twice changes nothing. SQLite probes with PRAGMA table_info;
+ * Postgres has no PRAGMA, so it probes information_schema instead.
  */
-function migrateColumns(instance: DatabaseSync): void {
+function migrateColumns(adapter: DbAdapter): void {
   const wanted: Array<{ table: string; column: string; ddl: string }> = [
     { table: "venues", column: "layout", ddl: "TEXT NOT NULL DEFAULT 'round'" },
     { table: "events", column: "meal_options_ar", ddl: "TEXT NOT NULL DEFAULT '[]'" },
@@ -166,11 +453,25 @@ function migrateColumns(instance: DatabaseSync): void {
     { table: "events", column: "host_secret_hash", ddl: "TEXT" },
   ];
   for (const { table, column, ddl } of wanted) {
-    const cols = instance
-      .prepare(`PRAGMA table_info(${table})`)
-      .all() as Array<{ name: string }>;
-    if (!cols.some((c) => c.name === column)) {
-      instance.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+    let exists: boolean;
+    if (adapter.kind === "sqlite") {
+      const cols = adapter
+        .prepare(`PRAGMA table_info(${table})`)
+        .all() as Array<{ name: string }>;
+      exists = cols.some((c) => c.name === column);
+    } else {
+      // Table/column names come from the fixed list above, never from
+      // user input, so interpolating them is safe; the names are bound.
+      const found = adapter
+        .prepare(
+          `SELECT 1 FROM information_schema.columns
+           WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?`,
+        )
+        .get(table, column);
+      exists = !!found;
+    }
+    if (!exists) {
+      adapter.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
     }
   }
 }
@@ -225,39 +526,97 @@ export function repairLegacyHallLayouts(): string[] {
 
 /** Close the shared connection (tests / scripts). */
 export function closeDb(): void {
-  if (db) {
-    db.close();
-    db = null;
+  if (testAdapter) {
+    try {
+      testAdapter.close();
+    } catch {
+      /* already closed */
+    }
+    testAdapter = null;
+    testAdapterInitialized = false;
   }
+  if (pgAdapter) {
+    try {
+      pgAdapter.close();
+    } catch {
+      /* already closed */
+    }
+    pgAdapter = null;
+  }
+  if (sqliteAdapter) {
+    try {
+      sqliteAdapter.close();
+    } catch {
+      /* already closed */
+    }
+    sqliteAdapter = null;
+  }
+  currentTx = null;
 }
 
 /**
  * Run `fn` inside a single database transaction.
  *
- * BEST PRACTICE (atomic booking): SQLite is single-writer. `BEGIN
- * IMMEDIATE` takes the write lock up front, so the whole read-check-write
- * sequence inside `fn` is serialised — no other writer can interleave.
- * Combined with conditional UPDATEs (the WHERE clause re-checks the state
- * in the same statement) and the UNIQUE constraint on bookings.seat_id,
- * two concurrent attempts on one seat can never both succeed — even across
- * separate processes. This is the same guarantee the Prisma pattern gives
- * on Postgres (`$transaction` + conditional `updateMany` + unique
- * constraint); see README.md "Why a seat can never be double-booked".
+ * BEST PRACTICE (atomic booking): a transaction ALONE does not prevent
+ * the race — two requests can both read "free" before either writes.
+ * The real guard is the conditional UPDATEs in booking.ts (the check
+ * and the write are one statement) plus the UNIQUE constraint on
+ * bookings.seat_id. The transaction's job is narrower: it makes the
+ * whole hold->confirm sequence atomic (all seats book together, or
+ * nothing does) and serialises writers.
+ *
+ * - SQLite: `BEGIN IMMEDIATE` takes the write lock up front, so the
+ *   whole read-check-write sequence inside `fn` is serialised — no
+ *   other writer can interleave, even across separate processes.
+ * - Postgres: the worker checks a client out of the pool and runs
+ *   BEGIN on it; every statement inside `fn` runs on that same
+ *   client (getDb() returns the tx adapter while it is active — that
+ *   is what makes the nested getGuestById() call in checkin.ts land
+ *   inside the transaction instead of on a pool connection).
+ *   COMMIT releases the client; any throw rolls back and releases.
+ *
+ * Nested withTransaction does not exist in the codebase and is refused
+ * explicitly instead of failing with a cryptic driver error.
  */
-export function withTransaction<T>(fn: (tx: DatabaseSync) => T): T {
-  const conn = getDb();
-  conn.exec("BEGIN IMMEDIATE");
+export function withTransaction<T>(fn: (tx: DbAdapter) => T): T {
+  if (currentTx) {
+    throw new Error("Nested transactions are not supported");
+  }
+  const adapter = getDb();
+  if (adapter.kind === "sqlite") {
+    currentTx = adapter;
+    adapter.exec("BEGIN IMMEDIATE");
+    try {
+      const result = fn(adapter);
+      adapter.exec("COMMIT");
+      return result;
+    } catch (err) {
+      try {
+        adapter.exec("ROLLBACK");
+      } catch {
+        /* already rolled back */
+      }
+      throw err;
+    } finally {
+      currentTx = null;
+    }
+  }
+  const pg = adapter as PgAdapter;
+  const tx = pg.beginTx();
+  currentTx = tx;
   try {
-    const result = fn(conn);
-    conn.exec("COMMIT");
+    const result = fn(tx);
+    tx.commit();
     return result;
   } catch (err) {
     try {
-      conn.exec("ROLLBACK");
+      tx.rollback();
     } catch {
       /* already rolled back */
     }
     throw err;
+  } finally {
+    currentTx = null;
   }
 }
 

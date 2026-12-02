@@ -50,7 +50,14 @@ interface DashboardData {
   hasHostSecret: boolean;
 }
 
-export default function Dashboard({ eventId }: { eventId: string }) {
+export default function Dashboard({
+  eventId,
+  isDemo = false,
+}: {
+  eventId: string;
+  /** True only for the hosted demo event — shows the "Reset demo" button. */
+  isDemo?: boolean;
+}) {
   const { dict, lang } = useLang();
   const { resolvedTheme } = useTheme();
   const [data, setData] = useState<DashboardData | null>(null);
@@ -486,7 +493,7 @@ export default function Dashboard({ eventId }: { eventId: string }) {
           theme={theme}
         />
 
-        <HostAccessPanel event={event} theme={theme} />
+        <HostAccessPanel event={event} theme={theme} isDemo={isDemo} />
       </div>
     </main>
   );

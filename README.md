@@ -509,9 +509,33 @@ built-in `node:sqlite`** (no ORM). The pivot is deliberate, not silent:
 - `node:sqlite` needs zero native downloads and zero postinstall code.
 - The service layer depends only on small repository functions
   (`src/lib/db.ts`, `src/lib/events.ts`, `src/lib/booking.ts`, …), so
-  swapping the store for Prisma/Postgres later is a contained change — the
-  booking engine's conditional-UPDATE pattern maps 1:1 to Prisma's
-  conditional `updateMany`.
+  swapping the store for Postgres later is a contained change — the
+  booking engine's conditional-UPDATE pattern maps 1:1 to Postgres.
+
+**Postgres swap — done (Phase 2, 2 December 2026; not yet deployed):**
+production now runs on raw **`pg`** (no ORM, no Prisma — Prisma still
+cannot install here, and raw `pg` needs no native downloads). The store
+is chosen by environment: `DATABASE_URL` set → Postgres (Neon pooled
+endpoint, pool max 5); unset → `node:sqlite` local dev, exactly as
+before. The dialect translation lives in the adapter
+(`src/lib/db.ts` + `src/lib/pg-bridge.ts`): `?` → `$1, $2…`,
+`INSERT OR IGNORE` → `ON CONFLICT DO NOTHING`, `BEGIN IMMEDIATE` →
+`BEGIN` on a checked-out pool client. The service layer is untouched
+(except `events.ts`, which gained an optional fixed `id` for the demo
+seed). INTEGER 0/1 columns are kept for booleans on both stores, so
+params and reads behave identically; `pg.types.setTypeParser(20,
+parseInt)` keeps `COUNT(*)` a number. One wrinkle, documented in
+`pg-bridge.ts`: `pg` is async-only while the service layer is
+synchronous, so the adapter runs queries in a worker thread and blocks
+on `Atomics.wait` — one instance serves requests serially while waiting
+on the database, a fair trade at demo scale, not a design to scale.
+First boot on an empty production database seeds the Meridian Labs demo
+event with a fixed id (`DEMO_EVENT_ID`); `POST /api/demo/reset` restores
+it (Vercel Cron daily at 02:00 UTC + a "Reset demo" button on the demo
+dashboard, both host-secret or `CRON_SECRET` gated). Verified with 19
+new `tests/postgres.test.ts` tests on `pg-mem` — see "Tests" below.
+Live verification against real Neon is still open (no `DATABASE_URL`
+exists outside Vercel); it happens after deploy, per `DEPLOY.md`.
 
 **Live updates** poll every 3 seconds (dashboard + guest map). This is the
 local equivalent of Supabase Realtime; see “Production path” below.
@@ -543,8 +567,14 @@ src/
     invite/                    Guest steps (v1.2): invitation, map, confirm, QR card,
                                declined + waiting
   lib/
-    db.ts        node:sqlite singleton, schema, BEGIN IMMEDIATE transactions,
+    db.ts        store adapter: node:sqlite locally, raw pg on Postgres
+                 (DATABASE_URL); same .prepare/.exec surface, dialect
+                 translation, BEGIN IMMEDIATE → BEGIN transactions,
                  legacy hall-layout repair (v1.1) + v1.2 column migration
+    pg-bridge.ts sync bridge to the async pg driver (worker thread +
+                 Atomics.wait) + pg-mem test wiring (Phase 2)
+    demo.ts      demo seed on first boot + demo reset (fixed DEMO_EVENT_ID)
+    instrumentation.ts  register(): seeds the demo on production boot
     layout.ts    hall layout: round + cinema shapes + geometry + checkLayout (v1.1/v1.2)
     host-auth.ts host secret: 256-bit random, hash-only storage, verify (v1.2)
     host-client.ts  tab-scoped secret storage + ?host= on host API calls (v1.2)
@@ -565,7 +595,8 @@ scripts/
   verify-screens.ts  `npm run verify:screens` — screenshots + map checks (v1.1/v1.2)
 tests/               vitest: booking, check-in, parser, security, layout,
                      repair, cinema layout, host auth, settings, duplicate,
-                     calendar, meal repair (124 tests)
+                     calendar, meal repair, postgres (pg-mem, Phase 2)
+                     (166 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -573,26 +604,56 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 124 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair)
+npm test                # vitest — 166 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem)
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```
 
-## Production path: Supabase / Postgres
+## Production path: Postgres via raw pg (done, not yet deployed)
 
-1. Create a Supabase project; set `DATABASE_URL` (see `.env.example`).
-2. Replace `src/lib/db.ts` with a Prisma client (schema mirrors the SQLite
-   DDL in `db.ts`; keep the `UNIQUE(seat_id)` constraint and the
-   `operation_id` unique constraint).
-3. In `src/lib/booking.ts`, replace the conditional `UPDATE` with Prisma
-   conditional `updateMany` inside `prisma.$transaction` (same semantics;
-   on Postgres, `SELECT … FOR UPDATE` row locking is the equivalent).
-4. Replace the 3-second polling with Supabase Realtime channels on the
-   `seats`/`guests` tables.
-5. Replace the in-memory rate limiter with Upstash Redis
-   (`@upstash/ratelimit`, sliding window) — same `isRateLimited` interface.
-6. Deploy on Vercel (or any Node host) with `DATABASE_URL` set; the
-   `data/` SQLite file is local-dev only.
+The swap is implemented (Phase 2, 2 December 2026) and tested with
+`pg-mem`; it has NOT been deployed or verified against real Neon yet.
+To go live:
+
+1. Push to GitHub, link the repo to the Vercel project, and make sure
+   `DATABASE_URL` (production, from Neon) is set — it is already
+   injected by the Neon integration. Do NOT set it locally.
+2. Disable Vercel Authentication / deployment protection so the demo
+   is public.
+3. Deploy; the first boot seeds the Meridian Labs demo event
+   automatically (fixed id, so the demo URL is stable).
+4. **Verify LIVE on the real URL** — create an event, import a guest,
+   book a seat as a guest, check in at the door. Not localhost. In
+   particular, verify `listEvents` and `suggestSeating` live: both use
+   `alias.*` selects that are valid Postgres but pg-mem 3.0.14 cannot
+   parse, so they were not exercised on the pg path in tests.
+5. Confirm the demo reset works (daily Vercel Cron at 02:00 UTC +
+   manual button on the demo dashboard).
+
+What the swap is:
+
+- `src/lib/db.ts` — env-based store selection (`DATABASE_URL` →
+  Postgres via `pg` Pool, max 5; unset → `node:sqlite`); the same
+  `.prepare(sql)` / `.exec(sql)` surface for all 79 call sites; dialect
+  translation inside `prepare()`; `migrateColumns` reads
+  `information_schema.columns` on Postgres (no PRAGMA there).
+- `src/lib/pg-bridge.ts` — the sync bridge to async `pg` (worker
+  thread + `Atomics.wait`, see the header comment for the trade-off).
+- `src/lib/demo.ts` + `src/instrumentation.ts` — seed on first boot
+  (empty events table only), reset to pristine.
+- `src/app/api/demo/reset/route.ts` + `vercel.json` — daily cron
+  `0 2 * * *`, gated by `CRON_SECRET` (auto-provisioned by Vercel) or
+  the demo event's host secret; 401 otherwise.
+
+Still to do later (not part of the swap):
+
+- Replace the 3-second polling with Supabase Realtime channels on the
+  `seats`/`guests` tables.
+- Replace the in-memory rate limiter with Upstash Redis
+  (`@upstash/ratelimit`, sliding window) — same `isRateLimited` interface.
+- Prisma is still NOT used anywhere: its engine download is blocked by
+  this environment's egress proxy, and raw `pg` covers the production
+  path with no native downloads.
 
 ## Deliberately left out of v1
 

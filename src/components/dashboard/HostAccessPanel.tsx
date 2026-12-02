@@ -18,9 +18,15 @@ import type { Event, VenueTheme } from "@/lib/types";
 export default function HostAccessPanel({
   event,
   theme,
+  isDemo = false,
 }: {
   event: Event;
   theme: VenueTheme;
+  /**
+   * True only for the hosted demo event (passed from the server page).
+   * The reset button renders only then — never on a real event.
+   */
+  isDemo?: boolean;
 }) {
   const { dict } = useLang();
   const [newLink, setNewLink] = useState<string | null>(null);
@@ -29,6 +35,10 @@ export default function HostAccessPanel({
   // Regenerating ends the old link — a destructive action, so the
   // button asks twice inline (no native confirm dialog) before it runs.
   const [arming, setArming] = useState(false);
+  // Same two-tap pattern for the demo reset: it deletes every guest
+  // and booking on the demo event, so the first tap only arms it.
+  const [resetArming, setResetArming] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   // The working host link carries this tab's secret. Without it the
   // URL only opens the gate — showing it as "the host link" would be
@@ -59,6 +69,39 @@ export default function HostAccessPanel({
       }
       saveHostSecret(event.id, data.hostSecret);
       setNewLink(data.hostLink);
+    } catch {
+      setError(dict.errorWhy);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Demo reset (Phase 2): restores the demo event to its pristine
+  // empty hall. The host secret rides in the POST body (never in the
+  // URL — the reset endpoint is not a host-API route, so withHost
+  // does not apply). On success the page reloads so the host sees
+  // the empty hall immediately.
+  async function resetDemo() {
+    if (!resetArming) {
+      setResetArming(true);
+      return;
+    }
+    setResetArming(false);
+    setBusy(true);
+    setError(null);
+    setResetDone(false);
+    try {
+      const res = await fetch(`/api/demo/reset`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hostSecret: secret }),
+      });
+      if (!res.ok) {
+        setError(dict.errorWhy);
+        return;
+      }
+      setResetDone(true);
+      window.location.reload();
     } catch {
       setError(dict.errorWhy);
     } finally {
@@ -111,6 +154,33 @@ export default function HostAccessPanel({
         </div>
       ) : (
         <p className="mt-3 text-sm opacity-70">{dict.hostGateWhy}</p>
+      )}
+      {/* Demo reset — demo event only, and only when this tab holds the
+          host secret (otherwise the endpoint would answer 401 anyway). */}
+      {isDemo && secret && (
+        <div
+          className="mt-4 border-t pt-4"
+          style={{ borderColor: `${theme.gold}44` }}
+        >
+          <h3 className="font-serif text-xl font-semibold">{dict.demoReset}</h3>
+          <p className="mt-1 text-sm opacity-70">{dict.demoResetWhat}</p>
+          <button
+            type="button"
+            onClick={resetDemo}
+            disabled={busy}
+            className={`mt-3 rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${resetArming ? "btn-danger-armed" : ""}`}
+            style={resetArming ? undefined : { borderColor: `${theme.gold}88` }}
+          >
+            {busy
+              ? dict.loading
+              : resetArming
+                ? dict.demoResetConfirm
+                : dict.demoReset}
+          </button>
+          {resetDone && (
+            <p className="mt-2 text-sm font-semibold">{dict.demoResetDone}</p>
+          )}
+        </div>
       )}
       {error && (
         <div className="mt-3">

@@ -1354,3 +1354,114 @@ notifications — all still out of v1 by design.
 `tests/injection.test.ts` (new), `tests/validation.test.ts` (new),
 `README.md`, `REPORT.md` (this file).
 Demo photos moved: `public/venues/*` → `docs/reference-venues/`.
+
+## Phase 2 — Postgres swap (2 December 2026, not yet deployed)
+
+The swap is implemented in the local copy and tested; it is NOT pushed
+to GitHub and NOT deployed. Live verification against real Neon is
+still open — no `DATABASE_URL` exists outside Vercel, so the parent
+verifies live after deploy (see `DEPLOY.md`).
+
+### What changed
+
+- **`src/lib/pg-bridge.ts` (new)** — a sync bridge to the async `pg`
+  driver. The service layer is fully synchronous, `pg` is async-only,
+  and the decided design kept the sync adapter surface, so queries run
+  in a worker thread and the main thread blocks on `Atomics.wait`
+  (per-call 4 MB SharedArrayBuffer, 10 s timeout). One instance
+  therefore serves requests serially while waiting on the database —
+  a fair trade at demo scale, documented in the file header, not a
+  design to scale. The worker is an eval'd string (avoids Next.js
+  bundler file-resolution on Vercel). `pg.types.setTypeParser(20,
+  parseInt)` keeps `COUNT(*)` a number. In pg-mem mode the worker
+  emulates rollback with `db.backup()` / `backup.restore()`, since
+  pg-mem ignores BEGIN/COMMIT/ROLLBACK. One retry on connection
+  errors for plain queries only, never inside a transaction.
+- **`src/lib/db.ts` (rewritten)** — env-based store selection:
+  `DATABASE_URL` set → Postgres via `pg` Pool (Neon pooled endpoint,
+  `ssl: { rejectUnauthorized: false }`, `max: 5`, idle 30 s, connect
+  timeout 10 s); unset → `node:sqlite` exactly as before. Same
+  `getDb()` surface (`.prepare(sql)` → `{ run, get, all }` +
+  `.exec(sql)`), same `row/rows/withTransaction/nowIso/closeDb`
+  signatures. Dialect translation inside `prepare()`: `?` → `$1,
+  $2…`, `INSERT OR IGNORE` → `ON CONFLICT DO NOTHING`. `withTransaction`
+  on pg checks out a pool client, `BEGIN`, runs the function with a
+  tx adapter, `COMMIT`/`ROLLBACK`, releases; nested transactions are
+  refused explicitly. `migrateColumns` reads
+  `information_schema.columns` on pg (no PRAGMA there). INTEGER 0/1
+  columns are kept for booleans on both stores. `__setDbForTests`
+  is the test-only override (documented in the file; never used by
+  production code paths).
+- **`src/lib/demo.ts` (new)** — `DEMO_EVENT_ID =
+  "demo-meridian-labs-annual-dinner"`; `ensureDemoSeeded()` seeds the
+  Meridian Labs demo (120 seats, 0 guests) when the events table is
+  empty; `resetDemoEvent()` restores only the demo event to pristine.
+- **`src/instrumentation.ts` (new)** — `register()` calls
+  `ensureDemoSeeded()` on production boot (skipped during build and
+  when no `DATABASE_URL` is set).
+- **`src/app/api/demo/reset/route.ts` (new)** — GET + POST (Vercel
+  Cron invokes with GET). Rate-limited; auth is `Authorization:
+  Bearer <CRON_SECRET>` (skipped when unset) OR the demo event's host
+  secret in the JSON body; 401 otherwise; 404 if there is no demo
+  event and the database is non-empty.
+- **`vercel.json` (new)** — daily cron `0 2 * * *` → `/api/demo/reset`.
+- **`src/lib/events.ts`** — `CreateEventInput` gained an optional
+  `id` (seeder-only); everything else in the service layer is
+  untouched.
+- **Demo reset button** — `HostAccessPanel` (two-tap arm pattern) +
+  `Dashboard` `isDemo` prop + `src/app/events/[id]/page.tsx`
+  (`isDemo={id === DEMO_EVENT_ID}`), plus `demoReset*` strings in
+  `src/lib/i18n.ts` (EN + AR).
+- **`scripts/repair-layout.ts`** — `tablesOf` now takes a minimal
+  structural `Queryable` type, since `getDb()` no longer returns a
+  raw `DatabaseSync`.
+- **Deps** — `pg` (runtime), `pg-mem` + `@types/pg` (devDeps).
+
+### The bug that ate the session
+
+The pg tests were flaky for most of the round: a random query would
+"hang" and hit the 10 s bridge timeout, then the worker was killed and
+the next call got a fresh empty pg-mem database, cascading into
+"relation does not exist" failures that moved between runs. The root
+cause was in the bridge, not in pg-mem: `Atomics.wait` returns
+`'not-equal'` when the worker replies *before* the main thread starts
+waiting — a fast query — and the code treated any status other than
+`'ok'` as a timeout, throwing a fake "timed out after 10000 ms" error
+instantly. Fixed by treating only `'timed-out'` as a failure; fast
+replies are now read normally. After the fix, the full pg file passes
+repeatedly and a 12-event loop through the bridge (seed → create →
+invite → hold → confirm → check-in) passes 3/3 runs.
+
+### Verification (final runs, 2 December 2026)
+
+- `npm test` — **166/166 pass** (147 existing SQLite-path tests +
+  19 new `tests/postgres.test.ts` on pg-mem, 4.94 s for the pg file).
+- `npx tsc --noEmit` — clean.
+- `npm run build` — passes (First Load JS shared 103 kB).
+- `npm run test:concurrency` — **24 attempts → exactly 1 winner**,
+  1 booking (SQLite path).
+
+### What pg-mem cannot prove (needs the live Neon check)
+
+- `listEvents` and `suggestSeating` use `alias.*` selects
+  (`SELECT e.*, (SELECT COUNT(*) ...)` and `SELECT t.*, COUNT...
+  GROUP BY t.id`) that are valid Postgres but pg-mem 3.0.14 cannot
+  parse — those two service functions were not exercised on the pg
+  path; their dialect constructs (SUM/CASE, NOT IN, CAST) are proven
+  with explicit columns instead.
+- True multi-connection concurrency and real transaction isolation
+  (pg-mem is a single in-memory database; rollback is emulated).
+- The seed-on-first-boot path against a real server (only the
+  pg-mem equivalent ran here).
+
+### Files changed in Phase 2
+
+`src/lib/pg-bridge.ts` (new), `src/lib/db.ts`, `src/lib/demo.ts`
+(new), `src/instrumentation.ts` (new),
+`src/app/api/demo/reset/route.ts` (new), `vercel.json` (new),
+`src/lib/events.ts`, `src/lib/i18n.ts`,
+`src/components/dashboard/HostAccessPanel.tsx`,
+`src/components/Dashboard.tsx`, `src/app/events/[id]/page.tsx`,
+`scripts/repair-layout.ts`, `tests/postgres.test.ts` (new),
+`package.json`, `package-lock.json`, `.env.example`, `README.md`,
+`REPORT.md` (this file), `DEPLOY.md`.

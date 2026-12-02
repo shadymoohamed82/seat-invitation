@@ -26,6 +26,13 @@ export const DEFAULT_MEAL_AR: Record<string, string> = {
 };
 
 export interface CreateEventInput {
+  /**
+   * Fixed id for the event. Seeder-only (DEMO_EVENT_ID in ./demo.ts):
+   * the hosted demo needs a stable id so its URL and the daily reset
+   * target never move. Everything else — the seed script, the UI,
+   * duplicate — generates a random id.
+   */
+  id?: string;
   name: string;
   date: string; // ISO
   venueId: string;
@@ -42,7 +49,7 @@ export interface CreateEventInput {
 export function createEvent(input: CreateEventInput): Event {
   const venue = getVenue(input.venueId);
   if (!venue) throw new Error("Venue not found");
-  const eventId = newId();
+  const eventId = input.id ?? newId();
   const mealOptions =
     input.mealOptions && input.mealOptions.length > 0
       ? input.mealOptions

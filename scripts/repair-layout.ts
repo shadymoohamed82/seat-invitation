@@ -28,8 +28,14 @@ const file = process.env.DATABASE_PATH
 // Look BEFORE the server layer opens the database: opening it runs the
 // automatic repair, so this read-only peek is how we know what this run
 // actually fixed.
+// Minimal shape both the raw node:sqlite connection (the read-only
+// peek) and the DbAdapter (getDb) satisfy: prepare + all. Typed
+// structurally so this script works with either without a cast.
+type Queryable = {
+  prepare(sql: string): { all(...params: unknown[]): unknown[] };
+};
 type TableRow = { label: string; kind: string; x: number; y: number };
-function tablesOf(conn: DatabaseSync, eventId: string): TableRow[] {
+function tablesOf(conn: Queryable, eventId: string): TableRow[] {
   return rows<TableRow>(
     conn
       .prepare("SELECT label, kind, x, y FROM tables WHERE event_id = ?")

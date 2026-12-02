@@ -251,6 +251,12 @@ const en = {
   hostLinkRegenerateConfirm: "Click again — the old link stops working",
   hostLinkRegenerated:
     "New host link created — the old one no longer works. Save the new link now.",
+  // Demo reset (Phase 2): the hosted demo event only — never on a real event.
+  demoReset: "Reset demo",
+  demoResetWhat:
+    "Wipes every guest, booking and check-in on the demo event and frees all seats — back to the empty hall visitors first see.",
+  demoResetConfirm: "Click again — every guest and booking on the demo is deleted",
+  demoResetDone: "Demo reset — the hall is empty again.",
   hostGateTitle: "This is the host's dashboard",
   hostGateWhy:
     "Only the host's link opens this page. Paste your host link or secret below — or create a host link if this event has none yet.",
@@ -619,6 +625,12 @@ const ar: Dict = {
   hostLinkRegenerateConfirm: "اضغط مجدداً — الرابط القديم سيتوقف عن العمل",
   hostLinkRegenerated:
     "تم إنشاء رابط مضيف جديد — الرابط القديم لم يعد يعمل. احفظ الرابط الجديد الآن.",
+  // Demo reset (Phase 2): the hosted demo event only — never on a real event.
+  demoReset: "إعادة تعيين العرض",
+  demoResetWhat:
+    "يمسح كل الضيوف والحجوزات وعمليات الدخول في الفعالية التجريبية ويحرر جميع المقاعد — وتعود القاعة فارغة كما يراها الزوار أول مرة.",
+  demoResetConfirm: "اضغط مجدداً — سيتم حذف كل الضيوف والحجوزات في العرض",
+  demoResetDone: "تمت إعادة تعيين العرض — القاعة فارغة مجدداً.",
   hostGateTitle: "هذه لوحة المضيف",
   hostGateWhy:
     "رابط المضيف فقط هو الذي يفتح هذه الصفحة. الصق رابط المضيف أو السر أدناه — أو أنشئ رابط مضيف إذا لم يكن لهذه الفعالية رابط بعد.",

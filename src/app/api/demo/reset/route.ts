@@ -1,0 +1,69 @@
+/**
+ * POST / GET /api/demo/reset — restore the hosted demo event to pristine.
+ *
+ * Both verbs share one handler on purpose: Vercel Cron invokes its
+ * target with a GET, while the manual "Reset demo" button on the demo
+ * dashboard POSTs. Either way the caller must prove it may reset:
+ * - `Authorization: Bearer <CRON_SECRET>` — what Vercel Cron sends
+ *   automatically (CRON_SECRET is auto-provisioned by Vercel when a
+ *   cron exists; it is never set locally, so the Bearer path simply
+ *   cannot match here), OR
+ * - `{ "hostSecret": "<the demo event's host secret>" }` in the JSON
+ *   body — what the dashboard button sends from sessionStorage.
+ * Anything else is 401. When CRON_SECRET is unset, the Bearer check
+ * is skipped outright — an empty secret never matches.
+ *
+ * A fresh database has no demo event yet: the handler seeds it first,
+ * so the daily cron also heals a wiped database. When the demo event
+ * is missing AND the database is not empty, there is nothing safe to
+ * reset — 404.
+ */
+import { NextRequest } from "next/server";
+import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/lib/demo";
+import { verifyHostSecret } from "@/lib/host-auth";
+
+async function handleReset(req: NextRequest) {
+  const limited = checkRateLimit(req, "import", "demo-reset");
+  if (limited) return limited;
+
+  const cronSecret = process.env.CRON_SECRET;
+  const auth = req.headers.get("authorization");
+  const cronOk =
+    !!cronSecret && !!auth && auth === `Bearer ${cronSecret}`;
+
+  let hostOk = false;
+  if (!cronOk) {
+    let body: unknown = null;
+    try {
+      body = await req.json();
+    } catch {
+      // GET has no body; a POST without one is just unauthenticated.
+    }
+    const hostSecret = (body as { hostSecret?: unknown } | null)?.hostSecret;
+    if (typeof hostSecret === "string" && hostSecret) {
+      hostOk = verifyHostSecret(DEMO_EVENT_ID, hostSecret);
+    }
+  }
+
+  if (!cronOk && !hostOk) {
+    return errorResponse("Not authorized", 401);
+  }
+
+  try {
+    ensureDemoSeeded();
+    const ok = resetDemoEvent();
+    if (!ok) return errorResponse("Demo event not found", 404);
+    return json({ ok: true, reset: true, eventId: DEMO_EVENT_ID });
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function GET(req: NextRequest) {
+  return handleReset(req);
+}
+
+export async function POST(req: NextRequest) {
+  return handleReset(req);
+}
