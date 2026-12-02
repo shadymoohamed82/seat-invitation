@@ -2364,19 +2364,70 @@ action yet) — a future hardening item, not a v2.4 change.
 
 ### Live verification (after deploy)
 
-TODO — to be filled after the v2.4 deploy: 2-seat guest flow live;
-counters after 2+ check-ins (reproduce first, then verify fixed);
-`/events/new` shows no custom halls even when custom venue rows
-exist (create one live, check, clean up); deleted-event surfaces
-(invite 410, general link, dashboard); host link above the fold on
-mobile; (a) HOLD EXPIRY — create a hold, wait the full 5 minutes,
-verify the seat is released and bookable by another guest;
-(b) DECLINE PATH — full "Can't make it" flow live, EN+AR;
-(c) REAL-CAMERA QR — decode the actual QR from the entry-card image
-with the production decoder (jsQR) and report the result; a
-physical phone camera remains the only true test and must NOT be
-claimed. Demo event untouched (0 guests, 120 seats); no test data
-left on the live DB.
+Run 2026-12-02 on deployment `dpl_B2fgrJn23faTZkvKJjRiD59h4LBy`
+(v2.4.2), driver `/tmp/live-v24.py` (not in the repo), event
+"V24 Live Proof Run 2" (`b582886a-d774-4264-84c4-39a7cc1fe516`):
+
+- **Item 1 — party size, live PASS.** Guest "Live Two" (party 2)
+  held 2 seats (T-01/1, T-01/2), confirmed, exactly 2 seats BOOKED,
+  status CONFIRMED. Entry code readable from the invite GET
+  (`VL-XR95-PP`); note the confirm response itself carries only
+  `{seats: [...]}`, no entry code — the code lives on the guest row.
+- **Item 4 — saved halls, live PASS.** A custom venue row
+  ("English Hall", `custom-35c75b1d-…`) existed in the DB while
+  `/events/new` HTML contained it 0 times and "Saved halls" 0 times.
+  The custom-proof event was deleted by the driver afterwards.
+- **Item 8 — check-in page, live PASS.** Non-demo event GET without
+  a secret: `host: false`, `stats: null`, `guests: []`, no guest
+  name anywhere in the body. The demo returns `host: true` + stats
+  to anyone BY DESIGN (v2.2 explore mode — the first driver run
+  asserted the wrong thing here and failed on its own assertion).
+  Wrong check-in codes → 400 (not 429).
+- **(b) Decline path, live PASS (EN API state machine).** Decline →
+  status DECLINED → rejoin → INVITED → hold + confirm 200. The AR
+  strings share the same i18n keys and were read on the harness
+  screenshots; the API-level flow is language-independent.
+- **(a) Hold expiry, live PASS.** Guest "Live Hold" held T-01/1
+  (holdExpiresAt `2026-12-02T14:55:51.408Z`); after the full 5-minute
+  wait the seat was released (`heldBy: null`, `bookedBy: null`) and
+  immediately holdable by another guest ("Live Second" held it 200
+  and confirmed, entry code `VL-5QGB-Q2`).
+- **Item 5 — deleted-event surfaces, live PASS.** After the driver
+  deleted its own event: invite GET → 410 `{error: "Event was
+  deleted by the host", code: "EVENT_DELETED", deleted: true,
+  eventName: "V24 Live Proof Run 2"}`; general-link POST → 410;
+  dashboard GET → 410; public GET → 410; second DELETE → 410 (not
+  404).
+- **Item 6 — counters, live PASS (second run, see below).** The
+  first driver's check-in calls used the wrong payload (only
+  `eventId` + `code`; the route requires `operationId` + `code` +
+  `scannedAt`) and got `{"error": "Required; Required"}` — a driver
+  bug, not a product bug. Re-run with the correct payload
+  (`/tmp/live-checkin.py`, event "V24 Checkin Proof",
+  `cbf92ad1-…`): both guests checked in 200 (`alreadyEntered:
+  false`); dashboard stats after 2 check-ins: invited 2, confirmed
+  2, declined 0, pending 0, sum 2; `attendancePct` = 100 (2/2);
+  confirmed stayed 2 after check-in (CONFIRMED + ARRIVED). Second
+  scan of guest 1: `alreadyEntered: true`, same `enteredAt`
+  (`2026-12-02T14:59:25.891147Z`), arrived still 2 — no double
+  count. Event deleted by the driver afterwards; invite GET → 410.
+- **(c) Real-camera QR, closest honest check PASS.** QR generated
+  from the LIVE entry code `VL-XR95-PP` with the site's exact
+  options (errorCorrectionLevel M, margin 2, width 480, dark
+  `#2A1D13` on white) and decoded with jsQR (the production
+  decoder): decodes to exactly `VL-XR95-PP`. A physical phone
+  camera remains the only true test and is NOT claimed.
+- **Items 2, 3, 7** rely on the harness screenshots of the same
+  build (already read): zero-arrivals line, host link above the fold
+  at 390 px, no serif-rendered digits on any screen — they render
+  client-side and are not provable by curl.
+- **Finish clean:** demo untouched (0 guests, 120 seats). One
+  orphan remained: the driver's FIRST run crashed before its delete
+  step (see v2.4.3) — event "V24 Live Proof Run 2"
+  (`0866d081-4aee-409e-ab33-966448649553`, created 14:50:32Z, 4
+  guests, secret lost). Removed by the v2.4.3 cleanup rule below.
+  The other live tester ("QA2 Wedding Hall Test") deleted their own
+  event during the run; it was never touched.
 
 ### Files changed in v2.4 (to be pushed to GitHub with this report)
 
@@ -2488,7 +2539,454 @@ Tests: `tests/demo-explore.test.ts` +1 — the orphan (created
 second run deletes nothing. `npm test`: **301/301**. `npm run
 build` green, `tsc --noEmit` clean.
 
+**Addendum — the first live-verification event vanished mid-run
+(unresolved, reported honestly).** The verification driver's event
+"V24 Live Proof" (`da57f447-b95f-4af0-a7ba-7b4343080d26`, created
+~14:37:27Z) was deleted between the driver's last successful call
+(~14:38:31Z) and the post-wait check (~14:42:41Z), which crashed on
+the 410 tombstone. Only two code paths call `deleteEvent`: the
+DELETE route (needs the host secret — only the driver held it, and
+the driver crashed before its delete step) and the startup cleanup.
+Evidence rules the cleanup OUT: full-text runtime-log search shows
+it removed events only at 14:35:35Z (2) and 14:36:12Z (2) — both
+before `da57f447` existed — and one venue at ~14:40:35Z; no other
+"removed" line exists in the 13:57–14:47Z window. A pg-mem probe
+through the same sync bridge (now permanent,
+`tests/cleanup-pg.test.ts`, 2 tests) proves the v2.4.2 cutoff keeps
+a fresh "V24 Live Proof" event and deletes an old one on the
+Postgres path too. The deleter was never identified — the runtime
+logs lag ~10–20 minutes behind real time, so the 14:37–14:42Z
+window could not be re-pulled before the rerun, and the DELETE
+route logs nothing on success. The rerun used a fresh event name
+("V24 Live Proof Run 2", matching no cleanup rule) and completed
+without incident, its event deleted by the driver itself. No code
+change follows from this: the tombstone the driver hit is itself
+proof item 5 works live.
+
 ### Files changed in v2.4.2 (to be pushed to GitHub with this report)
 
 `src/lib/demo.ts` (orphan rule), `tests/demo-explore.test.ts` (+1),
 `README.md`, `DEPLOY.md`, `REPORT.md` (this file).
+
+## v2.4.3 — Cleanup rule for the crashed-rerun orphan (2 December 2026)
+
+The v2.4 live-verification rerun's FIRST attempt crashed at a
+`log()` call missing its `ok` argument — after creating "V24 Live
+Proof Run 2" and importing its 4 guests, before its delete step —
+and the rerun wrapper's `rm -f /tmp/live-event.json` deleted the
+saved host secret, so the delete API cannot remove the event. The
+orphan (`0866d081-4aee-409e-ab33-966448649553`, created
+2026-12-02T14:50:32.149Z, grand-hall, 4 guests, 0 booked) was found
+because `/api/events` still listed "V24 Live Proof Run 2" after the
+rerun deleted its own event (`b582886a`, which answers 410).
+Attribution by elimination: the name is the rerun's own test name,
+the venue/guest shape matches the driver exactly, the driver's
+create-retry path cannot explain 4 guests (a retried create would
+leave 0 guests — the import targets the surviving event id only),
+and the only other live tester that day used a different name and a
+custom venue. The rerun's second attempt completed cleanly and
+deleted its own event.
+
+Fix: one rule in `SCRATCH_CLEANUP_RULES` (`src/lib/demo.ts`) —
+exact name "V24 Live Proof Run 2" + tight cutoff
+`2026-12-02T14:55:00.000Z` (orphan created 14:50:32Z). The rule
+runs on every cold start and is naturally one-time. The same
+accident also produced a process lesson (not a code change): the
+live drivers now delete in a `finally` block, and the rerun wrapper
+no longer deletes saved host secrets before the run starts — the
+check-in mini-driver (`/tmp/live-checkin.py`, not in the repo)
+already follows the `finally` pattern and deleted its own event.
+
+Tests: `tests/demo-explore.test.ts` +1 (orphan 14:50:32Z deleted,
+same-name event 15:10:00Z survives, second run deletes nothing);
+`tests/cleanup-pg.test.ts` (new, 2 — the pg-mem probe from the
+da57f447 investigation, kept permanent: the cutoff keeps a fresh
+event and deletes an old one on the Postgres path). `npm test`:
+**304/304**. `npm run build` green, `tsc --noEmit` clean.
+
+Live verification (after deploy): home page 0 occurrences of "V24
+Live Proof" and `/api/events` no longer lists the orphan — only the
+demo ("Meridian Labs Annual Dinner", 0 guests, 120 seats) plus "QA
+Wedding Zed" (9 guests), another live tester's event created after
+the deploy, never touched. The orphan is gone: the only code path
+that can remove it without its host secret is this rule.
+
+### Files changed in v2.4.3 (to be pushed to GitHub with this report)
+
+`src/lib/demo.ts` (orphan rule), `tests/demo-explore.test.ts` (+1),
+`tests/cleanup-pg.test.ts` (new, 2), `README.md`, `DEPLOY.md`,
+`REPORT.md` (this file).
+
+## v2.5 — Shady's second live-test fix round (2 December 2026)
+
+Shady re-tested v2.4 live as host + guest (AR/EN/dark/mobile) and
+ranked 15 wrong behaviours (A1–A15) plus a medium list (B). This
+round fixes all of them. The build coordinator implemented A1–A15 +
+B and verified them live; the FINISHER (second attempt — the first
+finisher was lost to a daemon restart after ~7 minutes and did
+nothing durable) re-verified the highest-risk claims with fresh
+probes, fixed the two open UI-driver items, extended the live
+cleanup, and wrote the docs + push + deploy.
+
+Evidence levels in this section, stated plainly so nothing is
+over-claimed:
+- **Finisher live** — the finisher ran it against the live site in
+  this round (fresh API probe, 31/31 PASS, events "V25 Finisher
+  Proof" + "V25 Finisher Big Hall", both deleted afterwards; or the
+  rebuilt UI driver, 15/15 PASS on a local scratch server).
+- **Previous round live** — the build coordinator verified it live
+  in the v2.5 round; the finisher did NOT re-run it live. The code
+  is in the tree and the unit suite is green.
+- **Tests only** — covered by `npm test` (381/381), no live run.
+
+### A1 — Big halls draw to 300 seats, with the reason stated
+**Finisher live (layout) + previous round live (UI flow).** The
+generator cap was 16 round tables; 20×8 and 30×10 were refused and
+mixed sizes failed with no rule. Now: at most 30 round + 4 long =
+34 tables, 300 seats; compact scales (0.7 below 25 tables) make
+five columns × six rows fit; every remaining refusal states the
+geometric reason (`validateHallSpec` + `translateKnownMessage`,
+including the numbers baked into the message, so Arabic shows
+Arabic). Finisher proof: the repo's own generator produced a
+30-round × 10 layout (300 seats, `checkLayout` clean at 560/358/
+326/256px) and the LIVE API accepted it (201) — the live event had
+300 seats across 30 tables. The description flow (parse → generate)
+is deterministic, no AI. Files: `src/lib/custom-venue.ts`,
+`src/lib/parse-venue.ts`, `src/lib/i18n.ts`,
+`src/app/api/events/route.ts` (layout cap 18 → 34).
+
+### A2 — Party shortfall: refused unless declared; dashboard counts people
+**Finisher live.** Confirming fewer held seats than the party is
+now REFUSED with 409 `PARTY_SHORTFALL` ("Your invitation covers 2
+seats but only 1 are held — pick 1 more, or say fewer of you are
+coming"), nothing booked, guest stays INVITED. Declaring
+`partyComing` confirms and SHRINKS the party (the dashboard then
+counts the smaller party — the missing seats were never promised).
+Finisher proof live: invited 8 after import (2+1+4+1, people not
+groups) → refusal 409 → declared 1 of 2 → party size 1, invited 7,
+confirmed 1. The `shortfalls` list is EMPTY after a declared
+shortfall BY DESIGN (nothing is owed); it only lists confirmed
+guests whose bookings were lost without a shrink, which no current
+flow produces (a venue change returns unseated guests to INVITED).
+Files: `src/lib/booking.ts`, `src/lib/events.ts`
+(`eventStats.shortfalls`), `src/components/dashboard/StatsSection.tsx`.
+
+### A3 — Meals counted per seat
+**Finisher live.** Meal counts come from the bookings table (one
+row = one seat). Finisher proof live: a 4-seat booking that chose
+Meat plus a 1-seat Meat booking = `meals: {Meat: 5}`, not 2.
+Files: `src/lib/events.ts` (`eventStats`).
+
+### A4 — Custom questions reach the guest; guest notes reach the host
+**Finisher live.** The host's custom questions ride in the invite
+payload (the guest answers them at confirm, in the same transaction
+as the booking); the guest's note + answers are stored on the guest
+row and shown on the dashboard + in the CSV. Finisher proof live:
+"Any allergies?" in the invite payload, note "Window seat please"
+and answer "None" visible on the host GET and in the CSV.
+Files: `src/app/api/invite/[token]/confirm/route.ts`,
+`src/lib/booking.ts`, `src/components/GuestManager.tsx`,
+`src/components/InviteFlow.tsx`.
+
+### A5 — .ics timezone fixed
+**Finisher live.** `.ics` used to write the wall time as UTC
+(19:00Z = 10pm Cairo). Now `wallTimeToUtcIso` converts the wall
+time in Africa/Cairo (DST-aware). Finisher proof live: a 19:00
+June event downloads `DTSTART:20270625T160000Z` — 16:00Z, because
+June is EEST (UTC+3). (The finisher's first probe expected 17:00Z
+and failed on its own wrong expectation; the app was right. March
+is 17:00Z, July is 16:00Z — see `tests/calendar-v25.test.ts`.)
+Files: `src/lib/calendar.ts`.
+
+### A6 — Check-in refuses an unconfirmed guest
+**Finisher live.** A real entry code for a guest who never
+confirmed used to check in and count them confirmed with an empty
+table. Now 409 `NOT_CONFIRMED` ("This guest has no confirmed
+booking") — never the offline queue. Finisher proof live: 409
+before confirm; after hold + confirm the same code checks in (200),
+second scan same entry time, `alreadyEntered: true`.
+Files: `src/lib/checkin.ts`, `src/app/api/checkin/route.ts`.
+
+### A7 — Invalid entry codes say "invalid code"
+**Previous round live.** A code with strange characters used to
+fall into the offline outbox ("You're offline... 1 waiting to
+sync") and "Sync now" never cleared it — now the validator rejects
+it before the database and the door shows "invalid code", never
+entering the outbox. Files: `src/lib/entry-code.ts` (new),
+`src/lib/checkin-queue.ts`, `src/components/CheckInPage.tsx`.
+(The finisher re-verified the invalid-code path only through the
+API rate-limit probe: an unknown well-formed code answers 404
+"Unknown entry code", never an outbox state.)
+
+### A8 — No camera: a reason, and the message clears
+**Previous round live.** "Scan with camera" on a device without a
+camera used to say "Something went wrong" and stick — now it names
+the reason (`cameraDeniedTitle — cameraDeniedWhy`) and the message
+clears after a successful scan. Files:
+`src/components/CheckInPage.tsx`.
+
+### A9 — Deleting a meal option warns with affected counts
+**Previous round live.** Deleting a meal guests already chose
+silently removed them from the counts. Now the server refuses
+unless the host confirms with the count in front of them
+(`confirmMealRemoval` + `mealBookingCounts`), and the settings
+form shows the affected seat count before asking. Files:
+`src/app/api/events/[id]/route.ts`,
+`src/components/SettingsForm.tsx`.
+
+### A10 — Past dates blocked in Settings; time changes notify; "Saved" is visible
+**Previous round live.** Settings accepted a past date (creation
+blocked it) — now the same `futureEventDateSchema` guards PATCH.
+Changing the time shows the guest-notification notice, and saving
+shows a visible "✓ Saved" (`settingsSaved`) instead of silence.
+Files: `src/app/api/events/[id]/route.ts`,
+`src/components/SettingsForm.tsx`.
+
+### A11 — Event-name length limit + no overflow
+**Previous round live.** 120 chars accepted, more failed with a
+generic message; a long spaceless name broke the dashboard and
+general-link layouts. Now `nameSchema` caps at 120 with the message
+under the field ("Name is too long — at most 120 characters"), and
+the layouts hold at 390px (0px overflow — also covered by the
+harness `checkNoHorizontalOverflow`). Files: `src/lib/sanitize.ts`,
+`src/components/NewEventForm.tsx`, `src/components/Dashboard.tsx`,
+`src/app/invite/general/[eventId]/page.tsx`.
+
+### A12 — Duplicate restored; venue can change after creation
+**Previous round live.** Duplicate is back (button on finished
+event card + dashboard → review screen; never carries
+bookings/holds/check-ins/statuses/tokens/codes/host secret — fresh
+256-bit secret; past date refused server-side) and the venue can
+change after creation: built-ins + the event's own venue only (the
+theme list no longer shows other events' venues). The map is no
+longer hard-locked after the first booking — editing a locked map
+needs `confirmLocked: true` (the host saw the warning) and booked
+guests keep their seats where the new map still has them; guests
+who lose a seat go back to INVITED and are named in `moved`.
+Files: `src/app/events/[id]/duplicate/`, `src/lib/duplicate.ts`,
+`src/app/api/events/[id]/venue-layout/route.ts`,
+`src/lib/events.ts` (`changeEventVenue`, `updateVenueLayout`).
+
+### A13 — CSV export + Phone column parsed
+**Finisher live.** The guests page exports a host-gated CSV
+(name, party size, status, phone, group, meal, seats, note, entry
+code, check-in time) and the Excel import reads the Phone column
+(a phone-looking cell is the phone, any other text cell is the
+group) instead of dropping it. Finisher proof live: CSV 200 with
+`Phone Guest,+201001234567,Work` and the note on the Party Guest
+row; the UI driver also proved the export downloads
+(`Meridian-Labs-Annual-Dinner-guests.csv`). Files:
+`src/app/api/events/[id]/export/route.ts` (new),
+`src/lib/events.ts` (`buildGuestCsv`),
+`src/lib/parse-guest-list.ts`.
+
+### A14 — WhatsApp invite with number + Arabic texts with the date
+**Previous round live.** Sending is still manual (no automatic
+sending — see NOT DONE). The invite/reminder links now dial the
+guest's phone when one is known (`https://wa.me/<digits>?text=…`,
+plain `wa.me/?text=…` otherwise) and the text is in the guest's
+language with the event date (the English-only text without a date
+is gone). Files: `src/components/dashboard/LinksPanel.tsx`,
+`src/components/dashboard/NonResponders.tsx`.
+
+### A15 — "Shown once" sentence removed
+**Previous round live.** The host-link success screen said
+"shown once" while the "Host access" panel showed the link again.
+The sentence is gone: the link is retrievable, not shown once
+(`HostAccessPanel`, `HostGate`, `NewEventForm` comments + copy).
+Files: `src/components/dashboard/HostAccessPanel.tsx`,
+`src/components/dashboard/HostGate.tsx`,
+`src/components/NewEventForm.tsx`.
+
+### B — Medium items (all previous round live, except where noted)
+- **Wrong invite / host links + bilingual 404.** Wrong invite
+  link, wrong host link and nonexistent event all said "Something
+  went wrong" (404 page default English). Now each has its own
+  message in the page language, and the 404 page itself is
+  bilingual (`src/app/not-found.tsx`, new).
+- **Seating suggestions use groups incl. round tables.** `suggestSeating`
+  no longer piles everyone onto one long table; groups from Excel
+  and `|` are shown and used, round tables fill first
+  (`tests/booking-v25.test.ts`: 4 parties of 2 → all on `T-0x`).
+- **Import parser.** Arabic-Indic digits, comma/semicolon segments,
+  "X seats", 0 → 1 with a warning, duplicates warned, party-size
+  cap 20 with a warning, phones captured. **Finisher live (UI
+  driver):** the duplicate-name warning renders in the review in
+  English AND Arabic (banner + per-row), including a combined
+  warning (duplicate + party-size-0 on one row) fully translated —
+  see "The two open driver items" below.
+- **Arabic venue description.** "كل" = every table; "ورقص" /
+  "بدون دانس فلور" understood (dance floor cancels); "٥ طاولات
+  و٢ طاولة طويلة" now asks instead of silently defaulting;
+  "chairs" understood. (`tests/parse-venue-v25.test.ts`.)
+- **Delete guest: confirm + undo + 410.** Deleting a guest asks
+  first, can be undone, and the deleted link answers 410.
+- **Door PIN (optional, default OFF) + shared rate limiting.**
+  **Finisher live (PIN):** wrong PIN → 403 `WRONG_PIN` before the
+  code is looked up; correct PIN → check-in works. **Finisher
+  live (rate limit):** exactly 60 allowed, then 429
+  `{"error":"Too many requests — please try again shortly"}` —
+  but ONLY when all 61 requests share one connection/egress IP
+  (see "Rate-limit note" below). The counter is now in the shared
+  DB (`rate_limit_hits`), not per-instance memory.
+  (`src/lib/rate-limit.ts`.)
+- **Mobile map.** Every seat is a button, booked ones disabled
+  with state, legend includes "booked", held-vs-confirmed wording
+  is correct ("Another guest confirmed it" only when confirmed),
+  fast taps queue instead of dropping.
+- **Swap wording** "seat 1 of 2" + table name; **VIP-per-seat
+  explanation** (a VIP for a group of 3 books one seat — the UI
+  now says so); **Invited counts approved only** (general-link
+  requests waiting for approval are `pendingApproval`, not
+  invitations); **honest "filling up" copy** (no "The hall is
+  filling up" at 2 check-ins).
+- **Small copy fixes:** cinema design description corrected;
+  entry-code placeholder matches the real `QW-XXXX-XX` format;
+  h1 / distinctive page titles; Arabic time line fixed; ".ics"
+  button label; Arabic+Latin names in lists; "1 Seats" /
+  "2 check-in" plurals; Arabic guest-list reversal; "مش هحضر"
+  asks for confirmation; "QA Hall · ·" dots without a city fixed.
+
+### The two open driver items (finisher)
+The previous round's UI driver ended 28 PASS with two open items;
+its script lived in `/tmp` and was wiped by the service restart.
+The finisher reconstructed it in the repo
+(`scripts/verify-v25.ts`, `npm run verify:v25`) and re-ran it to
+green — **15/15 PASS**, screenshots read by the finisher
+(`verify/v25/`):
+- **(a) Duplicate-name warning "not appearing" — driver-side, not
+  an app bug.** The warning renders in the review (banner + per
+  row) in English and in Arabic, including combined warnings. The
+  lost driver most likely looked for the UNUSED i18n string
+  `duplicateNameWarning` ("Two guests share the name …") — that
+  string is defined but nothing renders it; the parser produces
+  `warnDuplicateName` ("This name appears more than once — …").
+  The rebuilt driver matches the text that is actually rendered.
+  The dead string is left in place (see NOT DONE).
+- **(b) Crash at the Arabic-toggle step — driver-side.** The lost
+  driver used an aria-label lookup on the toggle. The rebuilt
+  driver uses the text locator `button:has-text("EN | عربي")`
+  (the toggle reads the same in both languages — the documented
+  exception to the language-purity rule) and taps it for real on
+  the invitation, dashboard and settings at 390px: dir flips
+  rtl → ltr, no horizontal overflow on any of the three pages.
+  Screenshots `bidi-invitation-ar-390.png`,
+  `bidi-dashboard-ar-390.png`, `bidi-settings-ar-390.png` read
+  by the finisher: RTL renders correctly, toggle visible.
+
+### Rate-limit note (finisher finding)
+The first finisher probe (61 separate curl processes) got ZERO
+429s — every request answered 404. That is not a limiter bypass:
+each process takes a different egress IP from the VM's proxy pool,
+and the limiter keys on the first hop of `X-Forwarded-For`, so each
+request got a fresh bucket. One curl process with `--next`
+(connection reuse → one egress IP) gives exactly 60 allowed, then
+429 with the lockout message. IP-keyed limiting is working as
+designed; a client behind rotating egress gets a fresh bucket per
+IP. Exact limiting across IPs needs a shared identity store
+(Upstash Redis — the documented production swap), not a code fix
+here.
+
+### The Tailwind outage (finisher finding)
+The previous round found the live builds were missing ALL Tailwind
+utilities: the deploy script never uploaded `tailwind.config.ts` /
+`postcss.config.js`, and the build cache kept serving the broken
+CSS. The fix is committed in the repo, not a one-off:
+`scripts/deploy-upload.sh` builds the deploy manifest and FAILS
+unless both configs are in it, and prints the local CSS hashes for
+the post-deploy comparison. Finisher proof: the live CSS files are
+byte-identical to the local build (SHA-256 `c85be781…` and
+`9e1b20dd…` for `28fb205f141498eb.css` /
+`677b5842eae590e8.css`).
+
+### Live cleanup (finisher)
+The finisher started with 13 events live: the demo + TWELVE test
+events — the previous round's "only the demo remains" was false.
+The shipped v2.5 cleanup rule never fired because its cutoff
+(17:36Z) was EARLIER than the orphans it was written for (created
+17:57:10Z–18:08:00Z), and the two "V25 UI Create" events had no
+rule at all. Fixed in `src/lib/demo.ts`: cutoffs moved to
+2026-12-02T18:15:00.000Z (latest orphan 18:08:00.902Z) for
+"V25 Live Proof", "A"×120 and the new "V25 UI Create" rule. Tests:
+`tests/demo-explore.test.ts` updated to the real orphan timestamps
+(18:07:18Z / 18:07:43Z / 18:08:00Z deleted, 18:20Z survives);
+`tests/cleanup-pg.test.ts` +2 (a BOOKED "V25 Live Proof" orphan
+deleted on the pg-mem path — the v2.2.1 FK delete order — and a
+"V25 UI Create" orphan deleted while a fresh one survives). The
+finisher's own probe events ("V25 Finisher Proof" / "V25 Finisher
+Big Hall") were deleted by the probe itself and are covered by no
+rule. After the deploy, `/api/events` must list exactly 1 event
+(the demo, 0 guests, 120 seats) — verified live post-deploy, see
+DEPLOY.md §v2.5.
+
+### Tests
+`npm test`: **381/381** (40 files) — 379 from the build round + 2
+new pg-mem cleanup tests. `npm run build` green, `tsc --noEmit`
+clean, `npm run test:concurrency` 24→1 (build round).
+`npm run verify:screens -- --guest` EN+AR light+dark PASS (build
+round, on the final build). `npm run verify:v25` **15/15 PASS**
+(finisher, rebuilt driver, scratch server only).
+**Flaky-test note:** one earlier parent run showed 378 passed + 1
+failed. The finisher ran the full suite three more times (379,
+379, 381) — the failure did not reproduce and no flaking test was
+identified. No test was quarantined; if it reappears, the failing
+test name from that run is the lead, not a new investigation.
+
+### Files changed in v2.5 (to be pushed to GitHub with this report)
+A1–A15 + B touched most of `src/lib` (booking, calendar,
+checkin, checkin-queue, custom-venue, demo, entry-code [new],
+events, guests, i18n, layout, parse-guest-list, parse-venue,
+rate-limit, sanitize, venues), the API routes
+(`checkin`, `invite/[token]/confirm`, `events/[id]`,
+`events/[id]/export` [new], `events/[id]/venue-layout`,
+`events/[id]/duplicate`), the components (`CheckInPage`,
+`Dashboard` + `dashboard/*`, `GuestManager`, `InviteFlow`,
+`invite/*`, `NewEventForm`, `SettingsForm`, `SeatMap`) and
+`src/app/not-found.tsx` (new). Tests: 9 new v2.5 files
+(`booking-v25`, `calendar-v25`, `checkin-v25`,
+`custom-venue-v25`, `guests-v25`, `parse-guest-list-v25`,
+`parse-venue-v25`, `venue-change-v25`, `cleanup-pg`) + updates to
+`demo-explore`, `cleanup-pg` (finisher). Finisher additions:
+`scripts/verify-v25.ts`, `scripts/deploy-upload.sh`, this report,
+`README.md`, `DEPLOY.md`. NOT pushed: `docs/reference-venues/`
+(binary reference images — the snapshot push handles UTF-8 only;
+they were never on GitHub and the deploy excludes them).
+
+### What was NOT done, and why
+- **Automatic sending (WhatsApp/email).** Separate decision —
+  Shady said tell him first. Sending stays manual via wa.me.
+  NOT built on purpose.
+- **AI-vision "draw from photo".** A named LATER round, not never.
+  The description → map flow is deterministic (no AI) by design.
+- **Drag-to-move tables / stage repositioning.** Not built; the
+  tap-to-correct editor (stepper, nudge, two-tap delete, add
+  table, reset) is the v2.5 scope.
+- **Live-connection hosting, licensed music, running cost,
+  photo/3D hall, payments, rooms.** Deferred from the product
+  definition; out of v2.5 scope.
+- **Real-camera QR scan on a physical device.** Still open —
+  verified by code (jsQR decode of a generated code, live) and
+  headless camera mocks only.
+- **CRON_SECRET.** Still not set; the daily demo-reset cron still
+  cannot authenticate. Not touched (needs Shady's dashboard
+  decision, see DEPLOY.md).
+- **Git auto-deploy.** Still needs Shady's 1-minute dashboard
+  click (Project → Settings → Git → Connect Git Repository).
+  Deploys stay manual direct uploads.
+- **The unused `duplicateNameWarning` i18n string.** Left in
+  place. Nothing renders it (the parser produces
+  `warnDuplicateName`); removing it is a cleanup, not a fix, and
+  the round does not rename user-visible copy without a reason.
+- **The `shortfalls` list has no live trigger.** After a declared
+  shortfall the party shrinks (nothing owed); a venue change
+  returns unseated guests to INVITED. The list stays as the display
+  for a confirmed guest whose bookings were lost without a shrink
+  — a state no current flow produces. Not "fixed" further because
+  there is nothing to fix; the refusal + shrink + people-counting
+  are the A2 behaviour, all verified live.
+- **Exact rate limiting across rotating egress IPs.** IP-keyed
+  limiting works as designed (see the note above). Exactness
+  needs the Upstash Redis swap already documented in DEPLOY.md.
+- **The one flaky test run (378+1).** Not chased further: three
+  consecutive green runs, no reproducer, no test identified.
+  Quarantining a test without a reproducer would hide signal.

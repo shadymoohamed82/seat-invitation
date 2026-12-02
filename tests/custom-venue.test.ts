@@ -216,7 +216,7 @@ describe("map edits and the booking lock", () => {
     expect(getVenue(venue.id)?.capacity).toBe(118);
   });
 
-  it("locks once a guest books — service throws, route answers 403", async () => {
+  it("a locked map needs confirmLocked — then booked guests keep their seats", async () => {
     const venue = makeCustomVenue();
     const event = createEvent({
       name: `Locked ${Date.now()}`,
@@ -228,9 +228,22 @@ describe("map edits and the booking lock", () => {
     holdSeat(guest.id, seat.id);
     confirmBooking(guest.id, "Meat", null);
     expect(isVenueLayoutLocked(event.id)).toBe(true);
-    expect(() => updateVenueLayout(event.id, LAYOUT)).toThrow(/locked/);
-    // Route-level: with the event's own host secret, the LOCK (not
-    // the gate) answers 403.
+    // Without the confirmation the edit is refused, plainly.
+    expect(() => updateVenueLayout(event.id, LAYOUT)).toThrow(/confirm/);
+    // With it, the map moves but the booked guest keeps their exact
+    // seat (same table label + seat number in the new layout).
+    const { event: updated, moved } = updateVenueLayout(event.id, LAYOUT, {
+      confirmLocked: true,
+    });
+    expect(updated.id).toBe(event.id);
+    expect(moved).toEqual([]);
+    const kept = listSeats(event.id).find(
+      (s) => s.tableLabel === seat.tableLabel && s.label === seat.label,
+    );
+    expect(kept?.status).toBe("BOOKED");
+    expect(kept?.bookedByGuestId).toBe(guest.id);
+    // Route-level: with the event's own host secret, a locked edit
+    // without confirmLocked answers 409 (not a dead 403).
     const { createEventWithHostSecret } = await import("@/lib/events");
     const { event: ev2, hostSecret: secret2 } = createEventWithHostSecret({
       name: `Locked Patch ${Date.now()}`,
@@ -250,9 +263,22 @@ describe("map edits and the booking lock", () => {
       },
     );
     const res = await updateLayoutRoute(req, { params: Promise.resolve({ id: ev2.id }) });
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(409);
     const data = await res.json();
-    expect(data.error).toMatch(/locked/);
+    expect(data.error).toMatch(/confirm/);
+    // ...and with confirmLocked it succeeds (200) and keeps the seat.
+    const req2 = new NextRequest(
+      `http://localhost/api/events/${ev2.id}/venue-layout?host=${secret2}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ layout: LAYOUT, confirmLocked: true }),
+      },
+    );
+    const res2 = await updateLayoutRoute(req2, { params: Promise.resolve({ id: ev2.id }) });
+    expect(res2.status).toBe(200);
+    const data2 = await res2.json();
+    expect(data2.moved).toEqual([]);
   });
 
   it("PATCH succeeds while unlocked (200) and replaces the tables", async () => {

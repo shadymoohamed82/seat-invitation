@@ -1,7 +1,29 @@
-import { listVenues } from "@/lib/venues";
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { getEvent } from "@/lib/events";
+import { getVenue, listBuiltInVenues } from "@/lib/venues";
 import SettingsForm from "@/components/SettingsForm";
 
 export const dynamic = "force-dynamic";
+
+// v2.5 (B): every page has its own title, in the active language.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  const event = getEvent(id);
+  return {
+    title: event
+      ? `${event.name} — ${dict.eventSettings}`
+      : `${dict.eventSettings} — ${dict.brand}`,
+  };
+}
 
 export default async function SettingsPage({
   params,
@@ -11,6 +33,16 @@ export default async function SettingsPage({
   const { id } = await params;
   // Theme choices come from the venues (each venue has its own theme);
   // the host picks one or keeps the venue's own.
-  const venues = listVenues();
+  // v2.5 (A12): built-ins + THIS event's own venue ONLY. The old code
+  // passed listVenues() — every custom hall on the database, so the
+  // theme picker showed other events' venues ("My hall - 110 seats",
+  // "QA Hall", "The Summit Hall"). A host must never see another
+  // event's hall here.
+  const venues = listBuiltInVenues();
+  const event = getEvent(id);
+  if (event) {
+    const own = getVenue(event.venueId);
+    if (own && !venues.some((v) => v.id === own.id)) venues.push(own);
+  }
   return <SettingsForm eventId={id} venues={venues} />;
 }

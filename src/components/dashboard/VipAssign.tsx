@@ -78,6 +78,17 @@ export default function VipAssign({
           {assignGuestId && !selectedSeat && (
             <p className="mt-2 text-sm font-semibold">{dict.vipTapSeat}</p>
           )}
+          {/* v2.5 (B): VIP for a group of 3 used to book ONE seat with
+              no explanation. VIP assigns one seat at a time — for a
+              group, the host assigns one seat per guest. */}
+          {(() => {
+            const picked = unseatedGuests.find((g) => g.id === assignGuestId);
+            return picked && picked.partySize > 1 ? (
+              <p className="mt-2 text-sm opacity-70">
+                {dict.vipGroupExplain.replace("{n}", String(picked.partySize))}
+              </p>
+            ) : null;
+          })()}
           {assignGuestId && selectedSeat && (
             <div className="mt-3 rounded-xl border p-3" style={{ background: theme.bg, borderColor: `${theme.gold}66` }}>
               <p className="text-sm font-semibold">

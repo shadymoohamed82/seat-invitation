@@ -49,6 +49,7 @@ import {
   cinemaSeatMapPos,
   longSeatDotPx,
   longSeatHitPx,
+  longTableRenderSize,
   rowSeatDotPx,
   rowSeatHitPx,
   seatDotPx,
@@ -283,12 +284,22 @@ export const SeatMap = memo(function SeatMap({
           // proves these do not overlap at desktop and phone widths.
           // A cinema row spans the full width of the map; its box is only
           // 6.5% tall (rows are 9.5% apart, so they never touch).
-          const widthPct = isRow ? 100 : isLong ? LONG_TABLE_W_PCT : ROUND_TABLE_W_PCT;
+          // v2.5 (A1): the map honours the table's own geometry — a
+          // compact round table renders smaller (scale), a long table
+          // renders at its seat-count height (hPct), and a horizontal
+          // long table swaps width and height (orient "h").
+          const scale = table.scale && table.scale > 0 && table.scale <= 1 ? table.scale : 1;
+          const longSize = isLong ? longTableRenderSize(table) : null;
+          const widthPct = isRow
+            ? 100
+            : isLong
+              ? longSize!.wPct
+              : ROUND_TABLE_W_PCT * scale;
           const heightPct = isRow
             ? CINEMA_ROW_BOX_H_PCT
             : isLong
-              ? LONG_TABLE_H_PCT
-              : ROUND_TABLE_H_PCT;
+              ? longSize!.hPct
+              : ROUND_TABLE_H_PCT * scale;
           return (
             <div
               key={table.id}
@@ -402,12 +413,24 @@ export const SeatMap = memo(function SeatMap({
                 } else if (isLong) {
                   // Vertical long table: seats run down both long sides.
                   // px sits just outside the box (overhang, % of box width).
-                  const half = Math.ceil(seats.length / 2);
-                  const side = i < half ? 0 : 1; // 0 = left side, 1 = right side
-                  const idx = side === 0 ? i : i - half;
-                  const count = side === 0 ? half : seats.length - half;
-                  px = side === 0 ? -LONG_TABLE_OVERHANG * 100 : 100 + LONG_TABLE_OVERHANG * 100;
-                  py = ((idx + 0.5) / count) * 100;
+                  // v2.5 (A1): a HORIZONTAL long table runs along the
+                  // bottom instead — seats run along the top and bottom
+                  // edges, 10% of the box height outside the slab.
+                  if (table.orient === "h") {
+                    const half = Math.ceil(seats.length / 2);
+                    const side = i < half ? 0 : 1; // 0 = top edge, 1 = bottom edge
+                    const idx = side === 0 ? i : i - half;
+                    const count = side === 0 ? half : seats.length - half;
+                    px = ((idx + 0.5) / count) * 100;
+                    py = side === 0 ? -LONG_TABLE_OVERHANG * 100 : 100 + LONG_TABLE_OVERHANG * 100;
+                  } else {
+                    const half = Math.ceil(seats.length / 2);
+                    const side = i < half ? 0 : 1; // 0 = left side, 1 = right side
+                    const idx = side === 0 ? i : i - half;
+                    const count = side === 0 ? half : seats.length - half;
+                    px = side === 0 ? -LONG_TABLE_OVERHANG * 100 : 100 + LONG_TABLE_OVERHANG * 100;
+                    py = ((idx + 0.5) / count) * 100;
+                  }
                 } else {
                   const angle = (i / seats.length) * Math.PI * 2 - Math.PI / 2;
                   px = 50 + 50 * Math.cos(angle) * SEAT_ORBIT;
@@ -453,6 +476,21 @@ export const SeatMap = memo(function SeatMap({
                     : compact
                       ? 24
                       : seatHitPx(mapWidth);
+                // v2.5 (B): EVERY seat is a button when the map is
+                // interactive — a seat booked by someone else is a
+                // DISABLED button, not a span, and its label says the
+                // state ("T-03, Seat 4 — Booked"). A screen reader (and
+                // a sighted guest tapping it) now knows it is taken
+                // instead of wondering why nothing happens.
+                const stateName =
+                  seat.status === "BOOKED"
+                    ? dict.booked
+                    : seat.status === "HELD"
+                      ? mine
+                        ? dict.heldForYou
+                        : dict.seatStateHeld
+                      : dict.free;
+                const ariaLabel = `${table.label}, ${seat.label} — ${stateName}`;
                 if (clickable) {
                   return (
                     <button
@@ -472,7 +510,27 @@ export const SeatMap = memo(function SeatMap({
                         height: hit,
                         transform: "translate(-50%, -50%)",
                       }}
-                      aria-label={`${table.label}, ${seat.label}`}
+                      aria-label={ariaLabel}
+                    >
+                      {dot}
+                    </button>
+                  );
+                }
+                if (onSeatClick) {
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      disabled
+                      className="absolute flex items-center justify-center rounded-full"
+                      style={{
+                        left: `${px}%`,
+                        top: `${py}%`,
+                        width: hit,
+                        height: hit,
+                        transform: "translate(-50%, -50%)",
+                      }}
+                      aria-label={ariaLabel}
                     >
                       {dot}
                     </button>
@@ -489,7 +547,7 @@ export const SeatMap = memo(function SeatMap({
                       height: hit,
                       transform: "translate(-50%, -50%)",
                     }}
-                    aria-label={`${table.label}, ${seat.label}`}
+                    aria-label={ariaLabel}
                   >
                     {dot}
                   </span>

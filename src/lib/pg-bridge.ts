@@ -214,7 +214,19 @@ parentPort.on('message', async (msg) => {
 init();
 `;
 
-const DEFAULT_TIMEOUT_MS = 10_000;
+/**
+ * Per-query timeout. 30s, not 10s: on 2026-12-02 the v2.5 suite flaked
+ * under parallel load (run 1: 373/379, run 2 on the same tree: 379/379
+ * in 27s) — a healthy-but-starved pg-mem worker took >10s to answer,
+ * `callOnce` killed it as "timed-out" while it was still alive, and
+ * killing the worker destroys the whole in-memory database, so every
+ * later query in that file failed with "relation does not exist". One
+ * slow query cascaded into six failures. A genuinely dead worker still
+ * fails, just later — the same trade-off the 30s ping timeout below
+ * already makes for cold starts, and on real Postgres the data lives
+ * server-side, so a killed worker loses nothing.
+ */
+const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_BUFFER_BYTES = 4 * 1024 * 1024;
 /**
  * First-ping timeout (see the COLD START note in the module header):

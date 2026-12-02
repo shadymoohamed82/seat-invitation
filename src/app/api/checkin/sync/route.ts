@@ -3,6 +3,7 @@ import { z } from "zod";
 import { syncCheckIns } from "@/lib/checkin";
 import { checkRateLimit, handleError, json, parseBody } from "@/lib/api";
 import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
+import { getEvent } from "@/lib/events";
 
 const syncSchema = z.object({
   events: z
@@ -17,6 +18,8 @@ const syncSchema = z.object({
         // The outbox carries the event scope with the scan (v1.4) —
         // a queued scan from one event's door stays scoped to it.
         eventId: idSchema.optional(),
+        // v2.5 (B): the door PIN rides with the queued scan.
+        pin: z.string().max(20).optional(),
       }),
     )
     .min(1)
@@ -29,6 +32,20 @@ export async function POST(req: NextRequest) {
   const body = await parseBody(req, syncSchema);
   if (!body.ok) return body.response;
   try {
+    // Door PIN (v2.5, B): same check as the single-scan route — a
+    // queued scan for a PIN-protected event without the right PIN is
+    // rejected outright, never checked in.
+    for (const e of body.data.events) {
+      if (e.eventId) {
+        const event = getEvent(e.eventId);
+        if (event?.doorPin && e.pin !== event.doorPin) {
+          return json(
+            { ok: false, error: "WRONG_PIN", message: "Wrong door PIN" },
+            403,
+          );
+        }
+      }
+    }
     const result = syncCheckIns(body.data.events);
     return json(result);
   } catch (err) {

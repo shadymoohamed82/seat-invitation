@@ -16,12 +16,11 @@
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
-import { formatEventDate, venueName } from "@/lib/i18n";
+import { formatEventDate, formatEventTime } from "@/lib/i18n";
 import type { Event, GuestView, Venue, VenueTheme } from "@/lib/types";
 
 export default function NonResponders({
   event,
-  venue,
   nonResponders,
   guestCount,
   reminded,
@@ -30,6 +29,8 @@ export default function NonResponders({
   theme,
 }: {
   event: Event;
+  /** Kept in the props (the dashboard passes it) — the v2.5
+      reminder text carries date + time instead of the venue. */
   venue: Venue;
   nonResponders: GuestView[];
   /** Total guests on the event — tells a real empty state from "no
@@ -50,13 +51,20 @@ export default function NonResponders({
 
   function remindUrl(guest: GuestView): string {
     const link = `${origin}/invite/${guest.token}`;
-    const message = dict.remindMessage
+    const date = new Date(event.date);
+    // v2.5 (A14): the reminder is in the guest's language, carries
+    // the date AND the time, and has no stray dash — and it dials
+    // the guest's phone when the host has one.
+    const message = dict.reminderMessage
       .replace("{name}", guest.name)
       .replace("{event}", event.name)
       .replace("{date}", dateText)
-      .replace("{venue}", venueName(venue, lang))
+      .replace("{time}", formatEventTime(date, lang))
       .replace("{link}", link);
-    return `https://wa.me/?text=${encodeURIComponent(message)}`;
+    const digits = (guest.phone ?? "").replace(/\D/g, "");
+    return digits
+      ? `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
   }
 
   // v1.5 (P0-2): the card below uses the venue's surface, not fixed

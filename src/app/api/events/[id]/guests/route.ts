@@ -16,6 +16,8 @@ const importSchema = z.object({
         name: z.string().max(500),
         partySize: z.number().int().min(1).max(20),
         group: z.string().max(80).nullable().optional(),
+        // v2.5 (A13): the phone rides with the row now.
+        phone: z.string().max(20).nullable().optional(),
       }),
     )
     .min(1)
@@ -41,7 +43,7 @@ export async function POST(
   try {
     const event = getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
-    const valid: { name: string; partySize: number; group: string | null }[] = [];
+    const valid: { name: string; partySize: number; group: string | null; phone: string | null }[] = [];
     const skipped: { name: string; reason: string }[] = [];
     for (const row of body.data.rows) {
       const parsed = nameSchema.safeParse(row.name);
@@ -56,6 +58,7 @@ export async function POST(
         name: parsed.data,
         partySize: row.partySize,
         group: row.group ? sanitizeText(row.group, 80) : null,
+        phone: row.phone ? sanitizeText(row.phone, 20) : null,
       });
     }
     const guests = valid.length > 0 ? saveGuests(id, valid) : [];

@@ -1,12 +1,12 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { deleteEvent, getDeletedEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, updateEventSettings, eventStats } from "@/lib/events";
+import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
+import { deleteEvent, getDeletedEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, eventStats } from "@/lib/events";
 import { listGuests } from "@/lib/guests";
 import { getVenue } from "@/lib/venues";
 import { getHostSecretHash, isHostRequest } from "@/lib/host-auth";
 import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { sweepExpiredHolds } from "@/lib/booking";
-import { customQuestionsSchema, eventDateSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 
 const themeSchema = z
   .object({
@@ -22,7 +22,8 @@ const themeSchema = z
 
 const settingsSchema = z.object({
   name: nameSchema.optional(),
-  date: eventDateSchema.optional(),
+  // v2.5 (A10): Settings refuses a past date, exactly like creation.
+  date: futureEventDateSchema.optional(),
   linkMode: z.enum(["private", "general"]).optional(),
   generalOpen: z.boolean().optional(),
   seatCap: z.number().int().min(0).max(1000).nullable().optional(),
@@ -31,6 +32,15 @@ const settingsSchema = z.object({
   customQuestions: customQuestionsSchema.optional(),
   inviteText: inviteTextSchema.nullable().optional(),
   themeOverride: themeSchema.optional(),
+  // v2.5 (B): door PIN — 4–8 digits, or null to clear it.
+  doorPin: z
+    .string()
+    .regex(/^\d{4,8}$/, "A door PIN is 4 to 8 digits")
+    .nullable()
+    .optional(),
+  // v2.5 (A9): the host's explicit "yes, delete it anyway" for a meal
+  // option guests already chose.
+  confirmMealRemoval: z.boolean().optional(),
 });
 
 export async function GET(
@@ -63,6 +73,9 @@ export async function GET(
       guests: host ? listGuests(id) : [],
       host,
       layoutLocked: isVenueLayoutLocked(id),
+      // v2.5 (B): the door page needs to know a PIN is set (never the
+      // PIN itself) so it can ask for it before any code works.
+      doorPinSet: event.doorPin !== null,
       // Whether the event has a host link at all (harmless to reveal —
       // the gate needs it to offer "create a host link" for legacy
       // events instead of "paste your link").
@@ -90,8 +103,36 @@ export async function PATCH(
     );
   }
   try {
-    const event = updateEventSettings(id, body.data);
-    return json({ event });
+    const current = getEvent(id);
+    if (!current) return errorResponse("Event not found", 404);
+    // v2.5 (A9): deleting a meal option guests already chose silently
+    // removed them from the meal counts. Now the server refuses
+    // unless the host confirmed with the count in front of them.
+    if (body.data.mealOptions) {
+      const removed = current.mealOptions.filter(
+        (m) => !body.data.mealOptions!.includes(m),
+      );
+      if (removed.length > 0 && !body.data.confirmMealRemoval) {
+        const counts = mealBookingCounts(id);
+        const affected = removed.filter((m) => (counts[m] ?? 0) > 0);
+        if (affected.length > 0) {
+          const detail = affected
+            .map((m) => `${m}: ${counts[m]} seat${counts[m] === 1 ? "" : "s"}`)
+            .join(", ");
+          return errorResponse(
+            `Guests already chose ${detail}. Deleting ${affected.length === 1 ? "this option" : "these options"} removes them from the meal counts — confirm to delete anyway.`,
+            409,
+          );
+        }
+      }
+    }
+    // v2.5 (A10): the response says whether the date moved, so the
+    // Settings screen can show the time-change notice (who is told).
+    const dateChanged =
+      body.data.date !== undefined && body.data.date !== current.date;
+    const { confirmMealRemoval: _confirm, ...patch } = body.data;
+    const event = updateEventSettings(id, patch);
+    return json({ event, dateChanged });
   } catch (err) {
     return handleError(err);
   }

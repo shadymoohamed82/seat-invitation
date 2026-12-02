@@ -87,6 +87,43 @@ export const SCRATCH_CLEANUP_RULES: Array<{ name: string; createdBefore: string 
   // 14:17:48Z) — the verification driver's own fresh event shares the
   // name but is created after the cutoff, so it is never touched.
   { name: "V24 Live Proof", createdBefore: "2026-12-02T14:20:00.000Z" },
+  // v2.4.3: the v2.4 live-verification driver's FIRST run crashed
+  // (a log() call missing its `ok` argument) after creating "V24
+  // Live Proof Run 2" and importing its 4 guests, before its delete
+  // step — and the rerun wrapper's `rm -f /tmp/live-event.json`
+  // deleted the saved host secret, so the delete API cannot remove
+  // it. Orphan id 0866d081-4aee-409e-ab33-966448649553, created
+  // 2026-12-02 14:50:32.149Z. Tight cutoff — the rerun's own event
+  // (b582886a, deleted by the driver itself) shares the name but is
+  // already gone, and no later event may carry this test name.
+  { name: "V24 Live Proof Run 2", createdBefore: "2026-12-02T14:55:00.000Z" },
+  // v2.5 live-verification run: every verification event is named
+  // "V25 Live Proof" on purpose, so one rule covers all of them if
+  // the driver's delete step is ever skipped or crashes.
+  //
+  // v2.5 FINISHER CORRECTION (2026-12-02, ~18:20Z): the cutoff below
+  // was 17:36Z and it NEVER FIRED — the orphans it was written for
+  // were actually created LATER than the comment assumed. The live
+  // list at finisher start showed twelve orphans, all created
+  // 17:57:10Z–18:08:00Z: five "V25 Live Proof" (4–5 guests each),
+  // five 120-char "A" names, and TWO "V25 UI Create" (the UI
+  // driver's create-flow runs — a name no rule covered at all).
+  // The cutoff is now 2026-12-02T18:15:00.000Z (latest orphan
+  // 18:08:00.902Z). The finisher's own verification events are named
+  // "V25 Finisher Proof" / "V25 Finisher Big Hall", are created
+  // after 18:15Z, and are deleted by the probe itself — no rule
+  // covers them, and a later cold start must never delete an event
+  // the finisher is still verifying.
+  { name: "V25 Live Proof", createdBefore: "2026-12-02T18:15:00.000Z" },
+  // The same crashed runs left the 120-char spaceless-name events
+  // ("A"×120, the A11 overflow proof) orphaned with their host
+  // secrets — a different name, so they need their own exact-name
+  // rule with the same cutoff.
+  { name: "A".repeat(120), createdBefore: "2026-12-02T18:15:00.000Z" },
+  // The UI driver's create-flow runs ("V25 UI Create", created
+  // 18:00:55Z and 18:08:00Z) — same crashed run, same lost secrets,
+  // uncovered name until this rule.
+  { name: "V25 UI Create", createdBefore: "2026-12-02T18:15:00.000Z" },
 ];
 
 export function cleanupLiveVerificationEvents(): number {

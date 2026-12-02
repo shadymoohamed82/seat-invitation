@@ -20,10 +20,15 @@ export default function ConfirmStep({
   theme,
   seatsSummary,
   holdExpiresAt,
+  heldCount,
   meal,
   note,
   busy,
   notice,
+  answers,
+  partyComing,
+  onAnswers,
+  onPartyComing,
   onMeal,
   onNote,
   onConfirm,
@@ -36,10 +41,18 @@ export default function ConfirmStep({
   theme: VenueTheme;
   seatsSummary: string;
   holdExpiresAt: string | null;
+  /** Held + already-booked seats for this guest (v2.5, A2). */
+  heldCount: number;
   meal: string | null;
   note: string;
   busy: boolean;
   notice: MapNotice | null;
+  /** The host's custom questions, answered here (v2.5, A4). */
+  answers: Record<string, string>;
+  /** How many of the party are coming, when fewer than invited. */
+  partyComing: number | null;
+  onAnswers: (answers: Record<string, string>) => void;
+  onPartyComing: (n: number | null) => void;
   onMeal: (meal: string) => void;
   onNote: (note: string) => void;
   onConfirm: () => void;
@@ -48,6 +61,15 @@ export default function ConfirmStep({
   onDismissNotice: () => void;
 }) {
   const { dict, lang } = useLang();
+  // v2.5 (A2): fewer seats held than the invitation covers — the
+  // guest says how many are actually coming instead of silently
+  // confirming a half-party. The server refuses a shortfall without
+  // this declaration, so the choice happens here, before confirming.
+  const shortfall = heldCount < guest.partySize;
+  const comingOptions = Array.from(
+    { length: guest.partySize - heldCount },
+    (_, i) => heldCount + i,
+  );
 
   return (
     <section className="rise mt-4">
@@ -74,6 +96,31 @@ export default function ConfirmStep({
             <HoldTimer expiresAt={holdExpiresAt} onExpire={onHoldExpired} />
           </p>
         )}
+        {shortfall && (
+          <div className="mt-4 rounded-xl border p-4" style={{ borderColor: `${theme.gold}66` }}>
+            <p className="text-sm font-semibold">
+              {dict.partyShortfallTitle
+                .replace("{held}", String(heldCount))
+                .replace("{party}", String(guest.partySize))}
+            </p>
+            <label className="mt-3 block">
+              <span className="text-sm font-semibold">{dict.comingCountLabel}</span>
+              <select
+                value={partyComing ?? heldCount}
+                onChange={(e) => onPartyComing(Number(e.target.value))}
+                className="mt-2 w-full rounded-xl border px-4 py-3"
+                style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+              >
+                {comingOptions.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="mt-2 text-xs opacity-70">{dict.comingCountHint}</p>
+          </div>
+        )}
         <h3 className="mt-6 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
         <div className="mt-4 grid grid-cols-2 gap-4">
           {event.mealOptions.map((m) => (
@@ -91,6 +138,27 @@ export default function ConfirmStep({
             </button>
           ))}
         </div>
+        {/* v2.5 (A4): the host's custom questions — saved in Settings
+            for years, never shown to the guest until now. */}
+        {event.customQuestions.length > 0 && (
+          <div className="mt-6">
+            <h3 className="font-serif text-xl font-semibold">{dict.hostQuestionsTitle}</h3>
+            {event.customQuestions.map((q) => (
+              <label key={q} className="mt-4 block">
+                <span className="text-sm font-semibold">{q}</span>
+                <input
+                  value={answers[q] ?? ""}
+                  onChange={(e) =>
+                    onAnswers({ ...answers, [q]: e.target.value })
+                  }
+                  maxLength={200}
+                  className="mt-2 w-full rounded-xl border px-4 py-3"
+                  style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+                />
+              </label>
+            ))}
+          </div>
+        )}
         <label className="mt-4 block">
           <span className="text-sm font-semibold">{dict.anythingWeShouldKnow}</span>
           <input

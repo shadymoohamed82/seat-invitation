@@ -98,6 +98,49 @@ describe("cleanupLiveVerificationEvents", () => {
     expect(cleanupLiveVerificationEvents()).toBe(0);
   });
 
+  it("also deletes the v2.4.3 orphan rule ('V24 Live Proof Run 2', tight cutoff)", () => {
+    // The v2.4 live-verification driver's first run crashed after
+    // creating the event + importing 4 guests, before its delete
+    // step, and the rerun wrapper deleted the saved host secret —
+    // same orphan pattern, new name. Tight cutoff: the orphan was
+    // created 2026-12-02 14:50:32.149Z; a same-name event created
+    // after the cutoff survives.
+    const orphan = makeEvent("V24 Live Proof Run 2");
+    setCreatedAt(orphan.id, "2026-12-02T14:50:32.149Z");
+    const newer = makeEvent("V24 Live Proof Run 2");
+    setCreatedAt(newer.id, "2026-12-02T15:10:00.000Z");
+    expect(cleanupLiveVerificationEvents()).toBe(1);
+    expect(getEvent(orphan.id)).toBeUndefined();
+    expect(getEvent(newer.id)).toBeTruthy();
+    expect(cleanupLiveVerificationEvents()).toBe(0);
+  });
+
+  it("also deletes the v2.5 rule ('V25 Live Proof', cutoff 2026-12-02T18:15)", () => {
+    // v2.5: every live-verification event shares this name on
+    // purpose, so one rule covers all of them if the driver's delete
+    // step is ever skipped. The cutoff was 17:36Z and never fired —
+    // the finisher found the orphans were actually created
+    // 17:57–18:08Z (five "V25 Live Proof", five 120-char "A" names,
+    // two "V25 UI Create"), so the cutoff moved to 18:15Z and the
+    // "V25 UI Create" name got its own rule. A same-name event
+    // created after the cutoff survives (the finisher's own runs
+    // use different names and are deleted by the probe itself).
+    const orphan = makeEvent("V25 Live Proof");
+    setCreatedAt(orphan.id, "2026-12-02T18:07:18.944Z");
+    const longName = makeEvent("A".repeat(120));
+    setCreatedAt(longName.id, "2026-12-02T18:07:43.611Z");
+    const uiCreate = makeEvent("V25 UI Create");
+    setCreatedAt(uiCreate.id, "2026-12-02T18:08:00.902Z");
+    const newer = makeEvent("V25 Live Proof");
+    setCreatedAt(newer.id, "2026-12-02T18:20:00.000Z");
+    expect(cleanupLiveVerificationEvents()).toBe(3);
+    expect(getEvent(orphan.id)).toBeUndefined();
+    expect(getEvent(longName.id)).toBeUndefined();
+    expect(getEvent(uiCreate.id)).toBeUndefined();
+    expect(getEvent(newer.id)).toBeTruthy();
+    expect(cleanupLiveVerificationEvents()).toBe(0);
+  });
+
   it("the cutoff is after the v2.1 verification run", () => {
     expect(LIVE_VERIFICATION_CUTOFF).toBe("2026-12-03T00:00:00.000Z");
     expect("2026-12-02T10:08:15.192Z" < LIVE_VERIFICATION_CUTOFF).toBe(true);

@@ -97,6 +97,9 @@ describe("duplicateEvent", () => {
       scannedAt: "2025-03-12T19:30:00.000Z",
     });
     expect(getEvent(source.id)).toBeTruthy();
+    // v2.5 (A2/A6): attendance counts PEOPLE by seats — the arrived
+    // guest holds 1 assigned seat, so 1 person has arrived (not a
+    // group of 1, and not 2 — their party of 2 only booked 1 seat).
     expect(eventStats(source.id).arrived).toBe(1);
 
     const { event } = duplicateEvent(source.id, {

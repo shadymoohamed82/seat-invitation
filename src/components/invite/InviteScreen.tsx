@@ -9,7 +9,7 @@
  */
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
-import { formatEventDate, formatEventTime, venueCity, venueName } from "@/lib/i18n";
+import { formatEventDate, formatEventTime, venueLine } from "@/lib/i18n";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 
 export default function InviteScreen({
@@ -19,6 +19,8 @@ export default function InviteScreen({
   seatsSummary,
   theme,
   busy,
+  declineArmed,
+  onCancelDecline,
   onChooseSeat,
   onDecline,
 }: {
@@ -29,6 +31,9 @@ export default function InviteScreen({
   seatsSummary: string;
   theme: VenueTheme;
   busy: boolean;
+  /** v2.5 (B): the first "Can't make it" tap arms the confirm. */
+  declineArmed: boolean;
+  onCancelDecline: () => void;
   onChooseSeat: () => void;
   onDecline: () => void;
 }) {
@@ -59,7 +64,7 @@ export default function InviteScreen({
       <p className="eyebrow mt-6" style={{ color: theme.gold }}>
         {dict.cordiallyInvited}
       </p>
-      <h1 className="font-script mt-4 text-6xl leading-tight" style={{ color: theme.ink }}>
+      <h1 className="font-script mt-4 break-words text-6xl leading-tight [overflow-wrap:anywhere]" style={{ color: theme.ink }}>
         <SansDigits text={event.name} />
       </h1>
       <div className="divider-diamond mx-auto mt-6 max-w-xs">
@@ -69,19 +74,23 @@ export default function InviteScreen({
       </div>
       {/* v2.4 (item 7): the guest name is serif — "Guest 1" rendered
           as "Guest I". Digits ride in a sans span (see ui.tsx). */}
-      <p className="mt-6 font-serif text-3xl font-bold">
+      <p className="mt-6 break-words font-serif text-3xl font-bold">
         <SansDigits text={guest.name} />
       </p>
       {event.inviteText && (
-        <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed opacity-80">
+        <p className="mx-auto mt-4 max-w-sm break-words text-sm leading-relaxed opacity-80">
           {event.inviteText}
         </p>
       )}
+      {/* v2.5 (B): the date + time line is bidi-isolated — in Arabic
+          the weekday, date and time used to garble ("الأحد، ٢٠ يونيو
+          ٢٠٢٧ · ٠٧:٠٠ م" rendered with the time in the wrong place).
+          Each run is isolated, the time stays LTR. */}
       <p className="mt-2 text-sm tracking-wide opacity-80">
-        {dateStr} · <span dir="ltr">{timeStr}</span>
+        <bdi>{dateStr}</bdi> · <span dir="ltr">{timeStr}</span>
       </p>
-      <p className="mt-1 text-sm opacity-70">
-        {venueName(venue, lang)} · {venueCity(venue, lang)}
+      <p className="mt-1 break-words text-sm opacity-70">
+        {venueLine(venue, lang)}
       </p>
       {/* v1.5 (P0-2): the reserved-seat box below uses the venue's
           surface, not fixed white — on the Summit Hall's dark
@@ -104,14 +113,42 @@ export default function InviteScreen({
       >
         {guest.mode === "assigned" ? dict.confirmYourSeat : dict.chooseYourSeat}
       </button>
-      <button
-        type="button"
-        onClick={onDecline}
-        disabled={busy}
-        className="mt-4 text-sm underline opacity-70"
-      >
-        {dict.cantMakeIt}
-      </button>
+      {/* v2.5 (B): "Can't make it" asks first — the first tap arms the
+          confirm ("Are you sure?"), the second declines. The armed
+          button says so and offers a way back. */}
+      {declineArmed ? (
+        <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: `${theme.gold}66`, background: theme.surface }}>
+          <p className="text-sm font-semibold">{dict.declineConfirmTitle}</p>
+          <p className="mt-1 text-xs opacity-70">{dict.declineConfirmBody}</p>
+          <div className="mt-3 flex gap-2">
+            <button
+              type="button"
+              onClick={onDecline}
+              disabled={busy}
+              className="flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"
+              style={{ borderColor: theme.burgundy, color: theme.burgundy }}
+            >
+              {dict.declineConfirmYes}
+            </button>
+            <button
+              type="button"
+              onClick={onCancelDecline}
+              className="btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold"
+            >
+              {dict.declineConfirmNo}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onDecline}
+          disabled={busy}
+          className="mt-4 text-sm underline opacity-70"
+        >
+          {dict.cantMakeIt}
+        </button>
+      )}
     </section>
   );
 }

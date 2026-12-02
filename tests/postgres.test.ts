@@ -45,6 +45,7 @@ import {
   withTransaction,
 } from "@/lib/db";
 import { createSyncPgClient, DEFAULT_PING_TIMEOUT_MS, resolvePgModulePath } from "@/lib/pg-bridge";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/lib/demo";
 import {
   createEvent,
@@ -52,6 +53,7 @@ import {
   eventStats,
   getEvent,
   listSeats,
+  mealBookingCounts,
 } from "@/lib/events";
 import { getGuestById, listGuests, saveGuests } from "@/lib/guests";
 import {
@@ -180,15 +182,17 @@ describe("booking engine on the Postgres path", () => {
   it("holds, then confirms + books in one step, with meal and status", () => {
     const event = makePgEvent(`PG Dinner ${Date.now()}`);
     const [guest] = saveGuests(event.id, [{ name: "PG Guest", partySize: 2 }]);
-    const seat = listSeats(event.id)[0];
-    const { seat: held, holdExpiresAt } = holdSeat(guest.id, seat.id);
+    // v2.5 (A2): a party of 2 confirms 2 seats.
+    const seats = listSeats(event.id).filter((s) => s.status === "FREE");
+    const { seat: held, holdExpiresAt } = holdSeat(guest.id, seats[0].id);
+    holdSeat(guest.id, seats[1].id);
     expect(held.status).toBe("HELD");
     expect(new Date(holdExpiresAt).getTime() - Date.now()).toBeGreaterThan(
       4 * 60_000,
     );
     const result = confirmBooking(guest.id, "Vegetarian", "No nuts");
-    expect(result.seats).toHaveLength(1);
-    expect(listSeats(event.id).find((s) => s.id === seat.id)?.status).toBe("BOOKED");
+    expect(result.seats).toHaveLength(2);
+    expect(listSeats(event.id).find((s) => s.id === seats[0].id)?.status).toBe("BOOKED");
     expect(getGuestById(guest.id)?.status).toBe("CONFIRMED");
     expect(getGuestById(guest.id)?.meal).toBe("Vegetarian");
   });
@@ -230,6 +234,24 @@ describe("booking engine on the Postgres path", () => {
     const result = confirmBooking(vip.id, "Vegetarian", null);
     expect(result.seats).toHaveLength(1);
     expect(getGuestById(vip.id)?.status).toBe("CONFIRMED");
+  });
+
+  it("mealBookingCounts counts per SEAT on the Postgres path (A9 guard)", () => {
+    // v2.5 live verification caught it: the A9 meal-delete guard
+    // 400'd on live Postgres with `column reference "meal" is
+    // ambiguous` — bookings AND guests both carry a `meal` column,
+    // and the query selected it bare. SQLite resolved it silently,
+    // so the SQLite tests never saw it. A 4-seat Meat booking must
+    // count as Meat × 4 here, on the pg path.
+    const event = makePgEvent(`PG Meals ${Date.now()}`);
+    const [four] = saveGuests(event.id, [{ name: "Four", partySize: 4 }]);
+    const [two] = saveGuests(event.id, [{ name: "Two", partySize: 2 }]);
+    const seats = listSeats(event.id).filter((s) => s.status === "FREE");
+    for (const s of seats.slice(0, 4)) holdSeat(four.id, s.id);
+    confirmBooking(four.id, "Meat", null);
+    for (const s of seats.slice(4, 6)) holdSeat(two.id, s.id);
+    confirmBooking(two.id, "Vegetarian", null);
+    expect(mealBookingCounts(event.id)).toEqual({ Meat: 4, Vegetarian: 2 });
   });
 
   it("the SUM/CASE + NOT IN + CAST shapes work on Postgres", () => {
@@ -283,6 +305,11 @@ describe("check-in on the Postgres path", () => {
   it("second scan returns the ORIGINAL entry time, never double-counts", () => {
     const event = makePgEvent(`PG Door ${Date.now()}`);
     const [guest] = saveGuests(event.id, [{ name: "Arriving", partySize: 1 }]);
+    // v2.5 (A6): check-in refuses a guest with no confirmed booking,
+    // so the guest confirms first — exactly as the door flow requires.
+    const seat = listSeats(event.id)[0];
+    holdSeat(guest.id, seat.id);
+    confirmBooking(guest.id, "Meat", null);
     const first = checkIn({
       operationId: newOperationId(),
       code: guest.entryCode!,
@@ -306,6 +333,10 @@ describe("check-in on the Postgres path", () => {
   it("replaying the same operation id is a no-op", () => {
     const event = makePgEvent(`PG Replay ${Date.now()}`);
     const [guest] = saveGuests(event.id, [{ name: "Replayer", partySize: 1 }]);
+    // v2.5 (A6): see above — confirm before checking in.
+    const seat = listSeats(event.id)[0];
+    holdSeat(guest.id, seat.id);
+    confirmBooking(guest.id, "Meat", null);
     const operationId = newOperationId();
     const first = checkIn({
       operationId,
@@ -490,5 +521,27 @@ describe("bridge cold-start behaviour (Vercel, 2026-12-02)", () => {
       bridge.close();
     }
     expect(Date.now() - started).toBeLessThan(5000);
+  });
+});
+
+describe("shared rate limiting on the Postgres path (v2.5, B)", () => {
+  it("the 61st attempt in a minute is rejected — the counter is shared, not per instance", () => {
+    // Live verification proved the in-memory limiter never trips on
+    // serverless (70 rapid check-ins, zero 429s — the burst spread
+    // across instances). The counter now lives in the shared DB:
+    // 60 allowed, the 61st rejected with a Retry-After.
+    const key = `checkin:pg-test:${Date.now()}`;
+    for (let i = 0; i < 60; i++) {
+      expect(checkRateLimit(key, 60, 60_000).allowed).toBe(true);
+    }
+    const denied = checkRateLimit(key, 60, 60_000);
+    expect(denied.allowed).toBe(false);
+    expect(denied.retryAfterSeconds).toBeGreaterThan(0);
+  });
+
+  it("a different key has its own budget", () => {
+    const key = `checkin:pg-test-other:${Date.now()}`;
+    expect(checkRateLimit(key, 60, 60_000).allowed).toBe(true);
+    expect(checkRateLimit(`checkin:pg-test-third:${Date.now()}`, 60, 60_000).allowed).toBe(true);
   });
 });

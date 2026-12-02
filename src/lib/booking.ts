@@ -38,8 +38,10 @@ export class BookingError extends Error {
   constructor(
     public code:
       | "SEAT_UNAVAILABLE"
+      | "SEAT_HELD"
       | "NO_VALID_HOLD"
       | "PARTY_LIMIT"
+      | "PARTY_SHORTFALL"
       | "GUEST_NOT_FOUND"
       | "GUEST_DECLINED"
       | "EVENT_NOT_FOUND"
@@ -122,6 +124,20 @@ export function holdSeat(
       )
       .run(guestId, expiresAt, seatId, guest.eventId, nowIso()).changes;
     if (changed === 0) {
+      // Held vs confirmed matters to the guest: "another guest
+      // confirmed it" when the seat was only HELD is the v2.5 B
+      // complaint — say which it is.
+      const current = row<{ status: string; held_by_guest_id: string | null }>(
+        tx
+          .prepare(`SELECT status, held_by_guest_id FROM seats WHERE id = ?`)
+          .get(seatId),
+      );
+      if (current?.status === "HELD") {
+        throw new BookingError(
+          "SEAT_HELD",
+          "That seat is held by another guest right now — it frees up if they don't confirm",
+        );
+      }
       throw new BookingError(
         "SEAT_UNAVAILABLE",
         "That seat was just taken — please pick another",
@@ -165,11 +181,25 @@ export function releaseHold(guestId: string, seatId: string): void {
  * already assigned to the guest (VIP: booked in advance) are confirmed in
  * place — their booking row just gets the meal. If any seat cannot be
  * booked, the whole confirmation rolls back.
+ *
+ * v2.5 (A2): a party must confirm its FULL party size. Confirming fewer
+ * seats than the invitation covers used to succeed silently (a party of
+ * 15 confirmed 4) and the hall under-booked. Now confirming short throws
+ * PARTY_SHORTFALL — unless the guest explicitly says fewer of them are
+ * coming (`partyComing` < party size): then the party size is reduced
+ * to the number confirmed, so the host sees the shortfall as a smaller
+ * party, never as missing seats. The guest's answers to the host's
+ * custom questions are stored with the confirmation (A4).
  */
 export function confirmBooking(
   guestId: string,
   meal: string | null,
   note: string | null,
+  opts?: {
+    answers?: Record<string, string>;
+    /** Fewer people are coming than the invitation covers. */
+    partyComing?: number;
+  },
 ): { seats: { tableLabel: string; seatLabel: string }[] } {
   const guest = getGuestById(guestId);
   if (!guest) throw new BookingError("GUEST_NOT_FOUND", "Guest not found");
@@ -187,7 +217,7 @@ export function confirmBooking(
   }
   const now = nowIso();
 
-  return withTransaction((tx) => {
+  const result = withTransaction((tx) => {
     const held = rows<Record<string, unknown>>(
       tx
         .prepare(
@@ -212,6 +242,21 @@ export function confirmBooking(
         "NO_VALID_HOLD",
         "Your hold expired — please pick a seat again",
       );
+    }
+    // v2.5 (A2): the shortfall is explicit or it is refused.
+    const heldCount = held.length + assigned.length;
+    const partyComing = opts?.partyComing;
+    if (heldCount < guest.partySize) {
+      if (
+        partyComing === undefined ||
+        partyComing !== heldCount ||
+        partyComing >= guest.partySize
+      ) {
+        throw new BookingError(
+          "PARTY_SHORTFALL",
+          `Your invitation covers ${guest.partySize} seats but only ${heldCount} are held — pick ${guest.partySize - heldCount} more, or say fewer of you are coming`,
+        );
+      }
     }
     const insertBooking = tx.prepare(
       `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES (?, ?, ?, ?, ?)`,
@@ -249,11 +294,29 @@ export function confirmBooking(
         seatLabel: seat.label as string,
       });
     }
+    // A declared shortfall shrinks the party (A2): the dashboard then
+    // counts the smaller party, and the missing seats were never
+    // promised to anyone.
+    if (partyComing !== undefined && partyComing < guest.partySize) {
+      tx.prepare(`UPDATE guests SET party_size = ? WHERE id = ?`).run(
+        partyComing,
+        guestId,
+      );
+    }
     tx.prepare(
       `UPDATE guests SET status = 'CONFIRMED', meal = ?, note = ? WHERE id = ?`,
     ).run(meal, note, guestId);
+    // The guest's answers to the host's custom questions (A4) ride
+    // in the same transaction as the booking — never half-saved.
+    if (opts?.answers && Object.keys(opts.answers).length > 0) {
+      tx.prepare(`UPDATE guests SET answers = ? WHERE id = ?`).run(
+        JSON.stringify(opts.answers),
+        guestId,
+      );
+    }
     return { seats };
   });
+  return result;
 }
 
 /** "Can't make it" — releases holds and bookings, marks the guest declined. */
@@ -364,15 +427,28 @@ export function swapGuestSeats(
 }
 
 /**
- * One-click seating suggestions (v1: simple, explainable rules).
- * - Fill the emptiest tables first (spread guests evenly).
- * - Keep a party together on one table when possible.
- * - VIP/front tables are suggested for VIP guests only.
+ * One-click seating suggestions (v2.5 — rewritten).
+ *
+ * The v1 rule said "emptiest first" but measured "most free seats",
+ * so the 20-seat long tables were always the emptiest — and every
+ * suggestion landed on the same long table, groups split across it.
+ * The rule now is, in order:
+ * 1. Keep a group together: a guest joins the table where their group
+ *    already sits (booked) or was just suggested, when it fits.
+ * 2. Best fit: among the tables that fit the whole party, the one
+ *    with the FEWEST free seats — a table fills up instead of every
+ *    party spreading onto the emptiest one.
+ * 3. Long tables are a last resort: they only take a party that does
+ *    not fit any round table (a party over 12), or when no round
+ *    table fits at all. A party of 2 never gets a 20-seat long table
+ *    while a round table has room.
+ * VIP/front tables are suggested for VIP guests only (unchanged).
  * Returns at most one suggestion per unseated party.
  */
 export function suggestSeating(eventId: string): {
   guestId: string;
   guestName: string;
+  group: string | null;
   tableLabel: string;
   seatLabels: string[];
 }[] {
@@ -383,6 +459,7 @@ export function suggestSeating(eventId: string): {
       .prepare(
         `SELECT * FROM guests
          WHERE event_id = ? AND status = 'INVITED' AND mode = 'choose'
+           AND (source != 'general' OR approved = 1)
            AND id NOT IN (SELECT DISTINCT booked_by_guest_id FROM seats WHERE booked_by_guest_id IS NOT NULL)
          ORDER BY created_at`,
       )
@@ -395,24 +472,65 @@ export function suggestSeating(eventId: string): {
                 SUM(CASE WHEN s.status = 'FREE' THEN 1 ELSE 0 END) AS free
          FROM tables t JOIN seats s ON s.table_id = t.id
          WHERE t.event_id = ? AND t.vip = 0
-         GROUP BY t.id ORDER BY free DESC, t.label`,
+         GROUP BY t.id ORDER BY t.label`,
       )
       .all(eventId),
   );
+  // Where each group already sits (booked seats), so the next member
+  // of the group joins them instead of starting a new table.
+  const groupTable = new Map<string, string>();
+  const seatedGroups = rows<{ group_name: string | null; label: string }>(
+    db
+      .prepare(
+        `SELECT g.group_name, t.label FROM bookings b
+         JOIN guests g ON g.id = b.guest_id
+         JOIN seats s ON s.id = b.seat_id
+         JOIN tables t ON t.id = s.table_id
+         WHERE g.event_id = ? AND g.group_name IS NOT NULL AND g.group_name != ''
+         ORDER BY b.created_at`,
+      )
+      .all(eventId),
+  );
+  for (const sg of seatedGroups) {
+    if (sg.group_name && !groupTable.has(sg.group_name)) {
+      groupTable.set(sg.group_name, sg.label);
+    }
+  }
   const suggestions: {
     guestId: string;
     guestName: string;
+    group: string | null;
     tableLabel: string;
     seatLabels: string[];
   }[] = [];
   const usedFree = new Map<string, number>();
+  const remaining = (t: Record<string, unknown>) =>
+    (t.free as number) - (usedFree.get(t.id as string) ?? 0);
   for (const guest of unseated) {
     const partySize = guest.party_size as number;
-    const table = tables.find((t) => {
-      const remaining =
-        (t.free as number) - (usedFree.get(t.id as string) ?? 0);
-      return remaining >= partySize;
-    });
+    const group = (guest.group_name as string | null) ?? null;
+    const fits = (t: Record<string, unknown>) => remaining(t) >= partySize;
+    let table: Record<string, unknown> | undefined;
+    // 1. The group's table, when it fits the whole party.
+    if (group) {
+      const gt = groupTable.get(group);
+      if (gt) table = tables.find((t) => t.label === gt && fits(t));
+    }
+    // 2. Best fit on a round table: fewest free seats that still fit.
+    if (!table) {
+      const roundFits = tables
+        .filter((t) => t.kind === "round" && fits(t))
+        .sort((a, b) => remaining(a) - remaining(b) || String(a.label).localeCompare(String(b.label)));
+      table = roundFits[0];
+    }
+    // 3. Long tables only when no round table fits (party over 12,
+    // or every round table too full) — again best fit first.
+    if (!table) {
+      const longFits = tables
+        .filter((t) => t.kind !== "round" && fits(t))
+        .sort((a, b) => remaining(a) - remaining(b) || String(a.label).localeCompare(String(b.label)));
+      table = longFits[0];
+    }
     if (!table) continue;
     const freeSeats = rows<{ label: string }>(
       db
@@ -429,9 +547,11 @@ export function suggestSeating(eventId: string): {
       table.id as string,
       (usedFree.get(table.id as string) ?? 0) + partySize,
     );
+    if (group) groupTable.set(group, table.label as string);
     suggestions.push({
       guestId: guest.id as string,
       guestName: guest.name as string,
+      group,
       tableLabel: table.label as string,
       seatLabels: freeSeats,
     });

@@ -114,6 +114,18 @@ export const eventDateSchema = z
     message: "That date could not be read — pick it from the calendar",
   });
 
+/**
+ * v2.5 (A10): the date for a NEW or RESCHEDULED event — it must not
+ * be in the past. Creation used to block this only in the form; the
+ * server accepted a past date, and Settings accepted one too (an
+ * event "finished" the moment it was saved). Both routes now use
+ * this schema, so the rule is one place.
+ */
+export const futureEventDateSchema = eventDateSchema.refine(
+  (v) => new Date(v).getTime() >= Date.now(),
+  { message: "That date is in the past — pick a future date and time" },
+);
+
 /** One meal option, sanitised (never stored with markup). */
 export const mealOptionSchema = z
   .string()

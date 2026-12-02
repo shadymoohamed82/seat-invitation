@@ -20,10 +20,20 @@
 import { getDb, row, withTransaction, nowIso } from "./db";
 import { newId } from "./tokens";
 import { getGuestByEntryCode } from "./guests";
+// Entry-code shape lives in a client-safe module (see entry-code.ts):
+// the door page imports it directly, so it must never pull in the
+// database layer. Re-exported here so server callers keep one import.
+export { ENTRY_CODE_RE, isEntryCodeFormat } from "./entry-code";
 
 export type CheckInResult =
   | { ok: true; guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; enteredAt: string; alreadyEntered: boolean }
-  | { ok: false; error: "NOT_FOUND" | "CONFLICT"; message: string };
+  | { ok: false; error: "NOT_FOUND" | "CONFLICT" | "NOT_CONFIRMED"; message: string };
+
+/** Entry-code shape: two letters, four alphanumerics, two alphanumerics
+ * ("QW-XR95-PP"). Client AND server use it: a code that cannot match
+ * is "invalid code" immediately — it must never reach the database,
+ * and never enter the offline outbox (v2.5, A7). Lives in
+ * ./entry-code (client-safe); re-exported above. */
 
 export interface CheckInEvent {
   operationId: string;
@@ -38,6 +48,8 @@ export interface CheckInEvent {
    * Omitted (a bare door device) means "any event", exactly as before.
    */
   eventId?: string;
+  /** v2.5 (B): the door PIN, when the host set one for the scoped event. */
+  pin?: string;
 }
 
 export function checkIn(event: CheckInEvent): CheckInResult {
@@ -83,6 +95,31 @@ export function checkIn(event: CheckInEvent): CheckInResult {
     // event must not reveal that it exists at all.
     if (event.eventId && guest.eventId !== event.eventId) {
       return { ok: false, error: "NOT_FOUND", message: "Unknown entry code" };
+    }
+
+    // v2.5 (A6): only a guest WITH a booking may enter. An
+    // invited-but-unconfirmed guest with no booking used to be let in
+    // and counted confirmed while their table stayed empty — the door
+    // invented a confirmation the guest never made. Now the door
+    // refuses with "no confirmed booking", and attendance still
+    // counts only confirmed guests, by seats.
+    // One exception: a guest whose seat the HOST already booked for
+    // them (VIP assign) — the host confirmed that booking by
+    // assigning it, so the door honours it even if the guest never
+    // tapped confirm themselves. The table is not empty.
+    if (guest.status !== "CONFIRMED" && guest.status !== "ARRIVED") {
+      const booked = row<{ n: number }>(
+        tx
+          .prepare(`SELECT COUNT(*) AS n FROM bookings WHERE guest_id = ?`)
+          .get(guest.id),
+      );
+      if ((booked?.n ?? 0) === 0) {
+        return {
+          ok: false,
+          error: "NOT_CONFIRMED",
+          message: "This guest has no confirmed booking",
+        };
+      }
     }
 
     // Layer 2 — semantic idempotency: already entered → original time.
@@ -158,19 +195,31 @@ export function checkIn(event: CheckInEvent): CheckInResult {
 /** Batch sync for the device outbox — per-event results, never all-or-nothing. */
 export function syncCheckIns(events: CheckInEvent[]): {
   accepted: { operationId: string; result: CheckInResult }[];
-  rejected: { operationId: string; reason: string }[];
+  rejected: { operationId: string; reason: string; error: string; permanent: boolean }[];
 } {
   const accepted: { operationId: string; result: CheckInResult }[] = [];
-  const rejected: { operationId: string; reason: string }[] = [];
+  const rejected: { operationId: string; reason: string; error: string; permanent: boolean }[] = [];
   for (const event of events) {
     try {
       const result = checkIn(event);
       if (result.ok) accepted.push({ operationId: event.operationId, result });
-      else rejected.push({ operationId: event.operationId, reason: result.message });
+      else
+        rejected.push({
+          operationId: event.operationId,
+          reason: result.message,
+          error: result.error,
+          // v2.5 (A7): an unknown code or a guest with no confirmed
+          // booking will NEVER succeed on retry — keeping it queued
+          // made "Sync now" look broken forever. Only a transient
+          // failure (a throw above) stays queued.
+          permanent: result.error === "NOT_FOUND" || result.error === "NOT_CONFIRMED",
+        });
     } catch (err) {
       rejected.push({
         operationId: event.operationId,
         reason: err instanceof Error ? err.message : "Unknown error",
+        error: "ERROR",
+        permanent: false,
       });
     }
   }

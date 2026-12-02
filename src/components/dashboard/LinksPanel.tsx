@@ -20,6 +20,7 @@
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton } from "@/components/ui";
+import { formatEventDate, formatEventTime } from "@/lib/i18n";
 import type { Event, GuestView, VenueTheme } from "@/lib/types";
 
 export default function LinksPanel({
@@ -40,11 +41,28 @@ export default function LinksPanel({
   const generalLink = `${origin}/invite/general/${event.id}`;
   const shown = guests.slice(0, 8);
 
+  // v2.5 (A14): the invite text is in the guest's language AND
+  // carries the date — the old one was English even in Arabic and
+  // had no date. The wa.me link dials the guest's phone when the
+  // host has one (from import or manual entry); without a number it
+  // opens WhatsApp's picker, as before.
   function inviteMessage(guest: GuestView): string {
     const link = `${origin}/invite/${guest.token}`;
-    return lang === "ar"
-      ? `مرحباً ${guest.name}! هذه دعوتك إلى ${event.name}: ${link}`
-      : `Hi ${guest.name}! Here is your invitation to ${event.name}: ${link}`;
+    const date = new Date(event.date);
+    return dict.inviteMessage
+      .replace("{name}", guest.name)
+      .replace("{event}", event.name)
+      .replace("{date}", formatEventDate(date, lang))
+      .replace("{time}", formatEventTime(date, lang))
+      .replace("{link}", link);
+  }
+
+  function whatsAppHref(guest: GuestView): string {
+    const digits = (guest.phone ?? "").replace(/\D/g, "");
+    const text = encodeURIComponent(inviteMessage(guest));
+    return digits
+      ? `https://wa.me/${digits}?text=${text}`
+      : `https://wa.me/?text=${text}`;
   }
 
   const modeButton = (mode: "private" | "general", label: string) => (
@@ -99,7 +117,7 @@ export default function LinksPanel({
                     <span className="flex shrink-0 gap-2">
                       <CopyButton text={link} label={dict.copyLink} />
                       <a
-                        href={`https://wa.me/?text=${encodeURIComponent(inviteMessage(g))}`}
+                        href={whatsAppHref(g)}
                         target="_blank"
                         rel="noreferrer"
                         className="rounded-full px-3 py-1.5 text-xs font-bold"

@@ -14,7 +14,7 @@
  */
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
-import { formatEventDate, formatEventTime, venueCity, venueName } from "@/lib/i18n";
+import { formatEventDate, formatEventTime, venueLine } from "@/lib/i18n";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
 
 export function DeclinedScreen({
@@ -69,9 +69,9 @@ export function WaitingScreen({
       </h2>
       <p className="mt-4 text-sm opacity-80">{dict.waitingApprovalWhy}</p>
       <p className="mt-4 text-sm opacity-80">
-        {dateStr} · <span dir="ltr">{timeStr}</span>
+        <bdi>{dateStr}</bdi> · <span dir="ltr">{timeStr}</span>
         <br />
-        {venueName(venue, lang)} · {venueCity(venue, lang)}
+        {venueLine(venue, lang)}
       </p>
       <p className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold">
         <span

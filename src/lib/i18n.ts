@@ -91,6 +91,7 @@ const en = {
   name: "Name",
   partySize: "Seats",
   group: "Group",
+  groupLabel: "Group",
   warning: "Needs attention",
   invitationLinks: "Invitation links",
   privatePerGuest: "Private per guest",
@@ -246,6 +247,99 @@ const en = {
   errorTitle: "Something went wrong",
   errorWhy: "We couldn't finish that. Nothing was saved.",
   errorNext: "Try again — if it keeps happening, refresh the page.",
+  // v2.5 — held vs confirmed, shortfall, removed guests, door PIN,
+  // invalid codes, camera errors, CSV, venue change, saved feedback.
+  seatHeldTitle: "That seat is held right now",
+  seatHeldWhy:
+    "Another guest is holding it — it frees up if they don't confirm within 5 minutes.",
+  seatHeldNext: "Pick another gold seat, or wait a moment and try again.",
+  partyShortfallTitle: "You held {held} of {party} seats",
+  partyShortfallWhy:
+    "Your invitation covers {party} seats and only {held} are held. Hold the rest, or tell us fewer of you are coming.",
+  partyShortfallNext:
+    "Pick the missing seats on the map, or choose how many are coming below.",
+  comingCountLabel: "How many of you are coming?",
+  comingCountHint: "Fewer than your invitation covers — the host will see the shortfall.",
+  hostQuestionsTitle: "A few questions from the host",
+  declineConfirmTitle: "Are you sure you can't make it?",
+  declineConfirmBody:
+    "Your seat will be released for someone else. Your link stays valid if you change your mind.",
+  declineConfirmYes: "Yes, I can't make it",
+  declineConfirmNo: "Keep my invitation",
+  guestRemovedTitle: "This invitation was removed",
+  guestRemovedWhy: "The host removed {guest} from “{event}”.",
+  invalidHostLinkTitle: "This host link doesn't work",
+  invalidHostLinkWhy:
+    "The link may be mistyped, or it was replaced — ask the person who created the event for the current link.",
+  seatStateHeld: "Held",
+  checkinsStarted: "Check-ins have started",
+  invalidCodeTitle: "That code doesn't look right",
+  invalidCodeWhy:
+    "Entry codes look like QW-XXXX-XX — two letters, four characters, two letters.",
+  invalidCodeNext: "Check the code on the guest's card and type it again.",
+  noCameraTitle: "No camera found",
+  noCameraWhy: "This device has no camera — type the entry code instead.",
+  cameraDeniedTitle: "Camera blocked",
+  cameraDeniedWhy:
+    "The browser blocked camera access — allow it in your browser settings, or type the entry code instead.",
+  cameraErrorTitle: "The camera couldn't start",
+  cameraErrorWhy: "Something went wrong with the camera — type the entry code instead.",
+  entryCodePlaceholder: "QW-XXXX-XX",
+  doorPinLabel: "Door PIN",
+  doorPinHint:
+    "Optional — when set, the door page asks for this PIN before checking anyone in.",
+  doorPinPlaceholder: "4–8 digits",
+  doorPinWrong: "Wrong PIN — try again.",
+  notConfirmedTitle: "No confirmed booking",
+  notConfirmedWhy:
+    "This guest hasn't confirmed a seat yet — their code only works once they confirm.",
+  notConfirmedNext: "Ask the guest to confirm from their invitation link first.",
+  csvExport: "Download guest list (CSV)",
+  phoneLabel: "Phone",
+  phonePlaceholder: "WhatsApp number, e.g. +20 100 123 4567",
+  guestRemovedNotice: "{name} was removed",
+  guestRemovedUndo: "Undo",
+  guestAnswers: "Answers",
+  guestNote: "Note",
+  removeGuestConfirm: "Remove {name}?",
+  shortfallsTitle: "Fewer seats than invited",
+  shortfallLine: "{name} — {booked} of {party} seats ({missing} short)",
+  savedToast: "Saved",
+  cancel: "Cancel",
+  timeChangeNotice:
+    "Guests are not told automatically when the time changes — send them the new time with the invite link.",
+  nameLimitHint: "Up to 120 characters.",
+  assumedCheck:
+    "Some details were assumed from your description — check them in the form below before continuing.",
+  venueChangeTitle: "Change venue",
+  venueChangeConfirm: "Change the venue — booked seats may move",
+  currentVenue: "current",
+  venueChangeWarning:
+    "Guests already booked keep their seats when the new hall has them. Guests whose seat disappears go back to picking a seat — their link tells them.",
+  venueChangedMoved: "{name} went back to picking a seat",
+  mapLockedEdit:
+    "Seats are already booked — you can still change the map, but booked guests keep their seats when the new map has them.",
+  mealDeleteWarning:
+    "This meal is chosen by {seats} seats. Deleting it removes those guests from the meal count.",
+  mealDeleteConfirm: "Delete anyway",
+  themeLineCinema: "Dark cinema rows under a big screen — a film-night feel",
+  inviteMessage:
+    "Hi {name}! You're invited to {event} on {date} at {time}. Pick your seat here: {link}",
+  reminderMessage:
+    "Hi {name}! Reminder: {event} is on {date} at {time}. Your seat is waiting: {link}",
+  swapSeatOf: "{name} — seat {n} of {total} at {table}",
+  vipGroupExplain:
+    "VIP assigns one seat at a time. For a group of {n}, assign {n} seats — each guest confirms their own meal.",
+  notFoundTitle: "This page doesn't exist",
+  notFoundWhy: "The link may be wrong, or the page was removed.",
+  notFoundBack: "Back to the home page",
+  yourInvitation: "Your invitation",
+  seatOne: "seat",
+  seatMany: "seats",
+  checkinOne: "check-in",
+  checkinMany: "check-ins",
+  duplicateNameWarning:
+    "Two guests share the name “{name}” — check they are different people.",
   nameRequired: "Please enter a name.",
   nameRequiredWhy: "The host needs a name to know who is coming.",
   eventNameRequired: "Please name the event.",
@@ -290,17 +384,20 @@ const en = {
   hostGateTitle: "This is the host's dashboard",
   hostGateWhy:
     "Only the host's link opens this page. Paste your host link or secret below — or create a host link if this event has none yet.",
+  // v2.5 (A15): the "shown once" sentence is GONE — the host link
+  // stays retrievable in the host-gated Host access panel, so the
+  // copy says where it lives instead of warning it will vanish.
   hostGateWhereFrom:
-    "The host link was shown once when the event was created — ask the person who created the event for it.",
+    "The host link lives on the dashboard, in the Host access panel — ask the person who created the event for it.",
   hostGatePlaceholder: "Paste the host link or secret…",
   hostGateButton: "Open dashboard",
   hostGateNoLink: "No host link for this event yet?",
   hostGateCreate: "Create a host link",
-  hostGateCreated: "Host link created — save it now. It is shown only once.",
+  hostGateCreated: "Host link created — save it now.",
   // v2.4 (item 3): the creation success panel sits at the top of the
-  // page — this is the warning inside it, impossible to miss.
+  // page — this is the note inside it, impossible to miss.
   hostLinkSaveWarning:
-    "Save this link now — it is shown once and cannot be shown again.",
+    "Save this link now — it also lives in the Host access panel on your dashboard.",
   hostGateWrong: "That link doesn't work for this event — check it and try again.",
   // Invitation links, explained (v1.2 — the P0-1 fix).
   privateLinksWhat:
@@ -314,8 +411,6 @@ const en = {
   remindWhat:
     "Remind opens WhatsApp with a ready message — you pick the guest and send it yourself. Nothing is sent automatically.",
   remindOpened: "Reminder ready",
-  remindMessage:
-    "Hi {name}! A quick reminder about {event} — {date} at {venue}. Your personal invitation: {link}",
   // Disabled buttons must say why (v1.2 — P1-4).
   pickMealFirst: "Pick a meal to continue.",
   enterNameFirst: "Enter your name to continue.",
@@ -381,7 +476,7 @@ const en = {
   // rule as noGuestsWaiting above.
   noGuestsSeats: "No guests yet — add guests first.",
   noSeated: "No one has a seat yet — seats appear here once guests book.",
-  suggestionsWhat: "We fill the emptiest tables first and keep groups together.",
+  suggestionsWhat: "We fill tables up before opening a new one, and keep groups together.",
   // Meal limits, explained where the button goes quiet (v1.3).
   mealRequired: "At least one meal is required — the guest picks one when they confirm.",
   mealMax: "Up to 6 meal options.",
@@ -407,6 +502,10 @@ const en = {
   warnNoName: "Could not read a name from this line.",
   warnOnlyNumber: "This line is only a number — no name found.",
   warnShortName: "Name looks too short — please check it.",
+  warnPartyZero: "Party size 0 doesn't make sense — counted as 1 seat.",
+  warnPartyCap: "Party size over 20 — capped at 20 seats.",
+  warnDuplicateName:
+    "This name appears more than once — check it isn't the same guest twice.",
   skippedNameReason:
     "The name is empty or unreadable after removing markup — fix it on the review screen.",
   // Venue-photo problems (validator / upload route / resizer, English).
@@ -432,7 +531,7 @@ const en = {
     "Names only — nobody is booked yet, and everyone gets a fresh invitation link.",
   duplicateNoGuests: "No guests on this event.",
   duplicateCreated:
-    "Copy created — save the host link now. It is shown only once.",
+    "Copy created — save the host link now.",
   inviteTextPlaceholder: "e.g. We can't wait to celebrate with you!",
   noCap: "No cap",
   vipSelectedSeat: "Selected seat",
@@ -479,6 +578,26 @@ const en = {
   customDrawFailedWhy:
     "Check the numbers — the hall may be too big for this version, or the long tables may not fit beside the round ones.",
   customDrawFailedNext: "Change the numbers below and draw again.",
+  // v2.5 (A1): the hall generator's refusal reasons — the exact
+  // strings validateHallSpec throws, so the creation form can show
+  // the REASON instead of the generic "couldn't draw that hall".
+  // {max}/{total} are numbers, filled in by translateKnownMessage.
+  hallRoundRange: "Round tables must be between 0 and {max}.",
+  hallRoundSeats: "Round tables hold 6 to 12 seats.",
+  hallLongRange: "Long tables must be 0 to {max}.",
+  hallLongSeats: "Long tables hold 6 to 20 seats.",
+  hallVipRange: "VIP tables must be between 0 and 4.",
+  hallDanceFloorBool: "Dance floor must be on or off.",
+  hallNeedsTable: "A hall needs at least one table.",
+  hallVipMore: "There are more VIP tables than round tables.",
+  hallTooManySeats:
+    "This version draws up to {max} seats — this hall would have {total}. Use fewer tables or fewer seats per table.",
+  hallLongNoFit17:
+    "Long tables do not fit beside 17 or more round tables — the five columns fill the room. Use 16 round tables or fewer, or drop the long tables.",
+  hallLongOneOnly:
+    "Only one long table fits beside 9 to 16 round tables — it lies along the bottom of the hall. Use 8 round tables or fewer for more long tables, or keep just one.",
+  hallLongTooTall:
+    "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables.",
   tableRound: "Table {label} · Round table",
   tableLong: "Table {label} · Long table",
   moveUp: "Move up",
@@ -588,6 +707,7 @@ const ar: Dict = {
   name: "الاسم",
   partySize: "المقاعد",
   group: "المجموعة",
+  groupLabel: "المجموعة",
   warning: "يحتاج مراجعة",
   invitationLinks: "روابط الدعوة",
   privatePerGuest: "رابط خاص لكل ضيف",
@@ -729,6 +849,99 @@ const ar: Dict = {
   errorTitle: "حدث خطأ ما",
   errorWhy: "تعذّر إكمال ذلك. لم يتم حفظ أي شيء.",
   errorNext: "حاول مجدداً — وإذا تكرر الأمر، حدّث الصفحة.",
+  // v2.5 — محجوز مؤقتاً مقابل مؤكد، النقص، ضيوف أُزيلوا، الرقم السري
+  // للباب، أكواد غير صحيحة، أخطاء الكاميرا، CSV، تغيير القاعة، تأكيد الحفظ.
+  seatHeldTitle: "هذا المقعد محجوز مؤقتاً الآن",
+  seatHeldWhy:
+    "ضيف آخر يحجزه مؤقتاً — يتحرر إذا لم يؤكد خلال 5 دقائق.",
+  seatHeldNext: "اختر مقعداً ذهبياً آخر، أو انتظر لحظة وحاول مجدداً.",
+  partyShortfallTitle: "حجزت {held} من {party} مقاعد",
+  partyShortfallWhy:
+    "دعوتك تغطي {party} مقاعد وحجزت {held} فقط. احجز الباقي، أو أخبرنا أن عددكم أقل.",
+  partyShortfallNext:
+    "اختر المقاعد الناقصة من الخريطة، أو اختر عدد القادمين بالأسفل.",
+  comingCountLabel: "كم عدد القادمين منكم؟",
+  comingCountHint: "أقل من عدد دعوتك — سيرى المضيف النقص.",
+  hostQuestionsTitle: "بعض الأسئلة من المضيف",
+  declineConfirmTitle: "هل أنت متأكد أنك لن تحضر؟",
+  declineConfirmBody:
+    "سيتم تحرير مقعدك لضيف آخر. رابطك يبقى صالحاً إذا غيّرت رأيك.",
+  declineConfirmYes: "نعم، لن أحضر",
+  declineConfirmNo: "احتفظ بدعوتي",
+  guestRemovedTitle: "تمت إزالة هذه الدعوة",
+  guestRemovedWhy: "أزال المضيف {guest} من «{event}».",
+  invalidHostLinkTitle: "رابط المضيف هذا لا يعمل",
+  invalidHostLinkWhy:
+    "قد يكون الرابط مكتوباً بشكل خاطئ، أو تم استبداله — اطلب الرابط الحالي من الشخص الذي أنشأ الفعالية.",
+  seatStateHeld: "محجوز مؤقتاً",
+  checkinsStarted: "بدأ تسجيل الدخول",
+  invalidCodeTitle: "هذا الكود لا يبدو صحيحاً",
+  invalidCodeWhy:
+    "أكواد الدخول تبدو مثل QW-XXXX-XX — حرفان، ثم أربعة أحرف، ثم حرفان.",
+  invalidCodeNext: "تحقق من الكود على بطاقة الضيف واكتبه مجدداً.",
+  noCameraTitle: "لم يتم العثور على كاميرا",
+  noCameraWhy: "هذا الجهاز ليس به كاميرا — اكتب كود الدخول بدلاً من ذلك.",
+  cameraDeniedTitle: "الكاميرا محظورة",
+  cameraDeniedWhy:
+    "منع المتصفح الوصول إلى الكاميرا — اسمح به من إعدادات المتصفح، أو اكتب كود الدخول بدلاً من ذلك.",
+  cameraErrorTitle: "تعذّر تشغيل الكاميرا",
+  cameraErrorWhy: "حدث خطأ ما مع الكاميرا — اكتب كود الدخول بدلاً من ذلك.",
+  entryCodePlaceholder: "QW-XXXX-XX",
+  doorPinLabel: "الرقم السري للباب",
+  doorPinHint:
+    "اختياري — عند تعيينه، تطلب صفحة الباب هذا الرقم قبل تسجيل دخول أي ضيف.",
+  doorPinPlaceholder: "4–8 أرقام",
+  doorPinWrong: "الرقم خطأ — حاول مجدداً.",
+  notConfirmedTitle: "لا يوجد حجز مؤكد",
+  notConfirmedWhy:
+    "هذا الضيف لم يؤكد مقعداً بعد — كوده يعمل فقط بعد التأكيد.",
+  notConfirmedNext: "اطلب من الضيف التأكيد من رابط دعوته أولاً.",
+  csvExport: "تنزيل قائمة الضيوف كملف",
+  phoneLabel: "الهاتف",
+  phonePlaceholder: "رقم واتساب، مثال +20 100 123 4567",
+  guestRemovedNotice: "تمت إزالة {name}",
+  guestRemovedUndo: "تراجع",
+  guestAnswers: "الإجابات",
+  guestNote: "ملاحظة",
+  removeGuestConfirm: "إزالة {name}؟",
+  shortfallsTitle: "مقاعد أقل من الدعوة",
+  shortfallLine: "{name} — {booked} من {party} مقاعد (ينقص {missing})",
+  savedToast: "تم الحفظ",
+  cancel: "إلغاء",
+  timeChangeNotice:
+    "لا يتم إخبار الضيوف تلقائياً عند تغيير الوقت — أرسل لهم الوقت الجديد مع رابط الدعوة.",
+  nameLimitHint: "حتى 120 حرفاً.",
+  assumedCheck:
+    "تم افتراض بعض التفاصيل من وصفك — تحقق منها في النموذج بالأسفل قبل المتابعة.",
+  venueChangeTitle: "تغيير القاعة",
+  venueChangeConfirm: "غيّر القاعة — قد تتحرك المقاعد المحجوزة",
+  currentVenue: "الحالية",
+  venueChangeWarning:
+    "الضيوف المحجوزون يحتفظون بمقاعدهم إذا وجدت في القاعة الجديدة. ومن يختفي مقعده يعود لاختيار مقعد — ورابطه يخبره بذلك.",
+  venueChangedMoved: "عاد {name} لاختيار مقعد",
+  mapLockedEdit:
+    "المقاعد محجوزة بالفعل — يمكنك تغيير الخريطة، لكن الضيوف المحجوزين يحتفظون بمقاعدهم إذا وجدت في الخريطة الجديدة.",
+  mealDeleteWarning:
+    "هذه الوجبة مختارة من {seats} مقاعد. حذفها يزيل هؤلاء الضيوف من عدّ الوجبات.",
+  mealDeleteConfirm: "احذف على أي حال",
+  themeLineCinema: "صفوف سينما داكنة تحت شاشة كبيرة — أجواء ليلة سينمائية",
+  inviteMessage:
+    "مرحباً {name}! أنت مدعو إلى {event} في {date} الساعة {time}. اختر مقعدك هنا: {link}",
+  reminderMessage:
+    "مرحباً {name}! تذكير: {event} في {date} الساعة {time}. مقعدك بانتظارك: {link}",
+  swapSeatOf: "{name} — المقعد {n} من {total} في {table}",
+  vipGroupExplain:
+    "تعيين كبار الشخصيات يكون مقعداً في كل مرة. لمجموعة من {n}، عيّن {n} مقاعد — وكل ضيف يؤكد وجبته بنفسه.",
+  notFoundTitle: "هذه الصفحة غير موجودة",
+  notFoundWhy: "قد يكون الرابط خاطئاً أو تمت إزالة الصفحة.",
+  notFoundBack: "العودة إلى الصفحة الرئيسية",
+  yourInvitation: "دعوتك",
+  seatOne: "مقعد",
+  seatMany: "مقاعد",
+  checkinOne: "تسجيل دخول",
+  checkinMany: "تسجيلات دخول",
+  duplicateNameWarning:
+    "ضيفان يحملان الاسم «{name}» — تأكد أنهما شخصان مختلفان.",
   nameRequired: "من فضلك أدخل اسماً.",
   nameRequiredWhy: "يحتاج المضيف إلى اسم ليعرف من القادم.",
   eventNameRequired: "من فضلك سمِّ الفعالية.",
@@ -770,17 +983,20 @@ const ar: Dict = {
   hostGateTitle: "هذه لوحة المضيف",
   hostGateWhy:
     "رابط المضيف فقط هو الذي يفتح هذه الصفحة. الصق رابط المضيف أو السر أدناه — أو أنشئ رابط مضيف إذا لم يكن لهذه الفعالية رابط بعد.",
+  // v2.5 (A15): جملة "يُعرض مرة واحدة" حُذفت — رابط المضيف يبقى
+  // متاحاً في قسم وصول المضيف داخل اللوحة، فالنص يقول أين يوجد
+  // بدلاً من التحذير بأنه سيختفي.
   hostGateWhereFrom:
-    "تم عرض رابط المضيف مرة واحدة عند إنشاء الفعالية — اطلبه من الشخص الذي أنشأ الفعالية.",
+    "رابط المضيف موجود في اللوحة، في قسم وصول المضيف — اطلبه من الشخص الذي أنشأ الفعالية.",
   hostGatePlaceholder: "الصق رابط المضيف أو السر…",
   hostGateButton: "فتح اللوحة",
   hostGateNoLink: "لا يوجد رابط مضيف لهذه الفعالية بعد؟",
   hostGateCreate: "إنشاء رابط مضيف",
-  hostGateCreated: "تم إنشاء رابط المضيف — احفظه الآن. يُعرض مرة واحدة فقط.",
-  // v2.4 (item 3): لوحة النجاح بعد الإنشاء في أعلى الصفحة — وهذا هو
-  // التحذير داخلها، يستحيل تفويته.
+  hostGateCreated: "تم إنشاء رابط المضيف — احفظه الآن.",
+  // v2.4 (item 3): لوحة النجاح بعد الإنشاء في أعلى الصفحة — وهذه هي
+  // الملاحظة داخلها، يستحيل تفويتها.
   hostLinkSaveWarning:
-    "احفظ هذا الرابط الآن — يُعرض مرة واحدة فقط ولا يمكن عرضه مرة أخرى.",
+    "احفظ هذا الرابط الآن — وهو موجود أيضاً في قسم وصول المضيف في لوحتك.",
   hostGateWrong: "هذا الرابط لا يعمل لهذه الفعالية — تحقق منه وحاول مجدداً.",
   privateLinksWhat:
     "كل ضيف له رابط خاص به — انسخه وأرسله على واتساب.",
@@ -791,8 +1007,6 @@ const ar: Dict = {
   remindWhat:
     "التذكير يفتح واتساب برسالة جاهزة — تختار الضيف وترسلها بنفسك. لا يتم إرسال أي شيء تلقائياً.",
   remindOpened: "التذكير جاهز",
-  remindMessage:
-    "مرحباً {name}! تذكير سريع عن {event} — {date} في {venue}. دعوتك الشخصية: {link}",
   pickMealFirst: "اختر وجبة للمتابعة.",
   enterNameFirst: "أدخل اسمك للمتابعة.",
   enterCodeFirst: "اكتب كود الدخول للمتابعة.",
@@ -845,7 +1059,7 @@ const ar: Dict = {
   // مثل noGuestsWaiting أعلاه.
   noGuestsSeats: "لا ضيوف بعد — أضف الضيوف أولاً.",
   noSeated: "لا أحد لديه مقعد بعد — ستظهر المقاعد هنا بعد حجز الضيوف.",
-  suggestionsWhat: "نملأ الطاولات الأقل ازدحاماً أولاً ونُبقي المجموعات معاً.",
+  suggestionsWhat: "نملأ الطاولات قبل فتح طاولة جديدة، ونُبقي المجموعات معاً.",
   mealRequired: "وجبة واحدة على الأقل مطلوبة — يختار الضيف واحدة عند التأكيد.",
   mealMax: "حتى ٦ خيارات وجبات.",
   questionMax: "حتى ٤ أسئلة إضافية.",
@@ -865,6 +1079,10 @@ const ar: Dict = {
   warnNoName: "تعذّرت قراءة اسم من هذا السطر.",
   warnOnlyNumber: "هذا السطر رقم فقط — لا يوجد اسم.",
   warnShortName: "الاسم يبدو قصيراً جداً — تحقق منه.",
+  warnPartyZero: "عدد المقاعد 0 لا معنى له — حُسب كمقعد واحد.",
+  warnPartyCap: "عدد المقاعد فوق 20 — تم تحديده بـ 20 مقعداً.",
+  warnDuplicateName:
+    "هذا الاسم يظهر أكثر من مرة — تأكد أنه ليس نفس الضيف مرتين.",
   skippedNameReason:
     "الاسم فارغ أو غير مقروء بعد إزالة التنسيق — صحّحه في شاشة المراجعة.",
   photoNoUpload: "لم يتم رفع أي صورة. اختر صورة JPG أو PNG أو WebP.",
@@ -889,7 +1107,7 @@ const ar: Dict = {
     "الأسماء فقط — لا أحد محجوز بعد، وسيحصل الجميع على رابط دعوة جديد.",
   duplicateNoGuests: "لا يوجد ضيوف في هذه الفعالية.",
   duplicateCreated:
-    "تم إنشاء النسخة — احفظ رابط المضيف الآن. يُعرض مرة واحدة فقط.",
+    "تم إنشاء النسخة — احفظ رابط المضيف الآن.",
   inviteTextPlaceholder: "مثال: لا نستطيع الانتظار للاحتفال معك!",
   noCap: "بلا حد",
   vipSelectedSeat: "المقعد المختار",
@@ -935,6 +1153,24 @@ const ar: Dict = {
   customDrawFailedWhy:
     "راجع الأرقام — ممكن القاعة تكون أكبر من النسخة دي، أو الطاولات الطويلة مش نافعة جنب المدورة.",
   customDrawFailedNext: "غيّر الأرقام اللي تحت وارسم تاني.",
+  // v2.5 (A1): أسباب رفض مولّد القاعة — نفس نصوص validateHallSpec،
+  // عشان شاشة الإنشاء تعرض السبب مش الرسالة العامة.
+  hallRoundRange: "الطاولات المدورة لازم تكون بين ٠ و {max}.",
+  hallRoundSeats: "الطاولة المدورة بتشيل من ٦ لـ ١٢ مقعد.",
+  hallLongRange: "الطاولات الطويلة لازم تكون من ٠ لـ {max}.",
+  hallLongSeats: "الطاولة الطويلة بتشيل من ٦ لـ ٢٠ مقعد.",
+  hallVipRange: "طاولات كبار الضيوف لازم تكون بين ٠ و ٤.",
+  hallDanceFloorBool: "ساحة الرقص لازم تكون شغالة أو مطفية.",
+  hallNeedsTable: "القاعة محتاجة طاولة واحدة على الأقل.",
+  hallVipMore: "طاولات كبار الضيوف أكتر من الطاولات المدورة.",
+  hallTooManySeats:
+    "النسخة دي بترسم لحد {max} مقعد — القاعة دي فيها {total}. قلّل الطاولات أو المقاعد في كل طاولة.",
+  hallLongNoFit17:
+    "الطاولات الطويلة مش نافعة جنب ١٧ طاولة مدورة أو أكتر — الأعمدة الخمسة مالية القاعة. استخدم ١٦ طاولة مدورة أو أقل، أو شيل الطاولات الطويلة.",
+  hallLongOneOnly:
+    "طاولة طويلة واحدة بس تنفع جنب ٩ لـ ١٦ طاولة مدورة — بتتحط تحت في آخر القاعة. استخدم ٨ طاولات مدورة أو أقل لو عايز طاولات طويلة أكتر، أو خلّي واحدة بس.",
+  hallLongTooTall:
+    "الطاولات الطويلة دي أطول من إن اتنين يتكوموا على جنب واحد — قلّل المقاعد في كل طاولة طويلة (١٨ أو أقل ينفع اتنين على كل جنب)، أو قلّل الطاولات الطويلة.",
   tableRound: "طاولة {label} · مدورة",
   tableLong: "طاولة {label} · طويلة",
   moveUp: "حرّك لفوق",
@@ -1097,6 +1333,45 @@ export function formatGuestCount(count: number, lang: Lang): string {
 }
 
 /**
+ * Venue + city on one line (v2.5 B): the " · " separator is dropped
+ * when the city is empty — "QA Hall · ·" was a separator with nothing
+ * after it. Used everywhere a venue line is shown.
+ */
+export function venueLine(
+  venue: { id: string; name: string; city: string },
+  lang: Lang,
+): string {
+  const city = venueCity(venue, lang).trim();
+  return city ? `${venueName(venue, lang)} · ${city}` : venueName(venue, lang);
+}
+
+/**
+ * Seat and check-in counts with real plurals (v2.5 B): "1 seat" /
+ * "2 seats", never "1 Seats"; Arabic uses the dual for 2 ("مقعدان").
+ */
+export function countSeats(count: number, lang: Lang): string {
+  const d = dicts[lang];
+  if (lang === "ar") {
+    if (count === 1) return "مقعد واحد";
+    if (count === 2) return "مقعدان";
+    if (count >= 3 && count <= 10) return `${count} ${d.seatMany}`;
+    return `${count} مقعداً`;
+  }
+  return `${count} ${count === 1 ? d.seatOne : d.seatMany}`;
+}
+
+export function countCheckins(count: number, lang: Lang): string {
+  const d = dicts[lang];
+  if (lang === "ar") {
+    if (count === 1) return "تسجيل دخول واحد";
+    if (count === 2) return "تسجيلا دخول";
+    if (count >= 3 && count <= 10) return `${count} ${d.checkinMany}`;
+    return `${count} ${d.checkinOne}`;
+  }
+  return `${count} ${count === 1 ? d.checkinOne : d.checkinMany}`;
+}
+
+/**
  * How a booked seat reads to a human: "T-03 · 4" at a round table,
  * "Row C · Seat 12" in a cinema row. Used by the QR card, dashboard
  * and check-in.
@@ -1161,6 +1436,12 @@ export function translateKnownMessage(text: string, dict: Dict): string {
       return dict.warnOnlyNumber;
     case "Name looks too short — please check it.":
       return dict.warnShortName;
+    case "Party size 0 doesn't make sense — counted as 1 seat.":
+      return dict.warnPartyZero;
+    case "Party size over 20 — capped at 20 seats.":
+      return dict.warnPartyCap;
+    case "This name appears more than once — check it isn't the same guest twice.":
+      return dict.warnDuplicateName;
     // Guest import, skipped rows (src/app/api/events/[id]/guests/route.ts).
     case "The name is empty or unreadable after removing markup — fix it on the review screen.":
       return dict.skippedNameReason;
@@ -1188,7 +1469,60 @@ export function translateKnownMessage(text: string, dict: Dict): string {
       return dict.venueDescTooLong;
     case "No dance floor fits with this many tables.":
       return dict.noDanceFloorNote;
+    // v2.5 (A1): the hall generator's refusal reasons.
+    case "Round tables hold 6 to 12 seats.":
+      return dict.hallRoundSeats;
+    case "Long tables hold 6 to 20 seats.":
+      return dict.hallLongSeats;
+    case "VIP tables must be between 0 and 4.":
+      return dict.hallVipRange;
+    case "Dance floor must be on or off.":
+      return dict.hallDanceFloorBool;
+    case "A hall needs at least one table.":
+      return dict.hallNeedsTable;
+    case "There are more VIP tables than round tables.":
+      return dict.hallVipMore;
+    case "Long tables do not fit beside 17 or more round tables — the five columns fill the room. Use 16 round tables or fewer, or drop the long tables.":
+      return dict.hallLongNoFit17;
+    case "Only one long table fits beside 9 to 16 round tables — it lies along the bottom of the hall. Use 8 round tables or fewer for more long tables, or keep just one.":
+      return dict.hallLongOneOnly;
+    case "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables.":
+      return dict.hallLongTooTall;
     default:
+      // v2.5 (A1): three refusal reasons carry numbers baked in —
+      // match them by shape and rebuild from the dictionary, so the
+      // Arabic UI shows Arabic instead of the English sentence.
+      const roundRange = text.match(
+        /^Round tables must be between 0 and (\d+)\.$/,
+      );
+      if (roundRange) {
+        return dict.hallRoundRange.replace("{max}", roundRange[1]);
+      }
+      const longRange = text.match(/^Long tables must be 0 to (\d+)\.$/);
+      if (longRange) {
+        return dict.hallLongRange.replace("{max}", longRange[1]);
+      }
+      const tooMany = text.match(
+        /^This version draws up to (\d+) seats — this hall would have (\d+)\. Use fewer tables or fewer seats per table\.$/,
+      );
+      if (tooMany) {
+        return dict.hallTooManySeats
+          .replace("{max}", tooMany[1])
+          .replace("{total}", tooMany[2]);
+      }
+      // v2.5 (B): the parser joins several warnings into one string
+      // ("Party size 0… This name appears…") — translate it sentence
+      // by sentence, so a combined warning still reads in the UI
+      // language instead of falling back to English.
+      if (text.includes(". ")) {
+        const parts = text.split(/(?<=\.) /);
+        if (parts.length > 1) {
+          const translated = parts.map((p) => translateKnownMessage(p, dict));
+          if (translated.some((t, i) => t !== parts[i])) {
+            return translated.join(" ");
+          }
+        }
+      }
       return text;
   }
 }

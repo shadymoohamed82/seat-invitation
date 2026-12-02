@@ -78,7 +78,15 @@ export function duplicateEvent(
     const guests = listGuests(sourceId);
     saveGuests(
       event.id,
-      guests.map((g) => ({ name: g.name, partySize: g.partySize })),
+      guests.map((g) => ({
+        name: g.name,
+        partySize: g.partySize,
+        // v2.5: phone + group carry over with the guest list — they
+        // are contact details, not bookings. Tokens, codes, statuses
+        // and seats never carry over (see the header comment).
+        phone: g.phone,
+        group: g.group,
+      })),
     );
   }
   return { event, hostSecret };

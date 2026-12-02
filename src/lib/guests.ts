@@ -16,6 +16,7 @@ export interface GuestRowInput {
   name: string;
   partySize: number;
   group?: string | null;
+  phone?: string | null;
 }
 
 export function saveGuests(
@@ -27,8 +28,8 @@ export function saveGuests(
   const created: Guest[] = [];
   withTransaction((tx) => {
     const insert = tx.prepare(
-      `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, 'INVITED', 'choose', 'private', 1, ?)`,
+      `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, phone, group_name, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'INVITED', 'choose', 'private', 1, ?, ?, ?)`,
     );
     for (const r of inputRows) {
       const name = sanitizeText(r.name, 80);
@@ -52,6 +53,8 @@ export function saveGuests(
         Math.max(1, Math.min(20, Math.floor(r.partySize) || 1)),
         token,
         entryCode,
+        r.phone ? sanitizeText(r.phone, 20) : null,
+        r.group ? sanitizeText(r.group, 40) : null,
         nowIso(),
       );
       const guest = getGuestById(id);
@@ -129,6 +132,25 @@ export function listGuests(eventId: string): GuestView[] {
       .prepare(`SELECT * FROM guests WHERE event_id = ? ORDER BY created_at`)
       .all(eventId),
   ).map(mapGuest);
+  // v2.5 (B): Arabic and Latin names were mixed in one creation-order
+  // list. Guests are now grouped (groups first, in first-seen order,
+  // ungrouped last) and sorted within a group with a bilingual
+  // collator, so "أحمد" and "Ahmed" each read in order.
+  const collator = new Intl.Collator(["ar", "en"], { sensitivity: "base" });
+  const groupOrder = new Map<string, number>();
+  for (const g of guests) {
+    const key = g.group ?? "";
+    if (!groupOrder.has(key)) groupOrder.set(key, groupOrder.size);
+  }
+  guests.sort((a, b) => {
+    const ga = groupOrder.get(a.group ?? "") ?? 0;
+    const gb = groupOrder.get(b.group ?? "") ?? 0;
+    // Ungrouped ("") sorts last.
+    const ra = a.group ? ga : Number.MAX_SAFE_INTEGER;
+    const rb = b.group ? gb : Number.MAX_SAFE_INTEGER;
+    if (ra !== rb) return ra - rb;
+    return collator.compare(a.name, b.name);
+  });
   const bookings = rows<Record<string, unknown>>(
     db
       .prepare(
@@ -166,7 +188,47 @@ export function approveGuest(guestId: string): Guest {
 
 export function removeGuest(guestId: string): void {
   // Removing a guest releases their holds and bookings atomically.
+  // v2.5 (B): the guest's link must say "removed by the host" (410),
+  // not "Something went wrong" — so the removal writes a tombstone
+  // with a full snapshot, in the same transaction. The snapshot is
+  // what the dashboard's Undo restores (seats stay released: the
+  // guest picks again from their link).
   withTransaction((tx) => {
+    const guestRow = row<Record<string, unknown>>(
+      tx.prepare(`SELECT * FROM guests WHERE id = ?`).get(guestId),
+    );
+    if (guestRow) {
+      const eventRow = row<{ name: string }>(
+        tx.prepare(`SELECT name FROM events WHERE id = ?`).get(guestRow.event_id as string),
+      );
+      const snapshot = JSON.stringify({
+        id: guestRow.id,
+        eventId: guestRow.event_id,
+        name: guestRow.name,
+        partySize: guestRow.party_size,
+        token: guestRow.token,
+        entryCode: guestRow.entry_code,
+        status: guestRow.status,
+        meal: guestRow.meal,
+        note: guestRow.note,
+        mode: guestRow.mode,
+        source: guestRow.source,
+        approved: guestRow.approved,
+        phone: guestRow.phone ?? null,
+        group: guestRow.group_name ?? null,
+        createdAt: guestRow.created_at,
+      });
+      tx.prepare(
+        `INSERT OR IGNORE INTO deleted_guests (token, event_id, event_name, guest_name, snapshot, deleted_at) VALUES (?, ?, ?, ?, ?, ?)`,
+      ).run(
+        guestRow.token as string | null,
+        guestRow.event_id as string,
+        eventRow?.name ?? "",
+        guestRow.name as string,
+        snapshot,
+        nowIso(),
+      );
+    }
     tx.prepare(
       `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL
        WHERE held_by_guest_id = ? OR booked_by_guest_id = ?`,
@@ -174,6 +236,99 @@ export function removeGuest(guestId: string): void {
     tx.prepare(`DELETE FROM bookings WHERE guest_id = ?`).run(guestId);
     tx.prepare(`DELETE FROM guests WHERE id = ?`).run(guestId);
   });
+}
+
+/** Undo a removal: restore the guest from their tombstone snapshot
+ * (v2.5, B). The guest comes back INVITED with their original token
+ * and entry code — their old link works again — but with no seats:
+ * the removal released them. Returns false when nothing can be restored. */
+export function restoreGuest(guestId: string): boolean {
+  const db = getDb();
+  // json_extract is SQLite-only; on Postgres the bridge has no such
+  // function, so the lookup scans the (small) tombstone table and
+  // parses the snapshots in code — the same on both stores.
+  const found = rows<Record<string, unknown>>(
+    db.prepare(`SELECT * FROM deleted_guests`).all(),
+  ).find((r) => {
+    try {
+      return (JSON.parse(r.snapshot as string) as { id?: string }).id === guestId;
+    } catch {
+      return false;
+    }
+  });
+  if (!found) return false;
+  let snap: Record<string, unknown>;
+  try {
+    snap = JSON.parse(found.snapshot as string) as Record<string, unknown>;
+  } catch {
+    return false;
+  }
+  const event = getEvent(snap.eventId as string);
+  if (!event) return false;
+  withTransaction((tx) => {
+    tx.prepare(
+      `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, phone, group_name, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'INVITED', ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      snap.id as string,
+      snap.eventId as string,
+      snap.name as string,
+      snap.partySize as number,
+      snap.token as string | null,
+      snap.entryCode as string | null,
+      snap.mode as string,
+      snap.source as string,
+      snap.approved as number,
+      (snap.phone as string | null) ?? null,
+      (snap.group as string | null) ?? null,
+      snap.createdAt as string,
+    );
+    tx.prepare(`DELETE FROM deleted_guests WHERE token = ?`).run(
+      found.token as string,
+    );
+  });
+  return true;
+}
+
+/** The tombstone for a removed guest's invitation token (410 screen). */
+export function getDeletedGuestByToken(token: string): {
+  eventId: string;
+  eventName: string;
+  guestName: string;
+  deletedAt: string;
+} | undefined {
+  const r = row<Record<string, unknown>>(
+    getDb()
+      .prepare(`SELECT * FROM deleted_guests WHERE token = ?`)
+      .get(token),
+  );
+  if (!r) return undefined;
+  return {
+    eventId: r.event_id as string,
+    eventName: r.event_name as string,
+    guestName: r.guest_name as string,
+    deletedAt: r.deleted_at as string,
+  };
+}
+
+/** Store a guest's answers to the host's custom questions (v2.5, A4). */
+export function updateGuestAnswers(
+  guestId: string,
+  answers: Record<string, string>,
+): void {
+  getDb()
+    .prepare(`UPDATE guests SET answers = ? WHERE id = ?`)
+    .run(JSON.stringify(answers), guestId);
+}
+
+/** Set (or clear) a guest's phone number (v2.5, A13/A14). */
+export function setGuestPhone(guestId: string, phone: string | null): Guest {
+  getDb()
+    .prepare(`UPDATE guests SET phone = ? WHERE id = ?`)
+    .run(phone ? sanitizeText(phone, 20) : null, guestId);
+  const guest = getGuestById(guestId);
+  if (!guest) throw new Error("Guest not found");
+  return guest;
 }
 
 export function markReminderSent(guestId: string): void {
@@ -194,6 +349,15 @@ export function regenerateToken(guestId: string): Guest {
 }
 
 export function mapGuest(r: Record<string, unknown>): Guest {
+  let answers: Record<string, string> | null = null;
+  const rawAnswers = r.answers as string | null;
+  if (rawAnswers) {
+    try {
+      answers = JSON.parse(rawAnswers) as Record<string, string>;
+    } catch {
+      answers = null;
+    }
+  }
   return {
     id: r.id as string,
     eventId: r.event_id as string,
@@ -210,5 +374,8 @@ export function mapGuest(r: Record<string, unknown>): Guest {
     reminderSentAt: (r.reminder_sent_at as string | null) ?? null,
     checkedInAt: (r.checked_in_at as string | null) ?? null,
     createdAt: r.created_at as string,
+    phone: (r.phone as string | null) ?? null,
+    group: (r.group_name as string | null) ?? null,
+    answers,
   };
 }

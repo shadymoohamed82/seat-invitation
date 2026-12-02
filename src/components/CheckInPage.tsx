@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice, SansDigits } from "@/components/ui";
 import { formatEventTime } from "@/lib/i18n";
+import { isEntryCodeFormat } from "@/lib/entry-code";
 import {
   drainOutbox,
   loadOutbox,
@@ -44,6 +45,12 @@ export default function CheckInPage() {
   // has no scope and works exactly as before.
   const [scopedEventId, setScopedEventId] = useState<string | null>(null);
   const [scopedEventName, setScopedEventName] = useState<string | null>(null);
+  // v2.5 (B): the scoped event may have a door PIN (Settings). When
+  // set, the door page asks for it before any scan; when unset, the
+  // page works exactly as before. An unscoped door device cannot
+  // know which event's PIN to ask for, so it has no PIN field.
+  const [pin, setPin] = useState("");
+  const [pinNeeded, setPinNeeded] = useState(false);
   const [notice, setNotice] = useState<{
     title: string;
     reason?: string;
@@ -84,6 +91,7 @@ export default function CheckInPage() {
           .then((res) => (res.ok ? res.json() : null))
           .then((data) => {
             if (data?.event?.name) setScopedEventName(data.event.name);
+            if (data?.event?.doorPinSet) setPinNeeded(true);
           })
           .catch(() => {
             // Unreachable — the page still works unscoped.
@@ -115,6 +123,12 @@ export default function CheckInPage() {
 
   async function startCamera() {
     setCameraError(null);
+    // v2.5 (A8): a device without a camera is not "Something went
+    // wrong" — say which reason, so the door person knows what to do.
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError(`${dict.noCameraTitle} — ${dict.noCameraWhy}`);
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
@@ -128,8 +142,15 @@ export default function CheckInPage() {
       setCameraOn(true);
       scanningRef.current = true;
       scanLoop();
-    } catch {
-      setCameraError(dict.error);
+    } catch (err) {
+      const name = err instanceof DOMException ? err.name : "";
+      if (name === "NotFoundError" || name === "OverconstrainedError") {
+        setCameraError(`${dict.noCameraTitle} — ${dict.noCameraWhy}`);
+      } else if (name === "NotAllowedError" || name === "SecurityError") {
+        setCameraError(`${dict.cameraDeniedTitle} — ${dict.cameraDeniedWhy}`);
+      } else {
+        setCameraError(`${dict.cameraErrorTitle} — ${dict.cameraErrorWhy}`);
+      }
     }
   }
 
@@ -173,6 +194,18 @@ export default function CheckInPage() {
   async function submitCode(rawCode: string) {
     const clean = rawCode.trim().toUpperCase();
     if (!clean || busy) return;
+    // v2.5 (A7): an invalid code is "invalid code" — checked HERE,
+    // before anything else. It never enters the offline outbox, so
+    // "Sync now" can never get stuck on it, and the door never hears
+    // the "You're offline" lie for a code that simply doesn't exist.
+    if (!isEntryCodeFormat(clean)) {
+      setNotice({
+        title: dict.invalidCodeTitle,
+        reason: dict.invalidCodeWhy,
+        action: dict.invalidCodeNext,
+      });
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -187,17 +220,50 @@ export default function CheckInPage() {
           scannedAt: new Date().toISOString(),
           deviceLabel: "door",
           ...(scopedEventId ? { eventId: scopedEventId } : {}),
+          ...(pinNeeded && pin ? { pin } : {}),
         }),
       });
       const data = await res.json();
       if (!res.ok) {
+        // Every refusal says what it is — only a NETWORK failure
+        // queues the scan for later. A refused code is final: it
+        // must never sit in the outbox pretending to be offline.
+        if (res.status === 400) {
+          setNotice({
+            title: dict.invalidCodeTitle,
+            reason: dict.invalidCodeWhy,
+            action: dict.invalidCodeNext,
+          });
+          return;
+        }
+        if (res.status === 403) {
+          setNotice({
+            title: dict.doorPinLabel,
+            reason: dict.doorPinWrong,
+          });
+          return;
+        }
         if (res.status === 404) {
-          // Unknown code: say so clearly, with what to do — and do NOT
-          // queue it, or it would retry forever.
           setNotice({
             title: dict.unknownCodeTitle,
             reason: dict.unknownCodeWhy,
             action: dict.unknownCodeNext,
+          });
+          return;
+        }
+        if (res.status === 409) {
+          setNotice({
+            title: dict.notConfirmedTitle,
+            reason: dict.notConfirmedWhy,
+            action: dict.notConfirmedNext,
+          });
+          return;
+        }
+        if (res.status === 429) {
+          setNotice({
+            title: dict.rateLimitedTitle,
+            reason: dict.rateLimitedWhy,
+            action: dict.rateLimitedNext,
           });
           return;
         }
@@ -210,10 +276,13 @@ export default function CheckInPage() {
         enteredAt: data.enteredAt,
         alreadyEntered: data.alreadyEntered,
       });
+      // v2.5 (A8): a successful scan clears the camera error — the
+      // old "Something went wrong" used to stay on screen forever.
+      setCameraError(null);
       setCode("");
     } catch {
       // Offline or unreachable: queue it, don't lose the scan.
-      queueCheckIn(clean, "door", scopedEventId ?? undefined);
+      queueCheckIn(clean, "door", scopedEventId ?? undefined, pinNeeded ? pin : undefined);
       refreshPending();
       setResult(null);
       setError(null);
@@ -328,6 +397,22 @@ export default function CheckInPage() {
 
       {/* Typed code */}
       <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }}>
+        {pinNeeded && (
+          <label className="mb-4 block">
+            <span className="text-sm font-semibold">{dict.doorPinLabel}</span>
+            <input
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+              placeholder={dict.doorPinPlaceholder}
+              dir="ltr"
+              inputMode="numeric"
+              autoComplete="off"
+              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-center font-mono text-xl tracking-[0.2em]"
+              style={{ borderColor: "#C9A22766" }}
+            />
+            <span className="mt-1 block text-xs opacity-70">{dict.doorPinHint}</span>
+          </label>
+        )}
         <label className="block">
           <span className="text-sm font-semibold">{dict.entryCode}</span>
           <input
@@ -336,7 +421,7 @@ export default function CheckInPage() {
             onKeyDown={(e) => {
               if (e.key === "Enter") void submitCode(code);
             }}
-            placeholder="ML-7K2Q-48"
+            placeholder={dict.entryCodePlaceholder}
             dir="ltr"
             autoCapitalize="characters"
             autoComplete="off"

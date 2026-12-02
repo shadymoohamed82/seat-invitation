@@ -35,6 +35,27 @@ export interface TableSpec {
   y: number;
   vip: boolean;
   seats: number;
+  /**
+   * v2.5 (A1): visual scale for dense custom halls. A round table at
+   * scale 0.8 is 12% wide instead of 15% — the same table, drawn
+   * smaller, so 17–25 round tables fit the room. 1 (default) is the
+   * standard size every built-in hall uses; nothing existing changes.
+   */
+  scale?: number;
+  /**
+   * v2.5 (A1): long-table height, % of hall height. A long table's
+   * height is proportional to its seats (a 10-seat long table is half
+   * as tall as a 20-seat one), so two shorter long tables can stack on
+   * one side. Default: LONG_TABLE_H_PCT (the 20-seat height).
+   */
+  hPct?: number;
+  /**
+   * v2.5 (A1): long-table orientation. "v" (default) stands vertical
+   * on the far sides; "h" lies horizontal along the bottom of the
+   * hall — the only place a long table fits beside 9–16 round tables,
+   * whose side columns already cover the far sides.
+   */
+  orient?: "v" | "h";
 }
 
 /** The two hall shapes the product ships with (Shady's decision, v1.2). */
@@ -163,6 +184,10 @@ export const SEAT_ORBIT = 1.15; // seat dots sit at 50 + 50*cos*ORBIT (% of box)
 export const LONG_TABLE_W_PCT = 6.5; // vertical long table box, % of width
 export const LONG_TABLE_H_PCT = 42; // vertical long table box, % of height
 export const LONG_TABLE_OVERHANG = 0.1; // seats sit 10% of box width outside the box
+/** Short side of a HORIZONTAL long table, % of hall height: the 6.5%
+ * box width turned 90° (height-% = width-% × aspect, so 6.5% of
+ * width is 5.08% of height). */
+export const LONG_TABLE_SHORT_H_PCT = LONG_TABLE_W_PCT * HALL_ASPECT;
 
 /**
  * Seat dots shrink on narrow maps. Ten dots on a 15%-wide table need
@@ -174,19 +199,23 @@ export const LONG_TABLE_OVERHANG = 0.1; // seats sit 10% of box width outside th
  * seat. SeatMap measures its own width and uses these same functions,
  * so the test and the component can never drift apart.
  */
+/** Round-table seat dot: 18px on desktop, 15px on a phone map — the
+ * v2.5 fix for "~10px dots": at 326px the seat spacing is ~17px, so
+ * 15px leaves a real gap (the layout test proves it at every width).
+ * Below 300px the spacing itself is ~14px, so the dot stays 12. */
 export function seatDotPx(mapWidthPx: number): number {
   if (mapWidthPx >= 376) return 18;
-  if (mapWidthPx >= 300) return 14;
+  if (mapWidthPx >= 300) return 15;
   return 12;
 }
 export function seatHitPx(mapWidthPx: number): number {
-  return seatDotPx(mapWidthPx) + 10; // 28 / 24 / 22
+  return seatDotPx(mapWidthPx) + 10; // 28 / 25 / 22
 }
 export function longSeatDotPx(mapWidthPx: number): number {
-  return mapWidthPx >= 300 ? 12 : 10;
+  return mapWidthPx >= 300 ? 14 : 10;
 }
 export function longSeatHitPx(mapWidthPx: number): number {
-  return longSeatDotPx(mapWidthPx) + 14; // 26 / 24
+  return longSeatDotPx(mapWidthPx) + 14; // 28 / 24
 }
 /** Distance between adjacent seat centres on a round table, in px. */
 export function roundSeatSpacingPx(mapWidthPx: number): number {
@@ -200,7 +229,7 @@ export function longSeatSpacingPx(mapWidthPx: number): number {
 /** Cinema-row seat dot: smaller than a round-table dot, because row seats sit closer together (5.1% apart vs ~6.3% on a round table's ring). */
 export function rowSeatDotPx(mapWidthPx: number): number {
   if (mapWidthPx >= 376) return 14;
-  if (mapWidthPx >= 300) return 12;
+  if (mapWidthPx >= 300) return 13;
   return 10;
 }
 /** Cinema-row tap target: always smaller than the row seat spacing, so a tap can never pick the neighbour (see the test). */
@@ -235,7 +264,7 @@ export interface Footprint {
  * rendered map width (dots loom larger on a narrow phone screen).
  */
 export function tableFootprint(
-  t: { label: string; kind: string; x: number; y: number },
+  t: { label: string; kind: string; x: number; y: number; scale?: number; hPct?: number; orient?: string },
   mapWidthPx: number,
 ): Footprint {
   const mapHeightPx = mapWidthPx / HALL_ASPECT;
@@ -258,17 +287,54 @@ export function tableFootprint(
     const dotPx = seatDotPx(mapWidthPx);
     const dotR = (dotPx / 2 / mapWidthPx) * 100;
     const dotRy = (dotPx / 2 / mapHeightPx) * 100;
-    const ex = (SEAT_ORBIT / 2) * ROUND_TABLE_W_PCT + dotR;
-    const ey = (SEAT_ORBIT / 2) * ROUND_TABLE_H_PCT + dotRy;
+    // v2.5 (A1): a scaled table's footprint shrinks with it.
+    const s = t.scale && t.scale > 0 && t.scale <= 1 ? t.scale : 1;
+    const ex = (SEAT_ORBIT / 2) * ROUND_TABLE_W_PCT * s + dotR;
+    const ey = (SEAT_ORBIT / 2) * ROUND_TABLE_H_PCT * s + dotRy;
     return { label: t.label, x0: t.x - ex, x1: t.x + ex, y0: t.y - ey, y1: t.y + ey };
   }
   // Vertical long table: seats run down both long (vertical) sides.
+  // v2.5 (A1): height follows the seat count (hPct), and a horizontal
+  // long table swaps width and height — with units converted, not
+  // just swapped: the length is hPct % of HEIGHT turned into % of
+  // width (÷ aspect), and the short side is 6.5% of width turned
+  // into % of height (× aspect).
   const dotPx = longSeatDotPx(mapWidthPx);
   const dotR = (dotPx / 2 / mapWidthPx) * 100;
   const dotRy = (dotPx / 2 / mapHeightPx) * 100;
+  const hPct = t.hPct && t.hPct > 0 ? t.hPct : LONG_TABLE_H_PCT;
+  if (t.orient === "h") {
+    const wPct = hPct / HALL_ASPECT; // length, % of map width
+    const ex = wPct / 2 + dotR;
+    const ey =
+      LONG_TABLE_SHORT_H_PCT / 2 +
+      LONG_TABLE_OVERHANG * LONG_TABLE_W_PCT * HALL_ASPECT +
+      dotRy;
+    return { label: t.label, x0: t.x - ex, x1: t.x + ex, y0: t.y - ey, y1: t.y + ey };
+  }
   const ex = LONG_TABLE_W_PCT / 2 + LONG_TABLE_OVERHANG * LONG_TABLE_W_PCT + dotR;
-  const ey = LONG_TABLE_H_PCT / 2 + dotRy;
+  const ey = hPct / 2 + dotRy;
   return { label: t.label, x0: t.x - ex, x1: t.x + ex, y0: t.y - ey, y1: t.y + ey };
+}
+
+/** Render size of a long table, in map-% (width %, height %).
+ * SeatMap and the footprint agree because both use this. */
+export function longTableRenderSize(t: {
+  hPct?: number;
+  orient?: string;
+}): { wPct: number; hPct: number } {
+  const hPct = t.hPct && t.hPct > 0 ? t.hPct : LONG_TABLE_H_PCT;
+  if (t.orient === "h") {
+    return { wPct: hPct / HALL_ASPECT, hPct: LONG_TABLE_SHORT_H_PCT };
+  }
+  return { wPct: LONG_TABLE_W_PCT, hPct };
+}
+
+/** Height of a long table with `seats` seats, % of hall height. Seat
+ * spacing along a side stays constant (2.1% of hall height per seat),
+ * so a 10-seat long table is exactly half as tall as a 20-seat one. */
+export function longTableHeightPct(seats: number): number {
+  return (LONG_TABLE_H_PCT / 20) * seats;
 }
 
 function overlap(a: Footprint, b: Footprint): { ox: number; oy: number } | null {

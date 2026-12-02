@@ -64,15 +64,22 @@ describe("the standard hall", () => {
 });
 
 describe("the full matrix", () => {
-  it.each([1, 4, 6, 8, 9, 12, 16])(
+  it.each([1, 4, 6, 8, 9, 12, 16, 20, 30])(
     "roundTables=%i × seats 6/8/10/12 × long 0/1/2 × VIP 0/2/4: seat total, labels, front VIP, clean at all widths",
     (roundTables) => {
       for (const seats of [6, 8, 10, 12]) {
         for (const longTables of [0, 1, 2]) {
           for (const vipTables of [0, 2, 4]) {
             const s = spec({ roundTables, seatsPerRound: seats, longTables, vipTables });
+            // v2.5 (A1): the geometric rule — 9–16 round tables fit
+            // ONE horizontal long table along the bottom; 17+ fit none;
+            // ≤8 fit vertical longs stacked 2 per side.
             const invalid =
-              (longTables > 0 && roundTables > 8) || vipTables > roundTables;
+              (longTables > 1 && roundTables >= 9) ||
+              (longTables > 0 && roundTables >= 17) ||
+              // The 300-seat cap: 30×12 = 360 never draws.
+              roundTables * seats + longTables * 20 > 300 ||
+              vipTables > roundTables;
             if (invalid) {
               expect(() => generateLayout(s)).toThrow();
               continue;
@@ -153,17 +160,27 @@ describe("columns, dance floor and long tables", () => {
     expect(validateCustomLayout(tables)).toEqual([]);
   });
 
-  it("long tables + more than 8 round tables is refused, with the reason", () => {
-    // The plan's "drop to 3 columns" cannot work: at 3 columns the
-    // side column's footprint already overlaps the long table
-    // (proved by checkLayout, ~1.7% in x) — so the generator refuses
-    // instead of silently redrawing.
-    expect(() => generateLayout(spec({ roundTables: 9, longTables: 1 }))).toThrow(
-      /sides free/,
+  it("two long tables beside 9–16 round tables are refused, with the reason — but one fits", () => {
+    // v2.5 (A1): 9–16 round tables fit ONE horizontal long table
+    // along the bottom (the "drop to 3 columns" idea cannot work: at
+    // 3 columns the side column's footprint already overlaps the long
+    // table, proved by checkLayout, ~1.7% in x) — so the generator
+    // draws one and refuses a second, with the reason.
+    expect(() => generateLayout(spec({ roundTables: 9, longTables: 2 }))).toThrow(
+      /Only one long table fits beside 9 to 16 round tables/,
     );
     expect(validateHallSpec(spec({ roundTables: 12, longTables: 2 }))).toEqual([
-      expect.stringMatching(/sides free/),
+      expect.stringMatching(/Only one long table fits/),
     ]);
+    const one = generateLayout(spec({ roundTables: 10, longTables: 1 }));
+    expect(one.tables.filter((t) => t.kind === "long")).toHaveLength(1);
+    expect(one.tables.find((t) => t.kind === "long")?.orient).toBe("h");
+  });
+
+  it("long tables beside 17 or more round tables are refused, with the reason", () => {
+    expect(() => generateLayout(spec({ roundTables: 17, longTables: 1 }))).toThrow(
+      /do not fit beside 17 or more round tables/,
+    );
   });
 
   it("an odd long-table seat count rounds down to even", () => {
@@ -172,9 +189,9 @@ describe("columns, dance floor and long tables", () => {
   });
 
   it("the capacity cap refuses over 300 seats (server gate, hand-made layout)", () => {
-    // A generated spec can never reach 300 (16×12 + 2×20 = 232 is
-    // the geometric max), so the cap is proven on a hand-made layout
-    // through the same gate the server uses.
+    // A generated spec CAN reach 300 now (v2.5, A1): 30 round tables
+    // of 10, at the compact 0.7 scale. The cap is proven on a
+    // hand-made layout through the same gate the server uses.
     const big: TableSpec[] = Array.from({ length: 16 }, (_, i) => ({
       label: `T-${String(i + 1).padStart(2, "0")}`,
       kind: "round" as const,
@@ -186,15 +203,21 @@ describe("columns, dance floor and long tables", () => {
     expect(validateCustomLayout(big)).toEqual([
       expect.stringMatching(/up to 300 seats/),
     ]);
-    // …and the largest drawable spec stays under it.
+    // …and the largest drawable spec sits exactly on it.
     expect(
-      validateHallSpec(spec({ roundTables: 16, seatsPerRound: 12, longTables: 0 })),
+      validateHallSpec(
+        spec({ roundTables: 30, seatsPerRound: 10, longTables: 0 }),
+      ),
     ).toEqual([]);
+    expect(
+      generateLayout(spec({ roundTables: 30, seatsPerRound: 10, longTables: 0 }))
+        .tables.reduce((n, t) => n + t.seats, 0),
+    ).toBe(300);
   });
 
-  it("more than 16 round tables is refused", () => {
-    expect(validateHallSpec(spec({ roundTables: 17 }))).toEqual([
-      expect.stringMatching(/between 0 and 16/),
+  it("more than 30 round tables is refused", () => {
+    expect(validateHallSpec(spec({ roundTables: 31 }))).toEqual([
+      expect.stringMatching(/between 0 and 30/),
     ]);
   });
 

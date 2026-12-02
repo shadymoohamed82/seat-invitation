@@ -204,6 +204,10 @@ export interface Event {
    * means "use the venue's own theme". */
   themeOverride: VenueTheme | null;
   customQuestions: string[];
+  /** Optional door PIN for the check-in page (v2.5, B). Null = off:
+   * the door page works exactly as before. When set, the door page
+   * asks for the PIN before any code works. */
+  doorPin: string | null;
   status: string;
   createdAt: string;
 }
@@ -217,6 +221,11 @@ export interface HallTable {
   x: number;
   y: number;
   vip: boolean;
+  /** v2.5 (A1): dense-hall geometry — compact scale, long-table
+   * height, long-table orientation. Undefined = standard size. */
+  scale?: number;
+  hPct?: number;
+  orient?: "v" | "h";
 }
 
 export interface Seat {
@@ -246,6 +255,16 @@ export interface Guest {
   reminderSentAt: string | null;
   checkedInAt: string | null;
   createdAt: string;
+  /** Phone number (v2.5, A13/A14): from the Excel Phone column, from
+   * a phone in the pasted line, or entered by the host. Feeds the
+   * wa.me invite/reminder links. Null = unknown. */
+  phone: string | null;
+  /** Group (v2.5, B): from "Name | Group" or the Excel group column.
+   * Suggestions keep a group together; the guest list shows it. */
+  group: string | null;
+  /** The guest's answers to the host's custom questions (v2.5, A4),
+   * keyed by question text. Null = not answered yet. */
+  answers: Record<string, string> | null;
 }
 
 export interface Booking {

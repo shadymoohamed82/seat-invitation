@@ -17,7 +17,7 @@ import { useTheme } from "next-themes";
 import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
 import CustomVenueEditor from "@/components/CustomVenueEditor";
 import HostGate from "@/components/dashboard/HostGate";
-import { withHost } from "@/lib/host-client";
+import { getHostSecret, withHost } from "@/lib/host-client";
 import { tablesToSpec } from "@/lib/custom-venue";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { isDataPhoto } from "@/lib/photo-storage";
@@ -52,6 +52,30 @@ export default function SettingsForm({
   const [themeKey, setThemeKey] = useState<string>("venue");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // v2.5 (A10): the date the event had when the form opened — a
+  // change shows the "guests are not told automatically" notice.
+  const [originalDate, setOriginalDate] = useState("");
+  // v2.5 (B): the door PIN — 4–8 digits, optional, off by default.
+  // The PIN itself is never returned by the API, only whether one is
+  // set; the input starts empty either way.
+  const [pinInput, setPinInput] = useState("");
+  const [pinSet, setPinSet] = useState(false);
+  const [clearPin, setClearPin] = useState(false);
+  // v2.5 (A9): meals chosen by guests, per SEAT — the delete warning
+  // names how many seats chose the meal being removed.
+  const [mealCounts, setMealCounts] = useState<Record<string, number>>({});
+  const [mealDeleteArmed, setMealDeleteArmed] = useState<number | null>(null);
+  // v2.5 (A9): meals removed in this edit that guests had already
+  // chosen — the save carries the host's explicit confirmation.
+  const [removedMealNames, setRemovedMealNames] = useState<string[]>([]);
+  // v2.5 (A10): the date moved in this save — the response says so,
+  // and the screen shows who is (and isn't) told.
+  const [dateChangedNote, setDateChangedNote] = useState(false);
+  // v2.5 (A12): changing the venue after creation.
+  const [newVenueId, setNewVenueId] = useState("");
+  const [venueChangeArmed, setVenueChangeArmed] = useState(false);
+  const [venueChanging, setVenueChanging] = useState(false);
+  const [movedGuests, setMovedGuests] = useState<string[]>([]);
   // Delete event (v2.2): destructive, so the button asks twice inline
   // (same two-tap pattern as regenerate/reset) before it runs.
   const [deleteArming, setDeleteArming] = useState(false);
@@ -63,6 +87,9 @@ export default function SettingsForm({
   const [editingMap, setEditingMap] = useState(false);
   const [mapSaving, setMapSaving] = useState(false);
   const [mapSaved, setMapSaved] = useState(false);
+  // v2.5 (A12): editing a locked map takes a second tap — the first
+  // shows the warning, the second opens the editor.
+  const [mapEditArmed, setMapEditArmed] = useState(false);
   const [photo, setPhoto] = useState<string | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const photoFileRef = useRef<HTMLInputElement>(null);
@@ -87,6 +114,12 @@ export default function SettingsForm({
     setPhoto((data.venue?.photo as string | null) ?? null);
     setName(ev.name);
     setDate(toLocalInput(ev.date));
+    setOriginalDate(toLocalInput(ev.date));
+    setPinSet((data as { doorPinSet?: boolean }).doorPinSet === true);
+    setPinInput("");
+    setClearPin(false);
+    setMealCounts((data.stats?.meals as Record<string, number>) ?? {});
+    setNewVenueId(ev.venueId);
     setMeals(
       ev.mealOptions.map((en, i) => ({ en, ar: ev.mealOptionsAr[i] ?? "" })),
     );
@@ -150,8 +183,20 @@ export default function SettingsForm({
       });
       return;
     }
+    // v2.5 (A10): Settings used to accept a past date — creation has
+    // blocked it for a year. Same rule here, client-side, with the
+    // same words as creation.
+    if (date && new Date(date).getTime() < Date.now() - 60_000) {
+      setNotice({
+        title: dict.datePast,
+        reason: dict.datePastWhy,
+        action: dict.errorNext,
+      });
+      return;
+    }
     setSaving(true);
     setSaved(false);
+    setDateChangedNote(false);
     setNotice(null);
     try {
       const themeOverride =
@@ -169,12 +214,35 @@ export default function SettingsForm({
           inviteText: inviteText.trim() || null,
           customQuestions: questions.map((q) => q.trim()).filter(Boolean),
           themeOverride,
+          // v2.5 (B): the door PIN — sent only when the host typed a
+          // new one, or explicitly cleared it.
+          ...(clearPin
+            ? { doorPin: null }
+            : pinInput.trim()
+              ? { doorPin: pinInput.trim() }
+              : {}),
+          // v2.5 (A9): the host confirmed removing meals guests chose.
+          ...(removedMealNames.length > 0 ? { confirmMealRemoval: true } : {}),
         }),
       });
-      // The response body is not shown: its error text is English, and
-      // the notice above already says what happened in the UI language.
-      await res.json().catch(() => ({}));
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        // v2.5 (A9): the server refused because a removed meal was
+        // chosen by guests — show the count, and let the next save
+        // carry the confirmation.
+        if (res.status === 409) {
+          const affected = removedMealNames.length > 0
+            ? removedMealNames
+            : (event?.mealOptions ?? []).filter((m) => !mealOptions.includes(m));
+          const seats = affected.reduce((n, m) => n + (mealCounts[m] ?? 0), 0);
+          setRemovedMealNames(affected);
+          setNotice({
+            title: dict.mealDeleteWarning.replace("{seats}", String(seats)),
+            reason: dict.mealDeleteConfirm,
+            action: dict.saveSettings,
+          });
+          return;
+        }
         setNotice({
           title: dict.errorTitle,
           reason: dict.errorWhy,
@@ -183,6 +251,8 @@ export default function SettingsForm({
         return;
       }
       setSaved(true);
+      setDateChangedNote(data.dateChanged === true);
+      setRemovedMealNames([]);
       await load();
     } catch {
       setNotice({
@@ -195,9 +265,52 @@ export default function SettingsForm({
     }
   }
 
-  /** Save an edited custom-hall map (v2.3, §3.3). The route refuses
-   * a locked or failing map with 403/400; the notice stays in the UI
-   * language (the response body is English). */
+  /** v2.5 (A12): change the venue after creation. Booked guests keep
+   * their seats when the new hall has them; guests whose seat
+   * disappears go back to picking a seat, and the screen names them. */
+  async function changeVenue() {
+    if (!event || !newVenueId || newVenueId === event.venueId) return;
+    if (!venueChangeArmed) {
+      setVenueChangeArmed(true);
+      return;
+    }
+    setVenueChanging(true);
+    setNotice(null);
+    try {
+      const res = await fetch(withHost(`/api/events/${eventId}/venue-layout`, eventId), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          venueId: newVenueId,
+          ...(layoutLocked ? { confirmLocked: true } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice({
+          title: dict.errorTitle,
+          reason: dict.errorWhy,
+          action: dict.errorNext,
+        });
+        return;
+      }
+      setMovedGuests(
+        (data.moved as { guestName: string }[] | undefined)?.map((m) => m.guestName) ?? [],
+      );
+      setVenueChangeArmed(false);
+      await load();
+    } catch {
+      setNotice({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
+    } finally {
+      setVenueChanging(false);
+    }
+  }
+
+  /** Save an edited custom-hall map (v2.3, §3.3). v2.5 (A12): a
+   * booked map is editable WITH a warning — the route takes
+   * confirmLocked and answers which guests went back to picking a
+   * seat. The notice stays in the UI language (the response body is
+   * English). */
   async function saveMap(layout: TableSpec[]) {
     setMapSaving(true);
     setMapSaved(false);
@@ -206,17 +319,23 @@ export default function SettingsForm({
       const res = await fetch(withHost(`/api/events/${eventId}/venue-layout`, eventId), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ layout }),
+        body: JSON.stringify({
+          layout,
+          ...(layoutLocked ? { confirmLocked: true } : {}),
+        }),
       });
-      await res.json().catch(() => ({}));
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setNotice({
-          title: res.status === 403 ? dict.mapLocked : dict.errorTitle,
-          reason: res.status === 403 ? undefined : dict.errorWhy,
+          title: res.status === 409 ? dict.mapLockedEdit : dict.errorTitle,
+          reason: res.status === 409 ? undefined : dict.errorWhy,
           action: dict.errorNext,
         });
         return;
       }
+      setMovedGuests(
+        (data.moved as { guestName: string }[] | undefined)?.map((m) => m.guestName) ?? [],
+      );
       setEditingMap(false);
       setMapSaved(true);
       await load();
@@ -273,6 +392,7 @@ export default function SettingsForm({
         hasHostSecret={hasHostSecret}
         eventName={event?.name ?? ""}
         onUnlock={() => load()}
+        invalidLink={getHostSecret(eventId) !== null}
       />
     );
   }
@@ -339,6 +459,18 @@ export default function SettingsForm({
             ✓ {dict.settingsSaved}
           </p>
         )}
+        {/* v2.5 (A10): the time moved — say plainly that guests are
+            NOT told automatically, so the host sends the new time. */}
+        {saved && dateChangedNote && (
+          <p className="mt-2 rounded-xl border p-3 text-sm" style={{ background: theme.surface, borderColor: `${theme.gold}66` }}>
+            {dict.timeChangeNotice}
+          </p>
+        )}
+        {movedGuests.length > 0 && (
+          <p className="mt-2 rounded-xl border p-3 text-sm" style={{ background: theme.surface, borderColor: `${theme.gold}66` }}>
+            {movedGuests.map((n) => dict.venueChangedMoved.replace("{name}", n)).join(" · ")}
+          </p>
+        )}
 
         {/* v1.5 (P0-2): the card and every field below use the venue's
             surface, not fixed white — ivory text on white was
@@ -349,9 +481,14 @@ export default function SettingsForm({
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
+              maxLength={120}
               className="mt-2 w-full rounded-xl border px-4 py-3 text-xl"
               style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             />
+            {/* v2.5 (A11): the limit sits under the field — the server
+                used to fail a 121-character name with a generic
+                message and no hint where the limit was. */}
+            <span className="mt-1 block text-xs opacity-60">{dict.nameLimitHint}</span>
           </label>
 
           <label className="block">
@@ -363,6 +500,12 @@ export default function SettingsForm({
               className="mt-2 w-full rounded-xl border px-4 py-3"
               style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             />
+            {/* v2.5 (A10): a changed time is not a silent edit — the
+                host sees, before saving, that guests are not told
+                automatically. */}
+            {date && originalDate && date !== originalDate && (
+              <span className="mt-1 block text-xs opacity-80">{dict.timeChangeNotice}</span>
+            )}
           </label>
 
           <div className="block">
@@ -400,16 +543,57 @@ export default function SettingsForm({
                       style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
                     />
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setMeals(meals.filter((_, j) => j !== i))}
-                    disabled={meals.length <= 1}
-                    className="shrink-0 rounded-full border px-3 py-2 text-xs font-semibold disabled:opacity-40"
-                    style={{ borderColor: `${theme.gold}88` }}
-                    aria-label={dict.remove}
-                  >
-                    {dict.remove}
-                  </button>
+                  {/* v2.5 (A9): deleting a meal guests already chose
+                      asks first — the first tap shows how many SEATS
+                      chose it; the second tap removes it, and the
+                      save carries the host's confirmation. */}
+                  {mealDeleteArmed === i ? (
+                    <span className="flex shrink-0 flex-col items-end gap-1">
+                      <span className="max-w-40 text-end text-xs font-semibold">
+                        {dict.mealDeleteWarning.replace(
+                          "{seats}",
+                          String(mealCounts[meal.en] ?? 0),
+                        )}
+                      </span>
+                      <span className="flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRemovedMealNames((prev) => [...prev, meal.en]);
+                            setMeals(meals.filter((_, j) => j !== i));
+                            setMealDeleteArmed(null);
+                          }}
+                          className="rounded-full border px-3 py-1.5 text-xs font-bold"
+                          style={{ borderColor: "#B3261E88", color: "#B3261E" }}
+                        >
+                          {dict.mealDeleteConfirm}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMealDeleteArmed(null)}
+                          className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                          style={{ borderColor: `${theme.gold}88` }}
+                        >
+                          {dict.cancel}
+                        </button>
+                      </span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        (mealCounts[meal.en] ?? 0) > 0
+                          ? setMealDeleteArmed(i)
+                          : setMeals(meals.filter((_, j) => j !== i))
+                      }
+                      disabled={meals.length <= 1}
+                      className="shrink-0 rounded-full border px-3 py-2 text-xs font-semibold disabled:opacity-40"
+                      style={{ borderColor: `${theme.gold}88` }}
+                      aria-label={dict.remove}
+                    >
+                      {dict.remove}
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -524,6 +708,44 @@ export default function SettingsForm({
             </div>
           </div>
 
+          {/* v2.5 (B): the door PIN — optional, off by default. When
+              set, the door page asks for it before checking anyone
+              in; the PIN itself is never shown back. */}
+          <div className="block">
+            <span className="eyebrow opacity-70">{dict.doorPinLabel}</span>
+            <span className="mt-1 block text-xs opacity-60">{dict.doorPinHint}</span>
+            <div className="mt-2 flex items-center gap-2">
+              <input
+                value={pinInput}
+                onChange={(e) => {
+                  setPinInput(e.target.value.replace(/\D/g, "").slice(0, 8));
+                  setClearPin(false);
+                }}
+                placeholder={pinSet ? "••••" : dict.doorPinPlaceholder}
+                inputMode="numeric"
+                dir="ltr"
+                className="w-40 rounded-xl border px-3 py-2 text-sm"
+                style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+              />
+              {pinSet && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setClearPin((v) => !v);
+                    setPinInput("");
+                  }}
+                  className="rounded-full border px-3 py-2 text-xs font-semibold"
+                  style={{
+                    borderColor: clearPin ? "#B3261E88" : `${theme.gold}88`,
+                    color: clearPin ? "#B3261E" : undefined,
+                  }}
+                >
+                  {clearPin ? `${dict.remove} ✓` : dict.remove}
+                </button>
+              )}
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={save}
@@ -539,9 +761,54 @@ export default function SettingsForm({
           )}
         </div>
 
-        {/* The place — the venue photo can be changed here (v2.3,
-            §5.2). Stored in the database, so it survives on hosted. */}
+        {/* v2.5 (A12): the venue CAN change after creation now —
+            Settings used to offer theme only. Booked guests keep
+            their seats when the new hall has them; the rest go back
+            to picking a seat, and the screen names them. */}
         <section
+          className="mt-6 rounded-2xl border p-5"
+          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+        >
+          <h2 className="font-serif text-2xl font-semibold">{dict.venueChangeTitle}</h2>
+          <p className="mt-1 text-sm opacity-70">{dict.venueChangeWarning}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select
+              value={newVenueId}
+              onChange={(e) => {
+                setNewVenueId(e.target.value);
+                setVenueChangeArmed(false);
+              }}
+              className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"
+              style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+            >
+              {venues.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {venueName(v, lang)}
+                  {v.id === event.venueId ? ` (${dict.currentVenue})` : ""}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={changeVenue}
+              disabled={venueChanging || !newVenueId || newVenueId === event.venueId}
+              className="rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
+              style={{
+                borderColor: venueChangeArmed ? "#B3261E88" : `${theme.gold}88`,
+                color: venueChangeArmed ? "#B3261E" : undefined,
+              }}
+            >
+              {venueChanging
+                ? dict.loading
+                : venueChangeArmed
+                  ? dict.venueChangeConfirm
+                  : dict.venueChangeTitle}
+            </button>
+          </div>
+        </section>
+
+        {/* The place — the venue photo can be changed here (v2.3,
+            §5.2). Stored in the database, so it survives on hosted. */}        <section
           className="mt-6 rounded-2xl border p-5"
           style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
         >
@@ -587,9 +854,10 @@ export default function SettingsForm({
           />
         </section>
 
-        {/* Custom hall map (v2.3, §3.3): editable here until the first
-            booking locks it. Locked events show the reason, not a
-            dead end. */}
+        {/* Custom hall map (v2.3, §3.3): editable here. v2.5 (A12):
+            a booked map is no longer frozen — editing takes a second
+            tap (the warning first), and booked guests keep their
+            seats when the new map has them. */}
         {venue?.isCustom && tables && (
           <section
             className="mt-6 rounded-2xl border p-5"
@@ -599,9 +867,10 @@ export default function SettingsForm({
             {mapSaved && (
               <p className="mt-2 text-sm font-semibold">✓ {dict.settingsSaved}</p>
             )}
-            {layoutLocked ? (
-              <p className="mt-2 text-sm opacity-70">{dict.mapLocked}</p>
-            ) : editingMap ? (
+            {layoutLocked && !editingMap && (
+              <p className="mt-2 text-sm opacity-70">{dict.mapLockedEdit}</p>
+            )}
+            {editingMap ? (
               <CustomVenueEditor
                 initialTables={tables.map((t) => ({
                   label: t.label,
@@ -628,12 +897,27 @@ export default function SettingsForm({
             ) : (
               <button
                 type="button"
-                onClick={() => setEditingMap(true)}
+                onClick={() => {
+                  if (layoutLocked && !mapEditArmed) {
+                    setMapEditArmed(true);
+                    return;
+                  }
+                  setMapEditArmed(false);
+                  setEditingMap(true);
+                }}
                 disabled={mapSaving}
                 className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
-                style={{ borderColor: `${theme.gold}88` }}
+                style={{
+                  borderColor:
+                    layoutLocked && mapEditArmed ? "#B3261E88" : `${theme.gold}88`,
+                  color: layoutLocked && mapEditArmed ? "#B3261E" : undefined,
+                }}
               >
-                {mapSaving ? dict.loading : dict.adjustMap}
+                {mapSaving
+                  ? dict.loading
+                  : layoutLocked && !mapEditArmed
+                    ? dict.editMap
+                    : dict.adjustMap}
               </button>
             )}
           </section>

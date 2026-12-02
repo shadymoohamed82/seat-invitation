@@ -6,13 +6,25 @@ import {
   markReminderSent,
   regenerateToken,
   removeGuest,
+  restoreGuest,
+  setGuestPhone,
 } from "@/lib/guests";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { isHostRequest } from "@/lib/host-auth";
 import { idSchema } from "@/lib/sanitize";
 
 const actionSchema = z.object({
-  action: z.enum(["approve", "remove", "remind", "regenerate-token"]),
+  action: z.enum([
+    "approve",
+    "remove",
+    "remind",
+    "regenerate-token",
+    // v2.5 (B): undo a removal. v2.5 (A13/A14): set a guest's phone.
+    "restore",
+    "set-phone",
+  ]),
+  // Phone for "set-phone" (empty string clears it).
+  phone: z.string().max(20).optional(),
 });
 
 export async function PATCH(
@@ -36,6 +48,14 @@ export async function PATCH(
     );
   }
   try {
+    // "restore" works on the tombstone, not the guest row — the guest
+    // is already gone, so the existence check below does not apply.
+    if (body.data.action === "restore") {
+      const restored = restoreGuest(guestId);
+      if (!restored) return errorResponse("Nothing to restore for this guest", 404);
+      const guest = getGuestById(guestId);
+      return json({ guest, restored: true });
+    }
     const guest = getGuestById(guestId);
     if (!guest || guest.eventId !== id) {
       return errorResponse("Guest not found", 404);
@@ -51,6 +71,10 @@ export async function PATCH(
         return json({ reminded: true });
       case "regenerate-token":
         return json({ guest: regenerateToken(guestId) });
+      case "set-phone":
+        return json({
+          guest: setGuestPhone(guestId, body.data.phone?.trim() ? body.data.phone : null),
+        });
     }
   } catch (err) {
     return handleError(err);

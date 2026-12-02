@@ -95,6 +95,8 @@ describe("eventStats after check-in", () => {
       arrived: 0,
       meals: {},
       attendancePct: 0,
+      pendingApproval: 0,
+      shortfalls: [],
     });
   });
 });

@@ -1,0 +1,76 @@
+/**
+ * Calendar times (v2.5, A5): the event date is Cairo wall time, so
+ * the .ics and the Google link must carry the UTC instant it names —
+ * 7pm in March (EET, UTC+2) is 17:00Z, 7pm in July (EEST, UTC+3) is
+ * 16:00Z. Before this fix both said 19:00Z — 10pm Cairo.
+ */
+import { describe, expect, it } from "vitest";
+import { buildIcs, googleCalendarUrl, wallTimeToUtcIso } from "@/lib/calendar";
+import type { Event, Guest } from "@/lib/types";
+
+const event = (date: string): Event => ({
+  id: "e1",
+  name: "Annual Dinner",
+  date,
+  venueId: "grand-hall",
+  linkMode: "private",
+  generalOpen: true,
+  seatCap: null,
+  mealOptions: ["Meat"],
+  mealOptionsAr: ["لحوم"],
+  inviteText: null,
+  themeOverride: null,
+  customQuestions: [],
+  doorPin: null,
+  status: "active",
+  createdAt: "2026-12-02T00:00:00.000Z",
+});
+
+const guest: Guest = {
+  id: "g1",
+  eventId: "e1",
+  name: "Ahmed",
+  partySize: 1,
+  token: "t",
+  entryCode: "QW-XR95-PP",
+  status: "CONFIRMED",
+  meal: "Meat",
+  note: null,
+  mode: "choose",
+  source: "private",
+  approved: true,
+  reminderSentAt: null,
+  checkedInAt: null,
+  createdAt: "2026-12-02T00:00:00.000Z",
+  phone: null,
+  group: null,
+  answers: null,
+};
+
+describe("wallTimeToUtcIso", () => {
+  it("7pm in March is 17:00Z (EET, UTC+2)", () => {
+    expect(wallTimeToUtcIso("2027-03-12T19:00:00", "Africa/Cairo")).toBe(
+      "2027-03-12T17:00:00.000Z",
+    );
+  });
+
+  it("7pm in July is 16:00Z (EEST, UTC+3)", () => {
+    expect(wallTimeToUtcIso("2027-07-12T19:00:00", "Africa/Cairo")).toBe(
+      "2027-07-12T16:00:00.000Z",
+    );
+  });
+});
+
+describe("buildIcs / googleCalendarUrl", () => {
+  it("the .ics starts at 17:00Z for a 7pm March dinner", () => {
+    const ics = buildIcs(event("2027-03-12T19:00:00"), undefined, guest, "T-01 · 1");
+    expect(ics).toContain("DTSTART:20270312T170000Z");
+    expect(ics).toContain("DTEND:20270312T200000Z");
+    expect(ics).not.toContain("DTSTART:20270312T190000Z");
+  });
+
+  it("the Google link carries the same UTC instant", () => {
+    const url = googleCalendarUrl(event("2027-03-12T19:00:00"), undefined, guest, "T-01 · 1");
+    expect(url).toContain("20270312T170000Z");
+  });
+});

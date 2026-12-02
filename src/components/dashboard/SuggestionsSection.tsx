@@ -9,6 +9,8 @@ export interface Suggestion {
   guestName: string;
   tableLabel: string;
   seatLabels: string[];
+  /** The guest's group, when the host grouped them (v2.5, B). */
+  group?: string | null;
 }
 
 export default function SuggestionsSection({
@@ -54,7 +56,9 @@ export default function SuggestionsSection({
               className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3 text-sm"
             >
               <span>
-                <strong>{s.guestName}</strong> → {s.tableLabel} ·{" "}
+                <strong>{s.guestName}</strong>
+                {s.group ? <span className="opacity-70"> · {s.group}</span> : null} →{" "}
+                {s.tableLabel} ·{" "}
                 <span dir="ltr">{s.seatLabels.join(", ")}</span>
               </span>
               <button

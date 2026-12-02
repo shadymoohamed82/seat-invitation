@@ -41,7 +41,7 @@ npm run start      # http://localhost:3000
 Useful commands:
 
 ```bash
-npm test                # vitest — 301 tests
+npm test                # vitest — 381 tests
 npm run test:concurrency # 24 parallel processes on one seat → exactly 1 winner
 npm run db:repair       # check + repair v1 hall layouts in the database (prints every event's status)
 npm run verify:screens  # screenshot every screen at 1280/390 px + check the map in the real browser
@@ -603,7 +603,54 @@ fails on any serif-rendered digit. (8) **Check-in page, assessed
 not changed:** the entry code IS the credential — proven: the
 no-secret event GET returns no names/stats, and the check-in bucket
 fires 429 exactly at 60/min; a door PIN would be a shared secret
-that breaks the offline outbox. See `REPORT.md` §v2.4.
+that breaks the offline outbox. See `REPORT.md` §v2.4. Live-verified
+2026-12-02: 2-seat flow, hold expiry (seat released after the full 5
+minutes and re-booked), decline → rejoin, counters after 2 check-ins
+(cards sum to Invited, attendance 100%), 2nd scan already-entered
+with the same time, deleted-event 410s on every surface, QR decoded
+with jsQR from a live entry code (a physical phone camera remains
+the only true test). **v2.4.2 / v2.4.3:** two orphaned live-test
+events (a lost host secret, then a crashed verification run) removed
+by tight startup cleanup rules. See `REPORT.md` §v2.4 live
+verification, §v2.4.2, §v2.4.3.
+
+**v2.5 — Shady's second live-test fix round (2 December 2026):**
+Shady re-tested live and ranked 15 wrong behaviours (A1–A15) plus a
+medium list (B) — all fixed. Big halls draw to 300 seats with the
+reason stated when they can't; a short confirmation is refused
+(409 `PARTY_SHORTFALL`) unless the guest declares fewer coming, and
+the party then shrinks; the dashboard counts people, meals count
+per seat; custom questions reach the guest and guest notes reach
+the host; the .ics converts the wall time in Africa/Cairo
+(DST-aware); check-in refuses unconfirmed guests (409
+`NOT_CONFIRMED`); invalid entry codes say "invalid code" and never
+enter the offline outbox; a device without a camera gets the reason
+instead of "Something went wrong"; deleting a meal warns with
+affected counts; Settings blocks past dates, shows a time-change
+notice and a visible "Saved"; event names cap at 120 characters;
+Duplicate is back and the venue can change after creation (built-ins
++ the event's own venue only); CSV export + Phone column; wa.me
+invites dial the guest's number with Arabic texts carrying the
+date; the "shown once" sentence is gone; wrong-link messages and a
+bilingual 404. B: seating suggestions use groups on round tables,
+the import parser (Arabic-Indic digits, "X seats", 0, duplicates,
+cap 20), Arabic venue descriptions, delete-guest confirm + undo,
+door PIN (optional, default OFF) with the rate limiter moved to the
+shared DB (`rate_limit_hits` — exactly 60 then 429, live), mobile
+map fixes, swap wording, VIP-per-seat explanation, approved-only
+Invited counts. See `REPORT.md` §v2.5. **Finisher corrections:**
+the shipped cleanup cutoff (17:36Z) never fired — the twelve live
+orphans were created 17:57–18:08Z, and "V25 UI Create" had no rule;
+cutoffs moved to 18:15Z. The deploy script never uploaded
+`tailwind.config.ts` / `postcss.config.js`, so live builds shipped
+with NO Tailwind utilities — `scripts/deploy-upload.sh` now fails
+unless both are in the manifest, and the live CSS is byte-identical
+to the local build. `npm test` 381/381; `npm run verify:v25`
+15/15 (rebuilt UI driver, in the repo now — the previous one was
+lost with /tmp). Live-verified by the finisher: 300-seat hall,
+party shortfall refusal + shrink, meals per seat, .ics 16:00Z for a
+19:00 June Cairo event, unconfirmed check-in refusal, door PIN,
+rate-limit 429, CSV export (31/31 fresh probes).
 
 **Live updates** poll every 3 seconds (dashboard + guest map). This is the
 local equivalent of Supabase Realtime; see “Production path” below.
@@ -667,8 +714,10 @@ tests/               vitest: booking, check-in, parser, security, layout,
                      instrumentation + bridge cold-start (v2.1),
                      custom venue parser/generator/service/routes (v2.3),
                      party size, event stats, tombstones (v2.4),
-                     picker list built-ins only (v2.4.1)
-                     (301 tests)
+                     picker list built-ins only (v2.4.1),
+                     v2.5 booking/calendar/check-in/custom-venue/
+                     guests/parser/venue-change + cleanup on pg-mem
+                     (381 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -676,7 +725,7 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 301 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem, party size, event stats, tombstones)
+npm test                # vitest — 381 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem, party size, event stats, tombstones, cleanup cutoff on pg-mem, v2.5 booking/calendar/check-in/custom-venue/guests/parser/venue-change)
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```

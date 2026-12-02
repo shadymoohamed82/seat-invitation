@@ -100,7 +100,7 @@ export function createEvent(input: CreateEventInput): Event {
       nowIso(),
     );
     const insertTable = tx.prepare(
-      `INSERT INTO tables (id, event_id, label, kind, x, y, vip) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     const insertSeat = tx.prepare(
       `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
@@ -115,6 +115,9 @@ export function createEvent(input: CreateEventInput): Event {
         spec.x,
         spec.y,
         spec.vip ? 1 : 0,
+        spec.scale ?? null,
+        spec.hPct ?? null,
+        spec.orient ?? null,
       );
       for (let i = 1; i <= spec.seats; i++) {
         insertSeat.run(newId(), tableId, eventId, String(i));
@@ -181,6 +184,9 @@ export function listTables(eventId: string): HallTable[] {
     x: r.x as number,
     y: r.y as number,
     vip: (r.vip as number) === 1,
+    scale: (r.scale as number | null) ?? undefined,
+    hPct: (r.h_pct as number | null) ?? undefined,
+    orient: r.orient ? (r.orient as "v" | "h") : undefined,
   }));
 }
 
@@ -334,35 +340,85 @@ export interface EventStats {
   arrived: number;
   meals: Record<string, number>;
   attendancePct: number;
+  /** General-link requests still waiting for the host's approval —
+   * NOT counted in `invited` (v2.5, B). */
+  pendingApproval: number;
+  /** Confirmed guests holding fewer seats than their party (v2.5,
+   * A2): the host sees the shortfall per guest, in people. */
+  shortfalls: {
+    guestId: string;
+    guestName: string;
+    partySize: number;
+    bookedSeats: number;
+    missing: number;
+  }[];
 }
 
-/** Dashboard numbers: funnel counts, meal counts, attendance %. */
+/**
+ * Dashboard numbers: funnel counts, meal counts, attendance %.
+ *
+ * v2.5 (A2/A3/B): the dashboard counts PEOPLE, not groups.
+ * - invited/pending/declined are sums of party sizes — a party of 4
+ *   is 4 invited people, not 1.
+ * - confirmed/arrived are BOOKED SEATS: a confirmed party of 4 is 4
+ *   confirmed people. (A confirmed guest with no seats cannot exist
+ *   any more — confirm requires the full party or a declared
+ *   shortfall — but the count stays seat-based so it can never lie.)
+ * - meals are counted PER SEAT from the bookings table: a 4-seat
+ *   booking that chose Meat is Meat × 4, not × 1.
+ * - invited counts only APPROVED guests: a general-link request
+ *   waiting for approval is `pendingApproval`, not an invitation.
+ */
 export function eventStats(eventId: string): EventStats {
   const db = getDb();
-  const counts = rows<{ status: string; n: number }>(
+  const byStatus = rows<{ status: string; people: number }>(
     db
       .prepare(
-        `SELECT status, COUNT(*) AS n FROM guests WHERE event_id = ? GROUP BY status`,
+        `SELECT status, SUM(party_size) AS people FROM guests
+         WHERE event_id = ? AND approved = 1 GROUP BY status`,
       )
       .all(eventId),
   );
-  const byStatus = new Map(counts.map((c) => [c.status, c.n]));
-  const invited = [...byStatus.values()].reduce((a, b) => a + b, 0);
-  // v2.4 (item 6): Confirmed counts CONFIRMED + ARRIVED. A guest who
-  // checks in flips CONFIRMED → ARRIVED — counting only CONFIRMED
-  // made the Confirmed card DROP by 1 at the door, so the four cards
-  // no longer summed to Invited. An arrived guest is still a confirmed
-  // guest; they have just also arrived.
-  const confirmed = (byStatus.get("CONFIRMED") ?? 0) + (byStatus.get("ARRIVED") ?? 0);
-  const arrived = byStatus.get("ARRIVED") ?? 0;
-  const declined = byStatus.get("DECLINED") ?? 0;
-  const pending = byStatus.get("INVITED") ?? 0;
+  const people = new Map(byStatus.map((c) => [c.status, c.people]));
+  const confirmedSeats = rows<{ status: string; seats: number }>(
+    db
+      .prepare(
+        `SELECT g.status, COUNT(*) AS seats FROM bookings b
+         JOIN guests g ON g.id = b.guest_id
+         WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED')
+         GROUP BY g.status`,
+      )
+      .all(eventId),
+  );
+  const seatsByStatus = new Map(
+    confirmedSeats.map((c) => [c.status, c.seats]),
+  );
+  const confirmed =
+    (seatsByStatus.get("CONFIRMED") ?? 0) + (seatsByStatus.get("ARRIVED") ?? 0);
+  const arrived = seatsByStatus.get("ARRIVED") ?? 0;
+  const invited =
+    (people.get("INVITED") ?? 0) +
+    (people.get("CONFIRMED") ?? 0) +
+    (people.get("ARRIVED") ?? 0) +
+    (people.get("DECLINED") ?? 0);
+  const declined = people.get("DECLINED") ?? 0;
+  const pending = people.get("INVITED") ?? 0;
+  const pendingApprovalRow = row<{ people: number }>(
+    db
+      .prepare(
+        `SELECT SUM(party_size) AS people FROM guests WHERE event_id = ? AND approved = 0`,
+      )
+      .get(eventId),
+  );
+  const pendingApproval = pendingApprovalRow?.people ?? 0;
+  // Meals per SEAT (A3): one bookings row is one seat.
   const mealRows = rows<{ meal: string | null; n: number }>(
     db
       .prepare(
-        `SELECT meal, COUNT(*) AS n FROM guests
-         WHERE event_id = ? AND status IN ('CONFIRMED', 'ARRIVED') AND meal IS NOT NULL
-         GROUP BY meal`,
+        `SELECT b.meal, COUNT(*) AS n FROM bookings b
+         JOIN guests g ON g.id = b.guest_id
+         WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND b.meal IS NOT NULL
+         GROUP BY b.meal`,
       )
       .all(eventId),
   );
@@ -370,14 +426,52 @@ export function eventStats(eventId: string): EventStats {
   for (const m of mealRows) {
     if (m.meal) meals[m.meal] = m.n;
   }
+  // Shortfalls (A2): confirmed guests whose booked seats are fewer
+  // than their party — only possible after a declared shortfall
+  // (partyComing) or a venue change that moved seats. The shortfall
+  // is filtered in code, not in SQL: a correlated subquery in the
+  // WHERE clause is valid Postgres but pg-mem cannot resolve the
+  // outer alias there (v2.5 — the test path died on "column g.id
+  // does not exist"). A LEFT JOIN + GROUP BY works on both.
+  const shortfallRows = rows<{
+    id: string;
+    name: string;
+    party_size: number;
+    booked: number;
+  }>(
+    db
+      .prepare(
+        `SELECT g.id, g.name, g.party_size, COUNT(b.id) AS booked
+         FROM guests g
+         LEFT JOIN bookings b ON b.guest_id = g.id
+         WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED')
+         GROUP BY g.id, g.name, g.party_size`,
+      )
+      .all(eventId),
+  );
+  const shortfalls = shortfallRows
+    .filter((r) => r.party_size > Number(r.booked))
+    .map((r) => ({
+      guestId: r.id,
+      guestName: r.name,
+      partySize: r.party_size,
+      bookedSeats: Number(r.booked),
+      missing: r.party_size - Number(r.booked),
+    }));
   // v2.4 (item 6): attendance is ARRIVED / invited — actual attendance.
-  // It used to be (confirmed + arrived) / invited, which was a
-  // confirmation rate wearing the Attendance label: it read 43% with
-  // 2 of 7 guests through the door. The definition change is called
-  // out in REPORT.md §v2.4.
   const attendancePct =
     invited === 0 ? 0 : Math.round((arrived / invited) * 100);
-  return { invited, confirmed, declined, pending, arrived, meals, attendancePct };
+  return {
+    invited,
+    confirmed,
+    declined,
+    pending,
+    arrived,
+    meals,
+    attendancePct,
+    pendingApproval,
+    shortfalls,
+  };
 }
 
 export function getSeat(seatId: string): Seat | undefined {
@@ -411,6 +505,8 @@ export function updateEventSettings(
     customQuestions?: string[];
     inviteText?: string | null;
     themeOverride?: VenueTheme | null;
+    /** v2.5 (B): door PIN — a string sets it, null clears it. */
+    doorPin?: string | null;
   },
 ): Event {
   const db = getDb();
@@ -461,6 +557,10 @@ export function updateEventSettings(
     sets.push("theme_override = ?");
     values.push(patch.themeOverride ? JSON.stringify(patch.themeOverride) : null);
   }
+  if (patch.doorPin !== undefined) {
+    sets.push("door_pin = ?");
+    values.push(patch.doorPin);
+  }
   if (sets.length > 0) {
     db.prepare(`UPDATE events SET ${sets.join(", ")} WHERE id = ?`).run(
       ...values,
@@ -500,51 +600,336 @@ export const VENUE_LAYOUT_LOCKED_MESSAGE =
 
 /**
  * Replace an event's twin map (v2.3, §3 — the correction editor).
- * Only for custom-venue events, only while unlocked, and only with a
- * layout that passes checkLayout at every rendered width. The old
- * tables + seats are deleted and re-inserted fresh (all FREE) in one
- * transaction, and the venue row keeps the edited map so Duplicate
- * and later events reuse it. Throws on a locked event (the route
- * answers 403) or an invalid layout (400).
+ * Only for custom-venue events, and only with a layout that passes
+ * checkLayout at every rendered width. The old tables + seats are
+ * deleted and re-inserted fresh (all FREE) in one transaction, and the
+ * venue row keeps the edited map so Duplicate and later events reuse
+ * it. Throws on an invalid layout (400).
+ *
+ * v2.5 (A12): the map is no longer hard-locked after the first
+ * booking. Editing a locked map needs `confirmLocked: true` — the
+ * host has seen the warning — and booked guests KEEP their seats
+ * wherever the new map still has the same table label + seat number:
+ * their bookings are re-pointed at the new seats in the same
+ * transaction. A booking the new map has no seat for is released and
+ * its guest goes back to INVITED (their link still works — they pick
+ * again); those guests are returned as `moved` so the UI can name
+ * them. Delete order matters on Postgres (v2.2.1 lesson): bookings
+ * first (they reference seats, no cascade), then seats, then tables.
  */
-export function updateVenueLayout(eventId: string, layout: TableSpec[]): Event {
+export function updateVenueLayout(
+  eventId: string,
+  layout: TableSpec[],
+  opts?: { confirmLocked?: boolean },
+): { event: Event; moved: { guestId: string; guestName: string }[] } {
   const event = getEvent(eventId);
   if (!event) throw new Error("Event not found");
   const venue = getVenue(event.venueId);
   if (!venue || !venue.isCustom) {
     throw new Error("Only a custom hall's map can be changed.");
   }
-  if (isVenueLayoutLocked(eventId)) {
-    throw new Error(VENUE_LAYOUT_LOCKED_MESSAGE);
+  const locked = isVenueLayoutLocked(eventId);
+  if (locked && !opts?.confirmLocked) {
+    throw new Error(
+      "Seats are already booked — confirm the change to move the map. Booked guests keep their seats where the new map still has them.",
+    );
   }
   const problems = validateCustomLayout(layout);
   if (problems.length > 0) {
     throw new Error(`This hall cannot be drawn — ${problems[0]}`);
   }
+  const moved: { guestId: string; guestName: string }[] = [];
   withTransaction((tx) => {
-    // No bookings exist (locked otherwise), but a hold is a seat
-    // status, not a booking row — the lock check above already
-    // refused any non-FREE seat, so deleting seats cannot orphan one.
+    // Snapshot every booking BEFORE deleting anything: guest, table
+    // label, seat number, meal. Bookings go first (FK, no cascade).
+    const booked = rows<Record<string, unknown>>(
+      tx
+        .prepare(
+          `SELECT b.guest_id, b.meal, t.label AS table_label, s.label AS seat_label, g.name AS guest_name
+           FROM bookings b
+           JOIN seats s ON s.id = b.seat_id
+           JOIN tables t ON t.id = s.table_id
+           JOIN guests g ON g.id = b.guest_id
+           WHERE s.event_id = ?`,
+        )
+        .all(eventId),
+    );
+    tx.prepare(
+      `DELETE FROM bookings WHERE guest_id IN (SELECT id FROM guests WHERE event_id = ?)`,
+    ).run(eventId);
     tx.prepare(`DELETE FROM seats WHERE event_id = ?`).run(eventId);
     tx.prepare(`DELETE FROM tables WHERE event_id = ?`).run(eventId);
     const insertTable = tx.prepare(
-      `INSERT INTO tables (id, event_id, label, kind, x, y, vip) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     const insertSeat = tx.prepare(
       `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
     );
+    const seatIds = new Map<string, string>(); // "T-01:3" -> seat id
     for (const spec of layout) {
       const tableId = newId();
-      insertTable.run(tableId, eventId, spec.label, spec.kind, spec.x, spec.y, spec.vip ? 1 : 0);
+      insertTable.run(
+        tableId,
+        eventId,
+        spec.label,
+        spec.kind,
+        spec.x,
+        spec.y,
+        spec.vip ? 1 : 0,
+        spec.scale ?? null,
+        spec.hPct ?? null,
+        spec.orient ?? null,
+      );
       for (let i = 1; i <= spec.seats; i++) {
-        insertSeat.run(newId(), tableId, eventId, String(i));
+        const seatId = newId();
+        insertSeat.run(seatId, tableId, eventId, String(i));
+        seatIds.set(`${spec.label}:${i}`, seatId);
       }
+    }
+    // Re-point bookings where the new map still has the seat.
+    const rebook = tx.prepare(
+      `UPDATE seats SET status = 'BOOKED', booked_by_guest_id = ? WHERE id = ?`,
+    );
+    const reinsertBooking = tx.prepare(
+      `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES (?, ?, ?, ?, ?)`,
+    );
+    const unseat = tx.prepare(
+      `UPDATE guests SET status = 'INVITED' WHERE id = ?`,
+    );
+    const unseated = new Set<string>();
+    for (const b of booked) {
+      const seatId = seatIds.get(
+        `${b.table_label as string}:${b.seat_label as string}`,
+      );
+      if (!seatId) {
+        // The new map has no such seat: release the guest. They keep
+        // their invitation link and pick again.
+        if (!unseated.has(b.guest_id as string)) {
+          unseat.run(b.guest_id as string);
+          moved.push({
+            guestId: b.guest_id as string,
+            guestName: b.guest_name as string,
+          });
+          unseated.add(b.guest_id as string);
+        }
+        continue;
+      }
+      rebook.run(b.guest_id as string, seatId);
+      reinsertBooking.run(
+        newId(),
+        b.guest_id as string,
+        seatId,
+        (b.meal as string | null) ?? null,
+        nowIso(),
+      );
     }
   });
   updateCustomVenueLayout(venue.id, layout);
   const updated = getEvent(eventId);
   if (!updated) throw new Error("Event update failed");
-  return updated;
+  return { event: updated, moved };
+}
+
+/**
+ * Change an event's venue after creation (v2.5, A12). Settings used
+ * to offer theme only — the venue was frozen at creation. The new
+ * venue's layout replaces the map; booked guests keep their seats
+ * wherever the new layout still has the same table label + seat
+ * number (same remap as updateVenueLayout), and guests whose seat
+ * disappears go back to INVITED. Returns the moved guests so the UI
+ * can name them. The venue row itself is untouched.
+ */
+export function changeEventVenue(
+  eventId: string,
+  venueId: string,
+  opts?: { confirmLocked?: boolean },
+): { event: Event; moved: { guestId: string; guestName: string }[] } {
+  const event = getEvent(eventId);
+  if (!event) throw new Error("Event not found");
+  const venue = getVenue(venueId);
+  if (!venue) throw new Error("Venue not found");
+  if (venue.id === event.venueId) return { event, moved: [] };
+  const layout = venue.layoutJson ?? LAYOUTS[venue.layout];
+  if (venue.layoutJson) {
+    const problems = validateCustomLayout(venue.layoutJson);
+    if (problems.length > 0) {
+      throw new Error(`This hall cannot be drawn — ${problems[0]}`);
+    }
+  }
+  const locked = isVenueLayoutLocked(eventId);
+  if (locked && !opts?.confirmLocked) {
+    throw new Error(
+      "Seats are already booked — confirm the change to move the venue. Booked guests keep their seats where the new hall still has them.",
+    );
+  }
+  const moved: { guestId: string; guestName: string }[] = [];
+  withTransaction((tx) => {
+    const booked = rows<Record<string, unknown>>(
+      tx
+        .prepare(
+          `SELECT b.guest_id, b.meal, t.label AS table_label, s.label AS seat_label, g.name AS guest_name
+           FROM bookings b
+           JOIN seats s ON s.id = b.seat_id
+           JOIN tables t ON t.id = s.table_id
+           JOIN guests g ON g.id = b.guest_id
+           WHERE s.event_id = ?`,
+        )
+        .all(eventId),
+    );
+    tx.prepare(
+      `DELETE FROM bookings WHERE guest_id IN (SELECT id FROM guests WHERE event_id = ?)`,
+    ).run(eventId);
+    tx.prepare(`DELETE FROM seats WHERE event_id = ?`).run(eventId);
+    tx.prepare(`DELETE FROM tables WHERE event_id = ?`).run(eventId);
+    tx.prepare(`UPDATE events SET venue_id = ? WHERE id = ?`).run(
+      venueId,
+      eventId,
+    );
+    const insertTable = tx.prepare(
+      `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    const insertSeat = tx.prepare(
+      `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
+    );
+    const seatIds = new Map<string, string>();
+    for (const spec of layout) {
+      const tableId = newId();
+      insertTable.run(
+        tableId,
+        eventId,
+        spec.label,
+        spec.kind,
+        spec.x,
+        spec.y,
+        spec.vip ? 1 : 0,
+        spec.scale ?? null,
+        spec.hPct ?? null,
+        spec.orient ?? null,
+      );
+      for (let i = 1; i <= spec.seats; i++) {
+        const seatId = newId();
+        insertSeat.run(seatId, tableId, eventId, String(i));
+        seatIds.set(`${spec.label}:${i}`, seatId);
+      }
+    }
+    const rebook = tx.prepare(
+      `UPDATE seats SET status = 'BOOKED', booked_by_guest_id = ? WHERE id = ?`,
+    );
+    const reinsertBooking = tx.prepare(
+      `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES (?, ?, ?, ?, ?)`,
+    );
+    const unseat = tx.prepare(
+      `UPDATE guests SET status = 'INVITED' WHERE id = ?`,
+    );
+    const unseated = new Set<string>();
+    for (const b of booked) {
+      const seatId = seatIds.get(
+        `${b.table_label as string}:${b.seat_label as string}`,
+      );
+      if (!seatId) {
+        if (!unseated.has(b.guest_id as string)) {
+          unseat.run(b.guest_id as string);
+          moved.push({
+            guestId: b.guest_id as string,
+            guestName: b.guest_name as string,
+          });
+          unseated.add(b.guest_id as string);
+        }
+        continue;
+      }
+      rebook.run(b.guest_id as string, seatId);
+      reinsertBooking.run(
+        newId(),
+        b.guest_id as string,
+        seatId,
+        (b.meal as string | null) ?? null,
+        nowIso(),
+      );
+    }
+  });
+  const updated = getEvent(eventId);
+  if (!updated) throw new Error("Event update failed");
+  return { event: updated, moved };
+}
+
+/** Bookings per meal option, by seat (v2.5, A9): deleting a meal
+ * option the guests already chose must warn first — this is the count
+ * the warning shows. */
+export function mealBookingCounts(eventId: string): Record<string, number> {
+  const db = getDb();
+  // The meal is qualified (b.meal): BOTH bookings and guests carry a
+  // `meal` column, and a bare `meal` is ambiguous on Postgres — the
+  // live A9 guard 400'd with "column reference \"meal\" is ambiguous"
+  // while SQLite resolved it silently (v2.5 live verification caught
+  // it). Same qualified shape as eventStats' per-seat meal count.
+  const rows_ = rows<{ meal: string | null; n: number }>(
+    db
+      .prepare(
+        `SELECT b.meal, COUNT(*) AS n FROM bookings b
+         JOIN guests g ON g.id = b.guest_id
+         WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND b.meal IS NOT NULL
+         GROUP BY b.meal`,
+      )
+      .all(eventId),
+  );
+  const out: Record<string, number> = {};
+  for (const r of rows_) if (r.meal) out[r.meal] = r.n;
+  return out;
+}
+
+/** Guest list / attendance as CSV (v2.5, A13). Host-gated at the route. */
+export function buildGuestCsv(eventId: string): string {
+  const db = getDb();
+  const event = getEvent(eventId);
+  if (!event) throw new Error("Event not found");
+  // No GROUP_CONCAT: it is SQLite-only and the Postgres path has no
+  // equivalent — the join happens in code, the same on both stores.
+  const guests = rows<Record<string, unknown>>(
+    db
+      .prepare(`SELECT * FROM guests WHERE event_id = ? ORDER BY created_at`)
+      .all(eventId),
+  );
+  const seatRows = rows<Record<string, unknown>>(
+    db
+      .prepare(
+        `SELECT b.guest_id, t.label AS table_label, s.label AS seat_label
+         FROM bookings b
+         JOIN seats s ON s.id = b.seat_id
+         JOIN tables t ON t.id = s.table_id
+         WHERE s.event_id = ? ORDER BY t.label, CAST(s.label AS INTEGER)`,
+      )
+      .all(eventId),
+  );
+  const seatsByGuest = new Map<string, string[]>();
+  for (const s of seatRows) {
+    const list = seatsByGuest.get(s.guest_id as string) ?? [];
+    list.push(`${s.table_label as string} ${s.seat_label as string}`);
+    seatsByGuest.set(s.guest_id as string, list);
+  }
+  const esc = (v: string | number | null): string => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const lines = [
+    ["Name", "Party size", "Status", "Phone", "Group", "Meal", "Seats", "Note", "Entry code", "Checked in at"].join(","),
+  ];
+  for (const g of guests) {
+    lines.push(
+      [
+        esc(g.name as string),
+        esc(g.party_size as number),
+        esc(g.status as string),
+        esc((g.phone as string | null) ?? ""),
+        esc((g.group_name as string | null) ?? ""),
+        esc((g.meal as string | null) ?? ""),
+        esc((seatsByGuest.get(g.id as string) ?? []).join("; ")),
+        esc((g.note as string | null) ?? ""),
+        esc((g.entry_code as string | null) ?? ""),
+        esc((g.checked_in_at as string | null) ?? ""),
+      ].join(","),
+    );
+  }
+  return lines.join("\r\n");
 }
 
 /**
@@ -668,6 +1053,7 @@ export function mapEvent(r: Record<string, unknown>): Event {
       ? (JSON.parse(r.theme_override as string) as VenueTheme)
       : null,
     customQuestions: JSON.parse((r.custom_questions as string) || "[]"),
+    doorPin: (r.door_pin as string | null) ?? null,
     status: r.status as string,
     createdAt: r.created_at as string,
   };

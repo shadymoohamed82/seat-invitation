@@ -9,26 +9,28 @@
  *
  * Placement (round halls only — the only shape v2.3 generates):
  * - Columns by count: ≤8 → 2 (x 24/76), 9–12 → 3 (x 20/50/80),
- *   13–16 → 4 (x 12.5/37.5/62.5/87.5). One round table is centred.
+ *   13–16 → 4 (x 12.5/37.5/62.5/87.5), 17–30 → 5, drawn at compact
+ *   scale (0.8 for 17–25, 0.7 for 26–30) so five columns fit.
  * - Rows fill front to back (nearest the stage first). The row pitch
  *   is COMPUTED from the round-table footprint at the narrowest
- *   rendered width (256px) + a 2% gap, so rows never touch on any
- *   phone. Rows start at y≈20 (clear of the stage, which ends at y 9)
- *   and must end by y≈90 (clear of the entrance at y 94.5): at most
- *   4 rows fit, so a hall holds at most 4 rows × columns tables.
- * - Long tables (0/1/2) stand vertically at the far sides, exactly
- *   the DEMO_LAYOUT positions (x 6.5/93.5, y 61). They need the sides
- *   free: with 3 columns the side column's footprint already overlaps
- *   the long table (proved by checkLayout, not assumed), so long
- *   tables only coexist with ≤8 round tables (2 columns). Asking for
- *   both is refused with a plain reason, not silently redrawn.
+ *   rendered width (256px) + a 1% gap, so rows never touch on any
+ *   phone. The first row starts just clear of the stage (y≈18 full
+ *   size, ≈16 compact) — starting at the top is what leaves room for
+ *   a sixth compact row and for a horizontal long table at the bottom.
+ *   At most 6 compact rows fit, so a hall holds at most 30 round tables.
+ * - Long tables: vertical on the far sides beside ≤8 round tables
+ *   (stacked two per side when there are 3–4, their height following
+ *   their seat count); ONE horizontal long table along the bottom
+ *   beside 9–16 round tables; none beside 17+ round tables — the
+ *   rule, with its reasons, lives in longTablePlacement().
  * - VIP: the first vipTables round tables in reading order (front
  *   row, left to right). Labels T-01… in reading order, then long
  *   tables continue the numbering — the same scheme as DEMO_LAYOUT.
  * - Dance floor: shown only when no table sits on it (2-column
- *   halls). With 3–4 columns the middle column covers the dance
+ *   halls). With 3–5 columns the middle column covers the dance
  *   floor, so there is none — the review screen says so in one line
- *   instead of drawing one under a table. SeatMap hides it on the
+ *   instead of drawing one under a table, and offers the fix that
+ *   restores it (8 round tables or fewer). SeatMap hides it on the
  *   same rule, so the drawn map and the gate can never disagree.
  */
 import {
@@ -39,15 +41,29 @@ import {
   SEAT_ORBIT,
   STAGE_FEATURE,
   seatDotPx,
+  tableFootprint,
   HALL_ASPECT,
+  longTableHeightPct,
   type HallFeature,
   type TableSpec,
 } from "./layout";
 import { hallSpecSeatTotal, type HallSpec } from "./parse-venue";
 
-export const MAX_ROUND_TABLES = 16;
+export const MAX_ROUND_TABLES = 30;
+export const MAX_LONG_TABLES = 4;
 export const MAX_CUSTOM_SEATS = 300;
 export const CUSTOM_LAYOUT_WIDTHS = [560, 358, 326, 256];
+
+/**
+ * Compact tiers (v2.5, A1). Full-size tables fit 16 (4 cols × 4
+ * rows); at 0.8 scale five columns × five rows fit 25; at 0.7 scale
+ * five columns × six rows fit 30 — 300 seats at 10 per table. Each
+ * tier is proved by checkLayout in the tests, not assumed.
+ */
+export const COMPACT_THRESHOLD = 16;
+export const COMPACT_SCALE = 0.8;
+export const COMPACT_THRESHOLD_2 = 25;
+export const COMPACT_SCALE_2 = 0.7;
 
 export interface GeneratedLayout {
   tables: TableSpec[];
@@ -56,38 +72,112 @@ export interface GeneratedLayout {
   /** Plain-language notes for the review screen (e.g. why there is
    * no dance floor). Empty when nothing needs saying. */
   notes: string[];
+  /**
+   * v2.5 (A1): when the host asked for a dance floor but it does not
+   * fit, this says HOW to get one back — the review screen offers it
+   * as an action instead of a dead toggle. Null when the dance floor
+   * fits, or the host did not ask for one.
+   */
+  danceFloorFix: { action: "reduce-round-to-8"; roundTables: number } | null;
 }
 
 const COLUMN_X: Record<number, number[]> = {
   2: [24, 76],
   3: [20, 50, 80],
   4: [12.5, 37.5, 62.5, 87.5],
+  // 5 columns only exist at COMPACT_SCALE (0.8): full-size tables are
+  // 21.8% wide with their seat dots, so five of them cannot fit side
+  // by side. Compact tables are 17.4% wide; 19.5% spacing leaves a
+  // ~2% gap at desktop width, ~1% at phone width — proved by
+  // checkLayout in the tests, not assumed.
+  5: [11, 30.5, 50, 69.5, 89],
 };
 
-/** Row pitch in % of map height: the round-table footprint height at
- * the narrowest rendered width (256px, where fixed-px seat dots loom
- * largest) + a 2% gap. Rows at this pitch never touch at any width. */
-export function roundRowPitchPct(): number {
+/** Scale for a hall with `roundTables` round tables. */
+export function roundTableScale(roundTables: number): number {
+  if (roundTables > COMPACT_THRESHOLD_2) return COMPACT_SCALE_2;
+  if (roundTables > COMPACT_THRESHOLD) return COMPACT_SCALE;
+  return 1;
+}
+
+/** Half the footprint height of a round table at `scale`, % of hall
+ * height at the narrowest rendered width (256px). */
+export function roundHalfHeightPct(scale = 1): number {
   const mapWidthPx = 256;
   const mapHeightPx = mapWidthPx / HALL_ASPECT;
   const dotRy = (seatDotPx(mapWidthPx) / 2 / mapHeightPx) * 100;
-  const halfH = (SEAT_ORBIT / 2) * ROUND_TABLE_H_PCT + dotRy;
-  return 2 * halfH + 2;
+  return (SEAT_ORBIT / 2) * ROUND_TABLE_H_PCT * scale + dotRy;
+}
+
+/** Row pitch in % of map height: the round-table footprint height at
+ * the narrowest rendered width (256px, where fixed-px seat dots loom
+ * largest) + a 1% gap, so rows never touch on any phone. */
+export function roundRowPitchPct(scale = 1): number {
+  return 2 * roundHalfHeightPct(scale) + 1;
 }
 
 export const FIRST_ROW_Y = 20;
 
+/** First row centre y: just clear of the stage (which ends at y 9),
+ * at the narrowest width — the rows start as high as they can, which
+ * is what leaves room for a sixth compact row and for a horizontal
+ * long table along the bottom. */
+export function firstRowY(scale = 1): number {
+  return 9.5 + roundHalfHeightPct(scale);
+}
+
 /** Row centre y-values for `count` rows, front to back. */
-export function rowYs(count: number): number[] {
-  const pitch = roundRowPitchPct();
-  return Array.from({ length: count }, (_, i) => FIRST_ROW_Y + i * pitch);
+export function rowYs(count: number, scale = 1): number[] {
+  const pitch = roundRowPitchPct(scale);
+  const start = firstRowY(scale);
+  return Array.from({ length: count }, (_, i) => start + i * pitch);
 }
 
 function columnsFor(roundTables: number): number {
   if (roundTables <= 1) return 1;
   if (roundTables <= 8) return 2;
   if (roundTables <= 12) return 3;
-  return 4;
+  if (roundTables <= 16) return 4;
+  return 5;
+}
+
+/** Long-table heights stacked on one side: do they fit between the
+ * stage (y 9) and the entrance (y 94.5)? Heights are proportional to
+ * seats, with a 4% gap between stacked tables. */
+export function longStackFits(seatCounts: number[]): boolean {
+  const total =
+    seatCounts.reduce((n, s) => n + longTableHeightPct(s), 0) +
+    Math.max(0, seatCounts.length - 1) * 4;
+  return total <= 84;
+}
+
+/**
+ * Where the long tables go, and how.
+ *
+ * THE GEOMETRIC RULE (v2.5, A1 — found by reproducing every size
+ * Shady listed, not by guessing):
+ * - 0–8 round tables: the sides are free (2 columns at x 24/76), so
+ *   long tables stand VERTICALLY on the far sides, stacked two per
+ *   side when there are 3–4 of them. Their height follows their seat
+ *   count, so short long tables stack.
+ * - 9–16 round tables: the side columns (x 20 / 12.5) already cover
+ *   the far sides, so a vertical long table cannot fit — but the
+ *   bottom of the hall is free (the last round row ends at y≈86 and
+ *   the entrance starts at y 94.5), so ONE long table lies
+ *   HORIZONTALLY along the bottom (y 90). Two or more do not fit
+ *   there, and the error says so.
+ * - 17–25 round tables: five compact columns fill the room floor to
+ *   ceiling — there is no side and no bottom left for a long table.
+ *   The error says so, with what to change.
+ */
+export function longTablePlacement(
+  roundTables: number,
+  longTables: number,
+): "vertical" | "horizontal" | "none" {
+  if (longTables === 0) return "none";
+  if (roundTables <= 8) return "vertical";
+  if (roundTables <= 16 && longTables === 1) return "horizontal";
+  return "none";
 }
 
 function layoutFeatures(danceFloor: boolean): HallFeature[] {
@@ -110,11 +200,11 @@ export function validateHallSpec(spec: HallSpec): string[] {
   if (!n(spec.seatsPerRound) || !Number.isInteger(spec.seatsPerRound) || spec.seatsPerRound < 6 || spec.seatsPerRound > 12) {
     problems.push("Round tables hold 6 to 12 seats.");
   }
-  if (!n(spec.longTables) || !Number.isInteger(spec.longTables) || spec.longTables < 0 || spec.longTables > 2) {
-    problems.push("Long tables must be 0, 1 or 2.");
+  if (!n(spec.longTables) || !Number.isInteger(spec.longTables) || spec.longTables < 0 || spec.longTables > MAX_LONG_TABLES) {
+    problems.push(`Long tables must be 0 to ${MAX_LONG_TABLES}.`);
   }
-  if (!n(spec.seatsPerLong) || !Number.isInteger(spec.seatsPerLong) || spec.seatsPerLong < 10 || spec.seatsPerLong > 20) {
-    problems.push("Long tables hold 10 to 20 seats.");
+  if (!n(spec.seatsPerLong) || !Number.isInteger(spec.seatsPerLong) || spec.seatsPerLong < 6 || spec.seatsPerLong > 20) {
+    problems.push("Long tables hold 6 to 20 seats.");
   }
   if (!n(spec.vipTables) || !Number.isInteger(spec.vipTables) || spec.vipTables < 0 || spec.vipTables > 4) {
     problems.push("VIP tables must be between 0 and 4.");
@@ -131,18 +221,47 @@ export function validateHallSpec(spec: HallSpec): string[] {
   }
   if (hallSpecSeatTotal(spec) > MAX_CUSTOM_SEATS) {
     problems.push(
-      `This version draws up to ${MAX_CUSTOM_SEATS} seats — this hall would have ${hallSpecSeatTotal(spec)}.`,
+      `This version draws up to ${MAX_CUSTOM_SEATS} seats — this hall would have ${hallSpecSeatTotal(spec)}. Use fewer tables or fewer seats per table.`,
     );
   }
-  if (spec.longTables > 0 && spec.roundTables > 8) {
-    problems.push(
-      "Long tables need the sides free — with more than 8 round tables there is no room for them. Use 8 round tables or fewer, or drop the long tables.",
-    );
+  // Long tables: the reason is geometric, and the message says which
+  // geometry. A vertical long table needs the far sides free (2
+  // columns); beside 9–16 round tables only ONE long table fits, lying
+  // along the bottom; beside 17+ round tables none fits at all.
+  if (spec.longTables > 0) {
+    const placement = longTablePlacement(spec.roundTables, spec.longTables);
+    if (placement === "none" && spec.roundTables > 16) {
+      problems.push(
+        "Long tables do not fit beside 17 or more round tables — the five columns fill the room. Use 16 round tables or fewer, or drop the long tables.",
+      );
+    } else if (placement === "none") {
+      problems.push(
+        "Only one long table fits beside 9 to 16 round tables — it lies along the bottom of the hall. Use 8 round tables or fewer for more long tables, or keep just one.",
+      );
+    } else if (placement === "vertical") {
+      // Stacked heights must fit one side: two 20-seat long tables on
+      // one side are taller than the room.
+      const left = Array.from(
+        { length: Math.ceil(spec.longTables / 2) },
+        () => spec.seatsPerLong,
+      );
+      const right = Array.from(
+        { length: Math.floor(spec.longTables / 2) },
+        () => spec.seatsPerLong,
+      );
+      if (!longStackFits(left) || !longStackFits(right)) {
+        problems.push(
+          "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables.",
+        );
+      }
+    }
   }
   if (spec.roundTables > 0) {
     const cols = columnsFor(spec.roundTables);
     const rows = Math.ceil(spec.roundTables / cols);
-    if (rows > 4) {
+    const scale = roundTableScale(spec.roundTables);
+    const ys = rowYs(rows, scale);
+    if (ys[ys.length - 1] + roundHalfHeightPct(scale) > 94) {
       problems.push("This hall does not fit — too many round tables for the room.");
     }
   }
@@ -202,29 +321,21 @@ export function validateCustomLayout(tables: TableSpec[]): string[] {
 }
 
 /** Does one table's footprint cover any part of the dance floor? */
-export function tableOverlapsDanceFloor(t: { kind: string; x: number; y: number }): boolean {
-  // Footprint half-extents at the narrowest width (worst case): the
-  // same numbers checkLayout uses, via the table geometry.
-  const mapWidthPx = 256;
-  const mapHeightPx = mapWidthPx / HALL_ASPECT;
-  const dotR = (seatDotPx(mapWidthPx) / 2 / mapWidthPx) * 100;
-  const dotRy = (seatDotPx(mapWidthPx) / 2 / mapHeightPx) * 100;
-  let x0: number, x1: number, y0: number, y1: number;
-  if (t.kind === "long") {
-    x0 = t.x - (6.5 / 2 + 0.1 * 6.5 + dotR);
-    x1 = t.x + (6.5 / 2 + 0.1 * 6.5 + dotR);
-    y0 = t.y - (42 / 2 + dotRy);
-    y1 = t.y + (42 / 2 + dotRy);
-  } else {
-    const ex = (SEAT_ORBIT / 2) * 15 + dotR;
-    const ey = (SEAT_ORBIT / 2) * ROUND_TABLE_H_PCT + dotRy;
-    x0 = t.x - ex;
-    x1 = t.x + ex;
-    y0 = t.y - ey;
-    y1 = t.y + ey;
-  }
+export function tableOverlapsDanceFloor(t: {
+  label: string;
+  kind: string;
+  x: number;
+  y: number;
+  scale?: number;
+  hPct?: number;
+  orient?: string;
+}): boolean {
+  // One geometry: the same footprint checkLayout uses, so the
+  // generator, the gate and the map can never disagree (v2.5 — the
+  // old copy of this math ignored scale/hPct/orient).
+  const fp = tableFootprint(t, 256);
   const f = DANCE_FLOOR_FEATURE;
-  return Math.min(x1, f.x1) - Math.max(x0, f.x0) > 0 && Math.min(y1, f.y1) - Math.max(y0, f.y0) > 0;
+  return Math.min(fp.x1, f.x1) - Math.max(fp.x0, f.x0) > 0 && Math.min(fp.y1, f.y1) - Math.max(fp.y0, f.y0) > 0;
 }
 
 export function generateLayout(spec: HallSpec): GeneratedLayout {
@@ -236,10 +347,11 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
   const tables: TableSpec[] = [];
   const notes: string[] = [];
   let n = 0;
+  const scale = roundTableScale(spec.roundTables);
   const cols = columnsFor(spec.roundTables);
   const xs = spec.roundTables === 1 ? [50] : COLUMN_X[cols];
   const rows = spec.roundTables === 0 ? 0 : Math.ceil(spec.roundTables / cols);
-  const ys = rowYs(rows);
+  const ys = rowYs(rows, scale);
   for (let i = 0; i < spec.roundTables; i++) {
     const r = Math.floor(i / cols);
     const c = i % cols;
@@ -251,26 +363,72 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
       y: ys[r],
       vip: i < spec.vipTables,
       seats: spec.seatsPerRound,
+      ...(scale !== 1 ? { scale } : {}),
     });
   }
-  for (let i = 0; i < spec.longTables; i++) {
+  const placement = longTablePlacement(spec.roundTables, spec.longTables);
+  if (placement === "vertical") {
+    // Stack two per side, centred on y 61 (the demo position): the
+    // stack's total height decides the centres, so short tables sit
+    // closer together and tall ones never run off the canvas.
+    const heights = Array.from({ length: spec.longTables }, () =>
+      longTableHeightPct(seatsPerLong),
+    );
+    const perSide: number[][] = [[], []];
+    heights.forEach((h, i) => perSide[i % 2].push(h));
+    // The i-th long table goes to side i%2, position floor(i/2) in its stack.
+    const sideStacks: Array<Array<{ h: number; y: number }>> = [[], []];
+    for (const side of [0, 1]) {
+      const hs = perSide[side];
+      const total = hs.reduce((a, b) => a + b, 0) + (hs.length - 1) * 4;
+      let y = 61 - total / 2;
+      for (const h of hs) {
+        sideStacks[side].push({ h, y: y + h / 2 });
+        y += h + 4;
+      }
+    }
+    for (let i = 0; i < spec.longTables; i++) {
+      n++;
+      const side = i % 2;
+      const slot = sideStacks[side][Math.floor(i / 2)];
+      tables.push({
+        label: `T-${String(n).padStart(2, "0")}`,
+        kind: "long",
+        x: side === 0 ? 6.5 : 93.5,
+        y: slot.y,
+        vip: false,
+        seats: seatsPerLong,
+        hPct: slot.h,
+      });
+    }
+  } else if (placement === "horizontal") {
     n++;
     tables.push({
       label: `T-${String(n).padStart(2, "0")}`,
       kind: "long",
-      x: i === 0 ? 6.5 : 93.5,
-      y: 61,
+      x: 50,
+      y: 89,
       vip: false,
       seats: seatsPerLong,
+      hPct: longTableHeightPct(seatsPerLong),
+      orient: "h",
     });
+    notes.push("The long table lies along the bottom of the hall — the sides are full of round tables.");
   }
   // The dance floor survives only when the spec asked for it AND no
-  // table sits on it (2-column halls). With 3–4 columns the middle
+  // table sits on it (2-column halls). With 3–5 columns the middle
   // column covers it — say so once, on the review screen.
   const danceFloor =
     spec.danceFloor && !tables.some((t) => tableOverlapsDanceFloor(t));
+  let danceFloorFix: GeneratedLayout["danceFloorFix"] = null;
   if (spec.danceFloor && !danceFloor) {
     notes.push("No dance floor fits with this many tables.");
+    // v2.5 (A1): the toggle is not dead — the review screen offers
+    // the fix that actually restores the dance floor: 8 round tables
+    // or fewer leaves the centre free.
+    if (spec.roundTables > 8) {
+      danceFloorFix = { action: "reduce-round-to-8", roundTables: 8 };
+    }
   }
   // The generator proves its own map: a failing layout is a generator
   // bug, caught here — never a map the host sees.
@@ -280,7 +438,7 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
       `This hall does not fit — ${failures[0]}`,
     );
   }
-  return { tables, danceFloor, notes };
+  return { tables, danceFloor, notes, danceFloorFix };
 }
 
 /** A generated (or edited) layout as preview tables with all seats
@@ -335,17 +493,28 @@ export function tablesToSpec(tables: TableSpec[]): import("./parse-venue").HallS
  */
 export function nextFreeSlot(tables: TableSpec[]): { x: number; y: number } | null {
   const rounds = tables.filter((t) => t.kind === "round").length;
-  const longs = tables.filter((t) => t.kind === "long").length;
+  const longs = tables.filter((t) => t.kind === "long");
   const next = rounds + 1;
   if (next > MAX_ROUND_TABLES) return null;
-  // Adding a round table to a hall with long tables keeps the 2-column
-  // rule: beyond 8 round tables the sides are not free.
-  if (longs > 0 && next > 8) return null;
+  // Adding a round table beside long tables keeps the placement rule:
+  // vertical long tables need the sides free (≤8 round tables); a
+  // horizontal long table along the bottom allows up to 16.
+  const verticalLongs = longs.filter((t) => t.orient !== "h").length;
+  const horizontalLongs = longs.length - verticalLongs;
+  if (verticalLongs > 0 && next > 8) return null;
+  if (horizontalLongs > 0 && next > 16) return null;
   const cols = columnsFor(next);
   const xs = next === 1 ? [50] : COLUMN_X[cols];
   const rows = Math.ceil(next / cols);
-  if (rows > 4) return null;
-  const ys = rowYs(rows);
+  const scale = roundTableScale(next);
+  const ys = rowYs(rows, scale);
+  // Rows must end clear of the entrance (y 94.5), footprint included —
+  // five compact rows fit, six 0.7-scale rows fit, five full-size rows
+  // do not.
+  const lastY = ys[ys.length - 1];
+  if (lastY + roundHalfHeightPct(scale) > 94) {
+    return null;
+  }
   const taken = new Set(tables.map((t) => `${t.x},${t.y}`));
   // Re-lay the whole round grid for the new count and take the slot
   // the new table would occupy — but only if the re-laid grid keeps

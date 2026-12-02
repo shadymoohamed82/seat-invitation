@@ -291,7 +291,7 @@ Node `26.x`, framework `nextjs`).
   rendering as a selectable card in the main picker + its name in the
   page payload. Fixed in v2.4.1 below (redeploy).
 
-### v2.4.1 — Item 4 root fix, part 2 (TO DEPLOY — direct file upload; gitSource still 429s, do NOT call it)
+### v2.4.1 — Item 4 root fix, part 2 (LIVE — deployment `dpl_rAJQbKuvpfVs8XKFVM4P12nUcjq8`, READY 2026-12-02; direct file upload, 96 files; gitSource still 429s, do NOT call it)
 - Full round in `REPORT.md` §v2.4.1: the v2.4 deploy
   (`dpl_9mpEguYpJCKuhG5SB8Mm96m5nna1`, READY) shipped item 4
   incomplete — the live proof caught the custom hall still rendering
@@ -299,20 +299,81 @@ Node `26.x`, framework `nextjs`).
   payload. Fixed with a server-side picker list (`listBuiltInVenues`)
   plus a second filter in the form. `npm test` is **300/300** (2 new
   venue tests), `npm run build` green, `tsc --noEmit` clean, harness
-  light PASS on the fixed build. Redeploy by direct file upload (96
-  files); live-verify item 4 again first, then the rest of the v2.4
-  live list (2-seat flow, counters, deleted-event 410s, host link
-  above fold, hold expiry, decline path, QR decode).
+  light PASS on the fixed build. Live proof (2026-12-02): with a
+  custom venue row present, `/events/new` HTML contained the custom
+  name 0 times and no "Saved halls" section.
 
-### v2.4.2 — Orphaned live-test event cleanup rule (TO DEPLOY — direct file upload; gitSource still 429s, do NOT call it)
+### v2.4.2 — Orphaned live-test event cleanup rule (LIVE — deployment `dpl_B2fgrJn23faTZkvKJjRiD59h4LBy`, READY 2026-12-02 ~16:34 EET; direct file upload, 96 files; gitSource still 429s, do NOT call it)
 - Full round in `REPORT.md` §v2.4.2: a curl probe during the v2.4
   live verification created "V24 Live Proof" and lost its host
   secret — the delete API cannot remove it, so one
   `SCRATCH_CLEANUP_RULES` entry (exact name + tight cutoff
   2026-12-02T14:20:00Z) removes it on the next cold start. `npm
   test` is **301/301** (1 new test), `npm run build` green,
-  `tsc --noEmit` clean. After this deploy, verify the orphan is gone
-  from the home page, then run the full v2.4 live verification.
+  `tsc --noEmit` clean. Verified live after deploy: the orphan is
+  gone from the home page; `/api/events` lists only the demo event
+  (plus any event another user creates — see the QA2 event below).
+  The v2.4 live verification is being re-run under a fresh event
+  name (see `REPORT.md` §v2.4 live verification).
+
+### v2.4.3 — Crashed-rerun orphan cleanup rule (LIVE — deployment `dpl_BCZMgtbRNQFvtqoNrdU2f4QVjC9C`, READY 2026-12-02 ~17:04 EET; direct file upload, 96 files; gitSource still 429s, do NOT call it)
+- Full round in `REPORT.md` §v2.4.3: the v2.4 live-verification
+  rerun's first attempt crashed before its delete step and lost its
+  host secret, orphaning "V24 Live Proof Run 2"
+  (`0866d081-…`, 4 guests). One `SCRATCH_CLEANUP_RULES` entry
+  (exact name + tight cutoff 2026-12-02T14:55:00Z) removes it on the
+  next cold start. `npm test` is **304/304** (1 new demo-explore
+  test + 2 new cleanup-pg tests), `npm run build` green,
+  `tsc --noEmit` clean. Verified live after deploy: home page 0
+  occurrences of "V24 Live Proof", `/api/events` lists only the
+  demo (plus "QA Wedding Zed", another tester's live event — not
+  touched); demo untouched (0 guests, 120 seats). The v2.4 live
+  verification is complete — see `REPORT.md` §v2.4 live
+  verification (2-seat flow, hold expiry, decline path, counters
+  after 2 check-ins, 2nd-scan rule, deleted-event 410s, QR decode
+  with jsQR).
+
+### v2.5 — Shady's second live-test fix round (LIVE — deployment `TBD`, READY 2026-12-02; direct file upload, 98 files; gitSource still 429s, do NOT call it)
+- Full round in `REPORT.md` §v2.5: big halls to 300 seats, party
+  shortfall refusal + declared shrink, meals per seat, custom
+  questions + guest notes, .ics Africa/Cairo (DST-aware), check-in
+  refuses unconfirmed guests, invalid-code + no-camera messages,
+  meal-delete warning, past-date block + "Saved", 120-char name
+  limit, Duplicate + venue change, CSV export + Phone column, wa.me
+  with number + Arabic texts, "shown once" removed, bilingual 404,
+  plus all B items (suggestions use groups, import parser,
+  Arabic venue descriptions, delete-guest confirm + undo, door PIN,
+  shared-DB rate limiting, mobile map, swap wording, VIP-per-seat,
+  approved-only Invited, honest copy). `npm test` is **381/381**
+  (9 new v2.5 test files + 2 new pg-mem cleanup tests),
+  `npm run build` green, `tsc --noEmit` clean,
+  `npm run verify:v25` 15/15 (rebuilt UI driver — the previous
+  one was lost with /tmp; it lives in the repo now).
+- **The Tailwind outage (found by the previous round, fixed in the
+  repo by the finisher):** the deploy script never uploaded
+  `tailwind.config.ts` / `postcss.config.js`, so live builds
+  shipped with NO Tailwind utilities. The manifest is now built by
+  `scripts/deploy-upload.sh` (committed in the repo), which FAILS
+  unless both configs are in it, and prints the local CSS hashes
+  for the post-deploy comparison. Verified after this deploy: the
+  live `/_next/static/css/*.css` files are byte-identical to the
+  local build (SHA-256 `c85be781…` / `9e1b20dd…`).
+- **Live cleanup (finisher):** the round started with 13 events
+  live (demo + 12 orphans) — the shipped v2.5 cleanup cutoff
+  (17:36Z) never fired because the orphans were created
+  17:57–18:08Z, and "V25 UI Create" had no rule. Cutoffs moved to
+  18:15:00Z for "V25 Live Proof", "A"×120 and the new
+  "V25 UI Create" rule. Verified live after this deploy: home
+  lists only the demo event (0 guests, 120 seats).
+- Finisher live probes (31/31, fresh events deleted afterwards):
+  300-seat hall accepted live (201, 300 seats, 30 tables), party
+  shortfall refusal 409 + declared shrink, invited counts people
+  (8 → 7 after shrink), meals per seat (Meat 5), .ics
+  `DTSTART:20270625T160000Z` for a 19:00 June Cairo event (EEST),
+  unconfirmed check-in 409, door PIN 403/200, rate limit exactly
+  60 then 429 with the lockout message (single connection — see
+  `REPORT.md` §v2.5 rate-limit note), CSV export with phone +
+  note, 2nd scan same entry time.
 
 ### Still open (unchanged)
 - Git auto-deploy needs Shady's 1-minute dashboard click

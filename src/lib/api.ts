@@ -40,6 +40,28 @@ export function eventDeletedResponse(eventName: string): NextResponse {
   );
 }
 
+/**
+ * 410 for a removed guest (v2.5, B): the tombstone says the host
+ * removed THIS guest, so their link says so plainly instead of a
+ * generic "Something went wrong". `code: "GUEST_REMOVED"` is the
+ * machine-readable signal.
+ */
+export function guestRemovedResponse(
+  eventName: string,
+  guestName: string,
+): NextResponse {
+  return NextResponse.json(
+    {
+      error: "This guest was removed by the host",
+      code: "GUEST_REMOVED",
+      deleted: true,
+      eventName,
+      guestName,
+    },
+    { status: 410 },
+  );
+}
+
 export function rateLimitResponse(retryAfterSeconds: number): NextResponse {
   const res = NextResponse.json(
     { error: "Too many requests — please try again shortly" },

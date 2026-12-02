@@ -8,8 +8,9 @@
  * 1. Paste the host link (or just the secret) — it is checked against
  *    the stored hash; a wrong one says so, plainly.
  * 2. When the event has NO host link yet (events created before v1.2),
- *    create one here. The new link is shown ONCE — only its hash is
- *    stored, so a lost link cannot be recovered, only regenerated.
+ *    create one here. The new link is also kept in the Host access
+ *    panel on the dashboard — it is not shown once and lost (v2.5,
+ *    A15).
  *
  * The gate never says "access denied" and stops there: it always says
  * what to do next. And it never reveals whether a secret exists beyond
@@ -26,17 +27,32 @@ export default function HostGate({
   hasHostSecret,
   eventName,
   onUnlock,
+  invalidLink,
 }: {
   eventId: string;
   hasHostSecret: boolean;
   eventName: string;
   /** Called with the verified secret once the host is in. */
   onUnlock: (secret: string) => void;
+  /**
+   * v2.5 (B): the host arrived WITH a link (?host= in the URL or a
+   * saved secret) and it was rejected — say so on the gate itself
+   * ("This host link doesn't work") instead of silently showing the
+   * generic "paste your link" gate. False when no link was supplied
+   * at all (then the gate just asks for one).
+   */
+  invalidLink?: boolean;
 }) {
   const { dict } = useLang();
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // v2.5 (B): a wrong host link says so PLAINLY — the error's title
+  // is "This host link doesn't work", not "Something went wrong".
+  const [error, setError] = useState<{ title: string; reason: string } | null>(
+    invalidLink
+      ? { title: dict.invalidHostLinkTitle, reason: dict.invalidHostLinkWhy }
+      : null,
+  );
   const [createdLink, setCreatedLink] = useState<{
     hostLink: string;
     hostSecret: string;
@@ -45,7 +61,7 @@ export default function HostGate({
   async function openDashboard() {
     const secret = extractHostSecret(input);
     if (!secret) {
-      setError(dict.hostGateWrong);
+      setError({ title: dict.invalidHostLinkTitle, reason: dict.invalidHostLinkWhy });
       return;
     }
     setBusy(true);
@@ -57,13 +73,13 @@ export default function HostGate({
       );
       const data = await res.json();
       if (!res.ok || !data.host) {
-        setError(dict.hostGateWrong);
+        setError({ title: dict.invalidHostLinkTitle, reason: dict.invalidHostLinkWhy });
         return;
       }
       saveHostSecret(eventId, secret);
       onUnlock(secret);
     } catch {
-      setError(dict.errorWhy);
+      setError({ title: dict.errorTitle, reason: dict.errorWhy });
     } finally {
       setBusy(false);
     }
@@ -78,12 +94,12 @@ export default function HostGate({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(dict.errorWhy);
+        setError({ title: dict.errorTitle, reason: dict.errorWhy });
         return;
       }
       setCreatedLink({ hostLink: data.hostLink, hostSecret: data.hostSecret });
     } catch {
-      setError(dict.errorWhy);
+      setError({ title: dict.errorTitle, reason: dict.errorWhy });
     } finally {
       setBusy(false);
     }
@@ -143,15 +159,17 @@ export default function HostGate({
             />
           </label>
           {/* v2.2: a visitor without the link must know WHERE it comes
-              from — it was shown once at creation, so they ask the
-              person who created the event. Only when a link exists. */}
+              from — it lives in the Host access panel on the
+              dashboard, so they ask the person who created the event
+              (v2.5, A15: the "shown once" sentence is gone). Only
+              when a link exists. */}
           {hasHostSecret && (
             <p className="text-sm opacity-70">{dict.hostGateWhereFrom}</p>
           )}
           {error && (
             <ErrorNotice
-              title={dict.errorTitle}
-              reason={error}
+              title={error.title}
+              reason={error.reason}
               action={dict.hostGateWhy}
               onDismiss={() => setError(null)}
             />

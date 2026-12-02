@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createEventWithHostSecret, listEvents } from "@/lib/events";
 import { createCustomVenue } from "@/lib/venues";
 import { hostLink } from "@/lib/host-auth";
-import { eventDateSchema, idSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
+import { eventDateSchema, futureEventDateSchema, idSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const tableSpecSchema = z.object({
@@ -13,6 +13,11 @@ const tableSpecSchema = z.object({
   y: z.number().min(0).max(100),
   vip: z.boolean(),
   seats: z.number().int().min(1).max(20),
+  // v2.5 (A1): dense-hall geometry — compact scale, long-table
+  // height, long-table orientation. Validated again server-side.
+  scale: z.number().min(0.5).max(1).optional(),
+  hPct: z.number().min(5).max(50).optional(),
+  orient: z.enum(["v", "h"]).optional(),
 });
 
 const themeSchema = z.object({
@@ -35,7 +40,11 @@ const themeSchema = z.object({
  */
 const customVenueSchema = z.object({
   name: nameSchema,
-  layout: z.array(tableSpecSchema).min(1).max(18),
+  // v2.5 (A1): at most 30 round + 4 long = 34 tables. The old cap
+  // (18 = 16 round + 2 long) would refuse the big halls the
+  // generator now draws — the route must not be stricter than the
+  // geometry it validates.
+  layout: z.array(tableSpecSchema).min(1).max(34),
   // A data URL (database photo, v2.3) or a legacy /venues/ path.
   photo: z
     .string()
@@ -52,7 +61,9 @@ const customVenueSchema = z.object({
 const createSchema = z.object({
   // nameSchema sanitises (strips markup) and requires a real name.
   name: nameSchema,
-  date: eventDateSchema,
+  // v2.5 (A10): creation refuses a past date server-side too (the
+  // form already did — the server must not trust it).
+  date: futureEventDateSchema,
   // Exactly one of venueId / customVenue: a built-in (or saved) hall,
   // or a brand-new custom hall created with the event.
   venueId: idSchema.optional(),

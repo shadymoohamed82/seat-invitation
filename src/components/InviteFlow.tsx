@@ -49,6 +49,14 @@ export default function InviteFlow({ token }: { token: string }) {
   const [step, setStep] = useState<Step>("invite");
   const [meal, setMeal] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  // v2.5 (A4): the host's custom questions, answered at confirmation.
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  // v2.5 (A2): how many of the party are actually coming, when fewer
+  // seats are held than the invitation covers. null = the full party.
+  const [partyComing, setPartyComing] = useState<number | null>(null);
+  // v2.5 (B): "Can't make it" asks first — the first tap arms the
+  // confirm, the second declines. No more accidental declines.
+  const [declineArmed, setDeclineArmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   // Inline error notice (NN/g: what happened, why, what to do next) —
@@ -61,6 +69,12 @@ export default function InviteFlow({ token }: { token: string }) {
     switch (code) {
       case "SEAT_UNAVAILABLE":
         return { title: dict.seatTakenTitle, reason: dict.seatTakenWhy, action: dict.seatTakenNext };
+      case "SEAT_HELD":
+        // v2.5 (B): held is NOT confirmed — say so, instead of
+        // "Another guest confirmed it" when the seat was only held.
+        return { title: dict.seatHeldTitle, reason: dict.seatHeldWhy, action: dict.seatHeldNext };
+      case "PARTY_SHORTFALL":
+        return { title: dict.partyShortfallTitle, reason: dict.partyShortfallWhy, action: dict.partyShortfallNext };
       case "NO_VALID_HOLD":
         return { title: dict.holdExpiredTitle, reason: dict.holdExpiredWhy, action: dict.holdExpiredNext };
       case "PARTY_LIMIT":
@@ -72,27 +86,48 @@ export default function InviteFlow({ token }: { token: string }) {
     }
   }
 
-  const load = useCallback(async () => {
+  // v2.5 (B): the host removed this guest — their link answers 410
+  // with the guest + event names, and this screen says so plainly,
+  // exactly like a deleted event. Never "Something went wrong".
+  const [removed, setRemoved] = useState<{ eventName: string; guestName: string } | null>(null);
+  // v2.5 (B): a wrong invite link / nonexistent event — its own
+  // screen, not the generic error. "The link may be mistyped,
+  // revoked by the host, or expired."
+  const [invalidLink, setInvalidLink] = useState(false);
+
+  const loadData = useCallback(async (): Promise<InviteData | null> => {
     try {
       const res = await fetch(`/api/invite/${token}`, { cache: "no-store" });
       if (!res.ok) {
         // v2.4 (item 5): 410 means the host deleted the event — the
-        // body carries the event name for the deleted screen. Every
-        // other failure stays the generic error.
+        // body carries the event name for the deleted screen. A 410
+        // with code GUEST_REMOVED means the host removed THIS guest.
+        // Every other failure stays the generic error.
         if (res.status === 410) {
           const body = await res.json().catch(() => null);
-          setDeleted({
-            eventName:
-              typeof body?.eventName === "string" ? body.eventName : "",
-          });
-          return;
+          if (body?.code === "GUEST_REMOVED") {
+            setRemoved({
+              eventName: typeof body?.eventName === "string" ? body.eventName : "",
+              guestName: typeof body?.guestName === "string" ? body.guestName : "",
+            });
+          } else {
+            setDeleted({
+              eventName:
+                typeof body?.eventName === "string" ? body.eventName : "",
+            });
+          }
+          return null;
         }
+        // v2.5 (B): a wrong link / nonexistent event — its own screen.
+        setInvalidLink(true);
         throw new Error(dict.error);
       }
       const next: InviteData = await res.json();
       setData(next);
       setError(null);
       setDeleted(null);
+      setRemoved(null);
+      setInvalidLink(false);
       if (next.guest.status === "DECLINED") setStep("declined");
       else if (next.guest.status === "CONFIRMED" || next.guest.status === "ARRIVED") {
         setStep("card");
@@ -105,10 +140,16 @@ export default function InviteFlow({ token }: { token: string }) {
         // Approved since the last check: leave the waiting room.
         setStep((s) => (s === "waiting" ? "invite" : s));
       }
+      return next;
     } catch (err) {
       setError(err instanceof Error ? err.message : dict.error);
+      return null;
     }
   }, [token, dict.error]);
+
+  const load = useCallback(async () => {
+    await loadData();
+  }, [loadData]);
 
   const versionRef = useRef<string | null>(null);
   const statusRef = useRef<string | null>(null);
@@ -213,9 +254,18 @@ export default function InviteFlow({ token }: { token: string }) {
     }
   }, [step, data?.guest.entryCode, qrUrl]);
 
-  async function holdSeat(seat: SeatView) {
-    if (busy) return;
-    setBusy(true);
+  // v2.5 (B): fast taps used to be LOST — holdSeat returned early
+  // while `busy` was true, so 15 taps booked 4 seats. Holds now run
+  // through a serial queue: every tap registers (or is visibly
+  // refused by the server notice), one at a time, in tap order.
+  const holdQueueRef = useRef<SeatView[]>([]);
+  const holdRunningRef = useRef(false);
+
+  async function pumpHold() {
+    if (holdRunningRef.current) return;
+    const seat = holdQueueRef.current.shift();
+    if (!seat) return;
+    holdRunningRef.current = true;
     setNotice(null);
     try {
       const res = await fetch(`/api/invite/${token}/hold`, {
@@ -226,10 +276,10 @@ export default function InviteFlow({ token }: { token: string }) {
       const d = await res.json();
       if (!res.ok) {
         setNotice(noticeFor(d.code, res.status));
-        await load();
+        await loadData();
         return;
       }
-      await load();
+      const next = await loadData();
       // v2.4 (item 1): a party of N holds N seats before confirming.
       // The old code jumped to the confirm step after the FIRST hold,
       // so a 2-seat guest was asked for 1 seat and booked 1. Now the
@@ -237,15 +287,27 @@ export default function InviteFlow({ token }: { token: string }) {
       // reserved seats count — holdSeat counts them server-side too)
       // reaches the party size; only then does the confirm step open.
       // A 1-seat guest's flow is unchanged: one tap → confirm.
-      // myHeld/myBooked below are the pre-hold values from this
-      // render; the hold just made adds exactly one held seat.
-      const heldAfter = myHeld.length + 1 + myBooked.length;
-      if (heldAfter >= (data?.guest.partySize ?? 1)) {
+      // The count comes from the fresh payload, not a stale closure —
+      // the queue processes one tap at a time, so the next tap sees
+      // the new state.
+      if (!next) return;
+      const heldAfter = next.seats.filter(
+        (s) =>
+          (s.status === "HELD" && s.heldByGuestId === next.guest.id) ||
+          (s.status === "BOOKED" && s.bookedByGuestId === next.guest.id),
+      ).length;
+      if (heldAfter >= next.guest.partySize) {
         setStep("confirm");
       }
     } finally {
-      setBusy(false);
+      holdRunningRef.current = false;
+      pumpHold();
     }
+  }
+
+  function holdSeat(seat: SeatView) {
+    holdQueueRef.current.push(seat);
+    pumpHold();
   }
 
   async function releaseAndBack() {
@@ -268,7 +330,21 @@ export default function InviteFlow({ token }: { token: string }) {
       const res = await fetch(`/api/invite/${token}/confirm`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ meal, note: note.trim() || null }),
+        body: JSON.stringify({
+          meal,
+          note: note.trim() || null,
+          // v2.5 (A4): the host's custom questions, answered here.
+          answers: Object.keys(answers).length > 0 ? answers : undefined,
+          // v2.5 (A2): fewer coming than invited — the server shrinks
+          // the party to this count in the same transaction. When the
+          // guest never touches the selector, the held count is the
+          // declaration (they held exactly the seats they need).
+          partyComing:
+            partyComing ??
+            (myHeld.length + myBooked.length < guest.partySize
+              ? myHeld.length + myBooked.length
+              : undefined),
+        }),
       });
       const d = await res.json();
       if (!res.ok) {
@@ -287,6 +363,12 @@ export default function InviteFlow({ token }: { token: string }) {
   }
 
   async function decline() {
+    // v2.5 (B): the first tap only arms the decline — the guest sees
+    // "Are you sure?" with a way back. The second tap declines.
+    if (!declineArmed) {
+      setDeclineArmed(true);
+      return;
+    }
     setBusy(true);
     try {
       await fetch(`/api/invite/${token}/decline`, { method: "POST" });
@@ -294,6 +376,7 @@ export default function InviteFlow({ token }: { token: string }) {
       setStep("declined");
     } finally {
       setBusy(false);
+      setDeclineArmed(false);
     }
   }
 
@@ -338,6 +421,48 @@ export default function InviteFlow({ token }: { token: string }) {
         {deleted.eventName && (
           <p className="mt-4 text-sm opacity-80">
             {dict.eventDeletedWhy.replace("{name}", deleted.eventName)}
+          </p>
+        )}
+      </main>
+    );
+  }
+  if (invalidLink) {
+    return (
+      <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
+        <div className="flex justify-end">
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
+        </div>
+        <p className="font-serif mt-10 text-3xl font-semibold">
+          {dict.invalidLinkTitle}
+        </p>
+        <p className="mt-4 text-sm opacity-80">{dict.invalidLinkWhy}</p>
+        <p className="mt-2 text-sm opacity-80">{dict.invalidLinkNext}</p>
+      </main>
+    );
+  }
+  if (removed) {
+    // v2.5 (B): the host removed this guest. Plain language, in the
+    // guest's language, with the guest + event names when known —
+    // never "An error occurred".
+    return (
+      <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
+        <div className="flex justify-end">
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
+        </div>
+        <p className="font-serif mt-10 text-3xl font-semibold">
+          {dict.guestRemovedTitle}
+        </p>
+        {removed.eventName && removed.guestName && (
+          <p className="mt-4 text-sm opacity-80">
+            {dict.guestRemovedWhy
+              .replace("{guest}", removed.guestName)
+              .replace("{event}", removed.eventName)}
           </p>
         )}
       </main>
@@ -405,6 +530,8 @@ export default function InviteFlow({ token }: { token: string }) {
             seatsSummary={seatsSummary}
             theme={theme}
             busy={busy}
+            declineArmed={declineArmed}
+            onCancelDecline={() => setDeclineArmed(false)}
             onChooseSeat={() =>
               // v2.4 (item 1): a VIP whose reserved seats already cover
               // the whole party goes straight to confirmation; a VIP
@@ -448,10 +575,15 @@ export default function InviteFlow({ token }: { token: string }) {
             theme={theme}
             seatsSummary={confirmSeats}
             holdExpiresAt={holdExpiresAt}
+            heldCount={myHeld.length + myBooked.length}
             meal={meal}
             note={note}
             busy={busy}
             notice={notice}
+            answers={answers}
+            partyComing={partyComing}
+            onAnswers={setAnswers}
+            onPartyComing={setPartyComing}
             onMeal={setMeal}
             onNote={setNote}
             onConfirm={confirm}

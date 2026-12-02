@@ -3,10 +3,11 @@ import { z } from "zod";
 import { checkIn, syncCheckIns, type CheckInEvent } from "@/lib/checkin";
 import { checkRateLimit, handleError, json, parseBody } from "@/lib/api";
 import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
+import { getEvent } from "@/lib/events";
 
 const eventSchema = z.object({
   operationId: idSchema,
-  // Entry codes look like ML-7K2Q-48. Anything else is rejected before
+  // Entry codes look like QW-XR95-PP. Anything else is rejected before
   // it reaches the database — a mistyped or hostile code never queries.
   code: entryCodeSchema,
   scannedAt: z.string().refine(isRealDateTime, {
@@ -16,6 +17,9 @@ const eventSchema = z.object({
   // Optional event scope (v1.4, safe alternative to host-gating):
   // a scoped scan only works for that event's codes.
   eventId: idSchema.optional(),
+  // v2.5 (B): the door PIN, when the host set one for this event.
+  // Wrong or missing PIN → 403, before the code is even looked up.
+  pin: z.string().max(20).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -24,9 +28,26 @@ export async function POST(req: NextRequest) {
   const body = await parseBody(req, eventSchema);
   if (!body.ok) return body.response;
   try {
-    const result = checkIn(body.data as CheckInEvent);
+    const data = body.data as CheckInEvent & { pin?: string };
+    // Door PIN (v2.5, B): only when the scan is scoped to an event
+    // whose host set a PIN. An unscoped door device has no event to
+    // check a PIN against, exactly as before.
+    if (data.eventId) {
+      const event = getEvent(data.eventId);
+      if (event?.doorPin && data.pin !== event.doorPin) {
+        return json(
+          { ok: false, error: "WRONG_PIN", message: "Wrong door PIN" },
+          403,
+        );
+      }
+    }
+    const result = checkIn(data as CheckInEvent);
     if (!result.ok) {
-      return json({ ok: false, error: result.error, message: result.message }, 404);
+      // v2.5 (A6): no confirmed booking is a 409 (the code is real,
+      // the guest just hasn't confirmed) — the door page must show
+      // that, not "unknown code" and never the offline queue.
+      const status = result.error === "NOT_CONFIRMED" ? 409 : 404;
+      return json({ ok: false, error: result.error, message: result.message }, status);
     }
     return json(result);
   } catch (err) {

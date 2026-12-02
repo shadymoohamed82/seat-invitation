@@ -9,6 +9,13 @@ import { mealOptionSchema, noteSchema } from "@/lib/sanitize";
 const confirmSchema = z.object({
   meal: mealOptionSchema.nullable(),
   note: noteSchema.nullable().optional(),
+  // v2.5 (A4): the guest's answers to the host's custom questions.
+  answers: z
+    .record(z.string().max(100), z.string().max(200))
+    .optional(),
+  // v2.5 (A2): fewer people are coming than the invitation covers —
+  // the party size shrinks to this number, explicitly.
+  partyComing: z.number().int().min(1).max(20).optional(),
 });
 
 export async function POST(
@@ -39,6 +46,10 @@ export async function POST(
       guest.id,
       body.data.meal,
       body.data.note ?? null,
+      {
+        answers: body.data.answers,
+        partyComing: body.data.partyComing,
+      },
     );
     return json(result);
   } catch (err) {

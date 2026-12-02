@@ -18,6 +18,15 @@
  *   clearly at arm's length on a phone.
  *
  * DARK MODE (v1.3, researched — Material Design / WCAG 2.2):
+ *
+ * v2.5 CACHE NOTE: this file must change whenever the Tailwind/PostCSS
+ * setup changes. Vercel restores the webpack build cache between
+ * deployments, and the CSS module is cached by this file's content —
+ * when tailwind.config.ts / postcss.config.js were first uploaded
+ * (v2.5, after five deploys without them), the build kept serving the
+ * cached CSS that had no Tailwind utilities at all, because this file
+ * itself had not changed. Touch this comment to force reprocessing.
+ *
  * - next-themes sets a `dark` class on <html> before first paint
  *   (blocking script, no flash). The class flips two layers here:
  *   (1) these CSS overrides for the unthemed chrome (page background,

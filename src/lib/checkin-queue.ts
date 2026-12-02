@@ -12,6 +12,7 @@
  * half (operation-id dedup + semantic idempotency) makes replay safe.
  */
 import type { CheckInEvent } from "./checkin";
+import { isEntryCodeFormat } from "./entry-code";
 import { newOperationId } from "./operation-id";
 
 const STORAGE_KEY = "seat-invitation:checkin-outbox";
@@ -39,6 +40,7 @@ export function queueCheckIn(
   code: string,
   deviceLabel?: string,
   eventId?: string,
+  pin?: string,
 ): CheckInEvent {
   const event: CheckInEvent = {
     operationId: newOperationId(),
@@ -48,6 +50,8 @@ export function queueCheckIn(
     // The scope rides with the queued scan (v1.4) — a scan queued at
     // one event's door syncs scoped to that event, never unscoped.
     ...(eventId ? { eventId } : {}),
+    // v2.5 (B): the door PIN rides with the queued scan too.
+    ...(pin ? { pin } : {}),
   };
   const outbox = loadOutbox();
   outbox.push(event);
@@ -63,20 +67,44 @@ export function removeFromOutbox(operationId: string): void {
  * Drain the outbox against /api/checkin/sync. Returns how many were
  * accepted/rejected. Accepted entries are removed; rejected ones stay
  * queued for the host to resolve (e.g. an unknown code typed by hand).
+ *
+ * v2.5 (A7): two fixes for the "Sync now doesn't clear it" lie.
+ * - A code that cannot be a real entry code (strange characters) is
+ *   dropped HERE, before the request — one invalid code used to make
+ *   the whole sync request fail validation (400), so NOTHING drained
+ *   and the queue never cleared.
+ * - A permanently rejected scan (unknown code, or a guest with no
+ *   confirmed booking) is removed too — retrying it can never
+ *   succeed. Only transient failures stay queued.
  */
-export async function drainOutbox(): Promise<{ accepted: number; rejected: number }> {
+export async function drainOutbox(): Promise<{
+  accepted: number;
+  rejected: number;
+  invalidDropped: number;
+}> {
   const outbox = loadOutbox();
-  if (outbox.length === 0) return { accepted: 0, rejected: 0 };
+  if (outbox.length === 0) return { accepted: 0, rejected: 0, invalidDropped: 0 };
+  const valid = outbox.filter((e) => isEntryCodeFormat(e.code));
+  const invalidDropped = outbox.length - valid.length;
+  if (invalidDropped > 0) {
+    saveOutbox(valid);
+  }
+  if (valid.length === 0) return { accepted: 0, rejected: 0, invalidDropped };
   const res = await fetch("/api/checkin/sync", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ events: outbox }),
+    body: JSON.stringify({ events: valid }),
   });
   if (!res.ok) throw new Error(`Sync failed: ${res.status}`);
   const data = (await res.json()) as {
     accepted: { operationId: string }[];
-    rejected: { operationId: string; reason: string }[];
+    rejected: { operationId: string; reason: string; permanent?: boolean }[];
   };
   for (const a of data.accepted) removeFromOutbox(a.operationId);
-  return { accepted: data.accepted.length, rejected: data.rejected.length };
+  let rejected = 0;
+  for (const r of data.rejected) {
+    if (r.permanent) removeFromOutbox(r.operationId);
+    else rejected++;
+  }
+  return { accepted: data.accepted.length, rejected, invalidDropped };
 }

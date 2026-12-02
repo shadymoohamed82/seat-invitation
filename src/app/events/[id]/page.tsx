@@ -1,7 +1,29 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import Dashboard from "@/components/Dashboard";
 import { DEMO_EVENT_ID } from "@/lib/demo";
+import { getEvent } from "@/lib/events";
 
 export const dynamic = "force-dynamic";
+
+// v2.5 (B): every page has its own title, in the active language.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  const event = getEvent(id);
+  return {
+    title: event
+      ? `${event.name} — ${dict.dashboard}`
+      : `${dict.dashboard} — ${dict.brand}`,
+  };
+}
 
 export default async function EventPage({
   params,

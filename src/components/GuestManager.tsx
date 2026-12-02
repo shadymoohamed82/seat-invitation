@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import HostGate from "@/components/dashboard/HostGate";
-import { withHost } from "@/lib/host-client";
+import { getHostSecret, withHost } from "@/lib/host-client";
 import { guestStatusLabel, seatDisplayLabel, translateKnownMessage } from "@/lib/i18n";
 import { parseGuestListExcel, parseGuestListText, type ParsedGuestRow } from "@/lib/parse-guest-list";
 import type { Event, GuestView } from "@/lib/types";
@@ -136,7 +136,9 @@ export default function GuestManager({ eventId }: { eventId: string }) {
       const res = await fetch(withHost(`/api/events/${eventId}/guests`, eventId), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rows: valid.map((r) => ({ name: r.name, partySize: r.partySize, group: r.group })) }),
+        // v2.5 (A13): the phone column is no longer dropped — it feeds
+        // the WhatsApp invite (A14).
+        body: JSON.stringify({ rows: valid.map((r) => ({ name: r.name, partySize: r.partySize, group: r.group, phone: r.phone ?? null })) }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? dict.error);
@@ -155,13 +157,50 @@ export default function GuestManager({ eventId }: { eventId: string }) {
     }
   }
 
-  async function guestAction(guestId: string, action: string) {
+  async function guestAction(guestId: string, action: string, extra?: Record<string, unknown>) {
     await fetch(withHost(`/api/events/${eventId}/guests/${guestId}`, eventId), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, ...(extra ?? {}) }),
     });
     await load();
+  }
+
+  // v2.5 (A13): CSV export of the guest list / attendance, host-gated
+  // (the page itself is host-only, and the route checks the secret).
+  async function downloadCsv() {
+    const res = await fetch(withHost(`/api/events/${eventId}/export`, eventId), {
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(event?.name ?? "guests").replace(/[^\w\-]+/g, "-")}-guests.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // v2.5 (B): removing a guest asks first, and offers an undo — the
+  // removed guest's link answers 410, and the host can bring them back.
+  const [removeArmed, setRemoveArmed] = useState<string | null>(null);
+  const [removedNotice, setRemovedNotice] = useState<{ id: string; name: string } | null>(null);
+
+  async function removeGuest(guestId: string, guestName: string) {
+    if (removeArmed !== guestId) {
+      setRemoveArmed(guestId);
+      return;
+    }
+    setRemoveArmed(null);
+    await guestAction(guestId, "remove");
+    setRemovedNotice({ id: guestId, name: guestName });
+  }
+
+  async function undoRemove() {
+    if (!removedNotice) return;
+    await guestAction(removedNotice.id, "restore");
+    setRemovedNotice(null);
   }
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -179,6 +218,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
         hasHostSecret={hasHostSecret}
         eventName={event?.name ?? ""}
         onUnlock={() => load()}
+        invalidLink={getHostSecret(eventId) !== null}
       />
     );
   }
@@ -297,7 +337,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
           <ul className="mt-3 space-y-2">
             {rows.map((row, i) => (
               <li key={i} className="rounded-xl bg-black/5 p-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <input
                     value={row.name}
                     onChange={(e) => updateRow(i, { name: e.target.value })}
@@ -314,6 +354,26 @@ export default function GuestManager({ eventId }: { eventId: string }) {
                     className="w-16 rounded-lg border bg-white px-2 py-1.5 text-center"
                     style={{ borderColor: "#C9A22766" }}
                     aria-label={dict.partySize}
+                  />
+                  {/* v2.5 (A13/B): phone + group are editable on the
+                      review screen, not silently dropped. */}
+                  <input
+                    value={row.phone ?? ""}
+                    onChange={(e) => updateRow(i, { phone: e.target.value || null })}
+                    placeholder={dict.phoneLabel}
+                    dir="ltr"
+                    className="w-32 rounded-lg border bg-white px-2 py-1.5"
+                    style={{ borderColor: "#C9A22766" }}
+                    aria-label={dict.phoneLabel}
+                  />
+                  <input
+                    value={row.group ?? ""}
+                    onChange={(e) => updateRow(i, { group: e.target.value || null })}
+                    placeholder={dict.groupLabel}
+                    dir="auto"
+                    className="w-24 rounded-lg border bg-white px-2 py-1.5"
+                    style={{ borderColor: "#C9A22766" }}
+                    aria-label={dict.groupLabel}
                   />
                   <button
                     type="button"
@@ -358,10 +418,34 @@ export default function GuestManager({ eventId }: { eventId: string }) {
 
       {/* Guest list */}
       <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
-        <h2 className="font-serif text-2xl font-semibold">
-          {dict.guests}{" "}
-          <span className="font-sans tabular-nums">({guests.length})</span>
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-serif text-2xl font-semibold">
+            {dict.guests}{" "}
+            <span className="font-sans tabular-nums">({guests.length})</span>
+          </h2>
+          {/* v2.5 (A13): CSV export of the guest list / attendance. */}
+          <button
+            type="button"
+            onClick={downloadCsv}
+            disabled={guests.length === 0}
+            className="rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40"
+            style={{ borderColor: "#C9A22788" }}
+          >
+            {dict.csvExport}
+          </button>
+        </div>
+        {removedNotice && (
+          <p className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
+            <span>{dict.guestRemovedNotice.replace("{name}", removedNotice.name)}</span>
+            <button
+              type="button"
+              onClick={undoRemove}
+              className="rounded-full border px-3 py-1 text-xs font-bold"
+            >
+              {dict.guestRemovedUndo}
+            </button>
+          </p>
+        )}
         {guests.length === 0 ? (
           <p className="mt-2 text-sm opacity-70">{dict.noGuestsYet}</p>
         ) : (
@@ -372,17 +456,63 @@ export default function GuestManager({ eventId }: { eventId: string }) {
                   <span>
                     <strong>{g.name}</strong>
                     <span className="opacity-70"> · {g.partySize} {dict.partySize}</span>
-                    {g.seats.length > 0 && (
-                      <span className="ms-2">
-                        {g.seats
-                          .map((s) => seatDisplayLabel(s.tableKind, s.tableLabel, s.seatLabel, dict))
-                          .join(", ")}
+                    {g.group && (
+                      <span className="ms-2 rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: "#C9A22766" }}>
+                        {g.group}
                       </span>
                     )}
                   </span>
                   <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold">
                     {guestStatusLabel(g.status, dict)}
                   </span>
+                </div>
+                {/* v2.5 (B): seat labels are LTR codes — isolated in
+                    their own line, so "2 المقاعدT-03 · 2, T-03 · 1"
+                    can never stick together and flip again. */}
+                {g.seats.length > 0 && (
+                  <p dir="ltr" className="mt-1 text-start">
+                    {g.seats
+                      .map((s) => seatDisplayLabel(s.tableKind, s.tableLabel, s.seatLabel, dict))
+                      .join(", ")}
+                  </p>
+                )}
+                {/* v2.5 (A4): the guest's note and their answers to the
+                    host's custom questions — the host sees them here. */}
+                {g.note && (
+                  <p className="mt-1 opacity-80">
+                    <span className="font-semibold">{dict.guestNote}: </span>
+                    {g.note}
+                  </p>
+                )}
+                {g.answers && Object.keys(g.answers).length > 0 && (
+                  <div className="mt-1 opacity-80">
+                    <span className="font-semibold">{dict.guestAnswers}: </span>
+                    {Object.entries(g.answers).map(([q, a]) => (
+                      <span key={q} className="me-3">
+                        {q} — {a}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {/* v2.5 (A13/A14): the phone, editable in place — it
+                    feeds the WhatsApp invite. */}
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-1 text-xs opacity-70">
+                    {dict.phoneLabel}
+                    <input
+                      defaultValue={g.phone ?? ""}
+                      onBlur={(e) => {
+                        const value = e.target.value.trim();
+                        if (value !== (g.phone ?? "")) {
+                          void guestAction(g.id, "set-phone", { phone: value || null });
+                        }
+                      }}
+                      placeholder={dict.phonePlaceholder}
+                      dir="ltr"
+                      className="w-40 rounded-lg border bg-white px-2 py-1 text-xs"
+                      style={{ borderColor: "#C9A22766" }}
+                    />
+                  </label>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {g.token && (
@@ -406,14 +536,38 @@ export default function GuestManager({ eventId }: { eventId: string }) {
                       {dict.approve}
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => guestAction(g.id, "remove")}
-                    className="rounded-full border px-3 py-1.5 text-xs font-semibold text-red-800"
-                    style={{ borderColor: "#C9A22788" }}
-                  >
-                    {dict.remove}
-                  </button>
+                  {removeArmed === g.id ? (
+                    <span className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-red-800">
+                        {dict.removeGuestConfirm.replace("{name}", g.name)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeGuest(g.id, g.name)}
+                        className="rounded-full border px-3 py-1.5 text-xs font-bold text-red-800"
+                        style={{ borderColor: "#B3261E88" }}
+                      >
+                        {dict.remove}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRemoveArmed(null)}
+                        className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                        style={{ borderColor: "#C9A22788" }}
+                      >
+                        {dict.cancel}
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => removeGuest(g.id, g.name)}
+                      className="rounded-full border px-3 py-1.5 text-xs font-semibold text-red-800"
+                      style={{ borderColor: "#C9A22788" }}
+                    >
+                      {dict.remove}
+                    </button>
+                  )}
                 </div>
               </li>
             ))}

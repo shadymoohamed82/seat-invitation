@@ -14,6 +14,70 @@
 import type { Event, Guest, Venue } from "./types";
 import { getDict, venueCity, venueName, type Lang } from "./i18n";
 
+/**
+ * The event's timezone. Event dates are entered by the host as LOCAL
+ * wall time with no offset ("2027-03-12T19:00:00" means 7pm at the
+ * venue), and the product's market is Egypt — so the venue's local
+ * time is Africa/Cairo. v2.5 (A5): the .ics used to read that wall
+ * time as UTC, so a 7pm dinner became 10pm Cairo in the guest's
+ * calendar (19:00Z). The Google link had the same bug in the code —
+ * Shady saw it as correct because Google re-interprets template
+ * links in the viewer's timezone; the file is now right on its own.
+ */
+export const EVENT_TIME_ZONE = "Africa/Cairo";
+
+/**
+ * Convert a wall-time ISO string (no offset) in `timeZone` to the UTC
+ * instant it names. Pure Intl, no dependency: format the guess in the
+ * zone, measure how far the zone's reading is from the wall time, and
+ * shift by that offset (two passes converge even across DST changes).
+ */
+export function wallTimeToUtcIso(isoLocal: string, timeZone: string): string {
+  const m = isoLocal.match(
+    /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?/,
+  );
+  if (!m) return new Date(isoLocal).toISOString();
+  const [, y, mo, d, h, mi, s] = m;
+  const wallMs = Date.UTC(
+    Number(y),
+    Number(mo) - 1,
+    Number(d),
+    Number(h),
+    Number(mi),
+    Number(s ?? "0"),
+  );
+  const fmt = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  const parts = (date: Date) => {
+    const p = Object.fromEntries(
+      fmt.formatToParts(date).map((x) => [x.type, x.value]),
+    ) as Record<string, string>;
+    return Date.UTC(
+      Number(p.year),
+      Number(p.month) - 1,
+      Number(p.day),
+      Number(p.hour),
+      Number(p.minute),
+      Number(p.second),
+    );
+  };
+  // First guess: the wall time read as UTC, shifted by the zone offset
+  // at that instant; second pass refines across a DST boundary (the
+  // offset is always measured at the CURRENT guess, against the guess
+  // itself — not against the wall time).
+  let guess = new Date(wallMs - (parts(new Date(wallMs)) - wallMs));
+  guess = new Date(wallMs - (parts(guess) - guess.getTime()));
+  return guess.toISOString();
+}
+
 function icsDate(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -47,7 +111,10 @@ export function buildIcs(
   seats: string,
   lang: Lang = "en",
 ): string {
-  const start = new Date(event.date);
+  // v2.5 (A5): the event date is Cairo wall time — convert it to the
+  // UTC instant it names before formatting. A 7pm dinner in March
+  // (EET, UTC+2) is 17:00Z, not 19:00Z.
+  const start = new Date(wallTimeToUtcIso(event.date, EVENT_TIME_ZONE));
   const end = new Date(start.getTime() + 3 * 60 * 60 * 1000); // 3-hour event
   const lines = [
     "BEGIN:VCALENDAR",
@@ -74,7 +141,9 @@ export function googleCalendarUrl(
   seats: string,
   lang: Lang = "en",
 ): string {
-  const start = new Date(event.date);
+  // Same Cairo conversion as the .ics (v2.5, A5): the template link
+  // carries UTC instants, so the wall time must be converted first.
+  const start = new Date(wallTimeToUtcIso(event.date, EVENT_TIME_ZONE));
   const end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
   const fmt = (d: Date) =>
     d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");

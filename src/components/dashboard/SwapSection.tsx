@@ -24,8 +24,23 @@ export default function SwapSection({
   theme: VenueTheme;
 }) {
   const { dict } = useLang();
-  const guestLabel = (g: GuestView) =>
-    `${g.name} (${g.seats.map((s) => s.seatLabel).join(", ")})`;
+  // v2.5 (B): "Ahmed Samir (2, 1)" said nothing — the list now reads
+  // "seat 1 of 2 at T-03", so the host knows exactly which seat is
+  // moving in a swap.
+  const guestLabel = (g: GuestView) => {
+    const seats = g.seats
+      .map((s, i) =>
+        dict.swapSeatOf
+          .replace("{name} — ", "")
+          .replace("{name}", "")
+          .replace("{n}", String(i + 1))
+          .replace("{total}", String(g.seats.length))
+          .replace("{table}", s.tableLabel)
+          .trim(),
+      )
+      .join(", ");
+    return `${g.name} — ${seats}`;
+  };
   // v1.5 (P0-2): the card and the two selects below use the venue's
   // surface, not fixed white — ivory text on white was unreadable on
   // Summit Hall.
@@ -36,6 +51,11 @@ export default function SwapSection({
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.swapSeats}</h2>
       <p className="mt-1 text-sm opacity-70">{dict.swapSeatsHint}</p>
+      {/* v2.5 (B): min-w-0 on the selects — a flex item will not shrink
+          below its longest <option> otherwise, and the row overflowed,
+          pushing the Swap button 77px off the left edge in RTL
+          (verify-screens caught it). The button is shrink-0 so it
+          keeps its width. */}
       {seatedGuests.length === 0 ? (
         <p className="mt-3 text-sm opacity-70">{dict.noSeated}</p>
       ) : (
@@ -43,7 +63,7 @@ export default function SwapSection({
         <select
           value={swapA}
           onChange={(e) => onPickA(e.target.value)}
-          className="flex-1 rounded-xl border px-3 py-2.5"
+          className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"
           style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
         >
           <option value="">—</option>
@@ -56,7 +76,7 @@ export default function SwapSection({
         <select
           value={swapB}
           onChange={(e) => onPickB(e.target.value)}
-          className="flex-1 rounded-xl border px-3 py-2.5"
+          className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"
           style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
         >
           <option value="">—</option>
@@ -70,7 +90,7 @@ export default function SwapSection({
           type="button"
           onClick={onSwap}
           disabled={busy || !swapA || !swapB}
-          className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50"
+          className="btn-gold shrink-0 rounded-full px-5 py-2.5 text-sm font-bold disabled:opacity-50"
         >
           {dict.swapSeats}
         </button>

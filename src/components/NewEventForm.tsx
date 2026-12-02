@@ -131,7 +131,9 @@ export default function NewEventForm({
       ? dict.themeLineBlackGold
       : venue.id === "garden-terrace"
         ? dict.themeLineGarden
-        : dict.themeLineGrand;
+        : venue.id === "summit-hall"
+          ? dict.themeLineCinema
+          : dict.themeLineGrand;
   function pickVenue(venue: Venue) {
     setVenueId(venue.id);
     setPhoto(venue.photo);
@@ -168,11 +170,22 @@ export default function NewEventForm({
       setCustomNotes(made.notes);
       setSpecError(false);
       return true;
-    } catch {
+    } catch (err) {
       setSpecError(true);
+      // v2.5 (A1): the generator throws the SPECIFIC reason — show
+      // it, never the generic "couldn't draw that hall". The one
+      // internal failure ("This hall does not fit — …") is a
+      // generator bug, not a user error, so it keeps the generic
+      // message instead of leaking an internal detail.
+      const thrown = err instanceof Error ? err.message : "";
+      const reason = thrown.startsWith("This hall does not fit")
+        ? dict.customDrawFailedWhy
+        : thrown
+          ? translateKnownMessage(thrown, dict)
+          : dict.customDrawFailedWhy;
       setError({
         title: dict.customDrawFailed,
-        reason: dict.customDrawFailedWhy,
+        reason,
         action: dict.customDrawFailedNext,
       });
       return false;
@@ -336,7 +349,9 @@ export default function NewEventForm({
         });
         return;
       }
-      // Do NOT navigate away yet: the host link is shown once, here.
+      // Do NOT navigate away yet: the host link is shown here, at the
+      // top (v2.4, item 3), and it also lives in the Host access
+      // panel on the dashboard (v2.5, A15 — no longer "shown once").
       // The host saves it, then presses Continue to open the dashboard.
       setCreated({
         eventId: data.event.id,
@@ -415,8 +430,10 @@ export default function NewEventForm({
 
   // v2.4 (item 3): after creation the page IS the success panel —
   // the host link sits at the TOP, visible without scrolling on a
-  // phone, with the save-it-once warning. It used to render at the
-  // bottom of the long form, below the fold, where Shady lost it.
+  // phone. It used to render at the bottom of the long form, below
+  // the fold, where Shady lost it. (v2.5, A15: the link also lives
+  // in the Host access panel on the dashboard — it is retrievable,
+  // not "shown once".)
   if (created) {
     return (
       <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
@@ -772,6 +789,14 @@ export default function NewEventForm({
                 !parsed.understood.seatsPerRound && (
                   <p className="mt-3 text-sm opacity-70">{dict.couldNotRead}</p>
                 )}
+              {/* v2.5 (B): defaults are never silent — when anything
+                  was assumed, the screen says so plainly and asks the
+                  host to check the form below before continuing. */}
+              {(Object.values(parsed.understood) as boolean[]).some((u) => !u) && (
+                <p className="mt-3 rounded-xl border p-3 text-sm font-semibold" style={{ borderColor: "#C9A22766" }}>
+                  {dict.assumedCheck}
+                </p>
+              )}
             </div>
           )}
           {/* The structured form — always present, fully editable;
@@ -782,7 +807,7 @@ export default function NewEventForm({
                 label={dict.layoutRound}
                 value={spec.roundTables}
                 min={0}
-                max={16}
+                max={30}
                 onChange={(v) => changeSpec({ roundTables: v })}
               />
               <SelectField
@@ -795,7 +820,7 @@ export default function NewEventForm({
                 label={dict.longTablesLabel}
                 value={spec.longTables}
                 min={0}
-                max={2}
+                max={4}
                 onChange={(v) => changeSpec({ longTables: v })}
               />
               <SelectField
@@ -1023,9 +1048,13 @@ export default function NewEventForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={dict.duplicateNewNamePlaceholder}
+            maxLength={120}
             className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-xl"
             style={{ borderColor: "#C9A22766" }}
           />
+          {/* v2.5 (A11): the limit sits under the field — a longer
+              name used to fail with a generic message. */}
+          <span className="mt-1 block text-xs opacity-60">{dict.nameLimitHint}</span>
         </label>
         <label className="block">
           <span className="eyebrow opacity-70">{dict.eventDate}</span>

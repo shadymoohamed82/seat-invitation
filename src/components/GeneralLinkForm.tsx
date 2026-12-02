@@ -191,9 +191,9 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             </div>
           </div>
           <section className="rise mt-6 text-center">
-            <h1 className="font-script mt-6 text-6xl leading-tight"><SansDigits text={event.name} /></h1>
+            <h1 className="font-script mt-6 break-words text-6xl leading-tight [overflow-wrap:anywhere]"><SansDigits text={event.name} /></h1>
             <p className="mt-2 text-sm opacity-80">
-              {dateStr} · {venue ? venueName(venue, lang) : ""}
+              <bdi>{dateStr}</bdi> · {venue ? venueName(venue, lang) : ""}
             </p>
             <div className="mx-auto mt-8 max-w-sm text-start">
               <ErrorNotice
@@ -235,9 +235,9 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               <span className="text-sm opacity-80">{dict.thePlace}</span>
             </div>
           )}
-          <h1 className="font-script mt-6 text-6xl leading-tight"><SansDigits text={event.name} /></h1>
+          <h1 className="font-script mt-6 break-words text-6xl leading-tight [overflow-wrap:anywhere]"><SansDigits text={event.name} /></h1>
           <p className="mt-2 text-sm opacity-80">
-            {dateStr} · {venue ? venueName(venue, lang) : ""}
+            <bdi>{dateStr}</bdi> · {venue ? venueName(venue, lang) : ""}
           </p>
           {/* v1.5 (P0-2): the card uses the venue's surface, not fixed
               white — ivory text on white was unreadable on the Summit

@@ -14,14 +14,15 @@
  *
  * The copy is created only when the host saves: until then this screen
  * IS the draft — no event row exists, so nothing can go live
- * unreviewed. On save the new host link is shown once, like creation.
+ * unreviewed. On save the new host link is shown at the top, like
+ * creation (and it also lives in the Host access panel, v2.5 A15).
  */
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import { getHostSecret, withHost } from "@/lib/host-client";
-import { formatEventDateTime, venueCity, venueName } from "@/lib/i18n";
+import { formatEventDateTime, venueLine } from "@/lib/i18n";
 import type { Event, Venue } from "@/lib/types";
 
 export default function DuplicateForm({
@@ -146,13 +147,13 @@ export default function DuplicateForm({
         style={{ borderColor: "#C9A22744" }}
       >
         <h2 className="eyebrow opacity-70">{dict.duplicateCopies}</h2>
-        <p className="font-serif mt-2 text-2xl font-semibold">
+        <p className="font-serif mt-2 break-words text-2xl font-semibold">
           <SansDigits text={event.name} />
         </p>
-        <p className="mt-1 text-sm opacity-70">
-          {venue ? `${venueName(venue, lang)} · ${venueCity(venue, lang)} · ` : ""}
+        <p className="mt-1 break-words text-sm opacity-70">
+          {venue ? `${venueLine(venue, lang)} · ` : ""}
           <span className="whitespace-nowrap">
-            {formatEventDateTime(new Date(event.date), lang)}
+            <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
           </span>
         </p>
         <dl className="mt-4 space-y-2 text-sm">

@@ -134,8 +134,13 @@ export default async function Home() {
                   )}
                   <Link href={`/events/${event.id}`} className="card-hover block">
                     <div className="p-4">
-                      <p className="flex flex-wrap items-center gap-2 font-serif text-2xl font-semibold">
-                        <span>
+                      <p className="flex flex-wrap items-center gap-2 break-words font-serif text-2xl font-semibold">
+                        {/* v2.5 (A11): min-w-0 + anywhere — the span is a
+                            flex item; without min-w-0 it refuses to shrink
+                            below its longest word, so a spaceless name
+                            stretches the card (and the page) instead of
+                            breaking. */}
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                           <SansDigits text={event.name} />
                         </span>
                         <span
@@ -164,17 +169,17 @@ export default async function Home() {
                       </p>
                     </div>
                   </Link>
-                  {state === "finished" && (
-                    <div className="border-t px-4 py-3" style={{ borderColor: "#C9A22733" }}>
-                      <Link
-                        href={`/events/${event.id}/duplicate`}
-                        className="rounded-full border px-4 py-2 text-sm font-semibold"
-                        style={{ borderColor: "#C9A22788" }}
-                      >
-                        {dict.duplicateEvent}
-                      </Link>
-                    </div>
-                  )}
+                  {/* v2.5 (A12): Duplicate on every event, not only
+                      finished ones — the same gate the dashboard had. */}
+                  <div className="border-t px-4 py-3" style={{ borderColor: "#C9A22733" }}>
+                    <Link
+                      href={`/events/${event.id}/duplicate`}
+                      className="rounded-full border px-4 py-2 text-sm font-semibold"
+                      style={{ borderColor: "#C9A22788" }}
+                    >
+                      {dict.duplicateEvent}
+                    </Link>
+                  </div>
                 </li>
               );
             })}

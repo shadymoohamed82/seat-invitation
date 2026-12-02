@@ -2,6 +2,7 @@
 
 /** Stat cards + the "hall is filling up" attendance bar (dashboard). */
 import { useLang } from "@/components/LanguageProvider";
+import { countCheckins } from "@/lib/i18n";
 import type { VenueTheme } from "@/lib/types";
 
 export interface DashboardStats {
@@ -12,6 +13,16 @@ export interface DashboardStats {
   arrived: number;
   meals: Record<string, number>;
   attendancePct: number;
+  /** Guests who asked in on the general link and wait for approval. */
+  pendingApproval: number;
+  /** Confirmed guests holding fewer seats than their party (v2.5, A2). */
+  shortfalls: {
+    guestId: string;
+    guestName: string;
+    partySize: number;
+    bookedSeats: number;
+    missing: number;
+  }[];
 }
 
 function StatCard({
@@ -46,7 +57,12 @@ export default function StatsSection({
   stats: DashboardStats;
   theme: VenueTheme;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
+  // v2.5 (B): "The hall is filling up" at 2 check-ins was a lie — it
+  // now needs a quarter of the hall through the door. Below that the
+  // dashboard says check-ins have started, honestly.
+  const filling =
+    stats.invited > 0 && stats.arrived / stats.invited >= 0.25;
   return (
     <>
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -55,6 +71,30 @@ export default function StatsSection({
         <StatCard label={dict.declined} value={stats.declined} theme={theme} />
         <StatCard label={dict.pending} value={stats.pending} theme={theme} />
       </div>
+      {stats.pendingApproval > 0 && (
+        <p className="mt-2 text-sm opacity-70">
+          {stats.pendingApproval} · {dict.waitingApproval}
+        </p>
+      )}
+      {stats.shortfalls.length > 0 && (
+        <div
+          className="mt-3 rounded-2xl border p-4"
+          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+        >
+          <p className="text-sm font-semibold">{dict.shortfallsTitle}</p>
+          <ul className="mt-2 space-y-1 text-sm opacity-80">
+            {stats.shortfalls.map((s) => (
+              <li key={s.guestId}>
+                {dict.shortfallLine
+                  .replace("{name}", s.guestName)
+                  .replace("{booked}", String(s.bookedSeats))
+                  .replace("{party}", String(s.partySize))
+                  .replace("{missing}", String(s.missing))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {/* v1.5 (P0-2): the card uses the venue's surface, not fixed
           white — ivory text on white was unreadable on Summit Hall. */}
       <div
@@ -84,7 +124,9 @@ export default function StatsSection({
         <p className="mt-2 text-sm opacity-70">
           {stats.arrived === 0
             ? dict.noCheckInsYet
-            : `${dict.hallFillingUp} · ${stats.arrived} ${dict.checkIn.toLowerCase()}`}
+            : filling
+              ? `${dict.hallFillingUp} · ${countCheckins(stats.arrived, lang)}`
+              : `${dict.checkinsStarted} · ${countCheckins(stats.arrived, lang)}`}
         </p>
       </div>
     </>

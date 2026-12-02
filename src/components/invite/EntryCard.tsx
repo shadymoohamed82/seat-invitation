@@ -57,8 +57,11 @@ export default function EntryCard({
           <SansDigits text={guest.name} />
         </p>
         <p className="mt-2 text-sm opacity-80">{seatsSummary}</p>
+        {/* v2.5 (B): the date + time line is bidi-isolated, like the
+            invitation — in Arabic the time used to land in the wrong
+            place. */}
         <p className="mt-2 text-sm opacity-70">
-          {dateStr} · <span dir="ltr">{timeStr}</span>
+          <bdi>{dateStr}</bdi> · <span dir="ltr">{timeStr}</span>
         </p>
         {guest.meal && (
           <p className="mt-2 text-sm font-semibold">
@@ -82,7 +85,10 @@ export default function EntryCard({
           className="block rounded-full border px-6 py-3.5 text-sm font-semibold"
           style={{ borderColor: `${theme.gold}88` }}
         >
-          {dict.addToCalendarFile}
+          {/* v2.5 (B): ".ics" rides in its own LTR span — at the end
+              of the Arabic label it used to render as "ics.". */}
+          {dict.addToCalendarFile.split(".ics")[0]}
+          <span dir="ltr">.ics</span>
         </a>
       </div>
     </section>

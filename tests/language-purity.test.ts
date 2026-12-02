@@ -43,12 +43,17 @@ const DIGITS = /[0-9٠-٩]/g;
 const PLACEHOLDERS = /\{[^}]*\}/g;
 // File-format codes — technical identifiers, not words.
 const FORMAT_CODES = /\.(xlsx|xls|csv|ics)\b|\b(JPG|PNG|WebP)\b/g;
+// Entry-code shapes (QW-XXXX-XX) — code shapes, not words (v2.5, A7:
+// the invalid-code message shows the shape as an example, and the
+// entry-code input's placeholder IS the shape).
+const ENTRY_CODES = /\b[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{2}\b/g;
 
 function stripAllowed(value: string): string {
   return value
     .replace(PLACEHOLDERS, "")
     .replace(DIGITS, "")
-    .replace(FORMAT_CODES, "");
+    .replace(FORMAT_CODES, "")
+    .replace(ENTRY_CODES, "");
 }
 
 function assertPure(value: string, dict: Dict, key: string, lang: string): void {

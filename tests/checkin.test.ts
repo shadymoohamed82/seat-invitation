@@ -2,9 +2,19 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { saveGuests } from "@/lib/guests";
 import { checkIn, syncCheckIns } from "@/lib/checkin";
+import { confirmBooking, holdSeat } from "@/lib/booking";
+import { listSeats } from "@/lib/events";
 import { newOperationId } from "@/lib/tokens";
 
 useTempDb();
+
+/** A guest must CONFIRM before the door lets them in (v2.5, A6) —
+ * so the shared setup holds one seat and confirms it. */
+function confirmGuest(eventId: string, guestId: string): void {
+  const seat = listSeats(eventId).find((s) => s.status === "FREE")!;
+  holdSeat(guestId, seat.id);
+  confirmBooking(guestId, "Meat", null);
+}
 
 describe("check-in idempotency", () => {
   let eventId: string;
@@ -17,6 +27,21 @@ describe("check-in idempotency", () => {
     const [guest] = saveGuests(eventId, [{ name: "Arriving Guest", partySize: 1 }]);
     guestId = guest.id;
     code = guest.entryCode!;
+    confirmGuest(eventId, guestId);
+  });
+
+  it("an unconfirmed guest is refused with no confirmed booking", () => {
+    const [pending] = saveGuests(eventId, [{ name: "Not Yet", partySize: 1 }]);
+    const result = checkIn({
+      operationId: newOperationId(),
+      code: pending.entryCode!,
+      scannedAt: "2027-03-12T19:02:00.000Z",
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toBe("NOT_CONFIRMED");
+      expect(result.message).toMatch(/no confirmed booking/);
+    }
   });
 
   it("first scan enters the guest and records the scan time", () => {
@@ -87,6 +112,7 @@ describe("event-scoped check-in (v1.4)", () => {
     const eventA = makeEvent(`Door A ${Date.now()}-${Math.random()}`);
     const eventB = makeEvent(`Door B ${Date.now()}-${Math.random()}`);
     const [guestA] = saveGuests(eventA.id, [{ name: "Guest A", partySize: 1 }]);
+    confirmGuest(eventA.id, guestA.id);
     const wrong = checkIn({
       operationId: newOperationId(),
       code: guestA.entryCode!,
@@ -108,6 +134,7 @@ describe("event-scoped check-in (v1.4)", () => {
   it("an unscoped scan still works for any event (bare door device)", () => {
     const event = makeEvent(`Door open ${Date.now()}-${Math.random()}`);
     const [guest] = saveGuests(event.id, [{ name: "Guest", partySize: 1 }]);
+    confirmGuest(event.id, guest.id);
     const result = checkIn({
       operationId: newOperationId(),
       code: guest.entryCode!,
@@ -120,6 +147,7 @@ describe("event-scoped check-in (v1.4)", () => {
     const eventA = makeEvent(`Door sync A ${Date.now()}-${Math.random()}`);
     const eventB = makeEvent(`Door sync B ${Date.now()}-${Math.random()}`);
     const [guestA] = saveGuests(eventA.id, [{ name: "Guest A", partySize: 1 }]);
+    confirmGuest(eventA.id, guestA.id);
     const { accepted, rejected } = syncCheckIns([
       {
         operationId: newOperationId(),

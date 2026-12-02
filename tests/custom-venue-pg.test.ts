@@ -28,7 +28,7 @@ import { generateLayout } from "@/lib/custom-venue";
 import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
 import { duplicateEvent } from "@/lib/duplicate";
 import { saveGuests } from "@/lib/guests";
-import { confirmBooking, holdSeat } from "@/lib/booking";
+import { confirmBooking, declineInvitation, holdSeat } from "@/lib/booking";
 import { checkIn } from "@/lib/checkin";
 import { newOperationId } from "@/lib/tokens";
 import { POST as createEventRoute } from "@/app/api/events/route";
@@ -113,7 +113,16 @@ describe("custom venues on the Postgres path", () => {
     holdSeat(guest.id, seat.id);
     confirmBooking(guest.id, "Meat", null);
     expect(isVenueLayoutLocked(event.id)).toBe(true);
-    expect(() => updateVenueLayout(event.id, LAYOUT)).toThrow(/locked/);
+    // v2.5 (A12): the map is no longer frozen — editing is allowed
+    // WITH a warning (confirmLocked), and refused without it.
+    expect(() => updateVenueLayout(event.id, LAYOUT)).toThrow(/confirm/);
+    expect(() =>
+      updateVenueLayout(event.id, LAYOUT, { confirmLocked: true }),
+    ).not.toThrow();
+    // …and once the booking is gone (decline), the lock lifts.
+    declineInvitation(guest.id);
+    expect(isVenueLayoutLocked(event.id)).toBe(false);
+    expect(() => updateVenueLayout(event.id, LAYOUT)).not.toThrow();
   });
 
   it("deletes a custom-venue event WITH a confirmed booking and a check-in (v2.2.1 lesson)", () => {

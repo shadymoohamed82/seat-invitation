@@ -24,8 +24,8 @@ import { useTheme } from "next-themes";
 import { SeatMap } from "@/components/SeatMap";
 import { ThemeToggle, ErrorNotice, Skeleton, SansDigits } from "@/components/ui";
 import { getHostSecret, withHost } from "@/lib/host-client";
-import { effectiveTheme, eventState } from "@/lib/types";
-import { formatEventDateTime, venueCity, venueName } from "@/lib/i18n";
+import { effectiveTheme } from "@/lib/types";
+import { formatEventDateTime, venueLine, venueName } from "@/lib/i18n";
 import type { Event, GuestView, SeatView, TableWithSeats, Venue } from "@/lib/types";
 import HostGate from "./dashboard/HostGate";
 import StatsSection, { type DashboardStats } from "./dashboard/StatsSection";
@@ -332,12 +332,15 @@ export default function Dashboard({
 
   // No valid host secret → the gate, not the dashboard. The event name
   // and hasHostSecret come from the (public) payload above, so the gate
-  // can say what to do next instead of a bare denial.
+  // can say what to do next instead of a bare denial. When the host
+  // arrived WITH a link that was rejected, the gate says so plainly
+  // (v2.5, B) instead of silently asking for the link again.
   if (!data.host) {
     return (
       <HostGate
         eventId={eventId}
         hasHostSecret={data.hasHostSecret}
+        invalidLink={getHostSecret(eventId) !== null}
         eventName={data.event.name}
         onUnlock={() => load()}
       />
@@ -352,12 +355,13 @@ export default function Dashboard({
   const settingsHref = hostSecret
     ? `/events/${event.id}/settings?host=${encodeURIComponent(hostSecret)}`
     : `/events/${event.id}/settings`;
-  // Duplicate lives on the finished event (v1.4): the copy starts
-  // from this event's setup and the host must set a new name + date.
+  // v2.5 (A12): Duplicate lives on EVERY event now, not only finished
+  // ones (v1.4 gated it to finished — the host couldn't copy an
+  // upcoming event to make next year's). The copy still starts from
+  // this event's setup and the host must set a new name + date.
   const duplicateHref = hostSecret
     ? `/events/${event.id}/duplicate?host=${encodeURIComponent(hostSecret)}`
     : `/events/${event.id}/duplicate`;
-  const finished = eventState(event) === "finished";
 
   return (
     <main
@@ -366,16 +370,20 @@ export default function Dashboard({
     >
       <div className="mx-auto max-w-3xl">
         <header className="flex items-start justify-between gap-4">
-          <div>
+          {/* v2.5 (A11): min-w-0 — without it this flex item refuses
+              to shrink below its longest word, so a 120-char spaceless
+              name stretches the whole page and break-words never gets
+              a constrained line box to break in. */}
+          <div className="min-w-0">
             <p className="eyebrow" style={{ color: theme.gold }}>
               {dict.dashboard} · {dict.live}
             </p>
-            <h1 className="font-serif mt-1 text-4xl font-semibold leading-tight">
+            <h1 className="font-serif mt-1 break-words text-4xl font-semibold leading-tight [overflow-wrap:anywhere]">
               <SansDigits text={event.name} />
             </h1>
-            <p className="mt-1 text-sm opacity-70">
-              {venueName(venue, lang)} · {venueCity(venue, lang)} ·{" "}
-              {formatEventDateTime(new Date(event.date), lang)}
+            <p className="mt-1 break-words text-sm opacity-70">
+              {venueLine(venue, lang)} ·{" "}
+              <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -415,15 +423,13 @@ export default function Dashboard({
           >
             {dict.eventSettings}
           </Link>
-          {finished && (
-            <Link
-              href={duplicateHref}
-              className="rounded-full border px-4 py-2 text-sm font-semibold"
-              style={{ borderColor: `${theme.gold}88` }}
-            >
-              {dict.duplicateEvent}
-            </Link>
-          )}
+          <Link
+            href={duplicateHref}
+            className="rounded-full border px-4 py-2 text-sm font-semibold"
+            style={{ borderColor: `${theme.gold}88` }}
+          >
+            {dict.duplicateEvent}
+          </Link>
         </div>
         {/* One line that says what door check-in IS — a first-time host
             must not have to guess what the button does. (v1.1) */}
@@ -437,10 +443,11 @@ export default function Dashboard({
         <section className="mt-6 rounded-2xl border p-4" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
           <h2 className="font-serif text-2xl font-semibold">{dict.hallMap}</h2>
           {/* Custom hall (v2.3, §3.3): the map is editable from
-              Settings until the first booking — then the entry point
-              hides and the screen says why, so the host never walks
-              into a dead end. */}
-          {venue.isCustom && !data.layoutLocked && (
+              Settings. v2.5 (A12): a booked map is no longer frozen —
+              the host may still edit it WITH a warning (booked guests
+              keep their seats when the new map has them), so the entry
+              point stays and the screen says what editing does. */}
+          {venue.isCustom && (
             <p className="mt-1">
               <Link
                 href={withHost(`/events/${eventId}/settings`, eventId)}
@@ -448,10 +455,10 @@ export default function Dashboard({
               >
                 {dict.editMap}
               </Link>
+              {data.layoutLocked && (
+                <span className="mt-1 block text-sm opacity-70">{dict.mapLockedEdit}</span>
+              )}
             </p>
-          )}
-          {venue.isCustom && data.layoutLocked && (
-            <p className="mt-1 text-sm opacity-70">{dict.mapLocked}</p>
           )}
           {venue.photo && (
             <div className="mt-3 flex items-center gap-3">

@@ -501,8 +501,11 @@ async function guestWalk(
   await checkNoSerifDigits(page, `${prefix} map @390`);
   // Hold the first free seat — for a party of 1 the confirm screen
   // appears directly; for a party of N the guest stays on the map
-  // until all N seats are held (v2.4, item 1).
-  const free = page.locator("[data-table] button").first();
+  // until all N seats are held (v2.4, item 1). v2.5 (B): EVERY seat
+  // is now a button, booked ones disabled — so the selector must
+  // exclude disabled buttons, or it grabs a booked seat and waits
+  // forever for it to become clickable.
+  const free = page.locator("[data-table] button:not([disabled])").first();
   await free.click();
   await page.waitForTimeout(500);
   if (partySize > 1) {
@@ -518,7 +521,7 @@ async function guestWalk(
     // summary — the map is already gone. The exact seat numbers vary
     // run to run (earlier walks book the first seats), so the check
     // is two "Table · N" items, not specific numbers.
-    await page.locator("[data-table] button").nth(1).click();
+    await page.locator("[data-table] button:not([disabled])").nth(1).click();
     await page.waitForTimeout(500);
     const summary = page.getByText(/· \d+, .*· \d+/);
     await summary.waitFor({ timeout: 5000 }).catch(() => {

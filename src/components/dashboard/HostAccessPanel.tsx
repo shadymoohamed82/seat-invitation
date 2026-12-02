@@ -7,7 +7,8 @@
  * The link is shown here with Copy, and the plain-language warning
  * that anyone with it can manage the event. Regenerating creates a
  * new secret and ends the old link immediately — the new link is
- * shown once and must be saved now. Only the hash is ever stored.
+ * shown here too (v2.5, A15: it is retrievable, not shown once).
+ * Only the hash is ever stored.
  */
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
@@ -54,7 +55,7 @@ export default function HostAccessPanel({
 
   // Demo explore (v2.2): take a host link for the demo. The server's
   // demo branch regenerates without a current secret (explore mode
-  // already grants everything), and the new link is shown once above
+  // already grants everything), and the new link is shown above
   // through the shared newLink UI. Once saved, the Reset demo button
   // below appears.
   async function claimDemoLink() {

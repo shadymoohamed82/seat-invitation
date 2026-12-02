@@ -1,3 +1,6 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 import { getEvent } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
@@ -5,6 +8,24 @@ import { listGuests } from "@/lib/guests";
 import DuplicateForm from "@/components/DuplicateForm";
 
 export const dynamic = "force-dynamic";
+
+// v2.5 (B): every page has its own title, in the active language.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  const event = getEvent(id);
+  return {
+    title: event
+      ? `${event.name} — ${dict.duplicateEvent}`
+      : `${dict.duplicateEvent} — ${dict.brand}`,
+  };
+}
 
 /** Duplicate a finished event — the date-review step (v1.4). */
 export default async function DuplicatePage({

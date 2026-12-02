@@ -84,6 +84,10 @@ function normaliseArabic(text: string): string {
     .replace(/كرسي|كراسي|مقعد|مقاعد/g, "كرسي")
     .replace(/ضيوف (?:ال)?مهمين|كبار الضيوف|ضيف (?:ال)?مهم/g, "VIP")
     .replace(/ساحة رقص|دانس فلور|حلبة رقص/g, "ساحة")
+    // v2.5 (B): "ورقص" / "رقص" on its own means dancing too — it is
+    // a dance-floor mention, not unused text. It maps AFTER the
+    // phrases above, so "ساحة رقص" stays one word, not two.
+    .replace(/رقص/g, "ساحة")
     .replace(/المسرح/g, "مسرح")
     .replace(/من غير|بدون|مفيش|لا يوجد/g, "بدون");
 }
@@ -93,6 +97,10 @@ function normaliseArabic(text: string): string {
 const FILLER = new Set([
   "a", "an", "the", "and", "with", "of", "at", "in", "on", "for", "please",
   "my", "our", "is", "are", "it", "this", "that",
+  // v2.5 (B): "12 tables of 8 chairs" — the word "chairs" is
+  // understood (the number before it is the per-table seats), so it
+  // must not surface as unused text. Same for its siblings.
+  "chair", "chairs", "seat", "seats", "table", "tables", "كرسي",
   // Positional words the parser cannot act on in v2.3 ("at the front",
   // "in the middle") — not dropped silently from the spec, they were
   // never a field; they just do not belong in "we didn't use this".
@@ -162,6 +170,11 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   // "10 tables" / "10 طاولة" with no kind word → round (the common case).
   scan(/(\d+)\s*tables?\b(?!\s*of\s+\d+\s*long)(?!\s*vip)/g, roundTables, (m) => Number(m[1]));
   scan(/(\d+)\s*طاولة(?!\s*طويلة)(?!\s*ل{0,2}vip)/g, roundTables, (m) => Number(m[1]));
+  // v2.5 (B): "كل" means "each table" — "كل طاولة ٨ كراسي" is 8
+  // seats per table, and a bare "كل طاولة" is at least used text,
+  // never "we didn't understand this part".
+  scan(/كل طاولة\s*(\d+)\s*كرسي/g, seatsPerRound, (m) => Number(m[1]));
+  scan(/كل طاولة/g, seatsPerRound, () => null);
   // Dual form, no digit: "ترابيزتين" = 2 tables — only when no
   // numbered count was given (a number always beats the dual), and
   // not when it is a VIP count ("ترابيزتين للضيوف المهمين").
@@ -322,4 +335,22 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
 /** Total seats a spec draws (round + long). */
 export function hallSpecSeatTotal(spec: HallSpec): number {
   return spec.roundTables * spec.seatsPerRound + spec.longTables * spec.seatsPerLong;
+}
+
+/**
+ * v2.5 (B): the fields the description did NOT name — the review
+ * screen must ask the host to confirm these instead of silently
+ * using defaults ("٥ طاولات و٢ طاولة طويلة" used to take defaults
+ * for seats-per-table, VIP and the dance floor without asking).
+ */
+export function assumedFields(parsed: ParsedVenueDescription): HallSpecField[] {
+  const fields: HallSpecField[] = [
+    "roundTables",
+    "seatsPerRound",
+    "longTables",
+    "seatsPerLong",
+    "vipTables",
+    "danceFloor",
+  ];
+  return fields.filter((f) => !parsed.understood[f]);
 }

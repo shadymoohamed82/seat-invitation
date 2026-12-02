@@ -295,7 +295,10 @@ CREATE TABLE IF NOT EXISTS tables (
   kind TEXT NOT NULL,
   x REAL NOT NULL,
   y REAL NOT NULL,
-  vip INTEGER NOT NULL DEFAULT 0
+  vip INTEGER NOT NULL DEFAULT 0,
+  scale REAL,
+  h_pct REAL,
+  orient TEXT
 );
 CREATE TABLE IF NOT EXISTS seats (
   id TEXT PRIMARY KEY,
@@ -324,6 +327,9 @@ CREATE TABLE IF NOT EXISTS guests (
   approved INTEGER NOT NULL DEFAULT 1,
   reminder_sent_at TEXT,
   checked_in_at TEXT,
+  phone TEXT,
+  group_name TEXT,
+  answers TEXT,
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_guests_event ON guests(event_id);
@@ -367,6 +373,28 @@ CREATE TABLE IF NOT EXISTS deleted_event_invites (
   event_name TEXT NOT NULL,
   deleted_at TEXT NOT NULL
 );
+-- Deleted-GUEST tombstones (v2.5, B): removeGuest writes one row per
+-- invitation token, in the same transaction that deletes the guest, so
+-- a removed guest's link answers 410 "removed by the host" instead of
+-- a generic error — and the row carries a snapshot so the host can
+-- undo the removal from the dashboard (their seats stay released).
+CREATE TABLE IF NOT EXISTS deleted_guests (
+  token TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  event_name TEXT NOT NULL,
+  guest_name TEXT NOT NULL,
+  snapshot TEXT NOT NULL,
+  deleted_at TEXT NOT NULL
+);
+
+-- Rate-limit hits (v2.5, B): the shared sliding-window counter.
+-- One row per allowed hit inside the window; pruned on each check.
+-- ts is epoch milliseconds, so the window math needs no date parsing.
+CREATE TABLE IF NOT EXISTS rate_limit_hits (
+  key TEXT NOT NULL,
+  ts INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rate_limit_hits_key_ts ON rate_limit_hits(key, ts);
 `;
 
 function initDb(adapter: DbAdapter): void {
@@ -484,6 +512,20 @@ function migrateColumns(adapter: DbAdapter): void {
     { table: "events", column: "invite_text", ddl: "TEXT" },
     { table: "events", column: "theme_override", ddl: "TEXT" },
     { table: "events", column: "host_secret_hash", ddl: "TEXT" },
+    // v2.5 (B): optional door PIN for the check-in page (default off).
+    { table: "events", column: "door_pin", ddl: "TEXT" },
+    // v2.5 (A13/B): guest phone (from import or manual entry), group
+    // (from "|" or the Excel group column), and the guest's answers
+    // to the host's custom questions (JSON).
+    { table: "guests", column: "phone", ddl: "TEXT" },
+    { table: "guests", column: "group_name", ddl: "TEXT" },
+    { table: "guests", column: "answers", ddl: "TEXT" },
+    // v2.5 (A1): per-table geometry for dense custom halls — scale
+    // (compact round tables), h_pct (long-table height by seats),
+    // orient (vertical vs horizontal long table).
+    { table: "tables", column: "scale", ddl: "REAL" },
+    { table: "tables", column: "h_pct", ddl: "REAL" },
+    { table: "tables", column: "orient", ddl: "TEXT" },
   ];
   for (const { table, column, ddl } of wanted) {
     let exists: boolean;

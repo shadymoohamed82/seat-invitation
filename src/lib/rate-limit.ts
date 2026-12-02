@@ -1,20 +1,31 @@
 /**
- * Rate limiting — sliding window, in-memory.
+ * Rate limiting — sliding window, SHARED store (v2.5, B).
  *
- * BEST PRACTICE (researched): an in-memory counter is correct for a
- * single-server deployment, but it is WRONG on serverless: every function
- * instance keeps its own counter, so a limit of N/min becomes N/min *per
- * instance*. The production path is a shared store with an atomic
- * increment — Upstash Redis (`@upstash/ratelimit`, sliding window) is the
- * standard choice for Next.js. This module keeps the same interface so the
- * swap is one file: replace `check` with the Upstash limiter and keep every
- * call site unchanged.
+ * The first version kept the counter in memory. That is correct on a
+ * single server but WRONG on serverless: every function instance keeps
+ * its own counter, so a limit of N/min becomes N/min *per instance*.
+ * Live verification proved it — 70 rapid check-ins, zero 429s, the
+ * burst spread across instances. So the counter now lives in the
+ * database every instance already shares (table `rate_limit_hits`,
+ * one row per allowed hit inside the window, pruned on each check).
+ * No new vendor, no new env var: the same Postgres the product
+ * already runs on. The in-memory map stays as a fallback — if the
+ * database check itself throws, requests are still limited per
+ * instance instead of failing open or 500ing.
  *
- * Behaviour: reject with HTTP 429 and a `Retry-After` header. The window
- * is a sliding window (timestamps pruned on each check), which prevents the
- * boundary burst a fixed window allows. Entries are pruned so the map
- * cannot grow forever on a long-lived instance.
+ * Exactness: prune → count → insert is three statements, so two
+ * instances racing at the boundary can each admit one hit (off by
+ * one or two in a race, never a bypass — the over-admitted rows
+ * count against the same window). An atomic-increment store
+ * (Upstash Redis) would be exact; this is the shared-store fix at
+ * demo scale, with the same interface so a swap stays one file.
+ *
+ * Behaviour: reject with HTTP 429 and a `Retry-After` header. The
+ * window is a sliding window (timestamps pruned on each check),
+ * which prevents the boundary burst a fixed window allows.
  */
+import { getDb, row } from "./db";
+
 export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
@@ -27,12 +38,52 @@ interface Bucket {
 
 const buckets = new Map<string, Bucket>();
 
-export function checkRateLimit(
+/** Shared-store check: prune → count → insert, on the shared DB. */
+function checkShared(
   key: string,
   limit: number,
   windowMs: number,
+  now: number,
 ): RateLimitResult {
-  const now = Date.now();
+  const db = getDb();
+  const cutoff = now - windowMs;
+  db.prepare(`DELETE FROM rate_limit_hits WHERE key = ? AND ts < ?`).run(
+    key,
+    cutoff,
+  );
+  const counted = row<{ n: number; oldest: number | null }>(
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n, MIN(ts) AS oldest FROM rate_limit_hits WHERE key = ?`,
+      )
+      .get(key),
+  );
+  const hits = counted?.n ?? 0;
+  if (hits >= limit) {
+    const oldest = counted?.oldest ?? now;
+    return {
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: Math.max(
+        1,
+        Math.ceil((oldest + windowMs - now) / 1000),
+      ),
+    };
+  }
+  db.prepare(`INSERT INTO rate_limit_hits (key, ts) VALUES (?, ?)`).run(
+    key,
+    now,
+  );
+  return { allowed: true, remaining: limit - hits - 1, retryAfterSeconds: 0 };
+}
+
+/** In-memory check: the fallback when the database is unreachable. */
+function checkMemory(
+  key: string,
+  limit: number,
+  windowMs: number,
+  now: number,
+): RateLimitResult {
   const cutoff = now - windowMs;
   let bucket = buckets.get(key);
   if (!bucket) {
@@ -62,6 +113,21 @@ export function checkRateLimit(
     remaining: limit - bucket.hits.length,
     retryAfterSeconds: 0,
   };
+}
+
+export function checkRateLimit(
+  key: string,
+  limit: number,
+  windowMs: number,
+): RateLimitResult {
+  const now = Date.now();
+  try {
+    return checkShared(key, limit, windowMs, now);
+  } catch {
+    // The database is unreachable — limit per instance instead of
+    // failing open or 500ing the request.
+    return checkMemory(key, limit, windowMs, now);
+  }
 }
 
 /** Per-route presets. Booking/check-in are the abuse-sensitive ones. */

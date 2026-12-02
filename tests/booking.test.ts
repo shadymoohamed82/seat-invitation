@@ -53,16 +53,20 @@ describe("booking engine", () => {
   });
 
   it("confirms + books in one step, with meal and guest status", () => {
-    holdSeat(guestA, seatId);
+    // v2.5 (A2): a party of 2 confirms 2 seats — one held seat is a
+    // shortfall now, not a silent half-booking.
+    const seats = listSeats(eventId).filter((s) => s.status === "FREE");
+    holdSeat(guestA, seats[0].id);
+    holdSeat(guestA, seats[1].id);
     const result = confirmBooking(guestA, "Vegetarian", "No nuts");
-    expect(result.seats).toHaveLength(1);
-    const seat = listSeats(eventId).find((s) => s.id === seatId);
+    expect(result.seats).toHaveLength(2);
+    const seat = listSeats(eventId).find((s) => s.id === seats[0].id);
     expect(seat?.status).toBe("BOOKED");
     expect(getGuestById(guestA)?.status).toBe("CONFIRMED");
     expect(getGuestById(guestA)?.meal).toBe("Vegetarian");
     const bookings = getDb()
       .prepare(`SELECT COUNT(*) AS c FROM bookings WHERE seat_id = ?`)
-      .get(seatId) as { c: number };
+      .get(seats[0].id) as { c: number };
     expect(bookings.c).toBe(1);
   });
 
@@ -101,25 +105,31 @@ describe("booking engine", () => {
   });
 
   it("declining releases bookings and marks the guest declined", () => {
-    holdSeat(guestA, seatId);
+    const seats = listSeats(eventId).filter((s) => s.status === "FREE");
+    holdSeat(guestA, seats[0].id);
+    holdSeat(guestA, seats[1].id);
     confirmBooking(guestA, "Meat", null);
     declineInvitation(guestA);
     expect(getGuestById(guestA)?.status).toBe("DECLINED");
-    const seat = listSeats(eventId).find((s) => s.id === seatId);
+    const seat = listSeats(eventId).find((s) => s.id === seats[0].id);
     expect(seat?.status).toBe("FREE");
   });
 
   it("VIP assign books the seat in advance; the guest only confirms + meal", () => {
-    assignSeatToGuest(eventId, guestA, seatId);
-    const seat = listSeats(eventId).find((s) => s.id === seatId);
+    // v2.5 (A2): the VIP's party is 2, so the host assigns 2 seats;
+    // one assigned seat is a shortfall the guest would have to declare.
+    const seats = listSeats(eventId).filter((s) => s.status === "FREE");
+    assignSeatToGuest(eventId, guestA, seats[0].id);
+    assignSeatToGuest(eventId, guestA, seats[1].id);
+    const seat = listSeats(eventId).find((s) => s.id === seats[0].id);
     expect(seat?.status).toBe("BOOKED");
     expect(getGuestById(guestA)?.mode).toBe("assigned");
-    // No hold needed — confirm works on the assigned seat.
+    // No hold needed — confirm works on the assigned seats.
     const result = confirmBooking(guestA, "Vegetarian", null);
-    expect(result.seats).toHaveLength(1);
+    expect(result.seats).toHaveLength(2);
     expect(getGuestById(guestA)?.status).toBe("CONFIRMED");
-    // And nobody else can take it.
-    expect(() => holdSeat(guestB, seatId)).toThrow(BookingError);
+    // And nobody else can take them.
+    expect(() => holdSeat(guestB, seats[0].id)).toThrow(BookingError);
   });
 
   it("swaps two guests' seats atomically", () => {
@@ -132,7 +142,7 @@ describe("booking engine", () => {
     expect(after.find((s) => s.id === seats[1].id)?.bookedByGuestId).toBe(guestA);
   });
 
-  it("suggests seats on the emptiest table, keeping a party together", () => {
+  it("suggests seats on the best-fit table, keeping a party together", () => {
     const suggestions = suggestSeating(eventId);
     expect(suggestions.length).toBeGreaterThan(0);
     const first = suggestions[0];
@@ -142,14 +152,16 @@ describe("booking engine", () => {
   });
 
   it("the UNIQUE(seat_id) constraint blocks a second booking row even by hand", () => {
-    holdSeat(guestA, seatId);
+    const seats = listSeats(eventId).filter((s) => s.status === "FREE");
+    holdSeat(guestA, seats[0].id);
+    holdSeat(guestA, seats[1].id);
     confirmBooking(guestA, "Meat", null);
     expect(() =>
       getDb()
         .prepare(
           `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES ('x', ?, ?, 'Meat', ?)`,
         )
-        .run(guestB, seatId, new Date().toISOString()),
+        .run(guestB, seats[0].id, new Date().toISOString()),
     ).toThrow();
   });
 });
