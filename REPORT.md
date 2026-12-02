@@ -3585,10 +3585,44 @@ deleted through the API. They are the four IDs in
 `SCRATCH_CLEANUP_IDS` above. The script now reads the wrapped shape
 and saves hostSecret + recoveryCode.
 
-### Live verification
+### Live verification (2026-12-02 ~22:45 EET, deployment of commit 0f5813cf)
 
-- [To be filled after the push — see the coordinator's final report
-  for deployment id and live proof per item.]
+All 32 live checks PASS against https://seat-invitation.vercel.app
+(final run; earlier runs found the two bugs above, both fixed and
+re-verified). Test events were created via the API, exercised end to
+end, and deleted via the API afterwards — `/api/events` shows only
+the demo event (`demo-meridian-labs-annual-dinner`, Meridian Labs
+Annual Dinner) at the end.
+
+- **Five hall types:** Gala 201, 120 seats, private; Cabaret 201,
+  100 seats, private; Theatre 201, 300 seats, general link;
+  Garden 201, 80 seats, private; Banquet 201, 76 seats, private
+  (after the two fixes — it 400'd twice before them).
+- **P0-1 recovery:** wrong code → 403 with a clear reason; correct
+  code → 200 + fresh secret; old host link reads `host: false`;
+  new link reads `host: true`.
+- **P0-1 deputy:** provision 201; deputy opens the dashboard
+  (`host: true`); revoke 200; revoked secret reads `host: false`;
+  host link untouched (`host: true`); garbage secret `host: false`.
+- **P0-2 door:** `GET /api/checkin/still-outside` 200 — lists the
+  confirmed guest with table T-01 + status; `GET
+  /api/checkin/events` 200 — demo only.
+- **P0-3 guest change + resend:** hold 200; keep-apart refusal 409
+  KEEP_APART ("must not sit with"); confirm with access request
+  200; resend by name+code 200 with invitePath; wrong code 404;
+  change seat+meal 200 (moved T-01 seat 1 → seat 2).
+- **P1-4 deadline:** set past deadline 200; change after freeze →
+  409 FROZEN ("Seat and meal changes closed at the venue-numbers
+  deadline"); deadline cleared 200.
+- **P0-6 vision:** `POST /api/venues/vision` → 503
+  `{code: "NO_KEY", needsKey: "GEMINI_API_KEY"}` with the exact
+  instructions (free key at https://aistudio.google.com/apikey,
+  <$0.001/photo). No key exists in the environment, so no live photo
+  proof is possible — stated honestly, not faked.
+- **Cleanup:** all 5 final-run test events deleted via the API
+  (200 each); the 8 orphan events from the first two runs were
+  deleted by the cold-start `SCRATCH_CLEANUP_IDS` rules on the
+  deploys that carried them. Final `/api/events` = demo only.
 
 ### What was NOT done (backend scope), with reasons
 
