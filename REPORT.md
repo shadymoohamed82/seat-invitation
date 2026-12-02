@@ -2046,3 +2046,84 @@ review/2), `src/app/events/new/page.tsx` (layoutTablesForVenue),
 `tests/custom-venue.test.ts` (new, 12), `tests/custom-venue-pg.test.ts`
 (new, 7), `tests/language-purity.test.ts` (+2 strings), `README.md`,
 `REPORT.md` (this file), `DEPLOY.md`.
+
+## v2.3.1 — Scratch-venue cleanup (2 December 2026)
+
+**The leak:** Shady tested the live site himself and found the v2.3
+live-verification venues — "Arabic Hall" (98 seats) and "Photo Hall"
+(120 seats, with a photo) — showing in the "Saved halls" picker on
+`/events/new`. Their verification events had been deleted afterwards,
+but `deleteEvent` keeps the venue row by design (it is a reusable
+"Saved hall"), so the rows stayed. Verified live before the fix:
+GET `/events/new` HTML contained "Arabic Hall" ×2 and "Photo Hall" ×2
+(the names appear once in the picker button and once in the page's
+venue data). **A third row from the same run surfaced during this
+round's live verification:** "English Hall" (120 seats,
+`custom-1537993c-…`) — the EN-description verification venue, the
+counterpart of "Arabic Hall" — was still in the picker after the
+first v2.3.1 deploy removed the other two. The brief named two
+venues; the v2.3 run created three, one per verification event
+(AR → Arabic Hall, EN → English Hall, photo → Photo Hall). It was
+added to the same cleanup list (same mechanism, same guards) and
+redeployed — see "Live verification" below.
+
+**The fix — the documented v2.2 cleanup pattern, no new mechanism:**
+`cleanupLiveVerificationVenues()` in `src/lib/demo.ts`, a sibling of
+`cleanupLiveVerificationEvents()`, wired into `src/instrumentation.ts`
+next to the existing call, same try/catch discipline — a failure can
+never take the site down; it runs on every cold start and is
+naturally one-time (after the first run there is nothing left).
+
+**Guards (all three, in the ONE delete — atomic):** exact name
+("Arabic Hall" / "Photo Hall"); `is_custom = 1` — never touches the
+four built-in venues; `id NOT IN (SELECT venue_id FROM events)` —
+never deletes a venue any event references. On Postgres,
+`events.venue_id REFERENCES venues(id)` with NO cascade, so deleting
+a referenced venue would fail anyway; on SQLite FKs are not enforced
+(the v2.2.1 lesson), so the guard must be in the SQL, not assumed
+from the database. **No creation-cutoff guard exists here**, unlike
+the event cleanup: the venues table has NO `created_at` column. The
+exact name + is_custom + unreferenced guards are the whole
+protection — documented plainly in the code comment. The demo event
+and its venue (grand-hall, built-in) are never touched. The v2.3
+photo lives IN the venue row (a data URL, see `photo-storage.ts`),
+so deleting the row deletes the photo too — nothing orphaned.
+
+**pg-mem wrinkle (found by the tests, not by live):** the first form
+used `NOT EXISTS` with a correlated outer reference (`venues.id`);
+pg-mem 3.0.14 cannot resolve it inside a DELETE ("column
+\"venues.id\" does not exist") — a documented pg-mem gap, same family
+as the `alias.*` gap in `tests/postgres.test.ts`; real Postgres
+accepts both forms. Rewritten as `NOT IN`, which is fail-closed
+here: `events.venue_id` is NOT NULL, so the set can never contain a
+NULL (the one case where NOT IN would delete nothing).
+
+**Tests:** 5 new pg-mem tests in `tests/cleanup-venues-pg.test.ts`
+(delete both rows + idempotent second run, four built-ins untouched
+including grand-hall, a same-named custom venue WITH an event
+referencing it untouched, other custom venues untouched even
+unreferenced). `npm test` **280/280** (was 275), `npm run build`
+green, `npm run test:concurrency` 24→1.
+
+**Live verification — two deploys (this round found a third leak
+mid-flight):**
+- Deploy 1 (`dpl_9YbZseWctRPCabGyJ9naVFtHa19a`, READY): the cold
+  start ran the cleanup — GET `/events/new` went from "Arabic Hall"
+  ×2 / "Photo Hall" ×2 to 0 / 0. But the picker still showed
+  "English Hall" (120 seats, `custom-1537993c-…`) — the third v2.3
+  verification venue, missed in the brief. Demo untouched throughout
+  (host: true, 0 guests, 120 seats, 10 tables, The Grand Hall),
+  dashboard 200, reset 401.
+- Deploy 2 (`dpl_6LiEvocHw2H2eyqx5MZDSaSGbVZk`, READY): after adding
+  "English Hall" to the list — GET `/events/new`: "Arabic Hall" 0,
+  "English Hall" 0, "Photo Hall" 0; the "Saved halls" section no
+  longer renders at all (it only shows when custom venues exist).
+  Home 200; `/api/events` lists exactly 1 event — Meridian Labs
+  Annual Dinner. Demo API: host: true, 0 guests, 120 seats,
+  10 tables, The Grand Hall, all stats zero. Demo dashboard 200.
+  `/api/demo/reset` POST and GET without credentials: 401.
+
+### Files changed in v2.3.1 (to be pushed to GitHub with this report)
+`src/lib/demo.ts` (cleanupLiveVerificationVenues + SCRATCH_VENUE_NAMES),
+`src/instrumentation.ts` (wiring), `tests/cleanup-venues-pg.test.ts`
+(new, 5), `REPORT.md` (this file), `DEPLOY.md`.

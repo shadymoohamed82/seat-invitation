@@ -246,6 +246,34 @@ Node `26.x`, framework `nextjs`).
   booking, demo pristine, verification events deleted afterwards —
   home lists only the demo.
 
+### v2.3.1 — Scratch-venue cleanup (LIVE — deployment `dpl_6LiEvocHw2H2eyqx5MZDSaSGbVZk`, READY 2026-12-02 ~14:58 EET)
+- Full round in `REPORT.md` §v2.3.1: one-time cold-start cleanup
+  (`cleanupLiveVerificationVenues` in `src/lib/demo.ts`, wired into
+  `src/instrumentation.ts` next to the v2.2 event cleanup) removes
+  the v2.3 live-verification custom venue rows that leaked into the
+  "Saved halls" picker — exact name + `is_custom = 1` + unreferenced
+  (`id NOT IN (SELECT venue_id FROM events)`), one atomic DELETE; no
+  creation-cutoff guard exists because the venues table has no
+  `created_at` column. `npm test` is **280/280** (5 new pg-mem
+  tests), `npm run build` green, `npm run test:concurrency` 24→1.
+  Deployed by direct file upload (96 files; gitSource still 429s —
+  do NOT call `create_deployment` with `gitSource`).
+- Two deploys, not one: the first (`dpl_9YbZseWctRPCabGyJ9naVFtHa19a`)
+  removed "Arabic Hall" and "Photo Hall" (0/0 in `/events/new`
+  HTML), but live verification then showed a THIRD test venue from
+  the same v2.3 run still in the picker — "English Hall" (120 seats,
+  the EN-description verification venue), missed in the round brief.
+  It was added to the same cleanup list and redeployed
+  (`dpl_6LiEvocHw2H2eyqx5MZDSaSGbVZk`); final live check: all three
+  names 0 in `/events/new` HTML, the "Saved halls" section gone
+  entirely (it only renders when custom venues exist), home 200 with
+  only the demo event, demo pristine (host: true, 0 guests, 120
+  seats), dashboard 200, reset 401.
+- pg-mem wrinkle found by the tests: the first form used `NOT EXISTS`
+  with a correlated outer reference (`venues.id`); pg-mem 3.0.14
+  cannot resolve it in a DELETE — rewritten as `NOT IN`
+  (fail-closed: `events.venue_id` is NOT NULL).
+
 ### Still open (unchanged)
 - Git auto-deploy needs Shady's 1-minute dashboard click
   (Project → Settings → Git → Connect Git Repository) — the MCP

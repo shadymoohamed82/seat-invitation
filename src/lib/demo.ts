@@ -103,6 +103,74 @@ export function cleanupLiveVerificationEvents(): number {
 }
 
 /**
+ * One-time cleanup (v2.3.1): delete the custom venue rows left on the
+ * live database by the v2.3 live-verification run ("Arabic Hall",
+ * "English Hall", "Photo Hall"). Their verification events were
+ * deleted afterwards, but deleteEvent keeps the venue row by design
+ * — it is a reusable "Saved hall" — so the rows leaked into the
+ * new-event picker.
+ *
+ * NOTE (found during this round's live verification, not in the
+ * original brief): the brief named two venues, but the v2.3 run
+ * created THREE — one per verification event (AR description →
+ * Arabic Hall, EN description → English Hall, photo → Photo Hall).
+ * "English Hall" was still showing after the first v2.3.1 deploy
+ * removed the other two, so it belongs on this list: same run, same
+ * leak, same guards. A same-named venue an event references is
+ * still untouched — the NOT IN guard does not care about the name.
+ *
+ * Guards (all three, in the ONE delete — atomic, so a race with a
+ * host creating an event on the same venue cannot slip through):
+ * - exact name ("Arabic Hall" / "Photo Hall");
+ * - is_custom = 1 — never touches the four built-in venues;
+ * - id NOT IN (SELECT venue_id FROM events) — never deletes a
+ *   venue any event references. On Postgres, events.venue_id
+ *   REFERENCES venues(id) with NO cascade, so deleting a referenced
+ *   venue would fail anyway; on SQLite FKs are not enforced (the
+ *   v2.2.1 lesson), so the guard must be in the SQL, not assumed
+ *   from the database. Written as NOT IN (not NOT EXISTS) because
+ *   pg-mem 3.0.14 cannot resolve the outer-table reference in a
+ *   DELETE's correlated subquery — a documented pg-mem gap, same
+ *   family as the alias.* gap in tests/postgres.test.ts; real
+ *   Postgres accepts both forms. NOT IN is fail-closed here:
+ *   events.venue_id is NOT NULL, so the set can never contain a
+ *   NULL (the one case where NOT IN would delete nothing).
+ *
+ * NO creation-cutoff guard exists here, unlike the event cleanup
+ * above: the venues table has NO created_at column. The exact name +
+ * is_custom + unreferenced guards are the whole protection — a
+ * same-named custom venue that an event references is untouched,
+ * and after the first run there is nothing left to delete, so it is
+ * naturally one-time. Safe to run on every cold start. Never touches
+ * the demo event or its venue (grand-hall is built-in). Returns how
+ * many venue rows were deleted.
+ *
+ * The v2.3 photo lives IN the venue row (a data URL, see
+ * photo-storage.ts), so deleting the row deletes the photo too —
+ * nothing is orphaned.
+ */
+export const SCRATCH_VENUE_NAMES: string[] = [
+  "Arabic Hall",
+  "English Hall",
+  "Photo Hall",
+];
+
+export function cleanupLiveVerificationVenues(): number {
+  const db = getDb();
+  let removed = 0;
+  for (const name of SCRATCH_VENUE_NAMES) {
+    const { changes } = db
+      .prepare(
+        `DELETE FROM venues WHERE name = ? AND is_custom = 1
+         AND id NOT IN (SELECT venue_id FROM events)`,
+      )
+      .run(name);
+    removed += changes;
+  }
+  return removed;
+}
+
+/**
  * Restore ONLY the demo event to pristine. Returns false when there is
  * no demo event to reset (the caller answers 404). Bookings die with
  * their guests (ON DELETE CASCADE); check-ins have no cascade, so they
