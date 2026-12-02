@@ -16,6 +16,10 @@
  * - the host secret — createEventWithHostSecret provisions a fresh
  *   256-bit secret for the new event; the old hash stays with the old
  *   event;
+ * - the recovery code and the deputy (v2.6, P0-1) — the copy gets a
+ *   FRESH recovery code; the old code and the old deputy stay with the
+ *   old event. The numbers deadline (v2.6, P1-4) does not carry over
+ *   either: a new event gets a new deadline.
  * - the old date and the old name — both must be supplied new, and
  *   this function refuses an empty name or an unreadable date, so a
  *   copy can never go live still saying last year's date.
@@ -43,7 +47,7 @@ export interface DuplicateEventInput {
 export function duplicateEvent(
   sourceId: string,
   input: DuplicateEventInput,
-): { event: Event; hostSecret: string } {
+): { event: Event; hostSecret: string; recoveryCode: string } {
   const source = getEvent(sourceId);
   if (!source) throw new Error("Event not found");
   const name = cleanText(input.name);
@@ -61,7 +65,7 @@ export function duplicateEvent(
   // The setup is copied field by field — never the whole row, so the
   // new event gets its own id, its own hall (fresh FREE seats) and its
   // own host secret, and nothing else can leak across.
-  const { event, hostSecret } = createEventWithHostSecret({
+  const { event, hostSecret, recoveryCode } = createEventWithHostSecret({
     name,
     date: input.date,
     venueId: source.venueId,
@@ -89,5 +93,5 @@ export function duplicateEvent(
       })),
     );
   }
-  return { event, hostSecret };
+  return { event, hostSecret, recoveryCode };
 }

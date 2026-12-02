@@ -377,5 +377,97 @@ export function mapGuest(r: Record<string, unknown>): Guest {
     phone: (r.phone as string | null) ?? null,
     group: (r.group_name as string | null) ?? null,
     answers,
+    accessRequest: (r.access_request as "entrance" | "step-free" | null) ?? null,
   };
+}
+
+/* ==================================================================
+ * v2.6 (P0-3) — "resend my link".
+ *
+ * A guest who lost their link recovers it themselves, without the
+ * host: by name + entry code (the code is the credential — it is
+ * printed on nothing else and is unique per guest), or by name +
+ * phone within one event. The link is returned to the guest who
+ * proved the code; every resend is recorded (guest_link_resends) so
+ * the host can see it on the dashboard. This is guest-initiated
+ * recovery, NOT a background sender — nothing is ever sent
+ * automatically; the guest reads their own link on screen.
+ * ================================================================== */
+
+export interface ResendRequest {
+  /** Look the guest up by entry code (globally unique) + name. */
+  entryCode?: string;
+  /** Or by phone + name within one event. */
+  eventId?: string;
+  phone?: string;
+  name: string;
+}
+
+/**
+ * Find the guest for a resend. Returns null when nothing matches —
+ * the caller answers the same "no invitation matches" either way, so
+ * a wrong name cannot probe whether a code exists.
+ */
+export function findGuestForResend(req: ResendRequest): Guest | undefined {
+  const db = getDb();
+  const name = req.name.trim();
+  if (!name) return undefined;
+  if (req.entryCode) {
+    const guest = getGuestByEntryCode(req.entryCode.trim().toUpperCase());
+    if (!guest) return undefined;
+    // Name must match (case-insensitive, trimmed) — the code alone
+    // is not enough to hand out a link to a different name.
+    if (guest.name.trim().toLowerCase() !== name.toLowerCase()) return undefined;
+    return guest;
+  }
+  if (req.phone && req.eventId) {
+    const found = row<Record<string, unknown>>(
+      db
+        .prepare(
+          `SELECT * FROM guests WHERE event_id = ? AND phone = ?`,
+        )
+        .get(req.eventId, req.phone.trim()),
+    );
+    if (!found) return undefined;
+    const guest = mapGuest(found);
+    if (guest.name.trim().toLowerCase() !== name.toLowerCase()) return undefined;
+    return guest;
+  }
+  return undefined;
+}
+
+/** Record a resend (host-visible) and return the guest's invite path. */
+export function recordLinkResend(guest: Guest, method: "entry-code" | "phone"): string {
+  getDb()
+    .prepare(
+      `INSERT INTO guest_link_resends (id, event_id, guest_id, method, requested_at) VALUES (?, ?, ?, ?, ?)`,
+    )
+    .run(newId(), guest.eventId, guest.id, method, nowIso());
+  return `/invite/${guest.token}`;
+}
+
+export interface LinkResendRecord {
+  guestId: string;
+  guestName: string;
+  method: string;
+  requestedAt: string;
+}
+
+/** Host-visible list of resend requests for an event. */
+export function listLinkResends(eventId: string): LinkResendRecord[] {
+  const db = getDb();
+  return rows<Record<string, unknown>>(
+    db
+      .prepare(
+        `SELECT r.*, g.name AS guest_name FROM guest_link_resends r
+         JOIN guests g ON g.id = r.guest_id
+         WHERE r.event_id = ? ORDER BY r.requested_at DESC`,
+      )
+      .all(eventId),
+  ).map((r) => ({
+    guestId: r.guest_id as string,
+    guestName: (r.guest_name as string) ?? "Removed guest",
+    method: r.method as string,
+    requestedAt: r.requested_at as string,
+  }));
 }

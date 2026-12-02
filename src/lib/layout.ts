@@ -56,6 +56,22 @@ export interface TableSpec {
    * whose side columns already cover the far sides.
    */
   orient?: "v" | "h";
+  /**
+   * v2.6 (P0-4): this table's seats are step-free / near the entrance.
+   */
+  accessible?: boolean;
+  /**
+   * v2.6 (P0-5): a display name for a named table — a sponsor table
+   * or the head table. Undefined = the label is the name.
+   */
+  displayName?: string;
+  /**
+   * v2.6 (P0-5, Theatre): a STRAIGHT row, not a curved cinema row.
+   * A straight row has no arc sag, so its footprint is only the
+   * seat dots tall — that is what lets 15 straight rows reach 300
+   * seats where 8 curved rows reach 128.
+   */
+  straight?: boolean;
 }
 
 /** The two hall shapes the product ships with (Shady's decision, v1.2). */
@@ -264,7 +280,7 @@ export interface Footprint {
  * rendered map width (dots loom larger on a narrow phone screen).
  */
 export function tableFootprint(
-  t: { label: string; kind: string; x: number; y: number; scale?: number; hPct?: number; orient?: string },
+  t: { label: string; kind: string; x: number; y: number; scale?: number; hPct?: number; orient?: string; straight?: boolean },
   mapWidthPx: number,
 ): Footprint {
   const mapHeightPx = mapWidthPx / HALL_ASPECT;
@@ -272,14 +288,17 @@ export function tableFootprint(
     // Cinema row: the arc of seats plus the row label at the far left.
     // The footprint spans the whole row (label → last seat) and the arc
     // height (sag + dot radius); rows are 9.5% apart, so they never touch.
+    // v2.6: a STRAIGHT theatre row has no sag — its footprint is only
+    // the dots tall, which is what makes 300 straight-row seats fit.
     const dotPx = seatDotPx(mapWidthPx);
     const dotR = (dotPx / 2 / mapWidthPx) * 100;
     const dotRy = (dotPx / 2 / mapHeightPx) * 100;
+    const sag = t.straight ? 0 : CINEMA_SAG_PCT;
     return {
       label: t.label,
       x0: 1.2,
       x1: CINEMA_ROW_X1_PCT + dotR,
-      y0: t.y - CINEMA_SAG_PCT - dotRy,
+      y0: t.y - sag - dotRy,
       y1: t.y + dotRy,
     };
   }

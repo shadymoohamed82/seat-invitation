@@ -12,8 +12,9 @@ import { getDb, row, rows, withTransaction, nowIso } from "./db";
 import { newId } from "./tokens";
 import { getVenue, updateCustomVenueLayout } from "./venues";
 import { provisionHostSecret } from "./host-auth";
+import { provisionRecoveryCode } from "./host-recovery";
 import { DEMO_LAYOUT, LAYOUTS, type LayoutKind, type TableSpec } from "./layout";
-import { validateCustomLayout, layoutTablesToPreview } from "./custom-venue";
+import { validateCustomLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS } from "./custom-venue";
 import type { Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats, VenueTheme } from "./types";
 
 /**
@@ -28,6 +29,8 @@ export const DEFAULT_MEAL_AR: Record<string, string> = {
 };
 
 export interface CreateEventInput {
+  /** v2.6 (P1-4): the venue-numbers deadline (ISO date-time). */
+  numbersDeadline?: string | null;
   /**
    * Fixed id for the event. Seeder-only (DEMO_EVENT_ID in ./demo.ts):
    * the hosted demo needs a stable id so its URL and the daily reset
@@ -52,6 +55,15 @@ export function createEvent(input: CreateEventInput): Event {
   const venue = getVenue(input.venueId);
   if (!venue) throw new Error("Venue not found");
   const eventId = input.id ?? newId();
+  // v2.6 (P0-5): a hall type pre-fills segment-correct defaults when
+  // the caller did not choose: theatre gets a gated general link,
+  // gala/banquet/garden/cabaret stay private. An explicit linkMode
+  // always wins over the default.
+  const typeDefaults = venue.hallType
+    ? HALL_TYPE_DEFAULTS[venue.hallType as keyof typeof HALL_TYPE_DEFAULTS]
+    : undefined;
+  const linkMode = input.linkMode ?? typeDefaults?.linkMode ?? "private";
+  const generalOpen = input.generalOpen ?? typeDefaults?.generalOpen ?? true;
   const mealOptions =
     input.mealOptions && input.mealOptions.length > 0
       ? input.mealOptions
@@ -83,25 +95,26 @@ export function createEvent(input: CreateEventInput): Event {
 
   withTransaction((tx) => {
     tx.prepare(
-      `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, seat_cap, meal_options, meal_options_ar, invite_text, custom_questions, theme_override, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, seat_cap, meal_options, meal_options_ar, invite_text, custom_questions, theme_override, numbers_deadline, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       eventId,
       input.name,
       input.date,
       input.venueId,
-      input.linkMode ?? "private",
-      input.generalOpen === false ? 0 : 1,
+      linkMode,
+      generalOpen ? 1 : 0,
       input.seatCap ?? null,
       JSON.stringify(mealOptions),
       JSON.stringify(mealOptionsAr),
       input.inviteText?.trim() ? input.inviteText.trim() : null,
       JSON.stringify(input.customQuestions ?? []),
       input.themeOverride ? JSON.stringify(input.themeOverride) : null,
+      input.numbersDeadline ?? null,
       nowIso(),
     );
     const insertTable = tx.prepare(
-      `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     const insertSeat = tx.prepare(
       `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
@@ -119,6 +132,8 @@ export function createEvent(input: CreateEventInput): Event {
         spec.scale ?? null,
         spec.hPct ?? null,
         spec.orient ?? null,
+        spec.accessible ? 1 : 0,
+        spec.displayName ?? null,
       );
       for (let i = 1; i <= spec.seats; i++) {
         insertSeat.run(newId(), tableId, eventId, String(i));
@@ -135,15 +150,20 @@ export function createEvent(input: CreateEventInput): Event {
  * Create an event and its host secret in one step. The raw secret is
  * returned ONCE — the caller must show it to the host now (the creation
  * screen shows the host link; only the hash is stored). See host-auth.ts.
+ * v2.6 (P0-1): a recovery code is provisioned at the same time and
+ * returned ONCE with the secret — the handover checklist shows both,
+ * and the code is the host's way back in when the link is lost.
  */
 export function createEventWithHostSecret(input: CreateEventInput): {
   event: Event;
   hostSecret: string;
+  recoveryCode: string;
 } {
   const event = createEvent(input);
   const hostSecret = provisionHostSecret(event.id);
   if (!hostSecret) throw new Error("Host secret could not be created");
-  return { event, hostSecret };
+  const recoveryCode = provisionRecoveryCode(event.id);
+  return { event, hostSecret, recoveryCode };
 }
 
 export function getEvent(id: string): Event | undefined {
@@ -229,6 +249,8 @@ export function listTables(eventId: string): HallTable[] {
     scale: (r.scale as number | null) ?? undefined,
     hPct: (r.h_pct as number | null) ?? undefined,
     orient: r.orient ? (r.orient as "v" | "h") : undefined,
+    accessible: (r.accessible as number | null) === 1,
+    displayName: (r.display_name as string | null) ?? undefined,
   }));
 }
 
@@ -557,6 +579,8 @@ export function updateEventSettings(
     themeOverride?: VenueTheme | null;
     /** v2.5 (B): door PIN — a string sets it, null clears it. */
     doorPin?: string | null;
+    /** v2.6 (P1-4): venue-numbers deadline (ISO date-time, null clears it). */
+    numbersDeadline?: string | null;
   },
 ): Event {
   const db = getDb();
@@ -606,6 +630,10 @@ export function updateEventSettings(
   if (patch.themeOverride !== undefined) {
     sets.push("theme_override = ?");
     values.push(patch.themeOverride ? JSON.stringify(patch.themeOverride) : null);
+  }
+  if (patch.numbersDeadline !== undefined) {
+    sets.push("numbers_deadline = ?");
+    values.push(patch.numbersDeadline);
   }
   if (patch.doorPin !== undefined) {
     // v2.5.1 (P0): hash the PIN at rest — never store it plaintext.
@@ -711,7 +739,7 @@ export function updateVenueLayout(
     tx.prepare(`DELETE FROM seats WHERE event_id = ?`).run(eventId);
     tx.prepare(`DELETE FROM tables WHERE event_id = ?`).run(eventId);
     const insertTable = tx.prepare(
-      `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     const insertSeat = tx.prepare(
       `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
@@ -730,6 +758,8 @@ export function updateVenueLayout(
         spec.scale ?? null,
         spec.hPct ?? null,
         spec.orient ?? null,
+        spec.accessible ? 1 : 0,
+        spec.displayName ?? null,
       );
       for (let i = 1; i <= spec.seats; i++) {
         const seatId = newId();
@@ -837,7 +867,7 @@ export function changeEventVenue(
       eventId,
     );
     const insertTable = tx.prepare(
-      `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
     const insertSeat = tx.prepare(
       `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
@@ -856,6 +886,8 @@ export function changeEventVenue(
         spec.scale ?? null,
         spec.hPct ?? null,
         spec.orient ?? null,
+        spec.accessible ? 1 : 0,
+        spec.displayName ?? null,
       );
       for (let i = 1; i <= spec.seats; i++) {
         const seatId = newId();
@@ -1123,6 +1155,7 @@ export function mapEvent(r: Record<string, unknown>): Event {
     doorPin: (r.door_pin as string | null) ?? null,
     status: r.status as string,
     createdAt: r.created_at as string,
+    numbersDeadline: (r.numbers_deadline as string | null) ?? null,
   };
 }
 
@@ -1142,4 +1175,54 @@ export function mapSeatView(r: Record<string, unknown>): SeatView {
     tableX: r.table_x as number,
     tableY: r.table_y as number,
   };
+}
+
+/* ==================================================================
+ * v2.6 (P1-4) — numbers deadline + freeze.
+ *
+ * After the deadline the product itself freezes meal options and
+ * guest seat/meal changes: the kitchen's number is the number the
+ * product froze, not a sentence in a handover. The host can move the
+ * deadline in Settings — setNumbersDeadline names the confirmed
+ * guests the move affects, so the warning in Settings is specific.
+ * ================================================================== */
+
+/** True when the event's numbers deadline has passed. Null deadline = never frozen. */
+export function isNumbersFrozen(event: { numbersDeadline: string | null }): boolean {
+  if (!event.numbersDeadline) return false;
+  const t = new Date(event.numbersDeadline).getTime();
+  return !Number.isNaN(t) && Date.now() >= t;
+}
+
+/** Confirmed guests whose seat/meal a deadline move would affect. */
+export function confirmedGuests(eventId: string): { guestId: string; guestName: string }[] {
+  const db = getDb();
+  return rows<{ id: string; name: string }>(
+    db
+      .prepare(
+        `SELECT id, name FROM guests WHERE event_id = ? AND status IN ('CONFIRMED', 'ARRIVED') ORDER BY created_at`,
+      )
+      .all(eventId),
+  ).map((g) => ({ guestId: g.id, guestName: g.name }));
+}
+
+/**
+ * Move (or clear) the numbers deadline. Returns the event and the
+ * confirmed guests affected — the Settings screen names them in its
+ * warning. Moving the deadline EARLIER freezes changes sooner; the
+ * caller shows the affected names before the host confirms.
+ */
+export function setNumbersDeadline(
+  eventId: string,
+  deadline: string | null,
+): { event: Event; affected: { guestId: string; guestName: string }[] } {
+  const event = getEvent(eventId);
+  if (!event) throw new Error("Event not found");
+  if (deadline !== null) {
+    const t = new Date(deadline).getTime();
+    if (Number.isNaN(t)) throw new Error("That deadline is not a valid date and time.");
+  }
+  const affected = confirmedGuests(eventId);
+  const updated = updateEventSettings(eventId, { numbersDeadline: deadline });
+  return { event: updated, affected };
 }

@@ -356,6 +356,19 @@ CREATE TABLE IF NOT EXISTS keep_apart (
   guest_a_id TEXT NOT NULL,
   guest_b_id TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_keep_apart_event ON keep_apart(event_id);
+-- v2.6 (P0-3): guest-initiated "resend my link" requests. The guest
+-- recovers their own link with name + entry code (or phone); the row
+-- is the host-visible record — no background sender exists, so the
+-- host sees every resend here. Rows are never deleted by the app.
+CREATE TABLE IF NOT EXISTS guest_link_resends (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  guest_id TEXT NOT NULL,
+  method TEXT NOT NULL,
+  requested_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_resends_event ON guest_link_resends(event_id);
 -- Deleted-event tombstones (v2.4, item 5): deleteEvent writes one row
 -- per event and one per invitation token, in the same transaction that
 -- deletes the event. A guest opening an old link then hears "This
@@ -514,6 +527,32 @@ function migrateColumns(adapter: DbAdapter): void {
     { table: "events", column: "host_secret_hash", ddl: "TEXT" },
     // v2.5 (B): optional door PIN for the check-in page (default off).
     { table: "events", column: "door_pin", ddl: "TEXT" },
+    // v2.6 (P0-1): host recovery code hash (shown once at creation) +
+    // one named deputy with their own revocable secret hash. Hashes
+    // only — the raw values never touch the database, same rule as
+    // the host secret and the door PIN.
+    { table: "events", column: "recovery_hash", ddl: "TEXT" },
+    { table: "events", column: "deputy_name", ddl: "TEXT" },
+    { table: "events", column: "deputy_secret_hash", ddl: "TEXT" },
+    // v2.6 (P1-4): venue-numbers deadline (ISO date-time, null = none).
+    // After it, meal options and guest seat/meal changes freeze.
+    { table: "events", column: "numbers_deadline", ddl: "TEXT" },
+    // v2.6 (P0-4): structured access request on the guest row —
+    // 'entrance' (near the entrance) or 'step-free', null = none.
+    // A free-text note is not a flag the host can act on; this is.
+    { table: "guests", column: "access_request", ddl: "TEXT" },
+    // v2.6 (P0-4): a table whose seats are step-free / near the
+    // entrance. Suggestions and the hold-back rule read this flag.
+    { table: "tables", column: "accessible", ddl: "INTEGER NOT NULL DEFAULT 0" },
+    // v2.6 (P0-5): a named table's display name ("Sponsor Table 1",
+    // "Head Table"). Null = the label is the name.
+    { table: "tables", column: "display_name", ddl: "TEXT" },
+    // v2.6 (P0-5): the hall type a venue row is ("gala", "cabaret",
+    // "theatre", "garden", "banquet", null = one of the two original
+    // shapes) + its first-class feature geometry (JSON, see
+    // hall-types.ts). Additive only; built-ins keep null until seeded.
+    { table: "venues", column: "hall_type", ddl: "TEXT" },
+    { table: "venues", column: "features_json", ddl: "TEXT" },
     // v2.5 (A13/B): guest phone (from import or manual entry), group
     // (from "|" or the Excel group column), and the guest's answers
     // to the host's custom questions (JSON).

@@ -1,0 +1,70 @@
+/**
+ * v2.6 (P0-2) — door readiness (API side): the "still outside" list.
+ * Name + table + status, from the same data the dashboard has.
+ * Declined guests are not "outside" — they are not coming.
+ * Arrived guests are not outside either.
+ */
+import { beforeEach, describe, expect, it } from "vitest";
+import { useTempDb, makeEvent } from "./setup";
+import { listSeats } from "@/lib/events";
+import { listGuests, saveGuests } from "@/lib/guests";
+import { checkIn } from "@/lib/checkin";
+import { stillOutside } from "@/lib/checkin";
+import { confirmBooking, declineInvitation, holdSeat } from "@/lib/booking";
+import { newOperationId } from "@/lib/tokens";
+
+useTempDb();
+
+describe("still-outside list", () => {
+  let eventId: string;
+
+  beforeEach(() => {
+    const event = makeEvent(`Door ${Date.now()}-${Math.random()}`);
+    eventId = event.id;
+    const [confirmed, invited, declined] = saveGuests(eventId, [
+      { name: "Confirmed Guest", partySize: 2 },
+      { name: "Invited Guest", partySize: 1 },
+      { name: "Declined Guest", partySize: 1 },
+    ]);
+    // Confirmed Guest books two seats, then arrives.
+    const seats = listSeats(eventId).filter((s) => s.status === "FREE");
+    holdSeat(confirmed.id, seats[0].id);
+    holdSeat(confirmed.id, seats[1].id);
+    confirmBooking(confirmed.id, "Meat", null);
+    declineInvitation(declined.id);
+    void invited;
+  });
+
+  it("lists the still-outside guests with table + status, and counts arrivals", () => {
+    const result = stillOutside(eventId);
+    expect(result.arrived).toBe(0);
+    expect(result.expected).toBe(3); // 2 confirmed + 1 invited people
+    expect(result.stillOutside.map((g) => g.guestName)).toEqual([
+      "Confirmed Guest",
+      "Invited Guest",
+    ]);
+    const confirmed = result.stillOutside.find((g) => g.guestName === "Confirmed Guest")!;
+    expect(confirmed.tableLabel).toBeTruthy();
+    expect(confirmed.status).toBe("CONFIRMED");
+    expect(confirmed.partySize).toBe(2);
+    const invited = result.stillOutside.find((g) => g.guestName === "Invited Guest")!;
+    expect(invited.tableLabel).toBeNull();
+    expect(invited.status).toBe("INVITED");
+  });
+
+  it("an arrived guest leaves the list and counts as arrived", () => {
+    // Check the confirmed guest in via their entry code.
+    const guestList = listGuests(eventId);
+    const target = guestList.find((g) => g.name === "Confirmed Guest")!;
+    const result = checkIn({
+      operationId: newOperationId(),
+      code: target.entryCode!,
+      scannedAt: new Date().toISOString(),
+      eventId,
+    });
+    expect(result.ok).toBe(true);
+    const after = stillOutside(eventId);
+    expect(after.arrived).toBe(1);
+    expect(after.stillOutside.map((g) => g.guestName)).toEqual(["Invited Guest"]);
+  });
+});

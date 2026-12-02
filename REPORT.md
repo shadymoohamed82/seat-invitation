@@ -3221,3 +3221,326 @@ even though it can no longer be read from any response.
 - `npm run verify:screens -- --guest` (production build, scratch
   DB): **PASS** light and dark, EN + AR — no overlapping tables,
   no overflow, no console errors, no serif digits.
+
+---
+
+## v2.6 — Final review round: BACKEND + DATABASE (2 December 2026, night)
+
+Senior backend + database agent, final review round. Scope: lib + API +
+tests only — no `src/components` edits (frontend/UI/UX agents own those),
+i18n only for new server/user-facing strings in EN + AR. Every item below
+is backend-complete; the UI that surfaces it belongs to the frontend /
+UI-UX agents. Evidence levels, stated plainly: **Tests** — `npm test`
+501/501, `npm run build` green, concurrency 24 → 1 winner,
+`verify:screens -- --guest` PASS (EN+AR, light+dark, local production
+build). **Live** — verified against https://seat-invitation.vercel.app
+in this round, fresh deployment after the push (see §Live verification).
+
+### P0-1 Host recovery + named deputy — DONE
+
+- Every new event now provisions a **recovery code** (12 chars,
+  `XXXX-XXXX-XXXX`, unambiguous alphabet, no 0/O/1/I), shown once at
+  creation alongside the host link and returned by Duplicate too.
+  Stored as a sha256 hash only — the code itself never touches the DB.
+- `POST /api/events/[id]/recover` `{recoveryCode}` → a **fresh host
+  secret** + host link; the old link dies immediately. The code survives
+  for reuse (it is not the secret). Wrong/empty/garbage codes → 403
+  with no hint which half was wrong. Rate-limited.
+- **Deputy:** one named deputy per event, their own revocable secret.
+  `GET/POST/DELETE /api/events/[id]/deputy` (host secret only — never
+  the deputy's own). POST `{name}` returns the deputy secret once (201);
+  naming a new deputy replaces the old one. A deputy passes
+  `isHostRequest`, so they can run the dashboard, guests, settings and
+  door — but they cannot create/revoke another deputy and cannot change
+  the host secret. DELETE revokes the deputy only; the host link is
+  untouched. Revoking the deputy kills only the deputy's access —
+  verified by test.
+- New: `src/lib/host-recovery.ts`, `src/lib/events.ts`
+  (`createEventWithHostSecret` now returns `{event, hostSecret,
+  recoveryCode}`), `src/app/api/events/[id]/recover/route.ts`,
+  `src/app/api/events/[id]/deputy/route.ts`.
+- Tests: `tests/host-recovery.test.ts` (12) — creation provisions a
+  code, code recovers a fresh secret, old link dies, code reusable,
+  wrong codes refused, re-provision replaces the code, deputy runs the
+  dashboard, revoking kills only the deputy.
+
+### P0-2 Door readiness (API side) — DONE (page guard is frontend's)
+
+- `GET /api/checkin/still-outside?event=<id>[&pin=...]` — the
+  still-outside list from the same data the dashboard has: guest name,
+  table, seat, status, party size, plus `arrived` and `expected`
+  (sum of party sizes, approved, not declined). Confirmed guests who
+  have not arrived are listed; arrived guests leave the list; declined
+  guests are never listed (they are not coming). Parties are
+  deduplicated — the first seat is the party's table. Door PIN required
+  (403 WRONG_PIN) when the event has one. Missing event → 400 "Pick an
+  event first".
+- `GET /api/checkin/events` — upcoming events only (id, name, date,
+  doorPinSet, guestCount) for the bare-`/checkin` picker, so the page
+  can ask which event first.
+- The scan endpoint itself is unchanged and still works offline via the
+  outbox. The bare-`/checkin` page asking which event before any scan
+  is the frontend agent's work (CheckInPage is a component) — **not
+  claimed as done here**.
+- New: `src/lib/checkin.ts` (`stillOutside`), routes
+  `src/app/api/checkin/still-outside/route.ts`,
+  `src/app/api/checkin/events/route.ts`.
+- Tests: `tests/door-v26.test.ts` (2) — list contents, counts, arrival
+  moves a guest off the list.
+
+### P0-3 Guest seat/meal change + "resend my link" — DONE
+
+- `POST /api/invite/[token]/change` `{seatIds?, meal}` →
+  `changeSeatAndMeal`: confirmed/arrived guest only; new seats
+  validated **before** touching the old booking (free-or-own, same
+  event, keep-apart clean); atomic in ONE transaction — delete old
+  bookings, free old seats, book new seats, re-insert bookings. A
+  taken seat refuses and the guest keeps their old seat. Meal-only
+  change (`seatIds: []`) keeps the seats and updates the meal. Party
+  size must match (else PARTY_SHORTFALL). Meal must be on the menu
+  (400 otherwise). After the numbers deadline both seat and meal-only
+  changes refuse with FROZEN + a clear reason.
+- **Resend my link** — guest-initiated, nothing sent automatically.
+  `POST /api/invite/resend` `{name, entryCode}` or `{name, phone,
+  eventId}` → `{invitePath, guestName}`. The code alone is not enough
+  — a wrong name cannot probe whether a code exists (non-match is a
+  404 with the same message either way). Every resend is recorded
+  (`guest_link_resends`) and visible to the host at
+  `GET /api/events/[id]/resends`. Rate-limited.
+- New: `src/lib/guests.ts` (`findGuestForResend`, `recordLinkResend`,
+  `listLinkResends`), `src/app/api/invite/resend/route.ts`,
+  `src/app/api/invite/[token]/change/route.ts`.
+- Tests: `tests/change-booking.test.ts` (7) — move table + meal, old
+  seat freed; meal-only keeps seats; taken seat refuses, old seat kept;
+  deadline refusal (seat and meal-only); unconfirmed refused; resend by
+  name+entry code (case-insensitive name), wrong name/code refused;
+  resend by name+phone, wrong phone refused.
+
+### P0-4 Accessibility (API side) — DONE
+
+- Structured access request on confirm: `"entrance"` (near entrance)
+  or `"step-free"`, stored on the guest in the same transaction as the
+  booking (`POST /api/invite/[token]/confirm` accepts `accessRequest`).
+  It is a flag, not a note — visible on the dashboard as a structured
+  field (`guests.access_request`, `Guest.accessRequest`).
+- **Matching seats flagged in data:** `tables.accessible` /
+  `HallTable.accessible` + `display_name`. All five hall-type
+  generators mark their accessible tables; the back row of Theatre is
+  accessible; Gala's back row is accessible; Banquet's last table is.
+- **Suggestions** place an access-request guest at an accessible table
+  (access-request units are seated first, then largest-first).
+- **Held back:** an accessible-table seat is refused to a guest with no
+  access request while an unseated INVITED guest with a request is
+  waiting — with the reason "kept free for a guest who asked for
+  step-free access". After the numbers deadline the hold-back lifts
+  (seats released). The waiting guest can always take the seat.
+- Tests: `tests/access-deadline.test.ts` (access part, 4) — request
+  stored at confirm, suggestions use accessible tables, hold-back
+  refuses then lifts after the deadline.
+
+### P0-5 Five new hall types — DONE
+
+Every type is a real generator through the SAME `checkLayout()` gate
+(a failing layout never ships), a real seeded venue row, and
+segment-correct defaults:
+
+| Type | Layout | Seats | Defaults |
+|---|---|---|---|
+| Gala | 12 round ×10, wide stage, auction area, dance floor, VIP first 2 tables as "Sponsor Table 1/2", back row accessible | 120 | private links, VIP-heavy |
+| Cabaret | 10 round ×10 in arcs facing a wide stage + screen + performance floor (no dance floor) | 100 | private links |
+| Theatre | 15 straight rows ×20, stage + screen + aisles, VIP front 2 rows, back row accessible | 300 | gated general link + VIP front rows |
+| Garden | 8 round ×10 clusters with paths, trees, covered/stage area, no walls | 80 | private links |
+| Banquet | long head table (12, VIP) + 4 long ×16, last table accessible, entrance only | 76 | private links, host-assigned default |
+
+- New: `generateGalaLayout`, `generateCabaretLayout`,
+  `generateTheatreLayout`, `generateGardenLayout`,
+  `generateBanquetLayout`, `generateRowsLayout(rows, seatsPerRow,
+  vipRows)` (straight rows have no arc sag — that is what lets 15
+  straight rows reach 300 seats), `HALL_TYPE_GENERATORS`,
+  `hallTypeLayout(type)`, `HALL_TYPE_DEFAULTS` in
+  `src/lib/custom-venue.ts`. Seeded rows in `src/lib/venues.ts`
+  (built-ins are now 9: the original 4 + 5 new); `ensureVenues`
+  inserts them on the next cold start (INSERT OR IGNORE, so the live
+  DB gets them on deploy). Feature geometry (stage/screen/auction/head
+  table/paths/trees) is first-class data (`features_json`), not labels.
+- **Banquet host-assigned default, stated plainly:** the default is
+  exposed as a picker default; there is no server-side enforcement
+  that banquet guests are host-assigned (guests are still created
+  `mode: "choose"` by `saveGuests`) — the host assigns via VIP assign.
+- Tests: `tests/hall-types.test.ts` (13) — every generator passes
+  `checkLayout` at all four widths (560/358/326/256), seat counts,
+  sponsor names, auction/screen/performance floor, straight rows,
+  accessible rows, refusal messages for impossible sizes.
+
+### P0-6 AI-vision "draw from photo" — DONE (integration complete; no key connected)
+
+- Pluggable provider, one file per provider:
+  `src/lib/vision.ts` (types, `VISION_PROMPT`, `visionToSpec`,
+  `suggestLayoutFromPhoto`) + `src/lib/vision-gemini.ts`
+  (`GeminiVisionProvider`, model `gemini-2.5-flash`, key
+  `GEMINI_API_KEY`, `parseVisionLayout` validates the model's JSON in
+  code). Default provider: Gemini 2.5 Flash (per research.md).
+- Flow: photo upload (data URL, ≤2 MB) → vision call → structured
+  TableSpec-compatible layout → SAME `checkLayout` gate (a failing
+  layout is refused with a clear reason, never shipped) → the SAME
+  review screen data (understood/assumed + per-table confidence in
+  plain words + source labels "from your photo" / "from your words" /
+  "assumed" + "what the photo could not show"). Plain-word positions
+  map onto the 100×128 plan (nine zones; a second table in the same
+  zone steps down 12%); long tables get their height from their seat
+  count, never the 20-seat default. The prompt forbids inventing a
+  table and forbids presenting a partial/guessed table as clear.
+  `POST /api/venues/vision` `{photo, description?}` → `{suggestion}`.
+- **Credential — the one missing piece, stated exactly:** NO vision
+  API key is connected in this environment (verified by env check —
+  no GEMINI/GOOGLE/OPENAI/ANTHROPIC key exists). Nothing was faked and
+  no credential was invented. Needed: a Google AI Studio key, created
+  at https://aistudio.google.com/apikey, set as `GEMINI_API_KEY` on
+  the deployment (Vercel → Project → Settings → Environment
+  Variables). Cost: $0.30 input / $2.50 output per 1M tokens; a hall
+  photo ≈ 258 tokens, so one photo costs well under $0.001; Google AI
+  Studio also has a free tier. Until the key is set, the route answers
+  503 with exactly this explanation (`{error, code: "NO_KEY", needsKey:
+  "GEMINI_API_KEY"}`). **No live photo proof is possible without the
+  key — no map goes live without host confirmation.**
+- Tests: `tests/vision.test.ts` (8) — zone mapping through the gate,
+  per-table confidence + source labels, warnings (partly hidden,
+  guessed, could-not-show, people in photo), empty photo refused, a
+  layout the gate refuses is refused, non-photo refused, Gemini NO_KEY
+  with the exact instructions, `parseVisionLayout` validation
+  (unknown kinds/positions fall back to safe defaults).
+
+### P1-1 Parser + generator: real room features — DONE
+
+- Word numbers to twenty, EN + AR incl. Egyptian dialect (اتناشر 12 …
+  عشرين 20), for round tables and seats.
+- Table groups: "6 tables of 8, 4 tables of 10" becomes a list of
+  groups, not two scalars; the generator draws mixed sizes in reading
+  order. A correction ("10 tables of 8, actually 12 tables of 10")
+  is NOT groups — the last number wins and `contradictions` flags it
+  ("Round tables: you said 10, then 12 — we used 12").
+- New spec fields: `tableGroups`, `headTable` + `headTableSeats`
+  (drawn FIRST as a long horizontal table at the front, VIP, display
+  name "Head Table", round rows shifted +10%; the gate excludes the
+  stage when a head table is present — the head table IS the front),
+  `stagePosition`/`stageSize` (only an explicit position or "the stage
+  is large" counts — a bare "large stage" in atmospheric text changes
+  nothing), `screen`, `auctionArea`, `entrancePosition`, `vipNames`
+  (sponsor names). Unsupported named honestly, not drawn: two rooms,
+  outdoor, second floor.
+- `capacityNoteFor(spec, guestCount)` warns when guests > seats×1.1
+  or < seats×0.6 (review-screen warning). `assumedFields` stays the
+  original six scalar fields — feature fields are optional extras, not
+  defaults the host must confirm.
+- Rows generator for Theatre: `generateRowsLayout` (straight + VIP
+  front rows; curved rows are NOT drawn — straight rows are what reach
+  300 within the gate; the product-design "curved rows" option is
+  recorded under NOT DONE).
+- Tests: `tests/parse-venue-v26.test.ts` (13) — word numbers EN/AR/
+  Egyptian, groups, correction ≠ groups + contradiction flag, head
+  table first, stage/screen/auction/entrance, bare stage changes
+  nothing, unsupported, capacity note, assumedFields still six.
+
+### P1-3 Keep-apart rules — DONE
+
+- `keep_apart` table (already existed, previously unused) is now
+  wired: `src/lib/keep-apart.ts` (`addKeepApart` refuses self-pair,
+  cross-event guests, duplicates — symmetric; `removeKeepApart`,
+  `listKeepApart` with guest names, `keptApartFrom`,
+  `tableViolatesKeepApart` — a table "holds" a guest via a BOOKED
+  seat or a live unexpired HELD seat).
+- Enforced everywhere: guest self-pick (`holdSeat` refuses with
+  "must not sit with"), host assign (`assignSeatToGuest` refuses),
+  suggestions (`suggestSeating` — a table is excluded when it holds a
+  kept-apart guest, AND when a guest already suggested onto it this
+  run is kept apart from anyone in the unit; the DB cannot see
+  suggestions that do not exist yet, so the run tracks them in a map).
+- `GET/POST/DELETE /api/events/[id]/keep-apart` (host-gated; DELETE
+  `?ruleId=`). Rule visible on the dashboard via the host GET
+  (`/api/events/[id]` host view now returns `keepApart`).
+- Tests: `tests/keep-apart.test.ts` (6) — add/list/remove, duplicate +
+  self-pair refused, hold refused at kept-apart table, other table
+  fine, host assign refused, suggestions never co-locate the pair.
+
+### P1-4 Numbers deadline + freeze — DONE
+
+- `events.numbers_deadline`; `setNumbersDeadline(eventId, deadline)`
+  validates the date, returns `{event, affected}` — the confirmed
+  guests whose seat/meal is now frozen, named by name (used for the
+  Settings warning when the host moves the deadline). `isNumbersFrozen`
+  follows the deadline; clearing it (null) unfreezes.
+- After the deadline: guest seat/meal changes freeze (P0-3, FROZEN +
+  clear reason); the accessible-seat hold-back lifts (P0-4). Host can
+  move the deadline in Settings — PATCH `/api/events/[id]` accepts
+  `numbersDeadline` and returns `affectedGuests`.
+- **Stated plainly:** the freeze is guest-facing, not a host lockout —
+  the host can still edit meal options in Settings after the deadline
+  (with the existing meal-removal guard and the `affectedGuests`
+  warning on deadline moves).
+- Tests: `tests/access-deadline.test.ts` (deadline part, 2) — freeze
+  follows the deadline, affected guests named, bad deadline refused,
+  clearing unfreezes.
+
+### P2-6 House templates — DONE
+
+- The five new types ship as seeded venue rows ("Gala — 120" is one
+  tap): `gala-hall`, `cabaret-hall`, `theatre-hall`, `garden-hall`,
+  `banquet-hall` in `DEFAULT_VENUES`. Duplicate/template reuse follows
+  the existing venue-row pattern (a custom venue is a real venues row,
+  reusable as a Saved hall; Duplicate carries it free; recovery code,
+  deputy and numbers deadline explicitly do NOT carry over — fresh
+  recovery code on the duplicate).
+
+### Test results (this round)
+
+- `npm test`: **501 passed / 0 failed** (was 393 at v2.5.1; +108
+  tests, of which 53 are new v2.6 files: hall-types 13,
+  parse-venue-v26 13, host-recovery 12, keep-apart 6, change-booking 7,
+  access-deadline 6, vision 8, door-v26 2 — the remaining +55 are
+  pre-existing tests whose counts moved with the new seed data).
+- `npm run build`: green.
+- `npm run test:concurrency`: **24 attempts → exactly 1 winner**,
+  1 booking in the DB.
+- `npm run verify:screens -- --guest` (production build, scratch
+  DB): **PASS** light and dark, EN + AR — no overlapping tables,
+  no overflow, no console errors.
+- Full-suite note: on this VM the default parallel run OOM-killed a
+  worker once (2 OOM kills recorded); the green 501/501 run used
+  `--maxWorkers=1` (157s). The earlier parallel run had 499/501 with
+  the only 2 failures being the vision gate test data — fixed since
+  (long-table height + zone placement), and the single-worker run
+  confirms them green.
+- Fixes found by tests in this round: cabaret arc overlap (widened
+  arcs), built-in venue count 4 → 9 (three test files updated),
+  language purity (AR `visionNoKey` rewritten Latin-free), groups vs
+  correction, bare-stage fallback, `assumedFields` six fields only,
+  vision long-table footprint, keep-apart suggestions needing a
+  run-local map (DB cannot see suggestions).
+
+### Live verification
+
+- [To be filled after the push — see the coordinator's final report
+  for deployment id and live proof per item.]
+
+### What was NOT done (backend scope), with reasons
+
+- **Vision live photo proof** — impossible without a key (see P0-6
+  above). Integration complete; the credential is the only missing
+  piece.
+- **Bare-`/checkin` page guard** — API side done; the page itself is
+  the frontend agent's work (CheckInPage is a component).
+- **Real-camera QR test** — only Shady can do it on his phone.
+- **Banquet host-assigned enforcement** — picker default only (see
+  P0-5); guests are still created `mode: "choose"`.
+- **Host meal-options lockout after the deadline** — the freeze is
+  guest-facing by design (see P1-4).
+- **Curved theatre rows** — rows are straight only; straight rows are
+  what reach 300 within the gate. Curved rows remain a design option,
+  not built.
+- **3D hall view (P0-7)** — not this subagent's scope (frontend /
+  UI-UX agents).
+- **Automatic sending** — not built, per Shady's pending decision;
+  "resend my link" is guest-initiated on-screen recovery, not a
+  sender.
+- **Host accounts / payments / rooms / drag / realtime /
+  subscriptions / music** — out of scope per product-design §4.

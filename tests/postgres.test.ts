@@ -403,13 +403,18 @@ describe("delete event on the Postgres path", () => {
 
 describe("venues + counts on the Postgres path", () => {
   it("INSERT OR IGNORE seeds the venues exactly once", () => {
-    expect(listVenues()).toHaveLength(4);
-    expect(listVenues()).toHaveLength(4);
+    expect(listVenues()).toHaveLength(9); // v2.6: 4 original + 5 hall types
+    expect(listVenues()).toHaveLength(9); // v2.6: 4 original + 5 hall types
     expect(listVenues().map((v) => v.id).sort()).toEqual([
+      "banquet-hall",
+      "cabaret-hall",
+      "gala-hall",
+      "garden-hall",
       "garden-terrace",
       "grand-hall",
       "metropolitan-ballroom",
       "summit-hall",
+      "theatre-hall",
     ]);
   });
 

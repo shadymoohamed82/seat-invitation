@@ -16,8 +16,8 @@
  */
 import { getDb, row, rows } from "./db";
 import { newId } from "./tokens";
-import { validateCustomLayout } from "./custom-venue";
-import type { TableSpec } from "./layout";
+import { validateCustomLayout, hallTypeLayout, type HallType } from "./custom-venue";
+import type { HallFeature, TableSpec } from "./layout";
 import type { Venue, VenueTheme } from "./types";
 
 export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> & { theme: VenueTheme })[] = [
@@ -27,6 +27,8 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> &
     city: "Cairo",
     capacity: 120,
     layout: "round",
+    hallType: null,
+    features: null,
     photo: null,
     tagline: "Round tables · Wooden dance floor · White drapery",
     theme: {
@@ -45,6 +47,8 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> &
     city: "Cairo",
     capacity: 200,
     layout: "round",
+    hallType: null,
+    features: null,
     photo: null,
     tagline: "Black & gold · Chandeliers · Gala",
     theme: {
@@ -63,6 +67,8 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> &
     city: "Cairo",
     capacity: 80,
     layout: "round",
+    hallType: null,
+    features: null,
     photo: null,
     tagline: "Outdoor · Evening · String lights",
     theme: {
@@ -86,6 +92,8 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> &
     city: "Cairo",
     capacity: 128,
     layout: "cinema",
+    hallType: null,
+    features: null,
     photo: null,
     tagline: "Cinema rows · Main screen · Keynotes",
     theme: {
@@ -98,15 +106,132 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> &
       burgundy: "#8E2438",
     },
   },
+  // v2.6 (P0-5 + P2-6): the five new hall types as seeded venue
+  // rows — "Gala — 120" is one tap. Their maps are generated (see
+  // hall-types.ts) and stored as layout_json, so createEvent draws
+  // them exactly like a custom hall; the hall_type drives the
+  // segment-correct defaults at creation (see HALL_TYPE_DEFAULTS).
+  {
+    id: "gala-hall",
+    name: "Charity Gala",
+    city: "Cairo",
+    capacity: 120,
+    layout: "round",
+    hallType: "gala",
+    features: null,
+    photo: null,
+    tagline: "Gala — sponsors at the front, auction at the side",
+    theme: {
+      bg: "#14100D",
+      surface: "#1E1813",
+      ink: "#F5EEDD",
+      muted: "#B9A888",
+      gold: "#D4AF37",
+      goldDeep: "#B08D3C",
+      burgundy: "#8E2438",
+    },
+  },
+  {
+    id: "cabaret-hall",
+    name: "Cabaret Hall",
+    city: "Cairo",
+    capacity: 100,
+    layout: "round",
+    hallType: "cabaret",
+    features: null,
+    photo: null,
+    tagline: "Cabaret — every table faces the stage",
+    theme: {
+      bg: "#1A1210",
+      surface: "#241A16",
+      ink: "#F5EEDD",
+      muted: "#B9A888",
+      gold: "#D4AF37",
+      goldDeep: "#B08D3C",
+      burgundy: "#8E2438",
+    },
+  },
+  {
+    id: "theatre-hall",
+    name: "Theatre Hall",
+    city: "Cairo",
+    capacity: 300,
+    layout: "cinema",
+    hallType: "theatre",
+    features: null,
+    photo: null,
+    tagline: "Theatre — straight rows facing stage and screen",
+    theme: {
+      bg: "#12151F",
+      surface: "#1A1E2A",
+      ink: "#F2EBD8",
+      muted: "#A8AFC4",
+      gold: "#D4AF37",
+      goldDeep: "#B08D3C",
+      burgundy: "#8E2438",
+    },
+  },
+  {
+    id: "garden-hall",
+    name: "Garden Hall",
+    city: "Cairo",
+    capacity: 80,
+    layout: "round",
+    hallType: "garden",
+    features: null,
+    photo: null,
+    tagline: "Garden — clusters under the trees, paths between",
+    theme: {
+      bg: "#EFF2E9",
+      surface: "#FBFCF7",
+      ink: "#2F4636",
+      muted: "#5C7263",
+      gold: "#C9A227",
+      goldDeep: "#A8852F",
+      burgundy: "#6D1A2D",
+    },
+  },
+  {
+    id: "banquet-hall",
+    name: "Banquet Hall",
+    city: "Cairo",
+    capacity: 76,
+    layout: "round",
+    hallType: "banquet",
+    features: null,
+    photo: null,
+    tagline: "Banquet — long tables, head table at the front",
+    theme: {
+      bg: "#FAF6EF",
+      surface: "#FFFDF8",
+      ink: "#3B2A1E",
+      muted: "#6B543F",
+      gold: "#C9A227",
+      goldDeep: "#B08D3C",
+      burgundy: "#6D1A2D",
+    },
+  },
 ];
 
 export function ensureVenues(): void {
   const db = getDb();
   const insert = db.prepare(
-    `INSERT OR IGNORE INTO venues (id, name, city, capacity, layout, photo, tagline, theme)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT OR IGNORE INTO venues (id, name, city, capacity, layout, photo, tagline, theme, layout_json, features_json, hall_type, is_custom)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
   );
   for (const v of DEFAULT_VENUES) {
+    // v2.6 (P0-5): the five hall types are seeded with their generated
+    // map + feature geometry, so "Gala — 120" is one tap and the map
+    // is a real venue row, not a picker-only drawing. The generator
+    // runs here (and is proved by tests/hall-types.test.ts), so a
+    // failing layout can never be seeded.
+    let layoutJson: TableSpec[] | null = null;
+    let features: import("./layout").HallFeature[] | null = null;
+    if (v.hallType) {
+      const generated = hallTypeLayout(v.hallType as HallType);
+      layoutJson = generated.tables;
+      features = generated.features;
+    }
     insert.run(
       v.id,
       v.name,
@@ -116,6 +241,9 @@ export function ensureVenues(): void {
       v.photo ?? "",
       v.tagline,
       JSON.stringify(v.theme),
+      layoutJson ? JSON.stringify(layoutJson) : null,
+      features ? JSON.stringify(features) : null,
+      v.hallType,
     );
   }
   // Demo venues never carry a photo: if an older database still has the
@@ -147,12 +275,24 @@ function mapVenue(r: Record<string, unknown>): Venue {
       layoutJson = null;
     }
   }
+  let features: import("./layout").HallFeature[] | null = null;
+  const rawFeatures = r.features_json as string | null;
+  if (rawFeatures) {
+    try {
+      const parsed: unknown = JSON.parse(rawFeatures);
+      if (Array.isArray(parsed)) features = parsed as import("./layout").HallFeature[];
+    } catch {
+      features = null;
+    }
+  }
   return {
     id: r.id as string,
     name: r.name as string,
     city: r.city as string,
     capacity: r.capacity as number,
     layout: (r.layout as string) === "cinema" ? "cinema" : "round",
+    hallType: (r.hall_type as string | null) ?? null,
+    features,
     photo: (r.photo as string) || null,
     tagline: r.tagline as string,
     theme: JSON.parse(r.theme as string) as VenueTheme,

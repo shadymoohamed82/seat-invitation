@@ -38,6 +38,7 @@
 import crypto from "node:crypto";
 import { getDb, row, withTransaction } from "./db";
 import { newToken } from "./tokens";
+import { verifyDeputySecret } from "./host-recovery";
 
 /**
  * The hosted demo event's id — the same value as DEMO_EVENT_ID in
@@ -165,11 +166,16 @@ export function hostSecretFromRequest(req: {
 
 /**
  * The host gate for an API route: true when the request carries a valid
- * host secret for this event, OR when the event is the hosted demo
+ * host secret for this event, OR a valid DEPUTY secret (v2.6, P0-1 —
+ * the deputy runs the dashboard), OR when the event is the hosted demo
  * (v2.2 — explore mode: the demo dashboard, guests and settings open
  * for any visitor, and their management APIs accept demo calls without
  * a secret). Non-demo events are unchanged: no valid secret, no access.
  * Guest flows never consult this function and are unchanged.
+ *
+ * Deputy limits live at the ROUTES, not here: deputy management,
+ * recovery and host-secret regeneration check verifyHostSecret
+ * directly, so a deputy can never revoke the host or name a deputy.
  */
 export function isHostRequest(
   req: { nextUrl: { searchParams: URLSearchParams } },
@@ -177,6 +183,7 @@ export function isHostRequest(
 ): boolean {
   return (
     isDemoEvent(eventId) ||
-    verifyHostSecret(eventId, hostSecretFromRequest(req))
+    verifyHostSecret(eventId, hostSecretFromRequest(req)) ||
+    verifyDeputySecret(eventId, hostSecretFromRequest(req))
   );
 }

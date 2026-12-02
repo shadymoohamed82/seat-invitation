@@ -627,6 +627,34 @@ const en = {
   noDanceFloorNote: "No dance floor fits with this many tables.",
   stepDescribe: "Step 2a — Describe your place",
   stepReview: "Step 2b — Check the map",
+  // v2.6 — host recovery + deputy, freeze, keep-apart, access, resend, vision, hall types.
+  recoveryCodeTitle: "Your recovery code",
+  recoveryCodeWhy: "Save this code somewhere safe. If you lose your host link, this code gets you back in — no one else can use it.",
+  recoveryCodeWrong: "That recovery code does not match this event — check it and try again, or ask the deputy for the host link.",
+  deputyTitle: "Deputy host",
+  deputyName: "Deputy name",
+  deputySecretWhy: "Your deputy can run the dashboard with their own link. Revoking them changes nothing for you.",
+  deputyRevoked: "Deputy revoked — only their access was removed.",
+  frozenChange: "Seat and meal changes closed at the venue-numbers deadline — ask the host to change them for you",
+  frozenMeal: "Meal choices closed at the venue-numbers deadline — ask the host.",
+  keepApartRefusal: "That table holds a guest you must not sit with — please pick another table, or ask the host",
+  accessibleHeld: "That seat is kept free for a guest who asked for step-free access — please pick another seat",
+  accessEntrance: "Near the entrance",
+  accessStepFree: "Step-free access",
+  accessRequestLabel: "Access needs",
+  resendTitle: "Lost your link?",
+  resendWhy: "Enter your name and entry code — your invitation link appears here. The host can see that you asked.",
+  resendNoMatch: "No invitation matches those details — check the name and entry code, or ask the host for your link.",
+  stillOutsideTitle: "Still outside",
+  visionUnavailable: "Photo reading is unavailable right now — describe the hall instead.",
+  visionNoKey: "Photo reading needs a Google AI Studio key (GEMINI_API_KEY). Create one free at https://aistudio.google.com/apikey and set it on the deployment — one photo costs well under $0.001. Until then, describe the hall instead.",
+  hallGala: "Charity Gala",
+  hallCabaret: "Cabaret",
+  hallTheatre: "Theatre",
+  hallGarden: "Garden",
+  hallBanquet: "Banquet",
+  numbersDeadline: "Venue-numbers deadline",
+  numbersDeadlineWhy: "After this date and time, meal options and guest seat and meal changes freeze — the kitchen's number is the number the product froze.",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -1203,6 +1231,34 @@ const ar: Dict = {
   noDanceFloorNote: "مفيش مكان لحلبة رقص مع العدد ده من الطاولات.",
   stepDescribe: "الخطوة ٢ أ — اوصف مكانك",
   stepReview: "الخطوة ٢ ب — راجع الخريطة",
+  // v2.6 — استرجاع المضيف + النائب، التجميد، الفصل، الوصول، إعادة الإرسال، الرؤية، أنواع القاعات.
+  recoveryCodeTitle: "كود الاسترجاع بتاعك",
+  recoveryCodeWhy: "احفظ الكود ده في مكان آمن. لو ضيّعت لينك المضيف، الكود ده بيرجّعك — ومحدش غيرك يقدر يستخدمه.",
+  recoveryCodeWrong: "الكود ده مش مطابق للفعالية دي — راجعه وحاول تاني، أو اسأل النائب عن لينك المضيف.",
+  deputyTitle: "نائب المضيف",
+  deputyName: "اسم النائب",
+  deputySecretWhy: "النائب يقدر يشغّل لوحة التحكم باللينك بتاعه. لو لغيت صلاحيته، مفيش حاجة بتتغير بالنسبة لك.",
+  deputyRevoked: "تم إلغاء النائب — صلاحيته هو بس اللي اتشالت.",
+  frozenChange: "تغيير المقعد والوجبة اتقفل عند موعد أعداد المكان — اسأل المضيف يغيّرهملك",
+  frozenMeal: "اختيار الوجبات اتقفل عند موعد أعداد المكان — اسأل المضيف.",
+  keepApartRefusal: "الطاولة دي فيها ضيف لازم متقعدش معاه — اختار طاولة تانية، أو اسأل المضيف",
+  accessibleHeld: "المقعد ده محجوز لضيف طلب وصول بدون درجات — اختار مقعد تاني",
+  accessEntrance: "قريب من المدخل",
+  accessStepFree: "وصول بدون درجات",
+  accessRequestLabel: "احتياجات الوصول",
+  resendTitle: "ضيّعت اللينك؟",
+  resendWhy: "اكتب اسمك وكود الدخول — لينك دعوتك هيظهر هنا. المضيف هيشوف إنك طلبت.",
+  resendNoMatch: "مفيش دعوة مطابقة للبيانات دي — راجع الاسم وكود الدخول، أو اسأل المضيف عن اللينك بتاعك.",
+  stillOutsideTitle: "لسه برّه",
+  visionUnavailable: "قراءة الصورة مش متاحة دلوقتي — اوصف القاعة بدل كده.",
+  visionNoKey: "قراءة الصورة محتاجة مفتاح من جوجل — اعمله مجاناً من موقع جوجل وحطّه على النشر. الصورة الواحدة بتكلف أقل من ٠٫٠٠١ دولار. لحد ما يتحط، اوصف القاعة.",
+  hallGala: "حفل خيري",
+  hallCabaret: "كباريه",
+  hallTheatre: "مسرح",
+  hallGarden: "حديقة",
+  hallBanquet: "وليمة",
+  numbersDeadline: "موعد أعداد المكان",
+  numbersDeadlineWhy: "بعد التاريخ والوقت ده، خيارات الوجبات وتغييرات مقاعد ووجبات الضيوف بتتجمد — عدد المطبخ هو العدد اللي المنتج جمّده.",
 };
 
 export const dicts: Record<Lang, Dict> = { en, ar };
@@ -1531,6 +1587,16 @@ export function translateKnownMessage(text: string, dict: Dict): string {
       return dict.hallLongNoFit17;
     case "Only one long table fits beside 9 to 16 round tables — it lies along the bottom of the hall. Use 8 round tables or fewer for more long tables, or keep just one.":
       return dict.hallLongOneOnly;
+    case "Seat and meal changes closed at the venue-numbers deadline — ask the host to change them for you":
+      return dict.frozenChange;
+    case "That table holds a guest you must not sit with — please pick another table, or ask the host":
+      return dict.keepApartRefusal;
+    case "That seat is kept free for a guest who asked for step-free access — please pick another seat":
+      return dict.accessibleHeld;
+    case "That recovery code does not match this event — check it and try again, or ask the deputy for the host link.":
+      return dict.recoveryCodeWrong;
+    case "No invitation matches those details — check the name and entry code, or ask the host for your link.":
+      return dict.resendNoMatch;
     case "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables.":
       return dict.hallLongTooTall;
     default:

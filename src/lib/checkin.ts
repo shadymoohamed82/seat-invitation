@@ -17,7 +17,7 @@
  *   drains automatically when connectivity returns; each result is
  *   reported per event, never all-or-nothing.
  */
-import { getDb, row, withTransaction, nowIso } from "./db";
+import { getDb, row, rows, withTransaction, nowIso } from "./db";
 import { newId } from "./tokens";
 import { getGuestByEntryCode } from "./guests";
 // Entry-code shape lives in a client-safe module (see entry-code.ts):
@@ -224,4 +224,75 @@ export function syncCheckIns(events: CheckInEvent[]): {
     }
   }
   return { accepted, rejected };
+}
+
+/* ==================================================================
+ * v2.6 (P0-2) — "still outside" list for the door page.
+ *
+ * The door team sees who is still outside — name + table + status —
+ * on the check-in page itself, from the same data the dashboard has,
+ * without a second phone. Read-only, same 3s poll as the dashboard.
+ * A guest who declined is not "outside": they are not coming.
+ * ================================================================== */
+
+export interface StillOutsideGuest {
+  guestId: string;
+  guestName: string;
+  tableLabel: string | null;
+  seatLabel: string | null;
+  status: string;
+  partySize: number;
+}
+
+export function stillOutside(eventId: string): {
+  eventId: string;
+  stillOutside: StillOutsideGuest[];
+  arrived: number;
+  expected: number;
+} {
+  const db = getDb();
+  const guests = rows<Record<string, unknown>>(
+    db
+      .prepare(
+        `SELECT g.*, t.label AS table_label, s.label AS seat_label
+         FROM guests g
+         LEFT JOIN bookings b ON b.guest_id = g.id
+         LEFT JOIN seats s ON s.id = b.seat_id
+         LEFT JOIN tables t ON t.id = s.table_id
+         WHERE g.event_id = ? AND g.status IN ('INVITED', 'CONFIRMED')
+         ORDER BY g.created_at`,
+      )
+      .all(eventId),
+  );
+  // One row per booking would duplicate a party of 4 four times — the
+  // first seat is the party's table; the count is people, not rows.
+  const seen = new Map<string, StillOutsideGuest>();
+  for (const g of guests) {
+    const id = g.id as string;
+    if (!seen.has(id)) {
+      seen.set(id, {
+        guestId: id,
+        guestName: g.name as string,
+        tableLabel: (g.table_label as string | null) ?? null,
+        seatLabel: (g.seat_label as string | null) ?? null,
+        status: g.status as string,
+        partySize: g.party_size as number,
+      });
+    }
+  }
+  const arrived = row<{ n: number }>(
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM guests WHERE event_id = ? AND status = 'ARRIVED'`,
+      )
+      .get(eventId),
+  )?.n ?? 0;
+  const expected = row<{ n: number }>(
+    db
+      .prepare(
+        `SELECT COALESCE(SUM(party_size), 0) AS n FROM guests WHERE event_id = ? AND status != 'DECLINED' AND approved = 1`,
+      )
+      .get(eventId),
+  )?.n ?? 0;
+  return { eventId, stillOutside: [...seen.values()], arrived, expected };
 }

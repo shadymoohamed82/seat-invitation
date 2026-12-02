@@ -159,6 +159,20 @@ export interface Venue {
    * floor, "cinema" is curved rows facing a stage and main screen. */
   layout: LayoutKind;
   /**
+   * v2.6 (P0-5): the hall TYPE — "gala" | "cabaret" | "theatre" |
+   * "garden" | "banquet" — or null for the two original shapes. The
+   * type is a shape + feature set + segment story, not a colour; the
+   * picker pre-fills segment-correct defaults from it.
+   */
+  hallType: string | null;
+  /**
+   * v2.6 (P0-5): first-class feature geometry for the hall type
+   * (stage, screen, auction area, head table, paths, trees) — data,
+   * not labels. Null for the original shapes (their features live in
+   * layout.ts constants).
+   */
+  features: import("./layout").HallFeature[] | null;
+  /**
    * Optional photo of the venue, provided by the ORGANIZER (uploaded
    * when they set up the event). Local path under /public — never an
    * external URL, never a hardcoded demo photo. `null` means the venue
@@ -219,6 +233,12 @@ export interface Event {
   doorPin: string | null;
   status: string;
   createdAt: string;
+  /**
+   * v2.6 (P1-4): the venue-numbers deadline (ISO date-time, null =
+   * none). After it, meal options and guest seat/meal changes freeze
+   * automatically; the host can move it in Settings.
+   */
+  numbersDeadline: string | null;
 }
 
 export interface HallTable {
@@ -235,6 +255,17 @@ export interface HallTable {
   scale?: number;
   hPct?: number;
   orient?: "v" | "h";
+  /** v2.6 (P0-4): this table's seats are step-free / near the
+   * entrance. Suggestions seat access-request guests here first,
+   * and the hold-back rule keeps these seats for them until the
+   * numbers deadline. */
+  accessible?: boolean;
+  /**
+   * v2.6 (P0-5): a display name for a named table — a sponsor table
+   * ("Acme") or the head table — shown to the guest and the host.
+   * Undefined = the label (T-01) is the name.
+   */
+  displayName?: string;
 }
 
 export interface Seat {
@@ -271,6 +302,13 @@ export interface Guest {
   /** Group (v2.5, B): from "Name | Group" or the Excel group column.
    * Suggestions keep a group together; the guest list shows it. */
   group: string | null;
+  /**
+   * v2.6 (P0-4): structured access request, set at confirm time —
+   * "entrance" (a seat near the entrance) or "step-free". Null =
+   * no request. Visible on the dashboard as a flag, never buried
+   * in the free-text note.
+   */
+  accessRequest: "entrance" | "step-free" | null;
   /** The guest's answers to the host's custom questions (v2.5, A4),
    * keyed by question text. Null = not answered yet. */
   answers: Record<string, string> | null;

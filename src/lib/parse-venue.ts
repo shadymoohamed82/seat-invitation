@@ -20,6 +20,16 @@
  */
 import { normaliseDigits } from "./parse-guest-list";
 
+export interface TableGroup {
+  /** How many tables of this size. */
+  count: number;
+  /** Seats on each of those tables. */
+  seats: number;
+}
+
+export type StagePosition = "front" | "left" | "right" | "back";
+export type EntrancePosition = "centre" | "left" | "right" | "back";
+
 export interface HallSpec {
   roundTables: number;
   seatsPerRound: number;
@@ -27,9 +37,44 @@ export interface HallSpec {
   seatsPerLong: number;
   vipTables: number;
   danceFloor: boolean;
+  /**
+   * v2.6 (P1-1): mixed table sizes — a list of groups, not two
+   * scalars. "Six tables of 8 and four of 10" is [{count:6,seats:8},
+   * {count:4,seats:10}]. Null = the scalar fields above are the spec
+   * (one size per kind). The generator draws the groups; the scalar
+   * fields stay as the summary (total round tables / seats of the
+   * first group) so older readers keep working.
+   */
+  tableGroups?: TableGroup[] | null;
+  /** v2.6: a long head table at the front (banquet/gala), with its seat count. */
+  headTable?: boolean;
+  headTableSeats?: number;
+  /** v2.6: where the stage sits, and whether it is large. */
+  stagePosition?: StagePosition;
+  stageSize?: "small" | "large";
+  /** v2.6: a screen behind/above the stage. */
+  screen?: boolean;
+  /** v2.6: a marked auction area (gala). */
+  auctionArea?: boolean;
+  /** v2.6: where the entrance sits. */
+  entrancePosition?: EntrancePosition;
+  /** v2.6: optional names for VIP tables ("Acme"), in order. */
+  vipNames?: string[];
 }
 
-export type HallSpecField = keyof HallSpec;
+export type HallSpecField =
+  | "roundTables"
+  | "seatsPerRound"
+  | "longTables"
+  | "seatsPerLong"
+  | "vipTables"
+  | "danceFloor"
+  | "tableGroups"
+  | "headTable"
+  | "stagePosition"
+  | "screen"
+  | "auctionArea"
+  | "entrancePosition";
 
 /** The standard hall (8 round × 10 + 2 long × 20) — the fallback when
  * the parser understood nothing, and the default for every field the
@@ -64,6 +109,27 @@ export interface ParsedVenueDescription {
   /** The stage was mentioned ("stage at the far end"). Recognised as
    * a word, NOT acted on: the stage stays at the far end in v2.3. */
   stageMentioned: boolean;
+  /**
+   * v2.6 (P1-1): a field the host named twice with different numbers
+   * ("10 tables… no wait, 12") — the LAST number wins, and the review
+   * screen flags it ("you said 10, then 12 — we used 12") instead of
+   * hoping the host spots it. One entry per contradicted field.
+   */
+  contradictions: string[];
+  /**
+   * v2.6 (P1-1): capacity vs the mentioned guest count, for the
+   * review screen ("your tables seat 120 — you mentioned 200
+   * guests"). Null when they agree (within 10%) or no guest count
+   * was mentioned.
+   */
+  capacityNote: string | null;
+  /**
+   * v2.6 (P1-1): things the host asked for that this version cannot
+   * draw — two rooms, an outdoor area, a second floor. Named
+   * honestly on the review screen instead of silently drawing half
+   * the event.
+   */
+  unsupported: string[];
 }
 
 const WORD_NUMBERS: Record<string, number> = {
@@ -71,7 +137,76 @@ const WORD_NUMBERS: Record<string, number> = {
   two: 2,
   three: 3,
   four: 4,
+  five: 5,
+  six: 6,
+  seven: 7,
+  eight: 8,
+  nine: 9,
+  ten: 10,
+  eleven: 11,
+  twelve: 12,
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20,
 };
+
+/**
+ * v2.6 (P1-1): Arabic word numbers to twenty, standard + Egyptian
+ * dialect. Multi-word forms ("اثنا عشر") are matched as phrases.
+ */
+const AR_WORD_NUMBERS: Record<string, number> = {
+  "واحد": 1,
+  "واحدة": 1,
+  "اثنان": 2,
+  "اثنين": 2,
+  "ثلاثة": 3,
+  "أربعة": 4,
+  "اربعة": 4,
+  "خمسة": 5,
+  "ستة": 6,
+  "سبعة": 7,
+  "ثمانية": 8,
+  "تسعة": 9,
+  "عشرة": 10,
+  "أحد عشر": 11,
+  "احد عشر": 11,
+  "اثنا عشر": 12,
+  "اتناشر": 12,
+  "ثلاثة عشر": 13,
+  "تلاتاشر": 13,
+  "أربعة عشر": 14,
+  "اربعتاشر": 14,
+  "خمسة عشر": 15,
+  "خمستاشر": 15,
+  "ستة عشر": 16,
+  "ستاشر": 16,
+  "سبعة عشر": 17,
+  "سبعتاشر": 17,
+  "ثمانية عشر": 18,
+  "تمنتاشر": 18,
+  "تسعة عشر": 19,
+  "تسعتاشر": 19,
+  "عشرون": 20,
+  "عشرين": 20,
+};
+
+const WORD_ALT = Object.keys(WORD_NUMBERS).join("|");
+const AR_WORD_ALT = Object.keys(AR_WORD_NUMBERS)
+  .sort((a, b) => b.length - a.length)
+  .join("|");
+
+function wordToNumber(w: string): number | null {
+  const lower = w.toLowerCase();
+  if (WORD_NUMBERS[lower] !== undefined) return WORD_NUMBERS[lower];
+  if (AR_WORD_NUMBERS[w] !== undefined) return AR_WORD_NUMBERS[w];
+  const n = Number(w);
+  return Number.isFinite(n) ? n : null;
+}
 
 /** Arabic word variants, normalised before matching (incl. Egyptian
  * dialect). Applied in order — the dual form first, so "ترابيزتين"
@@ -89,6 +224,7 @@ function normaliseArabic(text: string): string {
     // phrases above, so "ساحة رقص" stays one word, not two.
     .replace(/رقص/g, "ساحة")
     .replace(/المسرح/g, "مسرح")
+    .replace(/الطاولة الرئيسية|طاولة الرئيس/g, "طاولة رئيسية")
     .replace(/من غير|بدون|مفيش|لا يوجد/g, "بدون");
 }
 
@@ -190,6 +326,139 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   scan(/كل واحدة\s*(\d+)\s*كرسي/g, seatsPerRound, (m) => Number(m[1]));
   scan(/(\d+)\s*كرسي\s*لكل طاولة/g, seatsPerRound, (m) => Number(m[1]));
 
+  // --- Word numbers to twenty (v2.6, P1-1) ------------------------
+  // "Twelve tables of ten" is a natural sentence and it used to not
+  // parse at all (word numbers stopped at four). Both languages.
+  scan(new RegExp(`(${WORD_ALT})\\s*round\\s+tables?\\b`, "g"), roundTables, (m) => wordToNumber(m[1]));
+  scan(new RegExp(`(${WORD_ALT})\\s*tables?\\b`, "g"), roundTables, (m) => wordToNumber(m[1]));
+  scan(new RegExp(`(${WORD_ALT})\\s*tables?\\s+of\\s+(\\d+)`, "g"), seatsPerRound, (m) => Number(m[2]));
+  scan(new RegExp(`(${AR_WORD_ALT})\\s*طاولة`, "g"), roundTables, (m) => wordToNumber(m[1]));
+  scan(new RegExp(`(${AR_WORD_ALT})\\s*طاولة\\s*(?:مدورة\\s*)?كل واحدة\\s*(\\d+)\\s*كرسي`, "g"), seatsPerRound, (m) => Number(m[2]));
+
+  // --- Table groups: mixed sizes (v2.6, P1-1) ---------------------
+  // "Six tables of 8 and four tables of 10" — a list of (count,
+  // seats) pairs. Each "N tables of M" phrase is one group; the
+  // scalar fields above stay the summary (total tables / first
+  // group's seats) so older readers keep working.
+  const groupPairs: Array<{ count: number; seats: number }> = [];
+  {
+    const re = /(\d+)\s*(?:round\s+)?tables?\s+of\s+(\d+)/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      mark(m);
+      groupPairs.push({ count: Number(m[1]), seats: Number(m[2]) });
+    }
+  }
+  {
+    const re = new RegExp(`(${WORD_ALT})\\s*tables?\\s+of\\s+(\\d+)`, "g");
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      const n = wordToNumber(m[1]);
+      if (n !== null) groupPairs.push({ count: n, seats: Number(m[2]) });
+    }
+  }
+  {
+    const re = /(\d+)\s*طاولة\s*(?:مدورة\s*)?كل واحدة\s*(\d+)\s*كرسي/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      groupPairs.push({ count: Number(m[1]), seats: Number(m[2]) });
+    }
+  }
+
+  // --- Head table, stage, screen, auction, entrance (v2.6, P1-1) --
+  // These are the features that make a hall THAT hall. Each is a
+  // spec field now — the generator places them as first-class
+  // geometry, not labels — and the review screen states where each
+  // one was placed.
+  let headTable = false;
+  let headTableSeats: number | null = null;
+  {
+    const re = /(?:head\s+table|طاولة رئيسية)/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      mark(m);
+      headTable = true;
+    }
+    const seatsRe = /(?:head\s+table|طاولة رئيسية)[^,.;]{0,24}?(\d+)/g;
+    let sm: RegExpExecArray | null;
+    while ((sm = seatsRe.exec(text)) !== null) headTableSeats = Number(sm[1]);
+  }
+  let stagePosition: StagePosition | null = null;
+  let stageSize: "small" | "large" | null = null;
+  {
+    const posRe = /stage\s+(?:on\s+the\s+)?(left|right|front|back)/g;
+    let m: RegExpExecArray | null;
+    while ((m = posRe.exec(text)) !== null) {
+      mark(m);
+      stagePosition = m[1] as StagePosition;
+    }
+    if (/مسرح\s+على\s+اليسار/.test(text)) stagePosition = "left";
+    if (/مسرح\s+على\s+اليمين/.test(text)) stagePosition = "right";
+    if (/مسرح\s+في\s+الأمام/.test(text)) stagePosition = "front";
+    if (/مسرح\s+في\s+الخلف/.test(text)) stagePosition = "back";
+    // The size only counts when the stage's place is stated too
+    // ("a large stage on the left") or the sentence says what it IS
+    // ("the stage is large") — a bare "large stage" in atmospheric
+    // text ("a cozy hall with a large stage") is not an instruction.
+    if (stagePosition !== null || /\bstage\s+is\s+(?:large|wide|big|small)\b/.test(text)) {
+      if (/\b(?:large|wide|big)\s+stage\b/.test(text) || /\bstage\s+is\s+(?:large|wide|big)\b/.test(text)) stageSize = "large";
+      else if (/\bsmall\s+stage\b/.test(text) || /\bstage\s+is\s+small\b/.test(text)) stageSize = "small";
+    }
+    // A bare stage mention ("a large stage") is NOT a position — it
+    // stays stageMentioned only, and the spec keeps the default
+    // (front, assumed). Only an explicit position sets the field.
+  }
+  let screen = false;
+  {
+    const re = /\bscreen\b|شاشة/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      mark(m);
+      screen = true;
+    }
+  }
+  let auctionArea = false;
+  {
+    const re = /\bauction\b|مزاد/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      mark(m);
+      auctionArea = true;
+    }
+  }
+  let entrancePosition: EntrancePosition | null = null;
+  {
+    const posRe = /entrance\s+(?:on\s+the\s+)?(left|right|centre|center|back)/g;
+    let m: RegExpExecArray | null;
+    while ((m = posRe.exec(text)) !== null) {
+      mark(m);
+      entrancePosition = (m[1] === "center" ? "centre" : m[1]) as EntrancePosition;
+    }
+    if (/المدخل\s+على\s+اليسار/.test(text)) entrancePosition = "left";
+    if (/المدخل\s+على\s+اليمين/.test(text)) entrancePosition = "right";
+    if (/المدخل\s+في\s+الخلف/.test(text)) entrancePosition = "back";
+  }
+  // VIP table names ("the sponsor table for Acme") — optional names
+  // in order, shown to the guest and signed off by the host.
+  const vipNames: string[] = [];
+  {
+    const re = /(?:sponsor\s+table|vip\s+table)\s+(?:for|named)\s+([A-Za-z][A-Za-z0-9 .&-]{1,30})/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) vipNames.push(m[1].trim());
+  }
+
+  // --- Unsupported, named honestly (v2.6, P1-1) --------------------
+  const unsupported: string[] = [];
+  if (/\btwo\s+rooms?\b/.test(text) || /قاعتين|غرفتين/.test(text)) {
+    unsupported.push("two rooms — this version draws one room; pick the main room");
+  }
+  if (/\boutdoor\b/.test(text) || /في الهواء الطلق|تحت الشجر|under\s+the\s+trees/.test(text)) {
+    unsupported.push("outdoor area — this version draws an indoor hall; the Garden hall type covers outdoor layouts");
+  }
+  if (/\bsecond\s+floor\b/.test(text) || /دور ثان/.test(text)) {
+    unsupported.push("a second floor — this version draws one floor");
+  }
+
   // --- Long tables --------------------------------------------------
   scan(/(\d+)\s*long\s+tables?\s+of\s+(\d+)/g, longTables, (m) => Number(m[1]));
   scan(/(\d+)\s*long\s+tables?/g, longTables, (m) => Number(m[1]));
@@ -275,7 +544,30 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
     seatsPerLong: false,
     vipTables: false,
     danceFloor: false,
+    tableGroups: false,
+    headTable: false,
+    stagePosition: false,
+    screen: false,
+    auctionArea: false,
+    entrancePosition: false,
   };
+  // v2.6 (P1-1): contradictions — a field named twice with different
+  // numbers. Last wins (as before), but the review screen must flag
+  // it, so record the first and last values.
+  const contradictions: string[] = [];
+  const contradictionFor = (cands: Candidate[], label: string): void => {
+    const distinct: number[] = [];
+    for (const c of cands) if (!distinct.includes(c.value)) distinct.push(c.value);
+    if (distinct.length > 1) {
+      contradictions.push(
+        `${label}: you said ${distinct[0]}, then ${distinct[distinct.length - 1]} — we used ${distinct[distinct.length - 1]}`,
+      );
+    }
+  };
+  contradictionFor(roundTables, "Round tables");
+  contradictionFor(seatsPerRound, "Seats per round table");
+  contradictionFor(longTables, "Long tables");
+  contradictionFor(vipTables, "VIP tables");
   const apply = (field: HallSpecField, cands: Candidate[]) => {
     const v = lastCandidate(cands);
     if (v !== null) {
@@ -288,6 +580,49 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   apply("longTables", longTables);
   apply("seatsPerLong", seatsPerLong);
   apply("vipTables", vipTables);
+  // Table groups (v2.6): two or more distinct (count, seats) pairs
+  // replace the scalar summary — the generator draws the groups.
+  // A correction ("10 tables of 8, actually 12 tables of 10") is one
+  // field named twice, NOT two groups — the last number wins, and the
+  // contradiction flag says so. Groups need an explicit "and".
+  const isCorrection = /\bactually\b|\bno\s+wait\b|بل|يعني|بدل/.test(text);
+  if (groupPairs.length >= 2 && !isCorrection) {
+    const seen = new Map<string, TableGroup>();
+    for (const p of groupPairs) seen.set(`${p.count}x${p.seats}`, p);
+    const groups = [...seen.values()];
+    const totalTables = groups.reduce((n, g) => n + g.count, 0);
+    if (totalTables > 0 && totalTables <= 30) {
+      spec.tableGroups = groups;
+      spec.roundTables = totalTables;
+      spec.seatsPerRound = groups[0].seats;
+      understood.tableGroups = true;
+      understood.roundTables = true;
+      understood.seatsPerRound = true;
+    }
+  }
+  if (headTable) {
+    spec.headTable = true;
+    if (headTableSeats !== null) spec.headTableSeats = headTableSeats;
+    understood.headTable = true;
+  }
+  if (stagePosition !== null) {
+    spec.stagePosition = stagePosition;
+    if (stageSize !== null) spec.stageSize = stageSize;
+    understood.stagePosition = true;
+  }
+  if (screen) {
+    spec.screen = true;
+    understood.screen = true;
+  }
+  if (auctionArea) {
+    spec.auctionArea = true;
+    understood.auctionArea = true;
+  }
+  if (entrancePosition !== null) {
+    spec.entrancePosition = entrancePosition;
+    understood.entrancePosition = true;
+  }
+  if (vipNames.length > 0) spec.vipNames = vipNames;
   // When the host named round tables but said nothing about long
   // ones, the long-table default must NOT leak in: the standard
   // hall's 2 long tables only fit beside 8 round tables or fewer,
@@ -329,12 +664,36 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
     if (unparsed.length > 200) unparsed = unparsed.slice(0, 200).trim();
   }
 
-  return { spec, understood, unparsed, guestCount, suggestCinema, stageMentioned };
+  const capacityNote = capacityNoteFor(spec, guestCount);
+
+  return { spec, understood, unparsed, guestCount, suggestCinema, stageMentioned, contradictions, capacityNote, unsupported };
 }
 
 /** Total seats a spec draws (round + long). */
 export function hallSpecSeatTotal(spec: HallSpec): number {
-  return spec.roundTables * spec.seatsPerRound + spec.longTables * spec.seatsPerLong;
+  const round = spec.tableGroups
+    ? spec.tableGroups.reduce((n, g) => n + g.count * g.seats, 0)
+    : spec.roundTables * spec.seatsPerRound;
+  const head = spec.headTable ? spec.headTableSeats ?? 12 : 0;
+  return round + spec.longTables * spec.seatsPerLong + head;
+}
+
+/**
+ * v2.6 (P1-1): capacity vs the mentioned guest count, for the review
+ * screen. Null when they agree (within 10%) or no guest count was
+ * mentioned — the mismatch is the host's most expensive mistake.
+ */
+export function capacityNoteFor(spec: HallSpec, guestCount: number | null): string | null {
+  if (guestCount === null) return null;
+  const seats = hallSpecSeatTotal(spec);
+  if (seats === 0) return null;
+  if (guestCount > seats * 1.1) {
+    return `Your tables seat ${seats} — you mentioned ${guestCount} guests. Add tables or seats per table.`;
+  }
+  if (guestCount < seats * 0.6) {
+    return `Your tables seat ${seats} — you mentioned only ${guestCount} guests. Fewer tables would fit the room better.`;
+  }
+  return null;
 }
 
 /**

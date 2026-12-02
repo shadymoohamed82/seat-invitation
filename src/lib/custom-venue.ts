@@ -200,6 +200,35 @@ export function validateHallSpec(spec: HallSpec): string[] {
   if (!n(spec.seatsPerRound) || !Number.isInteger(spec.seatsPerRound) || spec.seatsPerRound < 6 || spec.seatsPerRound > 12) {
     problems.push("Round tables hold 6 to 12 seats.");
   }
+  // v2.6 (P1-1): mixed table groups — each group is a count of
+  // tables at one size. The group totals must agree with the scalar
+  // summary, and every group size must be drawable (6–12 seats).
+  if (spec.tableGroups) {
+    if (!Array.isArray(spec.tableGroups) || spec.tableGroups.length === 0) {
+      problems.push("Table groups must list at least one group.");
+    } else {
+      for (const g of spec.tableGroups) {
+        if (!Number.isInteger(g.count) || g.count < 1 || g.count > MAX_ROUND_TABLES) {
+          problems.push("Each table group must hold 1 to 30 tables.");
+        }
+        if (!Number.isInteger(g.seats) || g.seats < 6 || g.seats > 12) {
+          problems.push("Round tables hold 6 to 12 seats.");
+        }
+      }
+      const total = spec.tableGroups.reduce((n, g) => n + g.count, 0);
+      if (total > MAX_ROUND_TABLES) {
+        problems.push(`Round tables must be between 0 and ${MAX_ROUND_TABLES}.`);
+      }
+    }
+  }
+  // v2.6 (P1-1): a head table is a long table at the front — 6 to 20
+  // seats, even (seats run down both sides).
+  if (spec.headTable) {
+    const hs = spec.headTableSeats ?? 12;
+    if (!Number.isInteger(hs) || hs < 6 || hs > 20) {
+      problems.push("A head table holds 6 to 20 seats.");
+    }
+  }
   if (!n(spec.longTables) || !Number.isInteger(spec.longTables) || spec.longTables < 0 || spec.longTables > MAX_LONG_TABLES) {
     problems.push(`Long tables must be 0 to ${MAX_LONG_TABLES}.`);
   }
@@ -261,7 +290,10 @@ export function validateHallSpec(spec: HallSpec): string[] {
     const rows = Math.ceil(spec.roundTables / cols);
     const scale = roundTableScale(spec.roundTables);
     const ys = rowYs(rows, scale);
-    if (ys[ys.length - 1] + roundHalfHeightPct(scale) > 94) {
+    // v2.6: a head table at the front pushes the round rows down by
+    // the head table's height plus a gap — the fit check must count it.
+    const headOffset = spec.headTable ? 10 : 0;
+    if (ys[ys.length - 1] + headOffset + roundHalfHeightPct(scale) > 94) {
       problems.push("This hall does not fit — too many round tables for the room.");
     }
   }
@@ -273,8 +305,14 @@ export function validateHallSpec(spec: HallSpec): string[] {
  * touches the database: shape rules + checkLayout at every rendered
  * width, with the dance-floor feature only when the layout shows one.
  * Returns human-readable reasons (empty = the map is clean).
+ * v2.6: kind "row" is allowed (theatre rows), and a layout may carry
+ * its own feature list (stage/screen/auction/paths) to check against
+ * instead of the round-hall defaults.
  */
-export function validateCustomLayout(tables: TableSpec[]): string[] {
+export function validateCustomLayout(
+  tables: TableSpec[],
+  features?: HallFeature[],
+): string[] {
   const problems: string[] = [];
   if (!Array.isArray(tables) || tables.length === 0) {
     return ["A hall needs at least one table."];
@@ -288,7 +326,7 @@ export function validateCustomLayout(tables: TableSpec[]): string[] {
     }
     if (labels.has(t.label)) problems.push(`Two tables are called ${t.label}.`);
     labels.add(t.label);
-    if (t.kind !== "round" && t.kind !== "long") {
+    if (t.kind !== "round" && t.kind !== "long" && t.kind !== "row") {
       problems.push(`Table ${t.label} has an unknown shape.`);
       continue;
     }
@@ -313,8 +351,10 @@ export function validateCustomLayout(tables: TableSpec[]): string[] {
   const danceFloor = !tables.some((t) =>
     tableOverlapsDanceFloor(t),
   );
+  const featureList =
+    features ?? layoutFeatures(danceFloor);
   for (const w of CUSTOM_LAYOUT_WIDTHS) {
-    const failures = checkLayout(tables, w, layoutFeatures(danceFloor));
+    const failures = checkLayout(tables, w, featureList);
     for (const f of failures) problems.push(`${f} (at ${w}px)`);
   }
   return problems;
@@ -352,6 +392,32 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
   const xs = spec.roundTables === 1 ? [50] : COLUMN_X[cols];
   const rows = spec.roundTables === 0 ? 0 : Math.ceil(spec.roundTables / cols);
   const ys = rowYs(rows, scale);
+  // v2.6 (P1-1): a head table is drawn FIRST, at the front — a long
+  // table lying along the top of the hall — and the round rows start
+  // 10% lower so nothing sits on it. Its seat count is rounded down
+  // to even, like every long table.
+  if (spec.headTable) {
+    const headSeats = (spec.headTableSeats ?? 12) % 2 === 0 ? (spec.headTableSeats ?? 12) : (spec.headTableSeats ?? 12) - 1;
+    n++;
+    tables.push({
+      label: `T-${String(n).padStart(2, "0")}`,
+      kind: "long",
+      x: 50,
+      y: 12,
+      vip: true,
+      seats: headSeats,
+      hPct: longTableHeightPct(headSeats),
+      orient: "h",
+      displayName: "Head Table",
+    });
+    for (let i = 0; i < ys.length; i++) ys[i] += 10;
+    notes.push("The head table sits at the front of the hall, facing the room.");
+  }
+  // v2.6 (P1-1): mixed table groups — the round tables are drawn
+  // group by group, each group at its own size, in reading order.
+  const roundSizes: number[] = spec.tableGroups
+    ? spec.tableGroups.flatMap((g) => Array.from({ length: g.count }, () => g.seats))
+    : Array.from({ length: spec.roundTables }, () => spec.seatsPerRound);
   for (let i = 0; i < spec.roundTables; i++) {
     const r = Math.floor(i / cols);
     const c = i % cols;
@@ -362,7 +428,7 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
       x: xs[c],
       y: ys[r],
       vip: i < spec.vipTables,
-      seats: spec.seatsPerRound,
+      seats: roundSizes[i] ?? spec.seatsPerRound,
       ...(scale !== 1 ? { scale } : {}),
     });
   }
@@ -432,7 +498,13 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
   }
   // The generator proves its own map: a failing layout is a generator
   // bug, caught here — never a map the host sees.
-  const failures = validateCustomLayout(tables);
+  // v2.6: a hall with a head table has no stage bar in the same spot —
+  // the head table IS the front of the room — so the gate checks it
+  // against the entrance (and the dance floor) only, not the stage.
+  const gateFeatures: HallFeature[] = spec.headTable
+    ? [ENTRANCE_FEATURE, ...(danceFloor ? [DANCE_FLOOR_FEATURE] : [])]
+    : layoutFeatures(danceFloor);
+  const failures = validateCustomLayout(tables, gateFeatures);
   if (failures.length > 0) {
     throw new Error(
       `This hall does not fit — ${failures[0]}`,
@@ -530,4 +602,269 @@ export function nextFreeSlot(tables: TableSpec[]): { x: number; y: number } | nu
   const slot = { x: xs[c], y: ys[r] };
   if (taken.has(`${slot.x},${slot.y}`)) return null;
   return slot;
+}
+
+/* ==================================================================
+ * v2.6 (P0-5) — the five new hall types.
+ *
+ * Each type is a shape + a feature set + a segment story, drawn by a
+ * generator through the SAME checkLayout gate as every other map — a
+ * failing layout never ships. Feature geometry (stage, screen,
+ * auction area, head table, paths, trees) is first-class data on the
+ * venue row, not a label: the 3D view and the map render from it.
+ * Every generator is proved by tests/hall-types.test.ts at all four
+ * rendered widths (560/358/326/256px).
+ * ================================================================== */
+
+export type HallType = "gala" | "cabaret" | "theatre" | "garden" | "banquet";
+
+export interface HallTypeLayout {
+  tables: TableSpec[];
+  features: HallFeature[];
+  danceFloor: boolean;
+  notes: string[];
+}
+
+/**
+ * Straight rows for the Theatre type (P1-1 rows generator).
+ * Rows are labelled A, B, C… from the stage; the first `vipRows` are
+ * VIP (speakers / front rows) and the LAST row is the accessible row
+ * near the entrance. Straight rows have no arc sag, so 15 rows × 20
+ * seats = 300 fits between the stage (y 9) and the entrance (y 94.5)
+ * at a 5.6% pitch — proved by checkLayout, not assumed.
+ */
+export function generateRowsLayout(
+  rows = 15,
+  seatsPerRow = 20,
+  vipRows = 2,
+): TableSpec[] {
+  if (!Number.isInteger(rows) || rows < 1 || rows > 15) {
+    throw new Error("A theatre holds 1 to 15 rows.");
+  }
+  if (!Number.isInteger(seatsPerRow) || seatsPerRow < 4 || seatsPerRow > 20) {
+    throw new Error("A theatre row holds 4 to 20 seats.");
+  }
+  if (!Number.isInteger(vipRows) || vipRows < 0 || vipRows > rows) {
+    throw new Error("VIP rows must be between 0 and the number of rows.");
+  }
+  const labels = "ABCDEFGHIJKLMNO".split("");
+  const y0 = 13;
+  const pitch = 5.6;
+  const tables: TableSpec[] = labels.slice(0, rows).map((label, i) => ({
+    label,
+    kind: "row" as const,
+    x: 50,
+    y: y0 + i * pitch,
+    vip: i < vipRows,
+    seats: seatsPerRow,
+    straight: true,
+    ...(i === rows - 1 ? { accessible: true } : {}),
+  }));
+  const features: HallFeature[] = [
+    { label: "STAGE", x0: 20, x1: 80, y0: 2, y1: 7 },
+    { label: "SCREEN", x0: 35, x1: 65, y0: 2, y1: 5 },
+    ENTRANCE_FEATURE,
+  ];
+  const failures = validateCustomLayout(tables, features);
+  if (failures.length > 0) {
+    throw new Error(`This hall does not fit — ${failures[0]}`);
+  }
+  return tables;
+}
+
+function roundTable(label: string, x: number, y: number, seats: number, opts?: { vip?: boolean; accessible?: boolean; displayName?: string }): TableSpec {
+  return {
+    label,
+    kind: "round",
+    x,
+    y,
+    vip: opts?.vip ?? false,
+    seats,
+    ...(opts?.accessible ? { accessible: true } : {}),
+    ...(opts?.displayName ? { displayName: opts.displayName } : {}),
+  };
+}
+
+/** Gala — round tables + wide stage + auction area + named sponsor tables at the front. */
+export function generateGalaLayout(roundTables = 12, seatsPerRound = 10): HallTypeLayout {
+  const xs = [20, 50, 80];
+  const ys = [24, 42, 60, 78];
+  const tables: TableSpec[] = [];
+  for (let i = 0; i < roundTables; i++) {
+    const r = Math.floor(i / 3);
+    const c = i % 3;
+    tables.push(
+      roundTable(`T-${String(i + 1).padStart(2, "0")}`, xs[c], ys[r], seatsPerRound, {
+        vip: i < 2,
+        displayName: i === 0 ? "Sponsor Table 1" : i === 1 ? "Sponsor Table 2" : undefined,
+        accessible: r === 3,
+      }),
+    );
+  }
+  const features: HallFeature[] = [
+    { label: "STAGE", x0: 15, x1: 85, y0: 2, y1: 9 },
+    { label: "AUCTION", x0: 86, x1: 98, y0: 2, y1: 10 },
+    ENTRANCE_FEATURE,
+  ];
+  const failures = validateCustomLayout(tables, features);
+  if (failures.length > 0) throw new Error(`This hall does not fit — ${failures[0]}`);
+  return {
+    tables,
+    features,
+    danceFloor: false,
+    notes: ["Sponsor tables sit at the front, nearest the stage.", "The auction area is marked at the front right."],
+  };
+}
+
+/** Cabaret — round tables in arcs facing a wide stage + screen, performance floor, no dance floor. */
+export function generateCabaretLayout(): HallTypeLayout {
+  const positions: Array<[number, number]> = [
+    [25, 28], [50, 28], [75, 28],
+    [15, 48], [38, 48], [62, 48], [85, 48],
+    [25, 68], [50, 68], [75, 68],
+  ];
+  const tables = positions.map(([x, y], i) =>
+    roundTable(`T-${String(i + 1).padStart(2, "0")}`, x, y, 10, {
+      vip: i < 2,
+      accessible: y === 68,
+    }),
+  );
+  const features: HallFeature[] = [
+    { label: "STAGE", x0: 15, x1: 85, y0: 6, y1: 10 },
+    { label: "SCREEN", x0: 30, x1: 70, y0: 2, y1: 6 },
+    { label: "PERFORMANCE FLOOR", x0: 40, x1: 60, y0: 11, y1: 17 },
+    ENTRANCE_FEATURE,
+  ];
+  const failures = validateCustomLayout(tables, features);
+  if (failures.length > 0) throw new Error(`This hall does not fit — ${failures[0]}`);
+  return {
+    tables,
+    features,
+    danceFloor: false,
+    notes: ["Every table faces the stage — no table has its back to the show.", "The floor in front of the stage is a performance space, not a dance floor."],
+  };
+}
+
+/** Theatre / Auditorium — straight rows + stage + screen + VIP front rows, to 300. */
+export function generateTheatreLayout(rows = 15, seatsPerRow = 20): HallTypeLayout {
+  const tables = generateRowsLayout(rows, seatsPerRow, 2);
+  return {
+    tables,
+    features: [
+      { label: "STAGE", x0: 20, x1: 80, y0: 2, y1: 7 },
+      { label: "SCREEN", x0: 35, x1: 65, y0: 2, y1: 5 },
+      ENTRANCE_FEATURE,
+    ],
+    danceFloor: false,
+    notes: ["Straight rows facing the stage and main screen.", "Front rows are reserved for speakers.", "The back row is step-free, near the entrance."],
+  };
+}
+
+/** Garden / Outdoor — round clusters with paths, no walls, trees as soft markers, covered area. */
+export function generateGardenLayout(): HallTypeLayout {
+  const positions: Array<[number, number]> = [
+    [24, 26], [50, 22], [76, 26],
+    [18, 52], [50, 58], [82, 52],
+    [32, 82], [68, 82],
+  ];
+  const tables = positions.map(([x, y], i) =>
+    roundTable(`T-${String(i + 1).padStart(2, "0")}`, x, y, 10, {
+      accessible: y === 82,
+    }),
+  );
+  const features: HallFeature[] = [
+    { label: "COVERED AREA", x0: 35, x1: 65, y0: 2, y1: 9 },
+    { label: "TREES", x0: 2, x1: 10, y0: 14, y1: 26 },
+    { label: "TREES", x0: 90, x1: 98, y0: 14, y1: 26 },
+    { label: "PATH", x0: 44, x1: 56, y0: 70, y1: 94 },
+    ENTRANCE_FEATURE,
+  ];
+  const failures = validateCustomLayout(tables, features);
+  if (failures.length > 0) throw new Error(`This hall does not fit — ${failures[0]}`);
+  return {
+    tables,
+    features,
+    danceFloor: false,
+    notes: ["Tables sit in loose clusters with paths between them — no walls.", "Trees are soft markers, not walls."],
+  };
+}
+
+/** Banquet / Long-table — long tables only + one long head table at the front. */
+export function generateBanquetLayout(longTables = 4, seatsPerLong = 16): HallTypeLayout {
+  if (!Number.isInteger(longTables) || longTables < 1 || longTables > 4) {
+    throw new Error("A banquet holds 1 to 4 long tables.");
+  }
+  if (!Number.isInteger(seatsPerLong) || seatsPerLong < 6 || seatsPerLong > 20 || seatsPerLong % 2 !== 0) {
+    throw new Error("Long tables hold 6 to 20 seats, an even number.");
+  }
+  const headSeats = 12;
+  const tables: TableSpec[] = [
+    {
+      label: "T-01",
+      kind: "long",
+      x: 50,
+      y: 13,
+      vip: true,
+      seats: headSeats,
+      hPct: longTableHeightPct(headSeats),
+      orient: "h",
+      displayName: "Head Table",
+    },
+  ];
+  const ys = [32, 49, 66, 83];
+  for (let i = 0; i < longTables; i++) {
+    tables.push({
+      label: `T-${String(i + 2).padStart(2, "0")}`,
+      kind: "long",
+      x: 50,
+      y: ys[i],
+      vip: false,
+      seats: seatsPerLong,
+      hPct: longTableHeightPct(seatsPerLong),
+      orient: "h",
+      ...(i === longTables - 1 ? { accessible: true } : {}),
+    });
+  }
+  const features: HallFeature[] = [ENTRANCE_FEATURE];
+  const failures = validateCustomLayout(tables, features);
+  if (failures.length > 0) throw new Error(`This hall does not fit — ${failures[0]}`);
+  return {
+    tables,
+    features,
+    danceFloor: false,
+    notes: ["Long tables only — the head table sits at the front, facing the room."],
+  };
+}
+
+export const HALL_TYPE_GENERATORS: Record<HallType, () => HallTypeLayout> = {
+  gala: () => generateGalaLayout(),
+  cabaret: () => generateCabaretLayout(),
+  theatre: () => generateTheatreLayout(),
+  garden: () => generateGardenLayout(),
+  banquet: () => generateBanquetLayout(),
+};
+
+/**
+ * Segment-correct defaults a hall type pre-fills at creation (P0-5).
+ * Gala → private links, VIP-heavy (the picker already makes its front
+ * tables VIP). Theatre → a gated general link (a town hall spreads
+ * inside the company) with VIP front rows. Banquet → private links
+ * and host-assigned seating by default (the wedding rule: self-pick
+ * is a risk at a banquet, a relief at a company dinner).
+ */
+export const HALL_TYPE_DEFAULTS: Record<
+  HallType,
+  { linkMode: "private" | "general"; generalOpen: boolean; hostAssigned: boolean }
+> = {
+  gala: { linkMode: "private", generalOpen: false, hostAssigned: false },
+  cabaret: { linkMode: "private", generalOpen: false, hostAssigned: false },
+  theatre: { linkMode: "general", generalOpen: true, hostAssigned: false },
+  garden: { linkMode: "private", generalOpen: false, hostAssigned: false },
+  banquet: { linkMode: "private", generalOpen: false, hostAssigned: true },
+};
+
+export function hallTypeLayout(type: HallType): HallTypeLayout {
+  const gen = HALL_TYPE_GENERATORS[type];
+  if (!gen) throw new Error(`Unknown hall type: ${type}`);
+  return gen();
 }

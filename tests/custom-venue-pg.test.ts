@@ -58,7 +58,7 @@ function makePgCustomEvent(name: string): Event {
 
 describe("custom venues on the Postgres path", () => {
   it("migrates layout_json / is_custom and lists the four built-ins + custom rows", () => {
-    expect(listVenues().filter((v) => !v.isCustom)).toHaveLength(4);
+    expect(listVenues().filter((v) => !v.isCustom)).toHaveLength(9); // v2.6: 4 original + 5 hall types
     const venue = createCustomVenue({ name: "PG Hall", layout: LAYOUT, theme: THEME });
     expect(getVenue(venue.id)?.layoutJson).toEqual(LAYOUT);
     expect(getVenue(venue.id)?.isCustom).toBe(true);

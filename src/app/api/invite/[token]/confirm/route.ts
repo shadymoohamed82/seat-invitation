@@ -16,6 +16,9 @@ const confirmSchema = z.object({
   // v2.5 (A2): fewer people are coming than the invitation covers —
   // the party size shrinks to this number, explicitly.
   partyComing: z.number().int().min(1).max(20).optional(),
+  // v2.6 (P0-4): a structured access request — "entrance" (near the
+  // entrance) or "step-free" — stored as a flag, not a note.
+  accessRequest: z.enum(["entrance", "step-free"]).optional(),
 });
 
 export async function POST(
@@ -49,6 +52,7 @@ export async function POST(
       {
         answers: body.data.answers,
         partyComing: body.data.partyComing,
+        accessRequest: body.data.accessRequest,
       },
     );
     return json(result);

@@ -24,6 +24,7 @@ const event = (date: string): Event => ({
   doorPin: null,
   status: "active",
   createdAt: "2026-12-02T00:00:00.000Z",
+  numbersDeadline: null,
 });
 
 const guest: Guest = {
@@ -45,6 +46,7 @@ const guest: Guest = {
   phone: null,
   group: null,
   answers: null,
+  accessRequest: null,
 };
 
 describe("wallTimeToUtcIso", () => {

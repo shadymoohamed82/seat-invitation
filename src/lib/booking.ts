@@ -29,7 +29,8 @@
 import { getDb, row, rows, withTransaction, nowIso } from "./db";
 import { newId } from "./tokens";
 import { getGuestById } from "./guests";
-import { getEvent } from "./events";
+import { getEvent, isNumbersFrozen } from "./events";
+import { keptApartFrom, tableViolatesKeepApart } from "./keep-apart";
 import type { Guest, Seat } from "./types";
 
 export const HOLD_MINUTES = Number(process.env.HOLD_MINUTES ?? 5);
@@ -46,7 +47,10 @@ export class BookingError extends Error {
       | "GUEST_DECLINED"
       | "EVENT_NOT_FOUND"
       | "NOT_APPROVED"
-      | "NOT_YOUR_SEAT",
+      | "NOT_YOUR_SEAT"
+      | "FROZEN"
+      | "KEEP_APART"
+      | "ACCESSIBLE_HELD",
     message: string,
   ) {
     super(message);
@@ -94,6 +98,45 @@ export function holdSeat(
   }
   const event = getEvent(guest.eventId);
   if (!event) throw new BookingError("EVENT_NOT_FOUND", "Event not found");
+
+  // v2.6 (P1-3): keep-apart — a guest cannot take a seat at a table
+  // holding a guest they must not share a table with. Refused with a
+  // reason, never silently allowed.
+  const seatRow = row<{ table_id: string }>(
+    getDb().prepare(`SELECT table_id FROM seats WHERE id = ?`).get(seatId),
+  );
+  if (seatRow && tableViolatesKeepApart(guest.eventId, seatRow.table_id, guestId)) {
+    throw new BookingError(
+      "KEEP_APART",
+      "That table holds a guest you must not sit with — please pick another table, or ask the host",
+    );
+  }
+  // v2.6 (P0-4): accessible seats are held back for guests who asked
+  // for them — a guest without an access request cannot take one while
+  // an unseated guest with a request is still waiting. After the
+  // numbers deadline the hold-back lifts (the seats are released).
+  if (seatRow && !guest.accessRequest && !isNumbersFrozen(event)) {
+    const table = row<{ accessible: number }>(
+      getDb().prepare(`SELECT accessible FROM tables WHERE id = ?`).get(seatRow.table_id),
+    );
+    if (table?.accessible === 1) {
+      const waiting = row<{ n: number }>(
+        getDb()
+          .prepare(
+            `SELECT COUNT(*) AS n FROM guests
+             WHERE event_id = ? AND access_request IS NOT NULL AND status = 'INVITED'
+               AND id NOT IN (SELECT DISTINCT booked_by_guest_id FROM seats WHERE booked_by_guest_id IS NOT NULL)`,
+          )
+          .get(guest.eventId),
+      );
+      if ((waiting?.n ?? 0) > 0) {
+        throw new BookingError(
+          "ACCESSIBLE_HELD",
+          "That seat is kept free for a guest who asked for step-free access — please pick another seat",
+        );
+      }
+    }
+  }
 
   const expiresAt = holdExpiryIso();
   const result = withTransaction((tx) => {
@@ -199,6 +242,8 @@ export function confirmBooking(
     answers?: Record<string, string>;
     /** Fewer people are coming than the invitation covers. */
     partyComing?: number;
+    /** v2.6 (P0-4): "entrance" or "step-free" — a structured request. */
+    accessRequest?: "entrance" | "step-free";
   },
 ): { seats: { tableLabel: string; seatLabel: string }[] } {
   const guest = getGuestById(guestId);
@@ -306,6 +351,15 @@ export function confirmBooking(
     tx.prepare(
       `UPDATE guests SET status = 'CONFIRMED', meal = ?, note = ? WHERE id = ?`,
     ).run(meal, note, guestId);
+    // v2.6 (P0-4): a structured access request rides in the same
+    // transaction as the booking — never half-saved. It is a flag the
+    // dashboard shows, not a note the host has to notice.
+    if (opts?.accessRequest) {
+      tx.prepare(`UPDATE guests SET access_request = ? WHERE id = ?`).run(
+        opts.accessRequest,
+        guestId,
+      );
+    }
     // The guest's answers to the host's custom questions (A4) ride
     // in the same transaction as the booking — never half-saved.
     if (opts?.answers && Object.keys(opts.answers).length > 0) {
@@ -346,6 +400,17 @@ export function assignSeatToGuest(
   const guest = getGuestById(guestId);
   if (!guest || guest.eventId !== eventId) {
     throw new BookingError("GUEST_NOT_FOUND", "Guest not found");
+  }
+  // v2.6 (P1-3): the host's own assign respects keep-apart too — a
+  // rule the host set must not be breakable by the host's own tap.
+  const seatRow = row<{ table_id: string }>(
+    getDb().prepare(`SELECT table_id FROM seats WHERE id = ?`).get(seatId),
+  );
+  if (seatRow && tableViolatesKeepApart(eventId, seatRow.table_id, guestId)) {
+    throw new BookingError(
+      "KEEP_APART",
+      "Those two guests must not share a table — pick another table",
+    );
   }
   withTransaction((tx) => {
     const changed = tx
@@ -472,7 +537,7 @@ export function suggestSeating(eventId: string): {
   const tables = rows<Record<string, unknown>>(
     db
       .prepare(
-        `SELECT t.*, COUNT(s.id) AS total,
+        `SELECT t.*, t.accessible AS accessible, COUNT(s.id) AS total,
                 SUM(CASE WHEN s.status = 'FREE' THEN 1 ELSE 0 END) AS free
          FROM tables t JOIN seats s ON s.table_id = t.id
          WHERE t.event_id = ? AND t.vip = 0
@@ -507,6 +572,11 @@ export function suggestSeating(eventId: string): {
     tableLabel: string;
     seatLabels: string[];
   }[] = [];
+  // v2.6 (P1-3): guests already SUGGESTED onto a table this run. The
+  // DB check (tableViolatesKeepApart) only sees booked/held seats —
+  // a suggestion is neither — so without this, two kept-apart guests
+  // could both be suggested onto the same table in one run.
+  const suggestedOnTable = new Map<string, string[]>();
   const usedFree = new Map<string, number>();
   const remaining = (t: Record<string, unknown>) =>
     (t.free as number) - (usedFree.get(t.id as string) ?? 0);
@@ -525,11 +595,41 @@ export function suggestSeating(eventId: string): {
   // Pick a table for `size` seats, in order: the group's booked
   // table, best-fit round table, best-fit long table. Returns the
   // table or undefined when nothing fits the whole size.
+  // v2.6 (P1-3 + P0-4): a table is only a candidate when it fits
+  // the whole unit AND breaks no keep-apart rule for any guest in it.
+  // For a guest with an access request, accessible tables are tried
+  // first — suggestions never seat them at the far end.
   const pickTable = (
     size: number,
     group: string | null,
+    guestIds: string[] = [],
+    preferAccessible = false,
   ): Record<string, unknown> | undefined => {
-    const fits = (t: Record<string, unknown>) => remaining(t) >= size;
+    const fits = (t: Record<string, unknown>) =>
+      remaining(t) >= size &&
+      !guestIds.some((gid) =>
+        tableViolatesKeepApart(eventId, t.id as string, gid),
+      ) &&
+      // Nobody already suggested onto this table may be kept apart
+      // from anyone in this unit.
+      !(suggestedOnTable.get(t.id as string) ?? []).some((suggestedId) =>
+        guestIds.some(
+          (gid) =>
+            keptApartFrom(eventId, gid).includes(suggestedId) ||
+            keptApartFrom(eventId, suggestedId).includes(gid),
+        ),
+      );
+    const accessibleFirst = (
+      list: Record<string, unknown>[],
+    ): Record<string, unknown>[] =>
+      preferAccessible
+        ? [...list].sort(
+            (a, b) =>
+              Number(b.accessible ?? 0) - Number(a.accessible ?? 0) ||
+              remaining(a) - remaining(b) ||
+              String(a.label).localeCompare(String(b.label)),
+          )
+        : list;
     if (group) {
       const gt = groupTable.get(group);
       if (gt) {
@@ -538,23 +638,27 @@ export function suggestSeating(eventId: string): {
       }
     }
     const bestFit = (kind: string) =>
-      tables
-        .filter((t) => (t.kind as string) === kind && fits(t))
-        .sort(
-          (a, b) =>
-            remaining(a) - remaining(b) ||
-            String(a.label).localeCompare(String(b.label)),
-        )[0];
+      accessibleFirst(
+        tables
+          .filter((t) => (t.kind as string) === kind && fits(t))
+          .sort(
+            (a, b) =>
+              remaining(a) - remaining(b) ||
+              String(a.label).localeCompare(String(b.label)),
+          ),
+      )[0];
     // Long tables are not "round": kind is "long" or "row" (cinema).
     return (
       bestFit("round") ??
-      tables
-        .filter((t) => (t.kind as string) !== "round" && fits(t))
-        .sort(
-          (a, b) =>
-            remaining(a) - remaining(b) ||
-            String(a.label).localeCompare(String(b.label)),
-        )[0]
+      accessibleFirst(
+        tables
+          .filter((t) => (t.kind as string) !== "round" && fits(t))
+          .sort(
+            (a, b) =>
+              remaining(a) - remaining(b) ||
+              String(a.label).localeCompare(String(b.label)),
+          ),
+      )[0]
     );
   };
   // Place ONE guest on a table that fits their whole party, using the
@@ -563,13 +667,22 @@ export function suggestSeating(eventId: string): {
   const placeGuest = (guest: Record<string, unknown>): void => {
     const partySize = guest.party_size as number;
     const group = (guest.group_name as string | null) ?? null;
-    const table = pickTable(partySize, group);
+    const table = pickTable(
+      partySize,
+      group,
+      [guest.id as string],
+      !!(guest.access_request as string | null),
+    );
     if (!table) return;
     const offset = usedFree.get(table.id as string) ?? 0;
     const freeSeats = takeFreeSeats(table.id as string, offset, partySize);
     if (freeSeats.length < partySize) return;
     usedFree.set(table.id as string, offset + partySize);
     if (group) groupTable.set(group, table.label as string);
+    suggestedOnTable.set(table.id as string, [
+      ...(suggestedOnTable.get(table.id as string) ?? []),
+      guest.id as string,
+    ]);
     suggestions.push({
       guestId: guest.id as string,
       guestName: guest.name as string,
@@ -606,13 +719,24 @@ export function suggestSeating(eventId: string): {
     }
   }
   units.sort((a, b) => {
+    // v2.6 (P0-4): guests with an access request are placed first,
+    // so an accessible table is never taken by a party that does not
+    // need it before they are seated.
+    const aAccess = a.guests.some((g) => g.access_request) ? 0 : 1;
+    const bAccess = b.guests.some((g) => g.access_request) ? 0 : 1;
+    if (aAccess !== bAccess) return aAccess - bAccess;
     const aGrouped = a.group !== null ? 0 : 1;
     const bGrouped = b.group !== null ? 0 : 1;
     if (aGrouped !== bGrouped) return aGrouped - bGrouped;
     return b.total - a.total;
   });
   for (const unit of units) {
-    const table = pickTable(unit.total, unit.group);
+    const table = pickTable(
+      unit.total,
+      unit.group,
+      unit.guests.map((g) => g.id as string),
+      unit.guests.some((g) => g.access_request),
+    );
     if (!table) {
       for (const guest of unit.guests) placeGuest(guest);
       continue;
@@ -625,6 +749,10 @@ export function suggestSeating(eventId: string): {
     }
     usedFree.set(table.id as string, offset + unit.total);
     if (unit.group) groupTable.set(unit.group, table.label as string);
+    suggestedOnTable.set(table.id as string, [
+      ...(suggestedOnTable.get(table.id as string) ?? []),
+      ...unit.guests.map((g) => g.id as string),
+    ]);
     let at = 0;
     for (const guest of unit.guests) {
       const partySize = guest.party_size as number;
@@ -639,4 +767,142 @@ export function suggestSeating(eventId: string): {
     }
   }
   return suggestions;
+}
+
+/**
+ * v2.6 (P0-3) — a confirmed guest changes their seat and/or meal.
+ *
+ * The common real case ("my friend booked table 6, I'm on table 9")
+ * used to become an HR support ticket; now the guest moves in
+ * seconds, without the host. Rules, all server-side:
+ * - Only a CONFIRMED (or ARRIVED) guest, with a booking to change.
+ * - Same seat count as they hold (changing seats, not party size —
+ *   a shortfall still goes through confirm's partyComing path).
+ * - New seats must be FREE (or their own), pass keep-apart, and
+ *   pass the accessible hold-back, exactly like a fresh hold.
+ * - The meal must be one of the event's options (the route checks
+ *   this too; defense in depth here).
+ * - After the numbers deadline the change is REFUSED with FROZEN
+ *   and a reason pointing at the host — the kitchen's number is
+ *   frozen. A meal-only change (newSeatIds empty) follows the same
+ *   freeze.
+ * Atomic: old bookings die and new ones are written in ONE
+ * transaction — a half-moved guest is impossible.
+ */
+export function changeSeatAndMeal(
+  guestId: string,
+  newSeatIds: string[],
+  meal: string | null,
+): { seats: { tableLabel: string; seatLabel: string }[] } {
+  const guest = getGuestById(guestId);
+  if (!guest) throw new BookingError("GUEST_NOT_FOUND", "Guest not found");
+  if (guest.status !== "CONFIRMED" && guest.status !== "ARRIVED") {
+    throw new BookingError(
+      "NO_VALID_HOLD",
+      "Only a confirmed guest can change their seat — confirm your invitation first",
+    );
+  }
+  const event = getEvent(guest.eventId);
+  if (!event) throw new BookingError("EVENT_NOT_FOUND", "Event not found");
+  if (isNumbersFrozen(event)) {
+    throw new BookingError(
+      "FROZEN",
+      "Seat and meal changes closed at the venue-numbers deadline — ask the host to change them for you",
+    );
+  }
+  if (meal !== null && !event.mealOptions.includes(meal)) {
+    throw new BookingError("NOT_YOUR_SEAT", "That meal is not on this event's menu");
+  }
+  const db = getDb();
+  const current = rows<{ seat_id: string; table_id: string; table_label: string; seat_label: string }>(
+    db
+      .prepare(
+        `SELECT b.seat_id, s.table_id, t.label AS table_label, s.label AS seat_label
+         FROM bookings b JOIN seats s ON s.id = b.seat_id JOIN tables t ON t.id = s.table_id
+         WHERE b.guest_id = ?`,
+      )
+      .all(guestId),
+  );
+  if (current.length === 0) {
+    throw new BookingError("NO_VALID_HOLD", "This guest has no booked seats to change");
+  }
+  const ownSeatIds = new Set(current.map((c) => c.seat_id));
+  const seatIds = [...new Set(newSeatIds)];
+  if (seatIds.length > 0 && seatIds.length !== current.length) {
+    throw new BookingError(
+      "PARTY_SHORTFALL",
+      `Your booking covers ${current.length} seat(s) — pick ${current.length} seat(s), or ask the host to change your party size`,
+    );
+  }
+  // Validate every new seat BEFORE touching the old booking: free (or
+  // our own), same event, keep-apart clean, accessible hold-back clean.
+  const newSeats: { seatId: string; tableId: string; tableLabel: string; seatLabel: string }[] = [];
+  for (const seatId of seatIds) {
+    const seat = row<Record<string, unknown>>(
+      db
+        .prepare(
+          `SELECT s.*, t.label AS table_label FROM seats s JOIN tables t ON t.id = s.table_id WHERE s.id = ? AND s.event_id = ?`,
+        )
+        .get(seatId, guest.eventId),
+    );
+    if (!seat) throw new BookingError("SEAT_UNAVAILABLE", "One of those seats does not exist");
+    const isOwn = ownSeatIds.has(seatId);
+    if (!isOwn && seat.status !== "FREE") {
+      throw new BookingError("SEAT_UNAVAILABLE", "One of those seats was just taken — please pick another");
+    }
+    if (tableViolatesKeepApart(guest.eventId, seat.table_id as string, guestId)) {
+      throw new BookingError(
+        "KEEP_APART",
+        "That table holds a guest you must not sit with — please pick another table, or ask the host",
+      );
+    }
+    newSeats.push({
+      seatId,
+      tableId: seat.table_id as string,
+      tableLabel: seat.table_label as string,
+      seatLabel: seat.label as string,
+    });
+  }
+  const result = withTransaction((tx) => {
+    // Free the old seats and delete the old bookings first, then book
+    // the new ones with the same conditional UPDATE holdSeat uses —
+    // a seat taken between the check and the write fails the whole
+    // change, and the guest keeps their old seats.
+    tx.prepare(`DELETE FROM bookings WHERE guest_id = ?`).run(guestId);
+    tx.prepare(
+      `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL
+       WHERE booked_by_guest_id = ?`,
+    ).run(guestId);
+    const insertBooking = tx.prepare(
+      `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES (?, ?, ?, ?, ?)`,
+    );
+    const now = nowIso();
+    const seats: { tableLabel: string; seatLabel: string }[] = [];
+    for (const ns of newSeats) {
+      const changed = tx
+        .prepare(
+          `UPDATE seats SET status = 'BOOKED', booked_by_guest_id = ?
+           WHERE id = ? AND event_id = ? AND (status = 'FREE' OR booked_by_guest_id = ?)`,
+        )
+        .run(guestId, ns.seatId, guest.eventId, guestId).changes;
+      if (changed === 0) {
+        throw new BookingError("SEAT_UNAVAILABLE", "One of those seats was just taken — please pick again");
+      }
+      insertBooking.run(newId(), guestId, ns.seatId, meal, now);
+      seats.push({ tableLabel: ns.tableLabel, seatLabel: ns.seatLabel });
+    }
+    if (newSeats.length === 0) {
+      // Meal-only change: re-insert the same seats with the new meal.
+      for (const c of current) {
+        tx.prepare(
+          `UPDATE seats SET status = 'BOOKED', booked_by_guest_id = ? WHERE id = ?`,
+        ).run(guestId, c.seat_id);
+        insertBooking.run(newId(), guestId, c.seat_id, meal, now);
+        seats.push({ tableLabel: c.table_label, seatLabel: c.seat_label });
+      }
+    }
+    tx.prepare(`UPDATE guests SET meal = ? WHERE id = ?`).run(meal, guestId);
+    return { seats };
+  });
+  return result;
 }

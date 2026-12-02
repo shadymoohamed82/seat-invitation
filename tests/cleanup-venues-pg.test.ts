@@ -80,14 +80,19 @@ describe("cleanupLiveVerificationVenues on the Postgres path", () => {
     expect(cleanupLiveVerificationVenues()).toBe(0);
   });
 
-  it("leaves the four built-in venues untouched, including the demo's", () => {
+  it("leaves the nine built-in venues untouched, including the demo's", () => {
     cleanupLiveVerificationVenues();
     const builtins = listVenues().filter((v) => !v.isCustom);
     expect(builtins.map((v) => v.id).sort()).toEqual([
+      "banquet-hall",
+      "cabaret-hall",
+      "gala-hall",
+      "garden-hall",
       "garden-terrace",
       "grand-hall",
       "metropolitan-ballroom",
       "summit-hall",
+      "theatre-hall",
     ]);
     expect(getVenue("grand-hall")?.name).toBe("The Grand Hall");
   });

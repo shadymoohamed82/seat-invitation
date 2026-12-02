@@ -1,7 +1,10 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
-import { deleteEvent, getDeletedEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, eventStats, publicEvent } from "@/lib/events";
+import { deleteEvent, getDeletedEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, setNumbersDeadline, eventStats, publicEvent } from "@/lib/events";
+import { listKeepApart } from "@/lib/keep-apart";
+import { listLinkResends } from "@/lib/guests";
+import { getDeputy } from "@/lib/host-recovery";
 import { listGuests } from "@/lib/guests";
 import { getVenue } from "@/lib/venues";
 import { getHostSecretHash, isHostRequest } from "@/lib/host-auth";
@@ -38,6 +41,15 @@ const settingsSchema = z.object({
     .regex(/^\d{4,8}$/, "A door PIN is 4 to 8 digits")
     .nullable()
     .optional(),
+  // v2.6 (P1-4): venue-numbers deadline (ISO date-time, null clears
+  // it). Moving it names the confirmed guests it affects.
+  numbersDeadline: z
+    .string()
+    .refine((v) => !Number.isNaN(new Date(v).getTime()), {
+      message: "That deadline is not a valid date and time.",
+    })
+    .nullable()
+    .optional(),
   // v2.5 (A9): the host's explicit "yes, delete it anyway" for a meal
   // option guests already chose.
   confirmMealRemoval: z.boolean().optional(),
@@ -71,6 +83,12 @@ export async function GET(
       seats: listSeats(id),
       stats: host ? eventStats(id) : null,
       guests: host ? listGuests(id) : [],
+      // v2.6: host-only extras — keep-apart rules, link-resend
+      // requests and the deputy, for the dashboard. Never in the
+      // public (non-host) response.
+      keepApart: host ? listKeepApart(id) : [],
+      resends: host ? listLinkResends(id) : [],
+      deputy: host ? getDeputy(id) : null,
       host,
       layoutLocked: isVenueLayoutLocked(id),
       // v2.5 (B): the door page needs to know a PIN is set (never the
@@ -130,9 +148,17 @@ export async function PATCH(
     // Settings screen can show the time-change notice (who is told).
     const dateChanged =
       body.data.date !== undefined && body.data.date !== current.date;
-    const { confirmMealRemoval: _confirm, ...patch } = body.data;
-    const event = updateEventSettings(id, patch);
-    return json({ event: publicEvent(event), dateChanged });
+    const { confirmMealRemoval: _confirm, numbersDeadline, ...patch } = body.data;
+    let event = updateEventSettings(id, patch);
+    // v2.6 (P1-4): moving the deadline names the confirmed guests
+    // it affects, so Settings can warn specifically.
+    let affectedGuests: { guestId: string; guestName: string }[] | undefined;
+    if (numbersDeadline !== undefined) {
+      const moved = setNumbersDeadline(id, numbersDeadline);
+      event = moved.event;
+      affectedGuests = moved.affected;
+    }
+    return json({ event: publicEvent(event), dateChanged, affectedGuests });
   } catch (err) {
     return handleError(err);
   }

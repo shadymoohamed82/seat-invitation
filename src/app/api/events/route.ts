@@ -74,6 +74,13 @@ const createSchema = z.object({
   mealOptionsAr: mealOptionsArSchema.optional(),
   // Short welcome text shown on the guest's invitation.
   inviteText: inviteTextSchema.optional(),
+  // v2.6 (P1-4): venue-numbers deadline (ISO date-time).
+  numbersDeadline: z
+    .string()
+    .refine((v) => !Number.isNaN(new Date(v).getTime()), {
+      message: "That deadline is not a valid date and time.",
+    })
+    .optional(),
 }).refine((v) => !!v.venueId !== !!v.customVenue, {
   message: "Pick a venue — a saved hall, or describe your own.",
 });
@@ -103,7 +110,7 @@ export async function POST(req: NextRequest) {
       venueId = venue.id;
     }
     if (!venueId) return errorResponse("Pick a venue — a saved hall, or describe your own.", 400);
-    const { event, hostSecret } = createEventWithHostSecret({
+    const { event, hostSecret, recoveryCode } = createEventWithHostSecret({
       name: body.data.name,
       date: body.data.date,
       venueId,
@@ -111,11 +118,14 @@ export async function POST(req: NextRequest) {
       mealOptions: body.data.mealOptions,
       mealOptionsAr: body.data.mealOptionsAr,
       inviteText: body.data.inviteText,
+      numbersDeadline: body.data.numbersDeadline ?? null,
     });
     // The host secret is returned ONCE, with the event. The host must
     // save the link now — only its hash is stored (see host-auth.ts).
+    // v2.6 (P0-1): the recovery code rides with it, also shown once —
+    // it is the host's way back in when the link is lost.
     return json(
-      { event: publicEvent(event), hostSecret, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
+      { event: publicEvent(event), hostSecret, recoveryCode, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
       201,
     );
   } catch (err) {

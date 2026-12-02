@@ -34,14 +34,14 @@ export async function POST(
     );
   }
   try {
-    const { event, hostSecret } = duplicateEvent(id, {
+    const { event, hostSecret, recoveryCode } = duplicateEvent(id, {
       name: body.data.name,
       date: body.data.date,
       withGuests: body.data.withGuests,
     });
     // Like creation, the host secret is returned ONCE, with the event.
     return json(
-      { event: publicEvent(event), hostSecret, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
+      { event: publicEvent(event), hostSecret, recoveryCode, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
       201,
     );
   } catch (err) {
