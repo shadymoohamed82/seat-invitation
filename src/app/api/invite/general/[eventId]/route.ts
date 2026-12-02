@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { registerGeneralGuest } from "@/lib/guests";
-import { getEvent } from "@/lib/events";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { getEvent, getDeletedEvent } from "@/lib/events";
+import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { nameSchema } from "@/lib/sanitize";
 
 const registerSchema = z.object({ name: nameSchema });
@@ -18,7 +18,15 @@ export async function POST(
   if (!body.ok) return body.response;
   try {
     const event = getEvent(eventId);
-    if (!event) return errorResponse("Event not found", 404);
+    if (!event) {
+      // v2.4 (item 5): the general link carries the event id in the
+      // URL, so the tombstone is looked up by event id — a guest
+      // opening a spreading link to a deleted event hears that the
+      // host deleted it, not "Event not found".
+      const tombstone = getDeletedEvent(eventId);
+      if (tombstone) return eventDeletedResponse(tombstone.eventName);
+      return errorResponse("Event not found", 404);
+    }
     const guest = registerGeneralGuest(eventId, body.data.name);
     return json({ guest, token: guest.token }, 201);
   } catch (err) {

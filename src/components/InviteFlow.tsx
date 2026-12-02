@@ -43,6 +43,9 @@ export default function InviteFlow({ token }: { token: string }) {
   const { resolvedTheme } = useTheme();
   const [data, setData] = useState<InviteData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // v2.4 (item 5): the host deleted this event — the invite GET
+  // answers 410 with the event name, and this screen says so plainly.
+  const [deleted, setDeleted] = useState<{ eventName: string } | null>(null);
   const [step, setStep] = useState<Step>("invite");
   const [meal, setMeal] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -72,10 +75,24 @@ export default function InviteFlow({ token }: { token: string }) {
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/invite/${token}`, { cache: "no-store" });
-      if (!res.ok) throw new Error(dict.error);
+      if (!res.ok) {
+        // v2.4 (item 5): 410 means the host deleted the event — the
+        // body carries the event name for the deleted screen. Every
+        // other failure stays the generic error.
+        if (res.status === 410) {
+          const body = await res.json().catch(() => null);
+          setDeleted({
+            eventName:
+              typeof body?.eventName === "string" ? body.eventName : "",
+          });
+          return;
+        }
+        throw new Error(dict.error);
+      }
       const next: InviteData = await res.json();
       setData(next);
       setError(null);
+      setDeleted(null);
       if (next.guest.status === "DECLINED") setStep("declined");
       else if (next.guest.status === "CONFIRMED" || next.guest.status === "ARRIVED") {
         setStep("card");
@@ -108,6 +125,12 @@ export default function InviteFlow({ token }: { token: string }) {
         const res = await fetch(`/api/invite/${token}/version`, {
           cache: "no-store",
         });
+        // v2.4 (item 5): 410 means the host deleted the event while
+        // this page was open — reload so the deleted screen shows.
+        if (res.status === 410) {
+          await load();
+          return;
+        }
         if (!res.ok) return;
         const { version, guestStatus } = await res.json();
         if (versionRef.current === null) {
@@ -207,7 +230,19 @@ export default function InviteFlow({ token }: { token: string }) {
         return;
       }
       await load();
-      setStep("confirm");
+      // v2.4 (item 1): a party of N holds N seats before confirming.
+      // The old code jumped to the confirm step after the FIRST hold,
+      // so a 2-seat guest was asked for 1 seat and booked 1. Now the
+      // guest stays on the map until held + already-booked (a VIP's
+      // reserved seats count — holdSeat counts them server-side too)
+      // reaches the party size; only then does the confirm step open.
+      // A 1-seat guest's flow is unchanged: one tap → confirm.
+      // myHeld/myBooked below are the pre-hold values from this
+      // render; the hold just made adds exactly one held seat.
+      const heldAfter = myHeld.length + 1 + myBooked.length;
+      if (heldAfter >= (data?.guest.partySize ?? 1)) {
+        setStep("confirm");
+      }
     } finally {
       setBusy(false);
     }
@@ -285,6 +320,29 @@ export default function InviteFlow({ token }: { token: string }) {
     setStep("map");
   }, [dict.holdExpiredTitle, dict.holdExpiredWhy, dict.holdExpiredNext, load]);
 
+  if (deleted) {
+    // v2.4 (item 5): the host deleted this event. Plain language,
+    // in the guest's language, with the event name when known — never
+    // "An error occurred".
+    return (
+      <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
+        <div className="flex justify-end">
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
+        </div>
+        <p className="font-serif mt-10 text-3xl font-semibold">
+          {dict.eventDeletedTitle}
+        </p>
+        {deleted.eventName && (
+          <p className="mt-4 text-sm opacity-80">
+            {dict.eventDeletedWhy.replace("{name}", deleted.eventName)}
+          </p>
+        )}
+      </main>
+    );
+  }
   if (error && !data) {
     return (
       <main className="mx-auto max-w-xl px-4 pt-16 text-center">
@@ -317,10 +375,14 @@ export default function InviteFlow({ token }: { token: string }) {
   // The theme the host picked in Settings wins; otherwise the venue's
   // own theme. Never venue.theme directly (see lib/types.ts).
   const theme = effectiveTheme(event, venue, resolvedTheme === "dark");
-  const confirmSeats =
-    guest.mode === "assigned"
-      ? seatsSummary
-      : myHeld.map((s) => seatLabelOf(s)).join(", ");
+  // v2.4 (item 1): the confirm step lists EVERY seat the guest will
+  // book — held seats plus seats the host already reserved for them
+  // (VIP). The old code showed only one side depending on the mode,
+  // so a VIP with a reserved seat who held a second one saw only
+  // half their booking.
+  const confirmSeats = [...myBooked, ...myHeld]
+    .map((s) => seatLabelOf(s))
+    .join(", ");
 
   return (
     <main
@@ -343,7 +405,18 @@ export default function InviteFlow({ token }: { token: string }) {
             seatsSummary={seatsSummary}
             theme={theme}
             busy={busy}
-            onChooseSeat={() => setStep(guest.mode === "assigned" ? "confirm" : "map")}
+            onChooseSeat={() =>
+              // v2.4 (item 1): a VIP whose reserved seats already cover
+              // the whole party goes straight to confirmation; a VIP
+              // with fewer reserved seats than their party size still
+              // picks the rest on the map, like everyone else.
+              setStep(
+                guest.mode === "assigned" &&
+                  myBooked.length >= guest.partySize
+                  ? "confirm"
+                  : "map",
+              )
+            }
             onDecline={decline}
           />
         )}
@@ -356,6 +429,8 @@ export default function InviteFlow({ token }: { token: string }) {
             myHeld={myHeld}
             myHeldIds={myHeldIds}
             holdExpiresAt={holdExpiresAt}
+            partySize={guest.partySize}
+            bookedCount={myBooked.length}
             seatLabelOf={seatLabelOf}
             notice={notice}
             onSeatClick={holdSeat}

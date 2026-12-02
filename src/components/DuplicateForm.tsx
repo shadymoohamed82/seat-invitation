@@ -19,7 +19,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, CopyButton, ErrorNotice } from "@/components/ui";
+import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import { getHostSecret, withHost } from "@/lib/host-client";
 import { formatEventDateTime, venueCity, venueName } from "@/lib/i18n";
 import type { Event, Venue } from "@/lib/types";
@@ -146,7 +146,9 @@ export default function DuplicateForm({
         style={{ borderColor: "#C9A22744" }}
       >
         <h2 className="eyebrow opacity-70">{dict.duplicateCopies}</h2>
-        <p className="font-serif mt-2 text-2xl font-semibold">{event.name}</p>
+        <p className="font-serif mt-2 text-2xl font-semibold">
+          <SansDigits text={event.name} />
+        </p>
         <p className="mt-1 text-sm opacity-70">
           {venue ? `${venueName(venue, lang)} · ${venueCity(venue, lang)} · ` : ""}
           <span className="whitespace-nowrap">
@@ -188,13 +190,15 @@ export default function DuplicateForm({
       </section>
 
       <div className="mt-6 space-y-4 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+        {/* v2.4 (item 7): the new-name input is sans, not serif —
+            digits typed here must read as digits while typing. */}
         <label className="block">
           <span className="eyebrow opacity-70">{dict.duplicateNewName}</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={dict.duplicateNewNamePlaceholder}
-            className="mt-2 w-full rounded-xl border bg-white px-4 py-3 font-serif text-xl"
+            className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-xl"
             style={{ borderColor: "#C9A22766" }}
           />
         </label>

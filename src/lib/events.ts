@@ -348,7 +348,12 @@ export function eventStats(eventId: string): EventStats {
   );
   const byStatus = new Map(counts.map((c) => [c.status, c.n]));
   const invited = [...byStatus.values()].reduce((a, b) => a + b, 0);
-  const confirmed = byStatus.get("CONFIRMED") ?? 0;
+  // v2.4 (item 6): Confirmed counts CONFIRMED + ARRIVED. A guest who
+  // checks in flips CONFIRMED → ARRIVED — counting only CONFIRMED
+  // made the Confirmed card DROP by 1 at the door, so the four cards
+  // no longer summed to Invited. An arrived guest is still a confirmed
+  // guest; they have just also arrived.
+  const confirmed = (byStatus.get("CONFIRMED") ?? 0) + (byStatus.get("ARRIVED") ?? 0);
   const arrived = byStatus.get("ARRIVED") ?? 0;
   const declined = byStatus.get("DECLINED") ?? 0;
   const pending = byStatus.get("INVITED") ?? 0;
@@ -365,8 +370,13 @@ export function eventStats(eventId: string): EventStats {
   for (const m of mealRows) {
     if (m.meal) meals[m.meal] = m.n;
   }
+  // v2.4 (item 6): attendance is ARRIVED / invited — actual attendance.
+  // It used to be (confirmed + arrived) / invited, which was a
+  // confirmation rate wearing the Attendance label: it read 43% with
+  // 2 of 7 guests through the door. The definition change is called
+  // out in REPORT.md §v2.4.
   const attendancePct =
-    invited === 0 ? 0 : Math.round(((confirmed + arrived) / invited) * 100);
+    invited === 0 ? 0 : Math.round((arrived / invited) * 100);
   return { invited, confirmed, declined, pending, arrived, meals, attendancePct };
 }
 
@@ -554,6 +564,31 @@ export function updateVenueLayout(eventId: string, layout: TableSpec[]): Event {
 export function deleteEvent(id: string): boolean {
   let deleted = false;
   withTransaction((tx) => {
+    // Tombstones FIRST (v2.4, item 5): the event's name and every
+    // guest's invitation token, written in the SAME transaction as the
+    // delete — a half-deleted event can never leave a link pointing
+    // at nothing. The rows let every surface that knew the event
+    // answer 410 "deleted by the host" instead of a generic 404.
+    const eventRow = row<{ name: string }>(
+      tx.prepare(`SELECT name FROM events WHERE id = ?`).get(id),
+    );
+    if (eventRow) {
+      const deletedAt = nowIso();
+      tx.prepare(
+        `INSERT OR IGNORE INTO deleted_events (event_id, event_name, deleted_at) VALUES (?, ?, ?)`,
+      ).run(id, eventRow.name, deletedAt);
+      const tokens = rows<{ token: string | null }>(
+        tx
+          .prepare(`SELECT token FROM guests WHERE event_id = ? AND token IS NOT NULL`)
+          .all(id),
+      );
+      const insertInvite = tx.prepare(
+        `INSERT OR IGNORE INTO deleted_event_invites (token, event_id, event_name, deleted_at) VALUES (?, ?, ?, ?)`,
+      );
+      for (const t of tokens) {
+        if (t.token) insertInvite.run(t.token, id, eventRow.name, deletedAt);
+      }
+    }
     tx.prepare(
       `DELETE FROM checkin_events WHERE guest_id IN (SELECT id FROM guests WHERE event_id = ?)`,
     ).run(id);
@@ -562,6 +597,42 @@ export function deleteEvent(id: string): boolean {
       tx.prepare(`DELETE FROM events WHERE id = ?`).run(id).changes > 0;
   });
   return deleted;
+}
+
+export interface DeletedEvent {
+  eventId: string;
+  eventName: string;
+  deletedAt: string;
+}
+
+/** The tombstone for a deleted event id (general link, dashboard). */
+export function getDeletedEvent(eventId: string): DeletedEvent | undefined {
+  const r = row<Record<string, unknown>>(
+    getDb()
+      .prepare(`SELECT * FROM deleted_events WHERE event_id = ?`)
+      .get(eventId),
+  );
+  if (!r) return undefined;
+  return {
+    eventId: r.event_id as string,
+    eventName: r.event_name as string,
+    deletedAt: r.deleted_at as string,
+  };
+}
+
+/** The tombstone for a deleted guest's invitation token. */
+export function getDeletedEventByToken(token: string): DeletedEvent | undefined {
+  const r = row<Record<string, unknown>>(
+    getDb()
+      .prepare(`SELECT * FROM deleted_event_invites WHERE token = ?`)
+      .get(token),
+  );
+  if (!r) return undefined;
+  return {
+    eventId: r.event_id as string,
+    eventName: r.event_name as string,
+    deletedAt: r.deleted_at as string,
+  };
 }
 
 export function mapEvent(r: Record<string, unknown>): Event {

@@ -6,6 +6,35 @@ import { useTheme } from "next-themes";
 import { useLang } from "./LanguageProvider";
 
 /**
+ * Digits inside a serif or script face (v2.4, item 7).
+ *
+ * Cormorant Garamond's 1 reads as I and its 0 reads as o — "Probe
+ * Guest 1" rendered as "Probe Guest I", "Still waiting (0)" as
+ * "Still waiting (o)". Great Vibes (the invitation's script face)
+ * draws its own stylised digits too. Any user-entered text rendered
+ * in a serif or script face (event names, guest names) gets its Latin
+ * digit runs wrapped in a sans tabular span, so the digits stay
+ * digits. Arabic-Indic digits (٠-٩) are NOT wrapped: they belong to
+ * the Arabic faces (Amiri/Cairo) and read correctly there.
+ */
+export function SansDigits({ text }: { text: string }) {
+  const parts = text.split(/([0-9]+)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        /^[0-9]+$/.test(part) ? (
+          <span key={i} className="font-sans tabular-nums">
+            {part}
+          </span>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
+/**
  * Theme toggle — light / dark / system, cycling in that order.
  *
  * Researched pattern (next-themes): the server does not know the

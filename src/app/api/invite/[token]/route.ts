@@ -1,9 +1,9 @@
 import { NextRequest } from "next/server";
 import { getGuestByToken } from "@/lib/guests";
-import { getEvent, listSeats, listTablesWithSeats } from "@/lib/events";
+import { getEvent, getDeletedEventByToken, listSeats, listTablesWithSeats } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
 import { sweepExpiredHolds } from "@/lib/booking";
-import { errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
+import { errorResponse, eventDeletedResponse, handleError, json, validateTokenParam } from "@/lib/api";
 
 /** Guest view: event + venue + hall + the guest's own state. */
 export async function GET(
@@ -15,7 +15,13 @@ export async function GET(
   if (!valid.ok) return valid.response;
   try {
     const guest = getGuestByToken(token);
-    if (!guest || !guest.token) return errorResponse("Invitation not found", 404);
+    if (!guest || !guest.token) {
+      // v2.4 (item 5): the host deleted the event — say so plainly
+      // (410 + the event name) instead of a generic 404.
+      const tombstone = getDeletedEventByToken(token);
+      if (tombstone) return eventDeletedResponse(tombstone.eventName);
+      return errorResponse("Invitation not found", 404);
+    }
     const event = getEvent(guest.eventId);
     if (!event) return errorResponse("Event not found", 404);
     sweepExpiredHolds(event.id);

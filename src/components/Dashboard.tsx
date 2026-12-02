@@ -22,7 +22,7 @@ import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { SeatMap } from "@/components/SeatMap";
-import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
+import { ThemeToggle, ErrorNotice, Skeleton, SansDigits } from "@/components/ui";
 import { getHostSecret, withHost } from "@/lib/host-client";
 import { effectiveTheme, eventState } from "@/lib/types";
 import { formatEventDateTime, venueCity, venueName } from "@/lib/i18n";
@@ -65,6 +65,9 @@ export default function Dashboard({
   const { resolvedTheme } = useTheme();
   const [data, setData] = useState<DashboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // v2.4 (item 5): the host deleted this event — the event GET
+  // answers 410 with the event name, and the page says so plainly.
+  const [deleted, setDeleted] = useState<{ eventName: string } | null>(null);
   const [assignGuestId, setAssignGuestId] = useState("");
   // Two-tap VIP (v1.4): tapping a seat only SELECTS it (gold ring).
   // The assign happens when the host presses Reserve in VipAssign —
@@ -101,9 +104,22 @@ export default function Dashboard({
       const res = await fetch(withHost(`/api/events/${eventId}`, eventId), {
         cache: "no-store",
       });
-      if (!res.ok) throw new Error(dict.error);
+      if (!res.ok) {
+        // v2.4 (item 5): 410 means this event was already deleted —
+        // the body carries the event name for the deleted screen.
+        if (res.status === 410) {
+          const body = await res.json().catch(() => null);
+          setDeleted({
+            eventName:
+              typeof body?.eventName === "string" ? body.eventName : "",
+          });
+          return;
+        }
+        throw new Error(dict.error);
+      }
       setData(await res.json());
       setError(null);
+      setDeleted(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : dict.error);
     }
@@ -265,6 +281,22 @@ export default function Dashboard({
     }
   }
 
+  if (deleted) {
+    // v2.4 (item 5): this event was already deleted — plain language,
+    // with the event name when known, instead of a bare error.
+    return (
+      <main className="mx-auto max-w-3xl px-4 pt-16 text-center">
+        <p className="font-serif text-3xl font-semibold">
+          {dict.eventDeletedTitle}
+        </p>
+        {deleted.eventName && (
+          <p className="mt-4 text-sm opacity-80">
+            {dict.eventDeletedWhy.replace("{name}", deleted.eventName)}
+          </p>
+        )}
+      </main>
+    );
+  }
   if (error && !data) {
     return (
       <main className="mx-auto max-w-3xl px-4 pt-16 text-center">
@@ -339,7 +371,7 @@ export default function Dashboard({
               {dict.dashboard} · {dict.live}
             </p>
             <h1 className="font-serif mt-1 text-4xl font-semibold leading-tight">
-              {event.name}
+              <SansDigits text={event.name} />
             </h1>
             <p className="mt-1 text-sm opacity-70">
               {venueName(venue, lang)} · {venueCity(venue, lang)} ·{" "}

@@ -349,7 +349,7 @@ export default function SettingsForm({
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-2 w-full rounded-xl border px-4 py-3 font-serif text-xl"
+              className="mt-2 w-full rounded-xl border px-4 py-3 text-xl"
               style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             />
           </label>

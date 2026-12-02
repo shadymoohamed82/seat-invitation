@@ -2,11 +2,11 @@ import { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { getGuestByToken } from "@/lib/guests";
-import { getEvent } from "@/lib/events";
+import { getEvent, getDeletedEventByToken } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
 import { buildIcs } from "@/lib/calendar";
 import { LANG_COOKIE, parseLang } from "@/lib/i18n";
-import { errorResponse, handleError, validateTokenParam } from "@/lib/api";
+import { errorResponse, eventDeletedResponse, handleError, validateTokenParam } from "@/lib/api";
 
 /** Download the .ics calendar file for a confirmed guest. */
 export async function GET(
@@ -18,7 +18,13 @@ export async function GET(
   if (!valid.ok) return valid.response;
   try {
     const guest = getGuestByToken(token);
-    if (!guest) return errorResponse("Invitation not found", 404);
+    if (!guest) {
+      // v2.4 (item 5): the .ics for a deleted event's guest says the
+      // event was deleted (410), like the invitation itself.
+      const tombstone = getDeletedEventByToken(token);
+      if (tombstone) return eventDeletedResponse(tombstone.eventName);
+      return errorResponse("Invitation not found", 404);
+    }
     const event = getEvent(guest.eventId);
     if (!event) return errorResponse("Event not found", 404);
     const venue = getVenue(event.venueId);

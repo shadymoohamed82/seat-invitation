@@ -3,7 +3,7 @@ import { listEvents } from "@/lib/events";
 import { DEMO_EVENT_ID } from "@/lib/demo";
 import { listVenues } from "@/lib/venues";
 import { LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle } from "@/components/ui";
+import { ThemeToggle, SansDigits } from "@/components/ui";
 import { cookies } from "next/headers";
 import { formatEventDateTime, formatGuestCount, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import { eventState } from "@/lib/types";
@@ -135,7 +135,9 @@ export default async function Home() {
                   <Link href={`/events/${event.id}`} className="card-hover block">
                     <div className="p-4">
                       <p className="flex flex-wrap items-center gap-2 font-serif text-2xl font-semibold">
-                        <span>{event.name}</span>
+                        <span>
+                          <SansDigits text={event.name} />
+                        </span>
                         <span
                           className="rounded-full border px-2.5 py-0.5 font-sans text-[11px] font-bold tracking-wide"
                           style={{

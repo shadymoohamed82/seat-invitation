@@ -8,6 +8,7 @@
  * goes to the hall map.
  */
 import { useLang } from "@/components/LanguageProvider";
+import { SansDigits } from "@/components/ui";
 import { formatEventDate, formatEventTime, venueCity, venueName } from "@/lib/i18n";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 
@@ -59,14 +60,18 @@ export default function InviteScreen({
         {dict.cordiallyInvited}
       </p>
       <h1 className="font-script mt-4 text-6xl leading-tight" style={{ color: theme.ink }}>
-        {event.name}
+        <SansDigits text={event.name} />
       </h1>
       <div className="divider-diamond mx-auto mt-6 max-w-xs">
         <span className="text-xs" style={{ color: theme.gold }}>
           ◆
         </span>
       </div>
-      <p className="mt-6 font-serif text-3xl font-bold">{guest.name}</p>
+      {/* v2.4 (item 7): the guest name is serif — "Guest 1" rendered
+          as "Guest I". Digits ride in a sans span (see ui.tsx). */}
+      <p className="mt-6 font-serif text-3xl font-bold">
+        <SansDigits text={guest.name} />
+      </p>
       {event.inviteText && (
         <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed opacity-80">
           {event.inviteText}

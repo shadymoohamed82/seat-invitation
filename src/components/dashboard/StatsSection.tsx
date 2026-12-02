@@ -76,8 +76,15 @@ export default function StatsSection({
             style={{ width: `${stats.attendancePct}%`, background: theme.gold }}
           />
         </div>
+        {/* v2.4 (item 2): at zero arrivals "The hall is filling up" is
+            a lie — the dashboard says nobody has checked in yet. The
+            audit also re-checked the other dashboard lines at zero:
+            Still waiting / VIP / Swap / Links already say "No guests
+            yet" (v1.5 P1-2); this was the last one that lied. */}
         <p className="mt-2 text-sm opacity-70">
-          {dict.hallFillingUp} · {stats.arrived} {dict.checkIn.toLowerCase()}
+          {stats.arrived === 0
+            ? dict.noCheckInsYet
+            : `${dict.hallFillingUp} · ${stats.arrived} ${dict.checkIn.toLowerCase()}`}
         </p>
       </div>
     </>

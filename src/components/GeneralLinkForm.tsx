@@ -10,7 +10,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
-import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
+import { ThemeToggle, ErrorNotice, Skeleton, SansDigits } from "@/components/ui";
 import { effectiveTheme, toDarkTheme } from "@/lib/types";
 import { formatEventDate, translateKnownMessage, venueName } from "@/lib/i18n";
 import type { Event, Venue } from "@/lib/types";
@@ -28,11 +28,29 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     reason?: string;
     action?: string;
   } | null>(null);
+  // v2.4 (item 5): the host deleted this event — the public GET and
+  // the register POST both answer 410 with the event name, and this
+  // page says so plainly instead of "this link doesn't work".
+  const [deleted, setDeleted] = useState<{ eventName: string } | null>(null);
 
   useEffect(() => {
     fetch(`/api/events/${eventId}/public`, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(dict.error))))
+      .then(async (r) => {
+        if (!r.ok) {
+          if (r.status === 410) {
+            const body = await r.json().catch(() => null);
+            setDeleted({
+              eventName:
+                typeof body?.eventName === "string" ? body.eventName : "",
+            });
+            return null;
+          }
+          throw new Error(dict.error);
+        }
+        return r.json();
+      })
       .then((d) => {
+        if (!d) return;
         setEvent(d.event);
         setVenue(d.venue);
       })
@@ -64,6 +82,15 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
       });
       const data = await res.json();
       if (!res.ok) {
+        // v2.4 (item 5): 410 means the host deleted the event — show
+        // the deleted screen, not the generic error notice.
+        if (res.status === 410) {
+          setDeleted({
+            eventName:
+              typeof data.eventName === "string" ? data.eventName : "",
+          });
+          return;
+        }
         // Show the server's own reason, translated — never its raw
         // English text ("This event is full", "General link is closed").
         setError({
@@ -88,6 +115,22 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     }
   }
 
+  if (deleted) {
+    // v2.4 (item 5): the host deleted this event — plain language,
+    // with the event name when known.
+    return (
+      <main className="mx-auto max-w-xl px-4 pt-16 text-center">
+        <p className="font-serif text-3xl font-semibold">
+          {dict.eventDeletedTitle}
+        </p>
+        {deleted.eventName && (
+          <p className="mt-4 text-sm opacity-80">
+            {dict.eventDeletedWhy.replace("{name}", deleted.eventName)}
+          </p>
+        )}
+      </main>
+    );
+  }
   if (error && !event) {
     return (
       <main className="mx-auto max-w-xl px-4 pt-16 text-center">
@@ -148,7 +191,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             </div>
           </div>
           <section className="rise mt-6 text-center">
-            <h1 className="font-script mt-6 text-6xl leading-tight">{event.name}</h1>
+            <h1 className="font-script mt-6 text-6xl leading-tight"><SansDigits text={event.name} /></h1>
             <p className="mt-2 text-sm opacity-80">
               {dateStr} · {venue ? venueName(venue, lang) : ""}
             </p>
@@ -192,7 +235,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               <span className="text-sm opacity-80">{dict.thePlace}</span>
             </div>
           )}
-          <h1 className="font-script mt-6 text-6xl leading-tight">{event.name}</h1>
+          <h1 className="font-script mt-6 text-6xl leading-tight"><SansDigits text={event.name} /></h1>
           <p className="mt-2 text-sm opacity-80">
             {dateStr} · {venue ? venueName(venue, lang) : ""}
           </p>

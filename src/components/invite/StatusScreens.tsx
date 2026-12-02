@@ -13,6 +13,7 @@
  * line says the page is watching.
  */
 import { useLang } from "@/components/LanguageProvider";
+import { SansDigits } from "@/components/ui";
 import { formatEventDate, formatEventTime, venueCity, venueName } from "@/lib/i18n";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
 
@@ -64,7 +65,7 @@ export function WaitingScreen({
         {event.name}
       </p>
       <h2 className="font-serif mt-4 text-4xl font-semibold">
-        {dict.waitingApprovalTitle}, {guestName}
+        {dict.waitingApprovalTitle}, <SansDigits text={guestName} />
       </h2>
       <p className="mt-4 text-sm opacity-80">{dict.waitingApprovalWhy}</p>
       <p className="mt-4 text-sm opacity-80">

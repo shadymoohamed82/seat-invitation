@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { deleteEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, updateEventSettings, eventStats } from "@/lib/events";
+import { deleteEvent, getDeletedEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, updateEventSettings, eventStats } from "@/lib/events";
 import { listGuests } from "@/lib/guests";
 import { getVenue } from "@/lib/venues";
 import { getHostSecretHash, isHostRequest } from "@/lib/host-auth";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { sweepExpiredHolds } from "@/lib/booking";
 import { customQuestionsSchema, eventDateSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 
@@ -40,7 +40,14 @@ export async function GET(
   const { id } = await params;
   try {
     const event = getEvent(id);
-    if (!event) return errorResponse("Event not found", 404);
+    if (!event) {
+      // v2.4 (item 5): a host opening a dashboard link for an event
+      // they already deleted hears that it was deleted (410), not a
+      // bare 404 — the Dashboard renders the deleted screen from it.
+      const tombstone = getDeletedEvent(id);
+      if (tombstone) return eventDeletedResponse(tombstone.eventName);
+      return errorResponse("Event not found", 404);
+    }
     sweepExpiredHolds(id);
     const venue = getVenue(event.venueId);
     // The map itself (tables + seats) is public — the guest invitation
@@ -99,8 +106,13 @@ export async function DELETE(
   if (limited) return limited;
   // Existence first (the GET route already reveals it with a 404),
   // then the host gate: a missing event is 404, an existing event
-  // without a valid secret is 403.
-  if (!getEvent(id)) return errorResponse("Event not found", 404);
+  // without a valid secret is 403. An already-deleted event is 410 —
+  // the tombstone outlives the event (v2.4, item 5).
+  if (!getEvent(id)) {
+    const tombstone = getDeletedEvent(id);
+    if (tombstone) return eventDeletedResponse(tombstone.eventName);
+    return errorResponse("Event not found", 404);
+  }
   // Deleting is a host action: no valid host secret, no delete. The
   // demo event is deletable in explore mode (v2.2 — isHostRequest
   // returns true for it); the seed re-creates it when it is missing.

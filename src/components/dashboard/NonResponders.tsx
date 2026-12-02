@@ -15,6 +15,7 @@
  */
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
+import { SansDigits } from "@/components/ui";
 import { formatEventDate, venueName } from "@/lib/i18n";
 import type { Event, GuestView, Venue, VenueTheme } from "@/lib/types";
 
@@ -65,8 +66,11 @@ export default function NonResponders({
       className="mt-6 rounded-2xl border p-4"
       style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
     >
+      {/* v2.4 (item 7): the count rides in a sans span — in the serif
+          heading, "Still waiting (0)" read as "Still waiting (o)". */}
       <h2 className="font-serif text-2xl font-semibold">
-        {dict.stillWaiting} ({nonResponders.length})
+        {dict.stillWaiting}{" "}
+        <span className="font-sans tabular-nums">({nonResponders.length})</span>
       </h2>
       <p className="mt-1 text-sm opacity-70">{dict.remindWhat}</p>
       {nonResponders.length === 0 ? (

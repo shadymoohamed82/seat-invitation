@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, CopyButton, ErrorNotice } from "@/components/ui";
+import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import HostGate from "@/components/dashboard/HostGate";
 import { withHost } from "@/lib/host-client";
 import { guestStatusLabel, seatDisplayLabel, translateKnownMessage } from "@/lib/i18n";
@@ -288,8 +288,11 @@ export default function GuestManager({ eventId }: { eventId: string }) {
       {/* Review */}
       {rows.length > 0 && (
         <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+          {/* v2.4 (item 7): counts ride in a sans span — in the serif
+              heading, "(0)" read as "(o)". */}
           <h2 className="font-serif text-2xl font-semibold">
-            {dict.reviewTitle} ({rows.length})
+            {dict.reviewTitle}{" "}
+            <span className="font-sans tabular-nums">({rows.length})</span>
           </h2>
           <ul className="mt-3 space-y-2">
             {rows.map((row, i) => (
@@ -356,7 +359,8 @@ export default function GuestManager({ eventId }: { eventId: string }) {
       {/* Guest list */}
       <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
         <h2 className="font-serif text-2xl font-semibold">
-          {dict.guests} ({guests.length})
+          {dict.guests}{" "}
+          <span className="font-sans tabular-nums">({guests.length})</span>
         </h2>
         {guests.length === 0 ? (
           <p className="mt-2 text-sm opacity-70">{dict.noGuestsYet}</p>

@@ -8,6 +8,7 @@
  * would be unreadable on white (v1.2: the cinema theme caught this).
  */
 import { useLang } from "@/components/LanguageProvider";
+import { SansDigits } from "@/components/ui";
 import { googleCalendarUrl } from "@/lib/calendar";
 import { formatEventDate, formatEventTime, mealDisplayName } from "@/lib/i18n";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
@@ -52,7 +53,9 @@ export default function EntryCard({
         <p className="mt-4 font-mono text-2xl font-bold tracking-[0.2em]" dir="ltr">
           {guest.entryCode}
         </p>
-        <p className="mt-4 font-serif text-xl font-semibold">{guest.name}</p>
+        <p className="mt-4 font-serif text-xl font-semibold">
+          <SansDigits text={guest.name} />
+        </p>
         <p className="mt-2 text-sm opacity-80">{seatsSummary}</p>
         <p className="mt-2 text-sm opacity-70">
           {dateStr} · <span dir="ltr">{timeStr}</span>

@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, ErrorNotice } from "@/components/ui";
+import { ThemeToggle, ErrorNotice, SansDigits } from "@/components/ui";
 import { formatEventTime } from "@/lib/i18n";
 import {
   drainOutbox,
@@ -250,7 +250,9 @@ export default function CheckInPage() {
         <p className="mt-2 rounded-xl border bg-white/60 px-3 py-2 text-sm font-semibold" style={{ borderColor: "#C9A22744" }}>
           {dict.checkinScoped}
           {scopedEventName && (
-            <span className="block font-serif text-lg">{scopedEventName}</span>
+            <span className="block font-serif text-lg">
+              <SansDigits text={scopedEventName} />
+            </span>
           )}
         </p>
       )}
@@ -378,7 +380,7 @@ export default function CheckInPage() {
             </p>
           )}
           <p className="font-serif mt-2 text-3xl font-semibold">
-            {dict.welcomeBack}, {result.guestName}
+            {dict.welcomeBack}, <SansDigits text={result.guestName} />
           </p>
           <p className="mt-2 text-lg">
             {result.tableLabel} · {result.seatLabel}

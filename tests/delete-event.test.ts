@@ -84,7 +84,7 @@ describe("deleteEvent (library)", () => {
 });
 
 describe("DELETE /api/events/[id] (route)", () => {
-  it("403s without a secret, deletes with one, 404s afterwards", async () => {
+  it("403s without a secret, deletes with one, 410s afterwards", async () => {
     const event = makeEvent(`Delete route ${Date.now()}-${Math.random()}`);
     const noSecret = await DELETE(req("DELETE", event.id, null), params(event.id));
     expect(noSecret.status).toBe(403);
@@ -95,8 +95,10 @@ describe("DELETE /api/events/[id] (route)", () => {
     const ok = await DELETE(req("DELETE", event.id, secret), params(event.id));
     expect(ok.status).toBe(200);
     expect(getEvent(event.id)).toBeUndefined();
+    // v2.4 (item 5): a deleted event answers 410, not 404 — the
+    // tombstone says the host deleted it.
     const gone = await DELETE(req("DELETE", event.id, secret), params(event.id));
-    expect(gone.status).toBe(404);
+    expect(gone.status).toBe(410);
   });
 
   it("deletes the demo event in explore mode, with no secret", async () => {

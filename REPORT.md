@@ -2127,3 +2127,289 @@ mid-flight):**
 `src/lib/demo.ts` (cleanupLiveVerificationVenues + SCRATCH_VENUE_NAMES),
 `src/instrumentation.ts` (wiring), `tests/cleanup-venues-pg.test.ts`
 (new, 5), `REPORT.md` (this file), `DEPLOY.md`.
+
+## v2.4 — Shady's own live-test fix round (2 December 2026)
+
+Shady tested the live site himself end to end (created a test event,
+fake guests, booked seats, dashboard, check-in, dark, Arabic — then
+deleted his test event) and ranked 8 issues. All 8 are fixed here.
+Nothing else changed.
+
+### 1. Party size ignored in booking (P0 — the real functional bug)
+
+Root cause: the backend already supported N seats — `holdSeat()` in
+`src/lib/booking.ts` enforces held + booked < partySize and
+`confirmBooking()` books ALL held seats in one transaction. The bug
+was in the guest UI only: `InviteFlow.tsx` `holdSeat()` posted one
+seat then immediately `setStep("confirm")`, so a 2-seat guest never
+got to hold a second seat.
+
+Fix (`src/components/InviteFlow.tsx`, `src/components/invite/HallStep.tsx`):
+the guest stays on the map until held + booked >= partySize, with a
+progress line — "1 of 2 seats held — Tap another gold seat to hold 1
+more" / "2 of 2 seats held — All seats held — confirm below" (EN+AR,
+new `seatsHeldProgress` / `seatsHeldMore` / `seatsHeldDone` keys). The
+last hold auto-advances to confirm, exactly like the 1-seat flow;
+the map's own "Confirm your seat" button stays for a guest who wants
+to confirm with fewer seats than their party (e.g. only 1 of 2 is
+coming). The confirm step lists every held seat, the entry card shows
+all booked seats (verified: "T-01 · 2, T-01 · 3" on the card), and a
+VIP-assigned seat counts toward the party size (it is already BOOKED;
+`holdSeat` counts held + booked — covered by test). A 1-seat guest's
+flow is byte-for-byte unchanged: tap once → confirm.
+
+Tests: new `tests/party-size.test.ts` (5) — 2-seat guest holds 2,
+confirms 2, second guest cannot take them; 1-seat unchanged;
+exceeding the allowance rejected with `PARTY_LIMIT`; VIP reserved
+seat counts toward party size. Harness: the `--guest` walk now runs
+a party-2 guest end to end and asserts via `/api/invite/[token]`
+that exactly 2 seats are BOOKED and the guest is CONFIRMED.
+
+### 2. "The hall is filling up" with 0 check-ins (P1)
+
+`StatsSection.tsx` rendered `{dict.hallFillingUp} · {stats.arrived}
+{dict.checkIn}` unconditionally. At zero arrivals it now says "No
+one has checked in yet" / "لم يسجّل أحد دخوله بعد" (new
+`noCheckInsYet` key); otherwise the old line. The dashboard was
+audited for other static lines that lie at zero state: the remaining
+zero-state lines were already truthful (v1.5 fixed the "Everyone has
+a seat" class) — "No suggestions right now", "No one has a seat
+yet — seats appear here once guests book", "Still waiting (0)" with
+the empty list, meal counts 0, and "Hall is empty" on the home card.
+No other line needed changing; the audit is recorded in a comment in
+`StatsSection.tsx`.
+
+### 3. Host link below the fold on the creation page (P1)
+
+The created-host-link block rendered at the BOTTOM of the long form,
+where the Create button had been — below the fold on mobile, with no
+notice. After creation the form now returns a success screen whose
+host-link panel is at the TOP of the page
+(`data-testid="created-host-link"`): heading "Host link", the bold
+warning "Save this link now — it is shown once and cannot be shown
+again." / "احفظ هذا الرابط الآن — يُعرض مرة واحدة فقط ولا يمكن عرضه
+مرة أخرى." (new `hostLinkSaveWarning` key), the link, Copy, and
+"Open dashboard". The page scrolls to the top on creation. Harness
+check: the panel's bounding box must be inside the viewport at 390
+px — read on the screenshot (`created-host-link-390.png`), link +
+warning + Copy + Open dashboard all visible without scrolling.
+
+### 4. Saved halls leak — root fix (P1)
+
+v2.3.1 cleaned the leaked test halls via the startup rule in
+`demo.ts` (`cleanupLiveVerificationVenues`) — that rule is KEPT as a
+safety net, untouched. The root fix reverses the v2.3 decision
+(visible, labelled "Saved halls"): the section is REMOVED from the
+picker in `NewEventForm.tsx` (only built-in venues are shown), and
+the `savedHalls` / `savedHallsWhat` i18n keys are deleted. Custom
+venues are now reachable only via Duplicate until host accounts
+exist. Duplicate already carries a custom venue — verified by the
+existing test `tests/custom-venue.test.ts:171` ("duplicate carries a
+custom venue for free"); no new test was needed. Live proof (after
+deploy): create a custom venue on the live DB, open `/events/new`,
+confirm no "Saved halls" section appears, then clean the venue up.
+
+### 5. Guest links after event deletion (P1)
+
+The invite page threw the generic "An error occurred" on ANY non-ok
+response, and `GET /api/invite/[token]` answered 404 "Invitation
+not found" once the guest row was deleted with the event.
+
+Fix: a tombstone. `deleteEvent` now writes `deleted_events`
+(event_id, event_name, deleted_at) and `deleted_event_invites`
+(token, event_id, event_name, deleted_at) in the SAME transaction as
+the delete (`INSERT OR IGNORE` — a second delete keeps the first
+tombstone). The rows are never deleted by the app. Every surface
+that can meet a deleted event answers **410** with
+`{error: "Event was deleted by the host", code: "EVENT_DELETED",
+deleted: true, eventName}` (new `eventDeletedResponse` in
+`src/lib/api.ts`):
+- `GET /api/invite/[token]` (by token), `.../ics`, `.../version`
+- `POST /api/invite/general/[eventId]` (by event id — the general
+  link carries the id in the URL)
+- `GET /api/events/[id]/public`, `GET` and `DELETE /api/events/[id]`
+  (a second DELETE now 410s instead of 404ing)
+
+Unknown tokens/events still 404 — a deleted event is distinguished
+from a never-existed one. The guest UI (`InviteFlow`, `GeneralLinkForm`,
+`Dashboard` deleted screen) shows "This event was deleted by the
+host" / "حذف المضيف هذه الفعالية" + "The host deleted “{name}”. Your
+invitation no longer works." (new `eventDeletedTitle` /
+`eventDeletedWhy` keys, event name in the message). The version poll
+calls `load()` on a 410, so a guest whose page is open while the
+host deletes also sees the deleted screen. A note on the demo:
+deleting the demo event writes a tombstone for the demo id, but the
+seed heals the event on the next boot and `getEvent` finds it again,
+so the tombstone is never consulted while the demo exists.
+
+Tests: new `tests/tombstone.test.ts` (9) — library tombstones,
+second delete keeps the tombstone, empty-event tombstone, 410s for
+invite GET / ICS GET / general POST / public GET / dashboard GET +
+DELETE; unknown token/event stay 404 — and `tests/tombstone-pg.test.ts`
+(1) — delete of a booked event + tombstones on pg-mem. One old test
+had to change with the behaviour: `tests/delete-event.test.ts`
+"404s afterwards" → "410s afterwards".
+
+### 6. Dashboard counters don't add up after the first check-in (P1)
+
+Root cause (reproduced before fixing): `eventStats()` counted
+confirmed = CONFIRMED only, arrived = ARRIVED only, pending =
+INVITED only. A check-in flips CONFIRMED → ARRIVED, so Confirmed
+dropped by 1 and the four cards no longer summed to Invited
+(measured on a scratch event: 7 invited, after 2 check-ins the cards
+read 3 → 1 confirmed and summed to 5).
+
+Fix (`src/lib/events.ts`): the Confirmed card now counts CONFIRMED
++ ARRIVED, so Invited = Confirmed + Declined + Pending always
+holds. **Definition change — stated explicitly:** `attendancePct`
+was `(confirmed + arrived) / invited` — a confirmation rate, not
+attendance. It is now `arrived / invited` — actual attendance.
+With 0 arrivals it is 0% and the line from item 2 reads "No one has
+checked in yet" (measured before the fix: 2 check-ins on 7 guests
+showed 43% — the confirmation rate; after the fix the same state
+shows 29% — true attendance).
+
+Tests: new `tests/event-stats.test.ts` (3) — four cards sum to
+Invited after 2 check-ins; `attendancePct` = arrived/invited (25%
+case); zero guests all zero. Live proof (after deploy): reproduce
+first (check in 2+ guests, watch the counters), then verify fixed.
+
+### 7. Serif digit 1 reads as "I" (P2)
+
+StatCard numbers were already sans tabular (v1.3). The remaining
+serif digits were found by screenshotting every screen EN+AR
+light+dark and reading them: the invitation's "Tech Summit 2027"
+(script + serif year), the home card event name, the dashboard h1
+event name, the guests page "Guests (N)" and review "Review (N)"
+headings, "Still waiting (N)", the waiting screen guest name,
+"Probe Guest 1" → "Probe Guest I" in Cormorant, "Still waiting (0)"
+→ "(o)" in the serif face, the entry-card details, the confirm-step
+seat summary, the check-in page headings, and the event-name inputs
+on the duplicate/new-event/settings forms (digits typed there
+rendered in serif while typing).
+
+Fix: new `SansDigits` component (`src/components/ui.tsx`) — wraps
+Latin digit runs `[0-9]+` in `<span className="font-sans
+tabular-nums">`. Arabic-Indic digits are NOT wrapped (they read
+correctly in Amiri/Cairo). Applied to every spot above (see the
+per-file list below); `SeatMap` table labels were already Montserrat
+— only `tabular-nums` was added. The harness now runs
+`checkNoSerifDigits` after every main-loop shot, the
+dashboard-with-guests shot, the cinema dashboard, the AR pass, and
+every guest-walk step: it fails if any leaf element containing a
+digit renders in Cormorant / Amiri / Great Vibes / Times / Georgia /
+serif / cursive. Read on the screenshots: "Tech Summit 2027" now
+shows a clean sans 2027, "Still waiting (2)" a clean sans 2, and the
+Arabic dashboard "ما زلنا بانتظار (0)" a clean sans 0.
+
+### 8. Check-in page open to anyone with the event id (P1 — assessed)
+
+Conclusion: **no change. The entry code IS the credential, and the
+evidence proves it is sufficient.** A host-set door PIN was
+considered and rejected — it would be a shared secret (door team,
+several phones, typed on a shared screen) and it would break the
+event-day flow: the offline outbox must sync scans that carry no
+secret, and the door device often has no host link. The v1.4
+reasoning stands.
+
+Evidence (measured on the scratch server running the production
+build, same code as live):
+- `GET /api/events/[id]` WITHOUT a host secret returns
+  `host: false`, `stats: null`, `guests: []`, and **no guest name
+  anywhere in the response body** — only event + venue + tables +
+  seats. Seats carry opaque guest UUIDs (`heldByGuestId` /
+  `bookedByGuestId`), never names. The check-in page exposes nothing
+  the guest invitation doesn't already show (the map's free/taken
+  state).
+- `POST /api/checkin` with a wrong code: the first 60 requests in a
+  minute → 400 (rejected), the next 5 → **429 with Retry-After** —
+  the `checkin` bucket (60/min sliding window, keyed per client IP)
+  fires exactly at its limit.
+- The code space is `ML-XXXX-XX` — 36^6 ≈ 2.2 billion combinations,
+  random per guest. At the 60/min limit, brute-forcing one code takes
+  ~70 years from a single IP; a correct guess checks in exactly one
+  guest, not the event.
+
+Honest limitations (unchanged, already documented in
+`src/lib/rate-limit.ts`): the limiter is in-memory, so on serverless
+the 60/min applies per function instance — the limit multiplies by
+the instance count. The production path is a shared store
+(Upstash Redis, one-file swap — the module keeps the same interface
+so call sites don't change). Residual: a leaked entry code cannot be
+rotated without deleting and re-adding the guest (no regenerate-code
+action yet) — a future hardening item, not a v2.4 change.
+
+### Verification (local, before deploy)
+
+- `npm test`: **298/298 pass** (was 280; +5 party-size, +3
+  event-stats, +9 tombstone, +1 tombstone-pg). Two failures on the
+  first v2.4 run, both fixed: the old delete test expected 404 after
+  a second DELETE (now 410 by design) and the tombstone general-POST
+  test passed the wrong param key (`{id}` instead of `{eventId}` —
+  a test bug; the route was correct).
+- `npm run build`: green. `npx tsc --noEmit`: clean.
+- `npm run test:concurrency`: 24 attempts, exactly 1 winner,
+  exactly 1 booking.
+- `npm run verify:screens -- --guest`, light AND dark: **PASS** —
+  no overlapping tables, no overflow, no console errors, no
+  serif-rendered digits on any checked screen. Screenshots in
+  `verify/v2.4/` (EN + AR, light + dark). First-load JS (production
+  build): home 125 kB, `/events/new` 150 kB, dashboard 159 kB,
+  guests 143 kB, settings 166 kB, invite 140 kB, general link 129 kB,
+  check-in 124 kB, shared 103 kB — unchanged from the v2.3.1 build
+  (no size regression).
+- Performance (production, fresh browser, harness): home 223 KB
+  total @1280, dashboard 105 KB, check-in 10 KB, dashboard-ar 500 KB
+  (Arabic fonts, known).
+
+### Live verification (after deploy)
+
+TODO — to be filled after the v2.4 deploy: 2-seat guest flow live;
+counters after 2+ check-ins (reproduce first, then verify fixed);
+`/events/new` shows no custom halls even when custom venue rows
+exist (create one live, check, clean up); deleted-event surfaces
+(invite 410, general link, dashboard); host link above the fold on
+mobile; (a) HOLD EXPIRY — create a hold, wait the full 5 minutes,
+verify the seat is released and bookable by another guest;
+(b) DECLINE PATH — full "Can't make it" flow live, EN+AR;
+(c) REAL-CAMERA QR — decode the actual QR from the entry-card image
+with the production decoder (jsQR) and report the result; a
+physical phone camera remains the only true test and must NOT be
+claimed. Demo event untouched (0 guests, 120 seats); no test data
+left on the live DB.
+
+### Files changed in v2.4 (to be pushed to GitHub with this report)
+
+`src/lib/i18n.ts` (new keys: `noCheckInsYet`, `seatsHeldProgress`,
+`seatsHeldMore`, `seatsHeldDone`, `eventDeletedTitle`,
+`eventDeletedWhy`, `hostLinkSaveWarning`; removed `savedHalls`,
+`savedHallsWhat`), `src/lib/db.ts` (`deleted_events` +
+`deleted_event_invites` tables), `src/lib/events.ts` (`eventStats`
+confirmed = CONFIRMED + ARRIVED, `attendancePct` = arrived/invited,
+`deleteEvent` writes tombstones, `getDeletedEvent`,
+`getDeletedEventByToken`), `src/lib/api.ts`
+(`eventDeletedResponse`), `src/app/api/invite/[token]/route.ts`,
+`.../ics/route.ts`, `.../version/route.ts`,
+`src/app/api/invite/general/[eventId]/route.ts`,
+`src/app/api/events/[id]/public/route.ts`,
+`src/app/api/events/[id]/route.ts` (GET + DELETE 410s),
+`src/components/ui.tsx` (`SansDigits`), `src/components/InviteFlow.tsx`
+(party-size hold flow, deleted screen), `src/components/invite/HallStep.tsx`
+(progress line), `src/components/InviteScreen.tsx`,
+`src/components/invite/EntryCard.tsx`,
+`src/components/invite/StatusScreens.tsx`,
+`src/components/dashboard/Dashboard.tsx`,
+`src/components/dashboard/StatsSection.tsx` (truthful zero line),
+`src/components/dashboard/NonResponders.tsx`,
+`src/components/GuestManager.tsx`,
+`src/components/SettingsForm.tsx`, `src/components/CheckInPage.tsx`,
+`src/components/DuplicateForm.tsx`, `src/components/GeneralLinkForm.tsx`,
+`src/components/NewEventForm.tsx` (host link at top, saved halls
+removed), `src/components/SeatMap.tsx` (`tabular-nums`),
+`tests/party-size.test.ts` (new, 5), `tests/event-stats.test.ts`
+(new, 3), `tests/tombstone.test.ts` (new, 9),
+`tests/tombstone-pg.test.ts` (new, 1), `tests/delete-event.test.ts`
+(second DELETE now expects 410), `scripts/verify-screens.ts`
+(`checkNoSerifDigits`, party-2 guest walk, create-flow above-the-fold
+check), `verify/v2.4/` (screenshots), `README.md`, `DEPLOY.md`,
+`REPORT.md` (this file).

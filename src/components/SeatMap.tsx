@@ -359,7 +359,7 @@ export const SeatMap = memo(function SeatMap({
                   its own label); at the far left for a cinema row. */}
               {isRow ? (
                 <span
-                  className="absolute left-[1%] top-1/2 -translate-y-1/2 text-[11px] font-bold tracking-wider"
+                  className="absolute left-[1%] top-1/2 -translate-y-1/2 text-[11px] font-bold tabular-nums tracking-wider"
                   style={{ color: theme.ink }}
                   dir="ltr"
                 >
@@ -367,7 +367,7 @@ export const SeatMap = memo(function SeatMap({
                 </span>
               ) : isLong ? (
                 <span
-                  className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold tracking-wider"
+                  className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold tabular-nums tracking-wider"
                   style={{ color: theme.ink }}
                   dir="ltr"
                 >
@@ -375,7 +375,7 @@ export const SeatMap = memo(function SeatMap({
                 </span>
               ) : (
                 <span
-                  className="absolute inset-0 flex items-center justify-center text-[10px] font-bold tracking-wider"
+                  className="absolute inset-0 flex items-center justify-center text-[10px] font-bold tabular-nums tracking-wider"
                   style={{ color: theme.ink }}
                   dir="ltr"
                 >

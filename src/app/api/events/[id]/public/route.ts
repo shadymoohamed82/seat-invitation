@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
-import { getEvent } from "@/lib/events";
+import { getEvent, getDeletedEvent } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
-import { errorResponse, handleError, json } from "@/lib/api";
+import { errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 
 /** Public event info for the general link — no guest data, no seats. */
 export async function GET(
@@ -11,7 +11,14 @@ export async function GET(
   const { id } = await params;
   try {
     const event = getEvent(id);
-    if (!event) return errorResponse("Event not found", 404);
+    if (!event) {
+      // v2.4 (item 5): the general-link page loads through here — a
+      // deleted event answers 410 so the page can say the host
+      // deleted it instead of "this link doesn't work".
+      const tombstone = getDeletedEvent(id);
+      if (tombstone) return eventDeletedResponse(tombstone.eventName);
+      return errorResponse("Event not found", 404);
+    }
     return json({ event, venue: getVenue(event.venueId) });
   } catch (err) {
     return handleError(err);

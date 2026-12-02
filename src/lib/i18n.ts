@@ -55,6 +55,9 @@ const en = {
   // so it read "LIVE DASHBOARD · LIVE". The word now lives in one place.
   dashboard: "Dashboard",
   hallFillingUp: "The hall is filling up",
+  // v2.4 (item 2): at zero check-ins "The hall is filling up" is a
+  // lie — the dashboard says so plainly instead.
+  noCheckInsYet: "No one has checked in yet",
   live: "Live",
   invited: "Invited",
   confirmed: "Confirmed",
@@ -213,9 +216,18 @@ const en = {
   partyLimitTitle: "That is more seats than your invitation covers",
   partyLimitWhy: "Your invitation covers a fixed number of seats.",
   partyLimitNext: "Choose fewer seats, or ask the host for a bigger invitation.",
+  // v2.4 (item 1): a party of N holds N seats before confirming — the
+  // map shows the running count, so the guest knows where they stand.
+  seatsHeldProgress: "{held} of {total} seats held",
+  seatsHeldMore: "Tap another gold seat to hold {remaining} more",
+  seatsHeldDone: "All seats held — confirm below",
   invalidLinkTitle: "This invitation link doesn't work",
   invalidLinkWhy: "The link may be mistyped, revoked by the host, or expired.",
   invalidLinkNext: "Ask the host to send you a fresh link.",
+  // v2.4 (item 5): a guest opening a link to an event the host has
+  // deleted must hear that plainly — not "An error occurred".
+  eventDeletedTitle: "This event was deleted by the host",
+  eventDeletedWhy: "The host deleted “{name}”. Your invitation no longer works.",
   rateLimitedTitle: "Too many tries — please wait a moment",
   rateLimitedWhy: "We slow down repeated tries to keep bookings fair.",
   rateLimitedNext: "Wait a few seconds and try again.",
@@ -285,6 +297,10 @@ const en = {
   hostGateNoLink: "No host link for this event yet?",
   hostGateCreate: "Create a host link",
   hostGateCreated: "Host link created — save it now. It is shown only once.",
+  // v2.4 (item 3): the creation success panel sits at the top of the
+  // page — this is the warning inside it, impossible to miss.
+  hostLinkSaveWarning:
+    "Save this link now — it is shown once and cannot be shown again.",
   hostGateWrong: "That link doesn't work for this event — check it and try again.",
   // Invitation links, explained (v1.2 — the P0-1 fix).
   privateLinksWhat:
@@ -455,8 +471,9 @@ const en = {
   customVenueName: "Name your hall",
   customVenueNamePlaceholder: "e.g. Al-Azhar Hall",
   customVenueNameDefault: "My hall — {seats} seats",
-  savedHalls: "Saved halls",
-  savedHallsWhat: "Halls described before on this site — pick one to reuse it.",
+  // v2.4 (item 4): custom halls are HIDDEN from the picker — the
+  // "Saved halls" keys are gone with the section. A custom hall is
+  // reachable only through Duplicate, until host accounts exist.
   venueDescTooLong: "That description is too long — at most 500 characters.",
   customDrawFailed: "We couldn't draw that hall",
   customDrawFailedWhy:
@@ -536,6 +553,9 @@ const ar: Dict = {
   // فتتكرر كلمة "حيّ". الكلمة الآن في مكان واحد.
   dashboard: "لوحة المتابعة",
   hallFillingUp: "القاعة تمتلئ",
+  // v2.4 (item 2): عند عدم تسجيل دخول أحد، جملة "القاعة تمتلئ" كذب —
+  // اللوحة تقول ذلك بوضوح بدلاً منها.
+  noCheckInsYet: "لم يسجّل أحد دخوله بعد",
   live: "مباشر",
   invited: "مدعو",
   confirmed: "أكّد",
@@ -679,9 +699,18 @@ const ar: Dict = {
   partyLimitTitle: "هذا أكثر من عدد المقاعد التي تغطيها دعوتك",
   partyLimitWhy: "دعوتك تغطي عدداً محدداً من المقاعد.",
   partyLimitNext: "اختر مقاعد أقل، أو اطلب من المضيف دعوة أكبر.",
+  // v2.4 (item 1): ضيف معه دعوة لعدد من المقاعد يحجزها كلها قبل
+  // التأكيد — والخريطة تعرض العدّ الجاري ليعرف أين وصل.
+  seatsHeldProgress: "حجزت {held} من {total} مقاعد",
+  seatsHeldMore: "اضغط على مقعد ذهبي آخر لحجز {remaining}",
+  seatsHeldDone: "تم حجز كل المقاعد — أكّد بالأسفل",
   invalidLinkTitle: "رابط الدعوة هذا لا يعمل",
   invalidLinkWhy: "قد يكون الرابط مكتوباً بشكل خاطئ أو ألغاه المضيف أو انتهت صلاحيته.",
   invalidLinkNext: "اطلب من المضيف إرسال رابط جديد.",
+  // v2.4 (item 5): ضيف يفتح رابط فعالية حذفها المضيف يجب أن يسمع ذلك
+  // بوضوح — لا "حدث خطأ ما".
+  eventDeletedTitle: "حذف المضيف هذه الفعالية",
+  eventDeletedWhy: "حذف المضيف فعالية «{name}». دعوتك لم تعد تعمل.",
   rateLimitedTitle: "محاولات كثيرة — انتظر لحظة",
   rateLimitedWhy: "نبطئ المحاولات المتكررة للحفاظ على عدالة الحجز.",
   rateLimitedNext: "انتظر بضع ثوانٍ وحاول مجدداً.",
@@ -748,6 +777,10 @@ const ar: Dict = {
   hostGateNoLink: "لا يوجد رابط مضيف لهذه الفعالية بعد؟",
   hostGateCreate: "إنشاء رابط مضيف",
   hostGateCreated: "تم إنشاء رابط المضيف — احفظه الآن. يُعرض مرة واحدة فقط.",
+  // v2.4 (item 3): لوحة النجاح بعد الإنشاء في أعلى الصفحة — وهذا هو
+  // التحذير داخلها، يستحيل تفويته.
+  hostLinkSaveWarning:
+    "احفظ هذا الرابط الآن — يُعرض مرة واحدة فقط ولا يمكن عرضه مرة أخرى.",
   hostGateWrong: "هذا الرابط لا يعمل لهذه الفعالية — تحقق منه وحاول مجدداً.",
   privateLinksWhat:
     "كل ضيف له رابط خاص به — انسخه وأرسله على واتساب.",
@@ -895,8 +928,8 @@ const ar: Dict = {
   customVenueName: "سمّي قاعتك",
   customVenueNamePlaceholder: "مثال: قاعة الأزهر",
   customVenueNameDefault: "قاعتي — {seats} مقعد",
-  savedHalls: "القاعات المحفوظة",
-  savedHallsWhat: "قاعات اتوصفت قبل كده هنا — اختار واحدة عشان تستخدمها تاني.",
+  // v2.4 (item 4): القاعات المخصصة مخفية من الاختيار — ومفاتيح
+  // "القاعات المحفوظة" ذهبت مع القسم.
   venueDescTooLong: "الوصف ده طويل أوي — ٥٠٠ حرف بالكتير.",
   customDrawFailed: "مقدرناش نرسم القاعة دي",
   customDrawFailedWhy:

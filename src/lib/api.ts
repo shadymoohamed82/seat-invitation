@@ -22,6 +22,24 @@ export function errorResponse(message: string, status = 400): NextResponse {
   return NextResponse.json({ error: message }, { status });
 }
 
+/**
+ * 410 for a deleted event (v2.4, item 5): the tombstone says the host
+ * deleted it, so the client can say so plainly instead of a generic
+ * "not found". `deleted: true` + `code: "EVENT_DELETED"` is the
+ * machine-readable signal; the name is host-entered data, shown as-is.
+ */
+export function eventDeletedResponse(eventName: string): NextResponse {
+  return NextResponse.json(
+    {
+      error: "Event was deleted by the host",
+      code: "EVENT_DELETED",
+      deleted: true,
+      eventName,
+    },
+    { status: 410 },
+  );
+}
+
 export function rateLimitResponse(retryAfterSeconds: number): NextResponse {
   const res = NextResponse.json(
     { error: "Too many requests — please try again shortly" },

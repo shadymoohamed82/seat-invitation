@@ -274,6 +274,26 @@ Node `26.x`, framework `nextjs`).
   cannot resolve it in a DELETE — rewritten as `NOT IN`
   (fail-closed: `events.venue_id` is NOT NULL).
 
+### v2.4 — Shady's live-test fix round (TO DEPLOY — direct file upload; gitSource still 429s, do NOT call it)
+- Full round in `REPORT.md` §v2.4: party-size guest flow, truthful
+  zero line, host link at the top of the creation page, saved halls
+  hidden, deleted-event tombstones (410s), counters sum to Invited +
+  attendance redefined to arrived/invited, serif digits via
+  `SansDigits`, check-in page assessed (no change — entry code is the
+  credential). `npm test` is **298/298** (18 new tests), `npm run
+  build` green, `tsc --noEmit` clean, `npm run test:concurrency`
+  24→1, harness light + dark PASS. No env changes, no new
+  dependencies, no schema migration beyond the two new tombstone
+  tables (created by the app's own `SCHEMA` on boot — the live Neon
+  DB gets them the same way the local SQLite one did).
+- Live verification after deploy (TODO): 2-seat guest flow; counters
+  after 2+ check-ins; `/events/new` shows no custom halls even with
+  custom venue rows in the DB; deleted-event 410 surfaces; host link
+  above the fold on mobile; hold expiry (full 5-minute wait);
+  decline path EN+AR; QR decode with jsQR (physical phone camera
+  still the only true test — do NOT claim it). Demo event untouched;
+  no test data left on the live DB.
+
 ### Still open (unchanged)
 - Git auto-deploy needs Shady's 1-minute dashboard click
   (Project → Settings → Git → Connect Git Repository) — the MCP

@@ -19,8 +19,10 @@
  * side with the photo (Step 2b), corrects small things with tap
  * controls, then picks a look (Step 3) and creates the event. The
  * custom venue is created WITH the event (one POST) — a host who
- * abandons the flow at 2b has created nothing. Saved halls
- * ("Saved halls") from earlier events can be reused in one tap.
+ * abandons the flow at 2b has created nothing. Custom halls from
+ * earlier events are NOT listed here (v2.4, item 4): they are hidden
+ * from the picker and reachable only through Duplicate, until host
+ * accounts exist.
  */
 import { useRef, useState } from "react";
 import Image from "next/image";
@@ -29,7 +31,7 @@ import { useTheme } from "next-themes";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
 import CustomVenueEditor from "@/components/CustomVenueEditor";
-import { ThemeToggle, CopyButton, ErrorNotice } from "@/components/ui";
+import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { venueCity, venueName, translateKnownMessage } from "@/lib/i18n";
 import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/parse-venue";
@@ -78,6 +80,7 @@ export default function NewEventForm({
   // host must save it; only its hash is stored.
   const [created, setCreated] = useState<{
     eventId: string;
+    eventName: string;
     hostLink: string;
     hostSecret: string;
   } | null>(null);
@@ -155,7 +158,6 @@ export default function NewEventForm({
     },
   );
   const customFileRef = useRef<HTMLInputElement>(null);
-  const savedHalls = venues.filter((v) => v.isCustom);
   const customPreview = customLayout ? layoutTablesToPreview(customLayout) : [];
   const customSeats = customLayout ? customLayout.reduce((n, t) => n + t.seats, 0) : 0;
 
@@ -338,9 +340,14 @@ export default function NewEventForm({
       // The host saves it, then presses Continue to open the dashboard.
       setCreated({
         eventId: data.event.id,
+        eventName: name.trim(),
         hostLink: data.hostLink,
         hostSecret: data.hostSecret,
       });
+      // v2.4 (item 3): the success panel renders at the TOP of the
+      // page — scroll there, or the host stays staring at the bottom
+      // of the long form where the Create button was.
+      window.scrollTo({ top: 0 });
     } catch {
       setError({
         title: dict.errorTitle,
@@ -405,6 +412,57 @@ export default function NewEventForm({
         : step === "review"
           ? dict.stepReview
           : dict.pickerStepTheme;
+
+  // v2.4 (item 3): after creation the page IS the success panel —
+  // the host link sits at the TOP, visible without scrolling on a
+  // phone, with the save-it-once warning. It used to render at the
+  // bottom of the long form, below the fold, where Shady lost it.
+  if (created) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
+        <header className="flex items-start justify-between gap-4">
+          <div>
+            <p className="eyebrow" style={{ color: "#C9A227" }}>
+              {dict.createEvent}
+            </p>
+            <h1 className="font-serif mt-2 text-4xl font-semibold">
+              <SansDigits text={created.eventName} />
+            </h1>
+          </div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
+        </header>
+        <div
+          data-testid="created-host-link"
+          className="mt-6 rounded-2xl border-2 p-5 shadow-md"
+          style={{ borderColor: "#C9A227", background: "#FFFDF8" }}
+        >
+          <h2 className="font-serif text-2xl font-semibold">{dict.hostLink}</h2>
+          <p className="mt-1 text-sm font-bold" style={{ color: "#8A1A2D" }}>
+            {dict.hostLinkSaveWarning}
+          </p>
+          <p className="mt-2 text-sm opacity-80">{dict.hostAccessWhat}</p>
+          <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+            <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
+              {created.hostLink}
+            </code>
+            <CopyButton text={created.hostLink} label={dict.copyLink} />
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              router.push(`/events/${created.eventId}?host=${created.hostSecret}`)
+            }
+            className="btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+          >
+            {dict.hostGateButton}
+          </button>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
@@ -531,46 +589,13 @@ export default function NewEventForm({
               </span>
             </button>
           </div>
-          {/* Saved halls (v2.3, §5.2): custom venues described before
-              on this deployment — one tap reuses the hall, no
-              re-describing. Labelled "Saved halls", never claimed
-              private: there are no host accounts yet. */}
-          {savedHalls.length > 0 && (
-            <section className="mt-8">
-              <h2 className="font-serif text-2xl font-semibold">{dict.savedHalls}</h2>
-              <p className="mt-1 text-sm opacity-70">{dict.savedHallsWhat}</p>
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                {savedHalls.map((hall) => (
-                  <button
-                    key={hall.id}
-                    type="button"
-                    onClick={() => {
-                      setCustomActive(false);
-                      pickVenue(hall);
-                      setStep(2);
-                    }}
-                    className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
-                    style={{ borderColor: "#C9A22744" }}
-                  >
-                    <div className="p-3" style={{ background: previewTheme(hall.theme).bg }}>
-                      <SeatMap
-                        tables={layouts[hall.id] ?? []}
-                        theme={previewTheme(hall.theme)}
-                        compact
-                        showLegend={false}
-                      />
-                    </div>
-                    <span className="block p-4">
-                      <span className="block font-serif text-xl font-semibold">{hall.name}</span>
-                      <span className="block text-sm opacity-70">
-                        {dict.capacitySeats.replace("{seats}", String(hall.capacity))}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
+          {/* v2.4 (item 4): custom halls are HIDDEN from this picker —
+              a custom hall described before on this deployment must
+              not appear here for anyone (Shady's call: the v2.3
+              "Saved halls" decision is reversed). A custom hall is
+              reachable only through Duplicate, until host accounts
+              exist. The v2.3.1 startup cleanup in demo.ts stays as a
+              safety net for stray test halls. */}
         </>
       ) : step === "describe" ? (
         // Step 2a (custom only) — "Describe your place": photo first
@@ -588,7 +613,7 @@ export default function NewEventForm({
               onChange={(e) => setCustomVenueName(e.target.value)}
               placeholder={dict.customVenueNamePlaceholder}
               maxLength={120}
-              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 font-serif text-xl"
+              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-xl"
               style={{ borderColor: "#C9A22766" }}
             />
           </label>
@@ -881,7 +906,7 @@ export default function NewEventForm({
                   </div>
                   <span className="block p-4">
                     <span className="block font-serif text-2xl font-semibold">
-                      {venueName(venue, lang)}
+                      <SansDigits text={venueName(venue, lang)} />
                     </span>
                     <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
                       {themeLine(venue)}
@@ -921,7 +946,7 @@ export default function NewEventForm({
                     </div>
                     <span className="block p-4">
                       <span className="block font-serif text-2xl font-semibold">
-                        {venueName(venue, lang)}
+                        <SansDigits text={venueName(venue, lang)} />
                       </span>
                       <span className="block text-sm opacity-70">
                         {venueCity(venue, lang)} · {venue.capacity} {dict.guests}
@@ -998,7 +1023,7 @@ export default function NewEventForm({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={dict.duplicateNewNamePlaceholder}
-            className="mt-2 w-full rounded-xl border bg-white px-4 py-3 font-serif text-xl"
+            className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-xl"
             style={{ borderColor: "#C9A22766" }}
           />
         </label>
@@ -1099,46 +1124,21 @@ export default function NewEventForm({
             onDismiss={() => setError(null)}
           />
         )}
-        {created ? (
-          <div
-            className="rounded-2xl border bg-white p-5"
-            style={{ borderColor: "#C9A227" }}
-          >
-            <h2 className="font-serif text-xl font-semibold">{dict.hostLink}</h2>
-            <p className="mt-1 text-sm opacity-80">{dict.hostGateCreated}</p>
-            <p className="mt-2 text-sm opacity-80">{dict.hostAccessWhat}</p>
-            <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
-              <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
-                {created.hostLink}
-              </code>
-              <CopyButton text={created.hostLink} label={dict.copyLink} />
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                router.push(`/events/${created.eventId}?host=${created.hostSecret}`)
-              }
-              className="btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
-            >
-              {dict.hostGateButton}
-            </button>
-          </div>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={create}
-              disabled={saving || !name.trim() || !date}
-              className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
-            >
-              {saving ? dict.loading : dict.createEvent}
-            </button>
-            {(!name.trim() || !date) && (
-              <p className="mt-2 text-center text-xs opacity-60">
-                {dict.createNeedsDetails}
-              </p>
-            )}
-          </>
+        {/* v2.4 (item 3): the created-host-link panel moved to the top
+            of the page (early return above) — this is only the Create
+            button now. */}
+        <button
+          type="button"
+          onClick={create}
+          disabled={saving || !name.trim() || !date}
+          className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+        >
+          {saving ? dict.loading : dict.createEvent}
+        </button>
+        {(!name.trim() || !date) && (
+          <p className="mt-2 text-center text-xs opacity-60">
+            {dict.createNeedsDetails}
+          </p>
         )}
       </div>
     </main>

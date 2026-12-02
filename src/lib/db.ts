@@ -350,6 +350,23 @@ CREATE TABLE IF NOT EXISTS keep_apart (
   guest_a_id TEXT NOT NULL,
   guest_b_id TEXT NOT NULL
 );
+-- Deleted-event tombstones (v2.4, item 5): deleteEvent writes one row
+-- per event and one per invitation token, in the same transaction that
+-- deletes the event. A guest opening an old link then hears "This
+-- event was deleted by the host" instead of a generic error. No FKs:
+-- the event and its guests are already gone. Rows are never deleted
+-- by the app — they are the only record that the event existed.
+CREATE TABLE IF NOT EXISTS deleted_events (
+  event_id TEXT PRIMARY KEY,
+  event_name TEXT NOT NULL,
+  deleted_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS deleted_event_invites (
+  token TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  event_name TEXT NOT NULL,
+  deleted_at TEXT NOT NULL
+);
 `;
 
 function initDb(adapter: DbAdapter): void {

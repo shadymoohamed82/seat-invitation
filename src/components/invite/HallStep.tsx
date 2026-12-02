@@ -30,6 +30,8 @@ export default function HallStep({
   myHeld,
   myHeldIds,
   holdExpiresAt,
+  partySize,
+  bookedCount,
   seatLabelOf,
   notice,
   onSeatClick,
@@ -44,6 +46,11 @@ export default function HallStep({
   myHeld: SeatView[];
   myHeldIds: Set<string>;
   holdExpiresAt: string | null;
+  /** How many seats this invitation covers (v2.4, item 1). */
+  partySize: number;
+  /** Seats the host already booked for this guest (VIP) — they count
+   *  toward the party size, exactly as holdSeat counts them. */
+  bookedCount: number;
   seatLabelOf: (seat: SeatView) => string;
   notice: MapNotice | null;
   onSeatClick: (seat: SeatView) => void;
@@ -54,6 +61,11 @@ export default function HallStep({
 }) {
   const { dict, lang } = useLang();
   const [showPhoto, setShowPhoto] = useState(false);
+  // v2.4 (item 1): the running count — held + reserved, against the
+  // party size. A 1-seat guest never sees this line (their flow is
+  // one tap → confirm, unchanged).
+  const heldTotal = myHeld.length + bookedCount;
+  const seatsLeft = Math.max(0, partySize - heldTotal);
 
   return (
     <section className="rise mt-4">
@@ -66,6 +78,18 @@ export default function HallStep({
       {/* One line saying what gold and burgundy mean — a first-time
           guest must not have to learn the legend by trial and error. */}
       <p className="mt-2 text-center text-sm opacity-70">{dict.mapHint}</p>
+      {/* v2.4 (item 1): parties of 2+ see the running count, so the
+          guest knows to keep tapping until every seat is held. */}
+      {partySize > 1 && (
+        <p className="mt-2 text-center text-sm font-semibold">
+          {dict.seatsHeldProgress
+            .replace("{held}", String(heldTotal))
+            .replace("{total}", String(partySize))}
+          {seatsLeft > 0
+            ? ` — ${dict.seatsHeldMore.replace("{remaining}", String(seatsLeft))}`
+            : ` — ${dict.seatsHeldDone}`}
+        </p>
+      )}
       {/* Organizer-provided photo. A CUSTOM venue (v2.3) shows it as
           a banner above the twin map — the "photo + map" screen: the
           real place on top, "Pick your seat" below. A built-in venue

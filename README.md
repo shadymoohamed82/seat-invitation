@@ -41,7 +41,7 @@ npm run start      # http://localhost:3000
 Useful commands:
 
 ```bash
-npm test                # vitest — 275 tests
+npm test                # vitest — 298 tests
 npm run test:concurrency # 24 parallel processes on one seat → exactly 1 winner
 npm run db:repair       # check + repair v1 hall layouts in the database (prints every event's status)
 npm run verify:screens  # screenshot every screen at 1280/390 px + check the map in the real browser
@@ -563,12 +563,42 @@ no AI), generator under the same `checkLayout` gate
 marks, tap-to-correct editor (stepper, VIP toggle, nudge, row,
 two-tap delete, add table, reset), and a server-side map lock after
 the first booking. A custom venue is a real venue row (`layout_json`
-+ `is_custom`), reusable from "Saved halls", carried free by
-Duplicate. Photos are stored **in the database as data URLs**
++ `is_custom`), carried free by Duplicate. Photos are stored **in the database as data URLs**
 (`venues.photo`) — the Vercel Blob free tier fits (Hobby: 1 GB
 storage, 10 GB transfer/month), but no Blob store exists on the
 project yet, so the plan's DB fallback ships and the Blob switch is
-one file (`src/lib/photo-storage.ts`). See `REPORT.md` §v2.3.
+one file (`src/lib/photo-storage.ts`). The "Saved halls" picker entry
+from this round was removed in v2.4 (the halls are hidden until host
+accounts exist). See `REPORT.md` §v2.3.
+
+**v2.4 — Shady's live-test fix round (2 December 2026):** Shady tested
+the live site himself and ranked 8 issues — all fixed. (1) **Party
+size:** the backend already held N seats, but the guest UI confirmed
+after the first hold; a guest now taps N seats with a progress line
+("1 of 2 seats held") and confirms all N; `PARTY_LIMIT` is enforced
+server-side and a VIP-assigned seat counts toward the party.
+(2) **Truthful zero line:** "No one has checked in yet" instead of
+"The hall is filling up" at 0 arrivals. (3) **Host link at the top:**
+after creation the host-link panel (with a bold "shown once" warning)
+is a success screen at the top of the page, not the bottom of the
+form. (4) **Saved halls hidden (reverses the v2.3 decision):** custom
+venues no longer appear in the picker for anyone — reachable only via
+Duplicate until host accounts exist; the v2.3.1 startup cleanup stays
+as a safety net. (5) **Deleted events:** `deleteEvent` writes a
+tombstone (`deleted_events` + `deleted_event_invites`) in the same
+transaction, so invite / ICS / version / general-link / public /
+dashboard surfaces answer **410** "This event was deleted by the
+host" instead of a generic error; unknown tokens still 404.
+(6) **Counters:** Confirmed now counts CONFIRMED + ARRIVED so the
+four cards sum to Invited, and `attendancePct` is redefined from a
+confirmation rate to true attendance (arrived/invited) — stated
+explicitly in `REPORT.md` §v2.4. (7) **Serif digits:** a `SansDigits`
+component puts every Latin digit in sans tabular; the harness now
+fails on any serif-rendered digit. (8) **Check-in page, assessed
+not changed:** the entry code IS the credential — proven: the
+no-secret event GET returns no names/stats, and the check-in bucket
+fires 429 exactly at 60/min; a door PIN would be a shared secret
+that breaks the offline outbox. See `REPORT.md` §v2.4.
 
 **Live updates** poll every 3 seconds (dashboard + guest map). This is the
 local equivalent of Supabase Realtime; see “Production path” below.
@@ -630,8 +660,9 @@ tests/               vitest: booking, check-in, parser, security, layout,
                      repair, cinema layout, host auth, settings, duplicate,
                      calendar, meal repair, postgres (pg-mem, Phase 2),
                      instrumentation + bridge cold-start (v2.1),
-                     custom venue parser/generator/service/routes (v2.3)
-                     (275 tests)
+                     custom venue parser/generator/service/routes (v2.3),
+                     party size, event stats, tombstones (v2.4)
+                     (298 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -639,7 +670,7 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 275 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem)
+npm test                # vitest — 298 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem, party size, event stats, tombstones)
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```

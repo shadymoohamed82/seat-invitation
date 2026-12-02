@@ -16,6 +16,12 @@
  * which is also a valid check. --guest creates a cinema event too and
  * walks the guest flow on BOTH hall shapes.
  *
+ * v2.4: the harness also fails on any digit rendered in a serif or
+ * script face (checkNoSerifDigits — Cormorant's 1 reads as I); the
+ * --guest walk covers a party of 2 (hold 2 seats, then confirm) and
+ * creates an event through the UI to prove the host-link panel sits
+ * above the fold at phone width.
+ *
  * Usage:
  *   npm run build && npm run start            # production server on :3000
  *   npm run verify:screens                    # host screens only, no writes
@@ -152,6 +158,39 @@ async function checkNoHorizontalOverflow(page: import("playwright-core").Page, w
   if (overflow > 0) failures.push(`${where}: horizontal overflow of ${overflow}px`);
 }
 
+/**
+ * Fail if any digit renders in a serif or script face (v2.4, item 7).
+ * Cormorant Garamond's 1 reads as I and its 0 as o ("Probe Guest 1"
+ * rendered as "Probe Guest I"); Great Vibes draws its own stylised
+ * digits. The rule, from the fix: every digit on every screen renders
+ * sans (tabular where it counts). The check looks at the FIRST font
+ * family of each leaf element whose own text contains a digit —
+ * parents are skipped (their children's faces are checked instead)
+ * and script/style elements are ignored. SansDigits spans and the
+ * stat cards are sans, so they pass; a heading that still carries a
+ * bare "(0)" fails, exactly as the bug did.
+ */
+async function checkNoSerifDigits(page: import("playwright-core").Page, where: string) {
+  const hits = await page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll("body *")) {
+      if (el.tagName === "SCRIPT" || el.tagName === "STYLE") continue;
+      const t = (el.textContent ?? "").trim();
+      if (!/\d/.test(t)) continue;
+      if ([...el.children].some((c) => /\d/.test(c.textContent ?? ""))) continue;
+      const first = getComputedStyle(el)
+        .fontFamily.split(",")[0]
+        .trim()
+        .replace(/["']/g, "");
+      if (/^(Cormorant Garamond|Amiri|Times New Roman|Georgia|serif|Great Vibes|cursive)$/i.test(first)) {
+        out.push(`${el.tagName.toLowerCase()} [${first}] "${t.slice(0, 50)}"`);
+      }
+    }
+    return out;
+  });
+  for (const h of hits) failures.push(`${where}: serif digit — ${h}`);
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
@@ -194,6 +233,7 @@ async function main() {
       await measure(page, p.url, p.name);
       await shot(page, `${p.name}-${tag}`);
       await checkNoHorizontalOverflow(page, `${p.name} @${tag}`);
+      await checkNoSerifDigits(page, `${p.name} @${tag}`);
       if (errors.length > 0) {
         failures.push(`${p.name} @${tag}: console/page errors: ${errors.join(" | ")}`);
         errors.length = 0;
@@ -234,6 +274,10 @@ async function main() {
     const token = guests[0]?.token;
     if (!token) throw new Error("test guest has no token");
     guestToken = token;
+    // v2.4 (item 1): the second test guest is a party of 2 — their
+    // walk proves the fixed flow (hold 2 seats, then confirm).
+    const party2Token = guests[1]?.token;
+    if (!party2Token) throw new Error("second test guest has no token");
 
     // The second hall shape: a cinema event, created through the API
     // (which returns its own host secret). Its dashboard + guest map
@@ -280,10 +324,39 @@ async function main() {
       await page.goto(hostUrl(`${BASE}/events/${eventId}`), { waitUntil: "networkidle" });
       await shot(page, `dashboard-guests-${tag}`);
       await checkMapGeometry(page, `dashboard with guests @${tag}`);
+      await checkNoSerifDigits(page, `dashboard with guests @${tag}`);
       // Cinema dashboard at both widths.
       await page.goto(`${BASE}/events/${cinemaId}${cinemaHost}`, { waitUntil: "networkidle" });
       await shot(page, `dashboard-cinema-${tag}`);
       await checkMapGeometry(page, `cinema dashboard @${tag}`);
+      await checkNoSerifDigits(page, `cinema dashboard @${tag}`);
+      await ctx.close();
+    }
+
+    // v2.4 (item 3): create an event through the UI at phone width
+    // and prove the host-link panel sits ABOVE THE FOLD — the link
+    // used to render at the bottom of the long form, where Shady
+    // lost it. The panel's bounding box must start inside the
+    // viewport (no scrolling to find it).
+    {
+      const ctx = await newContext(browser, PHONE);
+      const page = await ctx.newPage();
+      await page.goto(`${BASE}/events/new`, { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: /round tables/i }).first().click();
+      await page.getByPlaceholder("e.g. Annual Dinner 2028").fill("Harness Created Dinner");
+      await page.locator('input[type="datetime-local"]').fill("2027-05-20T19:00");
+      await page.getByRole("button", { name: /^create event$/i }).click();
+      const panel = page.locator('[data-testid="created-host-link"]');
+      await panel.waitFor({ timeout: 10_000 });
+      const box = await panel.boundingBox();
+      const vh = page.viewportSize()!.height;
+      if (!box || box.y < 0 || box.y >= vh) {
+        failures.push(
+          `create flow @390: host-link panel not above the fold (y=${box?.y}, viewport=${vh})`,
+        );
+      }
+      await shot(page, "created-host-link-390");
+      await checkNoSerifDigits(page, "created host link @390");
       await ctx.close();
     }
 
@@ -291,6 +364,8 @@ async function main() {
     await guestWalk(browser, token, "guest");
     // Guest walk on the cinema hall — same flow, rows instead of tables.
     await guestWalk(browser, cinemaToken, "guest-cinema");
+    // v2.4 (item 1): the party-of-2 walk — hold two seats, then confirm.
+    await guestWalk(browser, party2Token, "guest-party2", 2);
   }
 
   await browser.close();
@@ -326,6 +401,7 @@ async function main() {
         await measure(page, p.url, p.name);
         await shot(page, `${p.name}-${tag}`);
         await checkNoHorizontalOverflow(page, `${p.name} @${tag}`);
+        await checkNoSerifDigits(page, `${p.name} @${tag}`);
       }
       if (errors.length > 0) {
         failures.push(`AR @${tag}: console/page errors: ${errors.join(" | ")}`);
@@ -357,11 +433,13 @@ async function guestWalk(
   browser: import("playwright-core").Browser,
   token: string,
   prefix: string,
+  partySize = 1,
 ) {
   const ctx = await newContext(browser, PHONE);
   const page = await ctx.newPage();
   await page.goto(`${BASE}/invite/${token}`, { waitUntil: "networkidle" });
   await shot(page, `${prefix}-invitation-390`);
+  await checkNoSerifDigits(page, `${prefix} invitation @390`);
   // v1.5 (P0-1) — the language toggle on the invitation must be
   // TAPPABLE, not just present: the monogram seal's -mt-8 used to pull
   // the hero over the header, and the toggle sat under it at 1280 and
@@ -385,16 +463,56 @@ async function guestWalk(
   await page.waitForTimeout(800);
   await shot(page, `${prefix}-map-390`);
   await checkMapGeometry(page, `${prefix} map @390`);
-  // Hold the first free seat — the confirm screen appears directly.
+  await checkNoSerifDigits(page, `${prefix} map @390`);
+  // Hold the first free seat — for a party of 1 the confirm screen
+  // appears directly; for a party of N the guest stays on the map
+  // until all N seats are held (v2.4, item 1).
   const free = page.locator("[data-table] button").first();
   await free.click();
   await page.waitForTimeout(500);
+  if (partySize > 1) {
+    // Still on the map after the first hold, with the running count.
+    const progress = page.getByText(new RegExp(`1 of ${partySize} seats held`, "i"));
+    await progress.waitFor({ timeout: 5000 }).catch(() => {
+      failures.push(`${prefix} @390: after holding 1 of ${partySize} seats, the progress line is missing`);
+    });
+    await shot(page, `${prefix}-held1-390`);
+    await checkNoSerifDigits(page, `${prefix} held-1 @390`);
+    // Holding the last seat auto-advances to the confirm step (like
+    // the 1-seat flow), so both seats are asserted THERE, in the seat
+    // summary — the map is already gone. The exact seat numbers vary
+    // run to run (earlier walks book the first seats), so the check
+    // is two "Table · N" items, not specific numbers.
+    await page.locator("[data-table] button").nth(1).click();
+    await page.waitForTimeout(500);
+    const summary = page.getByText(/· \d+, .*· \d+/);
+    await summary.waitFor({ timeout: 5000 }).catch(() => {
+      failures.push(`${prefix} @390: confirm step does not list both held seats`);
+    });
+    await shot(page, `${prefix}-held2-390`);
+    await checkNoSerifDigits(page, `${prefix} held-2 @390`);
+  }
   await shot(page, `${prefix}-held-390`);
+  await checkNoSerifDigits(page, `${prefix} held @390`);
   // Pick a meal (required), then confirm the booking.
   await page.getByRole("button", { name: /^meat$/i }).click();
   await page.getByRole("button", { name: /confirm booking/i }).click();
   await page.waitForTimeout(800);
   await shot(page, `${prefix}-entry-card-390`);
+  await checkNoSerifDigits(page, `${prefix} entry card @390`);
+  // The booking itself: exactly partySize seats booked for this guest.
+  const invite = (await (await fetch(`${BASE}/api/invite/${token}`)).json()) as {
+    guest: { status: string; id: string };
+    seats: Array<{ status: string; bookedByGuestId: string | null }>;
+  };
+  const booked = invite.seats.filter(
+    (s) => s.status === "BOOKED" && s.bookedByGuestId === invite.guest.id,
+  ).length;
+  if (invite.guest.status !== "CONFIRMED" || booked !== partySize) {
+    failures.push(
+      `${prefix} @390: expected ${partySize} booked seat(s), got ${booked} (status ${invite.guest.status})`,
+    );
+  }
   await ctx.close();
 }
 
