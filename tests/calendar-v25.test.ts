@@ -43,6 +43,7 @@ const guest: Guest = {
   meal: "Meat",
   note: null,
   mode: "choose",
+  isVip: false,
   source: "private",
   approved: true,
   reminderSentAt: null,
