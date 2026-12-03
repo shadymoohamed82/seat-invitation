@@ -4849,9 +4849,30 @@ column type is the bug, nothing else.
 
 - `npm test` **652/652 (66 files)** — 649 + 3 new 004 tests.
   `npx tsc --noEmit` clean. `npm run build` green.
-- Live re-verification after the push: [TO FILL — probe
-  re-run results: Part A 60×404 then 429, Part B scratch-event
-  end-to-end green, Part C 120×200 then 429].
+- Live re-verification after the push (deployment
+  `dpl_CTtijeXRHbsbC7k8rJ1SUaFFvDYu` READY, commit `b5b7c45a`):
+  home 200, /door 200, /api/events = demo (0 guests) + Shady's
+  "Shady" event (2 guests, untouched), no doorPin key (only
+  doorPinSet), reset no-auth 401, not-found 404 `NOT_FOUND`,
+  audit 200. Full probe re-run (`/tmp/verify-v29-live.ts`):
+  **outage fixed** — Part B end-to-end green (create 201, guest
+  201, hold 200, confirm 200, check-in 1st scan 200, recover
+  **exactly 5×403 then 429**, other event 403, delete 200,
+  tombstone 410). Three probe FAILs, all explained, none a
+  product defect: (1) Part A check-in 61×404, 0×429 and (2) Part
+  C read 121×200, 0×429 — the VM's egress rotates source IPs
+  (20 parallel requests → 20 distinct IPv6 addresses), so the
+  per-IP buckets (60/min check-in, 120/min read) never fill from
+  this VM; the limiter itself is proven by the event-scoped
+  recover bucket engaging exactly and by the local multi-process
+  exactness tests; a real single-IP client hits 60→429 / 120→429.
+  Same documented limitation as v2.5 (exactness across rotating
+  IPs). (3) 2nd-scan "same time" — the probe read the wrong
+  field (`checkedInAt`; the API returns `enteredAt`); verified
+  directly afterwards (mini scan `e74a3ae9`, deleted): scan 1
+  200 `enteredAt` set, scan 2 200 same `enteredAt`,
+  `alreadyEntered: true` — no double count, entry time
+  preserved.
 
 ### What was NOT done
 
