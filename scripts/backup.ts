@@ -4,20 +4,31 @@
  * (Defaults to ./backups/<date>.json when no path is given.)
  * Reads only; safe against a live database. The file contains hashes,
  * never raw secrets — treat it like a database copy.
+ *
+ * NOTE (v2.11): no top-level await in this file — esbuild/tsx rejects
+ * it with the CJS output format, which broke CI's backup/restore
+ * smoke test on the v2.10 push. Everything awaits inside main().
  */
 import path from "node:path";
 import fs from "node:fs";
 import { dumpDatabase, writeBackup } from "../src/lib/backup";
 
-const out =
-  process.argv[2] ??
-  path.join(process.cwd(), "backups", `${new Date().toISOString().slice(0, 10)}.json`);
-fs.mkdirSync(path.dirname(out), { recursive: true });
-const file = await dumpDatabase();
-writeBackup(file, out);
-const total = Object.values(file.counts).reduce((a, b) => a + b, 0);
-console.log(`Backup written: ${out}`);
-console.log(`Tables: ${Object.keys(file.counts).length}, rows: ${total}, checksum: ${file.checksum.slice(0, 16)}…`);
-for (const [table, n] of Object.entries(file.counts)) {
-  if (n > 0) console.log(`  ${table}: ${n}`);
+async function main(): Promise<void> {
+  const out =
+    process.argv[2] ??
+    path.join(process.cwd(), "backups", `${new Date().toISOString().slice(0, 10)}.json`);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  const file = await dumpDatabase();
+  writeBackup(file, out);
+  const total = Object.values(file.counts).reduce((a, b) => a + b, 0);
+  console.log(`Backup written: ${out}`);
+  console.log(`Tables: ${Object.keys(file.counts).length}, rows: ${total}, checksum: ${file.checksum.slice(0, 16)}…`);
+  for (const [table, n] of Object.entries(file.counts)) {
+    if (n > 0) console.log(`  ${table}: ${n}`);
+  }
 }
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
