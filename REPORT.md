@@ -3908,3 +3908,50 @@ Senior FRONTEND agent. Scope: `src/components/hall3d/**` (new), `src/components/
 - P0-7 live: the lazy 3D chunk serves at the local build's hash (`/_next/static/chunks/2170a4aa.78714022032c9d62.js` → **200, 412,601 B**, byte-identical size to the local build); the live home JS chunk (`3836-f09bcdcc4ca0cbc8.js`) contains "See the hall in 3D", "Which event is this door for?" and "Loading the 3D hall" — the new frontend code shipped.
 - P2-4 live: the live CSS references **0** Cairo-600 files (hashes `afc3403b`, `f0d0406b` absent) while the kept files are present (`051e538e` cairo-arabic-700, `21e47acc` cairo-latin-400, `70542f03` amiri-arabic-700).
 - Live UI limit (stated, not faked): the VM Chromium cannot screenshot the live site (per v2.5.1), so the live 3D render, guard picker and zoom were proven on the local production build (screenshots read by eye, light + dark) and the live deployment was proven by the checks above (READY + commit match + API + chunk + string + font-hash evidence). A real phone pass (including a real-camera QR scan) is still only Shady's to do.
+
+## v2.6.1 — Final-review QA defects: "1 Seats" + Arabic table groups dropped (3 December 2026, night)
+
+Fix agent for the 2 defects QA found (both confirmed by Shady). Small, precise scope — nothing else touched.
+
+### Defect 1 — Guests page still rendered "1 Seats"
+
+**Root cause:** `src/components/GuestManager.tsx` rendered `{g.partySize} {dict.partySize}` where `partySize: "Seats"` / AR `"المقاعد"` — the only place still using the raw plural for a count; every other site uses `seatNoun` / `countSeats` (`src/lib/i18n.ts`).
+
+**Fix:** the guest row now renders `countSeats(g.partySize, lang)` — EN "1 seat", "2 seats"; AR "مقعد واحد", "مقعدان", "3 مقاعد". Grep of the whole `src/` tree for the same bug class (a count rendered against a raw plural noun) found two more live instances on the same page, both fixed the same way with new singular dict keys (EN + AR, language purity kept):
+- `{skipped.length} {dict.skippedRows}` → "1 rows could not be saved" → now `skippedRowOne`: "row could not be saved — it needs fixing:" / "صف لم يُحفَظ — يحتاج تصحيحاً:".
+- `{skippedCount} {dict.linesSkipped}` → "1 lines will be skipped" → now `lineSkippedOne`: "line will be skipped" / "سطر سيتم تخطيه".
+
+Checked and deliberately NOT changed: `dict.partySize` as an `aria-label` (GuestManager line 378) and as a section heading (CustomVenueEditor line 194) — labels, not counts. `{venue.capacity} {dict.guests}` (NewEventForm, venue cards) — a capacity of 1 is unreachable (built-in venues seat 76–300) and the established helper would change the Arabic rendering of every venue card ("120 الضيوف" → "120 ضيفاً"), which is out of scope.
+
+### Defect 2 — Arabic table groups silently dropped by the description parser
+
+**Root cause (reproduced before the fix):** `parseVenueDescription("6 طاولات 8 و 4 طاولات 10")` returned `{roundTables: 4, seatsPerRound: 10, tableGroups: undefined, unparsed: ""}` — the first group (6 tables of 8) vanished with nothing flagging it. The groups regexes only covered English ("N tables of M") and one Arabic form ("N طاولة كل واحدة M كرسي"). Arabic digit/word groups ("6 طاولة 8", "ست طاولة 8", "واربع طاولة 10") matched nothing, so the scalar path took the last count (4) and the review screen additionally misreported "Round tables: you said 6, then 4 — we used 4", describing two groups as a correction. English groups had the same contradiction misfire (both the round-tables and the seats-per-table flags fired).
+
+**Fix (`src/lib/parse-venue.ts`):**
+- One unified Arabic group regex — count and seats are each a digit or a word number, so all four combinations parse: "6 طاولة 8", "٦ طاولة ٨" (digits normalised first), "ست طاولة 8", "ستة طاولة ثمانية كرسي", "واربع طاولة 10" (the "و" conjunction attaches to the count word). "طاولة طويلة" (long) and "طاولة رئيسية" (head) cannot match — the word after طاولة is not a number there — so a long or head table is never mistaken for a round group.
+- Construct-state Arabic word numbers added to `AR_WORD_NUMBERS` — the ة drops before the counted noun ("ست طاولات", "أربع طاولات", "ثماني طاولات"): ثلاث 3، اربع/أربع 4، خمس 5، ست 6، سبع 7، ثماني/ثمان 8، تسع 9، عشر 10. (Longest-first alternation keeps "ستة"/"عشرة"/"ثمانية" matching before their short forms.)
+- Contradiction flags moved after the groups decision: when groups form, the round-tables / seats-per-round flags are suppressed (two groups are not a correction); long/VIP flags still always apply. A real correction ("10 tables of 8, actually 12 tables of 10") still flags both fields.
+- Honesty: a group that still cannot parse surfaces instead of vanishing — a half-parsed group ("6 طاولة 8 و طاولة 10") leaves "طاولة" in `unparsed`, and a single parsed group ("10 طاولات 8") now sets seats-per-round to 8 instead of silently taking the 10-seat default. "عندي" ("I have") joined the filler list, so "عندي ٦ ترابيزات …" leaves `unparsed` empty.
+
+All five Arabic cases + the English case now parse to `[{count: 6, seats: 8}, {count: 4, seats: 10}]` (10 tables, 88 seats), with `contradictions: []` and `unparsed: ""`.
+
+### Tests
+
+- `tests/parse-venue-v26.test.ts`: 7 new tests (5 Arabic group cases, the English no-contradiction assertion, a half-parsed-group honesty test, a single-Arabic-group seats test) — file now 20 tests.
+- `npm test`: **544/544 passed, 52 files** (537 v2.6 baseline + 7 new).
+- `npm run build`: green.
+- `npm run test:concurrency`: **24 attempts → exactly 1 winner, 1 booking** (PASS).
+- `npm run verify:screens -- --guest` (light): **PASS** — "MAP + LAYOUT CHECKS: PASS". Dark run (`DARK=1`): **PASS** — same verdict. EN + AR covered in both.
+- Defect-specific browser checks on the local production build (scratch DB, temporary script, deleted before push) — **13/13 PASS**: Guests page EN "1 seat" / no "1 Seats" / "2 seats"; AR "مقعد واحد" / no "1 المقاعد"; review screen EN + AR for "6 طاولات 8 و 4 طاولات 10" draws "88 seats · 10 tables" / "88 مقعد · 10 طاولة" with no contradiction flag and no unused-part line.
+
+### NOT DONE (explicit)
+
+- Automatic sending (Shady's decision, unchanged).
+- AI-vision draw-from-photo, drag/stage repositioning, generated music, template library, photo/3D hall, payments, rooms, live-connection hosting / licensed music / running cost, real-camera QR (only Shady's phone).
+- CRON_SECRET untouched; git auto-deploy untouched.
+
+### Live verification (deployment TBD — filled in after the push)
+
+- Live UI limit (stated, not faked): the VM Chromium cannot reach the live site (`ERR_TUNNEL_CONNECTION_FAILED` — the proxy blocks the browser, while curl reaches it), so the live render was proven on the local production build (browser checks above, light + dark) and the live deployment is proven by the checks below. A real phone pass is still only Shady's to do.
+- Pre-push live baseline (recorded, so the after-state is a real comparison, not a claim): live guests-page chunk `page-08b366c420cb5815.js` contains the old render `[" · ",e.partySize," ",p.partySize]`; the new-event chunks contain no `ست:6` (Arabic group code absent).
+- After the push: new deployment READY, `/api/events` = demo only, live guests-page chunk carries the `countSeats` call in place of the raw plural, live new-event chunks contain `ست:6`.

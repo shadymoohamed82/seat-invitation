@@ -13,12 +13,12 @@ import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import HostGate from "@/components/dashboard/HostGate";
 import { getHostSecret, withHost } from "@/lib/host-client";
-import { guestStatusLabel, seatDisplayLabel, translateKnownMessage } from "@/lib/i18n";
+import { countSeats, guestStatusLabel, seatDisplayLabel, translateKnownMessage } from "@/lib/i18n";
 import { parseGuestListExcel, parseGuestListText, type ParsedGuestRow } from "@/lib/parse-guest-list";
 import type { Event, GuestView } from "@/lib/types";
 
 export default function GuestManager({ eventId }: { eventId: string }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [event, setEvent] = useState<Event | null>(null);
   const [guests, setGuests] = useState<GuestView[]>([]);
   // Host access (v1.2 — P0-3): the guests page is host-only. Without a
@@ -264,7 +264,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
         {skipped.length > 0 && (
           <div className="mt-3 rounded-2xl border border-amber-300 bg-amber-50 p-4">
             <p className="text-sm font-semibold">
-              {skipped.length} {dict.skippedRows}
+              {skipped.length} {skipped.length === 1 ? dict.skippedRowOne : dict.skippedRows}
             </p>
             <ul className="mt-2 list-disc space-y-1 ps-5 text-sm">
               {skipped.map((row, i) => (
@@ -432,7 +432,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
           </button>
           {skippedCount > 0 && (
             <p className="mt-2 text-center text-xs text-amber-800">
-              {skippedCount} {dict.linesSkipped}
+              {skippedCount} {skippedCount === 1 ? dict.lineSkippedOne : dict.linesSkipped}
             </p>
           )}
         </section>
@@ -477,7 +477,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
                 <div className="flex items-center justify-between gap-2">
                   <span>
                     <strong>{g.name}</strong>
-                    <span className="opacity-70"> · {g.partySize} {dict.partySize}</span>
+                    <span className="opacity-70"> · {countSeats(g.partySize, lang)}</span>
                     {g.group && (
                       <span className="ms-2 rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: "#C9A22766" }}>
                         {g.group}

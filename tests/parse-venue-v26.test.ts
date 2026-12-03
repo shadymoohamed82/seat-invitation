@@ -47,11 +47,97 @@ describe("table groups (mixed sizes)", () => {
     ]);
     expect(p.spec.roundTables).toBe(10);
     expect(hallSpecSeatTotal(p.spec)).toBe(6 * 8 + 4 * 10);
+    // Two groups are not a contradiction — the flag must stay silent.
+    expect(p.contradictions).toEqual([]);
+    expect(p.unparsed).toBe("");
     // The generator draws the groups — 10 tables, two sizes.
     const layout = gen(p.spec);
     expect(layout.tables.filter((t) => t.kind === "round")).toHaveLength(10);
     expect(layout.tables.filter((t) => t.seats === 8)).toHaveLength(6);
     expect(layout.tables.filter((t) => t.seats === 10)).toHaveLength(4);
+  });
+
+  // v2.6.1: Arabic groups used to vanish silently — the first group
+  // was dropped, the second became the (wrong) scalar spec, and a
+  // "you said 6, then 4" contradiction misdescribed two groups as a
+  // correction. All five Arabic phrasings must parse into groups.
+  it("Arabic digit groups: 6 طاولات 8 و 4 طاولات 10", () => {
+    const p = parseVenueDescription("6 طاولات 8 و 4 طاولات 10");
+    expect(p.spec.tableGroups).toEqual([
+      { count: 6, seats: 8 },
+      { count: 4, seats: 10 },
+    ]);
+    expect(p.spec.roundTables).toBe(10);
+    expect(p.spec.seatsPerRound).toBe(8);
+    expect(hallSpecSeatTotal(p.spec)).toBe(6 * 8 + 4 * 10);
+    expect(p.contradictions).toEqual([]);
+    expect(p.unparsed).toBe("");
+    const layout = gen(p.spec);
+    expect(layout.tables.filter((t) => t.kind === "round")).toHaveLength(10);
+    expect(layout.tables.filter((t) => t.seats === 8)).toHaveLength(6);
+    expect(layout.tables.filter((t) => t.seats === 10)).toHaveLength(4);
+  });
+
+  it("Arabic word groups with attached و: ست طاولات ٨ واربع طاولات ١٠", () => {
+    const p = parseVenueDescription("ست طاولات ٨ واربع طاولات ١٠");
+    expect(p.spec.tableGroups).toEqual([
+      { count: 6, seats: 8 },
+      { count: 4, seats: 10 },
+    ]);
+    expect(p.spec.roundTables).toBe(10);
+    expect(p.contradictions).toEqual([]);
+    expect(p.unparsed).toBe("");
+  });
+
+  it("Arabic-Indic digit groups: ٦ طاولات ٨ و ٤ طاولات ١٠", () => {
+    const p = parseVenueDescription("٦ طاولات ٨ و ٤ طاولات ١٠");
+    expect(p.spec.tableGroups).toEqual([
+      { count: 6, seats: 8 },
+      { count: 4, seats: 10 },
+    ]);
+    expect(p.spec.roundTables).toBe(10);
+    expect(p.contradictions).toEqual([]);
+    expect(p.unparsed).toBe("");
+  });
+
+  it("Egyptian dialect groups: عندي ٦ ترابيزات ٨ و ٤ ترابيزات ١٠", () => {
+    const p = parseVenueDescription("عندي ٦ ترابيزات ٨ و ٤ ترابيزات ١٠");
+    expect(p.spec.tableGroups).toEqual([
+      { count: 6, seats: 8 },
+      { count: 4, seats: 10 },
+    ]);
+    expect(p.spec.roundTables).toBe(10);
+    expect(p.contradictions).toEqual([]);
+    expect(p.unparsed).toBe("");
+  });
+
+  it("Arabic word-number groups with seat words: ستة طاولات ثمانية مقاعد وأربعة طاولات عشرة مقاعد", () => {
+    const p = parseVenueDescription("ستة طاولات ثمانية مقاعد وأربعة طاولات عشرة مقاعد");
+    expect(p.spec.tableGroups).toEqual([
+      { count: 6, seats: 8 },
+      { count: 4, seats: 10 },
+    ]);
+    expect(p.spec.roundTables).toBe(10);
+    expect(p.contradictions).toEqual([]);
+    expect(p.unparsed).toBe("");
+  });
+
+  it("a half-parsed group surfaces in unparsed instead of vanishing", () => {
+    const p = parseVenueDescription("6 طاولة 8 و طاولة 10");
+    expect(p.spec.tableGroups).toBeUndefined();
+    // The understood half still counts (6 tables of 8) …
+    expect(p.spec.roundTables).toBe(6);
+    expect(p.spec.seatsPerRound).toBe(8);
+    // … and the half with no count is flagged, never dropped.
+    expect(p.unparsed).toContain("طاولة");
+  });
+
+  it("one Arabic group still sets the seats: 10 طاولات 8", () => {
+    const p = parseVenueDescription("10 طاولات 8");
+    expect(p.spec.tableGroups).toBeUndefined();
+    expect(p.spec.roundTables).toBe(10);
+    expect(p.spec.seatsPerRound).toBe(8);
+    expect(p.unparsed).toBe("");
   });
 
   it("a correction is NOT two groups — the last number wins, and it is flagged", () => {

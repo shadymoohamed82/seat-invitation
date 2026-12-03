@@ -193,6 +193,20 @@ const AR_WORD_NUMBERS: Record<string, number> = {
   "تسعتاشر": 19,
   "عشرون": 20,
   "عشرين": 20,
+  // Construct-state forms — the ة drops before the counted noun
+  // ("ست طاولات", "أربع طاولات", "ثماني طاولات"). Without these the
+  // count word itself did not parse, and a whole table group
+  // vanished with nothing flagging it (v2.6.1).
+  "ثلاث": 3,
+  "اربع": 4,
+  "أربع": 4,
+  "خمس": 5,
+  "ست": 6,
+  "سبع": 7,
+  "ثماني": 8,
+  "ثمان": 8,
+  "تسع": 9,
+  "عشر": 10,
 };
 
 const WORD_ALT = Object.keys(WORD_NUMBERS).join("|");
@@ -241,7 +255,7 @@ const FILLER = new Set([
   // "in the middle") — not dropped silently from the spec, they were
   // never a field; they just do not belong in "we didn't use this".
   "front", "middle", "back", "far", "end",
-  "و", "في", "من", "إلى", "على", "مع",
+  "و", "في", "من", "إلى", "على", "مع", "عندي",
 ]);
 
 interface Candidate {
@@ -362,6 +376,31 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
     let m: RegExpExecArray | null;
     while ((m = re.exec(text)) !== null) {
       groupPairs.push({ count: Number(m[1]), seats: Number(m[2]) });
+    }
+  }
+  // Arabic groups, digits or words (v2.6.1): "6 طاولة 8",
+  // "٦ طاولة ٨" (digits are normalised before matching),
+  // "ست طاولة 8", "ستة طاولة ثمانية كرسي", "واربع طاولة 10".
+  // The count and the seats are each a digit or a word number, so
+  // all four combinations parse. The "و" conjunction attaches to
+  // the count word ("واربع"), and the count may be a construct-state
+  // form ("ست"). "طاولة طويلة" (long) and "طاولة رئيسية" (head) do
+  // not match — the word after طاولة is not a number there — so a
+  // long or head table is never mistaken for a round group. A group
+  // with no seat number ("ست طاولة واربع طاولة 10") matches nothing
+  // here, so it falls back to the scalar path and surfaces in
+  // `unparsed` instead of being silently dropped.
+  {
+    const re = new RegExp(
+      `(?:(\\d+)|و?(${AR_WORD_ALT}))\\s*طاولة\\s*(?:مدورة\\s*)?(?:(\\d+)|(${AR_WORD_ALT}))(?:\\s*كرسي)?`,
+      "g",
+    );
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      mark(m);
+      const count = m[1] !== undefined ? Number(m[1]) : wordToNumber(m[2]);
+      const seats = m[3] !== undefined ? Number(m[3]) : wordToNumber(m[4]);
+      if (count !== null && seats !== null) groupPairs.push({ count, seats });
     }
   }
 
@@ -564,10 +603,6 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
       );
     }
   };
-  contradictionFor(roundTables, "Round tables");
-  contradictionFor(seatsPerRound, "Seats per round table");
-  contradictionFor(longTables, "Long tables");
-  contradictionFor(vipTables, "VIP tables");
   const apply = (field: HallSpecField, cands: Candidate[]) => {
     const v = lastCandidate(cands);
     if (v !== null) {
@@ -600,12 +635,33 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
       understood.seatsPerRound = true;
     }
   }
+  // One parsed group is not "groups" (that needs two), but its seat
+  // number is still understood — "10 طاولة 8" means 8 seats a table,
+  // not the 10-seat default. Without this the 8 vanished while
+  // `unparsed` stayed empty. Only when nothing else set the seats
+  // (an explicit "كل واحدة … كرسي" or "of N" always wins).
+  if (!spec.tableGroups && groupPairs.length === 1 && !understood.seatsPerRound) {
+    spec.seatsPerRound = groupPairs[0].seats;
+    understood.seatsPerRound = true;
+  }
+  // Contradictions, after the groups decision (v2.6.1): two groups
+  // name two counts and two seat numbers because they ARE two
+  // groups — "6 tables of 8 and 4 tables of 10" is not the host
+  // changing their mind, so flagging "you said 6, then 4 — we used
+  // 4" misdescribes the hall. The round/seats contradiction only
+  // fires when no groups formed (a real correction). Long and VIP
+  // tables have no groups, so their flag always applies.
+  if (!spec.tableGroups) {
+    contradictionFor(roundTables, "Round tables");
+    contradictionFor(seatsPerRound, "Seats per round table");
+  }
+  contradictionFor(longTables, "Long tables");
+  contradictionFor(vipTables, "VIP tables");
   if (headTable) {
     spec.headTable = true;
     if (headTableSeats !== null) spec.headTableSeats = headTableSeats;
     understood.headTable = true;
-  }
-  if (stagePosition !== null) {
+  }  if (stagePosition !== null) {
     spec.stagePosition = stagePosition;
     if (stageSize !== null) spec.stageSize = stageSize;
     understood.stagePosition = true;

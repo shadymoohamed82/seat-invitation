@@ -350,6 +350,9 @@ const en = {
   pasteEmptyWhy: "One guest per line — a name, an optional seat count.",
   pasteEmptyNext: "Paste the list into the box, then press Review.",
   skippedRows: "rows could not be saved — they need fixing:",
+  // v2.6.1: the singular — "1 rows could not be saved" rendered the
+  // same raw-plural bug as "1 Seats" on the guests list.
+  skippedRowOne: "row could not be saved — it needs fixing:",
   file: "File",
   // Hall shapes (v1.2): the venue changes the SHAPE, not just the theme.
   layoutRound: "Round tables",
@@ -419,6 +422,9 @@ const en = {
   backToInvitation: "Back to invitation",
   waitingLive: "Waiting for approval — this page updates itself.",
   linesSkipped: "lines will be skipped",
+  // v2.6.1: the singular — "1 lines will be skipped" is the same
+  // raw-plural bug as "1 Seats".
+  lineSkippedOne: "line will be skipped",
   // Settings (v1.2 — P0-4).
   eventSettings: "Event settings",
   settingsSaved: "Settings saved",
@@ -1122,6 +1128,7 @@ const ar: Dict = {
   pasteEmptyWhy: "ضيف في كل سطر — الاسم، وعدد مقاعد اختياري.",
   pasteEmptyNext: "الصق القائمة في المربع، ثم اضغط «مراجعة».",
   skippedRows: "صفوف لم تُحفَظ — تحتاج تصحيحاً:",
+  skippedRowOne: "صف لم يُحفَظ — يحتاج تصحيحاً:",
   file: "الملف",
   layoutRound: "طاولات مستديرة",
   layoutCinema: "صفوف سينما",
@@ -1183,6 +1190,7 @@ const ar: Dict = {
   backToInvitation: "عودة إلى الدعوة",
   waitingLive: "بانتظار الموافقة — هذه الصفحة تتحدث من تلقاء نفسها.",
   linesSkipped: "أسطر سيتم تخطيها",
+  lineSkippedOne: "سطر سيتم تخطيه",
   eventSettings: "إعدادات الفعالية",
   settingsSaved: "تم حفظ الإعدادات",
   inviteText: "نص الدعوة",
