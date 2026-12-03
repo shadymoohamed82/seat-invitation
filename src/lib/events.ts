@@ -1171,9 +1171,46 @@ export async function buildGuestCsv(eventId: string): Promise<string> {
     list.push(`${s.table_label as string} ${s.seat_label as string}`);
     seatsByGuest.set(s.guest_id as string, list);
   }
+  // CSV FORMULA INJECTION (P2-11, Wave 5): quoting a cell does NOT
+  // stop Excel / Sheets from executing it — `"=2+5"` still runs as a
+  // formula. Any cell whose first non-whitespace character can start
+  // a formula is therefore neutralised OWASP-style: a single quote
+  // is prepended, which spreadsheets treat as a text marker and hide,
+  // so the host sees the value exactly as typed and nothing executes.
+  // The quote is prepended at the very start of the cell, AHEAD of
+  // any leading whitespace: a value like "  =2+5" or "\t=2+5" (only
+  // reachable from a legacy row — cleanText trims / strips those on
+  // the write path) is still safe, because the cell starts with `'`.
+  // Trigger characters, per the OWASP CSV Injection cheat sheet:
+  // `= + - @`, tab / CR as leading characters, plus `|` and `%`,
+  // which some spreadsheet parsers also treat as formula starters.
+  // `+` / `-` are the one exception: a phone number legitimately
+  // starts with `+` ("+201001234567"), and a bare signed number
+  // ("-5") evaluates to itself — no command can run from digits
+  // alone. So `+` / `-` are neutralised UNLESS the rest of the cell
+  // is a plain number / phone (digits, spaces, dashes, parens, dots):
+  // `+2+5+cmd|...`, `+SUM(...)` and `-2+3+cmd|...` are still caught,
+  // while real phone numbers export byte-for-byte as before.
+  const isFormulaCell = (s: string): boolean => {
+    const first = s.replace(/^[\s\uFEFF]+/, "")[0];
+    if (first === undefined) return false;
+    if (first === "=" || first === "@" || first === "|" || first === "%") return true;
+    if (first === "+" || first === "-") {
+      const rest = s.replace(/^[\s\uFEFF]+/, "").slice(1).trim();
+      return !/^[0-9][0-9\s\-().]*$/.test(rest);
+    }
+    return false;
+  };
   const esc = (v: string | number | null): string => {
     const s = v === null || v === undefined ? "" : String(v);
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    // Neutralise first, then quote: a dangerous cell that also holds
+    // a comma / quote / newline / CR needs both defences at once.
+    const safe = isFormulaCell(s) ? `'${s}` : s;
+    // \r joins the quote set: a bare CR inside an unquoted cell is a
+    // row break to a spreadsheet, so it would corrupt the row layout.
+    // A tab inside a cell is harmless (not a delimiter here) and is
+    // left unquoted; a LEADING tab is caught by isFormulaCell above.
+    return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
   };
   const lines = [
     ["Name", "Party size", "Status", "Phone", "Group", "Meal", "Seats", "Note", "Answers", "Entry code", "Checked in at"].join(","),
