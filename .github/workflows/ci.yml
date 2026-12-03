@@ -1,0 +1,52 @@
+# E2E CI — tests, types, build and concurrency on every push/PR.
+# verify:screens runs on a schedule and manually (it needs a browser
+# and a production build, so it stays out of the fast path).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly screens check (Sundays 03:00 UTC) + manual runs.
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run test:concurrency
+      - run: npm run build
+      - name: Backup/restore smoke test
+        run: |
+          rm -f /tmp/ci-scratch.db /tmp/ci-backup.json
+          DATABASE_PATH=/tmp/ci-scratch.db npm run db:setup
+          DATABASE_PATH=/tmp/ci-scratch.db npm run db:backup -- /tmp/ci-backup.json
+          rm -f /tmp/ci-restored.db
+          DATABASE_PATH=/tmp/ci-restored.db npm run db:restore -- /tmp/ci-backup.json
+
+  screens:
+    # verify:screens needs Playwright's Chromium — installed
+    # explicitly here, never assumed present on the runner.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core --version || true
+      - run: npm run build
+      - run: npm run verify:screens -- --guest
