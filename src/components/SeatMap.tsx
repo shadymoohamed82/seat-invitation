@@ -31,8 +31,10 @@
  * expensive paint on the page); the glow appears only on hover, on the
  * guest's own seats, and in the legend — one or two elements at a time.
  */
-import { memo, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLang } from "./LanguageProvider";
+import Hall3DView from "./hall3d/Hall3DView";
+import { findMyTableLabel, zoomTransform2D } from "./hall3d/geometry";
 import {
   CINEMA_AISLE_X0_PCT,
   CINEMA_AISLE_X1_PCT,
@@ -73,6 +75,15 @@ export interface SeatMapProps {
   /** The table the editor has selected — drawn with the gold ring,
    * the same "selected" meaning as VIP assign (v1.3). */
   selectedTableLabel?: string | null;
+  /**
+   * v2.6 (P0-7): allow the 3D hall view on this map. The toggle only
+   * ever appears on an interactive GUEST map (HallStep passes
+   * mySeatIds + onSeatClick) — the dashboard VIP flow stays 2D by
+   * design (§2.4: assigning a seat is a precise act), the editor and
+   * the picker thumbnails never get it. Pass false to suppress it
+   * even on a guest map.
+   */
+  allow3D?: boolean;
   compact?: boolean;
   showLegend?: boolean;
 }
@@ -141,15 +152,46 @@ const SeatDot = memo(function SeatDot({
 export const SeatMap = memo(function SeatMap({
   tables,
   theme,
-  mySeatIds = new Set(),
+  // v2.6 (P0-7/P1-7): mySeatIds is UNDEFINED outside the guest flow —
+  // the dashboard, editor and picker never pass it. Its presence is
+  // the signal that this is a guest map: only a guest map gets the
+  // 3D toggle and tap-to-zoom (a host assigning seats stays in 2D).
+  mySeatIds,
   selectedSeatIds = new Set(),
   onSeatClick,
   onTableClick,
   selectedTableLabel = null,
+  allow3D,
   compact = false,
   showLegend = true,
 }: SeatMapProps) {
   const { dict } = useLang();
+
+  const guestMode = mySeatIds !== undefined;
+  // Tap a table to zoom it (P1-7) — guest maps only, never the editor
+  // (where a table tap selects the table for editing).
+  const zoomEnabled = guestMode && !compact && !onTableClick;
+  // The 3D toggle (P0-7) — guest maps only, never compact thumbnails.
+  const threeDEnabled =
+    guestMode && !compact && !!onSeatClick && allow3D !== false;
+  const [mode, setMode] = useState<"2d" | "3d">("2d");
+  const [zoomedTable, setZoomedTable] = useState<TableWithSeats | null>(null);
+  // No-WebGL devices never see the toggle: the map stays 2D and one
+  // line says why (detected eagerly, so the guest never taps into a
+  // dead end). A failed 3D load hides it the same way.
+  const [noWebGL, setNoWebGL] = useState(false);
+  const [threeDFailed, setThreeDFailed] = useState(false);
+  useEffect(() => {
+    if (!threeDEnabled) return;
+    try {
+      const canvas = document.createElement("canvas");
+      const gl =
+        canvas.getContext("webgl2") || canvas.getContext("webgl");
+      if (!gl) setNoWebGL(true);
+    } catch {
+      setNoWebGL(true);
+    }
+  }, [threeDEnabled]);
 
   // The map is responsive (full width, max 560px), so the seat dots must
   // size themselves to the rendered width: 18px dots on a 326px phone map
@@ -191,8 +233,90 @@ export const SeatMap = memo(function SeatMap({
     ? Math.max(...rowTables.map((t) => t.y)) + 4
     : 0;
 
+  const myTableLabel =
+    mySeatIds && mySeatIds.size > 0
+      ? findMyTableLabel(tables, mySeatIds)
+      : null;
+
   return (
     <div style={hallStyle}>
+      {/* Guest-map toolbar (P1-7/P0-7): 3D toggle, find-my-table, and
+          the zoomed-table readout. The 2D map is the default — 3D
+          loads only when the guest taps it, and the map is one tap
+          back. Nothing here renders on the dashboard, the editor or
+          the picker thumbnails (see guestMode above). */}
+      {threeDEnabled && mode === "2d" && (
+        <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+          {!noWebGL && !threeDFailed && (
+            <button
+              type="button"
+              onClick={() => setMode("3d")}
+              className="rounded-full border px-4 py-2 text-sm font-bold"
+              style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
+            >
+              {dict.view3D}
+            </button>
+          )}
+          {myTableLabel && (
+            <button
+              type="button"
+              onClick={() => {
+                const t = tables.find((tb) => tb.label === myTableLabel);
+                if (t) setZoomedTable(t);
+              }}
+              className="rounded-full border px-4 py-2 text-sm font-bold"
+              style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
+            >
+              {dict.findMyTable}
+            </button>
+          )}
+          {zoomedTable && (
+            <button
+              type="button"
+              onClick={() => setZoomedTable(null)}
+              className="rounded-full border px-4 py-2 text-sm font-bold"
+              style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
+            >
+              {dict.showWholeHall}
+            </button>
+          )}
+        </div>
+      )}
+      {threeDEnabled && mode === "2d" && zoomedTable && (
+        <p className="mb-3 text-center text-sm font-semibold" style={{ color: theme.ink }}>
+          {zoomedTable.displayName
+            ? `${zoomedTable.displayName} · ${zoomedTable.label}`
+            : zoomedTable.label}
+          {" · "}
+          {dict.capacitySeats.replace(
+            "{seats}",
+            String(zoomedTable.seats.filter((s) => s.status === "FREE").length),
+          )}
+          {" · "}
+          {dict.free}
+        </p>
+      )}
+      {(noWebGL || threeDFailed) && threeDEnabled && mode === "2d" && (
+        <p className="mb-3 text-center text-sm opacity-70">
+          {noWebGL ? dict.threeDUnavailable : dict.threeDLoadFailed}
+        </p>
+      )}
+
+      {mode === "3d" && threeDEnabled ? (
+        <Hall3DView
+          tables={tables}
+          theme={theme}
+          mySeatIds={mySeatIds}
+          selectedSeatIds={selectedSeatIds}
+          onSeatClick={onSeatClick}
+          initialFocusLabel={zoomedTable?.label ?? null}
+          onBackToMap={() => setMode("2d")}
+          onLoadFailed={() => {
+            setThreeDFailed(true);
+            setMode("2d");
+          }}
+        />
+      ) : (
       <div
         ref={mapRef}
         className="relative mx-auto w-full max-w-[560px] overflow-hidden rounded-2xl border"
@@ -202,6 +326,21 @@ export const SeatMap = memo(function SeatMap({
           background: `linear-gradient(180deg, ${theme.bg} 0%, ${theme.bg} 70%, ${theme.ink}18 100%)`,
         }}
       >
+        {/* The plan itself — translated + scaled when the guest zooms
+            to a table (P1-7). The frame above clips it, so a zoomed
+            table fills the view; the stage/door labels scale with it
+            and stay readable. transform-origin is the frame's top
+            left; the translate is computed by zoomTransform2D. */}
+        <div
+          className="absolute inset-0"
+          style={{
+            transform: zoomedTable
+              ? zoomTransform2D(zoomedTable, mapWidth)
+              : "none",
+            transformOrigin: "0 0",
+            transition: "transform 0.25s ease",
+          }}
+        >
         {/* Stage — top (position from layout.ts, the single source of truth).
             In a cinema hall the stage carries the main screen too. */}
         <div
@@ -305,16 +444,25 @@ export const SeatMap = memo(function SeatMap({
               key={table.id}
               className="absolute"
               data-table={table.label}
-              onClick={onTableClick ? () => onTableClick(table) : undefined}
-              role={onTableClick ? "button" : undefined}
-              aria-label={onTableClick ? table.label : undefined}
+              onClick={
+                onTableClick
+                  ? () => onTableClick(table)
+                  : zoomEnabled
+                    ? () =>
+                        setZoomedTable((cur) =>
+                          cur?.label === table.label ? null : table,
+                        )
+                    : undefined
+              }
+              role={onTableClick || zoomEnabled ? "button" : undefined}
+              aria-label={onTableClick || zoomEnabled ? table.label : undefined}
               style={{
                 left,
                 top,
                 width: `${widthPct}%`,
                 height: `${heightPct}%`,
                 transform: "translate(-50%, -50%)",
-                cursor: onTableClick ? "pointer" : undefined,
+                cursor: onTableClick || zoomEnabled ? "pointer" : undefined,
                 outline:
                   selectedTableLabel === table.label
                     ? `2px solid ${theme.gold}`
@@ -395,7 +543,7 @@ export const SeatMap = memo(function SeatMap({
               )}
               {/* Seats */}
               {seats.map((seat, i) => {
-                const mine = mySeatIds.has(seat.id);
+                const mine = mySeatIds?.has(seat.id) ?? false;
                 const selected = selectedSeatIds.has(seat.id);
                 const clickable =
                   !!onSeatClick && (seat.status === "FREE" || mine || selected);
@@ -498,8 +646,9 @@ export const SeatMap = memo(function SeatMap({
                       type="button"
                       onClick={(e) => {
                         // In table-select mode a seat tap must not
-                        // also select the table underneath it.
-                        if (onTableClick) e.stopPropagation();
+                        // also select the table underneath it — and
+                        // on a guest map it must not zoom it either.
+                        if (onTableClick || zoomEnabled) e.stopPropagation();
                         onSeatClick(seat);
                       }}
                       className="absolute flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2"
@@ -556,7 +705,32 @@ export const SeatMap = memo(function SeatMap({
             </div>
           );
         })}
+        </div>
+        {/* Orientation chips — only while zoomed, and only for the
+            end that is OFF-frame at this zoom: the in-map label
+            already says it for the end in view, so showing both
+            would double the label (caught by the first screenshots).
+            Up is the stage (far end); down is the entrance. */}
+        {zoomedTable && zoomedTable.y > 40 && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold tracking-[0.25em] uppercase"
+            style={{ color: theme.gold, background: `${theme.ink}22` }}
+          >
+            {dict.stage}
+          </div>
+        )}
+        {zoomedTable && zoomedTable.y < 60 && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold tracking-[0.25em] uppercase"
+            style={{ color: theme.ink, background: `${theme.gold}33` }}
+          >
+            {dict.entrance}
+          </div>
+        )}
       </div>
+      )}
 
       {showLegend && (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs" style={{ color: theme.ink }}>

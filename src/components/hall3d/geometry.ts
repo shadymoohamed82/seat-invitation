@@ -1,0 +1,197 @@
+/**
+ * 3D hall geometry — the pure math behind the 3D twin (P0-7).
+ *
+ * The 3D scene is a rendering of the SAME layout the 2D map draws
+ * (src/lib/layout.ts) — never a second layout that can drift from it.
+ * The hall plan is 100 × 128 (stage at the top, entrance at the
+ * bottom); the 3D world is 10 × 12.8 units, so 1 plan-% = 0.1 world
+ * units, x centred, z = 0 at the middle of the hall. The stage is at
+ * the FAR end (negative z) and the entrance at the NEAR end (positive
+ * z), so the default isometric camera looks in from the entrance side
+ * and the guest recognises the room in one glance.
+ *
+ * Seat positions reuse the 2D placement exactly: round-table seats sit
+ * on the same orbit (SEAT_ORBIT) at the same angles, long-table seats
+ * run down the same two sides, cinema-row seats use cinemaSeatMapPos.
+ * A seat's 3D position and its 2D dot are the same seat in the same
+ * place — proven by tests/hall3d.test.ts.
+ *
+ * This file imports no three.js and touches no DOM, so the tests run
+ * in plain node. The scene itself lives in Hall3D.tsx.
+ */
+import {
+  CINEMA_ROW_BOX_H_PCT,
+  HALL_ASPECT,
+  LONG_TABLE_OVERHANG,
+  LONG_TABLE_W_PCT,
+  ROUND_TABLE_H_PCT,
+  ROUND_TABLE_W_PCT,
+  SEAT_ORBIT,
+  cinemaSeatMapPos,
+  longTableRenderSize,
+} from "@/lib/layout";
+import type { SeatView, TableWithSeats } from "@/lib/types";
+
+/** World units across the hall (plan 100%) and along it (plan 128%). */
+export const WORLD_W = 10;
+export const WORLD_D = 12.8;
+/** Plan-% → world units. */
+export const PLAN_TO_WORLD = 0.1;
+
+/** How far the 2D zoom-to-table magnifies the map (P1-7). */
+export const ZOOM_2D_SCALE = 2.2;
+
+/** The 3D camera — fixed isometric, in from the entrance side
+ * (south-east, above the hall). Hall3D.tsx's OrthographicCamera
+ * uses exactly this position; the fit math below is derived from it,
+ * so the two can never drift apart. */
+export const CAMERA_POS: readonly [number, number, number] = [42, 48, 42];
+
+/** Seat height in world units — chairs, not floor dots. A seat's top
+ * (0.7) stands ABOVE the round-table top (0.56): from the isometric
+ * camera the sightline to a far-side seat clears the table rim, so
+ * every seat — not just the near side — is tappable. The first
+ * screenshots proved the old 0.3-high seats were not: the ray to a
+ * far-side seat hit the table (0.3 + 0.1125·tan(39°) = 0.39 < 0.56).
+ * Hall3D.tsx builds the seat cylinder from this constant. */
+export const SEAT_HEIGHT = 0.7;
+/** Top of a round table (cylinder centre 0.28 + height 0.56). */
+export const ROUND_TABLE_TOP_Y = 0.56;
+
+/**
+ * The orthographic zoom that fits the whole hall in a canvas of the
+ * given CSS size — derived from the camera, not guessed.
+ *
+ * Camera at (42, 48, 42) looking at the origin: right vector
+ * (1,0,-1)/√2, up vector (-48, 84, -48)/(√2·76.37). A world point
+ * (x, y, z) projects to screenX = (x − z)/√2 and
+ * screenY = (−48x + 84y − 48z)/108.0. The hall's bounding box is the
+ * floor slab (x ±5.3, y −0.32…1.1 for crowns, z ±6.7), whose
+ * projected half-extents are 8.49 wide and 5.89 tall. The zoom is
+ * the smaller of the two fits, with a 0.92 margin so the hall never
+ * touches the canvas edge.
+ */
+export function fitZoomForCanvas(widthPx: number, heightPx: number): number {
+  const halfW = 8.49;
+  const halfH = 5.89;
+  const margin = 0.92;
+  return margin * Math.min(widthPx / (2 * halfW), heightPx / (2 * halfH));
+}
+
+/** Plan position (x %, y %) → world position (x, z). */
+export function planToWorld(xPct: number, yPct: number): { x: number; z: number } {
+  return { x: (xPct - 50) * PLAN_TO_WORLD, z: (yPct - 64) * PLAN_TO_WORLD };
+}
+
+/** A table's top surface in world units: width (x) × depth (z). */
+export function tableWorldSize(table: TableWithSeats): { w: number; d: number } {
+  if (table.kind === "row") {
+    // A row band spans the hall; its depth is the row box height.
+    return { w: WORLD_W * 0.92, d: (CINEMA_ROW_BOX_H_PCT / 100) * WORLD_D };
+  }
+  if (table.kind === "long") {
+    const size = longTableRenderSize(table);
+    return { w: (size.wPct / 100) * WORLD_W, d: (size.hPct / 100) * WORLD_D };
+  }
+  const scale = table.scale && table.scale > 0 && table.scale <= 1 ? table.scale : 1;
+  const diameter = (ROUND_TABLE_W_PCT / 100) * WORLD_W * scale;
+  return { w: diameter, d: (ROUND_TABLE_H_PCT / 100) * WORLD_D * scale };
+}
+
+/** Every seat of a table, in world coordinates (y = 0 is the floor). */
+export function seatWorldPositions(
+  table: TableWithSeats,
+): Array<{ seat: SeatView; x: number; z: number }> {
+  const centre = planToWorld(table.x, table.y);
+  const seats = table.seats;
+  if (table.kind === "row") {
+    return seats.map((seat, i) => {
+      const pos = cinemaSeatMapPos(table.y, i, seats.length);
+      const w = planToWorld(pos.x, pos.y);
+      return { seat, x: w.x, z: w.z };
+    });
+  }
+  if (table.kind === "long") {
+    const size = tableWorldSize(table);
+    const half = Math.ceil(seats.length / 2);
+    return seats.map((seat, i) => {
+      if (table.orient === "h") {
+        // Horizontal long table: seats run along the top and bottom edges.
+        const side = i < half ? 0 : 1;
+        const idx = side === 0 ? i : i - half;
+        const count = side === 0 ? half : seats.length - half;
+        const x = centre.x - size.w / 2 + ((idx + 0.5) / count) * size.w;
+        const z =
+          centre.z +
+          (side === 0 ? -1 : 1) * (size.d / 2 + LONG_TABLE_OVERHANG * LONG_TABLE_W_PCT * PLAN_TO_WORLD);
+        return { seat, x, z };
+      }
+      // Vertical long table: seats run down both long sides.
+      const side = i < half ? 0 : 1;
+      const idx = side === 0 ? i : i - half;
+      const count = side === 0 ? half : seats.length - half;
+      const x =
+        centre.x +
+        (side === 0 ? -1 : 1) * (size.w / 2 + LONG_TABLE_OVERHANG * LONG_TABLE_W_PCT * PLAN_TO_WORLD);
+      const z = centre.z - size.d / 2 + ((idx + 0.5) / count) * size.d;
+      return { seat, x, z };
+    });
+  }
+  // Round table: seats on the ring, same angles as the 2D map
+  // (angle 0 is the top of the table, going clockwise).
+  const scale = table.scale && table.scale > 0 && table.scale <= 1 ? table.scale : 1;
+  const orbit = ((ROUND_TABLE_W_PCT / 100) * WORLD_W * scale * SEAT_ORBIT) / 2;
+  return seats.map((seat, i) => {
+    const angle = (i / seats.length) * Math.PI * 2 - Math.PI / 2;
+    return {
+      seat,
+      x: centre.x + orbit * Math.cos(angle),
+      z: centre.z + orbit * Math.sin(angle),
+    };
+  });
+}
+
+/**
+ * The table that holds one of the guest's seats (P1-7 "find my table").
+ * Returns the table label, or null when the guest holds nothing yet.
+ */
+export function findMyTableLabel(
+  tables: TableWithSeats[],
+  mySeatIds: Set<string>,
+): string | null {
+  for (const table of tables) {
+    if (table.seats.some((s) => mySeatIds.has(s.id))) return table.label;
+  }
+  return null;
+}
+
+/**
+ * The CSS transform that zooms the 2D map onto one table (P1-7).
+ * The table's centre lands exactly in the middle of the frame at
+ * ZOOM_2D_SCALE magnification; transform-origin is the frame's top
+ * left so the translate is in plain frame pixels. With no table the
+ * map is untransformed (the identity).
+ */
+export function zoomTransform2D(
+  table: TableWithSeats | null,
+  mapWidthPx: number,
+): string {
+  if (!table) return "none";
+  const mapHeightPx = mapWidthPx / HALL_ASPECT;
+  const cx = (table.x / 100) * mapWidthPx;
+  const cy = (table.y / 100) * mapHeightPx;
+  const s = ZOOM_2D_SCALE;
+  const tx = mapWidthPx / 2 - s * cx;
+  const ty = mapHeightPx / 2 - s * cy;
+  return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s})`;
+}
+
+/** How many of a table's seats are still free (for the 3D readout). */
+export function freeSeatCount(table: TableWithSeats): number {
+  return table.seats.filter((s) => s.status === "FREE").length;
+}
+
+/** Is the hall a cinema hall (rows, not tables)? Same rule as SeatMap. */
+export function isCinemaHall(tables: TableWithSeats[]): boolean {
+  return tables.some((t) => t.kind === "row");
+}

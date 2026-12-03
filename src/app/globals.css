@@ -48,8 +48,15 @@
 @import "@fontsource/montserrat/700.css";
 @import "@fontsource/amiri/400.css";
 @import "@fontsource/amiri/700.css";
+/* Arabic body (P2-4): Cairo 400 + 700 only — the 600 file is dropped
+   (semibold falls back to 700, the nearest weight above, ~29 KB saved
+   on Arabic first loads). Amiri stays 400 + 700: it is the Arabic
+   display face, and its arabic subsets (~100 KB each) are already the
+   smallest the font ships — replacing the face is a design decision,
+   not a cleanup. Fontsource serves each weight as unicode-range
+   subsets, so the browser downloads only the arabic + latin files the
+   page actually renders. */
 @import "@fontsource/cairo/400.css";
-@import "@fontsource/cairo/600.css";
 @import "@fontsource/cairo/700.css";
 
 @tailwind base;

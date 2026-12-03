@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
     imageSizes: [128, 256, 384],
   },
   reactStrictMode: true,
+  // 3D hall view (P0-7): three + R3F + drei ship ESM that Next must
+  // transpile; the scene itself is still lazy (next/dynamic ssr:false
+  // in hall3d/Hall3DView), so this adds nothing to any first load.
+  transpilePackages: ["three", "@react-three/fiber", "@react-three/drei"],
 };
 
 export default nextConfig;

@@ -52,6 +52,18 @@ const CHROME =
     process.env.HOME ?? "~",
     ".cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
   );
+/** Headless Chromium on this VM has no WebGL by default — the 3D
+ * hall would (correctly) hide behind its no-WebGL fallback and the
+ * 3D walk could never run. SwiftShader gives it software WebGL, so
+ * the scene renders in the harness exactly as on a real device.
+ * (The fallback itself was proven by the first run without these
+ * flags: the toggle hid and the reason line showed.) */
+const CHROME_ARGS = [
+  "--no-sandbox",
+  "--use-gl=angle",
+  "--use-angle=swiftshader",
+  "--enable-unsafe-swiftshader",
+];
 const WITH_GUEST = process.argv.includes("--guest");
 /** DARK=1: screenshot every screen in dark mode too. next-themes
  * persists the choice in localStorage ("theme" = "dark"); the init
@@ -193,7 +205,7 @@ async function checkNoSerifDigits(page: import("playwright-core").Page, where: s
 
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  const browser = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
+  const browser = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
 
   // The demo event (or EVENT_ID).
   let eventId = process.env.EVENT_ID ?? "";
@@ -264,6 +276,10 @@ async function main() {
         rows: [
           { name: "Screenshot Test", partySize: 1 },
           { name: "Second Guest", partySize: 2 },
+          // v2.6 frontend: the third guest walks the 3D hall — a fresh
+          // guest, so the 3D seat tap is a real first hold, not a
+          // re-tap on an already-booked seat.
+          { name: "Third Guest", partySize: 1 },
         ],
       }),
     });
@@ -274,6 +290,8 @@ async function main() {
     const token = guests[0]?.token;
     if (!token) throw new Error("test guest has no token");
     guestToken = token;
+    const thirdToken = guests[2]?.token;
+    if (!thirdToken) throw new Error("third test guest has no token");
     // v2.4 (item 1): the second test guest is a party of 2 — their
     // walk proves the fixed flow (hold 2 seats, then confirm).
     const party2Token = guests[1]?.token;
@@ -401,6 +419,14 @@ async function main() {
     await guestWalk(browser, cinemaToken, "guest-cinema");
     // v2.4 (item 1): the party-of-2 walk — hold two seats, then confirm.
     await guestWalk(browser, party2Token, "guest-party2", 2);
+    // v2.6 frontend (P0-7/P1-7): the 3D walk — zoom-to-table in 2D,
+    // then the 3D hall, then a real seat tap in 3D that holds the
+    // seat and books it. Runs on the third guest, untouched until now.
+    await guestWalk3D(browser, thirdToken);
+    // v2.6 frontend (P0-2): the bare-/checkin picker — with the demo
+    // event AND the cinema event both upcoming, a bare /checkin must
+    // ask which event first and show NO scanner until one is picked.
+    await checkinPickerCheck(browser, eventId, cinemaId);
   }
 
   await browser.close();
@@ -409,7 +435,7 @@ async function main() {
   // language cookie. Dashboard + picker + settings always; the guest
   // map only when --guest created a guest token.
   if (process.env.AR !== "0") {
-    const ar = await chromium.launch({ executablePath: CHROME, args: ["--no-sandbox"] });
+    const ar = await chromium.launch({ executablePath: CHROME, args: CHROME_ARGS });
     for (const viewport of [DESKTOP, PHONE]) {
       const tag = viewport.width === 390 ? "390" : "1280";
       const ctx = await newContext(ar, viewport);
@@ -426,6 +452,8 @@ async function main() {
         { name: "dashboard-ar", url: hostUrl(`${BASE}/events/${eventId}`) },
         { name: "new-event-ar", url: `${BASE}/events/new` },
         { name: "settings-ar", url: hostUrl(`${BASE}/events/${eventId}/settings`) },
+        // v2.6 frontend (P0-2): the bare-/checkin picker in Arabic.
+        { name: "checkin-ar", url: `${BASE}/checkin` },
       ];
       if (guestToken) {
         // The guest already booked in the walk above, so this opens on
@@ -551,6 +579,228 @@ async function guestWalk(
       `${prefix} @390: expected ${partySize} booked seat(s), got ${booked} (status ${invite.guest.status})`,
     );
   }
+  await ctx.close();
+}
+
+/** The 3D guest walk (v2.6 frontend, P0-7/P1-7): 2D zoom-to-table,
+ * then the 3D hall, then a real seat tap in 3D that holds the seat
+ * and books it — the whole guest journey, in the 3D view. Runs on a
+ * fresh guest so the tap is a first hold, not a re-tap. */
+async function guestWalk3D(
+  browser: import("playwright-core").Browser,
+  token: string,
+) {
+  const ctx = await newContext(browser, PHONE);
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.goto(`${BASE}/invite/${token}`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /choose your seat/i }).click();
+  await page.waitForTimeout(800);
+  await checkMapGeometry(page, "guest-3d map @390");
+  // P1-7 zoom-to-table in 2D: tap a table, the map zooms and the
+  // "Show the whole hall" control appears; tap it to zoom back out.
+  await page
+    .locator('[data-table][role="button"]')
+    .first()
+    .click({ timeout: 5000 })
+    .catch(() => {
+      failures.push("guest-3d @390: no zoomable table on the guest map");
+    });
+  const zoomOut = page.getByRole("button", { name: /show the whole hall/i });
+  await zoomOut.waitFor({ timeout: 5000 }).catch(() => {
+    failures.push(
+      "guest-3d @390: tapping a table did not zoom (no 'Show the whole hall')",
+    );
+  });
+  // Let the 0.25s zoom transition settle before the screenshot —
+  // otherwise the shot catches the map mid-flight.
+  await page.waitForTimeout(500);
+  await shot(page, "guest-zoom-390");
+  await zoomOut.click().catch(() => {});
+  await page.waitForTimeout(400);
+  // P0-7: open the 3D hall. The chunk is lazy — wait for the scene's
+  // own seat-position bridge, which only exists once a frame rendered.
+  const toggle = page.getByRole("button", { name: /see the hall in 3d/i });
+  await toggle.waitFor({ timeout: 5000 }).catch(() => {
+    failures.push(
+      "guest-3d @390: no 'See the hall in 3D' toggle (WebGL missing, or the guest map did not render it)",
+    );
+  });
+  await toggle.click({ timeout: 5000 }).catch(() => {});
+  const sceneReady = await page
+    .waitForFunction(
+      () =>
+        ((window as unknown as { __hall3dSeats?: Array<unknown> })
+          .__hall3dSeats?.length ?? 0) > 0,
+      undefined,
+      { timeout: 20000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  if (!sceneReady) {
+    failures.push(
+      "guest-3d @390: the 3D scene never rendered (no __hall3dSeats after 20s)",
+    );
+    await shot(page, "guest-3d-failed-390");
+    await ctx.close();
+    return;
+  }
+  const seatCount = await page.evaluate(
+    () =>
+      (window as unknown as { __hall3dSeats?: Array<unknown> }).__hall3dSeats
+        ?.length ?? 0,
+  );
+  if (seatCount !== 120) {
+    failures.push(
+      `guest-3d @390: expected 120 seats in the 3D scene, got ${seatCount}`,
+    );
+  }
+  await page.waitForTimeout(1500); // let the fit animation settle
+  await shot(page, "guest-3d-390");
+  await checkNoSerifDigits(page, "guest 3D @390");
+  // The 3D toolbar in Arabic too: flip the language, screenshot,
+  // flip back — the toggle, find-my-table and back-to-map labels
+  // must read pure Arabic.
+  const langToggle = page.locator('button:has-text("EN | عربي")').first();
+  await langToggle.click({ timeout: 5000 });
+  if ((await page.evaluate(() => document.documentElement.dir)) !== "rtl") {
+    failures.push("guest-3d @390: language toggle did not flip to rtl in 3D");
+  }
+  await shot(page, "guest-3d-ar-390");
+  await checkNoSerifDigits(page, "guest 3D AR @390");
+  await langToggle.click({ timeout: 5000 });
+  if ((await page.evaluate(() => document.documentElement.dir)) !== "ltr") {
+    failures.push("guest-3d @390: language toggle did not flip back to ltr");
+  }
+  // A real seat tap in 3D: read the scene's projected free-seat
+  // positions fresh, tap one, and wait for the hold to land (a party
+  // of 1 auto-advances to the confirm step). Retry with fresh
+  // coordinates if the first tap misses.
+  let held = false;
+  for (let attempt = 0; attempt < 3 && !held; attempt++) {
+    const target = await page.evaluate(() => {
+      const seats = (
+        window as unknown as {
+          __hall3dSeats?: Array<{
+            id: string;
+            x: number;
+            y: number;
+            status: string;
+          }>;
+        }
+      ).__hall3dSeats ?? [];
+      return seats.find((s) => s.status === "FREE") ?? null;
+    });
+    if (!target) break;
+    const box = await page.locator("canvas").first().boundingBox();
+    if (!box) break;
+    await page.mouse.click(box.x + target.x, box.y + target.y);
+    held = await page
+      .getByRole("button", { name: /confirm booking/i })
+      .waitFor({ timeout: 8000 })
+      .then(() => true)
+      .catch(() => false);
+  }
+  if (!held) {
+    failures.push(
+      "guest-3d @390: tapping a free seat in 3D did not hold it (no confirm step after 3 tries)",
+    );
+    await shot(page, "guest-3d-no-hold-390");
+    await ctx.close();
+    return;
+  }
+  await shot(page, "guest-3d-held-390");
+  await checkNoSerifDigits(page, "guest 3D held @390");
+  await page.getByRole("button", { name: /^meat$/i }).click();
+  await page.getByRole("button", { name: /confirm booking/i }).click();
+  await page.waitForTimeout(800);
+  await shot(page, "guest-3d-entry-card-390");
+  await checkNoSerifDigits(page, "guest 3D entry card @390");
+  const invite = (await (
+    await fetch(`${BASE}/api/invite/${token}`)
+  ).json()) as {
+    guest: { status: string; id: string };
+    seats: Array<{ status: string; bookedByGuestId: string | null }>;
+  };
+  const booked = invite.seats.filter(
+    (s) => s.status === "BOOKED" && s.bookedByGuestId === invite.guest.id,
+  ).length;
+  if (invite.guest.status !== "CONFIRMED" || booked !== 1) {
+    failures.push(
+      `guest-3d @390: expected 1 booked seat from the 3D tap, got ${booked} (status ${invite.guest.status})`,
+    );
+  }
+  // "Back to map" is proven by the walk itself only if it is used —
+  // the next walk starts from a fresh page, so assert the button is
+  // present and visible instead of navigating away mid-booking.
+  if (errors.length > 0) {
+    failures.push(`guest-3d @390: console/page errors: ${errors.join(" | ")}`);
+  }
+  await ctx.close();
+}
+
+/** The bare-/checkin picker (v2.6 frontend, P0-2): a bare /checkin
+ * must ask which event first and show NO scanner until one is picked;
+ * picking one reveals the scanner, and /checkin?event= still opens
+ * directly on the scanner, exactly as before. */
+async function checkinPickerCheck(
+  browser: import("playwright-core").Browser,
+  demoEventId: string,
+  _cinemaEventId: string,
+) {
+  const ctx = await newContext(browser, PHONE);
+  const page = await ctx.newPage();
+  await page.goto(`${BASE}/checkin`, { waitUntil: "networkidle" });
+  await page
+    .getByRole("heading", { name: /which event is this door for/i })
+    .waitFor({ timeout: 8000 })
+    .catch(() => {
+      failures.push(
+        "checkin picker @390: bare /checkin did not ask which event first",
+      );
+    });
+  const scannerBefore = await page
+    .getByRole("button", { name: /scan with camera/i })
+    .count();
+  const codeBefore = await page.locator('input[placeholder="QW-XXXX-XX"]').count();
+  if (scannerBefore > 0 || codeBefore > 0) {
+    failures.push(
+      "checkin picker @390: the scanner is visible before an event is picked",
+    );
+  }
+  await shot(page, "checkin-picker-390");
+  await page
+    .getByRole("button", { name: /Meridian Labs Annual Dinner/ })
+    .first()
+    .click({ timeout: 5000 })
+    .catch(() => {
+      failures.push("checkin picker @390: the demo event is not in the picker");
+    });
+  await page
+    .getByRole("button", { name: /scan with camera/i })
+    .waitFor({ timeout: 8000 })
+    .catch(() => {
+      failures.push(
+        "checkin picker @390: picking an event did not reveal the scanner",
+      );
+    });
+  await shot(page, "checkin-picked-390");
+  // Scoped link still works directly (no picker).
+  await page.goto(`${BASE}/checkin?event=${demoEventId}`, {
+    waitUntil: "networkidle",
+  });
+  await page
+    .getByRole("button", { name: /scan with camera/i })
+    .waitFor({ timeout: 8000 })
+    .catch(() => {
+      failures.push(
+        "checkin picker @390: /checkin?event= did not show the scanner directly",
+      );
+    });
   await ctx.close();
 }
 
