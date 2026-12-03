@@ -24,6 +24,23 @@
  * - A failed migration stops the run at that version; its transaction
  *   rolls back and `schema_migrations` is unchanged for it, so the
  *   database keeps serving reads.
+ * - TWO CONCURRENT RUNS (Wave 5, P1-10): the runner holds a
+ *   database-level lock while applying each migration, so two
+ *   deploy/migrate processes racing the same database can never
+ *   apply one migration twice. Postgres takes a transaction-scoped
+ *   advisory lock (pg_advisory_xact_lock) at the start of each
+ *   migration's transaction and re-reads `schema_migrations` INSIDE
+ *   that transaction — the second runner blocks on the lock, then
+ *   sees the version already recorded and skips it. SQLite needs no
+ *   advisory call: withTransaction takes BEGIN IMMEDIATE (and the
+ *   process-wide queue serialises in-process runs), so the same
+ *   re-read inside the transaction closes the race there; a second
+ *   PROCESS on the same SQLite file waits on the file lock (busy
+ *   timeout) and then skips. pg-mem (tests) has no advisory-lock
+ *   functions at all — the acquire is skipped there and only there
+ *   (see acquireMigrationLock); pg-mem is a single in-memory
+ *   database with no concurrent deployer, so there is nothing to
+ *   serialise.
  *
  * This module is the single implementation: `scripts/db-migrate.ts`
  * is a thin CLI over it, and the test setup (tests/setup.ts,
@@ -295,7 +312,57 @@ export const BASELINE_TABLE_COLUMNS: Record<string, string[]> = {
 export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
   events: ["owner_account_id"],
   guests: ["is_vip"],
+  // 010 adds bookings.event_id (nullable, backfilled from the seat).
+  bookings: ["event_id"],
 };
+
+/**
+ * The advisory-lock key serialising concurrent migration runs on
+ * Postgres (P1-10). An arbitrary 32-bit key in this product's
+ * namespace; it only ever meets itself. Transaction-scoped
+ * (pg_advisory_xact_lock), so the lock dies with the migration's
+ * transaction — it can never leak across a pooled connection, and a
+ * failed migration releases it by rolling back.
+ */
+export const MIGRATION_ADVISORY_LOCK_KEY = 727271;
+
+/**
+ * Take the migration lock for this migration's transaction (P1-10).
+ * Postgres only; SQLite serialises via BEGIN IMMEDIATE instead.
+ *
+ * - `SET LOCAL lock_timeout` first: a runner that cannot get the
+ *   lock in 30s fails loudly ("another migration is already
+ *   running") instead of hanging a deploy forever.
+ * - The blocking `pg_advisory_xact_lock` then waits for any other
+ *   runner's transaction on the same key. The caller MUST re-read
+ *   `schema_migrations` after this returns — the waiter finds the
+ *   version already recorded and skips it (exactly-once).
+ * - pg-mem (tests) has no advisory-lock functions: the "function
+ *   does not exist" error is swallowed and only that one. Real
+ *   Postgres always has the function, so any other error (including
+ *   a lock timeout) propagates and fails the migration loudly.
+ */
+async function acquireMigrationLock(tx: DbAdapter, version: string): Promise<void> {
+  if (tx.kind !== "pg") return;
+  await tx.exec(`SET LOCAL lock_timeout = '30s'`);
+  try {
+    await tx.exec(`SELECT pg_advisory_xact_lock(${MIGRATION_ADVISORY_LOCK_KEY})`);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (/function pg_advisory_xact_lock\(integer\) does not exist/i.test(message)) {
+      // Emulated store (pg-mem): no advisory locks, and no
+      // concurrent deployer to serialise against. Proceed unlocked.
+      return;
+    }
+    if (/lock timeout/i.test(message)) {
+      throw new MigrationError(
+        version,
+        `another migration is already running (advisory lock not acquired within 30s) — wait for it to finish, then run db:migrate again.`,
+      );
+    }
+    throw err;
+  }
+}
 
 /** Does this database already hold the complete v2.8 baseline schema? */
 export async function verifyBaselineSchema(adapter: DbAdapter): Promise<{ ok: boolean; missing: string[] }> {
@@ -336,6 +403,12 @@ async function recordApplied(tx: DbAdapter, file: MigrationFile): Promise<void> 
  * Stops at the first failure and throws a MigrationError naming the
  * version; that migration's transaction rolls back, so the database
  * keeps serving reads and `schema_migrations` is unchanged for it.
+ *
+ * CONCURRENCY (P1-10): the already-applied check happens INSIDE
+ * each migration's locked transaction, not before the loop — a
+ * runner that waited on the lock re-reads and skips a version the
+ * other runner just recorded, so a migration records exactly once
+ * no matter how many runners race it.
  */
 export async function applyMigrations(
   adapter: DbAdapter,
@@ -344,32 +417,40 @@ export async function applyMigrations(
   const dir = opts?.migrationsDir ?? MIGRATIONS_DIR;
   const files = listMigrationFiles(dir);
   await ensureMigrationsTable(adapter);
-  const applied = await readAppliedVersions(adapter);
   const report: MigrationReport = { applied: [], skipped: [], alreadyApplied: [] };
   for (const file of files) {
-    const previous = applied.get(file.version);
-    if (previous !== undefined) {
-      if (previous !== file.checksum) {
-        throw new MigrationError(
-          file.version,
-          `checksum mismatch — ${file.name} changed after it was applied (recorded ${previous.slice(0, 12)}…, now ${file.checksum.slice(0, 12)}…). A shipped migration is immutable; write a new numbered migration instead.`,
-        );
-      }
-      report.alreadyApplied.push(file.version);
-      continue;
-    }
+    // The outcome is the transaction callback's RETURN value, not a
+    // variable assigned inside it: TypeScript cannot track an
+    // assignment made inside a callback, so a `let outcome` read
+    // after the call narrows to `never` (TS2339 on
+    // report[outcome].push). Returning it keeps the type exact.
+    let outcome: "applied" | "skipped" | "alreadyApplied";
     try {
-      if (file.version === "000") {
-        // Upgrade path: a pre-migration v2.8 database already has
-        // this schema. Verify it matches, then record 000 without
-        // executing any DDL (zero DDL, zero data touched).
-        if ((await verifyBaselineSchema(adapter)).ok) {
-          await withTransaction(async (tx) => await recordApplied(tx, file));
-          report.skipped.push(file.version);
-          continue;
+      outcome = await withTransaction(async (tx) => {
+        // Lock first, then re-read: the read must see what the
+        // lock holder committed, not what this runner saw before
+        // the loop (or before it started waiting).
+        await acquireMigrationLock(tx, file.version);
+        const previous = (await readAppliedVersions(tx)).get(file.version);
+        if (previous !== undefined) {
+          if (previous !== file.checksum) {
+            throw new MigrationError(
+              file.version,
+              `checksum mismatch — ${file.name} changed after it was applied (recorded ${previous.slice(0, 12)}…, now ${file.checksum.slice(0, 12)}…). A shipped migration is immutable; write a new numbered migration instead.`,
+            );
+          }
+          outcome = "alreadyApplied";
+          return "alreadyApplied";
         }
-      }
-      await withTransaction(async (tx) => {
+        if (file.version === "000") {
+          // Upgrade path: a pre-migration v2.8 database already has
+          // this schema. Verify it matches, then record 000 without
+          // executing any DDL (zero DDL, zero data touched).
+          if ((await verifyBaselineSchema(tx)).ok) {
+            await recordApplied(tx, file);
+            return "skipped";
+          }
+        }
         for (const stmt of splitSql(file.sql)) await tx.exec(stmt);
         if (file.version === "000") {
           await ensureBaselineColumns(tx);
@@ -382,8 +463,8 @@ export async function applyMigrations(
           }
         }
         await recordApplied(tx, file);
+        return "applied";
       });
-      report.applied.push(file.version);
     } catch (err) {
       if (err instanceof MigrationError) throw err;
       throw new MigrationError(
@@ -391,6 +472,7 @@ export async function applyMigrations(
         `failed to apply ${file.name}: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
+    report[outcome].push(file.version);
   }
   return report;
 }
