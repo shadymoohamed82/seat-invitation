@@ -1,5 +1,5 @@
 /**
- * Backup + restore — a FREE, working procedure (v2.7).
+ * Backup + restore — a FREE, working procedure (v2.7, hardened Wave 5).
  *
  * Neon free tier has no PITR, so the product does not assume it.
  * The procedure is a LOGICAL backup: every table dumped to one JSON
@@ -27,6 +27,78 @@
  * - Secrets: the dump contains hashes (host secret, recovery code,
  *   door PIN, deputy secret) — never raw secrets. Treat a backup
  *   file like a database copy: do not post it anywhere.
+ *
+ * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
+ * Every table the migrations create, and what happens to it:
+ *
+ *   BACKED UP (19 tables, BACKUP_TABLES, parents first so a restore
+ *   inserts in FK order and deletes in reverse):
+ *   - venues, events, tables, seats, guests, bookings,
+ *     checkin_events, keep_apart, seating_rules, guest_link_resends,
+ *     seat_hold_requests, deleted_events, deleted_event_invites,
+ *     deleted_guests, audit_log — the product data + tombstones +
+ *     audit trail, exactly as before.
+ *   - host_accounts, host_sessions (migration 001) — the account
+ *     and its sessions. Only SHA-256 hashes of the session token
+ *     and CSRF token are stored, never raw tokens — but a hash IS
+ *     the credential for verifySessionToken, so a backup file is
+ *     exactly as sensitive as the database itself.
+ *   - rate_limit_counters (migrations 002+004) — the shared
+ *     rate-limit windows. Restoring an old counter can briefly
+ *     keep a key limited, but only until its window rolls over
+ *     (the next check sees window_start in the past and resets
+ *     the count to 1), so a stale counter is harmless.
+ *   - rate_limit_hits — still backed up. The table is dead (nothing
+ *     reads it since v2.8) and migration 006 is reserved for
+ *     dropping it; WHEN 006 lands, this entry must be removed from
+ *     BACKUP_TABLES in the same change (see the Wave 4 report §7),
+ *     and old backup files keep restoring (unknown tables in a
+ *     backup file are ignored by the restore below).
+ *
+ *   DELIBERATELY EXCLUDED:
+ *   - schema_migrations — REGENERATED. The restore target is
+ *     migrated to the CURRENT code first (restoreDatabase runs
+ *     migrateDatabase before touching rows), so the version records
+ *     must describe the target's code, not the backup's age.
+ *     Restoring old version records could mark a migration applied
+ *     that the target code never ran, or hide a pending one.
+ *   - rate_limit_counters_new — TRANSIENT. It exists only inside
+ *     migration 004 (the INTEGER -> BIGINT rebuild) and is renamed
+ *     away by the same migration; it never persists on any database.
+ *
+ *   SESSION-RESTORE IMPACT (read this before restoring anywhere
+ *   except a disaster recovery): restored sessions are VALID.
+ *   A backup is a point-in-time copy of the database, and a
+ *   restored host_sessions row verifies exactly like the original
+ *   until its expires_at — verifySessionToken accepts the same raw
+ *   token after a restore (proved by tests/backup-wave5.test.ts).
+ *   Two consequences follow: (1) restoring into a SCRATCH or test
+ *   database also restores working sessions there — revoke them
+ *   (revokeAllSessions) or use a throwaway account if the scratch
+ *   copy will be shared; (2) restoring an OLD backup re-activates
+ *   sessions that were revoked AFTER the backup was taken (a
+ *   revocation is a deleted row, and the old backup still has it).
+ *   That is the correct disaster-recovery semantic — a restore
+ *   rewinds the whole database, sessions included — but it is a
+ *   reason to treat backup files like database copies, never to
+ *   hand them out.
+ *
+ * CONSISTENCY (Wave 5, P1-6): dumpDatabase runs inside ONE
+ * transaction, so the dump is a single moment, not 19 moments:
+ * - SQLite: withTransaction takes BEGIN IMMEDIATE, which holds the
+ *   write lock for the whole dump — writers queue behind it and the
+ *   reads see one snapshot. The dump briefly blocks writers (at
+ *   this size, milliseconds); that is the price of consistency.
+ * - Postgres: the transaction is raised to REPEATABLE READ
+ *   (SET TRANSACTION ..., first statement in the transaction), so
+ *   concurrent writers on other connections cannot tear the dump
+ *   even though they keep running. Plain BEGIN (READ COMMITTED)
+ *   would NOT be enough: each SELECT would take a fresh snapshot.
+ * - pg-mem (tests only) cannot parse SET TRANSACTION — the attempt
+ *   is skipped there and only there (its error is a parse failure,
+ *   which real Postgres never produces for this statement). pg-mem
+ *   is a single in-memory database with no concurrent writers, so
+ *   a dump there is trivially consistent without it.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -36,6 +108,7 @@ import { migrateDatabase } from "./migrations";
 /** Every table the product owns, in dependency order (parents first). */
 export const BACKUP_TABLES = [
   "venues",
+  "host_accounts",
   "events",
   "tables",
   "seats",
@@ -43,14 +116,16 @@ export const BACKUP_TABLES = [
   "bookings",
   "checkin_events",
   "keep_apart",
+  "seating_rules",
   "guest_link_resends",
+  "seat_hold_requests",
   "deleted_events",
   "deleted_event_invites",
   "deleted_guests",
+  "host_sessions",
   "rate_limit_hits",
+  "rate_limit_counters",
   "audit_log",
-  "seating_rules",
-  "seat_hold_requests",
 ] as const;
 
 export interface BackupFile {
@@ -68,22 +143,48 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
-/** Dump every table. Reads only — safe to run against a live DB. */
+/**
+ * Dump every table as ONE consistent snapshot (P1-6). Never call
+ * this inside another withTransaction — nested transactions are
+ * refused by the data layer, and a dump must own its transaction
+ * to own its snapshot.
+ */
 export async function dumpDatabase(): Promise<BackupFile> {
-  const db = await getDb();
-  const tables: Record<string, Record<string, unknown>[]> = {};
-  const counts: Record<string, number> = {};
-  for (const table of BACKUP_TABLES) {
-    const found = rows<Record<string, unknown>>(
-      await db.prepare(`SELECT * FROM ${table}`).all(),
-    );
-    // Sort by the first column for a stable checksum.
-    found.sort((a, b) => String(Object.values(a)[0] ?? "").localeCompare(String(Object.values(b)[0] ?? "")));
-    tables[table] = found;
-    counts[table] = found.length;
-  }
-  const checksum = crypto.createHash("sha256").update(canonical(tables), "utf8").digest("hex");
-  return { kind: "seat-invitation-backup", version: 1, createdAt: new Date().toISOString(), tables, counts, checksum };
+  return withTransaction(async () => {
+    const db = await getDb();
+    if (db.kind === "pg") {
+      // REPEATABLE READ, first statement of the transaction: every
+      // SELECT below reads the same snapshot even while concurrent
+      // writers commit on other connections. pg-mem (tests) cannot
+      // parse this — its parse failure is skipped and only that
+      // (real Postgres always accepts it; any other error throws).
+      try {
+        await db.exec("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+      } catch (err) {
+        if (/failed to parse/i.test(err instanceof Error ? err.message : String(err))) {
+          // Emulated store (pg-mem): no concurrent writers exist
+          // there, so the dump is consistent without it.
+        } else {
+          throw err;
+        }
+      }
+    }
+    // SQLite needs nothing extra: BEGIN IMMEDIATE (taken by
+    // withTransaction) already serialises writers and snapshots reads.
+    const tables: Record<string, Record<string, unknown>[]> = {};
+    const counts: Record<string, number> = {};
+    for (const table of BACKUP_TABLES) {
+      const found = rows<Record<string, unknown>>(
+        await db.prepare(`SELECT * FROM ${table}`).all(),
+      );
+      // Sort by the first column for a stable checksum.
+      found.sort((a, b) => String(Object.values(a)[0] ?? "").localeCompare(String(Object.values(b)[0] ?? "")));
+      tables[table] = found;
+      counts[table] = found.length;
+    }
+    const checksum = crypto.createHash("sha256").update(canonical(tables), "utf8").digest("hex");
+    return { kind: "seat-invitation-backup", version: 1, createdAt: new Date().toISOString(), tables, counts, checksum };
+  });
 }
 
 export function writeBackup(file: BackupFile, path: string): void {
@@ -106,6 +207,12 @@ export interface RestoreReport {
   restored: Record<string, number>;
   verified: boolean;
   mismatches: string[];
+  /**
+   * Non-fatal adjustments made during the restore (see below):
+   * an event whose owner account is not in the backup file has its
+   * owner cleared instead of failing the restore.
+   */
+  notes: string[];
 }
 
 /**
@@ -115,6 +222,23 @@ export interface RestoreReport {
  * the backup rows, then verifies counts + checksums. Refuses to
  * run when the target already holds events, unless `force` is set —
  * restoring over live data by accident is the failure this guards.
+ *
+ * OLD BACKUP FILES (written before a table was added, e.g. the
+ * pre-010 files without host_accounts / host_sessions /
+ * rate_limit_counters, or bookings rows without event_id): they
+ * still restore. Tables missing from the file restore as empty,
+ * and the verification projects the restored rows down to the
+ * file's own columns before comparing — a row that gained a column
+ * since the backup (bookings.event_id) compares equal when the
+ * file's columns match. Tables present in the file but no longer
+ * backed up (rate_limit_hits after the future 006 drop) are
+ * ignored. One reference needs a degradation, not an ignore: an
+ * event whose owner_account_id names an account the file does not
+ * contain (a 16-table file holding a claimed event) has its owner
+ * cleared on restore, with a note in the report — the event falls
+ * back to secret-link ownership and the host re-claims it. A file's
+ * own checksum is still verified by readBackup, so an edited old
+ * file is still refused.
  */
 export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean }): Promise<RestoreReport> {
   // A restore target is a scratch database: it may be a fresh empty
@@ -133,10 +257,25 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
       );
     }
   }
+  const notes: string[] = [];
   await withTransaction(async (tx) => {
     for (const table of [...BACKUP_TABLES].reverse()) {
       await tx.prepare(`DELETE FROM ${table}`).run();
     }
+    // OLD-FILE DEGRADATION: a backup written before host_accounts
+    // joined BACKUP_TABLES (16-table files) can hold events whose
+    // owner_account_id points at an account the file does not
+    // contain. The FK would refuse the whole restore for that. The
+    // event's secret link and recovery code ARE in the file, so the
+    // host loses nothing that matters: clear the owner (the event
+    // falls back to secret-link ownership) and note it, instead of
+    // failing. The host re-claims with the secret link afterwards.
+    // This is the only cross-table reference into a table old files
+    // can lack; every other FK target is in every backup format.
+    const accountIds = new Set(
+      (file.tables.host_accounts ?? []).map((r) => r.id as string),
+    );
+    let clearedOwners = 0;
     for (const table of BACKUP_TABLES) {
       const found = file.tables[table] ?? [];
       for (const r of found) {
@@ -150,21 +289,76 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
             throw new Error(`Backup column name refused: ${c}`);
           }
         }
+        const values = cols.map((c) => r[c] as unknown);
+        if (
+          table === "events" &&
+          r.owner_account_id != null &&
+          !accountIds.has(r.owner_account_id as string)
+        ) {
+          values[cols.indexOf("owner_account_id")] = null;
+          clearedOwners++;
+        }
         const placeholders = cols.map(() => "?").join(", ");
         await tx.prepare(
           `INSERT INTO ${table} (${cols.join(", ")}) VALUES (${placeholders})`,
-        ).run(...cols.map((c) => r[c] as unknown));
+        ).run(...values);
       }
     }
+    if (clearedOwners > 0) {
+      notes.push(
+        `${clearedOwners} event(s) had an owner account that is not in this backup file; their owner was cleared (secret-link ownership kept — re-claim from the dashboard).`,
+      );
+    }
   });
-  // Verify: re-dump the target and compare counts + checksum.
+  // Verify: re-dump the target and compare against the file.
+  // Tables the file does not know (added since the backup was
+  // taken) must be empty after the restore; tables it knows compare
+  // by count AND by content, projected to the file's own columns
+  // (so a column added since the backup does not fail the check).
+  // The old-file owner clearing above is mirrored here: an event
+  // whose owner is absent from the file is expected to come back
+  // with owner_account_id NULL.
   const after = await dumpDatabase();
   const mismatches: string[] = [];
+  const fileAccountIds = new Set(
+    (file.tables.host_accounts ?? []).map((r) => r.id as string),
+  );
+  const expectRow = (table: string, row: Record<string, unknown>): Record<string, unknown> => {
+    if (
+      table === "events" &&
+      row.owner_account_id != null &&
+      !fileAccountIds.has(row.owner_account_id as string)
+    ) {
+      return { ...row, owner_account_id: null };
+    }
+    return row;
+  };
   for (const table of BACKUP_TABLES) {
-    if (after.counts[table] !== file.counts[table]) {
-      mismatches.push(`${table}: expected ${file.counts[table]} rows, got ${after.counts[table]}`);
+    const fileRows = file.tables[table];
+    const afterRows = after.tables[table] ?? [];
+    if (fileRows === undefined) {
+      if (afterRows.length !== 0) {
+        mismatches.push(`${table}: backup predates this table, expected 0 rows, got ${afterRows.length}`);
+      }
+      continue;
+    }
+    if (afterRows.length !== fileRows.length) {
+      mismatches.push(`${table}: expected ${fileRows.length} rows, got ${afterRows.length}`);
+      continue;
+    }
+    const fileCols = fileRows.length > 0 ? Object.keys(fileRows[0]) : [];
+    const project = (row: Record<string, unknown>): Record<string, unknown> => {
+      const out: Record<string, unknown> = {};
+      for (const c of fileCols) out[c] = row[c] ?? null;
+      return out;
+    };
+    const sortKey = (row: Record<string, unknown>): string =>
+      canonical(project(row));
+    const expected = [...fileRows].map((r) => project(expectRow(table, r))).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    const actual = [...afterRows].map(project).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    if (canonical(actual) !== canonical(expected)) {
+      mismatches.push(`${table}: row content differs after restore`);
     }
   }
-  if (after.checksum !== file.checksum) mismatches.push("checksum mismatch after restore");
-  return { restored: { ...file.counts }, verified: mismatches.length === 0, mismatches };
+  return { restored: { ...file.counts }, verified: mismatches.length === 0, mismatches, notes };
 }
