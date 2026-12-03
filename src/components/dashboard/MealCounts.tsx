@@ -24,10 +24,17 @@ export default function MealCounts({
   // white — ivory text on white was unreadable on Summit Hall.
   return (
     <section
+      id="meals"
       className="mt-6 rounded-2xl border p-4"
       style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.mealOptions}</h2>
+      {event.numbersDeadline && (
+        <p className="mt-1 text-sm opacity-70">
+          {dict.numbersDeadline}:{" "}
+          <bdi>{new Date(event.numbersDeadline).toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</bdi>
+        </p>
+      )}
       <div className="mt-3 flex flex-wrap gap-2">
         {event.mealOptions.map((meal) => (
           <span

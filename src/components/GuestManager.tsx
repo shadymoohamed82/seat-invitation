@@ -247,6 +247,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
       {/* Import */}
       <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
         <h2 className="font-serif text-2xl font-semibold">{dict.importGuests}</h2>
+        <p className="mt-1 text-sm opacity-70">{dict.importOneRound}</p>
         {notice && (
           <ErrorNotice
             title={notice.title}
@@ -334,9 +335,30 @@ export default function GuestManager({ eventId }: { eventId: string }) {
             {dict.reviewTitle}{" "}
             <span className="font-sans tabular-nums">({rows.length})</span>
           </h2>
+          {/* v2.6 (P2-2): the summary line forces the eye to the
+              skipped rows before saving — no host saves a list
+              believing 120 imported when 8 were skipped. */}
+          <p className="mt-2 text-sm font-semibold">
+            {dict.importSummary
+              .replace("{total}", String(rows.length))
+              .replace("{saved}", String(validCount))
+              .replace("{skipped}", String(skippedCount))
+              .replace("{duplicates}", String(rows.filter((r) => (r.warning ?? "").includes("more than once")).length))}
+          </p>
+          {skippedCount > 0 && (
+            <p className="mt-1 text-sm">
+              <a href="#skipped-rows" className="font-semibold underline">
+                {dict.importSummaryAnchor}
+              </a>
+            </p>
+          )}
           <ul className="mt-3 space-y-2">
             {rows.map((row, i) => (
-              <li key={i} className="rounded-xl bg-black/5 p-2">
+              <li
+                key={i}
+                id={!row.name.trim() && i === rows.findIndex((r) => !r.name.trim()) ? "skipped-rows" : undefined}
+                className="rounded-xl bg-black/5 p-2"
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     value={row.name}
@@ -459,6 +481,11 @@ export default function GuestManager({ eventId }: { eventId: string }) {
                     {g.group && (
                       <span className="ms-2 rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: "#C9A22766" }}>
                         {g.group}
+                      </span>
+                    )}
+                    {g.accessRequest && (
+                      <span className="ms-2 rounded-full border px-2 py-0.5 text-xs font-semibold" style={{ borderColor: "#C9A227" }}>
+                        {g.accessRequest === "step-free" ? dict.accessStepFree : dict.accessEntrance}
                       </span>
                     )}
                   </span>

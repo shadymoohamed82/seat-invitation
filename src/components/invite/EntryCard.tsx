@@ -21,6 +21,8 @@ export default function EntryCard({
   seatsSummary,
   qrUrl,
   token,
+  onChangeSeat,
+  onChangeMeal,
 }: {
   guest: Guest;
   event: Event;
@@ -29,6 +31,10 @@ export default function EntryCard({
   seatsSummary: string;
   qrUrl: string | null;
   token: string;
+  /** v2.6 (P0-3): a confirmed guest changes seat/meal before the
+      freeze — after it, the server refuses with a reason. */
+  onChangeSeat?: () => void;
+  onChangeMeal?: () => void;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
@@ -70,6 +76,30 @@ export default function EntryCard({
         )}
       </div>
       <p className="mt-4 text-sm opacity-70">{dict.showAtDoor}</p>
+      {(onChangeSeat || onChangeMeal) && (
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {onChangeSeat && (
+            <button
+              type="button"
+              onClick={onChangeSeat}
+              className="rounded-full border px-4 py-2 text-sm font-semibold"
+              style={{ borderColor: `${theme.gold}88` }}
+            >
+              {dict.changeMySeat}
+            </button>
+          )}
+          {onChangeMeal && (
+            <button
+              type="button"
+              onClick={onChangeMeal}
+              className="rounded-full border px-4 py-2 text-sm font-semibold"
+              style={{ borderColor: `${theme.gold}88` }}
+            >
+              {dict.changeMyMeal}
+            </button>
+          )}
+        </div>
+      )}
       <div className="mt-6 space-y-2">
         <a
           href={googleCalendarUrl(event, venue, guest, seatsSummary, lang)}

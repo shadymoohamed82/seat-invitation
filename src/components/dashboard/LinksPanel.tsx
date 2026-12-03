@@ -26,12 +26,18 @@ import type { Event, GuestView, VenueTheme } from "@/lib/types";
 export default function LinksPanel({
   event,
   guests,
+  waitingCount = 0,
+  resends = [],
   theme,
   busy,
   onPatchSettings,
 }: {
   event: Event;
   guests: GuestView[];
+  /** Guests who registered on the general link and wait for approval. */
+  waitingCount?: number;
+  /** Guests who asked for their link back (guest-initiated resend). */
+  resends?: { guestId: string; guestName: string; method: string; requestedAt: string }[];
   theme: VenueTheme;
   busy: boolean;
   onPatchSettings: (patch: Partial<Event>) => void;
@@ -85,10 +91,35 @@ export default function LinksPanel({
   // white — ivory text on white was unreadable on Summit Hall.
   return (
     <section
+      id="links"
       className="mt-6 rounded-2xl border p-4"
       style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
     >
-      <h2 className="font-serif text-2xl font-semibold">{dict.invitationLinks}</h2>
+      <h2 className="font-serif text-2xl font-semibold">
+        {dict.invitationLinks}
+        {/* v2.6 (P2-1): the waiting-count badge — a spreading link's
+            queue is visible here before it becomes a problem. */}
+        {waitingCount > 0 && (
+          <span
+            className="ms-2 rounded-full px-2.5 py-0.5 font-sans text-[11px] font-bold"
+            style={{ background: theme.gold, color: "#2A1D13" }}
+          >
+            {dict.waitingCount.replace("{count}", String(waitingCount))}
+          </span>
+        )}
+      </h2>
+      {resends.length > 0 && (
+        <div className="mt-3">
+          <p className="text-sm font-semibold">{dict.resendsTitle}</p>
+          <ul className="mt-1 space-y-1 text-sm opacity-80">
+            {resends.slice(0, 5).map((r) => (
+              <li key={`${r.guestId}-${r.requestedAt}`}>
+                {r.guestName} · <span dir="ltr">{r.method}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="mt-3 flex flex-wrap gap-2">
         {modeButton("private", dict.privatePerGuest)}
         {modeButton("general", dict.generalLink)}

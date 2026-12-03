@@ -68,6 +68,12 @@ export default function SettingsForm({
   // v2.5 (A9): meals removed in this edit that guests had already
   // chosen — the save carries the host's explicit confirmation.
   const [removedMealNames, setRemovedMealNames] = useState<string[]>([]);
+  // v2.6 (P1-4): the venue-numbers deadline — after it, meal options
+  // and guest seat/meal changes freeze. The host can move it here;
+  // the response names the confirmed guests it freezes.
+  const [deadline, setDeadline] = useState("");
+  const [originalDeadline, setOriginalDeadline] = useState("");
+  const [deadlineAffected, setDeadlineAffected] = useState<string[]>([]);
   // v2.5 (A10): the date moved in this save — the response says so,
   // and the screen shows who is (and isn't) told.
   const [dateChangedNote, setDateChangedNote] = useState(false);
@@ -116,6 +122,9 @@ export default function SettingsForm({
     setDate(toLocalInput(ev.date));
     setOriginalDate(toLocalInput(ev.date));
     setPinSet((data as { doorPinSet?: boolean }).doorPinSet === true);
+    setDeadline(ev.numbersDeadline ? toLocalInput(ev.numbersDeadline) : "");
+    setOriginalDeadline(ev.numbersDeadline ? toLocalInput(ev.numbersDeadline) : "");
+    setDeadlineAffected([]);
     setPinInput("");
     setClearPin(false);
     setMealCounts((data.stats?.meals as Record<string, number>) ?? {});
@@ -223,6 +232,10 @@ export default function SettingsForm({
               : {}),
           // v2.5 (A9): the host confirmed removing meals guests chose.
           ...(removedMealNames.length > 0 ? { confirmMealRemoval: true } : {}),
+          // v2.6 (P1-4): the deadline, only when it moved — null clears it.
+          ...(deadline !== originalDeadline
+            ? { numbersDeadline: deadline ? new Date(deadline).toISOString() : null }
+            : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -254,6 +267,11 @@ export default function SettingsForm({
       }
       setSaved(true);
       setDateChangedNote(data.dateChanged === true);
+      setDeadlineAffected(
+        Array.isArray(data.affectedGuests)
+          ? data.affectedGuests.map((g: { guestName: string }) => g.guestName)
+          : [],
+      );
       setRemovedMealNames([]);
       await load();
     } catch {
@@ -707,6 +725,27 @@ export default function SettingsForm({
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* v2.6 (P1-4): the venue-numbers deadline. After it, the
+              product itself freezes meal options and guest seat/meal
+              changes — the kitchen's number is the number the product
+              froze. Moving it names the confirmed guests it affects. */}
+          <div className="block">
+            <span className="eyebrow opacity-70">{dict.numbersDeadline}</span>
+            <span className="mt-1 block text-xs opacity-60">{dict.numbersDeadlineWhy}</span>
+            <input
+              type="datetime-local"
+              value={deadline}
+              onChange={(e) => setDeadline(e.target.value)}
+              className="mt-2 w-full rounded-xl border px-3 py-2 text-sm"
+              style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+            />
+            {deadlineAffected.length > 0 && (
+              <p className="mt-2 text-sm font-semibold">
+                {dict.deadlineAffected.replace("{names}", deadlineAffected.join(", "))}
+              </p>
+            )}
           </div>
 
           {/* v2.5 (B): the door PIN — optional, off by default. When

@@ -24,7 +24,7 @@
  * from the picker and reachable only through Duplicate, until host
  * accounts exist.
  */
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -33,9 +33,9 @@ import { SeatMap } from "@/components/SeatMap";
 import CustomVenueEditor from "@/components/CustomVenueEditor";
 import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
-import { venueCity, venueName, translateKnownMessage, formatSeatCount, formatTableCount, guestNoun, seatNoun } from "@/lib/i18n";
+import { venueCity, venueName, venueTagline, translateKnownMessage, formatSeatCount, formatTableCount, guestNoun, seatNoun } from "@/lib/i18n";
 import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/parse-venue";
-import { generateLayout, layoutTablesToPreview } from "@/lib/custom-venue";
+import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, type HallType } from "@/lib/custom-venue";
 import { isDataPhoto } from "@/lib/photo-storage";
 import { toDarkTheme, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
 import type { TableSpec } from "@/lib/layout";
@@ -54,7 +54,18 @@ export default function NewEventForm({
 }) {
   const { dict, lang } = useLang();
   const router = useRouter();
-  const [venueId, setVenueId] = useState(venues[0]?.id ?? "");
+  // v2.6 (P0-5, picker fix): the default hall is the FIRST card the
+  // host sees — the Grand Hall (round tables) — not venues[0], which
+  // the database returns alphabetically ("Banquet Hall" sorts first).
+  // venues[0] made every fresh form a banquet by default: the
+  // host-assigned note showed before anything was picked, and a host
+  // who never tapped a card created a banquet by accident.
+  const [venueId, setVenueId] = useState(
+    venues.find((v) => v.id === "grand-hall")?.id ??
+      venues.find((v) => v.layout === "round")?.id ??
+      venues[0]?.id ??
+      "",
+  );
   // v1.5 (P1-1): the form used to arrive pre-filled with demo data
   // (Meridian Labs Annual Dinner, 2027-03-12) — a host who pressed
   // Create without looking shipped a demo event. The name and date
@@ -76,6 +87,24 @@ export default function NewEventForm({
     { en: "Vegetarian", ar: "نباتي" },
   ]);
   const [inviteText, setInviteText] = useState("");
+  // v2.6 (P0-5): the picker applies segment-correct defaults — a
+  // gala starts private, a theatre starts on the gated general link,
+  // a banquet starts host-assigned. The host can change the mode
+  // below; the picker only pre-fills it, never locks it.
+  const [linkMode, setLinkMode] = useState<"private" | "general">("private");
+  // v2.6 (P0-6): the vision suggestion, when the host read a photo.
+  // The suggestion is a TableSpec list + per-table confidence + what
+  // the photo could not show — shown on the review screen, never
+  // auto-published. The type is structural (the route's JSON shape)
+  // so no server module is pulled into the client bundle.
+  const [vision, setVision] = useState<{
+    sources: { label: string; confidence: "clear" | "partial" | "guessed"; note?: string }[];
+    couldNotShow: string[];
+    warnings: string[];
+    peopleVisible: boolean;
+  } | null>(null);
+  const [visionBusy, setVisionBusy] = useState(false);
+  const [visionError, setVisionError] = useState<string | null>(null);
   // The host link, shown ONCE right after creation (v1.2 — P0-3): the
   // host must save it; only its hash is stored.
   const [created, setCreated] = useState<{
@@ -83,9 +112,20 @@ export default function NewEventForm({
     eventName: string;
     hostLink: string;
     hostSecret: string;
+    recoveryCode: string;
   } | null>(null);
+  // v2.6 (P0-1): the handover checklist — the host ticks each step
+  // off as they save it. The deputy is named here, on the spot.
+  const [deputyName, setDeputyName] = useState("");
+  const [deputyLink, setDeputyLink] = useState<string | null>(null);
+  const [deputyBusy, setDeputyBusy] = useState(false);
+  const [deputyError, setDeputyError] = useState<string | null>(null);
   const [photo, setPhoto] = useState<string | null>(
-    venues[0]?.photo ?? null,
+    // Same default hall as venueId above (Grand Hall), not
+    // venues[0] — the alphabetical first row is the Banquet Hall.
+    venues.find((v) => v.id === "grand-hall")?.photo ??
+      venues.find((v) => v.layout === "round")?.photo ??
+      null,
   );
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -120,6 +160,9 @@ export default function NewEventForm({
   // Step 2 lists themes in the product's own order (Grand Hall first,
   // the demo look) — not the database's alphabetical order.
   const VENUE_ORDER = ["grand-hall", "metropolitan-ballroom", "garden-terrace", "summit-hall"];
+  // v2.6 (P0-5): the five new hall types, each a seeded venue row
+  // with its own generated map — "Gala — 120" is one tap.
+  const hallTypeVenues = venues.filter((v) => v.hallType);
   const orderOf = (id: string) => {
     const i = VENUE_ORDER.indexOf(id);
     return i === -1 ? VENUE_ORDER.length : i;
@@ -137,6 +180,99 @@ export default function NewEventForm({
   function pickVenue(venue: Venue) {
     setVenueId(venue.id);
     setPhoto(venue.photo);
+  }
+
+  // v2.6 (P0-5): picking a hall type applies its segment defaults.
+  function pickHall(venue: Venue) {
+    pickVenue(venue);
+    if (venue.hallType) {
+      const defaults = HALL_TYPE_DEFAULTS[venue.hallType as HallType];
+      if (defaults) setLinkMode(defaults.linkMode);
+    }
+    setStep(2);
+  }
+
+  // v2.6 (P0-6): read the hall from the uploaded photo. The call runs
+  // server-side (the key never reaches the browser). Without a key
+  // the route answers 503 NO_KEY — the screen says so honestly and
+  // the description flow stays right beside it, never a dead end.
+  async function onReadPhoto() {
+    if (!customPhoto || visionBusy) return;
+    setVisionBusy(true);
+    setVisionError(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/venues/vision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photo: customPhoto, description: description.trim() || undefined }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 503 && data.code === "NO_KEY") {
+          setVisionError(dict.visionNoKey);
+        } else {
+          setVisionError(
+            typeof data.error === "string"
+              ? translateKnownMessage(data.error, dict)
+              : dict.visionUnavailable,
+          );
+        }
+        return;
+      }
+      const suggestion = data.suggestion as {
+        tables: TableSpec[];
+        spec: HallSpec;
+        sources: { label: string; confidence: "clear" | "partial" | "guessed"; note?: string }[];
+        couldNotShow: string[];
+        warnings: string[];
+        peopleVisible: boolean;
+      };
+      setVision({
+        sources: suggestion.sources,
+        couldNotShow: suggestion.couldNotShow,
+        warnings: suggestion.warnings,
+        peopleVisible: suggestion.peopleVisible,
+      });
+      setSpec(suggestion.spec);
+      // The description's understood list stays as parsed (or stays
+      // absent when the host read a photo with no description — the
+      // vision panel below carries the per-table sources instead).
+      setParsed((prev) => (prev ? { ...prev, spec: suggestion.spec } : prev));
+      setCustomLayout(suggestion.tables);
+      setSpecError(false);
+      setStep("review");
+    } catch {
+      setVisionError(dict.visionUnavailable);
+    } finally {
+      setVisionBusy(false);
+    }
+  }
+
+  // v2.6 (P0-1): name a deputy right on the handover screen — the
+  // deputy link is shown once, like the host link.
+  async function nameDeputy() {
+    if (!created || !deputyName.trim() || deputyBusy) return;
+    setDeputyBusy(true);
+    setDeputyError(null);
+    try {
+      const res = await fetch(`/api/events/${created.eventId}/deputy?host=${encodeURIComponent(created.hostSecret)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: deputyName.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeputyError(typeof data.error === "string" ? translateKnownMessage(data.error, dict) : dict.errorWhy);
+        return;
+      }
+      const origin = window.location.origin;
+      setDeputyLink(`${origin}/events/${created.eventId}?host=${encodeURIComponent(data.deputySecret)}`);
+    } catch {
+      setDeputyError(dict.errorWhy);
+    } finally {
+      setDeputyBusy(false);
+    }
   }
 
   // --- Custom venue draft (v2.3) ------------------------------------
@@ -317,6 +453,7 @@ export default function NewEventForm({
       const body: Record<string, unknown> = {
         name: name.trim(),
         date,
+        linkMode,
         mealOptions,
         mealOptionsAr,
         inviteText: inviteText.trim() || undefined,
@@ -358,11 +495,22 @@ export default function NewEventForm({
         eventName: name.trim(),
         hostLink: data.hostLink,
         hostSecret: data.hostSecret,
+        recoveryCode: data.recoveryCode ?? "",
       });
-      // v2.4 (item 3): the success panel renders at the TOP of the
-      // page — scroll there, or the host stays staring at the bottom
-      // of the long form where the Create button was.
-      window.scrollTo({ top: 0 });
+      // Scroll TWICE (v2.6 UI): once here, in this tick, before
+      // React commits — scrolling before the commit keeps scroll
+      // anchoring from restoring the form's scroll position during
+      // the commit (the panel was measured at scrollY 361, y -152.5,
+      // even with the layout effect alone); and once in the layout
+      // effect below, after the commit, so the checklist is at the
+      // top whatever the browser did in between.
+      // behavior "instant" (v2.6 UI): the page sets
+      // scroll-behavior: smooth, so a plain scrollTo(0) ANIMATES —
+      // the commit lands mid-animation and the browser clamps the
+      // in-flight scroll to the new page's max (361px), leaving the
+      // panel measured at y -152.5. Instant scroll cannot be
+      // interrupted that way.
+      window.scrollTo({ top: 0, behavior: "instant" });
     } catch {
       setError({
         title: dict.errorTitle,
@@ -411,9 +559,19 @@ export default function NewEventForm({
     setPhoto(null);
   }
 
+  // v2.6 (P0-1): the handover checklist renders at the TOP of
+  // the page — scroll there once it exists, or the host stays
+  // staring at the bottom of the long form where Create was.
+  // useLayoutEffect, not useEffect: it must run BEFORE paint —
+  // a post-paint effect leaves a window where the panel is
+  // measured while the page is still scrolled to the old form.
+  useLayoutEffect(() => {
+    if (created) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [created]);
+
   const stepTitle =
     step === 1
-      ? dict.chooseVenue
+      ? dict.pickYourHall
       : step === "describe"
         ? dict.customVenueTitle
         : step === "review"
@@ -451,28 +609,113 @@ export default function NewEventForm({
             <LanguageToggle />
           </div>
         </header>
-        <div
-          data-testid="created-host-link"
-          className="mt-6 rounded-2xl border-2 p-5 shadow-md"
-          style={{ borderColor: "#C9A227", background: "#FFFDF8" }}
-        >
-          <h2 className="font-serif text-2xl font-semibold">{dict.hostLink}</h2>
-          <p className="mt-1 text-sm font-bold" style={{ color: "#8A1A2D" }}>
-            {dict.hostLinkSaveWarning}
-          </p>
-          <p className="mt-2 text-sm opacity-80">{dict.hostAccessWhat}</p>
-          <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
-            <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
-              {created.hostLink}
-            </code>
-            <CopyButton text={created.hostLink} label={dict.copyLink} />
+        {/* v2.6 (P0-1): the success screen is a handover checklist,
+            not a receipt — save the link, save the recovery code, name
+            a deputy, send yourself a test guest link. The recovery code
+            is shown ONCE here, like the host link. */}
+        <div className="mt-6 space-y-4">
+          <h2 className="font-serif text-2xl font-semibold">{dict.handoverTitle}</h2>
+          <div
+            data-testid="created-host-link"
+            className="rounded-2xl border-2 p-5 shadow-md"
+            style={{ borderColor: "#C9A227", background: "#FFFDF8" }}
+          >
+            <p className="text-sm font-bold">
+              <span dir="ltr">1.</span> {dict.handoverStepSaveLink}
+            </p>
+            <p className="mt-1 text-sm font-bold" style={{ color: "#8A1A2D" }}>
+              {dict.hostLinkSaveWarning}
+            </p>
+            <p className="mt-1 text-xs opacity-80">
+              {dict.linkReopenable} — {dict.hostAccessWhat}
+            </p>
+            <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+              <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
+                {created.hostLink}
+              </code>
+              <CopyButton text={created.hostLink} label={dict.copyLink} />
+            </div>
+          </div>
+          {created.recoveryCode && (
+            <div
+              data-testid="created-recovery-code"
+              className="rounded-2xl border-2 p-5 shadow-md"
+              style={{ borderColor: "#C9A227", background: "#FFFDF8" }}
+            >
+              <p className="text-sm font-bold">
+                <span dir="ltr">2.</span> {dict.handoverStepRecovery}
+              </p>
+              <p className="mt-1 text-sm opacity-80">{dict.recoveryCodeWhy}</p>
+              <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+                <code className="min-w-0 flex-1 break-all text-center font-mono text-lg font-bold tracking-[0.15em]" dir="ltr">
+                  {created.recoveryCode}
+                </code>
+                <CopyButton text={created.recoveryCode} label={dict.copyLink} />
+              </div>
+            </div>
+          )}
+          <div className="rounded-2xl border p-5" style={{ borderColor: "#C9A22744", background: "#FFFDF8" }}>
+            <p className="text-sm font-bold">
+              <span dir="ltr">3.</span> {dict.handoverStepDeputy}
+            </p>
+            <p className="mt-1 text-sm opacity-80">{dict.deputySecretWhy}</p>
+            {deputyLink ? (
+              <div className="mt-3">
+                <p className="text-sm font-semibold">{dict.deputySet}</p>
+                <div className="mt-2 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+                  <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
+                    {deputyLink}
+                  </code>
+                  <CopyButton text={deputyLink} label={dict.copyLink} />
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <input
+                  value={deputyName}
+                  onChange={(e) => setDeputyName(e.target.value)}
+                  placeholder={dict.deputyNamePlaceholder}
+                  maxLength={120}
+                  className="min-w-0 flex-1 rounded-xl border bg-white px-3 py-2.5 text-sm"
+                  style={{ borderColor: "#C9A22766" }}
+                />
+                <button
+                  type="button"
+                  onClick={nameDeputy}
+                  disabled={deputyBusy || !deputyName.trim()}
+                  className="rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+                  style={{ borderColor: "#C9A22788" }}
+                >
+                  {deputyBusy ? dict.loading : dict.deputySave}
+                </button>
+              </div>
+            )}
+            {deputyError && (
+              <p className="mt-2 text-sm font-semibold text-red-800">{deputyError}</p>
+            )}
+          </div>
+          <div className="rounded-2xl border p-5" style={{ borderColor: "#C9A22744", background: "#FFFDF8" }}>
+            <p className="text-sm font-bold">
+              <span dir="ltr">4.</span> {dict.handoverStepTestGuest}
+            </p>
+            <p className="mt-1 text-sm opacity-80">{dict.handoverTestGuestWhat}</p>
+            <button
+              type="button"
+              onClick={() =>
+                router.push(`/events/${created.eventId}/guests?host=${created.hostSecret}`)
+              }
+              className="mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold"
+              style={{ borderColor: "#C9A22788" }}
+            >
+              {dict.handoverGoGuests}
+            </button>
           </div>
           <button
             type="button"
             onClick={() =>
               router.push(`/events/${created.eventId}?host=${created.hostSecret}`)
             }
-            className="btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+            className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
           >
             {dict.hostGateButton}
           </button>
@@ -578,6 +821,50 @@ export default function NewEventForm({
                 </span>
               </button>
             )}
+            {/* v2.6 (P0-5): the five new hall types — each card shows
+                its REAL map and one line saying WHO it is for, not
+                only what it looks like. Picking one applies its
+                segment defaults (gala → private links, theatre →
+                gated general link, banquet → host-assigned). */}
+            {hallTypeVenues.map((venue) => (
+              <button
+                key={venue.id}
+                type="button"
+                onClick={() => {
+                  discardCustom();
+                  pickHall(venue);
+                }}
+                className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
+                style={{
+                  borderColor: venue.id === venueId && !customActive ? "#C9A227" : "#C9A22744",
+                  boxShadow:
+                    venue.id === venueId && !customActive
+                      ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
+                      : undefined,
+                }}
+                aria-label={venueName(venue, lang)}
+              >
+                <div className="p-3" style={{ background: previewTheme(venue.theme).bg }}>
+                  <SeatMap
+                    tables={layouts[venue.id] ?? []}
+                    theme={previewTheme(venue.theme)}
+                    compact
+                    showLegend={false}
+                  />
+                </div>
+                <span className="block p-4">
+                  <span className="block font-serif text-2xl font-semibold">
+                    <SansDigits text={venueName(venue, lang)} />
+                  </span>
+                  <span className="block text-sm opacity-70">
+                    {venueCity(venue, lang)} · {venue.capacity} {dict.guests}
+                  </span>
+                  <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
+                    {venueTagline(venue, lang)}
+                  </span>
+                </span>
+              </button>
+            ))}
             <button
               key="shape-custom"
               type="button"
@@ -688,6 +975,27 @@ export default function NewEventForm({
               style={{ borderColor: "#C9A22766" }}
             />
           </label>
+          {/* v2.6 (P0-6): vision — beside the description, never
+              instead of it. One photo, read server-side; no key means
+              an honest 503 and the description flow stays open. */}
+          <div className="rounded-2xl border p-4" style={{ borderColor: "#C9A22744" }}>
+            <p className="text-sm font-bold">{dict.visionTitle}</p>
+            <p className="mt-1 text-sm opacity-70">{dict.visionHint}</p>
+            <button
+              type="button"
+              onClick={onReadPhoto}
+              disabled={!customPhoto || visionBusy}
+              className="btn-gold mt-3 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50"
+            >
+              {visionBusy ? dict.visionReading : dict.visionReadPhoto}
+            </button>
+            {!customPhoto && (
+              <p className="mt-2 text-center text-xs opacity-60">{dict.addVenuePhoto}</p>
+            )}
+            {visionError && (
+              <p className="mt-2 text-sm font-semibold text-red-800">{visionError}</p>
+            )}
+          </div>
           {error && (
             <ErrorNotice
               title={error.title}
@@ -757,6 +1065,80 @@ export default function NewEventForm({
             </p>
           ))}
           {parsed && parsed.guestCount !== null && parsed.guestCount > customSeats && (
+            <p className="text-center text-sm opacity-70">
+              {dict.guestCountNote
+                .replace("{count}", String(parsed.guestCount))
+                .replace("{guestWord}", guestNoun(parsed.guestCount, lang))
+                .replace("{seats}", String(customSeats))
+                .replace("{seatWord}", seatNoun(customSeats, lang))}
+            </p>
+          )}
+          {vision && (
+            <div className="rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+              <h2 className="font-serif text-xl font-semibold">{dict.visionTitle}</h2>
+              <p className="mt-2 text-sm font-semibold">
+                {dict.visionTablesFound.replace("{count}", String(vision.sources.length))}
+              </p>
+              <ul className="mt-3 space-y-2 text-sm">
+                {vision.sources.map((src) => (
+                  <li
+                    key={src.label}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-3"
+                    style={
+                      src.confidence !== "clear"
+                        ? { border: "2px solid #C9A227", borderRadius: "0.75rem" }
+                        : undefined
+                    }
+                  >
+                    <span>
+                      <strong dir="ltr">{src.label}</strong> — {dict.visionFromPhoto}
+                      {src.note ? <span className="opacity-70"> · {src.note}</span> : null}
+                    </span>
+                    <span className={src.confidence === "clear" ? "font-semibold" : "font-bold"}>
+                      {src.confidence === "clear"
+                        ? dict.visionConfidenceClear
+                        : src.confidence === "partial"
+                          ? dict.visionConfidencePartial
+                          : dict.visionConfidenceGuessed}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {vision.sources.some((x) => x.confidence !== "clear") && (
+                <p className="mt-3 text-sm font-semibold">{dict.visionCheckTable}</p>
+              )}
+              {vision.couldNotShow.length > 0 && (
+                <div className="mt-3">
+                  <p className="text-sm font-semibold">{dict.visionCouldNotShow}</p>
+                  <ul className="mt-1 list-disc space-y-1 ps-5 text-sm opacity-80">
+                    {vision.couldNotShow.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {vision.peopleVisible && (
+                <p className="mt-3 text-sm font-semibold">{dict.visionPeople}</p>
+              )}
+              {vision.warnings
+                .filter((w) => !w.startsWith("The photo could not show:"))
+                .filter((w) => !vision.sources.some((x) => w.startsWith(x.label)))
+                .map((w) => (
+                  <p key={w} className="mt-2 text-sm opacity-80">{w}</p>
+                ))}
+            </div>
+          )}
+          {parsed && parsed.contradictions.length > 0 && (
+            <p className="rounded-xl border p-3 text-center text-sm font-semibold" style={{ borderColor: "#C9A22766" }}>
+              {dict.contradictionFlag}
+            </p>
+          )}
+          {parsed && parsed.unsupported.length > 0 && (
+            <p className="rounded-xl border p-3 text-center text-sm font-semibold" style={{ borderColor: "#C9A22766" }}>
+              {dict.unsupportedFlag}
+            </p>
+          )}
+          {parsed?.capacityNote && parsed.guestCount !== null && parsed.guestCount <= customSeats && (
             <p className="text-center text-sm opacity-70">
               {dict.guestCountNote
                 .replace("{count}", String(parsed.guestCount))
@@ -906,7 +1288,36 @@ export default function NewEventForm({
               ← {customActive ? dict.checkMapTitle : dict.backToShape}
             </button>
           </p>
-          {customActive ? (
+          {selected?.hallType ? (
+            <div className="mt-4 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+              <p className="font-serif text-2xl font-semibold">
+                <SansDigits text={venueName(selected, lang)} />
+              </p>
+              <p className="mt-1 text-sm opacity-70">{venueTagline(selected, lang)}</p>
+              <p className="mt-2 text-sm font-semibold">
+                {formatSeatCount(selected.capacity, lang)}
+                {" · "}
+                {formatTableCount(layouts[selected.id]?.length ?? 0, lang)}
+              </p>
+              {selected.hallType === "theatre" && (
+                <p className="mt-2 text-sm opacity-70">{dict.theatreLinkNote}</p>
+              )}
+              {selected.hallType === "banquet" && (
+                <p className="mt-2 text-sm opacity-70">{dict.hostAssignedNote}</p>
+              )}
+              <p className="mt-2 text-sm opacity-70">
+                {linkMode === "private" ? dict.linkPrivateGuide : dict.linkGeneralGuide}
+              </p>
+              <div className="mt-3 overflow-hidden rounded-2xl" style={{ background: previewTheme(selected.theme).bg }}>
+                <SeatMap
+                  tables={layouts[selected.id] ?? []}
+                  theme={previewTheme(selected.theme)}
+                  compact
+                  showLegend={false}
+                />
+              </div>
+            </div>
+          ) : customActive ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-3">
               {orderedVenues(venues.filter((v) => !v.isCustom && v.layout === "round")).map((venue) => (
                 <button
@@ -1133,6 +1544,47 @@ export default function NewEventForm({
           )}
           {meals.length <= 1 && (
             <p className="mt-2 text-xs opacity-60">{dict.mealRequired}</p>
+          )}
+        </div>
+        {/* v2.6 (P0-5 + P2-1): how guests get in — the picker
+            pre-filled this from the hall type; the host can change it
+            here, with the consequences stated, not discovered later. */}
+        <div className="block">
+          <span className="eyebrow opacity-70">{dict.linkModeTitle}</span>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setLinkMode("private")}
+              className="rounded-full px-4 py-2 text-sm font-semibold"
+              style={{
+                background: linkMode === "private" ? "#C9A227" : "transparent",
+                color: linkMode === "private" ? "#2A1D13" : undefined,
+                border: "1px solid #C9A22788",
+              }}
+            >
+              {dict.privatePerGuest}
+            </button>
+            <button
+              type="button"
+              onClick={() => setLinkMode("general")}
+              className="rounded-full px-4 py-2 text-sm font-semibold"
+              style={{
+                background: linkMode === "general" ? "#C9A227" : "transparent",
+                color: linkMode === "general" ? "#2A1D13" : undefined,
+                border: "1px solid #C9A22788",
+              }}
+            >
+              {dict.generalLink}
+            </button>
+          </div>
+          <p className="mt-2 text-xs opacity-70">
+            {linkMode === "private" ? dict.linkPrivateGuide : dict.linkGeneralGuide}
+          </p>
+          {selected?.hallType === "banquet" && (
+            <p className="mt-2 text-xs opacity-70">{dict.hostAssignedNote}</p>
+          )}
+          {selected?.hallType === "theatre" && (
+            <p className="mt-2 text-xs opacity-70">{dict.theatreLinkNote}</p>
           )}
         </div>
         <label className="block">

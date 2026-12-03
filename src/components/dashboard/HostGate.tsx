@@ -57,6 +57,40 @@ export default function HostGate({
     hostLink: string;
     hostSecret: string;
   } | null>(null);
+  // v2.6 (P0-1): the lost-link way back in — a recovery code
+  // provisions a FRESH host secret (the old link dies). No secret
+  // is needed to call it; a wrong code is refused with no hint.
+  const [recoveryCode, setRecoveryCode] = useState("");
+  const [recoveredLink, setRecoveredLink] = useState<{
+    hostLink: string;
+    hostSecret: string;
+  } | null>(null);
+
+  async function recover() {
+    if (!recoveryCode.trim() || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/events/${eventId}/recover`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recoveryCode: recoveryCode.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError({
+          title: dict.recoveryCodeWrong,
+          reason: dict.recoveryCodeWhy,
+        });
+        return;
+      }
+      setRecoveredLink({ hostLink: data.hostLink, hostSecret: data.hostSecret });
+    } catch {
+      setError({ title: dict.errorTitle, reason: dict.errorWhy });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function openDashboard() {
     const secret = extractHostSecret(input);
@@ -185,6 +219,54 @@ export default function HostGate({
           {!busy && !input.trim() && (
             <p className="text-center text-sm opacity-70">{dict.enterHostLinkFirst}</p>
           )}
+          {/* v2.6 (P0-1): lost the host link? The recovery code
+              from creation gets you back in — no Shady needed. */}
+          <div className="border-t pt-4">
+            <p className="text-sm font-bold">{dict.recoveryTitle}</p>
+            <p className="mt-1 text-sm opacity-70">{dict.recoveryCodeWhy}</p>
+            {recoveredLink ? (
+              <div className="mt-3">
+                <p className="text-sm font-semibold">{dict.recoveryNewLink}</p>
+                <div className="mt-2 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+                  <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
+                    {recoveredLink.hostLink}
+                  </code>
+                  <CopyButton text={recoveredLink.hostLink} label={dict.copyLink} />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveHostSecret(eventId, recoveredLink.hostSecret);
+                    onUnlock(recoveredLink.hostSecret);
+                  }}
+                  className="btn-gold mt-3 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide"
+                >
+                  {dict.hostGateButton}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <input
+                  value={recoveryCode}
+                  onChange={(e) => setRecoveryCode(e.target.value.toUpperCase())}
+                  placeholder={dict.recoveryCodeLabel}
+                  dir="ltr"
+                  autoComplete="off"
+                  className="min-w-0 flex-1 rounded-xl border bg-white px-4 py-3 text-center font-mono text-sm tracking-[0.15em]"
+                  style={{ borderColor: "#C9A22766" }}
+                />
+                <button
+                  type="button"
+                  onClick={recover}
+                  disabled={busy || !recoveryCode.trim()}
+                  className="rounded-full border px-4 py-3 text-sm font-semibold disabled:opacity-50"
+                  style={{ borderColor: "#C9A22788" }}
+                >
+                  {busy ? dict.loading : dict.recoveryUse}
+                </button>
+              </div>
+            )}
+          </div>
           {!hasHostSecret && (
             <div className="border-t pt-4 text-center">
               <p className="text-sm opacity-70">{dict.hostGateNoLink}</p>

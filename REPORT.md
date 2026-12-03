@@ -3646,3 +3646,171 @@ Annual Dinner) at the end.
   sender.
 - **Host accounts / payments / rooms / drag / realtime /
   subscriptions / music** — out of scope per product-design §4.
+
+## v2.6 UI — Final review round: UI/UX DESIGNER (3 December 2026, night)
+
+The UI half of the final review round, wired to the v2.6 backend APIs
+above. Every item below was built, unit-tested, built, and
+screenshot-verified EN+AR light+dark on the production build before
+this push. Live verification of the pushed deployment is recorded in
+the "Live verification (after push)" subsection at the end — read it
+before trusting any claim here.
+
+### What was built, per item
+
+- **P0-1 Handover checklist (create success).** The create-success
+  screen is now a 4-step checklist the host ticks off on the spot:
+  1 save the host link (labelled "link you can re-open"),
+  2 save the recovery code (shown once, `data-testid="created-recovery-code"`),
+  3 name a deputy (form → deputy link shown once, revocation in
+  Host Access), 4 send yourself a test guest link (opens the guests
+  page). Host Access now distinguishes the two secrets in one
+  glance: the host link is re-openable, the host secret must not be
+  forwarded (P2-5). Recovery works from the host gate: paste the
+  12-char code → fresh host link; a wrong code is refused with no
+  hint. Fixed in-round: the host-link panel was measured at
+  y=-152.5 (scrollY 361) by the harness even after a
+  `useLayoutEffect` scroll — root cause was
+  `scroll-behavior: smooth` in `globals.css`: the plain
+  `scrollTo(0)` animated and the commit clamped the in-flight
+  scroll to the new page's max (361 = 1205−844). Both scrolls now
+  use `behavior: "instant"`; the probe measures scrollY 0, y 208.5
+  at the first sample.
+- **P0-3 Guest seat/meal change + "resend my link".** Confirmed
+  guests get "Change my seat" / "Change my meal" on their entry
+  card: seat change re-opens the map (party-size cap enforced),
+  then a meal picker, then one atomic `POST /api/invite/[token]/change`.
+  Meal-only change sends `seatIds: []`. After the numbers deadline
+  the server refuses with FROZEN and the screen says so plainly.
+  "Resend my link" (`ResendLink`, also on the home page and the
+  invalid-link screen) finds the link by name + entry code, or name
+  + phone within one event; a non-match answers the same 404 either
+  way. The confirm step's access choice (P0-4) is sent with the
+  confirm call.
+- **P0-4 Accessibility.** The confirm step offers "near entrance /
+  step-free" as a radio CHOICE (not a note), stored on the guest.
+  The map screen names the step-free tables in words (the SeatMap
+  markers themselves are the Frontend agent's file). The dashboard
+  shows the structured flag on guest rows and in a dedicated
+  "Access requests" section; the hold-explainer one-liner sits on
+  the map screen.
+- **P0-5 Picker becomes "pick your hall".** Step 1 shows the five
+  new hall types (Gala, Cabaret, Theatre, Garden, Banquet) + the two
+  existing shapes + "My own hall", each card with its REAL map and
+  one who-for line. Picking a hall applies its segment defaults
+  (gala/cabaret/garden private, theatre gated general link, banquet
+  host-assigned). Fixed in-round: the banquet card rendered its
+  horizontal long tables as one vertical bar stacked on the stage —
+  `layoutTablesToPreview` dropped `orient`/`hPct`/`accessible`/
+  `displayName` (cross-scope fix in `src/lib/custom-venue.ts`,
+  4-field passthrough, regression test added). Fixed in-round: the
+  form defaulted to `venues[0]`, which the database returns
+  alphabetically — "Banquet Hall" sorts first — so every fresh form
+  was a banquet by default and the host-assigned note showed before
+  anything was picked. The default is now the Grand Hall (the first
+  card the host sees).
+- **P0-6 Vision review screen.** The custom-hall describe step has
+  a "Read my photo" action: with a key configured it shows the
+  photo beside the map, numbered tables with per-table confidence
+  ("clear"/"partial"/"guessed") and source labels ("from your
+  photo" / "from your words" / "assumed"), "what the photo could
+  not show", and the same tap corrections. Without a key the route
+  answers 503 NO_KEY and the screen says so honestly — never a fake
+  success. No live photo proof is possible without `GEMINI_API_KEY`
+  (see NOT DONE below).
+- **P1-2 Bulk host-seating + auto-seat.** "Seat this group at table
+  X" (group picker + table picker with free-seat counts, fit refused
+  with a reason) and "auto-seat everyone unplaced": the host reviews
+  the plan grouped by table first and applies per group, never
+  silently.
+- **P1-5 Print / PDF seating plan + caterer sheet.** One-click
+  print from the dashboard; a print stylesheet hides everything
+  except `#print-plan` (hall map + names per table) and a caterer
+  sheet (total covers, meal counts, dietary notes/answers).
+- **P1-6 "Needs you" strip.** Approvals waiting, non-responders,
+  numbers deadline (or "no deadline set"), unseated VIPs, access
+  requests — each a link to its section (`#links`, `#non-responders`,
+  `#meals`, `#vip`, `#access-requests`, `#settings-link`).
+- **P1-8 Home page: demo as hero.** The demo is the hero card
+  ("Try it yourself — book a seat") with the Arabic demo name in an
+  Arabic UI. The public events list is REMOVED: real events are
+  private by default (demo only, or host's own via link). "Lost your
+  link?" (resend) sits below the hero.
+- **P2-1 General-link safety signals.** Waiting-count badge on the
+  Links panel, resends list (guests who asked for their link back),
+  per-mode guidance at creation (private/general + banquet/theatre
+  notes). Open-count signal and host-set approval expectation are
+  NOT built (see NOT DONE — no backend data exists for either).
+- **P2-2 Import review summary.** The review screen shows
+  total/saved/skipped/duplicates with an anchor to the skipped
+  rows; the one-round import boundary is stated; the never-rendered
+  `duplicateNameWarning` string is deleted from both dictionaries.
+- **P2-5 Demo Arabic name.** The demo reads "العشاء السنوي
+  لمختبرات ميريديان" in an Arabic UI (helper `demoEventName`).
+- **P0-2 (door, volunteered).** The scoped check-in page has a
+  collapsible "still outside" list (arrived/expected/outside,
+  refreshed after each scan, 15s poll). The bare-/checkin event
+  picker in the same file is the Frontend agent's work, not mine.
+- **P1-4 (settings, volunteered).** Settings has the numbers
+  deadline field (datetime-local, clearable); saving names the
+  confirmed guests the freeze affects.
+
+### Test results (local, before push)
+
+- `npm test` (vitest, `--maxWorkers=1`): **537/537 pass, 52 files**
+  (506 at v2.6 backend + 11 new `tests/ui-v26.test.ts` + 20 added
+  by the other agents in the shared tree during the round).
+  New tests: VENUE_I18N covers all 9 built-in venues; hall-type
+  segment defaults; demo Arabic name; dead-string deletion;
+  translated change/resend messages; banquet preview keeps
+  horizontal long tables + step-free flag.
+- `npm run build`: green (first-load JS: /events/new 167 kB,
+  /events/[id] 178 kB, /invite 158 kB — up ~30–40 kB on the new
+  screens; noted, not chased).
+- `npm run verify:screens -- --guest`, EN+AR, light AND dark:
+  **PASS** — "MAP + LAYOUT CHECKS: PASS — no overlapping tables,
+  no overflow, no console errors." Both runs, after the two
+  in-round fixes above (scroll + banquet preview + default hall).
+  Screenshots: `./verify/v26-ui/` (scratch DB only).
+- `npm run test:concurrency`: **24 attempts → exactly 1 winner,
+  1 booking** (PASS).
+- Language purity: `tests/language-purity.test.ts` passes (11/11);
+  every new string is language-pure in both dictionaries.
+
+### What was NOT done (UI scope), with reasons
+
+- **SeatMap rendering of accessible markers + display names** —
+  `SeatMap.tsx` is the Frontend agent's file; the map marks
+  step-free seats in words on my screens instead.
+- **Bare-/checkin event picker** — the Frontend agent's component;
+  it lives in the same `CheckInPage.tsx` file in the shared tree
+  and ships in this snapshot, but it is their item to verify.
+- **Host-set approval expectation in the waiting room** — no
+  backend field exists for the host to set it; the waiting room
+  cannot show it.
+- **Open-count signal for the general link** — no backend open
+  tracking exists; only the waiting count, cap, and open/closed
+  state are shown.
+- **Keep-apart UI (P1-3)** — backend done, no UI assigned to this
+  agent in this round.
+- **3D hall view (P0-7)** — Frontend agent's scope. (Their i18n
+  keys and the check-in picker are already in the shared tree and
+  ship in this snapshot; their 3D components do not.)
+- **Vision live photo proof** — impossible without `GEMINI_API_KEY`.
+  Create a free key at https://aistudio.google.com/apikey and set
+  `GEMINI_API_KEY` on the Vercel project; cost <$0.001/photo
+  (Gemini 2.5 Flash, ~258 tokens/image). The UI is complete and
+  shows the honest 503 state until then.
+- **Table naming in the custom-venue editor** — the editor has the
+  VIP toggle, but the create schema has no `displayName` field, so
+  a name could not persist; that field is a backend change.
+- **Real-camera QR test** — only Shady can do it on his phone.
+- **Automatic sending, payments, host accounts, drag, realtime,
+  rooms, subscriptions, music** — out of scope per product-design
+  §4 (unchanged).
+
+### Live verification (after push)
+
+- (To be filled after the deployment is verified live; see the
+  coordinator's final report. Until then, no live claim in this
+  section is made.)

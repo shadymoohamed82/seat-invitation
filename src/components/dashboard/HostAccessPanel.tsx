@@ -20,6 +20,7 @@ export default function HostAccessPanel({
   event,
   theme,
   isDemo = false,
+  deputyName = null,
 }: {
   event: Event;
   theme: VenueTheme;
@@ -28,6 +29,8 @@ export default function HostAccessPanel({
    * The reset button renders only then — never on a real event.
    */
   isDemo?: boolean;
+  /** The named deputy, when one exists (host-only payload). */
+  deputyName?: string | null;
 }) {
   const { dict } = useLang();
   const [newLink, setNewLink] = useState<string | null>(null);
@@ -40,6 +43,66 @@ export default function HostAccessPanel({
   // Regenerating ends the old link — a destructive action, so the
   // button asks twice inline (no native confirm dialog) before it runs.
   const [arming, setArming] = useState(false);
+  // v2.6 (P0-1): the named deputy — their own revocable secret.
+  // Only the HOST secret can name or revoke a deputy, never the
+  // deputy's own. The deputy link is shown once, like the host link.
+  const [deputyInput, setDeputyInput] = useState("");
+  const [deputyLink, setDeputyLink] = useState<string | null>(null);
+  const [deputyBusy, setDeputyBusy] = useState(false);
+  const [deputyArmed, setDeputyArmed] = useState(false);
+  const [deputySaved, setDeputySaved] = useState<string | null>(deputyName);
+
+  async function nameDeputy() {
+    if (!deputyInput.trim() || deputyBusy) return;
+    setDeputyBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(withHost(`/api/events/${event.id}/deputy`, event.id), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: deputyInput.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data.error === "string" ? data.error : dict.errorWhy);
+        return;
+      }
+      setDeputySaved(data.deputyName);
+      setDeputyLink(`${origin}/events/${event.id}?host=${encodeURIComponent(data.deputySecret)}`);
+      setDeputyInput("");
+    } catch {
+      setError(dict.errorWhy);
+    } finally {
+      setDeputyBusy(false);
+    }
+  }
+
+  async function revokeDeputy() {
+    if (!deputyArmed) {
+      setDeputyArmed(true);
+      return;
+    }
+    setDeputyArmed(false);
+    setDeputyBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(withHost(`/api/events/${event.id}/deputy`, event.id), {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        setError(dict.errorWhy);
+        return;
+      }
+      setDeputySaved(null);
+      setDeputyLink(null);
+      setError(null);
+    } catch {
+      setError(dict.errorWhy);
+    } finally {
+      setDeputyBusy(false);
+    }
+  }
+
   // Same two-tap pattern for the demo reset: it deletes every guest
   // and booking on the demo event, so the first tap only arms it.
   const [resetArming, setResetArming] = useState(false);
@@ -150,7 +213,17 @@ export default function HostAccessPanel({
       style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.hostAccess}</h2>
-      <p className="mt-1 text-sm opacity-70">{dict.hostAccessWhat}</p>
+      {/* v2.6 (P2-5): the mental model in one glance — the LINK can
+          be re-opened any time; the SECRET inside it must never be
+          forwarded. The secret itself is never shown on this page. */}
+      <p className="mt-1 text-sm">
+        <span className="font-semibold">{dict.linkReopenable}</span>
+        <span className="opacity-70"> · {dict.hostAccessWhat}</span>
+      </p>
+      <p className="mt-1 text-sm">
+        <span className="font-semibold">{dict.secretNotForward}</span>
+        <span className="opacity-70"> · {dict.secretNotForwardWhy}</span>
+      </p>
       {newLink ? (
         <div className="mt-3">
           <p className="text-sm font-semibold">{dict.hostLinkRegenerated}</p>
@@ -192,6 +265,69 @@ export default function HostAccessPanel({
           {isDemo ? dict.demoExploreNote : dict.hostGateWhy}
         </p>
       )}
+      {/* v2.6 (P0-1): the deputy — one named person with their own
+          link. Revoking them changes nothing for the host. */}
+      <div
+        className="mt-4 border-t pt-4"
+        style={{ borderColor: `${theme.gold}44` }}
+      >
+        <h3 className="font-serif text-xl font-semibold">{dict.deputyTitle}</h3>
+        <p className="mt-1 text-sm opacity-70">{dict.deputySecretWhy}</p>
+        {deputySaved ? (
+          <div className="mt-3">
+            <p className="text-sm">
+              <span className="font-semibold">{deputySaved}</span>
+            </p>
+            {deputyLink && (
+              <div className="mt-2">
+                <p className="text-sm font-semibold">{dict.deputySet}</p>
+                <div className="mt-2 flex items-center gap-2 rounded-xl border px-3 py-2" style={{ background: theme.bg, borderColor: `${theme.gold}44` }}>
+                  <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
+                    {deputyLink}
+                  </code>
+                  <CopyButton text={deputyLink} label={dict.copyLink} />
+                </div>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={revokeDeputy}
+              disabled={deputyBusy}
+              className={`mt-3 rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${deputyArmed ? "btn-danger-armed" : ""}`}
+              style={deputyArmed ? undefined : { borderColor: `${theme.gold}88` }}
+            >
+              {deputyBusy
+                ? dict.loading
+                : deputyArmed
+                  ? dict.deputyRevokeConfirm
+                  : dict.deputyRevoke}
+            </button>
+          </div>
+        ) : (
+          <div className="mt-3">
+            <p className="text-sm opacity-70">{dict.deputyNone}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <input
+                value={deputyInput}
+                onChange={(e) => setDeputyInput(e.target.value)}
+                placeholder={dict.deputyNamePlaceholder}
+                maxLength={120}
+                className="min-w-0 flex-1 rounded-xl border bg-white px-3 py-2.5 text-sm"
+                style={{ borderColor: `${theme.gold}66` }}
+              />
+              <button
+                type="button"
+                onClick={nameDeputy}
+                disabled={deputyBusy || !deputyInput.trim()}
+                className="rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+                style={{ borderColor: `${theme.gold}88` }}
+              >
+                {deputyBusy ? dict.loading : dict.deputySave}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
       {/* Demo explore (v2.2): no secret in this tab — offer to take a
           host link. It grants nothing explore mode doesn't already
           give; it only puts a real secret in the tab, which the

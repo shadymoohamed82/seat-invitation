@@ -5,8 +5,8 @@ import { listVenues } from "@/lib/venues";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, SansDigits } from "@/components/ui";
 import { cookies } from "next/headers";
-import { formatEventDateTime, formatGuestCount, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
-import { eventState } from "@/lib/types";
+import { demoEventName, formatEventDateTime, formatGuestCount, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
+import ResendLink from "@/components/ResendLink";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +42,46 @@ export default async function Home() {
           <LanguageToggle />
         </div>
       </header>
+
+      {/* v2.6 (P1-8): the demo is the HERO — "try it yourself,
+          book a seat" — not an entry in a list. A first-time buyer
+          opens the demo, adds themself as a guest, and books a seat:
+          the whole journey, in under a minute. */}
+      {demo && (
+        <section
+          className="mt-8 rounded-3xl border-2 p-6 shadow-md"
+          style={{ borderColor: "#C9A227", background: "#FFFDF8" }}
+        >
+          <h2 className="font-serif text-3xl font-semibold">{dict.heroTryDemo}</h2>
+          <p className="mt-2 text-sm leading-relaxed opacity-80">{dict.heroDemoWhat}</p>
+          <p className="mt-3 font-serif text-2xl font-semibold">
+            <SansDigits text={demoEventName(demo.id, demo.name, lang)} />
+          </p>
+          <p className="mt-1 text-sm opacity-70">
+            {venues.get(demo.venueId) ? `${venueName(venues.get(demo.venueId)!, lang)} · ` : ""}
+            <span className="whitespace-nowrap">
+              {formatEventDateTime(new Date(demo.date), lang)}
+            </span>
+            {` · ${formatGuestCount(demo.guestCount, lang)}`}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Link
+              href={`/events/${demo.id}`}
+              className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+            >
+              {dict.exploreDemo}
+            </Link>
+            <Link
+              href={`/events/${demo.id}/guests`}
+              className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
+              style={{ borderColor: "#C9A22788" }}
+            >
+              {dict.handoverGoGuests}
+            </Link>
+          </div>
+          <p className="mt-3 text-sm opacity-70">{dict.exploreDemoWhat}</p>
+        </section>
+      )}
 
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
@@ -88,103 +128,14 @@ export default async function Home() {
             </li>
           ))}
         </ol>
-        {demo && (
-          <div className="mt-5 border-t pt-4" style={{ borderColor: "#C9A22733" }}>
-            <Link
-              href={`/events/${demo.id}`}
-              className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
-            >
-              {dict.exploreDemo}
-            </Link>
-            <p className="mt-2 text-sm opacity-70">{dict.exploreDemoWhat}</p>
-          </div>
-        )}
       </section>
 
+      {/* v2.6 (P1-8): no public events list. Real events are
+          private by default — the demo above is the only event a
+          visitor sees. Hosts reach their own events through their
+          host link, and guests through their invitation link. */}
       <section className="mt-10">
-        <h2 className="eyebrow opacity-70">{dict.events}</h2>
-        {events.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-dashed p-6 text-sm opacity-70">
-            {dict.noEvents}
-          </p>
-        ) : (
-          <ul className="mt-4 space-y-3">
-            {events.map((event) => {
-              const venue = venues.get(event.venueId);
-              // Visible state (v1.4), derived from the date: a finished
-              // event offers Duplicate, not another live push.
-              const state = eventState(event);
-              return (
-                <li
-                  key={event.id}
-                  className="overflow-hidden rounded-2xl border bg-white/60 shadow-sm"
-                  style={{ borderColor: "#C9A22744" }}
-                >
-                  {/* Slim theme strip only — the venue name used to
-                      appear here AND in the line below (v1.2 — P1-7);
-                      the name now appears once, in the details. */}
-                  {venue && (
-                    <div
-                      className="h-1.5"
-                      style={{
-                        background: `linear-gradient(90deg, ${venue.theme.gold} 0%, ${venue.theme.bg} 100%)`,
-                      }}
-                      aria-hidden
-                    />
-                  )}
-                  <Link href={`/events/${event.id}`} className="card-hover block">
-                    <div className="p-4">
-                      <p className="flex flex-wrap items-center gap-2 break-words font-serif text-2xl font-semibold">
-                        {/* v2.5 (A11): min-w-0 + anywhere — the span is a
-                            flex item; without min-w-0 it refuses to shrink
-                            below its longest word, so a spaceless name
-                            stretches the card (and the page) instead of
-                            breaking. */}
-                        <span className="min-w-0 break-words [overflow-wrap:anywhere]">
-                          <SansDigits text={event.name} />
-                        </span>
-                        <span
-                          className="rounded-full border px-2.5 py-0.5 font-sans text-[11px] font-bold tracking-wide"
-                          style={{
-                            borderColor: state === "finished" ? "#6B543F88" : "#C9A22788",
-                            color: state === "finished" ? "#6B543F" : "#8A6D1B",
-                          }}
-                        >
-                          {state === "finished" ? dict.finished : dict.upcoming}
-                        </span>
-                      </p>
-                      {/* Date + time stay together on one line
-                          (v1.2 — P1-7): the date used to wrap mid-phrase
-                          on a phone card. The line may still wrap
-                          between the venue name and the date. */}
-                      <p className="mt-1 text-sm opacity-70">
-                        {venue ? `${venueName(venue, lang)} · ` : ""}
-                        <span className="whitespace-nowrap">
-                          {formatEventDateTime(new Date(event.date), lang)}
-                        </span>
-                        {/* v1.5 (P1-7): the guest count — two events
-                            with the same name and venue are now
-                            tellable apart at a glance. */}
-                        {` · ${formatGuestCount(event.guestCount, lang)}`}
-                      </p>
-                    </div>
-                  </Link>
-                  {/* v2.5 (A12): Duplicate on every event, not only
-                      finished ones — the same gate the dashboard had. */}
-                  <div className="border-t px-4 py-3" style={{ borderColor: "#C9A22733" }}>
-                    <Link
-                      href={`/events/${event.id}/duplicate`}
-                      className="rounded-full border px-4 py-2 text-sm font-semibold"
-                      style={{ borderColor: "#C9A22788" }}
-                    >
-                      {dict.duplicateEvent}
-                    </Link>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        <ResendLink />
       </section>
     </main>
   );

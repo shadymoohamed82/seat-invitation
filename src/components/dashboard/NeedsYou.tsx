@@ -1,0 +1,85 @@
+"use client";
+
+/**
+ * Dashboard "Needs you" strip (v2.6 UI, P1-6).
+ *
+ * A host opening the dashboard a week before the dinner sees the
+ * next action in one glance, in either language — each item is a
+ * link to its section, never a dead count. When nothing needs the
+ * host, the strip says so instead of vanishing (a vanished strip
+ * reads as a broken strip).
+ */
+import { useLang } from "@/components/LanguageProvider";
+import { formatEventDate } from "@/lib/i18n";
+import type { VenueTheme } from "@/lib/types";
+
+export default function NeedsYou({
+  pendingApproval,
+  nonResponders,
+  numbersDeadline,
+  vipUnseated,
+  accessRequests,
+  theme,
+}: {
+  pendingApproval: number;
+  nonResponders: number;
+  numbersDeadline: string | null;
+  vipUnseated: number;
+  accessRequests: number;
+  theme: VenueTheme;
+}) {
+  const { dict, lang } = useLang();
+  const items: { label: string; href: string }[] = [];
+  if (pendingApproval > 0)
+    items.push({
+      label: dict.needsApprovals.replace("{count}", String(pendingApproval)),
+      href: "#non-responders",
+    });
+  if (nonResponders > 0)
+    items.push({
+      label: dict.needsNonResponders.replace("{count}", String(nonResponders)),
+      href: "#non-responders",
+    });
+  if (numbersDeadline) {
+    const d = new Date(numbersDeadline);
+    const due = !Number.isNaN(d.getTime())
+      ? dict.needsDeadline.replace("{date}", formatEventDate(d, lang))
+      : dict.needsNoDeadline;
+    items.push({ label: due, href: "#meals" });
+  } else {
+    items.push({ label: dict.needsNoDeadline, href: "#settings-link" });
+  }
+  if (vipUnseated > 0)
+    items.push({
+      label: dict.needsVipUnseated.replace("{count}", String(vipUnseated)),
+      href: "#vip",
+    });
+  if (accessRequests > 0)
+    items.push({
+      label: dict.needsAccess.replace("{count}", String(accessRequests)),
+      href: "#access-requests",
+    });
+
+  return (
+    <section
+      className="mt-4 rounded-2xl border p-4"
+      style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+      aria-label={dict.needsYouTitle}
+    >
+      <h2 className="font-serif text-xl font-semibold">{dict.needsYouTitle}</h2>
+      {items.length === 0 ? (
+        <p className="mt-1 text-sm opacity-70">{dict.needsNone}</p>
+      ) : (
+        <ul className="mt-2 space-y-1 text-sm">
+          {items.map((item) => (
+            <li key={item.label}>
+              <a href={item.href} className="font-semibold underline">
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

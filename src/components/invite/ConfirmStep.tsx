@@ -27,10 +27,12 @@ export default function ConfirmStep({
   notice,
   answers,
   partyComing,
+  accessRequest,
   onAnswers,
   onPartyComing,
   onMeal,
   onNote,
+  onAccessRequest,
   onConfirm,
   onChangeSeat,
   onHoldExpired,
@@ -51,10 +53,13 @@ export default function ConfirmStep({
   answers: Record<string, string>;
   /** How many of the party are coming, when fewer than invited. */
   partyComing: number | null;
+  /** Structured access request — a choice, not a note (v2.6, P0-4). */
+  accessRequest: "entrance" | "step-free" | null;
   onAnswers: (answers: Record<string, string>) => void;
   onPartyComing: (n: number | null) => void;
   onMeal: (meal: string) => void;
   onNote: (note: string) => void;
+  onAccessRequest: (a: "entrance" | "step-free" | null) => void;
   onConfirm: () => void;
   onChangeSeat: () => void;
   onHoldExpired: () => void;
@@ -159,6 +164,40 @@ export default function ConfirmStep({
             ))}
           </div>
         )}
+        {/* v2.6 (P0-4): the access need is a structured CHOICE —
+            near the entrance or step-free — not a note the host has
+            to notice. It is stored on the guest and shown on the
+            dashboard as a flag; suggestions seat them accordingly. */}
+        <div className="mt-6">
+          <h3 className="font-serif text-xl font-semibold">{dict.accessRequestLabel}</h3>
+          <p className="mt-1 text-sm opacity-70">{dict.accessChoiceTitle}</p>
+          <div className="mt-3 space-y-2">
+            {(
+              [
+                [null, dict.accessNone],
+                ["entrance", dict.accessEntrance],
+                ["step-free", dict.accessStepFree],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={String(value)}
+                className="flex items-center gap-2 rounded-xl border p-3 text-sm font-semibold"
+                style={{
+                  borderColor: accessRequest === value ? theme.gold : `${theme.gold}44`,
+                  background: accessRequest === value ? `${theme.gold}22` : "transparent",
+                }}
+              >
+                <input
+                  type="radio"
+                  name="access-request"
+                  checked={accessRequest === value}
+                  onChange={() => onAccessRequest(value)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        </div>
         <label className="mt-4 block">
           <span className="text-sm font-semibold">{dict.anythingWeShouldKnow}</span>
           <input

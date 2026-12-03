@@ -25,7 +25,7 @@ import { SeatMap } from "@/components/SeatMap";
 import { ThemeToggle, ErrorNotice, Skeleton, SansDigits } from "@/components/ui";
 import { getHostSecret, withHost } from "@/lib/host-client";
 import { effectiveTheme } from "@/lib/types";
-import { formatEventDateTime, venueLine, venueName } from "@/lib/i18n";
+import { demoEventName, formatEventDateTime, venueLine, venueName } from "@/lib/i18n";
 import type { Event, GuestView, SeatView, TableWithSeats, Venue } from "@/lib/types";
 import HostGate from "./dashboard/HostGate";
 import StatsSection, { type DashboardStats } from "./dashboard/StatsSection";
@@ -36,6 +36,10 @@ import SuggestionsSection, { type Suggestion } from "./dashboard/SuggestionsSect
 import SwapSection from "./dashboard/SwapSection";
 import NonResponders from "./dashboard/NonResponders";
 import HostAccessPanel from "./dashboard/HostAccessPanel";
+import NeedsYou from "./dashboard/NeedsYou";
+import AccessRequests from "./dashboard/AccessRequests";
+import BulkSeating from "./dashboard/BulkSeating";
+import PrintSection from "./dashboard/PrintSection";
 
 interface DashboardData {
   event: Event;
@@ -51,6 +55,11 @@ interface DashboardData {
   /** True when the first guest has booked — a custom hall's map is
    * locked then (v2.3, §3.3) and the edit entry point hides. */
   layoutLocked: boolean;
+  /** v2.6 host-only extras — keep-apart rules, link-resend requests
+   * and the deputy. Never in the public (non-host) response. */
+  keepApart?: { id: string; guestAId: string; guestAName: string; guestBId: string; guestBName: string }[];
+  resends?: { guestId: string; guestName: string; method: string; requestedAt: string }[];
+  deputy?: { name: string } | null;
 }
 
 export default function Dashboard({
@@ -238,6 +247,24 @@ export default function Dashboard({
     }
   }
 
+  // v2.6 (P1-2): one guest, one seat — the bulk seater's unit.
+  // Returns false (and shows the reason) when the server refuses
+  // — keep-apart, the accessible hold-back, a taken seat.
+  async function assignOne(guestId: string, seatId: string): Promise<boolean> {
+    const res = await fetch(withHost(`/api/events/${eventId}/assign`, eventId), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ guestId, seatId }),
+    });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      setNotice(noticeFor(d.code, res.status));
+      return false;
+    }
+    await load();
+    return true;
+  }
+
   function pickAssignGuest(guestId: string) {
     // A different guest means a different seat — drop the selection.
     setAssignGuestId(guestId);
@@ -379,7 +406,7 @@ export default function Dashboard({
               {dict.dashboard} · {dict.live}
             </p>
             <h1 className="font-serif mt-1 break-words text-4xl font-semibold leading-tight [overflow-wrap:anywhere]">
-              <SansDigits text={event.name} />
+              <SansDigits text={demoEventName(event.id, event.name, lang)} />
             </h1>
             <p className="mt-1 break-words text-sm opacity-70">
               {venueLine(venue, lang)} ·{" "}
@@ -417,6 +444,7 @@ export default function Dashboard({
             {dict.doorCheckIn}
           </Link>
           <Link
+            id="settings-link"
             href={settingsHref}
             className="rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: `${theme.gold}88` }}
@@ -434,6 +462,20 @@ export default function Dashboard({
         {/* One line that says what door check-in IS — a first-time host
             must not have to guess what the button does. (v1.1) */}
         <p className="mt-2 text-sm opacity-70">{dict.doorCheckInWhat}</p>
+
+        {/* v2.6 (P1-6): what needs the host, first — approvals,
+            non-responders, the numbers deadline, unseated VIPs,
+            access requests. Each item links to its section. */}
+        {stats && (
+          <NeedsYou
+            pendingApproval={stats.pendingApproval}
+            nonResponders={nonResponders.length}
+            numbersDeadline={event.numbersDeadline}
+            vipUnseated={guests.filter((g) => g.mode === "assigned" && g.seats.length === 0).length}
+            accessRequests={guests.filter((g) => g.accessRequest).length}
+            theme={theme}
+          />
+        )}
 
         {stats && <StatsSection stats={stats} theme={theme} />}
 
@@ -486,6 +528,14 @@ export default function Dashboard({
               amber box with ivory text on the dark Summit theme. They
               are gold-tinted now, so the text is always the theme's
               ink on the theme. */}
+          {tables.some((t) => t.accessible) && (
+            <p className="mt-3 text-sm opacity-70">
+              {dict.accessStepFreeTables}:{" "}
+              <span dir="ltr">
+                {tables.filter((t) => t.accessible).map((t) => t.displayName ?? t.label).join(", ")}
+              </span>
+            </p>
+          )}
           {assignGuestId && !selectedSeatId && (
             <p className="mt-3 rounded-xl border p-3 text-sm font-semibold" style={{ background: `${theme.gold}22`, borderColor: `${theme.gold}44` }}>
               {dict.vipTapSeat}
@@ -507,6 +557,8 @@ export default function Dashboard({
         <LinksPanel
           event={event}
           guests={guests}
+          waitingCount={guests.filter((g) => g.status === "PENDING_APPROVAL").length}
+          resends={data.resends ?? []}
           theme={theme}
           busy={busy}
           onPatchSettings={patchSettings}
@@ -528,6 +580,16 @@ export default function Dashboard({
           suggestions={suggestions}
           onRefresh={refreshSuggestions}
           onApply={applySuggestion}
+          theme={theme}
+        />
+
+        <BulkSeating
+          guests={guests}
+          tables={tables}
+          suggestions={suggestions}
+          onRefreshSuggestions={refreshSuggestions}
+          onApplySuggestion={applySuggestion}
+          onAssign={assignOne}
           theme={theme}
         />
 
@@ -553,7 +615,11 @@ export default function Dashboard({
           theme={theme}
         />
 
-        <HostAccessPanel event={event} theme={theme} isDemo={isDemo} />
+        <AccessRequests guests={guests} theme={theme} />
+
+        <PrintSection event={event} guests={guests} tables={tables} theme={theme} />
+
+        <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={data.deputy?.name ?? null} />
       </div>
     </main>
   );

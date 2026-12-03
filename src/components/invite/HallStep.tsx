@@ -78,6 +78,20 @@ export default function HallStep({
       {/* One line saying what gold and burgundy mean — a first-time
           guest must not have to learn the legend by trial and error. */}
       <p className="mt-2 text-center text-sm opacity-70">{dict.mapHint}</p>
+      {/* v2.6 (P0-3): the hold, explained in plain words on the map
+          screen itself — why five minutes, and what happens after. */}
+      <p className="mt-1 text-center text-xs opacity-60">{dict.holdExplainer}</p>
+      {/* v2.6 (P0-4): step-free / near-entrance tables, named in
+          words. (The SeatMap markers themselves are the Frontend
+          agent's file — this line carries the same information.) */}
+      {tables.some((t) => t.accessible) && (
+        <p className="mt-1 text-center text-sm opacity-70">
+          {dict.accessStepFreeTables}:{" "}
+          <span dir="ltr">
+            {tables.filter((t) => t.accessible).map((t) => t.displayName ?? t.label).join(", ")}
+          </span>
+        </p>
+      )}
       {/* v2.4 (item 1): parties of 2+ see the running count, so the
           guest knows to keep tapping until every seat is held. */}
       {partySize > 1 && (

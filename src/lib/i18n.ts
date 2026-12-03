@@ -338,8 +338,6 @@ const en = {
   seatMany: "seats",
   checkinOne: "check-in",
   checkinMany: "check-ins",
-  duplicateNameWarning:
-    "Two guests share the name “{name}” — check they are different people.",
   nameRequired: "Please enter a name.",
   nameRequiredWhy: "The host needs a name to know who is coming.",
   eventNameRequired: "Please name the event.",
@@ -646,6 +644,22 @@ const en = {
   resendWhy: "Enter your name and entry code — your invitation link appears here. The host can see that you asked.",
   resendNoMatch: "No invitation matches those details — check the name and entry code, or ask the host for your link.",
   stillOutsideTitle: "Still outside",
+  // v2.6 frontend (final review round) — 3D hall view, 2D zoom,
+  // and the bare-/checkin event picker. Arabic strings carry no
+  // Latin letters (the purity test enforces it) — "3D" is spelled
+  // out as "ثلاثية الأبعاد" in Arabic.
+  view3D: "See the hall in 3D",
+  backToMap: "Back to the map",
+  findMyTable: "Find my table",
+  showWholeHall: "Show the whole hall",
+  threeDUnavailable: "3D isn't available on this device — the map works the same way.",
+  threeDLoading: "Loading the 3D hall…",
+  threeDLoadFailed: "The 3D hall didn't load — the map works the same way.",
+  checkinPickEvent: "Which event is this door for?",
+  checkinPickEventWhy: "Pick the event before scanning, so a guest is never checked into the wrong night.",
+  checkinNoEvents: "No upcoming events — ask the host to create one.",
+  checkinEventsFailed: "Couldn't load the events — check the connection and try again.",
+  tryAgain: "Try again",
   visionUnavailable: "Photo reading is unavailable right now — describe the hall instead.",
   visionNoKey: "Photo reading needs a Google AI Studio key (GEMINI_API_KEY). Create one free at https://aistudio.google.com/apikey and set it on the deployment — one photo costs well under $0.001. Until then, describe the hall instead.",
   hallGala: "Charity Gala",
@@ -655,6 +669,131 @@ const en = {
   hallBanquet: "Banquet",
   numbersDeadline: "Venue-numbers deadline",
   numbersDeadlineWhy: "After this date and time, meal options and guest seat and meal changes freeze — the kitchen's number is the number the product froze.",
+  // v2.6 UI (final review round) — handover, deputy, recovery.
+  handoverTitle: "Your event is ready — save these first",
+  handoverStepSaveLink: "Save your host link",
+  handoverStepRecovery: "Save your recovery code",
+  handoverStepDeputy: "Name a deputy (optional)",
+  handoverStepTestGuest: "Send yourself a test guest link",
+  handoverTestGuestWhat:
+    "Add yourself as a guest on the Guests page — your own link is the fastest way to check the whole journey.",
+  handoverGoGuests: "Go to the Guests page",
+  deputySet: "Deputy set — send them this link",
+  deputyLinkLabel: "Deputy link",
+  deputyNone: "No deputy named yet.",
+  deputyRevoke: "Revoke deputy",
+  deputyRevokeConfirm: "Click again — only the deputy's access ends",
+  deputyNamePlaceholder: "e.g. Layla, office manager",
+  deputySave: "Name deputy",
+  recoveryTitle: "Lost your host link?",
+  recoveryCodeLabel: "Recovery code",
+  recoveryUse: "Recover my host link",
+  recoveryNewLink: "New host link — the old one no longer works. Save it now.",
+  linkReopenable: "Link you can re-open",
+  secretNotForward: "Secret you must not forward",
+  secretNotForwardWhy:
+    "The link above contains the secret. If you share it, anyone can manage this event — regenerate the link instead.",
+  // v2.6 UI — guest seat/meal change + resend.
+  changeMySeat: "Change my seat",
+  changeMyMeal: "Change my meal",
+  changeTitle: "Change your seat",
+  changeMealTitle: "Change your meal",
+  changePickNew: "Tap your new seats on the map",
+  changeConfirm: "Save the change",
+  changeDone: "Changed — your new seat is saved.",
+  changeMealDone: "Meal changed.",
+  mealNotOnMenu: "That meal is not on this event's menu — choose one of the listed meals.",
+  resendName: "Your name",
+  resendFindLink: "Find my invitation",
+  resendYourLink: "Your invitation link",
+  resendOpenLink: "Open my invitation",
+  resendByPhone: "Or use your phone and the event",
+  // v2.6 UI — accessibility.
+  accessChoiceTitle: "Do you need a seat that is easy to reach?",
+  accessNone: "No, any seat is fine",
+  accessStepFreeTables: "Step-free tables",
+  accessRequestsTitle: "Access requests",
+  noAccessRequests: "No guest asked for an easy-to-reach seat.",
+  holdExplainer:
+    "A seat is held for 5 minutes while you decide — then it goes back, so no one can block the hall.",
+  // v2.6 UI — pick your hall.
+  pickYourHall: "Pick your hall",
+  linkModeTitle: "How do guests get in?",
+  linkPrivateGuide:
+    "Private links — best for a known list. Each guest gets their own link.",
+  linkGeneralGuide:
+    "One general link — only when the list spreads inside the company. You approve every guest.",
+  hostAssignedNote:
+    "Banquet default: the host assigns seats — guests do not pick their own.",
+  theatreLinkNote: "Theatre default: a general link, approved by you.",
+  // v2.6 UI — vision.
+  visionTitle: "Or let the photo draw the hall",
+  visionHint:
+    "Stand at the entrance, get the whole room in one shot, tables set as they will be on the night.",
+  visionReadPhoto: "Read my photo",
+  visionReading: "Reading your photo…",
+  visionConfidenceClear: "clearly seen",
+  visionConfidencePartial: "partly hidden — check this one",
+  visionConfidenceGuessed: "guessed from the pattern",
+  visionFromPhoto: "from your photo",
+  visionFromWords: "from your words",
+  visionCouldNotShow: "What the photo could not show",
+  visionPeople: "This photo has people in it — counts may be off.",
+  visionTablesFound: "We found {count} tables",
+  visionCheckTable: "Check the tables marked below — they need your eye first.",
+  // v2.6 UI — bulk seating + print.
+  bulkTitle: "Seat groups in bulk",
+  bulkWhat:
+    "Pick a group and a table — or let the suggestions seat everyone unplaced, and review the plan before anything is applied.",
+  bulkGroupLabel: "Group",
+  bulkTableLabel: "Table",
+  bulkSeatGroup: "Seat this group here",
+  bulkAutoSeat: "Seat everyone unplaced",
+  bulkReviewPlan: "Review the plan",
+  bulkApplyGroup: "Apply this group",
+  bulkApplied: "Seated.",
+  bulkFreeSeats: "{count} free seats",
+  printTitle: "Print the seating plan",
+  printWhat:
+    "A paper plan for the venue and the kitchen — hall map with names per table, and a caterer sheet with meal counts.",
+  printButton: "Print seating plan",
+  printCatererTitle: "Caterer sheet",
+  printCovers: "Total covers",
+  printMealCounts: "Meal counts",
+  printDietary: "Notes and answers",
+  printNamesPerTable: "Names per table",
+  // v2.6 UI — needs-you strip.
+  needsYouTitle: "Needs you",
+  needsApprovals: "{count} waiting for approval",
+  needsNonResponders: "{count} haven't replied",
+  needsDeadline: "Meal numbers due {date}",
+  needsNoDeadline: "No numbers deadline set",
+  needsVipUnseated: "{count} VIP guests without a seat",
+  needsAccess: "{count} access requests",
+  needsNone: "Nothing needs you right now.",
+  // v2.6 UI — home hero + links panel + import.
+  heroTryDemo: "Try it yourself — book a seat",
+  heroDemoWhat:
+    "Open the demo dinner, add yourself as a guest, and book a seat — the whole journey, in under a minute.",
+  waitingCount: "{count} waiting",
+  resendsTitle: "Guests who lost their link",
+  noResends: "No one asked for their link back.",
+  importSummary: "{total} names, {saved} will be saved, {skipped} skipped, {duplicates} duplicates",
+  importSummaryAnchor: "Review the skipped rows below before saving.",
+  importOneRound:
+    "One import round is included per event — check the list carefully before saving.",
+  deadlineAffected: "This freezes changes for {names}.",
+  deadlineSet: "Set the deadline",
+  stillOutsideCount: "{arrived} of {expected} inside — {outside} still outside",
+  stillOutsideEmpty: "Everyone is inside.",
+  stillOutsideShow: "Show who is still outside",
+  stillOutsideHide: "Hide the list",
+  stillOutsideNoTable: "No seat yet",
+  pickEventFirst: "Pick an event first",
+  contradictionFlag:
+    "You changed a number mid-description — we used the last one. Check the numbers below.",
+  unsupportedFlag:
+    "Something you described is not drawn in this version — check the map carefully.",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -971,8 +1110,6 @@ const ar: Dict = {
   seatMany: "مقاعد",
   checkinOne: "تسجيل دخول",
   checkinMany: "تسجيلات دخول",
-  duplicateNameWarning:
-    "ضيفان يحملان الاسم «{name}» — تأكد أنهما شخصان مختلفان.",
   nameRequired: "من فضلك أدخل اسماً.",
   nameRequiredWhy: "يحتاج المضيف إلى اسم ليعرف من القادم.",
   eventNameRequired: "من فضلك سمِّ الفعالية.",
@@ -1250,6 +1387,20 @@ const ar: Dict = {
   resendWhy: "اكتب اسمك وكود الدخول — لينك دعوتك هيظهر هنا. المضيف هيشوف إنك طلبت.",
   resendNoMatch: "مفيش دعوة مطابقة للبيانات دي — راجع الاسم وكود الدخول، أو اسأل المضيف عن اللينك بتاعك.",
   stillOutsideTitle: "لسه برّه",
+  // v2.6 frontend (final review round) — 3D hall view, 2D zoom,
+  // and the bare-/checkin event picker.
+  view3D: "شاهد القاعة ثلاثية الأبعاد",
+  backToMap: "ارجع للخريطة",
+  findMyTable: "أين طاولتي؟",
+  showWholeHall: "اعرض القاعة كلها",
+  threeDUnavailable: "العرض ثلاثي الأبعاد غير متاح على هذا الجهاز — الخريطة تعمل بنفس الطريقة.",
+  threeDLoading: "جارٍ تحميل القاعة ثلاثية الأبعاد…",
+  threeDLoadFailed: "تعذّر تحميل القاعة ثلاثية الأبعاد — الخريطة تعمل بنفس الطريقة.",
+  checkinPickEvent: "الباب ده لأي فعالية؟",
+  checkinPickEventWhy: "اختار الفعالية قبل المسح، عشان مفيش ضيف يتسجّل في ليلة غلط.",
+  checkinNoEvents: "مفيش فعاليات جاية — اطلب من المنظم ينشئ واحدة.",
+  checkinEventsFailed: "مقدرناش نحمّل الفعاليات — اتأكد من الاتصال وحاول تاني.",
+  tryAgain: "حاول تاني",
   visionUnavailable: "قراءة الصورة مش متاحة دلوقتي — اوصف القاعة بدل كده.",
   visionNoKey: "قراءة الصورة محتاجة مفتاح من جوجل — اعمله مجاناً من موقع جوجل وحطّه على النشر. الصورة الواحدة بتكلف أقل من ٠٫٠٠١ دولار. لحد ما يتحط، اوصف القاعة.",
   hallGala: "حفل خيري",
@@ -1259,6 +1410,131 @@ const ar: Dict = {
   hallBanquet: "وليمة",
   numbersDeadline: "موعد أعداد المكان",
   numbersDeadlineWhy: "بعد التاريخ والوقت ده، خيارات الوجبات وتغييرات مقاعد ووجبات الضيوف بتتجمد — عدد المطبخ هو العدد اللي المنتج جمّده.",
+  // v2.6 UI (final review round) — handover, deputy, recovery.
+  handoverTitle: "فعاليتك جاهزة — احفظ دول الأول",
+  handoverStepSaveLink: "احفظ رابط المضيف",
+  handoverStepRecovery: "احفظ كود الاسترجاع",
+  handoverStepDeputy: "سمِّ نائباً (اختياري)",
+  handoverStepTestGuest: "ابعت لنفسك رابط ضيف تجريبي",
+  handoverTestGuestWhat:
+    "ضيف نفسك كضيف من صفحة الضيوف — رابطك هو أسرع طريقة لتجربة كل الخطوات.",
+  handoverGoGuests: "روح لصفحة الضيوف",
+  deputySet: "تم تعيين النائب — ابعت له الرابط ده",
+  deputyLinkLabel: "رابط النائب",
+  deputyNone: "لسه مفيش نائب.",
+  deputyRevoke: "إلغاء النائب",
+  deputyRevokeConfirm: "اضغط تاني — صلاحية النائب بس اللي هتنتهي",
+  deputyNamePlaceholder: "مثال: ليلى، مديرة المكتب",
+  deputySave: "سمِّ النائب",
+  recoveryTitle: "ضيّعت رابط المضيف؟",
+  recoveryCodeLabel: "كود الاسترجاع",
+  recoveryUse: "استرجع رابط المضيف",
+  recoveryNewLink: "رابط مضيف جديد — القديم مبقاش شغال. احفظه دلوقتي.",
+  linkReopenable: "رابط تقدر تفتحه تاني",
+  secretNotForward: "سر مينفعش تبعته لحد",
+  secretNotForwardWhy:
+    "الرابط اللي فوق فيه السر. لو بعتّه لحد، أي حد يقدر يدير الفعالية — جدّد الرابط بدل كده.",
+  // v2.6 UI — guest seat/meal change + resend.
+  changeMySeat: "غيّر مقعدي",
+  changeMyMeal: "غيّر وجبتي",
+  changeTitle: "غيّر مقعدك",
+  changeMealTitle: "غيّر وجبتك",
+  changePickNew: "اضغط على مقاعدك الجديدة في الخريطة",
+  changeConfirm: "احفظ التغيير",
+  changeDone: "اتغيّر — مقعدك الجديد اتحفظ.",
+  changeMealDone: "الوجبة اتغيّرت.",
+  mealNotOnMenu: "الوجبة دي مش في قائمة فعاليتك — اختار واحدة من الوجبات المعروضة.",
+  resendName: "اسمك",
+  resendFindLink: "لاقي دعوتي",
+  resendYourLink: "رابط دعوتك",
+  resendOpenLink: "افتح دعوتي",
+  resendByPhone: "أو استخدم تليفونك والفعالية",
+  // v2.6 UI — accessibility.
+  accessChoiceTitle: "محتاج مقعد سهل الوصول ليه؟",
+  accessNone: "لا، أي مقعد يناسبني",
+  accessStepFreeTables: "طاولات بدون درجات",
+  accessRequestsTitle: "طلبات الوصول",
+  noAccessRequests: "محدش طلب مقعد سهل الوصول ليه.",
+  holdExplainer:
+    "المقعد بيتحجز ٥ دقايق وانت بتقرر — وبعدها بيرجع، عشان محدش يعطّل القاعة.",
+  // v2.6 UI — pick your hall.
+  pickYourHall: "اختار قاعتك",
+  linkModeTitle: "الضيوف هيدخلوا إزاي؟",
+  linkPrivateGuide:
+    "روابط خاصة — أحسن لقائمة معروفة. كل ضيف له رابط خاص بيه.",
+  linkGeneralGuide:
+    "رابط عام واحد — بس لما القائمة تنتشر جوه الشركة. بتوافق على كل ضيف بنفسك.",
+  hostAssignedNote:
+    "الافتراضي للوليمة: المضيف هو اللي بيوزّع المقاعد — الضيوف مش بيختاروا بنفسهم.",
+  theatreLinkNote: "الافتراضي للمسرح: رابط عام، بتوافق عليه بنفسك.",
+  // v2.6 UI — vision.
+  visionTitle: "أو خلّي الصورة ترسم القاعة",
+  visionHint:
+    "قف عند المدخل، وهات القاعة كلها في صورة واحدة، والترابيزات متظبطة زي ما هتكون ليلة الفعالية.",
+  visionReadPhoto: "اقرأ صورتي",
+  visionReading: "بنقرأ صورتك…",
+  visionConfidenceClear: "باينة بوضوح",
+  visionConfidencePartial: "مخفيّة جزئياً — راجع دي",
+  visionConfidenceGuessed: "متخمنة من النمط",
+  visionFromPhoto: "من صورتك",
+  visionFromWords: "من كلامك",
+  visionCouldNotShow: "اللي الصورة مقدرتش توضحه",
+  visionPeople: "الصورة دي فيها ناس — العدّ ممكن يكون مش مظبوط.",
+  visionTablesFound: "لقينا {count} طاولات",
+  visionCheckTable: "راجع الطاولات المتعلمة تحت — دي محتاجة عينك الأول.",
+  // v2.6 UI — bulk seating + print.
+  bulkTitle: "وزّع المجموعات دفعة واحدة",
+  bulkWhat:
+    "اختار مجموعة وطاولة — أو خلّي الاقتراحات تقعّد كل اللي لسه مالهمش مكان، وراجع الخطة قبل ما يتنفذ أي حاجة.",
+  bulkGroupLabel: "المجموعة",
+  bulkTableLabel: "الطاولة",
+  bulkSeatGroup: "قعّد المجموعة دي هنا",
+  bulkAutoSeat: "قعّد كل اللي لسه مالهمش مكان",
+  bulkReviewPlan: "راجع الخطة",
+  bulkApplyGroup: "نفّذ المجموعة دي",
+  bulkApplied: "اتقعّدوا.",
+  bulkFreeSeats: "{count} مقاعد فاضية",
+  printTitle: "اطبع خطة الجلوس",
+  printWhat:
+    "خطة ورقية للمكان والمطبخ — خريطة القاعة بالأسماء على كل طاولة، وورقة للمطبخ بعدد الوجبات.",
+  printButton: "اطبع خطة الجلوس",
+  printCatererTitle: "ورقة المطبخ",
+  printCovers: "إجمالي الضيوف",
+  printMealCounts: "عدد الوجبات",
+  printDietary: "ملاحظات وإجابات",
+  printNamesPerTable: "الأسماء على كل طاولة",
+  // v2.6 UI — needs-you strip.
+  needsYouTitle: "محتاجك",
+  needsApprovals: "{count} بانتظار الموافقة",
+  needsNonResponders: "{count} لسه مردّوش",
+  needsDeadline: "أعداد الوجبات مستحقة {date}",
+  needsNoDeadline: "مفيش موعد لأعداد المكان",
+  needsVipUnseated: "{count} من كبار الضيوف من غير مقعد",
+  needsAccess: "{count} طلبات وصول",
+  needsNone: "مفيش حاجة محتاجاك دلوقتي.",
+  // v2.6 UI — home hero + links panel + import.
+  heroTryDemo: "جرّبه بنفسك — احجز مقعد",
+  heroDemoWhat:
+    "افتح عشاء العرض، وضيف نفسك كضيف، واحجز مقعد — كل الخطوات في أقل من دقيقة.",
+  waitingCount: "{count} بانتظار الموافقة",
+  resendsTitle: "ضيوف ضيّعوا رابطهم",
+  noResends: "محدش طلب رابطهم تاني.",
+  importSummary: "{total} أسماء، {saved} هيتحفظوا، {skipped} هيتخطوا، {duplicates} مكررين",
+  importSummaryAnchor: "راجع الصفوف المتخطاة تحت قبل الحفظ.",
+  importOneRound:
+    "جولة استيراد واحدة مشمولة لكل فعالية — راجع القائمة كويس قبل الحفظ.",
+  deadlineAffected: "ده بيجمّد التغييرات لـ {names}.",
+  deadlineSet: "حدّد الموعد",
+  stillOutsideCount: "{arrived} من {expected} دخلوا — {outside} لسه برّه",
+  stillOutsideEmpty: "الكل دخل.",
+  stillOutsideShow: "أظهر مين لسه برّه",
+  stillOutsideHide: "اخفي القائمة",
+  stillOutsideNoTable: "لسه مالوش مقعد",
+  pickEventFirst: "اختار فعالية الأول",
+  contradictionFlag:
+    "غيّرت رقم في نص الوصف — استخدمنا آخر رقم. راجع الأرقام تحت.",
+  unsupportedFlag:
+    "حاجة وصفتها مش مرسومة في النسخة دي — راجع الخريطة كويس.",
 };
 
 export const dicts: Record<Lang, Dict> = { en, ar };
@@ -1309,6 +1585,46 @@ export const VENUE_I18N: Record<
       ar: "في الهواء الطلق · مساءً · أضواء معلّقة",
     },
   },
+  "gala-hall": {
+    name: { en: "Charity Gala", ar: "حفل خيري" },
+    city: { en: "Cairo", ar: "القاهرة" },
+    tagline: {
+      en: "Gala — sponsors at the front, auction at the side",
+      ar: "حفل خيري — الرعاة في الأمام، والمزاد على الجنب",
+    },
+  },
+  "cabaret-hall": {
+    name: { en: "Cabaret Hall", ar: "قاعة الكباريه" },
+    city: { en: "Cairo", ar: "القاهرة" },
+    tagline: {
+      en: "Cabaret — every table faces the stage",
+      ar: "كباريه — كل طاولة بتواجه المسرح",
+    },
+  },
+  "theatre-hall": {
+    name: { en: "Theatre Hall", ar: "قاعة المسرح" },
+    city: { en: "Cairo", ar: "القاهرة" },
+    tagline: {
+      en: "Theatre — straight rows facing stage and screen",
+      ar: "مسرح — صفوف مستقيمة بتواجه المسرح والشاشة",
+    },
+  },
+  "garden-hall": {
+    name: { en: "Garden Hall", ar: "قاعة الحديقة" },
+    city: { en: "Cairo", ar: "القاهرة" },
+    tagline: {
+      en: "Garden — clusters under the trees, paths between",
+      ar: "حديقة — مجموعات تحت الشجر، وممرات بينها",
+    },
+  },
+  "banquet-hall": {
+    name: { en: "Banquet Hall", ar: "قاعة الوليمة" },
+    city: { en: "Cairo", ar: "القاهرة" },
+    tagline: {
+      en: "Banquet — long tables, head table at the front",
+      ar: "وليمة — طاولات طويلة، وطاولة رئيسية في الأمام",
+    },
+  },
   "summit-hall": {
     name: { en: "The Summit Hall", ar: "قاعة القمة" },
     city: { en: "Cairo", ar: "القاهرة" },
@@ -1318,6 +1634,20 @@ export const VENUE_I18N: Record<
     },
   },
 };
+
+/**
+ * The demo event's display name (v2.6 UI, P2-5): the demo is a product
+ * fixture, not a host's event, so in Arabic it carries an Arabic name
+ * instead of reading as an English name inside an Arabic UI. Any other
+ * event keeps its name exactly as the host typed it.
+ */
+export const DEMO_EVENT_ID_UI = "demo-meridian-labs-annual-dinner";
+export function demoEventName(eventId: string, eventName: string, lang: Lang): string {
+  if (eventId === DEMO_EVENT_ID_UI && lang === "ar") {
+    return "العشاء السنوي لمختبرات ميريديان";
+  }
+  return eventName;
+}
 
 export function venueName(venue: { id: string; name: string }, lang: Lang): string {
   return VENUE_I18N[venue.id]?.name[lang] ?? venue.name;
@@ -1595,6 +1925,12 @@ export function translateKnownMessage(text: string, dict: Dict): string {
       return dict.accessibleHeld;
     case "That recovery code does not match this event — check it and try again, or ask the deputy for the host link.":
       return dict.recoveryCodeWrong;
+    case "That meal is not on this event's menu — please choose one of the listed meals.":
+      return dict.mealNotOnMenu;
+    case "The photo did not show any tables clearly — try a photo taken from the entrance, with the whole room in one shot, or describe the hall instead.":
+      return dict.visionUnavailable;
+    case "That photo could not be read — choose a JPG, PNG or WebP image.":
+      return dict.photoNotPhoto;
     case "No invitation matches those details — check the name and entry code, or ask the host for your link.":
       return dict.resendNoMatch;
     case "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables.":

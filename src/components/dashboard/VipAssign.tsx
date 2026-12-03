@@ -45,6 +45,7 @@ export default function VipAssign({
   // white — ivory text on white was unreadable on Summit Hall.
   return (
     <section
+      id="vip"
       className="mt-6 rounded-2xl border p-4"
       style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
     >

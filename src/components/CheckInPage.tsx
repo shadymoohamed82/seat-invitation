@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice, SansDigits } from "@/components/ui";
-import { formatEventTime } from "@/lib/i18n";
+import { formatEventDate, formatEventTime, formatGuestCount } from "@/lib/i18n";
 import { isEntryCodeFormat } from "@/lib/entry-code";
 import {
   drainOutbox,
@@ -45,10 +45,48 @@ export default function CheckInPage() {
   // has no scope and works exactly as before.
   const [scopedEventId, setScopedEventId] = useState<string | null>(null);
   const [scopedEventName, setScopedEventName] = useState<string | null>(null);
-  // v2.5 (B): the scoped event may have a door PIN (Settings). When
-  // set, the door page asks for it before any scan; when unset, the
-  // page works exactly as before. An unscoped door device cannot
-  // know which event's PIN to ask for, so it has no PIN field.
+  // v2.6 (P0-2): the bare-/checkin guard. A bare /checkin (no
+  // ?event=) asks WHICH event this door is for BEFORE any scan UI
+  // renders — a wrong bookmark can never scan a guest into the wrong
+  // night. With exactly one upcoming event the choice is made for
+  // the door team (there is nothing else it could be); with none,
+  // the page says so plainly instead of offering a dead scanner.
+  interface CheckinEventChoice {
+    id: string;
+    name: string;
+    date: string;
+    doorPinSet: boolean;
+    guestCount: number;
+  }
+  const [events, setEvents] = useState<CheckinEventChoice[]>([]);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [eventsError, setEventsError] = useState(false);
+
+  function pickEvent(ev: CheckinEventChoice) {
+    setScopedEventId(ev.id);
+    setScopedEventName(ev.name);
+    setPinNeeded(!!ev.doorPinSet);
+  }
+
+  const loadEvents = useCallback(async () => {
+    setEventsLoading(true);
+    setEventsError(false);
+    try {
+      const res = await fetch("/api/checkin/events", { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const list: CheckinEventChoice[] = Array.isArray(data?.events)
+        ? data.events
+        : [];
+      setEvents(list);
+      // One dinner tonight: no tap needed — the door can only be for it.
+      if (list.length === 1) pickEvent(list[0]);
+    } catch {
+      setEventsError(true);
+    } finally {
+      setEventsLoading(false);
+    }
+  }, []);
   const [pin, setPin] = useState("");
   const [pinNeeded, setPinNeeded] = useState(false);
   const [notice, setNotice] = useState<{
@@ -56,6 +94,37 @@ export default function CheckInPage() {
     reason?: string;
     action?: string;
   } | null>(null);
+  // v2.6 (P0-2): "still outside" — the door team sees who has not
+  // arrived yet without a second phone. Read-only, same data as the
+  // dashboard, collapsible so it never slows the scan. Only when the
+  // page is scoped to an event (the bare-/checkin picker is the
+  // Frontend agent's guard component, not this list).
+  const [stillOutside, setStillOutside] = useState<{
+    arrived: number;
+    expected: number;
+    list: { guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; status: string; partySize: number }[];
+  } | null>(null);
+  const [showStillOutside, setShowStillOutside] = useState(false);
+
+  const refreshStillOutside = useCallback(async () => {
+    if (!scopedEventId) return;
+    try {
+      const qs = new URLSearchParams({ event: scopedEventId });
+      if (pinNeeded && pin) qs.set("pin", pin);
+      const res = await fetch(`/api/checkin/still-outside?${qs.toString()}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      setStillOutside({
+        arrived: data.arrived,
+        expected: data.expected,
+        list: data.stillOutside ?? [],
+      });
+    } catch {
+      // Offline — the list stays stale, the scan still works.
+    }
+  }, [scopedEventId, pinNeeded, pin]);
   // jsQR is loaded lazily on first camera use, then cached.
   const jsqrRef = useRef<typeof import("jsqr").default | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -96,14 +165,23 @@ export default function CheckInPage() {
           .catch(() => {
             // Unreachable — the page still works unscoped.
           });
+      } else {
+        // Bare /checkin (P0-2 guard): no scope in the URL, so ask
+        // which event this door is for BEFORE any scan UI renders.
+        // The scan sections below only render once scopedEventId is
+        // set (by the picker, or by the single-event auto-pick).
+        void loadEvents();
       }
     } catch {
       // No URL — the page still works unscoped.
     }
+    refreshStillOutside();
+    const stillId = window.setInterval(refreshStillOutside, 15_000);
     const id = window.setInterval(sync, 15_000);
     window.addEventListener("online", sync);
     window.addEventListener("focus", sync);
     return () => {
+      window.clearInterval(stillId);
       window.clearInterval(id);
       window.removeEventListener("online", sync);
       window.removeEventListener("focus", sync);
@@ -111,6 +189,12 @@ export default function CheckInPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The scope arrives after mount (read from the URL in the effect
+  // above) — refresh the still-outside list once it is known.
+  useEffect(() => {
+    if (scopedEventId) void refreshStillOutside();
+  }, [scopedEventId, refreshStillOutside]);
 
   function stopCamera() {
     scanningRef.current = false;
@@ -280,6 +364,7 @@ export default function CheckInPage() {
       // old "Something went wrong" used to stay on screen forever.
       setCameraError(null);
       setCode("");
+      void refreshStillOutside();
     } catch {
       // Offline or unreachable: queue it, don't lose the scan.
       queueCheckIn(clean, "door", scopedEventId ?? undefined, pinNeeded ? pin : undefined);
@@ -325,6 +410,100 @@ export default function CheckInPage() {
           )}
         </p>
       )}
+      {scopedEventId && stillOutside && (
+        <section className="mt-4 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }}>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-serif text-xl font-semibold">{dict.stillOutsideTitle}</h2>
+            <button
+              type="button"
+              onClick={() => setShowStillOutside((v) => !v)}
+              className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+              style={{ borderColor: "#C9A22788" }}
+            >
+              {showStillOutside ? dict.stillOutsideHide : dict.stillOutsideShow}
+            </button>
+          </div>
+          <p className="mt-1 text-sm opacity-70">
+            {dict.stillOutsideCount
+              .replace("{arrived}", String(stillOutside.arrived))
+              .replace("{expected}", String(stillOutside.expected))
+              .replace("{outside}", String(stillOutside.list.length))}
+          </p>
+          {showStillOutside &&
+            (stillOutside.list.length === 0 ? (
+              <p className="mt-2 text-sm opacity-70">{dict.stillOutsideEmpty}</p>
+            ) : (
+              <ul className="mt-2 space-y-1 text-sm">
+                {stillOutside.list.map((g) => (
+                  <li key={g.guestId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-2">
+                    <span>
+                      <strong>{g.guestName}</strong>
+                      {g.partySize > 1 && <span className="opacity-70"> · {g.partySize}</span>}
+                    </span>
+                    <span dir="ltr" className="opacity-80">
+                      {g.tableLabel ? `${g.tableLabel} · ${g.seatLabel ?? ""}` : dict.stillOutsideNoTable}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ))}
+        </section>
+      )}
+      {/* Bare-/checkin picker (P0-2 guard): no event scope yet, so no
+          scan UI at all — pick the event first. The camera and typed
+          code sections below only render once scopedEventId is set. */}
+      {!scopedEventId && (
+        <section
+          className="mt-4 rounded-2xl border bg-white/60 p-4"
+          style={{ borderColor: "#C9A22744" }}
+          aria-label={dict.checkinPickEvent}
+        >
+          <h2 className="font-serif text-xl font-semibold">{dict.checkinPickEvent}</h2>
+          <p className="mt-1 text-sm opacity-70">{dict.checkinPickEventWhy}</p>
+          {eventsLoading && (
+            <p className="mt-3 text-sm font-semibold">{dict.loading}</p>
+          )}
+          {eventsError && (
+            <div className="mt-3">
+              <p className="text-sm font-semibold text-red-800">{dict.checkinEventsFailed}</p>
+              <button
+                type="button"
+                onClick={() => void loadEvents()}
+                className="mt-2 rounded-full border px-4 py-2 text-sm font-bold"
+                style={{ borderColor: "#C9A22788" }}
+              >
+                {dict.tryAgain}
+              </button>
+            </div>
+          )}
+          {!eventsLoading && !eventsError && events.length === 0 && (
+            <p className="mt-3 text-sm font-semibold">{dict.checkinNoEvents}</p>
+          )}
+          {!eventsLoading && !eventsError && events.length > 1 && (
+            <ul className="mt-3 space-y-2">
+              {events.map((ev) => (
+                <li key={ev.id}>
+                  <button
+                    type="button"
+                    onClick={() => pickEvent(ev)}
+                    className="w-full rounded-2xl border bg-white p-4 text-start shadow-sm"
+                    style={{ borderColor: "#C9A22766" }}
+                  >
+                    <span className="block font-serif text-lg font-semibold">
+                      <SansDigits text={ev.name} />
+                    </span>
+                    <span className="mt-1 block text-sm opacity-70">
+                      <bdi>{formatEventDate(new Date(ev.date), lang)}</bdi>
+                      {" · "}
+                      {formatGuestCount(ev.guestCount, lang)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <section
         className="mt-4 rounded-2xl border bg-white/60 p-4"
         style={{ borderColor: "#C9A22744" }}
@@ -361,6 +540,12 @@ export default function CheckInPage() {
         </div>
       )}
 
+      {/* Camera + typed code render ONLY once the door is scoped to
+          an event (P0-2 guard): a bare /checkin shows the picker
+          above, never a scanner. The offline outbox is untouched —
+          a scan queued while offline still syncs exactly as before. */}
+      {scopedEventId && (
+      <>
       {/* Camera */}
       <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }}>
         {!cameraOn ? (
@@ -441,6 +626,8 @@ export default function CheckInPage() {
           <p className="mt-2 text-center text-sm opacity-70">{dict.enterCodeFirst}</p>
         )}
       </section>
+      </>
+      )}
 
       {error && (
         <p className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold">

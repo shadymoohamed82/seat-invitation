@@ -20,13 +20,14 @@ import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
 import { effectiveTheme } from "@/lib/types";
-import { seatDisplayLabel } from "@/lib/i18n";
+import { mealDisplayName, seatDisplayLabel } from "@/lib/i18n";
 import type { Event, Guest, SeatView, TableWithSeats, Venue } from "@/lib/types";
 import InviteScreen from "./invite/InviteScreen";
 import HallStep, { type MapNotice } from "./invite/HallStep";
 import ConfirmStep from "./invite/ConfirmStep";
 import EntryCard from "./invite/EntryCard";
 import { DeclinedScreen, WaitingScreen } from "./invite/StatusScreens";
+import ResendLink from "./ResendLink";
 
 interface InviteData {
   guest: Guest;
@@ -36,10 +37,10 @@ interface InviteData {
   seats: SeatView[];
 }
 
-type Step = "invite" | "map" | "confirm" | "card" | "declined" | "waiting";
+type Step = "invite" | "map" | "confirm" | "card" | "declined" | "waiting" | "change-map" | "change-confirm" | "change-meal";
 
 export default function InviteFlow({ token }: { token: string }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const { resolvedTheme } = useTheme();
   const [data, setData] = useState<InviteData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +52,14 @@ export default function InviteFlow({ token }: { token: string }) {
   const [note, setNote] = useState("");
   // v2.5 (A4): the host's custom questions, answered at confirmation.
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  // v2.6 (P0-4): the structured access request, chosen at confirm.
+  const [accessRequest, setAccessRequest] = useState<"entrance" | "step-free" | null>(null);
+  // v2.6 (P0-3): the post-confirm change — new seats picked on the
+  // map, then a meal, then one atomic change call. After the numbers
+  // deadline the server refuses with FROZEN and a reason.
+  const [changeSeats, setChangeSeats] = useState<SeatView[]>([]);
+  const [changeMeal, setChangeMeal] = useState<string | null>(null);
+  const [changeDone, setChangeDone] = useState<string | null>(null);
   // v2.5 (A2): how many of the party are actually coming, when fewer
   // seats are held than the invitation covers. null = the full party.
   const [partyComing, setPartyComing] = useState<number | null>(null);
@@ -81,6 +90,12 @@ export default function InviteFlow({ token }: { token: string }) {
         return { title: dict.partyLimitTitle, reason: dict.partyLimitWhy, action: dict.partyLimitNext };
       case "NOT_APPROVED":
         return { title: dict.waitingApprovalTitle, reason: dict.waitingApprovalWhy, action: dict.waitingApprovalNext };
+      case "FROZEN":
+        return { title: dict.frozenChange, reason: dict.frozenMeal, action: dict.frozenChange };
+      case "KEEP_APART":
+        return { title: dict.keepApartRefusal, reason: dict.keepApartRefusal, action: dict.keepApartRefusal };
+      case "ACCESSIBLE_HELD":
+        return { title: dict.accessibleHeld, reason: dict.accessibleHeld, action: dict.accessibleHeld };
       default:
         return { title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext };
     }
@@ -335,6 +350,7 @@ export default function InviteFlow({ token }: { token: string }) {
           note: note.trim() || null,
           // v2.5 (A4): the host's custom questions, answered here.
           answers: Object.keys(answers).length > 0 ? answers : undefined,
+          accessRequest: accessRequest ?? undefined,
           // v2.5 (A2): fewer coming than invited — the server shrinks
           // the party to this count in the same transaction. When the
           // guest never touches the selector, the held count is the
@@ -391,6 +407,63 @@ export default function InviteFlow({ token }: { token: string }) {
     }
   }
 
+  function toggleChangeSeat(seat: SeatView) {
+    setChangeDone(null);
+    setNotice(null);
+    setChangeSeats((prev) => {
+      if (prev.some((x) => x.id === seat.id)) {
+        return prev.filter((x) => x.id !== seat.id);
+      }
+      if (prev.length >= (data?.guest.partySize ?? 1)) return prev;
+      return [...prev, seat];
+    });
+  }
+
+  async function submitChange() {
+    if (!data) return;
+    // Meal-only change: no new seats, just the meal.
+    const seatIds = changeSeats.map((x) => x.id);
+    if (seatIds.length === 0 && !changeMeal) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/invite/${token}/change`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seatIds, meal: changeMeal }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(noticeFor(d.code, res.status));
+        await load();
+        return;
+      }
+      setChangeDone(seatIds.length > 0 ? dict.changeDone : dict.changeMealDone);
+      setChangeSeats([]);
+      setChangeMeal(null);
+      await load();
+      setStep("card");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startSeatChange() {
+    setChangeSeats([]);
+    setChangeMeal(data?.guest.meal ?? null);
+    setChangeDone(null);
+    setNotice(null);
+    setStep("change-map");
+  }
+
+  function startMealChange() {
+    setChangeSeats([]);
+    setChangeMeal(data?.guest.meal ?? null);
+    setChangeDone(null);
+    setNotice(null);
+    setStep("change-meal");
+  }
+
   // One shared hold-expiry handler (the map and confirm steps used to
   // duplicate it): tell the guest why, reload, send them back to the map.
   const onHoldExpired = useCallback(() => {
@@ -440,6 +513,9 @@ export default function InviteFlow({ token }: { token: string }) {
         </p>
         <p className="mt-4 text-sm opacity-80">{dict.invalidLinkWhy}</p>
         <p className="mt-2 text-sm opacity-80">{dict.invalidLinkNext}</p>
+        <div className="mx-auto mt-8 max-w-md text-start">
+          <ResendLink />
+        </div>
       </main>
     );
   }
@@ -582,7 +658,9 @@ export default function InviteFlow({ token }: { token: string }) {
             notice={notice}
             answers={answers}
             partyComing={partyComing}
+            accessRequest={accessRequest}
             onAnswers={setAnswers}
+            onAccessRequest={setAccessRequest}
             onPartyComing={setPartyComing}
             onMeal={setMeal}
             onNote={setNote}
@@ -594,15 +672,99 @@ export default function InviteFlow({ token }: { token: string }) {
         )}
 
         {step === "card" && (
-          <EntryCard
-            guest={guest}
-            event={event}
+          <>
+            {changeDone && (
+              <p className="mt-4 rounded-2xl border p-3 text-center text-sm font-semibold" style={{ borderColor: `${theme.gold}66`, background: theme.surface }}>
+                {changeDone}
+              </p>
+            )}
+            <EntryCard
+              guest={guest}
+              event={event}
+              venue={venue}
+              theme={theme}
+              seatsSummary={seatsSummary}
+              qrUrl={qrUrl}
+              token={token}
+              onChangeSeat={startSeatChange}
+              onChangeMeal={startMealChange}
+            />
+          </>
+        )}
+
+        {step === "change-map" && (
+          <HallStep
+            tables={data.tables}
             venue={venue}
             theme={theme}
-            seatsSummary={seatsSummary}
-            qrUrl={qrUrl}
-            token={token}
+            myHeld={changeSeats}
+            myHeldIds={new Set(changeSeats.map((x) => x.id))}
+            holdExpiresAt={null}
+            partySize={guest.partySize}
+            bookedCount={0}
+            seatLabelOf={seatLabelOf}
+            notice={notice}
+            onSeatClick={toggleChangeSeat}
+            onConfirm={() => setStep("change-confirm")}
+            onBack={() => setStep("card")}
+            onHoldExpired={onHoldExpired}
+            onDismissNotice={() => setNotice(null)}
           />
+        )}
+
+        {(step === "change-confirm" || step === "change-meal") && (
+          <section className="rise mt-4">
+            <p className="eyebrow text-center" style={{ color: theme.gold }}>
+              {step === "change-meal" ? dict.changeMealTitle : dict.changeTitle}
+            </p>
+            {notice && (
+              <ErrorNotice
+                title={notice.title}
+                reason={notice.reason}
+                action={notice.action}
+                onDismiss={() => setNotice(null)}
+              />
+            )}
+            <div className="mt-6 rounded-2xl border p-6 shadow-md" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
+              {step === "change-confirm" && (
+                <p className="font-semibold">
+                  {changeSeats.map((x) => seatLabelOf(x)).join(", ") || dict.changePickNew}
+                </p>
+              )}
+              <h3 className="mt-4 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
+              <div className="mt-4 grid grid-cols-2 gap-4">
+                {event.mealOptions.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setChangeMeal(m)}
+                    className="rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md"
+                    style={{
+                      borderColor: changeMeal === m ? theme.gold : `${theme.gold}44`,
+                      background: changeMeal === m ? `${theme.gold}22` : "transparent",
+                    }}
+                  >
+                    {mealDisplayName(event.mealOptions, event.mealOptionsAr, m, lang)}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={submitChange}
+                disabled={busy || (step === "change-confirm" && changeSeats.length === 0 && !changeMeal) || (step === "change-meal" && !changeMeal)}
+                className="btn-gold mt-6 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+              >
+                {busy ? dict.loading : dict.changeConfirm}
+              </button>
+              <button
+                type="button"
+                onClick={() => setStep("card")}
+                className="mt-4 w-full text-sm underline opacity-70"
+              >
+                {dict.cancel}
+              </button>
+            </div>
+          </section>
         )}
 
         {step === "declined" && (

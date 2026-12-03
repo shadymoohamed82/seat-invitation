@@ -548,6 +548,15 @@ export function layoutTablesToPreview(layout: TableSpec[]): import("./types").Ta
     x: spec.x,
     y: spec.y,
     vip: spec.vip,
+    // v2.6 UI (picker fix): the preview is the map the host judges
+    // the hall by - it must carry the spec's orientation, height,
+    // accessibility and display name. Dropping `orient` made every
+    // horizontal banquet table render as a vertical bar stacked on
+    // the stage (caught on the picker screenshot, 2026-12-03).
+    orient: spec.orient,
+    hPct: spec.hPct,
+    accessible: spec.accessible,
+    displayName: spec.displayName,
     seats: Array.from({ length: spec.seats }, (_, i) => ({
       id: `preview-${spec.label}-${i + 1}`,
       tableId: `preview-${spec.label}`,
