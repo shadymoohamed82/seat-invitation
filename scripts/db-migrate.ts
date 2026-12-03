@@ -15,10 +15,10 @@
 import { closeDb } from "../src/lib/db";
 import { migrateDatabase, MigrationError } from "../src/lib/migrations";
 
-function main(): void {
+async function main(): Promise<void> {
   let code = 0;
   try {
-    const report = migrateDatabase();
+    const report = await migrateDatabase();
     const total =
       report.applied.length + report.skipped.length + report.alreadyApplied.length;
     if (report.applied.length > 0) {
@@ -47,7 +47,7 @@ function main(): void {
     }
     code = 1;
   } finally {
-    closeDb();
+    await closeDb();
   }
   process.exit(code);
 }

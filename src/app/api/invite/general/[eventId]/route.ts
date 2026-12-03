@@ -12,22 +12,22 @@ export async function POST(
   { params }: { params: Promise<{ eventId: string }> },
 ) {
   const { eventId } = await params;
-  const limited = checkRateLimit(req, "import", `general:${eventId}`);
+  const limited = await checkRateLimit(req, "import", `general:${eventId}`);
   if (limited) return limited;
   const body = await parseBody(req, registerSchema);
   if (!body.ok) return body.response;
   try {
-    const event = getEvent(eventId);
+    const event = await getEvent(eventId);
     if (!event) {
       // v2.4 (item 5): the general link carries the event id in the
       // URL, so the tombstone is looked up by event id — a guest
       // opening a spreading link to a deleted event hears that the
       // host deleted it, not "Event not found".
-      const tombstone = getDeletedEvent(eventId);
+      const tombstone = await getDeletedEvent(eventId);
       if (tombstone) return eventDeletedResponse(tombstone.eventName);
       return errorResponse("Event not found", 404);
     }
-    const guest = registerGeneralGuest(eventId, body.data.name);
+    const guest = await registerGeneralGuest(eventId, body.data.name);
     return json({ guest, token: guest.token }, 201);
   } catch (err) {
     return handleError(err);

@@ -52,12 +52,12 @@ export interface CheckInEvent {
   pin?: string;
 }
 
-export function checkIn(event: CheckInEvent): CheckInResult {
-  return withTransaction((tx) => {
+export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
+  return await withTransaction(async (tx) => {
     // Layer 1 — raw id dedup: replaying an operation id returns its
     // original result without doing any work.
     const prior = row<Record<string, unknown>>(
-      tx
+      await tx
         .prepare(
           `SELECT ce.*, g.name AS guest_name FROM checkin_events ce
            JOIN guests g ON g.id = ce.guest_id WHERE ce.operation_id = ?`,
@@ -66,7 +66,7 @@ export function checkIn(event: CheckInEvent): CheckInResult {
     );
     if (prior) {
       const seat = row<Record<string, unknown>>(
-        tx
+        await tx
           .prepare(
             `SELECT t.label AS table_label, s.label AS seat_label
              FROM bookings b JOIN seats s ON s.id = b.seat_id
@@ -85,7 +85,7 @@ export function checkIn(event: CheckInEvent): CheckInResult {
       };
     }
 
-    const guest = getGuestByEntryCode(event.code);
+    const guest = await getGuestByEntryCode(event.code);
     if (!guest) {
       return { ok: false, error: "NOT_FOUND", message: "Unknown entry code" };
     }
@@ -109,7 +109,7 @@ export function checkIn(event: CheckInEvent): CheckInResult {
     // tapped confirm themselves. The table is not empty.
     if (guest.status !== "CONFIRMED" && guest.status !== "ARRIVED") {
       const booked = row<{ n: number }>(
-        tx
+        await tx
           .prepare(`SELECT COUNT(*) AS n FROM bookings WHERE guest_id = ?`)
           .get(guest.id),
       );
@@ -124,7 +124,7 @@ export function checkIn(event: CheckInEvent): CheckInResult {
 
     // Layer 2 — semantic idempotency: already entered → original time.
     if (guest.checkedInAt) {
-      tx.prepare(
+      await tx.prepare(
         `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label)
          VALUES (?, ?, ?, ?, ?, ?)`,
       ).run(
@@ -136,7 +136,7 @@ export function checkIn(event: CheckInEvent): CheckInResult {
         event.deviceLabel ?? null,
       );
       const seat = row<Record<string, unknown>>(
-        tx
+        await tx
           .prepare(
             `SELECT t.label AS table_label, s.label AS seat_label
              FROM bookings b JOIN seats s ON s.id = b.seat_id
@@ -156,11 +156,11 @@ export function checkIn(event: CheckInEvent): CheckInResult {
     }
 
     // First entry: record the scan moment, not the arrival moment.
-    tx.prepare(`UPDATE guests SET checked_in_at = ?, status = 'ARRIVED' WHERE id = ?`).run(
+    await tx.prepare(`UPDATE guests SET checked_in_at = ?, status = 'ARRIVED' WHERE id = ?`).run(
       event.scannedAt,
       guest.id,
     );
-    tx.prepare(
+    await tx.prepare(
       `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label)
        VALUES (?, ?, ?, ?, ?, ?)`,
     ).run(
@@ -172,7 +172,7 @@ export function checkIn(event: CheckInEvent): CheckInResult {
       event.deviceLabel ?? null,
     );
     const seat = row<Record<string, unknown>>(
-      tx
+      await tx
         .prepare(
           `SELECT t.label AS table_label, s.label AS seat_label
            FROM bookings b JOIN seats s ON s.id = b.seat_id
@@ -193,15 +193,15 @@ export function checkIn(event: CheckInEvent): CheckInResult {
 }
 
 /** Batch sync for the device outbox — per-event results, never all-or-nothing. */
-export function syncCheckIns(events: CheckInEvent[]): {
+export async function syncCheckIns(events: CheckInEvent[]): Promise<{
   accepted: { operationId: string; result: CheckInResult }[];
   rejected: { operationId: string; reason: string; error: string; permanent: boolean }[];
-} {
+}> {
   const accepted: { operationId: string; result: CheckInResult }[] = [];
   const rejected: { operationId: string; reason: string; error: string; permanent: boolean }[] = [];
   for (const event of events) {
     try {
-      const result = checkIn(event);
+      const result = await checkIn(event);
       if (result.ok) accepted.push({ operationId: event.operationId, result });
       else
         rejected.push({
@@ -244,15 +244,15 @@ export interface StillOutsideGuest {
   partySize: number;
 }
 
-export function stillOutside(eventId: string): {
+export async function stillOutside(eventId: string): Promise<{
   eventId: string;
   stillOutside: StillOutsideGuest[];
   arrived: number;
   expected: number;
-} {
-  const db = getDb();
+}> {
+  const db = await getDb();
   const guests = rows<Record<string, unknown>>(
-    db
+    await db
       .prepare(
         `SELECT g.*, t.label AS table_label, s.label AS seat_label
          FROM guests g
@@ -281,14 +281,14 @@ export function stillOutside(eventId: string): {
     }
   }
   const arrived = row<{ n: number }>(
-    db
+    await db
       .prepare(
         `SELECT COUNT(*) AS n FROM guests WHERE event_id = ? AND status = 'ARRIVED'`,
       )
       .get(eventId),
   )?.n ?? 0;
   const expected = row<{ n: number }>(
-    db
+    await db
       .prepare(
         `SELECT COALESCE(SUM(party_size), 0) AS n FROM guests WHERE event_id = ? AND status != 'DECLINED' AND approved = 1`,
       )

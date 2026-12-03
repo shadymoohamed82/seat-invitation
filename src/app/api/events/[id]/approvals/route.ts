@@ -34,16 +34,16 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "read", `approvals:${id}`);
+  const limited = await checkRateLimit(req, "read", `approvals:${id}`);
   if (limited) return limited;
   try {
-    const event = getEvent(id);
+    const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
-    if (!isHostRequest(req, id)) {
+    if (!await isHostRequest(req, id)) {
       return errorResponse("The approval queue needs the host link.", 403);
     }
-    sweepDeadlineRequests(id);
-    const pendingGuests = listGuests(id).filter(
+    await sweepDeadlineRequests(id);
+    const pendingGuests = (await listGuests(id)).filter(
       (g) => g.source === "general" && !g.approved,
     );
     return json({
@@ -51,10 +51,12 @@ export async function GET(
       approvalExpectation: event.approvalExpectation,
       generalLinkOpens: event.generalLinkOpens,
       pendingGuests,
-      holdRequests: listHoldRequests(id, "pending").map((r) => ({
-        ...r,
-        flags: flagHoldRequest(id, r.guestId, r.seatId),
-      })),
+      holdRequests: await Promise.all(
+        (await listHoldRequests(id, "pending")).map(async (r) => ({
+          ...r,
+          flags: await flagHoldRequest(id, r.guestId, r.seatId),
+        })),
+      ),
     });
   } catch (err) {
     return handleError(err);
@@ -77,7 +79,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `approvals:${id}`);
+  const limited = await checkRateLimit(req, "import", `approvals:${id}`);
   if (limited) return limited;
   let raw: unknown;
   try {
@@ -85,18 +87,18 @@ export async function POST(
   } catch {
     return errorResponse("Invalid JSON body", 400, "INVALID_JSON");
   }
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse("Approving a seat pick needs the host link.", 403);
   }
   try {
-    if (!getEvent(id)) return errorResponse("Event not found", 404);
+    if (!await getEvent(id)) return errorResponse("Event not found", 404);
     // v2.8 Wave 2: bulk decide — additive alongside the single
     // {requestId, approve} shape. The bulk result names the counts
     // the host saw before confirming, so the UI can show what
     // actually happened (approved / declined / blocked / left).
     const bulk = bulkSchema.safeParse(raw);
     if (bulk.success) {
-      return json(decideBulk(id, bulk.data.bulk, bulk.data.reason ?? null));
+      return json(await decideBulk(id, bulk.data.bulk, bulk.data.reason ?? null));
     }
     const single = decideSchema.safeParse(raw);
     if (!single.success) {
@@ -106,7 +108,7 @@ export async function POST(
         "VALIDATION_FAILED",
       );
     }
-    const result = decideHoldRequest(
+    const result = await decideHoldRequest(
       id,
       single.data.requestId,
       single.data.approve,

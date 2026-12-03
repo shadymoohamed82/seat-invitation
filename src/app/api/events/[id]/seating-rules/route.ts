@@ -24,14 +24,14 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "read", `seating-rules:${id}`);
+  const limited = await checkRateLimit(req, "read", `seating-rules:${id}`);
   if (limited) return limited;
   try {
-    if (!getEvent(id)) return errorResponse("Event not found", 404);
-    if (!isHostRequest(req, id)) {
+    if (!await getEvent(id)) return errorResponse("Event not found", 404);
+    if (!await isHostRequest(req, id)) {
       return errorResponse("Seating rules need the host link.", 403);
     }
-    return json({ rules: listSeatingRules(id), warnings: evaluateSeatingRules(id) });
+    return json({ rules: await listSeatingRules(id), warnings: await evaluateSeatingRules(id) });
   } catch (err) {
     return handleError(err);
   }
@@ -42,23 +42,23 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `seating-rules:${id}`);
+  const limited = await checkRateLimit(req, "import", `seating-rules:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, ruleSchema);
   if (!body.ok) return body.response;
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse("Seating rules need the host link.", 403);
   }
   try {
-    if (!getEvent(id)) return errorResponse("Event not found", 404);
-    const rule = addSeatingRule(
+    if (!await getEvent(id)) return errorResponse("Event not found", 404);
+    const rule = await addSeatingRule(
       id,
       body.data.kind as SeatingRuleKind,
       body.data.guestAId,
       body.data.guestBId ?? null,
       body.data.note,
     );
-    return json({ rule, warnings: evaluateSeatingRules(id) }, 201);
+    return json({ rule, warnings: await evaluateSeatingRules(id) }, 201);
   } catch (err) {
     return handleError(err);
   }
@@ -71,16 +71,16 @@ export async function DELETE(
   const { id } = await params;
   const ruleId = req.nextUrl.searchParams.get("ruleId");
   if (!ruleId) return errorResponse("A rule id is required.", 400);
-  const limited = checkRateLimit(req, "import", `seating-rules:${id}`);
+  const limited = await checkRateLimit(req, "import", `seating-rules:${id}`);
   if (limited) return limited;
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse("Seating rules need the host link.", 403);
   }
   try {
-    if (!getEvent(id)) return errorResponse("Event not found", 404);
-    const removed = removeSeatingRule(id, ruleId);
+    if (!await getEvent(id)) return errorResponse("Event not found", 404);
+    const removed = await removeSeatingRule(id, ruleId);
     if (!removed) return errorResponse("Rule not found", 404, "RULE_NOT_FOUND");
-    return json({ removed: true, warnings: evaluateSeatingRules(id) });
+    return json({ removed: true, warnings: await evaluateSeatingRules(id) });
   } catch (err) {
     return handleError(err);
   }

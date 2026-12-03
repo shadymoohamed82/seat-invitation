@@ -13,18 +13,18 @@ import { migrateDatabase } from "../src/lib/migrations";
 import { ensureVenues } from "../src/lib/venues";
 import { createEventWithHostSecret, listEvents } from "../src/lib/events";
 
-function main(): void {
+async function main(): Promise<void> {
   // A fresh local database has no schema yet — migrate first.
-  migrateDatabase();
-  ensureVenues();
-  const db = getDb();
-  const existing = listEvents();
+  await migrateDatabase();
+  await ensureVenues();
+  const db = await getDb();
+  const existing = await listEvents();
   if (existing.length > 0) {
     console.log(`Seed skipped: ${existing.length} event(s) already exist.`);
-    closeDb();
+    await closeDb();
     return;
   }
-  const { event, hostSecret } = createEventWithHostSecret({
+  const { event, hostSecret } = await createEventWithHostSecret({
     name: "Meridian Labs Annual Dinner",
     date: "2027-03-12T19:00:00",
     venueId: "grand-hall",
@@ -32,7 +32,7 @@ function main(): void {
     mealOptions: ["Meat", "Vegetarian"],
     mealOptionsAr: ["لحوم", "نباتي"],
   });
-  const seats = db
+  const seats = await db
     .prepare(`SELECT COUNT(*) AS c FROM seats WHERE event_id = ?`)
     .get(event.id) as { c: number };
   console.log(`Seeded: "${event.name}" (${event.id})`);
@@ -42,7 +42,7 @@ function main(): void {
   // The raw secret is printed ONCE here — only its hash is stored.
   // Open it after `npm run dev` / `npm run start` (add the host origin):
   console.log(`  Host link: /events/${event.id}?host=${hostSecret}`);
-  closeDb();
+  await closeDb();
 }
 
 main();

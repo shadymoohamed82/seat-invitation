@@ -16,10 +16,10 @@ export async function GET(req: NextRequest) {
   if (!eventId) {
     return errorResponse("Pick an event first — the door list needs to know which event it is for.", 400);
   }
-  const limited = checkRateLimit(req, "read", `still-outside:${eventId}`);
+  const limited = await checkRateLimit(req, "read", `still-outside:${eventId}`);
   if (limited) return limited;
   try {
-    const event = getEvent(eventId);
+    const event = await getEvent(eventId);
     if (!event) return errorResponse("Event not found", 404);
     if (event.doorPin) {
       const pin = req.nextUrl.searchParams.get("pin") ?? undefined;
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
         return json({ ok: false, error: "WRONG_PIN", message: "Wrong door PIN" }, 403);
       }
     }
-    return json({ eventName: event.name, ...stillOutside(eventId) });
+    return json({ eventName: event.name, ...(await stillOutside(eventId)) });
   } catch (err) {
     return handleError(err);
   }

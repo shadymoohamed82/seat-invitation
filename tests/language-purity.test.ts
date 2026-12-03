@@ -33,7 +33,7 @@ import {
 import { parseGuestListText } from "@/lib/parse-guest-list";
 import { useTempDb, makeEvent } from "./setup";
 
-useTempDb();
+await useTempDb();
 
 const ARABIC = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
 const LATIN = /[A-Za-z]/;
@@ -66,23 +66,23 @@ function assertPure(value: string, dict: Dict, key: string, lang: string): void 
 }
 
 describe("dictionary purity", () => {
-  it("EN dictionary: no Arabic characters in any string", () => {
+  it("EN dictionary: no Arabic characters in any string", async () => {
     for (const [key, value] of Object.entries(dicts.en)) {
       assertPure(value, dicts.en, key, "en");
     }
   });
 
-  it("AR dictionary: no Latin letters in any string (minus the allowed codes)", () => {
+  it("AR dictionary: no Latin letters in any string (minus the allowed codes)", async () => {
     for (const [key, value] of Object.entries(dicts.ar)) {
       assertPure(value, dicts.ar, key, "ar");
     }
   });
 
-  it("both dictionaries carry exactly the same keys", () => {
+  it("both dictionaries carry exactly the same keys", async () => {
     expect(Object.keys(dicts.ar).sort()).toEqual(Object.keys(dicts.en).sort());
   });
 
-  it("venue translations are pure in both languages", () => {
+  it("venue translations are pure in both languages", async () => {
     for (const [id, v] of Object.entries(VENUE_I18N)) {
       assertPure(v.name.en, dicts.en, `venue:${id}.name`, "en");
       assertPure(v.city.en, dicts.en, `venue:${id}.city`, "en");
@@ -95,7 +95,7 @@ describe("dictionary purity", () => {
 });
 
 describe("guest status badges", () => {
-  it("every stored status code renders as a pure word in both languages", () => {
+  it("every stored status code renders as a pure word in both languages", async () => {
     for (const status of ["INVITED", "CONFIRMED", "DECLINED", "PENDING_APPROVAL", "ARRIVED"]) {
       assertPure(guestStatusLabel(status, dicts.en), dicts.en, `status:${status}`, "en");
       assertPure(guestStatusLabel(status, dicts.ar), dicts.ar, `status:${status}`, "ar");
@@ -134,7 +134,7 @@ describe("messages produced outside the dictionary", () => {
     "No dance floor fits with this many tables.",
   ];
 
-  it("every known English message translates to pure copy in both languages", () => {
+  it("every known English message translates to pure copy in both languages", async () => {
     for (const text of KNOWN_ENGLISH) {
       // The English rendering need not be the identical string (some
       // map to a fuller dict sentence) — it must be pure English.
@@ -145,7 +145,7 @@ describe("messages produced outside the dictionary", () => {
     }
   });
 
-  it("the parser's real warnings translate (no stale copies in this test)", () => {
+  it("the parser's real warnings translate (no stale copies in this test)", async () => {
     // Each input triggers one of the parser's warnings for real.
     const rows = parseGuestListText(["1234567", "123", "A"].join("\n"));
     const warnings = rows.map((r) => r.warning).filter((w): w is string => !!w);
@@ -157,22 +157,22 @@ describe("messages produced outside the dictionary", () => {
 });
 
 describe("default meals carry their Arabic name", () => {
-  it("an event created without Arabic meal names still reads Arabic", () => {
-    const event = makeEvent(`Meals ${Date.now()}`);
+  it("an event created without Arabic meal names still reads Arabic", async () => {
+    const event = await makeEvent(`Meals ${Date.now()}`);
     expect(event.mealOptions).toEqual(["Meat", "Vegetarian"]);
     expect(event.mealOptionsAr).toEqual(["لحوم", "نباتي"]);
   });
 });
 
 describe("guest count words (v1.5 P1-7)", () => {
-  it("English: one plural form, numbers always Latin", () => {
+  it("English: one plural form, numbers always Latin", async () => {
     expect(formatGuestCount(0, "en")).toBe("0 guests");
     expect(formatGuestCount(1, "en")).toBe("1 guest");
     expect(formatGuestCount(2, "en")).toBe("2 guests");
     expect(formatGuestCount(120, "en")).toBe("120 guests");
   });
 
-  it("Arabic: 1 and 2 have their own words, 3–10 the plural, 11+ the accusative", () => {
+  it("Arabic: 1 and 2 have their own words, 3–10 the plural, 11+ the accusative", async () => {
     expect(formatGuestCount(0, "ar")).toBe("0 ضيوف");
     expect(formatGuestCount(1, "ar")).toBe("ضيف واحد");
     expect(formatGuestCount(2, "ar")).toBe("ضيفان");
@@ -182,7 +182,7 @@ describe("guest count words (v1.5 P1-7)", () => {
     expect(formatGuestCount(120, "ar")).toBe("120 ضيفاً");
   });
 
-  it("both languages stay pure in every count form", () => {
+  it("both languages stay pure in every count form", async () => {
     for (const n of [0, 1, 2, 3, 10, 11, 120]) {
       assertPure(formatGuestCount(n, "en"), dicts.en, `count:${n}`, "en");
       assertPure(formatGuestCount(n, "ar"), dicts.ar, `count:${n}`, "ar");

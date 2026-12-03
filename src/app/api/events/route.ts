@@ -88,24 +88,24 @@ const createSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const limited = checkRateLimit(req, "read", "events");
+  const limited = await checkRateLimit(req, "read", "events");
   if (limited) return limited;
   try {
-    return json({ events: listEvents() });
+    return json({ events: await listEvents() });
   } catch (err) {
     return handleError(err);
   }
 }
 
 export async function POST(req: NextRequest) {
-  const limited = checkRateLimit(req, "import", "events");
+  const limited = await checkRateLimit(req, "import", "events");
   if (limited) return limited;
   const body = await parseBody(req, createSchema);
   if (!body.ok) return body.response;
   try {
     let venueId = body.data.venueId;
     if (body.data.customVenue) {
-      const venue = createCustomVenue({
+      const venue = await createCustomVenue({
         name: body.data.customVenue.name,
         layout: body.data.customVenue.layout,
         theme: body.data.customVenue.theme,
@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
       venueId = venue.id;
     }
     if (!venueId) return errorResponse("Pick a venue — a saved hall, or describe your own.", 400);
-    const { event, hostSecret, recoveryCode } = createEventWithHostSecret({
+    const { event, hostSecret, recoveryCode } = await createEventWithHostSecret({
       name: body.data.name,
       date: body.data.date,
       venueId,

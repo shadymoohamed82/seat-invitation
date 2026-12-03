@@ -19,12 +19,12 @@ export async function POST(
   { params }: { params: Promise<{ eventId: string }> },
 ) {
   const { eventId } = await params;
-  const limited = checkRateLimit(req, "read", `general-open:${eventId}`);
+  const limited = await checkRateLimit(req, "read", `general-open:${eventId}`);
   if (limited) return limited;
   try {
-    const event = getEvent(eventId);
+    const event = await getEvent(eventId);
     if (!event) return errorResponse("Event not found", 404);
-    const opens = recordGeneralLinkOpen(eventId);
+    const opens = await recordGeneralLinkOpen(eventId);
     return json({ opens });
   } catch (err) {
     return handleError(err);

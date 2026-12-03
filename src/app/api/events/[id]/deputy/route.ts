@@ -12,8 +12,8 @@ const deputySchema = z.object({ name: z.string().min(1).max(120) });
  * a deputy can run the dashboard, but cannot name or revoke a deputy
  * (that would let a deputy lock the host out of their own event).
  */
-function isHostOnly(req: NextRequest, id: string): boolean {
-  return verifyHostSecret(id, hostSecretFromRequest(req));
+async function isHostOnly(req: NextRequest, id: string): Promise<boolean> {
+  return await verifyHostSecret(id, hostSecretFromRequest(req));
 }
 
 export async function GET(
@@ -21,14 +21,14 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "read", `deputy:${id}`);
+  const limited = await checkRateLimit(req, "read", `deputy:${id}`);
   if (limited) return limited;
   try {
-    if (!getEvent(id)) return errorResponse("Event not found", 404);
-    if (!isHostOnly(req, id)) {
+    if (!await getEvent(id)) return errorResponse("Event not found", 404);
+    if (!(await isHostOnly(req, id))) {
       return errorResponse("Deputy details need the host link.", 403);
     }
-    return json({ deputy: getDeputy(id) });
+    return json({ deputy: await getDeputy(id) });
   } catch (err) {
     return handleError(err);
   }
@@ -39,18 +39,18 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "auth", `deputy:${id}`);
+  const limited = await checkRateLimit(req, "auth", `deputy:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, deputySchema);
   if (!body.ok) return body.response;
-  if (!isHostOnly(req, id)) {
+  if (!(await isHostOnly(req, id))) {
     return errorResponse("Naming a deputy needs the host link.", 403);
   }
   try {
-    if (!getEvent(id)) return errorResponse("Event not found", 404);
+    if (!await getEvent(id)) return errorResponse("Event not found", 404);
     // The deputy secret is returned ONCE — the host hands it to the
     // deputy; only its hash is stored.
-    const { deputyName, deputySecret } = provisionDeputy(id, body.data.name);
+    const { deputyName, deputySecret } = await provisionDeputy(id, body.data.name);
     return json({ deputyName, deputySecret }, 201);
   } catch (err) {
     return handleError(err);
@@ -62,15 +62,15 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "auth", `deputy:${id}`);
+  const limited = await checkRateLimit(req, "auth", `deputy:${id}`);
   if (limited) return limited;
-  if (!isHostOnly(req, id)) {
+  if (!(await isHostOnly(req, id))) {
     return errorResponse("Revoking a deputy needs the host link.", 403);
   }
   try {
-    if (!getEvent(id)) return errorResponse("Event not found", 404);
+    if (!await getEvent(id)) return errorResponse("Event not found", 404);
     // Revoking kills ONLY the deputy's access — the host link is untouched.
-    revokeDeputy(id);
+    await revokeDeputy(id);
     return json({ revoked: true });
   } catch (err) {
     return handleError(err);

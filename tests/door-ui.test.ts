@@ -34,7 +34,7 @@ import { GET as stillOutsideRoute } from "@/app/api/checkin/still-outside/route"
 import { GET as doorGuestsRoute } from "@/app/api/checkin/guests/route";
 import { POST as manualRoute } from "@/app/api/checkin/manual/route";
 
-useTempDb();
+await useTempDb();
 
 const PIN = "1234";
 const OTHER_PIN = "5678";
@@ -64,15 +64,15 @@ describe("door tool — proof test (§d.4)", () => {
   let manualGuestId: string;
   let manualCode: string;
 
-  beforeEach(() => {
-    const event = makeEvent(`Door UI ${Date.now()}-${Math.random()}`);
+  beforeEach(async () => {
+    const event = await makeEvent(`Door UI ${Date.now()}-${Math.random()}`);
     eventId = event.id;
-    updateEventSettings(eventId, { doorPin: PIN });
-    const other = makeEvent(`Door UI other ${Date.now()}-${Math.random()}`);
+    await updateEventSettings(eventId, { doorPin: PIN });
+    const other = await makeEvent(`Door UI other ${Date.now()}-${Math.random()}`);
     otherEventId = other.id;
-    updateEventSettings(otherEventId, { doorPin: OTHER_PIN });
+    await updateEventSettings(otherEventId, { doorPin: OTHER_PIN });
 
-    const [vip, invited, declined, manual] = saveGuests(eventId, [
+    const [vip, invited, declined, manual] = await saveGuests(eventId, [
       { name: "Sara VIP", partySize: 2 },
       { name: "Omar Invited", partySize: 1 },
       { name: "Laila Declined", partySize: 1 },
@@ -80,29 +80,29 @@ describe("door tool — proof test (§d.4)", () => {
     ]);
     // Sara VIP books two seats at a VIP table, confirms with a meal
     // and a step-free access request.
-    const vipSeats = listSeats(eventId).filter(
+    const vipSeats = (await listSeats(eventId)).filter(
       (s) => s.tableVip && s.status === "FREE",
     );
     expect(vipSeats.length).toBeGreaterThanOrEqual(2);
-    holdSeat(vip.id, vipSeats[0].id);
-    holdSeat(vip.id, vipSeats[1].id);
-    confirmBooking(vip.id, "Meat", null, { accessRequest: "step-free" });
+    await holdSeat(vip.id, vipSeats[0].id);
+    await holdSeat(vip.id, vipSeats[1].id);
+    await confirmBooking(vip.id, "Meat", null, { accessRequest: "step-free" });
     vipGuestId = vip.id;
     vipCode = vip.entryCode!;
     // Karim Manual confirms one seat — for the manual check-in test.
-    const free = listSeats(eventId).find((s) => s.status === "FREE")!;
-    holdSeat(manual.id, free.id);
-    confirmBooking(manual.id, "Fish", null);
+    const free = (await listSeats(eventId)).find((s) => s.status === "FREE")!;
+    await holdSeat(manual.id, free.id);
+    await confirmBooking(manual.id, "Fish", null);
     manualGuestId = manual.id;
     manualCode = manual.entryCode!;
-    declineInvitation(declined.id);
+    await declineInvitation(declined.id);
     void invited;
   });
 
-  afterEach(() => {
-    deleteEvent(eventId);
-    deleteEvent(otherEventId);
-    if (finishedEventId) deleteEvent(finishedEventId);
+  afterEach(async () => {
+    await deleteEvent(eventId);
+    await deleteEvent(otherEventId);
+    if (finishedEventId) await deleteEvent(finishedEventId);
   });
 
   it("wrong PIN is refused on every door endpoint; another event's PIN opens nothing", async () => {
@@ -206,7 +206,7 @@ describe("door tool — proof test (§d.4)", () => {
     expect(secondData.enteredAt).toBe(firstData.enteredAt);
 
     // Still-outside count drops by the PARTY SIZE (2), not by 1.
-    const before = stillOutside(eventId);
+    const before = await stillOutside(eventId);
     expect(
       before.stillOutside.reduce((sum, g) => sum + g.partySize, 0),
     ).toBe(2); // Omar 1 + Karim 1
@@ -215,7 +215,7 @@ describe("door tool — proof test (§d.4)", () => {
       "Karim Manual",
     ]);
     // Lib-level: the same idempotency, without the HTTP layer.
-    const libSecond = checkIn({
+    const libSecond = await checkIn({
       operationId: newOperationId(),
       code: manualCode,
       scannedAt: "2027-03-12T19:03:00.000Z",
@@ -238,7 +238,7 @@ describe("door tool — proof test (§d.4)", () => {
     expect(data.message).toMatch(/Unknown entry code/);
 
     // A code from the OTHER event reads "unknown" here too.
-    const other = saveGuests(otherEventId, [{ name: "Other Night", partySize: 1 }])[0];
+    const other = (await saveGuests(otherEventId, [{ name: "Other Night", partySize: 1 }]))[0];
     const leak = await postCheckIn({
       operationId: newOperationId(),
       code: other.entryCode!,
@@ -319,7 +319,7 @@ describe("door tool — proof test (§d.4)", () => {
     const firstReq = new NextRequest("http://localhost/api/checkin/manual", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body(newOperationId())),
+      body: JSON.stringify(await body(newOperationId())),
     });
     const first = await manualRoute(firstReq);
     expect(first.status).toBe(200);
@@ -341,7 +341,7 @@ describe("door tool — proof test (§d.4)", () => {
     expect(secondData.alreadyEntered).toBe(true);
     expect(secondData.enteredAt).toBe(firstData.enteredAt);
 
-    const after = stillOutside(eventId);
+    const after = await stillOutside(eventId);
     expect(after.stillOutside.map((g) => g.guestName)).toEqual([
       "Sara VIP",
       "Omar Invited",
@@ -349,16 +349,16 @@ describe("door tool — proof test (§d.4)", () => {
   });
 
   it("manual check-in on a finished event is refused — the door view is read-only history", async () => {
-    const finished = makeEvent(`Door UI finished ${Date.now()}-${Math.random()}`);
+    const finished = await makeEvent(`Door UI finished ${Date.now()}-${Math.random()}`);
     finishedEventId = finished.id;
-    updateEventSettings(finishedEventId, { doorPin: PIN });
-    const [guest] = saveGuests(finishedEventId, [{ name: "Past Guest", partySize: 1 }]);
-    const seat = listSeats(finishedEventId).find((s) => s.status === "FREE")!;
-    holdSeat(guest.id, seat.id);
-    confirmBooking(guest.id, "Meat", null);
+    await updateEventSettings(finishedEventId, { doorPin: PIN });
+    const [guest] = await saveGuests(finishedEventId, [{ name: "Past Guest", partySize: 1 }]);
+    const seat = (await listSeats(finishedEventId)).find((s) => s.status === "FREE")!;
+    await holdSeat(guest.id, seat.id);
+    await confirmBooking(guest.id, "Meat", null);
     // Move the event into the past (the lib setter takes the date as
     // given; the API-layer future-date rule does not apply here).
-    updateEventSettings(finishedEventId, { date: "2020-06-01T19:00:00" });
+    await updateEventSettings(finishedEventId, { date: "2020-06-01T19:00:00" });
 
     const req = new NextRequest("http://localhost/api/checkin/manual", {
       method: "POST",

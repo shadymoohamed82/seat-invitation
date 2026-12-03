@@ -15,23 +15,23 @@ import { register } from "@/instrumentation";
 
 const OLD_URL = process.env.DATABASE_URL;
 
-afterEach(() => {
+afterEach(async () => {
   if (OLD_URL === undefined) delete process.env.DATABASE_URL;
   else process.env.DATABASE_URL = OLD_URL;
-  __setDbForTests(null);
-  closeDb();
+  await __setDbForTests(null);
+  await closeDb();
 });
 
 describe("instrumentation register()", () => {
   it("resolves (does not throw) when the database is unreachable", async () => {
-    __setDbForTests(null);
+    await __setDbForTests(null);
     // Port 1 refuses instantly; nothing listens there.
     process.env.DATABASE_URL = "postgresql://127.0.0.1:1/nowhere";
     await expect(register()).resolves.toBeUndefined();
   });
 
   it("does nothing without DATABASE_URL", async () => {
-    __setDbForTests(null);
+    await __setDbForTests(null);
     delete process.env.DATABASE_URL;
     await expect(register()).resolves.toBeUndefined();
   });

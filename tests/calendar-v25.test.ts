@@ -54,13 +54,13 @@ const guest: Guest = {
 };
 
 describe("wallTimeToUtcIso", () => {
-  it("7pm in March is 17:00Z (EET, UTC+2)", () => {
+  it("7pm in March is 17:00Z (EET, UTC+2)", async () => {
     expect(wallTimeToUtcIso("2027-03-12T19:00:00", "Africa/Cairo")).toBe(
       "2027-03-12T17:00:00.000Z",
     );
   });
 
-  it("7pm in July is 16:00Z (EEST, UTC+3)", () => {
+  it("7pm in July is 16:00Z (EEST, UTC+3)", async () => {
     expect(wallTimeToUtcIso("2027-07-12T19:00:00", "Africa/Cairo")).toBe(
       "2027-07-12T16:00:00.000Z",
     );
@@ -68,14 +68,14 @@ describe("wallTimeToUtcIso", () => {
 });
 
 describe("buildIcs / googleCalendarUrl", () => {
-  it("the .ics starts at 17:00Z for a 7pm March dinner", () => {
+  it("the .ics starts at 17:00Z for a 7pm March dinner", async () => {
     const ics = buildIcs(event("2027-03-12T19:00:00"), undefined, guest, "T-01 · 1");
     expect(ics).toContain("DTSTART:20270312T170000Z");
     expect(ics).toContain("DTEND:20270312T200000Z");
     expect(ics).not.toContain("DTSTART:20270312T190000Z");
   });
 
-  it("the Google link carries the same UTC instant", () => {
+  it("the Google link carries the same UTC instant", async () => {
     const url = googleCalendarUrl(event("2027-03-12T19:00:00"), undefined, guest, "T-01 · 1");
     expect(url).toContain("20270312T170000Z");
   });

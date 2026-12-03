@@ -13,27 +13,27 @@ import { generateLayout } from "@/lib/custom-venue";
 import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
 import { useTempDb } from "./setup";
 
-useTempDb();
+await useTempDb();
 
 describe("listBuiltInVenues (picker list)", () => {
-  it("lists only the built-in halls, never a custom venue", () => {
-    const builtIn = listBuiltInVenues();
+  it("lists only the built-in halls, never a custom venue", async () => {
+    const builtIn = await listBuiltInVenues();
     expect(builtIn.length).toBe(DEFAULT_VENUES.length);
     expect(builtIn.every((v) => !v.isCustom)).toBe(true);
   });
 
-  it("excludes a custom venue that listVenues still returns", () => {
-    const custom = createCustomVenue({
+  it("excludes a custom venue that listVenues still returns", async () => {
+    const custom = await createCustomVenue({
       name: "Picker Leak Hall",
       layout: generateLayout(DEFAULT_HALL_SPEC).tables,
       theme: DEFAULT_VENUES[0].theme,
       photo: null,
     });
     expect(custom.isCustom).toBe(true);
-    expect(listVenues().some((v) => v.id === custom.id)).toBe(true);
+    expect((await listVenues()).some((v) => v.id === custom.id)).toBe(true);
     // The picker list — the data the new-event page hands to the
     // form — must not contain it at all: no card, no RSC payload.
-    expect(listBuiltInVenues().some((v) => v.id === custom.id)).toBe(false);
-    expect(listBuiltInVenues().some((v) => v.name === "Picker Leak Hall")).toBe(false);
+    expect((await listBuiltInVenues()).some((v) => v.id === custom.id)).toBe(false);
+    expect((await listBuiltInVenues()).some((v) => v.name === "Picker Leak Hall")).toBe(false);
   });
 });

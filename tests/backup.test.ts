@@ -13,16 +13,16 @@ import { saveGuests } from "@/lib/guests";
 import { closeDb } from "@/lib/db";
 import { dumpDatabase, readBackup, restoreDatabase, writeBackup } from "@/lib/backup";
 
-useTempDb();
+await useTempDb();
 
 describe("backup and restore", () => {
-  it("round-trips a database: dump → restore into scratch → same counts and checksum", () => {
-    const event = makeEvent(`Backup ${Date.now()}`);
-    saveGuests(event.id, [
+  it("round-trips a database: dump → restore into scratch → same counts and checksum", async () => {
+    const event = await makeEvent(`Backup ${Date.now()}`);
+    await saveGuests(event.id, [
       { name: "Sara", partySize: 2 },
       { name: "Omar", partySize: 1 },
     ]);
-    const file = dumpDatabase();
+    const file = await dumpDatabase();
     expect(file.kind).toBe("seat-invitation-backup");
     expect(file.counts.events).toBeGreaterThanOrEqual(1);
     expect(file.counts.guests).toBe(2);
@@ -35,21 +35,21 @@ describe("backup and restore", () => {
     expect(read.checksum).toBe(file.checksum);
 
     // Restore into a FRESH database (a different temp file).
-    closeDb();
+    await closeDb();
     const scratch = path.join(tmp, "scratch.db");
     process.env.DATABASE_PATH = scratch;
-    const report = restoreDatabase(read);
+    const report = await restoreDatabase(read);
     expect(report.verified).toBe(true);
     expect(report.mismatches).toEqual([]);
     expect(report.restored.guests).toBe(2);
     // The restored database really holds the data.
-    const again = dumpDatabase();
+    const again = await dumpDatabase();
     expect(again.checksum).toBe(file.checksum);
     expect(again.counts).toEqual(file.counts);
   });
 
-  it("refuses a backup whose checksum does not match (edited/corrupt file)", () => {
-    const file = dumpDatabase();
+  it("refuses a backup whose checksum does not match (edited/corrupt file)", async () => {
+    const file = await dumpDatabase();
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "seat-backup-"));
     const backupPath = path.join(tmp, "backup.json");
     writeBackup(file, backupPath);
@@ -59,11 +59,11 @@ describe("backup and restore", () => {
     expect(() => readBackup(backupPath)).toThrow(/checksum mismatch/);
   });
 
-  it("refuses to restore into a database that already holds events", () => {
-    const file = dumpDatabase();
+  it("refuses to restore into a database that already holds events", async () => {
+    const file = await dumpDatabase();
     // The current temp DB holds events (makeEvent above ran in this
     // file's DB) — restore without force must refuse.
-    expect(() => restoreDatabase(file)).toThrow(/already holds events/);
-    expect(() => restoreDatabase(file, { force: true })).not.toThrow();
+    await expect(restoreDatabase(file)).rejects.toThrow(/already holds events/);
+    await restoreDatabase(file, { force: true });
   });
 });

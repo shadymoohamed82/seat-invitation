@@ -26,7 +26,7 @@ async function body(res: Response): Promise<Record<string, unknown>> {
 }
 
 describe("error code registry", () => {
-  it("every code has a valid HTTP status and a non-empty message", () => {
+  it("every code has a valid HTTP status and a non-empty message", async () => {
     for (const [code, def] of Object.entries(ERROR_CODES)) {
       expect(def.code).toBe(code);
       // Error codes are 4xx/5xx; HOLD_PENDING is the one success
@@ -38,7 +38,7 @@ describe("error code registry", () => {
     }
   });
 
-  it("every BookingError code the engine can throw is registered", () => {
+  it("every BookingError code the engine can throw is registered", async () => {
     const codes: BookingError["code"][] = [
       "SEAT_UNAVAILABLE",
       "SEAT_HELD",
@@ -59,7 +59,7 @@ describe("error code registry", () => {
     }
   });
 
-  it("the codes the product design named exist: NOT_APPROVED, PARTY_SHORTFALL, GENERAL_CLOSED, FROZEN, WRONG_PIN, NOT_CONFIRMED", () => {
+  it("the codes the product design named exist: NOT_APPROVED, PARTY_SHORTFALL, GENERAL_CLOSED, FROZEN, WRONG_PIN, NOT_CONFIRMED", async () => {
     for (const code of [
       "NOT_APPROVED",
       "PARTY_SHORTFALL",
@@ -72,7 +72,7 @@ describe("error code registry", () => {
     }
   });
 
-  it("isKnownErrorCode refuses unknown codes", () => {
+  it("isKnownErrorCode refuses unknown codes", async () => {
     expect(isKnownErrorCode("SOMETHING_ELSE")).toBe(false);
     expect(isKnownErrorCode("")).toBe(false);
   });
@@ -142,7 +142,7 @@ describe("api.ts error helpers carry codes", () => {
     }
   });
 
-  it("validateTokenParam refuses a garbage token with INVALID_TOKEN", () => {
+  it("validateTokenParam refuses a garbage token with INVALID_TOKEN", async () => {
     const bad = validateTokenParam("not-a-token");
     expect(bad.ok).toBe(false);
     if (!bad.ok) {

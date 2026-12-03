@@ -11,19 +11,19 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "read", `seating:${id}`);
+  const limited = await checkRateLimit(req, "read", `seating:${id}`);
   if (limited) return limited;
   try {
-    const event = getEvent(id);
+    const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
     // Seating suggestions name real guests — host only.
-    if (!isHostRequest(req, id)) {
+    if (!await isHostRequest(req, id)) {
       return errorResponse(
         "Seating suggestions need the host link — open the dashboard from your host link and try again.",
         403,
       );
     }
-    return json({ suggestions: suggestSeating(id) });
+    return json({ suggestions: await suggestSeating(id) });
   } catch (err) {
     return handleError(err);
   }
@@ -39,19 +39,19 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `swap:${id}`);
+  const limited = await checkRateLimit(req, "import", `swap:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, swapSchema);
   if (!body.ok) return body.response;
   // Swapping two guests' seats is a host action.
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse(
       "Swapping seats needs the host link — open the dashboard from your host link and try again.",
       403,
     );
   }
   try {
-    swapGuestSeats(id, body.data.guestAId, body.data.guestBId);
+    await swapGuestSeats(id, body.data.guestAId, body.data.guestBId);
     return json({ swapped: true });
   } catch (err) {
     return handleError(err);

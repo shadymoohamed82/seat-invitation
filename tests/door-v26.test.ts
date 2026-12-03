@@ -13,30 +13,30 @@ import { stillOutside } from "@/lib/checkin";
 import { confirmBooking, declineInvitation, holdSeat } from "@/lib/booking";
 import { newOperationId } from "@/lib/tokens";
 
-useTempDb();
+await useTempDb();
 
 describe("still-outside list", () => {
   let eventId: string;
 
-  beforeEach(() => {
-    const event = makeEvent(`Door ${Date.now()}-${Math.random()}`);
+  beforeEach(async () => {
+    const event = await makeEvent(`Door ${Date.now()}-${Math.random()}`);
     eventId = event.id;
-    const [confirmed, invited, declined] = saveGuests(eventId, [
+    const [confirmed, invited, declined] = await saveGuests(eventId, [
       { name: "Confirmed Guest", partySize: 2 },
       { name: "Invited Guest", partySize: 1 },
       { name: "Declined Guest", partySize: 1 },
     ]);
     // Confirmed Guest books two seats, then arrives.
-    const seats = listSeats(eventId).filter((s) => s.status === "FREE");
-    holdSeat(confirmed.id, seats[0].id);
-    holdSeat(confirmed.id, seats[1].id);
-    confirmBooking(confirmed.id, "Meat", null);
-    declineInvitation(declined.id);
+    const seats = (await listSeats(eventId)).filter((s) => s.status === "FREE");
+    await holdSeat(confirmed.id, seats[0].id);
+    await holdSeat(confirmed.id, seats[1].id);
+    await confirmBooking(confirmed.id, "Meat", null);
+    await declineInvitation(declined.id);
     void invited;
   });
 
-  it("lists the still-outside guests with table + status, and counts arrivals", () => {
-    const result = stillOutside(eventId);
+  it("lists the still-outside guests with table + status, and counts arrivals", async () => {
+    const result = await stillOutside(eventId);
     expect(result.arrived).toBe(0);
     expect(result.expected).toBe(3); // 2 confirmed + 1 invited people
     expect(result.stillOutside.map((g) => g.guestName)).toEqual([
@@ -52,18 +52,18 @@ describe("still-outside list", () => {
     expect(invited.status).toBe("INVITED");
   });
 
-  it("an arrived guest leaves the list and counts as arrived", () => {
+  it("an arrived guest leaves the list and counts as arrived", async () => {
     // Check the confirmed guest in via their entry code.
-    const guestList = listGuests(eventId);
+    const guestList = await listGuests(eventId);
     const target = guestList.find((g) => g.name === "Confirmed Guest")!;
-    const result = checkIn({
+    const result = await checkIn({
       operationId: newOperationId(),
       code: target.entryCode!,
       scannedAt: new Date().toISOString(),
       eventId,
     });
     expect(result.ok).toBe(true);
-    const after = stillOutside(eventId);
+    const after = await stillOutside(eventId);
     expect(after.arrived).toBe(1);
     expect(after.stillOutside.map((g) => g.guestName)).toEqual(["Invited Guest"]);
   });

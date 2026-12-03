@@ -24,14 +24,14 @@ export async function POST(
   const { token } = await params;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
-  const limited = checkRateLimit(req, "booking", `change:${token}`);
+  const limited = await checkRateLimit(req, "booking", `change:${token}`);
   if (limited) return limited;
   const body = await parseBody(req, changeSchema);
   if (!body.ok) return body.response;
   try {
-    const guest = getGuestByToken(token);
+    const guest = await getGuestByToken(token);
     if (!guest) return errorResponse("Invitation not found", 404);
-    const event = getEvent(guest.eventId);
+    const event = await getEvent(guest.eventId);
     if (!event) return errorResponse("Event not found", 404);
     if (body.data.meal !== null && !event.mealOptions.includes(body.data.meal)) {
       return errorResponse(
@@ -39,7 +39,7 @@ export async function POST(
         400,
       );
     }
-    const result = changeSeatAndMeal(guest.id, body.data.seatIds ?? [], body.data.meal);
+    const result = await changeSeatAndMeal(guest.id, body.data.seatIds ?? [], body.data.meal);
     return json(result);
   } catch (err) {
     return handleError(err);

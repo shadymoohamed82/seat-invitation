@@ -16,32 +16,32 @@ import { DEFAULT_VENUES } from "@/lib/venues";
 describe("toDarkTheme", () => {
   for (const venue of DEFAULT_VENUES) {
     const dark = toDarkTheme(venue.theme);
-    it(`${venue.id}: text reads on the dark background (≥4.5:1)`, () => {
+    it(`${venue.id}: text reads on the dark background (≥4.5:1)`, async () => {
       expect(contrastRatio(dark.ink, dark.bg)).toBeGreaterThanOrEqual(4.5);
     });
-    it(`${venue.id}: muted text reads on a dark surface (≥4.5:1)`, () => {
+    it(`${venue.id}: muted text reads on a dark surface (≥4.5:1)`, async () => {
       expect(contrastRatio(dark.muted, dark.surface)).toBeGreaterThanOrEqual(4.5);
     });
-    it(`${venue.id}: gold accent reads on the dark background (≥3:1)`, () => {
+    it(`${venue.id}: gold accent reads on the dark background (≥3:1)`, async () => {
       expect(contrastRatio(dark.gold, dark.bg)).toBeGreaterThanOrEqual(3);
     });
-    it(`${venue.id}: booked burgundy is distinct from available gold`, () => {
+    it(`${venue.id}: booked burgundy is distinct from available gold`, async () => {
       // Different hues, not just different lightness — a guest must
       // tell them apart at a glance on the map.
       expect(contrastRatio(dark.burgundy, dark.gold)).toBeGreaterThanOrEqual(1.5);
     });
-    it(`${venue.id}: surface is a step lighter than the background`, () => {
+    it(`${venue.id}: surface is a step lighter than the background`, async () => {
       expect(relativeLuminance(dark.surface)).toBeGreaterThan(
         relativeLuminance(dark.bg),
       );
     });
-    it(`${venue.id}: never pure black, never pure white`, () => {
+    it(`${venue.id}: never pure black, never pure white`, async () => {
       expect(dark.bg).not.toBe("#000000");
       expect(dark.ink).not.toBe("#ffffff");
     });
   }
 
-  it("derives from luminance, not from fixed roles: an already-dark venue barely changes", () => {
+  it("derives from luminance, not from fixed roles: an already-dark venue barely changes", async () => {
     const metro = DEFAULT_VENUES.find((v) => v.id === "metropolitan-ballroom")!;
     const dark = toDarkTheme(metro.theme);
     // Metropolitan is already dark in light mode; dark mode must not
@@ -53,7 +53,7 @@ describe("toDarkTheme", () => {
     expect(contrastRatio(dark.ink, dark.bg)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("a custom override theme derives the same way", () => {
+  it("a custom override theme derives the same way", async () => {
     const custom: VenueTheme = {
       bg: "#E8F0E4",
       surface: "#FFFFFF",

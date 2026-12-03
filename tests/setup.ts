@@ -12,12 +12,12 @@ import { ensureVenues } from "@/lib/venues";
 import { createEvent } from "@/lib/events";
 import type { Event } from "@/lib/types";
 
-export function useTempDb(): string {
+export async function useTempDb(): Promise<string> {
   // The vitest setup file may have opened a fallback database in
   // this worker; close it so the DATABASE_PATH below is honoured.
   // (getDb() caches its adapter on first open — without this, the
   // new path would be ignored and test files would share one DB.)
-  closeDb();
+  await closeDb();
   // A temp database is always SQLite, even if the environment
   // carries a DATABASE_URL (openDb prefers DATABASE_URL over the path).
   delete process.env.DATABASE_URL;
@@ -30,13 +30,13 @@ export function useTempDb(): string {
   // run the pending migrations now, so every service call below
   // sees a migrated database. This is the shared migration wiring —
   // no test file migrates on its own.
-  migrateDatabase();
+  await migrateDatabase();
   return file;
 }
 
-export function makeEvent(name = "Test Dinner"): Event {
-  ensureVenues();
-  return createEvent({
+export async function makeEvent(name = "Test Dinner"): Promise<Event> {
+  await ensureVenues();
+  return await createEvent({
     name,
     date: "2027-03-12T19:00:00",
     venueId: "grand-hall",

@@ -69,13 +69,13 @@ function canonical(value: unknown): string {
 }
 
 /** Dump every table. Reads only — safe to run against a live DB. */
-export function dumpDatabase(): BackupFile {
-  const db = getDb();
+export async function dumpDatabase(): Promise<BackupFile> {
+  const db = await getDb();
   const tables: Record<string, Record<string, unknown>[]> = {};
   const counts: Record<string, number> = {};
   for (const table of BACKUP_TABLES) {
     const found = rows<Record<string, unknown>>(
-      db.prepare(`SELECT * FROM ${table}`).all(),
+      await db.prepare(`SELECT * FROM ${table}`).all(),
     );
     // Sort by the first column for a stable checksum.
     found.sort((a, b) => String(Object.values(a)[0] ?? "").localeCompare(String(Object.values(b)[0] ?? "")));
@@ -116,16 +116,16 @@ export interface RestoreReport {
  * run when the target already holds events, unless `force` is set —
  * restoring over live data by accident is the failure this guards.
  */
-export function restoreDatabase(file: BackupFile, opts?: { force?: boolean }): RestoreReport {
+export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean }): Promise<RestoreReport> {
   // A restore target is a scratch database: it may be a fresh empty
   // file, so migrate it first. This is an explicit operator path,
   // not the request path — getDb() fails fast on an unmigrated
   // database. On an already-migrated target this is a no-op.
-  migrateDatabase();
-  const db = getDb();
+  await migrateDatabase();
+  const db = await getDb();
   if (!opts?.force) {
     const existing = rows<{ n: number }>(
-      db.prepare(`SELECT COUNT(*) AS n FROM events`).all(),
+      await db.prepare(`SELECT COUNT(*) AS n FROM events`).all(),
     )[0]?.n ?? 0;
     if (existing > 0) {
       throw new Error(
@@ -133,9 +133,9 @@ export function restoreDatabase(file: BackupFile, opts?: { force?: boolean }): R
       );
     }
   }
-  withTransaction((tx) => {
+  await withTransaction(async (tx) => {
     for (const table of [...BACKUP_TABLES].reverse()) {
-      tx.prepare(`DELETE FROM ${table}`).run();
+      await tx.prepare(`DELETE FROM ${table}`).run();
     }
     for (const table of BACKUP_TABLES) {
       const found = file.tables[table] ?? [];
@@ -151,14 +151,14 @@ export function restoreDatabase(file: BackupFile, opts?: { force?: boolean }): R
           }
         }
         const placeholders = cols.map(() => "?").join(", ");
-        tx.prepare(
+        await tx.prepare(
           `INSERT INTO ${table} (${cols.join(", ")}) VALUES (${placeholders})`,
         ).run(...cols.map((c) => r[c] as unknown));
       }
     }
   });
   // Verify: re-dump the target and compare counts + checksum.
-  const after = dumpDatabase();
+  const after = await dumpDatabase();
   const mismatches: string[] = [];
   for (const table of BACKUP_TABLES) {
     if (after.counts[table] !== file.counts[table]) {

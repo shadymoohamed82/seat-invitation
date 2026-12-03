@@ -16,7 +16,7 @@ export async function generateMetadata({
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
-  const event = getEvent(id);
+  const event = await getEvent(id);
   return {
     title: event
       ? `${event.name} — ${dict.guests}`

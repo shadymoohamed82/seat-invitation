@@ -4881,3 +4881,167 @@ column type is the bug, nothing else.
   `.github/workflows/` file. `rate_limit_hits` drop stays a later
   migration (after the live probe passes). `resend` stays on
   `booking` 20/min (follow-up recommendation stands).
+
+## v2.10 — Architecture round backend wave, Phase 2: async data-layer rewrite (3 December 2026)
+
+Full async rewrite of the data layer as the end state, per
+`research_notes/architecture-round-20261203/proposals/async-data-layer.md`.
+The sync bridge (`src/lib/pg-bridge.ts` — worker thread +
+`Atomics.wait` over a raw `pg` Pool) is DELETED in this phase: the
+proof below is complete and unambiguous, so the bridge goes now
+rather than lingering as dead code.
+
+### What changed
+
+- `src/lib/db.ts` rewritten async: `Statement.run/get/all` return
+  promises; `prepare()` stays synchronous (builds the statement
+  object only); `getDb()/openDb()/closeDb()/withTransaction()/
+  repairLegacyHallLayouts()` all async. SQLite adapter wraps
+  `DatabaseSync` (statements still execute synchronously under the
+  hood, preserving statement atomicity). Pg adapter uses a real `pg`
+  Pool directly (`max: 2` per serverless instance, idle 30s, connect
+  timeout 10s, `pg.types.setTypeParser(20, parseInt)` so COUNT(*)
+  stays a number); static `import pg from "pg"` kept so the lambda
+  bundle includes pg. `translateSqliteToPg` unchanged.
+- Transactions: `AsyncLocalStorage<DbAdapter>` scopes the active tx
+  per async context (a module-level `currentTx` would make a second
+  concurrent `withTransaction` throw "Nested transactions" — a live
+  outage risk). Pg tx checks out one pooled client. SQLite tx is
+  serialised by a promise-chain mutex (one shared connection +
+  `BEGIN IMMEDIATE` would otherwise throw on interleaving). Nested
+  `withTransaction` is still refused explicitly. Known residual
+  limit (local/dev SQLite only): a plain non-tx query from another
+  request can interleave into an open SQLite tx at an await point;
+  booking atomicity is still guarded by the conditional UPDATE +
+  UNIQUE. Production runs pg (own client per tx).
+- Every service, route, page and script converted: `src/lib/`
+  (migrations, rate-limit, api, audit, backup, venues, host-auth,
+  host-recovery, guests, hold-requests, keep-apart, seating-rules,
+  events, booking, checkin, demo, duplicate), all `src/app/` routes
+  + pages, `scripts/` (db-migrate, seed, db-seed-demo,
+  repair-layout, concurrency-test, load-test, verify-screens,
+  verify-v25). `custom-venue.ts` is pure — no conversion needed.
+- `suggestSeating` hand-rewritten: async predicates inside
+  `.some()/.filter()/.find()` are always-truthy Promises (would
+  have seated kept-apart guests together) — replaced with explicit
+  sequential loops; same `.map(async …)` → `await Promise.all(…)`
+  pattern in `listKeepApart`, `listSeatingRules`,
+  `listHoldRequests`.
+- `checkRateLimit` correctness fix found during conversion:
+  `return checkShared(...)` inside try/catch never caught an async
+  rejection — now `return await checkShared(...)`, so the
+  fail-closed / fail-open logic actually runs.
+- `PRAGMA busy_timeout` now set FIRST on SQLite open (before
+  `journal_mode = WAL`): the mode change needs an exclusive lock,
+  and with several processes opening the same file at once one of
+  them lost instantly with no busy handler active yet — the
+  multi-process rate-limit test admitted 13 of a limit-10 (the 3
+  losers fell back to the per-process in-memory limiter). Reproduced
+  in isolation, fixed by the reorder, test green 3× in a row.
+- Real bug found by the real-Postgres proof (see below): 21
+  floating `.run()` calls — `insertTable/insertSeat` in createEvent
+  + both venue-change paths, `insertBooking` in confirmBooking +
+  changeSeatAndMeal, the swap loop, `insertInvite` in deleteEvent,
+  `insert` in saveGuests — fired WITHOUT await inside transactions.
+  On SQLite they look correct (sync execution); on real pg they
+  overlap on the transaction's single client (pg deprecates this,
+  pg 9 will throw), swallow their own errors (a failed write would
+  NOT roll the transaction back), and let COMMIT race them. All 21
+  now awaited. New permanent guard:
+  `scripts/check-floating-promises.ts` (`npm run
+  check:floating-promises`, AST scan of src/ + scripts/) — green.
+- Tests: new `tests/pgmem.ts` (`createPgMemAdapter()` — pg-mem db +
+  Pool + tx hooks emulating rollback, which pg-mem ignores); all 8
+  pg test files converted to it. Bridge tests replaced with 3
+  async-pool tests (lazy `createPgPool`, `max === 2`, concurrent
+  queries on one adapter). The 2 "shared rate limiting (v2.5, B)"
+  tests dropped by the conversion were restored in async form.
+  `expect(() => await F()).toThrow` → `await
+  expect(F()).rejects.toThrow` throughout (sync-throw idiom is dead
+  for async services; pure sync functions keep the old form).
+  Generated `tsx` scripts (rate-limit hammer/migrate,
+  concurrency-test seed/attempt) wrapped in `async main()` —
+  esbuild CJS rejects top-level await.
+- No behaviour change by design: migrations runner (000/002/003/
+  004 + schema_migrations), rate limiting (Postgres atomic counters,
+  BIGINT window_start), demo seed/reset, host secret links +
+  recovery codes, demo explore mode, 3-second polling. No new
+  libraries, no paid services.
+
+### Verification (agent; coordinator verifies live independently)
+
+- `npm test` **651/651 (66 files)** — 652 baseline − 1: the bridge
+  describe went 4 tests → 3 async-pool tests (the 4th tested
+  bridge-only behaviour: ping timeout, module-path resolution,
+  worker startup — no async equivalent exists). The 2 rate-limit
+  tests lost in conversion were restored (26 in postgres.test.ts).
+  `npx tsc --noEmit` clean. `npm run build` green.
+  `npm run check:floating-promises` green.
+- `npm run test:concurrency` **24 attempts → exactly 1 winner, 1
+  booking** (PASS, SQLite).
+- Real-Postgres proof (local Postgres 16, isolated databases —
+  never production, never Neon): `pg-proof.ts` **14/14 checks** on
+  a fresh database — migrations 000+002+003+004 apply,
+  `window_start` is BIGINT in information_schema (the 004 hotfix,
+  proven on a real server for the first time), full service flow
+  (create 120 seats, hold + confirm + meal, 1st/2nd check-in scan
+  same entry time, no double count), rate limit exact (5 allowed,
+  6th refused), throwing transaction genuinely rolls back (pg-mem
+  ignores BEGIN/COMMIT/ROLLBACK — this was unproven until now),
+  duplicateEvent, demo seed + reset, guest round-trip.
+  `pg-race.ts`: **10 separate processes racing one seat on real
+  pg → exactly 1 winner, 1 booking** (PASS).
+- Bridge-vs-async micro-benchmark (same machine, same local
+  Postgres 16, same workload, alternating rounds; 600 READ +
+  300 CLAIM samples each): READ `SELECT COUNT(*)` — bridge mean
+  2.90 ms / p50 0.50 ms vs async mean 0.11 ms / p50 0.08 ms
+  (~26× faster mean, ~6× p50); CLAIM upsert — bridge mean
+  1.93 ms / p50 0.42 ms vs async mean 0.29 ms / p50 0.16 ms
+  (~6.7× faster mean, ~2.6× p50). The bridge mean is dragged by
+  worker-scheduling stalls (p95 8.36 ms vs async 0.29 ms). Honest
+  ceiling: single-machine micro-benchmark, sequential queries,
+  1.5-CPU VM — direction and magnitude are unambiguous.
+- Load test (`scripts/load-test.ts`, local production build,
+  10 users × 1 round hold → confirm, 10/10 ok): SQLite on tmpfs
+  **p50 12 ms, p95 54 ms, max 54 ms** — matches the v2.7 bridge-era
+  baseline (p50 13 ms, p95 61 ms, max 61 ms). Same run with the
+  server DB on this VM's overlay disk measured p50 80 ms: raw
+  `node:sqlite` writes cost ~21 ms there (fsync) vs 0.01 ms reads
+  — a disk property, identical for sync and async code, not a
+  regression. Real local Postgres: **10/10 ok, p50 46–78 ms**
+  (pool max 2 serialises 10 concurrent users; the bridge had a
+  single worker connection, so strictly less parallelism).
+- `npm run verify:screens -- --guest` (light): **PASS** — MAP +
+  LAYOUT CHECKS: no overlapping tables, no overflow, no console
+  errors (EN + AR, 1280 + 390). Dark run (`DARK=1`): **PASS** —
+  same verdict.
+- `/tmp` hygiene (pre-existing, again): the 512 MB tmpfs fills
+  with leaked `seat-test-*` temp DBs mid-run (`ENOSPC` failed 43
+  files in one run); the suite now runs with
+  `TMPDIR=/home/hatch/tmp`. The VM also rebooted mid-round
+  (uptime 26 min when noticed): the earlier `apt-get install
+  postgresql-16` was wiped from system paths and had to be
+  reinstalled from the apt cache. Nothing in `~/workspace` was
+  lost.
+
+### What was NOT done
+
+- Host accounts + auth (Phase 3 — no migrations/001, no sessions,
+  no auth changes). Film/marketing, pricing/business (deferred to
+  the very end). Automatic sending, payments, rooms, drag/stage,
+  realtime, subscriptions, music, template library, post-event
+  value, vision live proof (no GEMINI_API_KEY — integration stays
+  pluggable, honest 503, never a faked vision result), real-camera
+  QR / real phone / live 3D render (only Shady's phone), Sentry
+  stays unwired (built-in logging only). No CRON_SECRET touch, no
+  test data on the live DB, no `.github/workflows/` file.
+- The sustained 5-round load run (one round/minute, ~5.5 min) was
+  not re-run in this phase: the 1-round comparison already matches
+  the baseline and the sustained run mostly measures the rate
+  limiter, which the multi-process exactness tests prove. Re-run
+  before the gig launch if the coordinator wants it.
+- Live Neon proof of the async path is NOT done and is NOT claimed:
+  the proof above is local Postgres 16. The coordinator's live
+  verification after this push (read-only checks + the demo flow)
+  is the remaining live evidence; a Neon staging environment still
+  does not exist.

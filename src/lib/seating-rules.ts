@@ -46,15 +46,15 @@ export interface SeatingRule {
 
 const KINDS: SeatingRuleKind[] = ["must_together", "prefer_near", "must_apart", "vip_near_stage"];
 
-export function addSeatingRule(
+export async function addSeatingRule(
   eventId: string,
   kind: SeatingRuleKind,
   guestAId: string,
   guestBId: string | null,
   note?: string,
-): SeatingRule {
+): Promise<SeatingRule> {
   if (!KINDS.includes(kind)) throw new Error("Unknown seating rule kind.");
-  const a = getGuestById(guestAId);
+  const a = await getGuestById(guestAId);
   if (!a || a.eventId !== eventId) throw new Error("The first guest must belong to this event.");
   let b = null;
   if (kind === "vip_near_stage") {
@@ -62,16 +62,16 @@ export function addSeatingRule(
   } else {
     if (!guestBId) throw new Error("This rule needs two guests.");
     if (guestBId === guestAId) throw new Error("A guest cannot have a seating rule with themselves.");
-    b = getGuestById(guestBId);
+    b = await getGuestById(guestBId);
     if (!b || b.eventId !== eventId) throw new Error("Both guests must belong to this event.");
   }
-  const db = getDb();
+  const db = await getDb();
   // NOTE: `= ?` (not `IS ?`) — a bound parameter after IS is a syntax
   // error on Postgres. guestBId is non-null for every kind checked
   // here; vip_near_stage duplicates are checked by guest alone below.
   const pairWhere = `((guest_a_id = ? AND guest_b_id = ?) OR (guest_a_id = ? AND guest_b_id = ?))`;
   const existing = row<{ id: string }>(
-    db
+    await db
       .prepare(
         `SELECT id FROM seating_rules WHERE event_id = ? AND kind = ? AND ${pairWhere}`,
       )
@@ -80,7 +80,7 @@ export function addSeatingRule(
   if (existing) throw new Error("That seating rule already exists.");
   if (kind === "vip_near_stage") {
     const dup = row<{ id: string }>(
-      db
+      await db
         .prepare(
           `SELECT id FROM seating_rules WHERE event_id = ? AND kind = 'vip_near_stage' AND guest_a_id = ?`,
         )
@@ -92,7 +92,7 @@ export function addSeatingRule(
   if (kind === "must_together" || kind === "must_apart") {
     const opposite = kind === "must_together" ? "must_apart" : "must_together";
     const clash = row<{ id: string }>(
-      db
+      await db
         .prepare(
           `SELECT id FROM seating_rules WHERE event_id = ? AND kind = ? AND ${pairWhere}`,
         )
@@ -105,7 +105,7 @@ export function addSeatingRule(
     }
   }
   const id = newId();
-  db.prepare(
+  await db.prepare(
     `INSERT INTO seating_rules (id, event_id, kind, guest_a_id, guest_b_id, note, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
   ).run(id, eventId, kind, guestAId, guestBId, note?.trim() ? note.trim() : null, nowIso());
@@ -113,7 +113,7 @@ export function addSeatingRule(
   // the two tables in sync at write time so they can never drift.
   if (kind === "must_apart" && guestBId) {
     try {
-      addKeepApart(eventId, guestAId, guestBId);
+      await addKeepApart(eventId, guestAId, guestBId);
     } catch {
       // A keep-apart row may already exist (added before this rule
       // table existed) — the rule is still valid; enforcement reads
@@ -132,53 +132,54 @@ export function addSeatingRule(
   };
 }
 
-export function removeSeatingRule(eventId: string, ruleId: string): boolean {
-  const db = getDb();
+export async function removeSeatingRule(eventId: string, ruleId: string): Promise<boolean> {
+  const db = await getDb();
   const found = row<{ kind: string; guest_a_id: string; guest_b_id: string | null }>(
-    db.prepare(`SELECT kind, guest_a_id, guest_b_id FROM seating_rules WHERE id = ? AND event_id = ?`).get(ruleId, eventId),
+    await db.prepare(`SELECT kind, guest_a_id, guest_b_id FROM seating_rules WHERE id = ? AND event_id = ?`).get(ruleId, eventId),
   );
   if (!found) return false;
-  db.prepare(`DELETE FROM seating_rules WHERE id = ? AND event_id = ?`).run(ruleId, eventId);
+  await db.prepare(`DELETE FROM seating_rules WHERE id = ? AND event_id = ?`).run(ruleId, eventId);
   if (found.kind === "must_apart" && found.guest_b_id) {
     // Remove the paired keep-apart row (if one exists for this pair).
-    for (const r of listKeepApart(eventId)) {
+    for (const r of await listKeepApart(eventId)) {
       if (
         (r.guestAId === found.guest_a_id && r.guestBId === found.guest_b_id) ||
         (r.guestAId === found.guest_b_id && r.guestBId === found.guest_a_id)
       ) {
-        removeKeepApart(eventId, r.id);
+        await removeKeepApart(eventId, r.id);
       }
     }
   }
   return true;
 }
 
-export function listSeatingRules(eventId: string): SeatingRule[] {
-  return rows<Record<string, unknown>>(
-    getDb()
-      .prepare(`SELECT * FROM seating_rules WHERE event_id = ? ORDER BY created_at`)
+export async function listSeatingRules(eventId: string): Promise<SeatingRule[]> {
+  const found = rows<Record<string, unknown>>(
+    await (await getDb()).prepare(`SELECT * FROM seating_rules WHERE event_id = ? ORDER BY created_at`)
       .all(eventId),
-  ).map((r) => {
-    const a = getGuestById(r.guest_a_id as string);
-    const b = r.guest_b_id ? getGuestById(r.guest_b_id as string) : null;
-    return {
-      id: r.id as string,
-      eventId: r.event_id as string,
-      kind: r.kind as SeatingRuleKind,
-      guestAId: r.guest_a_id as string,
-      guestAName: a?.name ?? "Removed guest",
-      guestBId: (r.guest_b_id as string | null) ?? null,
-      guestBName: b?.name ?? null,
-      note: (r.note as string | null) ?? null,
-    };
-  });
+  );
+  return await Promise.all(
+    found.map(async (r) => {
+      const a = await getGuestById(r.guest_a_id as string);
+      const b = r.guest_b_id ? await getGuestById(r.guest_b_id as string) : null;
+      return {
+        id: r.id as string,
+        eventId: r.event_id as string,
+        kind: r.kind as SeatingRuleKind,
+        guestAId: r.guest_a_id as string,
+        guestAName: a?.name ?? "Removed guest",
+        guestBId: (r.guest_b_id as string | null) ?? null,
+        guestBName: b?.name ?? null,
+        note: (r.note as string | null) ?? null,
+      };
+    }),
+  );
 }
 
 /** The guests `guestId` must sit WITH, in this event (must_together, both directions). */
-export function mustSitWith(eventId: string, guestId: string): string[] {
+export async function mustSitWith(eventId: string, guestId: string): Promise<string[]> {
   const found = rows<{ other: string }>(
-    getDb()
-      .prepare(
+    await (await getDb()).prepare(
         `SELECT guest_b_id AS other FROM seating_rules WHERE event_id = ? AND kind = 'must_together' AND guest_a_id = ?
          UNION SELECT guest_a_id AS other FROM seating_rules WHERE event_id = ? AND kind = 'must_together' AND guest_b_id = ?`,
       )
@@ -206,12 +207,12 @@ export interface RuleWarning {
  * time, so this should not happen) surface here as hard warnings
  * rather than silently passing.
  */
-export function evaluateSeatingRules(eventId: string): RuleWarning[] {
-  const rules = listSeatingRules(eventId);
+export async function evaluateSeatingRules(eventId: string): Promise<RuleWarning[]> {
+  const rules = await listSeatingRules(eventId);
   if (rules.length === 0) return [];
   const warnings: RuleWarning[] = [];
   // Where each guest sits (booked seat → table label + row order).
-  const tables = listTablesWithSeats(eventId);
+  const tables = await listTablesWithSeats(eventId);
   const tableOfGuest = new Map<string, string>();
   const tableOrder = new Map<string, number>();
   tables.forEach((t, i) => {

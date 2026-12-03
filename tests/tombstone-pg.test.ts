@@ -11,41 +11,37 @@
  */
 import { createRequire } from "node:module";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { __setDbForTests, closeDb, createPgAdapter } from "@/lib/db";
-import { createSyncPgClient } from "@/lib/pg-bridge";
+import { __setDbForTests, closeDb } from "@/lib/db";
+import { createPgMemAdapter } from "./pgmem";
 import { createEvent, deleteEvent, getDeletedEvent, getDeletedEventByToken, listSeats } from "@/lib/events";
 import { saveGuests } from "@/lib/guests";
 import { holdSeat, confirmBooking } from "@/lib/booking";
 
 const require = createRequire(import.meta.url);
 
-beforeAll(() => {
-  const bridge = createSyncPgClient({
-    mode: "pgmem",
-    pgMemModulePath: require.resolve("pg-mem"),
-  });
-  __setDbForTests(createPgAdapter(bridge));
+beforeAll(async () => {
+  await __setDbForTests(await createPgMemAdapter());
 });
 
-afterAll(() => {
-  closeDb();
+afterAll(async () => {
+  await closeDb();
 });
 
 describe("deleteEvent tombstones on the Postgres path", () => {
-  it("deletes a booked event and writes both tombstones", () => {
-    const event = createEvent({
+  it("deletes a booked event and writes both tombstones", async () => {
+    const event = await createEvent({
       name: `Pg Tombstone ${Date.now()}`,
       date: "2027-03-12T19:00:00",
       venueId: "grand-hall",
     });
-    const [guest] = saveGuests(event.id, [{ name: "Pg Guest", partySize: 1 }]);
-    holdSeat(guest.id, listSeats(event.id)[0].id);
-    confirmBooking(guest.id, "Meat", null);
-    expect(deleteEvent(event.id)).toBe(true);
-    expect(getDeletedEvent(event.id)?.eventName).toBe(event.name);
-    expect(getDeletedEventByToken(guest.token!)?.eventId).toBe(event.id);
+    const [guest] = await saveGuests(event.id, [{ name: "Pg Guest", partySize: 1 }]);
+    await holdSeat(guest.id, (await listSeats(event.id))[0].id);
+    await confirmBooking(guest.id, "Meat", null);
+    expect(await deleteEvent(event.id)).toBe(true);
+    expect((await getDeletedEvent(event.id))?.eventName).toBe(event.name);
+    expect((await getDeletedEventByToken(guest.token!))?.eventId).toBe(event.id);
     // Second delete: no event, tombstone intact.
-    expect(deleteEvent(event.id)).toBe(false);
-    expect(getDeletedEvent(event.id)?.eventName).toBe(event.name);
+    expect(await deleteEvent(event.id)).toBe(false);
+    expect((await getDeletedEvent(event.id))?.eventName).toBe(event.name);
   });
 });

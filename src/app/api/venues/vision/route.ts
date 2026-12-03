@@ -21,7 +21,7 @@ const visionSchema = z.object({
  * it costs per photo.
  */
 export async function POST(req: NextRequest) {
-  const limited = checkRateLimit(req, "import", "vision");
+  const limited = await checkRateLimit(req, "import", "vision");
   if (limited) return limited;
   const body = await parseBody(req, visionSchema);
   if (!body.ok) return body.response;

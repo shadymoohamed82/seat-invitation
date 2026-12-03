@@ -19,7 +19,7 @@ import type { HallSpec } from "@/lib/parse-venue";
 import { POST } from "@/app/api/events/route";
 import { useTempDb } from "./setup";
 
-useTempDb();
+await useTempDb();
 
 const base = (over: Partial<HallSpec>): HallSpec => ({
   roundTables: 8,
@@ -45,33 +45,33 @@ function draws(spec: HallSpec) {
 }
 
 describe("big round halls", () => {
-  it("20 round tables × 8 seats draws (was rejected)", () => {
-    const tables = draws(base({ roundTables: 20, seatsPerRound: 8 }));
+  it("20 round tables × 8 seats draws (was rejected)", async () => {
+    const tables = await draws(base({ roundTables: 20, seatsPerRound: 8 }));
     expect(tables).toHaveLength(20);
     expect(tables.reduce((n, t) => n + t.seats, 0)).toBe(160);
   });
 
-  it("30 round tables × 10 seats draws — the 300-seat cap is real", () => {
-    const tables = draws(base({ roundTables: 30, seatsPerRound: 10 }));
+  it("30 round tables × 10 seats draws — the 300-seat cap is real", async () => {
+    const tables = await draws(base({ roundTables: 30, seatsPerRound: 10 }));
     expect(tables).toHaveLength(30);
     expect(tables.reduce((n, t) => n + t.seats, 0)).toBe(300);
     // Compact tables: drawn smaller, so five columns × six rows fit.
     expect(tables.every((t) => t.scale === 0.7)).toBe(true);
   });
 
-  it("16 round tables × 12 still draws at full size", () => {
-    const tables = draws(base({ roundTables: 16, seatsPerRound: 12 }));
+  it("16 round tables × 12 still draws at full size", async () => {
+    const tables = await draws(base({ roundTables: 16, seatsPerRound: 12 }));
     expect(tables.every((t) => t.scale === undefined)).toBe(true);
     expect(tables.reduce((n, t) => n + t.seats, 0)).toBe(192);
   });
 
-  it("31 round tables is refused with the cap, not a draw failure", () => {
+  it("31 round tables is refused with the cap, not a draw failure", async () => {
     expect(validateHallSpec(base({ roundTables: 31 }))).toEqual([
       expect.stringContaining("between 0 and 30"),
     ]);
   });
 
-  it("301 seats is refused with the seat cap", () => {
+  it("301 seats is refused with the seat cap", async () => {
     expect(
       validateHallSpec(base({ roundTables: 25, seatsPerRound: 12, longTables: 1, seatsPerLong: 6 })),
     ).toEqual(expect.arrayContaining([expect.stringContaining("up to 300 seats")]));
@@ -79,57 +79,57 @@ describe("big round halls", () => {
 });
 
 describe("mixed round + long tables", () => {
-  it("8 round + 2 long × 8 draws (was rejected: long tables needed 10+ seats)", () => {
-    const tables = draws(base({ roundTables: 8, longTables: 2, seatsPerLong: 8 }));
+  it("8 round + 2 long × 8 draws (was rejected: long tables needed 10+ seats)", async () => {
+    const tables = await draws(base({ roundTables: 8, longTables: 2, seatsPerLong: 8 }));
     expect(tables.filter((t) => t.kind === "long")).toHaveLength(2);
     expect(tables.reduce((n, t) => n + t.seats, 0)).toBe(8 * 10 + 2 * 8);
   });
 
-  it("8 round + 3 long × 10 draws — long tables stack two per side", () => {
-    const tables = draws(base({ roundTables: 8, longTables: 3, seatsPerLong: 10 }));
+  it("8 round + 3 long × 10 draws — long tables stack two per side", async () => {
+    const tables = await draws(base({ roundTables: 8, longTables: 3, seatsPerLong: 10 }));
     const longs = tables.filter((t) => t.kind === "long");
     expect(longs).toHaveLength(3);
     expect(new Set(longs.map((t) => t.x))).toEqual(new Set([6.5, 93.5]));
   });
 
-  it("6 round + 3 long × 12 draws", () => {
-    const tables = draws(base({ roundTables: 6, longTables: 3, seatsPerLong: 12 }));
+  it("6 round + 3 long × 12 draws", async () => {
+    const tables = await draws(base({ roundTables: 6, longTables: 3, seatsPerLong: 12 }));
     expect(tables.reduce((n, t) => n + t.seats, 0)).toBe(6 * 10 + 3 * 12);
   });
 
-  it("10 round + 1 long draws — the long table lies along the bottom", () => {
-    const tables = draws(base({ roundTables: 10, longTables: 1, seatsPerLong: 12 }));
+  it("10 round + 1 long draws — the long table lies along the bottom", async () => {
+    const tables = await draws(base({ roundTables: 10, longTables: 1, seatsPerLong: 12 }));
     const longs = tables.filter((t) => t.kind === "long");
     expect(longs).toHaveLength(1);
     expect(longs[0].orient).toBe("h");
     expect(longs[0].y).toBe(89);
   });
 
-  it("12 round × 8 + 2 long is refused WITH the reason", () => {
+  it("12 round × 8 + 2 long is refused WITH the reason", async () => {
     const problems = validateHallSpec(base({ roundTables: 12, seatsPerRound: 8, longTables: 2, seatsPerLong: 8 }));
     expect(problems).toHaveLength(1);
     expect(problems[0]).toMatch(/Only one long table fits beside 9 to 16 round tables/);
     expect(longTablePlacement(12, 2)).toBe("none");
   });
 
-  it("17+ round tables cannot take a long table — the reason says so", () => {
+  it("17+ round tables cannot take a long table — the reason says so", async () => {
     const problems = validateHallSpec(base({ roundTables: 20, longTables: 1 }));
     expect(problems[0]).toMatch(/do not fit beside 17 or more round tables/);
   });
 
-  it("two 20-seat long tables on one side are too tall — the reason says so", () => {
+  it("two 20-seat long tables on one side are too tall — the reason says so", async () => {
     const problems = validateHallSpec(base({ roundTables: 4, longTables: 4, seatsPerLong: 20 }));
     expect(problems[0]).toMatch(/too tall to stack/);
   });
 
-  it("4 long × 10 seats draws (two per side)", () => {
-    const tables = draws(base({ roundTables: 8, longTables: 4, seatsPerLong: 10 }));
+  it("4 long × 10 seats draws (two per side)", async () => {
+    const tables = await draws(base({ roundTables: 8, longTables: 4, seatsPerLong: 10 }));
     expect(tables.filter((t) => t.kind === "long")).toHaveLength(4);
   });
 });
 
 describe("dance floor resolution", () => {
-  it("a dance floor that does not fit comes back with HOW to get it", () => {
+  it("a dance floor that does not fit comes back with HOW to get it", async () => {
     const { danceFloor, notes, danceFloorFix } = generateLayout(
       base({ roundTables: 12, danceFloor: true }),
     );
@@ -153,11 +153,11 @@ describe("dance floor resolution", () => {
     });
   });
 
-  it("turning the dance floor off keeps it off", () => {
+  it("turning the dance floor off keeps it off", async () => {
     expect(generateLayout(base({ roundTables: 8, danceFloor: false })).danceFloor).toBe(false);
   });
 
-  it("a generated layout still passes the strict gate", () => {
+  it("a generated layout still passes the strict gate", async () => {
     const { tables } = generateLayout(
       base({ roundTables: 25, seatsPerRound: 12, danceFloor: true }),
     );

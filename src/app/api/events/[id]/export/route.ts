@@ -14,18 +14,18 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "read", `export:${id}`);
+  const limited = await checkRateLimit(req, "read", `export:${id}`);
   if (limited) return limited;
   try {
-    const event = getEvent(id);
+    const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
-    if (!isHostRequest(req, id)) {
+    if (!await isHostRequest(req, id)) {
       return errorResponse(
         "Exporting the guest list needs the host link — open the dashboard from your host link and try again.",
         403,
       );
     }
-    const csv = buildGuestCsv(id);
+    const csv = await buildGuestCsv(id);
     const safeName = event.name.replace(/[^A-Za-z0-9-_]+/g, "-").slice(0, 60) || "guests";
     return new Response(csv, {
       status: 200,

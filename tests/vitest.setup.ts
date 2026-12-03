@@ -25,4 +25,4 @@ const file = path.join(
   "test.db",
 );
 process.env.DATABASE_PATH = file;
-migrateDatabase();
+await migrateDatabase();

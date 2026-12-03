@@ -66,49 +66,49 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "read", `event:${id}`);
+  const limited = await checkRateLimit(req, "read", `event:${id}`);
   if (limited) return limited;
   try {
-    const event = getEvent(id);
+    const event = await getEvent(id);
     if (!event) {
       // v2.4 (item 5): a host opening a dashboard link for an event
       // they already deleted hears that it was deleted (410), not a
       // bare 404 — the Dashboard renders the deleted screen from it.
-      const tombstone = getDeletedEvent(id);
+      const tombstone = await getDeletedEvent(id);
       if (tombstone) return eventDeletedResponse(tombstone.eventName);
       return errorResponse("Event not found", 404);
     }
-    sweepExpiredHolds(id);
-    const venue = getVenue(event.venueId);
+    await sweepExpiredHolds(id);
+    const venue = await getVenue(event.venueId);
     // The map itself (tables + seats) is public — the guest invitation
     // shows it. Guest names, stats and the host flag are host-only:
     // without a valid host secret they are never in the response.
-    const host = isHostRequest(req, id);
+    const host = await isHostRequest(req, id);
     return json({
       event: publicEvent(event),
       venue,
-      tables: listTablesWithSeats(id),
-      seats: listSeats(id),
-      stats: host ? eventStats(id) : null,
-      guests: host ? listGuests(id) : [],
+      tables: await listTablesWithSeats(id),
+      seats: await listSeats(id),
+      stats: host ? await eventStats(id) : null,
+      guests: host ? await listGuests(id) : [],
       // v2.6: host-only extras — keep-apart rules, link-resend
       // requests and the deputy, for the dashboard. Never in the
       // public (non-host) response.
-      keepApart: host ? listKeepApart(id) : [],
+      keepApart: host ? await listKeepApart(id) : [],
       // v2.7: seating rules + their evaluation, host-only.
-      seatingRules: host ? listSeatingRules(id) : [],
-      ruleWarnings: host ? evaluateSeatingRules(id) : [],
-      resends: host ? listLinkResends(id) : [],
-      deputy: host ? getDeputy(id) : null,
+      seatingRules: host ? await listSeatingRules(id) : [],
+      ruleWarnings: host ? await evaluateSeatingRules(id) : [],
+      resends: host ? await listLinkResends(id) : [],
+      deputy: host ? await getDeputy(id) : null,
       host,
-      layoutLocked: isVenueLayoutLocked(id),
+      layoutLocked: await isVenueLayoutLocked(id),
       // v2.5 (B): the door page needs to know a PIN is set (never the
       // PIN itself) so it can ask for it before any code works.
       doorPinSet: event.doorPin !== null,
       // Whether the event has a host link at all (harmless to reveal —
       // the gate needs it to offer "create a host link" for legacy
       // events instead of "paste your link").
-      hasHostSecret: getHostSecretHash(id) !== null,
+      hasHostSecret: await getHostSecretHash(id) !== null,
     });
   } catch (err) {
     return handleError(err);
@@ -120,19 +120,19 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `event:${id}`);
+  const limited = await checkRateLimit(req, "import", `event:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, settingsSchema);
   if (!body.ok) return body.response;
   // Changing settings is a host action: no valid host secret, no change.
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse(
       "This change needs the host link — open the dashboard from your host link and try again.",
       403,
     );
   }
   try {
-    const current = getEvent(id);
+    const current = await getEvent(id);
     if (!current) return errorResponse("Event not found", 404);
     // v2.5 (A9): deleting a meal option guests already chose silently
     // removed them from the meal counts. Now the server refuses
@@ -142,7 +142,7 @@ export async function PATCH(
         (m) => !body.data.mealOptions!.includes(m),
       );
       if (removed.length > 0 && !body.data.confirmMealRemoval) {
-        const counts = mealBookingCounts(id);
+        const counts = await mealBookingCounts(id);
         const affected = removed.filter((m) => (counts[m] ?? 0) > 0);
         if (affected.length > 0) {
           const detail = affected
@@ -162,13 +162,13 @@ export async function PATCH(
     const { confirmMealRemoval: _confirm, numbersDeadline, ...patch } = body.data;
     // v2.7: the audit trail records WHO changed settings (host or
     // deputy), never the secret that proved it.
-    const actor = hostRole(req, id) ?? "host";
-    let event = updateEventSettings(id, patch, actor);
+    const actor = await hostRole(req, id) ?? "host";
+    let event = await updateEventSettings(id, patch, actor);
     // v2.6 (P1-4): moving the deadline names the confirmed guests
     // it affects, so Settings can warn specifically.
     let affectedGuests: { guestId: string; guestName: string }[] | undefined;
     if (numbersDeadline !== undefined) {
-      const moved = setNumbersDeadline(id, numbersDeadline, actor);
+      const moved = await setNumbersDeadline(id, numbersDeadline, actor);
       event = moved.event;
       affectedGuests = moved.affected;
     }
@@ -183,28 +183,28 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `event:${id}`);
+  const limited = await checkRateLimit(req, "import", `event:${id}`);
   if (limited) return limited;
   // Existence first (the GET route already reveals it with a 404),
   // then the host gate: a missing event is 404, an existing event
   // without a valid secret is 403. An already-deleted event is 410 —
   // the tombstone outlives the event (v2.4, item 5).
-  if (!getEvent(id)) {
-    const tombstone = getDeletedEvent(id);
+  if (!await getEvent(id)) {
+    const tombstone = await getDeletedEvent(id);
     if (tombstone) return eventDeletedResponse(tombstone.eventName);
     return errorResponse("Event not found", 404);
   }
   // Deleting is a host action: no valid host secret, no delete. The
   // demo event is deletable in explore mode (v2.2 — isHostRequest
   // returns true for it); the seed re-creates it when it is missing.
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse(
       "Deleting an event needs the host link — open the dashboard from your host link and try again.",
       403,
     );
   }
   try {
-    if (!deleteEvent(id)) return errorResponse("Event not found", 404);
+    if (!await deleteEvent(id)) return errorResponse("Event not found", 404);
     return json({ ok: true });
   } catch (err) {
     return handleError(err);

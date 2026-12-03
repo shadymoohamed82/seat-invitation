@@ -15,18 +15,18 @@ import { listSeats, updateEventSettings } from "@/lib/events";
 import { newOperationId } from "@/lib/tokens";
 import { POST as checkInRoute } from "@/app/api/checkin/route";
 
-useTempDb();
+await useTempDb();
 
-function confirmedGuest(eventId: string, name = "Guest") {
-  const [guest] = saveGuests(eventId, [{ name, partySize: 1 }]);
-  const seat = listSeats(eventId).find((s) => s.status === "FREE")!;
-  holdSeat(guest.id, seat.id);
-  confirmBooking(guest.id, "Meat", null);
+async function confirmedGuest(eventId: string, name = "Guest") {
+  const [guest] = await saveGuests(eventId, [{ name, partySize: 1 }]);
+  const seat = (await listSeats(eventId)).find((s) => s.status === "FREE")!;
+  await holdSeat(guest.id, seat.id);
+  await confirmBooking(guest.id, "Meat", null);
   return guest;
 }
 
 describe("entry-code format (A7)", () => {
-  it("real codes pass, strange strings do not", () => {
+  it("real codes pass, strange strings do not", async () => {
     expect(isEntryCodeFormat("QW-XR95-PP")).toBe(true);
     expect(isEntryCodeFormat("qw-xr95-pp")).toBe(true);
     expect(isEntryCodeFormat("QW@XR95#PP")).toBe(false);
@@ -53,8 +53,8 @@ describe("entry-code format (A7)", () => {
 });
 
 describe("sync clears permanently rejected scans (A7)", () => {
-  it("an unknown code is removed from the outbox result, not kept forever", () => {
-    const { accepted, rejected } = syncCheckIns([
+  it("an unknown code is removed from the outbox result, not kept forever", async () => {
+    const { accepted, rejected } = await syncCheckIns([
       { operationId: newOperationId(), code: "ML-XXXX-XX", scannedAt: new Date().toISOString() },
     ]);
     expect(accepted).toHaveLength(0);
@@ -63,10 +63,10 @@ describe("sync clears permanently rejected scans (A7)", () => {
     expect(rejected[0].error).toBe("NOT_FOUND");
   });
 
-  it("an unconfirmed guest's scan is permanently rejected too", () => {
-    const event = makeEvent(`Sync unconfirmed ${Date.now()}`);
-    const [pending] = saveGuests(event.id, [{ name: "Pending", partySize: 1 }]);
-    const { rejected } = syncCheckIns([
+  it("an unconfirmed guest's scan is permanently rejected too", async () => {
+    const event = await makeEvent(`Sync unconfirmed ${Date.now()}`);
+    const [pending] = await saveGuests(event.id, [{ name: "Pending", partySize: 1 }]);
+    const { rejected } = await syncCheckIns([
       {
         operationId: newOperationId(),
         code: pending.entryCode!,
@@ -78,12 +78,12 @@ describe("sync clears permanently rejected scans (A7)", () => {
     expect(rejected[0].error).toBe("NOT_CONFIRMED");
   });
 
-  it("a VIP whose seat the host already booked is let in — the host confirmed that booking", () => {
-    const event = makeEvent(`Door VIP ${Date.now()}`);
-    const [vip] = saveGuests(event.id, [{ name: "VIP Guest", partySize: 1 }]);
-    const seat = listSeats(event.id)[0];
-    assignSeatToGuest(event.id, vip.id, seat.id);
-    const result = checkIn({
+  it("a VIP whose seat the host already booked is let in — the host confirmed that booking", async () => {
+    const event = await makeEvent(`Door VIP ${Date.now()}`);
+    const [vip] = await saveGuests(event.id, [{ name: "VIP Guest", partySize: 1 }]);
+    const seat = (await listSeats(event.id))[0];
+    await assignSeatToGuest(event.id, vip.id, seat.id);
+    const result = await checkIn({
       operationId: newOperationId(),
       code: vip.entryCode!,
       scannedAt: new Date().toISOString(),
@@ -94,8 +94,8 @@ describe("sync clears permanently rejected scans (A7)", () => {
 
 describe("door PIN (B)", () => {
   it("off by default: a scoped scan works without a PIN", async () => {
-    const event = makeEvent(`PIN off ${Date.now()}`);
-    const guest = confirmedGuest(event.id);
+    const event = await makeEvent(`PIN off ${Date.now()}`);
+    const guest = await confirmedGuest(event.id);
     const req = new NextRequest("http://localhost/api/checkin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -111,9 +111,9 @@ describe("door PIN (B)", () => {
   });
 
   it("when set, the wrong PIN is 403 and the right PIN lets the guest in", async () => {
-    const event = makeEvent(`PIN on ${Date.now()}`);
-    updateEventSettings(event.id, { doorPin: "2468" });
-    const guest = confirmedGuest(event.id);
+    const event = await makeEvent(`PIN on ${Date.now()}`);
+    await updateEventSettings(event.id, { doorPin: "2468" });
+    const guest = await confirmedGuest(event.id);
     const post = (pin?: string) =>
       checkInRoute(
         new NextRequest("http://localhost/api/checkin", {
@@ -134,10 +134,10 @@ describe("door PIN (B)", () => {
   });
 
   it("clearing the PIN turns the check off again", async () => {
-    const event = makeEvent(`PIN clear ${Date.now()}`);
-    updateEventSettings(event.id, { doorPin: "2468" });
-    updateEventSettings(event.id, { doorPin: null });
-    const guest = confirmedGuest(event.id);
+    const event = await makeEvent(`PIN clear ${Date.now()}`);
+    await updateEventSettings(event.id, { doorPin: "2468" });
+    await updateEventSettings(event.id, { doorPin: null });
+    const guest = await confirmedGuest(event.id);
     const res = await checkInRoute(
       new NextRequest("http://localhost/api/checkin", {
         method: "POST",
@@ -156,8 +156,8 @@ describe("door PIN (B)", () => {
 
 describe("attempt limit (B)", () => {
   it("the 60/min check-in limit answers 429 with a Retry-After", async () => {
-    const event = makeEvent(`Limit ${Date.now()}`);
-    const guest = confirmedGuest(event.id);
+    const event = await makeEvent(`Limit ${Date.now()}`);
+    const guest = await confirmedGuest(event.id);
     let lastStatus = 200;
     let saw429 = false;
     for (let i = 0; i < 65; i++) {

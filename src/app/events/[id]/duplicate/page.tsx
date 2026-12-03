@@ -19,7 +19,7 @@ export async function generateMetadata({
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
-  const event = getEvent(id);
+  const event = await getEvent(id);
   return {
     title: event
       ? `${event.name} — ${dict.duplicateEvent}`
@@ -34,9 +34,9 @@ export default async function DuplicatePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const event = getEvent(id);
+  const event = await getEvent(id);
   if (!event) notFound();
-  const venue = getVenue(event.venueId);
-  const guests = listGuests(id);
+  const venue = await getVenue(event.venueId);
+  const guests = await listGuests(id);
   return <DuplicateForm event={publicEvent(event)} venue={venue} guestCount={guests.length} />;
 }

@@ -6,14 +6,14 @@ import { confirmBooking, holdSeat } from "@/lib/booking";
 import { listSeats } from "@/lib/events";
 import { newOperationId } from "@/lib/tokens";
 
-useTempDb();
+await useTempDb();
 
 /** A guest must CONFIRM before the door lets them in (v2.5, A6) —
  * so the shared setup holds one seat and confirms it. */
-function confirmGuest(eventId: string, guestId: string): void {
-  const seat = listSeats(eventId).find((s) => s.status === "FREE")!;
-  holdSeat(guestId, seat.id);
-  confirmBooking(guestId, "Meat", null);
+async function confirmGuest(eventId: string, guestId: string): Promise<void> {
+  const seat = (await listSeats(eventId)).find((s) => s.status === "FREE")!;
+  await holdSeat(guestId, seat.id);
+  await confirmBooking(guestId, "Meat", null);
 }
 
 describe("check-in idempotency", () => {
@@ -21,18 +21,18 @@ describe("check-in idempotency", () => {
   let guestId: string;
   let code: string;
 
-  beforeEach(() => {
-    const event = makeEvent(`Check-in ${Date.now()}-${Math.random()}`);
+  beforeEach(async () => {
+    const event = await makeEvent(`Check-in ${Date.now()}-${Math.random()}`);
     eventId = event.id;
-    const [guest] = saveGuests(eventId, [{ name: "Arriving Guest", partySize: 1 }]);
+    const [guest] = await saveGuests(eventId, [{ name: "Arriving Guest", partySize: 1 }]);
     guestId = guest.id;
     code = guest.entryCode!;
-    confirmGuest(eventId, guestId);
+    await confirmGuest(eventId, guestId);
   });
 
-  it("an unconfirmed guest is refused with no confirmed booking", () => {
-    const [pending] = saveGuests(eventId, [{ name: "Not Yet", partySize: 1 }]);
-    const result = checkIn({
+  it("an unconfirmed guest is refused with no confirmed booking", async () => {
+    const [pending] = await saveGuests(eventId, [{ name: "Not Yet", partySize: 1 }]);
+    const result = await checkIn({
       operationId: newOperationId(),
       code: pending.entryCode!,
       scannedAt: "2027-03-12T19:02:00.000Z",
@@ -44,9 +44,9 @@ describe("check-in idempotency", () => {
     }
   });
 
-  it("first scan enters the guest and records the scan time", () => {
+  it("first scan enters the guest and records the scan time", async () => {
     const scannedAt = "2027-03-12T19:02:00.000Z";
-    const result = checkIn({ operationId: newOperationId(), code, scannedAt });
+    const result = await checkIn({ operationId: newOperationId(), code, scannedAt });
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.enteredAt).toBe(scannedAt);
@@ -55,13 +55,13 @@ describe("check-in idempotency", () => {
     }
   });
 
-  it("second scan returns the ORIGINAL entry time and never double-counts", () => {
-    const first = checkIn({
+  it("second scan returns the ORIGINAL entry time and never double-counts", async () => {
+    const first = await checkIn({
       operationId: newOperationId(),
       code,
       scannedAt: "2027-03-12T19:02:00.000Z",
     });
-    const second = checkIn({
+    const second = await checkIn({
       operationId: newOperationId(),
       code,
       scannedAt: "2027-03-12T19:05:00.000Z",
@@ -73,10 +73,10 @@ describe("check-in idempotency", () => {
     }
   });
 
-  it("replaying the same operation id is a no-op returning the stored entry", () => {
+  it("replaying the same operation id is a no-op returning the stored entry", async () => {
     const operationId = newOperationId();
-    const first = checkIn({ operationId, code, scannedAt: "2027-03-12T19:02:00.000Z" });
-    const replay = checkIn({ operationId, code, scannedAt: "2027-03-12T19:02:00.000Z" });
+    const first = await checkIn({ operationId, code, scannedAt: "2027-03-12T19:02:00.000Z" });
+    const replay = await checkIn({ operationId, code, scannedAt: "2027-03-12T19:02:00.000Z" });
     expect(first.ok && replay.ok).toBe(true);
     if (first.ok && replay.ok) {
       // Same entry time, same guest — the replay did not create a second entry.
@@ -86,8 +86,8 @@ describe("check-in idempotency", () => {
     }
   });
 
-  it("an unknown code is rejected", () => {
-    const result = checkIn({
+  it("an unknown code is rejected", async () => {
+    const result = await checkIn({
       operationId: newOperationId(),
       code: "ML-XXXX-XX",
       scannedAt: new Date().toISOString(),
@@ -95,8 +95,8 @@ describe("check-in idempotency", () => {
     expect(result.ok).toBe(false);
   });
 
-  it("batch sync reports per-event results, not all-or-nothing", () => {
-    const { accepted, rejected } = syncCheckIns([
+  it("batch sync reports per-event results, not all-or-nothing", async () => {
+    const { accepted, rejected } = await syncCheckIns([
       { operationId: newOperationId(), code, scannedAt: "2027-03-12T19:02:00.000Z" },
       { operationId: newOperationId(), code: "ML-XXXX-XX", scannedAt: "2027-03-12T19:03:00.000Z" },
       { operationId: newOperationId(), code, scannedAt: "2027-03-12T19:04:00.000Z" },
@@ -108,12 +108,12 @@ describe("check-in idempotency", () => {
 });
 
 describe("event-scoped check-in (v1.4)", () => {
-  it("a scoped scan only works for its own event's codes", () => {
-    const eventA = makeEvent(`Door A ${Date.now()}-${Math.random()}`);
-    const eventB = makeEvent(`Door B ${Date.now()}-${Math.random()}`);
-    const [guestA] = saveGuests(eventA.id, [{ name: "Guest A", partySize: 1 }]);
-    confirmGuest(eventA.id, guestA.id);
-    const wrong = checkIn({
+  it("a scoped scan only works for its own event's codes", async () => {
+    const eventA = await makeEvent(`Door A ${Date.now()}-${Math.random()}`);
+    const eventB = await makeEvent(`Door B ${Date.now()}-${Math.random()}`);
+    const [guestA] = await saveGuests(eventA.id, [{ name: "Guest A", partySize: 1 }]);
+    await confirmGuest(eventA.id, guestA.id);
+    const wrong = await checkIn({
       operationId: newOperationId(),
       code: guestA.entryCode!,
       scannedAt: "2027-03-12T19:02:00.000Z",
@@ -122,7 +122,7 @@ describe("event-scoped check-in (v1.4)", () => {
     expect(wrong.ok).toBe(false);
     if (!wrong.ok) expect(wrong.error).toBe("NOT_FOUND");
     // The same code, scoped to its own event, works.
-    const right = checkIn({
+    const right = await checkIn({
       operationId: newOperationId(),
       code: guestA.entryCode!,
       scannedAt: "2027-03-12T19:02:00.000Z",
@@ -131,11 +131,11 @@ describe("event-scoped check-in (v1.4)", () => {
     expect(right.ok).toBe(true);
   });
 
-  it("an unscoped scan still works for any event (bare door device)", () => {
-    const event = makeEvent(`Door open ${Date.now()}-${Math.random()}`);
-    const [guest] = saveGuests(event.id, [{ name: "Guest", partySize: 1 }]);
-    confirmGuest(event.id, guest.id);
-    const result = checkIn({
+  it("an unscoped scan still works for any event (bare door device)", async () => {
+    const event = await makeEvent(`Door open ${Date.now()}-${Math.random()}`);
+    const [guest] = await saveGuests(event.id, [{ name: "Guest", partySize: 1 }]);
+    await confirmGuest(event.id, guest.id);
+    const result = await checkIn({
       operationId: newOperationId(),
       code: guest.entryCode!,
       scannedAt: "2027-03-12T19:02:00.000Z",
@@ -143,12 +143,12 @@ describe("event-scoped check-in (v1.4)", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("the offline outbox keeps its scope when it syncs", () => {
-    const eventA = makeEvent(`Door sync A ${Date.now()}-${Math.random()}`);
-    const eventB = makeEvent(`Door sync B ${Date.now()}-${Math.random()}`);
-    const [guestA] = saveGuests(eventA.id, [{ name: "Guest A", partySize: 1 }]);
-    confirmGuest(eventA.id, guestA.id);
-    const { accepted, rejected } = syncCheckIns([
+  it("the offline outbox keeps its scope when it syncs", async () => {
+    const eventA = await makeEvent(`Door sync A ${Date.now()}-${Math.random()}`);
+    const eventB = await makeEvent(`Door sync B ${Date.now()}-${Math.random()}`);
+    const [guestA] = await saveGuests(eventA.id, [{ name: "Guest A", partySize: 1 }]);
+    await confirmGuest(eventA.id, guestA.id);
+    const { accepted, rejected } = await syncCheckIns([
       {
         operationId: newOperationId(),
         code: guestA.entryCode!,

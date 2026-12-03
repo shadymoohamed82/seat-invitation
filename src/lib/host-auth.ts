@@ -65,10 +65,10 @@ export function hashSecret(secret: string): string {
 }
 
 /** The stored hash for an event, or null when it has no host link yet. */
-export function getHostSecretHash(eventId: string): string | null {
-  const db = getDb();
+export async function getHostSecretHash(eventId: string): Promise<string | null> {
+  const db = await getDb();
   const found = row<{ host_secret_hash: string | null }>(
-    db.prepare(`SELECT host_secret_hash FROM events WHERE id = ?`).get(eventId),
+    await db.prepare(`SELECT host_secret_hash FROM events WHERE id = ?`).get(eventId),
   );
   return found?.host_secret_hash ?? null;
 }
@@ -78,15 +78,15 @@ export function getHostSecretHash(eventId: string): string | null {
  * ONCE — the caller must show it to the host now; only the hash is stored.
  * Returns null when the event already has one (use regenerate instead).
  */
-export function provisionHostSecret(eventId: string): string | null {
-  const db = getDb();
+export async function provisionHostSecret(eventId: string): Promise<string | null> {
+  const db = await getDb();
   const event = row<{ id: string }>(
-    db.prepare(`SELECT id FROM events WHERE id = ?`).get(eventId),
+    await db.prepare(`SELECT id FROM events WHERE id = ?`).get(eventId),
   );
   if (!event) return null;
-  if (getHostSecretHash(eventId)) return null;
+  if (await getHostSecretHash(eventId)) return null;
   const secret = newToken();
-  db.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
+  await db.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
     hashSecret(secret),
     eventId,
   );
@@ -98,22 +98,22 @@ export function provisionHostSecret(eventId: string): string | null {
  * stops working the moment this returns. The caller must already hold a
  * valid secret (or the event must have none, see provisionHostSecret).
  */
-export function regenerateHostSecret(
+export async function regenerateHostSecret(
   eventId: string,
   currentSecret: string | null,
-): string | null {
-  if (getHostSecretHash(eventId) && !verifyHostSecret(eventId, currentSecret)) {
+): Promise<string | null> {
+  if (await getHostSecretHash(eventId) && !await verifyHostSecret(eventId, currentSecret)) {
     return null;
   }
   const secret = newToken();
-  withTransaction((tx) => {
-    tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
+  await withTransaction(async (tx) => {
+    await tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
       hashSecret(secret),
       eventId,
     );
   });
   // v2.7: regenerating the host secret ends the old link — audited.
-  recordAudit(eventId, "host_secret_regenerated", "host");
+  await recordAudit(eventId, "host_secret_regenerated", "host");
   return secret;
 }
 
@@ -125,10 +125,10 @@ export function regenerateHostSecret(
  * "Reset demo" button needs (the reset endpoint answers 401 without
  * a valid secret or CRON_SECRET). Non-demo events never take this path.
  */
-export function regenerateDemoHostSecret(): string {
+export async function regenerateDemoHostSecret(): Promise<string> {
   const secret = newToken();
-  withTransaction((tx) => {
-    tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
+  await withTransaction(async (tx) => {
+    await tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
       hashSecret(secret),
       DEMO_EVENT_ID,
     );
@@ -137,12 +137,12 @@ export function regenerateDemoHostSecret(): string {
 }
 
 /** Constant-time check of a candidate secret against the stored hash. */
-export function verifyHostSecret(
+export async function verifyHostSecret(
   eventId: string,
   candidate: string | null | undefined,
-): boolean {
+): Promise<boolean> {
   if (!candidate || typeof candidate !== "string") return false;
-  const stored = getHostSecretHash(eventId);
+  const stored = await getHostSecretHash(eventId);
   if (!stored) return false;
   const candidateHash = hashSecret(candidate);
   const a = Buffer.from(candidateHash, "hex");
@@ -172,23 +172,23 @@ export function hostSecretFromRequest(req: {
  * demo in explore mode), "deputy" (valid deputy secret), or null
  * (no access). The audit trail records this role, never the secret.
  */
-export function hostRole(
+export async function hostRole(
   req: { nextUrl: { searchParams: URLSearchParams } },
   eventId: string,
-): AuditEntry["actor"] | null {
+): Promise<AuditEntry["actor"] | null> {
   if (isDemoEvent(eventId)) return "host";
   const candidate = hostSecretFromRequest(req);
-  if (verifyHostSecret(eventId, candidate)) return "host";
-  if (verifyDeputySecret(eventId, candidate)) return "deputy";
+  if (await verifyHostSecret(eventId, candidate)) return "host";
+  if (await verifyDeputySecret(eventId, candidate)) return "deputy";
   return null;
 }
-export function isHostRequest(
+export async function isHostRequest(
   req: { nextUrl: { searchParams: URLSearchParams } },
   eventId: string,
-): boolean {
+): Promise<boolean> {
   return (
     isDemoEvent(eventId) ||
-    verifyHostSecret(eventId, hostSecretFromRequest(req)) ||
-    verifyDeputySecret(eventId, hostSecretFromRequest(req))
+    await verifyHostSecret(eventId, hostSecretFromRequest(req)) ||
+    await verifyDeputySecret(eventId, hostSecretFromRequest(req))
   );
 }

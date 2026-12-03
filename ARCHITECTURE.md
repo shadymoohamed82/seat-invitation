@@ -17,14 +17,25 @@ formal migrations. Nothing in this file assumes they were approved.
 Next.js 15 (App Router) + React 19, no ORM. One booking engine books
 anything reserved on a map (seat, table, row); the first interface is a
 cinematic invitation where each guest picks their seat in seconds. The
-data layer is one synchronous repository (`src/lib/db.ts`:
-`getDb().prepare(sql).run/get/all`, `withTransaction`) over two stores:
-local `node:sqlite` (`DatabaseSync`) when `DATABASE_URL` is unset, and
-production Postgres (Neon, via the raw `pg` Pool) reached through the
-synchronous bridge in `src/lib/pg-bridge.ts` (worker thread +
-`Atomics.wait`). Booking correctness comes from conditional UPDATEs +
-the UNIQUE constraint on `bookings.seat_id`, not from the transaction
+data layer is one async repository (`src/lib/db.ts`:
+`(await getDb()).prepare(sql).run/get/all`, `await withTransaction`)
+over two stores: local `node:sqlite` (`DatabaseSync`) when
+`DATABASE_URL` is unset, and production Postgres (Neon, via a real
+`pg` Pool, `max: 2` per serverless instance) reached directly — the
+sync bridge (`src/lib/pg-bridge.ts`, worker thread + `Atomics.wait`)
+was deleted in v2.10 after the async path proved itself (tests +
+real-Postgres proof + bridge-vs-async benchmark; see REPORT.md
+§v2.10). Transactions use `AsyncLocalStorage` (one tx per async
+context); SQLite transactions are serialised by a promise-chain
+mutex. Booking correctness comes from conditional UPDATEs + the
+UNIQUE constraint on `bookings.seat_id`, not from the transaction
 alone. Live updates are 3-second polling, not realtime, by decision.
+**Rule learned in v2.10:** every statement call inside a
+transaction MUST be awaited — a floating `.run()` fires its query
+concurrently on the transaction's single pg client (pg deprecates
+this, pg 9 throws), swallows its own error, and lets COMMIT race
+it; SQLite hides the bug (sync execution). Guard:
+`npm run check:floating-promises`.
 Bilingual EN+AR throughout, mobile-first, light/fast (see REPORT.md
 for measured First Load JS per round).
 
@@ -32,7 +43,7 @@ for measured First Load JS per round).
 
 | Area | Where | Notes |
 |---|---|---|
-| Data layer | `src/lib/db.ts`, `src/lib/pg-bridge.ts`, `src/lib/migrations.ts` | Sync interface; SQLite dialect translated to Postgres (`?` → `$n`, `INSERT OR IGNORE` → `ON CONFLICT DO NOTHING`). Schema comes from versioned migrations (`migrations/`, see below) — `getDb()` fails fast on an unmigrated database instead of creating schema. **Known limit:** the bridge serialises DB work per instance — see the async proposal. |
+| Data layer | `src/lib/db.ts`, `src/lib/migrations.ts` | Async interface; SQLite dialect translated to Postgres (`?` → `$n`, `INSERT OR IGNORE` → `ON CONFLICT DO NOTHING`). Schema comes from versioned migrations (`migrations/`, see below) — `getDb()` fails fast on an unmigrated database instead of creating schema. Pg via a real `pg` Pool (`max: 2`); SQLite via `DatabaseSync` with `busy_timeout` set before `journal_mode = WAL` (see REPORT.md §v2.10 for why the order matters). |
 | Booking engine | `src/lib/booking.ts` | hold (5-min server-timed) → confirm + meal in one transaction; VIP assign, swap, suggestions, seat/meal change. All rules server-side. |
 | Events / guests / check-in | `src/lib/events.ts`, `src/lib/guests.ts`, `src/lib/checkin.ts` | Event CRUD + settings, guest import/approve/remove, QR check-in (idempotent scans, offline outbox). |
 | Host access | `src/lib/host-auth.ts`, `src/lib/host-recovery.ts` | Per-event 256-bit secret link (SHA-256 stored), recovery code, one named deputy. No accounts yet — see the auth proposal. Demo event is open in explore mode. |
@@ -191,10 +202,14 @@ not built quietly inside another feature.
 
 ## Known limitations (honest)
 
-- The sync pg bridge serialises DB work per serverless instance
-  (proposal 1). Measured ceiling: see the load-test report in
-  `REPORT.md` §v2.7 (local production build only — live load tests
-  are bound to an isolated environment).
+- The async pg pool is capped at 2 connections per serverless
+  instance (proposal 1). Measured ceiling: see the load-test and
+  bridge-vs-async benchmark in `REPORT.md` §v2.10 (local production
+  build + local Postgres 16 only — live load tests are bound to an
+  isolated environment). A plain non-tx SQLite query from another
+  request can interleave into an open SQLite transaction at an
+  await point (local/dev only; production runs pg with one client
+  per transaction).
 - `pg-mem` is not proof of live Postgres (known gaps: `listEvents` /
   `suggestSeating` alias selects, triggers, locking, transaction
   isolation). Live proof needs a scratch Neon branch / staging.

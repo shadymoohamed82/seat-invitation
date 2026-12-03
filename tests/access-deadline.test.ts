@@ -22,98 +22,93 @@ import {
   suggestSeating,
 } from "@/lib/booking";
 
-useTempDb();
+await useTempDb();
 
 describe("access requests", () => {
   let eventId: string;
 
-  beforeEach(() => {
-    const event = makeEvent(`Access ${Date.now()}-${Math.random()}`);
+  beforeEach(async () => {
+    const event = await makeEvent(`Access ${Date.now()}-${Math.random()}`);
     eventId = event.id;
     // The demo hall's bottom-row tables are the accessible ones —
     // mark them explicitly (the seeded hall types do this already).
-    getDb()
-      .prepare(`UPDATE tables SET accessible = 1 WHERE event_id = ? AND label IN ('T-05', 'T-08')`)
+    await (await getDb()).prepare(`UPDATE tables SET accessible = 1 WHERE event_id = ? AND label IN ('T-05', 'T-08')`)
       .run(eventId);
   });
 
-  it("confirm stores a structured access request, visible on the guest", () => {
-    const [g] = saveGuests(eventId, [{ name: "Wheelchair Guest", partySize: 1 }]);
-    const seats = listSeats(eventId).filter((s) => s.status === "FREE");
-    holdSeat(g.id, seats[0].id);
-    confirmBooking(g.id, "Meat", null, { accessRequest: "step-free" });
-    expect(getGuestById(g.id)?.accessRequest).toBe("step-free");
-    expect(getGuestById(g.id)?.note).toBeNull();
+  it("confirm stores a structured access request, visible on the guest", async () => {
+    const [g] = await saveGuests(eventId, [{ name: "Wheelchair Guest", partySize: 1 }]);
+    const seats = (await listSeats(eventId)).filter((s) => s.status === "FREE");
+    await holdSeat(g.id, seats[0].id);
+    await confirmBooking(g.id, "Meat", null, { accessRequest: "step-free" });
+    expect((await getGuestById(g.id))?.accessRequest).toBe("step-free");
+    expect((await getGuestById(g.id))?.note).toBeNull();
   });
 
-  it("suggestions seat an access-request guest at an accessible table", () => {
-    const [accessGuest] = saveGuests(eventId, [{ name: "Needs Access", partySize: 1 }]);
+  it("suggestions seat an access-request guest at an accessible table", async () => {
+    const [accessGuest] = await saveGuests(eventId, [{ name: "Needs Access", partySize: 1 }]);
     // Give them an access request while still INVITED (set directly —
     // confirm would seat them; suggestions run before confirming).
-    getDb()
-      .prepare(`UPDATE guests SET access_request = ? WHERE id = ?`)
+    await (await getDb()).prepare(`UPDATE guests SET access_request = ? WHERE id = ?`)
       .run("entrance", accessGuest.id);
-    const [other] = saveGuests(eventId, [{ name: "Other", partySize: 1 }]);
+    const [other] = await saveGuests(eventId, [{ name: "Other", partySize: 1 }]);
     void other;
-    const suggestions = suggestSeating(eventId);
+    const suggestions = await suggestSeating(eventId);
     const mine = suggestions.find((s) => s.guestId === accessGuest.id);
     expect(mine).toBeDefined();
-    const table = getDb()
-      .prepare(`SELECT accessible FROM tables WHERE event_id = ? AND label = ?`)
+    const table = await (await getDb()).prepare(`SELECT accessible FROM tables WHERE event_id = ? AND label = ?`)
       .get(eventId, mine!.tableLabel) as { accessible: number };
     expect(table.accessible).toBe(1);
   });
 
-  it("an accessible seat is held back while an access-request guest waits", () => {
-    const [waiting] = saveGuests(eventId, [{ name: "Waiting", partySize: 1 }]);
-    getDb()
-      .prepare(`UPDATE guests SET access_request = ? WHERE id = ?`)
+  it("an accessible seat is held back while an access-request guest waits", async () => {
+    const [waiting] = await saveGuests(eventId, [{ name: "Waiting", partySize: 1 }]);
+    await (await getDb()).prepare(`UPDATE guests SET access_request = ? WHERE id = ?`)
       .run("step-free", waiting.id);
-    const [plain] = saveGuests(eventId, [{ name: "Plain", partySize: 1 }]);
-    const accessibleSeat = listSeats(eventId).find(
+    const [plain] = await saveGuests(eventId, [{ name: "Plain", partySize: 1 }]);
+    const accessibleSeat = (await listSeats(eventId)).find(
       (s) => s.tableLabel === "T-05" && s.status === "FREE",
     )!;
-    expect(() => holdSeat(plain.id, accessibleSeat.id)).toThrow(BookingError);
-    expect(() => holdSeat(plain.id, accessibleSeat.id)).toThrowError(/kept free/);
+    await expect(holdSeat(plain.id, accessibleSeat.id)).rejects.toThrow(BookingError);
+    await expect(holdSeat(plain.id, accessibleSeat.id)).rejects.toThrowError(/kept free/);
     // The waiting guest CAN take it.
-    expect(() => holdSeat(waiting.id, accessibleSeat.id)).not.toThrow();
+    await holdSeat(waiting.id, accessibleSeat.id);
   });
 
-  it("after the deadline the hold-back lifts", () => {
-    const [waiting] = saveGuests(eventId, [{ name: "Waiting", partySize: 1 }]);
-    getDb()
-      .prepare(`UPDATE guests SET access_request = ? WHERE id = ?`)
+  it("after the deadline the hold-back lifts", async () => {
+    const [waiting] = await saveGuests(eventId, [{ name: "Waiting", partySize: 1 }]);
+    await (await getDb()).prepare(`UPDATE guests SET access_request = ? WHERE id = ?`)
       .run("step-free", waiting.id);
-    const [plain] = saveGuests(eventId, [{ name: "Plain", partySize: 1 }]);
-    setNumbersDeadline(eventId, new Date(Date.now() - 60_000).toISOString());
-    const accessibleSeat = listSeats(eventId).find(
+    const [plain] = await saveGuests(eventId, [{ name: "Plain", partySize: 1 }]);
+    await setNumbersDeadline(eventId, new Date(Date.now() - 60_000).toISOString());
+    const accessibleSeat = (await listSeats(eventId)).find(
       (s) => s.tableLabel === "T-05" && s.status === "FREE",
     )!;
-    expect(() => holdSeat(plain.id, accessibleSeat.id)).not.toThrow();
+    await holdSeat(plain.id, accessibleSeat.id);
   });
 });
 
 describe("numbers deadline", () => {
-  it("isNumbersFrozen follows the deadline; setNumbersDeadline names the affected", () => {
-    const event = makeEvent(`Deadline ${Date.now()}-${Math.random()}`);
-    expect(isNumbersFrozen(getEvent(event.id)!)).toBe(false);
-    const [g] = saveGuests(event.id, [{ name: "Confirmed One", partySize: 1 }]);
-    const seats = listSeats(event.id).filter((s) => s.status === "FREE");
-    holdSeat(g.id, seats[0].id);
-    confirmBooking(g.id, "Meat", null);
-    const moved = setNumbersDeadline(event.id, new Date(Date.now() + 3600_000).toISOString());
+  it("isNumbersFrozen follows the deadline; setNumbersDeadline names the affected", async () => {
+    const event = await makeEvent(`Deadline ${Date.now()}-${Math.random()}`);
+    expect(isNumbersFrozen((await getEvent(event.id))!)).toBe(false);
+    const [g] = await saveGuests(event.id, [{ name: "Confirmed One", partySize: 1 }]);
+    const seats = (await listSeats(event.id)).filter((s) => s.status === "FREE");
+    await holdSeat(g.id, seats[0].id);
+    await confirmBooking(g.id, "Meat", null);
+    const moved = await setNumbersDeadline(event.id, new Date(Date.now() + 3600_000).toISOString());
     expect(moved.affected).toHaveLength(1);
     expect(moved.affected[0].guestName).toBe("Confirmed One");
-    expect(isNumbersFrozen(getEvent(event.id)!)).toBe(false);
-    setNumbersDeadline(event.id, new Date(Date.now() - 1000).toISOString());
-    expect(isNumbersFrozen(getEvent(event.id)!)).toBe(true);
-    const cleared = setNumbersDeadline(event.id, null);
+    expect(isNumbersFrozen((await getEvent(event.id))!)).toBe(false);
+    await setNumbersDeadline(event.id, new Date(Date.now() - 1000).toISOString());
+    expect(isNumbersFrozen((await getEvent(event.id))!)).toBe(true);
+    const cleared = await setNumbersDeadline(event.id, null);
     expect(cleared.event.numbersDeadline).toBeNull();
-    expect(isNumbersFrozen(getEvent(event.id)!)).toBe(false);
+    expect(isNumbersFrozen((await getEvent(event.id))!)).toBe(false);
   });
 
-  it("a bad deadline is refused with a reason", () => {
-    const event = makeEvent(`Bad Deadline ${Date.now()}-${Math.random()}`);
-    expect(() => setNumbersDeadline(event.id, "not-a-date")).toThrowError(/valid date/);
+  it("a bad deadline is refused with a reason", async () => {
+    const event = await makeEvent(`Bad Deadline ${Date.now()}-${Math.random()}`);
+    await expect(setNumbersDeadline(event.id, "not-a-date")).rejects.toThrowError(/valid date/);
   });
 });

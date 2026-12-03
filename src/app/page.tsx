@@ -14,8 +14,8 @@ export default async function Home() {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
-  const events = listEvents();
-  const venues = new Map(listVenues().map((v) => [v.id, v]));
+  const events = await listEvents();
+  const venues = new Map((await listVenues()).map((v) => [v.id, v]));
   // The demo is the front door (v2.2): the explore entry shows only
   // when the demo event actually exists.
   const demo = events.find((e) => e.id === DEMO_EVENT_ID);

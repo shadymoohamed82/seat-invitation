@@ -19,43 +19,43 @@ import { saveGuests, getGuestById } from "@/lib/guests";
 import { holdSeat, confirmBooking } from "@/lib/booking";
 import { checkIn } from "@/lib/checkin";
 
-useTempDb();
+await useTempDb();
 
 describe("eventStats after check-in", () => {
   let eventId: string;
   let seatIds: string[];
 
-  beforeEach(() => {
-    const event = makeEvent(`Stats ${Date.now()}-${Math.random()}`);
+  beforeEach(async () => {
+    const event = await makeEvent(`Stats ${Date.now()}-${Math.random()}`);
     eventId = event.id;
-    seatIds = listSeats(eventId).map((s) => s.id);
+    seatIds = (await listSeats(eventId)).map((s) => s.id);
   });
 
-  function book(guestId: string, seatIdx: number) {
-    holdSeat(guestId, seatIds[seatIdx]);
-    confirmBooking(guestId, "Meat", null);
+  async function book(guestId: string, seatIdx: number) {
+    await holdSeat(guestId, seatIds[seatIdx]);
+    await confirmBooking(guestId, "Meat", null);
   }
 
-  it("the four cards sum to Invited after guests check in", () => {
-    const [a, b, c, d] = saveGuests(eventId, [
+  it("the four cards sum to Invited after guests check in", async () => {
+    const [a, b, c, d] = await saveGuests(eventId, [
       { name: "A", partySize: 1 },
       { name: "B", partySize: 1 },
       { name: "C", partySize: 1 },
       { name: "D", partySize: 1 },
     ]);
-    book(a.id, 0);
-    book(b.id, 1);
-    checkIn({
-      code: getGuestById(a.id)!.entryCode!,
+    await book(a.id, 0);
+    await book(b.id, 1);
+    await checkIn({
+      code: (await getGuestById(a.id))!.entryCode!,
       operationId: `op-stats-a-${Date.now()}`,
       scannedAt: new Date().toISOString(),
     });
-    checkIn({
-      code: getGuestById(b.id)!.entryCode!,
+    await checkIn({
+      code: (await getGuestById(b.id))!.entryCode!,
       operationId: `op-stats-b-${Date.now()}`,
       scannedAt: new Date().toISOString(),
     });
-    const s = eventStats(eventId);
+    const s = await eventStats(eventId);
     expect(s.invited).toBe(4);
     expect(s.arrived).toBe(2);
     // Confirmed still counts the checked-in guests.
@@ -65,8 +65,8 @@ describe("eventStats after check-in", () => {
     expect(s.confirmed + s.declined + s.pending).toBe(s.invited);
   });
 
-  it("attendance is arrived / invited, not confirmed / invited", () => {
-    const [a, b, c, d] = saveGuests(eventId, [
+  it("attendance is arrived / invited, not confirmed / invited", async () => {
+    const [a, b, c, d] = await saveGuests(eventId, [
       { name: "A", partySize: 1 },
       { name: "B", partySize: 1 },
       { name: "C", partySize: 1 },
@@ -74,19 +74,19 @@ describe("eventStats after check-in", () => {
     ]);
     // Two confirm, one of them checks in: attendance is 1/4 = 25%,
     // not the old (confirmed + arrived) / invited = 50%.
-    book(a.id, 0);
-    book(b.id, 1);
-    checkIn({
-      code: getGuestById(a.id)!.entryCode!,
+    await book(a.id, 0);
+    await book(b.id, 1);
+    await checkIn({
+      code: (await getGuestById(a.id))!.entryCode!,
       operationId: `op-stats-c-${Date.now()}`,
       scannedAt: new Date().toISOString(),
     });
-    const s = eventStats(eventId);
+    const s = await eventStats(eventId);
     expect(s.attendancePct).toBe(25);
   });
 
-  it("zero guests is zero everywhere, including attendance", () => {
-    const s = eventStats(eventId);
+  it("zero guests is zero everywhere, including attendance", async () => {
+    const s = await eventStats(eventId);
     expect(s).toEqual({
       invited: 0,
       confirmed: 0,

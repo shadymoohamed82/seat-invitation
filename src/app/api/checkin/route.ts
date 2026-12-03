@@ -23,7 +23,7 @@ const eventSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const limited = checkRateLimit(req, "checkin", "checkin");
+  const limited = await checkRateLimit(req, "checkin", "checkin");
   if (limited) return limited;
   const body = await parseBody(req, eventSchema);
   if (!body.ok) return body.response;
@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     // whose host set a PIN. An unscoped door device has no event to
     // check a PIN against, exactly as before.
     if (data.eventId) {
-      const event = getEvent(data.eventId);
+      const event = await getEvent(data.eventId);
       if (event?.doorPin && !doorPinMatches(event.doorPin, data.pin)) {
         return json(
           { ok: false, error: "WRONG_PIN", message: "Wrong door PIN" },
@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
         );
       }
     }
-    const result = checkIn(data as CheckInEvent);
+    const result = await checkIn(data as CheckInEvent);
     if (!result.ok) {
       // v2.5 (A6): no confirmed booking is a 409 (the code is real,
       // the guest just hasn't confirmed) — the door page must show

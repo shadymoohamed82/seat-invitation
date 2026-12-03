@@ -11,11 +11,11 @@ import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
  * the scan endpoint keeps working offline exactly as before.
  */
 export async function GET(req: NextRequest) {
-  const limited = checkRateLimit(req, "read", "checkin-events");
+  const limited = await checkRateLimit(req, "read", "checkin-events");
   if (limited) return limited;
   try {
     const now = Date.now();
-    const events = listEvents()
+    const events = (await listEvents())
       .filter((e) => new Date(e.date).getTime() >= now)
       .map((e) => ({
         id: e.id,

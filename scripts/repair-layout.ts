@@ -33,12 +33,14 @@ const file = process.env.DATABASE_PATH
 // peek) and the DbAdapter (getDb) satisfy: prepare + all. Typed
 // structurally so this script works with either without a cast.
 type Queryable = {
-  prepare(sql: string): { all(...params: unknown[]): unknown[] };
+  prepare(sql: string): {
+    all(...params: unknown[]): unknown[] | Promise<unknown[]>;
+  };
 };
 type TableRow = { label: string; kind: string; x: number; y: number };
-function tablesOf(conn: Queryable, eventId: string): TableRow[] {
+async function tablesOf(conn: Queryable, eventId: string): Promise<TableRow[]> {
   return rows<TableRow>(
-    conn
+    await conn
       .prepare("SELECT label, kind, x, y FROM tables WHERE event_id = ?")
       .all(eventId),
   );
@@ -48,7 +50,10 @@ const peek = new DatabaseSync(file, { readOnly: true });
 const events = rows<{ id: string; name: string }>(
   peek.prepare("SELECT id, name FROM events ORDER BY created_at").all(),
 );
-const legacyBefore = events.filter((e) => isLegacyLayout(tablesOf(peek, e.id)));
+const legacyBefore: { id: string; name: string }[] = [];
+for (const e of events) {
+  if (isLegacyLayout(await tablesOf(peek, e.id))) legacyBefore.push(e);
+}
 peek.close();
 
 if (events.length === 0) {
@@ -59,13 +64,13 @@ if (events.length === 0) {
 // Opening the database (getDb) no longer migrates it (migrations
 // round, 2026-12-03): migrate first, so a pre-migration database
 // does not fail fast here. On a migrated database this is a no-op.
-migrateDatabase();
-getDb();
-repairLegacyHallLayouts();
+await migrateDatabase();
+await getDb();
+await repairLegacyHallLayouts();
 
-const after = getDb();
+const after = await getDb();
 for (const event of events) {
-  const tables = tablesOf(after, event.id);
+  const tables = await tablesOf(after, event.id);
   const matchesCurrent = DEMO_LAYOUT.every((spec) => {
     const t = tables.find((x) => x.label === spec.label);
     return t && t.x === spec.x && t.y === spec.y;

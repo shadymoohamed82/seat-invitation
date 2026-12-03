@@ -12,7 +12,7 @@ import {
 import { validateHallSpec } from "@/lib/custom-venue";
 
 describe("English patterns", () => {
-  it("parses '10 round tables of 10'", () => {
+  it("parses '10 round tables of 10'", async () => {
     const p = parseVenueDescription("10 round tables of 10");
     expect(p.spec.roundTables).toBe(10);
     expect(p.spec.seatsPerRound).toBe(10);
@@ -21,7 +21,7 @@ describe("English patterns", () => {
     expect(p.unparsed).toBe("");
   });
 
-  it("parses '10 round tables' — seats stay the assumed default, no long tables assumed", () => {
+  it("parses '10 round tables' — seats stay the assumed default, no long tables assumed", async () => {
     const p = parseVenueDescription("10 round tables");
     expect(p.spec.roundTables).toBe(10);
     expect(p.spec.seatsPerRound).toBe(10);
@@ -30,25 +30,25 @@ describe("English patterns", () => {
     expect(p.understood.longTables).toBe(false);
   });
 
-  it("parses '12 tables, 10 seats each'", () => {
+  it("parses '12 tables, 10 seats each'", async () => {
     const p = parseVenueDescription("12 tables, 10 seats each");
     expect(p.spec.roundTables).toBe(12);
     expect(p.spec.seatsPerRound).toBe(10);
   });
 
-  it("parses '10 tables of 8'", () => {
+  it("parses '10 tables of 8'", async () => {
     const p = parseVenueDescription("10 tables of 8");
     expect(p.spec.roundTables).toBe(10);
     expect(p.spec.seatsPerRound).toBe(8);
   });
 
-  it("parses '12 tables 10 chairs' — the bare number is per-table seats", () => {
+  it("parses '12 tables 10 chairs' — the bare number is per-table seats", async () => {
     const p = parseVenueDescription("12 tables 10 chairs");
     expect(p.spec.roundTables).toBe(12);
     expect(p.spec.seatsPerRound).toBe(10);
   });
 
-  it("parses '2 long tables of 20'", () => {
+  it("parses '2 long tables of 20'", async () => {
     const p = parseVenueDescription("2 long tables of 20");
     expect(p.spec.longTables).toBe(2);
     expect(p.spec.seatsPerLong).toBe(20);
@@ -56,26 +56,26 @@ describe("English patterns", () => {
     expect(p.understood.seatsPerLong).toBe(true);
   });
 
-  it("parses '1 long table' — seats stay the assumed default", () => {
+  it("parses '1 long table' — seats stay the assumed default", async () => {
     const p = parseVenueDescription("1 long table");
     expect(p.spec.longTables).toBe(1);
     expect(p.spec.seatsPerLong).toBe(20);
     expect(p.understood.seatsPerLong).toBe(false);
   });
 
-  it("parses 'a long table' as one long table", () => {
+  it("parses 'a long table' as one long table", async () => {
     const p = parseVenueDescription("a long table on the side");
     expect(p.spec.longTables).toBe(1);
   });
 
-  it("parses VIP counts: '2 VIP tables', 'first two tables VIP', 'first table VIP'", () => {
+  it("parses VIP counts: '2 VIP tables', 'first two tables VIP', 'first table VIP'", async () => {
     expect(parseVenueDescription("10 tables, 2 VIP tables").spec.vipTables).toBe(2);
     expect(parseVenueDescription("first two tables VIP").spec.vipTables).toBe(2);
     expect(parseVenueDescription("first table VIP").spec.vipTables).toBe(1);
     expect(parseVenueDescription("10 tables, 2 tables VIP").spec.vipTables).toBe(2);
   });
 
-  it("a VIP count is not a table total", () => {
+  it("a VIP count is not a table total", async () => {
     const p = parseVenueDescription("2 tables VIP");
     expect(p.spec.vipTables).toBe(2);
     // Total round tables were never named — the default stands, assumed.
@@ -83,39 +83,39 @@ describe("English patterns", () => {
     expect(p.understood.roundTables).toBe(false);
   });
 
-  it("parses 'no dance floor'", () => {
+  it("parses 'no dance floor'", async () => {
     const p = parseVenueDescription("10 tables, no dance floor");
     expect(p.spec.danceFloor).toBe(false);
     expect(p.understood.danceFloor).toBe(true);
     expect(parseVenueDescription("10 tables, without a dance floor").spec.danceFloor).toBe(false);
   });
 
-  it("recognises the stage as a word, without acting on it", () => {
+  it("recognises the stage as a word, without acting on it", async () => {
     const p = parseVenueDescription("10 tables, stage at the far end");
     expect(p.stageMentioned).toBe(true);
     expect(p.spec.danceFloor).toBe(true);
   });
 
-  it("'200 guests' alone invents nothing", () => {
+  it("'200 guests' alone invents nothing", async () => {
     const p = parseVenueDescription("200 guests");
     expect(p.guestCount).toBe(200);
     expect(p.spec).toEqual(DEFAULT_HALL_SPEC);
     expect(Object.values(p.understood).every((v) => v === false)).toBe(true);
   });
 
-  it("a guest count rides along with a real spec", () => {
+  it("a guest count rides along with a real spec", async () => {
     const p = parseVenueDescription("10 round tables of 10 for 200 guests");
     expect(p.guestCount).toBe(200);
     expect(p.spec.roundTables).toBe(10);
   });
 
-  it("suggests the Cinema rows shape for 'rows of chairs'", () => {
+  it("suggests the Cinema rows shape for 'rows of chairs'", async () => {
     const p = parseVenueDescription("rows of chairs for 100 people");
     expect(p.suggestCinema).toBe(true);
     expect(parseVenueDescription("cinema rows").suggestCinema).toBe(true);
   });
 
-  it("contradictions: the last number for a field wins", () => {
+  it("contradictions: the last number for a field wins", async () => {
     const p = parseVenueDescription("10 tables, no wait, 12 tables");
     expect(p.spec.roundTables).toBe(12);
     const q = parseVenueDescription("10 tables of 8, actually 12 tables of 10");
@@ -123,7 +123,7 @@ describe("English patterns", () => {
     expect(q.spec.seatsPerRound).toBe(10);
   });
 
-  it("mixed EN/AR text still parses (host-entered data, not UI copy)", () => {
+  it("mixed EN/AR text still parses (host-entered data, not UI copy)", async () => {
     const p = parseVenueDescription("10 ترابيزات مدورة of 10 chairs");
     expect(p.spec.roundTables).toBe(10);
     expect(p.spec.seatsPerRound).toBe(10);
@@ -131,7 +131,7 @@ describe("English patterns", () => {
 });
 
 describe("Arabic patterns (incl. Egyptian dialect)", () => {
-  it("parses '10 ترابيزات مدورة كل واحدة 10 كراسي'", () => {
+  it("parses '10 ترابيزات مدورة كل واحدة 10 كراسي'", async () => {
     const p = parseVenueDescription("10 ترابيزات مدورة كل واحدة 10 كراسي");
     expect(p.spec.roundTables).toBe(10);
     expect(p.spec.seatsPerRound).toBe(10);
@@ -140,20 +140,20 @@ describe("Arabic patterns (incl. Egyptian dialect)", () => {
     expect(p.unparsed).toBe("");
   });
 
-  it("Arabic-Indic digits parse exactly like Western digits", () => {
+  it("Arabic-Indic digits parse exactly like Western digits", async () => {
     const p = parseVenueDescription("١٠ ترابيزات مدورة كل واحدة ١٠ كراسي");
     expect(p.spec.roundTables).toBe(10);
     expect(p.spec.seatsPerRound).toBe(10);
     expect(p.unparsed).toBe("");
   });
 
-  it("parses '10 ترابيزات مدورة' — seats assumed", () => {
+  it("parses '10 ترابيزات مدورة' — seats assumed", async () => {
     const p = parseVenueDescription("10 ترابيزات مدورة");
     expect(p.spec.roundTables).toBe(10);
     expect(p.understood.seatsPerRound).toBe(false);
   });
 
-  it("parses dialect variants: طاولة / طربيزة / ترابيزة", () => {
+  it("parses dialect variants: طاولة / طربيزة / ترابيزة", async () => {
     expect(parseVenueDescription("12 طاولة 10 كراسي").spec.roundTables).toBe(12);
     expect(parseVenueDescription("12 طاولة 10 كراسي").spec.seatsPerRound).toBe(10);
     expect(parseVenueDescription("10 طرابيز مدورة").spec.roundTables).toBe(10);
@@ -162,14 +162,14 @@ describe("Arabic patterns (incl. Egyptian dialect)", () => {
     expect(parseVenueDescription("10 طاولة مستديرة").spec.roundTables).toBe(10);
   });
 
-  it("parses 'ترابيزة طويلة' as one long table", () => {
+  it("parses 'ترابيزة طويلة' as one long table", async () => {
     const p = parseVenueDescription("ترابيزة طويلة");
     expect(p.spec.longTables).toBe(1);
     expect(parseVenueDescription("2 ترابيزة طويلة 20 كرسي").spec.longTables).toBe(2);
     expect(parseVenueDescription("2 ترابيزة طويلة 20 كرسي").spec.seatsPerLong).toBe(20);
   });
 
-  it("parses VIP: 'أول ترابيزة VIP' and 'ترابيزتين للضيوف المهمين'", () => {
+  it("parses VIP: 'أول ترابيزة VIP' and 'ترابيزتين للضيوف المهمين'", async () => {
     expect(parseVenueDescription("أول ترابيزة VIP").spec.vipTables).toBe(1);
     const p = parseVenueDescription("ترابيزتين للضيوف المهمين");
     expect(p.spec.vipTables).toBe(2);
@@ -179,30 +179,30 @@ describe("Arabic patterns (incl. Egyptian dialect)", () => {
     expect(parseVenueDescription("2 طاولة لكبار الضيوف").spec.vipTables).toBe(2);
   });
 
-  it("parses 'من غير ساحة رقص'", () => {
+  it("parses 'من غير ساحة رقص'", async () => {
     const p = parseVenueDescription("10 ترابيزات، من غير ساحة رقص");
     expect(p.spec.danceFloor).toBe(false);
     expect(p.understood.danceFloor).toBe(true);
     expect(parseVenueDescription("10 ترابيزات بدون ساحة رقص").spec.danceFloor).toBe(false);
   });
 
-  it("parses 'المسرح في الآخر' as a stage mention", () => {
+  it("parses 'المسرح في الآخر' as a stage mention", async () => {
     expect(parseVenueDescription("المسرح في الآخر").stageMentioned).toBe(true);
   });
 
-  it("'200 ضيف' alone invents nothing", () => {
+  it("'200 ضيف' alone invents nothing", async () => {
     const p = parseVenueDescription("200 ضيف");
     expect(p.guestCount).toBe(200);
     expect(p.spec).toEqual(DEFAULT_HALL_SPEC);
   });
 
-  it("suggests Cinema rows for 'صفوف كراسي'", () => {
+  it("suggests Cinema rows for 'صفوف كراسي'", async () => {
     expect(parseVenueDescription("صفوف كراسي").suggestCinema).toBe(true);
   });
 });
 
 describe("honesty rules", () => {
-  it("unknown text → default spec, everything assumed, text returned as unparsed", () => {
+  it("unknown text → default spec, everything assumed, text returned as unparsed", async () => {
     const p = parseVenueDescription("a cozy hall with warm lights and a big stage");
     expect(p.spec).toEqual(DEFAULT_HALL_SPEC);
     expect(Object.values(p.understood).every((v) => v === false)).toBe(true);
@@ -211,26 +211,26 @@ describe("honesty rules", () => {
     expect(p.stageMentioned).toBe(true);
   });
 
-  it("empty text → default spec, nothing unparsed", () => {
+  it("empty text → default spec, nothing unparsed", async () => {
     const p = parseVenueDescription("");
     expect(p.spec).toEqual(DEFAULT_HALL_SPEC);
     expect(p.unparsed).toBe("");
     expect(p.guestCount).toBeNull();
   });
 
-  it("the 500-character cap is enforced with a clear message", () => {
+  it("the 500-character cap is enforced with a clear message", async () => {
     expect(() => parseVenueDescription("x".repeat(501))).toThrow(/500/);
-    expect(() => parseVenueDescription("x".repeat(500))).not.toThrow();
+    await parseVenueDescription("x".repeat(500));
   });
 
-  it("partially understood text keeps only the unused part", () => {
+  it("partially understood text keeps only the unused part", async () => {
     const p = parseVenueDescription("10 round tables with warm lights");
     expect(p.spec.roundTables).toBe(10);
     expect(p.unparsed).toContain("warm");
     expect(p.unparsed).not.toContain("10");
   });
 
-  it("REGRESSION: naming round tables does not drag in the default long tables", () => {
+  it("REGRESSION: naming round tables does not drag in the default long tables", async () => {
     // A host who asked for 10 round tables got the standard hall's
     // 2 long tables assumed in — which the generator refuses beside
     // more than 8 round tables. The draw failed in the browser.
@@ -249,20 +249,20 @@ describe("honesty rules", () => {
     expect(validateHallSpec(p.spec)).toEqual([]);
   });
 
-  it("REGRESSION: '12 round tables' alone draws — no long tables assumed", () => {
+  it("REGRESSION: '12 round tables' alone draws — no long tables assumed", async () => {
     const p = parseVenueDescription("12 round tables");
     expect(p.spec).toMatchObject({ roundTables: 12, longTables: 0 });
     expect(validateHallSpec(p.spec)).toEqual([]);
   });
 
-  it("saying nothing about tables keeps the full standard default", () => {
+  it("saying nothing about tables keeps the full standard default", async () => {
     const p = parseVenueDescription("a big hall for our dinner");
     expect(p.spec).toEqual(DEFAULT_HALL_SPEC);
   });
 });
 
 describe("dance floor mentions", () => {
-  it("a positive mention is understood (EN + AR)", () => {
+  it("a positive mention is understood (EN + AR)", async () => {
     expect(parseVenueDescription("10 round tables and a dance floor").spec.danceFloor).toBe(true);
     expect(parseVenueDescription("10 round tables and a dance floor").understood.danceFloor).toBe(true);
     expect(parseVenueDescription("١٠ طاولات مدورة وساحة رقص").spec.danceFloor).toBe(true);
@@ -270,7 +270,7 @@ describe("dance floor mentions", () => {
     expect(parseVenueDescription("10 round tables and a dance floor").unparsed).not.toContain("dance");
   });
 
-  it("'no dance floor' / 'without' / 'بدون' are understood as no dance floor", () => {
+  it("'no dance floor' / 'without' / 'بدون' are understood as no dance floor", async () => {
     for (const text of [
       "10 round tables, no dance floor",
       "10 round tables without a dance floor",
@@ -283,7 +283,7 @@ describe("dance floor mentions", () => {
     }
   });
 
-  it("contradictions: the last mention wins", () => {
+  it("contradictions: the last mention wins", async () => {
     const p = parseVenueDescription("a dance floor, actually no dance floor");
     expect(p.spec.danceFloor).toBe(false);
     const q = parseVenueDescription("no dance floor, actually we want a dance floor");

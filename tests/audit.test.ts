@@ -10,15 +10,15 @@ import { regenerateHostSecret, provisionHostSecret } from "@/lib/host-auth";
 import { recoverHostSecret, provisionDeputy, revokeDeputy } from "@/lib/host-recovery";
 import { createEventWithHostSecret } from "@/lib/events";
 
-useTempDb();
+await useTempDb();
 
 describe("audit trail", () => {
-  it("records and lists entries newest-first, and never records a secret", () => {
-    const event = makeEvent(`Audit ${Date.now()}`);
-    recordAudit(event.id, "settings_changed", "host", "Changed: name");
-    recordAudit(event.id, "deputy_created", "host", "Deputy named: Dana");
-    expect(auditCount(event.id)).toBe(2);
-    const entries = listAudit(event.id);
+  it("records and lists entries newest-first, and never records a secret", async () => {
+    const event = await makeEvent(`Audit ${Date.now()}`);
+    await recordAudit(event.id, "settings_changed", "host", "Changed: name");
+    await recordAudit(event.id, "deputy_created", "host", "Deputy named: Dana");
+    expect(await auditCount(event.id)).toBe(2);
+    const entries = await listAudit(event.id);
     expect(entries).toHaveLength(2);
     expect(entries[0].action).toBe("deputy_created");
     expect(entries[1].action).toBe("settings_changed");
@@ -28,38 +28,38 @@ describe("audit trail", () => {
     }
   });
 
-  it("settings changes are audited by updateEventSettings", () => {
-    const event = makeEvent(`Audit Settings ${Date.now()}`);
-    updateEventSettings(event.id, { name: "Renamed Dinner" }, "deputy");
-    const entries = listAudit(event.id);
+  it("settings changes are audited by updateEventSettings", async () => {
+    const event = await makeEvent(`Audit Settings ${Date.now()}`);
+    await updateEventSettings(event.id, { name: "Renamed Dinner" }, "deputy");
+    const entries = await listAudit(event.id);
     expect(entries.some((e) => e.action === "settings_changed" && e.actor === "deputy")).toBe(true);
     expect(entries[0].detail).toContain("name");
   });
 
-  it("host-secret regeneration, recovery use and deputy create/revoke are audited", () => {
-    const { event, hostSecret, recoveryCode } = createEventWithHostSecret({
+  it("host-secret regeneration, recovery use and deputy create/revoke are audited", async () => {
+    const { event, hostSecret, recoveryCode } = await createEventWithHostSecret({
       name: `Audit Auth ${Date.now()}`,
       date: "2027-03-12T19:00:00",
       venueId: "grand-hall",
     });
-    expect(provisionHostSecret(event.id)).toBe(null); // already has one
-    const fresh = regenerateHostSecret(event.id, hostSecret);
+    expect(await provisionHostSecret(event.id)).toBe(null); // already has one
+    const fresh = await regenerateHostSecret(event.id, hostSecret);
     expect(fresh).not.toBe(null);
-    const recovered = recoverHostSecret(event.id, recoveryCode);
+    const recovered = await recoverHostSecret(event.id, recoveryCode);
     expect(recovered).not.toBe(null);
-    const deputy = provisionDeputy(event.id, "Dana Deputy");
+    const deputy = await provisionDeputy(event.id, "Dana Deputy");
     expect(deputy.deputyName).toBe("Dana Deputy");
-    revokeDeputy(event.id);
-    const actions = listAudit(event.id).map((e) => e.action);
+    await revokeDeputy(event.id);
+    const actions = (await listAudit(event.id)).map((e) => e.action);
     expect(actions).toContain("host_secret_regenerated");
     expect(actions).toContain("host_recovered");
     expect(actions).toContain("deputy_created");
     expect(actions).toContain("deputy_revoked");
   });
 
-  it("event delete is audited", () => {
-    const event = makeEvent(`Audit Delete ${Date.now()}`);
-    expect(deleteEvent(event.id)).toBe(true);
-    expect(listAudit(event.id).some((e) => e.action === "event_deleted")).toBe(true);
+  it("event delete is audited", async () => {
+    const event = await makeEvent(`Audit Delete ${Date.now()}`);
+    expect(await deleteEvent(event.id)).toBe(true);
+    expect((await listAudit(event.id)).some((e) => e.action === "event_deleted")).toBe(true);
   });
 });

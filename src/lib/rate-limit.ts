@@ -90,7 +90,7 @@ const COUNTERS_DDL = `CREATE TABLE IF NOT EXISTS rate_limit_counters (
 const countersTableReady = new WeakSet<DbAdapter>();
 
 /** Idempotent, once per adapter. Throws when the database is unreachable — the caller decides fail-closed vs fallback. */
-function ensureCountersTable(db: DbAdapter): void {
+async function ensureCountersTable(db: DbAdapter): Promise<void> {
   if (countersTableReady.has(db)) return;
   // Probe first, create only when missing: pg-mem cannot parse
   // `CREATE TABLE IF NOT EXISTS` with column constraints when the
@@ -102,9 +102,9 @@ function ensureCountersTable(db: DbAdapter): void {
   // When the probe throws because the store is unreachable, the DDL
   // throws too, and the failure propagates to the caller.
   try {
-    db.prepare(`SELECT 1 FROM rate_limit_counters LIMIT 1`).get();
+    await db.prepare(`SELECT 1 FROM rate_limit_counters LIMIT 1`).get();
   } catch {
-    db.exec(COUNTERS_DDL);
+    await db.exec(COUNTERS_DDL);
   }
   countersTableReady.add(db);
 }
@@ -123,11 +123,11 @@ RETURNING rate_limit_counters.count, rate_limit_counters.window_start`;
 
 /** Stale rows are pruned opportunistically, at most once a minute per process — best effort, never affects the result. */
 let lastPruneAt = 0;
-function pruneStaleCounters(db: DbAdapter, now: number, windowMs: number): void {
+async function pruneStaleCounters(db: DbAdapter, now: number, windowMs: number): Promise<void> {
   if (now - lastPruneAt < 60_000) return;
   lastPruneAt = now;
   try {
-    db.prepare(`DELETE FROM rate_limit_counters WHERE window_start < ?`).run(
+    await db.prepare(`DELETE FROM rate_limit_counters WHERE window_start < ?`).run(
       now - windowMs,
     );
   } catch {
@@ -136,16 +136,16 @@ function pruneStaleCounters(db: DbAdapter, now: number, windowMs: number): void 
 }
 
 /** Shared-store check: one atomic upsert on the shared DB. */
-function checkShared(
+async function checkShared(
   key: string,
   limit: number,
   windowMs: number,
   now: number,
-): RateLimitResult {
-  const db = getDb();
-  ensureCountersTable(db);
+): Promise<RateLimitResult> {
+  const db = await getDb();
+  await ensureCountersTable(db);
   const cutoff = now - windowMs;
-  const claimed = db
+  const claimed = await db
     .prepare(CLAIM_SQL)
     .get(key, now, cutoff, cutoff, now) as
     | { count: number; window_start: number }
@@ -155,7 +155,7 @@ function checkShared(
     // Treat it as a store failure so the caller can fail closed.
     throw new Error("Rate-limit counter claim returned no row");
   }
-  pruneStaleCounters(db, now, windowMs);
+  await pruneStaleCounters(db, now, windowMs);
   const count = Number(claimed.count);
   const windowStart = Number(claimed.window_start);
   if (count > limit) {
@@ -209,15 +209,15 @@ function checkMemory(
   };
 }
 
-export function checkRateLimit(
+export async function checkRateLimit(
   key: string,
   limit: number,
   windowMs: number,
   opts?: { failClosed?: boolean },
-): RateLimitResult {
+): Promise<RateLimitResult> {
   const now = Date.now();
   try {
-    return checkShared(key, limit, windowMs, now);
+    return await checkShared(key, limit, windowMs, now);
   } catch {
     if (opts?.failClosed) {
       // Abuse-sensitive preset + unreachable store: refuse rather
@@ -265,16 +265,16 @@ export type RateLimitPresetName = keyof typeof LIMITS;
  * only when the store was unreachable and the preset refuses on
  * that basis — the 429 response is the same either way.
  */
-export function isRateLimited(
+export async function isRateLimited(
   key: string,
   preset: RateLimitPresetName,
-): {
+): Promise<{
   limited: boolean;
   retryAfterSeconds: number;
   failedClosed: boolean;
-} {
+}> {
   const { limit, windowMs, failClosed } = LIMITS[preset];
-  const result = checkRateLimit(key, limit, windowMs, { failClosed });
+  const result = await checkRateLimit(key, limit, windowMs, { failClosed });
   return {
     limited: !result.allowed,
     retryAfterSeconds: result.retryAfterSeconds,

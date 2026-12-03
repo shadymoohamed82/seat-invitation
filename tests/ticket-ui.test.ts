@@ -33,20 +33,20 @@ import { findMyTableLabel, zoomTransform2D } from "@/components/hall3d/geometry"
 import { dicts, formatEventDate, formatEventTime, type Lang } from "@/lib/i18n";
 import EntryCard from "@/components/invite/EntryCard";
 
-useTempDb();
+await useTempDb();
 
-function bookSara() {
+async function bookSara() {
   // Digit-free name: SansDigits wraps digit runs in spans, so a
   // name with digits never appears as one string in the markup.
-  const event = makeEvent("Ticket Dinner");
-  const [guest] = saveGuests(event.id, [{ name: "Sara Ahmed", partySize: 2 }]);
-  const free = listSeats(event.id).filter((s) => s.status === "FREE");
-  holdSeat(guest.id, free[0].id);
-  holdSeat(guest.id, free[1].id);
-  confirmBooking(guest.id, "Vegetarian", null);
-  const booked = getGuestById(guest.id)!;
-  const tables = listTablesWithSeats(event.id);
-  const bookedSeats = listSeats(event.id).filter(
+  const event = await makeEvent("Ticket Dinner");
+  const [guest] = await saveGuests(event.id, [{ name: "Sara Ahmed", partySize: 2 }]);
+  const free = (await listSeats(event.id)).filter((s) => s.status === "FREE");
+  await holdSeat(guest.id, free[0].id);
+  await holdSeat(guest.id, free[1].id);
+  await confirmBooking(guest.id, "Vegetarian", null);
+  const booked = (await getGuestById(guest.id))!;
+  const tables = await listTablesWithSeats(event.id);
+  const bookedSeats = (await listSeats(event.id)).filter(
     (s) => s.status === "BOOKED" && s.bookedByGuestId === guest.id,
   );
   const table = tables.find((t) =>
@@ -56,8 +56,8 @@ function bookSara() {
 }
 
 describe("§e.4 proof test — booking end to end → entry card", () => {
-  it("completes a booking and the card data is present (name, table + seat, meal, entry code)", () => {
-    const { event, guest, bookedSeats, table } = bookSara();
+  it("completes a booking and the card data is present (name, table + seat, meal, entry code)", async () => {
+    const { event, guest, bookedSeats, table } = await bookSara();
     expect(guest.status).toBe("CONFIRMED");
     expect(guest.meal).toBe("Vegetarian");
     // The QR payload IS the entry code — the door types it when the
@@ -67,7 +67,7 @@ describe("§e.4 proof test — booking end to end → entry card", () => {
     expect(table).toBeDefined();
     // "Find my table" resolves to the booked table.
     const label = findMyTableLabel(
-      listTablesWithSeats(event.id),
+      await listTablesWithSeats(event.id),
       new Set(bookedSeats.map((s) => s.id)),
     );
     expect(label).toBe(table.label);
@@ -76,11 +76,11 @@ describe("§e.4 proof test — booking end to end → entry card", () => {
     expect(transform).not.toBe("none");
   });
 
-  it("edit-after-send: changing the meal shows on the same link", () => {
-    const { guest } = bookSara();
+  it("edit-after-send: changing the meal shows on the same link", async () => {
+    const { guest } = await bookSara();
     const token = guest.token!;
-    changeSeatAndMeal(guest.id, [], "Meat");
-    const refetched = getGuestByToken(token)!;
+    await changeSeatAndMeal(guest.id, [], "Meat");
+    const refetched = (await getGuestByToken(token))!;
     expect(refetched.meal).toBe("Meat");
     expect(refetched.token).toBe(token);
     // The seats did not move — a meal-only change re-books the same seats.
@@ -89,9 +89,9 @@ describe("§e.4 proof test — booking end to end → entry card", () => {
 });
 
 describe("EntryCard hero order (rendered to string)", () => {
-  function renderCard(overrides: Record<string, unknown> = {}) {
-    const { event, guest, table } = bookSara();
-    const venue = getVenue(event.venueId)!;
+  async function renderCard(overrides: Record<string, unknown> = {}) {
+    const { event, guest, table } = await bookSara();
+    const venue = (await getVenue(event.venueId))!;
     const props = {
       guest,
       event,
@@ -108,8 +108,8 @@ describe("EntryCard hero order (rendered to string)", () => {
     return { html: renderToString(createElement(EntryCard, props)), event, guest };
   }
 
-  it("renders identity → name → table/seat → meal → QR, in that order", () => {
-    const { html, event, guest } = renderCard();
+  it("renders identity → name → table/seat → meal → QR, in that order", async () => {
+    const { html, event, guest } = await renderCard();
     const idx = (s: string) => {
       const i = html.indexOf(s);
       expect(i, `missing from card: ${JSON.stringify(s)}`).toBeGreaterThanOrEqual(0);
@@ -129,21 +129,21 @@ describe("EntryCard hero order (rendered to string)", () => {
     }
   });
 
-  it("stays paper-white with dark ink in both themes (.entry-ticket rule)", () => {
-    const { html } = renderCard();
+  it("stays paper-white with dark ink in both themes (.entry-ticket rule)", async () => {
+    const { html } = await renderCard();
     expect(html).toContain("entry-ticket");
     expect(html).toContain("#2A1D13");
   });
 
-  it("shows 'Find my table' only when the prop is passed", () => {
-    expect(renderCard().html).toContain("Find my table");
-    const { html } = renderCard({ onFindMyTable: undefined });
+  it("shows 'Find my table' only when the prop is passed", async () => {
+    expect((await renderCard()).html).toContain("Find my table");
+    const { html } = await renderCard({ onFindMyTable: undefined });
     expect(html).not.toContain("Find my table");
   });
 
-  it("falls back to parsing seatsSummary when no table/seat props are passed", () => {
-    const { event, guest } = bookSara();
-    const venue = getVenue(event.venueId)!;
+  it("falls back to parsing seatsSummary when no table/seat props are passed", async () => {
+    const { event, guest } = await bookSara();
+    const venue = (await getVenue(event.venueId))!;
     const html = renderToString(
       createElement(EntryCard, {
         guest,
@@ -160,14 +160,14 @@ describe("EntryCard hero order (rendered to string)", () => {
     expect(html).not.toContain("Find my table");
   });
 
-  it("shows the party size beside the guest name", () => {
-    const { html } = renderCard();
+  it("shows the party size beside the guest name", async () => {
+    const { html } = await renderCard();
     expect(html).toContain("Party of 2");
     expect(html).toContain("Sara + 1");
   });
 
-  it("never puts host secrets, other guests, price or 'powered by' on the card", () => {
-    const { html } = renderCard();
+  it("never puts host secrets, other guests, price or 'powered by' on the card", async () => {
+    const { html } = await renderCard();
     expect(html.toLowerCase()).not.toContain("powered by");
     expect(html).not.toContain("host");
     expect(html).not.toContain("recovery");
@@ -187,9 +187,9 @@ describe("wa.me ready-message shape (§e.2)", () => {
 
   it.each(["en", "ar"] as const)(
     "invite + reminder are three short lines: name first, event + date second, link last (%s)",
-    (lang) => {
+    async (lang) => {
       for (const key of ["inviteMessage", "reminderMessage"] as const) {
-        const lines = build(dicts[lang][key], lang).split("\n");
+        const lines = (await build(dicts[lang][key], lang)).split("\n");
         expect(lines, `${lang}.${key}`).toHaveLength(3);
         expect(lines[0].startsWith("Sara")).toBe(true);
         expect(lines[1]).toContain("Meridian Labs Annual Dinner");

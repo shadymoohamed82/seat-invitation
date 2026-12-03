@@ -35,13 +35,13 @@ export async function PATCH(
   if (!idSchema.safeParse(guestId).success) {
     return errorResponse("Invalid guest", 400);
   }
-  const limited = checkRateLimit(req, "import", `guest:${id}`);
+  const limited = await checkRateLimit(req, "import", `guest:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, actionSchema);
   if (!body.ok) return body.response;
   // Approving, removing, reminding or regenerating a guest link is a
   // host action: no valid host secret, no action.
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse(
       "This needs the host link — open the dashboard from your host link and try again.",
       403,
@@ -51,29 +51,29 @@ export async function PATCH(
     // "restore" works on the tombstone, not the guest row — the guest
     // is already gone, so the existence check below does not apply.
     if (body.data.action === "restore") {
-      const restored = restoreGuest(guestId);
+      const restored = await restoreGuest(guestId);
       if (!restored) return errorResponse("Nothing to restore for this guest", 404);
-      const guest = getGuestById(guestId);
+      const guest = await getGuestById(guestId);
       return json({ guest, restored: true });
     }
-    const guest = getGuestById(guestId);
+    const guest = await getGuestById(guestId);
     if (!guest || guest.eventId !== id) {
       return errorResponse("Guest not found", 404);
     }
     switch (body.data.action) {
       case "approve":
-        return json({ guest: approveGuest(guestId) });
+        return json({ guest: await approveGuest(guestId) });
       case "remove":
-        removeGuest(guestId);
+        await removeGuest(guestId);
         return json({ removed: true });
       case "remind":
-        markReminderSent(guestId);
+        await markReminderSent(guestId);
         return json({ reminded: true });
       case "regenerate-token":
-        return json({ guest: regenerateToken(guestId) });
+        return json({ guest: await regenerateToken(guestId) });
       case "set-phone":
         return json({
-          guest: setGuestPhone(guestId, body.data.phone?.trim() ? body.data.phone : null),
+          guest: await setGuestPhone(guestId, body.data.phone?.trim() ? body.data.phone : null),
         });
     }
   } catch (err) {

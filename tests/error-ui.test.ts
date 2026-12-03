@@ -13,7 +13,7 @@ import { noticeForCode } from "@/lib/error-ui";
 import { dicts } from "@/lib/i18n";
 
 describe("noticeForCode — every registry code", () => {
-  it("maps every code in error-codes.ts to a non-empty title + a next step, EN + AR", () => {
+  it("maps every code in error-codes.ts to a non-empty title + a next step, EN + AR", async () => {
     for (const [code, def] of Object.entries(ERROR_CODES)) {
       for (const lang of ["en", "ar"] as const) {
         const notice = noticeForCode(dicts[lang], code, def.status);
@@ -26,7 +26,7 @@ describe("noticeForCode — every registry code", () => {
     }
   });
 
-  it("KEEP_APART names no other guest and never says 'rule'", () => {
+  it("KEEP_APART names no other guest and never says 'rule'", async () => {
     for (const lang of ["en", "ar"] as const) {
       const notice = noticeForCode(dicts[lang], "KEEP_APART", 409);
       const all = `${notice.title} ${notice.reason ?? ""} ${notice.action ?? ""}`;
@@ -42,7 +42,7 @@ describe("noticeForCode — every registry code", () => {
     );
   });
 
-  it("guest-facing refusals name a next step the person can take", () => {
+  it("guest-facing refusals name a next step the person can take", async () => {
     const cases: Array<[string, number, RegExp]> = [
       ["FROZEN", 409, /host/i],
       ["GUEST_DECLINED", 409, /change your mind|link/i],
@@ -56,7 +56,7 @@ describe("noticeForCode — every registry code", () => {
     }
   });
 
-  it("HTTP statuses map correctly with no code", () => {
+  it("HTTP statuses map correctly with no code", async () => {
     expect(noticeForCode(dicts.en, undefined, 429).title).toBe(
       dicts.en.rateLimitedTitle,
     );
@@ -75,7 +75,7 @@ describe("noticeForCode — every registry code", () => {
     );
   });
 
-  it("unknown code falls back to the generic reason — never empty, never a stack trace", () => {
+  it("unknown code falls back to the generic reason — never empty, never a stack trace", async () => {
     for (const lang of ["en", "ar"] as const) {
       const notice = noticeForCode(dicts[lang], "NO_SUCH_CODE", 500);
       expect(notice.title).toBe(dicts[lang].errorTitle);
@@ -91,7 +91,7 @@ describe("noticeForCode — every registry code", () => {
     );
   });
 
-  it("HOLD_PENDING (202) is a wait, not an error", () => {
+  it("HOLD_PENDING (202) is a wait, not an error", async () => {
     const notice = noticeForCode(dicts.en, "HOLD_PENDING", 202);
     expect(notice.title).toMatch(/waiting/i);
     expect(notice.action).toMatch(/entry card/i);

@@ -27,7 +27,7 @@ const syncSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const limited = checkRateLimit(req, "checkin", "checkin-sync");
+  const limited = await checkRateLimit(req, "checkin", "checkin-sync");
   if (limited) return limited;
   const body = await parseBody(req, syncSchema);
   if (!body.ok) return body.response;
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest) {
     // rejected outright, never checked in.
     for (const e of body.data.events) {
       if (e.eventId) {
-        const event = getEvent(e.eventId);
+        const event = await getEvent(e.eventId);
         if (event?.doorPin && !doorPinMatches(event.doorPin, e.pin)) {
           return json(
             { ok: false, error: "WRONG_PIN", message: "Wrong door PIN" },
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
         }
       }
     }
-    const result = syncCheckIns(body.data.events);
+    const result = await syncCheckIns(body.data.events);
     return json(result);
   } catch (err) {
     return handleError(err);

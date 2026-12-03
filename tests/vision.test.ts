@@ -98,7 +98,7 @@ describe("visionToSpec + the checkLayout gate", () => {
     );
   });
 
-  it("visionToSpec rounds an odd long table down, never to zero", () => {
+  it("visionToSpec rounds an odd long table down, never to zero", async () => {
     const { tables } = visionToSpec({
       ...fakeLayout,
       tables: [{ kind: "long", seats: 7, position: "back-centre", confidence: "clear" }],
@@ -123,7 +123,7 @@ describe("Gemini provider (no key connected)", () => {
     }
   });
 
-  it("parseVisionLayout validates the model's JSON in code", () => {
+  it("parseVisionLayout validates the model's JSON in code", async () => {
     const parsed = parseVisionLayout({
       tables: [
         { kind: "round", seats: 10, position: "front-left", confidence: "clear", vip: true },

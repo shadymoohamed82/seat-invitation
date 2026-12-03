@@ -28,16 +28,16 @@ export async function POST(
   const { token } = await params;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
-  const limited = checkRateLimit(req, "booking", `confirm:${token}`);
+  const limited = await checkRateLimit(req, "booking", `confirm:${token}`);
   if (limited) return limited;
   const body = await parseBody(req, confirmSchema);
   if (!body.ok) return body.response;
   try {
-    const guest = getGuestByToken(token);
+    const guest = await getGuestByToken(token);
     if (!guest) return errorResponse("Invitation not found", 404);
     // The meal must be one of THIS event's options — an arbitrary meal
     // string is rejected, not stored. (The host defines the menu.)
-    const event = getEvent(guest.eventId);
+    const event = await getEvent(guest.eventId);
     if (!event) return errorResponse("Event not found", 404);
     if (body.data.meal !== null && !event.mealOptions.includes(body.data.meal)) {
       return errorResponse(
@@ -45,7 +45,7 @@ export async function POST(
         400,
       );
     }
-    const result = confirmBooking(
+    const result = await confirmBooking(
       guest.id,
       body.data.meal,
       body.data.note ?? null,

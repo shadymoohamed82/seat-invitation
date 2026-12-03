@@ -29,7 +29,7 @@ import {
 describe("cinema layout geometry", () => {
   const tables = demoLayoutTables("cinema");
 
-  it("is the approved conference shape: 8 rows A–H of 16 = 128 seats, VIP rows A–B", () => {
+  it("is the approved conference shape: 8 rows A–H of 16 = 128 seats, VIP rows A–B", async () => {
     expect(tables).toHaveLength(8);
     expect(tables.every((t) => t.kind === "row")).toBe(true);
     expect(tables.map((t) => t.label)).toEqual(CINEMA_ROW_LABELS);
@@ -38,17 +38,17 @@ describe("cinema layout geometry", () => {
     expect(CINEMA_LAYOUT).toHaveLength(8);
   });
 
-  it("has no overlapping rows and nothing off-canvas at desktop width (560px)", () => {
+  it("has no overlapping rows and nothing off-canvas at desktop width (560px)", async () => {
     expect(checkLayout(tables, 560, CINEMA_HALL_FEATURES)).toEqual([]);
   });
 
-  it("has no overlapping rows and nothing off-canvas at phone widths (358px, 326px, 256px)", () => {
+  it("has no overlapping rows and nothing off-canvas at phone widths (358px, 326px, 256px)", async () => {
     for (const width of [358, 326, 256]) {
       expect(checkLayout(tables, width, CINEMA_HALL_FEATURES)).toEqual([]);
     }
   });
 
-  it("keeps the centre aisle empty — no seat sits between x 46 and x 54", () => {
+  it("keeps the centre aisle empty — no seat sits between x 46 and x 54", async () => {
     for (const row of CINEMA_LAYOUT) {
       for (let i = 0; i < row.seats; i++) {
         const pos = cinemaSeatMapPos(row.y, i, row.seats);
@@ -64,14 +64,14 @@ describe("cinema layout geometry", () => {
     }
   });
 
-  it("curves toward the stage: centre seats sit closer to the stage than edge seats", () => {
+  it("curves toward the stage: centre seats sit closer to the stage than edge seats", async () => {
     const row = CINEMA_LAYOUT[0];
     const edge = cinemaSeatMapPos(row.y, 0, row.seats);
     const centre = cinemaSeatMapPos(row.y, 7, row.seats);
     expect(centre.y).toBeLessThan(edge.y);
   });
 
-  it("never lets a tap pick the wrong seat in a row", () => {
+  it("never lets a tap pick the wrong seat in a row", async () => {
     for (const width of [560, 358, 326, 256]) {
       const gap = rowSeatSpacingPx(width) - rowSeatDotPx(width);
       expect(gap, `row dot gap at ${width}px`).toBeGreaterThan(1);
@@ -81,14 +81,14 @@ describe("cinema layout geometry", () => {
     }
   });
 
-  it("keeps a real clear gap between neighbouring rows at both widths", () => {
+  it("keeps a real clear gap between neighbouring rows at both widths", async () => {
     for (const width of [560, 358]) {
       const { gapPct, pair } = minTableGap(tables, width);
       expect(gapPct, `min gap at ${width}px (${pair})`).toBeGreaterThan(0);
     }
   });
 
-  it("is genuinely different from the round-tables layout", () => {
+  it("is genuinely different from the round-tables layout", async () => {
     const round = demoLayoutTables("round");
     expect(round).toHaveLength(10);
     expect(round.reduce((n, t) => n + t.seats.length, 0)).toBe(120);

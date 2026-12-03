@@ -28,7 +28,7 @@ function spec(patch: Partial<HallSpec>): HallSpec {
 }
 
 describe("the standard hall", () => {
-  it("generates the approved shape: 8 round × 10 + 2 long × 20 = 120 seats", () => {
+  it("generates the approved shape: 8 round × 10 + 2 long × 20 = 120 seats", async () => {
     const { tables, danceFloor } = generateLayout(DEFAULT_HALL_SPEC);
     expect(tables).toHaveLength(10);
     expect(tables.filter((t) => t.kind === "round")).toHaveLength(8);
@@ -37,7 +37,7 @@ describe("the standard hall", () => {
     expect(danceFloor).toBe(true);
   });
 
-  it("labels T-01…T-10 in reading order, VIP the front two, long tables last", () => {
+  it("labels T-01…T-10 in reading order, VIP the front two, long tables last", async () => {
     const { tables } = generateLayout(DEFAULT_HALL_SPEC);
     expect(tables.map((t) => t.label)).toEqual([
       "T-01", "T-02", "T-03", "T-04", "T-05",
@@ -51,13 +51,13 @@ describe("the standard hall", () => {
     expect(tables[0].x).toBeLessThan(tables[1].x);
   });
 
-  it("is deterministic — the same spec draws the same hall", () => {
+  it("is deterministic — the same spec draws the same hall", async () => {
     expect(generateLayout(spec({ roundTables: 12, longTables: 0 }))).toEqual(
       generateLayout(spec({ roundTables: 12, longTables: 0 })),
     );
   });
 
-  it("passes checkLayout at every rendered width", () => {
+  it("passes checkLayout at every rendered width", async () => {
     const { tables } = generateLayout(DEFAULT_HALL_SPEC);
     for (const w of WIDTHS) expect(checkLayout(tables, w)).toEqual([]);
   });
@@ -109,7 +109,7 @@ describe("the full matrix", () => {
 });
 
 describe("property sweep", () => {
-  it("every (round 1–16 × seats {6,8,10,12} × long {0,2}) either passes checkLayout or refuses cleanly — never a broken map", () => {
+  it("every (round 1–16 × seats {6,8,10,12} × long {0,2}) either passes checkLayout or refuses cleanly — never a broken map", async () => {
     for (let round = 1; round <= 16; round++) {
       for (const seats of [6, 8, 10, 12]) {
         for (const long of [0, 2]) {
@@ -138,7 +138,7 @@ describe("property sweep", () => {
 });
 
 describe("columns, dance floor and long tables", () => {
-  it("9–12 round tables use 3 columns and lose the dance floor (with a note)", () => {
+  it("9–12 round tables use 3 columns and lose the dance floor (with a note)", async () => {
     const made = generateLayout(spec({ roundTables: 12, longTables: 0 }));
     expect(new Set(made.tables.filter((t) => t.kind === "round").map((t) => t.x)).size).toBe(3);
     expect(made.danceFloor).toBe(false);
@@ -146,21 +146,21 @@ describe("columns, dance floor and long tables", () => {
     expect(validateCustomLayout(made.tables)).toEqual([]);
   });
 
-  it("13–16 round tables use 4 columns", () => {
+  it("13–16 round tables use 4 columns", async () => {
     const made = generateLayout(spec({ roundTables: 16, longTables: 0 }));
     expect(new Set(made.tables.filter((t) => t.kind === "round").map((t) => t.x)).size).toBe(4);
     expect(made.tables).toHaveLength(16);
     expect(validateCustomLayout(made.tables)).toEqual([]);
   });
 
-  it("one round table is centred, clear of the stage and the dance floor", () => {
+  it("one round table is centred, clear of the stage and the dance floor", async () => {
     const { tables } = generateLayout(spec({ roundTables: 1, longTables: 0, vipTables: 0 }));
     expect(tables).toHaveLength(1);
     expect(tables[0].x).toBe(50);
     expect(validateCustomLayout(tables)).toEqual([]);
   });
 
-  it("two long tables beside 9–16 round tables are refused, with the reason — but one fits", () => {
+  it("two long tables beside 9–16 round tables are refused, with the reason — but one fits", async () => {
     // v2.5 (A1): 9–16 round tables fit ONE horizontal long table
     // along the bottom (the "drop to 3 columns" idea cannot work: at
     // 3 columns the side column's footprint already overlaps the long
@@ -177,18 +177,18 @@ describe("columns, dance floor and long tables", () => {
     expect(one.tables.find((t) => t.kind === "long")?.orient).toBe("h");
   });
 
-  it("long tables beside 17 or more round tables are refused, with the reason", () => {
+  it("long tables beside 17 or more round tables are refused, with the reason", async () => {
     expect(() => generateLayout(spec({ roundTables: 17, longTables: 1 }))).toThrow(
       /do not fit beside 17 or more round tables/,
     );
   });
 
-  it("an odd long-table seat count rounds down to even", () => {
+  it("an odd long-table seat count rounds down to even", async () => {
     const { tables } = generateLayout(spec({ roundTables: 4, longTables: 1, seatsPerLong: 19 }));
     expect(tables.find((t) => t.kind === "long")?.seats).toBe(18);
   });
 
-  it("the capacity cap refuses over 300 seats (server gate, hand-made layout)", () => {
+  it("the capacity cap refuses over 300 seats (server gate, hand-made layout)", async () => {
     // A generated spec CAN reach 300 now (v2.5, A1): 30 round tables
     // of 10, at the compact 0.7 scale. The cap is proven on a
     // hand-made layout through the same gate the server uses.
@@ -215,19 +215,19 @@ describe("columns, dance floor and long tables", () => {
     ).toBe(300);
   });
 
-  it("more than 30 round tables is refused", () => {
+  it("more than 30 round tables is refused", async () => {
     expect(validateHallSpec(spec({ roundTables: 31 }))).toEqual([
       expect.stringMatching(/between 0 and 30/),
     ]);
   });
 
-  it("a hall with no tables at all is refused", () => {
+  it("a hall with no tables at all is refused", async () => {
     expect(validateHallSpec(spec({ roundTables: 0, longTables: 0, vipTables: 0 }))).toEqual([
       expect.stringMatching(/at least one table/),
     ]);
   });
 
-  it("editing the seat count never renumbers a table", () => {
+  it("editing the seat count never renumbers a table", async () => {
     const a = generateLayout(spec({ roundTables: 6, seatsPerRound: 8 }));
     const b = generateLayout(spec({ roundTables: 6, seatsPerRound: 12 }));
     expect(a.tables.map((t) => t.label)).toEqual(b.tables.map((t) => t.label));
@@ -236,7 +236,7 @@ describe("columns, dance floor and long tables", () => {
 });
 
 describe("validateCustomLayout (the server gate)", () => {
-  it("rejects overlapping tables", () => {
+  it("rejects overlapping tables", async () => {
     const bad: TableSpec[] = [
       { label: "T-01", kind: "round", x: 50, y: 50, vip: false, seats: 10 },
       { label: "T-02", kind: "round", x: 50, y: 50, vip: false, seats: 10 },
@@ -244,14 +244,14 @@ describe("validateCustomLayout (the server gate)", () => {
     expect(validateCustomLayout(bad).length).toBeGreaterThan(0);
   });
 
-  it("rejects a table hanging off the canvas", () => {
+  it("rejects a table hanging off the canvas", async () => {
     const bad: TableSpec[] = [
       { label: "T-01", kind: "round", x: 2, y: 50, vip: false, seats: 10 },
     ];
     expect(validateCustomLayout(bad).length).toBeGreaterThan(0);
   });
 
-  it("rejects duplicate labels and odd long-table seats", () => {
+  it("rejects duplicate labels and odd long-table seats", async () => {
     const dup: TableSpec[] = [
       { label: "T-01", kind: "round", x: 24, y: 20, vip: false, seats: 10 },
       { label: "T-01", kind: "round", x: 76, y: 20, vip: false, seats: 10 },
@@ -263,13 +263,13 @@ describe("validateCustomLayout (the server gate)", () => {
     expect(validateCustomLayout(odd)).toEqual([expect.stringMatching(/even seat count/)]);
   });
 
-  it("accepts the generated standard hall", () => {
+  it("accepts the generated standard hall", async () => {
     expect(validateCustomLayout(generateLayout(DEFAULT_HALL_SPEC).tables)).toEqual([]);
   });
 });
 
 describe("editor helpers", () => {
-  it("nextFreeSlot finds the next front-row slot, and none in a full hall", () => {
+  it("nextFreeSlot finds the next front-row slot, and none in a full hall", async () => {
     const small = generateLayout(spec({ roundTables: 4, longTables: 0, vipTables: 0 }));
     const slot = nextFreeSlot(small.tables);
     expect(slot).not.toBeNull();
@@ -282,7 +282,7 @@ describe("editor helpers", () => {
     expect(nextFreeSlot(generateLayout(spec({ roundTables: 16, longTables: 0 })).tables)).toBeNull();
   });
 
-  it("tablesToSpec round-trips a generated layout", () => {
+  it("tablesToSpec round-trips a generated layout", async () => {
     const made = generateLayout(spec({ roundTables: 6, seatsPerRound: 8, longTables: 1, seatsPerLong: 14, vipTables: 2 }));
     const back = tablesToSpec(made.tables);
     expect(back.roundTables).toBe(6);

@@ -19,11 +19,10 @@ import { listSeats } from "@/lib/events";
 import { checkIn } from "@/lib/checkin";
 import { nameSchema } from "@/lib/sanitize";
 
-useTempDb();
+await useTempDb();
 
-function tablesExist(): boolean {
-  const rows = getDb()
-    .prepare(
+async function tablesExist(): Promise<boolean> {
+  const rows = await (await getDb()).prepare(
       `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('guests', 'bookings', 'seats', 'events')`,
     )
     .all() as { name: string }[];
@@ -31,62 +30,60 @@ function tablesExist(): boolean {
 }
 
 describe("SQL injection is impossible", () => {
-  it("a guest name carrying DROP TABLE is stored as harmless text", () => {
-    const event = makeEvent(`Injection dinner ${Date.now()}`);
+  it("a guest name carrying DROP TABLE is stored as harmless text", async () => {
+    const event = await makeEvent(`Injection dinner ${Date.now()}`);
     const payload = `'; DROP TABLE guests; --`;
-    const [guest] = saveGuests(event.id, [{ name: payload, partySize: 1 }]);
-    expect(tablesExist()).toBe(true);
-    const stored = getGuestById(guest.id);
+    const [guest] = await saveGuests(event.id, [{ name: payload, partySize: 1 }]);
+    expect(await tablesExist()).toBe(true);
+    const stored = await getGuestById(guest.id);
     expect(stored?.name).toBe(payload);
     // The guest count is exactly what we saved — nothing was deleted.
-    const count = getDb()
-      .prepare(`SELECT COUNT(*) AS c FROM guests WHERE event_id = ?`)
+    const count = await (await getDb()).prepare(`SELECT COUNT(*) AS c FROM guests WHERE event_id = ?`)
       .get(event.id) as { c: number };
     expect(count.c).toBe(1);
   });
 
-  it("a token carrying OR 1=1 matches no guest", () => {
-    const event = makeEvent(`Token injection ${Date.now()}`);
-    saveGuests(event.id, [{ name: "Real Guest", partySize: 1 }]);
-    expect(getGuestByToken(`' OR '1'='1`)).toBeUndefined();
-    expect(getGuestByToken(`' OR 1=1 --`)).toBeUndefined();
-    expect(getGuestByToken(`x' UNION SELECT * FROM guests --`)).toBeUndefined();
-    expect(tablesExist()).toBe(true);
+  it("a token carrying OR 1=1 matches no guest", async () => {
+    const event = await makeEvent(`Token injection ${Date.now()}`);
+    await saveGuests(event.id, [{ name: "Real Guest", partySize: 1 }]);
+    expect(await getGuestByToken(`' OR '1'='1`)).toBeUndefined();
+    expect(await getGuestByToken(`' OR 1=1 --`)).toBeUndefined();
+    expect(await getGuestByToken(`x' UNION SELECT * FROM guests --`)).toBeUndefined();
+    expect(await tablesExist()).toBe(true);
   });
 
-  it("an entry code carrying SQL checks in nobody and breaks nothing", () => {
-    const event = makeEvent(`Code injection ${Date.now()}`);
-    const [guest] = saveGuests(event.id, [{ name: "Door Guest", partySize: 1 }]);
-    const result = checkIn({
+  it("an entry code carrying SQL checks in nobody and breaks nothing", async () => {
+    const event = await makeEvent(`Code injection ${Date.now()}`);
+    const [guest] = await saveGuests(event.id, [{ name: "Door Guest", partySize: 1 }]);
+    const result = await checkIn({
       operationId: `op-injection-${Date.now()}`,
       code: `'; DROP TABLE guests; --`,
       scannedAt: new Date().toISOString(),
       deviceLabel: "door",
     });
     expect(result.ok).toBe(false);
-    expect(tablesExist()).toBe(true);
+    expect(await tablesExist()).toBe(true);
     // The real guest is untouched and still checkable-in.
-    expect(getGuestById(guest.id)?.checkedInAt).toBeNull();
-    expect(getGuestByEntryCode(guest.entryCode!)?.id).toBe(guest.id);
+    expect((await getGuestById(guest.id))?.checkedInAt).toBeNull();
+    expect((await getGuestByEntryCode(guest.entryCode!))?.id).toBe(guest.id);
   });
 
-  it("a meal carrying SQL is stored as literal text, tables survive", () => {
-    const event = makeEvent(`Meal injection ${Date.now()}`);
-    const seatId = listSeats(event.id)[0].id;
-    const [guest] = saveGuests(event.id, [{ name: "Hungry Guest", partySize: 1 }]);
-    holdSeat(guest.id, seatId);
+  it("a meal carrying SQL is stored as literal text, tables survive", async () => {
+    const event = await makeEvent(`Meal injection ${Date.now()}`);
+    const seatId = (await listSeats(event.id))[0].id;
+    const [guest] = await saveGuests(event.id, [{ name: "Hungry Guest", partySize: 1 }]);
+    await holdSeat(guest.id, seatId);
     const payload = `Meat'; DELETE FROM bookings; --`;
-    const result = confirmBooking(guest.id, payload, null);
+    const result = await confirmBooking(guest.id, payload, null);
     expect(result.seats).toHaveLength(1);
-    expect(getGuestById(guest.id)?.meal).toBe(payload);
-    expect(tablesExist()).toBe(true);
-    const bookings = getDb()
-      .prepare(`SELECT COUNT(*) AS c FROM bookings WHERE seat_id = ?`)
+    expect((await getGuestById(guest.id))?.meal).toBe(payload);
+    expect(await tablesExist()).toBe(true);
+    const bookings = await (await getDb()).prepare(`SELECT COUNT(*) AS c FROM bookings WHERE seat_id = ?`)
       .get(seatId) as { c: number };
     expect(bookings.c).toBe(1);
   });
 
-  it("a name that is only markup is rejected by validation, not stored", () => {
+  it("a name that is only markup is rejected by validation, not stored", async () => {
     expect(nameSchema.safeParse(`<script>alert(1)</script>`).success).toBe(false);
     expect(nameSchema.safeParse(`<img src=x onerror=alert(1)>`).success).toBe(false);
     // A real name with markup around it is cleaned, not rejected.

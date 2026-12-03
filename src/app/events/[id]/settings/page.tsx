@@ -17,7 +17,7 @@ export async function generateMetadata({
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
-  const event = getEvent(id);
+  const event = await getEvent(id);
   return {
     title: event
       ? `${event.name} — ${dict.eventSettings}`
@@ -38,10 +38,10 @@ export default async function SettingsPage({
   // theme picker showed other events' venues ("My hall - 110 seats",
   // "QA Hall", "The Summit Hall"). A host must never see another
   // event's hall here.
-  const venues = listBuiltInVenues();
-  const event = getEvent(id);
+  const venues = await listBuiltInVenues();
+  const event = await getEvent(id);
   if (event) {
-    const own = getVenue(event.venueId);
+    const own = await getVenue(event.venueId);
     if (own && !venues.some((v) => v.id === own.id)) venues.push(own);
   }
   return <SettingsForm eventId={id} venues={venues} />;

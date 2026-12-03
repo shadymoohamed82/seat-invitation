@@ -22,7 +22,7 @@
     "xlsx": "^0.18.5",
     "zod": "^3.24.2"
   },
-  "description": "Seat Invitation System — cinematic invitations where each guest picks their seat on a live twin of the real venue. Portfolio piece + Fiverr gig.",
+  "description": "Seat Invitation System \u2014 cinematic invitations where each guest picks their seat on a live twin of the real venue. Portfolio piece + Fiverr gig.",
   "devDependencies": {
     "@types/node": "^22.13.0",
     "@types/pg": "^8.23.1",
@@ -60,7 +60,8 @@
     "test": "vitest run",
     "test:concurrency": "tsx scripts/concurrency-test.ts",
     "verify:screens": "tsx scripts/verify-screens.ts",
-    "verify:v25": "tsx scripts/verify-v25.ts"
+    "verify:v25": "tsx scripts/verify-v25.ts",
+    "check:floating-promises": "tsx scripts/check-floating-promises.ts"
   },
   "version": "1.0.1"
 }

@@ -13,12 +13,12 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "read", `version:${id}`);
+  const limited = await checkRateLimit(req, "read", `version:${id}`);
   if (limited) return limited;
   try {
-    const event = getEvent(id);
+    const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
-    return json({ version: eventVersion(id) });
+    return json({ version: await eventVersion(id) });
   } catch (err) {
     return handleError(err);
   }

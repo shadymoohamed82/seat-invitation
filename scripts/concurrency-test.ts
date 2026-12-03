@@ -40,13 +40,16 @@ import { migrateDatabase } from "${path.join(ROOT, "src/lib/migrations")}";
 import { ensureVenues } from "${path.join(ROOT, "src/lib/venues")}";
 import { createEvent, listSeats } from "${path.join(ROOT, "src/lib/events")}";
 import { saveGuests } from "${path.join(ROOT, "src/lib/guests")}";
-migrateDatabase();
-ensureVenues();
-const event = createEvent({ name: "Concurrency Test Dinner", date: "2027-03-12T19:00:00", venueId: "grand-hall" });
-const seats = listSeats(event.id);
-const guests = saveGuests(event.id, Array.from({ length: ${ATTEMPTS} }, (_, i) => ({ name: "Guest " + (i + 1), partySize: 1 })));
-console.log(JSON.stringify({ eventId: event.id, seatId: seats[0].id, tokens: guests.map((g) => g.token) }));
-closeDb();
+async function main() {
+  await migrateDatabase();
+  await ensureVenues();
+  const event = await createEvent({ name: "Concurrency Test Dinner", date: "2027-03-12T19:00:00", venueId: "grand-hall" });
+  const seats = await listSeats(event.id);
+  const guests = await saveGuests(event.id, Array.from({ length: ${ATTEMPTS} }, (_, i) => ({ name: "Guest " + (i + 1), partySize: 1 })));
+  console.log(JSON.stringify({ eventId: event.id, seatId: seats[0].id, tokens: guests.map((g) => g.token) }));
+  await closeDb();
+}
+main();
 `,
   );
   const out = execSync(`npx tsx ${seedScript}`, { env, encoding: "utf8" });
@@ -64,19 +67,22 @@ closeDb();
 import { closeDb } from "${path.join(ROOT, "src/lib/db")}";
 import { getGuestByToken } from "${path.join(ROOT, "src/lib/guests")}";
 import { holdSeat, confirmBooking } from "${path.join(ROOT, "src/lib/booking")}";
-const token = process.argv[2];
-const seatId = process.argv[3];
-try {
-  const guest = getGuestByToken(token);
-  if (!guest) throw new Error("no guest");
-  holdSeat(guest.id, seatId);
-  confirmBooking(guest.id, "Meat", null);
-  console.log("WIN");
-} catch (err) {
-  console.log("LOSE:" + (err instanceof Error ? err.message : "error"));
-} finally {
-  closeDb();
+async function main() {
+  const token = process.argv[2];
+  const seatId = process.argv[3];
+  try {
+    const guest = await getGuestByToken(token);
+    if (!guest) throw new Error("no guest");
+    await holdSeat(guest.id, seatId);
+    await confirmBooking(guest.id, "Meat", null);
+    console.log("WIN");
+  } catch (err) {
+    console.log("LOSE:" + (err instanceof Error ? err.message : "error"));
+  } finally {
+    await closeDb();
+  }
 }
+main();
 `,
   );
   const results = await Promise.all(
@@ -96,11 +102,11 @@ try {
 
   // 3. Verify: exactly one winner, exactly one booking in the DB.
   const { getDb, closeDb } = await import(path.join(ROOT, "src/lib/db"));
-  const db = getDb();
-  const bookings = db
+  const db = await getDb();
+  const bookings = await db
     .prepare(`SELECT COUNT(*) AS c FROM bookings WHERE seat_id = ?`)
     .get(seatId) as { c: number };
-  closeDb();
+  await closeDb();
 
   const wins = results.filter((r) => r === "WIN").length;
   console.log(`Attempts: ${ATTEMPTS}`);

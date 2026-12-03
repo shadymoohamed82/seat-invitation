@@ -34,7 +34,7 @@ async function handleReset(req: NextRequest) {
     !!cronSecret && !!auth && auth === `Bearer ${cronSecret}`;
 
   if (!cronOk) {
-    const limited = checkRateLimit(req, "import", "demo-reset");
+    const limited = await checkRateLimit(req, "import", "demo-reset");
     if (limited) return limited;
   }
 
@@ -48,7 +48,7 @@ async function handleReset(req: NextRequest) {
     }
     const hostSecret = (body as { hostSecret?: unknown } | null)?.hostSecret;
     if (typeof hostSecret === "string" && hostSecret) {
-      hostOk = verifyHostSecret(DEMO_EVENT_ID, hostSecret);
+      hostOk = await verifyHostSecret(DEMO_EVENT_ID, hostSecret);
     }
   }
 
@@ -57,13 +57,13 @@ async function handleReset(req: NextRequest) {
   }
 
   try {
-    ensureDemoSeeded();
-    const ok = resetDemoEvent();
+    await ensureDemoSeeded();
+    const ok = await resetDemoEvent();
     if (!ok) return errorResponse("Demo event not found", 404);
     // v2.7: demo resets are audited (actor "system" for the cron,
     // "host" for the dashboard button — the distinction is which
     // credential proved it).
-    recordAudit(DEMO_EVENT_ID, "demo_reset", cronOk ? "system" : "host");
+    await recordAudit(DEMO_EVENT_ID, "demo_reset", cronOk ? "system" : "host");
     return json({ ok: true, reset: true, eventId: DEMO_EVENT_ID });
   } catch (err) {
     return handleError(err);

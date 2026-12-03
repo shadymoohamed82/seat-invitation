@@ -21,10 +21,10 @@ import { checkIn } from "@/lib/checkin";
 import { newOperationId } from "@/lib/tokens";
 import { eventState } from "@/lib/types";
 
-useTempDb();
+await useTempDb();
 
-function makeFinishedEvent(name: string) {
-  const event = createEvent({
+async function makeFinishedEvent(name: string) {
+  const event = await createEvent({
     name,
     date: "2025-03-12T19:00:00", // in the past — a finished event
     venueId: "grand-hall",
@@ -32,21 +32,21 @@ function makeFinishedEvent(name: string) {
     inviteText: "Welcome to our dinner!",
   });
   // Setup the host later changes in Settings — the copy must take it.
-  updateEventSettings(event.id, {
+  await updateEventSettings(event.id, {
     generalOpen: false,
     seatCap: 150,
     customQuestions: ["Any food allergies?"],
-    themeOverride: getVenue("metropolitan-ballroom")!.theme,
+    themeOverride: (await getVenue("metropolitan-ballroom"))!.theme,
     mealOptions: ["Meat", "Vegetarian", "Fish"],
     mealOptionsAr: ["لحوم", "نباتي", "سمك"],
   });
-  return getEvent(event.id)!;
+  return (await getEvent(event.id))!;
 }
 
 describe("duplicateEvent", () => {
-  it("copies the setup, never the old name or date", () => {
-    const source = makeFinishedEvent(`Source ${Date.now()}`);
-    const { event } = duplicateEvent(source.id, {
+  it("copies the setup, never the old name or date", async () => {
+    const source = await makeFinishedEvent(`Source ${Date.now()}`);
+    const { event } = await duplicateEvent(source.id, {
       name: "Annual Dinner 2028",
       date: "2028-03-12T19:00:00",
     });
@@ -61,53 +61,53 @@ describe("duplicateEvent", () => {
     expect(event.mealOptionsAr).toEqual(["لحوم", "نباتي", "سمك"]);
     expect(event.inviteText).toBe("Welcome to our dinner!");
     expect(event.customQuestions).toEqual(["Any food allergies?"]);
-    expect(event.themeOverride).toEqual(getVenue("metropolitan-ballroom")!.theme);
+    expect(event.themeOverride).toEqual((await getVenue("metropolitan-ballroom"))!.theme);
   });
 
-  it("generates a fresh host secret — the old link stays with the old event", () => {
-    const source = makeFinishedEvent(`Secret ${Date.now()}`);
+  it("generates a fresh host secret — the old link stays with the old event", async () => {
+    const source = await makeFinishedEvent(`Secret ${Date.now()}`);
     // A real event has a host link (creation provisions one); give the
     // source one so the copy can be compared against it.
-    provisionHostSecret(source.id);
-    const { event, hostSecret } = duplicateEvent(source.id, {
+    await provisionHostSecret(source.id);
+    const { event, hostSecret } = await duplicateEvent(source.id, {
       name: "Copy",
       date: "2028-03-12T19:00:00",
     });
     expect(hostSecret).toBeTruthy();
-    const oldHash = getHostSecretHash(source.id);
-    const newHash = getHostSecretHash(event.id);
+    const oldHash = await getHostSecretHash(source.id);
+    const newHash = await getHostSecretHash(event.id);
     expect(oldHash).toBeTruthy();
     expect(newHash).toBeTruthy();
     expect(newHash).not.toBe(oldHash);
   });
 
-  it("with the guest list: names only — fresh tokens, fresh codes, nobody booked or checked in", () => {
-    const source = makeFinishedEvent(`Guests ${Date.now()}`);
-    const [arrived, booked, plain] = saveGuests(source.id, [
+  it("with the guest list: names only — fresh tokens, fresh codes, nobody booked or checked in", async () => {
+    const source = await makeFinishedEvent(`Guests ${Date.now()}`);
+    const [arrived, booked, plain] = await saveGuests(source.id, [
       { name: "Arrived Guest", partySize: 2 },
       { name: "Booked Guest", partySize: 1 },
       { name: "Plain Guest", partySize: 3 },
     ]);
-    const seats = listSeats(source.id);
-    assignSeatToGuest(source.id, arrived.id, seats[0].id);
-    assignSeatToGuest(source.id, booked.id, seats[1].id);
-    checkIn({
+    const seats = await listSeats(source.id);
+    await assignSeatToGuest(source.id, arrived.id, seats[0].id);
+    await assignSeatToGuest(source.id, booked.id, seats[1].id);
+    await checkIn({
       operationId: newOperationId(),
       code: arrived.entryCode!,
       scannedAt: "2025-03-12T19:30:00.000Z",
     });
-    expect(getEvent(source.id)).toBeTruthy();
+    expect(await getEvent(source.id)).toBeTruthy();
     // v2.5 (A2/A6): attendance counts PEOPLE by seats — the arrived
     // guest holds 1 assigned seat, so 1 person has arrived (not a
     // group of 1, and not 2 — their party of 2 only booked 1 seat).
-    expect(eventStats(source.id).arrived).toBe(1);
+    expect((await eventStats(source.id)).arrived).toBe(1);
 
-    const { event } = duplicateEvent(source.id, {
+    const { event } = await duplicateEvent(source.id, {
       name: "Copy with guests",
       date: "2028-03-12T19:00:00",
       withGuests: true,
     });
-    const copied = listGuests(event.id);
+    const copied = await listGuests(event.id);
     expect(copied).toHaveLength(3);
     expect(copied.map((g) => g.name).sort()).toEqual(
       ["Arrived Guest", "Booked Guest", "Plain Guest"].sort(),
@@ -120,7 +120,7 @@ describe("duplicateEvent", () => {
       expect(g.seats).toEqual([]);
       expect(g.meal).toBeNull();
     }
-    const sourceGuests = listGuests(source.id);
+    const sourceGuests = await listGuests(source.id);
     const sourceTokens = new Set(sourceGuests.map((g) => g.token));
     const sourceCodes = new Set(sourceGuests.map((g) => g.entryCode));
     for (const g of copied) {
@@ -128,48 +128,38 @@ describe("duplicateEvent", () => {
       expect(sourceCodes.has(g.entryCode)).toBe(false);
     }
     // No bookings, no holds, no check-ins on the copy.
-    expect(listSeats(event.id).every((s) => s.status === "FREE")).toBe(true);
-    expect(eventStats(event.id).arrived).toBe(0);
-    expect(eventStats(event.id).confirmed).toBe(0);
+    expect((await listSeats(event.id)).every((s) => s.status === "FREE")).toBe(true);
+    expect((await eventStats(event.id)).arrived).toBe(0);
+    expect((await eventStats(event.id)).confirmed).toBe(0);
   });
 
-  it("without the guest list: the copy starts empty", () => {
-    const source = makeFinishedEvent(`Empty ${Date.now()}`);
-    saveGuests(source.id, [{ name: "Someone", partySize: 1 }]);
-    const { event } = duplicateEvent(source.id, {
+  it("without the guest list: the copy starts empty", async () => {
+    const source = await makeFinishedEvent(`Empty ${Date.now()}`);
+    await saveGuests(source.id, [{ name: "Someone", partySize: 1 }]);
+    const { event } = await duplicateEvent(source.id, {
       name: "Copy empty",
       date: "2028-03-12T19:00:00",
     });
-    expect(listGuests(event.id)).toHaveLength(0);
+    expect(await listGuests(event.id)).toHaveLength(0);
   });
 
-  it("refuses a copy with no new name or no readable new date", () => {
-    const source = makeEvent(`NoLive ${Date.now()}`);
-    expect(() =>
-      duplicateEvent(source.id, { name: "   ", date: "2028-03-12T19:00:00" }),
-    ).toThrow("Name is required");
-    expect(() =>
-      duplicateEvent(source.id, { name: "Copy", date: "" }),
-    ).toThrow();
-    expect(() =>
-      duplicateEvent(source.id, { name: "Copy", date: "2028-02-30T19:00" }),
-    ).toThrow();
+  it("refuses a copy with no new name or no readable new date", async () => {
+    const source = await makeEvent(`NoLive ${Date.now()}`);
+    await expect(duplicateEvent(source.id, { name: "   ", date: "2028-03-12T19:00:00" }),).rejects.toThrow("Name is required");
+    await expect(duplicateEvent(source.id, { name: "Copy", date: "" }),).rejects.toThrow();
+    await expect(duplicateEvent(source.id, { name: "Copy", date: "2028-02-30T19:00" }),).rejects.toThrow();
     // A past date would make the copy "finished" on arrival — the
     // review step exists to prevent exactly that.
-    expect(() =>
-      duplicateEvent(source.id, { name: "Copy", date: "2025-03-12T19:00:00" }),
-    ).toThrow("That date is in the past.");
+    await expect(duplicateEvent(source.id, { name: "Copy", date: "2025-03-12T19:00:00" }),).rejects.toThrow("That date is in the past.");
   });
 
-  it("refuses an unknown source event", () => {
-    expect(() =>
-      duplicateEvent("no-such-event", { name: "Copy", date: "2028-03-12T19:00:00" }),
-    ).toThrow("Event not found");
+  it("refuses an unknown source event", async () => {
+    await expect(duplicateEvent("no-such-event", { name: "Copy", date: "2028-03-12T19:00:00" }),).rejects.toThrow("Event not found");
   });
 });
 
 describe("event state (derived from the date)", () => {
-  it("a past event is finished, a future one is upcoming", () => {
+  it("a past event is finished, a future one is upcoming", async () => {
     expect(eventState({ date: "2025-03-12T19:00:00" })).toBe("finished");
     expect(eventState({ date: "2028-03-12T19:00:00" })).toBe("upcoming");
   });

@@ -39,12 +39,12 @@ export interface AuditEntry {
   createdAt: string;
 }
 
-export function recordAudit(
+export async function recordAudit(
   eventId: string | null,
   action: AuditAction,
   actor: AuditEntry["actor"],
   detail?: string,
-): AuditEntry {
+): Promise<AuditEntry> {
   const entry: AuditEntry = {
     id: newId(),
     eventId,
@@ -53,8 +53,7 @@ export function recordAudit(
     detail: detail ?? null,
     createdAt: nowIso(),
   };
-  getDb()
-    .prepare(
+  await (await getDb()).prepare(
       `INSERT INTO audit_log (id, event_id, action, actor, detail, created_at)
        VALUES (?, ?, ?, ?, ?, ?)`,
     )
@@ -63,10 +62,9 @@ export function recordAudit(
 }
 
 /** Newest first, capped — the dashboard shows history, not a dump. */
-export function listAudit(eventId: string, limit = 100): AuditEntry[] {
+export async function listAudit(eventId: string, limit = 100): Promise<AuditEntry[]> {
   const found = rows<Record<string, unknown>>(
-    getDb()
-      .prepare(
+    await (await getDb()).prepare(
         `SELECT * FROM audit_log WHERE event_id = ? ORDER BY created_at DESC LIMIT ?`,
       )
       .all(eventId, limit),
@@ -82,10 +80,9 @@ export function listAudit(eventId: string, limit = 100): AuditEntry[] {
 }
 
 /** For tests: how many audit rows exist for an event. */
-export function auditCount(eventId: string): number {
+export async function auditCount(eventId: string): Promise<number> {
   const found = row<{ n: number }>(
-    getDb()
-      .prepare(`SELECT COUNT(*) AS n FROM audit_log WHERE event_id = ?`)
+    await (await getDb()).prepare(`SELECT COUNT(*) AS n FROM audit_log WHERE event_id = ?`)
       .get(eventId),
   );
   return found?.n ?? 0;

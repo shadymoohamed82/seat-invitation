@@ -16,14 +16,14 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "read", `keep-apart:${id}`);
+  const limited = await checkRateLimit(req, "read", `keep-apart:${id}`);
   if (limited) return limited;
   try {
-    if (!getEvent(id)) return errorResponse("Event not found", 404);
-    if (!isHostRequest(req, id)) {
+    if (!await getEvent(id)) return errorResponse("Event not found", 404);
+    if (!await isHostRequest(req, id)) {
       return errorResponse("Keep-apart rules need the host link.", 403);
     }
-    return json({ rules: listKeepApart(id) });
+    return json({ rules: await listKeepApart(id) });
   } catch (err) {
     return handleError(err);
   }
@@ -34,16 +34,16 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `keep-apart:${id}`);
+  const limited = await checkRateLimit(req, "import", `keep-apart:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, keepApartSchema);
   if (!body.ok) return body.response;
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse("Keep-apart rules need the host link.", 403);
   }
   try {
-    if (!getEvent(id)) return errorResponse("Event not found", 404);
-    const rule = addKeepApart(id, body.data.guestAId, body.data.guestBId);
+    if (!await getEvent(id)) return errorResponse("Event not found", 404);
+    const rule = await addKeepApart(id, body.data.guestAId, body.data.guestBId);
     return json({ rule }, 201);
   } catch (err) {
     return handleError(err);
@@ -57,14 +57,14 @@ export async function DELETE(
   const { id } = await params;
   const ruleId = req.nextUrl.searchParams.get("ruleId");
   if (!ruleId) return errorResponse("A rule id is required.", 400);
-  const limited = checkRateLimit(req, "import", `keep-apart:${id}`);
+  const limited = await checkRateLimit(req, "import", `keep-apart:${id}`);
   if (limited) return limited;
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse("Keep-apart rules need the host link.", 403);
   }
   try {
-    if (!getEvent(id)) return errorResponse("Event not found", 404);
-    const removed = removeKeepApart(id, ruleId);
+    if (!await getEvent(id)) return errorResponse("Event not found", 404);
+    const removed = await removeKeepApart(id, ruleId);
     if (!removed) return errorResponse("Rule not found", 404);
     return json({ removed: true });
   } catch (err) {

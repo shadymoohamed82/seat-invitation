@@ -12,7 +12,7 @@ import { useTempDb, makeEvent } from "./setup";
 import { createEventWithHostSecret, getEvent } from "@/lib/events";
 import { POST as createRoute } from "@/app/api/events/route";
 
-useTempDb();
+await useTempDb();
 
 function futureDate(): string {
   const d = new Date();
@@ -22,35 +22,35 @@ function futureDate(): string {
 
 describe("creation dial", () => {
   it("stores pickMode approval at creation", async () => {
-    const venue = makeEvent().venueId;
-    const { event } = createEventWithHostSecret({
+    const venue = (await makeEvent()).venueId;
+    const { event } = await createEventWithHostSecret({
       name: "Approval Dinner",
-      date: futureDate(),
+      date: await futureDate(),
       venueId: venue,
       pickMode: "approval",
     });
-    expect(getEvent(event.id)?.pickMode).toBe("approval");
+    expect((await getEvent(event.id))?.pickMode).toBe("approval");
   });
 
   it("defaults to instant when pickMode is not given", async () => {
-    const venue = makeEvent().venueId;
-    const { event } = createEventWithHostSecret({
+    const venue = (await makeEvent()).venueId;
+    const { event } = await createEventWithHostSecret({
       name: "Instant Dinner",
-      date: futureDate(),
+      date: await futureDate(),
       venueId: venue,
     });
-    expect(getEvent(event.id)?.pickMode).toBe("instant");
+    expect((await getEvent(event.id))?.pickMode).toBe("instant");
   });
 
   it("accepts pickMode through POST /api/events and refuses an invalid one", async () => {
-    const venue = makeEvent().venueId;
+    const venue = (await makeEvent()).venueId;
     const ok = await createRoute(
       new NextRequest("http://localhost/api/events", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: "Route Dinner",
-          date: futureDate(),
+          date: await futureDate(),
           venueId: venue,
           pickMode: "approval",
         }),
@@ -58,7 +58,7 @@ describe("creation dial", () => {
     );
     expect(ok.status).toBe(201);
     const body = await ok.json();
-    expect(getEvent(body.event.id)?.pickMode).toBe("approval");
+    expect((await getEvent(body.event.id))?.pickMode).toBe("approval");
 
     const bad = await createRoute(
       new NextRequest("http://localhost/api/events", {
@@ -66,7 +66,7 @@ describe("creation dial", () => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: "Bad Dinner",
-          date: futureDate(),
+          date: await futureDate(),
           venueId: venue,
           pickMode: "sometimes",
         }),

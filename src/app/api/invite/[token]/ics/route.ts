@@ -14,22 +14,22 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  const limited = checkRateLimit(req, "read", `ics:${token}`);
+  const limited = await checkRateLimit(req, "read", `ics:${token}`);
   if (limited) return limited;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
   try {
-    const guest = getGuestByToken(token);
+    const guest = await getGuestByToken(token);
     if (!guest) {
       // v2.4 (item 5): the .ics for a deleted event's guest says the
       // event was deleted (410), like the invitation itself.
-      const tombstone = getDeletedEventByToken(token);
+      const tombstone = await getDeletedEventByToken(token);
       if (tombstone) return eventDeletedResponse(tombstone.eventName);
       return errorResponse("Invitation not found", 404);
     }
-    const event = getEvent(guest.eventId);
+    const event = await getEvent(guest.eventId);
     if (!event) return errorResponse("Event not found", 404);
-    const venue = getVenue(event.venueId);
+    const venue = await getVenue(event.venueId);
     const seats = `${event.name}`;
     // The file is in the GUEST's language (v1.4): the browser sends
     // the language cookie the invitation itself set.

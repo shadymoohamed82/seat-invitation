@@ -19,19 +19,19 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "booking", `assign:${id}`);
+  const limited = await checkRateLimit(req, "booking", `assign:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, assignSchema);
   if (!body.ok) return body.response;
   // Assigning a seat for a guest is a host action.
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse(
       "Assigning seats needs the host link — open the dashboard from your host link and try again.",
       403,
     );
   }
   try {
-    assignSeatToGuest(id, body.data.guestId, body.data.seatId);
+    await assignSeatToGuest(id, body.data.guestId, body.data.seatId);
     return json({ assigned: true });
   } catch (err) {
     return handleError(err);
@@ -43,18 +43,18 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "booking", `unassign:${id}`);
+  const limited = await checkRateLimit(req, "booking", `unassign:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, unassignSchema);
   if (!body.ok) return body.response;
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse(
       "Removing a seat assignment needs the host link — open the dashboard from your host link and try again.",
       403,
     );
   }
   try {
-    unassignSeat(id, body.data.seatId);
+    await unassignSeat(id, body.data.seatId);
     return json({ unassigned: true });
   } catch (err) {
     return handleError(err);

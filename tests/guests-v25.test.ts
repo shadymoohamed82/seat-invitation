@@ -17,18 +17,18 @@ import { confirmBooking, holdSeat } from "@/lib/booking";
 import { buildGuestCsv, listSeats } from "@/lib/events";
 import { GET as inviteRoute } from "@/app/api/invite/[token]/route";
 
-useTempDb();
+await useTempDb();
 
 describe("remove + restore a guest", () => {
   it("writes a tombstone: the removed guest's link answers 410", async () => {
-    const event = makeEvent(`Remove ${Date.now()}`);
-    const [guest] = saveGuests(event.id, [
+    const event = await makeEvent(`Remove ${Date.now()}`);
+    const [guest] = await saveGuests(event.id, [
       { name: "Removed One", partySize: 2, phone: "+201001234567", group: "Work" },
     ]);
     const token = guest.token!;
-    removeGuest(guest.id);
-    expect(getGuestById(guest.id)).toBeUndefined();
-    expect(getDeletedGuestByToken(token)?.guestName).toBe("Removed One");
+    await removeGuest(guest.id);
+    expect(await getGuestById(guest.id)).toBeUndefined();
+    expect((await getDeletedGuestByToken(token))?.guestName).toBe("Removed One");
     const res = await inviteRoute(new NextRequest(`http://localhost/api/invite/${token}`), {
       params: Promise.resolve({ token }),
     });
@@ -38,40 +38,40 @@ describe("remove + restore a guest", () => {
     expect(data.guestName).toBe("Removed One");
   });
 
-  it("undo restores the guest with their original link, but no seats", () => {
-    const event = makeEvent(`Restore ${Date.now()}`);
-    const [guest] = saveGuests(event.id, [{ name: "Undo Me", partySize: 2 }]);
-    const seats = listSeats(event.id).filter((s) => s.status === "FREE");
-    holdSeat(guest.id, seats[0].id);
-    holdSeat(guest.id, seats[1].id);
-    confirmBooking(guest.id, "Meat", null);
-    removeGuest(guest.id);
-    expect(restoreGuest(guest.id)).toBe(true);
-    const restored = getGuestById(guest.id);
+  it("undo restores the guest with their original link, but no seats", async () => {
+    const event = await makeEvent(`Restore ${Date.now()}`);
+    const [guest] = await saveGuests(event.id, [{ name: "Undo Me", partySize: 2 }]);
+    const seats = (await listSeats(event.id)).filter((s) => s.status === "FREE");
+    await holdSeat(guest.id, seats[0].id);
+    await holdSeat(guest.id, seats[1].id);
+    await confirmBooking(guest.id, "Meat", null);
+    await removeGuest(guest.id);
+    expect(await restoreGuest(guest.id)).toBe(true);
+    const restored = await getGuestById(guest.id);
     expect(restored?.status).toBe("INVITED");
     expect(restored?.token).toBe(guest.token);
     expect(restored?.entryCode).toBe(guest.entryCode);
     // The seats were released by the removal and stay released.
-    expect(listSeats(event.id).find((s) => s.id === seats[0].id)?.status).toBe("FREE");
-    expect(restoreGuest(guest.id)).toBe(false);
+    expect((await listSeats(event.id)).find((s) => s.id === seats[0].id)?.status).toBe("FREE");
+    expect(await restoreGuest(guest.id)).toBe(false);
   });
 
-  it("removing a guest who never existed is a no-op, not a crash", () => {
-    expect(() => removeGuest("no-such-guest")).not.toThrow();
+  it("removing a guest who never existed is a no-op, not a crash", async () => {
+    await removeGuest("no-such-guest");
   });
 });
 
 describe("CSV export (A13)", () => {
-  it("lists guests with party size, status, phone, group, meal and seats", () => {
-    const event = makeEvent(`CSV ${Date.now()}`);
-    const [guest] = saveGuests(event.id, [
+  it("lists guests with party size, status, phone, group, meal and seats", async () => {
+    const event = await makeEvent(`CSV ${Date.now()}`);
+    const [guest] = await saveGuests(event.id, [
       { name: "CSV Guest", partySize: 2, phone: "+201001234567", group: "Work" },
     ]);
-    const seats = listSeats(event.id).filter((s) => s.status === "FREE");
-    holdSeat(guest.id, seats[0].id);
-    holdSeat(guest.id, seats[1].id);
-    confirmBooking(guest.id, "Meat", "No nuts, please");
-    const csv = buildGuestCsv(event.id);
+    const seats = (await listSeats(event.id)).filter((s) => s.status === "FREE");
+    await holdSeat(guest.id, seats[0].id);
+    await holdSeat(guest.id, seats[1].id);
+    await confirmBooking(guest.id, "Meat", "No nuts, please");
+    const csv = await buildGuestCsv(event.id);
     const lines = csv.split("\r\n");
     expect(lines[0]).toBe(
       "Name,Party size,Status,Phone,Group,Meal,Seats,Note,Answers,Entry code,Checked in at",
@@ -82,25 +82,25 @@ describe("CSV export (A13)", () => {
     expect(lines[1]).toContain("No nuts, please");
   });
 
-  it("includes the custom-question answers (v2.5.1: they were missing — only the note was exported)", () => {
-    const event = makeEvent(`CSV answers ${Date.now()}`);
-    const [guest] = saveGuests(event.id, [{ name: "Allergic Guest", partySize: 1 }]);
-    const seats = listSeats(event.id).filter((s) => s.status === "FREE");
-    holdSeat(guest.id, seats[0].id);
-    confirmBooking(guest.id, "Meat", "Arriving late", {
+  it("includes the custom-question answers (v2.5.1: they were missing — only the note was exported)", async () => {
+    const event = await makeEvent(`CSV answers ${Date.now()}`);
+    const [guest] = await saveGuests(event.id, [{ name: "Allergic Guest", partySize: 1 }]);
+    const seats = (await listSeats(event.id)).filter((s) => s.status === "FREE");
+    await holdSeat(guest.id, seats[0].id);
+    await confirmBooking(guest.id, "Meat", "Arriving late", {
       answers: { "Any allergies?": "Peanuts" },
     });
-    const csv = buildGuestCsv(event.id);
+    const csv = await buildGuestCsv(event.id);
     const lines = csv.split("\r\n");
     expect(lines[0]).toContain("Answers");
     expect(lines[1]).toContain("Any allergies?: Peanuts");
     expect(lines[1]).toContain("Arriving late");
   });
 
-  it("quotes fields with commas", () => {
-    const event = makeEvent(`CSV quote ${Date.now()}`);
-    saveGuests(event.id, [{ name: "Guest, With Comma", partySize: 1 }]);
-    const csv = buildGuestCsv(event.id);
+  it("quotes fields with commas", async () => {
+    const event = await makeEvent(`CSV quote ${Date.now()}`);
+    await saveGuests(event.id, [{ name: "Guest, With Comma", partySize: 1 }]);
+    const csv = await buildGuestCsv(event.id);
     expect(csv).toContain('"Guest, With Comma"');
   });
 });

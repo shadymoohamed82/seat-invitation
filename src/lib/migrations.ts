@@ -163,14 +163,14 @@ export function listMigrationFiles(dir: string): MigrationFile[] {
     });
 }
 
-function ensureMigrationsTable(adapter: DbAdapter): void {
+async function ensureMigrationsTable(adapter: DbAdapter): Promise<void> {
   // Probe first, CREATE only when missing: pg-mem cannot parse
   // `CREATE TABLE IF NOT EXISTS` with inline constraints when the
   // table already exists (it throws "Not supported" on the unread
   // constraint AST nodes), and probing first is the codebase's
   // established idempotency style (see ensureBaselineColumns).
-  if (getTableColumns(adapter, "schema_migrations").length > 0) return;
-  adapter.exec(
+  if ((await getTableColumns(adapter, "schema_migrations")).length > 0) return;
+  await adapter.exec(
     `CREATE TABLE IF NOT EXISTS schema_migrations (
       version TEXT PRIMARY KEY,
       checksum TEXT NOT NULL,
@@ -180,12 +180,12 @@ function ensureMigrationsTable(adapter: DbAdapter): void {
 }
 
 /** version -> checksum for every applied migration ({} when the table is absent). */
-export function readAppliedVersions(adapter: DbAdapter): Map<string, string> {
+export async function readAppliedVersions(adapter: DbAdapter): Promise<Map<string, string>> {
   const applied = new Map<string, string>();
   try {
-    const rows = adapter
+    const rows = (await adapter
       .prepare(`SELECT version, checksum FROM schema_migrations ORDER BY version`)
-      .all() as Array<{ version: string; checksum: string }>;
+      .all()) as Array<{ version: string; checksum: string }>;
     for (const r of rows) applied.set(String(r.version), String(r.checksum));
   } catch {
     // No schema_migrations table yet — a pre-migration database.
@@ -195,21 +195,21 @@ export function readAppliedVersions(adapter: DbAdapter): Map<string, string> {
 }
 
 /** Column names of a table, in order ([] when the table does not exist). */
-export function getTableColumns(adapter: DbAdapter, table: string): string[] {
+export async function getTableColumns(adapter: DbAdapter, table: string): Promise<string[]> {
   if (adapter.kind === "sqlite") {
-    const cols = adapter.prepare(`PRAGMA table_info(${table})`).all() as Array<{
+    const cols = await adapter.prepare(`PRAGMA table_info(${table})`).all() as Array<{
       name: string;
     }>;
     return cols.map((c) => c.name);
   }
   // Table name comes from the fixed lists in this file, never user input.
-  const cols = adapter
+  const cols = (await adapter
     .prepare(
       `SELECT column_name FROM information_schema.columns
        WHERE table_schema = current_schema() AND table_name = ?
        ORDER BY ordinal_position`,
     )
-    .all(table) as Array<{ column_name: string }>;
+    .all(table)) as Array<{ column_name: string }>;
   return cols.map((c) => c.column_name);
 }
 
@@ -252,10 +252,10 @@ export const BASELINE_COLUMNS: Array<{ table: string; column: string; ddl: strin
   { table: "tables", column: "orient", ddl: "TEXT" },
 ];
 
-export function ensureBaselineColumns(adapter: DbAdapter): void {
+export async function ensureBaselineColumns(adapter: DbAdapter): Promise<void> {
   for (const { table, column, ddl } of BASELINE_COLUMNS) {
-    if (!getTableColumns(adapter, table).includes(column)) {
-      adapter.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+    if (!(await getTableColumns(adapter, table)).includes(column)) {
+      await adapter.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
     }
   }
 }
@@ -285,10 +285,10 @@ export const BASELINE_TABLE_COLUMNS: Record<string, string[]> = {
 };
 
 /** Does this database already hold the complete v2.8 baseline schema? */
-export function verifyBaselineSchema(adapter: DbAdapter): { ok: boolean; missing: string[] } {
+export async function verifyBaselineSchema(adapter: DbAdapter): Promise<{ ok: boolean; missing: string[] }> {
   const missing: string[] = [];
   for (const [table, expected] of Object.entries(BASELINE_TABLE_COLUMNS)) {
-    const actual = getTableColumns(adapter, table);
+    const actual = await getTableColumns(adapter, table);
     if (actual.length === 0) {
       missing.push(`${table} (table missing)`);
       continue;
@@ -310,8 +310,8 @@ export function verifyBaselineSchema(adapter: DbAdapter): { ok: boolean; missing
   return { ok: missing.length === 0, missing };
 }
 
-function recordApplied(tx: DbAdapter, file: MigrationFile): void {
-  tx.prepare(
+async function recordApplied(tx: DbAdapter, file: MigrationFile): Promise<void> {
+  await tx.prepare(
     `INSERT INTO schema_migrations (version, checksum, applied_at) VALUES (?, ?, ?)`,
   ).run(file.version, file.checksum, new Date().toISOString());
 }
@@ -323,14 +323,14 @@ function recordApplied(tx: DbAdapter, file: MigrationFile): void {
  * version; that migration's transaction rolls back, so the database
  * keeps serving reads and `schema_migrations` is unchanged for it.
  */
-export function applyMigrations(
+export async function applyMigrations(
   adapter: DbAdapter,
   opts?: { migrationsDir?: string },
-): MigrationReport {
+): Promise<MigrationReport> {
   const dir = opts?.migrationsDir ?? MIGRATIONS_DIR;
   const files = listMigrationFiles(dir);
-  ensureMigrationsTable(adapter);
-  const applied = readAppliedVersions(adapter);
+  await ensureMigrationsTable(adapter);
+  const applied = await readAppliedVersions(adapter);
   const report: MigrationReport = { applied: [], skipped: [], alreadyApplied: [] };
   for (const file of files) {
     const previous = applied.get(file.version);
@@ -349,17 +349,17 @@ export function applyMigrations(
         // Upgrade path: a pre-migration v2.8 database already has
         // this schema. Verify it matches, then record 000 without
         // executing any DDL (zero DDL, zero data touched).
-        if (verifyBaselineSchema(adapter).ok) {
-          withTransaction((tx) => recordApplied(tx, file));
+        if ((await verifyBaselineSchema(adapter)).ok) {
+          await withTransaction(async (tx) => await recordApplied(tx, file));
           report.skipped.push(file.version);
           continue;
         }
       }
-      withTransaction((tx) => {
-        for (const stmt of splitSql(file.sql)) tx.exec(stmt);
+      await withTransaction(async (tx) => {
+        for (const stmt of splitSql(file.sql)) await tx.exec(stmt);
         if (file.version === "000") {
-          ensureBaselineColumns(tx);
-          const check = verifyBaselineSchema(tx);
+          await ensureBaselineColumns(tx);
+          const check = await verifyBaselineSchema(tx);
           if (!check.ok) {
             throw new MigrationError(
               file.version,
@@ -367,7 +367,7 @@ export function applyMigrations(
             );
           }
         }
-        recordApplied(tx, file);
+        await recordApplied(tx, file);
       });
       report.applied.push(file.version);
     } catch (err) {
@@ -386,6 +386,6 @@ export function applyMigrations(
  * openDb) and apply every pending migration. The CLI entry point
  * (`npm run db:migrate`) and the test setup both use this.
  */
-export function migrateDatabase(opts?: { migrationsDir?: string }): MigrationReport {
-  return applyMigrations(openDb(), opts);
+export async function migrateDatabase(opts?: { migrationsDir?: string }): Promise<MigrationReport> {
+  return applyMigrations(await openDb(), opts);
 }

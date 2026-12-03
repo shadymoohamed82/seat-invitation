@@ -45,12 +45,12 @@ export { DEMO_EVENT_ID };
  * whenever it is missing, even when other events exist. It never
  * touches any other event: only the fixed demo id is ever inserted.
  */
-export function ensureDemoSeeded(): { event: Event; hostSecret: string } | null {
-  const db = getDb();
-  if (getEvent(DEMO_EVENT_ID)) return null;
-  ensureVenues();
+export async function ensureDemoSeeded(): Promise<{ event: Event; hostSecret: string } | null> {
+  const db = await getDb();
+  if (await getEvent(DEMO_EVENT_ID)) return null;
+  await ensureVenues();
   try {
-    const { event, hostSecret } = createEventWithHostSecret({
+    const { event, hostSecret } = await createEventWithHostSecret({
       id: DEMO_EVENT_ID,
       name: "Meridian Labs Annual Dinner",
       date: "2027-03-12T19:00:00",
@@ -63,7 +63,7 @@ export function ensureDemoSeeded(): { event: Event; hostSecret: string } | null 
   } catch (err) {
     // Cold-start race: another instance seeded the same fixed id first.
     // If the demo event exists now, that instance won — nothing to do.
-    if (getEvent(DEMO_EVENT_ID)) return null;
+    if (await getEvent(DEMO_EVENT_ID)) return null;
     throw err;
   }
 }
@@ -176,26 +176,26 @@ export const SCRATCH_CLEANUP_RULES: Array<{ name: string; createdBefore: string 
   { name: "V25 UI Create", createdBefore: "2026-12-02T18:15:00.000Z" },
 ];
 
-export function cleanupLiveVerificationEvents(): number {
-  const db = getDb();
+export async function cleanupLiveVerificationEvents(): Promise<number> {
+  const db = await getDb();
   let removed = 0;
   // Exact-id rules first: ageless, collision-proof (v2.5.1).
   for (const rule of SCRATCH_CLEANUP_IDS) {
-    if (getEvent(rule.id)) {
-      deleteEvent(rule.id);
+    if (await getEvent(rule.id)) {
+      await deleteEvent(rule.id);
       removed++;
     }
   }
   for (const rule of SCRATCH_CLEANUP_RULES) {
     const found = rows<{ id: string }>(
-      db
+      await db
         .prepare(
           `SELECT id FROM events WHERE name = ? AND created_at < ?`,
         )
         .all(rule.name, rule.createdBefore),
     );
     for (const { id } of found) {
-      deleteEvent(id);
+      await deleteEvent(id);
       removed++;
     }
   }
@@ -255,11 +255,11 @@ export const SCRATCH_VENUE_NAMES: string[] = [
   "Photo Hall",
 ];
 
-export function cleanupLiveVerificationVenues(): number {
-  const db = getDb();
+export async function cleanupLiveVerificationVenues(): Promise<number> {
+  const db = await getDb();
   let removed = 0;
   for (const name of SCRATCH_VENUE_NAMES) {
-    const { changes } = db
+    const { changes } = await db
       .prepare(
         `DELETE FROM venues WHERE name = ? AND is_custom = 1
          AND id NOT IN (SELECT venue_id FROM events)`,
@@ -277,16 +277,16 @@ export function cleanupLiveVerificationVenues(): number {
  * are deleted first. Keep-apart rules reference deleted guests, so
  * they go too — "pristine" means pristine.
  */
-export function resetDemoEvent(): boolean {
-  const event = getEvent(DEMO_EVENT_ID);
+export async function resetDemoEvent(): Promise<boolean> {
+  const event = await getEvent(DEMO_EVENT_ID);
   if (!event) return false;
-  withTransaction((tx) => {
-    tx.prepare(
+  await withTransaction(async (tx) => {
+    await tx.prepare(
       `DELETE FROM checkin_events WHERE guest_id IN (SELECT id FROM guests WHERE event_id = ?)`,
     ).run(DEMO_EVENT_ID);
-    tx.prepare(`DELETE FROM guests WHERE event_id = ?`).run(DEMO_EVENT_ID);
-    tx.prepare(`DELETE FROM keep_apart WHERE event_id = ?`).run(DEMO_EVENT_ID);
-    tx.prepare(
+    await tx.prepare(`DELETE FROM guests WHERE event_id = ?`).run(DEMO_EVENT_ID);
+    await tx.prepare(`DELETE FROM keep_apart WHERE event_id = ?`).run(DEMO_EVENT_ID);
+    await tx.prepare(
       `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL WHERE event_id = ?`,
     ).run(DEMO_EVENT_ID);
   });

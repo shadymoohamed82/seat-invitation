@@ -29,19 +29,19 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `guests:${id}`);
+  const limited = await checkRateLimit(req, "import", `guests:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, importSchema);
   if (!body.ok) return body.response;
   // Importing guests is a host action: no valid host secret, no import.
-  if (!isHostRequest(req, id)) {
+  if (!await isHostRequest(req, id)) {
     return errorResponse(
       "Importing guests needs the host link — open the dashboard from your host link and try again.",
       403,
     );
   }
   try {
-    const event = getEvent(id);
+    const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
     const valid: { name: string; partySize: number; group: string | null; phone: string | null }[] = [];
     const skipped: { name: string; reason: string }[] = [];
@@ -68,7 +68,7 @@ export async function POST(
         phone: row.phone ? sanitizeText(row.phone, 20) : null,
       });
     }
-    const guests = valid.length > 0 ? saveGuests(id, valid) : [];
+    const guests = valid.length > 0 ? await saveGuests(id, valid) : [];
     return json({ guests, saved: guests.length, skipped }, 201);
   } catch (err) {
     return handleError(err);

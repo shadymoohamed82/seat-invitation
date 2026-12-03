@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${dict.newEvent} — ${dict.brand}` };
 }
 
-export default function NewEventPage() {
+export default async function NewEventPage() {
   // v2.4.1 (item 4, root fix part 2): the picker must NEVER receive a
   // custom venue — not even as a prop. The v2.4 fix removed the
   // "Saved halls" section, but the full venues array was still passed
@@ -24,7 +24,7 @@ export default function NewEventPage() {
   // main picker (filter: layout === shape) rendered the custom hall
   // as a visible, selectable card. Filtering here, server-side, closes
   // both holes at once; the form's own filter is the second layer.
-  const venues = listBuiltInVenues();
+  const venues = await listBuiltInVenues();
   // The layout preview the host sees in the picker is drawn from the
   // same layout data the booking engine uses — the layout IS the venue.
   // Each venue gets its OWN layout (round tables vs cinema rows), so

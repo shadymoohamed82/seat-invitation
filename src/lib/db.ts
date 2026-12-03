@@ -1,12 +1,22 @@
 /**
- * Data layer — TWO stores behind ONE synchronous repository interface.
+ * Data layer — TWO stores behind ONE asynchronous repository interface
+ * (architecture round, backend wave Phase 2 — the full async rewrite).
  *
  * - Local dev (no DATABASE_URL): Node's built-in `node:sqlite`
  *   (`DatabaseSync`), exactly as before — a local file, WAL mode.
- * - Production (DATABASE_URL set): Postgres via the raw `pg` Pool,
- *   reached through the synchronous bridge in ./pg-bridge.ts
- *   (worker_threads + Atomics.wait). See that file for why a bridge
- *   exists at all and what it costs.
+ *   The adapter is async in shape but each statement still executes
+ *   synchronously under the hood (a DatabaseSync call runs to
+ *   completion before the promise is returned), so one statement is
+ *   still atomic and the local behaviour is unchanged.
+ * - Production (DATABASE_URL set): the raw `pg` Pool, used DIRECTLY —
+ *   no worker thread, no `Atomics.wait`. The old sync bridge
+ *   (src/lib/pg-bridge.ts, deleted in this phase) blocked the main
+ *   thread for the whole round trip of every query, so one server
+ *   instance handled database work strictly serially and a starved
+ *   worker thread could fail the whole suite (the v2.5.1 flakes).
+ *   With a real Pool, concurrent requests run concurrent queries on
+ *   different pooled connections; a slow query blocks only its own
+ *   request, never the event loop.
  *
  * STACK NOTE (read before changing this file):
  * The preferred stack was Next.js + Prisma + SQLite. Prisma could not be
@@ -18,13 +28,41 @@
  * `pg` — no ORM, no native downloads — and the SQLite path stays for
  * local dev and tests.
  *
- * THE INTERFACE (what the ~80 call sites use — do not change it):
- * `getDb()` returns an adapter with `.prepare(sql)` returning
- * `{ run(...params) -> { changes }, get(...params) -> row|undefined,
- * all(...params) -> rows[] }`, plus `.exec(sql)`. All SQL in the
- * codebase is written once, in SQLite dialect; the pg adapter
+ * THE INTERFACE (what the call sites use):
+ * `getDb()` returns a Promise of an adapter with `.prepare(sql)`
+ * returning `{ run(...params) -> Promise<{ changes }>,
+ * get(...params) -> Promise<row|undefined>, all(...params) ->
+ * Promise<rows[]> }`, plus `.exec(sql) -> Promise<void>`. All SQL in
+ * the codebase is written once, in SQLite dialect; the pg adapter
  * translates it (see translateSqliteToPg). Services and routes never
- * see which store is behind them.
+ * see which store is behind them. `prepare()` itself is synchronous
+ * (it only builds the statement object); the query runs in run/get/all.
+ *
+ * TRANSACTIONS + CONCURRENCY:
+ * - `withTransaction(fn)` runs `fn` with the transaction's adapter
+ *   bound by AsyncLocalStorage, so nested service calls inside `fn`
+ *   (which call getDb()) land on the same connection/client instead
+ *   of the pool — that is what makes the hold->confirm sequence
+ *   atomic. A nested withTransaction is refused explicitly.
+ * - Postgres: one client is checked out of the pool for the whole
+ *   transaction; concurrent transactions each get their own client,
+ *   so concurrent requests no longer fail each other.
+ * - SQLite: one connection, so transactions are serialised through a
+ *   promise-chain mutex (BEGIN IMMEDIATE would otherwise throw
+ *   "cannot start a transaction within a transaction" when two
+ *   requests interleave at an await). The mutex preserves the old
+ *   sync behaviour: writers queue, readers proceed (WAL).
+ * - The atomicity anchors are unchanged: conditional UPDATEs (the
+ *   WHERE clause re-checks the state in the same statement) + the
+ *   UNIQUE constraint on bookings.seat_id mean two concurrent
+ *   attempts on one seat can never both succeed, on either store.
+ *
+ * POOL SIZING (serverless): `max: 2` connections per instance —
+ * a cold start must not open a fan of connections against Neon, and
+ * the workload is indexed point lookups, not long queries. The pool
+ * is created lazily on first use; `pg` connects on demand.
+ * `pg.types.setTypeParser(20, parseInt)` keeps COUNT(*) as a number
+ * (int8 arrives as a string by default).
  *
  * DIALECT DIFFERENCES, and where each one is handled:
  * - `?` placeholders -> `$1, $2, ...` (translateSqliteToPg; verified:
@@ -36,7 +74,7 @@
  *   (withTransaction, pg path). No nested withTransaction exists.
  * - Booleans stay INTEGER 0/1 columns (approved, general_open, vip)
  *   on BOTH stores, so params and reads behave identically.
- * - `COUNT(*)` returns int8 on pg: the bridge sets
+ * - `COUNT(*)` returns int8 on pg: the pool sets
  *   `pg.types.setTypeParser(20, parseInt)` so counts stay numbers.
  * - `PRAGMA table_info` does not exist on Postgres: the baseline
  *   column check in src/lib/migrations.ts queries
@@ -46,23 +84,26 @@
  *   The atomicity anchors — UNIQUE(bookings.seat_id) and
  *   operation_id UNIQUE — are identical on both stores.
  *
- * CONCURRENCY (same guarantee, both stores):
- * - Conditional UPDATEs (the WHERE clause re-checks the state in the
- *   same statement) + the UNIQUE constraint on bookings.seat_id mean
- *   two concurrent attempts on one seat can never both succeed.
- * - On SQLite, `BEGIN IMMEDIATE` serialises writers. On Postgres the
- *   same code runs in a real transaction on one checked-out client;
- *   the conditional UPDATE is atomic there by itself.
+ * TEST SEAM: `__setDbForTests(adapter)` swaps the singleton, and
+ * `createPgAdapter(pool, opts)` builds a pg adapter over ANY
+ * pg-compatible pool — including pg-mem's (`newDb().adapters
+ * .createPg().Pool`), which tests use via tests/pgmem.ts. pg-mem
+ * ignores BEGIN/COMMIT/ROLLBACK, so the pg-mem adapter is built
+ * with `txHooks` (backup on begin, restore on rollback) that
+ * emulate a real rollback — the same emulation the old bridge
+ * worker did, moved to the adapter where it belongs.
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+// Static import on purpose: it forces webpack AND the file tracer
+// (nft) to include the `pg` package in the serverless bundle.
+// Without a static reference the driver would be absent from the
+// lambda entirely (the first live deploy, 2026-12-02, died this way
+// on the bridge worker). The import is genuinely used below.
+import pg from "pg";
 import { DEMO_LAYOUT, isLegacyLayout } from "./layout";
-import {
-  createSyncPgClient,
-  resolvePgModulePath,
-  type SyncPgClient,
-} from "./pg-bridge";
 // Circular by design: db.ts needs applyMigrations for the test-only
 // adapter injection below, and migrations.ts needs openDb /
 // withTransaction. Both modules use each other only inside functions,
@@ -72,22 +113,50 @@ import { applyMigrations } from "./migrations";
 /**
  * One prepared statement — the exact surface the call sites use.
  * Params are the values the codebase passes: strings, numbers, null.
+ * prepare() is synchronous; only run/get/all are async.
  */
 export interface Statement {
-  run(...params: unknown[]): { changes: number };
-  get(...params: unknown[]): Record<string, unknown> | undefined;
-  all(...params: unknown[]): Record<string, unknown>[];
+  run(...params: unknown[]): Promise<{ changes: number }>;
+  get(...params: unknown[]): Promise<Record<string, unknown> | undefined>;
+  all(...params: unknown[]): Promise<Record<string, unknown>[]>;
 }
 
 /** One connection (or one transaction): prepare + exec. */
 export interface DbAdapter {
   readonly kind: "sqlite" | "pg";
   prepare(sql: string): Statement;
-  exec(sql: string): void;
-  close(): void;
+  exec(sql: string): Promise<void>;
+  close(): Promise<void>;
 }
 
 export type Db = DbAdapter;
+
+/** The minimal pg surface the adapter needs — a real `pg` Pool, or pg-mem's. */
+export interface PgQueryResult {
+  rows: Record<string, unknown>[];
+  rowCount: number;
+}
+export interface PgClientLike {
+  query(sql: string, params?: unknown[]): Promise<PgQueryResult>;
+  release(): void;
+}
+export interface PgPoolLike {
+  query(sql: string, params?: unknown[]): Promise<PgQueryResult>;
+  connect(): Promise<PgClientLike>;
+  end(): Promise<void>;
+}
+
+/**
+ * Transaction hooks for stores whose transactions are not real.
+ * pg-mem ignores BEGIN/COMMIT/ROLLBACK: the test adapter passes
+ * backup/restore so a rollback genuinely undoes the transaction's
+ * writes (the old bridge worker did the same inside the worker).
+ * Real Postgres passes no hooks — its transactions are real.
+ */
+export interface PgTxHooks {
+  backup(): unknown;
+  restore(snapshot: unknown): void;
+}
 
 /** SQLite adapter: a thin wrapper over DatabaseSync, same behaviour. */
 class SqliteAdapter implements DbAdapter {
@@ -106,18 +175,24 @@ class SqliteAdapter implements DbAdapter {
       ...p: unknown[]
     ) => unknown[];
     return {
-      run: (...params: unknown[]) => ({ changes: run(...params).changes }),
-      get: (...params: unknown[]) =>
+      // Each call executes synchronously (DatabaseSync) and the
+      // promise resolves with the result — the async shape changes
+      // nothing about local statement atomicity.
+      run: async (...params: unknown[]) => ({
+        changes: run(...params).changes,
+      }),
+      get: async (...params: unknown[]) =>
         (get(...params) ?? undefined) as Record<string, unknown> | undefined,
-      all: (...params: unknown[]) => all(...params) as Record<string, unknown>[],
+      all: async (...params: unknown[]) =>
+        all(...params) as Record<string, unknown>[],
     };
   }
 
-  exec(sql: string): void {
+  async exec(sql: string): Promise<void> {
     this.conn.exec(sql);
   }
 
-  close(): void {
+  async close(): Promise<void> {
     this.conn.close();
   }
 }
@@ -171,70 +246,129 @@ export function translateSqliteToPg(sql: string): string {
   return result;
 }
 
-/** Postgres adapter: translates SQL, runs it through the sync bridge. */
+/** Postgres adapter: translates SQL, runs it on the pool (or one tx client). */
 class PgAdapter implements DbAdapter {
   readonly kind = "pg" as const;
   constructor(
-    private client: SyncPgClient,
-    private txId: string | null = null,
+    private pool: PgPoolLike,
+    private client: PgClientLike | null = null,
+    private txHooks: PgTxHooks | null = null,
+    private txSnapshot: unknown = null,
   ) {}
 
-  private runQuery(
+  private async runQuery(
     sql: string,
     params: unknown[],
-  ): { rows: Record<string, unknown>[]; rowCount: number } {
+  ): Promise<{ rows: Record<string, unknown>[]; rowCount: number }> {
     const translated = translateSqliteToPg(sql);
-    return this.txId
-      ? this.client.txQuery(this.txId, translated, params)
-      : this.client.query(translated, params);
+    const res = this.client
+      ? await this.client.query(translated, params)
+      : await this.pool.query(translated, params);
+    return { rows: res.rows, rowCount: res.rowCount };
   }
 
   prepare(sql: string): Statement {
     return {
-      run: (...params: unknown[]) => ({
-        changes: this.runQuery(sql, params).rowCount,
+      run: async (...params: unknown[]) => ({
+        changes: (await this.runQuery(sql, params)).rowCount,
       }),
-      get: (...params: unknown[]) =>
-        this.runQuery(sql, params).rows[0] as
+      get: async (...params: unknown[]) =>
+        (await this.runQuery(sql, params)).rows[0] as
           | Record<string, unknown>
           | undefined,
-      all: (...params: unknown[]) =>
-        this.runQuery(sql, params).rows as Record<string, unknown>[],
+      all: async (...params: unknown[]) =>
+        (await this.runQuery(sql, params)).rows as Record<string, unknown>[],
     };
   }
 
-  exec(sql: string): void {
+  async exec(sql: string): Promise<void> {
     if (/^\s*PRAGMA\b/i.test(sql)) {
       throw new Error("PRAGMA is SQLite-only and must never reach Postgres");
     }
-    this.runQuery(sql, []);
+    await this.runQuery(sql, []);
   }
 
-  /** Check a client out and BEGIN on it; the returned adapter is the tx. */
-  beginTx(): PgAdapter {
-    if (this.txId) throw new Error("Nested transactions are not supported");
-    return new PgAdapter(this.client, this.client.begin());
+  /**
+   * Check a client out and BEGIN on it; the returned adapter is the
+   * tx. On a store with tx hooks (pg-mem) a snapshot is taken here
+   * so rollback() can genuinely undo the transaction.
+   */
+  async beginTx(): Promise<PgAdapter> {
+    if (this.client) throw new Error("Nested transactions are not supported");
+    const client = await this.pool.connect();
+    try {
+      await client.query("BEGIN", []);
+    } catch (err) {
+      client.release();
+      throw err;
+    }
+    const snapshot = this.txHooks ? this.txHooks.backup() : null;
+    return new PgAdapter(this.pool, client, this.txHooks, snapshot);
   }
 
-  commit(): void {
-    if (!this.txId) throw new Error("commit() called outside a transaction");
-    this.client.commit(this.txId);
+  async commit(): Promise<void> {
+    if (!this.client) throw new Error("commit() called outside a transaction");
+    try {
+      await this.client.query("COMMIT", []);
+    } finally {
+      this.client.release();
+    }
   }
 
-  rollback(): void {
-    if (!this.txId) throw new Error("rollback() called outside a transaction");
-    this.client.rollback(this.txId);
+  async rollback(): Promise<void> {
+    if (!this.client) throw new Error("rollback() called outside a transaction");
+    try {
+      await this.client.query("ROLLBACK", []);
+    } catch {
+      /* the client may already be gone; the restore below still runs */
+    } finally {
+      this.client.release();
+    }
+    // pg-mem ignores ROLLBACK: restore the snapshot taken at begin.
+    if (this.txHooks && this.txSnapshot !== null) {
+      this.txHooks.restore(this.txSnapshot);
+    }
   }
 
-  close(): void {
-    // Only the root adapter owns the bridge; a tx adapter never closes it.
-    if (!this.txId) this.client.close();
+  async close(): Promise<void> {
+    // Only the root adapter owns the pool; a tx adapter never closes it.
+    if (!this.client) {
+      try {
+        await this.pool.end();
+      } catch {
+        /* already closed */
+      }
+    }
   }
 }
 
-/** Build a pg adapter from a bridge client (tests inject pg-mem here). */
-export function createPgAdapter(client: SyncPgClient): DbAdapter {
-  return new PgAdapter(client);
+/**
+ * Build a pg adapter over a pg-compatible pool. Production passes the
+ * real `pg` Pool from createPgPool(); tests pass pg-mem's Pool (see
+ * tests/pgmem.ts), with txHooks so rollbacks are real there too.
+ */
+export function createPgAdapter(
+  pool: PgPoolLike,
+  opts?: { txHooks?: PgTxHooks },
+): DbAdapter {
+  return new PgAdapter(pool, null, opts?.txHooks ?? null);
+}
+
+/**
+ * The production pool: `max: 2` per serverless instance (a cold start
+ * must not open a fan of connections against Neon), 30s idle timeout,
+ * 10s connect timeout, SSL as Neon requires. COUNT(*) (int8) is parsed
+ * to a number so the service layer keeps doing arithmetic on counts.
+ */
+export function createPgPool(connectionString: string): pg.Pool {
+  pg.types.setTypeParser(20, parseInt);
+  return new pg.Pool({
+    connectionString,
+    ssl: { rejectUnauthorized: false },
+    max: 2,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000,
+  });
 }
 
 let sqliteAdapter: SqliteAdapter | null = null;
@@ -245,17 +379,27 @@ let pgAdapter: PgAdapter | null = null;
  * test can drive the real services against pg-mem.
  */
 let testAdapter: DbAdapter | null = null;
-/** The transaction adapter active inside withTransaction, if any. */
-let currentTx: DbAdapter | null = null;
 
-export function __setDbForTests(adapter: DbAdapter | null): void {
+/**
+ * The transaction adapter active in this async context, if any.
+ * AsyncLocalStorage (not a module-level variable): two concurrent
+ * requests each get their own transaction — the old module-level
+ * `currentTx` would have made the second concurrent withTransaction
+ * throw "Nested transactions are not supported", which on a server
+ * handling parallel guest requests is a live outage, not an edge.
+ */
+const txStore = new AsyncLocalStorage<DbAdapter>();
+
+export async function __setDbForTests(
+  adapter: DbAdapter | null,
+): Promise<void> {
   testAdapter = adapter;
   if (adapter) {
     // A fresh adapter needs its schema: run the pending migrations
     // now. This is TEST setup, not the request path — production
     // never calls this function. A failing migration throws here,
     // loudly, instead of surfacing as a confusing error later.
-    applyMigrations(adapter);
+    await applyMigrations(adapter);
   }
 }
 
@@ -283,12 +427,12 @@ const migratedAdapters = new WeakSet<DbAdapter>();
  * The error names the fix — the server must not silently create
  * schema inside the request path.
  */
-function assertMigrated(adapter: DbAdapter): void {
+async function assertMigrated(adapter: DbAdapter): Promise<void> {
   if (migratedAdapters.has(adapter)) return;
   let missing: string | null = null;
   for (const table of ["schema_migrations", "events"]) {
     try {
-      adapter.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get();
+      await adapter.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get();
     } catch {
       missing = table;
       break;
@@ -307,7 +451,8 @@ function assertMigrated(adapter: DbAdapter): void {
 /**
  * Lazily open the database connection — and NOTHING else. Reads
  * DATABASE_URL / DATABASE_PATH on first use. DATABASE_URL set ->
- * Postgres; unset -> local SQLite file, exactly as before.
+ * Postgres (a real `pg` Pool, created here, connecting on demand);
+ * unset -> local SQLite file, exactly as before.
  *
  * No schema, no migrations, no repair, no seeding happen here: those
  * are explicit operator steps (`npm run db:migrate`,
@@ -316,44 +461,34 @@ function assertMigrated(adapter: DbAdapter): void {
  * and withTransaction() use this directly; services and routes use
  * getDb(), which adds the migrated check below.
  */
-export function openDb(): DbAdapter {
+export async function openDb(): Promise<DbAdapter> {
   // Inside withTransaction, every nested service call must use the
-  // transaction's connection — not the pool — or the atomicity is lost
-  // (on SQLite this was invisible: one connection anyway).
-  if (currentTx) return currentTx;
+  // transaction's connection — not the pool — or the atomicity is lost.
+  // AsyncLocalStorage scopes that to the transaction's async context:
+  // a concurrent request in its own context never sees this tx.
+  const inTx = txStore.getStore();
+  if (inTx) return inTx;
   if (testAdapter) return testAdapter;
   if (process.env.DATABASE_URL) {
     if (!pgAdapter) {
-      // Ping timeout is tunable for slow cold starts (see the COLD
-      // START note in pg-bridge.ts); an unset or invalid value keeps
-      // the 30s default.
-      const pingTimeoutMs = Number(process.env.PG_BRIDGE_PING_TIMEOUT_MS);
-      pgAdapter = new PgAdapter(
-        createSyncPgClient(
-          {
-            mode: "pg",
-            connectionString: process.env.DATABASE_URL,
-            pgModulePath: resolvePgModulePath(),
-          },
-          {
-            pingTimeoutMs:
-              Number.isFinite(pingTimeoutMs) && pingTimeoutMs > 0
-                ? pingTimeoutMs
-                : undefined,
-          },
-        ),
-      );
+      pgAdapter = new PgAdapter(createPgPool(process.env.DATABASE_URL));
     }
     return pgAdapter;
   }
   if (!sqliteAdapter) {
     const file = resolvePath();
     const instance = new DatabaseSync(file);
-    // WAL lets readers proceed while one writer holds the lock; busy_timeout
-    // makes concurrent writers queue instead of failing with SQLITE_BUSY.
+    // busy_timeout FIRST: PRAGMA journal_mode = WAL needs an exclusive
+    // lock, and with several processes opening the same file at once
+    // (rate-limit hammer test, parallel CLIs) one of them loses the
+    // race instantly when no busy handler is active yet — the probe in
+    // getDb() then throws "database is locked" and the caller falls
+    // back to its in-memory limiter. With the timeout set first, the
+    // mode change waits up to 5s for the lock instead.
+    // WAL lets readers proceed while one writer holds the lock.
+    instance.exec("PRAGMA busy_timeout = 5000;");
     instance.exec("PRAGMA journal_mode = WAL;");
     instance.exec("PRAGMA foreign_keys = ON;");
-    instance.exec("PRAGMA busy_timeout = 5000;");
     sqliteAdapter = new SqliteAdapter(instance);
   }
   return sqliteAdapter;
@@ -363,10 +498,11 @@ export function openDb(): DbAdapter {
  * The checked handle every service and route uses: the open
  * connection, failing fast when the database has not been migrated.
  */
-export function getDb(): DbAdapter {
-  if (currentTx) return currentTx;
-  const adapter = openDb();
-  assertMigrated(adapter);
+export async function getDb(): Promise<DbAdapter> {
+  const inTx = txStore.getStore();
+  if (inTx) return inTx;
+  const adapter = await openDb();
+  await assertMigrated(adapter);
   return adapter;
 }
 
@@ -395,25 +531,25 @@ export function getDb(): DbAdapter {
  * Returns the ids of the events that were repaired (empty = nothing to do).
  * The same function is exposed as `npm run db:repair` for a manual run.
  */
-export function repairLegacyHallLayouts(): string[] {
-  const conn = getDb();
+export async function repairLegacyHallLayouts(): Promise<string[]> {
+  const conn = await getDb();
   const eventIds = rows<{ id: string }>(
-    conn.prepare("SELECT id FROM events").all(),
+    await conn.prepare("SELECT id FROM events").all(),
   ).map((e) => e.id);
   const repaired: string[] = [];
   for (const eventId of eventIds) {
     const tables = rows<{ label: string; kind: string; x: number; y: number }>(
-      conn
+      await conn
         .prepare("SELECT label, kind, x, y FROM tables WHERE event_id = ?")
         .all(eventId),
     );
     if (!isLegacyLayout(tables)) continue;
-    withTransaction((tx) => {
+    await withTransaction(async (tx) => {
       const update = tx.prepare(
         "UPDATE tables SET x = ?, y = ? WHERE event_id = ? AND label = ?",
       );
       for (const spec of DEMO_LAYOUT) {
-        update.run(spec.x, spec.y, eventId, spec.label);
+        await update.run(spec.x, spec.y, eventId, spec.label);
       }
     });
     repaired.push(eventId);
@@ -422,10 +558,10 @@ export function repairLegacyHallLayouts(): string[] {
 }
 
 /** Close the shared connection (tests / scripts). */
-export function closeDb(): void {
+export async function closeDb(): Promise<void> {
   if (testAdapter) {
     try {
-      testAdapter.close();
+      await testAdapter.close();
     } catch {
       /* already closed */
     }
@@ -433,7 +569,7 @@ export function closeDb(): void {
   }
   if (pgAdapter) {
     try {
-      pgAdapter.close();
+      await pgAdapter.close();
     } catch {
       /* already closed */
     }
@@ -441,14 +577,23 @@ export function closeDb(): void {
   }
   if (sqliteAdapter) {
     try {
-      sqliteAdapter.close();
+      await sqliteAdapter.close();
     } catch {
       /* already closed */
     }
     sqliteAdapter = null;
   }
-  currentTx = null;
 }
+
+/**
+ * SQLite transactions share one connection, so two concurrent
+ * withTransaction calls would collide on BEGIN IMMEDIATE. The chain
+ * below serialises them in arrival order — the same serialisation
+ * the old synchronous layer got for free, kept explicitly now that
+ * awaits can interleave. The pg path needs no mutex: each transaction
+ * checks out its own pooled client.
+ */
+let sqliteTxQueue: Promise<unknown> = Promise.resolve();
 
 /**
  * Run `fn` inside a single database transaction.
@@ -464,55 +609,62 @@ export function closeDb(): void {
  * - SQLite: `BEGIN IMMEDIATE` takes the write lock up front, so the
  *   whole read-check-write sequence inside `fn` is serialised — no
  *   other writer can interleave, even across separate processes.
- * - Postgres: the worker checks a client out of the pool and runs
- *   BEGIN on it; every statement inside `fn` runs on that same
- *   client (getDb() returns the tx adapter while it is active — that
- *   is what makes the nested getGuestById() call in checkin.ts land
- *   inside the transaction instead of on a pool connection).
- *   COMMIT releases the client; any throw rolls back and releases.
+ * - Postgres: a client is checked out of the pool and BEGIN runs on
+ *   it; every statement inside `fn` runs on that same client
+ *   (getDb() returns the tx adapter inside the transaction's async
+ *   context — that is what makes the nested getGuestById() call in
+ *   checkin.ts land inside the transaction instead of on a pool
+ *   connection). COMMIT releases the client; any throw rolls back
+ *   and releases.
  *
  * Nested withTransaction does not exist in the codebase and is refused
  * explicitly instead of failing with a cryptic driver error.
  */
-export function withTransaction<T>(fn: (tx: DbAdapter) => T): T {
-  if (currentTx) {
+export async function withTransaction<T>(
+  fn: (tx: DbAdapter) => Promise<T> | T,
+): Promise<T> {
+  if (txStore.getStore()) {
     throw new Error("Nested transactions are not supported");
   }
-  const adapter = openDb();
+  const adapter = await openDb();
   if (adapter.kind === "sqlite") {
-    currentTx = adapter;
-    adapter.exec("BEGIN IMMEDIATE");
-    try {
-      const result = fn(adapter);
-      adapter.exec("COMMIT");
-      return result;
-    } catch (err) {
+    // Serialise on the shared connection; the queued run executes
+    // only after the previous transaction has committed/rolled back.
+    const run = sqliteTxQueue.then(async () => {
+      await adapter.exec("BEGIN IMMEDIATE");
       try {
-        adapter.exec("ROLLBACK");
-      } catch {
-        /* already rolled back */
+        const result = await txStore.run(adapter, () => fn(adapter));
+        await adapter.exec("COMMIT");
+        return result;
+      } catch (err) {
+        try {
+          await adapter.exec("ROLLBACK");
+        } catch {
+          /* already rolled back */
+        }
+        throw err;
       }
-      throw err;
-    } finally {
-      currentTx = null;
-    }
+    });
+    // The chain must survive a failure so the next transaction still runs.
+    sqliteTxQueue = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
   }
   const pg = adapter as PgAdapter;
-  const tx = pg.beginTx();
-  currentTx = tx;
+  const tx = await pg.beginTx();
   try {
-    const result = fn(tx);
-    tx.commit();
+    const result = await txStore.run(tx, () => fn(tx));
+    await tx.commit();
     return result;
   } catch (err) {
     try {
-      tx.rollback();
+      await tx.rollback();
     } catch {
       /* already rolled back */
     }
     throw err;
-  } finally {
-    currentTx = null;
   }
 }
 

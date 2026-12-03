@@ -92,12 +92,12 @@ export function rateLimitResponse(retryAfterSeconds: number): NextResponse {
   return res;
 }
 
-export function checkRateLimit(
+export async function checkRateLimit(
   req: NextRequest,
   preset: RateLimitPresetName,
   scope: string,
-): NextResponse | null {
-  const result = isRateLimited(
+): Promise<NextResponse | null> {
+  const result = await isRateLimited(
     `${preset}:${scope}:${clientIdentity(req)}`,
     preset,
   );

@@ -19,6 +19,7 @@ import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { getEvent, listSeats, updateEventSettings } from "@/lib/events";
+import type { SeatView } from "@/lib/types";
 import { saveGuests } from "@/lib/guests";
 import { BookingError, assignSeatToGuest } from "@/lib/booking";
 import { addKeepApart } from "@/lib/keep-apart";
@@ -43,19 +44,19 @@ import {
   POST as approvalsPost,
 } from "@/app/api/events/[id]/approvals/route";
 
-useTempDb();
+await useTempDb();
 
-function approvalEvent(name: string) {
-  const event = makeEvent(`${name} ${Date.now()}-${Math.random()}`);
-  updateEventSettings(event.id, { pickMode: "approval" });
-  expect(getEvent(event.id)?.pickMode).toBe("approval");
+async function approvalEvent(name: string) {
+  const event = await makeEvent(`${name} ${Date.now()}-${Math.random()}`);
+  await updateEventSettings(event.id, { pickMode: "approval" });
+  expect((await getEvent(event.id))?.pickMode).toBe("approval");
   return event;
 }
 
 /** Seats grouped by table label, so tests can pick two tables. */
-function seatsByTable(eventId: string) {
-  const byTable = new Map<string, ReturnType<typeof listSeats>>();
-  for (const s of listSeats(eventId)) {
+async function seatsByTable(eventId: string) {
+  const byTable = new Map<string, SeatView[]>();
+  for (const s of await listSeats(eventId)) {
     const arr = byTable.get(s.tableLabel) ?? [];
     arr.push(s);
     byTable.set(s.tableLabel, arr);
@@ -86,106 +87,106 @@ function approvalsReq(
 }
 
 describe("control dial UI proof (§c.6)", () => {
-  it("approval → request → second guest refused (soft-held) → bulk approve-clean → first guest holds it", () => {
-    const event = approvalEvent("Proof");
-    const [dana, omar] = saveGuests(event.id, [
+  it("approval → request → second guest refused (soft-held) → bulk approve-clean → first guest holds it", async () => {
+    const event = await approvalEvent("Proof");
+    const [dana, omar] = await saveGuests(event.id, [
       { name: "Dana", partySize: 1 },
       { name: "Omar", partySize: 1 },
     ]);
-    const seat = listSeats(event.id)[0];
-    const req = createHoldRequest(dana.id, seat.id);
+    const seat = (await listSeats(event.id))[0];
+    const req = await createHoldRequest(dana.id, seat.id);
     expect(req.status).toBe("pending");
     // The seat is soft-held while it waits: the second guest cannot
     // take it — their request for the same seat is refused at once.
-    expect(() => createHoldRequest(omar.id, seat.id)).toThrow(BookingError);
+    await expect(createHoldRequest(omar.id, seat.id)).rejects.toThrow(BookingError);
     try {
-      createHoldRequest(omar.id, seat.id);
+      await createHoldRequest(omar.id, seat.id);
       expect.unreachable();
     } catch (err) {
       expect((err as BookingError).code).toBe("SEAT_HELD");
     }
-    const bulk = decideBulk(event.id, "approve-clean");
+    const bulk = await decideBulk(event.id, "approve-clean");
     expect(bulk).toEqual({ approved: 1, declined: 0, blocked: 0, leftPending: 0 });
-    const held = listSeats(event.id).find((s) => s.id === seat.id)!;
+    const held = (await listSeats(event.id)).find((s) => s.id === seat.id)!;
     expect(held.status).toBe("HELD");
     expect(held.heldByGuestId).toBe(dana.id);
-    expect(getHoldRequest(event.id, req.id)?.status).toBe("approved");
-    expect(listHoldRequests(event.id, "pending")).toHaveLength(0);
+    expect((await getHoldRequest(event.id, req.id))?.status).toBe("approved");
+    expect(await listHoldRequests(event.id, "pending")).toHaveLength(0);
   });
 
-  it("a request whose seat was taken meanwhile is declined with a reason, visible via the requests fingerprint", () => {
-    const event = approvalEvent("Taken");
-    const [dana, omar, sara] = saveGuests(event.id, [
+  it("a request whose seat was taken meanwhile is declined with a reason, visible via the requests fingerprint", async () => {
+    const event = await approvalEvent("Taken");
+    const [dana, omar, sara] = await saveGuests(event.id, [
       { name: "Dana", partySize: 1 },
       { name: "Omar", partySize: 1 },
       { name: "Sara", partySize: 1 },
     ]);
-    const [[, tableA], [, tableB]] = seatsByTable(event.id);
-    const req = createHoldRequest(dana.id, tableA[0].id);
+    const [[, tableA], [, tableB]] = await seatsByTable(event.id);
+    const req = await createHoldRequest(dana.id, tableA[0].id);
     // The host seats someone else at that seat before deciding.
-    assignSeatToGuest(event.id, omar.id, tableA[0].id);
-    const before = requestsVersion(event.id);
-    const bulk = decideBulk(event.id, "approve-clean");
+    await assignSeatToGuest(event.id, omar.id, tableA[0].id);
+    const before = await requestsVersion(event.id);
+    const bulk = await decideBulk(event.id, "approve-clean");
     expect(bulk.approved).toBe(0);
     expect(bulk.declined).toBe(1);
-    const decided = getHoldRequest(event.id, req.id)!;
+    const decided = (await getHoldRequest(event.id, req.id))!;
     expect(decided.status).toBe("denied");
     expect(decided.reason).toMatch(/taken|Seat/i);
     // The denial changed NO seat, so the hall version does not move —
     // but the requests fingerprint does, so the waiting guest's 3s
     // poller re-fetches and learns of the denial within one cycle.
-    expect(requestsVersion(event.id)).not.toBe(before);
+    expect(await requestsVersion(event.id)).not.toBe(before);
     // The guest's own view carries the denial + reason, and nothing
     // of anyone else's.
-    const own = listHoldRequestsForGuest(event.id, dana.id);
+    const own = await listHoldRequestsForGuest(event.id, dana.id);
     expect(own).toHaveLength(1);
     expect(own[0].status).toBe("denied");
     expect(own[0].reason).toBe(decided.reason);
-    expect(listHoldRequestsForGuest(event.id, sara.id)).toHaveLength(0);
+    expect(await listHoldRequestsForGuest(event.id, sara.id)).toHaveLength(0);
     // A single decline with a host-written reason stores it too.
-    const req2 = createHoldRequest(sara.id, tableB[0].id);
-    const declined = decideHoldRequest(event.id, req2.id, false, "That table is reserved for another group");
+    const req2 = await createHoldRequest(sara.id, tableB[0].id);
+    const declined = await decideHoldRequest(event.id, req2.id, false, "That table is reserved for another group");
     expect(declined.request.status).toBe("denied");
     expect(declined.request.reason).toBe("That table is reserved for another group");
     // The declined guest picks another seat — their invitation is
     // still open.
-    const req3 = createHoldRequest(sara.id, tableB[1].id);
+    const req3 = await createHoldRequest(sara.id, tableB[1].id);
     expect(req3.status).toBe("pending");
   });
 
-  it("switch back to Instant with a pending queue → disposition empties the queue", () => {
-    const event = approvalEvent("SwitchBack");
-    const [dana, omar] = saveGuests(event.id, [
+  it("switch back to Instant with a pending queue → disposition empties the queue", async () => {
+    const event = await approvalEvent("SwitchBack");
+    const [dana, omar] = await saveGuests(event.id, [
       { name: "Dana", partySize: 1 },
       { name: "Omar", partySize: 1 },
     ]);
-    const seats = listSeats(event.id);
-    createHoldRequest(dana.id, seats[0].id);
-    createHoldRequest(omar.id, seats[1].id);
-    expect(listHoldRequests(event.id, "pending")).toHaveLength(2);
-    updateEventSettings(event.id, { pickMode: "instant" });
-    expect(getEvent(event.id)?.pickMode).toBe("instant");
+    const seats = await listSeats(event.id);
+    await createHoldRequest(dana.id, seats[0].id);
+    await createHoldRequest(omar.id, seats[1].id);
+    expect(await listHoldRequests(event.id, "pending")).toHaveLength(2);
+    await updateEventSettings(event.id, { pickMode: "instant" });
+    expect((await getEvent(event.id))?.pickMode).toBe("instant");
     // The Settings disposition for "approve the clean ones now,
     // decline the rest": approve-clean, then decline-all the rest.
-    const clean = decideBulk(event.id, "approve-clean");
+    const clean = await decideBulk(event.id, "approve-clean");
     expect(clean.approved).toBe(2);
     expect(clean.leftPending).toBe(0);
     // And a queue with flagged leftovers empties the same way:
-    const [sara] = saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
-    updateEventSettings(event.id, { pickMode: "approval" });
-    createHoldRequest(sara.id, seats[2].id);
-    updateEventSettings(event.id, { pickMode: "instant" });
-    const declined = decideBulk(event.id, "decline-all", "The dinner is now instant — please pick your seat again");
+    const [sara] = await saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
+    await updateEventSettings(event.id, { pickMode: "approval" });
+    await createHoldRequest(sara.id, seats[2].id);
+    await updateEventSettings(event.id, { pickMode: "instant" });
+    const declined = await decideBulk(event.id, "decline-all", "The dinner is now instant — please pick your seat again");
     expect(declined.declined).toBe(1);
-    expect(listHoldRequests(event.id, "pending")).toHaveLength(0);
+    expect(await listHoldRequests(event.id, "pending")).toHaveLength(0);
   });
 
   it("hold route answers 202 HOLD_PENDING; invite GET shows the soft-held seat and the guest's own request; version carries the fingerprint", async () => {
-    const event = approvalEvent("Route202");
-    const [dana] = saveGuests(event.id, [{ name: "Dana", partySize: 1 }]);
-    const seat = listSeats(event.id)[0];
+    const event = await approvalEvent("Route202");
+    const [dana] = await saveGuests(event.id, [{ name: "Dana", partySize: 1 }]);
+    const seat = (await listSeats(event.id))[0];
     const res = await holdRoute(
-      holdReq("POST", dana.token!, { seatId: seat.id }),
+      await holdReq("POST", dana.token!, { seatId: seat.id }),
       { params: Promise.resolve({ token: dana.token! }) },
     );
     expect(res.status).toBe(202);
@@ -214,7 +215,7 @@ describe("control dial UI proof (§c.6)", () => {
     );
     const v1body = await v1.json();
     expect(typeof v1body.requestsVersion).toBe("string");
-    decideHoldRequest(event.id, body.requestId, false, "No longer available");
+    await decideHoldRequest(event.id, body.requestId, false, "No longer available");
     const v2 = await inviteVersionGet(
       new NextRequest(new URL(`http://localhost/api/invite/${dana.token}/version`)),
       { params: Promise.resolve({ token: dana.token! }) },
@@ -232,101 +233,101 @@ describe("control dial UI proof (§c.6)", () => {
     expect(payload2.holdRequests[0].reason).toBe("No longer available");
   });
 
-  it("deadline sweep denies pending requests after the numbers deadline", () => {
-    const event = approvalEvent("Sweep");
-    const [dana] = saveGuests(event.id, [{ name: "Dana", partySize: 1 }]);
-    const seat = listSeats(event.id)[0];
-    const req = createHoldRequest(dana.id, seat.id);
-    expect(sweepDeadlineRequests(event.id)).toBe(0);
-    updateEventSettings(event.id, {
+  it("deadline sweep denies pending requests after the numbers deadline", async () => {
+    const event = await approvalEvent("Sweep");
+    const [dana] = await saveGuests(event.id, [{ name: "Dana", partySize: 1 }]);
+    const seat = (await listSeats(event.id))[0];
+    const req = await createHoldRequest(dana.id, seat.id);
+    expect(await sweepDeadlineRequests(event.id)).toBe(0);
+    await updateEventSettings(event.id, {
       numbersDeadline: new Date(Date.now() - 60_000).toISOString(),
     });
-    expect(sweepDeadlineRequests(event.id)).toBe(1);
-    const decided = getHoldRequest(event.id, req.id)!;
+    expect(await sweepDeadlineRequests(event.id)).toBe(1);
+    const decided = (await getHoldRequest(event.id, req.id))!;
     expect(decided.status).toBe("denied");
     expect(decided.reason).toBe("numbers deadline passed");
-    expect(listHoldRequests(event.id, "pending")).toHaveLength(0);
-    expect(sweepDeadlineRequests(event.id)).toBe(0);
+    expect(await listHoldRequests(event.id, "pending")).toHaveLength(0);
+    expect(await sweepDeadlineRequests(event.id)).toBe(0);
   });
 
-  it("auto-approve-clean approves a clean pick at once and leaves a flagged pick waiting", () => {
-    const event = approvalEvent("AutoClean");
-    updateEventSettings(event.id, { autoApproveClean: true });
-    expect(getEvent(event.id)?.autoApproveClean).toBe(true);
-    const [dana, omar, sara] = saveGuests(event.id, [
+  it("auto-approve-clean approves a clean pick at once and leaves a flagged pick waiting", async () => {
+    const event = await approvalEvent("AutoClean");
+    await updateEventSettings(event.id, { autoApproveClean: true });
+    expect((await getEvent(event.id))?.autoApproveClean).toBe(true);
+    const [dana, omar, sara] = await saveGuests(event.id, [
       { name: "Dana", partySize: 1 },
       { name: "Omar", partySize: 1 },
       { name: "Sara", partySize: 1 },
     ]);
-    const [[, tableA], [, tableB]] = seatsByTable(event.id);
+    const [[, tableA], [, tableB]] = await seatsByTable(event.id);
     // A clean pick is approved at creation — the guest never waits.
-    const clean = createHoldRequest(dana.id, tableA[0].id);
+    const clean = await createHoldRequest(dana.id, tableA[0].id);
     expect(clean.status).toBe("approved");
     expect(clean.holdExpiresAt).toBeTruthy();
-    expect(listSeats(event.id).find((s) => s.id === tableA[0].id)?.status).toBe("HELD");
+    expect((await listSeats(event.id)).find((s) => s.id === tableA[0].id)?.status).toBe("HELD");
     // A soft-flagged pick waits: Omar must sit with Sara, who is
     // booked at table A, so Omar's pick at table B bends the rule.
-    assignSeatToGuest(event.id, sara.id, tableA[1].id);
-    addSeatingRule(event.id, "must_together", omar.id, sara.id);
-    const flagged = createHoldRequest(omar.id, tableB[0].id);
+    await assignSeatToGuest(event.id, sara.id, tableA[1].id);
+    await addSeatingRule(event.id, "must_together", omar.id, sara.id);
+    const flagged = await createHoldRequest(omar.id, tableB[0].id);
     expect(flagged.status).toBe("pending");
-    expect(flagHoldRequest(event.id, omar.id, tableB[0].id).soft).toBe(true);
-    expect(listHoldRequests(event.id, "pending")).toHaveLength(1);
+    expect((await flagHoldRequest(event.id, omar.id, tableB[0].id)).soft).toBe(true);
+    expect(await listHoldRequests(event.id, "pending")).toHaveLength(1);
   });
 
-  it("bulk approve-clean leaves flagged requests; approve-all approves soft ones but declines hard-blocked ones", () => {
-    const event = approvalEvent("BulkFlags");
-    const [dana, omar, sara, layla] = saveGuests(event.id, [
+  it("bulk approve-clean leaves flagged requests; approve-all approves soft ones but declines hard-blocked ones", async () => {
+    const event = await approvalEvent("BulkFlags");
+    const [dana, omar, sara, layla] = await saveGuests(event.id, [
       { name: "Dana", partySize: 1 },
       { name: "Omar", partySize: 1 },
       { name: "Sara", partySize: 1 },
       { name: "Layla", partySize: 1 },
     ]);
-    const [[, tableA], [, tableB]] = seatsByTable(event.id);
+    const [[, tableA], [, tableB]] = await seatsByTable(event.id);
     // Dana requests table A; then Omar — kept apart from Dana — is
     // booked at table A by the host, so Dana's request is hard-blocked.
-    const danaReq = createHoldRequest(dana.id, tableA[0].id);
-    addKeepApart(event.id, dana.id, omar.id);
-    assignSeatToGuest(event.id, omar.id, tableA[1].id);
-    expect(flagHoldRequest(event.id, dana.id, tableA[0].id).hard).toBe(true);
+    const danaReq = await createHoldRequest(dana.id, tableA[0].id);
+    await addKeepApart(event.id, dana.id, omar.id);
+    await assignSeatToGuest(event.id, omar.id, tableA[1].id);
+    expect((await flagHoldRequest(event.id, dana.id, tableA[0].id)).hard).toBe(true);
     // Sara's pick at table B is soft-flagged (must sit with Layla,
     // booked at table A).
-    assignSeatToGuest(event.id, layla.id, tableA[2].id);
-    addSeatingRule(event.id, "must_together", sara.id, layla.id);
-    const saraReq = createHoldRequest(sara.id, tableB[0].id);
-    expect(flagHoldRequest(event.id, sara.id, tableB[0].id).soft).toBe(true);
-    const clean = decideBulk(event.id, "approve-clean");
+    await assignSeatToGuest(event.id, layla.id, tableA[2].id);
+    await addSeatingRule(event.id, "must_together", sara.id, layla.id);
+    const saraReq = await createHoldRequest(sara.id, tableB[0].id);
+    expect((await flagHoldRequest(event.id, sara.id, tableB[0].id)).soft).toBe(true);
+    const clean = await decideBulk(event.id, "approve-clean");
     expect(clean.approved).toBe(0);
     expect(clean.leftPending).toBe(2);
-    const all = decideBulk(event.id, "approve-all");
+    const all = await decideBulk(event.id, "approve-all");
     expect(all.approved).toBe(1);
     expect(all.declined).toBe(1);
     expect(all.blocked).toBe(1);
     expect(all.leftPending).toBe(0);
-    expect(getHoldRequest(event.id, saraReq.id)?.status).toBe("approved");
-    expect(getHoldRequest(event.id, danaReq.id)?.status).toBe("denied");
-    expect(getHoldRequest(event.id, danaReq.id)?.reason).toMatch(/apart/i);
+    expect((await getHoldRequest(event.id, saraReq.id))?.status).toBe("approved");
+    expect((await getHoldRequest(event.id, danaReq.id))?.status).toBe("denied");
+    expect((await getHoldRequest(event.id, danaReq.id))?.reason).toMatch(/apart/i);
   });
 
   it("approvals route: bulk decide is host-gated and reports counts; single decide stores the reason", async () => {
-    const event = approvalEvent("RouteBulk");
-    const secret = provisionHostSecret(event.id)!;
-    const [dana, omar] = saveGuests(event.id, [
+    const event = await approvalEvent("RouteBulk");
+    const secret = (await provisionHostSecret(event.id))!;
+    const [dana, omar] = await saveGuests(event.id, [
       { name: "Dana", partySize: 1 },
       { name: "Omar", partySize: 1 },
     ]);
-    const seats = listSeats(event.id);
-    const req1 = createHoldRequest(dana.id, seats[0].id);
-    createHoldRequest(omar.id, seats[1].id);
+    const seats = await listSeats(event.id);
+    const req1 = await createHoldRequest(dana.id, seats[0].id);
+    await createHoldRequest(omar.id, seats[1].id);
     // No host secret → 403, on both shapes.
     const noHost = await approvalsPost(
-      approvalsReq("POST", event.id, null, { bulk: "approve-clean" }),
+      await approvalsReq("POST", event.id, null, { bulk: "approve-clean" }),
       { params: Promise.resolve({ id: event.id }) },
     );
     expect(noHost.status).toBe(403);
     // Bulk approve-clean with the host secret.
     const bulkRes = await approvalsPost(
-      approvalsReq("POST", event.id, secret, { bulk: "approve-clean" }),
+      await approvalsReq("POST", event.id, secret, { bulk: "approve-clean" }),
       { params: Promise.resolve({ id: event.id }) },
     );
     expect(bulkRes.status).toBe(200);
@@ -335,7 +336,7 @@ describe("control dial UI proof (§c.6)", () => {
     expect(bulkBody.leftPending).toBe(0);
     // The GET carries the flags shape the queue renders.
     const getRes = await approvalsGet(
-      approvalsReq("GET", event.id, secret),
+      await approvalsReq("GET", event.id, secret),
       { params: Promise.resolve({ id: event.id }) },
     );
     expect(getRes.status).toBe(200);
@@ -343,10 +344,10 @@ describe("control dial UI proof (§c.6)", () => {
     expect(getBody.pickMode).toBe("approval");
     expect(getBody.holdRequests).toHaveLength(0);
     // Single decide with a reason stores it on the request.
-    const [sara] = saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
-    const req2 = createHoldRequest(sara.id, seats[2].id);
+    const [sara] = await saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
+    const req2 = await createHoldRequest(sara.id, seats[2].id);
     const single = await approvalsPost(
-      approvalsReq("POST", event.id, secret, {
+      await approvalsReq("POST", event.id, secret, {
         requestId: req2.id,
         approve: false,
         reason: "That table is reserved for another group",
@@ -354,7 +355,7 @@ describe("control dial UI proof (§c.6)", () => {
       { params: Promise.resolve({ id: event.id }) },
     );
     expect(single.status).toBe(200);
-    expect(getHoldRequest(event.id, req2.id)?.reason).toBe(
+    expect((await getHoldRequest(event.id, req2.id))?.reason).toBe(
       "That table is reserved for another group",
     );
     expect(req1.id).toBeTruthy();

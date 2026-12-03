@@ -14,24 +14,24 @@ import {
 import { generateLayout as gen } from "@/lib/custom-venue";
 
 describe("word numbers to twenty", () => {
-  it("twelve tables of ten, in English", () => {
+  it("twelve tables of ten, in English", async () => {
     const p = parseVenueDescription("Twelve tables of ten");
     expect(p.spec.roundTables).toBe(12);
     expect(p.spec.seatsPerRound).toBe(10);
     expect(p.understood.roundTables).toBe(true);
   });
 
-  it("twenty tables in Arabic, Egyptian dialect", () => {
+  it("twenty tables in Arabic, Egyptian dialect", async () => {
     const p = parseVenueDescription("عشرين طاولة");
     expect(p.spec.roundTables).toBe(20);
   });
 
-  it("اتناشر طاولة (Egyptian twelve)", () => {
+  it("اتناشر طاولة (Egyptian twelve)", async () => {
     const p = parseVenueDescription("اتناشر طاولة");
     expect(p.spec.roundTables).toBe(12);
   });
 
-  it("fifteen tables of eight in Arabic words", () => {
+  it("fifteen tables of eight in Arabic words", async () => {
     const p = parseVenueDescription("خمسة عشر طاولة كل واحدة ٨ كراسي");
     expect(p.spec.roundTables).toBe(15);
     expect(p.spec.seatsPerRound).toBe(8);
@@ -39,7 +39,7 @@ describe("word numbers to twenty", () => {
 });
 
 describe("table groups (mixed sizes)", () => {
-  it("six tables of 8 and four of 10 becomes two groups", () => {
+  it("six tables of 8 and four of 10 becomes two groups", async () => {
     const p = parseVenueDescription("Six tables of 8 and four tables of 10");
     expect(p.spec.tableGroups).toEqual([
       { count: 6, seats: 8 },
@@ -61,7 +61,7 @@ describe("table groups (mixed sizes)", () => {
   // was dropped, the second became the (wrong) scalar spec, and a
   // "you said 6, then 4" contradiction misdescribed two groups as a
   // correction. All five Arabic phrasings must parse into groups.
-  it("Arabic digit groups: 6 طاولات 8 و 4 طاولات 10", () => {
+  it("Arabic digit groups: 6 طاولات 8 و 4 طاولات 10", async () => {
     const p = parseVenueDescription("6 طاولات 8 و 4 طاولات 10");
     expect(p.spec.tableGroups).toEqual([
       { count: 6, seats: 8 },
@@ -78,7 +78,7 @@ describe("table groups (mixed sizes)", () => {
     expect(layout.tables.filter((t) => t.seats === 10)).toHaveLength(4);
   });
 
-  it("Arabic word groups with attached و: ست طاولات ٨ واربع طاولات ١٠", () => {
+  it("Arabic word groups with attached و: ست طاولات ٨ واربع طاولات ١٠", async () => {
     const p = parseVenueDescription("ست طاولات ٨ واربع طاولات ١٠");
     expect(p.spec.tableGroups).toEqual([
       { count: 6, seats: 8 },
@@ -89,7 +89,7 @@ describe("table groups (mixed sizes)", () => {
     expect(p.unparsed).toBe("");
   });
 
-  it("Arabic-Indic digit groups: ٦ طاولات ٨ و ٤ طاولات ١٠", () => {
+  it("Arabic-Indic digit groups: ٦ طاولات ٨ و ٤ طاولات ١٠", async () => {
     const p = parseVenueDescription("٦ طاولات ٨ و ٤ طاولات ١٠");
     expect(p.spec.tableGroups).toEqual([
       { count: 6, seats: 8 },
@@ -100,7 +100,7 @@ describe("table groups (mixed sizes)", () => {
     expect(p.unparsed).toBe("");
   });
 
-  it("Egyptian dialect groups: عندي ٦ ترابيزات ٨ و ٤ ترابيزات ١٠", () => {
+  it("Egyptian dialect groups: عندي ٦ ترابيزات ٨ و ٤ ترابيزات ١٠", async () => {
     const p = parseVenueDescription("عندي ٦ ترابيزات ٨ و ٤ ترابيزات ١٠");
     expect(p.spec.tableGroups).toEqual([
       { count: 6, seats: 8 },
@@ -111,7 +111,7 @@ describe("table groups (mixed sizes)", () => {
     expect(p.unparsed).toBe("");
   });
 
-  it("Arabic word-number groups with seat words: ستة طاولات ثمانية مقاعد وأربعة طاولات عشرة مقاعد", () => {
+  it("Arabic word-number groups with seat words: ستة طاولات ثمانية مقاعد وأربعة طاولات عشرة مقاعد", async () => {
     const p = parseVenueDescription("ستة طاولات ثمانية مقاعد وأربعة طاولات عشرة مقاعد");
     expect(p.spec.tableGroups).toEqual([
       { count: 6, seats: 8 },
@@ -122,7 +122,7 @@ describe("table groups (mixed sizes)", () => {
     expect(p.unparsed).toBe("");
   });
 
-  it("a half-parsed group surfaces in unparsed instead of vanishing", () => {
+  it("a half-parsed group surfaces in unparsed instead of vanishing", async () => {
     const p = parseVenueDescription("6 طاولة 8 و طاولة 10");
     expect(p.spec.tableGroups).toBeUndefined();
     // The understood half still counts (6 tables of 8) …
@@ -132,7 +132,7 @@ describe("table groups (mixed sizes)", () => {
     expect(p.unparsed).toContain("طاولة");
   });
 
-  it("one Arabic group still sets the seats: 10 طاولات 8", () => {
+  it("one Arabic group still sets the seats: 10 طاولات 8", async () => {
     const p = parseVenueDescription("10 طاولات 8");
     expect(p.spec.tableGroups).toBeUndefined();
     expect(p.spec.roundTables).toBe(10);
@@ -140,7 +140,7 @@ describe("table groups (mixed sizes)", () => {
     expect(p.unparsed).toBe("");
   });
 
-  it("a correction is NOT two groups — the last number wins, and it is flagged", () => {
+  it("a correction is NOT two groups — the last number wins, and it is flagged", async () => {
     const p = parseVenueDescription("10 tables of 8, actually 12 tables of 10");
     expect(p.spec.tableGroups).toBeUndefined();
     expect(p.spec.roundTables).toBe(12);
@@ -151,7 +151,7 @@ describe("table groups (mixed sizes)", () => {
 });
 
 describe("room features as spec fields", () => {
-  it("head table at the front draws a long table first", () => {
+  it("head table at the front draws a long table first", async () => {
     const p = parseVenueDescription("10 round tables of 10, head table of 12 at the front");
     expect(p.spec.headTable).toBe(true);
     expect(p.spec.headTableSeats).toBe(12);
@@ -162,7 +162,7 @@ describe("room features as spec fields", () => {
     expect(layout.tables[0].seats).toBe(12);
   });
 
-  it("stage position, screen, auction area, entrance position", () => {
+  it("stage position, screen, auction area, entrance position", async () => {
     const p = parseVenueDescription(
       "12 round tables of 10, a large stage on the left, a screen, an auction area, entrance on the right",
     );
@@ -177,13 +177,13 @@ describe("room features as spec fields", () => {
     expect(p.understood.entrancePosition).toBe(true);
   });
 
-  it("a bare stage mention does not change the spec", () => {
+  it("a bare stage mention does not change the spec", async () => {
     const p = parseVenueDescription("a cozy hall with warm lights and a large stage");
     expect(p.spec.stagePosition).toBeUndefined();
     expect(p.stageMentioned).toBe(true);
   });
 
-  it("unsupported features are named honestly, not drawn", () => {
+  it("unsupported features are named honestly, not drawn", async () => {
     const p = parseVenueDescription("10 round tables, two rooms");
     expect(p.unsupported.length).toBeGreaterThan(0);
     expect(p.unsupported[0]).toContain("two rooms");
@@ -193,7 +193,7 @@ describe("room features as spec fields", () => {
 });
 
 describe("capacity vs guests", () => {
-  it("200 guests against 120 seats warns on the review screen", () => {
+  it("200 guests against 120 seats warns on the review screen", async () => {
     const p = parseVenueDescription("12 round tables of 10, 200 guests");
     expect(p.guestCount).toBe(200);
     expect(p.capacityNote).toContain("120");
@@ -201,12 +201,12 @@ describe("capacity vs guests", () => {
     expect(capacityNoteFor(p.spec, 200)).toBe(p.capacityNote);
   });
 
-  it("a matching guest count warns about nothing", () => {
+  it("a matching guest count warns about nothing", async () => {
     const p = parseVenueDescription("12 round tables of 10, 120 guests");
     expect(p.capacityNote).toBeNull();
   });
 
-  it("assumedFields still lists only the six scalar fields", () => {
+  it("assumedFields still lists only the six scalar fields", async () => {
     const p = parseVenueDescription("10 round tables of 8, 2 long tables of 20, 2 VIP tables, no dance floor");
     expect(assumedFields(p)).toEqual([]);
   });

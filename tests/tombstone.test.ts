@@ -30,46 +30,45 @@ import {
   GET as eventGET,
 } from "@/app/api/events/[id]/route";
 
-useTempDb();
+await useTempDb();
 
-function makeDeletedEvent() {
-  const event = makeEvent(`Deleted ${Date.now()}-${Math.random()}`);
-  const [guest] = saveGuests(event.id, [{ name: "Doomed Guest", partySize: 1 }]);
+async function makeDeletedEvent() {
+  const event = await makeEvent(`Deleted ${Date.now()}-${Math.random()}`);
+  const [guest] = await saveGuests(event.id, [{ name: "Doomed Guest", partySize: 1 }]);
   const token = guest.token!;
-  expect(deleteEvent(event.id)).toBe(true);
+  expect(await deleteEvent(event.id)).toBe(true);
   return { event, token };
 }
 
 describe("deleteEvent tombstones (library)", () => {
-  it("writes the event and per-token tombstones in the delete", () => {
-    const { event, token } = makeDeletedEvent();
-    const tomb = getDeletedEvent(event.id);
+  it("writes the event and per-token tombstones in the delete", async () => {
+    const { event, token } = await makeDeletedEvent();
+    const tomb = await getDeletedEvent(event.id);
     expect(tomb?.eventName).toBe(event.name);
     expect(tomb?.deletedAt).toBeTruthy();
-    expect(getDeletedEventByToken(token)?.eventId).toBe(event.id);
-    expect(getDeletedEventByToken(token)?.eventName).toBe(event.name);
+    expect((await getDeletedEventByToken(token))?.eventId).toBe(event.id);
+    expect((await getDeletedEventByToken(token))?.eventName).toBe(event.name);
   });
 
-  it("returns false and keeps the tombstone on a second delete", () => {
-    const { event, token } = makeDeletedEvent();
-    expect(deleteEvent(event.id)).toBe(false);
-    expect(getDeletedEvent(event.id)?.eventName).toBe(event.name);
-    expect(getDeletedEventByToken(token)?.eventId).toBe(event.id);
+  it("returns false and keeps the tombstone on a second delete", async () => {
+    const { event, token } = await makeDeletedEvent();
+    expect(await deleteEvent(event.id)).toBe(false);
+    expect((await getDeletedEvent(event.id))?.eventName).toBe(event.name);
+    expect((await getDeletedEventByToken(token))?.eventId).toBe(event.id);
   });
 
-  it("an event with no guests still gets an event tombstone", () => {
-    const event = makeEvent(`Empty deleted ${Date.now()}-${Math.random()}`);
-    expect(deleteEvent(event.id)).toBe(true);
-    expect(getDeletedEvent(event.id)?.eventName).toBe(event.name);
-    expect(getDeletedEvent("no-such-event")).toBeUndefined();
-    expect(getDeletedEventByToken("no-such-token")).toBeUndefined();
+  it("an event with no guests still gets an event tombstone", async () => {
+    const event = await makeEvent(`Empty deleted ${Date.now()}-${Math.random()}`);
+    expect(await deleteEvent(event.id)).toBe(true);
+    expect((await getDeletedEvent(event.id))?.eventName).toBe(event.name);
+    expect(await getDeletedEvent("no-such-event")).toBeUndefined();
+    expect(await getDeletedEventByToken("no-such-token")).toBeUndefined();
   });
 
-  it("the tombstone rows survive in the database (not cleaned up)", () => {
-    const { event } = makeDeletedEvent();
+  it("the tombstone rows survive in the database (not cleaned up)", async () => {
+    const { event } = await makeDeletedEvent();
     const n = row<{ n: number }>(
-      getDb()
-        .prepare(`SELECT COUNT(*) AS n FROM deleted_events WHERE event_id = ?`)
+      await (await getDb()).prepare(`SELECT COUNT(*) AS n FROM deleted_events WHERE event_id = ?`)
         .get(event.id),
     )?.n;
     expect(n).toBe(1);
@@ -88,7 +87,7 @@ describe("deleted-event surfaces answer 410", () => {
   });
 
   it("invite GET: 410 with the event name; unknown token stays 404", async () => {
-    const { token, event } = makeDeletedEvent();
+    const { token, event } = await makeDeletedEvent();
     const res = await inviteGET(
       new NextRequest(new URL(`http://localhost/api/invite/${token}`)),
       inviteParams(token),
@@ -107,7 +106,7 @@ describe("deleted-event surfaces answer 410", () => {
   });
 
   it(".ics GET: 410 for a deleted guest", async () => {
-    const { token, event } = makeDeletedEvent();
+    const { token, event } = await makeDeletedEvent();
     const res = await icsGET(
       new NextRequest(new URL(`http://localhost/api/invite/${token}/ics`)),
       inviteParams(token),
@@ -117,7 +116,7 @@ describe("deleted-event surfaces answer 410", () => {
   });
 
   it("general-link register POST: 410 by event id; unknown event stays 404", async () => {
-    const { event } = makeDeletedEvent();
+    const { event } = await makeDeletedEvent();
     const deleted = await generalPOST(
       new NextRequest(new URL(`http://localhost/api/invite/general/${event.id}`), {
         method: "POST",
@@ -141,7 +140,7 @@ describe("deleted-event surfaces answer 410", () => {
   });
 
   it("public event info GET: 410 for a deleted event", async () => {
-    const { event } = makeDeletedEvent();
+    const { event } = await makeDeletedEvent();
     const res = await publicGET(
       new NextRequest(new URL(`http://localhost/api/events/${event.id}/public`)),
       eventParams(event.id),
@@ -151,7 +150,7 @@ describe("deleted-event surfaces answer 410", () => {
   });
 
   it("host dashboard GET and DELETE: 410 for a deleted event", async () => {
-    const { event } = makeDeletedEvent();
+    const { event } = await makeDeletedEvent();
     const get = await eventGET(
       new NextRequest(new URL(`http://localhost/api/events/${event.id}`)),
       eventParams(event.id),

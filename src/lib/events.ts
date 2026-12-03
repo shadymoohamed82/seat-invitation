@@ -54,8 +54,8 @@ export interface CreateEventInput {
   themeOverride?: VenueTheme | null;
 }
 
-export function createEvent(input: CreateEventInput): Event {
-  const venue = getVenue(input.venueId);
+export async function createEvent(input: CreateEventInput): Promise<Event> {
+  const venue = await getVenue(input.venueId);
   if (!venue) throw new Error("Venue not found");
   const eventId = input.id ?? newId();
   // v2.6 (P0-5): a hall type pre-fills segment-correct defaults when
@@ -96,8 +96,8 @@ export function createEvent(input: CreateEventInput): Event {
     }
   }
 
-  withTransaction((tx) => {
-    tx.prepare(
+  await withTransaction(async (tx) => {
+    await tx.prepare(
       `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, seat_cap, meal_options, meal_options_ar, invite_text, custom_questions, theme_override, numbers_deadline, pick_mode, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
@@ -125,7 +125,7 @@ export function createEvent(input: CreateEventInput): Event {
     );
     for (const spec of layout) {
       const tableId = newId();
-      insertTable.run(
+      await insertTable.run(
         tableId,
         eventId,
         spec.label,
@@ -140,12 +140,12 @@ export function createEvent(input: CreateEventInput): Event {
         spec.displayName ?? null,
       );
       for (let i = 1; i <= spec.seats; i++) {
-        insertSeat.run(newId(), tableId, eventId, String(i));
+        await insertSeat.run(newId(), tableId, eventId, String(i));
       }
     }
   });
 
-  const created = getEvent(eventId);
+  const created = await getEvent(eventId);
   if (!created) throw new Error("Event creation failed");
   return created;
 }
@@ -158,22 +158,22 @@ export function createEvent(input: CreateEventInput): Event {
  * returned ONCE with the secret — the handover checklist shows both,
  * and the code is the host's way back in when the link is lost.
  */
-export function createEventWithHostSecret(input: CreateEventInput): {
+export async function createEventWithHostSecret(input: CreateEventInput): Promise<{
   event: Event;
   hostSecret: string;
   recoveryCode: string;
-} {
-  const event = createEvent(input);
-  const hostSecret = provisionHostSecret(event.id);
+}> {
+  const event = await createEvent(input);
+  const hostSecret = await provisionHostSecret(event.id);
   if (!hostSecret) throw new Error("Host secret could not be created");
-  const recoveryCode = provisionRecoveryCode(event.id);
+  const recoveryCode = await provisionRecoveryCode(event.id);
   return { event, hostSecret, recoveryCode };
 }
 
-export function getEvent(id: string): Event | undefined {
-  const db = getDb();
+export async function getEvent(id: string): Promise<Event | undefined> {
+  const db = await getDb();
   const r = row<Record<string, unknown>>(
-    db.prepare(`SELECT * FROM events WHERE id = ?`).get(id),
+    await db.prepare(`SELECT * FROM events WHERE id = ?`).get(id),
   );
   if (!r) return undefined;
   return mapEvent(r);
@@ -220,10 +220,10 @@ export function doorPinMatches(stored: string | null, pin: string | undefined): 
   return stored === pin;
 }
 
-export function listEvents(): (PublicEvent & { guestCount: number })[] {
-  const db = getDb();
+export async function listEvents(): Promise<(PublicEvent & { guestCount: number })[]> {
+  const db = await getDb();
   const found = rows<Record<string, unknown>>(
-    db
+    await db
       .prepare(
         `SELECT e.*, (SELECT COUNT(*) FROM guests g WHERE g.event_id = e.id) AS guest_count
          FROM events e ORDER BY e.created_at DESC`,
@@ -236,10 +236,10 @@ export function listEvents(): (PublicEvent & { guestCount: number })[] {
   }));
 }
 
-export function listTables(eventId: string): HallTable[] {
-  const db = getDb();
+export async function listTables(eventId: string): Promise<HallTable[]> {
+  const db = await getDb();
   return rows<Record<string, unknown>>(
-    db
+    await db
       .prepare(`SELECT * FROM tables WHERE event_id = ? ORDER BY label`)
       .all(eventId),
   ).map((r) => ({
@@ -259,8 +259,8 @@ export function listTables(eventId: string): HallTable[] {
 }
 
 /** Tables with their seats attached — what the twin map renders. */
-export function listTablesWithSeats(eventId: string): TableWithSeats[] {  const tables = listTables(eventId);
-  const seats = listSeats(eventId);
+export async function listTablesWithSeats(eventId: string): Promise<TableWithSeats[]> {  const tables = await listTables(eventId);
+  const seats = await listSeats(eventId);
   const byTable = new Map<string, SeatView[]>();
   for (const seat of seats) {
     const list = byTable.get(seat.tableId) ?? [];
@@ -332,29 +332,29 @@ export function demoLayoutTables(layout: LayoutKind = "round"): TableWithSeats[]
  * check-ins) and it costs a few indexed queries, no extra writes and no
  * version column that can drift out of sync.
  */
-export function eventVersion(eventId: string): string {
-  const db = getDb();
+export async function eventVersion(eventId: string): Promise<string> {
+  const db = await getDb();
   const guestCounts = rows<{ status: string; n: number }>(
-    db
+    await db
       .prepare(
         `SELECT status, COUNT(*) AS n FROM guests WHERE event_id = ? GROUP BY status`,
       )
       .all(eventId),
   );
   const approved = row<{ n: number }>(
-    db
+    await db
       .prepare(`SELECT COUNT(*) AS n FROM guests WHERE event_id = ? AND approved = 1`)
       .get(eventId),
   );
   const seatCounts = rows<{ status: string; n: number }>(
-    db
+    await db
       .prepare(
         `SELECT status, COUNT(*) AS n FROM seats WHERE event_id = ? GROUP BY status`,
       )
       .all(eventId),
   );
   const meals = rows<{ meal: string | null; n: number }>(
-    db
+    await db
       .prepare(
         `SELECT meal, COUNT(*) AS n FROM guests
          WHERE event_id = ? AND status IN ('CONFIRMED', 'ARRIVED') AND meal IS NOT NULL
@@ -363,7 +363,7 @@ export function eventVersion(eventId: string): string {
       .all(eventId),
   );
   const checkins = row<{ n: number }>(
-    db
+    await db
       .prepare(
         `SELECT COUNT(*) AS n FROM checkin_events ce
          JOIN guests g ON g.id = ce.guest_id WHERE g.event_id = ?`,
@@ -386,10 +386,10 @@ export function eventVersion(eventId: string): string {
   return (h >>> 0).toString(36);
 }
 
-export function listSeats(eventId: string): SeatView[] {
-  const db = getDb();
+export async function listSeats(eventId: string): Promise<SeatView[]> {
+  const db = await getDb();
   return rows<Record<string, unknown>>(
-    db
+    await db
       .prepare(
         `SELECT s.*, t.label AS table_label, t.kind AS table_kind,
                 t.vip AS table_vip, t.x AS table_x, t.y AS table_y
@@ -439,10 +439,10 @@ export interface EventStats {
  * - invited counts only APPROVED guests: a general-link request
  *   waiting for approval is `pendingApproval`, not an invitation.
  */
-export function eventStats(eventId: string): EventStats {
-  const db = getDb();
+export async function eventStats(eventId: string): Promise<EventStats> {
+  const db = await getDb();
   const byStatus = rows<{ status: string; people: number }>(
-    db
+    await db
       .prepare(
         `SELECT status, SUM(party_size) AS people FROM guests
          WHERE event_id = ? AND approved = 1 GROUP BY status`,
@@ -451,7 +451,7 @@ export function eventStats(eventId: string): EventStats {
   );
   const people = new Map(byStatus.map((c) => [c.status, c.people]));
   const confirmedSeats = rows<{ status: string; seats: number }>(
-    db
+    await db
       .prepare(
         `SELECT g.status, COUNT(*) AS seats FROM bookings b
          JOIN guests g ON g.id = b.guest_id
@@ -474,7 +474,7 @@ export function eventStats(eventId: string): EventStats {
   const declined = people.get("DECLINED") ?? 0;
   const pending = people.get("INVITED") ?? 0;
   const pendingApprovalRow = row<{ people: number }>(
-    db
+    await db
       .prepare(
         `SELECT SUM(party_size) AS people FROM guests WHERE event_id = ? AND approved = 0`,
       )
@@ -483,7 +483,7 @@ export function eventStats(eventId: string): EventStats {
   const pendingApproval = pendingApprovalRow?.people ?? 0;
   // Meals per SEAT (A3): one bookings row is one seat.
   const mealRows = rows<{ meal: string | null; n: number }>(
-    db
+    await db
       .prepare(
         `SELECT b.meal, COUNT(*) AS n FROM bookings b
          JOIN guests g ON g.id = b.guest_id
@@ -509,7 +509,7 @@ export function eventStats(eventId: string): EventStats {
     party_size: number;
     booked: number;
   }>(
-    db
+    await db
       .prepare(
         `SELECT g.id, g.name, g.party_size, COUNT(b.id) AS booked
          FROM guests g
@@ -550,10 +550,10 @@ export function eventStats(eventId: string): EventStats {
   };
 }
 
-export function getSeat(seatId: string): Seat | undefined {
-  const db = getDb();
+export async function getSeat(seatId: string): Promise<Seat | undefined> {
+  const db = await getDb();
   const r = row<Record<string, unknown>>(
-    db.prepare(`SELECT * FROM seats WHERE id = ?`).get(seatId),
+    await db.prepare(`SELECT * FROM seats WHERE id = ?`).get(seatId),
   );
   if (!r) return undefined;
   return {
@@ -568,7 +568,7 @@ export function getSeat(seatId: string): Seat | undefined {
   };
 }
 
-export function updateEventSettings(
+export async function updateEventSettings(
   eventId: string,
   patch: {
     name?: string;
@@ -593,9 +593,9 @@ export function updateEventSettings(
     autoApproveClean?: boolean;
   },
   actor: AuditEntry["actor"] = "host",
-): Event {
-  const db = getDb();
-  const current = getEvent(eventId);
+): Promise<Event> {
+  const db = await getDb();
+  const current = await getEvent(eventId);
   if (!current) throw new Error("Event not found");
   // Only the fields the caller actually sent are updated — everything
   // else keeps its current value. Every value is a bound parameter.
@@ -667,19 +667,19 @@ export function updateEventSettings(
     values.push(patch.autoApproveClean ? 1 : 0);
   }
   if (sets.length > 0) {
-    db.prepare(`UPDATE events SET ${sets.join(", ")} WHERE id = ?`).run(
+    await db.prepare(`UPDATE events SET ${sets.join(", ")} WHERE id = ?`).run(
       ...values,
       eventId,
     );
     // v2.7: settings changes are audited (who + what changed). The
     // detail names the fields, never a secret value.
     const changed = Object.keys(patch).filter((k) => patch[k as keyof typeof patch] !== undefined);
-    recordAudit(eventId, "settings_changed", actor, `Changed: ${changed.join(", ")}`);
+    await recordAudit(eventId, "settings_changed", actor, `Changed: ${changed.join(", ")}`);
     if (patch.doorPin !== undefined) {
-      recordAudit(eventId, "door_pin_changed", actor, patch.doorPin === null ? "PIN cleared" : "PIN set");
+      await recordAudit(eventId, "door_pin_changed", actor, patch.doorPin === null ? "PIN cleared" : "PIN set");
     }
   }
-  const updated = getEvent(eventId);
+  const updated = await getEvent(eventId);
   if (!updated) throw new Error("Event update failed");
   return updated;
 }
@@ -689,10 +689,10 @@ export function updateEventSettings(
  * booked — or holds — a seat: the map must not move under them. The
  * host can still change the event's name, date, meals and text.
  */
-export function isVenueLayoutLocked(eventId: string): boolean {
-  const db = getDb();
+export async function isVenueLayoutLocked(eventId: string): Promise<boolean> {
+  const db = await getDb();
   const bookings = row<{ n: number }>(
-    db
+    await db
       .prepare(
         `SELECT COUNT(*) AS n FROM bookings b JOIN guests g ON g.id = b.guest_id WHERE g.event_id = ?`,
       )
@@ -700,7 +700,7 @@ export function isVenueLayoutLocked(eventId: string): boolean {
   );
   if ((bookings?.n ?? 0) > 0) return true;
   const held = row<{ n: number }>(
-    db
+    await db
       .prepare(`SELECT COUNT(*) AS n FROM seats WHERE event_id = ? AND status != 'FREE'`)
       .get(eventId),
   );
@@ -729,18 +729,18 @@ export const VENUE_LAYOUT_LOCKED_MESSAGE =
  * them. Delete order matters on Postgres (v2.2.1 lesson): bookings
  * first (they reference seats, no cascade), then seats, then tables.
  */
-export function updateVenueLayout(
+export async function updateVenueLayout(
   eventId: string,
   layout: TableSpec[],
   opts?: { confirmLocked?: boolean },
-): { event: Event; moved: { guestId: string; guestName: string }[] } {
-  const event = getEvent(eventId);
+): Promise<{ event: Event; moved: { guestId: string; guestName: string }[] }> {
+  const event = await getEvent(eventId);
   if (!event) throw new Error("Event not found");
-  const venue = getVenue(event.venueId);
+  const venue = await getVenue(event.venueId);
   if (!venue || !venue.isCustom) {
     throw new Error("Only a custom hall's map can be changed.");
   }
-  const locked = isVenueLayoutLocked(eventId);
+  const locked = await isVenueLayoutLocked(eventId);
   if (locked && !opts?.confirmLocked) {
     throw new Error(
       "Seats are already booked — confirm the change to move the map. Booked guests keep their seats where the new map still has them.",
@@ -751,11 +751,11 @@ export function updateVenueLayout(
     throw new Error(`This hall cannot be drawn — ${problems[0]}`);
   }
   const moved: { guestId: string; guestName: string }[] = [];
-  withTransaction((tx) => {
+  await withTransaction(async (tx) => {
     // Snapshot every booking BEFORE deleting anything: guest, table
     // label, seat number, meal. Bookings go first (FK, no cascade).
     const booked = rows<Record<string, unknown>>(
-      tx
+      await tx
         .prepare(
           `SELECT b.guest_id, b.meal, t.label AS table_label, s.label AS seat_label, g.name AS guest_name
            FROM bookings b
@@ -766,11 +766,11 @@ export function updateVenueLayout(
         )
         .all(eventId),
     );
-    tx.prepare(
+    await tx.prepare(
       `DELETE FROM bookings WHERE guest_id IN (SELECT id FROM guests WHERE event_id = ?)`,
     ).run(eventId);
-    tx.prepare(`DELETE FROM seats WHERE event_id = ?`).run(eventId);
-    tx.prepare(`DELETE FROM tables WHERE event_id = ?`).run(eventId);
+    await tx.prepare(`DELETE FROM seats WHERE event_id = ?`).run(eventId);
+    await tx.prepare(`DELETE FROM tables WHERE event_id = ?`).run(eventId);
     const insertTable = tx.prepare(
       `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
@@ -780,7 +780,7 @@ export function updateVenueLayout(
     const seatIds = new Map<string, string>(); // "T-01:3" -> seat id
     for (const spec of layout) {
       const tableId = newId();
-      insertTable.run(
+      await insertTable.run(
         tableId,
         eventId,
         spec.label,
@@ -796,7 +796,7 @@ export function updateVenueLayout(
       );
       for (let i = 1; i <= spec.seats; i++) {
         const seatId = newId();
-        insertSeat.run(seatId, tableId, eventId, String(i));
+        await insertSeat.run(seatId, tableId, eventId, String(i));
         seatIds.set(`${spec.label}:${i}`, seatId);
       }
     }
@@ -819,7 +819,7 @@ export function updateVenueLayout(
         // The new map has no such seat: release the guest. They keep
         // their invitation link and pick again.
         if (!unseated.has(b.guest_id as string)) {
-          unseat.run(b.guest_id as string);
+          await unseat.run(b.guest_id as string);
           moved.push({
             guestId: b.guest_id as string,
             guestName: b.guest_name as string,
@@ -828,8 +828,8 @@ export function updateVenueLayout(
         }
         continue;
       }
-      rebook.run(b.guest_id as string, seatId);
-      reinsertBooking.run(
+      await rebook.run(b.guest_id as string, seatId);
+      await reinsertBooking.run(
         newId(),
         b.guest_id as string,
         seatId,
@@ -838,8 +838,8 @@ export function updateVenueLayout(
       );
     }
   });
-  updateCustomVenueLayout(venue.id, layout);
-  const updated = getEvent(eventId);
+  await updateCustomVenueLayout(venue.id, layout);
+  const updated = await getEvent(eventId);
   if (!updated) throw new Error("Event update failed");
   return { event: updated, moved };
 }
@@ -853,14 +853,14 @@ export function updateVenueLayout(
  * disappears go back to INVITED. Returns the moved guests so the UI
  * can name them. The venue row itself is untouched.
  */
-export function changeEventVenue(
+export async function changeEventVenue(
   eventId: string,
   venueId: string,
   opts?: { confirmLocked?: boolean },
-): { event: Event; moved: { guestId: string; guestName: string }[] } {
-  const event = getEvent(eventId);
+): Promise<{ event: Event; moved: { guestId: string; guestName: string }[] }> {
+  const event = await getEvent(eventId);
   if (!event) throw new Error("Event not found");
-  const venue = getVenue(venueId);
+  const venue = await getVenue(venueId);
   if (!venue) throw new Error("Venue not found");
   if (venue.id === event.venueId) return { event, moved: [] };
   const layout = venue.layoutJson ?? LAYOUTS[venue.layout];
@@ -870,16 +870,16 @@ export function changeEventVenue(
       throw new Error(`This hall cannot be drawn — ${problems[0]}`);
     }
   }
-  const locked = isVenueLayoutLocked(eventId);
+  const locked = await isVenueLayoutLocked(eventId);
   if (locked && !opts?.confirmLocked) {
     throw new Error(
       "Seats are already booked — confirm the change to move the venue. Booked guests keep their seats where the new hall still has them.",
     );
   }
   const moved: { guestId: string; guestName: string }[] = [];
-  withTransaction((tx) => {
+  await withTransaction(async (tx) => {
     const booked = rows<Record<string, unknown>>(
-      tx
+      await tx
         .prepare(
           `SELECT b.guest_id, b.meal, t.label AS table_label, s.label AS seat_label, g.name AS guest_name
            FROM bookings b
@@ -890,12 +890,12 @@ export function changeEventVenue(
         )
         .all(eventId),
     );
-    tx.prepare(
+    await tx.prepare(
       `DELETE FROM bookings WHERE guest_id IN (SELECT id FROM guests WHERE event_id = ?)`,
     ).run(eventId);
-    tx.prepare(`DELETE FROM seats WHERE event_id = ?`).run(eventId);
-    tx.prepare(`DELETE FROM tables WHERE event_id = ?`).run(eventId);
-    tx.prepare(`UPDATE events SET venue_id = ? WHERE id = ?`).run(
+    await tx.prepare(`DELETE FROM seats WHERE event_id = ?`).run(eventId);
+    await tx.prepare(`DELETE FROM tables WHERE event_id = ?`).run(eventId);
+    await tx.prepare(`UPDATE events SET venue_id = ? WHERE id = ?`).run(
       venueId,
       eventId,
     );
@@ -908,7 +908,7 @@ export function changeEventVenue(
     const seatIds = new Map<string, string>();
     for (const spec of layout) {
       const tableId = newId();
-      insertTable.run(
+      await insertTable.run(
         tableId,
         eventId,
         spec.label,
@@ -924,7 +924,7 @@ export function changeEventVenue(
       );
       for (let i = 1; i <= spec.seats; i++) {
         const seatId = newId();
-        insertSeat.run(seatId, tableId, eventId, String(i));
+        await insertSeat.run(seatId, tableId, eventId, String(i));
         seatIds.set(`${spec.label}:${i}`, seatId);
       }
     }
@@ -944,7 +944,7 @@ export function changeEventVenue(
       );
       if (!seatId) {
         if (!unseated.has(b.guest_id as string)) {
-          unseat.run(b.guest_id as string);
+          await unseat.run(b.guest_id as string);
           moved.push({
             guestId: b.guest_id as string,
             guestName: b.guest_name as string,
@@ -953,8 +953,8 @@ export function changeEventVenue(
         }
         continue;
       }
-      rebook.run(b.guest_id as string, seatId);
-      reinsertBooking.run(
+      await rebook.run(b.guest_id as string, seatId);
+      await reinsertBooking.run(
         newId(),
         b.guest_id as string,
         seatId,
@@ -963,7 +963,7 @@ export function changeEventVenue(
       );
     }
   });
-  const updated = getEvent(eventId);
+  const updated = await getEvent(eventId);
   if (!updated) throw new Error("Event update failed");
   return { event: updated, moved };
 }
@@ -971,15 +971,15 @@ export function changeEventVenue(
 /** Bookings per meal option, by seat (v2.5, A9): deleting a meal
  * option the guests already chose must warn first — this is the count
  * the warning shows. */
-export function mealBookingCounts(eventId: string): Record<string, number> {
-  const db = getDb();
+export async function mealBookingCounts(eventId: string): Promise<Record<string, number>> {
+  const db = await getDb();
   // The meal is qualified (b.meal): BOTH bookings and guests carry a
   // `meal` column, and a bare `meal` is ambiguous on Postgres — the
   // live A9 guard 400'd with "column reference \"meal\" is ambiguous"
   // while SQLite resolved it silently (v2.5 live verification caught
   // it). Same qualified shape as eventStats' per-seat meal count.
   const rows_ = rows<{ meal: string | null; n: number }>(
-    db
+    await db
       .prepare(
         `SELECT b.meal, COUNT(*) AS n FROM bookings b
          JOIN guests g ON g.id = b.guest_id
@@ -994,19 +994,19 @@ export function mealBookingCounts(eventId: string): Record<string, number> {
 }
 
 /** Guest list / attendance as CSV (v2.5, A13). Host-gated at the route. */
-export function buildGuestCsv(eventId: string): string {
-  const db = getDb();
-  const event = getEvent(eventId);
+export async function buildGuestCsv(eventId: string): Promise<string> {
+  const db = await getDb();
+  const event = await getEvent(eventId);
   if (!event) throw new Error("Event not found");
   // No GROUP_CONCAT: it is SQLite-only and the Postgres path has no
   // equivalent — the join happens in code, the same on both stores.
   const guests = rows<Record<string, unknown>>(
-    db
+    await db
       .prepare(`SELECT * FROM guests WHERE event_id = ? ORDER BY created_at`)
       .all(eventId),
   );
   const seatRows = rows<Record<string, unknown>>(
-    db
+    await db
       .prepare(
         `SELECT b.guest_id, t.label AS table_label, s.label AS seat_label
          FROM bookings b
@@ -1078,24 +1078,24 @@ export function buildGuestCsv(eventId: string): string {
  * Neon failed). One transaction: a half-deleted event is impossible.
  * The caller (the DELETE route) is host-gated.
  */
-export function deleteEvent(id: string): boolean {
+export async function deleteEvent(id: string): Promise<boolean> {
   let deleted = false;
-  withTransaction((tx) => {
+  await withTransaction(async (tx) => {
     // Tombstones FIRST (v2.4, item 5): the event's name and every
     // guest's invitation token, written in the SAME transaction as the
     // delete — a half-deleted event can never leave a link pointing
     // at nothing. The rows let every surface that knew the event
     // answer 410 "deleted by the host" instead of a generic 404.
     const eventRow = row<{ name: string }>(
-      tx.prepare(`SELECT name FROM events WHERE id = ?`).get(id),
+      await tx.prepare(`SELECT name FROM events WHERE id = ?`).get(id),
     );
     if (eventRow) {
       const deletedAt = nowIso();
-      tx.prepare(
+      await tx.prepare(
         `INSERT OR IGNORE INTO deleted_events (event_id, event_name, deleted_at) VALUES (?, ?, ?)`,
       ).run(id, eventRow.name, deletedAt);
       const tokens = rows<{ token: string | null }>(
-        tx
+        await tx
           .prepare(`SELECT token FROM guests WHERE event_id = ? AND token IS NOT NULL`)
           .all(id),
       );
@@ -1103,17 +1103,17 @@ export function deleteEvent(id: string): boolean {
         `INSERT OR IGNORE INTO deleted_event_invites (token, event_id, event_name, deleted_at) VALUES (?, ?, ?, ?)`,
       );
       for (const t of tokens) {
-        if (t.token) insertInvite.run(t.token, id, eventRow.name, deletedAt);
+        if (t.token) await insertInvite.run(t.token, id, eventRow.name, deletedAt);
       }
     }
-    tx.prepare(
+    await tx.prepare(
       `DELETE FROM checkin_events WHERE guest_id IN (SELECT id FROM guests WHERE event_id = ?)`,
     ).run(id);
-    tx.prepare(`DELETE FROM guests WHERE event_id = ?`).run(id);
+    await tx.prepare(`DELETE FROM guests WHERE event_id = ?`).run(id);
     deleted =
-      tx.prepare(`DELETE FROM events WHERE id = ?`).run(id).changes > 0;
+      (await tx.prepare(`DELETE FROM events WHERE id = ?`).run(id)).changes > 0;
   });
-  if (deleted) recordAudit(id, "event_deleted", "host");
+  if (deleted) await recordAudit(id, "event_deleted", "host");
   return deleted;
 }
 
@@ -1124,10 +1124,9 @@ export interface DeletedEvent {
 }
 
 /** The tombstone for a deleted event id (general link, dashboard). */
-export function getDeletedEvent(eventId: string): DeletedEvent | undefined {
+export async function getDeletedEvent(eventId: string): Promise<DeletedEvent | undefined> {
   const r = row<Record<string, unknown>>(
-    getDb()
-      .prepare(`SELECT * FROM deleted_events WHERE event_id = ?`)
+    await (await getDb()).prepare(`SELECT * FROM deleted_events WHERE event_id = ?`)
       .get(eventId),
   );
   if (!r) return undefined;
@@ -1139,10 +1138,9 @@ export function getDeletedEvent(eventId: string): DeletedEvent | undefined {
 }
 
 /** The tombstone for a deleted guest's invitation token. */
-export function getDeletedEventByToken(token: string): DeletedEvent | undefined {
+export async function getDeletedEventByToken(token: string): Promise<DeletedEvent | undefined> {
   const r = row<Record<string, unknown>>(
-    getDb()
-      .prepare(`SELECT * FROM deleted_event_invites WHERE token = ?`)
+    await (await getDb()).prepare(`SELECT * FROM deleted_event_invites WHERE token = ?`)
       .get(token),
   );
   if (!r) return undefined;
@@ -1200,12 +1198,11 @@ export function mapEvent(r: Record<string, unknown>): Event {
 /** The general link was opened (one page load). Counts loads, not
  * unique visitors — a host-visible signal that a spreading link is
  * spreading, not a false-precision analytics number. */
-export function recordGeneralLinkOpen(eventId: string): number {
-  getDb()
-    .prepare(`UPDATE events SET general_link_opens = general_link_opens + 1 WHERE id = ?`)
+export async function recordGeneralLinkOpen(eventId: string): Promise<number> {
+  await (await getDb()).prepare(`UPDATE events SET general_link_opens = general_link_opens + 1 WHERE id = ?`)
     .run(eventId);
   const found = row<{ n: number }>(
-    getDb().prepare(`SELECT general_link_opens AS n FROM events WHERE id = ?`).get(eventId),
+    await (await getDb()).prepare(`SELECT general_link_opens AS n FROM events WHERE id = ?`).get(eventId),
   );
   return found?.n ?? 0;
 }
@@ -1246,10 +1243,10 @@ export function isNumbersFrozen(event: { numbersDeadline: string | null }): bool
 }
 
 /** Confirmed guests whose seat/meal a deadline move would affect. */
-export function confirmedGuests(eventId: string): { guestId: string; guestName: string }[] {
-  const db = getDb();
+export async function confirmedGuests(eventId: string): Promise<{ guestId: string; guestName: string }[]> {
+  const db = await getDb();
   return rows<{ id: string; name: string }>(
-    db
+    await db
       .prepare(
         `SELECT id, name FROM guests WHERE event_id = ? AND status IN ('CONFIRMED', 'ARRIVED') ORDER BY created_at`,
       )
@@ -1263,19 +1260,19 @@ export function confirmedGuests(eventId: string): { guestId: string; guestName: 
  * warning. Moving the deadline EARLIER freezes changes sooner; the
  * caller shows the affected names before the host confirms.
  */
-export function setNumbersDeadline(
+export async function setNumbersDeadline(
   eventId: string,
   deadline: string | null,
   actor: AuditEntry["actor"] = "host",
-): { event: Event; affected: { guestId: string; guestName: string }[] } {
-  const event = getEvent(eventId);
+): Promise<{ event: Event; affected: { guestId: string; guestName: string }[] }> {
+  const event = await getEvent(eventId);
   if (!event) throw new Error("Event not found");
   if (deadline !== null) {
     const t = new Date(deadline).getTime();
     if (Number.isNaN(t)) throw new Error("That deadline is not a valid date and time.");
   }
-  const affected = confirmedGuests(eventId);
-  const updated = updateEventSettings(eventId, { numbersDeadline: deadline }, actor);
-  recordAudit(eventId, "numbers_deadline_changed", actor, deadline ?? "deadline cleared");
+  const affected = await confirmedGuests(eventId);
+  const updated = await updateEventSettings(eventId, { numbersDeadline: deadline }, actor);
+  await recordAudit(eventId, "numbers_deadline_changed", actor, deadline ?? "deadline cleared");
   return { event: updated, affected };
 }

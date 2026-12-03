@@ -44,11 +44,11 @@ export interface DuplicateEventInput {
   withGuests?: boolean;
 }
 
-export function duplicateEvent(
+export async function duplicateEvent(
   sourceId: string,
   input: DuplicateEventInput,
-): { event: Event; hostSecret: string; recoveryCode: string } {
-  const source = getEvent(sourceId);
+): Promise<{ event: Event; hostSecret: string; recoveryCode: string }> {
+  const source = await getEvent(sourceId);
   if (!source) throw new Error("Event not found");
   const name = cleanText(input.name);
   if (!name) throw new Error("Name is required");
@@ -65,7 +65,7 @@ export function duplicateEvent(
   // The setup is copied field by field — never the whole row, so the
   // new event gets its own id, its own hall (fresh FREE seats) and its
   // own host secret, and nothing else can leak across.
-  const { event, hostSecret, recoveryCode } = createEventWithHostSecret({
+  const { event, hostSecret, recoveryCode } = await createEventWithHostSecret({
     name,
     date: input.date,
     venueId: source.venueId,
@@ -79,8 +79,8 @@ export function duplicateEvent(
     themeOverride: source.themeOverride,
   });
   if (input.withGuests) {
-    const guests = listGuests(sourceId);
-    saveGuests(
+    const guests = await listGuests(sourceId);
+    await saveGuests(
       event.id,
       guests.map((g) => ({
         name: g.name,

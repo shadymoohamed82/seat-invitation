@@ -35,12 +35,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   __setDbForTests,
   closeDb,
-  createPgAdapter,
   getDb,
   row,
   type DbAdapter,
 } from "@/lib/db";
-import { createSyncPgClient } from "@/lib/pg-bridge";
+import { createPgMemAdapter } from "./pgmem";
 import {
   LIMITS,
   checkRateLimit,
@@ -51,38 +50,36 @@ import { useTempDb } from "./setup";
 const require = createRequire(import.meta.url);
 const ROOT = process.cwd();
 
-useTempDb();
+await useTempDb();
 // Shared wiring (tests/setup.ts) migrates the temp DB on creation —
 // no test file migrates on its own. Assert here that migration 002
 // (this change's file) is recorded as applied on the fresh database.
 const applied002 = row<{ n: number }>(
-  getDb()
-    .prepare(`SELECT COUNT(*) AS n FROM schema_migrations WHERE version = ?`)
+  await (await getDb()).prepare(`SELECT COUNT(*) AS n FROM schema_migrations WHERE version = ?`)
     .get("002"),
 );
 if ((applied002?.n ?? 0) !== 1) {
   throw new Error("rate-limit test setup: migration 002 is not recorded as applied");
 }
 
-function counterRow(key: string): { count: number; window_start: number } | undefined {
+async function counterRow(key: string): Promise<{ count: number; window_start: number } | undefined> {
   return row<{ count: number; window_start: number }>(
-    getDb()
-      .prepare(`SELECT count, window_start FROM rate_limit_counters WHERE key = ?`)
+    await (await getDb()).prepare(`SELECT count, window_start FROM rate_limit_counters WHERE key = ?`)
       .get(key),
   );
 }
 
 describe("atomic counter — exactness (SQLite)", () => {
-  it("limit N allows exactly N, then refuses with Retry-After", () => {
+  it("limit N allows exactly N, then refuses with Retry-After", async () => {
     const key = `exact:${Date.now()}`;
-    const first = checkRateLimit(key, 3, 60_000);
+    const first = await checkRateLimit(key, 3, 60_000);
     expect(first.allowed).toBe(true);
     expect(first.remaining).toBe(2);
-    expect(checkRateLimit(key, 3, 60_000).remaining).toBe(1);
-    const last = checkRateLimit(key, 3, 60_000);
+    expect((await checkRateLimit(key, 3, 60_000)).remaining).toBe(1);
+    const last = await checkRateLimit(key, 3, 60_000);
     expect(last.allowed).toBe(true);
     expect(last.remaining).toBe(0);
-    const denied = checkRateLimit(key, 3, 60_000);
+    const denied = await checkRateLimit(key, 3, 60_000);
     expect(denied.allowed).toBe(false);
     expect(denied.remaining).toBe(0);
     expect(denied.retryAfterSeconds).toBeGreaterThan(0);
@@ -90,78 +87,77 @@ describe("atomic counter — exactness (SQLite)", () => {
     // The denied attempt does not grow the counter past limit+1… in
     // fact the upsert always increments, so the stored count keeps
     // growing while denied — the DECISION is what must stay denied.
-    expect(checkRateLimit(key, 3, 60_000).allowed).toBe(false);
-    expect(counterRow(key)?.count).toBeGreaterThanOrEqual(4);
+    expect((await checkRateLimit(key, 3, 60_000)).allowed).toBe(false);
+    expect((await counterRow(key))?.count).toBeGreaterThanOrEqual(4);
   });
 
-  it("stores one row per key with the window start of the first hit", () => {
+  it("stores one row per key with the window start of the first hit", async () => {
     const key = `row:${Date.now()}`;
     const before = Date.now();
-    checkRateLimit(key, 10, 60_000);
-    checkRateLimit(key, 10, 60_000);
-    const stored = counterRow(key);
+    await checkRateLimit(key, 10, 60_000);
+    await checkRateLimit(key, 10, 60_000);
+    const stored = await counterRow(key);
     expect(stored?.count).toBe(2);
     expect(stored?.window_start).toBeGreaterThanOrEqual(before);
     expect(stored?.window_start).toBeLessThanOrEqual(Date.now());
   });
 
-  it("window rollover: an expired window's hits do not count", () => {
+  it("window rollover: an expired window's hits do not count", async () => {
     const key = `roll:${Date.now()}`;
     for (let i = 0; i < 3; i++) {
-      expect(checkRateLimit(key, 3, 60_000).allowed).toBe(true);
+      expect((await checkRateLimit(key, 3, 60_000)).allowed).toBe(true);
     }
-    expect(checkRateLimit(key, 3, 60_000).allowed).toBe(false);
+    expect((await checkRateLimit(key, 3, 60_000)).allowed).toBe(false);
     // Age the window past its end, as if a minute had passed.
-    getDb()
-      .prepare(`UPDATE rate_limit_counters SET window_start = ? WHERE key = ?`)
+    await (await getDb()).prepare(`UPDATE rate_limit_counters SET window_start = ? WHERE key = ?`)
       .run(Date.now() - 120_000, key);
-    const fresh = checkRateLimit(key, 3, 60_000);
+    const fresh = await checkRateLimit(key, 3, 60_000);
     expect(fresh.allowed).toBe(true);
     expect(fresh.remaining).toBe(2);
-    expect(counterRow(key)?.count).toBe(1);
-    expect(checkRateLimit(key, 3, 60_000).allowed).toBe(true);
-    expect(checkRateLimit(key, 3, 60_000).allowed).toBe(true);
-    expect(checkRateLimit(key, 3, 60_000).allowed).toBe(false);
+    expect((await counterRow(key))?.count).toBe(1);
+    expect((await checkRateLimit(key, 3, 60_000)).allowed).toBe(true);
+    expect((await checkRateLimit(key, 3, 60_000)).allowed).toBe(true);
+    expect((await checkRateLimit(key, 3, 60_000)).allowed).toBe(false);
   });
 
-  it("per-key isolation: one key limited, another unaffected", () => {
+  it("per-key isolation: one key limited, another unaffected", async () => {
     const stamp = Date.now();
     const hot = `hot:${stamp}`;
     const cold = `cold:${stamp}`;
     for (let i = 0; i < 3; i++) {
-      expect(checkRateLimit(hot, 3, 60_000).allowed).toBe(true);
+      expect((await checkRateLimit(hot, 3, 60_000)).allowed).toBe(true);
     }
-    expect(checkRateLimit(hot, 3, 60_000).allowed).toBe(false);
-    const firstCold = checkRateLimit(cold, 3, 60_000);
+    expect((await checkRateLimit(hot, 3, 60_000)).allowed).toBe(false);
+    const firstCold = await checkRateLimit(cold, 3, 60_000);
     expect(firstCold.allowed).toBe(true);
     expect(firstCold.remaining).toBe(2);
   });
 });
 
 describe("presets (SQLite)", () => {
-  it("auth allows 10, refuses the 11th", () => {
+  it("auth allows 10, refuses the 11th", async () => {
     expect(LIMITS.auth.limit).toBe(10);
     expect(LIMITS.auth.windowMs).toBe(60_000);
     const key = `auth:${Date.now()}`;
     for (let i = 0; i < 10; i++) {
-      expect(isRateLimited(key, "auth").limited).toBe(false);
+      expect((await isRateLimited(key, "auth")).limited).toBe(false);
     }
-    const denied = isRateLimited(key, "auth");
+    const denied = await isRateLimited(key, "auth");
     expect(denied.limited).toBe(true);
     expect(denied.retryAfterSeconds).toBeGreaterThan(0);
   });
 
-  it("authEvent allows 5, refuses the 6th (per-event credential guessing)", () => {
+  it("authEvent allows 5, refuses the 6th (per-event credential guessing)", async () => {
     expect(LIMITS.authEvent.limit).toBe(5);
     expect(LIMITS.authEvent.windowMs).toBe(60_000);
     const key = `authEvent:${Date.now()}`;
     for (let i = 0; i < 5; i++) {
-      expect(isRateLimited(key, "authEvent").limited).toBe(false);
+      expect((await isRateLimited(key, "authEvent")).limited).toBe(false);
     }
-    expect(isRateLimited(key, "authEvent").limited).toBe(true);
+    expect((await isRateLimited(key, "authEvent")).limited).toBe(true);
   });
 
-  it("booking allows 20, checkin 60, import 10, read 120", () => {
+  it("booking allows 20, checkin 60, import 10, read 120", async () => {
     expect(LIMITS.booking.limit).toBe(20);
     expect(LIMITS.checkin.limit).toBe(60);
     expect(LIMITS.import.limit).toBe(10);
@@ -177,16 +173,16 @@ describe("presets (SQLite)", () => {
       const key = `${preset}:${stamp}`;
       for (let i = 0; i < limit; i++) {
         expect(
-          isRateLimited(key, preset as keyof typeof LIMITS).limited,
+          (await isRateLimited(key, preset as keyof typeof LIMITS)).limited,
         ).toBe(false);
       }
-      expect(isRateLimited(key, preset as keyof typeof LIMITS).limited).toBe(
+      expect((await isRateLimited(key, preset as keyof typeof LIMITS)).limited).toBe(
         true,
       );
     }
   });
 
-  it("fail-closed flags: auth/authEvent/booking/checkin closed, import/read open", () => {
+  it("fail-closed flags: auth/authEvent/booking/checkin closed, import/read open", async () => {
     expect(LIMITS.auth.failClosed).toBe(true);
     expect(LIMITS.authEvent.failClosed).toBe(true);
     expect(LIMITS.booking.failClosed).toBe(true);
@@ -206,20 +202,23 @@ describe("multi-process exactness at the boundary (SQLite)", () => {
       `
 import { closeDb } from "${path.join(ROOT, "src/lib/db")}";
 import { checkRateLimit } from "${path.join(ROOT, "src/lib/rate-limit")}";
-const key = process.argv[2];
-const limit = Number(process.argv[3]);
-try {
-  console.log(checkRateLimit(key, limit, 60_000).allowed ? "ALLOWED" : "DENIED");
-} finally {
-  closeDb();
+async function main() {
+  const key = process.argv[2];
+  const limit = Number(process.argv[3]);
+  try {
+    console.log((await checkRateLimit(key, limit, 60_000)).allowed ? "ALLOWED" : "DENIED");
+  } finally {
+    await closeDb();
+  }
 }
+main();
 `,
     );
     const dbPath = path.join(tmpDir, "test.db");
     const env = { ...process.env, DATABASE_PATH: dbPath };
     // Migrate the hammer DB first (same runner, same migrations):
     // under the new db.ts contract an unmigrated database fails
-    // getDb(), and the hammer would silently fall back to its
+    // await getDb(), and the hammer would silently fall back to its
     // per-process memory limiter instead of the shared counter.
     const migrateScript = path.join(tmpDir, "migrate.ts");
     fs.writeFileSync(
@@ -227,14 +226,17 @@ try {
       `
 import { closeDb } from "${path.join(ROOT, "src/lib/db")}";
 import { migrateDatabase } from "${path.join(ROOT, "src/lib/migrations")}";
-try {
-  const report = migrateDatabase();
-  const done = [...report.applied, ...report.alreadyApplied];
-  if (!done.includes("002")) throw new Error("002 did not apply in hammer DB");
-  console.log("MIGRATED");
-} finally {
-  closeDb();
+async function main() {
+  try {
+    const report = await migrateDatabase();
+    const done = [...report.applied, ...report.alreadyApplied];
+    if (!done.includes("002")) throw new Error("002 did not apply in hammer DB");
+    console.log("MIGRATED");
+  } finally {
+    await closeDb();
+  }
 }
+main();
 `,
     );
     const { execFileSync } = await import("node:child_process");
@@ -291,64 +293,59 @@ try {
 });
 
 describe("atomic counter on the Postgres path (pg-mem)", () => {
-  beforeAll(() => {
-    const bridge = createSyncPgClient({
-      mode: "pgmem",
-      pgMemModulePath: require.resolve("pg-mem"),
-    });
-    __setDbForTests(createPgAdapter(bridge));
+  beforeAll(async () => {
+    await __setDbForTests(await createPgMemAdapter());
     // __setDbForTests auto-applies the pending migrations to a fresh
     // adapter (db.ts) — 000 + 002 + 003 land on pg-mem here too.
   });
 
-  afterAll(() => {
-    closeDb();
-    __setDbForTests(null);
+  afterAll(async () => {
+    await closeDb();
+    await __setDbForTests(null);
   });
 
-  it("limit exactness: 5 allowed, 6th refused with Retry-After", () => {
+  it("limit exactness: 5 allowed, 6th refused with Retry-After", async () => {
     const key = `pg-exact:${Date.now()}`;
     for (let i = 0; i < 5; i++) {
-      expect(checkRateLimit(key, 5, 60_000).allowed).toBe(true);
+      expect((await checkRateLimit(key, 5, 60_000)).allowed).toBe(true);
     }
-    const denied = checkRateLimit(key, 5, 60_000);
+    const denied = await checkRateLimit(key, 5, 60_000);
     expect(denied.allowed).toBe(false);
     expect(denied.retryAfterSeconds).toBeGreaterThan(0);
   });
 
-  it("window rollover: an expired window's hits do not count", () => {
+  it("window rollover: an expired window's hits do not count", async () => {
     const key = `pg-roll:${Date.now()}`;
     for (let i = 0; i < 2; i++) {
-      expect(checkRateLimit(key, 2, 60_000).allowed).toBe(true);
+      expect((await checkRateLimit(key, 2, 60_000)).allowed).toBe(true);
     }
-    expect(checkRateLimit(key, 2, 60_000).allowed).toBe(false);
-    getDb()
-      .prepare(`UPDATE rate_limit_counters SET window_start = ? WHERE key = ?`)
+    expect((await checkRateLimit(key, 2, 60_000)).allowed).toBe(false);
+    await (await getDb()).prepare(`UPDATE rate_limit_counters SET window_start = ? WHERE key = ?`)
       .run(Date.now() - 120_000, key);
-    const fresh = checkRateLimit(key, 2, 60_000);
+    const fresh = await checkRateLimit(key, 2, 60_000);
     expect(fresh.allowed).toBe(true);
     expect(fresh.remaining).toBe(1);
   });
 
-  it("per-key isolation on the pg path", () => {
+  it("per-key isolation on the pg path", async () => {
     const stamp = Date.now();
     const hot = `pg-hot:${stamp}`;
     const cold = `pg-cold:${stamp}`;
     for (let i = 0; i < 2; i++) {
-      expect(checkRateLimit(hot, 2, 60_000).allowed).toBe(true);
+      expect((await checkRateLimit(hot, 2, 60_000)).allowed).toBe(true);
     }
-    expect(checkRateLimit(hot, 2, 60_000).allowed).toBe(false);
-    expect(checkRateLimit(cold, 2, 60_000).allowed).toBe(true);
+    expect((await checkRateLimit(hot, 2, 60_000)).allowed).toBe(false);
+    expect((await checkRateLimit(cold, 2, 60_000)).allowed).toBe(true);
   });
 
-  it("the check-in preset shape still holds on the pg path (60 then 429)", () => {
+  it("the check-in preset shape still holds on the pg path (60 then 429)", async () => {
     // Same shape as the v2.5 live verification (60 then 429), now
     // through the atomic counter instead of the prune→count→insert.
     const key = `checkin:pg-v28:${Date.now()}`;
     for (let i = 0; i < 60; i++) {
-      expect(isRateLimited(key, "checkin").limited).toBe(false);
+      expect((await isRateLimited(key, "checkin")).limited).toBe(false);
     }
-    const denied = isRateLimited(key, "checkin");
+    const denied = await isRateLimited(key, "checkin");
     expect(denied.limited).toBe(true);
     expect(denied.retryAfterSeconds).toBeGreaterThan(0);
   });
@@ -368,52 +365,52 @@ describe("DB outage — fail-closed vs fail-open", () => {
       if (fail) throw new Error("simulated DB outage");
       return real.prepare(sql);
     },
-    exec: (sql: string) => {
+    exec: async (sql: string) => {
       if (fail) throw new Error("simulated DB outage");
-      real.exec(sql);
+      await real.exec(sql);
     },
-    close: () => {},
+    close: async () => {},
   };
 
-  beforeAll(() => {
-    real = getDb();
-    __setDbForTests(proxy);
+  beforeAll(async () => {
+    real = await getDb();
+    await __setDbForTests(proxy);
     fail = true;
   });
 
-  afterAll(() => {
+  afterAll(async () => {
     fail = false;
-    __setDbForTests(null);
+    await __setDbForTests(null);
   });
 
-  it("auth/booking/checkin refuse with failedClosed when the store is down", () => {
+  it("auth/booking/checkin refuse with failedClosed when the store is down", async () => {
     const stamp = Date.now();
     for (const preset of ["auth", "authEvent", "booking", "checkin"] as const) {
-      const result = isRateLimited(`${preset}-outage:${stamp}`, preset);
+      const result = await isRateLimited(`${preset}-outage:${stamp}`, preset);
       expect(result.limited).toBe(true);
       expect(result.failedClosed).toBe(true);
       expect(result.retryAfterSeconds).toBeGreaterThan(0);
     }
   });
 
-  it("read/import fall back to the in-memory limiter when the store is down", () => {
+  it("read/import fall back to the in-memory limiter when the store is down", async () => {
     const stamp = Date.now();
     // First hits are allowed — the public site stays readable.
-    expect(isRateLimited(`read-outage:${stamp}`, "read").limited).toBe(false);
-    expect(isRateLimited(`read-outage:${stamp}`, "read").failedClosed).toBe(
+    expect((await isRateLimited(`read-outage:${stamp}`, "read")).limited).toBe(false);
+    expect((await isRateLimited(`read-outage:${stamp}`, "read")).failedClosed).toBe(
       false,
     );
-    expect(isRateLimited(`import-outage:${stamp}`, "import").limited).toBe(
+    expect((await isRateLimited(`import-outage:${stamp}`, "import")).limited).toBe(
       false,
     );
     // …and the fallback still enforces its limit per instance.
     const key = `read-mem:${stamp}`;
     for (let i = 0; i < 3; i++) {
-      expect(checkRateLimit(key, 3, 60_000).allowed).toBe(true);
+      expect((await checkRateLimit(key, 3, 60_000)).allowed).toBe(true);
     }
-    expect(checkRateLimit(key, 3, 60_000).allowed).toBe(false);
+    expect((await checkRateLimit(key, 3, 60_000)).allowed).toBe(false);
     // A different key is unaffected.
-    expect(checkRateLimit(`read-mem-other:${stamp}`, 3, 60_000).allowed).toBe(
+    expect((await checkRateLimit(`read-mem-other:${stamp}`, 3, 60_000)).allowed).toBe(
       true,
     );
   });

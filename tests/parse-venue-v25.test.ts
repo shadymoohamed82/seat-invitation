@@ -11,7 +11,7 @@ import {
 } from "@/lib/parse-venue";
 
 describe("Arabic venue descriptions, v2.5", () => {
-  it("'كل طاولة ٨ كراسي' is 8 seats per table — 'كل' is not unused", () => {
+  it("'كل طاولة ٨ كراسي' is 8 seats per table — 'كل' is not unused", async () => {
     const parsed = parseVenueDescription("١٠ طاولات كل طاولة ٨ كراسي");
     expect(parsed.spec.roundTables).toBe(10);
     expect(parsed.spec.seatsPerRound).toBe(8);
@@ -19,7 +19,7 @@ describe("Arabic venue descriptions, v2.5", () => {
     expect(parsed.unparsed).not.toMatch(/كل/);
   });
 
-  it("'ورقص' is understood as dancing — and 'بدون دانس فلور' cancels it", () => {
+  it("'ورقص' is understood as dancing — and 'بدون دانس فلور' cancels it", async () => {
     const withDance = parseVenueDescription("١٠ طاولات ورقص");
     expect(withDance.spec.danceFloor).toBe(true);
     expect(withDance.understood.danceFloor).toBe(true);
@@ -29,14 +29,14 @@ describe("Arabic venue descriptions, v2.5", () => {
     expect(cancelled.understood.danceFloor).toBe(true);
   });
 
-  it("'12 tables of 8 chairs' understands chairs — nothing unused", () => {
+  it("'12 tables of 8 chairs' understands chairs — nothing unused", async () => {
     const parsed = parseVenueDescription("12 tables of 8 chairs");
     expect(parsed.spec.roundTables).toBe(12);
     expect(parsed.spec.seatsPerRound).toBe(8);
     expect(parsed.unparsed).toBe("");
   });
 
-  it("'٥ طاولات و٢ طاولة طويلة' reports the assumed fields — no silent defaults", () => {
+  it("'٥ طاولات و٢ طاولة طويلة' reports the assumed fields — no silent defaults", async () => {
     const parsed = parseVenueDescription("٥ طاولات و٢ طاولة طويلة");
     expect(parsed.spec.roundTables).toBe(5);
     expect(parsed.spec.longTables).toBe(2);
@@ -51,7 +51,7 @@ describe("Arabic venue descriptions, v2.5", () => {
     expect(assumed).not.toContain("longTables");
   });
 
-  it("a fully described hall assumes nothing", () => {
+  it("a fully described hall assumes nothing", async () => {
     const parsed = parseVenueDescription(
       "10 round tables of 8, 2 long tables of 20, 2 VIP tables, no dance floor",
     );

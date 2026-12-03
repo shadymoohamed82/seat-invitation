@@ -14,7 +14,7 @@ if (!filePath) {
 }
 const force = process.argv.includes("--force");
 const file = readBackup(filePath);
-const report = restoreDatabase(file, { force });
+const report = await restoreDatabase(file, { force });
 console.log(`Restore ${report.verified ? "VERIFIED" : "FAILED"}: ${filePath}`);
 for (const [table, n] of Object.entries(report.restored)) {
   if (n > 0) console.log(`  ${table}: ${n}`);

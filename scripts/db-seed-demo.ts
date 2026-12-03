@@ -17,14 +17,14 @@ import { closeDb, getDb } from "../src/lib/db";
 import { migrateDatabase } from "../src/lib/migrations";
 import { DEMO_EVENT_ID, ensureDemoSeeded } from "../src/lib/demo";
 
-function main(): void {
-  migrateDatabase();
-  const seeded = ensureDemoSeeded();
+async function main(): Promise<void> {
+  await migrateDatabase();
+  const seeded = await ensureDemoSeeded();
   if (!seeded) {
     console.log(`Demo event already exists (${DEMO_EVENT_ID}) — nothing to do.`);
   } else {
-    const db = getDb();
-    const seats = db
+    const db = await getDb();
+    const seats = await db
       .prepare(`SELECT COUNT(*) AS c FROM seats WHERE event_id = ?`)
       .get(seeded.event.id) as { c: number };
     console.log(`Seeded demo: "${seeded.event.name}" (${seeded.event.id})`);
@@ -33,7 +33,7 @@ function main(): void {
     // Do not log or store the secret anywhere else.
     console.log(`  Host link: /events/${seeded.event.id}?host=${seeded.hostSecret}`);
   }
-  closeDb();
+  await closeDb();
 }
 
 main();

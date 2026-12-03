@@ -23,12 +23,12 @@ const resendSchema = z
  * probe whether a code exists.
  */
 export async function POST(req: NextRequest) {
-  const limited = checkRateLimit(req, "booking", "resend");
+  const limited = await checkRateLimit(req, "booking", "resend");
   if (limited) return limited;
   const body = await parseBody(req, resendSchema);
   if (!body.ok) return body.response;
   try {
-    const guest = findGuestForResend({
+    const guest = await findGuestForResend({
       name: body.data.name,
       entryCode: body.data.entryCode,
       phone: body.data.phone,
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
         404,
       );
     }
-    const invitePath = recordLinkResend(guest, body.data.entryCode ? "entry-code" : "phone");
+    const invitePath = await recordLinkResend(guest, body.data.entryCode ? "entry-code" : "phone");
     return json({ invitePath, guestName: guest.name });
   } catch (err) {
     return handleError(err);

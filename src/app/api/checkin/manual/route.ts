@@ -36,13 +36,13 @@ const manualSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const limited = checkRateLimit(req, "checkin", "checkin");
+  const limited = await checkRateLimit(req, "checkin", "checkin");
   if (limited) return limited;
   const body = await parseBody(req, manualSchema);
   if (!body.ok) return body.response;
   try {
     const data = body.data;
-    const event = getEvent(data.eventId);
+    const event = await getEvent(data.eventId);
     if (!event) {
       return json(
         { ok: false, error: "NOT_FOUND", message: "Unknown entry code" },
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
         409,
       );
     }
-    const guest = getGuestById(data.guestId);
+    const guest = await getGuestById(data.guestId);
     if (!guest || guest.eventId !== data.eventId || !guest.entryCode) {
       return json(
         { ok: false, error: "NOT_FOUND", message: "Unknown entry code" },
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
       eventId: data.eventId,
       ...(data.pin ? { pin: data.pin } : {}),
     };
-    const result = checkIn(scan);
+    const result = await checkIn(scan);
     if (!result.ok) {
       const status = result.error === "NOT_CONFIRMED" ? 409 : 404;
       return json(

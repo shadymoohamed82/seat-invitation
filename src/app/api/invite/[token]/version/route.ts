@@ -14,21 +14,21 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  const limited = checkRateLimit(req, "read", `invite-version:${token}`);
+  const limited = await checkRateLimit(req, "read", `invite-version:${token}`);
   if (limited) return limited;
   try {
     const parsed = tokenSchema.safeParse(token);
     if (!parsed.success) return errorResponse("Invalid invitation link", 400);
-    const guest = getGuestByToken(token);
+    const guest = await getGuestByToken(token);
     if (!guest) {
       // v2.4 (item 5): the poller gets the same 410 as the invite
       // load — the page shows the deleted screen instead of polling
       // a dead link forever.
-      const tombstone = getDeletedEventByToken(token);
+      const tombstone = await getDeletedEventByToken(token);
       if (tombstone) return eventDeletedResponse(tombstone.eventName);
       return errorResponse("Invitation not found", 404);
     }
-    return json({ version: eventVersion(guest.eventId), guestStatus: guest.status, requestsVersion: requestsVersion(guest.eventId) });
+    return json({ version: await eventVersion(guest.eventId), guestStatus: guest.status, requestsVersion: await requestsVersion(guest.eventId) });
   } catch (err) {
     return handleError(err);
   }

@@ -213,8 +213,8 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> &
   },
 ];
 
-export function ensureVenues(): void {
-  const db = getDb();
+export async function ensureVenues(): Promise<void> {
+  const db = await getDb();
   const insert = db.prepare(
     `INSERT OR IGNORE INTO venues (id, name, city, capacity, layout, photo, tagline, theme, layout_json, features_json, hall_type, is_custom)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,
@@ -232,7 +232,7 @@ export function ensureVenues(): void {
       layoutJson = generated.tables;
       features = generated.features;
     }
-    insert.run(
+    await insert.run(
       v.id,
       v.name,
       v.city,
@@ -255,7 +255,7 @@ export function ensureVenues(): void {
     // (hall_type NULL) are never touched here.
     if (v.hallType && layoutJson) {
       const seats = layoutJson.reduce((n, t) => n + t.seats, 0);
-      db.prepare(
+      await db.prepare(
         `UPDATE venues SET layout_json = ?, features_json = ?, capacity = ?
          WHERE id = ? AND hall_type IS NOT NULL`,
       ).run(
@@ -269,15 +269,15 @@ export function ensureVenues(): void {
   // Demo venues never carry a photo: if an older database still has the
   // hardcoded demo photos, clear them. An organizer-provided photo is
   // only ever set through setVenuePhoto() (upload route).
-  db.prepare(
+  await db.prepare(
     `UPDATE venues SET photo = '' WHERE id IN ('grand-hall','metropolitan-ballroom','garden-terrace')`,
   ).run();
 }
 
 /** Set (or clear) the organizer-provided photo for a venue. */
-export function setVenuePhoto(id: string, photo: string | null): Venue | undefined {
-  const db = getDb();
-  db.prepare(`UPDATE venues SET photo = ? WHERE id = ?`).run(photo ?? "", id);
+export async function setVenuePhoto(id: string, photo: string | null): Promise<Venue | undefined> {
+  const db = await getDb();
+  await db.prepare(`UPDATE venues SET photo = ? WHERE id = ?`).run(photo ?? "", id);
   return getVenue(id);
 }
 
@@ -321,11 +321,11 @@ function mapVenue(r: Record<string, unknown>): Venue {
   };
 }
 
-export function listVenues(): Venue[] {
-  ensureVenues();
-  const db = getDb();
+export async function listVenues(): Promise<Venue[]> {
+  await ensureVenues();
+  const db = await getDb();
   const found = rows<Record<string, unknown>>(
-    db.prepare(`SELECT * FROM venues ORDER BY name`).all(),
+    await db.prepare(`SELECT * FROM venues ORDER BY name`).all(),
   );
   return found.map(mapVenue);
 }
@@ -339,15 +339,15 @@ export function listVenues(): Venue[] {
  * returns everything for the flows that need it (Duplicate, the
  * event's own venue lookup).
  */
-export function listBuiltInVenues(): Venue[] {
-  return listVenues().filter((v) => !v.isCustom);
+export async function listBuiltInVenues(): Promise<Venue[]> {
+  return (await listVenues()).filter((v) => !v.isCustom);
 }
 
-export function getVenue(id: string): Venue | undefined {
-  ensureVenues();
-  const db = getDb();
+export async function getVenue(id: string): Promise<Venue | undefined> {
+  await ensureVenues();
+  const db = await getDb();
   const found = row<Record<string, unknown>>(
-    db.prepare(`SELECT * FROM venues WHERE id = ?`).get(id),
+    await db.prepare(`SELECT * FROM venues WHERE id = ?`).get(id),
   );
   if (!found) return undefined;
   return mapVenue(found);
@@ -361,13 +361,13 @@ export function getVenue(id: string): Venue | undefined {
  * (a data URL stored in the database, so it survives on hosted; see
  * photo-storage.ts). Returns the new venue.
  */
-export function createCustomVenue(input: {
+export async function createCustomVenue(input: {
   name: string;
   city?: string;
   layout: TableSpec[];
   theme: VenueTheme;
   photo?: string | null;
-}): Venue {
+}): Promise<Venue> {
   const problems = validateCustomLayout(input.layout);
   if (problems.length > 0) {
     throw new Error(
@@ -376,8 +376,8 @@ export function createCustomVenue(input: {
   }
   const seats = input.layout.reduce((n, t) => n + t.seats, 0);
   const id = `custom-${newId()}`;
-  const db = getDb();
-  db.prepare(
+  const db = await getDb();
+  await db.prepare(
     `INSERT INTO venues (id, name, city, capacity, photo, tagline, theme, layout, layout_json, is_custom)
      VALUES (?, ?, ?, ?, ?, ?, ?, 'round', ?, 1)`,
   ).run(
@@ -390,13 +390,13 @@ export function createCustomVenue(input: {
     JSON.stringify(input.theme),
     JSON.stringify(input.layout),
   );
-  const created = getVenue(id);
+  const created = await getVenue(id);
   if (!created) throw new Error("Venue creation failed");
   return created;
 }
 
 /** Replace a custom venue's stored map (map edits, §3) + its capacity. */
-export function updateCustomVenueLayout(id: string, layout: TableSpec[]): Venue {
+export async function updateCustomVenueLayout(id: string, layout: TableSpec[]): Promise<Venue> {
   const problems = validateCustomLayout(layout);
   if (problems.length > 0) {
     throw new Error(
@@ -404,11 +404,11 @@ export function updateCustomVenueLayout(id: string, layout: TableSpec[]): Venue 
     );
   }
   const seats = layout.reduce((n, t) => n + t.seats, 0);
-  const db = getDb();
-  db.prepare(
+  const db = await getDb();
+  await db.prepare(
     `UPDATE venues SET layout_json = ?, capacity = ? WHERE id = ? AND is_custom = 1`,
   ).run(JSON.stringify(layout), seats, id);
-  const updated = getVenue(id);
+  const updated = await getVenue(id);
   if (!updated) throw new Error("Venue not found");
   return updated;
 }

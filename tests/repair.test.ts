@@ -20,10 +20,10 @@ import { listSeats, listTablesWithSeats } from "@/lib/events";
 import { saveGuests } from "@/lib/guests";
 import { holdSeat, confirmBooking } from "@/lib/booking";
 
-useTempDb();
+await useTempDb();
 
-function setTableCoords(eventId: string, layout: typeof DEMO_LAYOUT): void {
-  const db = getDb();
+async function setTableCoords(eventId: string, layout: typeof DEMO_LAYOUT): Promise<void> {
+  const db = await getDb();
   const update = db.prepare(
     "UPDATE tables SET x = ?, y = ? WHERE event_id = ? AND label = ?",
   );
@@ -34,25 +34,25 @@ describe("legacy hall layout repair", () => {
   let eventId: string;
   let bookedSeatId: string;
 
-  beforeEach(() => {
-    const event = makeEvent(`Repair test ${Date.now()}-${Math.random()}`);
+  beforeEach(async () => {
+    const event = await makeEvent(`Repair test ${Date.now()}-${Math.random()}`);
     eventId = event.id;
     // A guest who already booked a seat BEFORE the repair.
-    const [guest] = saveGuests(eventId, [{ name: "Early Guest", partySize: 1 }]);
-    const seat = listSeats(eventId).find((s) => s.tableLabel === "T-03")!;
+    const [guest] = await saveGuests(eventId, [{ name: "Early Guest", partySize: 1 }]);
+    const seat = (await listSeats(eventId)).find((s) => s.tableLabel === "T-03")!;
     bookedSeatId = seat.id;
-    holdSeat(guest.id, seat.id);
-    confirmBooking(guest.id, "Meat", null);
+    await holdSeat(guest.id, seat.id);
+    await confirmBooking(guest.id, "Meat", null);
     // Now rewind the event's tables to the v1 coordinates, as if this
     // database had been created by v1.
-    setTableCoords(eventId, LEGACY_DEMO_LAYOUT);
+    await setTableCoords(eventId, LEGACY_DEMO_LAYOUT);
   });
 
-  it("repairs v1 coordinates to the new layout and keeps the booking", () => {
-    const repaired = repairLegacyHallLayouts();
+  it("repairs v1 coordinates to the new layout and keeps the booking", async () => {
+    const repaired = await repairLegacyHallLayouts();
     expect(repaired).toContain(eventId);
 
-    const tables = listTablesWithSeats(eventId);
+    const tables = await listTablesWithSeats(eventId);
     for (const spec of DEMO_LAYOUT) {
       const table = tables.find((t) => t.label === spec.label)!;
       expect(table.x).toBe(spec.x);
@@ -60,29 +60,28 @@ describe("legacy hall layout repair", () => {
     }
 
     // The booking survived: same seat id, same table, same guest.
-    const seats = listSeats(eventId);
+    const seats = await listSeats(eventId);
     const booked = seats.find((s) => s.id === bookedSeatId)!;
     expect(booked.status).toBe("BOOKED");
     expect(booked.tableLabel).toBe("T-03");
     const booking = rows<{ seat_id: string }>(
-      getDb().prepare("SELECT seat_id FROM bookings").all(),
+      await (await getDb()).prepare("SELECT seat_id FROM bookings").all(),
     );
     expect(booking.map((b) => b.seat_id)).toContain(bookedSeatId);
   });
 
-  it("is idempotent — a second run repairs nothing", () => {
-    repairLegacyHallLayouts();
-    expect(repairLegacyHallLayouts()).toEqual([]);
+  it("is idempotent — a second run repairs nothing", async () => {
+    await repairLegacyHallLayouts();
+    expect(await repairLegacyHallLayouts()).toEqual([]);
   });
 
-  it("never touches an event with a custom layout", () => {
-    const custom = makeEvent(`Custom hall ${Date.now()}-${Math.random()}`);
+  it("never touches an event with a custom layout", async () => {
+    const custom = await makeEvent(`Custom hall ${Date.now()}-${Math.random()}`);
     // A host who moved one table himself: not the v1 signature.
-    getDb()
-      .prepare("UPDATE tables SET x = ?, y = ? WHERE event_id = ? AND label = ?")
+    await (await getDb()).prepare("UPDATE tables SET x = ?, y = ? WHERE event_id = ? AND label = ?")
       .run(50, 50, custom.id, "T-01");
-    repairLegacyHallLayouts();
-    const tables = listTablesWithSeats(custom.id);
+    await repairLegacyHallLayouts();
+    const tables = await listTablesWithSeats(custom.id);
     expect(tables.find((t) => t.label === "T-01")!.x).toBe(50);
     expect(tables.find((t) => t.label === "T-01")!.y).toBe(50);
   });

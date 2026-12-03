@@ -44,10 +44,10 @@ export async function GET(req: NextRequest) {
       400,
     );
   }
-  const limited = checkRateLimit(req, "read", `checkin-guests:${eventId}`);
+  const limited = await checkRateLimit(req, "read", `checkin-guests:${eventId}`);
   if (limited) return limited;
   try {
-    const event = getEvent(eventId);
+    const event = await getEvent(eventId);
     if (!event) return errorResponse("Event not found", 404);
     if (event.doorPin) {
       const pin = req.nextUrl.searchParams.get("pin") ?? undefined;
@@ -60,10 +60,10 @@ export async function GET(req: NextRequest) {
     }
     // VIP = booked at a VIP table (the seat-colour language: a gold
     // crown marks VIP reserved). One query for the whole event.
-    const db = getDb();
+    const db = await getDb();
     const vipGuestIds = new Set(
       rows<{ guest_id: string }>(
-        db
+        await db
           .prepare(
             `SELECT DISTINCT b.guest_id AS guest_id
              FROM bookings b
@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
           .all(eventId),
       ).map((r) => r.guest_id),
     );
-    let guests: DoorGuestRow[] = listGuests(eventId).map((g) => ({
+    let guests: DoorGuestRow[] = (await listGuests(eventId)).map((g) => ({
       guestId: g.id,
       guestName: g.name,
       tableLabel: g.seats[0]?.tableLabel ?? null,
@@ -93,7 +93,7 @@ export async function GET(req: NextRequest) {
     } else if (q) {
       // An entry code matches exactly (and only within this event —
       // another event's code is "unknown" here, never a leak).
-      const byCode = getGuestByEntryCode(q.toUpperCase());
+      const byCode = await getGuestByEntryCode(q.toUpperCase());
       if (byCode && byCode.eventId === eventId) {
         guests = guests.filter((g) => g.guestId === byCode.id);
       } else {

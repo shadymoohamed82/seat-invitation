@@ -34,13 +34,13 @@ const BUILT_IN_IDS = [
 ];
 
 describe("v2.6 UI — picker translations", () => {
-  it("every built-in venue (9) is seeded", () => {
+  it("every built-in venue (9) is seeded", async () => {
     expect(DEFAULT_VENUES.map((v) => v.id).sort()).toEqual(
       [...BUILT_IN_IDS].sort(),
     );
   });
 
-  it("every built-in venue has an EN + AR name and tagline", () => {
+  it("every built-in venue has an EN + AR name and tagline", async () => {
     for (const id of BUILT_IN_IDS) {
       const entry = VENUE_I18N[id];
       expect(entry, `VENUE_I18N[${id}]`).toBeDefined();
@@ -54,7 +54,7 @@ describe("v2.6 UI — picker translations", () => {
     }
   });
 
-  it("the five hall types carry a hallType on the seeded row", () => {
+  it("the five hall types carry a hallType on the seeded row", async () => {
     for (const [id, type] of [
       ["gala-hall", "gala"],
       ["cabaret-hall", "cabaret"],
@@ -68,7 +68,7 @@ describe("v2.6 UI — picker translations", () => {
 });
 
 describe("v2.6 UI — picker preview keeps the hall's geometry", () => {
-  it("the banquet preview keeps horizontal long tables (not vertical bars)", () => {
+  it("the banquet preview keeps horizontal long tables (not vertical bars)", async () => {
     const { tables } = generateBanquetLayout(4, 16);
     const preview = layoutTablesToPreview(tables);
     expect(preview).toHaveLength(5);
@@ -85,21 +85,21 @@ describe("v2.6 UI — picker preview keeps the hall's geometry", () => {
 });
 
 describe("v2.6 UI — hall-type segment defaults", () => {
-  it("gala and cabaret start private, theatre starts on the gated general link", () => {
+  it("gala and cabaret start private, theatre starts on the gated general link", async () => {
     expect(HALL_TYPE_DEFAULTS.gala.linkMode).toBe("private");
     expect(HALL_TYPE_DEFAULTS.cabaret.linkMode).toBe("private");
     expect(HALL_TYPE_DEFAULTS.theatre.linkMode).toBe("general");
     expect(HALL_TYPE_DEFAULTS.theatre.generalOpen).toBe(true);
   });
 
-  it("banquet defaults to host-assigned", () => {
+  it("banquet defaults to host-assigned", async () => {
     expect(HALL_TYPE_DEFAULTS.banquet.hostAssigned).toBe(true);
     expect(HALL_TYPE_DEFAULTS.gala.hostAssigned).toBe(false);
   });
 });
 
 describe("v2.6 UI — demo Arabic name + dead string", () => {
-  it("the demo reads Arabic in an Arabic UI and keeps its name otherwise", () => {
+  it("the demo reads Arabic in an Arabic UI and keeps its name otherwise", async () => {
     expect(
       demoEventName(
         "demo-meridian-labs-annual-dinner",
@@ -118,12 +118,12 @@ describe("v2.6 UI — demo Arabic name + dead string", () => {
     expect(demoEventName("other-id", "My Dinner", "ar")).toBe("My Dinner");
   });
 
-  it("the never-rendered duplicateNameWarning string is gone", () => {
+  it("the never-rendered duplicateNameWarning string is gone", async () => {
     expect("duplicateNameWarning" in dicts.en).toBe(false);
     expect("duplicateNameWarning" in dicts.ar).toBe(false);
   });
 
-  it("the new handover / change / resend keys exist in both dicts", () => {
+  it("the new handover / change / resend keys exist in both dicts", async () => {
     for (const key of [
       "handoverTitle",
       "recoveryCodeLabel",
@@ -147,7 +147,7 @@ describe("v2.6 UI — demo Arabic name + dead string", () => {
 });
 
 describe("v2.6 UI — translated server messages", () => {
-  it("a meal that is not on the menu reads Arabic in an Arabic UI", () => {
+  it("a meal that is not on the menu reads Arabic in an Arabic UI", async () => {
     expect(
       translateKnownMessage(
         "That meal is not on this event's menu — please choose one of the listed meals.",
@@ -156,7 +156,7 @@ describe("v2.6 UI — translated server messages", () => {
     ).toBe(dicts.ar.mealNotOnMenu);
   });
 
-  it("a photo with no readable tables falls back to the honest vision message", () => {
+  it("a photo with no readable tables falls back to the honest vision message", async () => {
     expect(
       translateKnownMessage(
         "The photo did not show any tables clearly — try a photo taken from the entrance, with the whole room in one shot, or describe the hall instead.",

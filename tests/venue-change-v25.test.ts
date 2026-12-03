@@ -7,8 +7,8 @@
 import { createRequire } from "node:module";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
-import { __setDbForTests, closeDb, createPgAdapter } from "@/lib/db";
-import { createSyncPgClient } from "@/lib/pg-bridge";
+import { __setDbForTests, closeDb } from "@/lib/db";
+import { createPgMemAdapter } from "./pgmem";
 import { saveGuests, getGuestById } from "@/lib/guests";
 import { confirmBooking, holdSeat } from "@/lib/booking";
 import {
@@ -23,80 +23,80 @@ import { createCustomVenue, DEFAULT_VENUES } from "@/lib/venues";
 import { generateLayout } from "@/lib/custom-venue";
 import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
 
-useTempDb();
+await useTempDb();
 
-function bookFirstSeat(eventId: string, name: string, partySize = 1) {
-  const [guest] = saveGuests(eventId, [{ name, partySize }]);
-  const seat = listSeats(eventId).find((s) => s.status === "FREE")!;
-  holdSeat(guest.id, seat.id);
-  confirmBooking(guest.id, "Meat", null);
+async function bookFirstSeat(eventId: string, name: string, partySize = 1) {
+  const [guest] = await saveGuests(eventId, [{ name, partySize }]);
+  const seat = (await listSeats(eventId)).find((s) => s.status === "FREE")!;
+  await holdSeat(guest.id, seat.id);
+  await confirmBooking(guest.id, "Meat", null);
   return { guest, seat };
 }
 
 describe("changeEventVenue", () => {
-  it("moves the event to a new venue and keeps booked seats that still exist", () => {
-    const event = makeEvent(`Move ${Date.now()}`);
-    const { guest, seat } = bookFirstSeat(event.id, "Keeper");
+  it("moves the event to a new venue and keeps booked seats that still exist", async () => {
+    const event = await makeEvent(`Move ${Date.now()}`);
+    const { guest, seat } = await bookFirstSeat(event.id, "Keeper");
     // Grand Hall T-01 seat 1 also exists in the Metropolitan Ballroom
     // (same round layout) — the booking survives the move.
-    const { event: moved, moved: movedGuests } = changeEventVenue(
+    const { event: moved, moved: movedGuests } = await changeEventVenue(
       event.id,
       "metropolitan-ballroom",
       { confirmLocked: true },
     );
     expect(moved.venueId).toBe("metropolitan-ballroom");
     expect(movedGuests).toEqual([]);
-    const kept = listSeats(event.id).find(
+    const kept = (await listSeats(event.id)).find(
       (s) => s.tableLabel === seat.tableLabel && s.label === seat.label,
     );
     expect(kept?.status).toBe("BOOKED");
     expect(kept?.bookedByGuestId).toBe(guest.id);
-    expect(getGuestById(guest.id)?.status).toBe("CONFIRMED");
+    expect((await getGuestById(guest.id))?.status).toBe("CONFIRMED");
   });
 
-  it("guests whose seat disappears go back to INVITED and are named", () => {
-    const event = makeEvent(`Move lose ${Date.now()}`);
-    const { guest } = bookFirstSeat(event.id, "Loser");
+  it("guests whose seat disappears go back to INVITED and are named", async () => {
+    const event = await makeEvent(`Move lose ${Date.now()}`);
+    const { guest } = await bookFirstSeat(event.id, "Loser");
     // The Summit Hall is cinema rows A–H: no T-01 table exists there.
-    const { moved: movedGuests } = changeEventVenue(event.id, "summit-hall", {
+    const { moved: movedGuests } = await changeEventVenue(event.id, "summit-hall", {
       confirmLocked: true,
     });
     expect(movedGuests).toEqual([{ guestId: guest.id, guestName: "Loser" }]);
-    expect(getGuestById(guest.id)?.status).toBe("INVITED");
-    expect(listSeats(event.id).filter((s) => s.status === "BOOKED")).toHaveLength(0);
+    expect((await getGuestById(guest.id))?.status).toBe("INVITED");
+    expect((await listSeats(event.id)).filter((s) => s.status === "BOOKED")).toHaveLength(0);
   });
 
-  it("refuses without confirmLocked while seats are booked", () => {
-    const event = makeEvent(`Move refuse ${Date.now()}`);
-    bookFirstSeat(event.id, "Booked");
-    expect(() => changeEventVenue(event.id, "metropolitan-ballroom")).toThrow(/confirm/);
-    expect(getEvent(event.id)?.venueId).toBe("grand-hall");
+  it("refuses without confirmLocked while seats are booked", async () => {
+    const event = await makeEvent(`Move refuse ${Date.now()}`);
+    await bookFirstSeat(event.id, "Booked");
+    await expect(changeEventVenue(event.id, "metropolitan-ballroom")).rejects.toThrow(/confirm/);
+    expect((await getEvent(event.id))?.venueId).toBe("grand-hall");
   });
 
-  it("changing to the same venue is a no-op", () => {
-    const event = makeEvent(`Move same ${Date.now()}`);
-    const { moved } = changeEventVenue(event.id, "grand-hall");
+  it("changing to the same venue is a no-op", async () => {
+    const event = await makeEvent(`Move same ${Date.now()}`);
+    const { moved } = await changeEventVenue(event.id, "grand-hall");
     expect(moved).toEqual([]);
   });
 });
 
 describe("locked map edit remaps bookings", () => {
-  it("a guest keeps their seat when the new map still has it, loses it when not", () => {
-    const venue = createCustomVenue({
+  it("a guest keeps their seat when the new map still has it, loses it when not", async () => {
+    const venue = await createCustomVenue({
       name: `Remap Hall ${Date.now()}`,
       layout: generateLayout(DEFAULT_HALL_SPEC).tables,
       theme: DEFAULT_VENUES[0].theme,
       photo: null,
     });
-    const event = createEvent({
+    const event = await createEvent({
       name: `Remap ${Date.now()}`,
       date: "2027-03-12T19:00:00",
       venueId: venue.id,
     });
-    const { guest, seat } = bookFirstSeat(event.id, "Remap Guest");
+    const { guest, seat } = await bookFirstSeat(event.id, "Remap Guest");
     // Rebuild the same layout minus the guest's table: their seat is gone.
-    const tables = listTables(event.id);
-    const seats = listSeats(event.id);
+    const tables = await listTables(event.id);
+    const seats = await listSeats(event.id);
     const newLayout = tables
       .filter((t) => t.label !== seat.tableLabel)
       .map((t) => ({
@@ -107,32 +107,28 @@ describe("locked map edit remaps bookings", () => {
         vip: t.vip,
         seats: seats.filter((s) => s.tableLabel === t.label).length,
       }));
-    const { moved } = updateVenueLayout(event.id, newLayout, { confirmLocked: true });
+    const { moved } = await updateVenueLayout(event.id, newLayout, { confirmLocked: true });
     expect(moved).toEqual([{ guestId: guest.id, guestName: "Remap Guest" }]);
-    expect(getGuestById(guest.id)?.status).toBe("INVITED");
+    expect((await getGuestById(guest.id))?.status).toBe("INVITED");
   });
 });
 
 describe("venue change on the Postgres path (delete order)", () => {
   const require = createRequire(import.meta.url);
-  beforeAll(() => {
-    const bridge = createSyncPgClient({
-      mode: "pgmem",
-      pgMemModulePath: require.resolve("pg-mem"),
-    });
-    __setDbForTests(createPgAdapter(bridge));
+  beforeAll(async () => {
+    await __setDbForTests(await createPgMemAdapter());
   });
-  afterAll(() => {
-    closeDb();
+  afterAll(async () => {
+    await closeDb();
   });
 
-  it("moves a booked event without a foreign-key violation", () => {
-    const event = makeEvent(`PG move ${Date.now()}`);
-    const { guest } = bookFirstSeat(event.id, "PG Keeper");
-    const { moved } = changeEventVenue(event.id, "metropolitan-ballroom", {
+  it("moves a booked event without a foreign-key violation", async () => {
+    const event = await makeEvent(`PG move ${Date.now()}`);
+    const { guest } = await bookFirstSeat(event.id, "PG Keeper");
+    const { moved } = await changeEventVenue(event.id, "metropolitan-ballroom", {
       confirmLocked: true,
     });
     expect(moved).toEqual([]);
-    expect(getGuestById(guest.id)?.status).toBe("CONFIRMED");
+    expect((await getGuestById(guest.id))?.status).toBe("CONFIRMED");
   });
 });

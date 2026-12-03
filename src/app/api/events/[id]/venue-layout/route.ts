@@ -46,10 +46,10 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `venue-layout:${id}`);
+  const limited = await checkRateLimit(req, "import", `venue-layout:${id}`);
   if (limited) return limited;
-  if (!getEvent(id)) return errorResponse("Event not found", 404);
-  if (!isHostRequest(req, id)) {
+  if (!await getEvent(id)) return errorResponse("Event not found", 404);
+  if (!await isHostRequest(req, id)) {
     return errorResponse(
       "This change needs the host link — open the dashboard from your host link and try again.",
       403,
@@ -57,17 +57,17 @@ export async function PATCH(
   }
   const body = await parseBody(req, layoutSchema);
   if (!body.ok) return body.response;
-  if (isVenueLayoutLocked(id) && !body.data.confirmLocked) {
+  if (await isVenueLayoutLocked(id) && !body.data.confirmLocked) {
     return errorResponse(
       "Seats are already booked — confirm the change to move the map. Booked guests keep their seats where the new map still has them.",
       409,
     );
   }
   try {
-    const { event, moved } = updateVenueLayout(id, body.data.layout, {
+    const { event, moved } = await updateVenueLayout(id, body.data.layout, {
       confirmLocked: body.data.confirmLocked,
     });
-    return json({ event: publicEvent(event), moved, locked: isVenueLayoutLocked(id) });
+    return json({ event: publicEvent(event), moved, locked: await isVenueLayoutLocked(id) });
   } catch (err) {
     return handleError(err);
   }
@@ -84,10 +84,10 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `venue:${id}`);
+  const limited = await checkRateLimit(req, "import", `venue:${id}`);
   if (limited) return limited;
-  if (!getEvent(id)) return errorResponse("Event not found", 404);
-  if (!isHostRequest(req, id)) {
+  if (!await getEvent(id)) return errorResponse("Event not found", 404);
+  if (!await isHostRequest(req, id)) {
     return errorResponse(
       "This change needs the host link — open the dashboard from your host link and try again.",
       403,
@@ -95,14 +95,14 @@ export async function POST(
   }
   const body = await parseBody(req, venueSchema);
   if (!body.ok) return body.response;
-  if (isVenueLayoutLocked(id) && !body.data.confirmLocked) {
+  if (await isVenueLayoutLocked(id) && !body.data.confirmLocked) {
     return errorResponse(
       "Seats are already booked — confirm the change to move the venue. Booked guests keep their seats where the new hall still has them.",
       409,
     );
   }
   try {
-    const { event, moved } = changeEventVenue(id, body.data.venueId, {
+    const { event, moved } = await changeEventVenue(id, body.data.venueId, {
       confirmLocked: body.data.confirmLocked,
     });
     return json({ event: publicEvent(event), moved });

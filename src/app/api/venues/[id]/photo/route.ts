@@ -25,10 +25,10 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `photo:${id}`);
+  const limited = await checkRateLimit(req, "import", `photo:${id}`);
   if (limited) return limited;
   try {
-    const venue = getVenue(id);
+    const venue = await getVenue(id);
     if (!venue) return errorResponse("Venue not found", 404);
     const form = await req.formData();
     const file = form.get("photo");
@@ -43,7 +43,7 @@ export async function POST(
     if (bytes.length === 0 || bytes.length > MAX_BYTES) {
       return errorResponse("That photo is too big (over 2 MB). Please choose a smaller one.", 400);
     }
-    const updated = setVenuePhoto(id, photoDataUrl(bytes, f.type));
+    const updated = await setVenuePhoto(id, photoDataUrl(bytes, f.type));
     return json({ photo: updated?.photo ?? null }, 201);
   } catch (err) {
     return handleError(err);
@@ -55,10 +55,10 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `photo:${id}`);
+  const limited = await checkRateLimit(req, "import", `photo:${id}`);
   if (limited) return limited;
   try {
-    const venue = getVenue(id);
+    const venue = await getVenue(id);
     if (!venue) return errorResponse("Venue not found", 404);
     // Legacy file photos (pre-v2.3) still live under /public/venues/ —
     // remove the file. Database photos die with the column value.
@@ -66,7 +66,7 @@ export async function DELETE(
       const file = path.join(process.cwd(), "public", venue.photo.replace(/^\//, ""));
       await fs.unlink(file).catch(() => undefined);
     }
-    setVenuePhoto(id, null);
+    await setVenuePhoto(id, null);
     return json({ photo: null });
   } catch (err) {
     return handleError(err);

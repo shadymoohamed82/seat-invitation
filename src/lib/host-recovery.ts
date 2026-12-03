@@ -51,23 +51,22 @@ function hashRecoveryCode(code: string): string {
 }
 
 /** Store a recovery code hash for an event (creation time). */
-export function setRecoveryCode(eventId: string, code: string): void {
-  getDb()
-    .prepare(`UPDATE events SET recovery_hash = ? WHERE id = ?`)
+export async function setRecoveryCode(eventId: string, code: string): Promise<void> {
+  await (await getDb()).prepare(`UPDATE events SET recovery_hash = ? WHERE id = ?`)
     .run(hashRecoveryCode(code), eventId);
 }
 
 /** Generate + store a recovery code; returns the raw code ONCE. */
-export function provisionRecoveryCode(eventId: string): string {
+export async function provisionRecoveryCode(eventId: string): Promise<string> {
   const code = newRecoveryCode();
-  setRecoveryCode(eventId, code);
+  await setRecoveryCode(eventId, code);
   return code;
 }
 
-export function verifyRecoveryCode(eventId: string, code: string | null | undefined): boolean {
+export async function verifyRecoveryCode(eventId: string, code: string | null | undefined): Promise<boolean> {
   if (!code || typeof code !== "string") return false;
   const stored = row<{ recovery_hash: string | null }>(
-    getDb().prepare(`SELECT recovery_hash FROM events WHERE id = ?`).get(eventId),
+    await (await getDb()).prepare(`SELECT recovery_hash FROM events WHERE id = ?`).get(eventId),
   )?.recovery_hash;
   if (!stored) return false;
   const a = Buffer.from(hashRecoveryCode(code), "hex");
@@ -82,24 +81,24 @@ export function verifyRecoveryCode(eventId: string, code: string | null | undefi
  * or null when the code is wrong. The recovery code itself survives
  * — it can be used again if the new link is lost too.
  */
-export function recoverHostSecret(eventId: string, code: string): string | null {
-  if (!verifyRecoveryCode(eventId, code)) return null;
+export async function recoverHostSecret(eventId: string, code: string): Promise<string | null> {
+  if (!await verifyRecoveryCode(eventId, code)) return null;
   const secret = newToken();
-  withTransaction((tx) => {
-    tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
+  await withTransaction(async (tx) => {
+    await tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
       hashSecret(secret),
       eventId,
     );
   });
   // v2.7: a recovery use ends the old link — audited.
-  recordAudit(eventId, "host_recovered", "host");
+  await recordAudit(eventId, "host_recovered", "host");
   return secret;
 }
 
 /** Does this event have a recovery code set? (The create screen shows the code only when true.) */
-export function hasRecoveryCode(eventId: string): boolean {
+export async function hasRecoveryCode(eventId: string): Promise<boolean> {
   const stored = row<{ recovery_hash: string | null }>(
-    getDb().prepare(`SELECT recovery_hash FROM events WHERE id = ?`).get(eventId),
+    await (await getDb()).prepare(`SELECT recovery_hash FROM events WHERE id = ?`).get(eventId),
   )?.recovery_hash;
   return !!stored;
 }
@@ -113,41 +112,40 @@ export function hasRecoveryCode(eventId: string): boolean {
  * Returns the raw deputy secret ONCE — the host hands it to the deputy.
  * Naming a new deputy replaces the old one (one deputy at a time).
  */
-export function provisionDeputy(eventId: string, name: string): { deputyName: string; deputySecret: string } {
+export async function provisionDeputy(eventId: string, name: string): Promise<{ deputyName: string; deputySecret: string }> {
   const clean = name.trim();
   if (!clean) throw new Error("Name the deputy first.");
   if (clean.length > 120) throw new Error("The deputy's name is too long — at most 120 characters.");
   const secret = newToken();
-  withTransaction((tx) => {
-    tx.prepare(`UPDATE events SET deputy_name = ?, deputy_secret_hash = ? WHERE id = ?`).run(
+  await withTransaction(async (tx) => {
+    await tx.prepare(`UPDATE events SET deputy_name = ?, deputy_secret_hash = ? WHERE id = ?`).run(
       clean,
       hashSecret(secret),
       eventId,
     );
   });
-  recordAudit(eventId, "deputy_created", "host", `Deputy named: ${clean}`);
+  await recordAudit(eventId, "deputy_created", "host", `Deputy named: ${clean}`);
   return { deputyName: clean, deputySecret: secret };
 }
 
 /** Revoke the deputy: clears name + hash. The host link is untouched. */
-export function revokeDeputy(eventId: string): void {
-  getDb()
-    .prepare(`UPDATE events SET deputy_name = NULL, deputy_secret_hash = NULL WHERE id = ?`)
+export async function revokeDeputy(eventId: string): Promise<void> {
+  await (await getDb()).prepare(`UPDATE events SET deputy_name = NULL, deputy_secret_hash = NULL WHERE id = ?`)
     .run(eventId);
-  recordAudit(eventId, "deputy_revoked", "host");
+  await recordAudit(eventId, "deputy_revoked", "host");
 }
 
-export function getDeputy(eventId: string): { name: string } | null {
+export async function getDeputy(eventId: string): Promise<{ name: string } | null> {
   const found = row<{ deputy_name: string | null }>(
-    getDb().prepare(`SELECT deputy_name FROM events WHERE id = ?`).get(eventId),
+    await (await getDb()).prepare(`SELECT deputy_name FROM events WHERE id = ?`).get(eventId),
   );
   return found?.deputy_name ? { name: found.deputy_name } : null;
 }
 
-export function verifyDeputySecret(eventId: string, candidate: string | null | undefined): boolean {
+export async function verifyDeputySecret(eventId: string, candidate: string | null | undefined): Promise<boolean> {
   if (!candidate || typeof candidate !== "string") return false;
   const stored = row<{ deputy_secret_hash: string | null }>(
-    getDb().prepare(`SELECT deputy_secret_hash FROM events WHERE id = ?`).get(eventId),
+    await (await getDb()).prepare(`SELECT deputy_secret_hash FROM events WHERE id = ?`).get(eventId),
   )?.deputy_secret_hash;
   if (!stored) return false;
   const candidateHash = hashSecret(candidate);

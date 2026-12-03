@@ -32,9 +32,9 @@ const seatTotal = (tables: TableSpec[]) =>
   tables.reduce((n, t) => n + t.seats, 0);
 
 describe("hall types pass the geometry gate", () => {
-  it("gala: 12 round tables, sponsor tables at the front, auction area", () => {
+  it("gala: 12 round tables, sponsor tables at the front, auction area", async () => {
     const { tables, features } = generateGalaLayout();
-    gateClean(tables, features);
+    await gateClean(tables, features);
     expect(tables).toHaveLength(12);
     expect(seatTotal(tables)).toBe(120);
     expect(tables.filter((t) => t.vip)).toHaveLength(2);
@@ -46,9 +46,9 @@ describe("hall types pass the geometry gate", () => {
     expect(tables.filter((t) => t.accessible).length).toBeGreaterThan(0);
   });
 
-  it("cabaret: 10 round tables in arcs facing a wide stage + screen", () => {
+  it("cabaret: 10 round tables in arcs facing a wide stage + screen", async () => {
     const { tables, features } = generateCabaretLayout();
-    gateClean(tables, features);
+    await gateClean(tables, features);
     expect(tables).toHaveLength(10);
     expect(seatTotal(tables)).toBe(100);
     expect(features.map((f) => f.label)).toContain("SCREEN");
@@ -56,9 +56,9 @@ describe("hall types pass the geometry gate", () => {
     expect(features.map((f) => f.label)).not.toContain("DANCE FLOOR");
   });
 
-  it("theatre: 15 straight rows × 20 seats = 300, VIP front rows, accessible back row", () => {
+  it("theatre: 15 straight rows × 20 seats = 300, VIP front rows, accessible back row", async () => {
     const { tables, features } = generateTheatreLayout();
-    gateClean(tables, features);
+    await gateClean(tables, features);
     expect(tables).toHaveLength(15);
     expect(seatTotal(tables)).toBe(300);
     expect(tables.filter((t) => t.vip)).toHaveLength(2);
@@ -69,9 +69,9 @@ describe("hall types pass the geometry gate", () => {
     expect(features.map((f) => f.label)).toContain("SCREEN");
   });
 
-  it("garden: 8 round clusters with paths and trees, no walls", () => {
+  it("garden: 8 round clusters with paths and trees, no walls", async () => {
     const { tables, features } = generateGardenLayout();
-    gateClean(tables, features);
+    await gateClean(tables, features);
     expect(tables).toHaveLength(8);
     expect(seatTotal(tables)).toBe(80);
     expect(features.map((f) => f.label)).toContain("TREES");
@@ -79,9 +79,9 @@ describe("hall types pass the geometry gate", () => {
     expect(features.map((f) => f.label)).toContain("COVERED AREA");
   });
 
-  it("banquet: long tables only + one long head table at the front", () => {
+  it("banquet: long tables only + one long head table at the front", async () => {
     const { tables, features } = generateBanquetLayout();
-    gateClean(tables, features);
+    await gateClean(tables, features);
     expect(tables.every((t) => t.kind === "long")).toBe(true);
     expect(tables[0].displayName).toBe("Head Table");
     expect(tables[0].vip).toBe(true);
@@ -89,12 +89,12 @@ describe("hall types pass the geometry gate", () => {
     expect(features.map((f) => f.label)).toContain("ENTRANCE");
   });
 
-  it("hallTypeLayout resolves all five types, and the defaults are segment-correct", () => {
+  it("hallTypeLayout resolves all five types, and the defaults are segment-correct", async () => {
     const types: HallType[] = ["gala", "cabaret", "theatre", "garden", "banquet"];
     for (const type of types) {
       const layout = hallTypeLayout(type);
       expect(layout.tables.length).toBeGreaterThan(0);
-      gateClean(layout.tables, layout.features);
+      await gateClean(layout.tables, layout.features);
     }
     expect(HALL_TYPE_DEFAULTS.gala.linkMode).toBe("private");
     expect(HALL_TYPE_DEFAULTS.theatre.linkMode).toBe("general");
@@ -105,16 +105,16 @@ describe("hall types pass the geometry gate", () => {
 });
 
 describe("rows generator (P1-1)", () => {
-  it("a small theatre (8 rows × 16) passes the gate", () => {
+  it("a small theatre (8 rows × 16) passes the gate", async () => {
     const tables = generateRowsLayout(8, 16, 2);
-    gateClean(tables, [
+    await gateClean(tables, [
       { label: "STAGE", x0: 20, x1: 80, y0: 2, y1: 7 },
       { label: "ENTRANCE", x0: 37, x1: 63, y0: 94.5, y1: 98.5 },
     ]);
     expect(seatTotal(tables)).toBe(128);
   });
 
-  it("refuses impossible sizes with a reason", () => {
+  it("refuses impossible sizes with a reason", async () => {
     expect(() => generateRowsLayout(16, 20)).toThrow(/1 to 15 rows/);
     expect(() => generateRowsLayout(10, 21)).toThrow(/4 to 20 seats/);
     expect(() => generateRowsLayout(10, 16, 11)).toThrow(/VIP rows/);

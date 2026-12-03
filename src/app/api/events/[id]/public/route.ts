@@ -9,19 +9,19 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "read", `public:${id}`);
+  const limited = await checkRateLimit(req, "read", `public:${id}`);
   if (limited) return limited;
   try {
-    const event = getEvent(id);
+    const event = await getEvent(id);
     if (!event) {
       // v2.4 (item 5): the general-link page loads through here — a
       // deleted event answers 410 so the page can say the host
       // deleted it instead of "this link doesn't work".
-      const tombstone = getDeletedEvent(id);
+      const tombstone = await getDeletedEvent(id);
       if (tombstone) return eventDeletedResponse(tombstone.eventName);
       return errorResponse("Event not found", 404);
     }
-    return json({ event: publicEvent(event), venue: getVenue(event.venueId) });
+    return json({ event: publicEvent(event), venue: await getVenue(event.venueId) });
   } catch (err) {
     return handleError(err);
   }

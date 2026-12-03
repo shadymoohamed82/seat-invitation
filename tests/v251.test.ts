@@ -46,13 +46,13 @@ import { parseVenueDescription } from "@/lib/parse-venue";
 import { generateLayout } from "@/lib/custom-venue";
 import { ensureVenues } from "@/lib/venues";
 
-useTempDb();
+await useTempDb();
 
 describe("door PIN: never serialised, hashed at rest (P0)", () => {
-  it("publicEvent strips the PIN value and reports only doorPinSet", () => {
-    const event = makeEvent(`PIN strip ${Date.now()}`);
-    updateEventSettings(event.id, { doorPin: "2468" });
-    const stored = getEvent(event.id)!;
+  it("publicEvent strips the PIN value and reports only doorPinSet", async () => {
+    const event = await makeEvent(`PIN strip ${Date.now()}`);
+    await updateEventSettings(event.id, { doorPin: "2468" });
+    const stored = (await getEvent(event.id))!;
     // At rest it is a hash, never the PIN itself.
     expect(stored.doorPin).not.toBe("2468");
     expect(stored.doorPin).toMatch(/^sha256:[0-9a-f]{64}$/);
@@ -61,22 +61,22 @@ describe("door PIN: never serialised, hashed at rest (P0)", () => {
     expect(pub.doorPinSet).toBe(true);
     expect(JSON.stringify(pub)).not.toContain("2468");
     // Clearing the PIN flips the flag, still with no value anywhere.
-    updateEventSettings(event.id, { doorPin: null });
-    const cleared = publicEvent(getEvent(event.id)!);
+    await updateEventSettings(event.id, { doorPin: null });
+    const cleared = publicEvent((await getEvent(event.id))!);
     expect(cleared.doorPinSet).toBe(false);
     expect("doorPin" in cleared).toBe(false);
   });
 
-  it("listEvents — the public home-page list — carries no PIN", () => {
-    const event = makeEvent(`PIN list ${Date.now()}`);
-    updateEventSettings(event.id, { doorPin: "1357" });
-    const listed = listEvents().find((e) => e.id === event.id)!;
+  it("listEvents — the public home-page list — carries no PIN", async () => {
+    const event = await makeEvent(`PIN list ${Date.now()}`);
+    await updateEventSettings(event.id, { doorPin: "1357" });
+    const listed = (await listEvents()).find((e) => e.id === event.id)!;
     expect("doorPin" in listed).toBe(false);
     expect(listed.doorPinSet).toBe(true);
     expect(JSON.stringify(listed)).not.toContain("1357");
   });
 
-  it("doorPinMatches accepts the right PIN, rejects the wrong one, and still accepts a legacy plaintext row", () => {
+  it("doorPinMatches accepts the right PIN, rejects the wrong one, and still accepts a legacy plaintext row", async () => {
     const hashed = hashDoorPin("2468");
     expect(doorPinMatches(hashed, "2468")).toBe(true);
     expect(doorPinMatches(hashed, "0000")).toBe(false);
@@ -89,14 +89,14 @@ describe("door PIN: never serialised, hashed at rest (P0)", () => {
 });
 
 describe("suggestions keep a group together (Alpha 3+3)", () => {
-  it("Alpha 3+3 lands on ONE table even with a solo party created between its members", () => {
-    const event = makeEvent(`Alpha ${Date.now()}`);
-    saveGuests(event.id, [
+  it("Alpha 3+3 lands on ONE table even with a solo party created between its members", async () => {
+    const event = await makeEvent(`Alpha ${Date.now()}`);
+    await saveGuests(event.id, [
       { name: "Alpha A", partySize: 3, group: "Alpha" },
       { name: "Solo Five", partySize: 5 },
       { name: "Alpha B", partySize: 3, group: "Alpha" },
     ]);
-    const suggestions = suggestSeating(event.id);
+    const suggestions = await suggestSeating(event.id);
     expect(suggestions).toHaveLength(3);
     const alphaTables = new Set(
       suggestions.filter((s) => s.group === "Alpha").map((s) => s.tableLabel),
@@ -113,18 +113,18 @@ describe("suggestions keep a group together (Alpha 3+3)", () => {
     expect(solo.tableLabel).not.toBe([...alphaTables][0]);
   });
 
-  it("a group joins the table where its first member already booked", () => {
-    const event = makeEvent(`Alpha booked ${Date.now()}`);
-    const [first, second] = saveGuests(event.id, [
+  it("a group joins the table where its first member already booked", async () => {
+    const event = await makeEvent(`Alpha booked ${Date.now()}`);
+    const [first, second] = await saveGuests(event.id, [
       { name: "Alpha A", partySize: 3, group: "Alpha" },
       { name: "Alpha B", partySize: 3, group: "Alpha" },
     ]);
-    const free = listSeats(event.id).filter((s) => s.status === "FREE");
+    const free = (await listSeats(event.id)).filter((s) => s.status === "FREE");
     // Book the first member onto a specific table (the third table's seats).
     const thirdTableSeats = free.filter((s) => s.tableLabel === "T-03").slice(0, 3);
-    for (const seat of thirdTableSeats) holdSeat(first.id, seat.id);
-    confirmBooking(first.id, "Meat", null);
-    const suggestions = suggestSeating(event.id);
+    for (const seat of thirdTableSeats) await holdSeat(first.id, seat.id);
+    await confirmBooking(first.id, "Meat", null);
+    const suggestions = await suggestSeating(event.id);
     expect(suggestions).toHaveLength(1);
     expect(suggestions[0].tableLabel).toBe("T-03");
     expect(suggestions[0].seatLabels).toHaveLength(3);
@@ -132,26 +132,26 @@ describe("suggestions keep a group together (Alpha 3+3)", () => {
 });
 
 describe("orphan cleanup by exact id (cutoff gap)", () => {
-  it("the two Shady test ids are covered by id rules, and cleanup deletes the one that exists", () => {
+  it("the two Shady test ids are covered by id rules, and cleanup deletes the one that exists", async () => {
     const ids = SCRATCH_CLEANUP_IDS.map((r) => r.id);
     expect(ids).toContain("6117914d-24c9-4d3a-9ddc-3c32c7ae7f0d"); // QA zz dup
     expect(ids).toContain("dbcadcac-946b-4362-98be-79428407e118"); // Dinner
-    ensureVenues();
-    createEvent({
+    await ensureVenues();
+    await createEvent({
       id: "6117914d-24c9-4d3a-9ddc-3c32c7ae7f0d",
       name: "QA zz dup",
       date: "2027-07-01T19:00:00",
       venueId: "grand-hall",
     });
-    expect(getEvent("6117914d-24c9-4d3a-9ddc-3c32c7ae7f0d")).toBeDefined();
+    expect(await getEvent("6117914d-24c9-4d3a-9ddc-3c32c7ae7f0d")).toBeDefined();
     // "Dinner" is already gone live; the rule is a no-op when absent.
-    expect(cleanupLiveVerificationEvents()).toBeGreaterThanOrEqual(1);
-    expect(getEvent("6117914d-24c9-4d3a-9ddc-3c32c7ae7f0d")).toBeUndefined();
+    expect(await cleanupLiveVerificationEvents()).toBeGreaterThanOrEqual(1);
+    expect(await getEvent("6117914d-24c9-4d3a-9ddc-3c32c7ae7f0d")).toBeUndefined();
   });
 });
 
 describe("small fixes (5)", () => {
-  it("(a) one seat reads '1 seat', not '1 Seats' — EN and AR, seats and tables", () => {
+  it("(a) one seat reads '1 seat', not '1 Seats' — EN and AR, seats and tables", async () => {
     expect(formatSeatCount(1, "en")).toBe("1 seat");
     expect(formatSeatCount(2, "en")).toBe("2 seats");
     expect(formatSeatCount(1, "ar")).toBe("مقعد واحد");
@@ -160,7 +160,7 @@ describe("small fixes (5)", () => {
     expect(formatTableCount(1, "ar")).toBe("طاولة واحدة");
   });
 
-  it("(a) the counted noun is singular at 1 everywhere it can render — EN and AR", () => {
+  it("(a) the counted noun is singular at 1 everywhere it can render — EN and AR", async () => {
     expect(seatNoun(1, "en")).toBe("seat");
     expect(seatNoun(2, "en")).toBe("seats");
     expect(seatNoun(1, "ar")).toBe("مقعد");
@@ -191,7 +191,7 @@ describe("small fixes (5)", () => {
     ).toContain("assign 1 seat —");
   });
 
-  it("(b) a 12-round-table hall has no dance floor in reality: the row must show '—', not '✓'", () => {
+  it("(b) a 12-round-table hall has no dance floor in reality: the row must show '—', not '✓'", async () => {
     const parsed = parseVenueDescription("12 round tables of 8 chairs");
     expect(parsed.spec.roundTables).toBe(12);
     // The description never mentioned a dance floor, so the spec
@@ -208,11 +208,11 @@ describe("small fixes (5)", () => {
     expect(generated.notes).toContain("No dance floor fits with this many tables.");
   });
 
-  it("(c) a 100-char guest name is kept whole; a 121-char name is refused as too long, in both languages", () => {
-    const event = makeEvent(`Names ${Date.now()}`);
+  it("(c) a 100-char guest name is kept whole; a 121-char name is refused as too long, in both languages", async () => {
+    const event = await makeEvent(`Names ${Date.now()}`);
     const long100 = "A".repeat(100);
-    const [guest] = saveGuests(event.id, [{ name: long100, partySize: 1 }]);
-    expect(getGuestById(guest.id)?.name).toBe(long100);
+    const [guest] = await saveGuests(event.id, [{ name: long100, partySize: 1 }]);
+    expect((await getGuestById(guest.id))?.name).toBe(long100);
     const parsed = nameSchema.safeParse("A".repeat(121));
     expect(parsed.success).toBe(false);
     if (!parsed.success) {
@@ -228,26 +228,26 @@ describe("small fixes (5)", () => {
     ).toBe("Name is too long — at most 120 characters");
   });
 
-  it("(d) attendance excludes decliners: 1 arrived of 3 who could come is 33%, not 25%", () => {
-    const event = makeEvent(`Attendance ${Date.now()}`);
-    const [a, b, , d] = saveGuests(event.id, [
+  it("(d) attendance excludes decliners: 1 arrived of 3 who could come is 33%, not 25%", async () => {
+    const event = await makeEvent(`Attendance ${Date.now()}`);
+    const [a, b, , d] = await saveGuests(event.id, [
       { name: "A", partySize: 1 },
       { name: "B", partySize: 1 },
       { name: "C", partySize: 1 },
       { name: "D", partySize: 1 },
     ]);
-    const seats = listSeats(event.id).map((s) => s.id);
-    holdSeat(a.id, seats[0]);
-    confirmBooking(a.id, "Meat", null);
-    holdSeat(b.id, seats[1]);
-    confirmBooking(b.id, "Meat", null);
-    declineInvitation(d.id);
-    checkIn({
-      code: getGuestById(a.id)!.entryCode!,
+    const seats = (await listSeats(event.id)).map((s) => s.id);
+    await holdSeat(a.id, seats[0]);
+    await confirmBooking(a.id, "Meat", null);
+    await holdSeat(b.id, seats[1]);
+    await confirmBooking(b.id, "Meat", null);
+    await declineInvitation(d.id);
+    await checkIn({
+      code: (await getGuestById(a.id))!.entryCode!,
       operationId: `op-att-${Date.now()}`,
       scannedAt: new Date().toISOString(),
     });
-    const s = eventStats(event.id);
+    const s = await eventStats(event.id);
     expect(s.invited).toBe(4);
     expect(s.declined).toBe(1);
     expect(s.arrived).toBe(1);

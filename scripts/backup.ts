@@ -13,7 +13,7 @@ const out =
   process.argv[2] ??
   path.join(process.cwd(), "backups", `${new Date().toISOString().slice(0, 10)}.json`);
 fs.mkdirSync(path.dirname(out), { recursive: true });
-const file = dumpDatabase();
+const file = await dumpDatabase();
 writeBackup(file, out);
 const total = Object.values(file.counts).reduce((a, b) => a + b, 0);
 console.log(`Backup written: ${out}`);

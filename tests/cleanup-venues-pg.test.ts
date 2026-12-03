@@ -14,8 +14,8 @@
  */
 import { createRequire } from "node:module";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { __setDbForTests, closeDb, createPgAdapter } from "@/lib/db";
-import { createSyncPgClient } from "@/lib/pg-bridge";
+import { __setDbForTests, closeDb } from "@/lib/db";
+import { createPgMemAdapter } from "./pgmem";
 import { createEvent } from "@/lib/events";
 import {
   createCustomVenue,
@@ -32,23 +32,19 @@ import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
 
 const require = createRequire(import.meta.url);
 
-beforeAll(() => {
-  const bridge = createSyncPgClient({
-    mode: "pgmem",
-    pgMemModulePath: require.resolve("pg-mem"),
-  });
-  __setDbForTests(createPgAdapter(bridge));
+beforeAll(async () => {
+  await __setDbForTests(await createPgMemAdapter());
 });
 
-afterAll(() => {
-  closeDb();
+afterAll(async () => {
+  await closeDb();
 });
 
 const THEME = DEFAULT_VENUES[0].theme;
 const LAYOUT = generateLayout(DEFAULT_HALL_SPEC).tables;
 
 describe("cleanupLiveVerificationVenues on the Postgres path", () => {
-  it("targets exactly the three v2.3 live-verification venue names", () => {
+  it("targets exactly the three v2.3 live-verification venue names", async () => {
     expect(SCRATCH_VENUE_NAMES).toEqual([
       "Arabic Hall",
       "English Hall",
@@ -56,33 +52,33 @@ describe("cleanupLiveVerificationVenues on the Postgres path", () => {
     ]);
   });
 
-  it("deletes the three unreferenced test venue rows, and is idempotent", () => {
-    const arabic = createCustomVenue({
+  it("deletes the three unreferenced test venue rows, and is idempotent", async () => {
+    const arabic = await createCustomVenue({
       name: "Arabic Hall",
       layout: LAYOUT,
       theme: THEME,
     });
-    const english = createCustomVenue({
+    const english = await createCustomVenue({
       name: "English Hall",
       layout: LAYOUT,
       theme: THEME,
     });
-    const photo = createCustomVenue({
+    const photo = await createCustomVenue({
       name: "Photo Hall",
       layout: LAYOUT,
       theme: THEME,
     });
-    expect(cleanupLiveVerificationVenues()).toBe(3);
-    expect(getVenue(arabic.id)).toBeUndefined();
-    expect(getVenue(english.id)).toBeUndefined();
-    expect(getVenue(photo.id)).toBeUndefined();
+    expect(await cleanupLiveVerificationVenues()).toBe(3);
+    expect(await getVenue(arabic.id)).toBeUndefined();
+    expect(await getVenue(english.id)).toBeUndefined();
+    expect(await getVenue(photo.id)).toBeUndefined();
     // Second run: nothing left to delete.
-    expect(cleanupLiveVerificationVenues()).toBe(0);
+    expect(await cleanupLiveVerificationVenues()).toBe(0);
   });
 
-  it("leaves the nine built-in venues untouched, including the demo's", () => {
-    cleanupLiveVerificationVenues();
-    const builtins = listVenues().filter((v) => !v.isCustom);
+  it("leaves the nine built-in venues untouched, including the demo's", async () => {
+    await cleanupLiveVerificationVenues();
+    const builtins = (await listVenues()).filter((v) => !v.isCustom);
     expect(builtins.map((v) => v.id).sort()).toEqual([
       "banquet-hall",
       "cabaret-hall",
@@ -94,32 +90,32 @@ describe("cleanupLiveVerificationVenues on the Postgres path", () => {
       "summit-hall",
       "theatre-hall",
     ]);
-    expect(getVenue("grand-hall")?.name).toBe("The Grand Hall");
+    expect((await getVenue("grand-hall"))?.name).toBe("The Grand Hall");
   });
 
-  it("leaves a same-named custom venue WITH an event referencing it untouched", () => {
-    const venue = createCustomVenue({
+  it("leaves a same-named custom venue WITH an event referencing it untouched", async () => {
+    const venue = await createCustomVenue({
       name: "Arabic Hall",
       layout: LAYOUT,
       theme: THEME,
     });
-    createEvent({
+    await createEvent({
       name: "Keeps Its Hall",
       date: "2027-03-12T19:00:00",
       venueId: venue.id,
     });
-    expect(cleanupLiveVerificationVenues()).toBe(0);
-    expect(getVenue(venue.id)?.name).toBe("Arabic Hall");
-    expect(getVenue(venue.id)?.isCustom).toBe(true);
+    expect(await cleanupLiveVerificationVenues()).toBe(0);
+    expect((await getVenue(venue.id))?.name).toBe("Arabic Hall");
+    expect((await getVenue(venue.id))?.isCustom).toBe(true);
   });
 
-  it("leaves other custom venues untouched, even unreferenced ones", () => {
-    const venue = createCustomVenue({
+  it("leaves other custom venues untouched, even unreferenced ones", async () => {
+    const venue = await createCustomVenue({
       name: "My Real Hall",
       layout: LAYOUT,
       theme: THEME,
     });
-    expect(cleanupLiveVerificationVenues()).toBe(0);
-    expect(getVenue(venue.id)?.name).toBe("My Real Hall");
+    expect(await cleanupLiveVerificationVenues()).toBe(0);
+    expect((await getVenue(venue.id))?.name).toBe("My Real Hall");
   });
 });

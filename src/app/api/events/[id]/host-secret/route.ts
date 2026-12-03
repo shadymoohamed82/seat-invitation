@@ -33,12 +33,12 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "authEvent", `host-secret:${id}`);
+  const limited = await checkRateLimit(req, "authEvent", `host-secret:${id}`);
   if (limited) return limited;
   try {
-    const event = getEvent(id);
+    const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
-    const hostSecret = provisionHostSecret(id);
+    const hostSecret = await provisionHostSecret(id);
     if (!hostSecret) {
       return errorResponse(
         "This event already has a host link — regenerate it from the dashboard instead.",
@@ -59,19 +59,19 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "authEvent", `host-secret:${id}`);
+  const limited = await checkRateLimit(req, "authEvent", `host-secret:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, regenerateSchema);
   if (!body.ok) return body.response;
   try {
-    const event = getEvent(id);
+    const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
     // Demo explore (v2.2): the demo is open to every visitor, so its
     // host link can be taken without a current secret — the link grants
     // nothing explore mode doesn't already give; it only puts a real
     // secret in the visitor's tab, which the "Reset demo" button needs.
     if (isDemoEvent(id)) {
-      const hostSecret = regenerateDemoHostSecret();
+      const hostSecret = await regenerateDemoHostSecret();
       return json({
         hostSecret,
         hostLink: hostLink(req.nextUrl.origin, id, hostSecret),
@@ -80,13 +80,13 @@ export async function PUT(
     const current =
       extractHostSecret(body.data.hostSecret) ||
       req.nextUrl.searchParams.get("host");
-    if (!verifyHostSecret(id, current)) {
+    if (!await verifyHostSecret(id, current)) {
       return errorResponse(
         "The current host link is not valid for this event — regeneration needs it.",
         403,
       );
     }
-    const hostSecret = regenerateHostSecret(id, current);
+    const hostSecret = await regenerateHostSecret(id, current);
     if (!hostSecret) return errorResponse("Could not regenerate the host link", 500);
     return json({ hostSecret, hostLink: hostLink(req.nextUrl.origin, id, hostSecret) });
   } catch (err) {

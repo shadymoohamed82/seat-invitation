@@ -21,61 +21,61 @@ import { migrateDatabase } from "@/lib/migrations";
 import { createEvent, getEvent, listTablesWithSeats, updateEventSettings } from "@/lib/events";
 import { listVenues } from "@/lib/venues";
 
-useTempDb();
+await useTempDb();
 
 describe("venue layouts", () => {
-  it("a cinema venue builds 8 rows of 16 (128 seats); a round venue builds 10 tables (120 seats)", () => {
-    const venues = listVenues();
+  it("a cinema venue builds 8 rows of 16 (128 seats); a round venue builds 10 tables (120 seats)", async () => {
+    const venues = await listVenues();
     expect(venues.find((v) => v.id === "summit-hall")?.layout).toBe("cinema");
     expect(venues.find((v) => v.id === "grand-hall")?.layout).toBe("round");
 
-    const cinema = createEvent({
+    const cinema = await createEvent({
       name: `Summit ${Date.now()}`,
       date: "2027-04-10T09:00:00",
       venueId: "summit-hall",
     });
-    const cinemaTables = listTablesWithSeats(cinema.id);
+    const cinemaTables = await listTablesWithSeats(cinema.id);
     expect(cinemaTables).toHaveLength(8);
     expect(cinemaTables.every((t) => t.kind === "row")).toBe(true);
     expect(cinemaTables.reduce((n, t) => n + t.seats.length, 0)).toBe(128);
 
-    const round = makeEvent(`Round ${Date.now()}-${Math.random()}`);
-    const roundTables = listTablesWithSeats(round.id);
+    const round = await makeEvent(`Round ${Date.now()}-${Math.random()}`);
+    const roundTables = await listTablesWithSeats(round.id);
     expect(roundTables).toHaveLength(10);
     expect(roundTables.reduce((n, t) => n + t.seats.length, 0)).toBe(120);
   });
 });
 
 describe("event settings", () => {
-  it("stores meal options with their Arabic names, aligned by index", () => {
-    const event = createEvent({
+  it("stores meal options with their Arabic names, aligned by index", async () => {
+    const event = await createEvent({
       name: `Meals ${Date.now()}`,
       date: "2027-03-12T19:00:00",
       venueId: "grand-hall",
       mealOptions: ["Meat", "Vegan"],
       mealOptionsAr: ["لحم", "نباتي"],
     });
-    const saved = getEvent(event.id)!;
+    const saved = (await getEvent(event.id))!;
     expect(saved.mealOptions).toEqual(["Meat", "Vegan"]);
     expect(saved.mealOptionsAr).toEqual(["لحم", "نباتي"]);
   });
 
-  it("pads a short Arabic meal list so the two lists never drift apart", () => {
-    const event = createEvent({
+  it("pads a short Arabic meal list so the two lists never drift apart", async () => {
+    const event = await createEvent({
       name: `Meals pad ${Date.now()}`,
       date: "2027-03-12T19:00:00",
       venueId: "grand-hall",
       mealOptions: ["Meat", "Vegan", "Kids"],
       mealOptionsAr: ["لحم"],
     });
-    const saved = getEvent(event.id)!;
+    const saved = (await getEvent(event.id))!;
     expect(saved.mealOptionsAr).toEqual(["لحم", "", ""]);
   });
 
-  it("lets the host change name, date, meals, invitation text, questions and theme after creation", () => {
-    const event = makeEvent(`Settings ${Date.now()}-${Math.random()}`);
-    const venues = listVenues();
-    const updated = updateEventSettings(event.id, {
+  it("lets the host change name, date, meals, invitation text, questions and theme after creation", async () => {
+    const event = await makeEvent(`Settings ${Date.now()}-${Math.random()}`);
+    const venues = await listVenues();
+    const updated = await updateEventSettings(event.id, {
       name: "Renamed Dinner",
       date: "2027-05-01T20:00:00",
       mealOptions: ["Fish", "Vegan"],
@@ -95,10 +95,10 @@ describe("event settings", () => {
     );
   });
 
-  it("leaves untouched fields alone when only some settings change", () => {
-    const event = makeEvent(`Settings partial ${Date.now()}-${Math.random()}`);
-    const before = getEvent(event.id)!;
-    const updated = updateEventSettings(event.id, { name: "Only the name" });
+  it("leaves untouched fields alone when only some settings change", async () => {
+    const event = await makeEvent(`Settings partial ${Date.now()}-${Math.random()}`);
+    const before = (await getEvent(event.id))!;
+    const updated = await updateEventSettings(event.id, { name: "Only the name" });
     expect(updated.name).toBe("Only the name");
     expect(updated.date).toBe(before.date);
     expect(updated.mealOptions).toEqual(before.mealOptions);
@@ -107,14 +107,14 @@ describe("event settings", () => {
 });
 
 describe("v1.2 column migration", () => {
-  it("adds the new columns to a pre-v1.2 database and keeps its events", () => {
+  it("adds the new columns to a pre-v1.2 database and keeps its events", async () => {
     // Build a database with the OLD schema (no layout / meal_options_ar /
     // invite_text / theme_override / host_secret_hash columns), the way
     // Shady's laptop has one from v1.1 — then open it through getDb().
     const file = process.env.DATABASE_PATH!;
     // The shared getDb() instance from earlier tests in this file must
     // be closed first so the raw connection can write.
-    closeDb();
+    await closeDb();
     const raw = new DatabaseSync(file);
     raw.exec("DROP TABLE IF EXISTS events");
     raw.exec("DROP TABLE IF EXISTS venues");
@@ -144,22 +144,22 @@ describe("v1.2 column migration", () => {
     // Migration step (not first open): 000's CREATEs are no-ops for
     // the tables that already exist, the missing columns are added,
     // and the event stays.
-    const report = migrateDatabase();
+    const report = await migrateDatabase();
     expect(report.applied).toContain("000");
-    const db = getDb();
-    const venueCols = db
+    const db = await getDb();
+    const venueCols = await db
       .prepare("PRAGMA table_info(venues)")
       .all() as { name: string }[];
-    const eventCols = db
+    const eventCols = await db
       .prepare("PRAGMA table_info(events)")
       .all() as { name: string }[];
     expect(venueCols.map((c) => c.name)).toContain("layout");
     for (const col of ["meal_options_ar", "invite_text", "theme_override", "host_secret_hash"]) {
       expect(eventCols.map((c) => c.name)).toContain(col);
     }
-    expect(getEvent("old-event")?.name).toBe("Old Dinner");
+    expect((await getEvent("old-event"))?.name).toBe("Old Dinner");
     // And the migrated event is fully usable with the new fields.
-    const updated = updateEventSettings("old-event", {
+    const updated = await updateEventSettings("old-event", {
       mealOptions: ["Meat", "Vegan"],
       mealOptionsAr: ["لحم", "نباتي"],
       inviteText: "Welcome!",

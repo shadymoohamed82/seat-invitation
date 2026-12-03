@@ -51,14 +51,14 @@ export async function generateMetadata({
   let guest: Guest | undefined;
   let event: Event | undefined;
   try {
-    guest = getGuestByToken(token);
-    event = guest ? getEvent(guest.eventId) : undefined;
+    guest = await getGuestByToken(token);
+    event = guest ? await getEvent(guest.eventId) : undefined;
   } catch {
     return fallback;
   }
   if (!guest || !event) return fallback;
   const firstName = guest.name.trim().split(/\s+/)[0] || guest.name;
-  const venue = getVenue(event.venueId);
+  const venue = await getVenue(event.venueId);
   const title = `${firstName} — ${event.name}`;
   const description = venue
     ? `${formatEventDate(new Date(event.date), lang)} · ${venueName(venue, lang)}`

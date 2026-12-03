@@ -9,18 +9,17 @@ export async function POST(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  const limited = checkRateLimit(req, "booking", `rejoin:${token}`);
+  const limited = await checkRateLimit(req, "booking", `rejoin:${token}`);
   if (limited) return limited;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
   try {
-    const guest = getGuestByToken(token);
+    const guest = await getGuestByToken(token);
     if (!guest) return errorResponse("Invitation not found", 404);
     if (guest.status !== "DECLINED") {
       return json({ guest });
     }
-    getDb()
-      .prepare(`UPDATE guests SET status = 'INVITED' WHERE id = ?`)
+    await (await getDb()).prepare(`UPDATE guests SET status = 'INVITED' WHERE id = ?`)
       .run(guest.id);
     return json({ guest: { ...guest, status: "INVITED" as const } });
   } catch (err) {

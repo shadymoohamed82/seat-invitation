@@ -59,11 +59,11 @@ function makeTables(): TableWithSeats[] {
 }
 
 describe("planToWorld", () => {
-  it("maps the plan centre to the world origin", () => {
+  it("maps the plan centre to the world origin", async () => {
     expect(planToWorld(50, 64)).toEqual({ x: 0, z: 0 });
   });
 
-  it("puts the stage at the far end (negative z) and the entrance near (positive z)", () => {
+  it("puts the stage at the far end (negative z) and the entrance near (positive z)", async () => {
     const stage = planToWorld(50, 5.5);
     const entrance = planToWorld(50, 96.5);
     expect(stage.z).toBeLessThan(0);
@@ -72,7 +72,7 @@ describe("planToWorld", () => {
     expect(entrance.z).toBeCloseTo(3.25);
   });
 
-  it("stays inside the world box for every corner of the plan", () => {
+  it("stays inside the world box for every corner of the plan", async () => {
     for (const [x, y] of [
       [0, 0],
       [100, 0],
@@ -87,8 +87,8 @@ describe("planToWorld", () => {
 });
 
 describe("seatWorldPositions — the 3D scene is the 2D map", () => {
-  it("a round table's seats sit on the same orbit as the 2D dots", () => {
-    const tables = makeTables();
+  it("a round table's seats sit on the same orbit as the 2D dots", async () => {
+    const tables = await makeTables();
     const t01 = tables[0]; // T-01 at (37, 20), 10 seats
     const positions = seatWorldPositions(t01);
     expect(positions).toHaveLength(10);
@@ -103,8 +103,8 @@ describe("seatWorldPositions — the 3D scene is the 2D map", () => {
     expect(positions[0].z).toBeLessThan(centre.z);
   });
 
-  it("a vertical long table's seats run down both long sides", () => {
-    const tables = makeTables();
+  it("a vertical long table's seats run down both long sides", async () => {
+    const tables = await makeTables();
     const t09 = tables.find((t) => t.label === "T-09")!;
     const positions = seatWorldPositions(t09);
     expect(positions).toHaveLength(20);
@@ -120,7 +120,7 @@ describe("seatWorldPositions — the 3D scene is the 2D map", () => {
     }
   });
 
-  it("cinema-row seats stay out of the centre aisle", () => {
+  it("cinema-row seats stay out of the centre aisle", async () => {
     const tables: TableWithSeats[] = CINEMA_LAYOUT.map((spec, ti) => ({
       id: `row-${ti}`,
       eventId: "event-1",
@@ -156,8 +156,8 @@ describe("seatWorldPositions — the 3D scene is the 2D map", () => {
     }
   });
 
-  it("every seat of the demo hall lands inside the world box", () => {
-    for (const table of makeTables()) {
+  it("every seat of the demo hall lands inside the world box", async () => {
+    for (const table of await makeTables()) {
       for (const p of seatWorldPositions(table)) {
         expect(Math.abs(p.x)).toBeLessThanOrEqual(WORLD_W / 2 + 0.01);
         expect(Math.abs(p.z)).toBeLessThanOrEqual(WORLD_D / 2 + 0.01);
@@ -165,8 +165,8 @@ describe("seatWorldPositions — the 3D scene is the 2D map", () => {
     }
   });
 
-  it("tableWorldSize honours scale and long-table height", () => {
-    const tables = makeTables();
+  it("tableWorldSize honours scale and long-table height", async () => {
+    const tables = await makeTables();
     const round = tableWorldSize(tables[0]);
     expect(round.w).toBeCloseTo(1.5, 3);
     const long = tableWorldSize(tables.find((t) => t.label === "T-09")!);
@@ -176,17 +176,17 @@ describe("seatWorldPositions — the 3D scene is the 2D map", () => {
 });
 
 describe("findMyTableLabel", () => {
-  it("finds the table holding one of my seats", () => {
-    const tables = makeTables();
+  it("finds the table holding one of my seats", async () => {
+    const tables = await makeTables();
     expect(findMyTableLabel(tables, new Set(["seat-2-3"]))).toBe("T-03");
   });
 
-  it("returns null when I hold nothing yet", () => {
-    expect(findMyTableLabel(makeTables(), new Set())).toBeNull();
+  it("returns null when I hold nothing yet", async () => {
+    expect(findMyTableLabel(await makeTables(), new Set())).toBeNull();
   });
 
-  it("counts free seats for the focused-table readout", () => {
-    const tables = makeTables();
+  it("counts free seats for the focused-table readout", async () => {
+    const tables = await makeTables();
     // T-01 has its first seat BOOKED in the fixture.
     expect(freeSeatCount(tables[0])).toBe(9);
     expect(freeSeatCount(tables[1])).toBe(10);
@@ -194,12 +194,12 @@ describe("findMyTableLabel", () => {
 });
 
 describe("zoomTransform2D (P1-7)", () => {
-  it("is the identity with no table", () => {
+  it("is the identity with no table", async () => {
     expect(zoomTransform2D(null, 390)).toBe("none");
   });
 
-  it("centres the tapped table in the frame", () => {
-    const tables = makeTables();
+  it("centres the tapped table in the frame", async () => {
+    const tables = await makeTables();
     const mapWidth = 390;
     const mapHeight = mapWidth * 1.28;
     for (const table of tables) {
@@ -226,18 +226,18 @@ describe("Arabic font payload (P2-4)", () => {
     "utf8",
   );
 
-  it("loads Cairo 400 + 700 only — the 600 file is gone", () => {
+  it("loads Cairo 400 + 700 only — the 600 file is gone", async () => {
     expect(css).toContain('@import "@fontsource/cairo/400.css"');
     expect(css).toContain('@import "@fontsource/cairo/700.css"');
     expect(css).not.toContain('@import "@fontsource/cairo/600.css"');
   });
 
-  it("keeps Amiri 400 + 700 — the Arabic display face", () => {
+  it("keeps Amiri 400 + 700 — the Arabic display face", async () => {
     expect(css).toContain('@import "@fontsource/amiri/400.css"');
     expect(css).toContain('@import "@fontsource/amiri/700.css"');
   });
 
-  it("loads only woff2-subset weights that exist in @fontsource", () => {
+  it("loads only woff2-subset weights that exist in @fontsource", async () => {
     // Every @fontsource import in the CSS must name a real weight
     // file — a typo would silently drop a whole face.
     for (const match of css.matchAll(/@fontsource\/([a-z-]+)\/(\d+)\.css/g)) {
@@ -261,7 +261,7 @@ describe("fitZoomForCanvas — the whole hall fits, on any screen", () => {
     return { sx: (x - z) / Math.SQRT2, sy: (-48 * x + 84 * y - 48 * z) / 108.0 };
   }
 
-  it("fits the hall's bounding box inside the canvas, phone + laptop", () => {
+  it("fits the hall's bounding box inside the canvas, phone + laptop", async () => {
     // The hall's bounding box: the floor slab plus the tallest object.
     const corners: Array<[number, number, number]> = [];
     for (const x of [-5.3, 5.3])
@@ -278,21 +278,21 @@ describe("fitZoomForCanvas — the whole hall fits, on any screen", () => {
       const halfW = w / 2 / zoom;
       const halfH = h / 2 / zoom;
       for (const [x, y, z] of corners) {
-        const { sx, sy } = project(x, y, z);
+        const { sx, sy } = await project(x, y, z);
         expect(Math.abs(sx)).toBeLessThanOrEqual(halfW);
         expect(Math.abs(sy)).toBeLessThanOrEqual(halfH);
       }
     }
   });
 
-  it("is tighter than the old height/17.5 guess on a phone canvas", () => {
+  it("is tighter than the old height/17.5 guess on a phone canvas", async () => {
     // The old formula zoomed too far in (26 on a 456px canvas) and
     // cut the hall off left, right and bottom — the first screenshots.
     expect(fitZoomForCanvas(356, 456)).toBeLessThan(456 / 17.5);
     expect(fitZoomForCanvas(356, 456)).toBeGreaterThan(15);
   });
 
-  it("grows with the canvas, and the width binds on a portrait phone", () => {
+  it("grows with the canvas, and the width binds on a portrait phone", async () => {
     expect(fitZoomForCanvas(1280, 720)).toBeGreaterThan(fitZoomForCanvas(356, 456));
     // Portrait: the hall is wider than it is tall on screen, so the
     // width decides the zoom — doubling the height changes nothing.
@@ -301,7 +301,7 @@ describe("fitZoomForCanvas — the whole hall fits, on any screen", () => {
 });
 
 describe("seat sightline — every seat is tappable, not just the near side", () => {
-  it("a far-side seat's top clears the round-table top from the camera", () => {
+  it("a far-side seat's top clears the round-table top from the camera", async () => {
     // Camera elevation: tan = height / horizontal distance.
     const [cx, cy, cz] = CAMERA_POS;
     const tanElev = cy / Math.hypot(cx, cz);

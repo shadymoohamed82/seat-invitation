@@ -21,7 +21,7 @@ import {
   suggestSeating,
 } from "@/lib/booking";
 
-useTempDb();
+await useTempDb();
 
 describe("keep-apart rules", () => {
   let eventId: string;
@@ -29,10 +29,10 @@ describe("keep-apart rules", () => {
   let guestB: string;
   let guestC: string;
 
-  beforeEach(() => {
-    const event = makeEvent(`Keep Apart ${Date.now()}-${Math.random()}`);
+  beforeEach(async () => {
+    const event = await makeEvent(`Keep Apart ${Date.now()}-${Math.random()}`);
     eventId = event.id;
-    const [a, b, c] = saveGuests(eventId, [
+    const [a, b, c] = await saveGuests(eventId, [
       { name: "Alpha", partySize: 1 },
       { name: "Beta", partySize: 1 },
       { name: "Gamma", partySize: 1 },
@@ -42,48 +42,48 @@ describe("keep-apart rules", () => {
     guestC = c.id;
   });
 
-  it("adds, lists, and removes a rule; duplicates and self-pairs are refused", () => {
-    const rule = addKeepApart(eventId, guestA, guestB);
+  it("adds, lists, and removes a rule; duplicates and self-pairs are refused", async () => {
+    const rule = await addKeepApart(eventId, guestA, guestB);
     expect(rule.guestAName).toBe("Alpha");
     expect(rule.guestBName).toBe("Beta");
-    expect(listKeepApart(eventId)).toHaveLength(1);
-    expect(keptApartFrom(eventId, guestA)).toEqual([guestB]);
-    expect(keptApartFrom(eventId, guestB)).toEqual([guestA]);
-    expect(() => addKeepApart(eventId, guestB, guestA)).toThrow(/already kept apart/);
-    expect(() => addKeepApart(eventId, guestA, guestA)).toThrow(/themselves/);
-    expect(removeKeepApart(eventId, rule.id)).toBe(true);
-    expect(listKeepApart(eventId)).toHaveLength(0);
-    expect(removeKeepApart(eventId, rule.id)).toBe(false);
+    expect(await listKeepApart(eventId)).toHaveLength(1);
+    expect(await keptApartFrom(eventId, guestA)).toEqual([guestB]);
+    expect(await keptApartFrom(eventId, guestB)).toEqual([guestA]);
+    await expect(addKeepApart(eventId, guestB, guestA)).rejects.toThrow(/already kept apart/);
+    await expect(addKeepApart(eventId, guestA, guestA)).rejects.toThrow(/themselves/);
+    expect(await removeKeepApart(eventId, rule.id)).toBe(true);
+    expect(await listKeepApart(eventId)).toHaveLength(0);
+    expect(await removeKeepApart(eventId, rule.id)).toBe(false);
   });
 
-  it("a guest cannot hold a seat at a table holding a kept-apart guest", () => {
-    addKeepApart(eventId, guestA, guestB);
-    const seats = listSeats(eventId);
+  it("a guest cannot hold a seat at a table holding a kept-apart guest", async () => {
+    await addKeepApart(eventId, guestA, guestB);
+    const seats = await listSeats(eventId);
     const tableId = seats[0].tableId;
     const tableSeats = seats.filter((s) => s.tableId === tableId);
-    holdSeat(guestA, tableSeats[0].id);
-    expect(() => holdSeat(guestB, tableSeats[1].id)).toThrow(BookingError);
-    expect(() => holdSeat(guestB, tableSeats[1].id)).toThrowError(/must not sit with/);
+    await holdSeat(guestA, tableSeats[0].id);
+    await expect(holdSeat(guestB, tableSeats[1].id)).rejects.toThrow(BookingError);
+    await expect(holdSeat(guestB, tableSeats[1].id)).rejects.toThrowError(/must not sit with/);
     // Another table is fine.
     const otherTable = seats.find((s) => s.tableId !== tableId)!;
-    expect(() => holdSeat(guestB, otherTable.id)).not.toThrow();
+    await holdSeat(guestB, otherTable.id);
     // And a third guest may sit with either of them.
-    expect(tableViolatesKeepApart(eventId, tableId, guestC)).toBe(false);
+    expect(await tableViolatesKeepApart(eventId, tableId, guestC)).toBe(false);
   });
 
-  it("the host assign respects keep-apart too", () => {
-    addKeepApart(eventId, guestA, guestB);
-    const seats = listSeats(eventId);
+  it("the host assign respects keep-apart too", async () => {
+    await addKeepApart(eventId, guestA, guestB);
+    const seats = await listSeats(eventId);
     const tableSeats = seats.filter((s) => s.tableId === seats[0].tableId);
-    assignSeatToGuest(eventId, guestA, tableSeats[0].id);
-    expect(() => assignSeatToGuest(eventId, guestB, tableSeats[1].id)).toThrowError(
+    await assignSeatToGuest(eventId, guestA, tableSeats[0].id);
+    await expect(assignSeatToGuest(eventId, guestB, tableSeats[1].id)).rejects.toThrowError(
       /must not share a table/,
     );
   });
 
-  it("suggestions never seat kept-apart guests on one table", () => {
-    addKeepApart(eventId, guestA, guestB);
-    const suggestions = suggestSeating(eventId);
+  it("suggestions never seat kept-apart guests on one table", async () => {
+    await addKeepApart(eventId, guestA, guestB);
+    const suggestions = await suggestSeating(eventId);
     const byGuest = new Map(suggestions.map((s) => [s.guestId, s.tableLabel]));
     const aTable = byGuest.get(guestA);
     const bTable = byGuest.get(guestB);
