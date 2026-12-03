@@ -41,26 +41,32 @@ npm run start      # http://localhost:3000
 Useful commands:
 
 ```bash
-npm test                # vitest — 588 tests (v2.7)
+npm test                # vitest — 852 passed, 4 skipped, 92 files (v2.16.2)
 npm run test:concurrency # 24 parallel processes on one seat → exactly 1 winner
 npm run db:repair       # check + repair v1 hall layouts in the database (prints every event's status)
 npm run verify:screens  # screenshot every screen at 1280/390 px + check the map in the real browser
 ```
 
-## Current state — v2.7 (December 2026)
+## Current state — v2.16.2 (December 2026)
 
-Architecture round, safe fixes + proposals. Tests 588/588, build
-green, concurrency 24→1. What changed: unified API error codes,
-structured logging + audit trail, backup/restore procedures, REST
-contract tests, E2E CI, curved theatre rows, dance-floor centre
-clearing, table displayName, seating-rules engine, control dial
-(instant/approval), door-tool fields. The four big items — async
-data layer, host accounts + auth, distributed rate limiting, formal
-migrations — are **proposals awaiting Shady's approval, not code**:
-`~/workspace/research_notes/architecture-round-20261203/proposals/`.
-Short version: `CHANGELOG.md`. Full version (decisions, tradeoffs,
-live proof): `REPORT.md` §v2.7. Architecture: `ARCHITECTURE.md`.
-Security: `SECURITY.md`. Deployment: `DEPLOYMENT.md`.
+Architecture round complete + hardening round (v2.13–v2.16.2).
+Tests 852 passed / 4 skipped (92 files), build green, concurrency
+24→1. What shipped since v2.7: the async data layer (v2.10, real
+`pg` Pool, sync bridge deleted), host accounts + auth (v2.11,
+hand-rolled DB sessions, optional and additive — secret links,
+recovery codes and deputies keep working), Postgres atomic-counter
+rate limiting (v2.9, migration 004 BIGINT hotfix), versioned
+migrations with checksums (v2.9, deploy-time only), backup/restore
+covering all 19 product tables (v2.14.2), migration advisory lock
+(v2.14.1), cross-event FK constraints (migration 010, v2.14),
+booking guest-row lock (v2.15), privacy-scoped event listing
+(anonymous sees the demo only, v2.13), `Referrer-Policy:
+no-referrer` (v2.15.1), log redaction backstop (v2.15.2), atomic
+event creation (v2.16), CSV formula neutralisation (v2.16.2).
+Short version: `CHANGELOG.md` (through v2.16.3). Full version (decisions,
+tradeoffs, live proof): `REPORT.md` §v2.7–§v2.16.3. Architecture:
+`ARCHITECTURE.md`. Security: `SECURITY.md`. Deployment:
+`DEPLOYMENT.md`.
 
 ## v1.1 — Hall-map fix + premium review (December 2026, evening)
 
@@ -376,7 +382,11 @@ Warm ivory + wood + champagne gold identity kept (script/serif typography,
 layout data — the host sees the hall he is choosing — instead of a photo
 card. Beauty and lightness together: nothing added that costs weight.
 
-Node 18.18+ is required (`engines` in `package.json`). The build script caps
+Node 24+ is required (`engines` in `package.json`): the local store
+is Node's built-in `node:sqlite`, which needs no flag since 22.13
+but still prints an experimental warning on Node 22 — and the CI
+workflow pins Node 24, local dev runs 24.22.1, production (Vercel)
+runs Node 26.x. The build script caps
 Node's heap at 1.5 GB (`NODE_OPTIONS=--max-old-space-size=1536`) so it stays
 inside small VMs.
 
@@ -447,9 +457,11 @@ both read “free” before either writes. The fix, implemented in
   code bug cannot create two bookings for one seat.
 - **Single-writer serialisation** — SQLite `BEGIN IMMEDIATE` in
   `db.withTransaction`, so the whole hold→confirm sequence is atomic even
-  across separate processes. On Postgres this maps to
-  `prisma.$transaction` + conditional `updateMany` (or `SELECT … FOR UPDATE`
-  row locking).
+  across separate processes. On Postgres the guest's row is locked
+  (`SELECT … FOR UPDATE` in `lockGuestRow`, v2.15) and the guest's
+  party size + status are re-read inside the transaction, so a
+  decline that committed a moment earlier can never be missed and a
+  party count can never be read stale.
 - Confirm + book happen in **one transaction**: every held seat becomes booked
   together with the meal choice, or nothing does. The server clock times the
   5-minute hold; the client never decides it.
@@ -477,16 +489,18 @@ Researched pattern (outbox + idempotency), implemented in
 
 ### 3. Rate limiting
 
-Sliding window, in-memory (`src/lib/rate-limit.ts`): booking 20/min,
-check-in 60/min, import 10/min, read 120/min per client identity. Rejected
-with **429 + `Retry-After`**.
-
-**Known limit, documented in the code:** an in-memory counter is correct for
-a single server but wrong on serverless (per-instance counters). The
-production path is a shared store with an atomic increment — Upstash Redis
-(`@upstash/ratelimit`, sliding window) is the standard for Next.js. The
-module keeps the same interface so the swap is one file: replace
-`checkRateLimit` and keep every call site unchanged.
+Postgres atomic counters (`src/lib/rate-limit.ts`, table
+`rate_limit_counters`, v2.9; `window_start` is BIGINT since the
+v2.9.1 hotfix): one `INSERT … ON CONFLICT … RETURNING` statement
+claims the window, so the check is a single atomic step, not three
+statements. Booking 20/min, check-in 60/min, import 10/min, read
+120/min, auth 10/min, authEvent 5/min per client identity.
+Rejected with **429 + `Retry-After`**. Abuse-sensitive presets
+(booking / check-in / auth / authEvent) are fail-closed when the
+database is unreachable; import / read fall back to a per-instance
+in-memory limiter so the public site stays readable during an
+outage. The old `rate_limit_hits` table is deliberately kept (backup
+compatibility) but no longer drives limiting.
 
 ### 4. RTL layout
 
@@ -527,28 +541,30 @@ built-in `node:sqlite`** (no ORM). The pivot is deliberate, not silent:
   swapping the store for Postgres later is a contained change — the
   booking engine's conditional-UPDATE pattern maps 1:1 to Postgres.
 
-**Postgres swap — done and pushed (Phase 2, 2 December 2026; commit `93e9b60b` on main; deploy blocked — first `create_deployment` refused with HTTP 429, "GitHub API rate limit exceeded", retry per `DEPLOY.md`):**
-production now runs on raw **`pg`** (no ORM, no Prisma — Prisma still
-cannot install here, and raw `pg` needs no native downloads). The store
-is chosen by environment: `DATABASE_URL` set → Postgres (Neon pooled
-endpoint, pool max 5); unset → `node:sqlite` local dev, exactly as
+**Postgres — shipped and live (Phase 2, 2 December 2026; async
+rewrite v2.10, 3 December 2026):** production runs on raw **`pg`**
+(no ORM, no Prisma — Prisma still cannot install here, and raw `pg`
+needs no native downloads). The store is chosen by environment:
+`DATABASE_URL` set → Postgres (Neon pooled endpoint, pool max 2 per
+serverless instance); unset → `node:sqlite` local dev, exactly as
 before. The dialect translation lives in the adapter
-(`src/lib/db.ts` + `src/lib/pg-bridge.ts`): `?` → `$1, $2…`,
-`INSERT OR IGNORE` → `ON CONFLICT DO NOTHING`, `BEGIN IMMEDIATE` →
-`BEGIN` on a checked-out pool client. The service layer is untouched
-(except `events.ts`, which gained an optional fixed `id` for the demo
+(`src/lib/db.ts`): `?` → `$1, $2…`, `INSERT OR IGNORE` →
+`ON CONFLICT DO NOTHING`, `BEGIN IMMEDIATE` → `BEGIN` on a
+checked-out pool client. The service layer is untouched (except
+`events.ts`, which gained an optional fixed `id` for the demo
 seed). INTEGER 0/1 columns are kept for booleans on both stores, so
 params and reads behave identically; `pg.types.setTypeParser(20,
-parseInt)` keeps `COUNT(*)` a number. One wrinkle, documented in
-`pg-bridge.ts`: `pg` is async-only while the service layer is
-synchronous, so the adapter runs queries in a worker thread and blocks
-on `Atomics.wait` — one instance serves requests serially while waiting
-on the database, a fair trade at demo scale, not a design to scale.
-First boot on an empty production database seeds the Meridian Labs demo
-event with a fixed id (`DEMO_EVENT_ID`); `POST /api/demo/reset` restores
-it (Vercel Cron daily at 02:00 UTC + a "Reset demo" button on the demo
-dashboard, both host-secret or `CRON_SECRET` gated). Verified with 19
-new `tests/postgres.test.ts` tests on `pg-mem` — see "Tests" below.
+parseInt)` keeps `COUNT(*)` a number. The first async implementation
+used a sync bridge (`src/lib/pg-bridge.ts`, worker thread +
+`Atomics.wait` — one instance served requests serially while waiting
+on the database); v2.10 replaced it with a full async rewrite, the
+bridge was deleted, and concurrent requests now run concurrent
+queries on different pooled connections. First boot on an empty
+production database seeds the Meridian Labs demo event with a fixed
+id (`DEMO_EVENT_ID`); `POST /api/demo/reset` restores it (Vercel
+Cron daily at 02:00 UTC + a "Reset demo" button on the demo
+dashboard, both host-secret or `CRON_SECRET` gated). Verified with
+`tests/postgres.test.ts` on `pg-mem` — see "Tests" below.
 **Live verification against real Neon is DONE (2 December 2026): the
 site is live at https://seat-invitation.vercel.app — see
 `REPORT.md` §v2.1 for the full live end-to-end check (create event →
@@ -582,8 +598,9 @@ the first booking. A custom venue is a real venue row (`layout_json`
 storage, 10 GB transfer/month), but no Blob store exists on the
 project yet, so the plan's DB fallback ships and the Blob switch is
 one file (`src/lib/photo-storage.ts`). The "Saved halls" picker entry
-from this round was removed in v2.4 (the halls are hidden until host
-accounts exist). See `REPORT.md` §v2.3.
+from this round was removed in v2.4 (the halls are hidden from the
+picker; see §v2.4 — host accounts have since shipped in v2.11, but
+the picker still shows built-ins only). See `REPORT.md` §v2.3.
 
 **v2.4 — Shady's live-test fix round (2 December 2026):** Shady tested
 the live site himself and ranked 8 issues — all fixed. (1) **Party
@@ -597,8 +614,11 @@ after creation the host-link panel (with a bold "shown once" warning)
 is a success screen at the top of the page, not the bottom of the
 form. (4) **Saved halls hidden (reverses the v2.3 decision):** custom
 venues no longer appear in the picker for anyone — reachable only via
-Duplicate until host accounts exist; the v2.3.1 startup cleanup stays
-as a safety net. **v2.4.1 correction:** the first v2.4 fix only
+Duplicate; the v2.3.1 startup cleanup stays
+as a safety net. (The v2.4 wording said "until host accounts exist";
+host accounts have since shipped in v2.11, but the picker still
+shows built-ins only — re-enabling saved halls is a future
+decision, not done.) **v2.4.1 correction:** the first v2.4 fix only
 removed the "Saved halls" section — the live proof caught the custom
 hall still rendering as a selectable card in the main picker (and its
 name in the page payload). The picker list is now built-ins only,
@@ -699,11 +719,11 @@ src/
     db.ts        store adapter: node:sqlite locally, raw pg on Postgres
                  (DATABASE_URL); same .prepare/.exec surface, dialect
                  translation, BEGIN IMMEDIATE → BEGIN transactions,
-                 legacy hall-layout repair (v1.1) + v1.2 column migration
-    pg-bridge.ts sync bridge to the async pg driver (worker thread +
-                 Atomics.wait) + pg-mem test wiring (Phase 2)
+                 versioned migrations via src/lib/migrations.ts (v2.9)
     demo.ts      demo seed on first boot + demo reset (fixed DEMO_EVENT_ID)
-    instrumentation.ts  register(): seeds the demo on production boot
+    instrumentation.ts  register(): no database writes (v2.9)
+    migrations.ts  versioned migrations + schema_migrations + checksums
+                 + advisory lock (v2.9, v2.14.1)
     layout.ts    hall layout: round + cinema shapes + geometry + checkLayout (v1.1/v1.2)
     host-auth.ts host secret: 256-bit random, hash-only storage, verify (v1.2)
     host-client.ts  tab-scoped secret storage + ?host= on host API calls (v1.2)
@@ -724,16 +744,20 @@ scripts/
   verify-screens.ts  `npm run verify:screens` — screenshots + map checks (v1.1/v1.2)
 tests/               vitest: booking, check-in, parser, security, layout,
                      repair, cinema layout, host auth, settings, duplicate,
-                     calendar, meal repair, postgres (pg-mem, Phase 2),
-                     instrumentation + bridge cold-start (v2.1),
-                     custom venue parser/generator/service/routes (v2.3),
-                     party size, event stats, tombstones (v2.4),
-                     picker list built-ins only (v2.4.1),
+                     calendar, meal repair, postgres (pg-mem),
+                     delete event, demo explore, custom venue parser/generator/service/routes + pg-mem,
+                     party size, event stats, tombstones,
                      v2.5 booking/calendar/check-in/custom-venue/
                      guests/parser/venue-change + cleanup on pg-mem
                      v2.6 recovery/deputy/door/guest-change/hall-types
                      v2.7 error codes, audit, seating rules, control
-                     dial, generator, backup (588 tests)
+                     dial, generator, backup
+                     v2.9–v2.11 migrations, rate limiting, host accounts,
+                     async data layer; v2.12 frontend splits + VIP flag
+                     v2.13–v2.16.2 hardening: event-list privacy,
+                     migration lock, cross-event FKs, guest-row lock,
+                     atomic event creation, CSV injection (852 passed,
+                     4 skipped, 92 files)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -741,7 +765,7 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 588 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem, party size, event stats, tombstones, cleanup cutoff on pg-mem, v2.5 booking/calendar/check-in/custom-venue/guests/parser/venue-change, v2.6 recovery/deputy/door/guest-change/hall-types, v2.7 error codes/audit/seating rules/control dial/generator/backup)
+npm test                # vitest — 852 passed, 4 skipped, 92 files (v2.16.2; booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem, party size, event stats, tombstones, v2.5 booking/calendar/check-in/custom-venue/guests/parser/venue-change, v2.6 recovery/deputy/door/guest-change/hall-types, v2.7 error codes/audit/seating rules/control dial/generator/backup, v2.9–v2.11 migrations/rate limiting/host accounts/async data layer, v2.12 frontend splits + VIP flag, v2.13–v2.16.2 hardening: event-list privacy, migration lock, cross-event FKs, guest-row lock, atomic event creation, CSV injection)
 npm run db:backup     # logical JSON backup of every table (with checksum)
 npm run db:restore    # restore a backup into a scratch database (verifies counts + checksum)
 npm run load:test      # booking-path load test, built-in fetch only — LOCAL production build only, never the live site
@@ -749,48 +773,34 @@ npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winn
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```
 
-## Production path: Postgres via raw pg (done — live on Vercel)
+## Production path: Postgres via raw pg (live on Vercel since 2 December 2026)
 
-The swap is implemented (Phase 2, 2 December 2026) and tested with
-`pg-mem`; it has NOT been deployed or verified against real Neon yet.
-To go live:
+Live at https://seat-invitation.vercel.app (git auto-deploy from
+`main`; see `DEPLOYMENT.md`). The swap is implemented (Phase 2,
+2 December 2026), rewritten async in v2.10, and verified against
+real Neon — create event → import guest → hold → confirm + meal →
+QR check-in, second scan shows entry time, demo reset 401 without
+credentials (REPORT.md §v2.1; re-verified per round since).
 
-1. Push to GitHub, link the repo to the Vercel project, and make sure
-   `DATABASE_URL` (production, from Neon) is set — it is already
-   injected by the Neon integration. Do NOT set it locally.
-2. Disable Vercel Authentication / deployment protection so the demo
-   is public.
-3. Deploy; the first boot seeds the Meridian Labs demo event
-   automatically (fixed id, so the demo URL is stable).
-4. **Verify LIVE on the real URL** — create an event, import a guest,
-   book a seat as a guest, check in at the door. Not localhost. In
-   particular, verify `listEvents` and `suggestSeating` live: both use
-   `alias.*` selects that are valid Postgres but pg-mem 3.0.14 cannot
-   parse, so they were not exercised on the pg path in tests.
-5. Confirm the demo reset works (daily Vercel Cron at 02:00 UTC +
-   manual button on the demo dashboard).
-
-What the swap is:
+What the production path is:
 
 - `src/lib/db.ts` — env-based store selection (`DATABASE_URL` →
-  Postgres via `pg` Pool, max 5; unset → `node:sqlite`); the same
-  `.prepare(sql)` / `.exec(sql)` surface for all 79 call sites; dialect
-  translation inside `prepare()`; `migrateColumns` reads
-  `information_schema.columns` on Postgres (no PRAGMA there).
-- `src/lib/pg-bridge.ts` — the sync bridge to async `pg` (worker
-  thread + `Atomics.wait`, see the header comment for the trade-off).
+  Postgres via `pg` Pool, max 2 per serverless instance; unset →
+  `node:sqlite`); the same `.prepare(sql)` / `.exec(sql)` surface
+  for all call sites; dialect translation inside `prepare()`;
+  schema comes from versioned migrations (`migrations/`,
+  `src/lib/migrations.ts`), never from the request path.
 - `src/lib/demo.ts` + `src/instrumentation.ts` — seed on first boot
   (empty events table only), reset to pristine.
 - `src/app/api/demo/reset/route.ts` + `vercel.json` — daily cron
-  `0 2 * * *`, gated by `CRON_SECRET` (auto-provisioned by Vercel) or
-  the demo event's host secret; 401 otherwise.
+  `0 2 * * *`, gated by `CRON_SECRET` (set on the Vercel project,
+  production, encrypted) or the demo event's host secret; 401
+  otherwise.
 
-Still to do later (not part of the swap):
+Still polling, by decision:
 
-- Replace the 3-second polling with Supabase Realtime channels on the
-  `seats`/`guests` tables.
-- Replace the in-memory rate limiter with Upstash Redis
-  (`@upstash/ratelimit`, sliding window) — same `isRateLimited` interface.
+- The 3-second polling stays instead of Supabase Realtime channels
+  on the `seats`/`guests` tables.
 - Prisma is still NOT used anywhere: its engine download is blocked by
   this environment's egress proxy, and raw `pg` covers the production
   path with no native downloads.
@@ -811,9 +821,12 @@ Still to do later (not part of the swap):
 - **Keep-apart rules** in suggestions — v1 does fill-emptiest-tables +
   keep-families-together; keep-apart and accessibility rules are a later
   step.
-- **Host authentication / multi-host accounts** — v1 is single-host local.
-  Per-event data isolation is enforced in the service layer; real auth
-  (Supabase Auth + RLS) belongs with the production path above.
+- **Host authentication / multi-host accounts** — shipped in v2.11:
+  optional hand-rolled DB sessions (scrypt passwords, opaque
+  sessions, httpOnly cookie, double-submit CSRF, RBAC). Accounts are
+  additive: claiming an event never retires its secret link,
+  recovery code or deputy. Per-event secret links remain the
+  claim mechanism and the fallback for unclaimed events.
 
 ## What could not be verified
 
@@ -822,6 +835,8 @@ Still to do later (not part of the swap):
   needs a real device to confirm.
 - **A real phone on mid-range hardware** — the map and flows were verified
   over HTTP and in the build, not on a physical device.
-- **Supabase/Postgres behaviour** — the production path is documented from
-  the researched patterns, not from a live Supabase project (none exists
-  on this surface).
+- **Supabase/Postgres behaviour** — the production path now runs on
+  real Neon (Postgres via raw `pg`), verified live end to end
+  (REPORT.md §v2.1 and per-round live checks since). No Supabase
+  project exists and none is planned; the "researched patterns"
+  wording above applied to the pre-live swap only.

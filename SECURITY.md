@@ -1,10 +1,8 @@
 # Security
 
-**Current state:** v2.7. This file states what is protected, how, and
+**Current state:** v2.16.2. This file states what is protected, how, and
 what is still open — it does not claim what it cannot prove. For the
-architecture decisions behind these controls, see `ARCHITECTURE.md`;
-for the auth proposal awaiting approval, see
-`~/workspace/research_notes/architecture-round-20261203/proposals/host-accounts-auth.md`.
+architecture decisions behind these controls, see `ARCHITECTURE.md`.
 
 ## Threat model (who we protect against)
 
@@ -29,7 +27,15 @@ Out of scope for this file: the hosting platform's own security
 | Entry code | Unguessable, unique per guest, event-scoped; the door page rejects other events' codes. The entry code IS the door credential (no host secret on the door device, by design — the offline outbox carries none). | `tests/checkin.test.ts` |
 | Booking atomicity | Conditional UPDATEs + UNIQUE(`bookings.seat_id`); 24 parallel processes → exactly 1 winner. | `npm run test:concurrency` |
 | Input validation | zod on every mutation body; `sanitize.ts` strips markup; every SQL query is parameterised. | `tests/validation.test.ts`, `tests/injection.test.ts` (SQL injection impossible — proven by test) |
-| Rate limiting | Shared DB counters; booking 20/min, check-in 60/min, import 10/min; 429 + `Retry-After`. | Live probe (v2.5): exactly 60 then 429 |
+| Host accounts | Optional, additive (v2.11): email + scrypt password, opaque DB sessions (30-day, sliding), httpOnly `si_session` cookie + double-submit CSRF, RBAC matrix (`EVENT_PERMISSIONS`). Claiming never retires the secret link, recovery code or deputy. Password reset via the no-email bridge (documented as weaker). | `tests/host-accounts.test.ts`, `tests/auth-matrix.test.ts` |
+| Rate limiting | Postgres atomic counters (`rate_limit_counters`, one `INSERT … ON CONFLICT … RETURNING` claim per check, v2.9; BIGINT `window_start` since v2.9.1); booking 20/min, check-in 60/min, import 10/min, read 120/min, auth 10/min, authEvent 5/min; 429 + `Retry-After`. Abuse-sensitive presets fail closed on DB outage; import/read fall back to in-memory. | `tests/rate-limit-v28.test.ts`, `tests/rate-limit-spoof.test.ts` |
+| Event-list privacy | Anonymous callers see the demo event only (v2.13); a signed-in account sees the demo + the events it owns; a dead session cookie is treated as anonymous, never an error. | `tests/event-list-privacy.test.ts` |
+| Booking race | Guest-row lock (`SELECT … FOR UPDATE` on Postgres, v2.15): party size + status are re-read inside the transaction, so a decline that just committed is never missed and a party count is never read stale. | `tests/booking-party-race.test.ts` |
+| Atomic event creation | Event + venue + seats + host secret + recovery code are created in one transaction (v2.16); a failed account claim answers 201 with the secret + `claimed: false` + warning, never a bare 500. | `tests/event-creation-atomicity.test.ts` |
+| CSV export | Formula-leading cells are neutralised OWASP-style (single-quote prefix; `+`/numbers/phones preserved, v2.16.2), so a guest name can never run as a formula when the host opens the export. | `tests/csv-injection.test.ts` |
+| Referrer-Policy | `no-referrer` on every response (v2.15.1): the dashboard URL itself is a credential (`?host=`), and no referrer may leak it to another origin. | `tests/host-secret-url-leak.test.ts` |
+| Log redaction | Host secrets / tokens in logged URLs and messages are replaced with `[REDACTED]` before the log line is written (v2.15.2) — a backstop, not a licence to log secrets. | `tests/log-redaction.test.ts` |
+| Migration lock | Concurrent migration runs serialise on a Postgres advisory lock (`pg_advisory_xact_lock`, v2.14.1); cross-event FK constraints (migration 010, v2.14) make a cross-event booking structurally impossible. | `tests/migration-lock.test.ts`, `tests/migrations.test.ts` |
 | Audit trail | `audit_log` for sensitive ops (secret regeneration, recovery use, deputy create/revoke, event delete, settings changes, deadline moves, door-PIN changes, demo reset); host-readable per event. | `tests/audit.test.ts` |
 | Tombstones | Deleted events/guests answer 410 with a reason, not a silent 404 — and a deleted event's old links cannot be reused to probe. | `tests/tombstone.test.ts`, `tests/delete-event.test.ts` |
 | Demo isolation | The demo event is the only public explore target; `DEMO_EVENT_ID` is the only id with explore-mode access. | `tests/demo-explore.test.ts` |
@@ -37,28 +43,34 @@ Out of scope for this file: the hosting platform's own security
 
 ## What is NOT yet protected (open, by decision)
 
-- **No host accounts yet.** Access is per-event secret links: anyone
-  who HAS a link can manage that event, and a forwarded link forwards
-  the authority. The dashboard says so in plain language. Accounts +
-  sessions + RBAC + CSRF are proposal 2 — awaiting Shady's approval.
-  Until then, the mitigations are: recovery code, deputy, audit
-  trail, and secret regeneration.
-- **No CSRF protection on cookie-auth mutations** — there is no
-  cookie auth yet (the secret travels in the URL query string), so
-  there is nothing to forge against. CSRF arrives with accounts.
-- **Rate-limit gaps (audited 2026-12-03):** no `auth` preset
-  (recovery/host-secret guessing is limited only by the borrowed
-  `booking`/`import` buckets), no rate limit on GET routes, the
-  check is three statements (off by 1–2 at the boundary), and the
-  in-memory fallback fails open per instance during a DB outage.
-  Proposal 3 (Postgres atomic counters) fixes these — awaiting
-  approval.
+- **Secret links still forward authority.** Host accounts shipped
+  (v2.11, optional and additive), but an unclaimed event is still
+  managed by its per-event secret link: anyone who HAS the link can
+  manage that event, and a forwarded link forwards the authority.
+  The dashboard says so in plain language. The mitigations are:
+  recovery code, deputy, audit trail, and secret regeneration.
+  Claiming the event to an account moves management behind the
+  session cookie.
+- **CSRF protection covers cookie-auth mutations only** (double-submit,
+  v2.11). Secret-link auth travels in the URL query string, so there
+  is nothing to forge against there — and nothing to protect either.
+- **Rate-limit residuals (audited 2026-12-03, fixed v2.9):** the auth
+  + authEvent presets now exist, GET routes are limited by the read
+  preset (120/min), and the check is a single atomic statement — the
+  old three-statement off-by-1–2 gap is gone. What remains by design:
+  import/read fall back to a per-instance in-memory limiter during a
+  DB outage (fail-open, so the public site stays readable), and
+  per-IP exactness cannot be proven from this VM (the egress
+  rotates source IPs) — event/account-scoped buckets are the
+  live-provable ones.
 - **No monitoring/alerting vendor.** Structured logs only; Sentry is
   not wired (no account/DSN — see `ARCHITECTURE.md`).
 - **Secrets in URLs.** The host secret travels in `?host=` — it can
   leak in referrers, logs and screenshots. This is the known cost of
-  the capability-link model; accounts (proposal 2) move it into an
-  `httpOnly` cookie.
+  the capability-link model; accounts (v2.11) move it into an
+  `httpOnly` cookie, and `Referrer-Policy: no-referrer` (v2.15.1)
+  plus log redaction (v2.15.2) are the backstops for links that
+  still carry it.
 
 ## Rules for anyone changing this code
 

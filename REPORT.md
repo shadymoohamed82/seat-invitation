@@ -5936,3 +5936,439 @@ guest-card-ar 211 kB; dashboard-ar 512 kB @1280 / 594 kB @390.
   all open-decision lists. Pricing/business and film/marketing are
   deferred to the very end, after the software is finished and
   verified.
+
+## Wave 5 — Hardening round (3 December 2026, evening)
+
+Shady sent a long static review of the core files (backend, DB, auth,
+tests, deploy) — a verify-then-fix task list, explicitly NOT proof
+every point is a production bug. The coordinator (Muse) owned the
+round end to end: fanned out to workers with disjoint files, verified
+each worker's work itself (diff vs remote sync base, its tests + tsc +
+build), pushed via snapshot-push in small commits, verified live, and
+wrote this record. Execution order per the review: privacy GET
+/api/events → booking concurrency → API errors + TLS → backup/restore
++ migrations lock → FK constraints → CSV + IP → docs cleanup LAST.
+Migrations: next number was 010 (007 VIP flag, 008, 009 used; 006
+stays reserved for the `rate_limit_hits` drop). New migrations only,
+never edit applied ones. Head at round start: `0d792a5a` (v2.12.2, CI
+run #19 green).
+
+Round incidents (process, not product): a daemon restart
+(2026-12-03 ~18:39 UTC) killed Worker C (DB/ops) mid-round and wiped
+the local Postgres install — Worker C2 replaced C, and the
+coordinator reinstalled PG 16.15 from apt afterwards. `/tmp` is a
+512 MB tmpfs that fills with `seat-test-*` temp DBs from repeated
+suite runs (hit 73–100%, caused ENOSPC failures); workers cleaned
+only dirs older than 10–15 min, and verifications run with
+`TMPDIR=/home/hatch/tmp-verify` (C2 used `/home/hatch/tmp-w5c2`).
+Local PG serves the Ubuntu snakeoil self-signed cert — local runs
+use `PG_SSL_VERIFY=0`, never for Neon/production. Local PG quirk
+(from Wave 4): the app pool forces SSL, Postgres does no SSL over a
+Unix socket, local PG testing needs TCP 127.0.0.1.
+
+## v2.13 — P0-1: GET /api/events privacy (3 December 2026)
+
+Worker A. The review's highest item, verified in code AND live
+before the fix: `GET /api/events` called `listEvents()` with no auth
+check and returned every event — the demo + Shady's event + 2 foreign
+events. Fix (`src/app/api/events/route.ts` GET + `src/lib/events.ts`):
+the listing is now scoped, enforced in SQL (`listVisibleEvents`):
+anonymous sees the demo only; a signed-in account sees the demo +
+its own events; secret-link events are visible to no one in the list;
+`?host=` is deliberately not read. `resolveAccountSession` is used,
+not `requireAccount` (which 401s with no session — anonymous must
+still get the demo 200). `listEvents()` internals were refactored
+(correlated subquery → two queries joined in code; pg-mem cannot
+resolve the outer table in a correlated subquery). Tests 5/5 (failed
+first on old code), full suite 748/748 (76 files), tsc clean, build
+green. The home page needed no change (renders only the demo hero).
+**Live proof:** deployment READY; anonymous `/api/events` returns
+only the Meridian Labs demo; no `doorPin` key. Worker A flagged a
+second exposure in the same pass: `GET /api/checkin/events` (door
+picker) also listed all upcoming events — fixed as v2.13.5 below.
+Commit `b9bcd1c3`.
+
+## v2.13.1 — P1-7: handleError stops leaking internal messages (3 December 2026)
+
+Worker D (security). `handleError` (`src/lib/api.ts`) returned a plain
+Error's raw message to the client as 400 — DB/constraint details
+could leak, and a 400 mislabelled an internal failure. Fix: an
+allowlist (`KNOWN_PLAIN_ERRORS` exact strings + anchored patterns);
+only known domain errors keep their message/code/status; everything
+else → 500 `INTERNAL_ERROR` with the registry's generic text, details
+only to the structured log. Fail-before 6/10 failed; D's 3 test files
+24/24 pass after. Commit `dbbd5bd9`.
+
+## v2.13.2 — P2-13: rate limiting trusts only Vercel-written headers (3 December 2026)
+
+Worker D. Rate limiting took the first `X-Forwarded-For` value —
+spoofable by any client. Fix (`src/lib/rate-limit.ts`, `src/lib/api.ts`):
+trust only Vercel-written headers (`x-vercel-forwarded-for` →
+`x-real-ip` → `x-forwarded-for` only when the `VERCEL` env is set);
+a bare client `X-Forwarded-For` is ignored → shared "unknown" bucket
+(fail-safe); single-IP-literal validation. The fixed window is
+ACCEPTED (boundary burst is the accepted trade for exactness; the
+hole was identity, not the window) — sliding-window/token-bucket
+stays out of scope. Fail-before 7/9 failed; 24/24 pass after (with
+D's other files). Commit `4d7ff858`.
+
+## v2.13.3 — P1-4: Postgres TLS verification on (3 December 2026)
+
+Worker D. `createPgPool` (`src/lib/db.ts`) used
+`ssl { rejectUnauthorized: false }` (verified, line 367). Fix: verify
+by default (`rejectUnauthorized: true`, system CA store — Neon's
+recommended verify-full); `stripPgTlsUrlParams()` removes
+`sslmode`/`sslcert`/`sslkey`/`sslrootcert`/`channel_binding` from the
+connection string (pg ignores the `ssl` object when the URL carries
+sslmode); `PG_SSL_VERIFY=0` emergency rollback with a loud warning;
+`opts.ssl` merges over the verified default. Evidence limits, stated
+honestly: the Neon handshake from this VM is BLOCKED by the egress
+proxy (openssl s_client returns "wrong version number"; a raw
+Postgres SSLRequest gets the proxy's plaintext denial), so it was
+proven in a safe environment on real local PG 16 + TLS + custom CA
+(verified connects, wrong CA/hostname rejected, old code accepted
+either). **Live TLS probe PASSED:** deployment `bd8f685f` READY; home
+200, /door 200, `/api/events` returns the demo from Neon — the
+production pool connected WITH certificate verification (a failure
+would 500 every DB route). Fail-before 3/5 failed. Commit `bd8f685f`.
+
+## v2.13.4 — hookTimeout 60s for pg-mem setup (3 December 2026)
+
+Coordinator fix. pg-mem setup takes ~10.5s vs vitest's 10s default
+`hookTimeout`, timing out both privacy test files' `beforeAll` under
+full-suite load. Added `hookTimeout: 60_000` to `vitest.config.ts`;
+both privacy files pass 14/14 together. Commit `e9477ba9`.
+
+## v2.13.5 — Door-picker privacy (3 December 2026)
+
+Worker A2. `GET /api/checkin/events` now serves the scoped P0-1
+rule: anonymous → demo only; signed-in → demo + own;
+`?event=<id>` returns that ONE event — the id IS the credential, same
+model as the entry code and `GET /api/events/[id]`, no enumeration;
+past events never listed; `?host=` never read. 9/9 tests (failed
+first), no page changes needed. **Live proof:** deployment READY;
+anonymous bare `/api/checkin/events` returns demo only;
+`?event=demo-…` returns the demo; `/api/events` still demo-only;
+home 200. **Known trade-off, accepted deliberately:** a door team
+arriving without the host's event link lands on the demo and real
+scans fail until the host shares the link; cross-event codes are
+still refused by the scan endpoint, so nothing can be mis-filed.
+Alternative (empty list + "use the event link" guidance) is a
+one-line change if Shady prefers it. Commit `191f2478`.
+
+## v2.14 — P1-9: cross-event FK constraints, migration 010 (3 December 2026)
+
+Worker C2 (replacement for Worker C, killed by the daemon restart —
+see Wave 5 notes). Relations that relied on app logic, not DB
+constraints (seat→table of the same event,
+`booked_by_guest_id`→guest of the same event), now have composite
+FK/unique constraints via NEW migration `010-cross-event-constraints.sql`
+only — no applied migration edited. C2 also fixed the 2
+`tests/migrations.test.ts` failures (test-side only — SQLite's
+`ALTER TABLE RENAME` rewrites stored CREATE TABLE text
+double-quoted; added a `dequoteSql` normalizer + `stripExtras` index
+handling; migration 010 needed no edit) — 19/19. Pre-flight queries
+all 0 on a representative pre-010 DB; 0 bookings with NULL `event_id`
+after applying; delete flows 64/64; `cross-event-fk` 12/12. **Live:**
+Neon migrated cleanly on deploy; app serving. **NOT done, as
+instructed:** the `seats.booked_by`/`held_by` gap stays as 010's
+documented follow-up — it needs delete-order changes in `events.ts`/
+`demo.ts`, owned by no one this round (a DEFERRABLE FK would work
+but pg-mem cannot parse DEFERRABLE). C2 decision flagged: the real-PG
+010-upgrade test needs
+`NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ssl-cert-snakeoil.pem` on the
+vitest process because `openDb()`/`migrateDatabase()` take no CA
+option; left as documented with a fail-fast guard (`db.ts` out of
+scope for C2). A pre-existing scratch DB `w5c_probe` on the local
+cluster was left alone (not C2's; likely the original Worker C's).
+Commit `ca2a720b`.
+
+## v2.14.1 — P1-10: migration runner lock (3 December 2026)
+
+Worker C2. `migrations.ts` had no DB-level lock against two
+concurrent deploy/migrate runs. Fix: advisory lock per migration
+(`pg_advisory_xact_lock`, 30s `lock_timeout`) + re-read inside the
+transaction; SQLite via BEGIN IMMEDIATE. Verified on REAL Postgres:
+4/4 (snapshot never tears, two `db:migrate` processes race a fresh DB
+and record each version exactly once, cross-event writes rejected,
+010 upgrade backfills correctly). C2 also fixed the tsc error the
+original Worker C left in `migrations.ts:474`
+(`report[outcome].push` — TS narrows `outcome` to `never` because the
+assignment is inside a callback; the transaction callback now RETURNS
+the outcome) — tsc clean. Commit `e69402a9`.
+
+## v2.14.2 — P1-5/P1-6: backup covers all tables, snapshot dump (3 December 2026)
+
+Worker C2. P1-5: `BACKUP_TABLES` is exactly the 19 product tables
+(`host_accounts`, `host_sessions`, `rate_limit_counters` added;
+`schema_migrations` deliberately excluded as regenerated;
+`rate_limit_counters_new` transient). **Restored sessions are VALID**
+(the same raw token verifies until `expires_at`; restoring an old
+backup re-activates sessions revoked after the backup — correct
+disaster-recovery semantics, treat backup files like DB copies); old
+16-table files still restore (owner cleared with a note). P1-6:
+`dumpDatabase()` runs in ONE transaction (BEGIN IMMEDIATE on SQLite,
+REPEATABLE READ on Postgres; pg-mem skip only) — a backup can no
+longer span different moments. C/C2's full suite at this point: 822
+passed, 4 skipped (86 files; realpg-wave5's 4 skip without
+`SEAT_REAL_PG_URL` by design); coordinator verified C/C2's targeted
+files 46/46 + tsc clean, and a full suite 822 passed / 4 skipped / 0
+failures (87 files). Commit `59310177`.
+
+## v2.15 — P0-2 + P0-3: booking concurrency, guest-row lock (3 December 2026)
+
+Worker B. Two races the 24→1 test could not see (it proves same-seat
+contention only): (P0-2) two concurrent holds for the SAME guest
+(`partySize=1`) on DIFFERENT seats could both read the same
+booked-count and both succeed; (P0-3) hold/confirm vs decline — guest
+status checks happened before the transaction in some paths. Fix
+(only `src/lib/booking.ts`): serialize same-guest operations with a
+guest-row lock — `lockGuestRow` (`SELECT … FOR UPDATE` on Postgres,
+plain SELECT on SQLite where BEGIN IMMEDIATE already serializes) +
+`assertGuestCanBook` re-checked inside the transaction, in
+`holdSeat`, `confirmBooking`, `declineInvitation`. Decline wins by
+design. Lock order always guest-row first (no deadlock); different
+guests never block each other. Alternatives considered and rejected:
+atomic count-subquery (hold only), SERIALIZABLE (needs retry logic),
+`pg_advisory_xact_lock` (Postgres-only, less visible). **Proof —
+REAL Postgres 16.15, isolated scratch DBs**, script
+`scripts/pg-race-booking.ts` (separate processes, own pg Pools, 5
+scenarios). Pre-fix: party race FAIL (2 winners, guest held 2 seats);
+hold-decline FAIL (3/20 rounds end DECLINED with 1 seat still HELD);
+confirm-decline-vip proven by fault injection (temporary 500ms
+sleep, since removed): 9/30 rounds end CONFIRMED with 0 seats and 0
+bookings. Post-fix all pass. **Coordinator reproduced the race
+independently:** the daemon restart had wiped the local Postgres
+install, so the coordinator reinstalled PG 16.15 from apt, started
+the cluster, created a FRESH scratch DB
+`seat_invitation_pgrace_verify`, and ran the script: **ALL PASS** —
+party 10 workers → exactly 1 winner / 1 seat; hold-decline 20/20
+clean; confirm-decline 15/15; confirm-decline-vip 30/30;
+double-confirm 10/10 with exactly 1 booking each. Plus B's vitest
+files 40/40, build green, concurrency 24→1 still PASS (23 losers, 1
+booking). **Live:** deployment `b1e08890` READY; home 200, door 200,
+`/api/events` demo-only, no `doorPin`, reset 401, auth/me signed-out.
+**NOT done (flagged as follow-up):** `changeSeatAndMeal` /
+`assignSeatToGuest` / `unassignSeat` / `swapGuestSeats` still use the
+old pre-transaction check pattern — the same race shape remains
+there. Keep-apart / accessible-hold-back pre-checks in `holdSeat`
+stay outside the transaction. No `lock_timeout` on the row lock
+(accepted tradeoff, noted). Scratch DBs
+`seat_invitation_pgrace_b` / `_b2` remain on local PG with proof data
+only. Commit `b1e08890`.
+
+## v2.15.1 — P2-12: Referrer-Policy no-referrer (3 December 2026)
+
+Worker F. The host secret travels in `?host=` — the URL itself IS a
+credential, so without a `Referrer-Policy` the browser sends that full
+URL as the Referer on every navigation away from a host page,
+including same-origin navigations whose Referer lands in server
+access logs. Fix (`next.config.ts` only): `headers()` returning
+`Referrer-Policy: no-referrer` on `/:path*` (all pages + all API
+routes). `no-referrer`, not `strict-origin-when-cross-origin`: the
+latter still sends the full URL as Referer on same-origin
+navigations, and nothing in this codebase reads the Referer (no
+analytics, no CSRF-by-Referer), so suppressing it entirely costs
+nothing. F's audit (verified by the coordinator in the diff): real
+vectors are the URL itself, Referer leakage (now fixed), and
+Vercel/Next access logs (no code-side fix — only the exchange removes
+it). Already safe and proven by grep + tests: storage (SHA-256 hash
+only), logs (no request URLs logged), responses (raw secret only in
+intended once-only creation/regeneration responses), audit trail
+(role only), no analytics, zero redirects in `src`,
+`sessionStorage` only. The full one-time `?host=` → session/cookie
+exchange + address cleanup was delivered as a **design only, not
+implemented** — with a test matrix and the sharp edges named (old
+links must keep working; cookie scope per-event vs multi-event;
+CSRF required on cookie mutations; demo-reset flow redesign;
+strip-after-save ordering). Tests: new `tests/host-secret-url-leak.test.ts`
+3/3 (header test failed before / passes after; leak test across 6
+error paths; positive control — regeneration returns the new secret
+once, old link dies immediately). Coordinator verified: diff exactly
+the `headers()` addition; 3/3 pass; tsc clean; full suite consistent
+(825 passed, 4 skipped). **Live:** deployment `98fe120f` READY;
+`Referrer-Policy: no-referrer` present on both `/` and `/api/events`
+on the live site; home 200. Commit `98fe120f`.
+
+## v2.15.2 — P2-12 follow-up: log redaction backstop (3 December 2026)
+
+Coordinator. F's residual risk: `handleError` logs unknown error
+messages verbatim (`src/lib/api.ts`), so a future code path
+interpolating a secret into an error message would leak it into
+logs. Fix at the single funnel every log line passes through
+(`src/lib/logger.ts`): `logEvent` redacts credential-shaped
+substrings in `message` and in `meta` strings (recursive,
+depth-limited) — any `?host=`/`&host=` value, and any standalone
+43-char base64url token (host secrets, session tokens, CSRF tokens
+are all 32 random bytes rendered base64url). A longer base64url run
+(e.g. a 64-char SHA-256 hex hash) is deliberately NOT redacted —
+boundary lookarounds only match a standalone 43-char token. Tests:
+new `tests/log-redaction.test.ts` 5/5 — fail-before proven by
+temporarily reverting the `logEvent` redaction (4/5 fail, raw token
+in the captured log line; the boundary test passes either way, as
+designed); tsc clean. **Live:** deployment `c506efca` READY; home
+200; header present; `/api/events` demo-only; exact `doorPin` key
+absent (only the safe `doorPinSet: boolean`); reset 401. Commit
+`c506efca`.
+
+## v2.16 — P1-8: event creation atomic (3 December 2026)
+
+Worker E. `POST /api/events` created custom venue → event → host
+secret + recovery code → optional account claim as separate steps; a
+later failure could orphan a venue/event — and the claim-failure path
+returned 500 WITHOUT the host secret/link, so the event would exist
+with a secret nobody holds. Fix (`src/app/api/events/route.ts` POST
+only + `src/lib/events.ts` creation path): all deterministic
+validation extracted into `resolveEventCreation()`, which runs before
+any transaction opens (a bad venue/layout refuses with zero rows
+written); one `withTransaction` covers custom venue → event + tables
++ seats → host-secret hash → recovery hash (`createCustomVenue`
+joins the ambient transaction via `getDb()`; the event insert body
+was extracted into `insertEventRows(tx, …)` so it runs without
+opening a nested transaction — the data layer forbids nesting;
+`createEventWithHostSecret(input, { tx })` verifies `getDb()` returns
+that same tx, refusing loudly instead of silently splitting
+atomicity; without `{tx}` it opens its own transaction exactly as
+before — demo seed, duplicate, and all existing callers work
+unchanged). The account claim runs AFTER commit, deliberately: it is
+optional (the host link is the real access), and folding it in would
+roll back a good event on a claim failure. Any claim failure —
+`owned_by_other`/`no_event` outcome OR a throw — now answers **201
+with the event, hostSecret, recoveryCode, hostLink, `claimed:false`,
+and a `warning`**, never a bare 500; on a thrown claim error the
+route reconciles via `getEventOwnerAccountId` first (a claim whose
+UPDATE landed but whose audit write failed is correctly reported as
+claimed). No change to `claimEvent` itself — its conditional UPDATE
+was already atomic; the stranding bug was the route's 500. Tests:
+new `tests/event-creation-atomicity.test.ts` 11 (SQLite) +
+`tests/event-creation-atomicity-pg.test.ts` 3 (pg-mem — explicitly
+labelled pg-mem emulation, NOT real Postgres; per-stage failure
+injections are SQLite-only via triggers), 14/14 pass; fail-before
+verified by restoring the original `route.ts` + `events.ts` — **6
+failed, 8 passed** (the 6 are exactly the regressions: event-stage,
+secret-stage, recovery-stage, claim-stage at route level, plus
+secret- and recovery-stage at service level). Full suite at
+coordinator verification: 844 passed, 4 skipped (848); tsc clean.
+**Live:** deployment `173dc6f0` READY; home 200; header present;
+`/api/events` demo-only; exact `doorPin` key absent; reset 401.
+**NOT done:** no real-Postgres verification — a real-Neon check is
+still owed before promoting, same caveat as the other pg-mem files.
+Commit `173dc6f0`.
+
+## v2.16.1 — P1-8 follow-up: creation panel surfaces the failed-claim warning (3 December 2026)
+
+Coordinator. E's fix returns `claimed:false` + `warning`, but
+`NewEventForm.tsx` ignored both — the host would get the link and
+never see that the event was not saved to their account. Fix
+(`src/components/NewEventForm.tsx` + `src/lib/i18n.ts`): the `created`
+state gains `claimFailed: boolean`, set from `Boolean(data.warning)`
+(the route returns `warning` only when a signed-in account's claim
+failed, so signed-out hosts see no notice); the handover panel
+renders a burgundy notice under the title when `claimFailed`, using a
+new localized dict string `claimNotSavedWarning` (EN + AR) — the
+server's warning string is English-only, so only its PRESENCE is
+read, never its text (language-purity rule). Verification: tsc clean;
+language-purity + atomicity tests 24/24 (the new AR string passes
+purity); full suite 844 passed, 4 skipped (90 files passed, 1
+skipped) — unchanged count, as expected (no new tests). **Live:**
+deployment `09b7234c` READY; home 200; header present; `/api/events`
+demo-only; exact `doorPin` key absent; reset 401. Procedural note:
+the pre-push diff command ran from the wrong cwd and printed
+nothing, so the push went out before the diff check — verified
+immediately after instead, and both files on the remote at the new
+head are IDENTICAL to local. Commit `09b7234c`.
+
+## v2.16.2 — P2-11: CSV formula injection neutralised (3 December 2026)
+
+Worker G. `buildGuestCsv` (`src/lib/events.ts`) escaped quotes and
+commas but did nothing about CSV formula injection: a guest name or
+note starting with `=`, `+`, `-`, `@` was written verbatim into the
+host's export, and Excel/Sheets execute such a cell as a formula on
+open. Proven pre-fix: a guest named `=2+5` exported as a raw
+first-column cell, and `=cmd|' /C calc'!A0` likewise. Severity P2 —
+medium: exploitable only by a guest (or anyone who can get a
+name/note into the list) against the host who opens the export; no
+server-side execution. Input cleaning does NOT strip a leading `=`,
+so the payload survives the normal write path. Fix (only inside
+`buildGuestCsv`): OWASP cheat-sheet defence — prepend a single quote
+(`'`) to formula-leading cells (hidden on display in Excel/Sheets/
+LibreOffice, so the host sees the value exactly as typed and nothing
+executes), applied BEFORE quoting so a dangerous cell that also holds
+a comma/quote/newline gets both defences. Triggers: `=`, `@`, `|`,
+`%` unconditionally; `+`/`-` conditionally — neutralised UNLESS the
+rest of the cell is a plain number/phone (digits, spaces, dashes,
+parens, dots), because phone numbers legitimately start with `+`
+(`+201001234567`) and a bare signed number evaluates to itself; the
+pinned phone expectation in `tests/guests-v25.test.ts` is preserved.
+Detection strips leading whitespace/BOM first; the `'` is prepended
+at the very start of the cell. `\r` now also forces quoting (a bare
+CR inside an unquoted cell is a row break to a spreadsheet). Tests:
+new `tests/csv-injection.test.ts` 8/8 — fail-before 4 failed / 4
+passed (the 4 failures exactly the formula-name, formula-note,
+leading-whitespace, and CR-quoting tests); existing
+`tests/guests-v25.test.ts` 6/6 pass. Coordinator verified: diff
+confined to `buildGuestCsv`; 14/14 pass (both files); tsc clean; full
+suite 852 passed, 4 skipped (91 files passed, 1 skipped) — matches
+G's claim exactly. **Live:** deployment `dpl_kMriPG3Zx5HN7x5VoPtSpttFarmb`
+READY; home 200; header present; `/api/events` demo-only; exact
+`doorPin` key absent; reset 401. **Follow-ups (not actioned):** BOM
+decision — without a UTF-8 BOM, Excel on Windows can render Arabic
+guest names as mojibake; adding `\uFEFF` would fix that but changes
+the first line and needs the header assertion in
+`tests/guests-v25.test.ts` updated (needs a decision, bundle with a
+follow-up that owns that test). Residual risk, accepted: a
+`+<digits>` / `-<digits>` cell still evaluates in Excel to the number
+itself (the `+` is dropped on display) — no command execution is
+possible from digits alone. Not verified in a real spreadsheet —
+neutralisation is verified at CSV-text level (the standard OWASP
+guarantee); a quick manual open by Shady would close that last gap.
+Commit `dcf39958`.
+
+## v2.16.3 — P2-14: docs describe the current state (3 December 2026)
+
+Docs Worker (LAST, P2-14). `package.json` `engines` said `>=18.18`
+but the project needs `node:sqlite` (Node 22+); README/ARCHITECTURE/
+SECURITY/DEPLOYMENT still described host accounts, the async DB
+rewrite and versioned migrations as proposals though they are
+shipped. Fix: `engines` → `>=24` — evidence: `node:sqlite`
+(`DatabaseSync`) is used in `src/lib/db.ts:97`,
+`scripts/repair-layout.ts:19`, and 3 test files; added in Node
+22.5.0 behind `--experimental-sqlite`, flag dropped in 22.13.0 /
+23.4.0, but Node 22 still prints an `ExperimentalWarning` on load
+and the 24.0 APIs (`aggregate()`, `isTransaction`, `timeout`)
+post-date 22; the local toolchain runs Node v24.22.1, CI pins 24 in
+both jobs, Vercel runs 26.x (verified by the worker via read-only
+Vercel MCP `get_project`, not taken on trust). `>=24` covers all
+three; `>=22` would bless an untested, warning-printing runtime.
+(Side note, no action: Node 26.11 renamed `DatabaseSync` →
+`Database` with the old name kept as a silent deprecated alias.)
+`ci.yml` needed NO change — it already pins 24 in both jobs, so
+there is no upload-ready file for Shady and nothing for him to
+upload. `DEPLOY.md` verified current (pointer stub, CRON_SECRET
+correction already in place). README/ARCHITECTURE/SECURITY/
+DEPLOYMENT rewritten to current state only — each stale claim
+verified in code first (host accounts v2.11, async layer v2.10,
+migrations v2.9, 19-table backup v2.14.2, advisory lock v2.14.1,
+cross-event FKs 010 v2.14, guest-row lock v2.15, privacy-scoped
+listing v2.13, Referrer-Policy v2.15.1, log redaction v2.15.2,
+atomic creation v2.16, CSV neutralisation v2.16.2; test counts
+852 passed / 4 skipped, 92 files; deployment v2.16.2
+`dpl_kMriPG3Zx5HN7x5VoPtSpttFarmb`; GEMINI_API_KEY SET on Vercel
+production, v2.11.3). Coordinator verified: `package.json` diff is
+exactly the engines line; README/ARCHITECTURE/SECURITY/DEPLOYMENT
+diffs are docs-only (219/46/58/9 changed lines); the v2.16.2
+deployment id was re-verified independently (READY, production,
+commit `dcf39958`); no stale "proposal / awaiting approval"
+leftovers; tsc clean; full suite 852 passed, 4 skipped (91 files
+passed, 1 skipped) — unchanged, as expected; build green.
+**Push status — BLOCKED, needs a fresh approval:** the snapshot-push
+of the 5 docs files was attempted and NOT performed — the GitHub
+write approval expired (`approval_expired`, attempt
+`ab0b088edb76de520fdf5446b98f4cac27f16bc0518e5eefe7d0c852382422f0`)
+before it was confirmed. The docs + this REPORT.md backfill +
+CHANGELOG.md entries are all written locally and ready; they go up
+together as v2.16.3 once the approval is given. Do NOT retry without
+that approval. **CI runs on the Wave 5 commits were NOT
+browser-checked** — the coordinator cannot run browser tasks; the
+parent agent checks runs on commits `b9bcd1c3` through `dcf39958`
+(plus the docs commit when it lands).

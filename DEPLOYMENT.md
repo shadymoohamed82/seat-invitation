@@ -1,8 +1,9 @@
 # Seat Invitation — Deployment (Vercel)
 
 **Status: LIVE — https://seat-invitation.vercel.app**
-Current production deployment (v2.6.1): `dpl_GUiJtpukDqsgU75j72DdKPsfhBWh`
-(auto-deployed from GitHub). Team: **ShadyMohamed**
+Current production deployment (v2.16.2): `dpl_kMriPG3Zx5HN7x5VoPtSpttFarmb`
+(READY, commit `dcf39958`, verified via the Vercel API 2026-12-03).
+Team: **ShadyMohamed**
 (`team_ZBz92yySjfNBVfyRYincM0HA`). Project: **seat-invitation**
 (`prj_ArJqAxrbjMnAerqjXBURG12QFopj`), Next.js, Node 26.x.
 Deployment protection (SSO) is **DISABLED** — the public demo URL
@@ -37,7 +38,7 @@ the repo as the fallback, not the default.
 | `DATABASE_URL` (+ `DATABASE_URL_UNPOOLED`) | Set (Neon, via Vercel Marketplace) | Pooled URL for the app. Never read the value; list names only. |
 | `CRON_SECRET` | **SET** (2026-12-02, production, encrypted, id `bKH8jkGh2QlIYEFE`) | The daily demo-reset cron authenticates with it. **Do NOT touch it.** A 64-hex-char value; never share it. |
 | `HOLD_MINUTES` | Optional, default 5 | Hold length in minutes. |
-| `GEMINI_API_KEY` | **NOT set** | Vision stays honestly 503 (`NO_KEY`) until Shady creates a Google AI Studio key and sets it. Free tier; ~$0.001/photo. |
+| `GEMINI_API_KEY` | **SET** (2026-12-03, v2.11.3, production, Secret — Shady pasted it himself in the dashboard; it never passed through chat) | Vision is live: model `gemini-3.5-flash-lite` (env-overridable via `GEMINI_MODEL`), proven live with a real hall-photo suggestion. **Do NOT touch it.** Where no key is set, Vision honestly 503s (`NO_KEY`). |
 
 ## Demo reset (daily cron)
 
@@ -59,7 +60,7 @@ Verified live 2026-12-02: with the secret → 200, without → 401.
 ## After every deploy — verify live
 
 1. Home `/`: 200, only the demo event listed.
-2. `/api/events`: 200, demo only (0 guests, 120 seats).
+2. `/api/events`: 200, demo only for an anonymous caller (0 guests, 120 seats; v2.13 privacy scoping — a signed-in account sees the demo + its own events).
 3. `/api/demo/reset` without credentials: 401.
 4. Full guest flow on a scratch event (create → import → hold →
    confirm + meal → check-in, 2nd scan same entry time), then

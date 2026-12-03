@@ -1,16 +1,17 @@
 # Architecture
 
-**Current state:** v2.7 (architecture round, safe fixes + proposals) — GitHub
-head `4b25de81` was v2.6.1; this round's head is recorded in `CHANGELOG.md`.
-Tests: 544 at v2.6.1 → 588 at v2.7 (44 new). Live:
+**Current state:** v2.16.2 (hardening round) — GitHub head
+`dcf39958`. Tests: 852 passed / 4 skipped, 92 files
+(coordinator-verified as of v2.16.2). Live:
 https://seat-invitation.vercel.app (git auto-deploy ON).
 
 This file is the current architecture, not the history. The history lives
-in `REPORT.md` (§v1.1 → §v2.7). The four big changes that are NOT in this
-file's "current" picture are **proposals awaiting Shady's approval** in
-`~/workspace/research_notes/architecture-round-20261203/proposals/`:
-async data layer, host accounts + auth, distributed rate limiting,
-formal migrations. Nothing in this file assumes they were approved.
+in `REPORT.md` (§v1.1 → §v2.16.3) and `CHANGELOG.md` (through v2.16.3);
+the v2.13–v2.16.2 hardening changes are described in the sections
+below and in `SECURITY.md`. The four big architecture-round changes
+— async data layer, host accounts + auth, Postgres atomic-counter
+rate limiting, formal migrations — all SHIPPED (v2.9–v2.11) and are
+part of this file's "current" picture.
 
 ## The system in one paragraph
 
@@ -54,7 +55,7 @@ for measured First Load JS per round).
 | Logging / audit | `src/lib/logger.ts`, `src/lib/audit.ts` | Structured JSON logs (one line per event); `audit_log` rows for sensitive ops, host-readable at `GET /api/events/[id]/audit`. |
 | Rate limiting | `src/lib/rate-limit.ts`, `src/lib/api.ts` | Postgres atomic counters (`rate_limit_counters`, BIGINT `window_start`, v2.9/004); presets booking / checkin / import / read / auth / authEvent. Key format `{preset}:{scope}:{identity}`; the identity is `account:<id>` when a valid session cookie is present, otherwise the client IP (v2.11). Login + password-reset also have a per-email `authEvent` bucket (5/min, SHA-256 keyed). |
 | Backup | `src/lib/backup.ts`, `scripts/backup.ts`, `scripts/restore.ts` | Logical JSON dump + checksum; restore into a scratch DB with verification. Neon free tier has no PITR — this is the procedure instead. |
-| Vision | `src/lib/vision.ts`, `src/lib/vision-gemini.ts` | Pluggable; honestly 503s with `NO_KEY` until `GEMINI_API_KEY` is set. Never faked. |
+| Vision | `src/lib/vision.ts`, `src/lib/vision-gemini.ts` | Pluggable; `GEMINI_API_KEY` IS set on Vercel production (v2.11.3 — Shady's own key, pasted by him; model `gemini-3.5-flash-lite`, live-proven with a real 7-table suggestion). Where no key is set it honestly 503s with `NO_KEY`. Never faked. |
 
 ## API error codes
 
@@ -118,8 +119,8 @@ ones.
 
 ## Migrations (current — formal system, backend wave Phase 1, 2026-12-03)
 
-Versioned migration files + a `schema_migrations` table (proposal 4,
-option A). `migrations/NNN-name.sql` (SQLite dialect, translated to
+Versioned migration files + a `schema_migrations` table (shipped
+v2.9, backend wave Phase 1). `migrations/NNN-name.sql` (SQLite dialect, translated to
 Postgres by the existing translator), applied in numeric order by
 `src/lib/migrations.ts`, one transaction each, recording version +
 SHA-256 checksum + applied_at. `000-baseline` is a snapshot of the
@@ -128,10 +129,14 @@ the runner exactly as the old first-open code did — a fresh migrated
 database is byte-identical to a fresh database built by the old
 `getDb()`; see `tests/fixtures/v28-schema-sqlite.txt`). On a
 pre-migration v2.8 database, 000 is verified and recorded with ZERO
-DDL. `001` is reserved for host accounts (Phase 3), `002` for
-rate-limit counters. `003` is the one-time scratch cleanup (the old
-cold-start cleanup rules from `src/lib/demo.ts`, now run once and
-recorded). A shipped migration file is immutable — editing one
+DDL. Shipped since: `001` host accounts (v2.11), `002` rate-limit
+counters (v2.9), `003` one-time scratch cleanup, `004` BIGINT
+`window_start` hotfix (v2.9.1), `005`/`008`/`009` one-time orphan
+cleanups by exact id, `007` guest VIP flag (v2.12), `010`
+cross-event FK constraints (v2.14). `006` is unused — reserved for
+the `rate_limit_hits` drop (not done: backup/restore compat).
+Concurrent migration runs are serialised by a Postgres advisory
+lock (`pg_advisory_xact_lock`, v2.14.1). A shipped migration file is immutable — editing one
 trips a checksum mismatch and stops the run.
 
 - `getDb()` opens the connection ONLY and fails fast on an
@@ -166,7 +171,8 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   reserved numbers: 001 host accounts, 002 rate-limit counters.
+   shipped numbers above first (001, 002, 004, 005, 007, 008, 009,
+   010 taken; 006 reserved for the `rate_limit_hits` drop).
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure
@@ -205,7 +211,7 @@ the code invents a DSN or an account.
 
 ## Backup + restore (procedure)
 
-`npm run db:backup` dumps every table to JSON with row counts + a
+`npm run db:backup` dumps all 19 product tables to JSON with row counts + a
 SHA-256 checksum; `npm run db:restore` restores into a scratch
 database (refuses a target that already holds events, unless
 `--force`) and verifies counts + checksum. Tested by
@@ -224,7 +230,7 @@ not built quietly inside another feature.
 ## Known limitations (honest)
 
 - The async pg pool is capped at 2 connections per serverless
-  instance (proposal 1). Measured ceiling: see the load-test and
+  instance (async data layer, v2.10). Measured ceiling: see the load-test and
   bridge-vs-async benchmark in `REPORT.md` §v2.10 (local production
   build + local Postgres 16 only — live load tests are bound to an
   isolated environment). A plain non-tx SQLite query from another
@@ -237,8 +243,4 @@ not built quietly inside another feature.
 - Real-camera QR, real mid-range phone, and live 3D rendering are
   verified only by Shady on his phone — the VM's Chromium cannot
   reach the live site.
-- A dance-floor clearing does not survive a Settings "Reset" of the
-  hall spec (the reset regenerates from the drawn tables, which have
-  2 fewer tables — the floor still fits, the count changes). The host
-  re-picks the clearing on the review screen.
 - `tablesToSpec` round-trips drawn tables, not the requested spec.
