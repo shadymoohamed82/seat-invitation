@@ -75,10 +75,14 @@ interface Bucket {
 
 const buckets = new Map<string, Bucket>();
 
-/** DDL for the counters table — identical to migrations/002-rate-limit-counters.sql. */
+/** DDL for the counters table — identical to migrations/002-rate-limit-counters.sql
+ * as widened by migrations/004-rate-limit-window-bigint.sql: window_start
+ * is BIGINT (epoch milliseconds are ~1.8e12, far past the 32-bit INTEGER
+ * ceiling — an INTEGER column made every upsert fail on real Postgres
+ * while SQLite/pg-mem silently accepted it). */
 const COUNTERS_DDL = `CREATE TABLE IF NOT EXISTS rate_limit_counters (
   key TEXT PRIMARY KEY,
-  window_start INTEGER NOT NULL,
+  window_start BIGINT NOT NULL,
   count INTEGER NOT NULL
 )`;
 

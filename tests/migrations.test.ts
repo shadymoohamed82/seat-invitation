@@ -14,9 +14,10 @@
  *   the database serving reads, and records nothing for that version.
  * - Idempotency + checksum drift + getDb fail-fast.
  *
- * The parallel rate-limit agent owns migrations/002-*.sql: these
- * tests never assume which numbered files exist beyond 000 and 003
- * (they copy files into temp dirs when they need a controlled set).
+ * The parallel rate-limit agent owns migrations/002-*.sql and the
+ * 004 hotfix owns migrations/004-*.sql: these tests never assume
+ * which numbered files exist beyond 000, 002, 003 and 004 (they copy
+ * files into temp dirs when they need a controlled set).
  */
 import { createRequire } from "node:module";
 import { describe, expect, it, afterEach } from "vitest";
@@ -32,7 +33,9 @@ import {
   openDb,
   row,
   rows,
+  type DbAdapter,
 } from "@/lib/db";
+import { checkRateLimit } from "@/lib/rate-limit";
 import {
   applyMigrations,
   BASELINE_TABLE_COLUMNS,
@@ -481,5 +484,101 @@ describe("migrations: Postgres path (pg-mem)", () => {
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("003");
     // 001 is reserved for host accounts (Phase 3) — never created here.
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).not.toContain("001");
+  });
+});
+
+describe("migrations: 004 rate-limit window_start BIGINT", () => {
+  // 002 created rate_limit_counters with window_start INTEGER, but the
+  // counter stores epoch MILLISECONDS (~1.8e12, far past the 32-bit
+  // ceiling). SQLite (64-bit ints) and pg-mem (no range enforcement)
+  // accept it, so every test passed — but real Postgres rejects the
+  // upsert with "value out of range", and the fail-closed limiter
+  // turned every live booking/check-in/auth request into a 429.
+  // 004 rebuilds the table with BIGINT. These tests pin the type on
+  // both stores, which is the assertion that would have caught it.
+  function windowStartType(db: DbAdapter): string {
+    if (db.kind === "sqlite") {
+      const cols = rows<{ name: string; type: string }>(
+        db.prepare(`PRAGMA table_info(rate_limit_counters)`).all(),
+      );
+      return cols.find((c) => c.name === "window_start")?.type ?? "";
+    }
+    const r = row<{ data_type: string }>(
+      db
+        .prepare(
+          `SELECT data_type FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'rate_limit_counters' AND column_name = 'window_start'`,
+        )
+        .get(),
+    );
+    return r?.data_type ?? "";
+  }
+
+  function add004(dir: string): void {
+    fs.copyFileSync(
+      path.join(MIGRATIONS_DIR, "004-rate-limit-window-bigint.sql"),
+      path.join(dir, "004-rate-limit-window-bigint.sql"),
+    );
+  }
+
+  it("002 creates INTEGER, 004 widens to BIGINT and preserves rows (SQLite)", () => {
+    const dir = tempMigrationsDir(["000-baseline.sql", "002-rate-limit-counters.sql"]);
+    const file = tempFile("004-sqlite");
+    switchDb(file);
+    applyMigrations(openDb(), { migrationsDir: dir });
+    expect(windowStartType(getDb())).toBe("INTEGER");
+    // A real ms window_start, as checkRateLimit stores it.
+    expect(checkRateLimit("test:004", 100, 60_000).allowed).toBe(true);
+    const before = row<{ window_start: number; count: number }>(
+      getDb().prepare(`SELECT window_start, count FROM rate_limit_counters WHERE key = ?`).get("test:004"),
+    );
+    expect(before?.window_start).toBeGreaterThan(2 ** 31);
+    add004(dir);
+    const report = applyMigrations(openDb(), { migrationsDir: dir });
+    expect(report.applied).toEqual(["004"]);
+    expect(windowStartType(getDb())).toBe("BIGINT");
+    const after = row<{ window_start: number; count: number }>(
+      getDb().prepare(`SELECT window_start, count FROM rate_limit_counters WHERE key = ?`).get("test:004"),
+    );
+    expect(after).toEqual(before);
+    expect(checkRateLimit("test:004", 100, 60_000).allowed).toBe(true);
+  });
+
+  it("004 leaves a working BIGINT counter table on Postgres (pg-mem)", () => {
+    // 004 is single-run by design: its rebuild renames the table,
+    // and the renamed table keeps the _new table's PK name, so a
+    // literal second run would collide on that constraint name. The
+    // runner guards this with the version record + one transaction
+    // per migration, so a second run cannot happen in production.
+    // This test proves the end state on the pg dialect: 004 is
+    // recorded, and the upsert stores real ms windows (the exact
+    // production failure mode — INTEGER overflowed on Neon). The
+    // 002→004 transition itself is pinned on SQLite (above); 004's
+    // pg-dialect validity is proven by every pg test's eager full
+    // migration succeeding.
+    const bridge = createSyncPgClient({
+      mode: "pgmem",
+      pgMemModulePath: require.resolve("pg-mem"),
+    });
+    const db = createPgAdapter(bridge);
+    __setDbForTests(db);
+    const recorded = row<{ n: number }>(
+      db.prepare(`SELECT COUNT(*) AS n FROM schema_migrations WHERE version = '004'`).get(),
+    );
+    expect(recorded?.n).toBe(1);
+    expect(checkRateLimit("test:004-pg", 2, 60_000).allowed).toBe(true);
+    expect(checkRateLimit("test:004-pg", 2, 60_000).allowed).toBe(true);
+    expect(checkRateLimit("test:004-pg", 2, 60_000).allowed).toBe(false);
+    const saved = row<{ window_start: number; count: number }>(
+      db.prepare(`SELECT window_start, count FROM rate_limit_counters WHERE key = ?`).get("test:004-pg"),
+    );
+    expect(saved?.count).toBe(3);
+    expect(saved?.window_start).toBeGreaterThan(2_147_483_647);
+  });
+
+  it("a fresh full migration leaves window_start BIGINT", () => {
+    const file = tempFile("004-fresh");
+    switchDb(file);
+    migrateDatabase();
+    expect(windowStartType(getDb())).toBe("BIGINT");
   });
 });

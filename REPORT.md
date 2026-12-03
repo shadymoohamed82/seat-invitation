@@ -4765,3 +4765,98 @@ below).
   only). No new libraries, no new fonts, no paid services.
   CRON_SECRET untouched. `.github/workflows/ci.yml` untouched
   (Shady's side; the CI run on this push is a second verification).
+
+## v2.9.1 — HOTFIX: live outage — rate limiter 429 on every booking/check-in (3 December 2026)
+
+### What happened (live, ~12:59 EET)
+
+The v2.9 live probe (`/tmp/verify-v29-live.ts`, re-run after the
+push) FAILED and exposed a **production outage**: every
+auth/booking/check-in request on the live site returned 429
+`RATE_LIMITED` from the very first attempt — hold, confirm,
+check-in (both scans), recovery (6×429, expected 5×403 then 429).
+Reads, event creation, guest import, and delete still worked
+(their presets fail open). The live site was 429ing all
+booking/check-in flows from the v2.9 deploy until this hotfix.
+
+- Part A (61 rapid check-in POSTs, nonexistent code
+  `ZZ-ZZ99-ZZ`): **0×404, 61×429** — the first request already
+  429'd, `Retry-After: 60`.
+- Part B (scratch event `V29 Live Proof`, id
+  `99400224-c3be-47be-82bb-b40bfed7898d`, created 201, guest added
+  201, free seat found): hold 429, confirm 429, check-in 429 on
+  both scans, recover 6×429. Delete of the scratch event 200,
+  deleted event then 410 (those pass — DELETE is `import`, which
+  fails open).
+- Part C (121 rapid GET /api/events): **121×200, 0×429** — the
+  read bucket never engaged.
+
+### Root cause
+
+`rate_limit_counters.window_start` was declared `INTEGER` in
+`migrations/002-rate-limit-counters.sql`, but the counter stores
+epoch **milliseconds** (`Date.now()` ≈ 1.8×10¹²) — far past the
+32-bit INTEGER ceiling (2,147,483,647; over by ~836×). On real
+Neon Postgres the upsert's INSERT is rejected with "value out of
+range", the upsert throws, and the fail-closed presets
+(auth/authEvent/booking/checkin) answer 429 on every request —
+while read/import fail open onto the in-memory fallback (per
+instance on serverless, so GETs never 429). SQLite stores 64-bit
+ints and pg-mem does not enforce the range, so all 649 tests
+passed — the bug was invisible to the whole test suite. The old
+`rate_limit_hits` table (`ts INTEGER`) worked on live because the
+old code stored epoch **seconds** (fits until 2038). The SQL
+itself is valid Postgres and the `?` → `$n` translation was
+verified correct for the claim statement (5 placeholders) — the
+column type is the bug, nothing else.
+
+### The fix
+
+- `migrations/004-rate-limit-window-bigint.sql` (new): rebuilds
+  the table with `window_start BIGINT` — CREATE
+  `rate_limit_counters_new` (key TEXT PRIMARY KEY,
+  window_start BIGINT, count INTEGER) → INSERT INTO …_new SELECT
+  … FROM rate_limit_counters → DROP TABLE → ALTER TABLE …_new
+  RENAME TO rate_limit_counters. Cross-dialect on purpose (no
+  runner change needed); one transaction (the runner's), so
+  readers never see a missing table. 002 is immutable (checksum)
+  and stays as the historical record. The live table was empty
+  (the upsert never succeeded), so the rebuild copies zero rows.
+  The renamed table keeps the `_new` table's PK name
+  (`rate_limit_counters_new_pkey`) — functionally identical
+  (`ON CONFLICT(key)` infers by columns, not name); 004 is
+  therefore single-run by design, which the runner already
+  guarantees (version record + one transaction per migration).
+- `src/lib/rate-limit.ts`: `COUNTERS_DDL` fixed to BIGINT (the
+  lazy-creation path) with a comment noting 004.
+- `tests/migrations.test.ts`: new describe "migrations: 004
+  rate-limit window_start BIGINT", 3 tests — 002 creates INTEGER
+  and 004 widens to BIGINT with rows preserved (SQLite, PRAGMA);
+  a fresh full migration leaves window_start BIGINT (SQLite); 004
+  recorded + the upsert storing real ms windows on the pg path
+  (pg-mem, end-state test).
+- The pg-mem test took three attempts to write, and the failures
+  taught three real things (all documented in the test comments):
+  `__setDbForTests` eagerly applies every migration, so a
+  002-then-004 sequence is invisible through it; `applyMigrations`
+  runs its transactions through `getDb()`, so a bare adapter
+  writes to the wrong database; pg-mem reports BIGINT as
+  "integer" in information_schema and does not support
+  `ALTER TABLE … RENAME CONSTRAINT`, so the column type is pinned
+  on SQLite and proven live on Neon by the upsert working.
+
+### Verification (coordinator, independent)
+
+- `npm test` **652/652 (66 files)** — 649 + 3 new 004 tests.
+  `npx tsc --noEmit` clean. `npm run build` green.
+- Live re-verification after the push: [TO FILL — probe
+  re-run results: Part A 60×404 then 429, Part B scratch-event
+  end-to-end green, Part C 120×200 then 429].
+
+### What was NOT done
+
+- Nothing else changed: no scope change, no new files beyond
+  004 + the test additions, no CRON_SECRET touch, no
+  `.github/workflows/` file. `rate_limit_hits` drop stays a later
+  migration (after the live probe passes). `resend` stays on
+  `booking` 20/min (follow-up recommendation stands).
