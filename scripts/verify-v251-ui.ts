@@ -15,6 +15,8 @@
  * asks first ("Remove {name}?") and the removed guest's link
  * answers 410.
  */
+export {};
+
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import path from "node:path";

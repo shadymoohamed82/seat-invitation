@@ -3,11 +3,12 @@ import { z } from "zod";
 import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { deleteEvent, getDeletedEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, setNumbersDeadline, eventStats, publicEvent } from "@/lib/events";
 import { listKeepApart } from "@/lib/keep-apart";
+import { evaluateSeatingRules, listSeatingRules } from "@/lib/seating-rules";
 import { listLinkResends } from "@/lib/guests";
 import { getDeputy } from "@/lib/host-recovery";
 import { listGuests } from "@/lib/guests";
 import { getVenue } from "@/lib/venues";
-import { getHostSecretHash, isHostRequest } from "@/lib/host-auth";
+import { getHostSecretHash, hostRole, isHostRequest } from "@/lib/host-auth";
 import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { sweepExpiredHolds } from "@/lib/booking";
 
@@ -50,6 +51,11 @@ const settingsSchema = z.object({
     })
     .nullable()
     .optional(),
+  // v2.7 (control dial): how guests pick seats — instant (default)
+  // or approval (picks wait for the host).
+  pickMode: z.enum(["instant", "approval"]).optional(),
+  // v2.7 (door tool): what the host tells a waiting guest to expect.
+  approvalExpectation: z.string().max(200).nullable().optional(),
   // v2.5 (A9): the host's explicit "yes, delete it anyway" for a meal
   // option guests already chose.
   confirmMealRemoval: z.boolean().optional(),
@@ -87,6 +93,9 @@ export async function GET(
       // requests and the deputy, for the dashboard. Never in the
       // public (non-host) response.
       keepApart: host ? listKeepApart(id) : [],
+      // v2.7: seating rules + their evaluation, host-only.
+      seatingRules: host ? listSeatingRules(id) : [],
+      ruleWarnings: host ? evaluateSeatingRules(id) : [],
       resends: host ? listLinkResends(id) : [],
       deputy: host ? getDeputy(id) : null,
       host,
@@ -149,12 +158,15 @@ export async function PATCH(
     const dateChanged =
       body.data.date !== undefined && body.data.date !== current.date;
     const { confirmMealRemoval: _confirm, numbersDeadline, ...patch } = body.data;
-    let event = updateEventSettings(id, patch);
+    // v2.7: the audit trail records WHO changed settings (host or
+    // deputy), never the secret that proved it.
+    const actor = hostRole(req, id) ?? "host";
+    let event = updateEventSettings(id, patch, actor);
     // v2.6 (P1-4): moving the deadline names the confirmed guests
     // it affects, so Settings can warn specifically.
     let affectedGuests: { guestId: string; guestName: string }[] | undefined;
     if (numbersDeadline !== undefined) {
-      const moved = setNumbersDeadline(id, numbersDeadline);
+      const moved = setNumbersDeadline(id, numbersDeadline, actor);
       event = moved.event;
       affectedGuests = moved.affected;
     }

@@ -25,6 +25,8 @@
  * row) are covered by scripts/verify-v251-ui.ts against the same
  * live site.
  */
+export {};
+
 const BASE = process.env.BASE_URL ?? "https://seat-invitation.vercel.app";
 
 let passes = 0;

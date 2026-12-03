@@ -21,6 +21,7 @@ import { NextRequest } from "next/server";
 import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/lib/demo";
 import { verifyHostSecret } from "@/lib/host-auth";
+import { recordAudit } from "@/lib/audit";
 
 async function handleReset(req: NextRequest) {
   const limited = checkRateLimit(req, "import", "demo-reset");
@@ -53,6 +54,10 @@ async function handleReset(req: NextRequest) {
     ensureDemoSeeded();
     const ok = resetDemoEvent();
     if (!ok) return errorResponse("Demo event not found", 404);
+    // v2.7: demo resets are audited (actor "system" for the cron,
+    // "host" for the dashboard button — the distinction is which
+    // credential proved it).
+    recordAudit(DEMO_EVENT_ID, "demo_reset", cronOk ? "system" : "host");
     return json({ ok: true, reset: true, eventId: DEMO_EVENT_ID });
   } catch (err) {
     return handleError(err);

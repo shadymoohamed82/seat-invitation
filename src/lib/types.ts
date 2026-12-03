@@ -239,6 +239,23 @@ export interface Event {
    * automatically; the host can move it in Settings.
    */
   numbersDeadline: string | null;
+  /**
+   * v2.7 (control dial): how guests pick seats — "instant" (a tap
+   * holds the seat immediately, the default) or "approval" (the pick
+   * waits for the host; see seat_hold_requests).
+   */
+  pickMode: "instant" | "approval";
+  /**
+   * v2.7 (door tool): what the host tells a waiting guest to expect
+   * ("We approve invitations every evening"). Null = no expectation
+   * set. Shown in the waiting room, in the guest's language.
+   */
+  approvalExpectation: string | null;
+  /**
+   * v2.7 (door tool): how many times the general link was opened
+   * (page loads, not unique visitors — see recordGeneralLinkOpen).
+   */
+  generalLinkOpens: number;
 }
 
 export interface HallTable {

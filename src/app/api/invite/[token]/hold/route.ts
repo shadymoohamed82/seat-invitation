@@ -2,6 +2,8 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { holdSeat, releaseHold } from "@/lib/booking";
 import { getGuestByToken } from "@/lib/guests";
+import { getEvent } from "@/lib/events";
+import { createHoldRequest } from "@/lib/hold-requests";
 import { checkRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
 import { idSchema } from "@/lib/sanitize";
 
@@ -21,6 +23,17 @@ export async function POST(
   try {
     const guest = getGuestByToken(token);
     if (!guest) return errorResponse("Invitation not found", 404);
+    // v2.7 (control dial): in approval mode a tap does NOT take the
+    // seat — it creates a request the host approves (202 + code
+    // HOLD_PENDING). Instant mode is unchanged.
+    const event = getEvent(guest.eventId);
+    if (event?.pickMode === "approval") {
+      const request = createHoldRequest(guest.id, body.data.seatId);
+      return json(
+        { code: "HOLD_PENDING", requestId: request.id, request },
+        202,
+      );
+    }
     const result = holdSeat(guest.id, body.data.seatId);
     return json(result);
   } catch (err) {

@@ -78,7 +78,10 @@ export interface GeneratedLayout {
    * as an action instead of a dead toggle. Null when the dance floor
    * fits, or the host did not ask for one.
    */
-  danceFloorFix: { action: "reduce-round-to-8"; roundTables: number } | null;
+  danceFloorFix:
+    | { action: "reduce-round-to-8"; roundTables: number }
+    | { action: "reserve-centre-clearing"; roundTables: number }
+    | null;
 }
 
 const COLUMN_X: Record<number, number[]> = {
@@ -246,6 +249,17 @@ export function validateHallSpec(spec: HallSpec): string[] {
   }
   if (!n(spec.vipTables) || !Number.isInteger(spec.vipTables) || spec.vipTables < 0 || spec.vipTables > 4) {
     problems.push("VIP tables must be between 0 and 4.");
+  }
+  // v2.7: a centre clearing only makes sense in a 3-column hall
+  // (9–12 round tables) that asked for a dance floor — elsewhere
+  // there is no middle column to clear, or no floor to clear for.
+  if (spec.danceFloorClearing) {
+    if (!spec.danceFloor) {
+      problems.push("A dance-floor clearing needs a dance floor — turn the dance floor on first.");
+    }
+    if (n(spec.roundTables) && (spec.roundTables < 9 || spec.roundTables > 12)) {
+      problems.push("The centre clearing fits halls of 9 to 12 round tables — with 8 or fewer the dance floor already fits, and with 13 or more the room is too full to clear.");
+    }
   }
   if (typeof spec.danceFloor !== "boolean") {
     problems.push("Dance floor must be on or off.");
@@ -444,9 +458,69 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
   const roundSizes: number[] = spec.tableGroups
     ? spec.tableGroups.flatMap((g) => Array.from({ length: g.count }, () => g.seats))
     : Array.from({ length: spec.roundTables }, () => spec.seatsPerRound);
+  // v2.7 (P2-3): a centre clearing for the dance floor. In a 3-column
+  // hall the middle column (x 50) covers the dance floor (x 37–63,
+  // y 35–65). Clearing removes middle-column cells nearest the
+  // floor's centre (y 50) — cost: 2 tables in a 10-table hall, 3 in
+  // an 11–12-table hall, where the bottom middle table's top edge
+  // still grazes the floor — and the floor is free. The grid shape
+  // does not change; cells simply stay empty. The removal is greedy
+  // (remove until no middle table overlaps the floor) and the note
+  // states the ACTUAL count, because a fixed "2" was wrong for 12
+  // tables (the bottom middle table at y 72 still overlapped).
+  let clearedTables = 0;
+  const cells: Array<{ r: number; c: number }> = [];
   for (let i = 0; i < spec.roundTables; i++) {
-    const r = Math.floor(i / cols);
-    const c = i % cols;
+    cells.push({ r: Math.floor(i / cols), c: i % cols });
+  }
+  // Which middle-column cells a clearing would remove, nearest the
+  // floor centre first, until no middle table overlaps the floor.
+  // Used both to apply the clearing and to offer it as the fix for
+  // a hall generated without it (so the offered count is the real
+  // one, not a guessed constant).
+  const middleCellsToClear = (
+    list: Array<{ r: number; c: number }>,
+  ): Array<{ r: number; c: number }> => {
+    const middle = list
+      .filter((cell) => cell.c === 1)
+      .sort((a, b) => Math.abs(ys[a.r] - 50) - Math.abs(ys[b.r] - 50));
+    const removed: Array<{ r: number; c: number }> = [];
+    const remaining = [...list];
+    for (const cell of middle) {
+      const stillOverlapping = remaining.some(
+        (c) =>
+          c.c === 1 &&
+          tableOverlapsDanceFloor({
+            label: "T",
+            kind: "round",
+            x: xs[1],
+            y: ys[c.r],
+            ...(scale !== 1 ? { scale } : {}),
+          }),
+      );
+      if (!stillOverlapping) break;
+      removed.push(cell);
+      remaining.splice(remaining.indexOf(cell), 1);
+    }
+    return removed;
+  };
+  if (spec.danceFloorClearing && cols === 3) {
+    const toRemove = middleCellsToClear(cells);
+    for (const cell of toRemove) {
+      const idx = cells.indexOf(cell);
+      if (idx >= 0) cells.splice(idx, 1);
+    }
+    clearedTables = toRemove.length;
+    if (clearedTables > 0) {
+      notes.push(
+        clearedTables === 1
+          ? `One table was left out to clear the dance floor — this hall seats ${spec.roundTables - 1} round tables instead of ${spec.roundTables}.`
+          : `${clearedTables} tables were left out to clear the dance floor — this hall seats ${spec.roundTables - clearedTables} round tables instead of ${spec.roundTables}.`,
+      );
+    }
+  }
+  for (let i = 0; i < cells.length; i++) {
+    const { r, c } = cells[i];
     n++;
     tables.push({
       label: `T-${String(n).padStart(2, "0")}`,
@@ -515,10 +589,17 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
   let danceFloorFix: GeneratedLayout["danceFloorFix"] = null;
   if (spec.danceFloor && !danceFloor) {
     notes.push("No dance floor fits with this many tables.");
-    // v2.5 (A1): the toggle is not dead — the review screen offers
-    // the fix that actually restores the dance floor: 8 round tables
-    // or fewer leaves the centre free.
-    if (spec.roundTables > 8) {
+    // v2.7 (P2-3): a 3-column hall (9–12 round tables) can clear the
+    // centre instead of shrinking to 8 — cost 2 tables in a 10-table
+    // hall, 3 in an 11–12-table hall — offered as the fix. The cost
+    // is computed from the same greedy rule that applies the
+    // clearing, so the offered count is the real one. Above 12 the
+    // room is too full to clear; the old reduce-to-8 fix is still
+    // the answer there.
+    if (spec.roundTables >= 9 && spec.roundTables <= 12 && !spec.danceFloorClearing) {
+      const cost = middleCellsToClear(cells).length;
+      danceFloorFix = { action: "reserve-centre-clearing", roundTables: spec.roundTables - cost };
+    } else if (spec.roundTables > 8) {
       danceFloorFix = { action: "reduce-round-to-8", roundTables: 8 };
     }
   }
@@ -665,14 +746,33 @@ export interface HallTypeLayout {
  * near the entrance. Straight rows have no arc sag, so 15 rows × 20
  * seats = 300 fits between the stage (y 9) and the entrance (y 94.5)
  * at a 5.6% pitch — proved by checkLayout, not assumed.
+ *
+ * v2.7 — curved rows (`{ curved: true }`): a cinema-style arc
+ * (sag 2.5%, the same arc the Summit Hall's rows use) reads as a
+ * theatre, not a classroom — but the arc costs vertical room. The
+ * probe (2026-12-03) proved it: curved rows at the straight 5.6%
+ * pitch PASS at 560px and FAIL at phone widths (adjacent rows
+ * overlap 0.2–0.6% at 256–358px, where the fixed-px seat dots loom
+ * largest). So curved rows run at a 6.6% pitch and cap at 12 rows
+ * (240 seats): 13–15 curved rows are refused with a clear reason
+ * ("curved rows fit 12 rows — use straight rows for 300 seats").
+ * The gate below proves whichever shape is asked for at all four
+ * widths; a curved layout that fails the gate is never returned.
  */
 export function generateRowsLayout(
   rows = 15,
   seatsPerRow = 20,
   vipRows = 2,
+  opts?: { curved?: boolean },
 ): TableSpec[] {
-  if (!Number.isInteger(rows) || rows < 1 || rows > 15) {
-    throw new Error("A theatre holds 1 to 15 rows.");
+  const curved = opts?.curved ?? false;
+  const maxRows = curved ? 12 : 15;
+  if (!Number.isInteger(rows) || rows < 1 || rows > maxRows) {
+    throw new Error(
+      curved
+        ? `Curved rows fit up to ${maxRows} rows (240 seats) — use straight rows for 300 seats.`
+        : "A theatre holds 1 to 15 rows.",
+    );
   }
   if (!Number.isInteger(seatsPerRow) || seatsPerRow < 4 || seatsPerRow > 20) {
     throw new Error("A theatre row holds 4 to 20 seats.");
@@ -682,7 +782,7 @@ export function generateRowsLayout(
   }
   const labels = "ABCDEFGHIJKLMNO".split("");
   const y0 = 13;
-  const pitch = 5.6;
+  const pitch = curved ? 6.6 : 5.6;
   const tables: TableSpec[] = labels.slice(0, rows).map((label, i) => ({
     label,
     kind: "row" as const,
@@ -690,7 +790,7 @@ export function generateRowsLayout(
     y: y0 + i * pitch,
     vip: i < vipRows,
     seats: seatsPerRow,
-    straight: true,
+    straight: !curved,
     ...(i === rows - 1 ? { accessible: true } : {}),
   }));
   const features: HallFeature[] = [
@@ -779,8 +879,8 @@ export function generateCabaretLayout(): HallTypeLayout {
 }
 
 /** Theatre / Auditorium — straight rows + stage + screen + VIP front rows, to 300. */
-export function generateTheatreLayout(rows = 15, seatsPerRow = 20): HallTypeLayout {
-  const tables = generateRowsLayout(rows, seatsPerRow, 2);
+export function generateTheatreLayout(rows = 15, seatsPerRow = 20, opts?: { curved?: boolean }): HallTypeLayout {
+  const tables = generateRowsLayout(rows, seatsPerRow, 2, opts);
   return {
     tables,
     features: [
@@ -789,7 +889,13 @@ export function generateTheatreLayout(rows = 15, seatsPerRow = 20): HallTypeLayo
       ENTRANCE_FEATURE,
     ],
     danceFloor: false,
-    notes: ["Straight rows facing the stage and main screen.", "Front rows are reserved for speakers.", "The back row is step-free, near the entrance."],
+    notes: [
+      opts?.curved
+        ? "Curved rows facing the stage and main screen — 12 rows at most, so every seat still sees the stage."
+        : "Straight rows facing the stage and main screen.",
+      "Front rows are reserved for speakers.",
+      "The back row is step-free, near the entrance.",
+    ],
   };
 }
 

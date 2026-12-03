@@ -54,6 +54,12 @@ export interface HallSpec {
   stageSize?: "small" | "large";
   /** v2.6: a screen behind/above the stage. */
   screen?: boolean;
+  /** v2.7: reserve a centre clearing for the dance floor in a
+   * 3-column hall (9–12 round tables) — the two middle-column tables
+   * nearest the dance floor are not drawn (cost: 2 tables). The
+   * review screen offers this as the fix; it is not parsed from
+   * free text, the host picks it. */
+  danceFloorClearing?: boolean;
   /** v2.6: a marked auction area (gala). */
   auctionArea?: boolean;
   /** v2.6: where the entrance sits. */

@@ -15,6 +15,7 @@ import { provisionHostSecret } from "./host-auth";
 import { provisionRecoveryCode } from "./host-recovery";
 import { DEMO_LAYOUT, LAYOUTS, type LayoutKind, type TableSpec } from "./layout";
 import { validateCustomLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS } from "./custom-venue";
+import { recordAudit, type AuditEntry } from "./audit";
 import type { Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats, VenueTheme } from "./types";
 
 /**
@@ -581,7 +582,12 @@ export function updateEventSettings(
     doorPin?: string | null;
     /** v2.6 (P1-4): venue-numbers deadline (ISO date-time, null clears it). */
     numbersDeadline?: string | null;
+    /** v2.7 (control dial): "instant" or "approval". */
+    pickMode?: "instant" | "approval";
+    /** v2.7 (door tool): host-set approval expectation, free text. */
+    approvalExpectation?: string | null;
   },
+  actor: AuditEntry["actor"] = "host",
 ): Event {
   const db = getDb();
   const current = getEvent(eventId);
@@ -640,11 +646,29 @@ export function updateEventSettings(
     sets.push("door_pin = ?");
     values.push(patch.doorPin === null ? null : hashDoorPin(patch.doorPin));
   }
+  if (patch.pickMode !== undefined) {
+    if (patch.pickMode !== "instant" && patch.pickMode !== "approval") {
+      throw new Error("pickMode must be instant or approval.");
+    }
+    sets.push("pick_mode = ?");
+    values.push(patch.pickMode);
+  }
+  if (patch.approvalExpectation !== undefined) {
+    sets.push("approval_expectation = ?");
+    values.push(patch.approvalExpectation);
+  }
   if (sets.length > 0) {
     db.prepare(`UPDATE events SET ${sets.join(", ")} WHERE id = ?`).run(
       ...values,
       eventId,
     );
+    // v2.7: settings changes are audited (who + what changed). The
+    // detail names the fields, never a secret value.
+    const changed = Object.keys(patch).filter((k) => patch[k as keyof typeof patch] !== undefined);
+    recordAudit(eventId, "settings_changed", actor, `Changed: ${changed.join(", ")}`);
+    if (patch.doorPin !== undefined) {
+      recordAudit(eventId, "door_pin_changed", actor, patch.doorPin === null ? "PIN cleared" : "PIN set");
+    }
   }
   const updated = getEvent(eventId);
   if (!updated) throw new Error("Event update failed");
@@ -1080,6 +1104,7 @@ export function deleteEvent(id: string): boolean {
     deleted =
       tx.prepare(`DELETE FROM events WHERE id = ?`).run(id).changes > 0;
   });
+  if (deleted) recordAudit(id, "event_deleted", "host");
   return deleted;
 }
 
@@ -1156,7 +1181,23 @@ export function mapEvent(r: Record<string, unknown>): Event {
     status: r.status as string,
     createdAt: r.created_at as string,
     numbersDeadline: (r.numbers_deadline as string | null) ?? null,
+    pickMode: (r.pick_mode as string) === "approval" ? "approval" : "instant",
+    approvalExpectation: (r.approval_expectation as string | null) ?? null,
+    generalLinkOpens: (r.general_link_opens as number | null) ?? 0,
   };
+}
+
+/** The general link was opened (one page load). Counts loads, not
+ * unique visitors — a host-visible signal that a spreading link is
+ * spreading, not a false-precision analytics number. */
+export function recordGeneralLinkOpen(eventId: string): number {
+  getDb()
+    .prepare(`UPDATE events SET general_link_opens = general_link_opens + 1 WHERE id = ?`)
+    .run(eventId);
+  const found = row<{ n: number }>(
+    getDb().prepare(`SELECT general_link_opens AS n FROM events WHERE id = ?`).get(eventId),
+  );
+  return found?.n ?? 0;
 }
 
 export function mapSeatView(r: Record<string, unknown>): SeatView {
@@ -1215,6 +1256,7 @@ export function confirmedGuests(eventId: string): { guestId: string; guestName: 
 export function setNumbersDeadline(
   eventId: string,
   deadline: string | null,
+  actor: AuditEntry["actor"] = "host",
 ): { event: Event; affected: { guestId: string; guestName: string }[] } {
   const event = getEvent(eventId);
   if (!event) throw new Error("Event not found");
@@ -1223,6 +1265,7 @@ export function setNumbersDeadline(
     if (Number.isNaN(t)) throw new Error("That deadline is not a valid date and time.");
   }
   const affected = confirmedGuests(eventId);
-  const updated = updateEventSettings(eventId, { numbersDeadline: deadline });
+  const updated = updateEventSettings(eventId, { numbersDeadline: deadline }, actor);
+  recordAudit(eventId, "numbers_deadline_changed", actor, deadline ?? "deadline cleared");
   return { event: updated, affected };
 }

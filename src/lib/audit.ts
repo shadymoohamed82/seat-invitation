@@ -1,0 +1,92 @@
+/**
+ * Audit trail (v2.7, architecture round).
+ *
+ * Sensitive operations write one row here — who (host / deputy /
+ * system), what, on which event, when. The host can read their own
+ * event's history at GET /api/events/[id]/audit. Rows are never
+ * deleted by the app: the trail is the record.
+ *
+ * What is audited: host-secret regeneration, recovery use, deputy
+ * create/revoke, event delete, settings changes, numbers-deadline
+ * moves, door-PIN changes, demo reset. What is NOT audited: guest
+ * reads, seat holds/confirms, check-in scans (those are operational
+ * volume, not sensitive ops — the check-in history already exists
+ * as checkin_events).
+ *
+ * Privacy: the actor is recorded as a role ("host" / "deputy" /
+ * "system"), never a raw secret, token, PIN or recovery code.
+ */
+import { getDb, row, rows, nowIso } from "./db";
+import { newId } from "./tokens";
+
+export type AuditAction =
+  | "host_secret_regenerated"
+  | "host_recovered"
+  | "deputy_created"
+  | "deputy_revoked"
+  | "event_deleted"
+  | "settings_changed"
+  | "numbers_deadline_changed"
+  | "door_pin_changed"
+  | "demo_reset";
+
+export interface AuditEntry {
+  id: string;
+  eventId: string | null;
+  action: AuditAction;
+  actor: "host" | "deputy" | "system";
+  detail: string | null;
+  createdAt: string;
+}
+
+export function recordAudit(
+  eventId: string | null,
+  action: AuditAction,
+  actor: AuditEntry["actor"],
+  detail?: string,
+): AuditEntry {
+  const entry: AuditEntry = {
+    id: newId(),
+    eventId,
+    action,
+    actor,
+    detail: detail ?? null,
+    createdAt: nowIso(),
+  };
+  getDb()
+    .prepare(
+      `INSERT INTO audit_log (id, event_id, action, actor, detail, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+    .run(entry.id, entry.eventId, entry.action, entry.actor, entry.detail, entry.createdAt);
+  return entry;
+}
+
+/** Newest first, capped — the dashboard shows history, not a dump. */
+export function listAudit(eventId: string, limit = 100): AuditEntry[] {
+  const found = rows<Record<string, unknown>>(
+    getDb()
+      .prepare(
+        `SELECT * FROM audit_log WHERE event_id = ? ORDER BY created_at DESC LIMIT ?`,
+      )
+      .all(eventId, limit),
+  );
+  return found.map((r) => ({
+    id: r.id as string,
+    eventId: r.event_id as string | null,
+    action: r.action as AuditAction,
+    actor: r.actor as AuditEntry["actor"],
+    detail: (r.detail as string | null) ?? null,
+    createdAt: r.created_at as string,
+  }));
+}
+
+/** For tests: how many audit rows exist for an event. */
+export function auditCount(eventId: string): number {
+  const found = row<{ n: number }>(
+    getDb()
+      .prepare(`SELECT COUNT(*) AS n FROM audit_log WHERE event_id = ?`)
+      .get(eventId),
+  );
+  return found?.n ?? 0;
+}

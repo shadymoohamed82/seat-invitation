@@ -135,9 +135,22 @@ describe("dance floor resolution", () => {
     );
     expect(danceFloor).toBe(false);
     expect(notes.join(" ")).toMatch(/No dance floor fits/);
-    expect(danceFloorFix).toEqual({ action: "reduce-round-to-8", roundTables: 8 });
+    // v2.7: 9–12 tables are offered the centre clearing (cost 3
+    // tables in a 12-table hall — the bottom middle table's top edge
+    // still grazes the floor) instead of shrinking to 8 — the floor
+    // is kept.
+    expect(danceFloorFix).toEqual({ action: "reserve-centre-clearing", roundTables: 9 });
+    // And applying the fix gives a hall WITH a dance floor.
+    expect(
+      generateLayout(base({ roundTables: 12, danceFloor: true, danceFloorClearing: true })).danceFloor,
+    ).toBe(true);
     // And with 8 round tables the same request HAS a dance floor.
     expect(generateLayout(base({ roundTables: 8, danceFloor: true })).danceFloor).toBe(true);
+    // Above 12 tables the old reduce-to-8 fix is still offered.
+    expect(generateLayout(base({ roundTables: 14, danceFloor: true })).danceFloorFix).toEqual({
+      action: "reduce-round-to-8",
+      roundTables: 8,
+    });
   });
 
   it("turning the dance floor off keeps it off", () => {

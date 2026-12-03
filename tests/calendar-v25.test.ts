@@ -25,6 +25,9 @@ const event = (date: string): Event => ({
   status: "active",
   createdAt: "2026-12-02T00:00:00.000Z",
   numbersDeadline: null,
+  pickMode: "instant",
+  approvalExpectation: null,
+  generalLinkOpens: 0,
 });
 
 const guest: Guest = {

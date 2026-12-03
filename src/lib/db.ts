@@ -408,6 +408,49 @@ CREATE TABLE IF NOT EXISTS rate_limit_hits (
   ts INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_rate_limit_hits_key_ts ON rate_limit_hits(key, ts);
+
+-- Audit trail (v2.7): one row per sensitive operation. Rows are
+-- never deleted by the app. See src/lib/audit.ts.
+CREATE TABLE IF NOT EXISTS audit_log (
+  id TEXT PRIMARY KEY,
+  event_id TEXT,
+  action TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  detail TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_audit_event ON audit_log(event_id, created_at);
+
+-- Seating rules (v2.7, rules engine): graded proximity rules the
+-- host sets; suggestions and evaluation read them. kind is one of
+-- must_together | prefer_near | must_apart | vip_near_stage.
+-- must_apart duplicates keep_apart (kept for compatibility); new
+-- rules go here. guest_b_id is null for vip_near_stage (one guest).
+CREATE TABLE IF NOT EXISTS seating_rules (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  guest_a_id TEXT NOT NULL,
+  guest_b_id TEXT,
+  note TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_seating_rules_event ON seating_rules(event_id);
+
+-- Seat-pick requests (v2.7, control dial): when an event's pick_mode
+-- is 'approval', a guest's hold does not take the seat — it creates
+-- a request the host approves or denies. Approved requests perform
+-- the hold (if the seat is still free); denied ones die here.
+CREATE TABLE IF NOT EXISTS seat_hold_requests (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  guest_id TEXT NOT NULL,
+  seat_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL,
+  decided_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_hold_requests_event ON seat_hold_requests(event_id, status);
 `;
 
 function initDb(adapter: DbAdapter): void {
@@ -537,6 +580,17 @@ function migrateColumns(adapter: DbAdapter): void {
     // v2.6 (P1-4): venue-numbers deadline (ISO date-time, null = none).
     // After it, meal options and guest seat/meal changes freeze.
     { table: "events", column: "numbers_deadline", ddl: "TEXT" },
+    // v2.7 (control dial): how guests pick seats — 'instant' (default,
+    // hold immediately) or 'approval' (the pick waits for the host).
+    { table: "events", column: "pick_mode", ddl: "TEXT NOT NULL DEFAULT 'instant'" },
+    // v2.7 (door tool): what the host tells a waiting guest to expect
+    // ("We approve invitations every evening" — free text, shown in
+    // the waiting room). Null = no expectation set.
+    { table: "events", column: "approval_expectation", ddl: "TEXT" },
+    // v2.7 (door tool): how many times the general link was opened.
+    // Counts page loads (the beacon on the general-link page), not
+    // unique visitors — the host sees the signal, not a false precision.
+    { table: "events", column: "general_link_opens", ddl: "INTEGER NOT NULL DEFAULT 0" },
     // v2.6 (P0-4): structured access request on the guest row —
     // 'entrance' (near the entrance) or 'step-free', null = none.
     // A free-text note is not a flag the host can act on; this is.

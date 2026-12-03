@@ -39,6 +39,7 @@ import crypto from "node:crypto";
 import { getDb, row, withTransaction } from "./db";
 import { newToken } from "./tokens";
 import { verifyDeputySecret } from "./host-recovery";
+import { recordAudit, type AuditEntry } from "./audit";
 
 /**
  * The hosted demo event's id — the same value as DEMO_EVENT_ID in
@@ -111,6 +112,8 @@ export function regenerateHostSecret(
       eventId,
     );
   });
+  // v2.7: regenerating the host secret ends the old link — audited.
+  recordAudit(eventId, "host_secret_regenerated", "host");
   return secret;
 }
 
@@ -165,18 +168,20 @@ export function hostSecretFromRequest(req: {
 }
 
 /**
- * The host gate for an API route: true when the request carries a valid
- * host secret for this event, OR a valid DEPUTY secret (v2.6, P0-1 —
- * the deputy runs the dashboard), OR when the event is the hosted demo
- * (v2.2 — explore mode: the demo dashboard, guests and settings open
- * for any visitor, and their management APIs accept demo calls without
- * a secret). Non-demo events are unchanged: no valid secret, no access.
- * Guest flows never consult this function and are unchanged.
- *
- * Deputy limits live at the ROUTES, not here: deputy management,
- * recovery and host-secret regeneration check verifyHostSecret
- * directly, so a deputy can never revoke the host or name a deputy.
+ * The caller's role for an event: "host" (valid host secret, or the
+ * demo in explore mode), "deputy" (valid deputy secret), or null
+ * (no access). The audit trail records this role, never the secret.
  */
+export function hostRole(
+  req: { nextUrl: { searchParams: URLSearchParams } },
+  eventId: string,
+): AuditEntry["actor"] | null {
+  if (isDemoEvent(eventId)) return "host";
+  const candidate = hostSecretFromRequest(req);
+  if (verifyHostSecret(eventId, candidate)) return "host";
+  if (verifyDeputySecret(eventId, candidate)) return "deputy";
+  return null;
+}
 export function isHostRequest(
   req: { nextUrl: { searchParams: URLSearchParams } },
   eventId: string,

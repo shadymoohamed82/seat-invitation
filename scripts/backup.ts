@@ -1,0 +1,23 @@
+/**
+ * npm run db:backup — dump the current database to a JSON file.
+ * Usage: DATABASE_PATH=data/seat-invitation.db npm run db:backup -- backups/2026-12-03.json
+ * (Defaults to ./backups/<date>.json when no path is given.)
+ * Reads only; safe against a live database. The file contains hashes,
+ * never raw secrets — treat it like a database copy.
+ */
+import path from "node:path";
+import fs from "node:fs";
+import { dumpDatabase, writeBackup } from "../src/lib/backup";
+
+const out =
+  process.argv[2] ??
+  path.join(process.cwd(), "backups", `${new Date().toISOString().slice(0, 10)}.json`);
+fs.mkdirSync(path.dirname(out), { recursive: true });
+const file = dumpDatabase();
+writeBackup(file, out);
+const total = Object.values(file.counts).reduce((a, b) => a + b, 0);
+console.log(`Backup written: ${out}`);
+console.log(`Tables: ${Object.keys(file.counts).length}, rows: ${total}, checksum: ${file.checksum.slice(0, 16)}…`);
+for (const [table, n] of Object.entries(file.counts)) {
+  if (n > 0) console.log(`  ${table}: ${n}`);
+}

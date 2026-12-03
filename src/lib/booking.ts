@@ -31,6 +31,7 @@ import { newId } from "./tokens";
 import { getGuestById } from "./guests";
 import { getEvent, isNumbersFrozen } from "./events";
 import { keptApartFrom, tableViolatesKeepApart } from "./keep-apart";
+import { mustSitWith } from "./seating-rules";
 import type { Guest, Seat } from "./types";
 
 export const HOLD_MINUTES = Number(process.env.HOLD_MINUTES ?? 5);
@@ -717,6 +718,46 @@ export function suggestSeating(eventId: string): {
     } else {
       units.push({ group: null, guests: [guest], total: guest.party_size as number });
     }
+  }
+  // v2.7 (rules engine): must_together pairs are one unit even when
+  // they share no group name. Union-find over the unseated guests,
+  // then merge units that share a root — a pair the host said must
+  // sit together is never suggested onto two tables. (must_apart is
+  // already enforced by pickTable via keep_apart; vip_near_stage is
+  // evaluation-only — see evaluateSeatingRules.)
+  {
+    const parent = new Map<string, string>();
+    const find = (x: string): string => {
+      parent.set(x, parent.get(x) ?? x);
+      let r = x;
+      while (parent.get(r) !== r) r = parent.get(r)!;
+      return r;
+    };
+    const union = (a: string, b: string) => {
+      parent.set(find(a), find(b));
+    };
+    for (const guest of unseated) {
+      for (const other of mustSitWith(eventId, guest.id as string)) {
+        union(guest.id as string, other);
+      }
+    }
+    const merged: Unit[] = [];
+    for (const unit of units) {
+      const root = find(unit.guests[0].id as string);
+      const existing = merged.find(
+        (u) => find(u.guests[0].id as string) === root,
+      );
+      if (existing) {
+        existing.guests.push(...unit.guests);
+        existing.total += unit.total;
+        // A merged unit keeps the first group's name (or null) — the
+        // group name is a label for the dashboard, not a constraint.
+      } else {
+        merged.push(unit);
+      }
+    }
+    units.length = 0;
+    units.push(...merged);
   }
   units.sort((a, b) => {
     // v2.6 (P0-4): guests with an access request are placed first,

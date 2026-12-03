@@ -26,6 +26,7 @@
 import crypto from "node:crypto";
 import { getDb, row, withTransaction } from "./db";
 import { newToken } from "./tokens";
+import { recordAudit } from "./audit";
 
 /**
  * SHA-256 of a secret, hex — the same hash host-auth.ts stores for
@@ -90,6 +91,8 @@ export function recoverHostSecret(eventId: string, code: string): string | null 
       eventId,
     );
   });
+  // v2.7: a recovery use ends the old link — audited.
+  recordAudit(eventId, "host_recovered", "host");
   return secret;
 }
 
@@ -122,6 +125,7 @@ export function provisionDeputy(eventId: string, name: string): { deputyName: st
       eventId,
     );
   });
+  recordAudit(eventId, "deputy_created", "host", `Deputy named: ${clean}`);
   return { deputyName: clean, deputySecret: secret };
 }
 
@@ -130,6 +134,7 @@ export function revokeDeputy(eventId: string): void {
   getDb()
     .prepare(`UPDATE events SET deputy_name = NULL, deputy_secret_hash = NULL WHERE id = ?`)
     .run(eventId);
+  recordAudit(eventId, "deputy_revoked", "host");
 }
 
 export function getDeputy(eventId: string): { name: string } | null {

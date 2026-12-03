@@ -3957,3 +3957,349 @@ All five Arabic cases + the English case now parse to `[{count: 6, seats: 8}, {c
 - Defect 1 live: the live guests-page chunk changed (`page-08b366c420cb5815.js` → `page-317c5fe99e224e4d.js`) and the old render is gone — the baseline chunk contained `[" · ",e.partySize," ",p.partySize]`; the live chunk now renders `[" · ",(0,u.Of)(e.partySize,x)]`, the `countSeats` call, byte-for-byte the same shape as the locally browser-verified build. A party-1 test guest ("V261 Verify One") was added to the live demo via the API and then removed (`{"removed":true}`); final live state is demo-only with `guestCount: 0`.
 - Defect 2 live: the live new-event chunks now contain `ست:6` (Arabic group code present — absent before the push), in chunk `1927-8f287dfe588d8b91.js`, the same hash as the local build — the parser code shipped is identical to the locally verified one.
 - Live UI limit (stated, not faked): the VM Chromium cannot screenshot the live site (`ERR_TUNNEL_CONNECTION_FAILED` — the proxy blocks the browser, while curl reaches it), so the live render was proven on the local production build (browser checks above, light + dark) and the live deployment was proven by the checks above (READY + commit match + API + chunk before/after evidence). A real phone pass is still only Shady's to do.
+
+## v2.7 — Architecture round: proposals + safe fixes (3 December 2026)
+
+Senior Backend + Database agent, first code agent of the architecture
+round. Shady's binding amendment (10:48 EET) split the round in two:
+the four big items are **proposals only** (no code until he approves),
+the rest are **approved safe fixes**. This section records both, and
+the honest verification for each.
+
+### The four proposals (NO code — awaiting Shady's approval)
+
+Written to `~/workspace/research_notes/architecture-round-20261203/proposals/`
+(one file each; reason, alternatives including "keep current with
+mitigations", risks, data impact, implementation + test plan):
+
+1. **`async-data-layer.md`** — replace the sync pg bridge (worker +
+   `Atomics.wait`) with a Next.js-native async data layer (raw `pg`
+   Pool on Postgres; node:sqlite local dev unchanged). Recommendation:
+   full rewrite as the end state; keep-the-bridge + measure as the
+   interim. The bridge works today (588/588, 24→1, live flow verified)
+   and no production bottleneck has been observed — the rewrite is
+   justified by headroom and by the bridge serialising DB work per
+   instance, not by a failure.
+2. **`host-accounts-auth.md`** — host accounts: email + password
+   (scrypt via `node:crypto`, no native hasher), opaque DB session
+   tokens, httpOnly/Secure/SameSite=Lax cookie, double-submit CSRF,
+   RBAC (host / deputy / door / guest) as a permission matrix in code.
+   Recommendation: hand-rolled sessions, not Better Auth, not Auth.js
+   (maintenance mode since early 2026), not Clerk (paid — excluded by
+   the cost rule). Hard constraint: claim flow (secret link or recovery
+   code → `owner_account_id`) so existing events never break;
+   secret-link + recovery + deputy keep working; demo explore stays open.
+3. **`rate-limiting.md`** — distributed rate limiting via Postgres
+   atomic counters. Audit first (see below); recommendation: single-
+   statement upsert on `rate_limit_counters`, an `auth` preset
+   (10/min, 5/min per event for recover/host-secret), `read` applied
+   to GETs, fail-closed for auth/booking/check-in. Upstash Redis
+   EXCLUDED by the cost rule. Leaving as-is (option D) is not
+   recommended once host accounts exist.
+4. **`migrations.md`** — formal versioned migrations + a
+   `schema_migrations` table, `npm run db:migrate`, never at request
+   time, baseline `000` snapshot of the v2.6.1 schema. Recommendation:
+   versioned files; harden-startup as the stepping stone. Prisma /
+   Drizzle rejected (Prisma native downloads fail in this VM). Note:
+   the demo seed is load-bearing at startup (self-healing) — moving it
+   out needs an explicit `db:seed-demo` + a narrow demo-id runtime guard.
+
+### Rate-limit audit (feeds proposal 3 — NOT implemented)
+
+Source: `src/lib/rate-limit.ts`, `src/lib/api.ts`, all routes under
+`src/app/api`. Verified 2026-12-03:
+- Already DB-backed: the check-in bucket moved to the shared DB in
+  v2.5 (`rate_limit_hits`, one row per allowed hit, pruned on each
+  check). `checkRateLimit` is used by every mutation route. Live v2.5
+  proof: exactly 60 then 429, single connection.
+- Gaps: (1) the `read` preset exists but is NEVER used — no GET route
+  is rate-limited; (2) NO `auth` preset — `host-secret` and `recover`
+  use `booking` (20/min), `deputy` uses `import` (10/min), so
+  credential brute-force is limited only by accident; (3) the check
+  is NOT atomic — prune → count → insert in three statements, races
+  admit ±1–2 extra hits (never a full bypass); (4) the in-memory
+  fallback on DB error fails open per instance (N× limit during a DB
+  outage); (5) identity is IP-only (`x-forwarded-for` first hop), no
+  per-account/token keying, a rotating-IP attacker gets a fresh bucket
+  per IP; (6) no global/per-event ceiling.
+- Presets: booking 20/min, check-in 60/min, import 10/min, read
+  120/min.
+
+### Monitoring decision (recorded — Sentry NOT wired)
+
+Sentry Developer free tier re-verified 2026-12-03 via web search:
+$0, 1 user, 5,000 errors/month, 5M spans, 50 replays, 5 GB logs,
+events dropped past quota, no pay-as-you-go on Developer; Team
+$26/mo. Sentry is moving Seer to usage-based pricing Dec 8, 2026 —
+terms must be re-verified before relying on them. **Decision: do NOT
+install `@sentry/nextjs` now** — no Sentry account or DSN exists, and
+adopting a new library needs Shady's approval. Built-in structured
+logging ships (`src/lib/logger.ts`); the Sentry wiring is a one-file
+follow-up (forward from `logError` in `logger.ts`) once Shady creates
+the account. Recorded in the logger header and in `ARCHITECTURE.md`.
+
+### Safe fixes shipped
+
+**Unified API error codes** (`src/lib/error-codes.ts`, `src/lib/api.ts`).
+One registry; every API error returns `{ error, code }`. `api.ts`
+maps BookingError to its registry code + status, plain "not found"
+errors → `NOT_FOUND` 404, other plain errors → 400
+`VALIDATION_FAILED`, rate limits → `RATE_LIMITED` + `Retry-After`.
+`HOLD_PENDING` is the one success code (202 — the pick waits for the
+host). The frontend translates CODES, never English strings — the
+ad-hoc `translateKnownMessage` string-matching path is dead for new
+code. Contract tests: `tests/api-contract.test.ts`.
+
+**Structured logging + audit trail** (`src/lib/logger.ts`,
+`src/lib/audit.ts`, new `audit_log` table). One JSON line per event
+(`ts`, `level`, `event`, `route`, `code`, `requestId`, `latencyMs`);
+never a secret, token, PIN or recovery code. Audit actions:
+`host_secret_regenerated`, `host_recovered`, `deputy_created`,
+`deputy_revoked`, `event_deleted`, `settings_changed` (field names
+only), `numbers_deadline_changed`, `door_pin_changed`, `demo_reset`.
+Actor is a role (`host`/`deputy`/`system`), never a secret. Host-
+readable at `GET /api/events/[id]/audit`. Tests: `tests/audit.test.ts`.
+
+**Backup + restore** (`src/lib/backup.ts`, `scripts/backup.ts`,
+`scripts/restore.ts`, `npm run db:backup` / `db:restore`). Logical
+JSON dump of all 16 tables + row counts + SHA-256 checksum; restore
+into a scratch database refuses a target that already holds events
+(unless `--force`) and verifies counts + checksum afterwards.
+Tested by `tests/backup.test.ts` (round-trip, corrupt backup refused,
+non-empty target refused) and by CI's smoke step. CLI proof this
+round: backup of the local load-test DB (239 rows, 16 tables) →
+restore into a fresh DB → **VERIFIED**, counts matching. Neon free
+tier has no PITR — this procedure is the backup instead of a Neon
+feature. Backup files contain hashes, never raw secrets — treat them
+like a database copy.
+
+**REST contract tests** (`tests/api-contract.test.ts`): registry
+completeness (every code has a valid status + message), helper codes,
+logger JSON shape.
+
+**E2E CI** (`.github/workflows/ci.yml`): on push/PR to main —
+`npm ci`, `npx tsc --noEmit`, `npm test`, `npm run test:concurrency`,
+`npm run build`, backup/restore smoke test on temp DBs. Screens job
+on schedule (Sundays 03:00 UTC) + manual dispatch only, installs
+Playwright Chromium explicitly.
+
+**Generator + feature APIs** (all in `src/lib`, no `src/components`
+touched — UI/UX and frontend agents own those; the server APIs are
+ready for them):
+- **Curved theatre rows** (`generateRowsLayout(..., {curved:true})`):
+  curved rows run at 6.6% pitch, cap 12 rows (240 seats); 13–15
+  curved rows are refused with a clear reason ("use straight rows
+  for 300 seats"). The straight 5.6% pitch was PROVED to fail the
+  gate on phones (adjacent rows overlap 0.2% at 358px, 0.5% at 326px,
+  0.6% at 256px — fixed-px seat dots loom largest on phones) by a
+  probe script (`/tmp/probe-curve.ts`, since deleted); the wider
+  pitch passes at all widths ≤12 rows. Tests: `tests/generator-v27.test.ts`.
+- **Dance-floor centre clearing** (`HallSpec.danceFloorClearing`,
+  host picks it on the review screen; NOT parsed from free text):
+  in a 3-column hall (9–12 round tables) the clearing removes
+  middle-column cells greedily — nearest the floor centre first,
+  until no middle table overlaps the floor — cost 2 tables in a
+  10-table hall, 3 in an 11–12-table hall (the bottom middle table's
+  top edge still grazes the floor; a fixed "2" was WRONG for 12
+  tables and a test caught it — see "What the tests caught" below).
+  The note states the actual count; the fix offered for a hall
+  without clearing carries the real count (computed from the same
+  greedy rule, not a guessed constant). Above 12 tables the old
+  reduce-to-8 fix is still offered. Validation: clearing needs a
+  dance floor and 9–12 round tables, with clear messages.
+- **Table `displayName`**: the create schema carries it; a custom
+  venue with "Sponsor Table 1" / "Head Table" creates an event whose
+  tables carry the names (proved by test).
+- **Rules engine** (`src/lib/seating-rules.ts`, `GET/POST/DELETE
+  /api/events/[id]/seating-rules`, host-gated): graded rules
+  `must_together` / `prefer_near` / `must_apart` / `vip_near_stage`;
+  `must_apart` writes a paired `keep_apart` row (and removal removes
+  it); `must_together`/`must_apart` are mutually exclusive per pair;
+  `evaluateSeatingRules` returns warnings (hard/soft) against current
+  BOOKED seating; `suggestSeating` merges `must_together` guests into
+  one unit (union-find) before grouping. `vip_near_stage` is
+  evaluation-only (documented in code). Tests: `tests/seating-rules.test.ts`.
+- **Control dial** (`src/lib/hold-requests.ts`, `events.pick_mode`,
+  `GET/POST /api/events/[id]/approvals`, host-gated): per-event
+  self-pick mode `instant` (default) or `approval`. In approval mode
+  a guest hold becomes a hold REQUEST (202 `HOLD_PENDING`); the host
+  approves (performs the real `holdSeat` — if the seat was taken
+  meanwhile the request is marked denied and `SEAT_UNAVAILABLE` is
+  returned with the reason) or denies. Double-decide and duplicate
+  requests are refused. Tests: `tests/control-dial.test.ts`.
+- **Door-tool fields**: `approvalExpectation` (host-set text, shown
+  in the waiting room; max 200 chars, nullable, persisted + cleared)
+  and `generalLinkOpens` (open-count signal — a cheap counter,
+  `POST /api/invite/general/[eventId]/open` beacon, rate-limited with
+  the `read` preset; it counts page loads, not unique visitors —
+  documented in code; the frontend agent calls it on page mount).
+  Tests: `tests/control-dial.test.ts`.
+
+**Schema additions (startup DDL — the formal migration system is
+proposal-only):** new tables `audit_log`, `seating_rules`,
+`seat_hold_requests`; new `events` columns `pick_mode` (default
+`'instant'`), `approval_expectation`, `general_link_opens`. Additive
+only — nothing renamed or dropped; old rows default cleanly.
+
+### Docs cleanup
+
+- New `ARCHITECTURE.md` (current architecture + the four proposals
+  as explicitly-not-built + monitoring decision + known limitations),
+  new `SECURITY.md` (threat model, controls with test evidence, open
+  items by decision, rules for changing security code), new
+  `CHANGELOG.md`, new `DEPLOYMENT.md` (live URL, git auto-deploy ON,
+  CRON_SECRET SET, demo-reset cron, post-deploy verification).
+- `DEPLOY.md` is now a pointer stub to `DEPLOYMENT.md` (its history
+  stays in GitHub history and `REPORT.md`). Snapshot-push cannot
+  delete files, so the stub is the consolidation, not a deletion.
+- `README.md` refreshed: test count 381 → 588 (current-state
+  sections only; dated round sections keep their historical counts),
+  the stale "CRON_SECRET is not set" paragraph corrected (set
+  2026-12-02, verified live), a v2.7 "Current state" pointer section
+  added, new commands (`db:backup`, `db:restore`, `load:test`) listed.
+- This section (§v2.7) in `REPORT.md`.
+
+### What the tests caught (this round)
+
+Three real product bugs found by the new tests, all fixed in-round
+— none of them were in the test files alone:
+1. **Dance-floor clearing cost is 3, not 2, for 11–12 tables.**
+   The first implementation removed exactly the 2 middle cells
+   nearest y=50. For a 12-table hall the bottom middle table (y=72)
+   still overlaps the floor (its top edge grazes y=65), so the floor
+   stayed off. Fixed with the greedy removal (remove until no middle
+   table overlaps) + the offered fix count computed from the same rule.
+2. **The load-test cleanup silently did nothing.** The script used
+   `DELETE /api/events/[id]/guests/[guestId]`, which answers 405 —
+   guest removal is `PATCH {action:"remove"}` (the dashboard's
+   `guestAction`). The script never checked the response, so every
+   round after the first got 409 SEAT_UNAVAILABLE. Fixed: PATCH +
+   fail loudly on a non-ok removal. (The product was correct; the
+   test harness was wrong — and the 409s were the honest signal.)
+3. **The seating-rules evaluation test exposed a real API semantic:**
+   `assignSeatToGuest` books an additional seat, it does not move the
+   old booking — the test had to free the old seat first
+   (`unassignSeat`). No product change; the test now documents the
+   semantic.
+
+### Test results
+
+- `npm test`: **588/588 passed, 58 files** (544 v2.6.1 baseline + 44
+  new: api-contract 12, audit 4, seating-rules 7, control-dial 9,
+  generator-v27 9, backup 3 — plus 1 updated pre-existing test in
+  `custom-venue-v25.test.ts` whose expected fix changed from
+  reduce-to-8 to reserve-centre-clearing for a 12-table hall).
+- `npx tsc --noEmit`: clean.
+- `npm run build`: green (First Load JS shared 103 kB, unchanged
+  in shape; new API routes listed, incl.
+  `/api/invite/general/[eventId]/open`).
+- `npm run test:concurrency`: **24 attempts → exactly 1 winner, 1
+  booking** (PASS).
+- Load test (`scripts/load-test.ts`, built-in fetch only, local
+  production build, scratch DB): 10 concurrent users × 1 round
+  (hold → confirm) — **10/10 ok, p50 13 ms, p95 61 ms, max 61 ms**.
+  Sustained run (5 rounds, one per minute, staying under the 20/min
+  per-identity booking bucket): **50/50 ok, p50 30 ms, p95 61 ms,
+  p99 70 ms, max 70 ms** (scratch event created + deleted; the
+  per-round guest cleanup uses PATCH `{action:"remove"}` — see "What
+  the tests caught" #2). Honest ceiling: this is one machine, one IP,
+  SQLite; the bridge's Postgres ceiling on live Neon is NOT measured
+  here (no staging exists — see "Live verification").
+- `npm run verify:screens -- --guest` (light): **PASS** — "MAP +
+  LAYOUT CHECKS: PASS — no overlapping tables, no overflow, no
+  console errors." (EN + AR, 1280 + 390.) Dark run (`DARK=1`):
+  **PASS** — same verdict. Dashboard screenshots read by hand
+  (1280 + 390): clean — hall map renders T-01…T-10 with dance floor,
+  stage, entrance; counters all 0; no overlap, no overflow. One
+  observation, not a defect in this round (components are owned by
+  the frontend agents): the "e.g. Layla, office manager" input
+  placeholder is clipped at 390px ("office manag…") — an input
+  placeholder, not content, and the harness's overflow check passes.
+  This round changed no `src/components`, so there is no new UI to
+  screenshot — the harness guards against regressions from the API
+  changes, and the new features (control dial, rules, door-tool
+  fields) have no UI yet.
+- Backup/restore CLI: **VERIFIED** (239 rows, 16 tables, counts +
+  checksum match).
+
+### Live verification — PUSH BLOCKED, v2.7 NOT deployed
+
+- **Push failed (2026-12-03 ~12:15 EET):** `github push-files`
+  returned **403 "Resource not accessible by integration"** on
+  `POST /repos/shadymoohamed82/seat-invitation/git/trees` — the
+  GitHub integration can READ the repo (list_commits +
+  get_file_contents both worked) but cannot WRITE to it. Head
+  re-checked after the failure: still `4b25de81` (v2.6.1). **The
+  sync record was NOT advanced** (failed writes never advance it).
+  The 45-file manifest (`/tmp/v27-paths.txt`, 708,270 bytes, all
+  UTF-8) is ready to retry the moment write access is restored.
+  What unblocks it: Shady (repo owner) grants the Muse GitHub
+  integration Contents: write access to `shadymoohamed82/seat-
+  invitation`, or the coordinator arranges another push route. Do
+  NOT retry the same call expecting a different result — 403 is a
+  permission, not a transient error.
+- **Live checks below are of the CURRENT deployment (v2.6.1,
+  `dpl_GUiJtpukDqsgU75j72DdKPsfhBWh`), not v2.7 code** — v2.7 has
+  not reached the live site: home `200`; `/api/demo/reset` without
+  credentials → `401` (CRON_SECRET still protects it).
+- **Live DB is no longer demo-only — and that is Shady's own
+  event, not mine to clean:** `/api/events` returns 2 events: the
+  demo (0 guests, pristine) AND "Shady" (id
+  `83581d90-a4b0-488c-aacb-6af1fe345454`, garden-hall, date
+  2026-12-16T03:54, 2 guests, created 2026-12-03T01:54:19Z) —
+  Shady testing the live site himself after v2.6.1. I did NOT
+  delete it and did NOT touch it: it has real guests and it is his.
+  The daily demo-reset cron only restores the demo event, so the
+  "Shady" event will stay until he deletes it.
+- Live load/concurrency probes NOT run — isolated-environment rule;
+  no staging exists yet.
+
+### NOT DONE (explicit — the four proposals, awaiting Shady's approval)
+
+- Async data-layer rewrite (proposal 1) — the sync pg bridge stays.
+- Host accounts + session/JWT + RBAC + CSRF (proposal 2) — secret
+  links stay; no accounts code written.
+- Distributed rate limiting (proposal 3) — audit done, no
+  implementation; the gaps in the audit section above stay open.
+- Formal migration system (proposal 4) — startup DDL stays; no
+  `db:migrate` script was added (deliberately — it would point at a
+  nonexistent script).
+- Sentry wiring (decision recorded; needs Shady to create the
+  account + approve `@sentry/nextjs`).
+- Out of scope as before (his decision): automatic sending, payments,
+  rooms, drag, realtime, subscriptions, music, template library,
+  post-event value, vision live proof, video. No new libraries
+  adopted (`autocannon` NOT installed — load test uses built-in
+  fetch; `@sentry/nextjs` NOT installed).
+- CRON_SECRET untouched. `src/components` untouched (frontend/UI-UX
+  agents own them). Frontend pieces not built here: control-dial /
+  rules / door-tool UI, general-link open beacon call on page mount,
+  `translateKnownMessage` removal in components.
+
+### Decisions needing Shady (for the final report)
+
+- Approve async rewrite now (A) or keep bridge + measure (B now + A
+  later)?
+- Host accounts: hand-rolled DB sessions (A), Better Auth (B), or
+  keep secret links (E)? Should accounts be optional ("save to my
+  account") with secret-link-first creation staying?
+- Rate limiting: atomic counters (A), presets-only (B), or leave
+  as-is (D)? (A becomes necessary if host accounts are approved.)
+- Migrations: versioned system now (A), harden startup (B now + A
+  later), or leave as-is (D)?
+- Sentry: create an account so `@sentry/nextjs` can be wired
+  (one-file change), or stay with built-in structured logging?
+- Invitek identity still unconfirmed (Invyt vs Invite In).
+
+### Known limitations (recorded, not hidden)
+
+- A dance-floor clearing does not survive a Settings "Reset" of the
+  hall spec (the reset regenerates from the drawn tables, which have
+  2–3 fewer tables — the floor still fits, the count changes). The
+  host re-picks the clearing on the review screen.
+- `tablesToSpec` round-trips drawn tables, not the requested spec.
+- `generalLinkOpens` counts page loads, not unique visitors.
+- The per-IP booking bucket (20/min) caps what one machine can do
+  in a localhost load test; real traffic spreads across guest IPs.
+  The load-test default (1 round) is the honest single-burst number;
+  sustained load needs the per-minute delay.

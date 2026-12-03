@@ -30,6 +30,8 @@
  * first event from /api/events), HOST_SECRET (required), OUT_DIR
  * (default ./verify/v25).
  */
+export {};
+
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import path from "node:path";

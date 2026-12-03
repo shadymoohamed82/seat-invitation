@@ -41,11 +41,26 @@ npm run start      # http://localhost:3000
 Useful commands:
 
 ```bash
-npm test                # vitest — 381 tests
+npm test                # vitest — 588 tests (v2.7)
 npm run test:concurrency # 24 parallel processes on one seat → exactly 1 winner
 npm run db:repair       # check + repair v1 hall layouts in the database (prints every event's status)
 npm run verify:screens  # screenshot every screen at 1280/390 px + check the map in the real browser
 ```
+
+## Current state — v2.7 (December 2026)
+
+Architecture round, safe fixes + proposals. Tests 588/588, build
+green, concurrency 24→1. What changed: unified API error codes,
+structured logging + audit trail, backup/restore procedures, REST
+contract tests, E2E CI, curved theatre rows, dance-floor centre
+clearing, table displayName, seating-rules engine, control dial
+(instant/approval), door-tool fields. The four big items — async
+data layer, host accounts + auth, distributed rate limiting, formal
+migrations — are **proposals awaiting Shady's approval, not code**:
+`~/workspace/research_notes/architecture-round-20261203/proposals/`.
+Short version: `CHANGELOG.md`. Full version (decisions, tradeoffs,
+live proof): `REPORT.md` §v2.7. Architecture: `ARCHITECTURE.md`.
+Security: `SECURITY.md`. Deployment: `DEPLOYMENT.md`.
 
 ## v1.1 — Hall-map fix + premium review (December 2026, evening)
 
@@ -538,11 +553,10 @@ new `tests/postgres.test.ts` tests on `pg-mem` — see "Tests" below.
 site is live at https://seat-invitation.vercel.app — see
 `REPORT.md` §v2.1 for the full live end-to-end check (create event →
 import guest → hold → confirm + meal → QR check-in, second scan shows
-entry time, demo reset 401 without credentials).** One live gap
-remains: `CRON_SECRET` is not set on the Vercel project (see
-`DEPLOY.md` §LIVE), so the daily cron cannot authenticate its reset
-yet — the manual reset button works, the daily one needs the secret
-set + a redeploy.
+entry time, demo reset 401 without credentials).** The `CRON_SECRET`
+gap from v2.1 is RESOLVED (set 2 December 2026, production,
+encrypted — see `DEPLOYMENT.md`): the daily cron authenticates its
+reset, verified live (with the secret → 200, without → 401).
 
 **v2.2 — demo explore mode (2 December 2026):** the demo dashboard,
 guests and settings open for ANY visitor without a host secret
@@ -717,7 +731,9 @@ tests/               vitest: booking, check-in, parser, security, layout,
                      picker list built-ins only (v2.4.1),
                      v2.5 booking/calendar/check-in/custom-venue/
                      guests/parser/venue-change + cleanup on pg-mem
-                     (381 tests)
+                     v2.6 recovery/deputy/door/guest-change/hall-types
+                     v2.7 error codes, audit, seating rules, control
+                     dial, generator, backup (588 tests)
 public/venues/       Real venue photos (in-app visuals only, no external links)
 public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ```
@@ -725,7 +741,10 @@ public/favicon.svg   Gold "M" monogram favicon (v1.1)
 ## Tests
 
 ```bash
-npm test                # vitest — 381 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem, party size, event stats, tombstones, cleanup cutoff on pg-mem, v2.5 booking/calendar/check-in/custom-venue/guests/parser/venue-change)
+npm test                # vitest — 588 tests (booking, check-in, parser, security, layout, repair, cinema, host auth, settings, duplicate, calendar, meal repair, postgres via pg-mem, instrumentation + bridge cold-start, delete event, demo explore, custom venue parser/generator/service/routes + pg-mem, party size, event stats, tombstones, cleanup cutoff on pg-mem, v2.5 booking/calendar/check-in/custom-venue/guests/parser/venue-change, v2.6 recovery/deputy/door/guest-change/hall-types, v2.7 error codes/audit/seating rules/control dial/generator/backup)
+npm run db:backup     # logical JSON backup of every table (with checksum)
+npm run db:restore    # restore a backup into a scratch database (verifies counts + checksum)
+npm run load:test      # booking-path load test, built-in fetch only — LOCAL production build only, never the live site
 npm run test:concurrency  # 24 parallel processes on one seat → exactly 1 winner
 npm run verify:screens  # screenshots + real-browser map checks (production build)
 ```
