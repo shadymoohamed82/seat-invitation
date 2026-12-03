@@ -143,7 +143,14 @@ describe("resend my link", () => {
       postResend(
         new NextRequest(new URL("http://localhost/api/invite/resend"), {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
+          headers: {
+            "Content-Type": "application/json",
+            // The Vercel header is the trusted identity (Wave 5,
+            // P2-13); x-forwarded-for alone no longer identifies a
+            // caller off Vercel.
+            "x-vercel-forwarded-for": ip,
+            "x-forwarded-for": ip,
+          },
           body: JSON.stringify({ name: "Layla Hassan", entryCode: "XX-XXXX-XX" }),
         }),
       );

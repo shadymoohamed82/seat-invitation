@@ -16,10 +16,14 @@
  * no credential at all.
  *
  * Rate-limit hygiene: every request carries a fresh
- * `x-forwarded-for` IP by default (import/auth presets are 10/min
+ * `x-vercel-forwarded-for` IP by default (import/auth presets are 10/min
  * per identity), so matrix calls never trip a bucket by accident.
- * The two tests that ARE about rate limiting say so and share an IP
- * on purpose.
+ * The Vercel header is what identifies a caller now (Wave 5, P2-13:
+ * a bare X-Forwarded-For is untrusted input off Vercel, so the
+ * harness simulates the Vercel edge by sending the edge-written
+ * header — the X-Forwarded-For alongside it is what the edge would
+ * have overwritten it to). The two tests that ARE about rate limiting
+ * say so and share an IP on purpose.
  */
 import { describe, expect, it, beforeAll } from "vitest";
 import { NextRequest } from "next/server";
@@ -73,8 +77,13 @@ function req(
     hostSecret?: string | null;
   } = {},
 ): NextRequest {
+  // One IP per request, sent as the Vercel edge would send it
+  // (x-vercel-forwarded-for is the trusted identity; x-forwarded-for
+  // is what the edge overwrote it to — see rate-limit.ts P2-13).
+  const ip = opts.ip ?? nextIp();
   const headers: Record<string, string> = {
-    "x-forwarded-for": opts.ip ?? nextIp(),
+    "x-vercel-forwarded-for": ip,
+    "x-forwarded-for": ip,
   };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (opts.session) {

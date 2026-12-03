@@ -51,7 +51,10 @@
  * a later migration drops it.
  *
  * Keys: `{preset}:{scope}:{identity}`, where identity today is the
- * client IP (`x-forwarded-for` first hop) plus an optional extra.
+ * client IP from a Vercel-written header only (`x-vercel-forwarded-for`,
+ * then `x-real-ip`, then — on Vercel only — the edge-overwritten
+ * `x-forwarded-for`; a bare client-supplied X-Forwarded-For is never
+ * trusted, see clientIdentity) plus an optional extra.
  * Per-account keying comes with host accounts (Phase 3): the key
  * format is extensible — pass `account:<id>` as the identity extra
  * (or extend clientIdentity) and the same presets, table and
@@ -283,13 +286,60 @@ export async function isRateLimited(
 }
 
 /**
- * Best-effort client identity: first hop of X-Forwarded-For, else "unknown".
+ * Best-effort client identity — trust ONLY a proxy-written value
+ * (Wave 5, P2-13). The old code took the FIRST hop of
+ * X-Forwarded-For, but that header is client-supplied text: anyone
+ * could send `X-Forwarded-For: <fresh-ip>` per request and get a
+ * fresh rate-limit bucket each time, or sit in another IP's bucket.
+ *
+ * Vercel's own docs (Request headers, 2026-12-03) say the edge
+ * OVERWRITES X-Forwarded-For and "do[es] not forward external IPs
+ * ... to prevent IP spoofing", that `x-vercel-forwarded-for` is
+ * identical to it but survives a proxy on top of Vercel, and that
+ * `x-real-ip` is identical too. So the trust order is:
+ *   1. `x-vercel-forwarded-for` (Vercel-set, single IP) — first,
+ *      because it survives a proxy-on-top rewriting X-Forwarded-For;
+ *   2. `x-real-ip` (Vercel-set, single IP);
+ *   3. `x-forwarded-for` ONLY when actually running on Vercel
+ *      (`VERCEL` env set), where the edge overwrote it;
+ *   4. otherwise "unknown" — one shared bucket. Off Vercel there is
+ *      no trusted proxy in front (local dev, self-hosted, tests), so
+ *      a bare X-Forwarded-For is untrusted input and is ignored
+ *      entirely. "unknown" is fail-SAFE: every direct client shares
+ *      one bucket, so the limit can only get stricter, never looser.
+ * A value is accepted only when it is a SINGLE IP literal — a
+ * comma-separated chain is never trusted as-is.
  * The `extra` slot is where per-account keying plugs in (Phase 3):
  * pass `account:<id>` and the key becomes per-account instead of
  * per-IP, with no change to the presets, table or statement.
+ *
+ * Test harnesses simulate the Vercel edge by sending
+ * `x-vercel-forwarded-for` (see tests/rate-limit-spoof.test.ts and
+ * the req() helpers in auth-matrix / change-booking): setting
+ * X-Forwarded-For alone no longer identifies a caller.
  */
+const IPV4_RE =
+  /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+
+/** A single IP literal, or null when the value is absent, chained, or not an IP. */
+function singleIp(raw: string | null): string | null {
+  if (!raw) return null;
+  const value = raw.trim();
+  if (!value || value.includes(",") || /\s/.test(value)) return null;
+  const bare = value.toLowerCase().startsWith("::ffff:")
+    ? value.slice("::ffff:".length)
+    : value;
+  if (IPV4_RE.test(bare)) return bare;
+  if (bare.includes(":") && /^[0-9a-fA-F:.]+$/.test(bare)) return bare.toLowerCase();
+  return null;
+}
+
 export function clientIdentity(req: Request, extra = ""): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || "unknown";
+  const onVercel = process.env.VERCEL !== undefined && process.env.VERCEL !== "";
+  const ip =
+    singleIp(req.headers.get("x-vercel-forwarded-for")) ??
+    singleIp(req.headers.get("x-real-ip")) ??
+    (onVercel ? singleIp(req.headers.get("x-forwarded-for")) : null) ??
+    "unknown";
   return `${ip}:${extra}`;
 }
