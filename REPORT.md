@@ -5045,3 +5045,36 @@ rather than lingering as dead code.
   verification after this push (read-only checks + the demo flow)
   is the remaining live evidence; a Neon staging environment still
   does not exist.
+
+### Coordinator verification (independent, after the push)
+
+- `npm test` **651/651 (66 files)** — re-run by the coordinator
+  (TMPDIR=/home/hatch/tmp, per the /tmp hygiene note). `npx tsc
+  --noEmit` clean. GitHub head verified `340763df` before the
+  live checks; deployment `dpl_JEHT7shRzvi5TNxuUbtqfEY3fdjo`
+  **READY**, production, for that commit.
+- Live: home 200, /door 200, /api/events = demo (0 guests) +
+  Shady's "Shady" event (2 guests, untouched), no `doorPin` key
+  (only `doorPinSet`), not-found 404 `NOT_FOUND`, reset no-auth
+  401.
+- **Live Neon proof of the async path — functional flows green:**
+  full probe re-run (`/tmp/verify-v29-live.ts`, recreated after
+  the VM reboot wiped /tmp; 2nd-scan check fixed to read the
+  API's real `enteredAt` field instead of `checkedInAt`):
+  Part B end-to-end green on live Neon through the async layer —
+  create 201, guest 201, hold 200, confirm 200, check-in 1st
+  scan 200, 2nd scan 200 `alreadyEntered: true` with the SAME
+  `enteredAt` (2026-12-03T12:46:30.568Z, no double count),
+  recover exactly 5×403 then 429, other event 403, delete 200,
+  tombstone 410. Scratch event `52c60851-96ef-45dc-8ce8-b8be37885499`
+  deleted by the probe. Part A (61×404, 0×429) and Part C
+  (121×200, 0×429) FAIL as in v2.9.1 — the same known artifact:
+  the VM's egress rotates source IPs, so the per-IP buckets never
+  fill from here; the event-scoped recover bucket engaging exactly
+  proves the limiter works on live.
+- **`pg-bridge.ts` deleted from GitHub too** (commit
+  `7d88fa66`, parent `340763df`, via the connector's
+  `delete_file` — snapshot-push cannot carry deletions). The
+  file is gone locally AND remotely; zero references remain (one
+  doc comment in `db.ts`). The agent's "still exists on GitHub"
+  caveat is closed; no Shady-side action needed for it.
