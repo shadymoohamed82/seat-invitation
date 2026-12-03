@@ -314,9 +314,10 @@ export default function CheckInPage() {
         // WHY / WHAT NEXT in the current language, from the registry
         // code. A refused code is final: it must never sit in the
         // outbox pretending to be offline, so a server refusal never
-        // throws into the offline catch below. The check-in route
-        // carries the code in `code`, except the WRONG_PIN branch,
-        // which carries it in `error` — read both.
+        // throws into the offline catch below. The check-in routes
+        // carry the code in `code` (unified shape, v2.7 contract);
+        // the `error` fallback stays only as a safety net for older
+        // responses.
         // (The malformed-code shape is still caught client-side
         // above with its own specific copy; a 400 here means a
         // validation failure, which the helper names too.)

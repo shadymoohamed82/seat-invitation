@@ -3,8 +3,10 @@
  * who lost their link recovers it by name + entry code (or phone).
  */
 import { beforeEach, describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { listSeats, setNumbersDeadline } from "@/lib/events";
+import { POST as postResend } from "@/app/api/invite/resend/route";
 import {
   findGuestForResend,
   listLinkResends,
@@ -126,5 +128,31 @@ describe("resend my link", () => {
     expect(
       await findGuestForResend({ name: "Omar", phone: "+201009999999", eventId: event.id }),
     ).toBeUndefined();
+  });
+
+  it("resend is on the authEvent bucket (5/min): the 6th guess from one IP is 429", async () => {
+    // Wave 4: resend verifies a credential (name + entry code) and
+    // returns the bearer invite link, so it belongs on authEvent
+    // (5/min), not booking (20/min) — same class as host-secret /
+    // recovery-code use. A dedicated TEST-NET IP keeps this bucket
+    // isolated from any other test.
+    const event = await makeEvent(`Resend Limit ${Date.now()}-${Math.random()}`);
+    await saveGuests(event.id, [{ name: "Layla Hassan", partySize: 1 }]);
+    const ip = `203.0.113.${1 + Math.floor(Math.random() * 200)}`;
+    const attempt = () =>
+      postResend(
+        new NextRequest(new URL("http://localhost/api/invite/resend"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-forwarded-for": ip },
+          body: JSON.stringify({ name: "Layla Hassan", entryCode: "XX-XXXX-XX" }),
+        }),
+      );
+    for (let i = 0; i < 5; i++) {
+      const res = await attempt();
+      expect(res.status).toBe(404);
+    }
+    const sixth = await attempt();
+    expect(sixth.status).toBe(429);
+    expect(sixth.headers.get("Retry-After")).toBeTruthy();
   });
 });

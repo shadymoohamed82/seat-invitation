@@ -190,12 +190,13 @@ async function main() {
     const del = await fetch(`${BASE}/api/events/${eventId}${hostQuery}`, { method: "DELETE" });
     console.log(`cleanup delete: ${del.status}`);
     const list = (await (await fetch(`${BASE}/api/events`)).json()) as { events: { id: string; name: string }[] };
-    // Live: only the demo remains. Local scratch server: no demo was
-    // ever seeded, so the list is empty. Both mean "no probe left".
-    const clean =
-      (list.events.length === 1 && list.events[0].id === "demo-meridian-labs-annual-dinner") ||
-      list.events.length === 0;
-    check("event list is back to demo-only (live) or empty (local scratch)", clean, JSON.stringify(list.events));
+    // The probe event itself must be gone. Other events may legitimately
+    // exist on a shared scratch DB (earlier harness runs leave their own
+    // events there), so the check is the probe id's absence, not an
+    // exact list — the old demo-only/empty assertion failed on any
+    // shared scratch server even though cleanup was correct.
+    const clean = !list.events.some((e) => e.id === eventId);
+    check("probe event is gone from the list (other scratch events may remain)", clean, JSON.stringify(list.events.map((e) => e.id)));
   }
 
   console.log(`\n${passes} passed, ${failures.length} failed`);

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { checkIn, type CheckInEvent } from "@/lib/checkin";
-import { checkRateLimit, handleError, json, parseBody } from "@/lib/api";
+import { checkRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/lib/events";
 import { getGuestById } from "@/lib/guests";
@@ -44,33 +44,17 @@ export async function POST(req: NextRequest) {
     const data = body.data;
     const event = await getEvent(data.eventId);
     if (!event) {
-      return json(
-        { ok: false, error: "NOT_FOUND", message: "Unknown entry code" },
-        404,
-      );
+      return errorResponse("Unknown entry code", 404, "NOT_FOUND");
     }
     if (event.doorPin && !doorPinMatches(event.doorPin, data.pin)) {
-      return json(
-        { ok: false, error: "WRONG_PIN", message: "Wrong door PIN" },
-        403,
-      );
+      return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
     }
     if (eventState(event) === "finished") {
-      return json(
-        {
-          ok: false,
-          error: "EVENT_FINISHED",
-          message: "This event is finished — check-in is closed.",
-        },
-        409,
-      );
+      return errorResponse(ERROR_CODES.EVENT_FINISHED.message, 409, "EVENT_FINISHED");
     }
     const guest = await getGuestById(data.guestId);
     if (!guest || guest.eventId !== data.eventId || !guest.entryCode) {
-      return json(
-        { ok: false, error: "NOT_FOUND", message: "Unknown entry code" },
-        404,
-      );
+      return errorResponse("Unknown entry code", 404, "NOT_FOUND");
     }
     const scan: CheckInEvent = {
       operationId: data.operationId,
@@ -82,11 +66,11 @@ export async function POST(req: NextRequest) {
     };
     const result = await checkIn(scan);
     if (!result.ok) {
+      // Unified shape (v2.7 contract): { error, code } — same mapping
+      // as the single-scan route.
       const status = result.error === "NOT_CONFIRMED" ? 409 : 404;
-      return json(
-        { ok: false, error: result.error, message: result.message },
-        status,
-      );
+      const code = result.error === "NOT_CONFIRMED" ? "NOT_CONFIRMED" : "NOT_FOUND";
+      return errorResponse(result.message, status, code);
     }
     return json(result);
   } catch (err) {

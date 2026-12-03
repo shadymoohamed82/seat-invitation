@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { getDb, rows } from "@/lib/db";
 import { doorPinMatches, getEvent } from "@/lib/events";
 import { getGuestByEntryCode, listGuests } from "@/lib/guests";
-import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { checkRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/checkin/guests?event=<id>[&pin=...][&q=...][&guestId=...]
@@ -52,10 +52,7 @@ export async function GET(req: NextRequest) {
     if (event.doorPin) {
       const pin = req.nextUrl.searchParams.get("pin") ?? undefined;
       if (!doorPinMatches(event.doorPin, pin)) {
-        return json(
-          { ok: false, error: "WRONG_PIN", message: "Wrong door PIN" },
-          403,
-        );
+        return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
     }
     // VIP = booked at a VIP table (the seat-colour language: a gold

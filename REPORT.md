@@ -5347,3 +5347,223 @@ email verification/reset is impossible without automatic sending).
   exposes no workflow-runs or check-runs tool, and `get_commit`
   carries no check status. The parent's browser task must re-check
   the Actions runs.
+
+## v2.11.2 — Architecture round Wave 4: QA, final verification (3 December 2026)
+
+Wave 4 verified the whole architecture round end to end and fixed
+only what verification found broken. No new features, no scope
+expansion, no paid services, CRON_SECRET untouched. Baseline at
+wave start: head `ee2dcc60`, live green, suite 685/685 (68 files),
+CI runs #8–#11 ALL GREEN (confirmed by the parent's browser
+check). Four workers, one coordinator; every number below was
+actually run, on isolated environments or on live scratch events
+only, cleaned up afterwards by exact id.
+
+### What was verified
+
+- **Isolated real-Postgres proof (Worker A, local Postgres 16.15,
+  fresh install — the earlier install was wiped by a reboot):**
+  fresh install **16/16** (migrations 000–005 apply, exact
+  host-account columns, real FK on `events.owner_account_id`,
+  full account flow, per-account rate limiting — A 10× allowed,
+  11th 429, B's first call from the same IP 200); upgrade **8/8**
+  (000-only legacy event + secret + recovery code survive the
+  upgrade; claim works; secret/code still verify after claim);
+  **multi-process race PASS twice** (10 separate processes racing
+  one seat on real PG → exactly 1 winner, 1 booking row each
+  run); task-4 extras **4/4** (`window_start` is BIGINT in
+  `information_schema`, stored value 1796307445730 — the exact
+  v2.9.1 failure shape; throwing transaction genuinely rolls
+  back; commit persists). Nothing touched production Neon or
+  live; nothing pushed. New scripts: `scripts/pg-race.ts`;
+  `scripts/pg-proof-001.ts` updated for migration 005.
+- **Load test (isolated only, never live):** 10 users × 1 round
+  (hold → confirm), production build, confirms measured.
+  Quiet-machine re-run by the coordinator (load average 0.41):
+  warm SQLite p50 12–13 / p95 44–57 / max 44–57 ms — matches
+  v2.10 (12/54/54); real local PG p50 39–72 / p95 58–86 / max
+  58–86 ms — inside the v2.10 band (46–78). Worker A's earlier
+  PG runs (p50 75–87 / p95 92–109) were CPU contention (two
+  other servers shared 1.5 CPUs), not a regression — the quiet
+  re-run proves it. v2.7 baseline was 87/95/95.
+- **Full live regression (Worker B, ~63 checks PASS):** the v2.5.1
+  set (PIN leak nowhere, door PIN wrong/right, Alpha 3+3 on one
+  table, party shortfall 409, meals-per-seat 6, questions/CSV,
+  .ics Cairo time, decline/counters/attendance, 300-seat big
+  hall, Duplicate, deleted-event 410, hold expiry FREE after
+  ~6 min, second scan same entry time) plus every v2.8–v2.11
+  feature live at least once (control dial 202 → queue →
+  approve → confirm, bulk approve-clean, rules engine, door
+  tool, ticket payload, audit trail, host accounts incl.
+  additive secret link). First driver run was 72 pass / 16 fail
+  — 12 were the driver's own bugs, all re-proven PASS.
+  `verify:screens` PASS light and dark (EN+AR, 1280+390, no
+  overlaps/overflow/console errors); `verify-v251-ui.ts` 12/12
+  PASS after fixing one stale assertion; 11 extra screenshots
+  of queue/rules/dial/door/3D read by eye, 0 console errors.
+- **RBAC over HTTP (Worker C, 57/57 PASS, 0 defects):**
+  owner/secret/deputy/nobody × GET/PATCH/DELETE/audit/claim/
+  sessions — all matched, including the v2.11 tightenings
+  (deputy DELETE → 403, deputy audit → 403, deputy door-PIN
+  change → 403, owner door-PIN set/clear → 200) and all CSRF
+  cases (account without CSRF → 403 `CSRF_FAILED`, with CSRF →
+  200; secret/deputy never need CSRF). Secret link still works
+  after claim (additive proven live). Sessions: cross-account
+  revoke → 404, owner revoke with CSRF → 200 and the revoked
+  session's `/me` → signedIn false.
+- **v2.9.1 BIGINT hotfix re-proven live (Worker C):** create
+  201, guest 201, hold 200, confirm 200, check-in 1st scan 200,
+  2nd scan 200 `alreadyEntered:true` same `enteredAt`, recover
+  exactly 5×403 then 429, other event 403, delete 200,
+  tombstone 410. **No 429 on any first attempt — the outage
+  does not recur.** (The outage itself: v2.9's limiter 429'd
+  every auth/booking/check-in because `window_start` was
+  INTEGER storing epoch ms ~1.8e12, past the 32-bit ceiling;
+  Neon rejected the INSERTs while SQLite/pg-mem accepted them,
+  so the suite could not see it. Fixed by migration 004
+  (BIGINT) + tests; see §v2.9.1.)
+- **Coordinator's independent re-verification (after the fixes
+  below):** full suite **701/701 (69 files)**, `tsc` clean,
+  build green, floating-promises clean, concurrency **24→1**,
+  `verify:screens` light + dark **PASS** (re-run on the final
+  build, with the host secret — the first unauthenticated run
+  showed 4× 403 console errors on settings/AR, which is the
+  host-gate artifact, not a regression; authenticated it is
+  clean), screenshots read by eye: D3 copy correct EN + AR +
+  dark, dashboard rules panel "0 rules — 0 hard, 0 soft",
+  hall map with no overlaps.
+
+### What was fixed (Wave 4 only)
+
+- **Resend moved to the `authEvent` preset (Worker A,
+  `src/app/api/invite/resend/route.ts:35`, one word
+  `"booking"` → `"authEvent"` + comment):** a live probe on
+  the isolated server proved resend is credential-adjacent —
+  wrong name+code and right name+wrong code both 404
+  identically, right name+right code → 200 with the full
+  `/invite/<token>` bearer link; the entry code is 6 chars
+  from a 31-char alphabet (~887M combos, guessable initials
+  prefix). New route-level test (5×404, 6th 429). Verified on
+  the rebuilt isolated PG server (5×404 then 429). Caveat:
+  the scope stays global `"resend"` (no eventId before
+  lookup) — true per-event scoping is a future
+  recommendation, not done here.
+- **D1 — check-in routes return the unified `{error, code}`
+  shape (Worker D + coordinator follow-up):** the two scan
+  routes (`/api/checkin`, `/api/checkin/guests`) plus the
+  remaining three family routes (`/api/checkin/manual`,
+  `/api/checkin/sync`, `/api/checkin/still-outside`) — all five
+  now answer the v2.7 contract, no legacy `{ok:false,
+  error:"<CODE>", message}` anywhere in the check-in family.
+  New registry code `EVENT_FINISHED` (409) with a
+  `noticeForCode` case (door-finished copy + "Ask the host"
+  next step); `DoorView` reads it from `data.code`;
+  `CheckInPage`'s stale comment fixed; the outbox drain keys
+  on `res.ok` only, so the sync shape change is safe for it.
+  Tests: `tests/checkin-error-shape.test.ts` (12 tests: wrong
+  PIN, unconfirmed, unknown code, guests route, manual ×5
+  incl. a successful end-to-end manual check-in, sync, still-
+  outside, EVENT_FINISHED copy EN+AR) + 2 legacy-shape
+  assertions in `tests/door-ui.test.ts` updated to the
+  unified shape.
+- **D2 — rule contradiction is 409 `RULE_CONFLICT` (Worker D):**
+  `src/lib/seating-rules.ts` throws a typed `BookingError`
+  (message preserved verbatim); `handleError` maps it to 409
+  via the registry; the UI already handled the code.
+  `src/lib/booking.ts` gained the `"RULE_CONFLICT"` union
+  member (no behaviour change). Note: this makes the
+  `booking` ↔ `seating-rules` import circular, but both use
+  the import only inside function bodies at runtime — proven
+  safe by the green suite, tsc and build.
+- **D3 — numbers-deadline helper rewritten (Worker D):** the
+  garbled "…the kitchen's number is the number the product
+  froze" sentence is now clean, language-pure EN + AR
+  ("After this date and time, meal options and guest seat and
+  meal changes freeze — the kitchen gets its final numbers."
+  / "بعد التاريخ والوقت ده، خيارات الوجبات وتغييرات مقاعد
+  ووجبات الضيوف بتتجمد — والمطبخ بياخد الأعداد النهائية."),
+  pinned by a language-purity test. Read live on the
+  Settings screenshots EN + AR + dark.
+- **D4 — rules count singular (Worker D):** new
+  `rulesCountOne` + `formatRulesCount` helper following the
+  existing `capacitySeatOne` pattern; "1 rule — 1 hard, 0
+  soft" / "قاعدة واحدة — …", while 0 and 2+ keep the plural.
+  Pinned by a language-purity test.
+- **D5 — deputy placeholder clipping at 390px:** pre-existing,
+  already noted in v2.8 — left as-is.
+
+### What was NOT done (recorded, not silently dropped)
+
+- **`rate_limit_hits` drop:** NOT implemented — not trivially
+  safe (`src/lib/backup.ts:50` `BACKUP_TABLES` includes it and
+  `dumpDatabase()` does unguarded `SELECT *` per entry, so
+  every backup would throw; restore has old-backup-file compat
+  questions; `verifyBaselineSchema` fixture dump-diffs the
+  fresh schema including that table). Recommended shape:
+  `migrations/006-drop-rate-limit-hits.sql` + removing it from
+  `BACKUP_TABLES` + a restore-compat rule + fixture/test
+  update. No urgency — the table is empty and unread.
+- **Resend per-event scoping:** see above — future
+  recommendation.
+- **Probe accounts:** `v211-probe-…@example.com` plus the Wave 4
+  workers' fresh probe accounts (`w4-rbac-a/b-…`,
+  `w4qa-…@example.com`) remain on live owning nothing —
+  harmless, no delete-account endpoint; left alone.
+- **Everything in the standing out-of-scope list** (film and
+  marketing; pricing/business; automatic sending; payments;
+  rooms; drag/stage; realtime; subscriptions; music; template
+  library; post-event value; vision live proof — no
+  GEMINI_API_KEY, honest 503; real-camera QR / real phone /
+  live 3D render — only Shady's phone can test those; Sentry
+  unwired, built-in logging only). **Final polish round:**
+  Shady (2026-12-03 16:29 EET) will do a finishing round
+  (التنفيشة الأخيرة) AFTER the Frontend wave — removing and
+  adjusting things then; nothing was polished now. Sequence:
+  finish QA → Frontend wave → sit and talk about the final
+  polish.
+
+### Cleanup + live state at the end of verification
+
+- All scratch events deleted by exact id (Worker B 9,
+  Worker C 3, load-test events deleted by the script,
+  screens-seed event on the local scratch DB only). Live
+  `/api/events` at verification time: demo + Shady's event
+  (2 guests, untouched) + **two foreign events, untouched**
+  (no host secret; deleting another person's event would be
+  wrong): "Masra7" (`12ee962d-…`, 3 guests, created
+  2026-12-03T14:12:40Z) and a second "Shady" (`6e463341-…`,
+  0 guests, created 2026-12-03T14:18:56Z).
+- Local load-test environment fully removed: isolated PG DB
+  (0 events / 0 guests / 0 bookings at the end) dropped,
+  throwaway local DB roles dropped, `pg_hba.conf` trust line
+  (localhost-only, scratch DB only) reverted and the cluster
+  reloaded, SQLite tmpfs files deleted. Worker A's proof DBs
+  (`seat_invitation_pg001`, `_upg`, `_pgrace`, `_pgload`)
+  remain on the local cluster holding only proof data.
+- Local Postgres quirk found by the coordinator: the app's
+  `createPgPool` forces SSL, and PostgreSQL does not do SSL
+  over a Unix socket — local PG testing needs TCP
+  (127.0.0.1) with SSL on. No product change needed.
+
+### Caveats the final report must carry
+
+- The `authEvent` rate-limit bucket is keyed per-event AND
+  per-IP, so unauthenticated recovery attempts never 429 from
+  this VM (rotating egress IPs) — the limiter was proven to
+  engage with a stable signed-in identity (5×403 then 429
+  `RATE_LIMITED`). Per-IP exactness remains untestable from
+  here.
+- The load-test PG numbers are from a quiet 1.5-CPU VM; the
+  v2.10 band is the comparison, not a production SLA.
+- CI status for the Wave 4 push cannot be checked from the
+  coordinator side (no workflow-runs tool in the connector)
+  — the parent's browser task must re-confirm CI green on the
+  new head, as for runs #8–#11.
+
+### Still waiting on Shady (important only)
+
+- Door PIN change (old 1234 was publicly visible — still
+  unknown whether changed). GEMINI_API_KEY (he creates it).
+  Invitek name (Invyt vs Invite In). Pricing/business and
+  film/marketing are deferred to the very end, after the
+  software is finished and verified.

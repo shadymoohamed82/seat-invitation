@@ -15,7 +15,8 @@ import {
   removeSeatingRule,
 } from "@/lib/seating-rules";
 import { keptApartFrom } from "@/lib/keep-apart";
-import { assignSeatToGuest as assign, suggestSeating, unassignSeat } from "@/lib/booking";
+import { assignSeatToGuest as assign, BookingError, suggestSeating, unassignSeat } from "@/lib/booking";
+import { handleError } from "@/lib/api";
 
 await useTempDb();
 
@@ -48,6 +49,25 @@ describe("seating rules", () => {
     const { event, a, b } = await setup();
     await addSeatingRule(event.id, "must_together", a.id, b.id);
     await expect(addSeatingRule(event.id, "must_apart", a.id, b.id)).rejects.toThrow(/remove it first/);
+  });
+
+  it("a contradiction throws BookingError RULE_CONFLICT and handleError answers 409 with the reason (Wave 4 D2)", async () => {
+    const { event, a, b } = await setup();
+    await addSeatingRule(event.id, "must_together", a.id, b.id);
+    let caught: unknown;
+    try {
+      await addSeatingRule(event.id, "must_apart", a.id, b.id);
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(BookingError);
+    expect((caught as BookingError).code).toBe("RULE_CONFLICT");
+    expect((caught as Error).message).toMatch(/must together rule — remove it first/);
+    const res = handleError(caught);
+    expect(res.status).toBe(409);
+    const data = (await res.json()) as Record<string, unknown>;
+    expect(data.code).toBe("RULE_CONFLICT");
+    expect(data.error).toMatch(/must together rule — remove it first/);
   });
 
   it("must_apart writes a keep_apart row, and removing the rule removes it", async () => {

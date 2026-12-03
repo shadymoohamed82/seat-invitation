@@ -1,5 +1,5 @@
 /**
- * Real-Postgres proof for migration 001 (host accounts) — v2.11, Phase 3.
+ * Real-Postgres proof for migration 001 (host accounts) — v2.11.1, Phase 3.
  * Runs against ISOLATED local Postgres 16 databases — never production,
  * never Neon. Two databases:
  *   seat_invitation_pg001      — fresh install: full migration, then the
@@ -7,9 +7,12 @@
  *   seat_invitation_pg001_upg  — upgrade: 000-only first, an event with a
  *                                secret + recovery code, then full migrate
  *                                (001 lands after 000), then claim.
+ * v2.11.1 note: migration 005 (one-time orphan delete, zero rows on a
+ * fresh DB) is now part of the full migration — the fresh check expects
+ * 000+001+002+003+004+005; the upgrade check still asserts 001 lands.
  * Usage:
  *   DATABASE_URL=postgres://postgres:postgres@localhost:5432/seat_invitation_pg001 \
- *     npx tsx /home/hatch/tmp/repro/pg-proof-001.ts
+ *     npx tsx scripts/pg-proof-001.ts
  */
 import fs from "node:fs";
 import os from "node:os";
@@ -57,8 +60,8 @@ async function main(): Promise<void> {
     // ---- Fresh install: full migration on real Postgres ----
     const report = await migrateDatabase();
     ok(
-      "migrations apply 000+001+002+003+004 on real pg",
-      ["000", "001", "002", "003", "004"].every(
+      "migrations apply 000+001+002+003+004+005 on real pg",
+      ["000", "001", "002", "003", "004", "005"].every(
         (v) => report.applied.includes(v) || report.alreadyApplied.includes(v),
       ),
       `applied=${report.applied.join(",")}`,
@@ -168,7 +171,11 @@ async function main(): Promise<void> {
     });
     ok("legacy event created on 000-only real pg", !!event.id);
     const report = await migrateDatabase();
-    ok("upgrade applies 001 on real pg", report.applied.includes("001"), `applied=${report.applied.join(",")}`);
+    ok(
+      "upgrade applies 001+002+003+004+005 on real pg",
+      ["001", "002", "003", "004", "005"].every((v) => report.applied.includes(v)),
+      `applied=${report.applied.join(",")}`,
+    );
     ok("legacy event owner is NULL after upgrade", (await getEventOwnerAccountId(event.id)) === null);
     ok("legacy secret still verifies after upgrade", await verifyHostSecret(event.id, hostSecret));
     ok("legacy recovery code still verifies after upgrade", await verifyRecoveryCode(event.id, recoveryCode));

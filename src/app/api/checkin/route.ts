@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { checkIn, syncCheckIns, type CheckInEvent } from "@/lib/checkin";
-import { checkRateLimit, handleError, json, parseBody } from "@/lib/api";
+import { checkRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/lib/events";
 
@@ -35,10 +35,7 @@ export async function POST(req: NextRequest) {
     if (data.eventId) {
       const event = await getEvent(data.eventId);
       if (event?.doorPin && !doorPinMatches(event.doorPin, data.pin)) {
-        return json(
-          { ok: false, error: "WRONG_PIN", message: "Wrong door PIN" },
-          403,
-        );
+        return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
     }
     const result = await checkIn(data as CheckInEvent);
@@ -47,7 +44,11 @@ export async function POST(req: NextRequest) {
       // the guest just hasn't confirmed) — the door page must show
       // that, not "unknown code" and never the offline queue.
       const status = result.error === "NOT_CONFIRMED" ? 409 : 404;
-      return json({ ok: false, error: result.error, message: result.message }, status);
+      // Unified shape (v2.7 contract): { error, code }. "CONFLICT" is
+      // in the result type but never produced by checkIn — it maps to
+      // NOT_FOUND here, the same 404 the legacy shape answered with.
+      const code = result.error === "NOT_CONFIRMED" ? "NOT_CONFIRMED" : "NOT_FOUND";
+      return errorResponse(result.message, status, code);
     }
     return json(result);
   } catch (err) {

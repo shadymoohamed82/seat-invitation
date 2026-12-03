@@ -25,6 +25,7 @@ import { describe, expect, it } from "vitest";
 import {
   dicts,
   formatGuestCount,
+  formatRulesCount,
   guestStatusLabel,
   translateKnownMessage,
   VENUE_I18N,
@@ -186,6 +187,34 @@ describe("guest count words (v1.5 P1-7)", () => {
     for (const n of [0, 1, 2, 3, 10, 11, 120]) {
       assertPure(formatGuestCount(n, "en"), dicts.en, `count:${n}`, "en");
       assertPure(formatGuestCount(n, "ar"), dicts.ar, `count:${n}`, "ar");
+    }
+  });
+});
+
+describe("Wave 4 D3 + D4 copy", () => {
+  it("numbers-deadline helper says the kitchen gets its final numbers — no garbled 'the product froze'", async () => {
+    expect(dicts.en.numbersDeadlineWhy).toBe(
+      "After this date and time, meal options and guest seat and meal changes freeze — the kitchen gets its final numbers.",
+    );
+    expect(dicts.ar.numbersDeadlineWhy).toBe(
+      "بعد التاريخ والوقت ده، خيارات الوجبات وتغييرات مقاعد ووجبات الضيوف بتتجمد — والمطبخ بياخد الأعداد النهائية.",
+    );
+    expect(dicts.en.numbersDeadlineWhy).not.toMatch(/froze|frozen/i);
+    expect(dicts.ar.numbersDeadlineWhy).not.toMatch(/جمّده/);
+    assertPure(dicts.en.numbersDeadlineWhy, dicts.en, "numbersDeadlineWhy", "en");
+    assertPure(dicts.ar.numbersDeadlineWhy, dicts.ar, "numbersDeadlineWhy", "ar");
+  });
+
+  it("rules count has a real singular: 1 rule, 0 rules, 2 rules (EN + AR)", async () => {
+    expect(formatRulesCount(0, 0, 0, "en")).toBe("0 rules — 0 hard, 0 soft");
+    expect(formatRulesCount(1, 1, 0, "en")).toBe("1 rule — 1 hard, 0 soft");
+    expect(formatRulesCount(2, 1, 1, "en")).toBe("2 rules — 1 hard, 1 soft");
+    expect(formatRulesCount(0, 0, 0, "ar")).toBe("0 قواعد — 0 ملزمة، 0 تفضيلية");
+    expect(formatRulesCount(1, 1, 0, "ar")).toBe("قاعدة واحدة — 1 ملزمة، 0 تفضيلية");
+    expect(formatRulesCount(2, 1, 1, "ar")).toBe("2 قواعد — 1 ملزمة، 1 تفضيلية");
+    for (const n of [0, 1, 2]) {
+      assertPure(formatRulesCount(n, 1, 0, "en"), dicts.en, `rulesCount:${n}`, "en");
+      assertPure(formatRulesCount(n, 1, 0, "ar"), dicts.ar, `rulesCount:${n}`, "ar");
     }
   });
 });

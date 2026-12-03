@@ -27,6 +27,7 @@
  */
 import { getDb, row, rows, nowIso } from "./db";
 import { newId } from "./tokens";
+import { BookingError } from "./booking";
 import { getGuestById } from "./guests";
 import { addKeepApart, removeKeepApart, keptApartFrom, listKeepApart } from "./keep-apart";
 import { listTablesWithSeats } from "./events";
@@ -99,7 +100,12 @@ export async function addSeatingRule(
         .get(eventId, opposite, guestAId, guestBId, guestBId, guestAId),
     );
     if (clash) {
-      throw new Error(
+      // A typed BookingError, not a plain Error: handleError maps it
+      // to the registry's RULE_CONFLICT 409 (a plain Error would land
+      // as 400 VALIDATION_FAILED). The reason is preserved in the
+      // message, and the UI already handles RULE_CONFLICT.
+      throw new BookingError(
+        "RULE_CONFLICT",
         `Those two guests already have a ${opposite.replace("_", " ")} rule — remove it first.`,
       );
     }

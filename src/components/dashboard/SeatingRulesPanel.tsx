@@ -24,6 +24,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
+import { formatRulesCount } from "@/lib/i18n";
 import { withHost, hostFetch } from "@/lib/host-client"
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 
@@ -86,7 +87,7 @@ export default function SeatingRulesPanel({
   guests: GuestView[];
   theme: VenueTheme;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [rules, setRules] = useState<SeatingRuleView[]>([]);
   const [warnings, setWarnings] = useState<RuleWarningView[]>([]);
   const [loading, setLoading] = useState(true);
@@ -517,10 +518,7 @@ export default function SeatingRulesPanel({
       <h2 className="font-serif text-2xl font-semibold">{dict.rulesTitle}</h2>
       <p className="mt-1 text-sm opacity-70">{dict.rulesWhat}</p>
       <p className="mt-2 text-sm font-semibold">
-        {dict.rulesCount
-          .replace("{count}", String(rules.length))
-          .replace("{hard}", String(hardCount))
-          .replace("{soft}", String(softCount))}
+        {formatRulesCount(rules.length, hardCount, softCount, lang)}
       </p>
       <p className="mt-1 text-sm opacity-70">{dict.rulesApplyToNew}</p>
       {seatedAgainst > 0 && (

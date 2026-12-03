@@ -619,7 +619,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
           setPinError(dict.doorPinGateWrong);
           return;
         }
-        if (res.status === 409 && data.error === "EVENT_FINISHED") {
+        if (res.status === 409 && data.code === "EVENT_FINISHED") {
           setNotice({
             title: dict.doorFinishedTitle,
             reason: dict.doorFinishedWhy,

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { syncCheckIns } from "@/lib/checkin";
-import { checkRateLimit, handleError, json, parseBody } from "@/lib/api";
+import { checkRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/lib/events";
 
@@ -39,10 +39,7 @@ export async function POST(req: NextRequest) {
       if (e.eventId) {
         const event = await getEvent(e.eventId);
         if (event?.doorPin && !doorPinMatches(event.doorPin, e.pin)) {
-          return json(
-            { ok: false, error: "WRONG_PIN", message: "Wrong door PIN" },
-            403,
-          );
+          return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
         }
       }
     }

@@ -4,6 +4,28 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
+## v2.11.2 — Architecture round Wave 4: QA, final verification (2026-12-03)
+
+**Verified, not built:** isolated real-Postgres proof (fresh install 16/16, upgrade 8/8, multi-process race → exactly 1 winner twice, transaction rollback/commit, BIGINT `window_start` confirmed); load test on the isolated environment, quiet machine — warm SQLite p50 12–13 / p95 44–57 ms, real local PG p50 39–72 / p95 58–86 ms (inside the v2.10 band); full live regression ~63 checks PASS; RBAC over HTTP 57/57 PASS; v2.9.1 BIGINT hotfix re-proven live (no 429 on any first attempt); `verify:screens` light + dark PASS (EN+AR, 1280+390).
+
+**Fixed:** resend moved from the `booking` to the `authEvent` rate-limit preset (live probe proved it is credential-adjacent); check-in routes now all return the unified `{error, code}` shape — `/api/checkin`, `/api/checkin/guests`, `/api/checkin/manual`, `/api/checkin/sync`, `/api/checkin/still-outside` — with a new `EVENT_FINISHED` (409) registry code; rule contradiction is 409 `RULE_CONFLICT` (was 400); the garbled numbers-deadline sentence rewritten in clean EN + AR; rules count singular ("1 rule", "قاعدة واحدة").
+
+**Not done (recorded):** `rate_limit_hits` drop as later migration 006 (backup/restore compat — not trivially safe); resend per-event scoping; deputy placeholder clipping at 390px (pre-existing). See REPORT.md §v2.11.2.
+
+**Tests:** 701/701 (69 files; was 685/685). Build green, `tsc` clean, concurrency 24→1.
+
+## v2.11–v2.11.1 — Architecture round backend wave, Phase 3: host accounts + auth (2026-12-03)
+
+Hand-rolled DB sessions (scrypt, opaque sessions, httpOnly cookie, double-submit CSRF, RBAC) — accounts OPTIONAL and ADDITIVE (secret links + recovery codes keep working after claim; claiming never retires the secret link). One deputy per event; auto-approve-clean OFF; password reset via the no-email bridge (documented as weaker). Deputy DELETE/audit now 403. Migration 001 (host_accounts, host_sessions, `events.owner_account_id` FK). Migration 005 (one-time orphan delete by exact id). Honest incident: v2.9 caused a brief LIVE outage — the limiter 429'd every auth/booking/check-in because `window_start` was INTEGER storing epoch ms (~1.8e12, past the 32-bit ceiling); Neon rejected the INSERTs while SQLite/pg-mem accepted them, so the suite could not see it. Fixed by migration 004 (BIGINT) + tests; live re-verified green. Tests 685/685. CI runs #8–#11 green. See REPORT.md §v2.11.
+
+## v2.10–v2.10.1 — Architecture round backend wave, Phase 2: async data-layer rewrite (2026-12-03)
+
+Full async data-layer rewrite — real `pg` Pool, AsyncLocalStorage transactions, the sync bridge DELETED; 21 floating un-awaited `.run()` calls found + a permanent guard; ~26× faster reads; concurrency 24→1 holds. CI fix (top-level await → async main in backup/restore/repair-layout scripts). Tests 651/651 at push; suite 685/685 by v2.11.1. See REPORT.md §v2.10.
+
+## v2.9–v2.9.1 — Architecture round backend wave, Phase 1: migrations + rate limiting (2026-12-03)
+
+Formal migrations (`schema_migrations` + SHA-256 checksum, deploy-time only; `getDb` fails fast on an unmigrated DB) + rate limiting by atomic Postgres counters on all 39 handlers (fail-closed auth/booking/checkin, fail-open read/import). Migration 004 fixed the v2.9.1 live outage (INTEGER → BIGINT `window_start`). See REPORT.md §v2.9.
+
 ## v2.8 — Architecture round Wave 2: UI/UX (2026-12-03)
 
 **Rules engine UI:** Seating rules panel on the dashboard (count,

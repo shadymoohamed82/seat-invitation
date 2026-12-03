@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { stillOutside } from "@/lib/checkin";
 import { doorPinMatches, getEvent } from "@/lib/events";
-import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { checkRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/checkin/still-outside?event=<id>[&pin=...] — the door's
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     if (event.doorPin) {
       const pin = req.nextUrl.searchParams.get("pin") ?? undefined;
       if (!doorPinMatches(event.doorPin, pin)) {
-        return json({ ok: false, error: "WRONG_PIN", message: "Wrong door PIN" }, 403);
+        return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
     }
     return json({ eventName: event.name, ...(await stillOutside(eventId)) });

@@ -52,6 +52,7 @@ describe("error code registry", () => {
       "NOT_YOUR_SEAT",
       "FROZEN",
       "KEEP_APART",
+      "RULE_CONFLICT",
       "ACCESSIBLE_HELD",
     ];
     for (const code of codes) {

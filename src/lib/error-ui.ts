@@ -176,6 +176,12 @@ export function noticeForCode(
         reason: dict.notConfirmedWhy,
         action: dict.notConfirmedNext,
       };
+    case "EVENT_FINISHED":
+      return {
+        title: dict.doorFinishedTitle,
+        reason: dict.doorFinishedWhy,
+        action: dict.doorAskHost,
+      };
     case "UNKNOWN_ENTRY_CODE":
       return {
         title: dict.unknownCodeTitle,

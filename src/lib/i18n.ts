@@ -728,6 +728,10 @@ const en = {
   rulesTitle: "Seating rules",
   rulesWhat: "Who must sit together, who must sit apart — the seating engine respects these on every seating action.",
   rulesCount: "{count} rules — {hard} hard, {soft} soft",
+  // Wave 4 D4: the singular, same pattern as capacitySeatOne /
+  // capacityTableOne — "1 rule", never "1 rules". 0 and 2+ keep the
+  // plural template above.
+  rulesCountOne: "1 rule — {hard} hard, {soft} soft",
   rulesEmpty: "No seating rules yet — add one below.",
   rulesHard: "Hard",
   rulesSoft: "Soft",
@@ -885,7 +889,7 @@ const en = {
   hallGarden: "Garden",
   hallBanquet: "Banquet",
   numbersDeadline: "Venue-numbers deadline",
-  numbersDeadlineWhy: "After this date and time, meal options and guest seat and meal changes freeze — the kitchen's number is the number the product froze.",
+  numbersDeadlineWhy: "After this date and time, meal options and guest seat and meal changes freeze — the kitchen gets its final numbers.",
   // v2.6 UI (final review round) — handover, deputy, recovery.
   handoverTitle: "Your event is ready — save these first",
   handoverStepSaveLink: "Save your host link",
@@ -1741,6 +1745,7 @@ const ar: Dict = {
   rulesTitle: "قواعد الجلوس",
   rulesWhat: "مين لازم يقعد مع مين، ومين لازم يبعد عن مين — محرك الجلوس بيلتزم بالقواعد دي في كل خطوة جلوس.",
   rulesCount: "{count} قواعد — {hard} ملزمة، {soft} تفضيلية",
+  rulesCountOne: "قاعدة واحدة — {hard} ملزمة، {soft} تفضيلية",
   rulesEmpty: "لسه مفيش قواعد جلوس — ضيف واحدة من تحت.",
   rulesHard: "ملزمة",
   rulesSoft: "تفضيلية",
@@ -1896,7 +1901,7 @@ const ar: Dict = {
   hallGarden: "حديقة",
   hallBanquet: "وليمة",
   numbersDeadline: "موعد أعداد المكان",
-  numbersDeadlineWhy: "بعد التاريخ والوقت ده، خيارات الوجبات وتغييرات مقاعد ووجبات الضيوف بتتجمد — عدد المطبخ هو العدد اللي المنتج جمّده.",
+  numbersDeadlineWhy: "بعد التاريخ والوقت ده، خيارات الوجبات وتغييرات مقاعد ووجبات الضيوف بتتجمد — والمطبخ بياخد الأعداد النهائية.",
   // v2.6 UI (final review round) — handover, deputy, recovery.
   handoverTitle: "فعاليتك جاهزة — احفظ دول الأول",
   handoverStepSaveLink: "احفظ رابط المضيف",
@@ -2272,6 +2277,22 @@ export function formatSeatCount(seats: number, lang: Lang): string {
   const d = dicts[lang];
   if (seats === 1) return d.capacitySeatOne;
   return d.capacitySeats.replace("{seats}", String(seats));
+}
+
+/**
+ * Rules count with a real singular (Wave 4 D4): "1 rule — 1 hard,
+ * 0 soft" / "قاعدة واحدة — 1 ملزمة، 0 تفضيلية", never "1 rules".
+ * Same pattern as formatSeatCount — the singular lives in the
+ * dictionary (rulesCountOne) and the helper picks it at count 1;
+ * 0 and 2+ keep the plural template.
+ */
+export function formatRulesCount(count: number, hard: number, soft: number, lang: Lang): string {
+  const d = dicts[lang];
+  const template = count === 1 ? d.rulesCountOne : d.rulesCount;
+  return template
+    .replace("{count}", String(count))
+    .replace("{hard}", String(hard))
+    .replace("{soft}", String(soft));
 }
 
 /**

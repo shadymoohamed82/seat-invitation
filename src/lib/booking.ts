@@ -51,6 +51,7 @@ export class BookingError extends Error {
       | "NOT_YOUR_SEAT"
       | "FROZEN"
       | "KEEP_APART"
+      | "RULE_CONFLICT"
       | "ACCESSIBLE_HELD",
     message: string,
   ) {

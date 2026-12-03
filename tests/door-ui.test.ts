@@ -114,7 +114,9 @@ describe("door tool — proof test (§d.4)", () => {
       pin: "9999",
     });
     expect(scan.status).toBe(403);
-    expect((await scan.json()).error).toBe("WRONG_PIN");
+    // Wave 4 D1: unified shape — the code lives in `code`, `error`
+    // is the human message.
+    expect((await scan.json()).code).toBe("WRONG_PIN");
 
     const otherPinScan = await postCheckIn({
       operationId: newOperationId(),
@@ -124,21 +126,25 @@ describe("door tool — proof test (§d.4)", () => {
       pin: OTHER_PIN,
     });
     expect(otherPinScan.status).toBe(403);
-    expect((await otherPinScan.json()).error).toBe("WRONG_PIN");
+    expect((await otherPinScan.json()).code).toBe("WRONG_PIN");
 
     const list = await getRoute(
       stillOutsideRoute,
       `http://localhost/api/checkin/still-outside?event=${eventId}&pin=9999`,
     );
     expect(list.status).toBe(403);
-    expect((await list.json()).error).toBe("WRONG_PIN");
+    // Wave 4 D1 follow-up: still-outside is unified too — the code
+    // lives in `code`, `error` is the human message.
+    const listData = await list.json();
+    expect(listData.code).toBe("WRONG_PIN");
+    expect(listData.error).not.toBe("WRONG_PIN");
 
     const guests = await getRoute(
       doorGuestsRoute,
       `http://localhost/api/checkin/guests?event=${eventId}&pin=${OTHER_PIN}`,
     );
     expect(guests.status).toBe(403);
-    expect((await guests.json()).error).toBe("WRONG_PIN");
+    expect((await guests.json()).code).toBe("WRONG_PIN");
   });
 
   it("correct PIN opens the view: still-outside counts + guest lookup", async () => {
@@ -234,8 +240,9 @@ describe("door tool — proof test (§d.4)", () => {
     });
     expect(res.status).toBe(404);
     const data = await res.json();
-    expect(data.error).toBe("NOT_FOUND");
-    expect(data.message).toMatch(/Unknown entry code/);
+    // Wave 4 D1: unified shape — code carries the code, error the reason.
+    expect(data.code).toBe("NOT_FOUND");
+    expect(data.error).toMatch(/Unknown entry code/);
 
     // A code from the OTHER event reads "unknown" here too.
     const other = (await saveGuests(otherEventId, [{ name: "Other Night", partySize: 1 }]))[0];
@@ -247,7 +254,7 @@ describe("door tool — proof test (§d.4)", () => {
       pin: PIN,
     });
     expect(leak.status).toBe(404);
-    expect((await leak.json()).error).toBe("NOT_FOUND");
+    expect((await leak.json()).code).toBe("NOT_FOUND");
   });
 
   it("search by name → guest detail with companions, meal, VIP, access; search by code leaks nothing", async () => {
@@ -374,6 +381,10 @@ describe("door tool — proof test (§d.4)", () => {
     });
     const res = await manualRoute(req);
     expect(res.status).toBe(409);
-    expect((await res.json()).error).toBe("EVENT_FINISHED");
+    // Wave 4 D1 follow-up: unified shape — the code lives in `code`.
+    const resData = await res.json();
+    expect(resData.code).toBe("EVENT_FINISHED");
+    expect(resData.error).toMatch(/finished/i);
+    expect(resData).not.toHaveProperty("ok");
   });
 });
