@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { listEvents } from "@/lib/events";
-import { errorResponse, handleError, json } from "@/lib/api";
+import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/checkin/events — the events a bare /checkin page offers
@@ -10,7 +10,9 @@ import { errorResponse, handleError, json } from "@/lib/api";
  * pick: a scan without an event scope is refused by the page, and
  * the scan endpoint keeps working offline exactly as before.
  */
-export async function GET(_req: NextRequest) {
+export async function GET(req: NextRequest) {
+  const limited = checkRateLimit(req, "read", "checkin-events");
+  if (limited) return limited;
   try {
     const now = Date.now();
     const events = listEvents()

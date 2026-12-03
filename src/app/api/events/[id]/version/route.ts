@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { eventVersion, getEvent } from "@/lib/events";
-import { errorResponse, handleError, json } from "@/lib/api";
+import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * Tiny change fingerprint for an event (~30 bytes). Clients poll this
@@ -9,10 +9,12 @@ import { errorResponse, handleError, json } from "@/lib/api";
  * on every tick. See eventVersion() in src/lib/events.ts.
  */
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const limited = checkRateLimit(req, "read", `version:${id}`);
+  if (limited) return limited;
   try {
     const event = getEvent(id);
     if (!event) return errorResponse("Event not found", 404);

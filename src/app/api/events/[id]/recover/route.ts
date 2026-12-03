@@ -21,7 +21,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "booking", `recover:${id}`);
+  const limited = checkRateLimit(req, "authEvent", `recover:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, recoverSchema);
   if (!body.ok) return body.response;

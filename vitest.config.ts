@@ -4,6 +4,11 @@ import path from "node:path";
 export default defineConfig({
   test: {
     environment: "node",
+    // Runs once per test-file worker, before the test file: drops any
+    // DATABASE_URL, points DATABASE_PATH at a fresh temp SQLite file,
+    // and migrates it (see tests/vitest.setup.ts). Test files that
+    // call useTempDb() replace it with their own migrated temp DB.
+    setupFiles: ["./tests/vitest.setup.ts"],
     // Each test file runs in its own worker, so each gets its own
     // DATABASE_PATH temp file and its own database singleton.
     isolate: true,

@@ -21,6 +21,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const limited = checkRateLimit(req, "read", `deputy:${id}`);
+  if (limited) return limited;
   try {
     if (!getEvent(id)) return errorResponse("Event not found", 404);
     if (!isHostOnly(req, id)) {
@@ -37,7 +39,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `deputy:${id}`);
+  const limited = checkRateLimit(req, "auth", `deputy:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, deputySchema);
   if (!body.ok) return body.response;
@@ -60,6 +62,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const limited = checkRateLimit(req, "auth", `deputy:${id}`);
+  if (limited) return limited;
   if (!isHostOnly(req, id)) {
     return errorResponse("Revoking a deputy needs the host link.", 403);
   }

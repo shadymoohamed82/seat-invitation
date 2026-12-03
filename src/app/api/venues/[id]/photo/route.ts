@@ -51,10 +51,12 @@ export async function POST(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const limited = checkRateLimit(req, "import", `photo:${id}`);
+  if (limited) return limited;
   try {
     const venue = getVenue(id);
     if (!venue) return errorResponse("Venue not found", 404);

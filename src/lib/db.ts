@@ -38,8 +38,9 @@
  *   on BOTH stores, so params and reads behave identically.
  * - `COUNT(*)` returns int8 on pg: the bridge sets
  *   `pg.types.setTypeParser(20, parseInt)` so counts stay numbers.
- * - `PRAGMA table_info` does not exist on Postgres: migrateColumns
- *   queries information_schema.columns on the pg path instead.
+ * - `PRAGMA table_info` does not exist on Postgres: the baseline
+ *   column check in src/lib/migrations.ts queries
+ *   information_schema.columns on the pg path instead.
  * - The DDL itself is shared verbatim: TEXT/INTEGER/REAL, REFERENCES,
  *   ON DELETE CASCADE, UNIQUE constraints are all valid Postgres.
  *   The atomicity anchors — UNIQUE(bookings.seat_id) and
@@ -62,6 +63,11 @@ import {
   resolvePgModulePath,
   type SyncPgClient,
 } from "./pg-bridge";
+// Circular by design: db.ts needs applyMigrations for the test-only
+// adapter injection below, and migrations.ts needs openDb /
+// withTransaction. Both modules use each other only inside functions,
+// never at top-level evaluation, so the cycle is safe.
+import { applyMigrations } from "./migrations";
 
 /**
  * One prepared statement — the exact surface the call sites use.
@@ -239,15 +245,18 @@ let pgAdapter: PgAdapter | null = null;
  * test can drive the real services against pg-mem.
  */
 let testAdapter: DbAdapter | null = null;
-/** Whether the test adapter has had its schema + migrations run. */
-let testAdapterInitialized = false;
 /** The transaction adapter active inside withTransaction, if any. */
 let currentTx: DbAdapter | null = null;
 
 export function __setDbForTests(adapter: DbAdapter | null): void {
   testAdapter = adapter;
-  // A fresh adapter needs its schema + migrations on first use.
-  testAdapterInitialized = false;
+  if (adapter) {
+    // A fresh adapter needs its schema: run the pending migrations
+    // now. This is TEST setup, not the request path — production
+    // never calls this function. A failing migration throws here,
+    // loudly, instead of surfacing as a confusing error later.
+    applyMigrations(adapter);
+  }
 }
 
 function resolvePath(): string {
@@ -259,244 +268,67 @@ function resolvePath(): string {
   return file;
 }
 
-/** DDL — single source of truth for the schema. Idempotent. Shared by both stores. */
-const SCHEMA = `
-CREATE TABLE IF NOT EXISTS venues (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  city TEXT NOT NULL,
-  capacity INTEGER NOT NULL,
-  photo TEXT NOT NULL,
-  tagline TEXT NOT NULL DEFAULT '',
-  theme TEXT NOT NULL,
-  layout TEXT NOT NULL DEFAULT 'round'
-);
-CREATE TABLE IF NOT EXISTS events (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  date TEXT NOT NULL,
-  venue_id TEXT NOT NULL REFERENCES venues(id),
-  link_mode TEXT NOT NULL DEFAULT 'private',
-  general_open INTEGER NOT NULL DEFAULT 1,
-  seat_cap INTEGER,
-  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',
-  meal_options_ar TEXT NOT NULL DEFAULT '[]',
-  invite_text TEXT,
-  theme_override TEXT,
-  host_secret_hash TEXT,
-  custom_questions TEXT NOT NULL DEFAULT '[]',
-  status TEXT NOT NULL DEFAULT 'active',
-  created_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS tables (
-  id TEXT PRIMARY KEY,
-  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  label TEXT NOT NULL,
-  kind TEXT NOT NULL,
-  x REAL NOT NULL,
-  y REAL NOT NULL,
-  vip INTEGER NOT NULL DEFAULT 0,
-  scale REAL,
-  h_pct REAL,
-  orient TEXT
-);
-CREATE TABLE IF NOT EXISTS seats (
-  id TEXT PRIMARY KEY,
-  table_id TEXT NOT NULL REFERENCES tables(id) ON DELETE CASCADE,
-  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  label TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'FREE',
-  held_by_guest_id TEXT,
-  hold_expires_at TEXT,
-  booked_by_guest_id TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_seats_event_status ON seats(event_id, status);
-CREATE INDEX IF NOT EXISTS idx_seats_held_by ON seats(held_by_guest_id);
-CREATE TABLE IF NOT EXISTS guests (
-  id TEXT PRIMARY KEY,
-  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  party_size INTEGER NOT NULL DEFAULT 1,
-  token TEXT UNIQUE,
-  entry_code TEXT UNIQUE,
-  status TEXT NOT NULL DEFAULT 'INVITED',
-  meal TEXT,
-  note TEXT,
-  mode TEXT NOT NULL DEFAULT 'choose',
-  source TEXT NOT NULL DEFAULT 'private',
-  approved INTEGER NOT NULL DEFAULT 1,
-  reminder_sent_at TEXT,
-  checked_in_at TEXT,
-  phone TEXT,
-  group_name TEXT,
-  answers TEXT,
-  created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_guests_event ON guests(event_id);
-CREATE INDEX IF NOT EXISTS idx_guests_token ON guests(token);
-CREATE TABLE IF NOT EXISTS bookings (
-  id TEXT PRIMARY KEY,
-  guest_id TEXT NOT NULL REFERENCES guests(id) ON DELETE CASCADE,
-  seat_id TEXT NOT NULL UNIQUE REFERENCES seats(id),
-  meal TEXT,
-  created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_bookings_guest ON bookings(guest_id);
-CREATE TABLE IF NOT EXISTS checkin_events (
-  id TEXT PRIMARY KEY,
-  guest_id TEXT NOT NULL REFERENCES guests(id),
-  operation_id TEXT NOT NULL UNIQUE,
-  scanned_at TEXT NOT NULL,
-  received_at TEXT NOT NULL,
-  device_label TEXT
-);
-CREATE TABLE IF NOT EXISTS keep_apart (
-  id TEXT PRIMARY KEY,
-  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  guest_a_id TEXT NOT NULL,
-  guest_b_id TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_keep_apart_event ON keep_apart(event_id);
--- v2.6 (P0-3): guest-initiated "resend my link" requests. The guest
--- recovers their own link with name + entry code (or phone); the row
--- is the host-visible record — no background sender exists, so the
--- host sees every resend here. Rows are never deleted by the app.
-CREATE TABLE IF NOT EXISTS guest_link_resends (
-  id TEXT PRIMARY KEY,
-  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  guest_id TEXT NOT NULL,
-  method TEXT NOT NULL,
-  requested_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_resends_event ON guest_link_resends(event_id);
--- Deleted-event tombstones (v2.4, item 5): deleteEvent writes one row
--- per event and one per invitation token, in the same transaction that
--- deletes the event. A guest opening an old link then hears "This
--- event was deleted by the host" instead of a generic error. No FKs:
--- the event and its guests are already gone. Rows are never deleted
--- by the app — they are the only record that the event existed.
-CREATE TABLE IF NOT EXISTS deleted_events (
-  event_id TEXT PRIMARY KEY,
-  event_name TEXT NOT NULL,
-  deleted_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS deleted_event_invites (
-  token TEXT PRIMARY KEY,
-  event_id TEXT NOT NULL,
-  event_name TEXT NOT NULL,
-  deleted_at TEXT NOT NULL
-);
--- Deleted-GUEST tombstones (v2.5, B): removeGuest writes one row per
--- invitation token, in the same transaction that deletes the guest, so
--- a removed guest's link answers 410 "removed by the host" instead of
--- a generic error — and the row carries a snapshot so the host can
--- undo the removal from the dashboard (their seats stay released).
-CREATE TABLE IF NOT EXISTS deleted_guests (
-  token TEXT PRIMARY KEY,
-  event_id TEXT NOT NULL,
-  event_name TEXT NOT NULL,
-  guest_name TEXT NOT NULL,
-  snapshot TEXT NOT NULL,
-  deleted_at TEXT NOT NULL
-);
+/**
+ * Adapters whose schema has been verified as migrated, so the probe
+ * below runs once per connection instead of on every getDb() call.
+ * Keyed by adapter object: closing the connection (closeDb) drops
+ * the entry with the adapter, so a reopened database is re-checked.
+ */
+const migratedAdapters = new WeakSet<DbAdapter>();
 
--- Rate-limit hits (v2.5, B): the shared sliding-window counter.
--- One row per allowed hit inside the window; pruned on each check.
--- ts is epoch milliseconds, so the window math needs no date parsing.
-CREATE TABLE IF NOT EXISTS rate_limit_hits (
-  key TEXT NOT NULL,
-  ts INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_rate_limit_hits_key_ts ON rate_limit_hits(key, ts);
-
--- Audit trail (v2.7): one row per sensitive operation. Rows are
--- never deleted by the app. See src/lib/audit.ts.
-CREATE TABLE IF NOT EXISTS audit_log (
-  id TEXT PRIMARY KEY,
-  event_id TEXT,
-  action TEXT NOT NULL,
-  actor TEXT NOT NULL,
-  detail TEXT,
-  created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_audit_event ON audit_log(event_id, created_at);
-
--- Seating rules (v2.7, rules engine): graded proximity rules the
--- host sets; suggestions and evaluation read them. kind is one of
--- must_together | prefer_near | must_apart | vip_near_stage.
--- must_apart duplicates keep_apart (kept for compatibility); new
--- rules go here. guest_b_id is null for vip_near_stage (one guest).
-CREATE TABLE IF NOT EXISTS seating_rules (
-  id TEXT PRIMARY KEY,
-  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL,
-  guest_a_id TEXT NOT NULL,
-  guest_b_id TEXT,
-  note TEXT,
-  created_at TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_seating_rules_event ON seating_rules(event_id);
-
--- Seat-pick requests (v2.7, control dial): when an event's pick_mode
--- is 'approval', a guest's hold does not take the seat — it creates
--- a request the host approves or denies. Approved requests perform
--- the hold (if the seat is still free); denied ones die here.
-CREATE TABLE IF NOT EXISTS seat_hold_requests (
-  id TEXT PRIMARY KEY,
-  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-  guest_id TEXT NOT NULL,
-  seat_id TEXT NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending',
-  created_at TEXT NOT NULL,
-  decided_at TEXT,
-  decision_reason TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_hold_requests_event ON seat_hold_requests(event_id, status);
-`;
-
-function initDb(adapter: DbAdapter): void {
-  adapter.exec(SCHEMA);
-  // CREATE TABLE IF NOT EXISTS never adds a column to an existing table,
-  // so columns added after v1.1 are added here, idempotently, to every
-  // database that already exists (Shady's laptop included).
-  migrateColumns(adapter);
-  // One-time repair for databases created by v1 (see below). Runs once
-  // per process, on first open — a code-only fix cannot repair an event
-  // whose tables already carry the old broken coordinates.
-  repairLegacyHallLayouts();
+/**
+ * Fail fast on an unmigrated database. A missing `schema_migrations`
+ * or `events` table means `npm run db:migrate` has never run against
+ * this database (or the connection points at the wrong database).
+ * The error names the fix — the server must not silently create
+ * schema inside the request path.
+ */
+function assertMigrated(adapter: DbAdapter): void {
+  if (migratedAdapters.has(adapter)) return;
+  let missing: string | null = null;
+  for (const table of ["schema_migrations", "events"]) {
+    try {
+      adapter.prepare(`SELECT 1 FROM ${table} LIMIT 1`).get();
+    } catch {
+      missing = table;
+      break;
+    }
+  }
+  if (missing) {
+    throw new Error(
+      `Database has not been migrated (missing table '${missing}'). ` +
+        `Run 'npm run db:migrate' before starting the server ` +
+        `(with the same DATABASE_URL / DATABASE_PATH as the server).`,
+    );
+  }
+  migratedAdapters.add(adapter);
 }
 
 /**
- * Lazily open (and migrate) the database. Reads DATABASE_URL /
- * DATABASE_PATH on first use. DATABASE_URL set -> Postgres; unset ->
- * local SQLite file, exactly as before.
+ * Lazily open the database connection — and NOTHING else. Reads
+ * DATABASE_URL / DATABASE_PATH on first use. DATABASE_URL set ->
+ * Postgres; unset -> local SQLite file, exactly as before.
+ *
+ * No schema, no migrations, no repair, no seeding happen here: those
+ * are explicit operator steps (`npm run db:migrate`,
+ * `npm run db:seed-demo`, `npm run db:repair`). First open only
+ * opens the connection. The migration runner (src/lib/migrations.ts)
+ * and withTransaction() use this directly; services and routes use
+ * getDb(), which adds the migrated check below.
  */
-export function getDb(): DbAdapter {
+export function openDb(): DbAdapter {
   // Inside withTransaction, every nested service call must use the
   // transaction's connection — not the pool — or the atomicity is lost
   // (on SQLite this was invisible: one connection anyway).
   if (currentTx) return currentTx;
-  if (testAdapter) {
-    if (!testAdapterInitialized) {
-      // Flag first: initDb's repair calls getDb() again, and must see
-      // this adapter as already initializing — not re-enter initDb.
-      testAdapterInitialized = true;
-      try {
-        initDb(testAdapter);
-      } catch (err) {
-        testAdapterInitialized = false;
-        throw err;
-      }
-    }
-    return testAdapter;
-  }
+  if (testAdapter) return testAdapter;
   if (process.env.DATABASE_URL) {
     if (!pgAdapter) {
       // Ping timeout is tunable for slow cold starts (see the COLD
       // START note in pg-bridge.ts); an unset or invalid value keeps
       // the 30s default.
       const pingTimeoutMs = Number(process.env.PG_BRIDGE_PING_TIMEOUT_MS);
-      const adapter = new PgAdapter(
+      pgAdapter = new PgAdapter(
         createSyncPgClient(
           {
             mode: "pg",
@@ -511,19 +343,6 @@ export function getDb(): DbAdapter {
           },
         ),
       );
-      // Cache before initDb: the repair inside it calls getDb() again.
-      pgAdapter = adapter;
-      try {
-        initDb(adapter);
-      } catch (err) {
-        try {
-          adapter.close();
-        } catch {
-          /* already gone */
-        }
-        pgAdapter = null;
-        throw err;
-      }
     }
     return pgAdapter;
   }
@@ -535,120 +354,20 @@ export function getDb(): DbAdapter {
     instance.exec("PRAGMA journal_mode = WAL;");
     instance.exec("PRAGMA foreign_keys = ON;");
     instance.exec("PRAGMA busy_timeout = 5000;");
-    const adapter = new SqliteAdapter(instance);
-    sqliteAdapter = adapter;
-    try {
-      initDb(adapter);
-    } catch (err) {
-      try {
-        adapter.close();
-      } catch {
-        /* already gone */
-      }
-      sqliteAdapter = null;
-      throw err;
-    }
+    sqliteAdapter = new SqliteAdapter(instance);
   }
   return sqliteAdapter;
 }
 
 /**
- * Add columns that were introduced after a database was first created.
- * Idempotent: each column is added only when it is missing, so running
- * it twice changes nothing. SQLite probes with PRAGMA table_info;
- * Postgres has no PRAGMA, so it probes information_schema instead.
+ * The checked handle every service and route uses: the open
+ * connection, failing fast when the database has not been migrated.
  */
-function migrateColumns(adapter: DbAdapter): void {
-  const wanted: Array<{ table: string; column: string; ddl: string }> = [
-    { table: "venues", column: "layout", ddl: "TEXT NOT NULL DEFAULT 'round'" },
-    // v2.3 — custom venues: the generated twin map (JSON) + the
-    // host-created flag. Additive only; built-in venues keep NULL/0.
-    { table: "venues", column: "layout_json", ddl: "TEXT" },
-    { table: "venues", column: "is_custom", ddl: "INTEGER NOT NULL DEFAULT 0" },
-    { table: "events", column: "meal_options_ar", ddl: "TEXT NOT NULL DEFAULT '[]'" },
-    { table: "events", column: "invite_text", ddl: "TEXT" },
-    { table: "events", column: "theme_override", ddl: "TEXT" },
-    { table: "events", column: "host_secret_hash", ddl: "TEXT" },
-    // v2.5 (B): optional door PIN for the check-in page (default off).
-    { table: "events", column: "door_pin", ddl: "TEXT" },
-    // v2.6 (P0-1): host recovery code hash (shown once at creation) +
-    // one named deputy with their own revocable secret hash. Hashes
-    // only — the raw values never touch the database, same rule as
-    // the host secret and the door PIN.
-    { table: "events", column: "recovery_hash", ddl: "TEXT" },
-    { table: "events", column: "deputy_name", ddl: "TEXT" },
-    { table: "events", column: "deputy_secret_hash", ddl: "TEXT" },
-    // v2.6 (P1-4): venue-numbers deadline (ISO date-time, null = none).
-    // After it, meal options and guest seat/meal changes freeze.
-    { table: "events", column: "numbers_deadline", ddl: "TEXT" },
-    // v2.7 (control dial): how guests pick seats — 'instant' (default,
-    // hold immediately) or 'approval' (the pick waits for the host).
-    { table: "events", column: "pick_mode", ddl: "TEXT NOT NULL DEFAULT 'instant'" },
-    // v2.7 (door tool): what the host tells a waiting guest to expect
-    // ("We approve invitations every evening" — free text, shown in
-    // the waiting room). Null = no expectation set.
-    { table: "events", column: "approval_expectation", ddl: "TEXT" },
-    // v2.7 (door tool): how many times the general link was opened.
-    // Counts page loads (the beacon on the general-link page), not
-    // unique visitors — the host sees the signal, not a false precision.
-    { table: "events", column: "general_link_opens", ddl: "INTEGER NOT NULL DEFAULT 0" },
-    // v2.8 Wave 2 (control dial): approve clean picks automatically
-    // when ON (default OFF — the host opts in, in Settings).
-    { table: "events", column: "auto_approve_clean", ddl: "INTEGER NOT NULL DEFAULT 0" },
-    // v2.8 Wave 2 (control dial): the one-line reason a declined seat
-    // request carries, shown to the waiting guest. Null = no reason given.
-    { table: "seat_hold_requests", column: "decision_reason", ddl: "TEXT" },
-    // v2.6 (P0-4): structured access request on the guest row —
-    // 'entrance' (near the entrance) or 'step-free', null = none.
-    // A free-text note is not a flag the host can act on; this is.
-    { table: "guests", column: "access_request", ddl: "TEXT" },
-    // v2.6 (P0-4): a table whose seats are step-free / near the
-    // entrance. Suggestions and the hold-back rule read this flag.
-    { table: "tables", column: "accessible", ddl: "INTEGER NOT NULL DEFAULT 0" },
-    // v2.6 (P0-5): a named table's display name ("Sponsor Table 1",
-    // "Head Table"). Null = the label is the name.
-    { table: "tables", column: "display_name", ddl: "TEXT" },
-    // v2.6 (P0-5): the hall type a venue row is ("gala", "cabaret",
-    // "theatre", "garden", "banquet", null = one of the two original
-    // shapes) + its first-class feature geometry (JSON, see
-    // hall-types.ts). Additive only; built-ins keep null until seeded.
-    { table: "venues", column: "hall_type", ddl: "TEXT" },
-    { table: "venues", column: "features_json", ddl: "TEXT" },
-    // v2.5 (A13/B): guest phone (from import or manual entry), group
-    // (from "|" or the Excel group column), and the guest's answers
-    // to the host's custom questions (JSON).
-    { table: "guests", column: "phone", ddl: "TEXT" },
-    { table: "guests", column: "group_name", ddl: "TEXT" },
-    { table: "guests", column: "answers", ddl: "TEXT" },
-    // v2.5 (A1): per-table geometry for dense custom halls — scale
-    // (compact round tables), h_pct (long-table height by seats),
-    // orient (vertical vs horizontal long table).
-    { table: "tables", column: "scale", ddl: "REAL" },
-    { table: "tables", column: "h_pct", ddl: "REAL" },
-    { table: "tables", column: "orient", ddl: "TEXT" },
-  ];
-  for (const { table, column, ddl } of wanted) {
-    let exists: boolean;
-    if (adapter.kind === "sqlite") {
-      const cols = adapter
-        .prepare(`PRAGMA table_info(${table})`)
-        .all() as Array<{ name: string }>;
-      exists = cols.some((c) => c.name === column);
-    } else {
-      // Table/column names come from the fixed list above, never from
-      // user input, so interpolating them is safe; the names are bound.
-      const found = adapter
-        .prepare(
-          `SELECT 1 FROM information_schema.columns
-           WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?`,
-        )
-        .get(table, column);
-      exists = !!found;
-    }
-    if (!exists) {
-      adapter.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
-    }
-  }
+export function getDb(): DbAdapter {
+  if (currentTx) return currentTx;
+  const adapter = openDb();
+  assertMigrated(adapter);
+  return adapter;
 }
 
 /**
@@ -656,9 +375,12 @@ function migrateColumns(adapter: DbAdapter): void {
  *
  * Shady's laptop already has an event whose tables carry v1's broken
  * coordinates (long tables at x=5 / x=95, overlapping the round columns).
- * Shipping new code alone would leave his hall broken, so the first
- * database open after the update re-applies the corrected DEMO_LAYOUT
- * coordinates — matched by table label, inside one transaction.
+ * Shipping new code alone would leave his hall broken, so this repair
+ * re-applies the corrected DEMO_LAYOUT coordinates — matched by table
+ * label, inside one transaction. It NO LONGER runs automatically on
+ * first database open (migrations round, 2026-12-03): run it explicitly
+ * with `npm run db:repair`. Any database opened since v1.1 was already
+ * repaired by the old automatic run, so this is a manual backstop now.
  *
  * SAFE BY DESIGN:
  * - Only events whose tables match the exact v1 signature are touched
@@ -708,7 +430,6 @@ export function closeDb(): void {
       /* already closed */
     }
     testAdapter = null;
-    testAdapterInitialized = false;
   }
   if (pgAdapter) {
     try {
@@ -757,7 +478,7 @@ export function withTransaction<T>(fn: (tx: DbAdapter) => T): T {
   if (currentTx) {
     throw new Error("Nested transactions are not supported");
   }
-  const adapter = getDb();
+  const adapter = openDb();
   if (adapter.kind === "sqlite") {
     currentTx = adapter;
     adapter.exec("BEGIN IMMEDIATE");

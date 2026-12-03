@@ -56,6 +56,8 @@ export async function DELETE(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
+  const limited = checkRateLimit(req, "booking", `hold:${token}`);
+  if (limited) return limited;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
   const body = await parseBody(req, holdSchema);

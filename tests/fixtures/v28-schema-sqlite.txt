@@ -1,0 +1,206 @@
+index idx_audit_event ON audit_log: CREATE INDEX idx_audit_event ON audit_log(event_id, created_at)
+index idx_bookings_guest ON bookings: CREATE INDEX idx_bookings_guest ON bookings(guest_id)
+index idx_guests_event ON guests: CREATE INDEX idx_guests_event ON guests(event_id)
+index idx_guests_token ON guests: CREATE INDEX idx_guests_token ON guests(token)
+index idx_hold_requests_event ON seat_hold_requests: CREATE INDEX idx_hold_requests_event ON seat_hold_requests(event_id, status)
+index idx_keep_apart_event ON keep_apart: CREATE INDEX idx_keep_apart_event ON keep_apart(event_id)
+index idx_rate_limit_hits_key_ts ON rate_limit_hits: CREATE INDEX idx_rate_limit_hits_key_ts ON rate_limit_hits(key, ts)
+index idx_resends_event ON guest_link_resends: CREATE INDEX idx_resends_event ON guest_link_resends(event_id)
+index idx_seating_rules_event ON seating_rules: CREATE INDEX idx_seating_rules_event ON seating_rules(event_id)
+index idx_seats_event_status ON seats: CREATE INDEX idx_seats_event_status ON seats(event_id, status)
+index idx_seats_held_by ON seats: CREATE INDEX idx_seats_held_by ON seats(held_by_guest_id)
+table audit_log ON audit_log: CREATE TABLE audit_log (
+  id TEXT PRIMARY KEY,
+  event_id TEXT,
+  action TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  detail TEXT,
+  created_at TEXT NOT NULL
+)
+table bookings ON bookings: CREATE TABLE bookings (
+  id TEXT PRIMARY KEY,
+  guest_id TEXT NOT NULL REFERENCES guests(id) ON DELETE CASCADE,
+  seat_id TEXT NOT NULL UNIQUE REFERENCES seats(id),
+  meal TEXT,
+  created_at TEXT NOT NULL
+)
+table checkin_events ON checkin_events: CREATE TABLE checkin_events (
+  id TEXT PRIMARY KEY,
+  guest_id TEXT NOT NULL REFERENCES guests(id),
+  operation_id TEXT NOT NULL UNIQUE,
+  scanned_at TEXT NOT NULL,
+  received_at TEXT NOT NULL,
+  device_label TEXT
+)
+table deleted_event_invites ON deleted_event_invites: CREATE TABLE deleted_event_invites (
+  token TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  event_name TEXT NOT NULL,
+  deleted_at TEXT NOT NULL
+)
+table deleted_events ON deleted_events: CREATE TABLE deleted_events (
+  event_id TEXT PRIMARY KEY,
+  event_name TEXT NOT NULL,
+  deleted_at TEXT NOT NULL
+)
+table deleted_guests ON deleted_guests: CREATE TABLE deleted_guests (
+  token TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL,
+  event_name TEXT NOT NULL,
+  guest_name TEXT NOT NULL,
+  snapshot TEXT NOT NULL,
+  deleted_at TEXT NOT NULL
+)
+table events ON events: CREATE TABLE events (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  date TEXT NOT NULL,
+  venue_id TEXT NOT NULL REFERENCES venues(id),
+  link_mode TEXT NOT NULL DEFAULT 'private',
+  general_open INTEGER NOT NULL DEFAULT 1,
+  seat_cap INTEGER,
+  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',
+  meal_options_ar TEXT NOT NULL DEFAULT '[]',
+  invite_text TEXT,
+  theme_override TEXT,
+  host_secret_hash TEXT,
+  custom_questions TEXT NOT NULL DEFAULT '[]',
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at TEXT NOT NULL
+, door_pin TEXT, recovery_hash TEXT, deputy_name TEXT, deputy_secret_hash TEXT, numbers_deadline TEXT, pick_mode TEXT NOT NULL DEFAULT 'instant', approval_expectation TEXT, general_link_opens INTEGER NOT NULL DEFAULT 0, auto_approve_clean INTEGER NOT NULL DEFAULT 0)
+table guest_link_resends ON guest_link_resends: CREATE TABLE guest_link_resends (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  guest_id TEXT NOT NULL,
+  method TEXT NOT NULL,
+  requested_at TEXT NOT NULL
+)
+table guests ON guests: CREATE TABLE guests (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  party_size INTEGER NOT NULL DEFAULT 1,
+  token TEXT UNIQUE,
+  entry_code TEXT UNIQUE,
+  status TEXT NOT NULL DEFAULT 'INVITED',
+  meal TEXT,
+  note TEXT,
+  mode TEXT NOT NULL DEFAULT 'choose',
+  source TEXT NOT NULL DEFAULT 'private',
+  approved INTEGER NOT NULL DEFAULT 1,
+  reminder_sent_at TEXT,
+  checked_in_at TEXT,
+  phone TEXT,
+  group_name TEXT,
+  answers TEXT,
+  created_at TEXT NOT NULL
+, access_request TEXT)
+table keep_apart ON keep_apart: CREATE TABLE keep_apart (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  guest_a_id TEXT NOT NULL,
+  guest_b_id TEXT NOT NULL
+)
+table rate_limit_hits ON rate_limit_hits: CREATE TABLE rate_limit_hits (
+  key TEXT NOT NULL,
+  ts INTEGER NOT NULL
+)
+table seat_hold_requests ON seat_hold_requests: CREATE TABLE seat_hold_requests (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  guest_id TEXT NOT NULL,
+  seat_id TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL,
+  decided_at TEXT,
+  decision_reason TEXT
+)
+table seating_rules ON seating_rules: CREATE TABLE seating_rules (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  guest_a_id TEXT NOT NULL,
+  guest_b_id TEXT,
+  note TEXT,
+  created_at TEXT NOT NULL
+)
+table seats ON seats: CREATE TABLE seats (
+  id TEXT PRIMARY KEY,
+  table_id TEXT NOT NULL REFERENCES tables(id) ON DELETE CASCADE,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  label TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'FREE',
+  held_by_guest_id TEXT,
+  hold_expires_at TEXT,
+  booked_by_guest_id TEXT
+)
+table tables ON tables: CREATE TABLE tables (
+  id TEXT PRIMARY KEY,
+  event_id TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  label TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  x REAL NOT NULL,
+  y REAL NOT NULL,
+  vip INTEGER NOT NULL DEFAULT 0,
+  scale REAL,
+  h_pct REAL,
+  orient TEXT
+, accessible INTEGER NOT NULL DEFAULT 0, display_name TEXT)
+table venues ON venues: CREATE TABLE venues (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  city TEXT NOT NULL,
+  capacity INTEGER NOT NULL,
+  photo TEXT NOT NULL,
+  tagline TEXT NOT NULL DEFAULT '',
+  theme TEXT NOT NULL,
+  layout TEXT NOT NULL DEFAULT 'round'
+, layout_json TEXT, is_custom INTEGER NOT NULL DEFAULT 0, hall_type TEXT, features_json TEXT)
+--- columns ---
+TABLE audit_log: id TEXT PK | event_id TEXT | action TEXT NOT NULL | actor TEXT NOT NULL | detail TEXT | created_at TEXT NOT NULL
+TABLE bookings: id TEXT PK | guest_id TEXT NOT NULL | seat_id TEXT NOT NULL | meal TEXT | created_at TEXT NOT NULL
+TABLE checkin_events: id TEXT PK | guest_id TEXT NOT NULL | operation_id TEXT NOT NULL | scanned_at TEXT NOT NULL | received_at TEXT NOT NULL | device_label TEXT
+TABLE deleted_event_invites: token TEXT PK | event_id TEXT NOT NULL | event_name TEXT NOT NULL | deleted_at TEXT NOT NULL
+TABLE deleted_events: event_id TEXT PK | event_name TEXT NOT NULL | deleted_at TEXT NOT NULL
+TABLE deleted_guests: token TEXT PK | event_id TEXT NOT NULL | event_name TEXT NOT NULL | guest_name TEXT NOT NULL | snapshot TEXT NOT NULL | deleted_at TEXT NOT NULL
+TABLE events: id TEXT PK | name TEXT NOT NULL | date TEXT NOT NULL | venue_id TEXT NOT NULL | link_mode TEXT NOT NULL DEFAULT "'private'" | general_open INTEGER NOT NULL DEFAULT "1" | seat_cap INTEGER | meal_options TEXT NOT NULL DEFAULT "'[\"Meat\",\"Vegetarian\"]'" | meal_options_ar TEXT NOT NULL DEFAULT "'[]'" | invite_text TEXT | theme_override TEXT | host_secret_hash TEXT | custom_questions TEXT NOT NULL DEFAULT "'[]'" | status TEXT NOT NULL DEFAULT "'active'" | created_at TEXT NOT NULL | door_pin TEXT | recovery_hash TEXT | deputy_name TEXT | deputy_secret_hash TEXT | numbers_deadline TEXT | pick_mode TEXT NOT NULL DEFAULT "'instant'" | approval_expectation TEXT | general_link_opens INTEGER NOT NULL DEFAULT "0" | auto_approve_clean INTEGER NOT NULL DEFAULT "0"
+TABLE guest_link_resends: id TEXT PK | event_id TEXT NOT NULL | guest_id TEXT NOT NULL | method TEXT NOT NULL | requested_at TEXT NOT NULL
+TABLE guests: id TEXT PK | event_id TEXT NOT NULL | name TEXT NOT NULL | party_size INTEGER NOT NULL DEFAULT "1" | token TEXT | entry_code TEXT | status TEXT NOT NULL DEFAULT "'INVITED'" | meal TEXT | note TEXT | mode TEXT NOT NULL DEFAULT "'choose'" | source TEXT NOT NULL DEFAULT "'private'" | approved INTEGER NOT NULL DEFAULT "1" | reminder_sent_at TEXT | checked_in_at TEXT | phone TEXT | group_name TEXT | answers TEXT | created_at TEXT NOT NULL | access_request TEXT
+TABLE keep_apart: id TEXT PK | event_id TEXT NOT NULL | guest_a_id TEXT NOT NULL | guest_b_id TEXT NOT NULL
+TABLE rate_limit_hits: key TEXT NOT NULL | ts INTEGER NOT NULL
+TABLE seat_hold_requests: id TEXT PK | event_id TEXT NOT NULL | guest_id TEXT NOT NULL | seat_id TEXT NOT NULL | status TEXT NOT NULL DEFAULT "'pending'" | created_at TEXT NOT NULL | decided_at TEXT | decision_reason TEXT
+TABLE seating_rules: id TEXT PK | event_id TEXT NOT NULL | kind TEXT NOT NULL | guest_a_id TEXT NOT NULL | guest_b_id TEXT | note TEXT | created_at TEXT NOT NULL
+TABLE seats: id TEXT PK | table_id TEXT NOT NULL | event_id TEXT NOT NULL | label TEXT NOT NULL | status TEXT NOT NULL DEFAULT "'FREE'" | held_by_guest_id TEXT | hold_expires_at TEXT | booked_by_guest_id TEXT
+TABLE tables: id TEXT PK | event_id TEXT NOT NULL | label TEXT NOT NULL | kind TEXT NOT NULL | x REAL NOT NULL | y REAL NOT NULL | vip INTEGER NOT NULL DEFAULT "0" | scale REAL | h_pct REAL | orient TEXT | accessible INTEGER NOT NULL DEFAULT "0" | display_name TEXT
+TABLE venues: id TEXT PK | name TEXT NOT NULL | city TEXT NOT NULL | capacity INTEGER NOT NULL | photo TEXT NOT NULL | tagline TEXT NOT NULL DEFAULT "''" | theme TEXT NOT NULL | layout TEXT NOT NULL DEFAULT "'round'" | layout_json TEXT | is_custom INTEGER NOT NULL DEFAULT "0" | hall_type TEXT | features_json TEXT
+--- indexes ---
+INDEX idx_audit_event ON audit_log(event_id,created_at)
+INDEX sqlite_autoindex_audit_log_1 ON audit_log(id) UNIQUE
+INDEX idx_bookings_guest ON bookings(guest_id)
+INDEX sqlite_autoindex_bookings_2 ON bookings(seat_id) UNIQUE
+INDEX sqlite_autoindex_bookings_1 ON bookings(id) UNIQUE
+INDEX sqlite_autoindex_checkin_events_2 ON checkin_events(operation_id) UNIQUE
+INDEX sqlite_autoindex_checkin_events_1 ON checkin_events(id) UNIQUE
+INDEX sqlite_autoindex_deleted_event_invites_1 ON deleted_event_invites(token) UNIQUE
+INDEX sqlite_autoindex_deleted_events_1 ON deleted_events(event_id) UNIQUE
+INDEX sqlite_autoindex_deleted_guests_1 ON deleted_guests(token) UNIQUE
+INDEX sqlite_autoindex_events_1 ON events(id) UNIQUE
+INDEX idx_resends_event ON guest_link_resends(event_id)
+INDEX sqlite_autoindex_guest_link_resends_1 ON guest_link_resends(id) UNIQUE
+INDEX idx_guests_token ON guests(token)
+INDEX idx_guests_event ON guests(event_id)
+INDEX sqlite_autoindex_guests_3 ON guests(entry_code) UNIQUE
+INDEX sqlite_autoindex_guests_2 ON guests(token) UNIQUE
+INDEX sqlite_autoindex_guests_1 ON guests(id) UNIQUE
+INDEX idx_keep_apart_event ON keep_apart(event_id)
+INDEX sqlite_autoindex_keep_apart_1 ON keep_apart(id) UNIQUE
+INDEX idx_rate_limit_hits_key_ts ON rate_limit_hits(key,ts)
+INDEX idx_hold_requests_event ON seat_hold_requests(event_id,status)
+INDEX sqlite_autoindex_seat_hold_requests_1 ON seat_hold_requests(id) UNIQUE
+INDEX idx_seating_rules_event ON seating_rules(event_id)
+INDEX sqlite_autoindex_seating_rules_1 ON seating_rules(id) UNIQUE
+INDEX idx_seats_held_by ON seats(held_by_guest_id)
+INDEX idx_seats_event_status ON seats(event_id,status)
+INDEX sqlite_autoindex_seats_1 ON seats(id) UNIQUE
+INDEX sqlite_autoindex_tables_1 ON tables(id) UNIQUE
+INDEX sqlite_autoindex_venues_1 ON venues(id) UNIQUE

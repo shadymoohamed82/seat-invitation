@@ -36,9 +36,11 @@ async function main(): Promise<void> {
     seedScript,
     `
 import { closeDb } from "${path.join(ROOT, "src/lib/db")}";
+import { migrateDatabase } from "${path.join(ROOT, "src/lib/migrations")}";
 import { ensureVenues } from "${path.join(ROOT, "src/lib/venues")}";
 import { createEvent, listSeats } from "${path.join(ROOT, "src/lib/events")}";
 import { saveGuests } from "${path.join(ROOT, "src/lib/guests")}";
+migrateDatabase();
 ensureVenues();
 const event = createEvent({ name: "Concurrency Test Dinner", date: "2027-03-12T19:00:00", venueId: "grand-hall" });
 const seats = listSeats(event.id);

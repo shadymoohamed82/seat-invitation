@@ -6,13 +6,17 @@
  * never moves (`/events/demo-meridian-labs-annual-dinner`) and so the
  * daily reset always targets the same event.
  *
- * - `ensureDemoSeeded()` runs once per server start (see
- *   src/instrumentation.ts). It seeds when the demo event is missing —
- *   on a fresh database, or after a visitor deleted it in explore mode
- *   (v2.2) — so it can never wipe or duplicate a real event. Two cold
- *   starts racing each other are harmless: both insert the same fixed
- *   id, the loser gets a primary-key violation and finds the event
- *   already there.
+ * - `ensureDemoSeeded()` is the narrow demo-id runtime guard: the
+ *   demo reset route (GET/POST /api/demo/reset) and the explicit
+ *   `npm run db:seed-demo` script call it. It seeds ONLY when the
+ *   fixed demo id is missing — on a fresh database, or after a
+ *   visitor deleted it in explore mode (v2.2) — so it can never wipe
+ *   or duplicate a real event. Two cold starts racing each other are
+ *   harmless: both insert the same fixed id, the loser gets a
+ *   primary-key violation and finds the event already there. It is
+ *   NO LONGER called from src/instrumentation.ts on server start
+ *   (migrations round, 2026-12-03).
+ * - `resetDemoEvent()` restores the demo to pristine: guests,
  * - `resetDemoEvent()` restores the demo to pristine: guests,
  *   bookings, check-ins and keep-apart rules gone, every seat FREE.
  *   Called by POST/GET /api/demo/reset (daily Vercel Cron + the
@@ -72,6 +76,13 @@ export function ensureDemoSeeded(): { event: Event; hostSecret: string } | null 
  * name is never touched. After the first run there is nothing left to
  * delete, so it is naturally one-time — safe to run on every cold
  * start. Never touches the demo. Returns how many events were deleted.
+ *
+ * MIGRATIONS ROUND (2026-12-03): the canonical home of these rules
+ * is now migrations/003-scratch-cleanup.sql, which runs them once
+ * and records them as applied. These functions stay exported for the
+ * existing tests that call them directly; nothing at startup calls
+ * them anymore. Do not add new rules here — new orphans get a NEW
+ * numbered migration.
  */
 export const LIVE_VERIFICATION_CUTOFF = "2026-12-03T00:00:00.000Z";
 

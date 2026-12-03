@@ -4604,3 +4604,164 @@ verified live (not in this wave).
 - Follow-ups for his eye: PNG render of the monogram seal if a
   WhatsApp preview ever shows no image; real VIP flag on the guest if
   a non-VIP assigned seat should not show a crown.
+
+## v2.9 — Architecture round backend wave, Phase 1: migrations + rate limiting (3 December 2026)
+
+Coordinator + 2 backend engineers (migrations, rate limiting) in
+parallel with strictly disjoint file ownership. All four proposals
+were approved; this phase executes proposals 3 (rate limiting) and 4
+(migrations). Async data layer (Phase 2) and host accounts (Phase 3)
+follow on top of this foundation. GitHub head before this phase:
+`84d2a05` (CI workflow, added by Shady from his side — the App can
+never create workflow files; this wave does not touch
+`.github/workflows/`).
+
+### Formal migration system (proposal 4, option A)
+
+- `migrations/000-baseline.sql`: snapshot of the **current v2.8**
+  schema (corrected vs the proposal, written against v2.6.1).
+  Body is byte-identical to the old `SCHEMA` string in `db.ts`;
+  post-v1.1 columns are added by the runner exactly as old
+  `migrateColumns` did, so a fresh migrated DB is byte-identical to
+  a fresh old-`getDb()` DB.
+- `migrations/003-scratch-cleanup.sql`: one-time data migration —
+  all `SCRATCH_CLEANUP_IDS` (10 ids), all `SCRATCH_CLEANUP_RULES`
+  (7 name+cutoff rules), and the 3 scratch venues, verbatim from
+  `demo.ts`. Mirrors `deleteEvent()` (tombstones first, then
+  check-ins → bookings → guests → seats → tables → rules → event).
+  Never touches the demo.
+- `src/lib/migrations.ts`: the runner — lists `NNN-*.sql` in order,
+  `schema_migrations` (version + SHA-256 checksum + applied_at),
+  one transaction per migration via `withTransaction()`, stops at
+  first failure naming the version, checksum-drift refusal, 000
+  upgrade path (verify schema matches → record with **zero DDL**),
+  000 fresh path (execute + ensure baseline columns + verify).
+- `scripts/db-migrate.ts` + `scripts/db-seed-demo.ts` (new CLIs,
+  `npm run db:migrate` / `db:seed-demo` in `package.json`).
+- `src/lib/db.ts` (811 → 532 lines): `SCHEMA` const, `initDb()`,
+  `migrateColumns()` deleted. New `openDb()` (opens the connection
+  only — same SQLite PRAGMAs / pg bridge setup, no DDL) and
+  `assertMigrated()` (probes `schema_migrations` + `events` once
+  per adapter; throws `Database has not been migrated… Run 'npm
+  run db:migrate'`). `getDb()` = `openDb()` + assert.
+  `repairLegacyHallLayouts()` kept exported and unchanged in
+  behaviour, but **no longer auto-runs** on first open (manual
+  backstop: `npm run db:repair`).
+- Startup: `src/instrumentation.ts` is now a no-op. No seeding or
+  scratch cleanup at startup. The narrow demo guard survives:
+  `/api/demo/reset` still calls `ensureDemoSeeded()` (fixed demo id
+  only, PK-guarded), and `db:seed-demo` is the deploy-time seed.
+- `restoreDatabase()` (`backup.ts`) and `scripts/seed.ts` migrate
+  first (a scratch/fresh target has no schema); `repair-layout.ts`
+  and the concurrency-test seed likewise.
+- Test wiring (shared setup, no per-file edits): `tests/setup.ts`
+  `useTempDb()` closes any cached adapter, drops `DATABASE_URL`,
+  sets its temp path, and migrates it. New `tests/vitest.setup.ts`
+  (registered in `vitest.config.ts`) migrates a fallback temp DB
+  so files that never call `useTempDb()` get a migrated schema.
+- One existing test ported (behaviour change, approved scope):
+  `tests/settings.test.ts` "v1.2 column migration" asserted columns
+  appear on first `getDb()` open — the exact behaviour this round
+  removes. It now builds the same old-schema DB, runs
+  `migrateDatabase()`, and asserts the same outcome.
+- `ARCHITECTURE.md`: Migrations section rewritten (formal system +
+  author → number → test → deploy → verify workflow).
+- Numbering reserved: 001 host accounts (Phase 3), 002 rate-limit
+  counters (this phase).
+
+### Atomic rate limiting (proposal 3, option A)
+
+- `checkShared` is now one single-statement upsert on
+  `rate_limit_counters (key, window_start, count)`, window rollover
+  in the same statement (`CASE WHEN window_start < $cutoff THEN 1
+  ELSE count+1 END`), `RETURNING count, window_start`. One SQL
+  string serves both stores (SQLite dialect, `?`→`$n` translation).
+- Presets: `auth` 10/min and `authEvent` 5/min (per-event credential
+  guessing) added. Fail-closed (429) for `auth`/`authEvent`/
+  `booking`/`checkin` when the DB is unreachable; `read`/`import`
+  fail open onto the in-memory fallback. Demo-reset cron:
+  `CRON_SECRET`-authenticated calls skip the limiter entirely (auth
+  checked first); everyone else gets `import` 10/min. Per-account
+  keying NOT built (Phase 3) — key format
+  `{preset}:{scope}:{identity}` is extensible.
+- Route/preset map (all 39 handlers now limited): `authEvent` 5/min
+  — host-secret POST+PUT, recover POST; `auth` 10/min — deputy
+  POST+DELETE; `booking` 20/min — invite hold/confirm/decline/
+  change/rejoin/resend, assign; `checkin` 60/min — checkin,
+  checkin/manual, checkin/sync; `import` 10/min — events POST/
+  PATCH/DELETE, guests, seating, duplicate, venue-layout,
+  keep-apart, seating-rules, approvals, general, photo, vision,
+  demo-reset (non-cron); `read` 120/min — ALL GETs.
+- Audit corrections (proposal's v2.6.1 audit was wrong on two
+  points, verified against v2.8): host-secret used `import`
+  (10/min), not `booking`; `LIMITS.read` already had one call site
+  (`general/open` POST); six handlers had no limiter at all and
+  are now covered (rejoin POST, keep-apart DELETE, seating-rules
+  DELETE, photo DELETE, and two more). Window semantics changed:
+  old check was sliding-window; the atomic counter is a fixed
+  window (accepted trade for boundary exactness — up to 2× limit
+  across two adjacent windows). Denied attempts still increment
+  the counter; only the decision is capped.
+- `migrations/002-rate-limit-counters.sql` (new). Old
+  `rate_limit_hits` table kept (not read anymore; dropped in a
+  later migration after the live probe passes). `src/lib/api.ts`
+  unchanged — no wiring change was needed.
+
+### Deploy step — production must migrate at deploy time (coordinator decision)
+
+The new `getDb()` fails fast on an unmigrated DB, so production
+must run `npm run db:migrate` before the new code serves traffic.
+The deploy step is the Vercel build command (`vercel.json`):
+`if [ "$VERCEL_ENV" = "production" ]; then npm run db:migrate;
+fi && npm run build` — a deploy step, never a request-path step,
+exactly as the proposal names it. The runner is idempotent (second
+run applies nothing), so running it on every production deploy is
+safe; if the DB is unreachable the build fails and the previous
+deployment stays live (fail-safe). Preview builds skip it (they
+have no production `DATABASE_URL`). First deploy after this change
+proves it from the build logs + live checks (see live verification
+below).
+
+### Verification (coordinator, independent)
+
+- `npm test` **649/649 (66 files)** — 625 baseline + 9
+  migrations + 15 rate-limit. Run 3× by the coordinator after
+  both agents landed (a 4th run is logged in the phase notes).
+  `npx tsc --noEmit` clean. `npm run build` green.
+  `npm run test:concurrency` 24 attempts → exactly 1 winner.
+- Migrations proof (agent + coordinator-checked): fresh-install
+  SQLite dump-diff **zero differences** (16 baseline tables);
+  pg-mem column-list proof; genuine old-code v2.8 DB upgrade (000
+  recorded, zero DDL, data intact, scratch orphans deleted with
+  tombstones); broken-migration failure test; idempotency;
+  checksum-drift refusal; fail-fast error names `db:migrate`.
+- Rate-limit proof: 15/15 new tests (exactness, rollover,
+  per-key isolation, all six preset limits, fail-closed vs
+  fail-open under simulated outage, pg-mem exactness + checkin
+  60→429); multi-process exactness on SQLite (20 processes × 1
+  attempt, limit 10 → exactly 10 admitted, 10 denied).
+- One transient "Errors 1 error" (unhandled-error count) appeared
+  in exactly one of four full-suite runs and did not reproduce in
+  the other three (all 649/649); watch item, not a blocker.
+- `/tmp` hygiene: the 512 MB tmpfs fills with leaked `seat-test-*`
+  temp DBs (`ENOSPC` killed one run outright); cleaned before the
+  final runs. Pre-existing issue, worth a cleanup step or a
+  `TMPDIR` move.
+
+### What was NOT done
+
+- `migrations/001-*` (host accounts) — Phase 3. Per-account
+  rate-limit keying — Phase 3. `rate_limit_hits` drop — later
+  migration, after the live probe passes. `resend` stays on
+  `booking` 20/min (agent recommends `authEvent` in a follow-up).
+  No global/per-event ceiling (proposal gap, out of scope).
+  `demo.ts` cleanup functions kept exported only because existing
+  tests call them directly (follow-up may delete them now that 003
+  is canonical). Out of scope as before: film/marketing, pricing/
+  business (deferred to the very end), automatic sending,
+  payments, rooms, drag, realtime, subscriptions, music, template
+  library, post-event value, vision live proof (still 503 NO_KEY,
+  never faked), video. Sentry stays unwired (built-in logging
+  only). No new libraries, no new fonts, no paid services.
+  CRON_SECRET untouched. `.github/workflows/ci.yml` untouched
+  (Shady's side; the CI run on this push is a second verification).

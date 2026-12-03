@@ -1,35 +1,72 @@
 /**
- * Rate limiting — sliding window, SHARED store (v2.5, B).
+ * Rate limiting — FIXED-WINDOW atomic counters, SHARED store (v2.8, backend wave Phase 1).
  *
  * The first version kept the counter in memory. That is correct on a
  * single server but WRONG on serverless: every function instance keeps
  * its own counter, so a limit of N/min becomes N/min *per instance*.
  * Live verification proved it — 70 rapid check-ins, zero 429s, the
- * burst spread across instances. So the counter now lives in the
+ * burst spread across instances. v2.5 moved the counter into the
  * database every instance already shares (table `rate_limit_hits`,
- * one row per allowed hit inside the window, pruned on each check).
- * No new vendor, no new env var: the same Postgres the product
- * already runs on. The in-memory map stays as a fallback — if the
- * database check itself throws, requests are still limited per
- * instance instead of failing open or 500ing.
+ * one row per allowed hit inside the window, pruned on each check) —
+ * but that check was three statements (prune → count → insert), so
+ * two instances racing at the boundary could each admit one hit
+ * (off by one or two, never a bypass).
  *
- * Exactness: prune → count → insert is three statements, so two
- * instances racing at the boundary can each admit one hit (off by
- * one or two in a race, never a bypass — the over-admitted rows
- * count against the same window). An atomic-increment store
- * (Upstash Redis) would be exact; this is the shared-store fix at
- * demo scale, with the same interface so a swap stays one file.
+ * This version is exact at the boundary: one row per key in
+ * `rate_limit_counters (key, window_start, count)`, claimed with a
+ * SINGLE-statement upsert (`INSERT … ON CONFLICT DO UPDATE …
+ * RETURNING`) whose window rollover is in the same statement as the
+ * increment — one row lock, so two racing instances cannot reset
+ * each other's counts. The same SQL runs on both stores (SQLite
+ * dialect, `?` placeholders translated to `$n` for Postgres by
+ * db.ts); the column references are table-qualified
+ * (`rate_limit_counters.window_start`) because pg-mem treats the
+ * unqualified names as ambiguous in the upsert — real Postgres
+ * would accept either, but the qualified form is valid on both.
  *
- * Behaviour: reject with HTTP 429 and a `Retry-After` header. The
- * window is a sliding window (timestamps pruned on each check),
- * which prevents the boundary burst a fixed window allows.
+ * Window semantics CHANGED with this rewrite: the old check was a
+ * sliding window (timestamps pruned on each check); the atomic
+ * counter is a FIXED window starting at the first hit. A fixed
+ * window admits a boundary burst (up to 2× the limit across two
+ * adjacent windows) that the sliding window prevented. That is the
+ * accepted trade for exactness at the boundary (proposal 3, A).
+ *
+ * Failure mode is per preset (see LIMITS): abuse-sensitive presets
+ * (`auth`, `authEvent`, `booking`, `checkin`) FAIL CLOSED — when
+ * the database is unreachable the request is 429'd instead of
+ * letting an attacker through during exactly the outage they'd
+ * exploit. `read` and `import` fail OPEN onto the in-memory
+ * fallback, so the public site stays readable and host work degrades
+ * to per-instance limiting instead of 500ing. The in-memory map
+ * stays as that fallback only.
+ *
+ * Table creation: `rate_limit_counters` arrives as migration
+ * `migrations/002-rate-limit-counters.sql` (the durable record).
+ * Because the migration runner lands in parallel with this change,
+ * the table is ALSO created lazily here (`CREATE TABLE IF NOT
+ * EXISTS`, once per database adapter) so a database that has never
+ * run the migration still works — applying 002 afterwards is a
+ * no-op. The old `rate_limit_hits` table is deliberately NOT
+ * dropped here; it stays until the new counter is proven live, and
+ * a later migration drops it.
+ *
+ * Keys: `{preset}:{scope}:{identity}`, where identity today is the
+ * client IP (`x-forwarded-for` first hop) plus an optional extra.
+ * Per-account keying comes with host accounts (Phase 3): the key
+ * format is extensible — pass `account:<id>` as the identity extra
+ * (or extend clientIdentity) and the same presets, table and
+ * statement work unchanged; no key-format migration is needed.
+ *
+ * Behaviour: reject with HTTP 429 and a `Retry-After` header.
  */
-import { getDb, row } from "./db";
+import { getDb, type DbAdapter } from "./db";
 
 export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
   retryAfterSeconds: number;
+  /** True when the request was refused because the store was unreachable (fail-closed), not because the limit was hit. */
+  failedClosed?: boolean;
 }
 
 interface Bucket {
@@ -38,7 +75,63 @@ interface Bucket {
 
 const buckets = new Map<string, Bucket>();
 
-/** Shared-store check: prune → count → insert, on the shared DB. */
+/** DDL for the counters table — identical to migrations/002-rate-limit-counters.sql. */
+const COUNTERS_DDL = `CREATE TABLE IF NOT EXISTS rate_limit_counters (
+  key TEXT PRIMARY KEY,
+  window_start INTEGER NOT NULL,
+  count INTEGER NOT NULL
+)`;
+
+/** Adapters that already have the counters table (per adapter: tests swap adapters in-process). */
+const countersTableReady = new WeakSet<DbAdapter>();
+
+/** Idempotent, once per adapter. Throws when the database is unreachable — the caller decides fail-closed vs fallback. */
+function ensureCountersTable(db: DbAdapter): void {
+  if (countersTableReady.has(db)) return;
+  // Probe first, create only when missing: pg-mem cannot parse
+  // `CREATE TABLE IF NOT EXISTS` with column constraints when the
+  // table already exists (it throws "parts have not been read by the
+  // query planner"), while the same statement is a silent no-op on
+  // SQLite and real Postgres. The probe is one cheap SELECT per
+  // adapter; when it throws because the table is missing, the DDL
+  // runs (and works — pg-mem accepts it when the table is absent).
+  // When the probe throws because the store is unreachable, the DDL
+  // throws too, and the failure propagates to the caller.
+  try {
+    db.prepare(`SELECT 1 FROM rate_limit_counters LIMIT 1`).get();
+  } catch {
+    db.exec(COUNTERS_DDL);
+  }
+  countersTableReady.add(db);
+}
+
+/**
+ * Single-statement atomic claim. `cutoff = now - windowMs`: when the
+ * stored window started before the cutoff, the counter resets to 1
+ * and the window restarts at `now` — in the SAME statement as the
+ * increment, under the same row lock. Returns the post-claim count
+ * and window start, so the allow/deny decision and the Retry-After
+ * come from the same atomic read.
+ */
+const CLAIM_SQL = `INSERT INTO rate_limit_counters (key, window_start, count) VALUES (?, ?, 1)
+ON CONFLICT(key) DO UPDATE SET count = CASE WHEN rate_limit_counters.window_start < ? THEN 1 ELSE rate_limit_counters.count + 1 END, window_start = CASE WHEN rate_limit_counters.window_start < ? THEN ? ELSE rate_limit_counters.window_start END
+RETURNING rate_limit_counters.count, rate_limit_counters.window_start`;
+
+/** Stale rows are pruned opportunistically, at most once a minute per process — best effort, never affects the result. */
+let lastPruneAt = 0;
+function pruneStaleCounters(db: DbAdapter, now: number, windowMs: number): void {
+  if (now - lastPruneAt < 60_000) return;
+  lastPruneAt = now;
+  try {
+    db.prepare(`DELETE FROM rate_limit_counters WHERE window_start < ?`).run(
+      now - windowMs,
+    );
+  } catch {
+    // Best effort only — a failed prune must never fail a request.
+  }
+}
+
+/** Shared-store check: one atomic upsert on the shared DB. */
 function checkShared(
   key: string,
   limit: number,
@@ -46,38 +139,35 @@ function checkShared(
   now: number,
 ): RateLimitResult {
   const db = getDb();
+  ensureCountersTable(db);
   const cutoff = now - windowMs;
-  db.prepare(`DELETE FROM rate_limit_hits WHERE key = ? AND ts < ?`).run(
-    key,
-    cutoff,
-  );
-  const counted = row<{ n: number; oldest: number | null }>(
-    db
-      .prepare(
-        `SELECT COUNT(*) AS n, MIN(ts) AS oldest FROM rate_limit_hits WHERE key = ?`,
-      )
-      .get(key),
-  );
-  const hits = counted?.n ?? 0;
-  if (hits >= limit) {
-    const oldest = counted?.oldest ?? now;
+  const claimed = db
+    .prepare(CLAIM_SQL)
+    .get(key, now, cutoff, cutoff, now) as
+    | { count: number; window_start: number }
+    | undefined;
+  if (!claimed) {
+    // The upsert returned no row — the store did not claim the hit.
+    // Treat it as a store failure so the caller can fail closed.
+    throw new Error("Rate-limit counter claim returned no row");
+  }
+  pruneStaleCounters(db, now, windowMs);
+  const count = Number(claimed.count);
+  const windowStart = Number(claimed.window_start);
+  if (count > limit) {
     return {
       allowed: false,
       remaining: 0,
       retryAfterSeconds: Math.max(
         1,
-        Math.ceil((oldest + windowMs - now) / 1000),
+        Math.ceil((windowStart + windowMs - now) / 1000),
       ),
     };
   }
-  db.prepare(`INSERT INTO rate_limit_hits (key, ts) VALUES (?, ?)`).run(
-    key,
-    now,
-  );
-  return { allowed: true, remaining: limit - hits - 1, retryAfterSeconds: 0 };
+  return { allowed: true, remaining: limit - count, retryAfterSeconds: 0 };
 }
 
-/** In-memory check: the fallback when the database is unreachable. */
+/** In-memory check: the fallback when the database is unreachable (read/import only — see checkRateLimit). */
 function checkMemory(
   key: string,
   limit: number,
@@ -119,46 +209,81 @@ export function checkRateLimit(
   key: string,
   limit: number,
   windowMs: number,
+  opts?: { failClosed?: boolean },
 ): RateLimitResult {
   const now = Date.now();
   try {
     return checkShared(key, limit, windowMs, now);
   } catch {
+    if (opts?.failClosed) {
+      // Abuse-sensitive preset + unreachable store: refuse rather
+      // than let the request through uncounted. Retry-After is the
+      // full window — the caller retries after the outage may pass.
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: Math.max(1, Math.ceil(windowMs / 1000)),
+        failedClosed: true,
+      };
+    }
     // The database is unreachable — limit per instance instead of
     // failing open or 500ing the request.
     return checkMemory(key, limit, windowMs, now);
   }
 }
 
-/** Per-route presets. Booking/check-in are the abuse-sensitive ones. */
+/**
+ * Per-route presets. `failClosed` is the DB-unreachable behaviour:
+ * true refuses (429) for abuse-sensitive presets, false falls back
+ * to the per-instance in-memory limiter so the public site stays
+ * readable during an outage.
+ */
 export const LIMITS = {
-  /** Guest hold/confirm/decline: 20 attempts per minute per identity. */
-  booking: { limit: 20, windowMs: 60_000 },
-  /** Check-in (scan or typed): 60 per minute per identity. */
-  checkin: { limit: 60, windowMs: 60_000 },
-  /** Guest-list import: 10 per minute per identity. */
-  import: { limit: 10, windowMs: 60_000 },
-  /** General read traffic: 120 per minute per identity. */
-  read: { limit: 120, windowMs: 60_000 },
+  /** Guest hold/confirm/decline: 20 attempts per minute per identity. Fail-closed. */
+  booking: { limit: 20, windowMs: 60_000, failClosed: true },
+  /** Check-in (scan or typed): 60 per minute per identity. Fail-closed. */
+  checkin: { limit: 60, windowMs: 60_000, failClosed: true },
+  /** Guest-list import and other host mutations: 10 per minute per identity. Fail-open (memory fallback). */
+  import: { limit: 10, windowMs: 60_000, failClosed: false },
+  /** General read traffic: 120 per minute per identity. Fail-open (memory fallback). */
+  read: { limit: 120, windowMs: 60_000, failClosed: false },
+  /** Auth-sensitive endpoints that are NOT per-event (deputy provisioning): 10 per minute per identity. Fail-closed. */
+  auth: { limit: 10, windowMs: 60_000, failClosed: true },
+  /** Auth-sensitive endpoints keyed per event (host-secret provision/regenerate, recovery-code use): 5 per minute per event + identity. Fail-closed. */
+  authEvent: { limit: 5, windowMs: 60_000, failClosed: true },
 } as const;
 
 export type RateLimitPresetName = keyof typeof LIMITS;
 
 /**
- * Preset-based check used by API routes. Returns `{ limited, retryAfterSeconds }`
- * so the route can answer 429 + Retry-After. When the production store
- * replaces `checkRateLimit` (see module header), this signature stays.
+ * Preset-based check used by API routes. Returns `{ limited, retryAfterSeconds, failedClosed }`
+ * so the route can answer 429 + Retry-After. `failedClosed` is true
+ * only when the store was unreachable and the preset refuses on
+ * that basis — the 429 response is the same either way.
  */
 export function isRateLimited(
   key: string,
   preset: RateLimitPresetName,
-): { limited: boolean; retryAfterSeconds: number } {
-  const { limit, windowMs } = LIMITS[preset];
-  const result = checkRateLimit(key, limit, windowMs);
-  return { limited: !result.allowed, retryAfterSeconds: result.retryAfterSeconds };
+): {
+  limited: boolean;
+  retryAfterSeconds: number;
+  failedClosed: boolean;
+} {
+  const { limit, windowMs, failClosed } = LIMITS[preset];
+  const result = checkRateLimit(key, limit, windowMs, { failClosed });
+  return {
+    limited: !result.allowed,
+    retryAfterSeconds: result.retryAfterSeconds,
+    failedClosed: result.failedClosed ?? false,
+  };
 }
 
-/** Best-effort client identity: first hop of X-Forwarded-For, else "unknown". */
+/**
+ * Best-effort client identity: first hop of X-Forwarded-For, else "unknown".
+ * The `extra` slot is where per-account keying plugs in (Phase 3):
+ * pass `account:<id>` and the key becomes per-account instead of
+ * per-IP, with no change to the presets, table or statement.
+ */
 export function clientIdentity(req: Request, extra = ""): string {
   const forwarded = req.headers.get("x-forwarded-for");
   const ip = forwarded?.split(",")[0]?.trim() || "unknown";

@@ -19,6 +19,7 @@
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import { getDb, repairLegacyHallLayouts, rows } from "../src/lib/db";
+import { migrateDatabase } from "../src/lib/migrations";
 import { DEMO_LAYOUT, isLegacyLayout } from "../src/lib/layout";
 
 const file = process.env.DATABASE_PATH
@@ -55,8 +56,10 @@ if (events.length === 0) {
   process.exit(0);
 }
 
-// Opening the database (getDb) runs the automatic repair; the explicit
-// call is a no-op afterwards (idempotent) and proves the repair path.
+// Opening the database (getDb) no longer migrates it (migrations
+// round, 2026-12-03): migrate first, so a pre-migration database
+// does not fail fast here. On a migrated database this is a no-op.
+migrateDatabase();
 getDb();
 repairLegacyHallLayouts();
 

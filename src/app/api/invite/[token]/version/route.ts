@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { getGuestByToken } from "@/lib/guests";
 import { eventVersion, getDeletedEventByToken } from "@/lib/events";
 import { requestsVersion } from "@/lib/hold-requests";
-import { errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
+import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 import { tokenSchema } from "@/lib/sanitize";
 
 /** Change fingerprint for one guest's invite view — see the events version route.
@@ -10,10 +10,12 @@ import { tokenSchema } from "@/lib/sanitize";
  * no seat (so `version` does not move), but it moves this fingerprint,
  * so the waiting guest's poller re-fetches within one 3s cycle. */
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
+  const limited = checkRateLimit(req, "read", `invite-version:${token}`);
+  if (limited) return limited;
   try {
     const parsed = tokenSchema.safeParse(token);
     if (!parsed.success) return errorResponse("Invalid invitation link", 400);

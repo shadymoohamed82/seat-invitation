@@ -1,0 +1,485 @@
+/**
+ * Migration system tests (proposal 4, option A).
+ *
+ * Proves the four behaviours the migration round promises, on both
+ * stores where it matters:
+ * - Fresh install: an empty database + db:migrate produces a schema
+ *   identical to the one the OLD first-open code built (dump-diffed
+ *   against tests/fixtures/v28-schema-sqlite.txt, captured from the
+ *   old getDb() before the migration round).
+ * - Upgrade: a v2.8 database (schema + data, no schema_migrations)
+ *   + db:migrate records 000 with ZERO DDL, keeps every row, and
+ *   applies 003 (scratch orphans gone, demo + real events intact).
+ * - Failure: a broken migration stops the run, rolls back, leaves
+ *   the database serving reads, and records nothing for that version.
+ * - Idempotency + checksum drift + getDb fail-fast.
+ *
+ * The parallel rate-limit agent owns migrations/002-*.sql: these
+ * tests never assume which numbered files exist beyond 000 and 003
+ * (they copy files into temp dirs when they need a controlled set).
+ */
+import { createRequire } from "node:module";
+import { describe, expect, it, afterEach } from "vitest";
+import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  __setDbForTests,
+  closeDb,
+  createPgAdapter,
+  getDb,
+  openDb,
+  row,
+  rows,
+} from "@/lib/db";
+import {
+  applyMigrations,
+  BASELINE_TABLE_COLUMNS,
+  listMigrationFiles,
+  migrateDatabase,
+  MigrationError,
+  MIGRATIONS_DIR,
+  verifyBaselineSchema,
+} from "@/lib/migrations";
+import { createSyncPgClient } from "@/lib/pg-bridge";
+import { ensureDemoSeeded, DEMO_EVENT_ID, SCRATCH_CLEANUP_IDS } from "@/lib/demo";
+import { ensureVenues } from "@/lib/venues";
+import { createEvent, createEventWithHostSecret, getEvent, listSeats } from "@/lib/events";
+import { saveGuests } from "@/lib/guests";
+import { holdSeat, confirmBooking } from "@/lib/booking";
+
+const require = createRequire(import.meta.url);
+
+afterEach(() => {
+  // Close first: closeDb() closes the test adapter (pg bridge) while
+  // it is still installed; clearing it first would orphan the worker.
+  closeDb();
+  __setDbForTests(null);
+});
+
+function switchDb(file: string): void {
+  closeDb();
+  __setDbForTests(null);
+  delete process.env.DATABASE_URL;
+  process.env.DATABASE_PATH = file;
+}
+
+function tempFile(name: string): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), `seat-mig-${name}-`));
+  return path.join(dir, "test.db");
+}
+
+function tempMigrationsDir(files: string[]): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "seat-mig-dir-"));
+  for (const f of files) {
+    fs.copyFileSync(path.join(MIGRATIONS_DIR, f), path.join(dir, f));
+  }
+  return dir;
+}
+
+/** Raw read-only dump of one SQLite file, in the fixture's format. */
+function dumpSchema(file: string): string {
+  const raw = new DatabaseSync(file, { readOnly: true });
+  try {
+    const lines: string[] = [];
+    const objects = raw
+      .prepare(
+        `SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name`,
+      )
+      .all() as Array<{ type: string; name: string; tbl_name: string; sql: string | null }>;
+    for (const o of objects) lines.push(`${o.type} ${o.name} ON ${o.tbl_name}: ${o.sql ?? ""}`);
+    lines.push("--- columns ---");
+    const tables = objects.filter((o) => o.type === "table").map((o) => o.name);
+    for (const t of tables) {
+      const cols = raw.prepare(`PRAGMA table_info(${t})`).all() as Array<{
+        name: string;
+        type: string;
+        notnull: number;
+        dflt_value: unknown;
+        pk: number;
+      }>;
+      lines.push(
+        `TABLE ${t}: ` +
+          cols
+            .map(
+              (c) =>
+                `${c.name} ${c.type}${c.notnull ? " NOT NULL" : ""}${c.dflt_value !== null && c.dflt_value !== undefined ? " DEFAULT " + JSON.stringify(c.dflt_value) : ""}${c.pk ? " PK" : ""}`,
+            )
+            .join(" | "),
+      );
+    }
+    lines.push("--- indexes ---");
+    for (const t of tables) {
+      const idxs = raw.prepare(`PRAGMA index_list(${t})`).all() as Array<{
+        name: string;
+        unique: number;
+      }>;
+      for (const ix of idxs) {
+        const cols = raw.prepare(`PRAGMA index_info(${ix.name})`).all() as Array<{
+          name: string;
+        }>;
+        lines.push(
+          `INDEX ${ix.name} ON ${t}(${cols.map((c) => c.name).join(",")})${ix.unique ? " UNIQUE" : ""}`,
+        );
+      }
+    }
+    return lines.join("\n") + "\n";
+  } finally {
+    raw.close();
+  }
+}
+
+/**
+ * Parse the fixture dump into { objects: Map<name, sql>, columns:
+ * Map<table, line>, indexes: Map<name, line> }. Object sql may span
+ * lines (CREATE TABLE bodies); continuation lines belong to the
+ * previous entry until the next `table|index ... ON ...:` line or a
+ * `---` separator.
+ */
+function parseFixture(text: string): {
+  objects: Map<string, string>;
+  columns: Map<string, string>;
+  indexes: Map<string, string>;
+} {
+  const objects = new Map<string, string>();
+  const columns = new Map<string, string>();
+  const indexes = new Map<string, string>();
+  let current: { map: Map<string, string>; key: string } | null = null;
+  for (const line of text.split("\n")) {
+    const obj = /^(table|index) (\S+) ON (\S+): (.*)$/.exec(line);
+    if (obj) {
+      current = { map: objects, key: `${obj[1]} ${obj[2]}` };
+      current.map.set(current.key, obj[4]);
+      continue;
+    }
+    const col = /^TABLE (\S+): (.*)$/.exec(line);
+    if (col) {
+      columns.set(col[1], col[2]);
+      current = null;
+      continue;
+    }
+    const idx = /^INDEX (\S+) ON (\S+)\((.*)\)( UNIQUE)?$/.exec(line);
+    if (idx) {
+      indexes.set(idx[1], line);
+      current = null;
+      continue;
+    }
+    if (line.startsWith("---")) {
+      current = null;
+      continue;
+    }
+    if (current && line !== "") {
+      current.map.set(current.key, current.map.get(current.key) + "\n" + line);
+    }
+  }
+  return { objects, columns, indexes };
+}
+
+function fixtureText(): string {
+  return fs.readFileSync(
+    new URL("./fixtures/v28-schema-sqlite.txt", import.meta.url),
+    "utf8",
+  );
+}
+
+describe("migrations: fresh install (SQLite)", () => {
+  it("produces a schema identical to the old first-open code (v2.8)", () => {
+    const file = tempFile("fresh");
+    switchDb(file);
+    const report = migrateDatabase();
+    expect(report.applied).toContain("000");
+    expect(report.applied).toContain("003");
+    expect(report.skipped).toEqual([]);
+    closeDb();
+
+    const expected = parseFixture(fixtureText());
+    const actual = parseFixture(dumpSchema(file));
+    // Every v2.8 table: stored CREATE TABLE text byte-identical
+    // (verbatim SCHEMA + ALTER-appended columns, same order).
+    for (const [key, sql] of expected.objects) {
+      expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(sql);
+    }
+    // No extra baseline tables (schema_migrations is runner infra;
+    // rate_limit_counters belongs to the parallel 002 agent).
+    for (const key of actual.objects.keys()) {
+      if (key === "table schema_migrations" || key === "table rate_limit_counters") continue;
+      expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
+    }
+    // Columns: exact order, type, NOT NULL, default, PK.
+    for (const [table, line] of expected.columns) {
+      expect(actual.columns.get(table), `columns differ for ${table}`).toBe(line);
+    }
+    // Named indexes (autoindex entries are PK/UNIQUE artefacts).
+    for (const [name, line] of expected.indexes) {
+      if (name.startsWith("sqlite_autoindex")) continue;
+      expect(actual.indexes.get(name), `index differs for ${name}`).toBe(line);
+    }
+    // The runner's own verification agrees.
+    switchDb(file);
+    expect(verifyBaselineSchema(getDb()).ok).toBe(true);
+  });
+
+  it("is idempotent: a second run applies nothing", () => {
+    const file = tempFile("idem");
+    switchDb(file);
+    const first = migrateDatabase();
+    expect(first.applied).toContain("000");
+    const before = dumpSchema(file);
+    const beforeRows = rows<{ version: string }>(
+      getDb().prepare(`SELECT version FROM schema_migrations ORDER BY version`).all(),
+    ).map((r) => r.version);
+    closeDb();
+
+    switchDb(file);
+    const second = migrateDatabase();
+    expect(second.applied).toEqual([]);
+    expect(second.skipped).toEqual([]);
+    expect(second.alreadyApplied).toEqual(expect.arrayContaining(["000", "003"]));
+    const afterRows = rows<{ version: string }>(
+      getDb().prepare(`SELECT version FROM schema_migrations ORDER BY version`).all(),
+    ).map((r) => r.version);
+    expect(afterRows).toEqual(beforeRows);
+    closeDb();
+    expect(dumpSchema(file)).toBe(before);
+  });
+
+  it("getDb fails fast on an unmigrated database, then works after migrate", () => {
+    const file = tempFile("failfast");
+    // An empty file: no schema at all.
+    new DatabaseSync(file).close();
+    switchDb(file);
+    expect(() => getDb()).toThrow(/db:migrate/);
+    expect(() => getDb()).toThrow(/schema_migrations/);
+    const report = migrateDatabase();
+    expect(report.applied).toContain("000");
+    expect(() => getDb()).not.toThrow();
+    expect(getDb().prepare(`SELECT COUNT(*) AS c FROM events`).get()).toBeTruthy();
+  });
+});
+
+describe("migrations: upgrade from a pre-migration v2.8 database", () => {
+  it("records 000 with zero DDL, keeps all data, and applies 003", () => {
+    const file = tempFile("upgrade");
+    // 1. Build a genuine pre-migration v2.8 database: migrate with
+    // ONLY 000 (as the old code would have built it), then seed data.
+    const only000 = tempMigrationsDir(["000-baseline.sql"]);
+    switchDb(file);
+    const first = applyMigrations(openDb(), { migrationsDir: only000 });
+    expect(first.applied).toEqual(["000"]);
+
+    ensureVenues();
+    const seeded = ensureDemoSeeded();
+    expect(seeded).not.toBeNull();
+    const real = createEvent({ name: "Real Dinner", date: "2027-03-12T19:00:00", venueId: "grand-hall" });
+    const [guest] = saveGuests(real.id, [{ name: "Sara", partySize: 2 }]);
+    const freeSeats = listSeats(real.id).filter((s) => s.status === "FREE");
+    const seat = freeSeats[0]!;
+    holdSeat(guest.id, seat.id);
+    holdSeat(guest.id, freeSeats[1].id);
+    confirmBooking(guest.id, "Meat", null);
+    // Scratch orphans, as the live v2.8 database held them: one by
+    // exact id, one by name + old creation date, one scratch venue.
+    const orphanById = createEventWithHostSecret({
+      id: SCRATCH_CLEANUP_IDS[0].id,
+      name: "QA zz dup",
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+      linkMode: "private",
+      mealOptions: ["Meat", "Vegetarian"],
+      mealOptionsAr: ["لحوم", "نباتي"],
+    }).event;
+    const orphanByName = createEvent({ name: "V25 Live Proof", date: "2027-06-25T19:00", venueId: "grand-hall" });
+    getDb()
+      .prepare(`UPDATE events SET created_at = ? WHERE id = ?`)
+      .run("2026-12-02T18:07:18.944Z", orphanByName.id);
+    getDb()
+      .prepare(
+        `INSERT INTO venues (id, name, city, capacity, photo, tagline, theme, layout, layout_json, is_custom) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run("scratch-arabic-hall", "Arabic Hall", "Cairo", 80, "", "", "{}", "round", null, 1);
+    const before = dumpSchema(file);
+    closeDb();
+
+    // 2. Simulate the pre-migration state: the version record never
+    // existed. (Schema + data are exactly as a v2.8 database holds.)
+    switchDb(file);
+    getDb().exec(`DROP TABLE schema_migrations`);
+    closeDb();
+
+    // 3. Migrate with the real directory.
+    switchDb(file);
+    const report = migrateDatabase();
+    expect(report.skipped).toContain("000");
+    expect(report.applied).toContain("003");
+    expect(report.applied).not.toContain("000");
+
+    // Zero DDL for the baseline: stored schema identical, except the
+    // runner's own table (and 002's table, if the parallel agent's
+    // file is present in the real directory).
+    const after = dumpSchema(file);
+    const stripExtras = (text: string): string => {
+      const parsed = parseFixture(text);
+      for (const key of [...parsed.objects.keys()]) {
+        if (key === "table schema_migrations" || key === "table rate_limit_counters") {
+          parsed.objects.delete(key);
+        }
+      }
+      for (const name of [...parsed.indexes.keys()]) {
+        if (
+          name.startsWith("sqlite_autoindex_rate_limit_counters") ||
+          name.startsWith("sqlite_autoindex_schema_migrations")
+        ) {
+          parsed.indexes.delete(name);
+        }
+      }
+      parsed.columns.delete("schema_migrations");
+      parsed.columns.delete("rate_limit_counters");
+      return JSON.stringify([...parsed.objects.entries(), ...parsed.columns.entries(), ...parsed.indexes.entries()]);
+    };
+    expect(stripExtras(after)).toBe(stripExtras(before));
+
+    // All data intact.
+    expect(getEvent(DEMO_EVENT_ID)).toBeTruthy();
+    expect(getEvent(real.id)?.name).toBe("Real Dinner");
+    const booking = row<{ seat_id: string }>(
+      getDb().prepare(`SELECT seat_id FROM bookings WHERE guest_id = ?`).get(guest.id),
+    );
+    expect(booking?.seat_id).toBe(seat.id);
+    // Scratch orphans gone, with tombstones (old links still answer
+    // "deleted by the host"); the demo and real events untouched.
+    expect(getEvent(orphanById.id)).toBeUndefined();
+    expect(getEvent(orphanByName.id)).toBeUndefined();
+    expect(
+      row<{ event_id: string }>(
+        getDb().prepare(`SELECT event_id FROM deleted_events WHERE event_id = ?`).get(orphanById.id),
+      ),
+    ).toBeTruthy();
+    expect(
+      row<{ id: string }>(
+        getDb().prepare(`SELECT id FROM venues WHERE id = ?`).get("scratch-arabic-hall"),
+      ),
+    ).toBeUndefined();
+    expect(
+      row<{ id: string }>(getDb().prepare(`SELECT id FROM venues WHERE id = ?`).get("grand-hall")),
+    ).toBeTruthy();
+  });
+});
+
+describe("migrations: failure modes", () => {
+  it("a broken migration stops the run, rolls back, and records nothing", () => {
+    const dir = tempMigrationsDir(["000-baseline.sql"]);
+    fs.writeFileSync(path.join(dir, "900-broken.sql"), "CREATE TABLE broken (id TEXT;\n");
+    const file = tempFile("broken");
+    switchDb(file);
+    let caught: unknown;
+    try {
+      applyMigrations(openDb(), { migrationsDir: dir });
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(MigrationError);
+    expect((caught as MigrationError).version).toBe("900");
+    expect((caught as Error).message).toMatch(/900/);
+    // 000 applied, 900 not recorded, no half-created table, and the
+    // database still serves reads.
+    const applied = rows<{ version: string }>(
+      getDb().prepare(`SELECT version FROM schema_migrations ORDER BY version`).all(),
+    ).map((r) => r.version);
+    expect(applied).toEqual(["000"]);
+    expect(getDb().prepare(`SELECT COUNT(*) AS c FROM events`).get()).toBeTruthy();
+    const objects = rows<{ name: string }>(
+      getDb().prepare(`SELECT name FROM sqlite_master WHERE name = 'broken'`).all(),
+    );
+    expect(objects).toEqual([]);
+  });
+
+  it("a changed migration file stops the run with a checksum mismatch", () => {
+    const dir = tempMigrationsDir(["000-baseline.sql", "003-scratch-cleanup.sql"]);
+    const file = tempFile("drift");
+    switchDb(file);
+    applyMigrations(openDb(), { migrationsDir: dir });
+    fs.appendFileSync(
+      path.join(dir, "003-scratch-cleanup.sql"),
+      "\n-- a comment added after shipping\n",
+    );
+    let caught: unknown;
+    try {
+      applyMigrations(openDb(), { migrationsDir: dir });
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(MigrationError);
+    expect((caught as MigrationError).version).toBe("003");
+    expect((caught as Error).message).toMatch(/checksum mismatch/);
+  });
+});
+
+describe("migrations: Postgres path (pg-mem)", () => {
+  it("fresh install applies 000 + 003, with the full v2.8 columns", () => {
+    const bridge = createSyncPgClient({
+      mode: "pgmem",
+      pgMemModulePath: require.resolve("pg-mem"),
+    });
+    __setDbForTests(createPgAdapter(bridge));
+    const db = getDb();
+    const applied = rows<{ version: string }>(
+      db.prepare(`SELECT version FROM schema_migrations ORDER BY version`).all(),
+    ).map((r) => r.version);
+    expect(applied).toContain("000");
+    expect(applied).toContain("003");
+    // Spot-check the columns the old migrateColumns added: they must
+    // exist on Postgres too (information_schema, not PRAGMA).
+    for (const [table, expected] of Object.entries(BASELINE_TABLE_COLUMNS)) {
+      const cols = rows<{ column_name: string }>(
+        db
+          .prepare(
+            `SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? ORDER BY ordinal_position`,
+          )
+          .all(table),
+      ).map((r) => r.column_name);
+      expect(cols, `pg columns differ for ${table}`).toEqual(expected);
+    }
+    // The demo seed works on the migrated pg database.
+    expect(ensureDemoSeeded()).not.toBeNull();
+    expect(getEvent(DEMO_EVENT_ID)).toBeTruthy();
+  });
+
+  it("003's SQL deletes scratch orphans on Postgres too", () => {
+    const bridge = createSyncPgClient({
+      mode: "pgmem",
+      pgMemModulePath: require.resolve("pg-mem"),
+    });
+    __setDbForTests(createPgAdapter(bridge));
+    const db = getDb();
+    ensureVenues();
+    ensureDemoSeeded();
+    const orphan = createEvent({ name: "V25 Live Proof", date: "2027-06-25T19:00", venueId: "grand-hall" });
+    db.prepare(`UPDATE events SET created_at = ? WHERE id = ?`).run(
+      "2026-12-02T18:07:18.944Z",
+      orphan.id,
+    );
+    // 003 is already recorded: drop its record and re-apply it alone
+    // from a directory holding only 003, to exercise its SQL on pg.
+    db.exec(`DELETE FROM schema_migrations WHERE version = '003'`);
+    const only003 = tempMigrationsDir(["003-scratch-cleanup.sql"]);
+    const report = applyMigrations(db, { migrationsDir: only003 });
+    expect(report.applied).toEqual(["003"]);
+    expect(getEvent(orphan.id)).toBeUndefined();
+    expect(getEvent(DEMO_EVENT_ID)).toBeTruthy();
+    expect(
+      row<{ event_id: string }>(
+        db.prepare(`SELECT event_id FROM deleted_events WHERE event_id = ?`).get(orphan.id),
+      ),
+    ).toBeTruthy();
+  });
+
+  it("the runner only looks at numbered files, in order", () => {
+    const dir = tempMigrationsDir(["000-baseline.sql", "003-scratch-cleanup.sql"]);
+    expect(listMigrationFiles(dir).map((f) => f.version)).toEqual(["000", "003"]);
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("000");
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("003");
+    // 001 is reserved for host accounts (Phase 3) — never created here.
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).not.toContain("001");
+  });
+});

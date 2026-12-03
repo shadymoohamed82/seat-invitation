@@ -24,6 +24,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const limited = checkRateLimit(req, "read", `seating-rules:${id}`);
+  if (limited) return limited;
   try {
     if (!getEvent(id)) return errorResponse("Event not found", 404);
     if (!isHostRequest(req, id)) {
@@ -69,6 +71,8 @@ export async function DELETE(
   const { id } = await params;
   const ruleId = req.nextUrl.searchParams.get("ruleId");
   if (!ruleId) return errorResponse("A rule id is required.", 400);
+  const limited = checkRateLimit(req, "import", `seating-rules:${id}`);
+  if (limited) return limited;
   if (!isHostRequest(req, id)) {
     return errorResponse("Seating rules need the host link.", 403);
   }

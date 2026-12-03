@@ -6,14 +6,16 @@ import { getEvent, getDeletedEventByToken } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
 import { buildIcs } from "@/lib/calendar";
 import { LANG_COOKIE, parseLang } from "@/lib/i18n";
-import { errorResponse, eventDeletedResponse, handleError, validateTokenParam } from "@/lib/api";
+import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, validateTokenParam } from "@/lib/api";
 
 /** Download the .ics calendar file for a confirmed guest. */
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
+  const limited = checkRateLimit(req, "read", `ics:${token}`);
+  if (limited) return limited;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
   try {

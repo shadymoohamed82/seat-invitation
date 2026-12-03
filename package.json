@@ -48,6 +48,8 @@
   "scripts": {
     "build": "cross-env NODE_OPTIONS=--max-old-space-size=1536 next build",
     "db:setup": "tsx scripts/seed.ts",
+    "db:migrate": "tsx scripts/db-migrate.ts",
+    "db:seed-demo": "tsx scripts/db-seed-demo.ts",
     "db:repair": "tsx scripts/repair-layout.ts",
     "db:backup": "tsx scripts/backup.ts",
     "db:restore": "tsx scripts/restore.ts",

@@ -1,0 +1,391 @@
+/**
+ * Formal migration system (proposal 4, option A — v2.8 baseline).
+ *
+ * Versioned migration files + a `schema_migrations` table. Migrations
+ * run EXPLICITLY (`npm run db:migrate`, CI, or a deploy step) — NEVER
+ * at request time and never on first database open. `getDb()` fails
+ * fast on an unmigrated database instead (see src/lib/db.ts).
+ *
+ * Rules (Shady's binding clarifications, 2026-12-03):
+ * - Numbered files: `migrations/NNN-name.sql`, SQLite dialect, applied
+ *   in numeric order, one transaction each. 001 is reserved for host
+ *   accounts (Phase 3), 002 for rate-limit counters (parallel agent).
+ * - A migration file is immutable once shipped: the runner records a
+ *   SHA-256 checksum with each applied version and refuses to run when
+ *   a file's checksum drifts.
+ * - 000-baseline is special: on a database that already has the full
+ *   v2.8 schema (every pre-migration database), the runner verifies
+ *   the schema matches and records 000 as applied WITHOUT executing
+ *   any DDL. On a fresh database it executes the file, then adds the
+ *   post-v1.1 columns (the old migrateColumns list) exactly as the
+ *   old first-open code did — so the resulting schema is
+ *   byte-identical to a fresh database created by the old getDb().
+ *   See tests/fixtures/v28-schema-sqlite.txt.
+ * - A failed migration stops the run at that version; its transaction
+ *   rolls back and `schema_migrations` is unchanged for it, so the
+ *   database keeps serving reads.
+ *
+ * This module is the single implementation: `scripts/db-migrate.ts`
+ * is a thin CLI over it, and the test setup (tests/setup.ts,
+ * tests/vitest.setup.ts) calls it so every test database is migrated
+ * before any service touches it.
+ *
+ * Precondition: the adapter passed in must be the adapter
+ * openDb()/getDb() currently returns (the process singleton, or the
+ * test adapter installed by __setDbForTests). Transactions go through
+ * withTransaction(), which resolves the adapter the same way.
+ */
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { openDb, withTransaction, type DbAdapter } from "./db";
+
+/** Project-root `migrations/` directory (all entry points run from the root). */
+export const MIGRATIONS_DIR = path.join(process.cwd(), "migrations");
+
+/** Error thrown by the runner. `version` names the migration that failed. */
+export class MigrationError extends Error {
+  readonly version: string;
+  constructor(version: string, message: string) {
+    super(`migration ${version}: ${message}`);
+    this.name = "MigrationError";
+    this.version = version;
+  }
+}
+
+export interface MigrationFile {
+  /** "000", "003", ... — zero-padded, compared numerically. */
+  version: string;
+  /** File name, e.g. "000-baseline.sql". */
+  name: string;
+  path: string;
+  sql: string;
+  /** SHA-256 of the file bytes, recorded on apply and checked on re-run. */
+  checksum: string;
+}
+
+export interface MigrationReport {
+  /** Versions applied by this run, in order. */
+  applied: string[];
+  /** Versions recorded without executing DDL (the 000 upgrade path). */
+  skipped: string[];
+  /** Versions already recorded with a matching checksum. */
+  alreadyApplied: string[];
+}
+
+const MIGRATION_FILE_RE = /^(\d+)-(.+)\.sql$/;
+
+/**
+ * Split one migration file into executable statements. Splits on `;`
+ * outside single-quoted strings ('' is an escaped quote) and `--`
+ * line comments; drops empty statements and comment-only text.
+ * Migration SQL must not contain `;` inside a string literal that
+ * this scanner would misread — none of the shipped files do.
+ */
+export function splitSql(sql: string): string[] {
+  const statements: string[] = [];
+  let current = "";
+  let i = 0;
+  let inString = false;
+  let inLineComment = false;
+  while (i < sql.length) {
+    const ch = sql[i];
+    const next = sql[i + 1];
+    if (inLineComment) {
+      if (ch === "\n") inLineComment = false;
+      else i++;
+      continue;
+    }
+    if (inString) {
+      current += ch;
+      if (ch === "'") {
+        if (next === "'") {
+          current += next;
+          i += 2;
+          continue;
+        }
+        inString = false;
+      }
+      i++;
+      continue;
+    }
+    if (ch === "-" && next === "-") {
+      inLineComment = true;
+      i += 2;
+      continue;
+    }
+    if (ch === "'") {
+      inString = true;
+      current += ch;
+      i++;
+      continue;
+    }
+    if (ch === ";") {
+      const stmt = current.trim();
+      if (stmt) statements.push(stmt);
+      current = "";
+      i++;
+      continue;
+    }
+    current += ch;
+    i++;
+  }
+  const tail = current.trim();
+  if (tail) statements.push(tail);
+  return statements;
+}
+
+function checksumOf(text: string): string {
+  return crypto.createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+/** All `NNN-name.sql` files in a directory, in numeric order. */
+export function listMigrationFiles(dir: string): MigrationFile[] {
+  if (!fs.existsSync(dir)) return [];
+  return fs
+    .readdirSync(dir)
+    .filter((f) => MIGRATION_FILE_RE.test(f))
+    .sort((a, b) => {
+      const av = Number(a.split("-")[0]);
+      const bv = Number(b.split("-")[0]);
+      return av === bv ? a.localeCompare(b) : av - bv;
+    })
+    .map((name) => {
+      const filePath = path.join(dir, name);
+      const sql = fs.readFileSync(filePath, "utf8");
+      return {
+        version: name.split("-")[0],
+        name,
+        path: filePath,
+        sql,
+        checksum: checksumOf(sql),
+      };
+    });
+}
+
+function ensureMigrationsTable(adapter: DbAdapter): void {
+  // Probe first, CREATE only when missing: pg-mem cannot parse
+  // `CREATE TABLE IF NOT EXISTS` with inline constraints when the
+  // table already exists (it throws "Not supported" on the unread
+  // constraint AST nodes), and probing first is the codebase's
+  // established idempotency style (see ensureBaselineColumns).
+  if (getTableColumns(adapter, "schema_migrations").length > 0) return;
+  adapter.exec(
+    `CREATE TABLE IF NOT EXISTS schema_migrations (
+      version TEXT PRIMARY KEY,
+      checksum TEXT NOT NULL,
+      applied_at TEXT NOT NULL
+    )`,
+  );
+}
+
+/** version -> checksum for every applied migration ({} when the table is absent). */
+export function readAppliedVersions(adapter: DbAdapter): Map<string, string> {
+  const applied = new Map<string, string>();
+  try {
+    const rows = adapter
+      .prepare(`SELECT version, checksum FROM schema_migrations ORDER BY version`)
+      .all() as Array<{ version: string; checksum: string }>;
+    for (const r of rows) applied.set(String(r.version), String(r.checksum));
+  } catch {
+    // No schema_migrations table yet — a pre-migration database.
+    return applied;
+  }
+  return applied;
+}
+
+/** Column names of a table, in order ([] when the table does not exist). */
+export function getTableColumns(adapter: DbAdapter, table: string): string[] {
+  if (adapter.kind === "sqlite") {
+    const cols = adapter.prepare(`PRAGMA table_info(${table})`).all() as Array<{
+      name: string;
+    }>;
+    return cols.map((c) => c.name);
+  }
+  // Table name comes from the fixed lists in this file, never user input.
+  const cols = adapter
+    .prepare(
+      `SELECT column_name FROM information_schema.columns
+       WHERE table_schema = current_schema() AND table_name = ?
+       ORDER BY ordinal_position`,
+    )
+    .all(table) as Array<{ column_name: string }>;
+  return cols.map((c) => c.column_name);
+}
+
+/**
+ * Columns added after a database was first created (moved verbatim
+ * from the old migrateColumns() in src/lib/db.ts — same order, same
+ * DDL). The runner applies them after 000-baseline on a fresh
+ * database, and as a repair on a pre-migration database whose schema
+ * predates a column. Idempotent: each column is added only when it
+ * is missing.
+ */
+export const BASELINE_COLUMNS: Array<{ table: string; column: string; ddl: string }> = [
+  { table: "venues", column: "layout", ddl: "TEXT NOT NULL DEFAULT 'round'" },
+  { table: "venues", column: "layout_json", ddl: "TEXT" },
+  { table: "venues", column: "is_custom", ddl: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "events", column: "meal_options_ar", ddl: "TEXT NOT NULL DEFAULT '[]'" },
+  { table: "events", column: "invite_text", ddl: "TEXT" },
+  { table: "events", column: "theme_override", ddl: "TEXT" },
+  { table: "events", column: "host_secret_hash", ddl: "TEXT" },
+  { table: "events", column: "door_pin", ddl: "TEXT" },
+  { table: "events", column: "recovery_hash", ddl: "TEXT" },
+  { table: "events", column: "deputy_name", ddl: "TEXT" },
+  { table: "events", column: "deputy_secret_hash", ddl: "TEXT" },
+  { table: "events", column: "numbers_deadline", ddl: "TEXT" },
+  { table: "events", column: "pick_mode", ddl: "TEXT NOT NULL DEFAULT 'instant'" },
+  { table: "events", column: "approval_expectation", ddl: "TEXT" },
+  { table: "events", column: "general_link_opens", ddl: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "events", column: "auto_approve_clean", ddl: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "seat_hold_requests", column: "decision_reason", ddl: "TEXT" },
+  { table: "guests", column: "access_request", ddl: "TEXT" },
+  { table: "tables", column: "accessible", ddl: "INTEGER NOT NULL DEFAULT 0" },
+  { table: "tables", column: "display_name", ddl: "TEXT" },
+  { table: "venues", column: "hall_type", ddl: "TEXT" },
+  { table: "venues", column: "features_json", ddl: "TEXT" },
+  { table: "guests", column: "phone", ddl: "TEXT" },
+  { table: "guests", column: "group_name", ddl: "TEXT" },
+  { table: "guests", column: "answers", ddl: "TEXT" },
+  { table: "tables", column: "scale", ddl: "REAL" },
+  { table: "tables", column: "h_pct", ddl: "REAL" },
+  { table: "tables", column: "orient", ddl: "TEXT" },
+];
+
+export function ensureBaselineColumns(adapter: DbAdapter): void {
+  for (const { table, column, ddl } of BASELINE_COLUMNS) {
+    if (!getTableColumns(adapter, table).includes(column)) {
+      adapter.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+    }
+  }
+}
+
+/**
+ * The full v2.8 column list per table, in order — the contract the
+ * 000 upgrade check verifies. Derived from tests/fixtures/
+ * v28-schema-sqlite.txt (a fresh database built by the old getDb()).
+ */
+export const BASELINE_TABLE_COLUMNS: Record<string, string[]> = {
+  venues: ["id", "name", "city", "capacity", "photo", "tagline", "theme", "layout", "layout_json", "is_custom", "hall_type", "features_json"],
+  events: ["id", "name", "date", "venue_id", "link_mode", "general_open", "seat_cap", "meal_options", "meal_options_ar", "invite_text", "theme_override", "host_secret_hash", "custom_questions", "status", "created_at", "door_pin", "recovery_hash", "deputy_name", "deputy_secret_hash", "numbers_deadline", "pick_mode", "approval_expectation", "general_link_opens", "auto_approve_clean"],
+  tables: ["id", "event_id", "label", "kind", "x", "y", "vip", "scale", "h_pct", "orient", "accessible", "display_name"],
+  seats: ["id", "table_id", "event_id", "label", "status", "held_by_guest_id", "hold_expires_at", "booked_by_guest_id"],
+  guests: ["id", "event_id", "name", "party_size", "token", "entry_code", "status", "meal", "note", "mode", "source", "approved", "reminder_sent_at", "checked_in_at", "phone", "group_name", "answers", "created_at", "access_request"],
+  bookings: ["id", "guest_id", "seat_id", "meal", "created_at"],
+  checkin_events: ["id", "guest_id", "operation_id", "scanned_at", "received_at", "device_label"],
+  keep_apart: ["id", "event_id", "guest_a_id", "guest_b_id"],
+  guest_link_resends: ["id", "event_id", "guest_id", "method", "requested_at"],
+  deleted_events: ["event_id", "event_name", "deleted_at"],
+  deleted_event_invites: ["token", "event_id", "event_name", "deleted_at"],
+  deleted_guests: ["token", "event_id", "event_name", "guest_name", "snapshot", "deleted_at"],
+  rate_limit_hits: ["key", "ts"],
+  audit_log: ["id", "event_id", "action", "actor", "detail", "created_at"],
+  seating_rules: ["id", "event_id", "kind", "guest_a_id", "guest_b_id", "note", "created_at"],
+  seat_hold_requests: ["id", "event_id", "guest_id", "seat_id", "status", "created_at", "decided_at", "decision_reason"],
+};
+
+/** Does this database already hold the complete v2.8 baseline schema? */
+export function verifyBaselineSchema(adapter: DbAdapter): { ok: boolean; missing: string[] } {
+  const missing: string[] = [];
+  for (const [table, expected] of Object.entries(BASELINE_TABLE_COLUMNS)) {
+    const actual = getTableColumns(adapter, table);
+    if (actual.length === 0) {
+      missing.push(`${table} (table missing)`);
+      continue;
+    }
+    // Set-equality, NOT order: a database that gained its columns by
+    // ALTER (the old first-open path, or this runner's repair step)
+    // has them appended at the end, while a fresh database has them
+    // in CREATE TABLE order. Column order is irrelevant to behaviour;
+    // the fresh-install byte-equivalence is proved separately by the
+    // fixture test (tests/migrations.test.ts), not by this check.
+    const absent = expected.filter((c) => !actual.includes(c));
+    const extra = actual.filter((c) => !expected.includes(c));
+    if (absent.length > 0 || extra.length > 0) {
+      missing.push(
+        `${table} (columns differ${absent.length ? `, missing: ${absent.join(", ")}` : ""}${extra.length ? `, extra: ${extra.join(", ")}` : ""})`,
+      );
+    }
+  }
+  return { ok: missing.length === 0, missing };
+}
+
+function recordApplied(tx: DbAdapter, file: MigrationFile): void {
+  tx.prepare(
+    `INSERT INTO schema_migrations (version, checksum, applied_at) VALUES (?, ?, ?)`,
+  ).run(file.version, file.checksum, new Date().toISOString());
+}
+
+/**
+ * Apply every pending migration in `dir` (default: the project
+ * `migrations/` directory), in order, one transaction each.
+ * Stops at the first failure and throws a MigrationError naming the
+ * version; that migration's transaction rolls back, so the database
+ * keeps serving reads and `schema_migrations` is unchanged for it.
+ */
+export function applyMigrations(
+  adapter: DbAdapter,
+  opts?: { migrationsDir?: string },
+): MigrationReport {
+  const dir = opts?.migrationsDir ?? MIGRATIONS_DIR;
+  const files = listMigrationFiles(dir);
+  ensureMigrationsTable(adapter);
+  const applied = readAppliedVersions(adapter);
+  const report: MigrationReport = { applied: [], skipped: [], alreadyApplied: [] };
+  for (const file of files) {
+    const previous = applied.get(file.version);
+    if (previous !== undefined) {
+      if (previous !== file.checksum) {
+        throw new MigrationError(
+          file.version,
+          `checksum mismatch — ${file.name} changed after it was applied (recorded ${previous.slice(0, 12)}…, now ${file.checksum.slice(0, 12)}…). A shipped migration is immutable; write a new numbered migration instead.`,
+        );
+      }
+      report.alreadyApplied.push(file.version);
+      continue;
+    }
+    try {
+      if (file.version === "000") {
+        // Upgrade path: a pre-migration v2.8 database already has
+        // this schema. Verify it matches, then record 000 without
+        // executing any DDL (zero DDL, zero data touched).
+        if (verifyBaselineSchema(adapter).ok) {
+          withTransaction((tx) => recordApplied(tx, file));
+          report.skipped.push(file.version);
+          continue;
+        }
+      }
+      withTransaction((tx) => {
+        for (const stmt of splitSql(file.sql)) tx.exec(stmt);
+        if (file.version === "000") {
+          ensureBaselineColumns(tx);
+          const check = verifyBaselineSchema(tx);
+          if (!check.ok) {
+            throw new MigrationError(
+              file.version,
+              `baseline did not produce the v2.8 schema: ${check.missing.join("; ")}`,
+            );
+          }
+        }
+        recordApplied(tx, file);
+      });
+      report.applied.push(file.version);
+    } catch (err) {
+      if (err instanceof MigrationError) throw err;
+      throw new MigrationError(
+        file.version,
+        `failed to apply ${file.name}: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+  }
+  return report;
+}
+
+/**
+ * Open the current database (DATABASE_URL / DATABASE_PATH, via
+ * openDb) and apply every pending migration. The CLI entry point
+ * (`npm run db:migrate`) and the test setup both use this.
+ */
+export function migrateDatabase(opts?: { migrationsDir?: string }): MigrationReport {
+  return applyMigrations(openDb(), opts);
+}

@@ -31,6 +31,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import { getDb, rows, withTransaction } from "./db";
+import { migrateDatabase } from "./migrations";
 
 /** Every table the product owns, in dependency order (parents first). */
 export const BACKUP_TABLES = [
@@ -116,6 +117,11 @@ export interface RestoreReport {
  * restoring over live data by accident is the failure this guards.
  */
 export function restoreDatabase(file: BackupFile, opts?: { force?: boolean }): RestoreReport {
+  // A restore target is a scratch database: it may be a fresh empty
+  // file, so migrate it first. This is an explicit operator path,
+  // not the request path — getDb() fails fast on an unmigrated
+  // database. On an already-migrated target this is a no-op.
+  migrateDatabase();
   const db = getDb();
   if (!opts?.force) {
     const existing = rows<{ n: number }>(

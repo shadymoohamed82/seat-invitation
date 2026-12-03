@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { buildGuestCsv, getEvent } from "@/lib/events";
 import { isHostRequest } from "@/lib/host-auth";
-import { errorResponse, handleError } from "@/lib/api";
+import { checkRateLimit, errorResponse, handleError } from "@/lib/api";
 
 /**
  * Guest list / attendance export (v2.5, A13): a CSV the host can open
@@ -14,6 +14,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const limited = checkRateLimit(req, "read", `export:${id}`);
+  if (limited) return limited;
   try {
     const event = getEvent(id);
     if (!event) return errorResponse("Event not found", 404);

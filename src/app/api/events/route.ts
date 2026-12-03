@@ -87,7 +87,9 @@ const createSchema = z.object({
   message: "Pick a venue — a saved hall, or describe your own.",
 });
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const limited = checkRateLimit(req, "read", "events");
+  if (limited) return limited;
   try {
     return json({ events: listEvents() });
   } catch (err) {

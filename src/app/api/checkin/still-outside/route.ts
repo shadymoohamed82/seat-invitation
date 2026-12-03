@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { stillOutside } from "@/lib/checkin";
 import { doorPinMatches, getEvent } from "@/lib/events";
-import { errorResponse, handleError, json } from "@/lib/api";
+import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/checkin/still-outside?event=<id>[&pin=...] — the door's
@@ -16,6 +16,8 @@ export async function GET(req: NextRequest) {
   if (!eventId) {
     return errorResponse("Pick an event first — the door list needs to know which event it is for.", 400);
   }
+  const limited = checkRateLimit(req, "read", `still-outside:${eventId}`);
+  if (limited) return limited;
   try {
     const event = getEvent(eventId);
     if (!event) return errorResponse("Event not found", 404);

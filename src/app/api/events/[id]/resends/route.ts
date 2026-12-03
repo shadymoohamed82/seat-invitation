@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { listLinkResends } from "@/lib/guests";
 import { getEvent } from "@/lib/events";
 import { isHostRequest } from "@/lib/host-auth";
-import { errorResponse, handleError, json } from "@/lib/api";
+import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /** Host-visible list of "resend my link" requests (guest-initiated, never automatic). */
 export async function GET(
@@ -10,6 +10,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const limited = checkRateLimit(req, "read", `resends:${id}`);
+  if (limited) return limited;
   try {
     if (!getEvent(id)) return errorResponse("Event not found", 404);
     if (!isHostRequest(req, id)) {

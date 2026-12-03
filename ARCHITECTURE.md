@@ -32,7 +32,7 @@ for measured First Load JS per round).
 
 | Area | Where | Notes |
 |---|---|---|
-| Data layer | `src/lib/db.ts`, `src/lib/pg-bridge.ts` | Sync interface; SQLite dialect translated to Postgres (`?` → `$n`, `INSERT OR IGNORE` → `ON CONFLICT DO NOTHING`). **Known limit:** the bridge serialises DB work per instance — see the async proposal. |
+| Data layer | `src/lib/db.ts`, `src/lib/pg-bridge.ts`, `src/lib/migrations.ts` | Sync interface; SQLite dialect translated to Postgres (`?` → `$n`, `INSERT OR IGNORE` → `ON CONFLICT DO NOTHING`). Schema comes from versioned migrations (`migrations/`, see below) — `getDb()` fails fast on an unmigrated database instead of creating schema. **Known limit:** the bridge serialises DB work per instance — see the async proposal. |
 | Booking engine | `src/lib/booking.ts` | hold (5-min server-timed) → confirm + meal in one transaction; VIP assign, swap, suggestions, seat/meal change. All rules server-side. |
 | Events / guests / check-in | `src/lib/events.ts`, `src/lib/guests.ts`, `src/lib/checkin.ts` | Event CRUD + settings, guest import/approve/remove, QR check-in (idempotent scans, offline outbox). |
 | Host access | `src/lib/host-auth.ts`, `src/lib/host-recovery.ts` | Per-event 256-bit secret link (SHA-256 stored), recovery code, one named deputy. No accounts yet — see the auth proposal. Demo event is open in explore mode. |
@@ -84,19 +84,81 @@ auth endpoints borrow other buckets, the check is three statements
 the DB is down. The fix is proposal 3 (Postgres atomic counters) —
 not implemented in this round.
 
-## Migrations (current — startup DDL, not a formal system)
+## Migrations (current — formal system, backend wave Phase 1, 2026-12-03)
 
-Schema is `SCHEMA` + `migrateColumns()` in `src/lib/db.ts`, run on
-first database open (i.e. inside the request path), plus the demo seed
-and scratch cleanup from `src/instrumentation.ts` on cold start. It
-works and is idempotent, but it has no versioning, no rollback, and
-no record of what ran. The formal system is proposal 4 — not
-implemented in this round. **Rule until then:** new schema is additive
-only (new tables / nullable columns); nothing renames or drops a
-column; the last startup-DDL additions in this round were
-`audit_log`, `seating_rules`, `seat_hold_requests` and the three
-`events` columns (`pick_mode`, `approval_expectation`,
-`general_link_opens`).
+Versioned migration files + a `schema_migrations` table (proposal 4,
+option A). `migrations/NNN-name.sql` (SQLite dialect, translated to
+Postgres by the existing translator), applied in numeric order by
+`src/lib/migrations.ts`, one transaction each, recording version +
+SHA-256 checksum + applied_at. `000-baseline` is a snapshot of the
+v2.8 schema (verbatim old `SCHEMA` + the post-v1.1 columns, added by
+the runner exactly as the old first-open code did — a fresh migrated
+database is byte-identical to a fresh database built by the old
+`getDb()`; see `tests/fixtures/v28-schema-sqlite.txt`). On a
+pre-migration v2.8 database, 000 is verified and recorded with ZERO
+DDL. `001` is reserved for host accounts (Phase 3), `002` for
+rate-limit counters. `003` is the one-time scratch cleanup (the old
+cold-start cleanup rules from `src/lib/demo.ts`, now run once and
+recorded). A shipped migration file is immutable — editing one
+trips a checksum mismatch and stops the run.
+
+- `getDb()` opens the connection ONLY and fails fast on an
+  unmigrated database (`Database has not been migrated… Run 'npm run
+  db:migrate'`). No schema, migration, repair, or seeding runs in
+  the request path. The runner (`openDb()` + `applyMigrations()`)
+  and `withTransaction()` use the unchecked opener directly.
+- Seeding is explicit: `npm run db:seed-demo` (deploy step). The
+  demo's self-healing is the demo reset route (`/api/demo/reset`),
+  which re-seeds ONLY the fixed demo id when missing — the only
+  demo-creating DB write left in the request path.
+  `src/instrumentation.ts` does nothing to the database anymore.
+- The v1 hall-layout repair no longer auto-runs on first open; it
+  is `npm run db:repair` (manual backstop — any database opened
+  since v1.1 was already repaired).
+- `npm run db:setup` (local seed) and `restoreDatabase()` migrate
+  first, because a scratch target may be a fresh empty file.
+- Tests: every test database is migrated before use — the vitest
+  setup file (`tests/vitest.setup.ts`, registered in
+  `vitest.config.ts`) migrates a fallback temp DB, and
+  `useTempDb()` (`tests/setup.ts`) migrates each file's own temp
+  DB; pg-mem adapters are migrated when installed by
+  `__setDbForTests`. No test file migrates on its own.
+
+### Migration workflow (author → number → test → deploy → verify)
+
+1. **Author:** pick the next free number (never reuse, never
+   renumber, never edit a shipped file — a new change is a NEW
+   numbered file). Write SQLite-dialect SQL; the runner splits it
+   into statements (`;` outside strings/comments) and translates
+   each for Postgres. Additive by default; a destructive change
+   needs a backup first (see Backup + restore) and a named
+   down-migration.
+2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
+   reserved numbers: 001 host accounts, 002 rate-limit counters.
+3. **Test:** `tests/migrations.test.ts` — fresh-install
+   dump-diff (SQLite + pg-mem), upgrade from a pre-migration
+   database (000 recorded, zero DDL, data intact), failure
+   (broken migration stops, rolls back, DB still serves reads),
+   idempotency, checksum drift. Then the full suite + `tsc` + build.
+4. **Deploy:** run `npm run db:migrate` as a deploy step against
+   the target database (same `DATABASE_URL` / `DATABASE_PATH` as
+   the server) BEFORE the new code serves traffic. Never from a
+   request handler. A failed run exits 1 naming the version —
+   fix that migration (or write a new one) and run again.
+5. **Verify:** `SELECT version, checksum FROM schema_migrations
+   ORDER BY version` on the live database shows the new version;
+   the deploy's smoke checks (home 200, demo present) still pass.
+   If a migration fails halfway, its transaction rolled back —
+   the database keeps serving reads on the old schema.
+
+**Rule:** new schema is additive only (new tables / nullable
+columns) unless a backup + down-migration exists; nothing renames
+or drops a column silently. The last startup-DDL additions before
+this system were `audit_log`, `seating_rules`,
+`seat_hold_requests` and the three `events` columns (`pick_mode`,
+`approval_expectation`, `general_link_opens`) plus v2.8's
+`auto_approve_clean` and `decision_reason` — all now inside
+`000-baseline`.
 
 ## Monitoring (decision, recorded)
 

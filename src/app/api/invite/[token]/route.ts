@@ -4,14 +4,16 @@ import { getEvent, getDeletedEventByToken, listSeats, listTablesWithSeats, publi
 import { getVenue } from "@/lib/venues";
 import { sweepExpiredHolds } from "@/lib/booking";
 import { listHoldRequests, listHoldRequestsForGuest, sweepDeadlineRequests } from "@/lib/hold-requests";
-import { errorResponse, eventDeletedResponse, guestRemovedResponse, handleError, json, validateTokenParam } from "@/lib/api";
+import { checkRateLimit, errorResponse, eventDeletedResponse, guestRemovedResponse, handleError, json, validateTokenParam } from "@/lib/api";
 
 /** Guest view: event + venue + hall + the guest's own state. */
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
+  const limited = checkRateLimit(req, "read", `invite:${token}`);
+  if (limited) return limited;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
   try {

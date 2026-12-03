@@ -33,7 +33,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `host-secret:${id}`);
+  const limited = checkRateLimit(req, "authEvent", `host-secret:${id}`);
   if (limited) return limited;
   try {
     const event = getEvent(id);
@@ -59,7 +59,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = checkRateLimit(req, "import", `host-secret:${id}`);
+  const limited = checkRateLimit(req, "authEvent", `host-secret:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, regenerateSchema);
   if (!body.ok) return body.response;

@@ -24,13 +24,19 @@ import { verifyHostSecret } from "@/lib/host-auth";
 import { recordAudit } from "@/lib/audit";
 
 async function handleReset(req: NextRequest) {
-  const limited = checkRateLimit(req, "import", "demo-reset");
-  if (limited) return limited;
-
+  // The cron proves itself FIRST: a call authenticated with
+  // CRON_SECRET is the daily reset itself, so it is never rate
+  // limited — the cron must not 429 itself. Anything else (the
+  // dashboard button, unauthenticated traffic) is limited as before.
   const cronSecret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization");
   const cronOk =
     !!cronSecret && !!auth && auth === `Bearer ${cronSecret}`;
+
+  if (!cronOk) {
+    const limited = checkRateLimit(req, "import", "demo-reset");
+    if (limited) return limited;
+  }
 
   let hostOk = false;
   if (!cronOk) {

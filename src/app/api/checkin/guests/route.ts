@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { getDb, rows } from "@/lib/db";
 import { doorPinMatches, getEvent } from "@/lib/events";
 import { getGuestByEntryCode, listGuests } from "@/lib/guests";
-import { errorResponse, handleError, json } from "@/lib/api";
+import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/checkin/guests?event=<id>[&pin=...][&q=...][&guestId=...]
@@ -44,6 +44,8 @@ export async function GET(req: NextRequest) {
       400,
     );
   }
+  const limited = checkRateLimit(req, "read", `checkin-guests:${eventId}`);
+  if (limited) return limited;
   try {
     const event = getEvent(eventId);
     if (!event) return errorResponse("Event not found", 404);

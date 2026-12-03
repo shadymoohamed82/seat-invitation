@@ -9,10 +9,13 @@
  * Usage: npm run db:setup
  */
 import { getDb, closeDb } from "../src/lib/db";
+import { migrateDatabase } from "../src/lib/migrations";
 import { ensureVenues } from "../src/lib/venues";
 import { createEventWithHostSecret, listEvents } from "../src/lib/events";
 
 function main(): void {
+  // A fresh local database has no schema yet — migrate first.
+  migrateDatabase();
   ensureVenues();
   const db = getDb();
   const existing = listEvents();

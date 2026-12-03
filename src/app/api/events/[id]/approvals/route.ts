@@ -34,6 +34,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
+  const limited = checkRateLimit(req, "read", `approvals:${id}`);
+  if (limited) return limited;
   try {
     const event = getEvent(id);
     if (!event) return errorResponse("Event not found", 404);

@@ -7,13 +7,17 @@
  *   text, custom questions and the theme after creation — no code.
  * - Meal English/Arabic lists can never drift apart: a short Arabic
  *   list is padded, so index i always means the same meal.
- * - A database created before v1.2 (no new columns) gains them on first
- *   open, with its existing events intact.
+ * - A database created before v1.2 (no new columns) gains them when
+ *   it is migrated (`npm run db:migrate`), with its existing events
+ *   intact. (Before the migrations round this happened on first open
+ *   through getDb(); getDb() now fails fast on an unmigrated database
+ *   instead — the runner is the only place columns are added.)
  */
 import { describe, expect, it } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { useTempDb, makeEvent } from "./setup";
 import { getDb, closeDb } from "@/lib/db";
+import { migrateDatabase } from "@/lib/migrations";
 import { createEvent, getEvent, listTablesWithSeats, updateEventSettings } from "@/lib/events";
 import { listVenues } from "@/lib/venues";
 
@@ -130,9 +134,18 @@ describe("v1.2 column migration", () => {
     raw.exec(
       `INSERT INTO events (id, name, date, venue_id, created_at) VALUES ('old-event', 'Old Dinner', '2027-03-12T19:00:00', 'grand-hall', '2026-12-01T00:00:00')`,
     );
+    // Pre-migration state: the test setup already recorded 000 for
+    // this file, but a real pre-migration database never had a
+    // schema_migrations table — drop the record so the runner treats
+    // this as an upgrade (000 unrecorded).
+    raw.exec(`DROP TABLE IF EXISTS schema_migrations`);
     raw.close();
 
-    // First open after the update: the columns appear, the event stays.
+    // Migration step (not first open): 000's CREATEs are no-ops for
+    // the tables that already exist, the missing columns are added,
+    // and the event stays.
+    const report = migrateDatabase();
+    expect(report.applied).toContain("000");
     const db = getDb();
     const venueCols = db
       .prepare("PRAGMA table_info(venues)")
