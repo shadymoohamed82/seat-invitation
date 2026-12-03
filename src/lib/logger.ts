@@ -39,9 +39,45 @@ export interface LogEvent {
   meta?: Record<string, unknown>;
 }
 
+/**
+ * Defence in depth (Wave 5, P2-12 follow-up): no credential-shaped
+ * substring may ever reach a log line, even if a future code path
+ * interpolates one into an error message. Host secrets, session
+ * tokens and CSRF tokens are all 32 random bytes rendered base64url
+ * (43 chars, no padding), so that exact shape — plus any `host=`
+ * query-param value — is replaced with `[REDACTED]` here, at the
+ * single funnel every log line passes through. This is a backstop,
+ * not a licence to log secrets: call sites must still never pass one
+ * (see LogEvent.message). A longer base64url run (e.g. a 64-char
+ * SHA-256 hex hash) is NOT redacted — the boundary lookarounds only
+ * match a standalone 43-char token.
+ */
+const TOKEN_43_RE = /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g;
+const HOST_PARAM_RE = /([?&]host=)[^&\s"']+/g;
+
+export function redactSecrets(value: string): string {
+  return value.replace(HOST_PARAM_RE, "$1[REDACTED]").replace(TOKEN_43_RE, "[REDACTED]");
+}
+
+function redactValue(value: unknown, depth = 0): unknown {
+  if (typeof value === "string") return redactSecrets(value);
+  if (Array.isArray(value) && depth < 3) return value.map((v) => redactValue(v, depth + 1));
+  if (value && typeof value === "object" && depth < 3) {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([k, v]) => [k, redactValue(v, depth + 1)]),
+    );
+  }
+  return value;
+}
+
 /** A log line is only ever written through here, so the shape stays uniform. */
 export function logEvent(ev: Omit<LogEvent, "ts">): void {
-  const line: LogEvent = { ts: new Date().toISOString(), ...ev };
+  const line: LogEvent = {
+    ts: new Date().toISOString(),
+    ...ev,
+    message: ev.message === undefined ? undefined : redactSecrets(ev.message),
+    meta: ev.meta === undefined ? undefined : (redactValue(ev.meta) as Record<string, unknown>),
+  };
   const out = JSON.stringify(line);
   if (ev.level === "error") console.error(out);
   else if (ev.level === "warn") console.warn(out);
