@@ -1,7 +1,11 @@
 /**
  * Gemini vision provider (v2.6, P0-6) — one file per provider.
  *
- * Default provider: Gemini 2.5 Flash (Google AI Studio).
+ * Default provider: Gemini 3.5 Flash-Lite (Google AI Studio).
+ * - Model: `gemini-3.5-flash-lite` (Google's official replacement for
+ *   Gemini 2.5 Flash, which was retired 1 Dec 2026 — the API answers
+ *   404 for it). Override with the GEMINI_MODEL env var, so the next
+ *   retirement is a config change, not a code change.
  * - Key: GEMINI_API_KEY. Create it at https://aistudio.google.com/apikey
  *   (Google account → "Create API key"), then set it as an environment
  *   variable on the deployment (Vercel → Project → Settings →
@@ -22,7 +26,7 @@
  */
 import { VISION_PROMPT, VisionError, type VisionLayout, type VisionProvider } from "./vision";
 
-export const GEMINI_MODEL = "gemini-2.5-flash";
+export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 export function geminiApiKey(): string | null {
@@ -65,8 +69,9 @@ export class GeminiVisionProvider implements VisionProvider {
             },
           ],
           generationConfig: {
+            // NOTE: temperature/top_p/top_k are deprecated and ignored
+            // by Gemini 3.5+ models — responseMimeType is what matters.
             responseMimeType: "application/json",
-            temperature: 0.2,
           },
         }),
       });
