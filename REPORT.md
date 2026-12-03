@@ -3900,6 +3900,11 @@ Senior FRONTEND agent. Scope: `src/components/hall3d/**` (new), `src/components/
 - Real-camera QR test and a real mid-range phone pass (only Shady can do; VM Chromium uses SwiftShader software WebGL).
 - Live verification of the 3D view, guard, zoom and fonts — pending this push (see below).
 
-### Live verification (to be filled after the push)
+### Live verification (deployment `dpl_A5zZSiSLwckoj9zpHTrtKme2Za6B`, READY, commit `f3da627d`, 3 December 2026 ~02:50 EET)
 
-- Pending: push of the frontend paths, then live deployment READY + commit match, live API checks, and a live 3D-chunk load check. Only the demo event must remain on the live DB at the end; all verification used the scratch DB (`/tmp/scratch-seat.db`, deleted after) and no test data was created on live.
+- Deployment `dpl_A5zZSiSLwckoj9zpHTrtKme2Za6B` **READY**, production, commit `f3da627d4aadf40648cddd8227138e03d392d2a5`, alias `seat-invitation.vercel.app` (auto-deploy picked the push up).
+- Home `200`; `/api/events` = demo only (`demo-meridian-labs-annual-dinner`, "Meridian Labs Annual Dinner") — no test data on live; `POST /api/demo/reset` without credentials → **401** (CRON_SECRET still protects it).
+- P0-2 guard backend live: `GET /api/checkin/events` → 200, demo listed (`doorPinSet: false`, `guestCount: 0`).
+- P0-7 live: the lazy 3D chunk serves at the local build's hash (`/_next/static/chunks/2170a4aa.78714022032c9d62.js` → **200, 412,601 B**, byte-identical size to the local build); the live home JS chunk (`3836-f09bcdcc4ca0cbc8.js`) contains "See the hall in 3D", "Which event is this door for?" and "Loading the 3D hall" — the new frontend code shipped.
+- P2-4 live: the live CSS references **0** Cairo-600 files (hashes `afc3403b`, `f0d0406b` absent) while the kept files are present (`051e538e` cairo-arabic-700, `21e47acc` cairo-latin-400, `70542f03` amiri-arabic-700).
+- Live UI limit (stated, not faked): the VM Chromium cannot screenshot the live site (per v2.5.1), so the live 3D render, guard picker and zoom were proven on the local production build (screenshots read by eye, light + dark) and the live deployment was proven by the checks above (READY + commit match + API + chunk + string + font-hash evidence). A real phone pass (including a real-camera QR scan) is still only Shady's to do.
