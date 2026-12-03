@@ -355,16 +355,113 @@ export function createPgAdapter(
 }
 
 /**
+ * Connection-string parameters that configure TLS in node-postgres
+ * and must never reach the Pool: pg-connection-string parses
+ * `sslmode` (and the sslcert/sslkey/sslrootcert family) out of the
+ * URL into its own ssl config, and that parsed value silently takes
+ * precedence over the `ssl` object passed to the Pool — so a
+ * carefully-set `ssl: { rejectUnauthorized: true }` would be
+ * ignored whenever the URL carried `sslmode`. TLS is therefore
+ * configured in exactly ONE place: the `ssl` object below.
+ * `channel_binding` goes too: Neon docs say verify-full keeps the
+ * same protection without it. Only the listed params are removed;
+ * the rest of the string is returned byte-for-byte (no URL
+ * re-serialisation, so a password with special characters survives).
+ */
+const PG_TLS_URL_PARAMS = new Set([
+  "sslmode",
+  "sslcert",
+  "sslkey",
+  "sslrootcert",
+  "channel_binding",
+]);
+
+export function stripPgTlsUrlParams(connectionString: string): string {
+  const q = connectionString.indexOf("?");
+  if (q === -1) return connectionString;
+  const base = connectionString.slice(0, q);
+  const query = connectionString.slice(q + 1);
+  const pairs = query.split("&");
+  const kept = pairs.filter((pair) => {
+    let key = pair.split("=")[0] ?? "";
+    try {
+      key = decodeURIComponent(key);
+    } catch {
+      /* keep the raw key — an undecodable pair is not a TLS param */
+    }
+    return !PG_TLS_URL_PARAMS.has(key.toLowerCase());
+  });
+  if (kept.length === pairs.length) return connectionString;
+  return kept.length === 0 ? base : `${base}?${kept.join("&")}`;
+}
+
+/**
  * The production pool: `max: 2` per serverless instance (a cold start
  * must not open a fan of connections against Neon), 30s idle timeout,
- * 10s connect timeout, SSL as Neon requires. COUNT(*) (int8) is parsed
- * to a number so the service layer keeps doing arithmetic on counts.
+ * 10s connect timeout, COUNT(*) (int8) parsed to a number so the
+ * service layer keeps doing arithmetic on counts.
+ *
+ * TLS (Wave 5, P1-4) — VERIFIED by default. The old code passed
+ * `ssl: { rejectUnauthorized: false }`: the connection was encrypted
+ * but the server was never authenticated, so any certificate for the
+ * Neon host was accepted (a MITM could present any cert and read the
+ * database traffic). Now `rejectUnauthorized: true` (Node's default
+ * verification against the system CA store, hostname checked — the
+ * `verify-full` Neon recommends in
+ * https://neon.com/docs/connect/connect-securely). Neon serves a
+ * publicly-trusted certificate, so no custom CA is needed; if Neon
+ * ever moved to a private CA, pass it via `opts.ssl.ca` instead of
+ * weakening this default.
+ *
+ * Evidence / residual risk (see the Wave 5 Worker D report): the
+ * Neon chain could NOT be verified from this VM — its egress proxy
+ * blocks direct Postgres TCP (a raw SSLRequest to the pooled host
+ * is answered with the proxy's own plaintext denial, never reaching
+ * Neon), so no handshake evidence exists from here. What WAS proven
+ * in a safe environment: a real local Postgres 16 with TLS + a
+ * custom CA (and a fake-Postgres TLS harness in tests/pg-tls.test.ts)
+ * — verified connects succeed, a wrong CA and a wrong hostname are
+ * both rejected, and the old `rejectUnauthorized: false` accepts
+ * either. What remains UNPROVEN is that Neon's pooled certificate
+ * chains to the system CA store in the Vercel Node runtime. The
+ * docs say it does (verify-full is the recommended mode, and pg
+ * 8.23+ already treats Neon's default `sslmode=require` as
+ * verify-full), but the coordinator must confirm with a live probe
+ * before promoting: deploy to preview and run one verified
+ * `SELECT 1` against Neon. If that probe fails, set
+ * `PG_SSL_VERIFY=0` on the deployment as an emergency rollback —
+ * it restores the old unverified behaviour (and logs a loud warning
+ * when it does) — and escalate instead of shipping unverified.
+ *
+ * `opts.ssl` is a test/escape seam (a custom `ca`, for example);
+ * object values merge OVER the verified default, so a caller can
+ * add a CA but cannot silently drop verification by omitting it.
  */
-export function createPgPool(connectionString: string): pg.Pool {
+export function createPgPool(
+  connectionString: string,
+  opts?: { ssl?: pg.PoolConfig["ssl"] },
+): pg.Pool {
   pg.types.setTypeParser(20, parseInt);
+  const verify = process.env.PG_SSL_VERIFY !== "0";
+  if (!verify) {
+    console.warn(
+      "[db] PG_SSL_VERIFY=0: Postgres TLS certificate verification is DISABLED — " +
+        "the database connection is encrypted but the server is not authenticated. " +
+        "Use only as an emergency rollback; see createPgPool in src/lib/db.ts.",
+    );
+  }
+  const defaultSsl = verify
+    ? { rejectUnauthorized: true }
+    : { rejectUnauthorized: false };
+  const ssl: pg.PoolConfig["ssl"] =
+    opts?.ssl === undefined
+      ? defaultSsl
+      : typeof opts.ssl === "object" && opts.ssl !== null
+        ? { ...defaultSsl, ...opts.ssl }
+        : opts.ssl;
   return new pg.Pool({
-    connectionString,
-    ssl: { rejectUnauthorized: false },
+    connectionString: stripPgTlsUrlParams(connectionString),
+    ssl,
     max: 2,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
