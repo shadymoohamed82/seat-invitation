@@ -5302,6 +5302,48 @@ email verification/reset is impossible without automatic sending).
 
 ### Coordinator verification (independent, after the push)
 
-- (To be filled by the coordinator: suite re-run, tsc, head
-  verification, deployment id + live state, live register/claim
-  probe on a scratch event.)
+- Suite re-run **683/683** (68 files), `tsc --noEmit` clean, head
+  verified `7938d31c`, deployment `dpl_5DxR8J3SW5uZckKTminxsoWHjw83`
+  READY. Live at push time: home 200, `/door` 200,
+  `/api/auth/me` -> `{"signedIn":false}`,
+  `/api/events` = demo (0 guests) + Shady's event (2 guests,
+  untouched).
+- **Live auth proof, rounds 1–3 (all on live Neon, probe account
+  `v211-probe-1796305765034@example.com`):** round 1 FAILED on a
+  probe bug — claim sent `{hostSecret}` but the route expects
+  `{secret}` (or `recoveryCode`); zod strips the unknown key, so
+  the claim 403'd and the event was never owned. Round 2 ALL PASS
+  with `{secret}`: register 201 (reset code shown once), wrong
+  password 401, login 200 (cookies set), create 201, claim 200
+  `claimed:true`, `alreadyOwned:false`, me lists the event,
+  **the secret link still works after claim (200 — additive
+  proven live)**, deputy named 201, deputy DELETE -> 403, deputy
+  audit -> 403 (both with a VALID deputy secret), revoke 200,
+  owner DELETE 200, tombstone 410, logout 200. Round 3 ALL PASS:
+  anonymous GET event -> `stats: null`, `guests: []`; the SAME
+  request with a valid deputy secret -> `stats` present, guests
+  list (1), `deputy` named — the 403s are role denials, not
+  anonymous fall-through. (The one round-2 FAIL was a probe
+  artifact: GET `/api/events/[id]/guests` does not exist — 405 for
+  everyone, not a product defect.)
+- **Round 1 orphan + migration 005:** round 1 left one orphan on
+  live — event `15f84e25-74a2-45b8-a4f9-9f12524316ff` ("V211 Live
+  Proof 1796305765034", 0 guests). Its host secret was returned
+  once at creation and never stored, so it was unrecoverable via
+  the API (no owner, no secret, no deputy, not demo). Cleaned up
+  by migration `005-orphan-v211-live-proof.sql` (commit
+  `35c5c226`, deployment `dpl_C5yxKVzxfVfeQp777a2574cy3d1j` READY):
+  exact id only, tombstone-first, the 003 pattern, demo untouched.
+  Live after the deploy: `/api/events` = demo + Shady's event
+  only, and the orphan's direct GET -> **410** (tombstone) —
+  migration 005 ran on live. Suite with 005: **685/685** (2 new
+  005 tests: exact-id delete + tombstone on pg-mem and on
+  SQLite), tsc clean. The probe account remains on live owning
+  nothing (no delete-account endpoint; harmless). The deputy
+  secret printed in round 2's probe output is dead (deputy revoked
+  + event deleted) and is NOT repeated here.
+- **CI runs #8 (commit `10cc662f`) and #9 (commit `7938d31c`):**
+  NOT verifiable from the coordinator side — the GitHub connector
+  exposes no workflow-runs or check-runs tool, and `get_commit`
+  carries no check status. The parent's browser task must re-check
+  the Actions runs.
