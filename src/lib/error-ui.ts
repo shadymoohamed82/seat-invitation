@@ -1,0 +1,272 @@
+/**
+ * Shared error UI (v2.8 Wave 2 — ticket + error UI).
+ *
+ * ONE helper every screen uses to turn an API error into copy:
+ * `noticeForCode(dict, code, status)` → { title, reason, action } —
+ * WHAT happened / WHY / WHAT NEXT, in the current language, from the
+ * dictionary. Never a bare error, never "Something went wrong" where
+ * the product knows why, never a stack trace.
+ *
+ * Contract (stable — InviteFlow.tsx and Dashboard.tsx adopt it):
+ * - `code` is a registry code from src/lib/error-codes.ts (or the
+ *   `error` field of a check-in response, which carries the code).
+ *   An unknown / missing code falls back to the HTTP status, then to
+ *   the generic reason — never empty.
+ * - Every branch returns a non-empty title AND a non-empty action
+ *   (the next step the person can actually take).
+ * - Guest-facing refusals never name another guest: KEEP_APART says
+ *   "another guest", never who. No refusal ever says "rule".
+ */
+import type { Dict } from "./i18n";
+
+export interface ErrorNotice {
+  title: string;
+  reason?: string;
+  action?: string;
+}
+
+export function noticeForCode(
+  dict: Dict,
+  code: string | undefined,
+  status: number,
+): ErrorNotice {
+  // The status is the backstop: a rate limit, a host gate, a missing
+  // page or a deleted event must read correctly even when the body
+  // carries no code (or a code this client does not know yet).
+  if (status === 429)
+    return {
+      title: dict.rateLimitedTitle,
+      reason: dict.rateLimitedWhy,
+      action: dict.rateLimitedNext,
+    };
+  switch (code) {
+    case "VALIDATION_FAILED":
+    case "INVALID_JSON":
+      return {
+        title: dict.errValidationTitle,
+        reason: dict.errValidationWhy,
+        action: dict.errValidationNext,
+      };
+    case "INVALID_TOKEN":
+      return {
+        title: dict.invalidLinkTitle,
+        reason: dict.invalidLinkWhy,
+        action: dict.invalidLinkNext,
+      };
+    case "NOT_FOUND":
+    case "EVENT_NOT_FOUND":
+      return {
+        title: dict.notFoundTitle,
+        reason: dict.notFoundWhy,
+        action: dict.notFoundBack,
+      };
+    case "GUEST_NOT_FOUND":
+      return {
+        title: dict.notFoundTitle,
+        reason: dict.errGuestNotFoundWhy,
+        action: dict.invalidLinkNext,
+      };
+    case "FORBIDDEN":
+      return {
+        title: dict.errForbiddenTitle,
+        reason: dict.errForbiddenWhy,
+        action: dict.errForbiddenNext,
+      };
+    case "UNAUTHORIZED":
+      return {
+        title: dict.errUnauthorizedTitle,
+        reason: dict.errUnauthorizedWhy,
+        action: dict.errUnauthorizedNext,
+      };
+    case "RATE_LIMITED":
+      return {
+        title: dict.rateLimitedTitle,
+        reason: dict.rateLimitedWhy,
+        action: dict.rateLimitedNext,
+      };
+    case "INTERNAL_ERROR":
+      return {
+        title: dict.errorTitle,
+        reason: dict.errorWhy,
+        action: dict.errorNext,
+      };
+    case "SEAT_UNAVAILABLE":
+      return {
+        title: dict.seatTakenTitle,
+        reason: dict.seatTakenWhy,
+        action: dict.seatTakenNext,
+      };
+    case "SEAT_HELD":
+      return {
+        title: dict.seatHeldTitle,
+        reason: dict.seatHeldWhy,
+        action: dict.seatHeldNext,
+      };
+    case "NO_VALID_HOLD":
+      return {
+        title: dict.holdExpiredTitle,
+        reason: dict.holdExpiredWhy,
+        action: dict.holdExpiredNext,
+      };
+    case "PARTY_LIMIT":
+      return {
+        title: dict.partyLimitTitle,
+        reason: dict.partyLimitWhy,
+        action: dict.partyLimitNext,
+      };
+    case "PARTY_SHORTFALL":
+      return {
+        title: dict.errShortfallTitle,
+        reason: dict.errShortfallWhy,
+        action: dict.partyShortfallNext,
+      };
+    case "GUEST_DECLINED":
+      return {
+        title: dict.declinedTitle,
+        reason: dict.declinedBody,
+        action: dict.errDeclinedNext,
+      };
+    case "NOT_APPROVED":
+      return {
+        title: dict.waitingApprovalTitle,
+        reason: dict.waitingApprovalWhy,
+        action: dict.waitingApprovalNext,
+      };
+    case "NOT_YOUR_SEAT":
+      return {
+        title: dict.errNotYourSeatTitle,
+        reason: dict.errNotYourSeatWhy,
+        action: dict.errNotYourSeatNext,
+      };
+    case "FROZEN":
+      return {
+        title: dict.errFrozenTitle,
+        reason: dict.frozenMeal,
+        action: dict.errFrozenNext,
+      };
+    case "KEEP_APART":
+      // Never names the other guest, never says "rule" — the host's
+      // seating rules are the host's business, not the guest's.
+      return {
+        title: dict.errKeepApartTitle,
+        reason: dict.errKeepApartWhy,
+        action: dict.errKeepApartNext,
+      };
+    case "ACCESSIBLE_HELD":
+      return {
+        title: dict.errAccessibleHeldTitle,
+        reason: dict.errAccessibleHeldWhy,
+        action: dict.errAccessibleHeldNext,
+      };
+    case "HOLD_PENDING":
+      return {
+        title: dict.errHoldPendingTitle,
+        reason: dict.errHoldPendingWhy,
+        action: dict.errHoldPendingNext,
+      };
+    case "WRONG_PIN":
+      return {
+        title: dict.errWrongPinTitle,
+        reason: dict.errWrongPinWhy,
+        action: dict.errWrongPinNext,
+      };
+    case "NOT_CONFIRMED":
+      return {
+        title: dict.notConfirmedTitle,
+        reason: dict.notConfirmedWhy,
+        action: dict.notConfirmedNext,
+      };
+    case "UNKNOWN_ENTRY_CODE":
+      return {
+        title: dict.unknownCodeTitle,
+        reason: dict.unknownCodeWhy,
+        action: dict.unknownCodeNext,
+      };
+    case "GENERAL_CLOSED":
+      return {
+        title: dict.errGeneralClosedTitle,
+        reason: dict.errGeneralClosedWhy,
+        action: dict.errGeneralClosedNext,
+      };
+    case "EVENT_FULL":
+      return {
+        title: dict.eventFull,
+        reason: dict.errEventFullWhy,
+        action: dict.errEventFullNext,
+      };
+    case "EVENT_DELETED":
+      return {
+        title: dict.eventDeletedTitle,
+        reason: dict.errEventDeletedWhy,
+        action: dict.errEventDeletedNext,
+      };
+    case "GUEST_REMOVED":
+      return {
+        title: dict.guestRemovedTitle,
+        reason: dict.errGuestRemovedWhy,
+        action: dict.errGuestRemovedNext,
+      };
+    case "NO_KEY":
+      return {
+        title: dict.errNoKeyTitle,
+        reason: dict.errNoKeyWhy,
+        action: dict.errNoKeyNext,
+      };
+    case "WRONG_RECOVERY_CODE":
+      return {
+        title: dict.errWrongRecoveryTitle,
+        reason: dict.errWrongRecoveryWhy,
+        action: dict.errWrongRecoveryNext,
+      };
+    case "WRONG_SECRET":
+      return {
+        title: dict.invalidHostLinkTitle,
+        reason: dict.invalidHostLinkWhy,
+        action: dict.errForbiddenNext,
+      };
+    case "RULE_CONFLICT":
+      return {
+        title: dict.errRuleConflictTitle,
+        reason: dict.errRuleConflictWhy,
+        action: dict.errRuleConflictNext,
+      };
+    case "RULE_NOT_FOUND":
+      return {
+        title: dict.errRuleNotFoundTitle,
+        reason: dict.errRuleNotFoundWhy,
+        action: dict.errRuleNotFoundNext,
+      };
+    case "HOLD_REQUEST_NOT_FOUND":
+      return {
+        title: dict.errHoldRequestNotFoundTitle,
+        reason: dict.errHoldRequestNotFoundWhy,
+        action: dict.errHoldRequestNotFoundNext,
+      };
+    default:
+      break;
+  }
+  // Unknown code: fall back to the status, never to a bare error.
+  if (status === 403)
+    return {
+      title: dict.errForbiddenTitle,
+      reason: dict.errForbiddenWhy,
+      action: dict.errForbiddenNext,
+    };
+  if (status === 404)
+    return {
+      title: dict.notFoundTitle,
+      reason: dict.notFoundWhy,
+      action: dict.notFoundBack,
+    };
+  if (status === 410)
+    return {
+      title: dict.eventDeletedTitle,
+      reason: dict.errEventDeletedWhy,
+      action: dict.errEventDeletedNext,
+    };
+  return {
+    title: dict.errorTitle,
+    reason: dict.errorWhy,
+    action: dict.errorNext,
+  };
+}

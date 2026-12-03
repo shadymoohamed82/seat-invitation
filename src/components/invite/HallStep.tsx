@@ -39,6 +39,8 @@ export default function HallStep({
   onBack,
   onHoldExpired,
   onDismissNotice,
+  approvalMode,
+  initialZoomTableLabel,
 }: {
   tables: TableWithSeats[];
   venue: Venue;
@@ -58,6 +60,12 @@ export default function HallStep({
   onBack: () => void;
   onHoldExpired: () => void;
   onDismissNotice: () => void;
+  /** v2.8 Wave 2 (§c.1): in approval mode the map says so under the
+   * legend — no guest discovers the dial by waiting in silence. */
+  approvalMode?: boolean;
+  /** v2.8 Wave 2 (§e.1): "Find my table" opens the map zoomed to
+   * this table. Null = no zoom. */
+  initialZoomTableLabel?: string | null;
 }) {
   const { dict, lang } = useLang();
   const [showPhoto, setShowPhoto] = useState(false);
@@ -78,6 +86,11 @@ export default function HallStep({
       {/* One line saying what gold and burgundy mean — a first-time
           guest must not have to learn the legend by trial and error. */}
       <p className="mt-2 text-center text-sm opacity-70">{dict.mapHint}</p>
+      {/* v2.8 Wave 2 (§c.1): approval mode says so before the guest
+          picks — "your seat pick goes to the host for approval". */}
+      {approvalMode && (
+        <p className="mt-1 text-center text-sm font-semibold">{dict.approvalModeMapLine}</p>
+      )}
       {/* v2.6 (P0-3): the hold, explained in plain words on the map
           screen itself — why five minutes, and what happens after. */}
       <p className="mt-1 text-center text-xs opacity-60">{dict.holdExplainer}</p>
@@ -178,6 +191,7 @@ export default function HallStep({
           theme={theme}
           mySeatIds={myHeldIds}
           onSeatClick={onSeatClick}
+          initialZoomTableLabel={initialZoomTableLabel ?? null}
         />
       </div>
       {myHeld.length > 0 && (

@@ -448,7 +448,8 @@ CREATE TABLE IF NOT EXISTS seat_hold_requests (
   seat_id TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'pending',
   created_at TEXT NOT NULL,
-  decided_at TEXT
+  decided_at TEXT,
+  decision_reason TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_hold_requests_event ON seat_hold_requests(event_id, status);
 `;
@@ -591,6 +592,12 @@ function migrateColumns(adapter: DbAdapter): void {
     // Counts page loads (the beacon on the general-link page), not
     // unique visitors — the host sees the signal, not a false precision.
     { table: "events", column: "general_link_opens", ddl: "INTEGER NOT NULL DEFAULT 0" },
+    // v2.8 Wave 2 (control dial): approve clean picks automatically
+    // when ON (default OFF — the host opts in, in Settings).
+    { table: "events", column: "auto_approve_clean", ddl: "INTEGER NOT NULL DEFAULT 0" },
+    // v2.8 Wave 2 (control dial): the one-line reason a declined seat
+    // request carries, shown to the waiting guest. Null = no reason given.
+    { table: "seat_hold_requests", column: "decision_reason", ddl: "TEXT" },
     // v2.6 (P0-4): structured access request on the guest row —
     // 'entrance' (near the entrance) or 'step-free', null = none.
     // A free-text note is not a flag the host can act on; this is.

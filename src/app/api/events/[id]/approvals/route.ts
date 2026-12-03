@@ -3,7 +3,13 @@ import { z } from "zod";
 import { getEvent } from "@/lib/events";
 import { listGuests } from "@/lib/guests";
 import { isHostRequest } from "@/lib/host-auth";
-import { decideHoldRequest, listHoldRequests } from "@/lib/hold-requests";
+import {
+  decideBulk,
+  decideHoldRequest,
+  flagHoldRequest,
+  listHoldRequests,
+  sweepDeadlineRequests,
+} from "@/lib/hold-requests";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { idSchema } from "@/lib/sanitize";
 
@@ -16,6 +22,12 @@ import { idSchema } from "@/lib/sanitize";
  * - the general-link open count (how many times the spreading link
  *   was opened) and the host-set approval expectation.
  * Host-gated, like every other management read.
+ *
+ * v2.8 Wave 2: the GET also sweeps deadline-passed requests (they
+ * are auto-declined at the numbers deadline, §c.2) and each pending
+ * request carries its rule flags (hard = never approvable, soft =
+ * bends a rule the host stated), so the queue UI can filter and the
+ * bulk actions can trust them.
  */
 export async function GET(
   req: NextRequest,
@@ -28,6 +40,7 @@ export async function GET(
     if (!isHostRequest(req, id)) {
       return errorResponse("The approval queue needs the host link.", 403);
     }
+    sweepDeadlineRequests(id);
     const pendingGuests = listGuests(id).filter(
       (g) => g.source === "general" && !g.approved,
     );
@@ -36,7 +49,10 @@ export async function GET(
       approvalExpectation: event.approvalExpectation,
       generalLinkOpens: event.generalLinkOpens,
       pendingGuests,
-      holdRequests: listHoldRequests(id, "pending"),
+      holdRequests: listHoldRequests(id, "pending").map((r) => ({
+        ...r,
+        flags: flagHoldRequest(id, r.guestId, r.seatId),
+      })),
     });
   } catch (err) {
     return handleError(err);
@@ -46,6 +62,12 @@ export async function GET(
 const decideSchema = z.object({
   requestId: idSchema,
   approve: z.boolean(),
+  reason: z.string().max(200).optional().nullable(),
+});
+
+const bulkSchema = z.object({
+  bulk: z.enum(["approve-clean", "approve-all", "decline-all"]),
+  reason: z.string().max(200).optional().nullable(),
 });
 
 export async function POST(
@@ -55,14 +77,39 @@ export async function POST(
   const { id } = await params;
   const limited = checkRateLimit(req, "import", `approvals:${id}`);
   if (limited) return limited;
-  const body = await parseBody(req, decideSchema);
-  if (!body.ok) return body.response;
+  let raw: unknown;
+  try {
+    raw = await req.json();
+  } catch {
+    return errorResponse("Invalid JSON body", 400, "INVALID_JSON");
+  }
   if (!isHostRequest(req, id)) {
     return errorResponse("Approving a seat pick needs the host link.", 403);
   }
   try {
     if (!getEvent(id)) return errorResponse("Event not found", 404);
-    const result = decideHoldRequest(id, body.data.requestId, body.data.approve);
+    // v2.8 Wave 2: bulk decide — additive alongside the single
+    // {requestId, approve} shape. The bulk result names the counts
+    // the host saw before confirming, so the UI can show what
+    // actually happened (approved / declined / blocked / left).
+    const bulk = bulkSchema.safeParse(raw);
+    if (bulk.success) {
+      return json(decideBulk(id, bulk.data.bulk, bulk.data.reason ?? null));
+    }
+    const single = decideSchema.safeParse(raw);
+    if (!single.success) {
+      return errorResponse(
+        single.error.issues.map((i) => i.message).join("; "),
+        400,
+        "VALIDATION_FAILED",
+      );
+    }
+    const result = decideHoldRequest(
+      id,
+      single.data.requestId,
+      single.data.approve,
+      single.data.reason ?? null,
+    );
     return json(result);
   } catch (err) {
     return handleError(err);

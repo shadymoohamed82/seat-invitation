@@ -86,6 +86,17 @@ export interface SeatMapProps {
   allow3D?: boolean;
   compact?: boolean;
   showLegend?: boolean;
+  /**
+   * v2.8 (§e.1): open the map zoomed to this table (guest maps —
+   * the EntryCard "Find my table" target). Updates when it changes.
+   */
+  initialZoomTableLabel?: string | null;
+  /**
+   * v2.8: enable the 3D toggle on a NON-guest map (dashboard,
+   * viewing only). A host assigning seats stays in 2D; in this mode
+   * Hall3DView gets NO onSeatClick.
+   */
+  viewOnly3D?: boolean;
 }
 
 function CrownIcon({ className }: { className?: string }) {
@@ -164,6 +175,8 @@ export const SeatMap = memo(function SeatMap({
   allow3D,
   compact = false,
   showLegend = true,
+  initialZoomTableLabel = null,
+  viewOnly3D = false,
 }: SeatMapProps) {
   const { dict } = useLang();
 
@@ -172,10 +185,26 @@ export const SeatMap = memo(function SeatMap({
   // (where a table tap selects the table for editing).
   const zoomEnabled = guestMode && !compact && !onTableClick;
   // The 3D toggle (P0-7) — guest maps only, never compact thumbnails.
+  // v2.8: viewOnly3D also enables it on a non-guest map (dashboard,
+  // viewing only — no seat clicks in 3D there).
   const threeDEnabled =
-    guestMode && !compact && !!onSeatClick && allow3D !== false;
+    (guestMode && !compact && !!onSeatClick && allow3D !== false) ||
+    (viewOnly3D && !compact);
   const [mode, setMode] = useState<"2d" | "3d">("2d");
-  const [zoomedTable, setZoomedTable] = useState<TableWithSeats | null>(null);
+  const [zoomedTable, setZoomedTable] = useState<TableWithSeats | null>(() =>
+    initialZoomTableLabel
+      ? (tables.find((t) => t.label === initialZoomTableLabel) ?? null)
+      : null,
+  );
+  // v2.8 (§e.1): "Find my table" — the map opens (or re-opens)
+  // zoomed to the target table when the prop changes.
+  useEffect(() => {
+    setZoomedTable(
+      initialZoomTableLabel
+        ? (tables.find((t) => t.label === initialZoomTableLabel) ?? null)
+        : null,
+    );
+  }, [initialZoomTableLabel, tables]);
   // No-WebGL devices never see the toggle: the map stays 2D and one
   // line says why (detected eagerly, so the guest never taps into a
   // dead end). A failed 3D load hides it the same way.
@@ -308,7 +337,9 @@ export const SeatMap = memo(function SeatMap({
           theme={theme}
           mySeatIds={mySeatIds}
           selectedSeatIds={selectedSeatIds}
-          onSeatClick={onSeatClick}
+          // v2.8: view-only 3D never takes a seat click — a host
+          // assigning seats stays in 2D.
+          onSeatClick={viewOnly3D ? undefined : onSeatClick}
           initialFocusLabel={zoomedTable?.label ?? null}
           onBackToMap={() => setMode("2d")}
           onLoadFailed={() => {

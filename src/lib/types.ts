@@ -256,6 +256,12 @@ export interface Event {
    * (page loads, not unique visitors — see recordGeneralLinkOpen).
    */
   generalLinkOpens: number;
+  /**
+   * v2.8 Wave 2 (control dial): approve clean picks automatically
+   * when ON — only picks that break no hard and no soft rule. The
+   * host opts in, in Settings; default OFF.
+   */
+  autoApproveClean: boolean;
 }
 
 export interface HallTable {

@@ -74,6 +74,24 @@ export default function SettingsForm({
   const [deadline, setDeadline] = useState("");
   const [originalDeadline, setOriginalDeadline] = useState("");
   const [deadlineAffected, setDeadlineAffected] = useState<string[]>([]);
+  // v2.8 Wave 2 (control dial, §c.1/§c.4): how guests pick seats —
+  // Instant (default) vs Approval — plus the approval expectation,
+  // the auto-approve-clean opt-in, and the pending-queue disposition
+  // when switching Approval → Instant. The switch screen names the
+  // counts: confirmed bookings keep their seats; a switch to Instant
+  // with a pending queue asks what happens to it, and the queue is
+  // empty afterwards by construction.
+  const [pickMode, setPickMode] = useState<"instant" | "approval">("instant");
+  const [originalPickMode, setOriginalPickMode] = useState<"instant" | "approval">("instant");
+  const [approvalExpectation, setApprovalExpectation] = useState("");
+  const [originalExpectation, setOriginalExpectation] = useState("");
+  const [autoApproveClean, setAutoApproveClean] = useState(false);
+  const [originalAutoClean, setOriginalAutoClean] = useState(false);
+  const [pendingRequests, setPendingRequests] = useState(0);
+  const [confirmedCount, setConfirmedCount] = useState(0);
+  const [guestCount, setGuestCount] = useState(0);
+  const [disposition, setDisposition] = useState<"approve-clean" | "approve-all" | "decline-all" | null>(null);
+  const [dispositionMessage, setDispositionMessage] = useState("");
   // v2.5 (A10): the date moved in this save — the response says so,
   // and the screen shows who is (and isn't) told.
   const [dateChangedNote, setDateChangedNote] = useState(false);
@@ -125,6 +143,34 @@ export default function SettingsForm({
     setDeadline(ev.numbersDeadline ? toLocalInput(ev.numbersDeadline) : "");
     setOriginalDeadline(ev.numbersDeadline ? toLocalInput(ev.numbersDeadline) : "");
     setDeadlineAffected([]);
+    setPickMode(ev.pickMode ?? "instant");
+    setOriginalPickMode(ev.pickMode ?? "instant");
+    setApprovalExpectation(ev.approvalExpectation ?? "");
+    setOriginalExpectation(ev.approvalExpectation ?? "");
+    setAutoApproveClean(ev.autoApproveClean ?? false);
+    setOriginalAutoClean(ev.autoApproveClean ?? false);
+    setDisposition(null);
+    setDispositionMessage("");
+    // v2.8 Wave 2: the counts the mode-switch screen names — how
+    // many guests have confirmed seats, how many requests are
+    // waiting, how many guests the workload line counts.
+    const guests = (data as { guests?: Array<{ status: string }> }).guests ?? [];
+    setGuestCount(guests.length);
+    setConfirmedCount(
+      guests.filter((g) => g.status === "CONFIRMED" || g.status === "ARRIVED").length,
+    );
+    try {
+      const q = await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+        cache: "no-store",
+      });
+      if (q.ok) {
+        const qd = await q.json();
+        setPendingRequests(Array.isArray(qd.holdRequests) ? qd.holdRequests.length : 0);
+      }
+    } catch {
+      // Approvals unreadable (offline) — the switch screen just
+      // shows no pending count; saving still works.
+    }
     setPinInput("");
     setClearPin(false);
     setMealCounts((data.stats?.meals as Record<string, number>) ?? {});
@@ -236,6 +282,13 @@ export default function SettingsForm({
           ...(deadline !== originalDeadline
             ? { numbersDeadline: deadline ? new Date(deadline).toISOString() : null }
             : {}),
+          // v2.8 Wave 2 (control dial): the mode, the expectation and
+          // auto-approve-clean — only when they moved.
+          ...(pickMode !== originalPickMode ? { pickMode } : {}),
+          ...(approvalExpectation.trim() !== originalExpectation
+            ? { approvalExpectation: approvalExpectation.trim() || null }
+            : {}),
+          ...(autoApproveClean !== originalAutoClean ? { autoApproveClean } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -272,6 +325,42 @@ export default function SettingsForm({
           ? data.affectedGuests.map((g: { guestName: string }) => g.guestName)
           : [],
       );
+      // v2.8 Wave 2 (§c.4): Approval → Instant with a pending queue —
+      // the host picked a disposition on the switch screen, and the
+      // queue is empty afterwards by construction. "Approve the clean
+      // ones" approves clean picks, then declines the rest with the
+      // host's message; "approve all" approves every non-blocked pick
+      // (blocked ones are declined with the rule reason); "decline
+      // all" declines every pending request with the message.
+      if (originalPickMode === "approval" && pickMode === "instant" && pendingRequests > 0 && disposition) {
+        const reason = dispositionMessage.trim() || null;
+        if (disposition === "approve-clean") {
+          await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ bulk: "approve-clean" }),
+          });
+          await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ bulk: "decline-all", reason }),
+          });
+        } else if (disposition === "approve-all") {
+          await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ bulk: "approve-all" }),
+          });
+        } else {
+          await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ bulk: "decline-all", reason }),
+          });
+        }
+        setPendingRequests(0);
+        setDisposition(null);
+      }
       setRemovedMealNames([]);
       await load();
     } catch {
@@ -746,6 +835,127 @@ export default function SettingsForm({
                 {dict.deadlineAffected.replace("{names}", deadlineAffected.join(", "))}
               </p>
             )}
+          </div>
+
+          {/* v2.8 Wave 2 (control dial, §c.1): one setting, two modes,
+              named in plain words. Instant is the default and the
+              product as it works today; Approval sends every pick to
+              the queue. The helper line says the workload out loud. */}
+          <div className="block">
+            <span className="eyebrow opacity-70">{dict.dialTitle}</span>
+            <div className="mt-2 space-y-2">
+              <label className="flex items-start gap-2 rounded-xl border p-3" style={{ borderColor: `${theme.gold}44` }}>
+                <input
+                  type="radio"
+                  name="pick-mode"
+                  checked={pickMode === "instant"}
+                  onChange={() => {
+                    setPickMode("instant");
+                    if (originalPickMode === "approval" && pendingRequests > 0) {
+                      setDisposition("approve-clean");
+                    }
+                  }}
+                  className="mt-1"
+                />
+                <span>
+                  <span className="block font-semibold">{dict.dialInstant}</span>
+                  <span className="block text-sm opacity-70">{dict.dialInstantHelp}</span>
+                </span>
+              </label>
+              <label className="flex items-start gap-2 rounded-xl border p-3" style={{ borderColor: `${theme.gold}44` }}>
+                <input
+                  type="radio"
+                  name="pick-mode"
+                  checked={pickMode === "approval"}
+                  onChange={() => setPickMode("approval")}
+                  className="mt-1"
+                />
+                <span>
+                  <span className="block font-semibold">{dict.dialApproval}</span>
+                  <span className="block text-sm opacity-70">{dict.dialApprovalHelp}</span>
+                  <span className="mt-1 block text-sm opacity-70">
+                    {dict.dialWorkload
+                      .replace("{count}", String(guestCount))
+                      .replace("{count}", String(guestCount))}
+                  </span>
+                </span>
+              </label>
+            </div>
+            {/* §c.4: Instant → Approval applies to new picks only —
+                confirmed bookings stand untouched. */}
+            {pickMode !== originalPickMode && pickMode === "approval" && (
+              <p className="mt-2 text-sm font-semibold">
+                {dict.dialSwitchInstantKeep.replace("{count}", String(confirmedCount))}
+              </p>
+            )}
+            {/* §c.4: Approval → Instant asks what happens to the
+                pending queue — there is no silent choice, and the
+                queue is empty afterwards by construction. */}
+            {pickMode !== originalPickMode && pickMode === "instant" && pendingRequests > 0 && (
+              <div className="mt-2 rounded-xl border p-3" style={{ borderColor: `${theme.gold}66` }}>
+                <p className="text-sm font-semibold">
+                  {dict.dialSwitchToInstant.replace("{count}", String(pendingRequests))}
+                </p>
+                <div className="mt-2 space-y-1">
+                  {(
+                    [
+                      ["approve-clean", dict.dialDispositionClean],
+                      ["approve-all", dict.dialDispositionAll],
+                      ["decline-all", dict.dialDispositionDecline],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label key={key} className="flex items-start gap-2 text-sm">
+                      <input
+                        type="radio"
+                        name="pick-mode-disposition"
+                        checked={disposition === key}
+                        onChange={() => setDisposition(key)}
+                        className="mt-1"
+                      />
+                      <span>{label}</span>
+                    </label>
+                  ))}
+                </div>
+                {(disposition === "approve-clean" || disposition === "decline-all") && (
+                  <label className="mt-2 block">
+                    <span className="text-xs opacity-70">{dict.dialDispositionMessage}</span>
+                    <input
+                      value={dispositionMessage}
+                      onChange={(e) => setDispositionMessage(e.target.value)}
+                      placeholder={dict.dialDispositionMessagePlaceholder}
+                      maxLength={200}
+                      className="mt-1 w-full rounded-xl border px-3 py-2 text-sm"
+                      style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+                    />
+                  </label>
+                )}
+              </div>
+            )}
+            <label className="mt-3 block">
+              <span className="text-xs opacity-70">{dict.dialExpectation}</span>
+              <span className="mt-1 block text-xs opacity-60">{dict.dialExpectationHint}</span>
+              <input
+                value={approvalExpectation}
+                onChange={(e) => setApprovalExpectation(e.target.value)}
+                placeholder={dict.dialExpectationPlaceholder}
+                maxLength={200}
+                className="mt-1 w-full rounded-xl border px-3 py-2 text-sm"
+                style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+              />
+            </label>
+            <label className="mt-3 flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={autoApproveClean}
+                onChange={(e) => setAutoApproveClean(e.target.checked)}
+                className="mt-1"
+              />
+              <span>
+                <span className="block font-semibold">{dict.dialAutoClean}</span>
+                <span className="block text-sm opacity-70">{dict.dialAutoCleanHelp}</span>
+              </span>
+            </label>
+            <p className="mt-2 text-xs opacity-60">{dict.dialDeadlineRule}</p>
           </div>
 
           {/* v2.5 (B): the door PIN — optional, off by default. When

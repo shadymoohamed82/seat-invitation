@@ -92,6 +92,8 @@ export default function NewEventForm({
   // a banquet starts host-assigned. The host can change the mode
   // below; the picker only pre-fills it, never locks it.
   const [linkMode, setLinkMode] = useState<"private" | "general">("private");
+  // v2.8 Wave 2 — control dial at creation (§c.1): Instant is the default.
+  const [pickMode, setPickMode] = useState<"instant" | "approval">("instant");
   // v2.6 (P0-6): the vision suggestion, when the host read a photo.
   // The suggestion is a TableSpec list + per-table confidence + what
   // the photo could not show — shown on the review screen, never
@@ -454,6 +456,7 @@ export default function NewEventForm({
         name: name.trim(),
         date,
         linkMode,
+        pickMode,
         mealOptions,
         mealOptionsAr,
         inviteText: inviteText.trim() || undefined,
@@ -1586,6 +1589,40 @@ export default function NewEventForm({
           {selected?.hallType === "theatre" && (
             <p className="mt-2 text-xs opacity-70">{dict.theatreLinkNote}</p>
           )}
+          {/* v2.8 Wave 2 — control dial at creation (§c.1), next to the
+              link-mode choice, with the per-mode guidance. */}
+          <div className="mt-4">
+            <span className="eyebrow opacity-70">{dict.dialTitle}</span>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setPickMode("instant")}
+                className="rounded-full px-4 py-2 text-sm font-semibold"
+                style={{
+                  background: pickMode === "instant" ? "#C9A227" : "transparent",
+                  color: pickMode === "instant" ? "#2A1D13" : undefined,
+                  border: "1px solid #C9A22788",
+                }}
+              >
+                {dict.dialInstant}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPickMode("approval")}
+                className="rounded-full px-4 py-2 text-sm font-semibold"
+                style={{
+                  background: pickMode === "approval" ? "#C9A227" : "transparent",
+                  color: pickMode === "approval" ? "#2A1D13" : undefined,
+                  border: "1px solid #C9A22788",
+                }}
+              >
+                {dict.dialApproval}
+              </button>
+            </div>
+            <p className="mt-2 text-xs opacity-70">
+              {pickMode === "instant" ? dict.dialInstantHelp : dict.dialApprovalHelp}
+            </p>
+          </div>
         </div>
         <label className="block">
           <span className="eyebrow opacity-70">{dict.inviteText}</span>

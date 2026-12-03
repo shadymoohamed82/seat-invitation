@@ -26,8 +26,11 @@ import InviteScreen from "./invite/InviteScreen";
 import HallStep, { type MapNotice } from "./invite/HallStep";
 import ConfirmStep from "./invite/ConfirmStep";
 import EntryCard from "./invite/EntryCard";
+import WaitingForApproval from "./invite/WaitingForApproval";
 import { DeclinedScreen, WaitingScreen } from "./invite/StatusScreens";
 import ResendLink from "./ResendLink";
+import { noticeForCode } from "@/lib/error-ui";
+import { formatEventDateTime } from "@/lib/i18n";
 
 interface InviteData {
   guest: Guest;
@@ -35,6 +38,17 @@ interface InviteData {
   venue: Venue;
   tables: TableWithSeats[];
   seats: SeatView[];
+  /** v2.8 Wave 2: this guest's own seat requests only — pending +
+   * latest decided — never another guest's. */
+  holdRequests?: {
+    id: string;
+    status: "pending" | "approved" | "denied";
+    tableLabel: string;
+    seatLabel: string;
+    reason: string | null;
+    createdAt: string;
+    decidedAt: string | null;
+  }[];
 }
 
 type Step = "invite" | "map" | "confirm" | "card" | "declined" | "waiting" | "change-map" | "change-confirm" | "change-meal";
@@ -70,36 +84,34 @@ export default function InviteFlow({ token }: { token: string }) {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   // Inline error notice (NN/g: what happened, why, what to do next) —
   // shown next to the action that failed, never an alert() popup.
+  // v2.8 Wave 2: the shared helper (src/lib/error-ui.ts) replaces the
+  // local noticeFor — one mapping from API code to copy, everywhere.
   const [notice, setNotice] = useState<MapNotice | null>(null);
-
-  function noticeFor(code: string | undefined, status: number): MapNotice {
-    if (status === 429)
-      return { title: dict.rateLimitedTitle, reason: dict.rateLimitedWhy, action: dict.rateLimitedNext };
-    switch (code) {
-      case "SEAT_UNAVAILABLE":
-        return { title: dict.seatTakenTitle, reason: dict.seatTakenWhy, action: dict.seatTakenNext };
-      case "SEAT_HELD":
-        // v2.5 (B): held is NOT confirmed — say so, instead of
-        // "Another guest confirmed it" when the seat was only held.
-        return { title: dict.seatHeldTitle, reason: dict.seatHeldWhy, action: dict.seatHeldNext };
-      case "PARTY_SHORTFALL":
-        return { title: dict.partyShortfallTitle, reason: dict.partyShortfallWhy, action: dict.partyShortfallNext };
-      case "NO_VALID_HOLD":
-        return { title: dict.holdExpiredTitle, reason: dict.holdExpiredWhy, action: dict.holdExpiredNext };
-      case "PARTY_LIMIT":
-        return { title: dict.partyLimitTitle, reason: dict.partyLimitWhy, action: dict.partyLimitNext };
-      case "NOT_APPROVED":
-        return { title: dict.waitingApprovalTitle, reason: dict.waitingApprovalWhy, action: dict.waitingApprovalNext };
-      case "FROZEN":
-        return { title: dict.frozenChange, reason: dict.frozenMeal, action: dict.frozenChange };
-      case "KEEP_APART":
-        return { title: dict.keepApartRefusal, reason: dict.keepApartRefusal, action: dict.keepApartRefusal };
-      case "ACCESSIBLE_HELD":
-        return { title: dict.accessibleHeld, reason: dict.accessibleHeld, action: dict.accessibleHeld };
-      default:
-        return { title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext };
-    }
-  }
+  // v2.8 Wave 2 (control dial §c.3): the guest's own pending seat
+  // request, while it waits for the host. The waiting screen renders
+  // INSTEAD of the map; the request survives a reload because the
+  // invite GET returns this guest's own requests (loadData rebuilds
+  // it below). A decline is remembered separately, so the guest sees
+  // the reason once, on the map, and picks another seat — the copy
+  // never reads as a rejection of the guest.
+  const [pendingRequest, setPendingRequest] = useState<{
+    requestId: string;
+    tableLabel: string;
+    seatLabel: string;
+  } | null>(null);
+  const pendingRequestRef = useRef<string | null>(null);
+  const [declinedRequest, setDeclinedRequest] = useState<{
+    tableLabel: string;
+    seatLabel: string;
+    reason: string | null;
+  } | null>(null);
+  // The guest tapped "back to map" on the waiting screen — show the
+  // map (the request still waits; the seat shows held). A new pick
+  // clears this and shows the new wait.
+  const [waitingDismissed, setWaitingDismissed] = useState(false);
+  // v2.8 Wave 2 (§e.1): "Find my table" — the entry card opens the
+  // map zoomed to the guest's table.
+  const [findMyTableLabel, setFindMyTableLabel] = useState<string | null>(null);
 
   // v2.5 (B): the host removed this guest — their link answers 410
   // with the guest + event names, and this screen says so plainly,
@@ -143,6 +155,35 @@ export default function InviteFlow({ token }: { token: string }) {
       setDeleted(null);
       setRemoved(null);
       setInvalidLink(false);
+      // v2.8 Wave 2 (§c.3): reconcile this guest's own seat requests.
+      // A pending request (re)builds the waiting state — including
+      // after a reload, when the client-side state is gone. A request
+      // we were waiting on that is now decided-denied becomes the
+      // decline copy on the map; an approved one shows up as a real
+      // hold, and the approval effect below moves the guest on.
+      const own = next.holdRequests ?? [];
+      const pending = own.find((r) => r.status === "pending");
+      if (pending) {
+        setPendingRequest({
+          requestId: pending.id,
+          tableLabel: pending.tableLabel,
+          seatLabel: pending.seatLabel,
+        });
+        pendingRequestRef.current = pending.id;
+        setDeclinedRequest(null);
+      } else if (pendingRequestRef.current) {
+        const decided = own.find((r) => r.id === pendingRequestRef.current);
+        if (decided && decided.status === "denied") {
+          setDeclinedRequest({
+            tableLabel: decided.tableLabel,
+            seatLabel: decided.seatLabel,
+            reason: decided.reason,
+          });
+          setStep("map");
+        }
+        setPendingRequest(null);
+        pendingRequestRef.current = null;
+      }
       if (next.guest.status === "DECLINED") setStep("declined");
       else if (next.guest.status === "CONFIRMED" || next.guest.status === "ARRIVED") {
         setStep("card");
@@ -151,6 +192,14 @@ export default function InviteFlow({ token }: { token: string }) {
         // counts approved guests, so this page refreshes by itself the
         // moment the host approves (see the polling tick below).
         setStep("waiting");
+      } else if (pending) {
+        // v2.8 Wave 2 (coordinator integration): a pending seat request
+        // shows the waiting screen on load too, not only after a live
+        // tap — the guest re-opening their link must see their wait,
+        // not the invitation. The waiting screen renders in the "map"
+        // step, so go there; the invitation is behind "back to map"
+        // only while a request waits.
+        setStep("map");
       } else {
         // Approved since the last check: leave the waiting room.
         setStep((s) => (s === "waiting" ? "invite" : s));
@@ -168,6 +217,7 @@ export default function InviteFlow({ token }: { token: string }) {
 
   const versionRef = useRef<string | null>(null);
   const statusRef = useRef<string | null>(null);
+  const requestsVersionRef = useRef<string | null>(null);
 
   useEffect(() => {
     load();
@@ -175,6 +225,10 @@ export default function InviteFlow({ token }: { token: string }) {
     // and re-fetch the full payload ONLY when something actually changed
     // (another guest booking, a hold expiring, the host approving). The
     // full hall used to be re-downloaded and re-rendered every 3s.
+    // v2.8 Wave 2: the requests fingerprint rides alongside — a
+    // denial changes NO seat (so `version` does not move), but it
+    // moves the requests fingerprint, so the waiting guest learns
+    // approval AND denial within one 3s cycle.
     const tick = async () => {
       if (document.hidden) return;
       try {
@@ -188,15 +242,21 @@ export default function InviteFlow({ token }: { token: string }) {
           return;
         }
         if (!res.ok) return;
-        const { version, guestStatus } = await res.json();
+        const { version, guestStatus, requestsVersion } = await res.json();
         if (versionRef.current === null) {
           versionRef.current = version;
           statusRef.current = guestStatus;
+          requestsVersionRef.current = requestsVersion ?? null;
           return;
         }
-        if (version !== versionRef.current || guestStatus !== statusRef.current) {
+        if (
+          version !== versionRef.current ||
+          guestStatus !== statusRef.current ||
+          requestsVersion !== requestsVersionRef.current
+        ) {
           versionRef.current = version;
           statusRef.current = guestStatus;
+          requestsVersionRef.current = requestsVersion ?? null;
           await load();
         }
       } catch {
@@ -223,6 +283,19 @@ export default function InviteFlow({ token }: { token: string }) {
   );
   const myHeldIds = useMemo(() => new Set(myHeld.map((s) => s.id)), [myHeld]);
   const holdExpiresAt = myHeld[0]?.holdExpiresAt ?? null;
+
+  // v2.8 Wave 2 (§c.3): the host approved — the request became a real
+  // hold. Clear the wait and move to confirm once the party is
+  // covered, exactly as an instant hold does. (The soft-held overlay
+  // never lands in myHeld — its heldByGuestId is null — so this only
+  // fires on a real approval.)
+  useEffect(() => {
+    if (!pendingRequest || myHeld.length === 0 || !data) return;
+    const covered = myHeld.length + myBooked.length;
+    setPendingRequest(null);
+    pendingRequestRef.current = null;
+    if (covered >= data.guest.partySize) setStep("confirm");
+  }, [pendingRequest, myHeld, myBooked, data]);
 
   // How a seat reads to a human — "T-03 · 4" at a table, "Row C · Seat
   // 12" in a cinema row (v1.2). Used everywhere a seat is named.
@@ -290,7 +363,22 @@ export default function InviteFlow({ token }: { token: string }) {
       });
       const d = await res.json();
       if (!res.ok) {
-        setNotice(noticeFor(d.code, res.status));
+        setNotice(noticeForCode(dict, d.code, res.status));
+        await loadData();
+        return;
+      }
+      // v2.8 Wave 2 (§c.3): 202 HOLD_PENDING — the pick waits for the
+      // host. This used to do nothing visible: the guest got no
+      // feedback at all. Now the waiting screen shows instead of the
+      // map (the soft-held seat does NOT count as a real hold — the
+      // invite GET overlays it as HELD with no holder, so the count
+      // below never mistakes it for one).
+      if (res.status === 202 && d.code === "HOLD_PENDING" && d.request) {
+        const req = d.request as { id: string; tableLabel: string; seatLabel: string };
+        setPendingRequest({ requestId: req.id, tableLabel: req.tableLabel, seatLabel: req.seatLabel });
+        pendingRequestRef.current = req.id;
+        setWaitingDismissed(false);
+        setDeclinedRequest(null);
         await loadData();
         return;
       }
@@ -364,7 +452,7 @@ export default function InviteFlow({ token }: { token: string }) {
       });
       const d = await res.json();
       if (!res.ok) {
-        setNotice(noticeFor(d.code, res.status));
+        setNotice(noticeForCode(dict, d.code, res.status));
         await load();
         if (d.code === "NO_VALID_HOLD" || d.code === "SEAT_UNAVAILABLE") {
           setStep("map");
@@ -434,7 +522,7 @@ export default function InviteFlow({ token }: { token: string }) {
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setNotice(noticeFor(d.code, res.status));
+        setNotice(noticeForCode(dict, d.code, res.status));
         await load();
         return;
       }
@@ -624,25 +712,86 @@ export default function InviteFlow({ token }: { token: string }) {
           />
         )}
 
-        {step === "map" && (
-          <HallStep
-            tables={data.tables}
-            venue={venue}
-            theme={theme}
-            myHeld={myHeld}
-            myHeldIds={myHeldIds}
-            holdExpiresAt={holdExpiresAt}
-            partySize={guest.partySize}
-            bookedCount={myBooked.length}
-            seatLabelOf={seatLabelOf}
-            notice={notice}
-            onSeatClick={holdSeat}
-            onConfirm={() => setStep("confirm")}
-            onBack={() => setStep("invite")}
-            onHoldExpired={onHoldExpired}
-            onDismissNotice={() => setNotice(null)}
-          />
-        )}
+        {step === "map" &&
+          (pendingRequest && !waitingDismissed ? (
+            <WaitingForApproval
+              request={pendingRequest}
+              approvalExpectation={event.approvalExpectation}
+              deadlineLabel={
+                event.numbersDeadline
+                  ? formatEventDateTime(new Date(event.numbersDeadline), lang)
+                  : null
+              }
+              theme={theme}
+              onBackToMap={() => setWaitingDismissed(true)}
+            />
+          ) : (
+            <>
+              {declinedRequest && (
+                <div
+                  className="rise mt-4 rounded-2xl border p-4 text-center"
+                  style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+                >
+                  <p className="font-semibold">
+                    {dict.waitingDeclined.replace(
+                      "{seat}",
+                      dict.waitingSeat
+                        .replace("{table}", declinedRequest.tableLabel)
+                        .replace("{seat}", declinedRequest.seatLabel),
+                    )}
+                  </p>
+                  {declinedRequest.reason && (
+                    <p className="mt-1 text-sm opacity-80">
+                      {declinedRequest.reason === "numbers deadline passed"
+                        ? dict.dialDeadlinePassedGuest
+                        : declinedRequest.reason}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setDeclinedRequest(null)}
+                    className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
+                    style={{ borderColor: `${theme.gold}88` }}
+                  >
+                    {dict.waitingBackToMap}
+                  </button>
+                </div>
+              )}
+              <HallStep
+                tables={data.tables}
+                venue={venue}
+                theme={theme}
+                myHeld={myHeld}
+                myHeldIds={myHeldIds}
+                holdExpiresAt={holdExpiresAt}
+                partySize={guest.partySize}
+                bookedCount={myBooked.length}
+                seatLabelOf={seatLabelOf}
+                notice={notice}
+                onSeatClick={(seat) => {
+                  // v2.8 Wave 2 (§e.1): "Find my table" opens the map
+                  // to LOOK — a confirmed guest viewing their table
+                  // must not start a new pick by tapping.
+                  if (findMyTableLabel) return;
+                  setDeclinedRequest(null);
+                  holdSeat(seat);
+                }}
+                onConfirm={() => setStep("confirm")}
+                onBack={() => {
+                  if (findMyTableLabel) {
+                    setFindMyTableLabel(null);
+                    setStep("card");
+                    return;
+                  }
+                  setStep("invite");
+                }}
+                onHoldExpired={onHoldExpired}
+                onDismissNotice={() => setNotice(null)}
+                approvalMode={event.pickMode === "approval" && !findMyTableLabel}
+                initialZoomTableLabel={findMyTableLabel}
+              />
+            </>
+          ))}
 
         {step === "confirm" && (
           <ConfirmStep
@@ -688,6 +837,13 @@ export default function InviteFlow({ token }: { token: string }) {
               token={token}
               onChangeSeat={startSeatChange}
               onChangeMeal={startMealChange}
+              onFindMyTable={() => {
+                // v2.8 Wave 2 (§e.1): open the map zoomed to the
+                // guest's table.
+                const first = myBooked[0];
+                setFindMyTableLabel(first?.tableLabel ?? null);
+                setStep("map");
+              }}
             />
           </>
         )}

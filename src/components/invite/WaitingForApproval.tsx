@@ -1,0 +1,63 @@
+"use client";
+
+/**
+ * Guest waiting state (v2.8 Wave 2, control dial §c.3).
+ *
+ * In approval mode a seat pick does not take the seat — it waits for
+ * the host. The guest sees THIS screen, not the map, while they wait:
+ * their request only, never the queue, never a queue position, never
+ * another guest. The host-set approval expectation is shown when set;
+ * when it is unset the copy says so plainly instead of inventing a
+ * date. The soft hold is bounded: it lasts until the host decides,
+ * or until the numbers deadline, whichever comes first — and the
+ * guest sees the bound.
+ */
+import { useLang } from "@/components/LanguageProvider";
+import type { VenueTheme } from "@/lib/types";
+
+export default function WaitingForApproval({
+  request,
+  approvalExpectation,
+  deadlineLabel,
+  theme,
+  onBackToMap,
+}: {
+  request: { tableLabel: string; seatLabel: string };
+  approvalExpectation: string | null;
+  deadlineLabel?: string | null;
+  theme: VenueTheme;
+  onBackToMap?: () => void;
+}) {
+  const { dict } = useLang();
+  return (
+    <section className="rise mt-4 text-center">
+      <p className="eyebrow" style={{ color: theme.gold }}>
+        {dict.waitingTitle}
+      </p>
+      <h2 className="font-serif mt-2 text-3xl font-semibold">
+        {dict.waitingSeat
+          .replace("{table}", request.tableLabel)
+          .replace("{seat}", request.seatLabel)}
+      </h2>
+      <p className="mt-4 text-sm opacity-80">
+        {approvalExpectation
+          ? dict.waitingExpectation.replace("{expectation}", approvalExpectation)
+          : dict.waitingSoon}
+      </p>
+      {deadlineLabel && (
+        <p className="mt-2 text-sm font-semibold">
+          {dict.waitingHeld.replace("{deadline}", deadlineLabel)}
+        </p>
+      )}
+      {onBackToMap && (
+        <button
+          type="button"
+          onClick={onBackToMap}
+          className="mt-6 w-full text-sm underline opacity-70"
+        >
+          {dict.waitingBackToMap}
+        </button>
+      )}
+    </section>
+  );
+}

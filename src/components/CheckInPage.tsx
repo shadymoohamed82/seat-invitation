@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice, SansDigits } from "@/components/ui";
 import { formatEventDate, formatEventTime, formatGuestCount } from "@/lib/i18n";
+import { noticeForCode } from "@/lib/error-ui";
 import { isEntryCodeFormat } from "@/lib/entry-code";
 import {
   drainOutbox,
@@ -309,49 +310,24 @@ export default function CheckInPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        // Every refusal says what it is — only a NETWORK failure
-        // queues the scan for later. A refused code is final: it
-        // must never sit in the outbox pretending to be offline.
-        if (res.status === 400) {
-          setNotice({
-            title: dict.invalidCodeTitle,
-            reason: dict.invalidCodeWhy,
-            action: dict.invalidCodeNext,
-          });
-          return;
-        }
-        if (res.status === 403) {
-          setNotice({
-            title: dict.doorPinLabel,
-            reason: dict.doorPinWrong,
-          });
-          return;
-        }
-        if (res.status === 404) {
-          setNotice({
-            title: dict.unknownCodeTitle,
-            reason: dict.unknownCodeWhy,
-            action: dict.unknownCodeNext,
-          });
-          return;
-        }
-        if (res.status === 409) {
-          setNotice({
-            title: dict.notConfirmedTitle,
-            reason: dict.notConfirmedWhy,
-            action: dict.notConfirmedNext,
-          });
-          return;
-        }
-        if (res.status === 429) {
-          setNotice({
-            title: dict.rateLimitedTitle,
-            reason: dict.rateLimitedWhy,
-            action: dict.rateLimitedNext,
-          });
-          return;
-        }
-        throw new Error(data.message ?? dict.unknownCode);
+        // v2.8: every refusal goes through the shared helper — WHAT /
+        // WHY / WHAT NEXT in the current language, from the registry
+        // code. A refused code is final: it must never sit in the
+        // outbox pretending to be offline, so a server refusal never
+        // throws into the offline catch below. The check-in route
+        // carries the code in `code`, except the WRONG_PIN branch,
+        // which carries it in `error` — read both.
+        // (The malformed-code shape is still caught client-side
+        // above with its own specific copy; a 400 here means a
+        // validation failure, which the helper names too.)
+        const code =
+          typeof data?.code === "string"
+            ? data.code
+            : typeof data?.error === "string"
+              ? data.error
+              : undefined;
+        setNotice(noticeForCode(dict, code, res.status));
+        return;
       }
       setResult({
         guestName: data.guestName,

@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { holdSeat, releaseHold } from "@/lib/booking";
 import { getGuestByToken } from "@/lib/guests";
-import { getEvent } from "@/lib/events";
+import { getEvent, listSeats } from "@/lib/events";
 import { createHoldRequest } from "@/lib/hold-requests";
 import { checkRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
 import { idSchema } from "@/lib/sanitize";
@@ -29,6 +29,16 @@ export async function POST(
     const event = getEvent(guest.eventId);
     if (event?.pickMode === "approval") {
       const request = createHoldRequest(guest.id, body.data.seatId);
+      // v2.8 Wave 2: auto-approve-clean approved this pick at
+      // creation — the guest holds the seat now, so answer the plain
+      // 200 hold (the invite flow goes to confirm, never to a queue
+      // it does not need to wait in).
+      if (request.status === "approved") {
+        return json({
+          seat: listSeats(guest.eventId).find((s) => s.id === body.data.seatId) ?? null,
+          holdExpiresAt: request.holdExpiresAt ?? null,
+        });
+      }
       return json(
         { code: "HOLD_PENDING", requestId: request.id, request },
         202,

@@ -4303,3 +4303,304 @@ Three real product bugs found by the new tests, all fixed in-round
   in a localhost load test; real traffic spreads across guest IPs.
   The load-test default (1 round) is the honest single-burst number;
   sustained load needs the per-minute delay.
+
+## v2.8 — Architecture round Wave 2: UI/UX (3 December 2026)
+
+Coordinator + 4 UI engineers (rules, control dial, door tool, ticket +
+error UI), working in parallel with strictly disjoint file ownership.
+The v2.7 backend already shipped the APIs; this wave built the UI for
+them (product-design.md §b–§e). Shady's decisions during the wave:
+film/marketing deferred until the software is finished and verified;
+"ask me only about the important things" (he decides the rest
+himself — rate limiting + migrations approved, Sentry deferred,
+all-five-halls-in-Standard); async data layer + host accounts APPROVED
+for execution as a dedicated backend wave AFTER Wave 2 lands and is
+verified live (not in this wave).
+
+### Rules engine UI (§b)
+
+- `src/components/dashboard/SeatingRulesPanel.tsx` (new): "Seating
+  rules" panel on the dashboard — count header ("3 rules — 2 hard,
+  1 soft"), rows with type chip (word + colour), guest names, remove
+  with two-tap confirm; "Add a rule" with type picker + one-line
+  explanation, guest search + multi-select chips showing party size.
+  Add-time refusals: group bigger than the largest table (with the
+  softer-rule suggestion); direct must-together ↔ must-apart
+  contradiction refused naming both rules; soft-vs-hard triangle is a
+  warning, still addable. Unsatisfiable hard rules get a gold warning
+  row (Change / Move / Remove). Backend is pair-based, so a multi-guest
+  group is stored as a chain of pairwise rules; the engine's union-find
+  merges the chain into one unit. "Rules apply to new seating" note +
+  already-seated-against-rule count. Guests never see rules.
+- `src/components/dashboard/BulkSeating.tsx`: per-table rule verdicts
+  ("Fits the rules" / "Breaks a soft rule (…)" / "Blocked —
+  must-apart" / "Blocked — must sit together" — the fourth badge is
+  the honest reading of §b.1: a must-together partner seated elsewhere
+  is also a hard breach). Blocked tables disabled with the reason;
+  soft-breaking pickable but the first tap shows the break, the second
+  ("Seat anyway") applies it. Verdicts computed client-side from the
+  seating-rules GET; no backend change.
+- Proof test (`tests/seating-rules-ui.test.ts`, 2 tests): 6 chained
+  must-together guests + must-apart vs a guest seated on T-01 →
+  suggestions put all 6 on one table, never T-01; contradictory rule
+  refused both directions. Keep-apart tests stay green.
+
+### Control dial UI (§c)
+
+- `src/components/SettingsForm.tsx`: "How guests pick their seats" —
+  Instant (default) vs Approval radio with plain-words helpers and
+  the workload line (real guest count), approval-expectation field
+  (unset = no fake date), auto-approve-clean checkbox (default OFF,
+  meaning stated), deadline rule line (pending requests auto-decline
+  at the numbers deadline). Mode switch (§c.4): Instant→Approval
+  names the confirmed count; Approval→Instant requires a disposition
+  (approve-clean / approve-all / decline-all with message) and the
+  queue is empty afterwards by construction. Switching never unseats
+  anyone.
+- `src/components/dashboard/ApprovalQueue.tsx` (new, mounted after
+  the rules panel): rows (name + party size, Table · Seat, time,
+  rule flags), oldest-first, filters by flag + table, per-row
+  approve/decline (optional one-line reason the guest sees), bulk
+  "Approve all clean (n)" (primary), "Approve all (n)" (two-tap,
+  count + soft-warning, hard-blocked stay blocked), select +
+  "Approve selected (n)", empty state. Own 3s tick (the dashboard
+  fingerprint cannot see request decisions); count reported up into
+  `NeedsYou` (`seatRequests` prop, linked to `#seat-requests`).
+  Approvals POST additively accepts `{bulk: "approve-clean" |
+  "approve-all" | "decline-all", reason?}`; `decideBulk` is
+  oldest-first, never approves hard-blocked, a failed approval marks
+  that request denied with the reason and continues. Decline reasons
+  stored in new `decision_reason` column, surfaced on
+  `HoldRequest.reason`. Flags from new `flagHoldRequest` (hard =
+  keep-apart vs someone at that table; soft = must-together /
+  prefer-near / VIP-near-stage vs current bookings).
+- Auto-approve-clean: new `auto_approve_clean` column via the exact
+  v2.7 ensure-columns pattern in `src/lib/db.ts` + `Event.autoApproveClean`
+  (types/mapEvent/PATCH). When ON, a clean pick is approved at creation
+  (only if it breaks no hard AND no soft rule); the hold route then
+  answers a plain 200 hold instead of 202.
+- `src/components/invite/WaitingForApproval.tsx` (new) + InviteFlow
+  wiring: on 202 HOLD_PENDING the waiting screen renders instead of
+  the map ("Your seat request is with the host — Table 6 · Seat 3",
+  expectation line or "The host will approve your request soon",
+  bounded soft-hold line from the numbers deadline). Approval clears
+  the wait and moves to confirm when the party is covered; denial
+  shows the decline copy + reason on the map. Denial problem solved:
+  invite GET returns the guest's own `holdRequests` (pending + latest
+  decided only) and the version route carries `requestsVersion`
+  (count + latest `decided_at`), so approval AND denial land within
+  one 3s poll cycle without re-downloading the hall. Soft hold: a
+  second request for the same seat is refused at creation
+  (`SEAT_HELD`); the seat row stays FREE but the invite GET overlays
+  it as HELD (holder null) so the map shows it held. Approval-mode
+  line under the map legend.
+- `sweepDeadlineRequests` (new in `src/lib/hold-requests.ts`):
+  auto-deny with reason "numbers deadline passed" when frozen,
+  called from approvals GET and invite GET.
+- Creation dial (§c.1, coordinator integration — the dial engineer's
+  scope was Settings only): `pick_mode` at creation, next to the
+  link-mode choice (`NewEventForm.tsx` + `POST /api/events` schema +
+  `createEvent` INSERT). Default "instant"; invalid value refused
+  400. `tests/creation-dial.test.ts` (3 tests).
+- Proof test (`tests/control-dial-ui.test.ts`, 8 tests): approval →
+  request → second guest refused `SEAT_HELD` → bulk approve-clean →
+  first guest holds; seat-taken-meanwhile request declined with
+  reason, visible via changed `requestsVersion` (hall version
+  untouched); declined guest picks another seat; switch back to
+  Instant + disposition empties the queue; 202 shape; soft-held
+  overlay; deadline sweep; auto-approve-clean; bulk approve-clean
+  leaves flagged, approve-all approves soft but declines hard-blocked;
+  host-gating + bulk counts + stored reason.
+
+### Door tool UI (§d)
+
+- `src/app/door/page.tsx` (new) + `src/components/DoorView.tsx`
+  (new): `/door?event=<id>`, dedicated route, not a dashboard tab.
+  Bare `/door` asks which event first (same picker as `/checkin`).
+  Layout at 390 px per §d.2: event header ("Door — [event]", "PIN
+  set" mark, never a PIN value); progress at a glance ("Arrived X /
+  Expected Y — Z%" + bar + "Still outside: N", party-size semantics
+  so the numbers add up, 3s poll + after every scan, no meal counts);
+  big "Scan QR" (lazy jsQR) + big typed-code field with Go button;
+  sticky last-scan card (name, Table · Seat, party, meal shown not
+  asked, VIP crown, access flag, green "In — 7:42 PM" / "Already in —
+  entered 7:42 PM", same entry time, no double count); unknown code →
+  clear reason, another event's code reads "unknown"; search by name
+  or code (declined shown as "Not coming — do not admit on this code"
+  only if searched, never in still-outside); guest detail with
+  companions + manual "Check in" (idempotent, double tap cannot
+  double-count); collapsible "Still outside" list below the fold,
+  sorted by table, read-only; offline indicator ("Offline — N scans
+  waiting to sync" + Sync now; queued scans show "Queued — will sync
+  when Wi-Fi returns"). PIN gate: PIN once per device per night
+  (sessionStorage, never displayed); wrong PIN → 403 WRONG_PIN with
+  WHAT/WHY/WHAT NEXT; a PIN from another event opens nothing. After
+  the event date the view is read-only history. Footer states the
+  deliberate NOs ("The door can't change guests, links or settings —
+  ask the host"). First load 6.57 kB (same class as `/checkin`
+  4.92 kB; spec bound ~10 kB).
+- Two new PIN-gated routes (required by §d.2, no guest-lookup
+  endpoint existed): `GET /api/checkin/guests?event=&pin=[&q=][&guestId=]`
+  (name/table/seat/partySize/status/meal/accessRequest/vip/checkedInAt;
+  entry-code search matches server-side and NEVER returns the code;
+  tokens, codes, phones never leave the server) and
+  `POST /api/checkin/manual` (same idempotent `checkIn()` with the
+  guest's code server-side; refuses finished events 409
+  `EVENT_FINISHED` — read-only history enforced server-side, not just
+  in the UI).
+- `src/components/dashboard/DoorSetupChecklist.tsx` (new, mounted
+  near HostAccessPanel): "Door setup" — 1. Set a door PIN (link to
+  Settings), 2. Open /door on the door phone and test one scan,
+  3. Tell the door team the PIN; shows PIN-set state (boolean only).
+- Proof test (`tests/door-ui.test.ts`, 8 tests): wrong PIN → 403
+  WRONG_PIN on scan/still-outside/lookup; another event's PIN → 403;
+  correct PIN → 200s; scan → "In", second scan → same entry time,
+  `alreadyEntered: true`; still-outside party sum drops 4 → 2 after
+  a party-of-2 check-in; unknown code → 404 NOT_FOUND; another
+  event's code → 404 (no leak); name search → detail (partySize 2,
+  meal, VIP, access, table/seat); code search finds the guest without
+  leaking the code; declined guest absent from still-outside but found
+  by search with status DECLINED; manual check-in idempotent;
+  manual check-in on a finished event → 409 EVENT_FINISHED.
+
+### Ticket artefact + error-code UI (§e)
+
+- `src/lib/error-ui.ts` (new): shared `noticeForCode(dict, code,
+  status)` → `{title, reason?, action?}` covering every code in
+  `error-codes.ts` + HTTP statuses; adopted in Dashboard and
+  InviteFlow (local `noticeFor` removed). Guest refusals name the
+  next step and never name another guest (KEEP_APART copy per §b.4).
+  `CheckInPage.tsx` audited: all server refusals go through the
+  helper; real fix found — an unexpected non-OK status used to throw
+  into the offline `catch` and get queued as if offline; it now shows
+  the helper notice and returns. `tests/error-ui.test.ts` (6 tests).
+- `src/components/invite/EntryCard.tsx`: fixed §e.1 hierarchy —
+  monogram seal + script event name + date/time/venue → guest name
+  (largest after the table) + party size → Table + Seat hero numbers
+  with VIP gold crown → "Find my table" directly under it (new
+  optional `onFindMyTable` prop) → meal one line → QR large on white
+  + entry code in large type → access note only if present. Actions
+  below the card, never on it. Paper-white with dark ink in both
+  themes (`.entry-ticket` kept). Nothing forbidden on the card.
+  `tests/ticket-ui.test.ts` (10 tests): end-to-end booking → card
+  data present; `findMyTableLabel` resolves, `zoomTransform2D`
+  returns `scale(2.2)`; meal change → re-fetch shows the new meal,
+  seats unmoved (edit-after-send); hero order asserted by index.
+- `src/components/SeatMap.tsx` (additive props only, no geometry):
+  `initialZoomTableLabel` (opens zoomed to that table) and
+  `viewOnly3D` (3D toggle on non-guest maps; `Hall3DView` gets NO
+  `onSeatClick` in that mode). Dashboard passes `viewOnly3D` — the
+  dashboard map now has a "See the hall in 3D" button (viewing only;
+  host assigning stays 2D by design).
+- WhatsApp preview (§e.2): `inviteMessage` / `reminderMessage`
+  reshaped to three short lines in both languages (greet by name
+  first, event + date in one line, link last); sending stays manual
+  via wa.me. Per-guest og tags IMPLEMENTED (not the generic
+  fallback): `generateMetadata` on the invite page reads the token's
+  guest + event + venue — same functions the invite API uses, no new
+  dependency, no restructure, page already `force-dynamic`. Title
+  "{FirstName} — {event name}", description date + venue in the
+  request's language, image the monogram seal (`/favicon.svg`);
+  never a seat/table/meal/code; unknown token falls back to the plain
+  invitation title, never a wrong name. Recorded limits: preview
+  language follows the request's language cookie and a chat crawler
+  sends none, so it reads English (the guest's own language lives in
+  the host's message text); the seal is an SVG and some chat previews
+  don't render SVG images — a PNG render of the seal is the follow-up
+  if a preview ever shows no image.
+- Judgement calls: no meal icon existed on the confirm screen, so
+  the card uses a small inline plate mark, not an invented asset;
+  the VIP crown shows for `guest.mode === "assigned"` — the only VIP
+  signal EntryCard receives. If a non-VIP assigned seat should not
+  show a crown, that needs a real VIP flag on the guest.
+
+### Coordinator integration fixes (found by visual verification)
+
+- **Waiting screen did not survive a reload (REAL BUG, fixed):**
+  `loadData` rebuilt the pending-request state from the invite GET
+  but never moved the step to "map", so a guest re-opening their link
+  saw the invitation ("Choose your seat") instead of their wait.
+  `InviteFlow.tsx` now sets step "map" when a pending request exists
+  on load (registration-waiting and declined/card steps keep
+  precedence). Proved by re-running the extra script: fresh load
+  shows "YOUR SEAT REQUEST IS WITH THE HOST — Table T-01 · Seat 1".
+- **Creation dial** (§c.1, see above) — was outside the dial
+  engineer's scope; added by the coordinator.
+- **`id="swap"` anchor** on `SwapSection` — the rules panel's "Move"
+  action scrolls there.
+
+### Verification (coordinator, independent)
+
+- `npx tsc --noEmit` clean. `npm test` **625/625 (64 files)** —
+  was 588/588; +37 new (rules-ui 2, control-dial-ui 8,
+  creation-dial 3, door-ui 8, ticket-ui 10, error-ui 6).
+  Concurrency 24→1 still holds (unchanged booking path; covered by
+  existing suite).
+- `npm run build` green. `/door` 6.57 kB first load.
+- `verify:screens -- --guest` light + dark (production build,
+  scratch event with a real host secret — the local demo event's
+  secret was discarded at seed and its id is not the hosted demo id,
+  so the harness's first run screenshotted the host gate; re-run with
+  `EVENT_ID` + `HOST_SECRET`): **PASS both** — no overlapping tables,
+  no overflow, no console errors; EN + AR, 1280 + 390.
+  Screenshots read by eye: dashboard 390 (rules panel, queue empty
+  state, door checklist, "See the hall in 3D"), dashboard-ar-390
+  (full RTL, no Latin leakage), settings-390 (dial section),
+  new-event-390 (creation dial), guest-entry-card-390 (fixed
+  hierarchy + "Find my table").
+- Supplemental script (`scripts/verify-wave2-extra.ts`, deleted
+  before push): **ALL EXTRA CHECKS PASS** (18 checks) — queue with a
+  pending request, rules panel with 1 rule, dashboard 3D canvas
+  renders, waiting screen on fresh load, approve → confirm → entry
+  card, Find-my-table opens the zoomed map, /door PIN gate, wrong PIN
+  refused with reason, door view progress + scan + search. Scratch
+  event deleted afterwards (API DELETE 200).
+- Dev-server (`next dev`) home 500 on this VM is environmental (no
+  `DATABASE_URL`; Edge instrumentation importing the pg bridge) —
+  production build + live serve fine; not a product defect, not fixed
+  here. The ticket engineer restored one `accessChoiceTitle` EN dict
+  line mid-wave after a concurrent edit dropped it; key sets verified
+  balanced again (tsc + language-purity green).
+
+### What was NOT done
+
+- Auto-approve-clean-at-deadline alternative (§c.2): not built;
+  default is auto-decline, stated in Settings copy. Follow-up.
+- Guest-side must-together map nudge (§b.3): needs a privacy-safe
+  invite-payload addition; host side only this wave. Follow-up.
+- Auto-seat review-screen rule badges (§b.3): the bulk picker shows
+  verdicts; the auto-seat plan rows show no rule badges yet.
+- "Change the rule" prefills the add form but does not delete the old
+  rule (host removes it after adding the replacement; the conflict
+  refusal guides them). A true replace needs a Dashboard-level
+  decision.
+- Wallet pass (§e.3) and per-ticket-type design builder: explicitly
+  out, recorded as future recommendations.
+- Out of scope as before (his decisions / later): the 4 gated
+  proposals' EXECUTION (async rewrite + host accounts approved during
+  this wave, but they run as a dedicated backend wave AFTER Wave 2 —
+  see below), rate-limiting + migrations execution (approved, queued
+  after Wave 2), automatic sending, payments, rooms, drag, realtime,
+  subscriptions, music, template library, post-event value, vision
+  live proof (still 503 NO_KEY, never faked), video/film. No new
+  libraries, no new fonts, no paid services. CRON_SECRET untouched.
+  `.github/workflows/ci.yml` is NOT in the repo push — Shady adds it
+  from his laptop (the GitHub App has no Workflows permission).
+- Pre-existing, still present (not Wave 2 scope): the "e.g. Layla,
+  office manager" deputy placeholder clips at 390 px.
+
+### Decisions needing Shady / next steps
+
+- **Backend wave (approved, next):** async data layer rewrite +
+  host accounts (optional, additive, claim does not retire the secret
+  link, no-email password-reset bridge, one deputy, auto-approve-clean
+  OFF) as a dedicated backend wave after Wave 2 is verified live.
+  Rate-limiting (Postgres atomic counters) + formal migrations
+  execution queued after Wave 2 as well. Pricing/business decisions
+  deferred to the very end.
+- **Only Shady can test:** real-camera QR on his phone (the door
+  tool's release gate), real mid-range phone pass, live 3D render on
+  his phone.
+- Follow-ups for his eye: PNG render of the monogram seal if a
+  WhatsApp preview ever shows no image; real VIP flag on the guest if
+  a non-VIP assigned seat should not show a crown.

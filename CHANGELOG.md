@@ -4,6 +4,39 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
+## v2.8 — Architecture round Wave 2: UI/UX (2026-12-03)
+
+**Rules engine UI:** Seating rules panel on the dashboard (count,
+type chips, add/remove with add-time conflict + fit validation,
+unsatisfiable-rule warnings); per-table rule verdicts in bulk seating
+("Fits the rules" / "Breaks a soft rule" / "Blocked — must-apart" /
+"Blocked — must sit together").
+
+**Control dial UI:** Instant vs Approval in Settings + at creation;
+approval queue workspace (bulk approve-clean, approve-all two-tap,
+select + approve, filters, oldest-first, empty state); guest waiting
+screen (survives reload) with approval expectation + bounded soft-hold;
+auto-approve-clean (default OFF); deadline auto-decline sweep; mode
+switch with pending-queue disposition.
+
+**Door tool UI:** new `/door` PIN-gated, event-scoped view — progress
+at a glance, big scan + typed-code fallback, last-scan card, search +
+guest detail + manual check-in, collapsible still-outside list,
+offline indicator; door setup checklist on the dashboard; two new
+PIN-gated routes (`/api/checkin/guests`, `/api/checkin/manual`).
+
+**Ticket artefact + error UI:** entry card redesigned to the fixed
+hierarchy (identity → name → Table/Seat hero → meal → QR + code) with
+"Find my table" (opens the map zoomed to the table); WhatsApp message
+reshaped (name first, 3 lines) + per-guest og preview tags; shared
+`noticeForCode` error helper adopted in Dashboard + InviteFlow +
+CheckInPage; dashboard 3D viewing mode ("See the hall in 3D").
+
+**Tests:** 625/625 (was 588/588; +37 new). Build green, `tsc` clean.
+`verify:screens -- --guest` light + dark PASS (EN + AR, 1280 + 390);
+supplemental door/queue/waiting/3D checks all pass. Live
+verification: see REPORT.md §v2.8.
+
 ## v2.7 — Architecture round: proposals + safe fixes (2026-12-03)
 
 **Proposals only (no code — awaiting Shady's approval):**

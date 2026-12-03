@@ -55,6 +55,9 @@ export default function NonResponders({
     // v2.5 (A14): the reminder is in the guest's language, carries
     // the date AND the time, and has no stray dash — and it dials
     // the guest's phone when the host has one.
+    // v2.8 (§e.2): same three-line shape as the invite — greet by
+    // name first, event + date in one line, link last
+    // (dict.reminderMessage). Manual send only, as above.
     const message = dict.reminderMessage
       .replace("{name}", guest.name)
       .replace("{event}", event.name)

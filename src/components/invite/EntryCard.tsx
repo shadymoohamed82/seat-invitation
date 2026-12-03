@@ -1,17 +1,62 @@
 "use client";
 
 /**
- * Guest journey, step 4 — the QR entry card.
- * QR + entry code + guest name + seat + meal + date, and Add to
- * Calendar (Google + .ics). The card is white, so its text is always
- * dark ink — on a dark theme the event ink is light cream, which
- * would be unreadable on white (v1.2: the cinema theme caught this).
+ * Guest journey, step 4 — the QR entry card (v2.8 Wave 2, §e.1).
+ *
+ * The card is a keepable artefact: it must read in 2 seconds, in a
+ * queue, on a cracked screen, in either language — and survive as a
+ * screenshot, which is the primary "keep". Fixed hierarchy, top to
+ * bottom, nothing reordered without a design reason:
+ *   1. event identity — gold "M" monogram seal + event name + date +
+ *      time + venue, one line each, in the guest's language;
+ *   2. guest name (largest text after the table) + party size;
+ *   3. Table + Seat as the hero numbers, VIP gold crown here, and
+ *      "Find my table" directly under it (only when onFindMyTable
+ *      is passed — another engineer wires it in InviteFlow);
+ *   4. meal, one line, in the guest's language, with the plate mark;
+ *   5. QR large, high contrast, on white — always — + entry code
+ *      under it in large type so the door can type it;
+ *   6. access note ONLY if present, as a quiet line.
+ * Actions live BELOW the card, never on it: Add to calendar
+ * (Google/.ics, guest's language), Change seat/meal before the
+ * freeze (after the freeze the buttons are replaced by the plain
+ * reason — existing behaviour, kept).
+ *
+ * NEVER on the card: host link/secret, recovery code, dashboard URL,
+ * other guests' names, price, "powered by", countdown timer.
+ * The card stays paper-white with dark ink in BOTH themes (the
+ * .entry-ticket rule) — on a dark theme the event ink is light cream,
+ * which would be unreadable on white (v1.2).
  */
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
 import { googleCalendarUrl } from "@/lib/calendar";
-import { formatEventDate, formatEventTime, mealDisplayName } from "@/lib/i18n";
+import {
+  formatEventDate,
+  formatEventTime,
+  mealDisplayName,
+  venueCity,
+  venueName,
+} from "@/lib/i18n";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
+
+function CrownIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+      <path d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-1.5 9h-15L3 8zm1.8 10h14.4v1.8H4.8V18z" />
+    </svg>
+  );
+}
+
+/** Small plate mark for the meal line (no emoji, no new asset). */
+function PlateIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" className={className} aria-hidden>
+      <circle cx="12" cy="12" r="9" strokeWidth="1.8" />
+      <circle cx="12" cy="12" r="4.5" strokeWidth="1.8" />
+    </svg>
+  );
+}
 
 export default function EntryCard({
   guest,
@@ -23,6 +68,9 @@ export default function EntryCard({
   token,
   onChangeSeat,
   onChangeMeal,
+  onFindMyTable,
+  tableLabel,
+  seatLabel,
 }: {
   guest: Guest;
   event: Event;
@@ -35,11 +83,38 @@ export default function EntryCard({
       freeze — after it, the server refuses with a reason. */
   onChangeSeat?: () => void;
   onChangeMeal?: () => void;
+  /** v2.8 (§e.1): opens the map zoomed to this guest's table.
+      Rendered only when passed — InviteFlow wires it. */
+  onFindMyTable?: () => void;
+  /** Hero Table/Seat, rendered separately from seatsSummary when
+      the caller knows them. When absent, the first seat of
+      seatsSummary is split on " · " ("T-06 · Seat 1"). */
+  tableLabel?: string;
+  seatLabel?: string;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
   const dateStr = formatEventDate(date, lang);
   const timeStr = formatEventTime(date, lang);
+
+  // Hero Table + Seat: explicit props win; otherwise the first seat
+  // of the summary ("T-06 · Seat 1" / "Row A · Seat 3").
+  const firstSeat = seatsSummary.split(",")[0]?.trim() ?? "";
+  const [summaryTable, summarySeat] = firstSeat.split(" · ");
+  const heroTable = tableLabel ?? summaryTable ?? "";
+  const heroSeat = seatLabel ?? summarySeat ?? "";
+  const mealName = guest.meal
+    ? mealDisplayName(event.mealOptions, event.mealOptionsAr, guest.meal, lang)
+    : null;
+  // VIP: a host-assigned seat is the only VIP signal this card
+  // receives — assigned-mode guests see the gold crown here.
+  const isVip = guest.mode === "assigned";
+  const accessNote =
+    guest.accessRequest === "step-free"
+      ? dict.ticketAccessStepFree
+      : guest.accessRequest === "entrance"
+        ? dict.ticketAccessEntrance
+        : null;
 
   return (
     <section className="rise mt-4 text-center">
@@ -51,6 +126,93 @@ export default function EntryCard({
         className="entry-ticket mx-auto mt-6 max-w-sm rounded-3xl border-2 p-6 shadow-xl"
         style={{ borderColor: `${theme.gold}66`, color: "#2A1D13" }}
       >
+        {/* (1) Event identity — seal + name + date + time + venue. */}
+        <img src="/favicon.svg" alt="" className="mx-auto h-14 w-14" />
+        <p className="font-script mt-3 text-3xl leading-tight">
+          <SansDigits text={event.name} />
+        </p>
+        <p className="mt-2 text-sm opacity-70">
+          <bdi>{dateStr}</bdi>
+        </p>
+        <p className="mt-0.5 text-sm opacity-70">
+          <span dir="ltr">{timeStr}</span>
+        </p>
+        <p className="mt-0.5 text-sm opacity-70">
+          <SansDigits text={venueName(venue, lang)} />
+          {" · "}
+          <SansDigits text={venueCity(venue, lang)} />
+        </p>
+
+        <div className="mx-auto my-4 h-px w-24" style={{ background: `${theme.gold}66` }} aria-hidden />
+
+        {/* (2) Guest name + party size. */}
+        <p className="font-serif text-3xl font-semibold leading-tight">
+          <SansDigits text={guest.name} />
+        </p>
+        {guest.partySize > 1 && (
+          <p className="mt-1 text-sm font-semibold opacity-80">
+            {dict.ticketPartyOf.replace("{n}", String(guest.partySize))}
+            {" — "}
+            {dict.ticketPlusOthers
+              .replace("{name}", guest.name.split(/\s+/)[0])
+              .replace("{n}", String(guest.partySize - 1))}
+          </p>
+        )}
+
+        {/* (3) Table + Seat — the hero numbers. */}
+        {(heroTable || heroSeat) && (
+          <div className="mt-4">
+            <div className="flex items-end justify-center gap-4">
+              {heroTable && (
+                <span className="text-center">
+                  <span className="block text-[11px] font-bold tracking-[0.25em] uppercase opacity-60">
+                    {dict.table}
+                  </span>
+                  <span className="block text-5xl font-bold leading-tight tabular-nums" dir="ltr">
+                    {heroTable}
+                  </span>
+                </span>
+              )}
+              {heroSeat && (
+                <span className="text-center">
+                  <span className="block text-[11px] font-bold tracking-[0.25em] uppercase opacity-60">
+                    {dict.seat}
+                  </span>
+                  <span className="block text-2xl font-bold leading-tight tabular-nums" dir="ltr">
+                    {heroSeat}
+                  </span>
+                </span>
+              )}
+              {isVip && (
+                <span style={{ color: theme.gold }} title={dict.vipReserved} aria-label={dict.vipReserved}>
+                  <CrownIcon className="mb-1 h-7 w-7" />
+                </span>
+              )}
+            </div>
+            {onFindMyTable && (
+              <button
+                type="button"
+                onClick={onFindMyTable}
+                className="mt-3 rounded-full border px-4 py-2 text-sm font-bold"
+                style={{ borderColor: `${theme.gold}88`, color: "#2A1D13" }}
+              >
+                {dict.findMyTable}
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* (4) Meal — one line, guest's language. */}
+        {mealName && (
+          <p className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold">
+            <PlateIcon className="h-4 w-4" />
+            {mealName}
+          </p>
+        )}
+
+        <div className="mx-auto my-4 h-px w-24" style={{ background: `${theme.gold}66` }} aria-hidden />
+
+        {/* (5) QR on white, always — + entry code under it. */}
         {qrUrl ? (
           <img src={qrUrl} alt={dict.entryCode} className="mx-auto h-56 w-56" />
         ) : (
@@ -59,22 +221,14 @@ export default function EntryCard({
         <p className="mt-4 font-mono text-2xl font-bold tracking-[0.2em]" dir="ltr">
           {guest.entryCode}
         </p>
-        <p className="mt-4 font-serif text-xl font-semibold">
-          <SansDigits text={guest.name} />
-        </p>
-        <p className="mt-2 text-sm opacity-80">{seatsSummary}</p>
-        {/* v2.5 (B): the date + time line is bidi-isolated, like the
-            invitation — in Arabic the time used to land in the wrong
-            place. */}
-        <p className="mt-2 text-sm opacity-70">
-          <bdi>{dateStr}</bdi> · <span dir="ltr">{timeStr}</span>
-        </p>
-        {guest.meal && (
-          <p className="mt-2 text-sm font-semibold">
-            {mealDisplayName(event.mealOptions, event.mealOptionsAr, guest.meal, lang)}
-          </p>
+
+        {/* (6) Access note — only if present, as a quiet line. */}
+        {accessNote && (
+          <p className="mt-3 text-sm opacity-70">{accessNote}</p>
         )}
       </div>
+
+      {/* (7) Actions BELOW the card, never on it. */}
       <p className="mt-4 text-sm opacity-70">{dict.showAtDoor}</p>
       {(onChangeSeat || onChangeMeal) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">

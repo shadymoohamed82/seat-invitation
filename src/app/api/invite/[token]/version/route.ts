@@ -1,10 +1,14 @@
 import { NextRequest } from "next/server";
 import { getGuestByToken } from "@/lib/guests";
 import { eventVersion, getDeletedEventByToken } from "@/lib/events";
+import { requestsVersion } from "@/lib/hold-requests";
 import { errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 import { tokenSchema } from "@/lib/sanitize";
 
-/** Change fingerprint for one guest's invite view — see the events version route. */
+/** Change fingerprint for one guest's invite view — see the events version route.
+ * v2.8 Wave 2: `requestsVersion` rides alongside — a denial changes
+ * no seat (so `version` does not move), but it moves this fingerprint,
+ * so the waiting guest's poller re-fetches within one 3s cycle. */
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ token: string }> },
@@ -22,7 +26,7 @@ export async function GET(
       if (tombstone) return eventDeletedResponse(tombstone.eventName);
       return errorResponse("Invitation not found", 404);
     }
-    return json({ version: eventVersion(guest.eventId), guestStatus: guest.status });
+    return json({ version: eventVersion(guest.eventId), guestStatus: guest.status, requestsVersion: requestsVersion(guest.eventId) });
   } catch (err) {
     return handleError(err);
   }

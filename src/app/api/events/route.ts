@@ -69,6 +69,8 @@ const createSchema = z.object({
   venueId: idSchema.optional(),
   customVenue: customVenueSchema.optional(),
   linkMode: z.enum(["private", "general"]).optional(),
+  // v2.8 Wave 2 — control dial at creation (§c.1).
+  pickMode: z.enum(["instant", "approval"]).optional(),
   mealOptions: z.array(mealOptionSchema).min(1).max(8).optional(),
   // Arabic meal names, same order as mealOptions ("" = not set).
   mealOptionsAr: mealOptionsArSchema.optional(),
@@ -115,6 +117,7 @@ export async function POST(req: NextRequest) {
       date: body.data.date,
       venueId,
       linkMode: body.data.linkMode,
+      pickMode: body.data.pickMode,
       mealOptions: body.data.mealOptions,
       mealOptionsAr: body.data.mealOptionsAr,
       inviteText: body.data.inviteText,

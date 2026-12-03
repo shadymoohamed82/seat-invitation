@@ -40,6 +40,10 @@ import NeedsYou from "./dashboard/NeedsYou";
 import AccessRequests from "./dashboard/AccessRequests";
 import BulkSeating from "./dashboard/BulkSeating";
 import PrintSection from "./dashboard/PrintSection";
+import SeatingRulesPanel from "./dashboard/SeatingRulesPanel";
+import ApprovalQueue from "./dashboard/ApprovalQueue";
+import DoorSetupChecklist from "./dashboard/DoorSetupChecklist";
+import { noticeForCode } from "@/lib/error-ui";
 
 interface DashboardData {
   event: Event;
@@ -88,25 +92,18 @@ export default function Dashboard({
   const [reminded, setReminded] = useState<Set<string>>(new Set());
   // Inline error notice (NN/g: what happened, why, what to do next) —
   // shown under the header, next to the action that failed. No alert().
+  // v2.8 Wave 2: the shared helper (src/lib/error-ui.ts) replaces the
+  // local noticeFor — one mapping from API code to copy, everywhere.
   const [notice, setNotice] = useState<{
     title: string;
     reason?: string;
     action?: string;
   } | null>(null);
-
-  function noticeFor(code: string | undefined, status: number): {
-    title: string;
-    reason?: string;
-    action?: string;
-  } {
-    if (status === 429)
-      return { title: dict.rateLimitedTitle, reason: dict.rateLimitedWhy, action: dict.rateLimitedNext };
-    if (status === 403)
-      return { title: dict.errorTitle, reason: dict.hostGateWhy, action: dict.hostGateButton };
-    if (code === "SEAT_UNAVAILABLE")
-      return { title: dict.seatTakenTitle, reason: dict.seatTakenWhy, action: dict.seatTakenNext };
-    return { title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext };
-  }
+  // v2.8 Wave 2: seat-pick requests waiting in the approval queue —
+  // the queue reports its live count up so the "Needs you" strip can
+  // link to it (see ApprovalQueue onCountChange).
+  const [seatRequests, setSeatRequests] = useState(0);
+  const handleSeatRequests = useCallback((n: number) => setSeatRequests(n), []);
 
   const load = useCallback(async () => {
     try {
@@ -198,7 +195,7 @@ export default function Dashboard({
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        setNotice(noticeFor(d.code, res.status));
+        setNotice(noticeForCode(dict, d.code, res.status));
       }
       await load();
     } finally {
@@ -236,7 +233,7 @@ export default function Dashboard({
       });
       if (!res.ok) {
         const d = await res.json();
-        setNotice(noticeFor(d.code, res.status));
+        setNotice(noticeForCode(dict, d.code, res.status));
       } else {
         setAssignGuestId("");
         setSelectedSeatId(null);
@@ -258,7 +255,7 @@ export default function Dashboard({
     });
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
-      setNotice(noticeFor(d.code, res.status));
+      setNotice(noticeForCode(dict, d.code, res.status));
       return false;
     }
     await load();
@@ -299,7 +296,7 @@ export default function Dashboard({
       });
       if (!res.ok) {
         const d = await res.json();
-        setNotice(noticeFor(d.code, res.status));
+        setNotice(noticeForCode(dict, d.code, res.status));
       } else {
         await load();
       }
@@ -437,7 +434,7 @@ export default function Dashboard({
             {dict.viewGuests}
           </Link>
           <Link
-            href={`/checkin?event=${event.id}`}
+            href={`/door?event=${event.id}`}
             className="rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: `${theme.gold}88` }}
           >
@@ -473,6 +470,7 @@ export default function Dashboard({
             numbersDeadline={event.numbersDeadline}
             vipUnseated={guests.filter((g) => g.mode === "assigned" && g.seats.length === 0).length}
             accessRequests={guests.filter((g) => g.accessRequest).length}
+            seatRequests={seatRequests}
             theme={theme}
           />
         )}
@@ -522,6 +520,7 @@ export default function Dashboard({
               theme={theme}
               selectedSeatIds={selectedSeatId ? new Set([selectedSeatId]) : new Set()}
               onSeatClick={assignGuestId ? onSeatClick : undefined}
+              viewOnly3D
             />
           </div>
           {/* v1.5 (P0-2): the two hints below were bg-amber-50 — a light
@@ -583,6 +582,10 @@ export default function Dashboard({
           theme={theme}
         />
 
+        <SeatingRulesPanel eventId={eventId} guests={guests} theme={theme} />
+
+        <ApprovalQueue eventId={eventId} theme={theme} onCountChange={handleSeatRequests} />
+
         <BulkSeating
           guests={guests}
           tables={tables}
@@ -620,6 +623,8 @@ export default function Dashboard({
         <PrintSection event={event} guests={guests} tables={tables} theme={theme} />
 
         <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={data.deputy?.name ?? null} />
+
+        <DoorSetupChecklist event={event} theme={theme} />
       </div>
     </main>
   );

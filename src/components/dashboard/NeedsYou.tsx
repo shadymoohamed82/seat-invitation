@@ -19,6 +19,7 @@ export default function NeedsYou({
   numbersDeadline,
   vipUnseated,
   accessRequests,
+  seatRequests,
   theme,
 }: {
   pendingApproval: number;
@@ -26,6 +27,8 @@ export default function NeedsYou({
   numbersDeadline: string | null;
   vipUnseated: number;
   accessRequests: number;
+  /** v2.8 Wave 2: seat-pick requests waiting in the approval queue. */
+  seatRequests?: number;
   theme: VenueTheme;
 }) {
   const { dict, lang } = useLang();
@@ -34,6 +37,18 @@ export default function NeedsYou({
     items.push({
       label: dict.needsApprovals.replace("{count}", String(pendingApproval)),
       href: "#non-responders",
+    });
+  // v2.8 Wave 2 (§c.2): the queue count shows until it is empty or
+  // the numbers deadline passes (after it, pending requests are
+  // auto-declined and there is nothing left to review).
+  const deadlinePassed = numbersDeadline
+    ? !Number.isNaN(new Date(numbersDeadline).getTime()) &&
+      new Date(numbersDeadline).getTime() <= Date.now()
+    : false;
+  if ((seatRequests ?? 0) > 0 && !deadlinePassed)
+    items.push({
+      label: dict.needsSeatRequests.replace("{count}", String(seatRequests)),
+      href: "#seat-requests",
     });
   if (nonResponders > 0)
     items.push({

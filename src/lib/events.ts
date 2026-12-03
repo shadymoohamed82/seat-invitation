@@ -43,6 +43,8 @@ export interface CreateEventInput {
   date: string; // ISO
   venueId: string;
   linkMode?: LinkMode;
+  /** v2.8 Wave 2 — control dial at creation (§c.1). */
+  pickMode?: "instant" | "approval";
   generalOpen?: boolean;
   seatCap?: number | null;
   mealOptions?: string[];
@@ -96,8 +98,8 @@ export function createEvent(input: CreateEventInput): Event {
 
   withTransaction((tx) => {
     tx.prepare(
-      `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, seat_cap, meal_options, meal_options_ar, invite_text, custom_questions, theme_override, numbers_deadline, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, seat_cap, meal_options, meal_options_ar, invite_text, custom_questions, theme_override, numbers_deadline, pick_mode, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       eventId,
       input.name,
@@ -112,6 +114,7 @@ export function createEvent(input: CreateEventInput): Event {
       JSON.stringify(input.customQuestions ?? []),
       input.themeOverride ? JSON.stringify(input.themeOverride) : null,
       input.numbersDeadline ?? null,
+      input.pickMode ?? "instant",
       nowIso(),
     );
     const insertTable = tx.prepare(
@@ -586,6 +589,8 @@ export function updateEventSettings(
     pickMode?: "instant" | "approval";
     /** v2.7 (door tool): host-set approval expectation, free text. */
     approvalExpectation?: string | null;
+    /** v2.8 Wave 2 (control dial): auto-approve clean picks. */
+    autoApproveClean?: boolean;
   },
   actor: AuditEntry["actor"] = "host",
 ): Event {
@@ -656,6 +661,10 @@ export function updateEventSettings(
   if (patch.approvalExpectation !== undefined) {
     sets.push("approval_expectation = ?");
     values.push(patch.approvalExpectation);
+  }
+  if (patch.autoApproveClean !== undefined) {
+    sets.push("auto_approve_clean = ?");
+    values.push(patch.autoApproveClean ? 1 : 0);
   }
   if (sets.length > 0) {
     db.prepare(`UPDATE events SET ${sets.join(", ")} WHERE id = ?`).run(
@@ -1184,6 +1193,7 @@ export function mapEvent(r: Record<string, unknown>): Event {
     pickMode: (r.pick_mode as string) === "approval" ? "approval" : "instant",
     approvalExpectation: (r.approval_expectation as string | null) ?? null,
     generalLinkOpens: (r.general_link_opens as number | null) ?? 0,
+    autoApproveClean: (r.auto_approve_clean as number | null) === 1,
   };
 }
 

@@ -26,9 +26,10 @@
 import { getDb, row, rows, nowIso } from "./db";
 import { newId } from "./tokens";
 import { getGuestById } from "./guests";
-import { getEvent } from "./events";
+import { getEvent, isNumbersFrozen, listTablesWithSeats } from "./events";
 import { BookingError, holdSeat } from "./booking";
 import { tableViolatesKeepApart } from "./keep-apart";
+import { evaluateSeatingRules, listSeatingRules, mustSitWith } from "./seating-rules";
 
 export interface HoldRequest {
   id: string;
@@ -41,6 +42,90 @@ export interface HoldRequest {
   status: "pending" | "approved" | "denied";
   createdAt: string;
   decidedAt: string | null;
+  /** The one-line reason a decline carries (host-entered, or the
+   * system marker "numbers deadline passed"). Null when undecided
+   * or declined without a reason. */
+  reason: string | null;
+  /** Party size of the requesting guest (host queue display). */
+  partySize: number;
+  /** Set when the request was auto-approved at creation (clean pick
+   * + auto-approve-clean ON): the real hold's expiry. */
+  holdExpiresAt?: string;
+}
+
+/** Hard/soft flag for one request — what the approval queue shows
+ * and what approve-clean trusts. Hard = must never be approved
+ * (keep-apart against someone already at that table). Soft = the
+ * pick bends a rule the host stated (must-together / prefer-near /
+ * VIP-near-stage against CURRENT bookings); the host may still
+ * approve it knowingly. */
+export interface RequestFlags {
+  hard: boolean;
+  soft: boolean;
+  reasons: string[];
+}
+
+export function flagHoldRequest(eventId: string, guestId: string, seatId: string): RequestFlags {
+  const reasons: string[] = [];
+  let hard = false;
+  let soft = false;
+  const db = getDb();
+  const seat = row<{ table_id: string }>(
+    db.prepare(`SELECT table_id FROM seats WHERE id = ? AND event_id = ?`).get(seatId, eventId),
+  );
+  if (!seat) return { hard: true, soft: false, reasons: ["Seat not found."] };
+  if (tableViolatesKeepApart(eventId, seat.table_id, guestId)) {
+    hard = true;
+    reasons.push("Must sit apart from a guest already at this table.");
+  }
+  // Where every guest currently sits (booked seats only — holds are
+  // not seats yet), and the table order for near/far judgements.
+  const tables = listTablesWithSeats(eventId);
+  const tableOfGuest = new Map<string, string>();
+  const tableOrder = new Map<string, number>();
+  tables.forEach((t, i) => {
+    tableOrder.set(t.label, i);
+    for (const s of t.seats) {
+      if (s.status === "BOOKED" && s.bookedByGuestId) tableOfGuest.set(s.bookedByGuestId, t.label);
+    }
+  });
+  const targetTable = tables.find((t) => t.id === seat.table_id);
+  const targetOrder = targetTable ? (tableOrder.get(targetTable.label) ?? 0) : 0;
+  const guest = getGuestById(guestId);
+  const guestName = guest?.name ?? "";
+  // Baseline: any rule the engine already flags against this guest.
+  for (const w of evaluateSeatingRules(eventId)) {
+    if (w.guestAName === guestName || w.guestBName === guestName) {
+      soft = true;
+      reasons.push(w.message);
+    }
+  }
+  for (const otherId of mustSitWith(eventId, guestId)) {
+    const otherTable = tableOfGuest.get(otherId);
+    if (otherTable && targetTable && otherTable !== targetTable.label) {
+      soft = true;
+      reasons.push(`Must sit together with a guest at ${otherTable}.`);
+    }
+  }
+  for (const rule of listSeatingRules(eventId)) {
+    if (rule.kind === "prefer_near") {
+      const otherId = rule.guestAId === guestId ? rule.guestBId : rule.guestBId === guestId ? rule.guestAId : null;
+      if (!otherId) continue;
+      const otherTable = tableOfGuest.get(otherId);
+      if (otherTable) {
+        const otherOrder = tableOrder.get(otherTable) ?? 0;
+        if (Math.abs(otherOrder - targetOrder) > 1) {
+          soft = true;
+          reasons.push(`Prefers to sit near a guest at ${otherTable}.`);
+        }
+      }
+    }
+    if (rule.kind === "vip_near_stage" && rule.guestAId === guestId && targetOrder >= 2) {
+      soft = true;
+      reasons.push("VIP who should sit near the stage.");
+    }
+  }
+  return { hard, soft, reasons };
 }
 
 function mapRequest(r: Record<string, unknown>, guestName: string, seatLabel: string, tableLabel: string): HoldRequest {
@@ -55,6 +140,8 @@ function mapRequest(r: Record<string, unknown>, guestName: string, seatLabel: st
     status: r.status as HoldRequest["status"],
     createdAt: r.created_at as string,
     decidedAt: (r.decided_at as string | null) ?? null,
+    reason: (r.decision_reason as string | null) ?? null,
+    partySize: 1,
   };
 }
 
@@ -97,16 +184,44 @@ export function createHoldRequest(guestId: string, seatId: string): HoldRequest 
   if (existing) {
     throw new BookingError("SEAT_HELD", "You already asked the host about this seat — it is still waiting for approval.");
   }
+  // v2.8 Wave 2 (§c.3): the requested seat is SOFT-HELD while it
+  // waits — nobody else can take it. A second guest asking for the
+  // same seat is refused at once (SEAT_HELD), not queued behind the
+  // first: the host decides one request per seat, and the second
+  // guest picks another seat instead of waiting on a seat that is
+  // already spoken for. (The seat row itself stays FREE — the
+  // request is the hold, so an approval that finds the seat taken
+  // by a host assign still fails cleanly, as v2.7 proved.)
+  const spokenFor = row<{ id: string }>(
+    db.prepare(`SELECT id FROM seat_hold_requests WHERE event_id = ? AND seat_id = ? AND status = 'pending'`).get(guest.eventId, seatId),
+  );
+  if (spokenFor) {
+    throw new BookingError("SEAT_HELD", "Another guest already asked the host about this seat — it is waiting for approval. Please pick another seat.");
+  }
   const id = newId();
   db.prepare(
     `INSERT INTO seat_hold_requests (id, event_id, guest_id, seat_id, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)`,
   ).run(id, guest.eventId, guestId, seatId, now);
-  return mapRequest(
-    { id, event_id: guest.eventId, guest_id: guestId, seat_id: seatId, status: "pending", created_at: now, decided_at: null },
+  const created = mapRequest(
+    { id, event_id: guest.eventId, guest_id: guestId, seat_id: seatId, status: "pending", created_at: now, decided_at: null, decision_reason: null },
     guest.name,
     seat.label,
     table?.label ?? "",
   );
+  created.partySize = guest.partySize;
+  // v2.8 Wave 2: auto-approve-clean (Settings, default OFF). A clean
+  // pick — no hard AND no soft rule broken — is approved the moment
+  // it arrives, so the guest sees an approved seat, not a queue.
+  // Only flagged picks wait. The flag check uses evaluateSeatingRules
+  // (via flagHoldRequest) plus the per-request rule read.
+  if (event.autoApproveClean) {
+    const flags = flagHoldRequest(guest.eventId, guestId, seatId);
+    if (!flags.hard && !flags.soft) {
+      const decided = decideHoldRequest(guest.eventId, id, true);
+      return { ...decided.request, holdExpiresAt: decided.holdExpiresAt };
+    }
+  }
+  return created;
 }
 
 export function listHoldRequests(eventId: string, status?: "pending" | "approved" | "denied"): HoldRequest[] {
@@ -127,7 +242,10 @@ export function listHoldRequests(eventId: string, status?: "pending" | "approved
     const table = seat
       ? row<{ label: string }>(getDb().prepare(`SELECT label FROM tables WHERE id = ?`).get(seat.table_id))
       : undefined;
-    return mapRequest(r, guest?.name ?? "Removed guest", seat?.label ?? "", table?.label ?? "");
+    return {
+      ...mapRequest(r, guest?.name ?? "Removed guest", seat?.label ?? "", table?.label ?? ""),
+      partySize: guest?.partySize ?? 1,
+    };
   });
 }
 
@@ -136,15 +254,68 @@ export function getHoldRequest(eventId: string, requestId: string): HoldRequest 
 }
 
 /**
+ * This guest's own requests only — pending ones plus the latest
+ * decided one — for the invite GET. Never another guest's request:
+ * the waiting guest sees their own wait, never the queue.
+ */
+export function listHoldRequestsForGuest(eventId: string, guestId: string): HoldRequest[] {
+  const all = listHoldRequests(eventId).filter((r) => r.guestId === guestId);
+  const pending = all.filter((r) => r.status === "pending");
+  const decided = all
+    .filter((r) => r.status !== "pending")
+    .sort((a, b) => (b.decidedAt ?? "").localeCompare(a.decidedAt ?? ""));
+  return [...pending, ...decided.slice(0, 1)];
+}
+
+/**
+ * Change fingerprint for this event's seat requests — count + latest
+ * decision time. The guest's 3s version poller watches it: a denial
+ * changes NO seat (so eventVersion does not move), but it moves this
+ * fingerprint, so the waiting guest learns approval AND denial within
+ * one poll cycle without re-downloading the hall on every tick.
+ */
+export function requestsVersion(eventId: string): string {
+  const found = row<{ n: number; latest: string | null }>(
+    getDb()
+      .prepare(
+        `SELECT COUNT(*) AS n, MAX(decided_at) AS latest FROM seat_hold_requests WHERE event_id = ?`,
+      )
+      .get(eventId),
+  );
+  return `${found?.n ?? 0}:${found?.latest ?? ""}`;
+}
+
+/**
+ * Queue hygiene (§c.2): when the numbers deadline has passed,
+ * still-pending requests are auto-declined with the reason "numbers
+ * deadline passed" — the kitchen needs final numbers, and no request
+ * waits forever. Returns how many were swept. The host-set
+ * alternative (auto-approve-clean at the deadline) is NOT in this
+ * wave — recorded as a follow-up.
+ */
+export function sweepDeadlineRequests(eventId: string): number {
+  const event = getEvent(eventId);
+  if (!event || !isNumbersFrozen(event)) return 0;
+  const pending = listHoldRequests(eventId, "pending");
+  for (const req of pending) {
+    decideHoldRequest(eventId, req.id, false, "numbers deadline passed");
+  }
+  return pending.length;
+}
+
+/**
  * Approve (performs the real hold) or deny a pending request.
  * Returns the decided request. An approval that finds the seat taken
  * marks the request denied with the reason instead of throwing —
  * the host sees why, and the guest's wait ends either way.
+ * `reason` is the optional one-line reason the guest sees on a
+ * decline (stored on the request; null = no reason given).
  */
 export function decideHoldRequest(
   eventId: string,
   requestId: string,
   approve: boolean,
+  reason?: string | null,
 ): { request: HoldRequest; holdExpiresAt?: string } {
   const db = getDb();
   const found = row<Record<string, unknown>>(
@@ -153,8 +324,9 @@ export function decideHoldRequest(
   if (!found) throw new BookingError("SEAT_UNAVAILABLE", "Seat-pick request not found.");
   if (found.status !== "pending") throw new BookingError("SEAT_UNAVAILABLE", "That request was already decided.");
   const decidedAt = nowIso();
+  const cleanReason = reason?.trim() ? reason.trim().slice(0, 200) : null;
   if (!approve) {
-    db.prepare(`UPDATE seat_hold_requests SET status = 'denied', decided_at = ? WHERE id = ?`).run(decidedAt, requestId);
+    db.prepare(`UPDATE seat_hold_requests SET status = 'denied', decided_at = ?, decision_reason = ? WHERE id = ?`).run(decidedAt, cleanReason, requestId);
     const req = getHoldRequest(eventId, requestId)!;
     return { request: req };
   }
@@ -164,11 +336,67 @@ export function decideHoldRequest(
     const req = getHoldRequest(eventId, requestId)!;
     return { request: req, holdExpiresAt: held.holdExpiresAt };
   } catch (err) {
-    const reason = err instanceof Error ? err.message : "Seat unavailable";
-    db.prepare(`UPDATE seat_hold_requests SET status = 'denied', decided_at = ? WHERE id = ?`).run(decidedAt, requestId);
+    const errReason = err instanceof Error ? err.message : "Seat unavailable";
+    db.prepare(`UPDATE seat_hold_requests SET status = 'denied', decided_at = ?, decision_reason = ? WHERE id = ?`).run(decidedAt, errReason, requestId);
     // The denial carries the reason in the thrown error — the route
     // answers 409 SEAT_UNAVAILABLE with it, so the host learns the
     // seat was taken meanwhile instead of seeing a silent denial.
-    throw new BookingError("SEAT_UNAVAILABLE", reason);
+    throw new BookingError("SEAT_UNAVAILABLE", errReason);
   }
+}
+
+/**
+ * Bulk decide (§c.2). Oldest first — first requested, first reviewed.
+ * - "approve-clean": approves every pending request that breaks no
+ *   hard and no soft rule; the rest stay pending.
+ * - "approve-all": approves every pending request that is not
+ *   hard-blocked (soft-breaking ones included — the host saw the
+ *   count + warning first); hard-blocked ones are declined with a
+ *   reason naming the block.
+ * - "decline-all": declines every pending request with the given
+ *   reason (or none).
+ * A failed approval (seat taken meanwhile) marks that request denied
+ * with the reason and the bulk continues — one taken seat never
+ * blocks the other 40 requests. Returns the counts the host sees.
+ */
+export function decideBulk(
+  eventId: string,
+  bulk: "approve-clean" | "approve-all" | "decline-all",
+  reason?: string | null,
+): { approved: number; declined: number; blocked: number; leftPending: number } {
+  const pending = listHoldRequests(eventId, "pending");
+  let approved = 0;
+  let declined = 0;
+  let blocked = 0;
+  for (const req of pending) {
+    if (bulk === "decline-all") {
+      decideHoldRequest(eventId, req.id, false, reason);
+      declined++;
+      continue;
+    }
+    const flags = flagHoldRequest(eventId, req.guestId, req.seatId);
+    if (flags.hard) {
+      // Hard-blocked is never approvable — in approve-all it is
+      // declined with the reason; in approve-clean it stays pending
+      // for the host to look at (the queue still shows it, blocked).
+      if (bulk === "approve-all") {
+        decideHoldRequest(eventId, req.id, false, flags.reasons[0] ?? "Blocked by a seating rule.");
+        declined++;
+        blocked++;
+      } else {
+        blocked++;
+      }
+      continue;
+    }
+    if (bulk === "approve-clean" && flags.soft) continue;
+    try {
+      decideHoldRequest(eventId, req.id, true);
+      approved++;
+    } catch {
+      // decideHoldRequest already marked it denied with the reason
+      // (seat taken meanwhile) — count it and keep going.
+      declined++;
+    }
+  }
+  return { approved, declined, blocked, leftPending: listHoldRequests(eventId, "pending").length };
 }

@@ -52,6 +52,10 @@ export default function LinksPanel({
   // had no date. The wa.me link dials the guest's phone when the
   // host has one (from import or manual entry); without a number it
   // opens WhatsApp's picker, as before.
+  // v2.8 (§e.2): the shape is three short lines — greet by name
+  // first, event + date in one line, link last (dict.inviteMessage).
+  // Manual send only: WhatsApp opens with the text prefilled and
+  // the host edits + sends it from their own number.
   function inviteMessage(guest: GuestView): string {
     const link = `${origin}/invite/${guest.token}`;
     const date = new Date(event.date);

@@ -13,10 +13,33 @@
  *    applies it per group, never silently and never all at once.
  * A group that does not fit a table says so instead of splitting.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
+import { withHost } from "@/lib/host-client";
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { Suggestion } from "./SuggestionsSection";
+
+/** The rule shapes the bulk picker reads (same GET the rules panel uses). */
+interface BulkRuleView {
+  id: string;
+  kind: "must_together" | "prefer_near" | "must_apart" | "vip_near_stage";
+  guestAId: string;
+  guestAName: string;
+  guestBId: string | null;
+  guestBName: string | null;
+}
+
+interface VerdictReason {
+  /** Short rule sentence, for the picker badge. */
+  short: string;
+  /** Full sentence with the table, for the detail line. */
+  detail: string;
+}
+
+type Verdict =
+  | { level: "fits"; reasons: VerdictReason[] }
+  | { level: "soft"; reasons: VerdictReason[] }
+  | { level: "blocked"; blockedKind: "apart" | "together"; reasons: VerdictReason[] };
 
 export default function BulkSeating({
   guests,
@@ -26,6 +49,7 @@ export default function BulkSeating({
   onApplySuggestion,
   onAssign,
   theme,
+  eventId,
 }: {
   guests: GuestView[];
   tables: TableWithSeats[];
@@ -35,8 +59,39 @@ export default function BulkSeating({
   /** Assign one guest to one seat id (the existing assign call). */
   onAssign: (guestId: string, seatId: string) => Promise<boolean>;
   theme: VenueTheme;
+  /** Optional: the event id for the rules fetch. When omitted it is
+      read from the guests (every guest carries its event id), so the
+      verdicts work without a Dashboard change. */
+  eventId?: string;
 }) {
   const { dict } = useLang();
+  const resolvedEventId = eventId ?? guests[0]?.eventId ?? null;
+  const [rules, setRules] = useState<BulkRuleView[]>([]);
+  // Per-table rule verdicts (§b.3): the rules for this event, read
+  // client-side from the same seating-rules GET the panel uses. The
+  // backend is untouched — the verdict is a pre-check; the assign
+  // API still refuses a hard-rule breach per seat.
+  useEffect(() => {
+    if (!resolvedEventId) return;
+    let cancelled = false;
+    void fetch(
+      withHost(
+        `/api/events/${resolvedEventId}/seating-rules`,
+        resolvedEventId,
+      ),
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { rules?: BulkRuleView[] } | null) => {
+        if (!cancelled && data) setRules(data.rules ?? []);
+      })
+      .catch(() => {
+        // No verdicts without the rules — the picker falls back to
+        // free-seat counts only, exactly as before.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedEventId]);
   const unplaced = useMemo(
     () =>
       guests.filter(
@@ -62,6 +117,9 @@ export default function BulkSeating({
   const [done, setDone] = useState<string | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const [showPlan, setShowPlan] = useState(false);
+  // A soft-rule break is never applied silently: the first tap shows
+  // the break and asks, the second tap seats them anyway.
+  const [softConfirm, setSoftConfirm] = useState(false);
 
   const freeSeatsOf = (table: TableWithSeats) =>
     table.seats.filter((s) => s.status === "FREE");
@@ -73,11 +131,169 @@ export default function BulkSeating({
       ? freeSeatsOf(chosenTable).length >= chosenGroup.members.length
       : false;
 
+  // Where each guest sits, and each table's order in the hall (tables
+  // next to each other in this list are neighbouring tables).
+  const tableOfGuest = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const g of guests) {
+      for (const s of g.seats) map.set(g.id, s.tableLabel);
+    }
+    return map;
+  }, [guests]);
+  const tableIndex = useMemo(() => {
+    const map = new Map<string, number>();
+    tables.forEach((t, i) => map.set(t.label, i));
+    return map;
+  }, [tables]);
+
+  /** The rule verdict for seating `members` at `table` (§b.3).
+      Blocked = a hard rule would break (must-apart with someone at
+      this table, or a must-together partner seated at another table).
+      Soft = a prefer-near partner sits further than a neighbouring
+      table, or a VIP-near-stage guest would sit past the front two
+      table rows. Otherwise the table fits the rules. */
+  function verdictFor(
+    table: TableWithSeats,
+    members: GuestView[],
+  ): Verdict {
+    const memberIds = new Set(members.map((m) => m.id));
+    const reasons: VerdictReason[] = [];
+    let blockedKind: "apart" | "together" | null = null;
+    for (const m of members) {
+      for (const rule of rules) {
+        const otherId =
+          rule.guestAId === m.id
+            ? rule.guestBId
+            : rule.guestBId === m.id
+              ? rule.guestAId
+              : null;
+        if (rule.kind === "vip_near_stage") {
+          if (rule.guestAId === m.id) {
+            const idx = tableIndex.get(table.label) ?? 0;
+            if (idx >= 2) {
+              reasons.push({
+                short: dict.rulesRuleVip.replace("{a}", m.name),
+                detail: dict.bulkVerdictWhyVip.replace("{a}", m.name),
+              });
+            }
+          }
+          continue;
+        }
+        if (!otherId) continue;
+        const other = guests.find((g) => g.id === otherId);
+        if (!other) continue;
+        const otherTable = tableOfGuest.get(otherId);
+        if (rule.kind === "must_apart") {
+          if (memberIds.has(otherId)) {
+            blockedKind = "apart";
+            reasons.push({
+              short: dict.rulesRuleApart
+                .replace("{a}", m.name)
+                .replace("{b}", other.name),
+              detail: dict.rulesRuleApart
+                .replace("{a}", m.name)
+                .replace("{b}", other.name),
+            });
+          } else if (otherTable === table.label) {
+            blockedKind = "apart";
+            reasons.push({
+              short: dict.rulesRuleApart
+                .replace("{a}", m.name)
+                .replace("{b}", other.name),
+              detail: dict.rulesWarnApart
+                .replace("{a}", m.name)
+                .replace("{b}", other.name)
+                .replace("{table}", table.label),
+            });
+          }
+        } else if (rule.kind === "must_together") {
+          if (
+            otherTable &&
+            otherTable !== table.label &&
+            !memberIds.has(otherId)
+          ) {
+            blockedKind = blockedKind ?? "together";
+            reasons.push({
+              short: dict.rulesRuleTogether
+                .replace("{a}", m.name)
+                .replace("{b}", other.name),
+              detail: dict.rulesWarnTogether
+                .replace("{a}", m.name)
+                .replace("{b}", other.name)
+                .replace("{tableA}", table.label)
+                .replace("{tableB}", otherTable),
+            });
+          }
+        } else if (rule.kind === "prefer_near") {
+          if (
+            otherTable &&
+            otherTable !== table.label &&
+            !memberIds.has(otherId)
+          ) {
+            const idx = tableIndex.get(table.label) ?? 0;
+            const otherIdx = tableIndex.get(otherTable) ?? 0;
+            if (Math.abs(idx - otherIdx) > 1) {
+              reasons.push({
+                short: dict.rulesRuleNear
+                  .replace("{a}", m.name)
+                  .replace("{b}", other.name),
+                detail: dict.bulkVerdictWhyNear
+                  .replace("{a}", m.name)
+                  .replace("{b}", other.name)
+                  .replace("{table}", otherTable),
+              });
+            }
+          }
+        }
+      }
+    }
+    if (blockedKind) return { level: "blocked", blockedKind, reasons };
+    if (reasons.length > 0) return { level: "soft", reasons };
+    return { level: "fits", reasons: [] };
+  }
+
+  const chosenVerdict =
+    chosenGroup && chosenTable
+      ? verdictFor(chosenTable, chosenGroup.members)
+      : null;
+
+  /** The picker badge for a table, for the group currently picked. */
+  function tableBadge(table: TableWithSeats): string | null {
+    if (!chosenGroup) return null;
+    const v = verdictFor(table, chosenGroup.members);
+    if (v.level === "fits") return dict.bulkVerdictFits;
+    if (v.level === "soft")
+      return dict.bulkVerdictSoft.replace(
+        "{reason}",
+        v.reasons.map((r) => r.short).join(", "),
+      );
+    return v.blockedKind === "apart"
+      ? dict.bulkVerdictBlockedApart
+      : dict.bulkVerdictBlockedTogether;
+  }
+
+  function tableBlocked(table: TableWithSeats): boolean {
+    if (!chosenGroup) return false;
+    return verdictFor(table, chosenGroup.members).level === "blocked";
+  }
+
   async function seatGroup() {
     if (!chosenGroup || !chosenTable || !fits || busy) return;
+    // A blocked table can never be seated (the picker disables it;
+    // this is the guard for a stale selection after the group changed).
+    if (chosenVerdict?.level === "blocked") {
+      setRefused(chosenVerdict.reasons.map((r) => r.detail).join(" "));
+      return;
+    }
+    // A soft break needs an explicit second tap naming the break.
+    if (chosenVerdict?.level === "soft" && !softConfirm) {
+      setSoftConfirm(true);
+      return;
+    }
     setBusy(true);
     setDone(null);
     setRefused(null);
+    setSoftConfirm(false);
     const free = freeSeatsOf(chosenTable);
     let seated = 0;
     for (let i = 0; i < chosenGroup.members.length; i++) {
@@ -128,6 +344,7 @@ export default function BulkSeating({
                   setGroupName(e.target.value);
                   setDone(null);
                   setRefused(null);
+                  setSoftConfirm(false);
                 }}
                 className="mt-2 w-full rounded-xl border px-3 py-2.5 text-sm"
                 style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
@@ -148,17 +365,26 @@ export default function BulkSeating({
                   setTableLabel(e.target.value);
                   setDone(null);
                   setRefused(null);
+                  setSoftConfirm(false);
                 }}
                 className="mt-2 w-full rounded-xl border px-3 py-2.5 text-sm"
                 style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
               >
                 <option value="">—</option>
-                {tables.map((t) => (
-                  <option key={t.id} value={t.label}>
-                    {t.label} —{" "}
-                    {dict.bulkFreeSeats.replace("{count}", String(freeSeatsOf(t).length))}
-                  </option>
-                ))}
+                {tables.map((t) => {
+                  const badge = tableBadge(t);
+                  return (
+                    <option
+                      key={t.id}
+                      value={t.label}
+                      disabled={tableBlocked(t)}
+                    >
+                      {t.label} —{" "}
+                      {dict.bulkFreeSeats.replace("{count}", String(freeSeatsOf(t).length))}
+                      {badge ? ` — ${badge}` : ""}
+                    </option>
+                  );
+                })}
               </select>
             </label>
           </div>
@@ -168,14 +394,62 @@ export default function BulkSeating({
               {dict.bulkFreeSeats.replace("{count}", String(freeSeatsOf(chosenTable).length))}
             </p>
           )}
+          {chosenGroup && chosenTable && fits && chosenVerdict && (
+            <div className="mt-2 text-sm">
+              {chosenVerdict.level === "fits" ? (
+                <p className="font-semibold">{dict.bulkVerdictFits}</p>
+              ) : chosenVerdict.level === "soft" ? (
+                <p className="font-semibold">
+                  {dict.bulkVerdictSoft.replace(
+                    "{reason}",
+                    chosenVerdict.reasons.map((r) => r.short).join(", "),
+                  )}
+                  {chosenVerdict.reasons.map((r) => (
+                    <span key={r.detail} className="block font-normal opacity-80">
+                      {r.detail}
+                    </span>
+                  ))}
+                </p>
+              ) : (
+                <p className="font-semibold text-red-800">
+                  {chosenVerdict.blockedKind === "apart"
+                    ? dict.bulkVerdictBlockedApart
+                    : dict.bulkVerdictBlockedTogether}
+                  {chosenVerdict.reasons.map((r) => (
+                    <span key={r.detail} className="block font-normal">
+                      {r.detail}
+                    </span>
+                  ))}
+                </p>
+              )}
+            </div>
+          )}
+          {softConfirm && chosenVerdict?.level === "soft" && (
+            <p className="mt-2 text-sm font-semibold" role="alert">
+              {dict.bulkSoftConfirm.replace(
+                "{reason}",
+                chosenVerdict.reasons.map((r) => r.short).join(", "),
+              )}
+            </p>
+          )}
           <button
             type="button"
             onClick={seatGroup}
-            disabled={busy || !chosenGroup || !chosenTable || !fits}
+            disabled={
+              busy ||
+              !chosenGroup ||
+              !chosenTable ||
+              !fits ||
+              chosenVerdict?.level === "blocked"
+            }
             className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
             style={{ background: theme.gold, color: "#2A1D13" }}
           >
-            {busy ? dict.loading : dict.bulkSeatGroup}
+            {busy
+              ? dict.loading
+              : softConfirm && chosenVerdict?.level === "soft"
+                ? dict.bulkSeatAnyway
+                : dict.bulkSeatGroup}
           </button>
           {done && <p className="mt-2 text-sm font-semibold">{done}</p>}
           {refused && <p className="mt-2 text-sm font-semibold text-red-800">{refused}</p>}

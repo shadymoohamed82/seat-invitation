@@ -28,6 +28,7 @@ const event = (date: string): Event => ({
   pickMode: "instant",
   approvalExpectation: null,
   generalLinkOpens: 0,
+  autoApproveClean: false,
 });
 
 const guest: Guest = {

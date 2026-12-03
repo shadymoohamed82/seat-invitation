@@ -44,8 +44,10 @@ export default function SwapSection({
   // v1.5 (P0-2): the card and the two selects below use the venue's
   // surface, not fixed white — ivory text on white was unreadable on
   // Summit Hall.
+  // v2.8 Wave 2: the rules panel's "Move" action scrolls here.
   return (
     <section
+      id="swap"
       className="mt-6 rounded-2xl border p-4"
       style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
     >

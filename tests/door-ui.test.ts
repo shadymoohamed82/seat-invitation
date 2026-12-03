@@ -1,0 +1,379 @@
+/**
+ * v2.8 Wave 2 — door tool proof test (product-design §d.4), at API +
+ * component-logic level.
+ *
+ * On a scratch event with the door PIN set:
+ * - wrong PIN refused (403 WRONG_PIN) on every door endpoint, and a
+ *   PIN from another event opens nothing;
+ * - correct PIN opens the view (still-outside + door guest lookup);
+ * - scan a code → "In" with table/seat/party; scan again → same
+ *   entry time, "Already in", no double count;
+ * - unknown code → clear reason (404 NOT_FOUND);
+ * - search by name → guest detail with companions (party size),
+ *   meal, VIP, access flag; search by entry code finds the guest
+ *   WITHOUT leaking the code back;
+ * - still-outside count drops by the party size after check-in;
+ * - a declined guest never appears in still-outside (but IS found
+ *   by search, as "Not coming");
+ * - manual check-in (guest detail "Check in") is idempotent too;
+ * - a finished event refuses manual check-in (read-only history).
+ *
+ * Teardown deletes the scratch events by exact ID (never a time
+ * cutoff). No test data touches the live DB (temp DB via setup.ts).
+ */
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { useTempDb, makeEvent } from "./setup";
+import { deleteEvent, listSeats, updateEventSettings } from "@/lib/events";
+import { saveGuests } from "@/lib/guests";
+import { checkIn, stillOutside } from "@/lib/checkin";
+import { confirmBooking, declineInvitation, holdSeat } from "@/lib/booking";
+import { newOperationId } from "@/lib/tokens";
+import { POST as checkInRoute } from "@/app/api/checkin/route";
+import { GET as stillOutsideRoute } from "@/app/api/checkin/still-outside/route";
+import { GET as doorGuestsRoute } from "@/app/api/checkin/guests/route";
+import { POST as manualRoute } from "@/app/api/checkin/manual/route";
+
+useTempDb();
+
+const PIN = "1234";
+const OTHER_PIN = "5678";
+
+function postCheckIn(body: Record<string, unknown>) {
+  const req = new NextRequest("http://localhost/api/checkin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return checkInRoute(req);
+}
+
+function getRoute(
+  route: (req: NextRequest) => Promise<Response>,
+  url: string,
+) {
+  return route(new NextRequest(url));
+}
+
+describe("door tool — proof test (§d.4)", () => {
+  let eventId: string;
+  let otherEventId: string;
+  let finishedEventId: string;
+  let vipCode: string;
+  let vipGuestId: string;
+  let manualGuestId: string;
+  let manualCode: string;
+
+  beforeEach(() => {
+    const event = makeEvent(`Door UI ${Date.now()}-${Math.random()}`);
+    eventId = event.id;
+    updateEventSettings(eventId, { doorPin: PIN });
+    const other = makeEvent(`Door UI other ${Date.now()}-${Math.random()}`);
+    otherEventId = other.id;
+    updateEventSettings(otherEventId, { doorPin: OTHER_PIN });
+
+    const [vip, invited, declined, manual] = saveGuests(eventId, [
+      { name: "Sara VIP", partySize: 2 },
+      { name: "Omar Invited", partySize: 1 },
+      { name: "Laila Declined", partySize: 1 },
+      { name: "Karim Manual", partySize: 1 },
+    ]);
+    // Sara VIP books two seats at a VIP table, confirms with a meal
+    // and a step-free access request.
+    const vipSeats = listSeats(eventId).filter(
+      (s) => s.tableVip && s.status === "FREE",
+    );
+    expect(vipSeats.length).toBeGreaterThanOrEqual(2);
+    holdSeat(vip.id, vipSeats[0].id);
+    holdSeat(vip.id, vipSeats[1].id);
+    confirmBooking(vip.id, "Meat", null, { accessRequest: "step-free" });
+    vipGuestId = vip.id;
+    vipCode = vip.entryCode!;
+    // Karim Manual confirms one seat — for the manual check-in test.
+    const free = listSeats(eventId).find((s) => s.status === "FREE")!;
+    holdSeat(manual.id, free.id);
+    confirmBooking(manual.id, "Fish", null);
+    manualGuestId = manual.id;
+    manualCode = manual.entryCode!;
+    declineInvitation(declined.id);
+    void invited;
+  });
+
+  afterEach(() => {
+    deleteEvent(eventId);
+    deleteEvent(otherEventId);
+    if (finishedEventId) deleteEvent(finishedEventId);
+  });
+
+  it("wrong PIN is refused on every door endpoint; another event's PIN opens nothing", async () => {
+    const scan = await postCheckIn({
+      operationId: newOperationId(),
+      code: vipCode,
+      scannedAt: new Date().toISOString(),
+      eventId,
+      pin: "9999",
+    });
+    expect(scan.status).toBe(403);
+    expect((await scan.json()).error).toBe("WRONG_PIN");
+
+    const otherPinScan = await postCheckIn({
+      operationId: newOperationId(),
+      code: vipCode,
+      scannedAt: new Date().toISOString(),
+      eventId,
+      pin: OTHER_PIN,
+    });
+    expect(otherPinScan.status).toBe(403);
+    expect((await otherPinScan.json()).error).toBe("WRONG_PIN");
+
+    const list = await getRoute(
+      stillOutsideRoute,
+      `http://localhost/api/checkin/still-outside?event=${eventId}&pin=9999`,
+    );
+    expect(list.status).toBe(403);
+    expect((await list.json()).error).toBe("WRONG_PIN");
+
+    const guests = await getRoute(
+      doorGuestsRoute,
+      `http://localhost/api/checkin/guests?event=${eventId}&pin=${OTHER_PIN}`,
+    );
+    expect(guests.status).toBe(403);
+    expect((await guests.json()).error).toBe("WRONG_PIN");
+  });
+
+  it("correct PIN opens the view: still-outside counts + guest lookup", async () => {
+    const list = await getRoute(
+      stillOutsideRoute,
+      `http://localhost/api/checkin/still-outside?event=${eventId}&pin=${PIN}`,
+    );
+    expect(list.status).toBe(200);
+    const data = await list.json();
+    // Expected = approved, not declined, party size: 2 + 1 + 1 = 4.
+    expect(data.expected).toBe(4);
+    expect(data.arrived).toBe(0);
+    expect(data.stillOutside.map((g: { guestName: string }) => g.guestName)).toEqual(
+      ["Sara VIP", "Omar Invited", "Karim Manual"],
+    );
+
+    const guests = await getRoute(
+      doorGuestsRoute,
+      `http://localhost/api/checkin/guests?event=${eventId}&pin=${PIN}`,
+    );
+    expect(guests.status).toBe(200);
+    const raw = await guests.text();
+    // No credentials leak in the door payload: no entry codes, no
+    // invite tokens, no phones.
+    expect(raw).not.toMatch(/entryCode|entry_code|token|phone/i);
+    const rows = JSON.parse(raw).guests as {
+      guestName: string;
+      partySize: number;
+      meal: string | null;
+      vip: boolean;
+      accessRequest: string | null;
+    }[];
+    const sara = rows.find((g) => g.guestName === "Sara VIP")!;
+    expect(sara.partySize).toBe(2);
+    expect(sara.meal).toBe("Meat");
+    expect(sara.vip).toBe(true);
+    expect(sara.accessRequest).toBe("step-free");
+  });
+
+  it("scan a code → In with table/seat; scan again → same entry time, Already in, no double count", async () => {
+    const first = await postCheckIn({
+      operationId: newOperationId(),
+      code: vipCode,
+      scannedAt: "2027-03-12T19:02:00.000Z",
+      eventId,
+      pin: PIN,
+    });
+    expect(first.status).toBe(200);
+    const firstData = await first.json();
+    expect(firstData.alreadyEntered).toBe(false);
+    expect(firstData.enteredAt).toBe("2027-03-12T19:02:00.000Z");
+    expect(firstData.tableLabel).toBeTruthy();
+    expect(firstData.seatLabel).toBeTruthy();
+
+    const second = await postCheckIn({
+      operationId: newOperationId(),
+      code: vipCode,
+      scannedAt: "2027-03-12T19:05:00.000Z",
+      eventId,
+      pin: PIN,
+    });
+    expect(second.status).toBe(200);
+    const secondData = await second.json();
+    expect(secondData.alreadyEntered).toBe(true);
+    expect(secondData.enteredAt).toBe(firstData.enteredAt);
+
+    // Still-outside count drops by the PARTY SIZE (2), not by 1.
+    const before = stillOutside(eventId);
+    expect(
+      before.stillOutside.reduce((sum, g) => sum + g.partySize, 0),
+    ).toBe(2); // Omar 1 + Karim 1
+    expect(before.stillOutside.map((g) => g.guestName)).toEqual([
+      "Omar Invited",
+      "Karim Manual",
+    ]);
+    // Lib-level: the same idempotency, without the HTTP layer.
+    const libSecond = checkIn({
+      operationId: newOperationId(),
+      code: manualCode,
+      scannedAt: "2027-03-12T19:03:00.000Z",
+      eventId,
+    });
+    expect(libSecond.ok).toBe(true);
+  });
+
+  it("unknown code → clear reason; never a cross-event leak", async () => {
+    const res = await postCheckIn({
+      operationId: newOperationId(),
+      code: "QW-ZZZZ-ZZ",
+      scannedAt: new Date().toISOString(),
+      eventId,
+      pin: PIN,
+    });
+    expect(res.status).toBe(404);
+    const data = await res.json();
+    expect(data.error).toBe("NOT_FOUND");
+    expect(data.message).toMatch(/Unknown entry code/);
+
+    // A code from the OTHER event reads "unknown" here too.
+    const other = saveGuests(otherEventId, [{ name: "Other Night", partySize: 1 }])[0];
+    const leak = await postCheckIn({
+      operationId: newOperationId(),
+      code: other.entryCode!,
+      scannedAt: new Date().toISOString(),
+      eventId,
+      pin: PIN,
+    });
+    expect(leak.status).toBe(404);
+    expect((await leak.json()).error).toBe("NOT_FOUND");
+  });
+
+  it("search by name → guest detail with companions, meal, VIP, access; search by code leaks nothing", async () => {
+    const byName = await getRoute(
+      doorGuestsRoute,
+      `http://localhost/api/checkin/guests?event=${eventId}&pin=${PIN}&q=${encodeURIComponent("Sara")}`,
+    );
+    expect(byName.status).toBe(200);
+    const rows = (await byName.json()).guests as {
+      guestId: string;
+      guestName: string;
+      tableLabel: string | null;
+      seatLabel: string | null;
+      partySize: number;
+      meal: string | null;
+      vip: boolean;
+      accessRequest: string | null;
+      status: string;
+    }[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].guestId).toBe(vipGuestId);
+    expect(rows[0].partySize).toBe(2); // companions: Sara + 1
+    expect(rows[0].meal).toBe("Meat");
+    expect(rows[0].vip).toBe(true);
+    expect(rows[0].accessRequest).toBe("step-free");
+    expect(rows[0].tableLabel).toBeTruthy();
+    expect(rows[0].seatLabel).toBeTruthy();
+    expect(rows[0].status).toBe("CONFIRMED");
+
+    const byCode = await getRoute(
+      doorGuestsRoute,
+      `http://localhost/api/checkin/guests?event=${eventId}&pin=${PIN}&q=${encodeURIComponent(vipCode)}`,
+    );
+    expect(byCode.status).toBe(200);
+    const codeRows = (await byCode.json()).guests;
+    expect(codeRows).toHaveLength(1);
+    expect(codeRows[0].guestId).toBe(vipGuestId);
+    expect(JSON.stringify(codeRows)).not.toMatch(/entryCode|token/i);
+  });
+
+  it("a declined guest never appears in still-outside, but search finds them as Not coming", async () => {
+    const list = await getRoute(
+      stillOutsideRoute,
+      `http://localhost/api/checkin/still-outside?event=${eventId}&pin=${PIN}`,
+    );
+    const names = (await list.json()).stillOutside.map(
+      (g: { guestName: string }) => g.guestName,
+    );
+    expect(names).not.toContain("Laila Declined");
+
+    const search = await getRoute(
+      doorGuestsRoute,
+      `http://localhost/api/checkin/guests?event=${eventId}&pin=${PIN}&q=${encodeURIComponent("Laila")}`,
+    );
+    const rows = (await search.json()).guests as { status: string }[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0].status).toBe("DECLINED");
+  });
+
+  it("manual check-in from guest detail is idempotent; a double tap cannot double-count", async () => {
+    const body = (operationId: string) => ({
+      operationId,
+      eventId,
+      guestId: manualGuestId,
+      scannedAt: "2027-03-12T19:04:00.000Z",
+      deviceLabel: "door",
+      pin: PIN,
+    });
+    const firstReq = new NextRequest("http://localhost/api/checkin/manual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body(newOperationId())),
+    });
+    const first = await manualRoute(firstReq);
+    expect(first.status).toBe(200);
+    const firstData = await first.json();
+    expect(firstData.alreadyEntered).toBe(false);
+    expect(firstData.enteredAt).toBe("2027-03-12T19:04:00.000Z");
+
+    const secondReq = new NextRequest("http://localhost/api/checkin/manual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...body(newOperationId()),
+        scannedAt: "2027-03-12T19:07:00.000Z",
+      }),
+    });
+    const second = await manualRoute(secondReq);
+    expect(second.status).toBe(200);
+    const secondData = await second.json();
+    expect(secondData.alreadyEntered).toBe(true);
+    expect(secondData.enteredAt).toBe(firstData.enteredAt);
+
+    const after = stillOutside(eventId);
+    expect(after.stillOutside.map((g) => g.guestName)).toEqual([
+      "Sara VIP",
+      "Omar Invited",
+    ]);
+  });
+
+  it("manual check-in on a finished event is refused — the door view is read-only history", async () => {
+    const finished = makeEvent(`Door UI finished ${Date.now()}-${Math.random()}`);
+    finishedEventId = finished.id;
+    updateEventSettings(finishedEventId, { doorPin: PIN });
+    const [guest] = saveGuests(finishedEventId, [{ name: "Past Guest", partySize: 1 }]);
+    const seat = listSeats(finishedEventId).find((s) => s.status === "FREE")!;
+    holdSeat(guest.id, seat.id);
+    confirmBooking(guest.id, "Meat", null);
+    // Move the event into the past (the lib setter takes the date as
+    // given; the API-layer future-date rule does not apply here).
+    updateEventSettings(finishedEventId, { date: "2020-06-01T19:00:00" });
+
+    const req = new NextRequest("http://localhost/api/checkin/manual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        operationId: newOperationId(),
+        eventId: finishedEventId,
+        guestId: guest.id,
+        scannedAt: new Date().toISOString(),
+        deviceLabel: "door",
+        pin: PIN,
+      }),
+    });
+    const res = await manualRoute(req);
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe("EVENT_FINISHED");
+  });
+});
