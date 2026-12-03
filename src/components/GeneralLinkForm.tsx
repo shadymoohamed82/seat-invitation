@@ -63,6 +63,15 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
       );
   }, [eventId, dict.error]);
 
+  // v2.12 (Wave 3, Worker C): the open-count beacon (v2.7) — fire
+  // once per page load so the host sees the spreading link spread.
+  // Fire-and-forget: a failure here never blocks the page, and the
+  // route dedups repeat opens from this browser with a marker
+  // cookie, so a reload does not inflate the count.
+  useEffect(() => {
+    fetch(`/api/invite/general/${eventId}/open`, { method: "POST" }).catch(() => {});
+  }, [eventId]);
+
   async function register() {
     if (!name.trim()) {
       setError({

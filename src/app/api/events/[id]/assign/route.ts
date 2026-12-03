@@ -8,6 +8,10 @@ import { idSchema } from "@/lib/sanitize";
 const assignSchema = z.object({
   guestId: idSchema,
   seatId: idSchema,
+  /** v2.12 (Wave 3, Worker C): only the dashboard's two-tap VIP
+   * assign sends true — it is what sets the guest's VIP flag
+   * (migration 007). Bulk seating / suggestions send nothing (false). */
+  vip: z.boolean().optional(),
 });
 
 const unassignSchema = z.object({
@@ -27,7 +31,9 @@ export async function POST(
   const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Assigning seats needs the host link — open the dashboard from your host link and try again." });
   if (!auth.ok) return auth.response;
   try {
-    await assignSeatToGuest(id, body.data.guestId, body.data.seatId);
+    await assignSeatToGuest(id, body.data.guestId, body.data.seatId, {
+      vip: body.data.vip === true,
+    });
     return json({ assigned: true });
   } catch (err) {
     return handleError(err);

@@ -8,3 +8,6 @@ tsconfig.tsbuildinfo
 *.db-wal
 .env.local
 .DS_Store
+
+# Generated at build time by scripts/write-og-seal.ts (bytes live as text in src/lib/og-seal-b64.ts)
+public/og-seal.png

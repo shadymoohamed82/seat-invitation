@@ -13,6 +13,17 @@ import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
  * rate-limited (read preset) so a refresh loop cannot inflate it
  * without bound, and it never blocks the page: a failure here is
  * ignored by the caller.
+ *
+ * v2.12 (Wave 3, Worker C) — two fixes to the original wiring:
+ * (1) NO client ever called this beacon, and no UI ever showed the
+ * count, so it sat at 0 forever. GeneralLinkForm now fires it on
+ * load, and LinksPanel shows the count next to the general link.
+ * (2) Honest per-browser counting: a first-time browser gets a
+ * `gl_seen_<eventId>` marker cookie (1 year, same-site); a repeat
+ * open from the same browser returns the current count WITHOUT
+ * incrementing. The number is therefore "opens from distinct
+ * browsers" — still not unique people (one person, two browsers,
+ * counts twice), and the UI copy says so: "Browsers, not people."
  */
 export async function POST(
   req: NextRequest,
@@ -24,8 +35,19 @@ export async function POST(
   try {
     const event = await getEvent(eventId);
     if (!event) return errorResponse("Event not found", 404);
+    const marker = `gl_seen_${eventId}`;
+    if (req.cookies.get(marker)) {
+      // This browser already counted — report the count, add nothing.
+      return json({ opens: event.generalLinkOpens });
+    }
     const opens = await recordGeneralLinkOpen(eventId);
-    return json({ opens });
+    const res = json({ opens });
+    res.cookies.set(marker, "1", {
+      maxAge: 365 * 24 * 60 * 60,
+      path: "/",
+      sameSite: "lax",
+    });
+    return res;
   } catch (err) {
     return handleError(err);
   }

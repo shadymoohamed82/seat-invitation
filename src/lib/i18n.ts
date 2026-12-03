@@ -114,6 +114,7 @@ const en = {
   waitingApprovalNext:
     "Keep this page open; it will update when you're approved. Or ask the host to approve you.",
   copyLink: "Copy link",
+  copyCode: "Copy code",
   copied: "Copied",
   seatCap: "Seat cap for the general link",
   approve: "Approve",
@@ -474,6 +475,7 @@ const en = {
   accountSessions: "Signed-in devices",
   accountRevoke: "Sign out this device",
   accountCurrentDevice: "This device",
+  accountLastSeen: "Last seen",
   accountNewResetCode: "Get a new reset code",
   accountNewResetCodeWhat: "The old code stops working at once.",
   accountSaveToAccount: "Save this event to my account",
@@ -497,6 +499,11 @@ const en = {
     "Each guest gets their own link — copy it and send it on WhatsApp.",
   generalLinkWhat:
     "One link anyone can open — guests write their name first, then you approve them.",
+  // v2.12 (Wave 3, Worker C): the open count, honestly — one count
+  // per browser, not per person (see recordGeneralLinkOpen).
+  generalLinkOpens: "General link opens: {n}",
+  generalLinkOpensWhat:
+    "One count per browser — the same browser reopening the link does not count again. Browsers, not people.",
   sendWhatsApp: "WhatsApp",
   manageGuests: "Manage guests",
   // Remind, honestly (v1.2): nothing is sent automatically — the button
@@ -1176,6 +1183,7 @@ const ar: Dict = {
   waitingApprovalNext:
     "أبقِ هذه الصفحة مفتوحة؛ ستتحدث عند الموافقة عليك. أو اطلب من المضيف الموافقة عليك.",
   copyLink: "نسخ الرابط",
+  copyCode: "نسخ الرمز",
   copied: "تم النسخ",
   seatCap: "الحد الأقصى لمقاعد الرابط العام",
   approve: "موافقة",
@@ -1519,6 +1527,7 @@ const ar: Dict = {
   accountSessions: "الأجهزة المسجَّل دخولها",
   accountRevoke: "سجّل خروج هذا الجهاز",
   accountCurrentDevice: "هذا الجهاز",
+  accountLastSeen: "آخر استخدام",
   accountNewResetCode: "احصل على رمز استعادة جديد",
   accountNewResetCodeWhat: "الرمز القديم يتوقف عن العمل فورًا.",
   accountSaveToAccount: "احفظ هذه المناسبة في حسابي",
@@ -1541,6 +1550,9 @@ const ar: Dict = {
     "كل ضيف له رابط خاص به — انسخه وأرسله على واتساب.",
   generalLinkWhat:
     "رابط واحد يمكن لأي شخص فتحه — يكتب الضيوف أسماءهم أولاً، ثم توافق عليهم.",
+  generalLinkOpens: "فتحات الرابط العام: {n}",
+  generalLinkOpensWhat:
+    "عدد واحد لكل متصفح — نفس المتصفح لو فتح الرابط تاني مش بيتحسب تاني. دي متصفحات، مش ناس.",
   sendWhatsApp: "واتساب",
   manageGuests: "إدارة الضيوف",
   remindWhat:

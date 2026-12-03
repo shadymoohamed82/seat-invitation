@@ -20,6 +20,9 @@
  *   FRESH recovery code; the old code and the old deputy stay with the
  *   old event. The numbers deadline (v2.6, P1-4) does not carry over
  *   either: a new event gets a new deadline.
+ * - v2.12 (Wave 3, Worker C): the VIP flag DOES carry over, with
+ *   the guest row (is_vip, migration 007) — a VIP stays a VIP next
+ *   year; their seat does not, because no seat carries over.
  * - the old date and the old name — both must be supplied new, and
  *   this function refuses an empty name or an unreadable date, so a
  *   copy can never go live still saying last year's date.
@@ -90,6 +93,9 @@ export async function duplicateEvent(
         // and seats never carry over (see the header comment).
         phone: g.phone,
         group: g.group,
+        // v2.12 (Wave 3, Worker C): the VIP flag carries with the
+        // guest row — a VIP stays a VIP on the copy.
+        isVip: g.isVip,
       })),
     );
   }

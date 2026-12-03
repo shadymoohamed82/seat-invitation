@@ -370,12 +370,22 @@ export async function eventVersion(eventId: string): Promise<string> {
       )
       .get(eventId),
   );
+  // v2.12 (Wave 3, Worker C): the general-link open count is shown
+  // on the dashboard (LinksPanel), so the fingerprint must move when
+  // it moves — otherwise the host's count only updates after a manual
+  // reload. One scalar read on the event row.
+  const opens = row<{ n: number }>(
+    await db
+      .prepare(`SELECT general_link_opens AS n FROM events WHERE id = ?`)
+      .get(eventId),
+  );
   const fingerprint = JSON.stringify({
     g: guestCounts,
     a: approved?.n ?? 0,
     s: seatCounts,
     m: meals,
     c: checkins?.n ?? 0,
+    o: opens?.n ?? 0,
   });
   // Small FNV-1a hash — the version only needs to change when data does.
   let h = 0x811c9dc5;
@@ -1199,9 +1209,10 @@ export function mapEvent(r: Record<string, unknown>): Event {
   };
 }
 
-/** The general link was opened (one page load). Counts loads, not
- * unique visitors — a host-visible signal that a spreading link is
- * spreading, not a false-precision analytics number. */
+/** The general link was opened (one page load from a browser that
+ * has not opened it before — the beacon route dedups repeats with a
+ * marker cookie, so this counts distinct browsers, not raw loads
+ * and not unique people; see the route and the LinksPanel copy). */
 export async function recordGeneralLinkOpen(eventId: string): Promise<number> {
   await (await getDb()).prepare(`UPDATE events SET general_link_opens = general_link_opens + 1 WHERE id = ?`)
     .run(eventId);

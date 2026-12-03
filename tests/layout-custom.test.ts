@@ -294,4 +294,41 @@ describe("editor helpers", () => {
       made.tables.map((t) => `${t.label}:${t.x},${t.y}:${t.seats}`),
     );
   });
+
+  it("tablesToSpec keeps a dance-floor clearing: Reset re-draws the same map (Wave 3, Worker C)", async () => {
+    // A 12-table hall with a centre clearing stores 9 tables and a
+    // free dance floor. The Settings editor rebuilds its spec from
+    // those stored tables (tablesToSpec) and Reset re-generates from
+    // it — before this fix the rebuilt spec said 9 tables with no
+    // clearing, so Reset re-drew 9 tables in 3 columns, the middle
+    // column covered the floor, and the dance floor vanished.
+    for (const roundTables of [10, 12]) {
+      const made = generateLayout(
+        spec({ roundTables, seatsPerRound: 10, longTables: 0, vipTables: 0, danceFloor: true, danceFloorClearing: true }),
+      );
+      expect(made.danceFloor).toBe(true);
+      const back = tablesToSpec(made.tables);
+      expect(back.danceFloorClearing).toBe(true);
+      expect(back.roundTables).toBe(roundTables);
+      const redrawn = generateLayout(back);
+      expect(redrawn.danceFloor).toBe(true);
+      expect(redrawn.tables).toHaveLength(made.tables.length);
+      expect(redrawn.tables.map((t) => `${t.label}:${t.x},${t.y}:${t.seats}`)).toEqual(
+        made.tables.map((t) => `${t.label}:${t.x},${t.y}:${t.seats}`),
+      );
+    }
+  });
+
+  it("tablesToSpec does NOT invent a clearing for a hall without one", async () => {
+    // 8 tables, 2 columns, floor fits: no middle column, no gap.
+    const eight = generateLayout(spec({ roundTables: 8, seatsPerRound: 10, longTables: 0, vipTables: 0, danceFloor: true }));
+    expect(eight.danceFloor).toBe(true);
+    expect(tablesToSpec(eight.tables).danceFloorClearing).toBeUndefined();
+    // 10 tables, no clearing: the middle column covers the floor, so
+    // there is no floor to preserve and no clearing to infer.
+    const ten = generateLayout(spec({ roundTables: 10, seatsPerRound: 10, longTables: 0, vipTables: 0, danceFloor: true }));
+    expect(ten.danceFloor).toBe(false);
+    expect(tablesToSpec(ten.tables).danceFloorClearing).toBeUndefined();
+    expect(tablesToSpec(ten.tables).roundTables).toBe(10);
+  });
 });

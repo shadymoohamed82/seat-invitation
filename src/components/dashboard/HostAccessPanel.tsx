@@ -306,20 +306,20 @@ export default function HostAccessPanel({
         ) : (
           <div className="mt-3">
             <p className="text-sm opacity-70">{dict.deputyNone}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <input
                 value={deputyInput}
                 onChange={(e) => setDeputyInput(e.target.value)}
                 placeholder={dict.deputyNamePlaceholder}
                 maxLength={120}
-                className="min-w-0 flex-1 rounded-xl border bg-white px-3 py-2.5 text-sm"
+                className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm sm:min-w-0 sm:flex-1"
                 style={{ borderColor: `${theme.gold}66` }}
               />
               <button
                 type="button"
                 onClick={nameDeputy}
                 disabled={deputyBusy || !deputyInput.trim()}
-                className="rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+                className="self-start rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50 sm:self-auto"
                 style={{ borderColor: `${theme.gold}88` }}
               >
                 {deputyBusy ? dict.loading : dict.deputySave}

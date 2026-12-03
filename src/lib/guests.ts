@@ -17,6 +17,9 @@ export interface GuestRowInput {
   partySize: number;
   group?: string | null;
   phone?: string | null;
+  /** v2.12 (Wave 3, Worker C): carry the VIP flag with the guest
+   * (Duplicate only — fresh imports are never VIP). */
+  isVip?: boolean;
 }
 
 export async function saveGuests(
@@ -57,6 +60,14 @@ export async function saveGuests(
         r.group ? sanitizeText(r.group, 40) : null,
         nowIso(),
       );
+      // v2.12 (Wave 3, Worker C): the VIP flag is set by a separate
+      // UPDATE, only when asked — the INSERT must keep working on a
+      // pre-007 database (the migration upgrade test builds guests
+      // on a 000-only database before 007 applies, exactly as the
+      // owner_account_id claim does with its own UPDATE).
+      if (r.isVip) {
+        await tx.prepare(`UPDATE guests SET is_vip = 1 WHERE id = ?`).run(id);
+      }
       const guest = await getGuestById(id);
       if (guest) created.push(guest);
     }
@@ -213,6 +224,10 @@ export async function removeGuest(guestId: string): Promise<void> {
         mode: guestRow.mode,
         source: guestRow.source,
         approved: guestRow.approved,
+        // v2.12 (Wave 3, Worker C): the VIP flag rides in the
+        // snapshot so Undo restores it; a pre-007 snapshot has no
+        // such key and restores as non-VIP.
+        isVip: (guestRow.is_vip as number | null) === 1,
         phone: guestRow.phone ?? null,
         group: guestRow.group_name ?? null,
         createdAt: guestRow.created_at,
@@ -282,6 +297,12 @@ export async function restoreGuest(guestId: string): Promise<boolean> {
       (snap.group as string | null) ?? null,
       snap.createdAt as string,
     );
+    // v2.12 (Wave 3, Worker C): restore the VIP flag when the
+    // snapshot carries it — separate UPDATE, only when set, so a
+    // pre-007 database (no is_vip column) still restores.
+    if (snap.isVip === true) {
+      await tx.prepare(`UPDATE guests SET is_vip = 1 WHERE id = ?`).run(snap.id as string);
+    }
     await tx.prepare(`DELETE FROM deleted_guests WHERE token = ?`).run(
       found.token as string,
     );
@@ -364,6 +385,11 @@ export function mapGuest(r: Record<string, unknown>): Guest {
     meal: (r.meal as string | null) ?? null,
     note: (r.note as string | null) ?? null,
     mode: r.mode as Guest["mode"],
+    // v2.12 (Wave 3, Worker C): a database migrated with only 000
+    // (migration tests) has no such column — SELECT * simply omits
+    // it, so false is the honest read there (same pattern as
+    // ownerAccountId on the event).
+    isVip: (r.is_vip as number | null) === 1,
     source: r.source as Guest["source"],
     approved: (r.approved as number) === 1,
     reminderSentAt: (r.reminder_sent_at as string | null) ?? null,

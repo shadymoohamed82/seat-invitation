@@ -390,11 +390,20 @@ export async function declineInvitation(guestId: string): Promise<void> {
  * VIP assign — the host books a seat FOR a VIP guest in advance.
  * The seat is locked: the guest's link shows the reserved seat and they
  * only confirm + choose a meal (their mode becomes 'assigned').
+ *
+ * v2.12 (Wave 3, Worker C): this one function also serves bulk
+ * seating and suggestions, so `opts.vip` is the ONLY path that sets
+ * the guest's VIP flag (migration 007). The dashboard's two-tap VIP
+ * assign passes { vip: true }; bulk seating and suggestions pass
+ * nothing and store is_vip = 0 — an assigned seat is not a VIP seat.
+ * The flag is set in the same transaction as the booking, so a seat
+ * can never be booked without its VIP state, or vice versa.
  */
 export async function assignSeatToGuest(
   eventId: string,
   guestId: string,
   seatId: string,
+  opts?: { vip?: boolean },
 ): Promise<void> {
   const guest = await getGuestById(guestId);
   if (!guest || guest.eventId !== eventId) {
@@ -425,8 +434,8 @@ export async function assignSeatToGuest(
       `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES (?, ?, ?, NULL, ?)`,
     ).run(newId(), guestId, seatId, nowIso());
     await tx.prepare(
-      `UPDATE guests SET mode = 'assigned', status = 'INVITED' WHERE id = ?`,
-    ).run(guestId);
+      `UPDATE guests SET mode = 'assigned', is_vip = ?, status = 'INVITED' WHERE id = ?`,
+    ).run(opts?.vip ? 1 : 0, guestId);
   });
 }
 

@@ -61,7 +61,9 @@
     "test:concurrency": "tsx scripts/concurrency-test.ts",
     "verify:screens": "tsx scripts/verify-screens.ts",
     "verify:v25": "tsx scripts/verify-v25.ts",
-    "check:floating-promises": "tsx scripts/check-floating-promises.ts"
+    "check:floating-promises": "tsx scripts/check-floating-promises.ts",
+    "prebuild": "tsx scripts/write-og-seal.ts",
+    "predev": "tsx scripts/write-og-seal.ts"
   },
   "version": "1.0.1"
 }

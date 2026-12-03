@@ -1,0 +1,111 @@
+"use client";
+
+/**
+ * Live hall map section (Wave 3 split of Dashboard.tsx) — the venue
+ * photo, the SeatMap twin, the step-free tables line, and the two
+ * VIP tap hints ("tap a gold seat" / "selected seat: …"). Moved
+ * verbatim; no copy, class, or behaviour change.
+ */
+import Image from "next/image";
+import Link from "next/link";
+import { useLang } from "@/components/LanguageProvider";
+import { SeatMap } from "@/components/SeatMap";
+import { withHost } from "@/lib/host-client";
+import { venueName } from "@/lib/i18n";
+import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
+import { selectedSeatLabel } from "./dashboardDerived";
+
+export default function HallMapSection({
+  eventId,
+  venue,
+  tables,
+  seats,
+  theme,
+  assignGuestId,
+  selectedSeatId,
+  onSeatClick,
+  layoutLocked,
+}: {
+  eventId: string;
+  venue: Venue;
+  tables: TableWithSeats[];
+  seats: SeatView[];
+  theme: VenueTheme;
+  assignGuestId: string;
+  selectedSeatId: string | null;
+  onSeatClick: (seat: SeatView) => void;
+  /** True when the first guest has booked — a custom hall's map is
+   * locked then (v2.3, §3.3) and the edit entry point hides. */
+  layoutLocked: boolean;
+}) {
+  const { dict, lang } = useLang();
+  return (
+    <section className="mt-6 rounded-2xl border p-4" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
+      <h2 className="font-serif text-2xl font-semibold">{dict.hallMap}</h2>
+      {/* Custom hall (v2.3, §3.3): the map is editable from
+          Settings. v2.5 (A12): a booked map is no longer frozen —
+          the host may still edit it WITH a warning (booked guests
+          keep their seats when the new map has them), so the entry
+          point stays and the screen says what editing does. */}
+      {venue.isCustom && (
+        <p className="mt-1">
+          <Link
+            href={withHost(`/events/${eventId}/settings`, eventId)}
+            className="text-sm font-semibold underline"
+          >
+            {dict.editMap}
+          </Link>
+          {layoutLocked && (
+            <span className="mt-1 block text-sm opacity-70">{dict.mapLockedEdit}</span>
+          )}
+        </p>
+      )}
+      {venue.photo && (
+        <div className="mt-3 flex items-center gap-3">
+          <Image
+            src={venue.photo}
+            alt={venueName(venue, lang)}
+            width={128}
+            height={80}
+            loading="lazy"
+            unoptimized={venue.photo.startsWith("data:")}
+            className="h-20 w-32 rounded-xl object-cover"
+          />
+          <span className="text-sm opacity-70">{dict.thePlace}</span>
+        </div>
+      )}
+      <div className="mt-4">
+        <SeatMap
+          tables={tables}
+          theme={theme}
+          selectedSeatIds={selectedSeatId ? new Set([selectedSeatId]) : new Set()}
+          onSeatClick={assignGuestId ? onSeatClick : undefined}
+          viewOnly3D
+        />
+      </div>
+      {/* v1.5 (P0-2): the two hints below were bg-amber-50 — a light
+          amber box with ivory text on the dark Summit theme. They
+          are gold-tinted now, so the text is always the theme's
+          ink on the theme. */}
+      {tables.some((t) => t.accessible) && (
+        <p className="mt-3 text-sm opacity-70">
+          {dict.accessStepFreeTables}:{" "}
+          <span dir="ltr">
+            {tables.filter((t) => t.accessible).map((t) => t.displayName ?? t.label).join(", ")}
+          </span>
+        </p>
+      )}
+      {assignGuestId && !selectedSeatId && (
+        <p className="mt-3 rounded-xl border p-3 text-sm font-semibold" style={{ background: `${theme.gold}22`, borderColor: `${theme.gold}44` }}>
+          {dict.vipTapSeat}
+        </p>
+      )}
+      {assignGuestId && selectedSeatId && (
+        <p className="mt-3 rounded-xl border p-3 text-sm font-semibold" style={{ background: `${theme.gold}22`, borderColor: `${theme.gold}44` }}>
+          {dict.vipSelectedSeat}:{" "}
+          {selectedSeatLabel(seats, selectedSeatId)}
+        </p>
+      )}
+    </section>
+  );
+}

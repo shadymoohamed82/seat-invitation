@@ -252,8 +252,11 @@ export interface Event {
    */
   approvalExpectation: string | null;
   /**
-   * v2.7 (door tool): how many times the general link was opened
-   * (page loads, not unique visitors — see recordGeneralLinkOpen).
+   * v2.7 (door tool): how many times the general link was opened.
+   * v2.12 (Wave 3, Worker C): one count per DISTINCT BROWSER —
+   * the beacon route sets a marker cookie and does not count a
+   * repeat open from the same browser; still not unique people.
+   * The LinksPanel copy says so ("Browsers, not people").
    */
   generalLinkOpens: number;
   /**
@@ -321,6 +324,17 @@ export interface Guest {
   meal: string | null;
   note: string | null;
   mode: "choose" | "assigned";
+  /**
+   * v2.12 (Wave 3, Worker C) — REAL VIP flag, migration 007.
+   * True exactly when the host reserved the guest's seat through the
+   * two-tap VIP assign (POST /api/events/[id]/assign with
+   * { vip: true }). The entry card shows the gold crown ONLY when
+   * this is true — mode 'assigned' alone is not VIP (bulk seating
+   * and suggestions also assign, and must not crown). Old assigned
+   * guests read false (migration default 0). Lives on the guest row,
+   * so Duplicate carries it with the guest list.
+   */
+  isVip: boolean;
   source: "private" | "general";
   approved: boolean;
   reminderSentAt: string | null;

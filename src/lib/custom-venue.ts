@@ -662,13 +662,69 @@ export function layoutTablesToPreview(layout: TableSpec[]): import("./types").Ta
 export function tablesToSpec(tables: TableSpec[]): import("./parse-venue").HallSpec {
   const rounds = tables.filter((t) => t.kind === "round");
   const longs = tables.filter((t) => t.kind === "long");
+  const danceFloor = !tables.some((t) => tableOverlapsDanceFloor(t));
+  // v2.12 (Wave 3, Worker C): a dance-floor centre clearing must
+  // survive Reset. The stored tables carry no spec — the clearing is
+  // only visible as a GAP: with the floor free (danceFloor above)
+  // and a middle-column row (x 50) empty where a table WOULD have
+  // covered the floor, that row was cleared, not merely absent. A
+  // missing cell outside the floor band (e.g. the last row of a
+  // partial grid) is not a clearing, and neither is a hall whose
+  // middle column covers the floor (danceFloor false there, so this
+  // block never runs). The cleared count restores the ORIGINAL round
+  // count — the stored tables are already post-clearing (12 tables
+  // with a clearing store 9) — and the clearing only applies to
+  // 9–12 round tables (validateCustomLayout's rule), so a gap in a
+  // bigger hall never invents one. Reset then re-generates the exact
+  // map the host saved, floor included.
+  let danceFloorClearing: boolean | undefined;
+  let roundTables = rounds.length;
+  // A 3-column hall is the only shape a clearing applies to — and
+  // its front middle table always survives a clearing (the front row
+  // never reaches the floor), so a stored map with NO table near x 50
+  // is a 2-column hall, not a cleared one. Without this guard an
+  // 8-table hall (x 24/76) would "gain" a clearing from its empty
+  // middle.
+  const hasMiddleColumn = rounds.some((t) => Math.abs(t.x - 50) <= 12);
+  if (danceFloor && rounds.length > 0 && hasMiddleColumn) {
+    const scale = rounds[0]?.scale ?? 1;
+    const rowYs = [...new Set(rounds.map((t) => t.y))].sort((a, b) => a - b);
+    let cleared = 0;
+    for (let i = 0; i < rowYs.length; i++) {
+      const y = rowYs[i];
+      // A middle table may have been nudged a step (5%) by the
+      // editor; 12% tolerance still separates it from the side
+      // columns (x 20 / 80 in a 3-column hall).
+      const hasMiddle = rounds.some((t) => t.y === y && Math.abs(t.x - 50) <= 12);
+      if (hasMiddle) continue;
+      // The last row is ambiguous when it holds a single table: the
+      // original grid's last row may have held one cell (no middle
+      // to clear) or two (middle cleared) — both store the same map.
+      // Take the minimal reading (no clearing there): Reset
+      // re-generates the identical map either way, and the smaller
+      // count is the spec the host most likely described.
+      const isLastRow = i === rowYs.length - 1;
+      const rowCount = rounds.filter((t) => t.y === y).length;
+      if (isLastRow && rowCount <= 1) continue;
+      if (
+        tableOverlapsDanceFloor({ label: "T", kind: "round", x: 50, y, scale })
+      ) {
+        cleared++;
+      }
+    }
+    if (cleared > 0 && rounds.length + cleared >= 9 && rounds.length + cleared <= 12) {
+      danceFloorClearing = true;
+      roundTables = rounds.length + cleared;
+    }
+  }
   return {
-    roundTables: rounds.length,
+    roundTables,
     seatsPerRound: rounds[0]?.seats ?? 10,
     longTables: longs.length,
     seatsPerLong: longs[0]?.seats ?? 20,
     vipTables: rounds.filter((t) => t.vip).length,
-    danceFloor: !tables.some((t) => tableOverlapsDanceFloor(t)),
+    danceFloor,
+    ...(danceFloorClearing ? { danceFloorClearing } : {}),
   };
 }
 

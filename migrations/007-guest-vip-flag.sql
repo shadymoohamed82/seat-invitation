@@ -1,0 +1,28 @@
+-- 007-guest-vip-flag.sql — a real VIP flag on the guest (Wave 3, Worker C).
+--
+-- ADDITIVE ONLY: one new column, default 0, no existing row is
+-- modified. Before this migration the entry card showed the gold
+-- crown for ANY host-assigned guest (guest.mode = 'assigned' was the
+-- only VIP signal it received), so a guest seated by bulk seating or
+-- a suggestion — also mode 'assigned' via the shared assign API —
+-- wrongly wore a VIP crown. The crown now follows this flag only.
+--
+-- Semantics: is_vip = 1 exactly when the host reserved the seat for
+-- the guest through the two-tap VIP assign (dashboard VipAssign →
+-- POST /api/events/[id]/assign with { vip: true }). Every other
+-- assign path (bulk seating, suggestions) passes no vip flag and
+-- stores 0. Old assigned guests get 0 (no crown) — correct per this
+-- fix: they were never marked VIP, only assigned. Unassigning a seat
+-- does not clear the flag: the guest stays a VIP, just unseated
+-- (mode 'assigned', zero seats — the dashboard's "VIP unseated"
+-- state), until the host assigns them again.
+--
+-- The flag lives on the guest row (not the booking), so Duplicate
+-- carries it with the guest list (duplicate.ts passes it through
+-- saveGuests) while bookings, seats and statuses still never carry
+-- over. The door list keeps its own table-based VIP (booked at a VIP
+-- table) — a different signal for the door team, unchanged here.
+--
+-- SQLite dialect; the runner translates `?` → `$n` for Postgres.
+-- ALTER TABLE ADD COLUMN is the same pattern as migration 001.
+ALTER TABLE guests ADD COLUMN is_vip INTEGER NOT NULL DEFAULT 0;

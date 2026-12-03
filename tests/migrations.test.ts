@@ -16,8 +16,9 @@
  *
  * The parallel rate-limit agent owns migrations/002-*.sql and the
  * 004 hotfix owns migrations/004-*.sql: these tests never assume
- * which numbered files exist beyond 000, 001, 002, 003, 004 and 005
- * (they copy files into temp dirs when they need a controlled set).
+ * which numbered files exist beyond 000, 001, 002, 003, 004, 005
+ * 007 and 008 (they copy files into temp dirs when they need a
+ * controlled set).
  */
 import { createRequire } from "node:module";
 import { describe, expect, it, afterEach } from "vitest";
@@ -203,15 +204,22 @@ describe("migrations: fresh install (SQLite)", () => {
     const actual = await parseFixture(await dumpSchema(file));
     // Every v2.8 table: stored CREATE TABLE text byte-identical
     // (verbatim SCHEMA + ALTER-appended columns, same order) — EXCEPT
-    // `table events`, whose stored text gains the 001 column: SQLite
-    // rewrites the stored CREATE text when ALTER TABLE ADD COLUMN
-    // runs, appending `, owner_account_id TEXT REFERENCES
-    // host_accounts(id)` before the closing paren (proved by hand:
-    // the FK is real — PRAGMA foreign_key_list shows it).
+    // `table events`, whose stored text gains the 001 column, and
+    // `table guests`, whose stored text gains the 007 column (see
+    // below): SQLite rewrites the stored CREATE text when ALTER
+    // TABLE ADD COLUMN runs, appending the column before the
+    // closing paren (proved by hand for 001: the FK is real —
+    // PRAGMA foreign_key_list shows it).
     for (const [key, sql] of expected.objects) {
       if (key === "table events") {
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
           sql.slice(0, -1) + ", owner_account_id TEXT REFERENCES host_accounts(id))",
+        );
+        continue;
+      }
+      if (key === "table guests") {
+        expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
+          sql.slice(0, -1) + ", is_vip INTEGER NOT NULL DEFAULT 0)",
         );
         continue;
       }
@@ -233,11 +241,17 @@ describe("migrations: fresh install (SQLite)", () => {
     }
     // Columns: exact order, type, NOT NULL, default, PK. The 001
     // column is appended to events (ALTER order) — the fixture line
-    // plus that one column.
+    // plus that one column. Same for the 007 column on guests.
     for (const [table, line] of expected.columns) {
       if (table === "events") {
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
           line + " | owner_account_id TEXT",
+        );
+        continue;
+      }
+      if (table === "guests") {
+        expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
+          line + ' | is_vip INTEGER NOT NULL DEFAULT "0"',
         );
         continue;
       }
@@ -367,11 +381,19 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       }
       // 001's ALTER also rewrites the stored CREATE text of events
       // (SQLite appends the column to it) — strip that tail too.
+      // Same for 007's ALTER on guests.
       const eventsSql = parsed.objects.get("table events");
       if (eventsSql) {
         parsed.objects.set(
           "table events",
           eventsSql.replace(", owner_account_id TEXT REFERENCES host_accounts(id)", ""),
+        );
+      }
+      const guestsSql = parsed.objects.get("table guests");
+      if (guestsSql) {
+        parsed.objects.set(
+          "table guests",
+          guestsSql.replace(", is_vip INTEGER NOT NULL DEFAULT 0", ""),
         );
       }
       for (const name of [...parsed.indexes.keys()]) {
@@ -393,6 +415,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       const eventsLine = parsed.columns.get("events");
       if (eventsLine) {
         parsed.columns.set("events", eventsLine.replace(" | owner_account_id TEXT", ""));
+      }
+      // 007 appends is_vip to the guests columns line.
+      const guestsLine = parsed.columns.get("guests");
+      if (guestsLine) {
+        parsed.columns.set("guests", guestsLine.replace(' | is_vip INTEGER NOT NULL DEFAULT "0"', ""));
       }
       return JSON.stringify([...parsed.objects.entries(), ...parsed.columns.entries(), ...parsed.indexes.entries()]);
     };
@@ -492,6 +519,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
     const expectedColumns: Record<string, string[]> = {
       ...BASELINE_TABLE_COLUMNS,
       events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id"],
+      // 007 appends is_vip to guests.
+      guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip"],
       host_accounts: ["id", "email", "password_hash", "reset_code_hash", "created_at"],
       host_sessions: [
         "id",
@@ -553,6 +582,10 @@ describe("migrations: Postgres path (pg-mem)", () => {
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("001");
     // 005 is the v2.11 live-proof orphan cleanup — one exact id.
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("005");
+    // 007 is the guest VIP flag (Worker C) — a real column, not a cleanup.
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("007");
+    // 008 is the W4D deputy re-probe orphan cleanup — one exact id.
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("008");
   });
 });
 
@@ -595,6 +628,57 @@ describe("migrations: 005 orphan v211 live proof", () => {
     const only005 = tempMigrationsDir(["005-orphan-v211-live-proof.sql"]);
     const report = await applyMigrations(await openDb(), { migrationsDir: only005 });
     expect(report.applied).toEqual(["005"]);
+    expect(await getEvent(orphan.id)).toBeUndefined();
+    expect(await getEvent(DEMO_EVENT_ID)).toBeTruthy();
+    const db = await getDb();
+    expect(
+      row<{ event_id: string }>(
+        await db.prepare(`SELECT event_id FROM deleted_events WHERE event_id = ?`).get(orphan.id),
+      ),
+    ).toBeTruthy();
+  });
+});
+
+describe("migrations: 008 orphan w4d deputy reprobe", () => {
+  // One orphaned scratch event from Worker D's deputy re-probe
+  // (the claim step failed — deputy named before claiming — so the
+  // event was never owned and its host secret was lost, same shape
+  // as the v2.11 round-1 orphan). 008 deletes it by exact id,
+  // tombstone-first, demo untouched.
+  const ORPHAN_ID = "11d815be-cf8a-4ab5-89a8-b87a47168cac";
+
+  it("008 deletes the orphan by exact id and tombstones it (Postgres / pg-mem)", async () => {
+    const db = await createPgMemAdapter();
+    await __setDbForTests(db);
+    await ensureVenues();
+    await ensureDemoSeeded();
+    const orphan = await createEvent({ id: ORPHAN_ID, name: "W4D Deputy Re-probe", date: "2027-03-12T19:00", venueId: "grand-hall" });
+    // 008 is already recorded: drop its record and re-apply it alone
+    // from a directory holding only 008, to exercise its SQL on pg.
+    await db.exec(`DELETE FROM schema_migrations WHERE version = '008'`);
+    const only008 = tempMigrationsDir(["008-orphan-w4d-deputy-reprobe.sql"]);
+    const report = await applyMigrations(db, { migrationsDir: only008 });
+    expect(report.applied).toEqual(["008"]);
+    expect(await getEvent(orphan.id)).toBeUndefined();
+    expect(await getEvent(DEMO_EVENT_ID)).toBeTruthy();
+    expect(
+      row<{ event_id: string }>(
+        await db.prepare(`SELECT event_id FROM deleted_events WHERE event_id = ?`).get(orphan.id),
+      ),
+    ).toBeTruthy();
+  });
+
+  it("008 deletes the orphan by exact id and tombstones it (SQLite)", async () => {
+    const file = tempFile("008-sqlite");
+    await switchDb(file);
+    await migrateDatabase();
+    await ensureVenues();
+    await ensureDemoSeeded();
+    const orphan = await createEvent({ id: ORPHAN_ID, name: "W4D Deputy Re-probe", date: "2027-03-12T19:00", venueId: "grand-hall" });
+    await (await getDb()).exec(`DELETE FROM schema_migrations WHERE version = '008'`);
+    const only008 = tempMigrationsDir(["008-orphan-w4d-deputy-reprobe.sql"]);
+    const report = await applyMigrations(await openDb(), { migrationsDir: only008 });
+    expect(report.applied).toEqual(["008"]);
     expect(await getEvent(orphan.id)).toBeUndefined();
     expect(await getEvent(DEMO_EVENT_ID)).toBeTruthy();
     const db = await getDb();

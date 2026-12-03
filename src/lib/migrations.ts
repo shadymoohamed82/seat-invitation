@@ -294,6 +294,7 @@ export const BASELINE_TABLE_COLUMNS: Record<string, string[]> = {
  */
 export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
   events: ["owner_account_id"],
+  guests: ["is_vip"],
 };
 
 /** Does this database already hold the complete v2.8 baseline schema? */

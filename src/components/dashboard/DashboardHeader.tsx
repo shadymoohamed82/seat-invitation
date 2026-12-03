@@ -1,0 +1,90 @@
+"use client";
+
+/**
+ * Dashboard header (Wave 3 split of Dashboard.tsx) — the event
+ * title line, the Guests / Door / Settings / Duplicate links, and
+ * the one line that says what door check-in IS. Moved verbatim;
+ * no copy, class, or link change.
+ */
+import Link from "next/link";
+import { useLang, LanguageToggle } from "@/components/LanguageProvider";
+import { ThemeToggle, SansDigits } from "@/components/ui";
+import { demoEventName, formatEventDateTime, venueLine } from "@/lib/i18n";
+import type { Event, Venue, VenueTheme } from "@/lib/types";
+
+export default function DashboardHeader({
+  event,
+  venue,
+  theme,
+  settingsHref,
+  duplicateHref,
+}: {
+  event: Event;
+  venue: Venue;
+  theme: VenueTheme;
+  settingsHref: string;
+  duplicateHref: string;
+}) {
+  const { dict, lang } = useLang();
+  return (
+    <>
+      <header className="flex items-start justify-between gap-4">
+        {/* v2.5 (A11): min-w-0 — without it this flex item refuses
+            to shrink below its longest word, so a 120-char spaceless
+            name stretches the whole page and break-words never gets
+            a constrained line box to break in. */}
+        <div className="min-w-0">
+          <p className="eyebrow" style={{ color: theme.gold }}>
+            {dict.dashboard} · {dict.live}
+          </p>
+          <h1 className="font-serif mt-1 break-words text-4xl font-semibold leading-tight [overflow-wrap:anywhere]">
+            <SansDigits text={demoEventName(event.id, event.name, lang)} />
+          </h1>
+          <p className="mt-1 break-words text-sm opacity-70">
+            {venueLine(venue, lang)} ·{" "}
+            <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <LanguageToggle />
+        </div>
+      </header>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link
+          href={`/events/${event.id}/guests`}
+          className="rounded-full border px-4 py-2 text-sm font-semibold"
+          style={{ borderColor: `${theme.gold}88` }}
+        >
+          {dict.viewGuests}
+        </Link>
+        <Link
+          href={`/door?event=${event.id}`}
+          className="rounded-full border px-4 py-2 text-sm font-semibold"
+          style={{ borderColor: `${theme.gold}88` }}
+        >
+          {dict.doorCheckIn}
+        </Link>
+        <Link
+          id="settings-link"
+          href={settingsHref}
+          className="rounded-full border px-4 py-2 text-sm font-semibold"
+          style={{ borderColor: `${theme.gold}88` }}
+        >
+          {dict.eventSettings}
+        </Link>
+        <Link
+          href={duplicateHref}
+          className="rounded-full border px-4 py-2 text-sm font-semibold"
+          style={{ borderColor: `${theme.gold}88` }}
+        >
+          {dict.duplicateEvent}
+        </Link>
+      </div>
+      {/* One line that says what door check-in IS — a first-time host
+          must not have to guess what the button does. (v1.1) */}
+      <p className="mt-2 text-sm opacity-70">{dict.doorCheckInWhat}</p>
+    </>
+  );
+}

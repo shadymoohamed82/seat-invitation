@@ -106,9 +106,11 @@ export default function EntryCard({
   const mealName = guest.meal
     ? mealDisplayName(event.mealOptions, event.mealOptionsAr, guest.meal, lang)
     : null;
-  // VIP: a host-assigned seat is the only VIP signal this card
-  // receives — assigned-mode guests see the gold crown here.
-  const isVip = guest.mode === "assigned";
+  // VIP: the gold crown follows the guest's REAL VIP flag
+  // (migration 007, set only by the two-tap VIP assign) — mode
+  // 'assigned' alone is not VIP: bulk seating and suggestions also
+  // assign, and those guests must not wear a crown.
+  const isVip = guest.isVip;
   const accessNote =
     guest.accessRequest === "step-free"
       ? dict.ticketAccessStepFree

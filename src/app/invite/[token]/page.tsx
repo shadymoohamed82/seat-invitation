@@ -24,14 +24,18 @@ export const dynamic = "force-dynamic";
 // NEVER shows a seat, table, meal, or entry code (those live behind
 // the tap), and the image is the monogram seal asset only.
 //
+// v2.12 (Wave 3, Worker C): the image is now a PNG
+// (/og-seal.png, 1200x630, rendered once from /favicon.svg by
+// scripts/render-og-seal.ts with the harness's headless Chromium).
+// The SVG it replaced does not render in some chat previews
+// (WhatsApp included), so the preview showed no image at all.
+// The favicon itself stays SVG — only the og image is PNG.
+//
 // Honest limits, recorded: (1) the preview language follows the
 // request's language cookie — a chat crawler sends none, so it reads
 // English; the guest's own language lives in the host's message text
-// instead. (2) The seal is an SVG (/favicon.svg); some chat previews
-// do not render SVG images — a PNG render of the seal would be the
-// follow-up if a preview ever shows no image. (3) An unknown/revoked
-// token falls back to the plain invitation title — never a greeting
-// for the wrong name.
+// instead. (2) An unknown/revoked token falls back to the plain
+// invitation title — never a greeting for the wrong name.
 function siteBase(): string {
   if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
@@ -71,13 +75,13 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
-      images: [{ url: "/favicon.svg", alt: dict.brand }],
+      images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title,
       description,
-      images: ["/favicon.svg"],
+      images: ["/og-seal.png"],
     },
   };
 }

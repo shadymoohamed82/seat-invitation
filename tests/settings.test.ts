@@ -139,6 +139,15 @@ describe("v1.2 column migration", () => {
     // schema_migrations table — drop the record so the runner treats
     // this as an upgrade (000 unrecorded).
     raw.exec(`DROP TABLE IF EXISTS schema_migrations`);
+    // v2.12 (Wave 3, Worker C): the same "old database" premise
+    // applies to guests. A real pre-v1.2 database has no is_vip
+    // column (migration 007 adds it), but the shared test setup
+    // already migrated this file, so guests carries it. Without
+    // dropping it the runner re-applies 007 on a table that already
+    // has the column and fails "duplicate column name: is_vip" —
+    // the same reason events/venues are recreated old-style above.
+    // DROP COLUMN keeps the guest rows; only the 007 column goes.
+    raw.exec(`ALTER TABLE guests DROP COLUMN is_vip`);
     raw.close();
 
     // Migration step (not first open): 000's CREATEs are no-ops for

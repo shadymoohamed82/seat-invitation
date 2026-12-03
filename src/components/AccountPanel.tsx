@@ -28,6 +28,7 @@ import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice } from "@/components/ui";
 import { csrfHeaders, getHostSecret } from "@/lib/host-client";
+import { formatEventDateTime } from "@/lib/i18n";
 import { noticeForCode } from "@/lib/error-ui";
 import type { Event, VenueTheme } from "@/lib/types";
 
@@ -61,7 +62,7 @@ export default function AccountPanel({
   theme: VenueTheme;
   isDemo?: boolean;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [mode, setMode] = useState<"signin" | "create" | "forgot">("signin");
   const [email, setEmail] = useState("");
@@ -446,7 +447,7 @@ export default function AccountPanel({
                 <code className="min-w-0 flex-1 break-all text-sm" dir="ltr">
                   {freshResetCode}
                 </code>
-                <CopyButton text={freshResetCode} label={dict.copyLink} />
+                <CopyButton text={freshResetCode} label={dict.copyCode} />
               </div>
               <label className="mt-2 flex items-center gap-2 text-sm">
                 <input
@@ -506,6 +507,16 @@ export default function AccountPanel({
                     <span className="min-w-0 flex-1 break-all">
                       {s.deviceLabel ?? s.id.slice(0, 8)}
                       {s.current ? ` · ${dict.accountCurrentDevice}` : ""}
+                      {/* Last seen is the only way to tell two sessions
+                          apart when their labels match (the default
+                          label is the browser's user-agent string, so
+                          two logins from one browser read identically).
+                          The date uses the same localised formatter as
+                          every event date in the product. */}
+                      <span className="block text-xs opacity-70">
+                        {dict.accountLastSeen}{" "}
+                        {formatEventDateTime(new Date(s.lastSeenAt), lang)}
+                      </span>
                     </span>
                     <button
                       type="button"

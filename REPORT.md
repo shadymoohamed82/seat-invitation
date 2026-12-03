@@ -5628,3 +5628,279 @@ pricing ($0.30/1M input, $2.50/1M output).
 - Door PIN change (old 1234 was publicly visible — still unknown whether
   changed). Pricing/business and film/marketing are deferred to the very
   end, after the software is finished and verified.
+
+## v2.12 — Architecture round Wave 3: Frontend, last build wave (3 December 2026)
+
+Four workers + coordinator integration. Baseline at wave start: head
+`13beba0f` (v2.11.2), suite 701/701 (69 files), CI runs #8–#12 green.
+While this wave ran, the parent shipped the vision model fix as v2.11.3
+(head `44d93bdf`); this wave's code comments originally said "v2.11.3
+(Wave 3)" and were renumbered to v2.12 by the coordinator on merge, and
+the push base is `44d93bdf`, not `13beba0f`. No new features, no scope
+expansion, no paid services, no new dependencies, CRON_SECRET untouched.
+No removals or polish decisions — the final polish round is Shady's,
+AFTER this wave; polish candidates are recorded as recommendations only.
+
+### What was fixed
+
+**Component splits (Workers A + B) — the two files flagged too big
+since v1.2, split with identical behavior:**
+- `InviteFlow.tsx` 941 → **350 lines** (thin shell): new
+  `invite/useInviteFlow.ts` (593, all state / polling / hold queue /
+  actions), `invite/invite-flow-logic.ts` (161, pure decisions),
+  `invite/ChangeStep.tsx` (102), `invite/InviteFlowStates.tsx` (122).
+  New `tests/invite-flow-split.test.ts` 12/12 (first component-level
+  invite-flow test). Two mechanical notes, behavior-identical:
+  `loadData`'s step chain keeps a ref mirror so the hook stays stable;
+  `confirm()` gained an unreachable-state guard.
+- `Dashboard.tsx` 634 → **217 lines** (thin composer): new
+  `dashboard/useDashboard.ts` (373, all state + handlers),
+  `DashboardHeader.tsx` (90), `HallMapSection.tsx` (111),
+  `DashboardStates.tsx` (59), `dashboardDerived.ts` (68, pure
+  helpers). New `tests/dashboard-split.test.ts` 11/11.
+- No copy, class, link, endpoint, or timing change in either split;
+  the `booking.ts` ↔ `seating-rules.ts` circular import untouched
+  (function-body use only, still as proven).
+
+**(a) Deputy placeholder clips at 390px (Worker C):**
+`dashboard/HostAccessPanel.tsx` — the deputy row is now `flex-col` on
+phones (`w-full` input, button below on its own line), `sm:flex-row`
+from small screens up. Coordinator-verified on the 390px dashboard
+screenshot: "e.g. Layla, office manager" shows in full.
+
+**(b) VIP crown for ANY assigned guest (Worker C):** a REAL VIP flag
+now exists — migration `007-guest-vip-flag.sql`
+(`guests.is_vip INTEGER NOT NULL DEFAULT 0`), `POST_BASELINE_COLUMNS`
+entry, `Guest.isVip` through `guests.ts` (`mapGuest`/`saveGuests`/
+`removeGuest`/`restoreGuest`), `assignSeatToGuest` gains `opts.vip`
+(set in the same transaction as the booking), the assign API accepts
+`vip: z.boolean().optional()`, and `EntryCard` shows the crown ONLY
+when `isVip` is set. Only the dashboard's two-tap VIP assign sends
+`vip: true` (one line in `Dashboard.tsx` `confirmVipAssign`); bulk
+seating and suggestions send no flag → 0. The flag lives on the guest
+row, so Duplicate carries it with the guest list while bookings/seats/
+statuses still never carry. Old assigned guests get 0 (no crown) —
+correct: they were never marked VIP, only assigned. The door list's
+table-based VIP is a different signal, deliberately untouched.
+New `tests/vip-flag.test.ts` (6 tests, both dialects); verified live
+on the scratch server (VIP-assigned: `mode=assigned isVip=true`,
+plain-assigned: `mode=assigned isVip=false`; VIP card shows the crown,
+plain card on the same table shows none).
+
+**(c) og preview seal is SVG (Worker C + coordinator):**
+`public/og-seal.png` (19,370 bytes, 1200×630, dark `#14100D`, gold
+serif M in a gold ring — rendered once with the harness's headless
+Chromium via new `scripts/render-og-seal.ts`, no new runtime
+dependency); `src/app/invite/[token]/page.tsx` points og + twitter
+images at `/og-seal.png` (1200×630) and twitter card is now
+`summary_large_image`. New `tests/og-seal.test.ts` (2 tests); served
+invite HTML contains the og/twitter image URLs; `/og-seal.png`
+served 200 locally. **Binary-file problem, solved by the
+coordinator:** the PNG cannot travel through snapshot-push (UTF-8
+text only), so the bytes live as base64 text in new
+`src/lib/og-seal-b64.ts` and new `scripts/write-og-seal.ts` decodes
+them into `public/og-seal.png`, run automatically via new
+`prebuild`/`predev` scripts in `package.json`; `public/og-seal.png`
+is gitignored as generated. Proven: deleted the PNG, the script
+regenerated it byte-identical (SHA-256
+`5372babe31f3af709d7e2d68efba79401ae25ca6d64b2d581d19d1b06a84d2d1`),
+second run skips as up to date, full `npm run build` green with the
+PNG in place. Live-site load awaits the push (Vercel's build runs
+`prebuild`).
+
+**(d) Dance-floor clearing lost on Settings Reset (Worker C):**
+`src/lib/custom-venue.ts` (`tablesToSpec`) now detects the clearing
+from geometry (middle-column row empty where a table would have
+covered the floor) and restores `danceFloorClearing: true` + the
+original round count. Guards: requires a surviving middle-column
+table; skips a last row with exactly one stored table; only infers
+for 9–12 restored tables. New tests in `tests/layout-custom.test.ts`
+(10- and 12-table halls redraw identically; 8-table and no-clearing
+halls do NOT gain a clearing); verified in a live browser check
+(10 round tables + clearing → Reset → still 8 stored tables and the
+dance floor present before and after).
+
+**(e) generalLinkOpens counts page loads (Worker C):** both branches
+of the either/or — the beacon is now actually wired
+(`GeneralLinkForm.tsx` fires one fire-and-forget POST on mount), the
+route (`src/app/api/invite/general/[eventId]/open/route.ts`, new)
+counts per-browser via a `gl_seen_<eventId>` cookie (repeat opens
+from the same browser do not count), the count is surfaced in
+`dashboard/LinksPanel.tsx` with honest copy (EN+AR), and
+`eventVersion` includes the count so the dashboard reloads live.
+New `tests/general-link-opens.test.ts` (5 route-level tests);
+verified live: browser 1 first open → 1, same browser reload →
+still 1, browser 2 → 2; dashboard copy: "One count per browser —
+the same browser reopening the link does not count again. Browsers,
+not people."
+
+**(f) guest-3d @390 dark "Failed to load resource" (Worker C) —
+NOT reproduced, NO fix claimed:** it appeared exactly once (the
+first full dark harness run in the v2.11 verification). After that
+it never recurred: 4 focused walks with per-phase URL-level request
+logging, a full dark harness re-run, a full light harness, a full
+dark harness, and a focused 3D walk on a controlled server — all
+CLEAN, no failed requests, no ≥400, no console/page errors; the
+coordinator's own light + dark harness runs also passed with zero
+console errors. The harness records only the error message, never
+the failing URL, so the single occurrence left no resource to fix.
+Recommendation: treat as a flake watch, not a fix — if it recurs,
+the harness should log the failing URL.
+
+**Migration 007 duplicate-`is_vip` test failure (parent follow-up,
+Worker C):** `tests/settings.test.ts` "v1.2 column migration" failed
+because the pre-v1.2 fixture drops `schema_migrations` and recreates
+only events/venues old-style, while the guests table already had
+`is_vip` from setup — so the runner re-applied 007 on a table that
+already had the column. The migration itself was already correct
+(baseline 000 has no `is_vip`; `POST_BASELINE_COLUMNS` is
+existence-guarded; migrations run once per transaction). Fix: the
+fixture now also drops `is_vip` from guests, because a real pre-v1.2
+DB has no `is_vip`. `tests/settings.test.ts` +
+`tests/rate-limit-v28.test.ts` green together (21/21).
+
+**Migration 008 orphan cleanup (parent follow-up, Worker C):**
+Worker D's auth probe left one orphan on live — event
+`11d815be-cf8a-4ab5-89a8-b87a47168cac` ("W4D Deputy Re-probe",
+0 guests, no owner; claim step missed, host secret never persisted,
+unrecoverable via the API). `migrations/008-orphan-w4d-deputy-reprobe.sql`
+mirrors 005 exactly (tombstones first, then check-ins → bookings →
+guests → seats → tables → rules → hold requests → resends → event,
+by exact id); tests in `tests/migrations.test.ts` (pg-mem + SQLite,
+19/19; `listMigrationFiles` now asserts 007 and 008). 006 stays
+reserved for the `rate_limit_hits` drop. Fresh `db:migrate` applies
+`000, 001, 002, 003, 004, 005, 007, 008`. Live 410 proof awaits the
+deploy (coordinator to verify after push).
+
+**Auth UI — two small bugs fixed (Worker D):** the sessions list
+never showed last-seen time (the panel's own comment promises it,
+the API returns `lastSeenAt`, the UI rendered only the label) — each
+row now shows e.g. "Last seen Thursday, December 3, 2026 · 03:33 PM"
+(localised); and the reset-code copy button said "Copy link" while
+it copies a code — now "Copy code" / "نسخ الرمز" (new `copyCode` /
+`accountLastSeen` keys in `src/lib/i18n.ts`). New
+`tests/account-panel-copy.test.ts` (2 tests). The full auth flow was
+verified LIVE end to end (register → login → claim → secret link
+still 200 after claim → sessions 2→3 → revoke → revoked session
+`/me` signedIn:false → reset code single-use → deputy named →
+deputy revoked and re-proven on the response body). No API changes.
+
+### What was improved (measured, not claimed)
+
+**Bundle / SSR + performance (Worker D, production build, headless
+Chromium, fresh browser per route, `transferSize` sums — same method
+as `scripts/verify-screens.ts`; no Lighthouse run, no Lighthouse
+scores claimed):** First Load JS shared 103 kB; `/` 147,
+`/events/[id]` 200–201, `/events/[id]/settings` 199,
+`/events/new` 182–183, `/invite/[token]` 174–175,
+`/events/[id]/guests` 167, `/checkin` 148, `/door` 149–150,
+`/invite/general/[eventId]` 150, `/duplicate` 144–145 kB.
+Total first-load transfer (JS+CSS+fonts+HTML+API, cold): home
+241–242 kB EN / 357 kB AR; dashboard 296–375 kB EN / 509 kB AR.
+The R3F/three lazy chunk (~242 kB: three ~88 + drei ~102 + fiber
+~52 kB gzip) appears in NO page's first-load manifest and 0 were
+fetched in all 18 first-load measurements; the `xlsx` chunk
+(~139 kB gzip) is also lazy. On demand it works (3D hall renders
+on tap, zero page errors). Fonts are all `font-display: swap`,
+unicode-range subsets, nothing render-blocking; the AR-vs-EN gap
+is almost entirely fonts (Amiri arabic 700 alone is 98 kB). Growth
+vs v1.3 is feature-driven (rules engine, control dial, door tool,
+AccountPanel, deputy, audit) — no accidental heavy import found,
+so **no bundle changes were made**. Live cold-start curl samples
+(not a benchmark): home TTFB 1.70 s, then 3.70 / 1.16 / 1.30 s;
+dashboard demo 0.81 s; check-in 1.06 s. Coordinator's own harness
+perf (production, scratch DB): home 243 kB, dashboard 196 kB,
+guest-card-ar 211 kB; dashboard-ar 512 kB @1280 / 594 kB @390.
+
+### Verification (coordinator, independent — before push)
+
+- Full suite **743/743 (75 files)** — re-run by the coordinator on
+  the final tree after the version renumber and the og-seal
+  build-time files landed.
+- `npx tsc --noEmit` clean; `npm run build` green in the shared
+  tree (First Load JS unchanged).
+- Concurrency **24 attempts → exactly 1 winner, 1 booking, PASS**.
+- `verify:screens -- --guest` light AND dark **PASS** (production
+  build, scratch DB, EN+AR, 1280+390) — no overlapping tables, no
+  overflow, no console errors. Screenshots read by eye by the
+  coordinator: dashboard @390 (deputy placeholder in full, hall map
+  clean), guest-3d @390 dark (isometric hall renders clean).
+- Live verification (deployment READY, home/door/events, orphan
+  410, og-seal 200, live regression of the touched flows) happens
+  after the push and is recorded in the coordinator-verification
+  addendum below.
+
+### Incidents during the wave (recorded, not hidden)
+
+- **Shared `/tmp` is a 512M tmpfs and parallel vitest runs filled
+  it** with `seat-test-*` / `seat-mig-*` / `seat-backup-*` scratch
+  dirs — the coordinator's mid-wave suite run failed 28 suites at
+  setup with `ENOSPC` / "database or disk is full" (444 tests
+  passed, zero test failures). Cleaned (`/tmp` back to ~499M free);
+  the rate-limit test's earlier disk-full failure was the same
+  environmental cause, green on re-run.
+- **Worker D's probe scripts briefly broke builds:** `next build`
+  type-checks `scripts/`; D's `w4d-dbg.ts` / `w4d-perf-probe.ts`
+  had TS errors and landed mid-build. All `w4d-*` files removed
+  from the tree the same day; the coordinator confirmed none
+  remain.
+- **Possible `pkill` collateral (~15:30):** D ran `pkill -f "next
+  start"` intending only its own `:3101` server; a sibling server
+  on `:3100` stopped too. Worker B's evidence folder held finished
+  screenshots and B reported completion with them — no work lost.
+  (The coordinator hit the same trap once: `pkill -f "next start"`
+  matched its own shell and killed it; kill by PID from then on.)
+- **Worker C's port-3000 mix-up:** C's first scratch server never
+  started (`EADDRINUSE`) — port 3000 was already held by an
+  unknown server — and early dark runs talked to it. C re-did ALL
+  browser verification on a controlled `:3100` server; the
+  `verify/w3-dark/` and `verify/w3-dark2/` runs are not relied on.
+- **Version-number collision:** Worker C's comments said "v2.11.3
+  (Wave 3)" while the vision fix already shipped as v2.11.3 — the
+  coordinator renumbered all 19 occurrences to v2.12 with a
+  mechanical sed (comments only).
+
+### What was NOT done (recorded, not silently dropped)
+
+- **(f) 3D console error:** no fix — never reproduced; flake watch
+  (see above).
+- **`LinksPanel` `waitingCount` is always 0 in practice** (found by
+  Worker B, left as-is — verbatim move, no scope expansion): it
+  filters `status === "PENDING_APPROVAL"`, but no code path in
+  `src/` ever writes that status (general guests are stored
+  `INVITED` + `approved=0`; the live count is `stats.pendingApproval`
+  from `approved=0`). Follow-up: derive it from `approved=0` like
+  the stats do.
+- **Poll re-render can detach a button mid-tap** (Workers A + B,
+  pre-existing): the 3s full-reload poll replaces the button node
+  under the cursor on a churning hall; a human re-taps. Polish-round
+  candidate (stable keys / targeted refresh), not a Wave 3 fix.
+- **Performance recommendations, recorded only:** i18n chunk `3836`
+  (36 kB gzip, both languages) ships in every page's first load —
+  a per-language split would save ~18 kB per first visit (needs an
+  i18n restructure, not attempted); sessions list shows the raw
+  ~120-char User-Agent string as the device name (prettify or let
+  hosts name devices — polish-round decision); unused deps
+  `@fontsource/jost` + `pinyon-script` (imported nowhere, not in the
+  bundle); AR downloads Montserrat latin 600 (19 kB) because
+  `.eyebrow` names Montserrat first even in RTL (Cairo-first in RTL
+  is a design call for the polish round).
+- **Everything in the standing out-of-scope list** (film and
+  marketing; pricing/business; automatic sending; payments; rooms;
+  drag/stage; realtime — 3s polling stands; subscriptions; music;
+  template library; post-event value; vision live proof is done —
+  v2.11.3; real-camera QR / real phone / live 3D render — only
+  Shady's phone; Sentry unwired, built-in logging only;
+  `rate_limit_hits` drop as migration 006, later; resend per-event
+  scoping). **Final polish round:** Shady (2026-12-03 16:29 EET)
+  will do a finishing round (التنفيشة الأخيرة) AFTER this wave —
+  removing and adjusting things then; nothing was polished now.
+
+### Still waiting on Shady (important only)
+
+- Door PIN change (old 1234 was publicly visible — still unknown
+  whether changed; he confirmed 2026-12-03 16:50 EET he has NOT
+  changed it). Invitek is DROPPED ("انساها خلاص") — removed from
+  all open-decision lists. Pricing/business and film/marketing are
+  deferred to the very end, after the software is finished and
+  verified.

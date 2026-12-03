@@ -214,6 +214,15 @@ export default function LinksPanel({
               {dict.manageGuests}
             </Link>
           </p>
+          {/* v2.12 (Wave 3, Worker C): the open count, honestly —
+              one count per browser, not per person (see the beacon
+              route). It lives here, next to the link it counts. */}
+          <p className="text-sm">
+            <span className="font-semibold">
+              {dict.generalLinkOpens.replace("{n}", String(event.generalLinkOpens))}
+            </span>
+            <span className="opacity-70"> — {dict.generalLinkOpensWhat}</span>
+          </p>
         </div>
       )}
     </section>

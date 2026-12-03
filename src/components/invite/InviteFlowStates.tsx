@@ -1,0 +1,122 @@
+"use client";
+
+/**
+ * Guest journey — the early-return screens (Wave 3 split).
+ *
+ * The five screens InviteFlow.tsx used to return before the main
+ * journey renders, moved out word for word: the host deleted the
+ * event, a wrong/revoked link, the host removed this guest, a load
+ * error, and the loading skeleton (shaped like the invitation — the
+ * guest never sees a blank page while their link loads). No behaviour
+ * change, no copy change.
+ */
+import { useLang, LanguageToggle } from "@/components/LanguageProvider";
+import { ThemeToggle, Skeleton } from "@/components/ui";
+import ResendLink from "../ResendLink";
+
+function Toggles() {
+  return (
+    <div className="flex justify-end">
+      <div className="flex items-center gap-2">
+        <ThemeToggle />
+        <LanguageToggle />
+      </div>
+    </div>
+  );
+}
+
+/** v2.4 (item 5): the host deleted this event. Plain language, in
+ *  the guest's language, with the event name when known — never
+ *  "An error occurred". */
+export function DeletedInviteScreen({ eventName }: { eventName: string }) {
+  const { dict } = useLang();
+  return (
+    <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
+      <Toggles />
+      <p className="font-serif mt-10 text-3xl font-semibold">
+        {dict.eventDeletedTitle}
+      </p>
+      {eventName && (
+        <p className="mt-4 text-sm opacity-80">
+          {dict.eventDeletedWhy.replace("{name}", eventName)}
+        </p>
+      )}
+    </main>
+  );
+}
+
+/** v2.5 (B): a wrong invite link / nonexistent event — its own
+ *  screen, not the generic error. "The link may be mistyped,
+ *  revoked by the host, or expired." */
+export function InvalidLinkScreen() {
+  const { dict } = useLang();
+  return (
+    <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
+      <Toggles />
+      <p className="font-serif mt-10 text-3xl font-semibold">
+        {dict.invalidLinkTitle}
+      </p>
+      <p className="mt-4 text-sm opacity-80">{dict.invalidLinkWhy}</p>
+      <p className="mt-2 text-sm opacity-80">{dict.invalidLinkNext}</p>
+      <div className="mx-auto mt-8 max-w-md text-start">
+        <ResendLink />
+      </div>
+    </main>
+  );
+}
+
+/** v2.5 (B): the host removed this guest. Plain language, in the
+ *  guest's language, with the guest + event names when known —
+ *  never "Something went wrong". */
+export function RemovedInviteScreen({
+  eventName,
+  guestName,
+}: {
+  eventName: string;
+  guestName: string;
+}) {
+  const { dict } = useLang();
+  return (
+    <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
+      <Toggles />
+      <p className="font-serif mt-10 text-3xl font-semibold">
+        {dict.guestRemovedTitle}
+      </p>
+      {eventName && guestName && (
+        <p className="mt-4 text-sm opacity-80">
+          {dict.guestRemovedWhy
+            .replace("{guest}", guestName)
+            .replace("{event}", eventName)}
+        </p>
+      )}
+    </main>
+  );
+}
+
+export function InviteErrorScreen({ error }: { error: string }) {
+  return (
+    <main className="mx-auto max-w-xl px-4 pt-16 text-center">
+      <p className="font-semibold">{error}</p>
+    </main>
+  );
+}
+
+/** Skeleton, shaped like the invitation (seal + script name + CTA). */
+export function InviteLoadingSkeleton() {
+  return (
+    <main className="mx-auto max-w-xl px-4 pb-16 pt-6" aria-busy="true">
+      <div className="flex justify-end gap-2">
+        <Skeleton className="h-7 w-7 rounded-full" />
+        <Skeleton className="h-7 w-20 rounded-full" />
+      </div>
+      <div className="mt-4 flex flex-col items-center">
+        <Skeleton className="h-20 w-20 rounded-full" />
+        <Skeleton className="mt-6 h-3 w-40 rounded-full" />
+        <Skeleton className="mt-4 h-14 w-72 rounded-2xl" />
+        <Skeleton className="mt-6 h-8 w-48 rounded-2xl" />
+        <Skeleton className="mt-4 h-4 w-64 rounded-2xl" />
+        <Skeleton className="mt-8 h-14 w-full rounded-full" />
+      </div>
+    </main>
+  );
+}
