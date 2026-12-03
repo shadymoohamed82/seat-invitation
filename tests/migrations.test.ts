@@ -16,8 +16,8 @@
  *
  * The parallel rate-limit agent owns migrations/002-*.sql and the
  * 004 hotfix owns migrations/004-*.sql: these tests never assume
- * which numbered files exist beyond 000, 002, 003 and 004 (they copy
- * files into temp dirs when they need a controlled set).
+ * which numbered files exist beyond 000, 001, 002, 003, 004 and 005
+ * (they copy files into temp dirs when they need a controlled set).
  */
 import { createRequire } from "node:module";
 import { describe, expect, it, afterEach } from "vitest";
@@ -551,6 +551,58 @@ describe("migrations: Postgres path (pg-mem)", () => {
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("003");
     // 001 is host accounts (Phase 3) — shipped in this round.
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("001");
+    // 005 is the v2.11 live-proof orphan cleanup — one exact id.
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("005");
+  });
+});
+
+describe("migrations: 005 orphan v211 live proof", () => {
+  // One orphaned scratch event from the v2.11 live-auth verification
+  // (round 1 claim used the wrong body field, so the event was never
+  // owned and its host secret was lost — unrecoverable via the API).
+  // 005 deletes it by exact id, tombstone-first, demo untouched.
+  const ORPHAN_ID = "15f84e25-74a2-45b8-a4f9-9f12524316ff";
+
+  it("005 deletes the orphan by exact id and tombstones it (Postgres / pg-mem)", async () => {
+    const db = await createPgMemAdapter();
+    await __setDbForTests(db);
+    await ensureVenues();
+    await ensureDemoSeeded();
+    const orphan = await createEvent({ id: ORPHAN_ID, name: "V211 Live Proof 1796305765034", date: "2027-06-25T19:00", venueId: "grand-hall" });
+    // 005 is already recorded: drop its record and re-apply it alone
+    // from a directory holding only 005, to exercise its SQL on pg.
+    await db.exec(`DELETE FROM schema_migrations WHERE version = '005'`);
+    const only005 = tempMigrationsDir(["005-orphan-v211-live-proof.sql"]);
+    const report = await applyMigrations(db, { migrationsDir: only005 });
+    expect(report.applied).toEqual(["005"]);
+    expect(await getEvent(orphan.id)).toBeUndefined();
+    expect(await getEvent(DEMO_EVENT_ID)).toBeTruthy();
+    expect(
+      row<{ event_id: string }>(
+        await db.prepare(`SELECT event_id FROM deleted_events WHERE event_id = ?`).get(orphan.id),
+      ),
+    ).toBeTruthy();
+  });
+
+  it("005 deletes the orphan by exact id and tombstones it (SQLite)", async () => {
+    const file = tempFile("005-sqlite");
+    await switchDb(file);
+    await migrateDatabase();
+    await ensureVenues();
+    await ensureDemoSeeded();
+    const orphan = await createEvent({ id: ORPHAN_ID, name: "V211 Live Proof 1796305765034", date: "2027-06-25T19:00", venueId: "grand-hall" });
+    await (await getDb()).exec(`DELETE FROM schema_migrations WHERE version = '005'`);
+    const only005 = tempMigrationsDir(["005-orphan-v211-live-proof.sql"]);
+    const report = await applyMigrations(await openDb(), { migrationsDir: only005 });
+    expect(report.applied).toEqual(["005"]);
+    expect(await getEvent(orphan.id)).toBeUndefined();
+    expect(await getEvent(DEMO_EVENT_ID)).toBeTruthy();
+    const db = await getDb();
+    expect(
+      row<{ event_id: string }>(
+        await db.prepare(`SELECT event_id FROM deleted_events WHERE event_id = ?`).get(orphan.id),
+      ),
+    ).toBeTruthy();
   });
 });
 
