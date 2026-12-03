@@ -189,6 +189,21 @@ function fixtureText(): string {
   );
 }
 
+/**
+ * SQLite's `ALTER TABLE ... RENAME TO` rewrites the stored CREATE
+ * TABLE text with the new name DOUBLE-QUOTED (`CREATE TABLE
+ * "bookings" (...)`), and rewrites any FK in another table that
+ * pointed at the renamed table the same way (bookings' references
+ * to seats read `REFERENCES "seats"(id)`). That is a storage
+ * artefact of the rename, not a schema difference: the columns,
+ * types, constraints and indexes are identical, as the columns /
+ * indexes comparisons below prove. Strip the quotes before
+ * comparing stored SQL for 010-rebuilt tables.
+ */
+function dequoteSql(sql: string | undefined): string | undefined {
+  return sql?.replace(/"([A-Za-z_][A-Za-z0-9_]*)"/g, "$1");
+}
+
 describe("migrations: fresh install (SQLite)", () => {
   it("produces a schema identical to the old first-open code (v2.8)", async () => {
     const file = tempFile("fresh");
@@ -223,18 +238,45 @@ describe("migrations: fresh install (SQLite)", () => {
         );
         continue;
       }
+      // 010 rebuilds six tables (same columns, plus the composite
+      // FKs — and bookings.event_id). The stored SQL is the fixture
+      // SQL with those fragments appended before the closing paren,
+      // in exactly the order migration 010 writes them.
+      const rebuilt010: Record<string, string> = {
+        "table seats":
+          ",\n  UNIQUE (id, event_id),\n  FOREIGN KEY (table_id, event_id) REFERENCES tables (id, event_id) ON DELETE CASCADE\n)",
+        "table bookings":
+          ",\n  event_id TEXT,\n  FOREIGN KEY (guest_id, event_id) REFERENCES guests (id, event_id) ON DELETE CASCADE,\n  FOREIGN KEY (seat_id, event_id) REFERENCES seats (id, event_id)\n)",
+        "table keep_apart":
+          ",\n  FOREIGN KEY (guest_a_id, event_id) REFERENCES guests (id, event_id) ON DELETE CASCADE,\n  FOREIGN KEY (guest_b_id, event_id) REFERENCES guests (id, event_id) ON DELETE CASCADE\n)",
+        "table seating_rules":
+          ",\n  FOREIGN KEY (guest_a_id, event_id) REFERENCES guests (id, event_id) ON DELETE CASCADE,\n  FOREIGN KEY (guest_b_id, event_id) REFERENCES guests (id, event_id) ON DELETE CASCADE\n)",
+        "table guest_link_resends":
+          ",\n  FOREIGN KEY (guest_id, event_id) REFERENCES guests (id, event_id) ON DELETE CASCADE\n)",
+        "table seat_hold_requests":
+          ",\n  FOREIGN KEY (guest_id, event_id) REFERENCES guests (id, event_id) ON DELETE CASCADE,\n  FOREIGN KEY (seat_id, event_id) REFERENCES seats (id, event_id) ON DELETE CASCADE\n)",
+      };
+      if (key in rebuilt010) {
+        expect(dequoteSql(actual.objects.get(key)), `stored SQL differs for ${key}`).toBe(
+          sql.replace(/\n\)$/, rebuilt010[key]),
+        );
+        continue;
+      }
       expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(sql);
     }
     // No extra baseline tables (schema_migrations is runner infra;
     // rate_limit_counters belongs to the parallel 002 agent;
-    // host_accounts / host_sessions + their index belong to 001).
+    // host_accounts / host_sessions + their index belong to 001;
+    // uq_guests_id_event / uq_tables_id_event belong to 010).
     for (const key of actual.objects.keys()) {
       if (
         key === "table schema_migrations" ||
         key === "table rate_limit_counters" ||
         key === "table host_accounts" ||
         key === "table host_sessions" ||
-        key === "index idx_host_sessions_account"
+        key === "index idx_host_sessions_account" ||
+        key === "index uq_guests_id_event" ||
+        key === "index uq_tables_id_event"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -242,6 +284,8 @@ describe("migrations: fresh install (SQLite)", () => {
     // Columns: exact order, type, NOT NULL, default, PK. The 001
     // column is appended to events (ALTER order) — the fixture line
     // plus that one column. Same for the 007 column on guests.
+    // 010 appends event_id to bookings (its rebuild adds the column
+    // last, after created_at).
     for (const [table, line] of expected.columns) {
       if (table === "events") {
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
@@ -252,6 +296,12 @@ describe("migrations: fresh install (SQLite)", () => {
       if (table === "guests") {
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
           line + ' | is_vip INTEGER NOT NULL DEFAULT "0"',
+        );
+        continue;
+      }
+      if (table === "bookings") {
+        expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
+          line + " | event_id TEXT",
         );
         continue;
       }
@@ -374,7 +424,26 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           key === "table rate_limit_counters" ||
           key === "table host_accounts" ||
           key === "table host_sessions" ||
-          key === "index idx_host_sessions_account"
+          key === "index idx_host_sessions_account" ||
+          key === "index uq_guests_id_event" ||
+          key === "index uq_tables_id_event"
+        ) {
+          parsed.objects.delete(key);
+        }
+        // 010 rebuilds six tables (same columns, plus composite
+        // FKs — and bookings.event_id). Their stored CREATE text is
+        // therefore different before/after by design; the columns
+        // and indexes below still compare exactly, and the rebuilt
+        // definitions themselves are proved by the dedicated 010
+        // tests (tests/cross-event-fk.test.ts), not by this
+        // zero-DDL-for-the-baseline comparison.
+        if (
+          key === "table seats" ||
+          key === "table bookings" ||
+          key === "table keep_apart" ||
+          key === "table seating_rules" ||
+          key === "table guest_link_resends" ||
+          key === "table seat_hold_requests"
         ) {
           parsed.objects.delete(key);
         }
@@ -402,7 +471,13 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name.startsWith("sqlite_autoindex_schema_migrations") ||
           name.startsWith("sqlite_autoindex_host_accounts") ||
           name.startsWith("sqlite_autoindex_host_sessions") ||
-          name === "idx_host_sessions_account"
+          name === "idx_host_sessions_account" ||
+          // 010's new indexes (see the objects deletions above):
+          // the two named UNIQUE (id, event_id) targets, and the
+          // autoindex for seats' UNIQUE (id, event_id) constraint.
+          name === "uq_guests_id_event" ||
+          name === "uq_tables_id_event" ||
+          name === "sqlite_autoindex_seats_2"
         ) {
           parsed.indexes.delete(name);
         }
@@ -420,6 +495,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       const guestsLine = parsed.columns.get("guests");
       if (guestsLine) {
         parsed.columns.set("guests", guestsLine.replace(' | is_vip INTEGER NOT NULL DEFAULT "0"', ""));
+      }
+      // 010 appends event_id to the bookings columns line.
+      const bookingsLine = parsed.columns.get("bookings");
+      if (bookingsLine) {
+        parsed.columns.set("bookings", bookingsLine.replace(" | event_id TEXT", ""));
       }
       return JSON.stringify([...parsed.objects.entries(), ...parsed.columns.entries(), ...parsed.indexes.entries()]);
     };
@@ -521,6 +601,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
       events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id"],
       // 007 appends is_vip to guests.
       guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip"],
+      // 010 appends event_id to bookings.
+      bookings: [...BASELINE_TABLE_COLUMNS.bookings, "event_id"],
       host_accounts: ["id", "email", "password_hash", "reset_code_hash", "created_at"],
       host_sessions: [
         "id",
@@ -588,6 +670,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("008");
     // 009 is the Wave 3 coordinator's live-proof orphan cleanup — one exact id.
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("009");
+    // 010 is the Wave 5 cross-event FK constraints migration (Worker C).
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("010");
   });
 });
 
