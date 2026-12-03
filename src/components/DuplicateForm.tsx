@@ -21,7 +21,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
-import { getHostSecret, withHost } from "@/lib/host-client";
+import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { formatEventDateTime, venueLine } from "@/lib/i18n";
 import type { Venue } from "@/lib/types";
 import type { PublicEvent } from "@/lib/events";
@@ -93,7 +93,7 @@ export default function DuplicateForm({
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(withHost(`/api/events/${event.id}/duplicate`, event.id), {
+      const res = await hostFetch(`/api/events/${event.id}/duplicate`, event.id, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim(), date, withGuests }),

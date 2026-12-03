@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import HostGate from "@/components/dashboard/HostGate";
-import { getHostSecret, withHost } from "@/lib/host-client";
+import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { countSeats, guestStatusLabel, seatDisplayLabel, translateKnownMessage } from "@/lib/i18n";
 import { parseGuestListExcel, parseGuestListText, type ParsedGuestRow } from "@/lib/parse-guest-list";
 import type { Event, GuestView } from "@/lib/types";
@@ -43,7 +43,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(withHost(`/api/events/${eventId}`, eventId), {
+    const res = await hostFetch(`/api/events/${eventId}`, eventId, {
       cache: "no-store",
     });
     if (!res.ok) return;
@@ -133,7 +133,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}/guests`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}/guests`, eventId, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // v2.5 (A13): the phone column is no longer dropped — it feeds
@@ -158,7 +158,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
   }
 
   async function guestAction(guestId: string, action: string, extra?: Record<string, unknown>) {
-    await fetch(withHost(`/api/events/${eventId}/guests/${guestId}`, eventId), {
+    await hostFetch(`/api/events/${eventId}/guests/${guestId}`, eventId, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action, ...(extra ?? {}) }),
@@ -169,7 +169,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
   // v2.5 (A13): CSV export of the guest list / attendance, host-gated
   // (the page itself is host-only, and the route checks the secret).
   async function downloadCsv() {
-    const res = await fetch(withHost(`/api/events/${eventId}/export`, eventId), {
+    const res = await hostFetch(`/api/events/${eventId}/export`, eventId, {
       cache: "no-store",
     });
     if (!res.ok) return;

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getEvent } from "@/lib/events";
 import { listAudit } from "@/lib/audit";
-import { isHostRequest } from "@/lib/host-auth";
+import { authorizeEvent } from "@/lib/auth-middleware";
 import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
@@ -18,9 +18,10 @@ export async function GET(
   if (limited) return limited;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
-    if (!await isHostRequest(req, id)) {
-      return errorResponse("The audit history needs the host link.", 403);
-    }
+    // Host only (v2.11 matrix): a deputy could read the audit trail
+    // before this round; the matrix reserves it for the host.
+    const auth = await authorizeEvent(req, id, "viewAudit", { forbiddenMessage: "The audit history needs the host link." });
+    if (!auth.ok) return auth.response;
     return json({ audit: await listAudit(id) });
   } catch (err) {
     return handleError(err);

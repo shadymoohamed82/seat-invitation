@@ -24,7 +24,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { withHost } from "@/lib/host-client";
+import { withHost, hostFetch } from "@/lib/host-client"
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 
 export type SeatingRuleKind =
@@ -106,8 +106,8 @@ export default function SeatingRulesPanel({
     setLoading(true);
     setLoadError(false);
     try {
-      const res = await fetch(
-        withHost(`/api/events/${eventId}/seating-rules`, eventId),
+      const res = await hostFetch(
+        `/api/events/${eventId}/seating-rules`, eventId,
       );
       if (!res.ok) throw new Error("rules fetch failed");
       const data = (await res.json()) as {
@@ -124,7 +124,7 @@ export default function SeatingRulesPanel({
     // Largest table, for the must-together size check at add time.
     // A failed fetch only disables that one check — the panel still works.
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}`, eventId));
+      const res = await hostFetch(`/api/events/${eventId}`, eventId);
       if (res.ok) {
         const data = (await res.json()) as { tables?: TableWithSeats[] };
         const sizes = (data.tables ?? []).map((t) => t.seats.length);
@@ -405,8 +405,8 @@ export default function SeatingRulesPanel({
     let added = 0;
     let failed: string | null = null;
     for (const { aId, bId } of pairs) {
-      const res = await fetch(
-        withHost(`/api/events/${eventId}/seating-rules`, eventId),
+      const res = await hostFetch(
+        `/api/events/${eventId}/seating-rules`, eventId,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -459,11 +459,9 @@ export default function SeatingRulesPanel({
 
   async function removeRule(ruleId: string): Promise<void> {
     setRemoveError(null);
-    const res = await fetch(
-      withHost(
-        `/api/events/${eventId}/seating-rules?ruleId=${encodeURIComponent(ruleId)}`,
-        eventId,
-      ),
+    const res = await hostFetch(
+      `/api/events/${eventId}/seating-rules?ruleId=${encodeURIComponent(ruleId)}`,
+      eventId,
       { method: "DELETE" },
     );
     if (!res.ok) {

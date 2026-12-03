@@ -29,6 +29,7 @@ const event = (date: string): Event => ({
   approvalExpectation: null,
   generalLinkOpens: 0,
   autoApproveClean: false,
+  ownerAccountId: null,
 });
 
 const guest: Guest = {

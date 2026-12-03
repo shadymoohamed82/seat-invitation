@@ -3,6 +3,8 @@ import { z } from "zod";
 import { createEventWithHostSecret, listEvents, publicEvent } from "@/lib/events";
 import { createCustomVenue } from "@/lib/venues";
 import { hostLink } from "@/lib/host-auth";
+import { claimEvent } from "@/lib/host-accounts";
+import { requireAccount } from "@/lib/auth-middleware";
 import { eventDateSchema, futureEventDateSchema, idSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
@@ -71,6 +73,11 @@ const createSchema = z.object({
   linkMode: z.enum(["private", "general"]).optional(),
   // v2.8 Wave 2 — control dial at creation (§c.1).
   pickMode: z.enum(["instant", "approval"]).optional(),
+  // v2.11 (Phase 3): save the new event to the signed-in host's
+  // account at creation (the "save to my account" checkbox). The
+  // account is never required — without it, creation works exactly
+  // as before, secret-link-first.
+  saveToAccount: z.boolean().optional(),
   mealOptions: z.array(mealOptionSchema).min(1).max(8).optional(),
   // Arabic meal names, same order as mealOptions ("" = not set).
   mealOptionsAr: mealOptionsArSchema.optional(),
@@ -102,6 +109,15 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   const body = await parseBody(req, createSchema);
   if (!body.ok) return body.response;
+  // Saving to an account needs the account first (and the CSRF
+  // token, since it is a cookie-auth mutation) — checked BEFORE
+  // creating anything, so a failed save never leaves an orphan event.
+  let saveAccount: { id: string } | null = null;
+  if (body.data.saveToAccount) {
+    const auth = await requireAccount(req, { mutating: true });
+    if (!auth.ok) return auth.response;
+    saveAccount = auth.account;
+  }
   try {
     let venueId = body.data.venueId;
     if (body.data.customVenue) {
@@ -125,12 +141,24 @@ export async function POST(req: NextRequest) {
       inviteText: body.data.inviteText,
       numbersDeadline: body.data.numbersDeadline ?? null,
     });
+    // v2.11: the event was just created, so its owner is NULL and
+    // the claim always wins — but the outcome is still checked,
+    // because a silent failure here would strand the event outside
+    // the account the host asked for.
+    let claimed = false;
+    if (saveAccount) {
+      const result = await claimEvent(event.id, saveAccount.id);
+      claimed = result.outcome === "claimed" || result.outcome === "already_mine";
+      if (!claimed) {
+        return errorResponse("The event was created but could not be saved to your account — it is still yours through the host link below.", 500, "INTERNAL_ERROR");
+      }
+    }
     // The host secret is returned ONCE, with the event. The host must
     // save the link now — only its hash is stored (see host-auth.ts).
     // v2.6 (P0-1): the recovery code rides with it, also shown once —
     // it is the host's way back in when the link is lost.
     return json(
-      { event: publicEvent(event), hostSecret, recoveryCode, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
+      { event: publicEvent(event), hostSecret, recoveryCode, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret), claimed },
       201,
     );
   } catch (err) {

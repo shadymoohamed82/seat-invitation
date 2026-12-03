@@ -15,7 +15,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { withHost } from "@/lib/host-client";
+import { hostFetch } from "@/lib/host-client";
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { Suggestion } from "./SuggestionsSection";
 
@@ -74,11 +74,9 @@ export default function BulkSeating({
   useEffect(() => {
     if (!resolvedEventId) return;
     let cancelled = false;
-    void fetch(
-      withHost(
-        `/api/events/${resolvedEventId}/seating-rules`,
-        resolvedEventId,
-      ),
+    void hostFetch(
+      `/api/events/${resolvedEventId}/seating-rules`,
+      resolvedEventId,
     )
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { rules?: BulkRuleView[] } | null) => {

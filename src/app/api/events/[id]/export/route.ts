@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { buildGuestCsv, getEvent } from "@/lib/events";
-import { isHostRequest } from "@/lib/host-auth";
 import { checkRateLimit, errorResponse, handleError } from "@/lib/api";
+import { authorizeEvent } from "@/lib/auth-middleware";
 
 /**
  * Guest list / attendance export (v2.5, A13): a CSV the host can open
@@ -19,12 +19,8 @@ export async function GET(
   try {
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
-    if (!await isHostRequest(req, id)) {
-      return errorResponse(
-        "Exporting the guest list needs the host link — open the dashboard from your host link and try again.",
-        403,
-      );
-    }
+    const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "Exporting the guest list needs the host link — open the dashboard from your host link and try again." });
+    if (!auth.ok) return auth.response;
     const csv = await buildGuestCsv(id);
     const safeName = event.name.replace(/[^A-Za-z0-9-_]+/g, "-").slice(0, 60) || "guests";
     return new Response(csv, {

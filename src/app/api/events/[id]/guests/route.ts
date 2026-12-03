@@ -3,8 +3,8 @@ import { z } from "zod";
 import { saveGuests } from "@/lib/guests";
 import { cleanText, nameSchema, sanitizeText } from "@/lib/sanitize";
 import { getEvent } from "@/lib/events";
-import { isHostRequest } from "@/lib/host-auth";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { authorizeEvent } from "@/lib/auth-middleware";
 
 // Rows arrive raw (the host may have pasted anything). Each row is
 // validated on its own: valid rows save, invalid rows are reported back
@@ -34,12 +34,8 @@ export async function POST(
   const body = await parseBody(req, importSchema);
   if (!body.ok) return body.response;
   // Importing guests is a host action: no valid host secret, no import.
-  if (!await isHostRequest(req, id)) {
-    return errorResponse(
-      "Importing guests needs the host link — open the dashboard from your host link and try again.",
-      403,
-    );
-  }
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Importing guests needs the host link — open the dashboard from your host link and try again." });
+  if (!auth.ok) return auth.response;
   try {
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);

@@ -23,7 +23,7 @@ import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { SeatMap } from "@/components/SeatMap";
 import { ThemeToggle, ErrorNotice, Skeleton, SansDigits } from "@/components/ui";
-import { getHostSecret, withHost } from "@/lib/host-client";
+import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { effectiveTheme } from "@/lib/types";
 import { demoEventName, formatEventDateTime, venueLine, venueName } from "@/lib/i18n";
 import type { Event, GuestView, SeatView, TableWithSeats, Venue } from "@/lib/types";
@@ -36,6 +36,7 @@ import SuggestionsSection, { type Suggestion } from "./dashboard/SuggestionsSect
 import SwapSection from "./dashboard/SwapSection";
 import NonResponders from "./dashboard/NonResponders";
 import HostAccessPanel from "./dashboard/HostAccessPanel";
+import AccountPanel from "./AccountPanel";
 import NeedsYou from "./dashboard/NeedsYou";
 import AccessRequests from "./dashboard/AccessRequests";
 import BulkSeating from "./dashboard/BulkSeating";
@@ -107,7 +108,7 @@ export default function Dashboard({
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}`, eventId, {
         cache: "no-store",
       });
       if (!res.ok) {
@@ -181,14 +182,14 @@ export default function Dashboard({
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
 
   async function refreshSuggestions() {
-    const res = await fetch(withHost(`/api/events/${eventId}/seating`, eventId));
+    const res = await hostFetch(`/api/events/${eventId}/seating`, eventId);
     if (res.ok) setSuggestions((await res.json()).suggestions);
   }
 
   async function patchSettings(patch: Partial<Event>) {
     setBusy(true);
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}`, eventId, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(patch),
@@ -204,7 +205,7 @@ export default function Dashboard({
   }
 
   async function guestAction(guestId: string, action: string) {
-    await fetch(withHost(`/api/events/${eventId}/guests/${guestId}`, eventId), {
+    await hostFetch(`/api/events/${eventId}/guests/${guestId}`, eventId, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action }),
@@ -226,7 +227,7 @@ export default function Dashboard({
     if (!assignGuestId || !selectedSeatId) return;
     setBusy(true);
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}/assign`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}/assign`, eventId, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guestId: assignGuestId, seatId: selectedSeatId }),
@@ -248,7 +249,7 @@ export default function Dashboard({
   // Returns false (and shows the reason) when the server refuses
   // — keep-apart, the accessible hold-back, a taken seat.
   async function assignOne(guestId: string, seatId: string): Promise<boolean> {
-    const res = await fetch(withHost(`/api/events/${eventId}/assign`, eventId), {
+    const res = await hostFetch(`/api/events/${eventId}/assign`, eventId, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ guestId, seatId }),
@@ -275,7 +276,7 @@ export default function Dashboard({
     for (const label of s.seatLabels) {
       const seat = table.seats.find((x) => x.label === label);
       if (!seat) continue;
-      await fetch(withHost(`/api/events/${eventId}/assign`, eventId), {
+      await hostFetch(`/api/events/${eventId}/assign`, eventId, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guestId: s.guestId, seatId: seat.id }),
@@ -289,7 +290,7 @@ export default function Dashboard({
     if (!swapA || !swapB || swapA === swapB) return;
     setBusy(true);
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}/seating`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}/seating`, eventId, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ guestAId: swapA, guestBId: swapB }),
@@ -623,6 +624,8 @@ export default function Dashboard({
         <PrintSection event={event} guests={guests} tables={tables} theme={theme} />
 
         <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={data.deputy?.name ?? null} />
+
+        <AccountPanel event={event} theme={theme} isDemo={isDemo} />
 
         <DoorSetupChecklist event={event} theme={theme} />
       </div>

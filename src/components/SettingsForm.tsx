@@ -17,7 +17,7 @@ import { useTheme } from "next-themes";
 import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
 import CustomVenueEditor from "@/components/CustomVenueEditor";
 import HostGate from "@/components/dashboard/HostGate";
-import { getHostSecret, withHost } from "@/lib/host-client";
+import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { tablesToSpec } from "@/lib/custom-venue";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { isDataPhoto } from "@/lib/photo-storage";
@@ -124,7 +124,7 @@ export default function SettingsForm({
   } | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(withHost(`/api/events/${eventId}`, eventId), {
+    const res = await hostFetch(`/api/events/${eventId}`, eventId, {
       cache: "no-store",
     });
     if (!res.ok) return;
@@ -160,7 +160,7 @@ export default function SettingsForm({
       guests.filter((g) => g.status === "CONFIRMED" || g.status === "ARRIVED").length,
     );
     try {
-      const q = await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+      const q = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
         cache: "no-store",
       });
       if (q.ok) {
@@ -203,7 +203,7 @@ export default function SettingsForm({
     setDeleting(true);
     setNotice(null);
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}`, eventId, {
         method: "DELETE",
       });
       // The response body is not shown: its error text is English, and
@@ -258,7 +258,7 @@ export default function SettingsForm({
         themeKey === "venue"
           ? null
           : (venues.find((v) => v.id === themeKey)?.theme ?? null);
-      const res = await fetch(withHost(`/api/events/${eventId}`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}`, eventId, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -335,24 +335,24 @@ export default function SettingsForm({
       if (originalPickMode === "approval" && pickMode === "instant" && pendingRequests > 0 && disposition) {
         const reason = dispositionMessage.trim() || null;
         if (disposition === "approve-clean") {
-          await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+          await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ bulk: "approve-clean" }),
           });
-          await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+          await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ bulk: "decline-all", reason }),
           });
         } else if (disposition === "approve-all") {
-          await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+          await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ bulk: "approve-all" }),
           });
         } else {
-          await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+          await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ bulk: "decline-all", reason }),
@@ -386,7 +386,7 @@ export default function SettingsForm({
     setVenueChanging(true);
     setNotice(null);
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}/venue-layout`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}/venue-layout`, eventId, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -425,7 +425,7 @@ export default function SettingsForm({
     setMapSaved(false);
     setNotice(null);
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}/venue-layout`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}/venue-layout`, eventId, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

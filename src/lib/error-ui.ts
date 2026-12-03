@@ -224,6 +224,37 @@ export function noticeForCode(
         reason: dict.invalidHostLinkWhy,
         action: dict.errForbiddenNext,
       };
+    // Host accounts (v2.11, Phase 3).
+    case "INVALID_CREDENTIALS":
+      return {
+        title: dict.accountWrong,
+        reason: dict.accountWrongWhy,
+        action: dict.accountForgot,
+      };
+    case "ACCOUNT_EXISTS":
+      return {
+        title: dict.accountExists,
+        reason: dict.accountExistsWhy,
+        action: dict.accountSignIn,
+      };
+    case "CSRF_FAILED":
+      return {
+        title: dict.csrfTitle,
+        reason: dict.csrfWhy,
+        action: dict.csrfNext,
+      };
+    case "ALREADY_CLAIMED":
+      return {
+        title: dict.accountClaimedByOther,
+        reason: dict.accountClaimedByOtherWhy,
+        action: dict.accountClaimedByOtherNext,
+      };
+    case "WRONG_RESET_CODE":
+      return {
+        title: dict.accountWrongReset,
+        reason: dict.accountWrongResetWhy,
+        action: dict.accountWrongResetNext,
+      };
     case "RULE_CONFLICT":
       return {
         title: dict.errRuleConflictTitle,

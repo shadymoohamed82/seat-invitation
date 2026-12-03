@@ -284,6 +284,18 @@ export const BASELINE_TABLE_COLUMNS: Record<string, string[]> = {
   seat_hold_requests: ["id", "event_id", "guest_id", "seat_id", "status", "created_at", "decided_at", "decision_reason"],
 };
 
+/**
+ * Columns added by migrations AFTER the v2.8 baseline (001 adds
+ * owner_account_id to events). verifyBaselineSchema asks "does this
+ * database hold the v2.8 baseline?" — a database that already ran a
+ * later migration still holds it, so those columns are not "extra"
+ * here. A column that is neither baseline nor post-baseline still
+ * fails the check (an unknown schema is not a v2.8 database).
+ */
+export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
+  events: ["owner_account_id"],
+};
+
 /** Does this database already hold the complete v2.8 baseline schema? */
 export async function verifyBaselineSchema(adapter: DbAdapter): Promise<{ ok: boolean; missing: string[] }> {
   const missing: string[] = [];
@@ -300,7 +312,8 @@ export async function verifyBaselineSchema(adapter: DbAdapter): Promise<{ ok: bo
     // the fresh-install byte-equivalence is proved separately by the
     // fixture test (tests/migrations.test.ts), not by this check.
     const absent = expected.filter((c) => !actual.includes(c));
-    const extra = actual.filter((c) => !expected.includes(c));
+    const allowedExtra = POST_BASELINE_COLUMNS[table] ?? [];
+    const extra = actual.filter((c) => !expected.includes(c) && !allowedExtra.includes(c));
     if (absent.length > 0 || extra.length > 0) {
       missing.push(
         `${table} (columns differ${absent.length ? `, missing: ${absent.join(", ")}` : ""}${extra.length ? `, extra: ${extra.join(", ")}` : ""})`,

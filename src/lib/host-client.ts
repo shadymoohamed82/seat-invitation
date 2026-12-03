@@ -65,6 +65,27 @@ export function clearHostSecret(eventId: string): void {
 }
 
 /**
+ * The CSRF token for cookie-auth mutations (v2.11, Phase 3): the
+ * `si_csrf` cookie is readable by the client on purpose (it is the
+ * double-submit half — the secret half lives in the httpOnly
+ * session cookie and in the database). A page that is NOT signed in
+ * has no such cookie, and the header is simply absent — the server
+ * only enforces it when the caller's only credential IS the session
+ * cookie, so secret-link calls never need it.
+ */
+export function getCsrfToken(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = /(?:^|; )si_csrf=([^;]*)/.exec(document.cookie);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+/** `{ "x-csrf-token": … }` when signed in, `{}` otherwise. */
+export function csrfHeaders(): Record<string, string> {
+  const token = getCsrfToken();
+  return token ? { "x-csrf-token": token } : {};
+}
+
+/**
  * Append the host secret to a host API URL. Returns the URL unchanged
  * when there is no secret — the server then answers 403, and the UI
  * shows the host gate instead of a silent failure.
@@ -74,4 +95,24 @@ export function withHost(url: string, eventId: string): string {
   if (!secret) return url;
   const sep = url.includes("?") ? "&" : "?";
   return `${url}${sep}host=${encodeURIComponent(secret)}`;
+}
+
+/**
+ * The host fetch (v2.11): `fetch(withHost(url, eventId), init)`
+ * plus the CSRF header when one exists. Every dashboard mutation
+ * goes through here so an account-only host (no secret link in the
+ * tab — they signed in instead) passes the server's CSRF check,
+ * while a secret-link host is unaffected (no cookie, no header,
+ * and the server does not enforce CSRF for secret callers).
+ * GETs pass through unchanged — the header is harmless on them.
+ */
+export function hostFetch(
+  url: string,
+  eventId: string,
+  init?: RequestInit,
+): Promise<Response> {
+  return fetch(withHost(url, eventId), {
+    ...init,
+    headers: { ...csrfHeaders(), ...(init?.headers ?? {}) },
+  });
 }

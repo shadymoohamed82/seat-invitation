@@ -5078,3 +5078,230 @@ rather than lingering as dead code.
   file is gone locally AND remotely; zero references remain (one
   doc comment in `db.ts`). The agent's "still exists on GitHub"
   caveat is closed; no Shady-side action needed for it.
+
+## v2.11 — Architecture round backend wave, Phase 3: host accounts + auth (3 December 2026)
+
+Host accounts, hand-rolled DB sessions per proposal 2 (option A),
+plus the per-account rate-limit keying deferred from the
+rate-limiting proposal. Accounts are OPTIONAL — nobody must
+register to run a dinner — and ADDITIVE: secret links, recovery
+codes and the deputy keep working after a claim; claiming never
+retires them. One deputy per event. Auto-approve-clean OFF.
+Password reset is the no-email bridge (documented as weaker —
+email verification/reset is impossible without automatic sending).
+
+### What changed
+
+- **Migration 001** (`migrations/001-host-accounts.sql`): new
+  `host_accounts` (id, email UNIQUE, password_hash,
+  reset_code_hash, created_at) and `host_sessions` (id,
+  account_id FK CASCADE, token_hash UNIQUE, csrf_hash,
+  expires_at, created_at, last_seen_at, device_label) +
+  index on account_id; `ALTER TABLE events ADD COLUMN
+  owner_account_id TEXT REFERENCES host_accounts(id)`. Additive
+  only. On SQLite the ALTER rewrites the stored CREATE text of
+  `events` (the column is appended to it) — proved by hand, and
+  the FK is real (`PRAGMA foreign_key_list` shows it); the
+  fresh-install fixture test now expects exactly that tail.
+  `verifyBaselineSchema` tolerates the post-baseline column, so a
+  DB that already ran 001 still "holds the baseline".
+- **Auth library** (`src/lib/host-accounts.ts`, new): scrypt
+  (`N=16384, r=8, p=1`, keylen 64, stored
+  `scrypt$v1$<N>$<r>$<p>$<salt hex>$<hash hex>`); opaque session
+  + CSRF tokens (only SHA-256 hashes stored); 30-day sessions,
+  sliding (extended only while < 7 days remain, so at most one
+  write per session per ~23 days); `last_seen_at` updated only
+  on extension. Cookies: `si_session` httpOnly + Secure
+  (production only) + SameSite=Lax, Path=/, Max-Age 30d;
+  `si_csrf` readable, same SameSite. Reset code: 12 chars from
+  the unambiguous alphabet (`XXXX-XXXX-XXXX`), shown ONCE at
+  registration, hash stored, single-use, using it revokes every
+  session; a signed-in host can mint a fresh code (old code dies
+  at once). Claim: proof first (secret OR recovery code, checked
+  by the route), then the atomic conditional UPDATE (`WHERE id=?
+  AND owner_account_id IS NULL`) is the race guard; demo can
+  never be claimed.
+- **RBAC matrix** (`src/lib/auth-middleware.ts`, new):
+  `resolveEventCaller` (demo → account owner → secret → deputy
+  → nobody), `EVENT_PERMISSIONS` (view/manage/settings: host +
+  deputy; deleteEvent/manageDeputy/regenerateSecret/viewAudit:
+  host only), `authorizeEvent` (403 FORBIDDEN / 403
+  CSRF_FAILED), `requireAccount` (401 / CSRF). CSRF is enforced
+  ONLY when the caller's sole credential is the session cookie
+  (`via === "account"` + mutating) — secret/deputy/demo callers
+  never need it, so every existing secret-link dashboard flow
+  works untouched. Two deliberate tightenings vs the old
+  `isHostRequest` behaviour: a deputy could previously delete
+  events and read the audit trail — now host-only. Door PIN
+  change inside settings PATCH is host-only even for deputies.
+- **Per-account rate-limit keying** (`src/lib/api.ts`):
+  `checkRateLimit` resolves `accountIdFromCookie` (one indexed
+  SELECT, no writes, best-effort, falls back to IP on any
+  failure); when a valid session exists the key identity becomes
+  `account:<id>` instead of IP, for ALL presets. Login and
+  password-reset additionally have a per-email bucket
+  (`authEvent`, 5/min, keyed by SHA-256 of the normalised email
+  — the raw email never lands in `rate_limit_counters`).
+- **Routes** (all new): `POST /api/auth/register` (201 + reset
+  code once + cookies), `POST /api/auth/login` (per-IP auth
+  10/min + per-email authEvent 5/min, generic 401 — same null
+  for unknown email and wrong password), `POST /api/auth/logout`
+  (CSRF, revokes current session), `GET /api/auth/me` (never
+  401s), `POST /api/auth/reset` (per-email bucket, single-use),
+  `POST /api/auth/reset-code` (CSRF), `GET /api/auth/sessions`,
+  `DELETE /api/auth/sessions/[id]` (404 for another account's
+  session; clears cookies when revoking the current one).
+  `POST /api/events/[id]/claim` (CSRF, proof secret or recovery
+  code, 409 ALREADY_CLAIMED, demo 403). `POST /api/events`
+  accepts optional `saveToAccount: boolean` (account check runs
+  BEFORE creating anything; a claim failure after creation
+  returns 500 with a message saying the event still belongs to
+  the host via the host link).
+- **Route migration to `authorizeEvent`** (19 gates across 11
+  files; messages preserved): guests POST, guests/[guestId]
+  PATCH, assign POST/DELETE, seating GET(view)/POST,
+  venue-layout PATCH/POST, export GET(view), keep-apart
+  GET(view)/POST/DELETE, resends GET(view), seating-rules
+  GET(view)/POST/DELETE, approvals GET(view)/POST, duplicate
+  POST — all "manage" (mutating) except GETs ("view"). Plus by
+  hand: events/[id] GET (host flag via `resolveEventCaller`),
+  PATCH (settings + deputy doorPin ban + `auditActor`), DELETE
+  (deleteEvent, host-only); deputy GET/POST/DELETE
+  (manageDeputy); audit GET (viewAudit, host-only);
+  host-secret PUT (secret path via `verifyHostSecret` on
+  body-or-query current secret, else `authorizeEvent`
+  regenerateSecret + `regenerateHostSecretAsOwner`; POST
+  provision stays ungated legacy).
+- **Client**: `hostFetch(url, eventId, init?)` in
+  `host-client.ts` wraps `fetch(withHost(...))` and merges the
+  `x-csrf-token` header from the `si_csrf` cookie when present;
+  all 35 host-fetch sites converted (31 + 4 multi-line).
+  `AccountPanel.tsx` (new): sign-in/create/forgot forms, reset
+  code shown once with Copy + saved checkbox, claim block
+  (host secret from the tab or typed recovery code; hides on
+  demo; shows claimed / owned-by-other states), signed-in
+  devices list with per-device revoke, new-reset-code button.
+  Wired into `Dashboard.tsx` right after `HostAccessPanel`.
+  `NewEventForm.tsx`: fetches `/api/auth/me` on mount, shows
+  "Save this event to my account" (default checked) only when
+  signed in, sends `saveToAccount` + CSRF header on create.
+- **Errors + language**: new codes `ACCOUNT_EXISTS` 409,
+  `INVALID_CREDENTIALS` 401, `CSRF_FAILED` 403,
+  `ALREADY_CLAIMED` 409, `WRONG_RESET_CODE` 403,
+  `SESSION_NOT_FOUND` 404; every registry code maps to a
+  non-empty title + reason + action in EN + AR
+  (`noticeForCode` test pins this). ~35 new account keys in
+  both dictionaries, language-pure. Audit action
+  `event_claimed`. `Event.ownerAccountId: string | null`
+  (types + `mapEvent`, safe on 000-only DBs via `?? null`).
+- **CI fix (also in this round, pushed separately by the
+  coordinator as `10cc662f`)**: `scripts/backup.ts`,
+  `scripts/restore.ts`, `scripts/repair-layout.ts` had a
+  top-level await from the v2.10 async rewrite, which
+  esbuild/tsx rejects with the cjs output format — CI run #7
+  failed ONLY on the "Backup/restore smoke test" step. All
+  three are now wrapped in `async main()` with `.catch`. The
+  exact CI commands were reproduced locally (see verification)
+  and pass.
+- **No new libraries, no paid services.** The only new
+  dependencies are code: scrypt via `node:crypto`, Postgres
+  atomic counters (already there), the DB itself.
+
+### Verification (agent; coordinator verifies live independently)
+
+- `npm test` **683/683 (68 files)** — 651 baseline + 32 new:
+  `tests/host-accounts.test.ts` 12 (scrypt incl. malformed-hash
+  refusal, duplicate email case-insensitive, login same-null,
+  session hash-only storage / verify / expire-deletes-row /
+  sliding extension / revoke-all, reset-code single-use +
+  session revocation, claim outcomes + nothing retired),
+  `tests/auth-matrix.test.ts` 17 (route-level, real
+  `NextRequest` handlers: host-data visibility per caller,
+  PATCH settings incl. CSRF 403s + deputy doorPin 403, DELETE
+  deputy 403 / owner 200, audit deputy 403 / owner 200,
+  deputy POST 403-for-deputy / 201-for-owner, guests +
+  seating-rules tenant isolation, host-secret regenerate owner
+  +CSRF 200 / no-CSRF 403 / deputy 403, secret + recovery still
+  work after claim, claim 409/403s + demo 403 + recovery-code
+  claim 200, register duplicate 409, login 401s, per-email
+  bucket 5×401 then 429 with another email unaffected, me,
+  logout CSRF, sessions list + cross-account revoke 404, reset
+  wrong-code 403 / right-code 200 + old password dead + sessions
+  dead, per-account keying: A fills auth 10× from one IP then
+  429, B from the same IP still 200), `tests/migrations.test.ts`
+  +3 (001 fresh / upgrade / pg-mem) with the fixtures updated
+  for 001 (see the events-stored-SQL note above). `npx tsc
+  --noEmit` clean. `npm run build` green. `npm run
+  check:floating-promises` green (no floating promises).
+- `npm run test:concurrency` **24 attempts → exactly 1 winner,
+  1 booking** (PASS).
+- CI smoke test reproduced locally, exactly as CI runs it
+  (`DATABASE_PATH=/tmp/ci-scratch.db npm run db:setup`,
+  `db:backup -- /tmp/ci-backup.json`, `db:restore` into a fresh
+  DB): **PASS**.
+- Real-Postgres proof (local Postgres 16, isolated databases —
+  never production, never Neon): `scripts/pg-proof-001.ts`
+  **16/16 checks** on a fresh database (migrations
+  000+001+002+003+004 apply, host_accounts/host_sessions
+  columns exact in information_schema,
+  events.owner_account_id exists with a REAL FK constraint,
+  account create / case-insensitive duplicate / login /
+  session verify / claim, per-account rate limiting: A fills
+  the auth bucket 10× from one shared IP, 11th 429, B's first
+  call from the same IP 200) and **8/8 checks** on an upgrade
+  database (000-only first, legacy event + secret + recovery
+  code, then 001 lands: owner NULL, secret + code still verify,
+  claim works, secret + code still verify after claim).
+- `npm run verify:screens -- --guest` (light): **PASS** — MAP +
+  LAYOUT CHECKS: no overlapping tables, no overflow, no console
+  errors (EN + AR, 1280 + 390). Dark run (`DARK=1`): **PASS**
+  on re-run — the first dark run reported one failure
+  (`guest-3d @390: console/page errors: Failed to load resource:
+  404`) with no functional failure attached; it did NOT
+  reproduce in a focused dark 3D walk with request logging, nor
+  in a full dark harness re-run (PASS, zero failures), so it is
+  recorded as a one-off flake, not a Phase 3 regression (this
+  phase touches no guest/3D/asset code).
+- Account UI read, not just trusted to the harness: the signed-out
+  dashboard shows the "Your account" panel (sign-in / create /
+  forgot forms, pure English); the signed-in dashboard shows
+  "Signed in as …", "Get a new reset code", the "Save this event
+  to my account" claim block, and "Signed-in devices" with a
+  per-device sign-out; the Arabic dashboard is fully RTL with
+  pure Arabic copy; `/events/new` shows the checked-by-default
+  "Save this event to my account" checkbox when signed in. A
+  real browser claim click (fresh account + fresh event) shows
+  "This event is saved to your account" and `/api/auth/me`
+  lists the event as owned — zero console errors.
+- Two test corrections worth recording (both were MY test's
+  wrong assumption, not product bugs): (1) recovery provisions
+  a FRESH host secret and the old link dies (v2.7 semantics) —
+  the matrix test now pins rotation + the code surviving, and
+  tracks the current secret through the file; (2)
+  `must_apart` needs two guests — the seating-rule test now
+  saves two.
+
+### What was NOT done
+
+- Film/marketing, pricing/business (deferred to the very end).
+  Automatic sending, payments, rooms, drag/stage, realtime (3s
+  polling stands), subscriptions, music, template library,
+  post-event value, vision live proof (no GEMINI_API_KEY —
+  integration stays pluggable, honest 503, never a faked vision
+  result), real-camera QR / real phone / live 3D render (only
+  Shady's phone), Sentry stays unwired (built-in logging only).
+  No CRON_SECRET touch, no test data on the live DB, no
+  `.github/workflows/` file.
+- Live Neon proof of the auth flow is NOT done and is NOT
+  claimed: the proof above is local Postgres 16 + the local
+  production build. The coordinator's live verification after
+  this push (read-only checks + the demo flow + one live
+  register/claim round on a scratch event, deleted afterwards)
+  is the remaining live evidence; a Neon staging environment
+  still does not exist.
+
+### Coordinator verification (independent, after the push)
+
+- (To be filled by the coordinator: suite re-run, tsc, head
+  verification, deployment id + live state, live register/claim
+  probe on a scratch event.)

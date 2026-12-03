@@ -118,6 +118,26 @@ export async function regenerateHostSecret(
 }
 
 /**
+ * Regenerate the host secret for a caller whose ownership is
+ * ALREADY proved (v2.11 — the owning account, via authorizeEvent).
+ * No current-secret check: an account owner never held the secret
+ * link, and the middleware already proved they own the event. The
+ * old link dies exactly as with a normal regenerate, and it is
+ * audited the same way.
+ */
+export async function regenerateHostSecretAsOwner(eventId: string): Promise<string> {
+  const secret = newToken();
+  await withTransaction(async (tx) => {
+    await tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
+      hashSecret(secret),
+      eventId,
+    );
+  });
+  await recordAudit(eventId, "host_secret_regenerated", "host");
+  return secret;
+}
+
+/**
  * Regenerate the DEMO event's host secret without a current secret.
  * Demo-only: explore mode already grants every visitor full
  * management access to the demo, so a new link grants nothing new —

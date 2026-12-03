@@ -24,7 +24,7 @@
  * from the picker and reachable only through Duplicate, until host
  * accounts exist.
  */
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -33,6 +33,7 @@ import { SeatMap } from "@/components/SeatMap";
 import CustomVenueEditor from "@/components/CustomVenueEditor";
 import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
+import { csrfHeaders } from "@/lib/host-client";
 import { venueCity, venueName, venueTagline, translateKnownMessage, formatSeatCount, formatTableCount, guestNoun, seatNoun } from "@/lib/i18n";
 import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/parse-venue";
 import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, type HallType } from "@/lib/custom-venue";
@@ -73,6 +74,25 @@ export default function NewEventForm({
   // screen; the Create button stays disabled until both are set.
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
+  // v2.11 (Phase 3): a signed-in host may save the new event to
+  // their account at creation ("save to my account"). The checkbox
+  // only appears when signed in; anonymous creation is unchanged.
+  const [signedIn, setSignedIn] = useState(false);
+  const [saveToAccount, setSaveToAccount] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { signedIn?: boolean } | null) => {
+        if (!cancelled && data) setSignedIn(data.signedIn === true);
+      })
+      .catch(() => {
+        // Anonymous creation works without the check.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{
     title: string;
@@ -475,9 +495,10 @@ export default function NewEventForm({
       } else {
         body.venueId = venueId;
       }
+      if (signedIn && saveToAccount) body.saveToAccount = true;
       const res = await fetch("/api/events", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...csrfHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       const data = await res.json();
@@ -1644,6 +1665,23 @@ export default function NewEventForm({
             onDismiss={() => setError(null)}
           />
         )}
+        {/* v2.11 (Phase 3): a signed-in host may save the event to
+            their account as well as the host link. Anonymous hosts
+            never see this — creation stays secret-link-first. */}
+        {signedIn && (
+          <label className="mt-4 flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={saveToAccount}
+              onChange={(e) => setSaveToAccount(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>
+              <span className="font-semibold">{dict.accountSaveToAccount}</span>
+              <span className="block text-xs opacity-60">{dict.accountSaveToAccountWhat}</span>
+            </span>
+          </label>
+        )}
         {/* v2.4 (item 3): the created-host-link panel moved to the top
             of the page (early return above) — this is only the Create
             button now. */}
@@ -1651,7 +1689,7 @@ export default function NewEventForm({
           type="button"
           onClick={create}
           disabled={saving || !name.trim() || !date}
-          className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+          className="btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
         >
           {saving ? dict.loading : dict.createEvent}
         </button>

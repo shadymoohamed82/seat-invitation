@@ -7,8 +7,10 @@ import {
   provisionHostSecret,
   regenerateDemoHostSecret,
   regenerateHostSecret,
+  regenerateHostSecretAsOwner,
   verifyHostSecret,
 } from "@/lib/host-auth";
+import { authorizeEvent } from "@/lib/auth-middleware";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { extractHostSecret, hostSecretSchema } from "@/lib/sanitize";
 
@@ -80,14 +82,20 @@ export async function PUT(
     const current =
       extractHostSecret(body.data.hostSecret) ||
       req.nextUrl.searchParams.get("host");
-    if (!await verifyHostSecret(id, current)) {
-      return errorResponse(
-        "The current host link is not valid for this event — regeneration needs it.",
-        403,
-      );
+    // Secret-link caller: the current secret proves it (no CSRF —
+    // the credential travels per-request, not as an ambient cookie).
+    if (await verifyHostSecret(id, current)) {
+      const hostSecret = await regenerateHostSecret(id, current);
+      if (!hostSecret) return errorResponse("Could not regenerate the host link", 500);
+      return json({ hostSecret, hostLink: hostLink(req.nextUrl.origin, id, hostSecret) });
     }
-    const hostSecret = await regenerateHostSecret(id, current);
-    if (!hostSecret) return errorResponse("Could not regenerate the host link", 500);
+    // Account owner (or nobody): the unified middleware decides,
+    // with CSRF when the only credential is the session cookie.
+    // An account owner never held the current secret, so the
+    // regenerate runs through the owner path (no current check).
+    const auth = await authorizeEvent(req, id, "regenerateSecret", { mutating: true, forbiddenMessage: "The current host link is not valid for this event — regeneration needs it." });
+    if (!auth.ok) return auth.response;
+    const hostSecret = await regenerateHostSecretAsOwner(id);
     return json({ hostSecret, hostLink: hostLink(req.nextUrl.origin, id, hostSecret) });
   } catch (err) {
     return handleError(err);

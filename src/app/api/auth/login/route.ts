@@ -1,0 +1,57 @@
+import crypto from "node:crypto";
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import {
+  authenticateAccount,
+  createSession,
+  normalizeEmail,
+  setAuthCookies,
+} from "@/lib/host-accounts";
+import { emailSchema, passwordSchema } from "@/lib/sanitize";
+import { checkRateLimit, errorResponse, handleError, json, parseBody, rateLimitResponse } from "@/lib/api";
+import { isRateLimited } from "@/lib/rate-limit";
+
+/**
+ * POST /api/auth/login — sign in with email + password (v2.11).
+ *
+ * Two buckets: per-IP `auth` (10/min) AND per-email `authEvent`
+ * (5/min, keyed by the SHA-256 of the normalised email — the raw
+ * email never lands in the rate-limit table). The per-email bucket
+ * is the one that matters against a rotating-IP brute force; the
+ * per-IP bucket stops one address hammering many accounts. A wrong
+ * email and a wrong password answer the SAME generic 401, so the
+ * route cannot be used to enumerate registered emails.
+ */
+const loginSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+  deviceLabel: z.string().max(120).optional(),
+});
+
+export async function POST(req: NextRequest) {
+  const limited = await checkRateLimit(req, "auth", "login");
+  if (limited) return limited;
+  const body = await parseBody(req, loginSchema);
+  if (!body.ok) return body.response;
+  try {
+    const emailHash = crypto
+      .createHash("sha256")
+      .update(normalizeEmail(body.data.email), "utf8")
+      .digest("hex");
+    const perEmail = await isRateLimited(`authEvent:login-email:${emailHash}`, "authEvent");
+    if (perEmail.limited) return rateLimitResponse(perEmail.retryAfterSeconds);
+    const account = await authenticateAccount(body.data.email, body.data.password);
+    if (!account) {
+      return errorResponse("That email or password is wrong — check both and try again.", 401, "INVALID_CREDENTIALS");
+    }
+    const { token, csrfToken } = await createSession(
+      account.id,
+      body.data.deviceLabel ?? req.headers.get("user-agent")?.slice(0, 120) ?? null,
+    );
+    const res = json({ account });
+    setAuthCookies(res, token, csrfToken);
+    return res;
+  } catch (err) {
+    return handleError(err);
+  }
+}

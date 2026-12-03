@@ -8,7 +8,8 @@ import { listLinkResends } from "@/lib/guests";
 import { getDeputy } from "@/lib/host-recovery";
 import { listGuests } from "@/lib/guests";
 import { getVenue } from "@/lib/venues";
-import { getHostSecretHash, hostRole, isHostRequest } from "@/lib/host-auth";
+import { getHostSecretHash } from "@/lib/host-auth";
+import { auditActor, authorizeEvent, resolveEventCaller } from "@/lib/auth-middleware";
 import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { sweepExpiredHolds } from "@/lib/booking";
 
@@ -82,8 +83,10 @@ export async function GET(
     const venue = await getVenue(event.venueId);
     // The map itself (tables + seats) is public — the guest invitation
     // shows it. Guest names, stats and the host flag are host-only:
-    // without a valid host secret they are never in the response.
-    const host = await isHostRequest(req, id);
+    // without a valid host credential they are never in the response.
+    // "Host" is the unified caller (v2.11): the owning account, the
+    // secret link, the deputy, or demo explore.
+    const host = (await resolveEventCaller(req, id)).role !== null;
     return json({
       event: publicEvent(event),
       venue,
@@ -124,12 +127,13 @@ export async function PATCH(
   if (limited) return limited;
   const body = await parseBody(req, settingsSchema);
   if (!body.ok) return body.response;
-  // Changing settings is a host action: no valid host secret, no change.
-  if (!await isHostRequest(req, id)) {
-    return errorResponse(
-      "This change needs the host link — open the dashboard from your host link and try again.",
-      403,
-    );
+  // Changing settings is a host action: no valid host credential, no change.
+  const auth = await authorizeEvent(req, id, "settings", { mutating: true, forbiddenMessage: "This change needs the host link — open the dashboard from your host link and try again." });
+  if (!auth.ok) return auth.response;
+  // The door PIN is host-only inside settings (v2.11 matrix): a
+  // deputy may change settings, but never the PIN that guards the door.
+  if (body.data.doorPin !== undefined && auth.caller.role === "deputy") {
+    return errorResponse("Only the host can change the door PIN.", 403);
   }
   try {
     const current = await getEvent(id);
@@ -161,8 +165,8 @@ export async function PATCH(
       body.data.date !== undefined && body.data.date !== current.date;
     const { confirmMealRemoval: _confirm, numbersDeadline, ...patch } = body.data;
     // v2.7: the audit trail records WHO changed settings (host or
-    // deputy), never the secret that proved it.
-    const actor = await hostRole(req, id) ?? "host";
+    // deputy), never the credential that proved it.
+    const actor = auditActor(auth.caller);
     let event = await updateEventSettings(id, patch, actor);
     // v2.6 (P1-4): moving the deadline names the confirmed guests
     // it affects, so Settings can warn specifically.
@@ -194,15 +198,12 @@ export async function DELETE(
     if (tombstone) return eventDeletedResponse(tombstone.eventName);
     return errorResponse("Event not found", 404);
   }
-  // Deleting is a host action: no valid host secret, no delete. The
-  // demo event is deletable in explore mode (v2.2 — isHostRequest
-  // returns true for it); the seed re-creates it when it is missing.
-  if (!await isHostRequest(req, id)) {
-    return errorResponse(
-      "Deleting an event needs the host link — open the dashboard from your host link and try again.",
-      403,
-    );
-  }
+  // Deleting is a HOST-ONLY action (v2.11 matrix): a deputy could
+  // delete before this round; the matrix forbids it. The demo event
+  // is deletable in explore mode (v2.2 — the demo caller is "host");
+  // the seed re-creates it when it is missing.
+  const auth = await authorizeEvent(req, id, "deleteEvent", { mutating: true, forbiddenMessage: "Deleting an event needs the host link — open the dashboard from your host link and try again." });
+  if (!auth.ok) return auth.response;
   try {
     if (!await deleteEvent(id)) return errorResponse("Event not found", 404);
     return json({ ok: true });

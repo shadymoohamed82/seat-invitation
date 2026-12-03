@@ -2,19 +2,18 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getDeputy, provisionDeputy, revokeDeputy } from "@/lib/host-recovery";
 import { getEvent } from "@/lib/events";
-import { hostSecretFromRequest, verifyHostSecret } from "@/lib/host-auth";
+import { authorizeEvent } from "@/lib/auth-middleware";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const deputySchema = z.object({ name: z.string().min(1).max(120) });
 
 /**
- * Deputy management — HOST secret only, never the deputy's own:
- * a deputy can run the dashboard, but cannot name or revoke a deputy
- * (that would let a deputy lock the host out of their own event).
+ * Deputy management — HOST only, never the deputy's own: a deputy
+ * can run the dashboard, but cannot name or revoke a deputy (that
+ * would let a deputy lock the host out of their own event). "Host"
+ * here is the unified caller (v2.11): the owning account, the
+ * secret link, or demo explore — see auth-middleware.ts.
  */
-async function isHostOnly(req: NextRequest, id: string): Promise<boolean> {
-  return await verifyHostSecret(id, hostSecretFromRequest(req));
-}
 
 export async function GET(
   req: NextRequest,
@@ -25,9 +24,8 @@ export async function GET(
   if (limited) return limited;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
-    if (!(await isHostOnly(req, id))) {
-      return errorResponse("Deputy details need the host link.", 403);
-    }
+    const auth = await authorizeEvent(req, id, "manageDeputy", { forbiddenMessage: "Deputy details need the host link." });
+    if (!auth.ok) return auth.response;
     return json({ deputy: await getDeputy(id) });
   } catch (err) {
     return handleError(err);
@@ -43,9 +41,8 @@ export async function POST(
   if (limited) return limited;
   const body = await parseBody(req, deputySchema);
   if (!body.ok) return body.response;
-  if (!(await isHostOnly(req, id))) {
-    return errorResponse("Naming a deputy needs the host link.", 403);
-  }
+  const auth = await authorizeEvent(req, id, "manageDeputy", { mutating: true, forbiddenMessage: "Naming a deputy needs the host link." });
+  if (!auth.ok) return auth.response;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
     // The deputy secret is returned ONCE — the host hands it to the
@@ -64,9 +61,8 @@ export async function DELETE(
   const { id } = await params;
   const limited = await checkRateLimit(req, "auth", `deputy:${id}`);
   if (limited) return limited;
-  if (!(await isHostOnly(req, id))) {
-    return errorResponse("Revoking a deputy needs the host link.", 403);
-  }
+  const auth = await authorizeEvent(req, id, "manageDeputy", { mutating: true, forbiddenMessage: "Revoking a deputy needs the host link." });
+  if (!auth.ok) return auth.response;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
     // Revoking kills ONLY the deputy's access — the host link is untouched.

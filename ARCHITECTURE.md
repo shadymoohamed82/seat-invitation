@@ -46,13 +46,13 @@ for measured First Load JS per round).
 | Data layer | `src/lib/db.ts`, `src/lib/migrations.ts` | Async interface; SQLite dialect translated to Postgres (`?` → `$n`, `INSERT OR IGNORE` → `ON CONFLICT DO NOTHING`). Schema comes from versioned migrations (`migrations/`, see below) — `getDb()` fails fast on an unmigrated database instead of creating schema. Pg via a real `pg` Pool (`max: 2`); SQLite via `DatabaseSync` with `busy_timeout` set before `journal_mode = WAL` (see REPORT.md §v2.10 for why the order matters). |
 | Booking engine | `src/lib/booking.ts` | hold (5-min server-timed) → confirm + meal in one transaction; VIP assign, swap, suggestions, seat/meal change. All rules server-side. |
 | Events / guests / check-in | `src/lib/events.ts`, `src/lib/guests.ts`, `src/lib/checkin.ts` | Event CRUD + settings, guest import/approve/remove, QR check-in (idempotent scans, offline outbox). |
-| Host access | `src/lib/host-auth.ts`, `src/lib/host-recovery.ts` | Per-event 256-bit secret link (SHA-256 stored), recovery code, one named deputy. No accounts yet — see the auth proposal. Demo event is open in explore mode. |
+| Host access | `src/lib/host-auth.ts`, `src/lib/host-recovery.ts`, `src/lib/host-accounts.ts`, `src/lib/auth-middleware.ts` | Per-event 256-bit secret link (SHA-256 stored), recovery code, one named deputy — PLUS optional host accounts (v2.11, migration 001): scrypt passwords, opaque DB sessions (30-day, sliding), httpOnly cookie + double-submit CSRF, RBAC matrix (`EVENT_PERMISSIONS`). Accounts are additive: claiming never retires the secret link, recovery code or deputy. Demo event is open in explore mode. |
 | Hall geometry | `src/lib/layout.ts`, `src/lib/custom-venue.ts`, `src/lib/parse-venue.ts` | Single source of truth + `checkLayout` gate: a failing layout is never drawn or stored. Five hall types + custom-venue generator. |
 | Seating rules | `src/lib/seating-rules.ts`, `src/lib/keep-apart.ts` | Graded rules (must_together / prefer_near / must_apart / vip_near_stage); must_apart is enforced via keep_apart on every seating path. |
 | Control dial | `src/lib/hold-requests.ts`, `events.pick_mode` | `instant` (default) or `approval` — approval mode queues seat picks for the host. |
 | Errors | `src/lib/error-codes.ts`, `src/lib/api.ts` | ONE registry; every API error returns `{ error, code }`. Frontend translates CODES, never English strings. |
 | Logging / audit | `src/lib/logger.ts`, `src/lib/audit.ts` | Structured JSON logs (one line per event); `audit_log` rows for sensitive ops, host-readable at `GET /api/events/[id]/audit`. |
-| Rate limiting | `src/lib/rate-limit.ts` | Shared DB table `rate_limit_hits` (v2.5); presets booking / checkin / import / read. **Audit findings + atomic-counter proposal:** see the rate-limiting proposal — `read` is unused on GETs, there is no `auth` preset, and the check is prune→count→insert (off by 1–2 at the boundary). |
+| Rate limiting | `src/lib/rate-limit.ts`, `src/lib/api.ts` | Postgres atomic counters (`rate_limit_counters`, BIGINT `window_start`, v2.9/004); presets booking / checkin / import / read / auth / authEvent. Key format `{preset}:{scope}:{identity}`; the identity is `account:<id>` when a valid session cookie is present, otherwise the client IP (v2.11). Login + password-reset also have a per-email `authEvent` bucket (5/min, SHA-256 keyed). |
 | Backup | `src/lib/backup.ts`, `scripts/backup.ts`, `scripts/restore.ts` | Logical JSON dump + checksum; restore into a scratch DB with verification. Neon free tier has no PITR — this is the procedure instead. |
 | Vision | `src/lib/vision.ts`, `src/lib/vision-gemini.ts` | Pluggable; honestly 503s with `NO_KEY` until `GEMINI_API_KEY` is set. Never faked. |
 
@@ -67,33 +67,54 @@ tombstones (`EVENT_DELETED`, `GUEST_REMOVED`), generic
 (`VALIDATION_FAILED`, `NOT_FOUND`, `FORBIDDEN`, `RATE_LIMITED`,
 `INTERNAL_ERROR`). Contract tests: `tests/api-contract.test.ts`.
 
-## Auth model (current — secret links, not accounts)
+## Auth model (current — secret links + optional accounts, v2.11)
 
-- Host: per-event secret link (256-bit, hashed). Deputy: one named
-  person, own revocable secret, cannot manage deputies / recover /
-  regenerate the host secret. Recovery code: 12 chars, hashed, shown
-  once at creation; using it provisions a fresh host secret.
+- Host: per-event secret link (256-bit, hashed) OR an account that
+  owns the event. Deputy: one named person, own revocable secret,
+  cannot manage deputies / recover / regenerate the host secret /
+  delete the event / read the audit trail (the last two are v2.11
+  tightenings). Recovery code: 12 chars, hashed, shown once at
+  creation; using it provisions a fresh host secret.
+- Accounts (optional, never mandatory): email + scrypt password;
+  opaque sessions (30-day, sliding), httpOnly `si_session` cookie
+  + double-submit CSRF (`si_csrf` cookie + `x-csrf-token` header,
+  enforced only for cookie-auth mutations). Password reset is the
+  no-email bridge: a 12-char code shown once at registration,
+  single-use, revokes all sessions. Claiming ties an event to an
+  account (proof: secret link or recovery code; atomic conditional
+  UPDATE; the demo can never be claimed) and never retires the
+  secret link, recovery code or deputy.
+- RBAC matrix (`EVENT_PERMISSIONS` in `auth-middleware.ts`):
+  view/manage/settings: host + deputy; deleteEvent/manageDeputy/
+  regenerateSecret/viewAudit: host only. CSRF is enforced only
+  when the session cookie is the sole credential.
 - Door: the entry code IS the credential (unguessable, unique,
   rate-limited, event-scoped). Door PIN (optional, hashed) gates the
-  check-in page. The offline outbox carries no host secret by design.
+  check-in page; changing it is host-only even for deputies. The
+  offline outbox carries no host secret by design.
 - Guest: invitation token, scoped to one guest.
-- Roles today: host / deputy / door / guest. The RBAC matrix for
-  accounts (proposal 2) builds on this — it does not replace the
-  secret-link path, which stays as the claim mechanism.
-- Migration path (hard constraint): existing events never break. A
-  host with only a secret link or recovery code must be able to claim
-  their event into an account when accounts land.
+- Roles today: host / deputy / door / guest. The secret-link path
+  stays as the claim mechanism — the matrix builds on it, it does
+  not replace it.
+- Migration path (hard constraint, kept in v2.11): existing events
+  never break — 001 is additive, a pre-001 event keeps its secret
+  + recovery code and claims cleanly afterwards (proved on real
+  Postgres 16, see REPORT.md §v2.11).
 
 ## Rate limiting (current)
 
-Shared DB counters (`rate_limit_hits`), sliding window, 429 +
-`Retry-After`. Presets: booking 20/min, check-in 60/min, import
-10/min, read 120/min. Every mutation route is limited. Known gaps
-(audit, 2026-12-03): the `read` preset is never applied to GET routes,
-auth endpoints borrow other buckets, the check is three statements
-(not atomic), and the in-memory fallback fails open per instance when
-the DB is down. The fix is proposal 3 (Postgres atomic counters) —
-not implemented in this round.
+Postgres atomic counters (`rate_limit_counters`, BIGINT
+`window_start`, v2.9/004), sliding window, 429 + `Retry-After`.
+Presets: booking 20/min, check-in 60/min, import 10/min, read
+120/min, auth 10/min, authEvent 5/min. Every mutation route is
+limited. Key format `{preset}:{scope}:{identity}` — the identity
+is `account:<id>` when a valid session cookie is present,
+otherwise the client IP (v2.11); login + password-reset also
+have a per-email `authEvent` bucket (5/min, SHA-256 of the
+normalised email). Known gap (unchanged): the VM's egress
+rotates source IPs, so per-IP exactness cannot be proven from
+this VM — event/account-scoped buckets are the live-provable
+ones.
 
 ## Migrations (current — formal system, backend wave Phase 1, 2026-12-03)
 

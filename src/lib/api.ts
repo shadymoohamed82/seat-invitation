@@ -18,6 +18,7 @@ import {
   isRateLimited,
   type RateLimitPresetName,
 } from "@/lib/rate-limit";
+import { accountIdFromCookie } from "@/lib/host-accounts";
 import { BookingError } from "@/lib/booking";
 import { ERROR_CODES, bookingErrorDef, type ErrorCode } from "@/lib/error-codes";
 import { logError } from "@/lib/logger";
@@ -92,15 +93,28 @@ export function rateLimitResponse(retryAfterSeconds: number): NextResponse {
   return res;
 }
 
+/**
+ * Per-account rate-limit keying (v2.11, Phase 3 — proposal 3 step 4).
+ * When the request carries a valid session, the bucket is keyed
+ * `account:<id>` instead of the client IP: one office NAT no longer
+ * shares a bucket, and a rotating-IP attacker gets no fresh bucket
+ * per IP for account actions. Anonymous requests keep the IP key
+ * exactly as before. Best-effort and cheap (one indexed SELECT, no
+ * writes — see accountIdFromCookie); any failure falls back to IP.
+ */
 export async function checkRateLimit(
   req: NextRequest,
   preset: RateLimitPresetName,
   scope: string,
 ): Promise<NextResponse | null> {
-  const result = await isRateLimited(
-    `${preset}:${scope}:${clientIdentity(req)}`,
-    preset,
-  );
+  let identity = clientIdentity(req);
+  try {
+    const accountId = await accountIdFromCookie(req);
+    if (accountId) identity = `account:${accountId}`;
+  } catch {
+    // The keying lookup must never fail a request — IP keying stands.
+  }
+  const result = await isRateLimited(`${preset}:${scope}:${identity}`, preset);
   if (result.limited) return rateLimitResponse(result.retryAfterSeconds);
   return null;
 }

@@ -38,12 +38,15 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import {
   applyMigrations,
   BASELINE_TABLE_COLUMNS,
+  getTableColumns,
   listMigrationFiles,
   migrateDatabase,
   MigrationError,
   MIGRATIONS_DIR,
   verifyBaselineSchema,
 } from "@/lib/migrations";
+import { verifyHostSecret } from "@/lib/host-auth";
+import { verifyRecoveryCode } from "@/lib/host-recovery";
 import { createPgMemAdapter } from "./pgmem";
 import { ensureDemoSeeded, DEMO_EVENT_ID, SCRATCH_CLEANUP_IDS } from "@/lib/demo";
 import { ensureVenues } from "@/lib/venues";
@@ -191,6 +194,7 @@ describe("migrations: fresh install (SQLite)", () => {
     await switchDb(file);
     const report = await migrateDatabase();
     expect(report.applied).toContain("000");
+    expect(report.applied).toContain("001");
     expect(report.applied).toContain("003");
     expect(report.skipped).toEqual([]);
     await closeDb();
@@ -198,18 +202,45 @@ describe("migrations: fresh install (SQLite)", () => {
     const expected = await parseFixture(await fixtureText());
     const actual = await parseFixture(await dumpSchema(file));
     // Every v2.8 table: stored CREATE TABLE text byte-identical
-    // (verbatim SCHEMA + ALTER-appended columns, same order).
+    // (verbatim SCHEMA + ALTER-appended columns, same order) — EXCEPT
+    // `table events`, whose stored text gains the 001 column: SQLite
+    // rewrites the stored CREATE text when ALTER TABLE ADD COLUMN
+    // runs, appending `, owner_account_id TEXT REFERENCES
+    // host_accounts(id)` before the closing paren (proved by hand:
+    // the FK is real — PRAGMA foreign_key_list shows it).
     for (const [key, sql] of expected.objects) {
+      if (key === "table events") {
+        expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
+          sql.slice(0, -1) + ", owner_account_id TEXT REFERENCES host_accounts(id))",
+        );
+        continue;
+      }
       expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(sql);
     }
     // No extra baseline tables (schema_migrations is runner infra;
-    // rate_limit_counters belongs to the parallel 002 agent).
+    // rate_limit_counters belongs to the parallel 002 agent;
+    // host_accounts / host_sessions + their index belong to 001).
     for (const key of actual.objects.keys()) {
-      if (key === "table schema_migrations" || key === "table rate_limit_counters") continue;
+      if (
+        key === "table schema_migrations" ||
+        key === "table rate_limit_counters" ||
+        key === "table host_accounts" ||
+        key === "table host_sessions" ||
+        key === "index idx_host_sessions_account"
+      )
+        continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
     }
-    // Columns: exact order, type, NOT NULL, default, PK.
+    // Columns: exact order, type, NOT NULL, default, PK. The 001
+    // column is appended to events (ALTER order) — the fixture line
+    // plus that one column.
     for (const [table, line] of expected.columns) {
+      if (table === "events") {
+        expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
+          line + " | owner_account_id TEXT",
+        );
+        continue;
+      }
       expect(actual.columns.get(table), `columns differ for ${table}`).toBe(line);
     }
     // Named indexes (autoindex entries are PK/UNIQUE artefacts).
@@ -311,30 +342,58 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
     await switchDb(file);
     const report = await migrateDatabase();
     expect(report.skipped).toContain("000");
+    expect(report.applied).toContain("001");
     expect(report.applied).toContain("003");
     expect(report.applied).not.toContain("000");
 
     // Zero DDL for the baseline: stored schema identical, except the
     // runner's own table (and 002's table, if the parallel agent's
-    // file is present in the real directory).
+    // file is present in the real directory) and 001's tables +
+    // column (the upgrade ADDS those — that is the migration doing
+    // its job, not baseline drift).
     const after = await dumpSchema(file);
     const stripExtras = async (text: string): Promise<string> => {
       const parsed = await parseFixture(text);
       for (const key of [...parsed.objects.keys()]) {
-        if (key === "table schema_migrations" || key === "table rate_limit_counters") {
+        if (
+          key === "table schema_migrations" ||
+          key === "table rate_limit_counters" ||
+          key === "table host_accounts" ||
+          key === "table host_sessions" ||
+          key === "index idx_host_sessions_account"
+        ) {
           parsed.objects.delete(key);
         }
+      }
+      // 001's ALTER also rewrites the stored CREATE text of events
+      // (SQLite appends the column to it) — strip that tail too.
+      const eventsSql = parsed.objects.get("table events");
+      if (eventsSql) {
+        parsed.objects.set(
+          "table events",
+          eventsSql.replace(", owner_account_id TEXT REFERENCES host_accounts(id)", ""),
+        );
       }
       for (const name of [...parsed.indexes.keys()]) {
         if (
           name.startsWith("sqlite_autoindex_rate_limit_counters") ||
-          name.startsWith("sqlite_autoindex_schema_migrations")
+          name.startsWith("sqlite_autoindex_schema_migrations") ||
+          name.startsWith("sqlite_autoindex_host_accounts") ||
+          name.startsWith("sqlite_autoindex_host_sessions") ||
+          name === "idx_host_sessions_account"
         ) {
           parsed.indexes.delete(name);
         }
       }
       parsed.columns.delete("schema_migrations");
       parsed.columns.delete("rate_limit_counters");
+      parsed.columns.delete("host_accounts");
+      parsed.columns.delete("host_sessions");
+      // 001 appends owner_account_id to the events columns line.
+      const eventsLine = parsed.columns.get("events");
+      if (eventsLine) {
+        parsed.columns.set("events", eventsLine.replace(" | owner_account_id TEXT", ""));
+      }
       return JSON.stringify([...parsed.objects.entries(), ...parsed.columns.entries(), ...parsed.indexes.entries()]);
     };
     expect(await stripExtras(after)).toBe(await stripExtras(before));
@@ -423,10 +482,29 @@ describe("migrations: Postgres path (pg-mem)", () => {
       await db.prepare(`SELECT version FROM schema_migrations ORDER BY version`).all(),
     ).map((r) => r.version);
     expect(applied).toContain("000");
+    expect(applied).toContain("001");
     expect(applied).toContain("003");
     // Spot-check the columns the old migrateColumns added: they must
-    // exist on Postgres too (information_schema, not PRAGMA).
-    for (const [table, expected] of Object.entries(BASELINE_TABLE_COLUMNS)) {
+    // exist on Postgres too (information_schema, not PRAGMA). 001
+    // appends owner_account_id to events and adds the two account
+    // tables — the ALTER … REFERENCES form must work on the pg path
+    // too, not just SQLite.
+    const expectedColumns: Record<string, string[]> = {
+      ...BASELINE_TABLE_COLUMNS,
+      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id"],
+      host_accounts: ["id", "email", "password_hash", "reset_code_hash", "created_at"],
+      host_sessions: [
+        "id",
+        "account_id",
+        "token_hash",
+        "csrf_hash",
+        "expires_at",
+        "created_at",
+        "last_seen_at",
+        "device_label",
+      ],
+    };
+    for (const [table, expected] of Object.entries(expectedColumns)) {
       const cols = rows<{ column_name: string }>(
         await db
           .prepare(
@@ -471,8 +549,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
     expect(listMigrationFiles(dir).map((f) => f.version)).toEqual(["000", "003"]);
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("000");
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("003");
-    // 001 is reserved for host accounts (Phase 3) — never created here.
-    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).not.toContain("001");
+    // 001 is host accounts (Phase 3) — shipped in this round.
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("001");
   });
 });
 
@@ -565,5 +643,92 @@ describe("migrations: 004 rate-limit window_start BIGINT", () => {
     await switchDb(file);
     await migrateDatabase();
     expect(await windowStartType(await getDb())).toBe("BIGINT");
+  });
+});
+
+describe("migrations: 001 host accounts", () => {
+  it("fresh install creates the account tables and the owner column, and records 001", async () => {
+    const file = tempFile("001-fresh");
+    await switchDb(file);
+    const report = await migrateDatabase();
+    expect(report.applied).toContain("001");
+    const db = await getDb();
+    const tables = rows<{ name: string }>(
+      await db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'host_%'`).all(),
+    ).map((r) => r.name);
+    expect(tables).toEqual(expect.arrayContaining(["host_accounts", "host_sessions"]));
+    expect(await getTableColumns(db, "host_accounts")).toEqual([
+      "id",
+      "email",
+      "password_hash",
+      "reset_code_hash",
+      "created_at",
+    ]);
+    expect(await getTableColumns(db, "host_sessions")).toEqual([
+      "id",
+      "account_id",
+      "token_hash",
+      "csrf_hash",
+      "expires_at",
+      "created_at",
+      "last_seen_at",
+      "device_label",
+    ]);
+    expect((await getTableColumns(db, "events")).includes("owner_account_id")).toBe(true);
+    // A fresh event is unowned (NULL = secret-link owned, never public).
+    await ensureVenues();
+    const event = await createEvent({ name: "Unowned", date: "2027-03-12T19:00:00", venueId: "grand-hall" });
+    expect(event.ownerAccountId).toBeNull();
+  });
+
+  it("upgrade: a pre-001 event keeps its secret + recovery and can be claimed after", async () => {
+    // Build a 000-only database (as a pre-Phase-3 database holds),
+    // create an event with its secret + recovery code, then migrate
+    // with the real directory: nothing about the event may change
+    // except the new NULL owner column.
+    const only000 = tempMigrationsDir(["000-baseline.sql"]);
+    const file = tempFile("001-upgrade");
+    await switchDb(file);
+    await applyMigrations(await openDb(), { migrationsDir: only000 });
+    await ensureVenues();
+    const { event, hostSecret, recoveryCode } = await createEventWithHostSecret({
+      name: "Legacy Dinner",
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+    });
+    await closeDb();
+
+    await switchDb(file);
+    const report = await migrateDatabase();
+    expect(report.applied).toContain("001");
+    expect((await getEvent(event.id))?.ownerAccountId).toBeNull();
+    expect(await verifyHostSecret(event.id, hostSecret)).toBe(true);
+    expect(await verifyRecoveryCode(event.id, recoveryCode)).toBe(true);
+    // And the claim works on the upgraded database.
+    const { createAccount } = await import("@/lib/host-accounts");
+    const { account } = await createAccount("legacy-host@example.com", "correct-horse-battery");
+    const { claimEvent } = await import("@/lib/host-accounts");
+    expect(await claimEvent(event.id, account.id)).toEqual({ outcome: "claimed" });
+    expect((await getEvent(event.id))?.ownerAccountId).toBe(account.id);
+    // Claiming retired nothing: the secret and the code still work.
+    expect(await verifyHostSecret(event.id, hostSecret)).toBe(true);
+    expect(await verifyRecoveryCode(event.id, recoveryCode)).toBe(true);
+  });
+
+  it("001 applies on Postgres (pg-mem): ALTER … REFERENCES works on the pg path too", async () => {
+    const db = await createPgMemAdapter();
+    await __setDbForTests(db);
+    const recorded = row<{ n: number }>(
+      await db.prepare(`SELECT COUNT(*) AS n FROM schema_migrations WHERE version = '001'`).get(),
+    );
+    expect(recorded?.n).toBe(1);
+    const owner = row<{ column_name: string }>(
+      await db
+        .prepare(
+          `SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'events' AND column_name = 'owner_account_id'`,
+        )
+        .get(),
+    );
+    expect(owner?.column_name).toBe("owner_account_id");
   });
 });

@@ -13,7 +13,7 @@
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice } from "@/components/ui";
-import { getHostSecret, saveHostSecret, withHost } from "@/lib/host-client";
+import { getHostSecret, saveHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import type { Event, VenueTheme } from "@/lib/types";
 
 export default function HostAccessPanel({
@@ -57,7 +57,7 @@ export default function HostAccessPanel({
     setDeputyBusy(true);
     setError(null);
     try {
-      const res = await fetch(withHost(`/api/events/${event.id}/deputy`, event.id), {
+      const res = await hostFetch(`/api/events/${event.id}/deputy`, event.id, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: deputyInput.trim() }),
@@ -86,7 +86,7 @@ export default function HostAccessPanel({
     setDeputyBusy(true);
     setError(null);
     try {
-      const res = await fetch(withHost(`/api/events/${event.id}/deputy`, event.id), {
+      const res = await hostFetch(`/api/events/${event.id}/deputy`, event.id, {
         method: "DELETE",
       });
       if (!res.ok) {
@@ -153,7 +153,7 @@ export default function HostAccessPanel({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(withHost(`/api/events/${event.id}/host-secret`, event.id), {
+      const res = await hostFetch(`/api/events/${event.id}/host-secret`, event.id, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({}),

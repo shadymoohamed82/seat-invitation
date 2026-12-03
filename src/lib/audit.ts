@@ -28,7 +28,8 @@ export type AuditAction =
   | "settings_changed"
   | "numbers_deadline_changed"
   | "door_pin_changed"
-  | "demo_reset";
+  | "demo_reset"
+  | "event_claimed";
 
 export interface AuditEntry {
   id: string;

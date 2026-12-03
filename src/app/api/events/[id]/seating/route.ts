@@ -3,7 +3,7 @@ import { z } from "zod";
 import { assignSeatToGuest, swapGuestSeats, suggestSeating, unassignSeat } from "@/lib/booking";
 import { getEvent } from "@/lib/events";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { isHostRequest } from "@/lib/host-auth";
+import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";
 
 export async function GET(
@@ -17,12 +17,8 @@ export async function GET(
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
     // Seating suggestions name real guests — host only.
-    if (!await isHostRequest(req, id)) {
-      return errorResponse(
-        "Seating suggestions need the host link — open the dashboard from your host link and try again.",
-        403,
-      );
-    }
+    const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "Seating suggestions need the host link — open the dashboard from your host link and try again." });
+    if (!auth.ok) return auth.response;
     return json({ suggestions: await suggestSeating(id) });
   } catch (err) {
     return handleError(err);
@@ -44,12 +40,8 @@ export async function POST(
   const body = await parseBody(req, swapSchema);
   if (!body.ok) return body.response;
   // Swapping two guests' seats is a host action.
-  if (!await isHostRequest(req, id)) {
-    return errorResponse(
-      "Swapping seats needs the host link — open the dashboard from your host link and try again.",
-      403,
-    );
-  }
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Swapping seats needs the host link — open the dashboard from your host link and try again." });
+  if (!auth.ok) return auth.response;
   try {
     await swapGuestSeats(id, body.data.guestAId, body.data.guestBId);
     return json({ swapped: true });

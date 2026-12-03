@@ -21,7 +21,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { withHost } from "@/lib/host-client";
+import { withHost, hostFetch } from "@/lib/host-client"
 import { formatEventDateTime } from "@/lib/i18n";
 import type { VenueTheme } from "@/lib/types";
 
@@ -59,7 +59,7 @@ export default function ApprovalQueue({
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
         cache: "no-store",
       });
       if (!res.ok) return;
@@ -82,7 +82,7 @@ export default function ApprovalQueue({
     setBusy(true);
     setResult(null);
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ requestId, approve, reason: reason ?? null }),
@@ -107,7 +107,7 @@ export default function ApprovalQueue({
     setResult(null);
     setApproveAllArmed(false);
     try {
-      const res = await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+      const res = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bulk, reason: reason ?? null }),
@@ -136,7 +136,7 @@ export default function ApprovalQueue({
       for (const id of selected) {
         const row = requests.find((r) => r.id === id);
         if (!row || row.flags.hard) continue;
-        const res = await fetch(withHost(`/api/events/${eventId}/approvals`, eventId), {
+        const res = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ requestId: id, approve: true }),

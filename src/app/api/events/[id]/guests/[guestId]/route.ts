@@ -10,7 +10,7 @@ import {
   setGuestPhone,
 } from "@/lib/guests";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { isHostRequest } from "@/lib/host-auth";
+import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";
 
 const actionSchema = z.object({
@@ -41,12 +41,8 @@ export async function PATCH(
   if (!body.ok) return body.response;
   // Approving, removing, reminding or regenerating a guest link is a
   // host action: no valid host secret, no action.
-  if (!await isHostRequest(req, id)) {
-    return errorResponse(
-      "This needs the host link — open the dashboard from your host link and try again.",
-      403,
-    );
-  }
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "This needs the host link — open the dashboard from your host link and try again." });
+  if (!auth.ok) return auth.response;
   try {
     // "restore" works on the tombstone, not the guest row — the guest
     // is already gone, so the existence check below does not apply.

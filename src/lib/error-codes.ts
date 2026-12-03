@@ -69,6 +69,13 @@ export const ERROR_CODES = {
   // Auth / recovery / deputy
   WRONG_RECOVERY_CODE: def("WRONG_RECOVERY_CODE", 403, "That recovery code is wrong."),
   WRONG_SECRET: def("WRONG_SECRET", 403, "That host link is wrong."),
+  // Host accounts (v2.11, Phase 3)
+  ACCOUNT_EXISTS: def("ACCOUNT_EXISTS", 409, "An account with this email already exists — sign in instead."),
+  INVALID_CREDENTIALS: def("INVALID_CREDENTIALS", 401, "That email or password is wrong — check both and try again."),
+  CSRF_FAILED: def("CSRF_FAILED", 403, "That change could not be verified as coming from this page — reload and try again."),
+  ALREADY_CLAIMED: def("ALREADY_CLAIMED", 409, "This event already belongs to another account."),
+  WRONG_RESET_CODE: def("WRONG_RESET_CODE", 403, "That reset code is wrong."),
+  SESSION_NOT_FOUND: def("SESSION_NOT_FOUND", 404, "That session is not signed in anymore."),
   // Seating rules (v2.7)
   RULE_CONFLICT: def("RULE_CONFLICT", 409, "That seating rule conflicts with an existing rule."),
   RULE_NOT_FOUND: def("RULE_NOT_FOUND", 404, "Seating rule not found."),

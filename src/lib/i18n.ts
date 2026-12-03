@@ -443,6 +443,55 @@ const en = {
   hostLinkSaveWarning:
     "Save this link now — it also lives in the Host access panel on your dashboard.",
   hostGateWrong: "That link doesn't work for this event — check it and try again.",
+  // Host accounts (v2.11, Phase 3). One account for all of a host's
+  // events — optional, never required; the host link keeps working.
+  accountTitle: "Your account",
+  accountWhat:
+    "One account for all your events — sign in once, and your events are yours on any device. Your host links keep working too.",
+  accountEmail: "Email",
+  accountPassword: "Password",
+  accountPasswordPlaceholder: "At least 8 characters",
+  accountSignIn: "Sign in",
+  accountCreate: "Create account",
+  accountSignOut: "Sign out",
+  accountSignedInAs: "Signed in as",
+  accountNeedAccount: "No account yet? Create one — it takes a minute.",
+  accountHaveAccount: "Already have an account? Sign in.",
+  accountResetCode: "Reset code",
+  accountResetCodeWhat:
+    "Save this code somewhere safe — it is the only way back in if you forget your password. There is no email reset.",
+  accountResetCodeSaved: "Reset code saved — keep it somewhere safe.",
+  accountForgot: "Forgot your password?",
+  accountReset: "Reset password",
+  accountResetDone: "Password changed — sign in with your new password.",
+  accountClaim: "Save this event to my account",
+  accountClaimWhat:
+    "Claiming never changes your host link — it keeps working. It just ties this event to your account, so you can open it by signing in.",
+  accountClaimed: "This event is saved to your account.",
+  accountClaimedByOther: "This event already belongs to another account.",
+  accountClaimedByOtherNext:
+    "If this is your event, sign in with the account that claimed it — or use your host link.",
+  accountSessions: "Signed-in devices",
+  accountRevoke: "Sign out this device",
+  accountCurrentDevice: "This device",
+  accountNewResetCode: "Get a new reset code",
+  accountNewResetCodeWhat: "The old code stops working at once.",
+  accountSaveToAccount: "Save this event to my account",
+  accountSaveToAccountWhat:
+    "Sign in, and the event is tied to your account as well as the host link.",
+  accountWrong: "That email or password is wrong — check both and try again.",
+  accountWrongWhy: "The email or the password does not match the account.",
+  accountExists: "An account with this email already exists — sign in instead.",
+  accountExistsWhy: "That email is already registered.",
+  accountClaimedByOtherWhy: "Another account claimed this event first.",
+  accountWrongResetWhy: "The code does not match the one saved for this account.",
+  accountClaimNeedsProof: "Claiming needs the host link or the recovery code for this event.",
+  accountWrongReset: "That reset code is wrong.",
+  accountWrongResetNext: "Check the code you saved when you created the account, and try again.",
+  accountSignInFirst: "Sign in to save this event to your account.",
+  csrfTitle: "That change could not be verified",
+  csrfWhy: "The page could not prove this change came from you.",
+  csrfNext: "Reload the page and try again.",
   // Invitation links, explained (v1.2 — the P0-1 fix).
   privateLinksWhat:
     "Each guest gets their own link — copy it and send it on WhatsApp.",
@@ -1435,6 +1484,55 @@ const ar: Dict = {
   hostLinkSaveWarning:
     "احفظ هذا الرابط الآن — وهو موجود أيضاً في قسم وصول المضيف في لوحتك.",
   hostGateWrong: "هذا الرابط لا يعمل لهذه الفعالية — تحقق منه وحاول مجدداً.",
+  // حسابات المضيف (الإصدار ٢٫١١، المرحلة ٣). حساب واحد لكل مناسبات
+  // المضيف — اختياري، وليس إلزامياً أبداً؛ رابط المضيف يظل يعمل.
+  accountTitle: "حسابك",
+  accountWhat:
+    "حساب واحد لكل مناسباتك — سجّل دخولك مرة واحدة، ومناسباتك لك على أي جهاز. وروابط المضيف تظل تعمل أيضًا.",
+  accountEmail: "البريد الإلكتروني",
+  accountPassword: "كلمة المرور",
+  accountPasswordPlaceholder: "٨ أحرف على الأقل",
+  accountSignIn: "تسجيل الدخول",
+  accountCreate: "إنشاء حساب",
+  accountSignOut: "تسجيل الخروج",
+  accountSignedInAs: "مسجَّل دخولك باسم",
+  accountNeedAccount: "ليس لديك حساب بعد؟ أنشئ واحدًا — يستغرق دقيقة.",
+  accountHaveAccount: "لديك حساب بالفعل؟ سجّل دخولك.",
+  accountResetCode: "رمز الاستعادة",
+  accountResetCodeWhat:
+    "احفظ هذا الرمز في مكان آمن — إنه الطريقة الوحيدة للعودة إذا نسيت كلمة المرور. لا توجد استعادة بالبريد.",
+  accountResetCodeSaved: "تم حفظ رمز الاستعادة — احتفظ به في مكان آمن.",
+  accountForgot: "نسيت كلمة المرور؟",
+  accountReset: "إعادة تعيين كلمة المرور",
+  accountResetDone: "تم تغيير كلمة المرور — سجّل دخولك بكلمة المرور الجديدة.",
+  accountClaim: "احفظ هذه المناسبة في حسابي",
+  accountClaimWhat:
+    "المطالبة لا تغيّر رابط المضيف أبدًا — يظل يعمل. هي فقط تربط هذه المناسبة بحسابك، لتفتحها بتسجيل الدخول.",
+  accountClaimed: "هذه المناسبة محفوظة في حسابك.",
+  accountClaimedByOther: "هذه المناسبة تخص حسابًا آخر بالفعل.",
+  accountClaimedByOtherNext:
+    "إذا كانت هذه مناسبتك، سجّل دخولك بالحساب الذي طالب بها — أو استخدم رابط المضيف.",
+  accountSessions: "الأجهزة المسجَّل دخولها",
+  accountRevoke: "سجّل خروج هذا الجهاز",
+  accountCurrentDevice: "هذا الجهاز",
+  accountNewResetCode: "احصل على رمز استعادة جديد",
+  accountNewResetCodeWhat: "الرمز القديم يتوقف عن العمل فورًا.",
+  accountSaveToAccount: "احفظ هذه المناسبة في حسابي",
+  accountSaveToAccountWhat:
+    "سجّل دخولك، وستُربط المناسبة بحسابك إضافةً إلى رابط المضيف.",
+  accountWrong: "البريد الإلكتروني أو كلمة المرور خطأ — تحقق منهما وحاول مجددًا.",
+  accountWrongWhy: "البريد الإلكتروني أو كلمة المرور لا يطابقان الحساب.",
+  accountExists: "يوجد حساب بهذا البريد الإلكتروني بالفعل — سجّل دخولك بدلًا من ذلك.",
+  accountExistsWhy: "هذا البريد الإلكتروني مسجَّل بالفعل.",
+  accountClaimedByOtherWhy: "حساب آخر طالب بهذه المناسبة أولًا.",
+  accountWrongResetWhy: "الرمز لا يطابق الرمز المحفوظ لهذا الحساب.",
+  accountClaimNeedsProof: "المطالبة تحتاج رابط المضيف أو رمز الاستعادة الخاص بهذه المناسبة.",
+  accountWrongReset: "رمز الاستعادة هذا خطأ.",
+  accountWrongResetNext: "تحقق من الرمز الذي حفظته عند إنشاء الحساب، وحاول مجددًا.",
+  accountSignInFirst: "سجّل دخولك لحفظ هذه المناسبة في حسابك.",
+  csrfTitle: "تعذّر التحقق من هذا التغيير",
+  csrfWhy: "تعذّر على الصفحة إثبات أن هذا التغيير جاء منك.",
+  csrfNext: "أعد تحميل الصفحة وحاول مجددًا.",
   privateLinksWhat:
     "كل ضيف له رابط خاص به — انسخه وأرسله على واتساب.",
   generalLinkWhat:

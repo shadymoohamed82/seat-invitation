@@ -1192,6 +1192,10 @@ export function mapEvent(r: Record<string, unknown>): Event {
     approvalExpectation: (r.approval_expectation as string | null) ?? null,
     generalLinkOpens: (r.general_link_opens as number | null) ?? 0,
     autoApproveClean: (r.auto_approve_clean as number | null) === 1,
+    // v2.11: the column arrives with migration 001; a database
+    // migrated with only 000 (migration tests) has no such column —
+    // SELECT * simply omits it, so null is the honest read there.
+    ownerAccountId: (r.owner_account_id as string | null) ?? null,
   };
 }
 

@@ -262,6 +262,14 @@ export interface Event {
    * host opts in, in Settings; default OFF.
    */
   autoApproveClean: boolean;
+  /**
+   * v2.11 (Phase 3 — host accounts): the account that owns this
+   * event, or null. NULL means "secret-link owned", never "public":
+   * legacy events stay NULL until a host claims them into an account,
+   * and claiming never retires the secret link, recovery code or
+   * deputy. The demo event is never owned.
+   */
+  ownerAccountId: string | null;
 }
 
 export interface HallTable {

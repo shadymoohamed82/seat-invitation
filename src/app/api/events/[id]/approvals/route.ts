@@ -2,7 +2,6 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getEvent } from "@/lib/events";
 import { listGuests } from "@/lib/guests";
-import { isHostRequest } from "@/lib/host-auth";
 import {
   decideBulk,
   decideHoldRequest,
@@ -11,6 +10,7 @@ import {
   sweepDeadlineRequests,
 } from "@/lib/hold-requests";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";
 
 /**
@@ -39,9 +39,8 @@ export async function GET(
   try {
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
-    if (!await isHostRequest(req, id)) {
-      return errorResponse("The approval queue needs the host link.", 403);
-    }
+    const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "The approval queue needs the host link." });
+    if (!auth.ok) return auth.response;
     await sweepDeadlineRequests(id);
     const pendingGuests = (await listGuests(id)).filter(
       (g) => g.source === "general" && !g.approved,
@@ -87,9 +86,8 @@ export async function POST(
   } catch {
     return errorResponse("Invalid JSON body", 400, "INVALID_JSON");
   }
-  if (!await isHostRequest(req, id)) {
-    return errorResponse("Approving a seat pick needs the host link.", 403);
-  }
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Approving a seat pick needs the host link." });
+  if (!auth.ok) return auth.response;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
     // v2.8 Wave 2: bulk decide — additive alongside the single

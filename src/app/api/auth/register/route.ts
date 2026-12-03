@@ -1,0 +1,42 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import { createAccount, createSession, setAuthCookies } from "@/lib/host-accounts";
+import { emailSchema, passwordSchema } from "@/lib/sanitize";
+import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+
+/**
+ * POST /api/auth/register — create a host account (v2.11, Phase 3).
+ *
+ * Accounts are OPTIONAL — nobody must register to run a dinner.
+ * The response carries the reset code ONCE (the no-email password
+ * bridge — see host-accounts.ts): the host must save it, only its
+ * hash is stored. A session is created at once, so registration
+ * signs the host in; the session + CSRF cookies are set here.
+ */
+const registerSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+  deviceLabel: z.string().max(120).optional(),
+});
+
+export async function POST(req: NextRequest) {
+  const limited = await checkRateLimit(req, "auth", "register");
+  if (limited) return limited;
+  const body = await parseBody(req, registerSchema);
+  if (!body.ok) return body.response;
+  try {
+    const { account, resetCode } = await createAccount(body.data.email, body.data.password);
+    const { token, csrfToken } = await createSession(
+      account.id,
+      body.data.deviceLabel ?? req.headers.get("user-agent")?.slice(0, 120) ?? null,
+    );
+    const res = json({ account, resetCode }, 201);
+    setAuthCookies(res, token, csrfToken);
+    return res;
+  } catch (err) {
+    if (err instanceof Error && /already exists/.test(err.message)) {
+      return errorResponse(err.message, 409, "ACCOUNT_EXISTS");
+    }
+    return handleError(err);
+  }
+}

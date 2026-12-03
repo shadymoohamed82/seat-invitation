@@ -1,0 +1,268 @@
+/**
+ * Unified host auth middleware (v2.11, architecture round Phase 3 —
+ * proposal 2, step 3). ONE place resolves who the caller is for an
+ * event and whether they may do the action — the per-route gating
+ * duplication it replaces used to live in every host route
+ * (isHostRequest / verifyHostSecret scattered across ~15 files,
+ * each with its own idea of who counts as "host").
+ *
+ * WHO A CALLER CAN BE, in precedence order:
+ * 1. demo explore — the demo event is open to any visitor (v2.2);
+ *    role "host", via "demo".
+ * 2. account owner — a valid session cookie whose account owns the
+ *    event (events.owner_account_id); role "host", via "account".
+ * 3. secret link — a valid per-event host secret (?host=); role
+ *    "host", via "secret". Unchanged from v1.2.
+ * 4. deputy — a valid per-event deputy secret; role "deputy", via
+ *    "deputy". Unchanged from v2.6.
+ * 5. nobody — role null. The route answers 403.
+ *
+ * THE RBAC MATRIX (proposal 2, v1) — who may do what on an event:
+ * - host (owner account, secret link, or demo explore): everything.
+ * - deputy: dashboard, guests, settings (except deputy / secret /
+ *   recovery), seating, duplicate, door. CANNOT delete the event,
+ *   name/remove a deputy, regenerate the host secret, use recovery,
+ *   or read the audit history. (Two tightenings vs the old
+ *   isHostRequest behaviour, which let a deputy delete the event
+ *   and read the audit trail: both are host-only by the matrix.)
+ * - door: check-in only, event-scoped, entry-code credential —
+ *   deliberately NOT gated here (see v1.4 §4: the offline outbox
+ *   carries no secret; the entry code IS the credential).
+ * - guest: own invitation only (token-scoped) — unchanged, not
+ *   resolved here.
+ *
+ * CSRF (double-submit, per session): a mutation whose ONLY
+ * credential is the session cookie must carry the CSRF token —
+ * `si_csrf` cookie value in the `x-csrf-token` header, matching the
+ * hash on the session row. Secret / deputy / demo callers never
+ * need it: their credential is per-request (a query param the
+ * browser does not send ambiently), so CSRF — which exploits
+ * ambient cookie auth — does not apply to them. That is also why
+ * the existing secret-link dashboard keeps working untouched: its
+ * fetches carry no CSRF header, and they do not need one.
+ *
+ * Tenant isolation: an account that does not own the event and
+ * holds no secret for it is nobody here — account A can never read
+ * or modify account B's event (proved by the permission-matrix
+ * tests, one route at a time, never by reading this file).
+ */
+import type { NextRequest, NextResponse } from "next/server";
+import { errorResponse } from "./api";
+import { hostSecretFromRequest, isDemoEvent, verifyHostSecret } from "./host-auth";
+import { verifyDeputySecret } from "./host-recovery";
+import {
+  CSRF_COOKIE,
+  CSRF_HEADER,
+  SESSION_COOKIE,
+  verifyCsrfToken,
+  verifySessionToken,
+  type HostAccount,
+  type HostSession,
+} from "./host-accounts";
+import { getEventOwnerAccountId } from "./host-accounts";
+
+export type EventRole = "host" | "deputy";
+
+export interface EventCaller {
+  role: EventRole | null;
+  via: "account" | "secret" | "deputy" | "demo" | null;
+  accountId: string | null;
+  accountEmail: string | null;
+  /** The session id when via === "account" — needed for the CSRF check. */
+  sessionId: string | null;
+}
+
+export const ANONYMOUS_CALLER: EventCaller = {
+  role: null,
+  via: null,
+  accountId: null,
+  accountEmail: null,
+  sessionId: null,
+};
+
+/**
+ * Resolve the caller's role for one event. Reads the session cookie
+ * first (an account owner never needs the secret link), then the
+ * secret link, then the deputy secret. Demo explore short-circuits.
+ */
+export async function resolveEventCaller(
+  req: NextRequest,
+  eventId: string,
+): Promise<EventCaller> {
+  if (isDemoEvent(eventId)) {
+    return { role: "host", via: "demo", accountId: null, accountEmail: null, sessionId: null };
+  }
+  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  if (token) {
+    const verified = await verifySessionToken(token);
+    if (verified) {
+      const owner = await getEventOwnerAccountId(eventId);
+      if (owner !== null && owner === verified.account.id) {
+        return {
+          role: "host",
+          via: "account",
+          accountId: verified.account.id,
+          accountEmail: verified.account.email,
+          sessionId: verified.session.id,
+        };
+      }
+      // A signed-in account that does NOT own this event falls
+      // through to the secret/deputy checks below — owning other
+      // events grants nothing here (tenant isolation).
+    }
+  }
+  if (await verifyHostSecret(eventId, hostSecretFromRequest(req))) {
+    return { role: "host", via: "secret", accountId: null, accountEmail: null, sessionId: null };
+  }
+  if (await verifyDeputySecret(eventId, hostSecretFromRequest(req))) {
+    return { role: "deputy", via: "deputy", accountId: null, accountEmail: null, sessionId: null };
+  }
+  return ANONYMOUS_CALLER;
+}
+
+/** The RBAC matrix: which roles may do each event action. */
+export type EventAction =
+  | "view"
+  | "manage"
+  | "settings"
+  | "deleteEvent"
+  | "manageDeputy"
+  | "regenerateSecret"
+  | "viewAudit";
+
+export const EVENT_PERMISSIONS: Record<EventAction, EventRole[]> = {
+  /** Read host data (dashboard payload, guests list, export). */
+  view: ["host", "deputy"],
+  /** Day-to-day host work: guests, assign, seating, rules, keep-apart, venue layout, duplicate, resends. */
+  manage: ["host", "deputy"],
+  /** Settings changes (door PIN is host-only — enforced in the route). */
+  settings: ["host", "deputy"],
+  /** Deleting the event — host only (deputy could do this before v2.11; the matrix forbids it). */
+  deleteEvent: ["host"],
+  /** Naming / revoking the deputy — host only. */
+  manageDeputy: ["host"],
+  /** Regenerating the host secret — host only. */
+  regenerateSecret: ["host"],
+  /** Reading the audit history — host only (deputy could do this before v2.11; the matrix forbids it). */
+  viewAudit: ["host"],
+};
+
+export type Authorized = { ok: true; caller: EventCaller };
+export type NotAuthorized = { ok: false; response: NextResponse };
+
+/**
+ * The CSRF check for a cookie-auth mutation: the `si_csrf` cookie
+ * value must arrive again in the `x-csrf-token` header and match
+ * the hash stored on the session row. True when the caller is NOT
+ * cookie-authenticated (nothing ambient to forge) — the caller
+ * decides that, this only checks the cookie case.
+ */
+export async function checkCsrf(req: NextRequest, caller: EventCaller): Promise<boolean> {
+  if (caller.via !== "account" || !caller.sessionId) return true;
+  const cookieValue = req.cookies.get(CSRF_COOKIE)?.value ?? null;
+  const headerValue = req.headers.get(CSRF_HEADER);
+  if (!cookieValue || !headerValue || cookieValue !== headerValue) return false;
+  return verifyCsrfToken(caller.sessionId, headerValue);
+}
+
+/**
+ * Gate one event action. Returns the caller on success, or the
+ * exact response the route must return (403 FORBIDDEN for no
+ * access / wrong role, 403 CSRF_FAILED for a cookie-auth mutation
+ * without a valid CSRF token). `mutating` marks cookie-auth
+ * mutations; GETs never need CSRF.
+ */
+export async function authorizeEvent(
+  req: NextRequest,
+  eventId: string,
+  action: EventAction,
+  opts?: { mutating?: boolean; forbiddenMessage?: string },
+): Promise<Authorized | NotAuthorized> {
+  const caller = await resolveEventCaller(req, eventId);
+  if (!caller.role || !EVENT_PERMISSIONS[action].includes(caller.role)) {
+    return {
+      ok: false,
+      response: errorResponse(
+        opts?.forbiddenMessage ??
+          "This needs the host link — open the dashboard from your host link and try again.",
+        403,
+        "FORBIDDEN",
+      ),
+    };
+  }
+  if (opts?.mutating && !(await checkCsrf(req, caller))) {
+    return {
+      ok: false,
+      response: errorResponse(
+        "That change could not be verified as coming from this page — reload and try again.",
+        403,
+        "CSRF_FAILED",
+      ),
+    };
+  }
+  return { ok: true, caller };
+}
+
+/** The audit actor for a resolved caller ("host" / "deputy"). */
+export function auditActor(caller: EventCaller): "host" | "deputy" {
+  return caller.role === "deputy" ? "deputy" : "host";
+}
+
+/* ------------------------------------------------------------------ */
+/* Account-only routes (no event): /api/auth/*, claim                 */
+/* ------------------------------------------------------------------ */
+
+export type AccountAuth =
+  | { ok: true; account: HostAccount; session: HostSession }
+  | { ok: false; response: NextResponse };
+
+/**
+ * Resolve the signed-in account from the session cookie, or 401.
+ * With `mutating`, a cookie-auth mutation must also pass the CSRF
+ * check (403 CSRF_FAILED). GETs pass mutating: false (default).
+ */
+export async function requireAccount(
+  req: NextRequest,
+  opts?: { mutating?: boolean },
+): Promise<AccountAuth> {
+  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  const verified = await verifySessionToken(token);
+  if (!verified) {
+    return {
+      ok: false,
+      response: errorResponse("Sign in to continue.", 401, "UNAUTHORIZED"),
+    };
+  }
+  if (opts?.mutating) {
+    const caller: EventCaller = {
+      role: "host",
+      via: "account",
+      accountId: verified.account.id,
+      accountEmail: verified.account.email,
+      sessionId: verified.session.id,
+    };
+    if (!(await checkCsrf(req, caller))) {
+      return {
+        ok: false,
+        response: errorResponse(
+          "That change could not be verified as coming from this page — reload and try again.",
+          403,
+          "CSRF_FAILED",
+        ),
+      };
+    }
+  }
+  return { ok: true, account: verified.account, session: verified.session };
+}
+
+/**
+ * The signed-in account, if any — null when anonymous or the
+ * session is dead. No error: creation with saveToAccount=false and
+ * public reads use this without gating.
+ */
+export async function resolveAccountSession(
+  req: NextRequest,
+): Promise<{ account: HostAccount; session: HostSession } | null> {
+  const token = req.cookies.get(SESSION_COOKIE)?.value;
+  return verifySessionToken(token);
+}
