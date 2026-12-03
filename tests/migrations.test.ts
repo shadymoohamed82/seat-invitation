@@ -586,6 +586,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("007");
     // 008 is the W4D deputy re-probe orphan cleanup — one exact id.
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("008");
+    // 009 is the Wave 3 coordinator's live-proof orphan cleanup — one exact id.
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("009");
   });
 });
 

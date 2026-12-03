@@ -5825,10 +5825,39 @@ guest-card-ar 211 kB; dashboard-ar 512 kB @1280 / 594 kB @390.
   overflow, no console errors. Screenshots read by eye by the
   coordinator: dashboard @390 (deputy placeholder in full, hall map
   clean), guest-3d @390 dark (isometric hall renders clean).
-- Live verification (deployment READY, home/door/events, orphan
-  410, og-seal 200, live regression of the touched flows) happens
-  after the push and is recorded in the coordinator-verification
-  addendum below.
+
+### Coordinator verification (live, after push 654e1367)
+
+- GitHub head `654e1367`; Vercel deployment
+  `dpl_CEaM6ZyT8uReDCdnkabpBaiUPxKY` READY. Live: home 200,
+  `/door` 200, `/api/events` = demo (0) + Shady's event (2 guests,
+  id `83581d90`, untouched) + the two foreign events (Masra7, 3
+  guests; second Shady, 0 guests — untouched), NO `doorPin` key,
+  reset no-auth 401, `/api/auth/me` → `{"signedIn":false}`.
+- **`/og-seal.png` live 200, 19,370 bytes** — the `prebuild`
+  generation works on Vercel: the PNG the snapshot-push could not
+  carry is produced at build time from the checked-in base64.
+- **Migration 008 ran on deploy:** the W4D orphan `11d815be` is
+  absent from `/api/events` and its direct GET → **410**
+  (tombstone).
+- **Live regression on a scratch event ("W3 Live Proof",
+  grand-hall, general link mode):** create 201 → 2 guests added
+  → VIP assign 200 (`vip: true`) + plain assign 200 → event
+  detail shows Layla `isVip: true`, Omar `isVip: false` (both
+  `mode: assigned`) → both invite payloads carry the flag the
+  EntryCard reads → **general-link opens proven with curl:**
+  fresh browser → 4, same browser reload → still 4, new browser
+  → 5, event count 5. (An earlier Python-probe assertion failed
+  only because the probe's urllib jar did not store the marker
+  cookie — the route was correct; curl is the ground truth.)
+- **Migration 009 (coordinator follow-up, second push):** the
+  proof script died on that wrong urllib assertion BEFORE its
+  DELETE step, so the "W3 Live Proof" event's host secret was
+  never saved — unrecoverable via the API. Deleted by exact id
+  `4d1b1bec-e765-4a07-b0ec-3e3cadc0b57c`, tombstone-first, 009
+  mirroring 008; fresh `db:migrate` applies
+  `000, 001, 002, 003, 004, 005, 007, 008, 009`. Live 410 proof
+  recorded after the second deploy (see below).
 
 ### Incidents during the wave (recorded, not hidden)
 
