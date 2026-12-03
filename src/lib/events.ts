@@ -8,7 +8,7 @@
  * this file only turns it into database rows.
  */
 import crypto from "node:crypto";
-import { getDb, row, rows, withTransaction, nowIso } from "./db";
+import { getDb, row, rows, withTransaction, nowIso, type DbAdapter } from "./db";
 import { newId } from "./tokens";
 import { getVenue, updateCustomVenueLayout } from "./venues";
 import { provisionHostSecret, DEMO_EVENT_ID } from "./host-auth";
@@ -54,7 +54,25 @@ export interface CreateEventInput {
   themeOverride?: VenueTheme | null;
 }
 
-export async function createEvent(input: CreateEventInput): Promise<Event> {
+/**
+ * Everything createEvent must resolve BEFORE any row is written
+ * (P1-8, Wave 5): the venue must exist, its stored map must be
+ * drawable, and the defaults (link mode, meals) must be computed.
+ * Every failure here is a failure BEFORE a write — the caller can
+ * still refuse the creation with nothing to clean up. The only
+ * write this performs is the venue catalogue's own idempotent seed
+ * (getVenue -> ensureVenues), never a creation row.
+ */
+interface ResolvedEventCreation {
+  eventId: string;
+  layout: TableSpec[];
+  linkMode: LinkMode;
+  generalOpen: boolean;
+  mealOptions: string[];
+  mealOptionsAr: string[];
+}
+
+async function resolveEventCreation(input: CreateEventInput): Promise<ResolvedEventCreation> {
   const venue = await getVenue(input.venueId);
   if (!venue) throw new Error("Venue not found");
   const eventId = input.id ?? newId();
@@ -95,59 +113,83 @@ export async function createEvent(input: CreateEventInput): Promise<Event> {
       throw new Error(`This hall cannot be drawn — ${problems[0]}`);
     }
   }
+  return { eventId, layout, linkMode, generalOpen, mealOptions, mealOptionsAr };
+}
 
-  await withTransaction(async (tx) => {
-    await tx.prepare(
-      `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, seat_cap, meal_options, meal_options_ar, invite_text, custom_questions, theme_override, numbers_deadline, pick_mode, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(
+/**
+ * The event + tables + seats INSERTs, on a transaction the CALLER
+ * owns. This is the body createEvent used to run inside its own
+ * withTransaction — extracted (not duplicated) so one transaction
+ * can cover more than the event alone: the create route runs the
+ * custom venue, the event, the host secret and the recovery code in
+ * a single transaction (P1-8), and withTransaction FORBIDS nesting,
+ * so the inserts must be callable without opening a second one.
+ * The final read uses the passed tx directly (not getEvent, which
+ * reads through getDb()) so the row is read from this transaction
+ * even when no AsyncLocalStorage context is active.
+ */
+async function insertEventRows(
+  tx: DbAdapter,
+  input: CreateEventInput,
+  resolved: ResolvedEventCreation,
+): Promise<Event> {
+  const { eventId, layout, linkMode, generalOpen, mealOptions, mealOptionsAr } = resolved;
+  await tx.prepare(
+    `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, seat_cap, meal_options, meal_options_ar, invite_text, custom_questions, theme_override, numbers_deadline, pick_mode, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    eventId,
+    input.name,
+    input.date,
+    input.venueId,
+    linkMode,
+    generalOpen ? 1 : 0,
+    input.seatCap ?? null,
+    JSON.stringify(mealOptions),
+    JSON.stringify(mealOptionsAr),
+    input.inviteText?.trim() ? input.inviteText.trim() : null,
+    JSON.stringify(input.customQuestions ?? []),
+    input.themeOverride ? JSON.stringify(input.themeOverride) : null,
+    input.numbersDeadline ?? null,
+    input.pickMode ?? "instant",
+    nowIso(),
+  );
+  const insertTable = tx.prepare(
+    `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const insertSeat = tx.prepare(
+    `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
+  );
+  for (const spec of layout) {
+    const tableId = newId();
+    await insertTable.run(
+      tableId,
       eventId,
-      input.name,
-      input.date,
-      input.venueId,
-      linkMode,
-      generalOpen ? 1 : 0,
-      input.seatCap ?? null,
-      JSON.stringify(mealOptions),
-      JSON.stringify(mealOptionsAr),
-      input.inviteText?.trim() ? input.inviteText.trim() : null,
-      JSON.stringify(input.customQuestions ?? []),
-      input.themeOverride ? JSON.stringify(input.themeOverride) : null,
-      input.numbersDeadline ?? null,
-      input.pickMode ?? "instant",
-      nowIso(),
+      spec.label,
+      spec.kind,
+      spec.x,
+      spec.y,
+      spec.vip ? 1 : 0,
+      spec.scale ?? null,
+      spec.hPct ?? null,
+      spec.orient ?? null,
+      spec.accessible ? 1 : 0,
+      spec.displayName ?? null,
     );
-    const insertTable = tx.prepare(
-      `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    );
-    const insertSeat = tx.prepare(
-      `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
-    );
-    for (const spec of layout) {
-      const tableId = newId();
-      await insertTable.run(
-        tableId,
-        eventId,
-        spec.label,
-        spec.kind,
-        spec.x,
-        spec.y,
-        spec.vip ? 1 : 0,
-        spec.scale ?? null,
-        spec.hPct ?? null,
-        spec.orient ?? null,
-        spec.accessible ? 1 : 0,
-        spec.displayName ?? null,
-      );
-      for (let i = 1; i <= spec.seats; i++) {
-        await insertSeat.run(newId(), tableId, eventId, String(i));
-      }
+    for (let i = 1; i <= spec.seats; i++) {
+      await insertSeat.run(newId(), tableId, eventId, String(i));
     }
-  });
+  }
+  const createdRow = row<Record<string, unknown>>(
+    await tx.prepare(`SELECT * FROM events WHERE id = ?`).get(eventId),
+  );
+  if (!createdRow) throw new Error("Event creation failed");
+  return mapEvent(createdRow);
+}
 
-  const created = await getEvent(eventId);
-  if (!created) throw new Error("Event creation failed");
-  return created;
+export async function createEvent(input: CreateEventInput): Promise<Event> {
+  const resolved = await resolveEventCreation(input);
+  return withTransaction((tx) => insertEventRows(tx, input, resolved));
 }
 
 /**
@@ -157,17 +199,58 @@ export async function createEvent(input: CreateEventInput): Promise<Event> {
  * v2.6 (P0-1): a recovery code is provisioned at the same time and
  * returned ONCE with the secret — the handover checklist shows both,
  * and the code is the host's way back in when the link is lost.
+ *
+ * ATOMICITY (P1-8, Wave 5): the event + tables + seats, the host
+ * secret hash and the recovery hash are written in ONE transaction,
+ * so a failure at any of those steps rolls ALL of them back — an
+ * event with no usable host setup (or a secret whose raw value was
+ * lost to a 500) can no longer exist. The secret/recovery writes
+ * join the transaction through getDb()'s AsyncLocalStorage binding
+ * (provisionHostSecret / provisionRecoveryCode use getDb(), never
+ * their own transaction), which is why they must run inside the
+ * same withTransaction callback as the inserts.
+ *
+ * opts.tx — pass a transaction through (the create route's single
+ * transaction, which also covers the custom venue). The caller MUST
+ * be inside the withTransaction callback that owns that tx: the
+ * secret/recovery writes join it via getDb(), and this function
+ * VERIFIES that (getDb() must return the very tx passed in) instead
+ * of silently writing outside it. Without opts.tx this function
+ * opens its own transaction, exactly as before — every existing
+ * caller (demo seed, duplicate, tests) keeps working unchanged.
  */
-export async function createEventWithHostSecret(input: CreateEventInput): Promise<{
+export async function createEventWithHostSecret(
+  input: CreateEventInput,
+  opts?: { tx?: DbAdapter },
+): Promise<{
   event: Event;
   hostSecret: string;
   recoveryCode: string;
 }> {
-  const event = await createEvent(input);
-  const hostSecret = await provisionHostSecret(event.id);
-  if (!hostSecret) throw new Error("Host secret could not be created");
-  const recoveryCode = await provisionRecoveryCode(event.id);
-  return { event, hostSecret, recoveryCode };
+  // Fail before ANY write: a bad venue or layout refuses here, with
+  // no row created at any stage.
+  const resolved = await resolveEventCreation(input);
+  const run = async (tx: DbAdapter) => {
+    const event = await insertEventRows(tx, input, resolved);
+    const hostSecret = await provisionHostSecret(event.id);
+    if (!hostSecret) throw new Error("Host secret could not be created");
+    const recoveryCode = await provisionRecoveryCode(event.id);
+    return { event, hostSecret, recoveryCode };
+  };
+  if (opts?.tx) {
+    // The caller's transaction: prove the secret/recovery writes
+    // will land in it (getDb() inside this callback must return
+    // this same tx) — a tx passed from outside its withTransaction
+    // callback would silently split the atomicity, so refuse loudly.
+    const ambient = await getDb();
+    if (ambient !== opts.tx) {
+      throw new Error(
+        "createEventWithHostSecret: the passed transaction is not the active one — call it inside that transaction's withTransaction callback.",
+      );
+    }
+    return run(opts.tx);
+  }
+  return withTransaction(run);
 }
 
 export async function getEvent(id: string): Promise<Event | undefined> {

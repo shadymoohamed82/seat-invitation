@@ -1,9 +1,10 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
+import { withTransaction } from "@/lib/db";
 import { createEventWithHostSecret, listVisibleEvents, publicEvent } from "@/lib/events";
 import { createCustomVenue } from "@/lib/venues";
 import { hostLink } from "@/lib/host-auth";
-import { claimEvent } from "@/lib/host-accounts";
+import { claimEvent, getEventOwnerAccountId } from "@/lib/host-accounts";
 import { requireAccount, resolveAccountSession } from "@/lib/auth-middleware";
 import { eventDateSchema, futureEventDateSchema, idSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
@@ -129,39 +130,77 @@ export async function POST(req: NextRequest) {
     if (!auth.ok) return auth.response;
     saveAccount = auth.account;
   }
+  // The zod refine above already enforces exactly one of venueId /
+  // customVenue; this is the same guard the old handler carried,
+  // kept before the transaction opens.
+  if (!body.data.venueId && !body.data.customVenue) {
+    return errorResponse("Pick a venue — a saved hall, or describe your own.", 400);
+  }
   try {
-    let venueId = body.data.venueId;
-    if (body.data.customVenue) {
-      const venue = await createCustomVenue({
-        name: body.data.customVenue.name,
-        layout: body.data.customVenue.layout,
-        theme: body.data.customVenue.theme,
-        photo: body.data.customVenue.photo ?? null,
-      });
-      venueId = venue.id;
-    }
-    if (!venueId) return errorResponse("Pick a venue — a saved hall, or describe your own.", 400);
-    const { event, hostSecret, recoveryCode } = await createEventWithHostSecret({
-      name: body.data.name,
-      date: body.data.date,
-      venueId,
-      linkMode: body.data.linkMode,
-      pickMode: body.data.pickMode,
-      mealOptions: body.data.mealOptions,
-      mealOptionsAr: body.data.mealOptionsAr,
-      inviteText: body.data.inviteText,
-      numbersDeadline: body.data.numbersDeadline ?? null,
+    // P1-8 (Wave 5): the custom venue, the event (+ tables + seats),
+    // the host secret hash and the recovery hash are ONE transaction.
+    // Any failure at any of those steps rolls ALL of them back: no
+    // orphan venue (venue created, event failed), and no event whose
+    // host setup is missing or whose raw secret was lost to a 500.
+    // createCustomVenue joins the ambient transaction through
+    // getDb(), and createEventWithHostSecret takes the tx through
+    // (it verifies the tx is the active one — see events.ts).
+    const { event, hostSecret, recoveryCode } = await withTransaction(async (tx) => {
+      let venueId = body.data.venueId;
+      if (body.data.customVenue) {
+        const venue = await createCustomVenue({
+          name: body.data.customVenue.name,
+          layout: body.data.customVenue.layout,
+          theme: body.data.customVenue.theme,
+          photo: body.data.customVenue.photo ?? null,
+        });
+        venueId = venue.id;
+      }
+      if (!venueId) throw new Error("Pick a venue — a saved hall, or describe your own.");
+      return createEventWithHostSecret(
+        {
+          name: body.data.name,
+          date: body.data.date,
+          venueId,
+          linkMode: body.data.linkMode,
+          pickMode: body.data.pickMode,
+          mealOptions: body.data.mealOptions,
+          mealOptionsAr: body.data.mealOptionsAr,
+          inviteText: body.data.inviteText,
+          numbersDeadline: body.data.numbersDeadline ?? null,
+        },
+        { tx },
+      );
     });
-    // v2.11: the event was just created, so its owner is NULL and
-    // the claim always wins — but the outcome is still checked,
-    // because a silent failure here would strand the event outside
-    // the account the host asked for.
+    // v2.11: the account claim is deliberately OUTSIDE the creation
+    // transaction, AFTER it commits — it is OPTIONAL (the host link
+    // is the real access), and a failure here must NEVER strand the
+    // event. So a failed claim answers 201 WITH the event, the host
+    // secret, the recovery code and the host link, plus claimed:false
+    // and a warning that the event was not saved to the account (it
+    // is still theirs through the host link). The old code answered
+    // 500 without the secret — the event existed with a secret
+    // nobody held.
     let claimed = false;
+    let warning: string | undefined;
     if (saveAccount) {
-      const result = await claimEvent(event.id, saveAccount.id);
-      claimed = result.outcome === "claimed" || result.outcome === "already_mine";
-      if (!claimed) {
-        return errorResponse("The event was created but could not be saved to your account — it is still yours through the host link below.", 500, "INTERNAL_ERROR");
+      const claimWarning =
+        "The event was created but could not be saved to your account — it is still yours through the host link below.";
+      try {
+        const result = await claimEvent(event.id, saveAccount.id);
+        claimed = result.outcome === "claimed" || result.outcome === "already_mine";
+        if (!claimed) warning = claimWarning;
+      } catch {
+        // The claim THREW (e.g. its audit write failed) — its
+        // conditional UPDATE may already have landed, so reconcile
+        // instead of guessing: if this account now owns the event,
+        // it IS saved; only otherwise warn.
+        try {
+          claimed = (await getEventOwnerAccountId(event.id)) === saveAccount.id;
+        } catch {
+          claimed = false;
+        }
+        if (!claimed) warning = claimWarning;
       }
     }
     // The host secret is returned ONCE, with the event. The host must
@@ -169,7 +208,14 @@ export async function POST(req: NextRequest) {
     // v2.6 (P0-1): the recovery code rides with it, also shown once —
     // it is the host's way back in when the link is lost.
     return json(
-      { event: publicEvent(event), hostSecret, recoveryCode, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret), claimed },
+      {
+        event: publicEvent(event),
+        hostSecret,
+        recoveryCode,
+        hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret),
+        claimed,
+        ...(warning ? { warning } : {}),
+      },
       201,
     );
   } catch (err) {
