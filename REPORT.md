@@ -5856,8 +5856,11 @@ guest-card-ar 211 kB; dashboard-ar 512 kB @1280 / 594 kB @390.
   never saved — unrecoverable via the API. Deleted by exact id
   `4d1b1bec-e765-4a07-b0ec-3e3cadc0b57c`, tombstone-first, 009
   mirroring 008; fresh `db:migrate` applies
-  `000, 001, 002, 003, 004, 005, 007, 008, 009`. Live 410 proof
-  recorded after the second deploy (see below).
+  `000, 001, 002, 003, 004, 005, 007, 008, 009`. Live 410 proof:
+  second push `3e9a1b28`, deployment `dpl_C1vRFBLQpB2S5gNdC8gzxopXhGQr`
+  READY — the orphan's direct GET → **410**, and `/api/events`
+  lists only demo + Shady's event + the two foreign events. Home
+  200. No test data left on live from this wave.
 
 ### Incidents during the wave (recorded, not hidden)
 
