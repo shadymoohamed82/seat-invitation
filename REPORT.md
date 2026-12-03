@@ -3811,6 +3811,43 @@ before trusting any claim here.
 
 ### Live verification (after push)
 
-- (To be filled after the deployment is verified live; see the
-  coordinator's final report. Until then, no live claim in this
-  section is made.)
+Verified 2026-12-03 ~00:38–00:40 UTC on deployment
+`dpl_9mADq996PRYUVQ6rmrdzgQbwhSRv` (commit
+`a34c742193a936ca761b3acc0b0f1ca71750532f`, auto-deployed from main).
+All checks below ran against the live site with one scratch event
+("UI Live Test Banquet", banquet hall), deleted afterwards.
+
+- **Baseline / cleanup:** `/api/events` = demo only before the run
+  and after deleting the scratch event (delete 200).
+- **P0-1 create + recovery + deputy:** create returned the event
+  with `recoveryCode` (`7X32-U7SK-XEMN`, 12 chars) and host link.
+  Recovery with the correct code → 200 + fresh host link; wrong
+  code → 403 with a clear reason. Deputy created → 201, name
+  "Live Deputy" visible in the host view.
+- **P0-3 guest change + resend:** 2 seats held (200 each),
+  confirmed with Vegetarian + step-free (200, T-02/1–2); seat+meal
+  change → 200 (moved to T-03/1–2, meal Meat); meal-only change →
+  200. Resend by name + entry code → 200 with invitePath; wrong
+  code → 404, same message either way. One resend recorded in the
+  host view.
+- **P0-4 accessibility:** `accessRequest: "step-free"` stored on
+  the guest and visible in the host view; meal Vegetarian after the
+  meal-only change.
+- **P1-4 / P0-3 freeze:** numbers deadline set to the past via
+  PATCH → 200; change after it → **409 FROZEN** ("Seat and meal
+  changes closed at the venue-numbers deadline — ask the host to
+  change them for you"); deadline cleared → 200.
+- **P0-2 door:** `still-outside` → 200 (arrived 0, expected 3,
+  outside 2). Check-in scan 1 → 200, enteredAt recorded;
+  scan 2 → 200, **same enteredAt, `alreadyEntered: true`** (no
+  double count); still-outside after → arrived 1, outside 1.
+- **P0-6 vision:** `POST /api/venues/vision` → **503 NO_KEY**
+  with the honest "needs a Google AI Studio key" message (no key
+  configured — no photo proof possible, stated not faked).
+- **P1-8 home:** hero "Try it yourself — book a seat" + demo name
+  + "Explore the demo as host" present in the live HTML; the test
+  event name occurs **0 times** on the home page (no public list);
+  "Lost your link?" resend section present.
+- **P0-5 picker:** `/events/new` live HTML contains all five hall
+  types (Charity Gala, Cabaret Hall, Theatre Hall, Garden Hall,
+  Banquet Hall).
