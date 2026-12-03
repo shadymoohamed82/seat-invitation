@@ -5567,3 +5567,64 @@ only, cleaned up afterwards by exact id.
   Invitek name (Invyt vs Invite In). Pricing/business and
   film/marketing are deferred to the very end, after the
   software is finished and verified.
+
+## v2.11.3 — Vision model fix: gemini-2.5-flash retired, gemini-3.5-flash-lite live (3 December 2026)
+
+### What happened
+
+Shady provided his own Gemini API key (made in August 2026). It was set on
+Vercel as GEMINI_API_KEY (Production scope, Secret) via the dashboard — he
+pasted the value himself in the live browser; the key never passed through
+chat or any agent. The first redeploy (API `create_deployment` with
+`deploymentId`, no `target`) silently became a PREVIEW deployment
+(`target: null`), which does not receive Production-scoped variables, so
+`/api/venues/vision` still answered 503 NO_KEY on both the deployment URL
+and the production URL. Lesson: `create_deployment` defaults `target` to
+`preview` — a redeploy that must carry Production variables needs
+`target: "production"` explicitly. The second redeploy with
+`target: "production"` (dpl_2m6rGEFB8nDciDsjGguGBgXB5RNY) went READY, and the
+live vision probe then got past NO_KEY — proving the August key is VALID
+(it authenticated; the error was not an auth error).
+
+The probe then failed with Google's own 404: "This model
+models/gemini-2.5-flash is no longer available to new users. Please update
+your code to use models/gemini-3.5-flash-lite". Gemini 2.5 Flash was retired
+1 Dec 2026. Verified against Google's docs: `gemini-3.5-flash-lite` is GA
+since 21 Jul 2026 and Google's listed replacement for 2.5 Flash, same
+pricing ($0.30/1M input, $2.50/1M output).
+
+### The fix (one file: src/lib/vision-gemini.ts)
+
+- `GEMINI_MODEL`: `gemini-2.5-flash` → `process.env.GEMINI_MODEL?.trim()
+  || "gemini-3.5-flash-lite"` — the next retirement is a config change,
+  not a code change.
+- Removed `temperature: 0.2` from `generationConfig` — temperature/top_p/
+  top_k are deprecated and ignored by Gemini 3.5+ models.
+- Header comment updated (model, retirement date, GEMINI_MODEL override).
+
+### Verification
+
+- `tests/vision.test.ts` 8/8 pass; `npx tsc --noEmit` clean.
+- Pushed as dc74299f (one-file manifest; the Frontend wave's uncommitted
+  work stayed local). Git auto-deploy produced dpl_HX6JT13nAyeubePo2xRaJaZdVtjQ
+  READY.
+- LIVE vision proof on the production URL: POST /api/venues/vision with the
+  garden-terrace reference photo returned **200** with a real suggestion —
+  7 round tables (10/10/10/10/8/8/8), positions, clear/partial confidences,
+  notes describing the actual photo ("Large foreground round table",
+  "Background round table near the bar"), `provider: "gemini"`,
+  `model: "gemini-3.5-flash-lite"`. The "draw from photo" feature is now
+  LIVE and proven end to end.
+- NOT this change: the shared working copy showed 2 failing tests at the
+  time (tests/settings.test.ts migration 007 duplicate `is_vip` column;
+  tests/rate-limit-v28.test.ts flaky "disk is full" on a temp DB while the
+  disk is 93% free) — both belong to the Frontend wave's in-progress
+  migration 007, not to this fix; neither file is in the pushed commit.
+  The Frontend coordinator was told to fix them and keep its suite green
+  before pushing.
+
+### Still waiting on Shady (important only)
+
+- Door PIN change (old 1234 was publicly visible — still unknown whether
+  changed). Pricing/business and film/marketing are deferred to the very
+  end, after the software is finished and verified.

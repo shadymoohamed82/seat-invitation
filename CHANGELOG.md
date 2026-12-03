@@ -4,6 +4,10 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
+## v2.11.3 — Vision model fix: gemini-3.5-flash-lite live (2026-12-03)
+
+Shady's own Gemini key (August 2026) set on Vercel as GEMINI_API_KEY (Production, Secret; he pasted it himself in the dashboard — it never passed through chat). Two redeploy lessons: an API redeploy without `target` silently becomes preview and misses Production variables (503 NO_KEY); with `target: "production"` the key landed. Then Google's API itself returned 404: gemini-2.5-flash was retired 1 Dec 2026. Fix (one file): model → `gemini-3.5-flash-lite` (Google's listed replacement, same $0.30/$2.50 pricing), env-overridable via GEMINI_MODEL, deprecated `temperature` removed. Live proof: POST /api/venues/vision with a hall photo returned 200 with a real 7-table suggestion (positions + confidences + photo notes), model `gemini-3.5-flash-lite`. The August key is valid. Tests: vision 8/8, `tsc` clean. See REPORT.md §v2.11.3.
+
 ## v2.11.2 — Architecture round Wave 4: QA, final verification (2026-12-03)
 
 **Verified, not built:** isolated real-Postgres proof (fresh install 16/16, upgrade 8/8, multi-process race → exactly 1 winner twice, transaction rollback/commit, BIGINT `window_start` confirmed); load test on the isolated environment, quiet machine — warm SQLite p50 12–13 / p95 44–57 ms, real local PG p50 39–72 / p95 58–86 ms (inside the v2.10 band); full live regression ~63 checks PASS; RBAC over HTTP 57/57 PASS; v2.9.1 BIGINT hotfix re-proven live (no 429 on any first attempt); `verify:screens` light + dark PASS (EN+AR, 1280+390).
