@@ -135,6 +135,9 @@ export default function NewEventForm({
     hostLink: string;
     hostSecret: string;
     recoveryCode: string;
+    // P1-8 (Wave 5): the signed-in account's claim failed — the event
+    // is still theirs through the host link, and the panel says so.
+    claimFailed: boolean;
   } | null>(null);
   // v2.6 (P0-1): the handover checklist — the host ticks each step
   // off as they save it. The deputy is named here, on the spot.
@@ -520,6 +523,11 @@ export default function NewEventForm({
         hostLink: data.hostLink,
         hostSecret: data.hostSecret,
         recoveryCode: data.recoveryCode ?? "",
+        // P1-8 (Wave 5): the route returns `warning` only when a
+        // signed-in account's claim failed. The server string is
+        // English-only, so the panel renders the localized dict
+        // string instead — only its PRESENCE is read here.
+        claimFailed: Boolean(data.warning),
       });
       // Scroll TWICE (v2.6 UI): once here, in this tick, before
       // React commits — scrolling before the commit keeps scroll
@@ -639,6 +647,15 @@ export default function NewEventForm({
             is shown ONCE here, like the host link. */}
         <div className="mt-6 space-y-4">
           <h2 className="font-serif text-2xl font-semibold">{dict.handoverTitle}</h2>
+          {created.claimFailed && (
+            <p
+              data-testid="created-claim-warning"
+              className="rounded-xl border p-3 text-sm font-bold"
+              style={{ borderColor: "#8A1A2D", background: "#FDF0F0", color: "#8A1A2D" }}
+            >
+              {dict.claimNotSavedWarning}
+            </p>
+          )}
           <div
             data-testid="created-host-link"
             className="rounded-2xl border-2 p-5 shadow-md"

@@ -899,6 +899,10 @@ const en = {
   numbersDeadlineWhy: "After this date and time, meal options and guest seat and meal changes freeze — the kitchen gets its final numbers.",
   // v2.6 UI (final review round) — handover, deputy, recovery.
   handoverTitle: "Your event is ready — save these first",
+  // P1-8 (Wave 5): shown when the signed-in account's claim failed —
+  // the event is still theirs through the host link below.
+  claimNotSavedWarning:
+    "The event was created, but it was not saved to your account. It is still yours — use the host link below.",
   handoverStepSaveLink: "Save your host link",
   handoverStepRecovery: "Save your recovery code",
   handoverStepDeputy: "Name a deputy (optional)",
@@ -1916,6 +1920,10 @@ const ar: Dict = {
   numbersDeadlineWhy: "بعد التاريخ والوقت ده، خيارات الوجبات وتغييرات مقاعد ووجبات الضيوف بتتجمد — والمطبخ بياخد الأعداد النهائية.",
   // v2.6 UI (final review round) — handover, deputy, recovery.
   handoverTitle: "فعاليتك جاهزة — احفظ دول الأول",
+  // P1-8 (Wave 5): shown when the signed-in account's claim failed —
+  // the event is still theirs through the host link below.
+  claimNotSavedWarning:
+    "تم إنشاء الفعالية، لكنها لم تُحفظ في حسابك. ما زالت لك — استخدم رابط المضيف بالأسفل.",
   handoverStepSaveLink: "احفظ رابط المضيف",
   handoverStepRecovery: "احفظ كود الاسترجاع",
   handoverStepDeputy: "سمِّ نائباً (اختياري)",
