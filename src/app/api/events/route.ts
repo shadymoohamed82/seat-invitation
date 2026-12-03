@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { createEventWithHostSecret, listEvents, publicEvent } from "@/lib/events";
+import { createEventWithHostSecret, listVisibleEvents, publicEvent } from "@/lib/events";
 import { createCustomVenue } from "@/lib/venues";
 import { hostLink } from "@/lib/host-auth";
 import { claimEvent } from "@/lib/host-accounts";
-import { requireAccount } from "@/lib/auth-middleware";
+import { requireAccount, resolveAccountSession } from "@/lib/auth-middleware";
 import { eventDateSchema, futureEventDateSchema, idSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
@@ -98,7 +98,18 @@ export async function GET(req: NextRequest) {
   const limited = await checkRateLimit(req, "read", "events");
   if (limited) return limited;
   try {
-    return json({ events: await listEvents() });
+    // P0-1 (Wave 5): the list is SCOPED, never all events. The rule
+    // lives in listVisibleEvents (events.ts): anonymous sees the
+    // demo only; a signed-in account sees the demo + its own events.
+    // resolveAccountSession — not requireAccount — is the right
+    // resolver here: requireAccount answers 401 with no session,
+    // but an anonymous caller must still get the demo (200), not an
+    // error. A dead session token resolves to null, i.e. anonymous.
+    // A host secret (?host=) is deliberately NOT read here: a
+    // secret link opens its own event through its own route and
+    // must never expand this list.
+    const session = await resolveAccountSession(req);
+    return json({ events: await listVisibleEvents(session?.account.id ?? null) });
   } catch (err) {
     return handleError(err);
   }

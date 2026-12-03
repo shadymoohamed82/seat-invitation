@@ -11,7 +11,7 @@ import crypto from "node:crypto";
 import { getDb, row, rows, withTransaction, nowIso } from "./db";
 import { newId } from "./tokens";
 import { getVenue, updateCustomVenueLayout } from "./venues";
-import { provisionHostSecret } from "./host-auth";
+import { provisionHostSecret, DEMO_EVENT_ID } from "./host-auth";
 import { provisionRecoveryCode } from "./host-recovery";
 import { DEMO_LAYOUT, LAYOUTS, type LayoutKind, type TableSpec } from "./layout";
 import { validateCustomLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS } from "./custom-venue";
@@ -221,18 +221,74 @@ export function doorPinMatches(stored: string | null, pin: string | undefined): 
 }
 
 export async function listEvents(): Promise<(PublicEvent & { guestCount: number })[]> {
+  return listEventsWhere("", []);
+}
+
+/**
+ * The SCOPED listing — the only listing the public API route serves
+ * (P0-1, Wave 5). The old listEvents() returned EVERY event to
+ * anyone; live /api/events exposed the demo + Shady's event + 2
+ * foreign events. The rule, decided here and enforced in SQL (not
+ * filtered in code after the fact, so a row outside the scope never
+ * leaves the database):
+ *
+ *   - anonymous (accountId null): the DEMO event only. The demo is
+ *     the product's front door — every visitor may explore it (v2.2)
+ *     — and it is the only event a stranger may discover.
+ *   - a signed-in account: the demo PLUS the events it owns
+ *     (events.owner_account_id = account id). Never anyone else's.
+ *   - a secret-link event owned by nobody is visible to NO ONE in
+ *     this list. A host secret (?host=) is NOT accepted here at all:
+ *     it opens its own event through its own route, never by
+ *     expanding this list — a forwarded secret must not become a
+ *     way to enumerate other events.
+ *
+ * listEvents() above stays unscoped for trusted server-side callers
+ * only (the home page, which renders just the demo out of it, and
+ * the door picker) — the public route must never call it.
+ */
+export async function listVisibleEvents(
+  accountId: string | null,
+): Promise<(PublicEvent & { guestCount: number })[]> {
+  if (accountId) {
+    return listEventsWhere(`WHERE id = ? OR owner_account_id = ?`, [
+      DEMO_EVENT_ID,
+      accountId,
+    ]);
+  }
+  return listEventsWhere(`WHERE id = ?`, [DEMO_EVENT_ID]);
+}
+
+/**
+ * Shared listing query behind listEvents() and listVisibleEvents().
+ *
+ * Two queries, joined in code — NOT a correlated subquery: pg-mem
+ * cannot resolve the outer table inside a correlated subquery
+ * ("Unknown alias"), the same limitation eventStats' shortfall
+ * query already works around, and buildGuestCsv states the same
+ * rule ("the join happens in code, the same on both stores"). The
+ * shape is identical on SQLite and Postgres: one events scan in
+ * created_at order, one grouped guest count, merged by event id.
+ */
+async function listEventsWhere(
+  whereSql: string,
+  params: unknown[],
+): Promise<(PublicEvent & { guestCount: number })[]> {
   const db = await getDb();
   const found = rows<Record<string, unknown>>(
     await db
-      .prepare(
-        `SELECT e.*, (SELECT COUNT(*) FROM guests g WHERE g.event_id = e.id) AS guest_count
-         FROM events e ORDER BY e.created_at DESC`,
-      )
+      .prepare(`SELECT * FROM events ${whereSql} ORDER BY created_at DESC`)
+      .all(...params),
+  );
+  const counts = rows<{ event_id: string; n: number }>(
+    await db
+      .prepare(`SELECT event_id, COUNT(*) AS n FROM guests GROUP BY event_id`)
       .all(),
   );
+  const byEvent = new Map(counts.map((c) => [c.event_id, Number(c.n)]));
   return found.map((r) => ({
     ...publicEvent(mapEvent(r)),
-    guestCount: r.guest_count as number,
+    guestCount: byEvent.get(r.id as string) ?? 0,
   }));
 }
 
