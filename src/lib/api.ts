@@ -146,6 +146,188 @@ export async function parseBody<T>(
   return { ok: true, data: parsed.data };
 }
 
+/**
+ * The plain-Error messages the services are KNOWN to throw as
+ * client-visible domain errors (Wave 5, P1-7). handleError returns
+ * these — and ONLY these — with their message, code and status.
+ * Everything else a plain Error carries (a DB/constraint/driver
+ * message, "… failed", an internal invariant) is an internal
+ * failure: the client gets 500 INTERNAL_ERROR with the registry's
+ * generic text, and the detail goes only to the structured log.
+ *
+ * Why an allowlist instead of the old "/not found/i → 404, else
+ * 400" rule: the old rule returned ANY raw message, so a
+ * Postgres/SQLite error ("duplicate key value violates unique
+ * constraint …", "SQLITE_CONSTRAINT: …") reached the client verbatim
+ * and an internal failure was mislabelled as a client error. The
+ * allowlist is fail-CLOSED by design: a service that starts throwing
+ * a new plain-Error message answers 500 until the message is added
+ * here (or, better, the service throws a BookingError / coded error
+ * instead — new domain errors should be coded, not plain).
+ *
+ * The list below is the complete audit of `throw new Error` in the
+ * service layer as of this change (guests / events / venues /
+ * duplicate / custom-venue / seating-rules / keep-apart /
+ * host-accounts / host-recovery / photo / parse-venue / backup).
+ * VisionError and the register route's "already exists" check never
+ * reach handleError (their routes answer them first). Messages that
+ * end in "failed" ("Event creation failed", "Venue creation failed",
+ * "Registration failed", "Host secret could not be created") are
+ * DELIBERATELY absent: they are internal failures with no
+ * user-actionable content, so they answer 500.
+ */
+type KnownPlainError = { code: ErrorCode; status: number };
+const KNOWN_PLAIN_ERRORS = new Map<string, KnownPlainError>([
+  // Not-found (404). Routes mostly answer these themselves with
+  // errorResponse; the services throw the same strings, so a service
+  // throw through handleError must agree with the route.
+  ["Event not found", { code: "NOT_FOUND", status: 404 }],
+  ["Guest not found", { code: "NOT_FOUND", status: 404 }],
+  ["Venue not found", { code: "NOT_FOUND", status: 404 }],
+  // Validation-style domain errors (400 VALIDATION_FAILED).
+  ["Name is required", { code: "VALIDATION_FAILED", status: 400 }],
+  ["General link is closed for this event", { code: "VALIDATION_FAILED", status: 400 }],
+  ["This event is full", { code: "VALIDATION_FAILED", status: 400 }],
+  ["That date could not be read — pick it from the calendar", { code: "VALIDATION_FAILED", status: 400 }],
+  ["That date is in the past.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["That deadline is not a valid date and time.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["That description is too long — at most 500 characters.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["pickMode must be instant or approval.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Only a custom hall's map can be changed.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "Seats are already booked — confirm the change to move the map. Booked guests keep their seats where the new map still has them.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "Seats are already booked — confirm the change to move the venue. Booked guests keep their seats where the new hall still has them.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "Refusing to restore into a database that already holds events — point DATABASE_PATH at an empty scratch database, or pass force to overwrite it.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "That file is not a seat-invitation backup (kind/version mismatch).",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "Backup checksum mismatch — the file is corrupt or was edited. Refusing to restore.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  ["Could not process this photo.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Name the deputy first.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "The deputy's name is too long — at most 120 characters.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "An email and a password of at least 8 characters are needed.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  // Reached via handleError only when a route does not pre-check it
+  // (the register route answers this itself as 409 ACCOUNT_EXISTS).
+  [
+    "An account with this email already exists — sign in instead.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  // Seating rules / keep-apart.
+  ["Unknown seating rule kind.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["The first guest must belong to this event.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["A VIP-near-stage rule names one guest only.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["This rule needs two guests.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "A guest cannot have a seating rule with themselves.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  ["Both guests must belong to this event.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["That seating rule already exists.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "That guest already has a VIP-near-stage rule.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "A guest cannot be kept apart from themselves.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  ["Those two guests are already kept apart.", { code: "VALIDATION_FAILED", status: 400 }],
+  // Hall-spec problems (validateHallSpec — bare `throw problems[0]`
+  // in generateLayout; constants: 30 round tables, 4 long, 300 seats).
+  ["Round tables must be between 0 and 30.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "A head table leaves room for 20 round tables at most — use fewer round tables, or drop the head table.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  ["Round tables hold 6 to 12 seats.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Table groups must list at least one group.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Each table group must hold 1 to 30 tables.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["A head table holds 6 to 20 seats.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Long tables must be 0 to 4.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Long tables hold 6 to 20 seats.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["VIP tables must be between 0 and 4.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "A dance-floor clearing needs a dance floor — turn the dance floor on first.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "The centre clearing fits halls of 9 to 12 round tables — with 8 or fewer the dance floor already fits, and with 13 or more the room is too full to clear.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  ["Dance floor must be on or off.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["A hall needs at least one table.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["There are more VIP tables than round tables.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "Long tables do not fit beside 17 or more round tables — the five columns fill the room. Use 16 round tables or fewer, or drop the long tables.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "Only one long table fits beside 9 to 16 round tables — it lies along the bottom of the hall. Use 8 round tables or fewer for more long tables, or keep just one.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "This hall does not fit — too many round tables for the room.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  // Theatre / banquet generators.
+  ["A theatre holds 1 to 15 rows.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "Curved rows fit up to 12 rows (240 seats) — use straight rows for 300 seats.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  ["A theatre row holds 4 to 20 seats.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "VIP rows must be between 0 and the number of rows.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  ["A banquet holds 1 to 4 long tables.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "Long tables hold 6 to 20 seats, an even number.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+]);
+
+/**
+ * Domain messages with a dynamic tail — the fixed prefix is the
+ * allowlist, the tail is host/validation data (a table label, a seat
+ * count, a hall type, a backup column name). Each pattern is anchored
+ * so a driver message can never match it by accident.
+ */
+const KNOWN_PLAIN_ERROR_PATTERNS: RegExp[] = [
+  /^This hall cannot be drawn — /,
+  /^This hall does not fit — /,
+  /^This version draws up to 300 seats — this hall would have \d+\. Use fewer tables or fewer seats per table\.$/,
+  /^Unknown hall type: /,
+  /^Backup column name refused: [a-z_][a-z0-9_]*$/,
+  /^Two tables are called .+\.$/,
+  /^Table .+ has an unknown shape\.$/,
+  /^Table .+ sits outside the hall\.$/,
+  /^Table .+ must hold 1 to 20 seats\.$/,
+  /^Long table .+ needs an even seat count — seats run down both sides\.$/,
+];
+
 /** Route, when the caller knows it (for the structured log line). */
 export function handleError(err: unknown, route?: string): NextResponse {
   if (err instanceof BookingError) {
@@ -156,24 +338,39 @@ export function handleError(err: unknown, route?: string): NextResponse {
     );
   }
   if (err instanceof Error) {
-    // A plain Error from a service is a client-visible error with a
-    // reason (the standing rule: every error states WHAT/WHY/WHAT
-    // NEXT). The code is mapped from the message — services that need
-    // a precise code should throw BookingError (or a coded error)
-    // instead of a plain Error; unmapped messages keep the old 400
-    // behaviour with VALIDATION_FAILED so no route changes status.
-    // It is also logged, so a service bug that throws plain Errors
-    // shows up in the structured log as api.error.
     const msg = err.message;
-    const code: ErrorCode = /not found/i.test(msg)
-      ? "NOT_FOUND"
-      : "VALIDATION_FAILED";
-    const status = code === "NOT_FOUND" ? 404 : 400;
-    logError("api.error", { route, code, message: msg });
-    return errorResponse(msg, status, code);
+    const known =
+      KNOWN_PLAIN_ERRORS.get(msg) ??
+      (KNOWN_PLAIN_ERROR_PATTERNS.some((re) => re.test(msg))
+        ? { code: "VALIDATION_FAILED", status: 400 } as KnownPlainError
+        : undefined);
+    if (known) {
+      logError("api.error", { route, code: known.code, message: msg });
+      return errorResponse(msg, known.status, known.code);
+    }
+    // Unknown plain Error: an internal failure (DB/driver/invariant).
+    // NEVER return its message — it can name tables, constraints and
+    // values. The client gets the registry's generic 500 text; the
+    // detail goes only to the structured server log (truncated so one
+    // pathological message cannot flood the log).
+    logError("api.error", {
+      route,
+      code: "INTERNAL_ERROR",
+      message: msg.length > 1000 ? `${msg.slice(0, 1000)}…` : msg,
+      meta: { errorName: err.name },
+    });
+    return errorResponse(
+      ERROR_CODES.INTERNAL_ERROR.message,
+      500,
+      "INTERNAL_ERROR",
+    );
   }
   logError("api.error", { route, code: "INTERNAL_ERROR", message: "Unknown error" });
-  return errorResponse("Unknown error", 500, "INTERNAL_ERROR");
+  return errorResponse(
+    ERROR_CODES.INTERNAL_ERROR.message,
+    500,
+    "INTERNAL_ERROR",
+  );
 }
 
 /**

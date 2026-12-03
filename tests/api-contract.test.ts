@@ -102,13 +102,17 @@ describe("api.ts error helpers carry codes", () => {
     expect((await body(frozen as unknown as Response)).code).toBe("FROZEN");
   });
 
-  it("handleError maps a plain 'not found' error to NOT_FOUND 404, other plain errors stay 400 VALIDATION_FAILED", async () => {
+  it("handleError keeps allowlisted domain errors (404 NOT_FOUND / 400 VALIDATION_FAILED); anything else is 500 — see tests/api-error-leak.test.ts (Wave 5, P1-7)", async () => {
     const missing = handleError(new Error("Event not found"));
     expect(missing.status).toBe(404);
     expect((await body(missing as unknown as Response)).code).toBe("NOT_FOUND");
     const other = handleError(new Error("This hall cannot be drawn — x"));
     expect(other.status).toBe(400);
     expect((await body(other as unknown as Response)).code).toBe("VALIDATION_FAILED");
+    // An unlisted plain error is an internal failure, not a 400.
+    const internal = handleError(new Error("SQLITE_CONSTRAINT: UNIQUE constraint failed: bookings.seat_id"));
+    expect(internal.status).toBe(500);
+    expect((await body(internal as unknown as Response)).code).toBe("INTERNAL_ERROR");
   });
 
   it("eventDeletedResponse / guestRemovedResponse carry their codes (410)", async () => {
