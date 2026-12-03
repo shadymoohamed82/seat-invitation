@@ -25,8 +25,22 @@
  *   booked together with the meal choice, or nothing does.
  * - VIP/assigned seats are locked: the guest only confirms them.
  * - A declined guest releases everything they held or booked.
+ *
+ * SAME-GUEST SERIALISATION (P0-2 + P0-3, Wave 5): the conditional
+ * UPDATE above only guards ONE seat. Two concurrent requests for the
+ * SAME guest on DIFFERENT seats could both read "0 held" and both
+ * succeed, exceeding party size — and a decline landing between a
+ * hold/confirm's status check and its transaction left a declined
+ * guest holding a seat (or confirmed with no seats). So holdSeat,
+ * confirmBooking and declineInvitation ALL take the guest's row lock
+ * FIRST inside their transaction (lockGuestRow) and re-check status,
+ * approval and party size there, under the lock. The lock serialises
+ * every operation on one guest — whoever locks first wins, the other
+ * sees the committed result — while different guests never block
+ * each other (different rows). Lock order is always guest row first,
+ * then seats/bookings, so no deadlock between these functions.
  */
-import { getDb, row, rows, withTransaction, nowIso } from "./db";
+import { getDb, row, rows, withTransaction, nowIso, type DbAdapter } from "./db";
 import { newId } from "./tokens";
 import { getGuestById } from "./guests";
 import { getEvent, isNumbersFrozen } from "./events";
@@ -62,6 +76,67 @@ export class BookingError extends Error {
 
 function holdExpiryIso(): string {
   return new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString();
+}
+
+/** The guest fields the in-transaction guards need, read under lock. */
+interface LockedGuest {
+  id: string;
+  eventId: string;
+  partySize: number;
+  status: string;
+  source: string;
+  approved: boolean;
+}
+
+/**
+ * Lock the guest's row and re-read it INSIDE the transaction.
+ *
+ * On Postgres this is `SELECT ... FOR UPDATE`: the first same-guest
+ * operation to lock the row runs its whole transaction while the
+ * others wait, then they re-read the committed state — so a party
+ * count can never be read stale, and a status a decline just wrote
+ * can never be missed. On SQLite the statement is a plain SELECT:
+ * `BEGIN IMMEDIATE` (see db.withTransaction) already serialises
+ * writers there, so no lock clause is needed — and SQLite would
+ * reject `FOR UPDATE` as a syntax error. pg-mem accepts the syntax
+ * (it just does not enforce the lock — see the header note in
+ * tests/booking-party-race.test.ts about what pg-mem can/cannot prove).
+ */
+async function lockGuestRow(tx: DbAdapter, guestId: string): Promise<LockedGuest> {
+  const sql =
+    tx.kind === "pg"
+      ? `SELECT * FROM guests WHERE id = ? FOR UPDATE`
+      : `SELECT * FROM guests WHERE id = ?`;
+  const r = row<Record<string, unknown>>(await tx.prepare(sql).get(guestId));
+  if (!r) throw new BookingError("GUEST_NOT_FOUND", "Guest not found");
+  return {
+    id: r.id as string,
+    eventId: r.event_id as string,
+    partySize: r.party_size as number,
+    status: r.status as string,
+    source: r.source as string,
+    approved: (r.approved as number) === 1,
+  };
+}
+
+/**
+ * The in-transaction gates: a guest who declined, or an unapproved
+ * general-link guest, cannot hold or confirm — checked under the row
+ * lock, so a decline that committed a millisecond earlier is seen.
+ * The pre-transaction checks in holdSeat/confirmBooking are only a
+ * fast path (they avoid opening a transaction for an obviously
+ * declined guest); THIS check is the authoritative one.
+ */
+function assertGuestCanBook(locked: LockedGuest): void {
+  if (locked.status === "DECLINED") {
+    throw new BookingError("GUEST_DECLINED", "This guest declined the invitation");
+  }
+  if (locked.source === "general" && !locked.approved) {
+    throw new BookingError(
+      "NOT_APPROVED",
+      "The host hasn't approved this invitation yet",
+    );
+  }
 }
 
 /** Release every expired hold in the event (cheap sweep, run on reads). */
@@ -140,6 +215,13 @@ export async function holdSeat(
 
   const expiresAt = holdExpiryIso();
   const result = await withTransaction(async (tx) => {
+    // P0-2 + P0-3: lock the guest row FIRST and re-check under the
+    // lock. Without this, two holds for the same guest on different
+    // seats could both read "0 held" and both succeed (party size
+    // exceeded), and a decline that committed after the pre-check
+    // above would leave a declined guest holding a seat.
+    const locked = await lockGuestRow(tx, guestId);
+    assertGuestCanBook(locked);
     // Party limit: held (unexpired) + booked must stay below party size.
     const counts = row<{ n: number }>(
       await tx
@@ -148,12 +230,12 @@ export async function holdSeat(
            WHERE event_id = ? AND (held_by_guest_id = ? OR booked_by_guest_id = ?)
              AND (status = 'BOOKED' OR (status = 'HELD' AND hold_expires_at > ?))`,
         )
-        .get(guest.eventId, guestId, guestId, nowIso()),
+        .get(locked.eventId, guestId, guestId, nowIso()),
     );
-    if ((counts?.n ?? 0) >= guest.partySize) {
+    if ((counts?.n ?? 0) >= locked.partySize) {
       throw new BookingError(
         "PARTY_LIMIT",
-        `This invitation covers ${guest.partySize} seat(s)`,
+        `This invitation covers ${locked.partySize} seat(s)`,
       );
     }
     // Conditional update: the seat must be FREE, or HELD-but-expired.
@@ -165,7 +247,7 @@ export async function holdSeat(
          WHERE id = ? AND event_id = ?
            AND (status = 'FREE' OR (status = 'HELD' AND hold_expires_at <= ?))`,
       )
-      .run(guestId, expiresAt, seatId, guest.eventId, nowIso())).changes;
+      .run(guestId, expiresAt, seatId, locked.eventId, nowIso())).changes;
     if (changed === 0) {
       // Held vs confirmed matters to the guest: "another guest
       // confirmed it" when the seat was only HELD is the v2.5 B
@@ -262,6 +344,14 @@ export async function confirmBooking(
   const now = nowIso();
 
   const result = await withTransaction(async (tx) => {
+    // P0-3: lock the guest row FIRST and re-check under the lock —
+    // the pre-transaction DECLINED check above is stale the moment a
+    // decline commits. Without the lock, a decline landing between
+    // the assigned-seat read below and the CONFIRMED write left the
+    // guest CONFIRMED with no seats and no bookings (the assigned
+    // path has no conditional UPDATE to save it).
+    const locked = await lockGuestRow(tx, guestId);
+    assertGuestCanBook(locked);
     const held = rows<Record<string, unknown>>(
       await tx
         .prepare(
@@ -290,15 +380,15 @@ export async function confirmBooking(
     // v2.5 (A2): the shortfall is explicit or it is refused.
     const heldCount = held.length + assigned.length;
     const partyComing = opts?.partyComing;
-    if (heldCount < guest.partySize) {
+    if (heldCount < locked.partySize) {
       if (
         partyComing === undefined ||
         partyComing !== heldCount ||
-        partyComing >= guest.partySize
+        partyComing >= locked.partySize
       ) {
         throw new BookingError(
           "PARTY_SHORTFALL",
-          `Your invitation covers ${guest.partySize} seats but only ${heldCount} are held — pick ${guest.partySize - heldCount} more, or say fewer of you are coming`,
+          `Your invitation covers ${locked.partySize} seats but only ${heldCount} are held — pick ${locked.partySize - heldCount} more, or say fewer of you are coming`,
         );
       }
     }
@@ -341,7 +431,7 @@ export async function confirmBooking(
     // A declared shortfall shrinks the party (A2): the dashboard then
     // counts the smaller party, and the missing seats were never
     // promised to anyone.
-    if (partyComing !== undefined && partyComing < guest.partySize) {
+    if (partyComing !== undefined && partyComing < locked.partySize) {
       await tx.prepare(`UPDATE guests SET party_size = ? WHERE id = ?`).run(
         partyComing,
         guestId,
@@ -377,6 +467,13 @@ export async function declineInvitation(guestId: string): Promise<void> {
   const guest = await getGuestById(guestId);
   if (!guest) throw new BookingError("GUEST_NOT_FOUND", "Guest not found");
   await withTransaction(async (tx) => {
+    // P0-3: lock the guest row FIRST. A hold/confirm racing this
+    // decline either locks first (then this decline waits and releases
+    // what it booked — final state DECLINED, nothing held) or waits
+    // behind this lock (then it re-reads DECLINED under the lock and
+    // is rejected with GUEST_DECLINED). Either way the decline wins
+    // and no seat stays held or booked.
+    await lockGuestRow(tx, guestId);
     await tx.prepare(
       `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL
        WHERE held_by_guest_id = ? OR booked_by_guest_id = ?`,
