@@ -13,6 +13,13 @@ export default defineConfig({
     // DATABASE_PATH temp file and its own database singleton.
     isolate: true,
     testTimeout: 30_000,
+    // Wave 5: hookTimeout 60s (vitest default is 10s). The pg-mem
+    // test files seed the demo + migrate in beforeAll, which takes
+    // ~10.5s in the current tree — at the default the hook times out
+    // under load (seen on tests/event-list-privacy.test.ts and
+    // tests/checkin-events-privacy.test.ts). A test's own timeout is
+    // still 30s; only the setup/teardown hooks get the longer budget.
+    hookTimeout: 60_000,
     // v2.5.1: cap parallel test files at 2. The suite flaked on
     // ~1.5-CPU machines because every pg test file spawns its own
     // bridge worker thread on top of its vitest worker — with the
