@@ -1,0 +1,213 @@
+/**
+ * Pure new-event derivations (Wave 6 P2 split of NewEventForm.tsx).
+ *
+ * These are the exact defaults, orderings, titles and payload
+ * builders the form composer used to compute inline. They live here
+ * so they are unit-testable without rendering React (the repo has
+ * no DOM test setup — see tests/seating-rules-ui.test.ts header)
+ * and so the hook and the sections share one definition.
+ * No behaviour change: same defaults, same order, same payload.
+ */
+import { formatSeatCount, type Dict } from "@/lib/i18n";
+import type { TableSpec } from "@/lib/layout";
+import type { Venue, VenueTheme } from "@/lib/types";
+
+export type NewEventStep = 1 | "describe" | "review" | 2;
+
+export interface NewEventError {
+  title: string;
+  reason?: string;
+  action?: string;
+}
+
+export type MealDraft = { en: string; ar: string };
+
+/**
+ * v2.6 (P0-5, picker fix): the default hall is the FIRST card the
+ * host sees — the Grand Hall (round tables) — not venues[0], which
+ * the database returns alphabetically ("Banquet Hall" sorts first).
+ * venues[0] made every fresh form a banquet by default.
+ */
+export function defaultVenueId(venues: Venue[]): string {
+  return (
+    venues.find((v) => v.id === "grand-hall")?.id ??
+    venues.find((v) => v.layout === "round")?.id ??
+    venues[0]?.id ??
+    ""
+  );
+}
+
+/** Same default hall as defaultVenueId — its photo, not venues[0]'s. */
+export function defaultPhoto(venues: Venue[]): string | null {
+  return (
+    venues.find((v) => v.id === "grand-hall")?.photo ??
+    venues.find((v) => v.layout === "round")?.photo ??
+    null
+  );
+}
+
+export function stepTitleFor(step: NewEventStep, dict: Dict): string {
+  return step === 1
+    ? dict.pickYourHall
+    : step === "describe"
+      ? dict.customVenueTitle
+      : step === "review"
+        ? dict.checkMapTitle
+        : dict.chooseTheme;
+}
+
+export function stepEyebrowFor(step: NewEventStep, dict: Dict): string {
+  return step === 1
+    ? dict.pickerStepShape
+    : step === "describe"
+      ? dict.stepDescribe
+      : step === "review"
+        ? dict.stepReview
+        : dict.pickerStepTheme;
+}
+
+// Step 2 lists themes in the product's own order (Grand Hall first,
+// the demo look) — not the database's alphabetical order.
+export const VENUE_ORDER = ["grand-hall", "metropolitan-ballroom", "garden-terrace", "summit-hall"];
+
+export function orderOf(id: string): number {
+  const i = VENUE_ORDER.indexOf(id);
+  return i === -1 ? VENUE_ORDER.length : i;
+}
+
+export function orderedVenues(list: Venue[]): Venue[] {
+  return [...list].sort((a, b) => orderOf(a.id) - orderOf(b.id));
+}
+
+export function themeLineFor(venue: Venue, dict: Dict): string {
+  return venue.id === "metropolitan-ballroom"
+    ? dict.themeLineBlackGold
+    : venue.id === "garden-terrace"
+      ? dict.themeLineGarden
+      : venue.id === "summit-hall"
+        ? dict.themeLineCinema
+        : dict.themeLineGrand;
+}
+
+/**
+ * The creation validation, pure: the same checks the form ran
+ * inline, returning the error descriptor instead of setting state.
+ * Order matters — name first, then date, then meals, then the
+ * custom hall — because the first failure is the one shown.
+ */
+export function validateInputs(
+  input: {
+    name: string;
+    date: string;
+    meals: MealDraft[];
+    customActive: boolean;
+    customLayout: TableSpec[] | null;
+    specError: boolean;
+  },
+  dict: Dict,
+): NewEventError | null {
+  if (!input.name.trim()) {
+    return {
+      title: dict.eventNameRequired,
+      reason: dict.nameRequiredWhy,
+      action: dict.nameRequired,
+    };
+  }
+  const d = new Date(input.date);
+  if (!input.date || Number.isNaN(d.getTime())) {
+    return {
+      title: dict.dateInvalid,
+      reason: dict.dateInvalidWhy,
+      action: dict.dateInvalid,
+    };
+  }
+  if (d.getTime() < Date.now()) {
+    return {
+      title: dict.datePast,
+      reason: dict.datePastWhy,
+      action: dict.dateInvalid,
+    };
+  }
+  if (input.meals.filter((m) => m.en.trim()).length < 1) {
+    return {
+      title: dict.errorTitle,
+      reason: dict.mealRequired,
+      action: dict.errorNext,
+    };
+  }
+  if (input.customActive && (!input.customLayout || input.specError)) {
+    return {
+      title: dict.customDrawFailed,
+      reason: dict.customDrawFailedWhy,
+      action: dict.customDrawFailedNext,
+    };
+  }
+  return null;
+}
+
+/**
+ * The POST /api/events body, pure: the same fields the form sent,
+ * including the custom-venue branch (venueId undefined + customVenue)
+ * and the signed-in saveToAccount flag. The hall name falls back to
+ * the "N seats" default when the host left it blank.
+ */
+export function buildCreateBody(
+  input: {
+    name: string;
+    date: string;
+    linkMode: "private" | "general";
+    pickMode: "instant" | "approval";
+    meals: MealDraft[];
+    inviteText: string;
+    customActive: boolean;
+    customVenueName: string;
+    customSeats: number;
+    customLayout: TableSpec[] | null;
+    customPhoto: string | null;
+    customTheme: VenueTheme;
+    venueId: string;
+    signedIn: boolean;
+    saveToAccount: boolean;
+    lang: "en" | "ar";
+  },
+  dict: Dict,
+): Record<string, unknown> {
+  const mealOptions = input.meals.map((m) => m.en.trim()).filter(Boolean);
+  const mealOptionsAr = input.meals.map((m) => m.ar.trim());
+  const body: Record<string, unknown> = {
+    name: input.name.trim(),
+    date: input.date,
+    linkMode: input.linkMode,
+    pickMode: input.pickMode,
+    mealOptions,
+    mealOptionsAr,
+    inviteText: input.inviteText.trim() || undefined,
+  };
+  if (input.customActive) {
+    const hallName =
+      input.customVenueName.trim() ||
+      dict.customVenueNameDefault.replace(
+        "{seatCount}",
+        formatSeatCount(input.customSeats, input.lang),
+      );
+    body.venueId = undefined;
+    body.customVenue = {
+      name: hallName,
+      layout: input.customLayout,
+      photo: input.customPhoto,
+      theme: input.customTheme,
+    };
+  } else {
+    body.venueId = input.venueId;
+  }
+  if (input.signedIn && input.saveToAccount) body.saveToAccount = true;
+  return body;
+}
+
+/** The vision suggestion, when the host read a photo (v2.6 P0-6). */
+export interface VisionState {
+  sources: { label: string; confidence: "clear" | "partial" | "guessed"; note?: string }[];
+  couldNotShow: string[];
+  warnings: string[];
+  peopleVisible: boolean;
+}

@@ -1,0 +1,300 @@
+"use client";
+
+/**
+ * Step 2b (custom only) — "Check the map" (Wave 6 P2 split of
+ * NewEventForm.tsx): photo + map side by side, what was understood,
+ * the structured form, and the correction editor. Nothing is saved
+ * yet. Moved verbatim; no copy, class, or behaviour change.
+ */
+import Image from "next/image";
+import { SeatMap } from "@/components/SeatMap";
+import CustomVenueEditor from "@/components/CustomVenueEditor";
+import { ErrorNotice } from "@/components/ui";
+import { formatSeatCount, formatTableCount, guestNoun, seatNoun, translateKnownMessage } from "@/lib/i18n";
+import { isDataPhoto } from "@/lib/photo-storage";
+import type { NewEventFormState } from "./useNewEventForm";
+import { SelectField, StepperField, UnderstoodRow } from "./formFields";
+
+export default function StepReview({ form }: { form: NewEventFormState }) {
+  const {
+    dict,
+    lang,
+    setStep,
+    parsed,
+    setParsed,
+    description,
+    customPhoto,
+    customVenueName,
+    customPreview,
+    previewTheme,
+    customTheme,
+    customSeats,
+    customLayout,
+    setCustomLayout,
+    customNotes,
+    vision,
+    spec,
+    changeSpec,
+    specError,
+    error,
+    setError,
+    editingMap,
+    setEditingMap,
+  } = form;
+  return (
+    <section className="mt-8 space-y-4">
+      <p>
+        <button type="button" onClick={() => setStep("describe")} className="text-sm underline">
+          ← {dict.customVenueTitle}
+        </button>
+      </p>
+      {parsed && description.trim() && (
+        <p className="text-sm opacity-80">
+          {dict.youSaid} <span className="font-semibold">{description.trim()}</span>
+        </p>
+      )}
+      {parsed?.suggestCinema && (
+        <ErrorNotice
+          title={dict.rowsSuggestion}
+          onDismiss={() => setParsed(parsed ? { ...parsed, suggestCinema: false } : parsed)}
+        />
+      )}
+      {customPhoto && (
+        <div className="overflow-hidden rounded-2xl">
+          <Image
+            src={customPhoto}
+            alt={customVenueName || dict.customVenueCard}
+            width={800}
+            height={500}
+            loading="lazy"
+            unoptimized={isDataPhoto(customPhoto)}
+            className="w-full object-cover"
+          />
+          <p className="bg-white/60 px-4 py-2 text-sm font-semibold">{dict.thePlace}</p>
+        </div>
+      )}
+      <div className="rounded-3xl shadow-xl">
+        <SeatMap tables={customPreview} theme={previewTheme(customTheme)} />
+      </div>
+      <p className="text-center text-sm font-semibold">
+        {formatSeatCount(customSeats, lang)}
+        {" · "}
+        {formatTableCount(customLayout?.length ?? 0, lang)}
+      </p>
+      {customNotes.map((note) => (
+        <p key={note} className="text-center text-sm opacity-70">
+          {translateKnownMessage(note, dict)}
+        </p>
+      ))}
+      {parsed && parsed.guestCount !== null && parsed.guestCount > customSeats && (
+        <p className="text-center text-sm opacity-70">
+          {dict.guestCountNote
+            .replace("{count}", String(parsed.guestCount))
+            .replace("{guestWord}", guestNoun(parsed.guestCount, lang))
+            .replace("{seats}", String(customSeats))
+            .replace("{seatWord}", seatNoun(customSeats, lang))}
+        </p>
+      )}
+      {vision && (
+        <div className="rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+          <h2 className="font-serif text-xl font-semibold">{dict.visionTitle}</h2>
+          <p className="mt-2 text-sm font-semibold">
+            {dict.visionTablesFound.replace("{count}", String(vision.sources.length))}
+          </p>
+          <ul className="mt-3 space-y-2 text-sm">
+            {vision.sources.map((src) => (
+              <li
+                key={src.label}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-3"
+                style={
+                  src.confidence !== "clear"
+                    ? { border: "2px solid #C9A227", borderRadius: "0.75rem" }
+                    : undefined
+                }
+              >
+                <span>
+                  <strong dir="ltr">{src.label}</strong> — {dict.visionFromPhoto}
+                  {src.note ? <span className="opacity-70"> · {src.note}</span> : null}
+                </span>
+                <span className={src.confidence === "clear" ? "font-semibold" : "font-bold"}>
+                  {src.confidence === "clear"
+                    ? dict.visionConfidenceClear
+                    : src.confidence === "partial"
+                      ? dict.visionConfidencePartial
+                      : dict.visionConfidenceGuessed}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {vision.sources.some((x) => x.confidence !== "clear") && (
+            <p className="mt-3 text-sm font-semibold">{dict.visionCheckTable}</p>
+          )}
+          {vision.couldNotShow.length > 0 && (
+            <div className="mt-3">
+              <p className="text-sm font-semibold">{dict.visionCouldNotShow}</p>
+              <ul className="mt-1 list-disc space-y-1 ps-5 text-sm opacity-80">
+                {vision.couldNotShow.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {vision.peopleVisible && (
+            <p className="mt-3 text-sm font-semibold">{dict.visionPeople}</p>
+          )}
+          {vision.warnings
+            .filter((w) => !w.startsWith("The photo could not show:"))
+            .filter((w) => !vision.sources.some((x) => w.startsWith(x.label)))
+            .map((w) => (
+              <p key={w} className="mt-2 text-sm opacity-80">{w}</p>
+            ))}
+        </div>
+      )}
+      {parsed && parsed.contradictions.length > 0 && (
+        <p className="rounded-xl border p-3 text-center text-sm font-semibold" style={{ borderColor: "#C9A22766" }}>
+          {dict.contradictionFlag}
+        </p>
+      )}
+      {parsed && parsed.unsupported.length > 0 && (
+        <p className="rounded-xl border p-3 text-center text-sm font-semibold" style={{ borderColor: "#C9A22766" }}>
+          {dict.unsupportedFlag}
+        </p>
+      )}
+      {parsed?.capacityNote && parsed.guestCount !== null && parsed.guestCount <= customSeats && (
+        <p className="text-center text-sm opacity-70">
+          {dict.guestCountNote
+            .replace("{count}", String(parsed.guestCount))
+            .replace("{guestWord}", guestNoun(parsed.guestCount, lang))
+            .replace("{seats}", String(customSeats))
+            .replace("{seatWord}", seatNoun(customSeats, lang))}
+        </p>
+      )}
+      {parsed?.stageMentioned && (
+        <p className="text-center text-sm opacity-70">{dict.stageFixed}</p>
+      )}
+      {/* What we understood — each field marked understood or
+          assumed; anything unused shown, never silently dropped. */}
+      {parsed && (
+        <div className="rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+          <h2 className="font-serif text-xl font-semibold">{dict.understoodTitle}</h2>
+          <ul className="mt-3 space-y-1 text-sm">
+            <UnderstoodRow label={dict.layoutRound} value={String(spec.roundTables)} understood={parsed.understood.roundTables} dict={dict} />
+            <UnderstoodRow label={dict.seatsPerRound} value={String(spec.seatsPerRound)} understood={parsed.understood.seatsPerRound} dict={dict} />
+            <UnderstoodRow label={dict.longTablesLabel} value={String(spec.longTables)} understood={parsed.understood.longTables} dict={dict} />
+            <UnderstoodRow label={dict.seatsPerLong} value={String(spec.seatsPerLong)} understood={parsed.understood.seatsPerLong} dict={dict} />
+            <UnderstoodRow label={dict.vipTablesLabel} value={String(spec.vipTables)} understood={parsed.understood.vipTables} dict={dict} />
+            <UnderstoodRow label={dict.danceFloor} value={spec.danceFloor && spec.roundTables <= 8 ? "✓" : "—"} understood={parsed.understood.danceFloor} dict={dict} />
+          </ul>
+          {parsed.unparsed && (
+            <p className="mt-3 text-sm opacity-70">
+              {dict.notUsedPart} {parsed.unparsed}
+            </p>
+          )}
+          {!parsed.understood.roundTables &&
+            !parsed.understood.longTables &&
+            !parsed.understood.seatsPerRound && (
+              <p className="mt-3 text-sm opacity-70">{dict.couldNotRead}</p>
+            )}
+          {/* v2.5 (B): defaults are never silent — when anything
+              was assumed, the screen says so plainly and asks the
+              host to check the form below before continuing. */}
+          {(Object.values(parsed.understood) as boolean[]).some((u) => !u) && (
+            <p className="mt-3 rounded-xl border p-3 text-sm font-semibold" style={{ borderColor: "#C9A22766" }}>
+              {dict.assumedCheck}
+            </p>
+          )}
+        </div>
+      )}
+      {/* The structured form — always present, fully editable;
+          every change re-draws the map instantly. */}
+      <div className="rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <StepperField
+            label={dict.layoutRound}
+            value={spec.roundTables}
+            min={0}
+            max={30}
+            onChange={(v) => changeSpec({ roundTables: v })}
+          />
+          <SelectField
+            label={dict.seatsPerRound}
+            value={spec.seatsPerRound}
+            options={[6, 8, 10, 12]}
+            onChange={(v) => changeSpec({ seatsPerRound: v })}
+          />
+          <StepperField
+            label={dict.longTablesLabel}
+            value={spec.longTables}
+            min={0}
+            max={4}
+            onChange={(v) => changeSpec({ longTables: v })}
+          />
+          <SelectField
+            label={dict.seatsPerLong}
+            value={spec.seatsPerLong}
+            options={[10, 12, 14, 16, 18, 20]}
+            onChange={(v) => changeSpec({ seatsPerLong: v })}
+          />
+          <StepperField
+            label={dict.vipTablesLabel}
+            value={spec.vipTables}
+            min={0}
+            max={4}
+            onChange={(v) => changeSpec({ vipTables: v })}
+          />
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={spec.danceFloor}
+              disabled={spec.roundTables > 8}
+              onChange={(e) => changeSpec({ danceFloor: e.target.checked })}
+            />
+            {dict.danceFloor}
+          </label>
+        </div>
+        {spec.roundTables > 8 && (
+          <p className="mt-3 text-sm opacity-70">{dict.noDanceFloorNote}</p>
+        )}
+        {specError && error && (
+          <div className="mt-4">
+            <ErrorNotice
+              title={error.title}
+              reason={error.reason}
+              action={error.action}
+              onDismiss={() => setError(null)}
+            />
+          </div>
+        )}
+      </div>
+      {editingMap && customLayout ? (
+        <CustomVenueEditor
+          initialTables={customLayout}
+          spec={spec}
+          theme={previewTheme(customTheme)}
+          onDone={(tables) => {
+            setCustomLayout(tables);
+            setEditingMap(false);
+          }}
+          onCancel={() => setEditingMap(false)}
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setEditingMap(true)}
+          className="w-full rounded-full border px-5 py-3 text-sm font-semibold"
+          style={{ borderColor: "#C9A22788" }}
+        >
+          {dict.adjustMap}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => setStep(2)}
+        disabled={!customLayout || specError}
+        className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+      >
+        {dict.looksRight}
+      </button>
+    </section>
+  );
+}

@@ -1,0 +1,615 @@
+"use client";
+
+/**
+ * New-event form state + actions (Wave 6 P2 split of NewEventForm.tsx).
+ *
+ * This hook owns EVERYTHING the old 1817-line NewEventForm.tsx owned
+ * except the JSX: the venue picker state, the custom-hall draft
+ * (describe → review), the vision suggestion, the photo uploads, the
+ * creation POST, and the handover (host link, recovery code, deputy).
+ * The composer (NewEventForm.tsx) only renders; a section never
+ * fetches. Moved verbatim — no copy, class, endpoint, or timing
+ * change. The pure derivations live in newEventDerived.ts.
+ */
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
+import { useLang } from "@/components/LanguageProvider";
+import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
+import { csrfHeaders } from "@/lib/host-client";
+import { translateKnownMessage } from "@/lib/i18n";
+import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/parse-venue";
+import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, type HallType } from "@/lib/custom-venue";
+import { toDarkTheme, type Venue, type VenueTheme } from "@/lib/types";
+import type { TableSpec } from "@/lib/layout";
+import {
+  buildCreateBody,
+  defaultPhoto,
+  defaultVenueId,
+  orderedVenues as orderVenues,
+  stepEyebrowFor,
+  stepTitleFor,
+  themeLineFor,
+  validateInputs,
+  type MealDraft,
+  type NewEventError,
+  type NewEventStep,
+  type VisionState,
+} from "./newEventDerived";
+
+export interface CreatedEvent {
+  eventId: string;
+  eventName: string;
+  hostLink: string;
+  hostSecret: string;
+  recoveryCode: string;
+  // P1-8 (Wave 5): the signed-in account's claim failed — the event
+  // is still theirs through the host link, and the panel says so.
+  claimFailed: boolean;
+}
+
+export type NewEventFormState = ReturnType<typeof useNewEventForm>;
+
+export function useNewEventForm(venues: Venue[]) {
+  const { dict, lang } = useLang();
+  const router = useRouter();
+  // v2.6 (P0-5, picker fix): the default hall is the FIRST card the
+  // host sees — the Grand Hall (round tables) — not venues[0], which
+  // the database returns alphabetically ("Banquet Hall" sorts first).
+  // venues[0] made every fresh form a banquet by accident.
+  const [venueId, setVenueId] = useState(() => defaultVenueId(venues));
+  // v1.5 (P1-1): the form used to arrive pre-filled with demo data
+  // (Meridian Labs Annual Dinner, 2027-03-12) — a host who pressed
+  // Create without looking shipped a demo event. The name and date
+  // start empty now, with placeholders, like v1.4's Duplicate review
+  // screen; the Create button stays disabled until both are set.
+  const [name, setName] = useState("");
+  const [date, setDate] = useState("");
+  // v2.11 (Phase 3): a signed-in host may save the new event to
+  // their account at creation ("save to my account"). The checkbox
+  // only appears when signed in; anonymous creation is unchanged.
+  const [signedIn, setSignedIn] = useState(false);
+  const [saveToAccount, setSaveToAccount] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { signedIn?: boolean } | null) => {
+        if (!cancelled && data) setSignedIn(data.signedIn === true);
+      })
+      .catch(() => {
+        // Anonymous creation works without the check.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<NewEventError | null>(null);
+  // Meal options the host sets now (English + Arabic name each) — the
+  // guest picks one at confirmation; the Arabic name is what the
+  // Arabic invitation shows (v1.2 — P1-3).
+  const [meals, setMeals] = useState<MealDraft[]>([
+    { en: "Meat", ar: "لحوم" },
+    { en: "Vegetarian", ar: "نباتي" },
+  ]);
+  const [inviteText, setInviteText] = useState("");
+  // v2.6 (P0-5): the picker applies segment-correct defaults — a
+  // gala starts private, a theatre starts on the gated general link,
+  // a banquet starts host-assigned. The host can change the mode
+  // below; the picker only pre-fills it, never locks it.
+  const [linkMode, setLinkMode] = useState<"private" | "general">("private");
+  // v2.8 Wave 2 — control dial at creation (§c.1): Instant is the default.
+  const [pickMode, setPickMode] = useState<"instant" | "approval">("instant");
+  // v2.6 (P0-6): the vision suggestion, when the host read a photo.
+  // The suggestion is a TableSpec list + per-table confidence + what
+  // the photo could not show — shown on the review screen, never
+  // auto-published. The type is structural (the route's JSON shape)
+  // so no server module is pulled into the client bundle.
+  const [vision, setVision] = useState<VisionState | null>(null);
+  const [visionBusy, setVisionBusy] = useState(false);
+  const [visionError, setVisionError] = useState<string | null>(null);
+  // The host link, shown ONCE right after creation (v1.2 — P0-3): the
+  // host must save it; only its hash is stored.
+  const [created, setCreated] = useState<CreatedEvent | null>(null);
+  // v2.6 (P0-1): the handover checklist — the host ticks each step
+  // off as they save it. The deputy is named here, on the spot.
+  const [deputyName, setDeputyName] = useState("");
+  const [deputyLink, setDeputyLink] = useState<string | null>(null);
+  const [deputyBusy, setDeputyBusy] = useState(false);
+  const [deputyError, setDeputyError] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(() => defaultPhoto(venues));
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const selected = venues.find((v) => v.id === venueId);
+
+  // Two-step picker (v1.3): Step 1 the SHAPE, Step 2 the LOOK.
+  // Presentation only — the venue data model and the API are untouched:
+  // the shape choice picks that shape's default venue, the look choice
+  // picks the venue itself. Existing events are unaffected.
+  const [step, setStep] = useState<NewEventStep>(1);
+  const { resolvedTheme } = useTheme();
+  const dark = resolvedTheme === "dark";
+  // The mini maps are previews of what the guest will see — in dark
+  // mode they preview the dark-derived palette, not the light one.
+  const previewTheme = (t: VenueTheme) => (dark ? toDarkTheme(t) : t);
+  const shape = selected?.layout ?? "round";
+  // The shape preview shows the CANONICAL venue of that shape — the
+  // Grand Hall for round tables (the demo venue, the classic dinner
+  // look), the Summit Hall for cinema rows. NOT the first venue the
+  // database happens to return: that is the Metropolitan Ballroom
+  // (black & gold), and a dark map would make "round tables" look
+  // like a dark theme instead of a shape. Falls back gracefully if
+  // a venue id is ever missing.
+  const roundDefault =
+    venues.find((v) => v.id === "grand-hall") ??
+    venues.find((v) => v.layout === "round") ??
+    venues[0];
+  const cinemaDefault =
+    venues.find((v) => v.id === "summit-hall") ??
+    venues.find((v) => v.layout === "cinema");
+  // v2.6 (P0-5): the five new hall types, each a seeded venue row
+  // with its own generated map — "Gala — 120" is one tap.
+  const hallTypeVenues = venues.filter((v) => v.hallType);
+  const orderedVenues = (list: Venue[]) => orderVenues(list);
+  const themeLine = (venue: Venue) => themeLineFor(venue, dict);
+  function pickVenue(venue: Venue) {
+    setVenueId(venue.id);
+    setPhoto(venue.photo);
+  }
+
+  // v2.6 (P0-5): picking a hall type applies its segment defaults.
+  function pickHall(venue: Venue) {
+    pickVenue(venue);
+    if (venue.hallType) {
+      const defaults = HALL_TYPE_DEFAULTS[venue.hallType as HallType];
+      if (defaults) setLinkMode(defaults.linkMode);
+    }
+    setStep(2);
+  }
+
+  // v2.6 (P0-6): read the hall from the uploaded photo. The call runs
+  // server-side (the key never reaches the browser). Without a key
+  // the route answers 503 NO_KEY — the screen says so honestly and
+  // the description flow stays right beside it, never a dead end.
+  async function onReadPhoto() {
+    if (!customPhoto || visionBusy) return;
+    setVisionBusy(true);
+    setVisionError(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/venues/vision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photo: customPhoto, description: description.trim() || undefined }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 503 && data.code === "NO_KEY") {
+          setVisionError(dict.visionNoKey);
+        } else {
+          setVisionError(
+            typeof data.error === "string"
+              ? translateKnownMessage(data.error, dict)
+              : dict.visionUnavailable,
+          );
+        }
+        return;
+      }
+      const suggestion = data.suggestion as {
+        tables: TableSpec[];
+        spec: HallSpec;
+        sources: { label: string; confidence: "clear" | "partial" | "guessed"; note?: string }[];
+        couldNotShow: string[];
+        warnings: string[];
+        peopleVisible: boolean;
+      };
+      setVision({
+        sources: suggestion.sources,
+        couldNotShow: suggestion.couldNotShow,
+        warnings: suggestion.warnings,
+        peopleVisible: suggestion.peopleVisible,
+      });
+      setSpec(suggestion.spec);
+      // The description's understood list stays as parsed (or stays
+      // absent when the host read a photo with no description — the
+      // vision panel below carries the per-table sources instead).
+      setParsed((prev) => (prev ? { ...prev, spec: suggestion.spec } : prev));
+      setCustomLayout(suggestion.tables);
+      setSpecError(false);
+      setStep("review");
+    } catch {
+      setVisionError(dict.visionUnavailable);
+    } finally {
+      setVisionBusy(false);
+    }
+  }
+
+  // v2.6 (P0-1): name a deputy right on the handover screen — the
+  // deputy link is shown once, like the host link.
+  async function nameDeputy() {
+    if (!created || !deputyName.trim() || deputyBusy) return;
+    setDeputyBusy(true);
+    setDeputyError(null);
+    try {
+      const res = await fetch(`/api/events/${created.eventId}/deputy?host=${encodeURIComponent(created.hostSecret)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: deputyName.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setDeputyError(typeof data.error === "string" ? translateKnownMessage(data.error, dict) : dict.errorWhy);
+        return;
+      }
+      const origin = window.location.origin;
+      setDeputyLink(`${origin}/events/${created.eventId}?host=${encodeURIComponent(data.deputySecret)}`);
+    } catch {
+      setDeputyError(dict.errorWhy);
+    } finally {
+      setDeputyBusy(false);
+    }
+  }
+
+  // --- Custom venue draft (v2.3) ------------------------------------
+  // Kept in form state only: picking a built-in shape discards it
+  // with no warning — it was never saved. Going back to Step 1 keeps
+  // it, so the host never re-types a description.
+  const [customActive, setCustomActive] = useState(false);
+  const [description, setDescription] = useState("");
+  const [customVenueName, setCustomVenueName] = useState("");
+  const [customPhoto, setCustomPhoto] = useState<string | null>(null);
+  const [parsed, setParsed] = useState<ParsedVenueDescription | null>(null);
+  const [spec, setSpec] = useState<HallSpec>(DEFAULT_HALL_SPEC);
+  const [customLayout, setCustomLayout] = useState<TableSpec[] | null>(null);
+  const [customNotes, setCustomNotes] = useState<string[]>([]);
+  const [specError, setSpecError] = useState(false);
+  const [editingMap, setEditingMap] = useState(false);
+  const [customTheme, setCustomTheme] = useState<VenueTheme>(
+    roundDefault?.theme ?? {
+      bg: "#FAF6EF", surface: "#FFFDF8", ink: "#3B2A1E", muted: "#6B543F",
+      gold: "#C9A227", goldDeep: "#B08D3C", burgundy: "#6D1A2D",
+    },
+  );
+  const customFileRef = useRef<HTMLInputElement>(null);
+  const customPreview = customLayout ? layoutTablesToPreview(customLayout) : [];
+  const customSeats = customLayout ? customLayout.reduce((n, t) => n + t.seats, 0) : 0;
+
+  function drawHall(fromSpec: HallSpec): boolean {
+    try {
+      const made = generateLayout(fromSpec);
+      setCustomLayout(made.tables);
+      setCustomNotes(made.notes);
+      setSpecError(false);
+      return true;
+    } catch (err) {
+      setSpecError(true);
+      // v2.5 (A1): the generator throws the SPECIFIC reason — show
+      // it, never the generic "couldn't draw that hall". The one
+      // internal failure ("This hall does not fit — …") is a
+      // generator bug, not a user error, so it keeps the generic
+      // message instead of leaking an internal detail.
+      const thrown = err instanceof Error ? err.message : "";
+      const reason = thrown.startsWith("This hall does not fit")
+        ? dict.customDrawFailedWhy
+        : thrown
+          ? translateKnownMessage(thrown, dict)
+          : dict.customDrawFailedWhy;
+      setError({
+        title: dict.customDrawFailed,
+        reason,
+        action: dict.customDrawFailedNext,
+      });
+      return false;
+    }
+  }
+
+  function onDrawMyHall() {
+    setError(null);
+    let result: ParsedVenueDescription;
+    try {
+      result = parseVenueDescription(description);
+    } catch {
+      setError({
+        title: dict.customDrawFailed,
+        reason: translateKnownMessage(
+          "That description is too long — at most 500 characters.",
+          dict,
+        ),
+        action: dict.customDrawFailedNext,
+      });
+      return;
+    }
+    setParsed(result);
+    setSpec(result.spec);
+    if (drawHall(result.spec)) setStep("review");
+  }
+
+  function changeSpec(patch: Partial<HallSpec>) {
+    const next = { ...spec, ...patch };
+    setSpec(next);
+    // Every change re-draws the map instantly; a failing spec keeps
+    // the last good map and shows the reason (nothing goes live
+    // from here — creation happens on the final form only).
+    drawHall(next);
+  }
+
+  async function onCustomPhoto(file: File | undefined) {
+    if (!file) return;
+    const problem = validatePhotoFile(file);
+    if (problem) {
+      setError({ title: dict.badFileTitle, reason: translateKnownMessage(problem, dict), action: dict.badFileNext });
+      return;
+    }
+    setUploading(true);
+    setError(null);
+    try {
+      const resized = await resizePhotoFile(file);
+      setCustomPhoto(await fileToDataUrl(resized));
+    } catch (err) {
+      setError({
+        title: dict.badFileTitle,
+        reason: err instanceof Error ? translateKnownMessage(err.message, dict) : dict.errorWhy,
+        action: dict.badFileNext,
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function startCustom() {
+    setCustomActive(true);
+    setStep("describe");
+  }
+
+  function backToShape() {
+    setStep(1);
+  }
+
+  function discardCustom() {
+    setCustomActive(false);
+    setCustomLayout(null);
+    setParsed(null);
+    setSpec(DEFAULT_HALL_SPEC);
+    setStep(1);
+  }
+
+  function validate(): boolean {
+    const problem = validateInputs(
+      { name, date, meals, customActive, customLayout, specError },
+      dict,
+    );
+    if (!problem) return true;
+    setError(problem);
+    return false;
+  }
+
+  async function create() {
+    if (!validate()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const body = buildCreateBody(
+        {
+          name,
+          date,
+          linkMode,
+          pickMode,
+          meals,
+          inviteText,
+          customActive,
+          customVenueName,
+          customSeats,
+          customLayout,
+          customPhoto,
+          customTheme,
+          venueId,
+          signedIn,
+          saveToAccount,
+          lang,
+        },
+        dict,
+      );
+      const res = await fetch("/api/events", {
+        method: "POST",
+        headers: { ...csrfHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError({
+          title: res.status === 429 ? dict.rateLimitedTitle : dict.errorTitle,
+          reason: res.status === 429 ? dict.rateLimitedWhy : dict.errorWhy,
+          action: res.status === 429 ? dict.rateLimitedNext : dict.errorNext,
+        });
+        return;
+      }
+      // Do NOT navigate away yet: the host link is shown here, at the
+      // top (v2.4, item 3), and it also lives in the Host access
+      // panel on the dashboard (v2.5, A15 — no longer "shown once").
+      // The host saves it, then presses Continue to open the dashboard.
+      setCreated({
+        eventId: data.event.id,
+        eventName: name.trim(),
+        hostLink: data.hostLink,
+        hostSecret: data.hostSecret,
+        recoveryCode: data.recoveryCode ?? "",
+        // P1-8 (Wave 5): the route returns `warning` only when a
+        // signed-in account's claim failed. The server string is
+        // English-only, so the panel renders the localized dict
+        // string instead — only its PRESENCE is read here.
+        claimFailed: Boolean(data.warning),
+      });
+      // Scroll TWICE (v2.6 UI): once here, in this tick, before
+      // React commits — scrolling before the commit keeps scroll
+      // anchoring from restoring the form's scroll position during
+      // the commit (the panel was measured at scrollY 361, y -152.5,
+      // even with the layout effect alone); and once in the layout
+      // effect below, after the commit, so the checklist is at the
+      // top whatever the browser did in between.
+      // behavior "instant" (v2.6 UI): the page sets
+      // scroll-behavior: smooth, so a plain scrollTo(0) ANIMATES —
+      // the commit lands mid-animation and the browser clamps the
+      // in-flight scroll to the new page's max (361px), leaving the
+      // panel measured at y -152.5. Instant scroll cannot be
+      // interrupted that way.
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } catch {
+      setError({
+        title: dict.errorTitle,
+        reason: dict.errorWhy,
+        action: dict.errorNext,
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function onPhoto(file: File | undefined) {
+    if (!file || !selected) return;
+    const problem = validatePhotoFile(file);
+    if (problem) {
+      setError({ title: dict.badFileTitle, reason: translateKnownMessage(problem, dict), action: dict.badFileNext });
+      return;
+    }
+    setUploading(true);
+    setError(null);
+    try {
+      const resized = await resizePhotoFile(file);
+      const form = new FormData();
+      form.append("photo", resized);
+      const res = await fetch(`/api/venues/${selected.id}/photo`, {
+        method: "POST",
+        body: form,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? dict.error);
+      setPhoto(data.photo);
+    } catch (err) {
+      setError({
+        title: dict.badFileTitle,
+        reason: err instanceof Error ? translateKnownMessage(err.message, dict) : dict.errorWhy,
+        action: dict.badFileNext,
+      });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function removePhoto() {
+    if (!selected) return;
+    await fetch(`/api/venues/${selected.id}/photo`, { method: "DELETE" });
+    setPhoto(null);
+  }
+
+  // v2.6 (P0-1): the handover checklist renders at the TOP of
+  // the page — scroll there once it exists, or the host stays
+  // staring at the bottom of the long form where Create was.
+  // useLayoutEffect, not useEffect: it must run BEFORE paint —
+  // a post-paint effect leaves a window where the panel is
+  // measured while the page is still scrolled to the old form.
+  useLayoutEffect(() => {
+    if (created) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [created]);
+
+  // Handover navigation — the created panel calls these; the router
+  // stays in the hook so the panel renders without next/navigation.
+  function openGuests() {
+    if (!created) return;
+    router.push(`/events/${created.eventId}/guests?host=${created.hostSecret}`);
+  }
+  function openDashboard() {
+    if (!created) return;
+    router.push(`/events/${created.eventId}?host=${created.hostSecret}`);
+  }
+
+  const stepTitle = stepTitleFor(step, dict);
+  const stepEyebrow = stepEyebrowFor(step, dict);
+
+  return {
+    dict,
+    lang,
+    venues,
+    dark,
+    previewTheme,
+    step,
+    setStep,
+    stepTitle,
+    stepEyebrow,
+    venueId,
+    selected,
+    shape,
+    roundDefault,
+    cinemaDefault,
+    hallTypeVenues,
+    orderedVenues,
+    themeLine,
+    pickVenue,
+    pickHall,
+    name,
+    setName,
+    date,
+    setDate,
+    meals,
+    setMeals,
+    inviteText,
+    setInviteText,
+    linkMode,
+    setLinkMode,
+    pickMode,
+    setPickMode,
+    photo,
+    uploading,
+    fileRef,
+    onPhoto,
+    removePhoto,
+    customActive,
+    description,
+    setDescription,
+    customVenueName,
+    setCustomVenueName,
+    customPhoto,
+    setCustomPhoto,
+    customFileRef,
+    onCustomPhoto,
+    parsed,
+    setParsed,
+    spec,
+    customLayout,
+    setCustomLayout,
+    customNotes,
+    specError,
+    editingMap,
+    setEditingMap,
+    customTheme,
+    setCustomTheme,
+    customPreview,
+    customSeats,
+    startCustom,
+    backToShape,
+    discardCustom,
+    onDrawMyHall,
+    changeSpec,
+    vision,
+    visionBusy,
+    visionError,
+    onReadPhoto,
+    saving,
+    error,
+    setError,
+    create,
+    created,
+    deputyName,
+    setDeputyName,
+    deputyLink,
+    deputyBusy,
+    deputyError,
+    nameDeputy,
+    openGuests,
+    openDashboard,
+    signedIn,
+    saveToAccount,
+    setSaveToAccount,
+  };
+}
