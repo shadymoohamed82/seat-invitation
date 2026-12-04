@@ -142,6 +142,7 @@ export default function InviteFlow({ token }: { token: string }) {
             theme={theme}
             busy={busy}
             declineArmed={declineArmed}
+            notice={notice}
             onCancelDecline={() => setDeclineArmed(false)}
             onChooseSeat={() =>
               // v2.4 (item 1): a VIP whose reserved seats already cover
@@ -156,6 +157,7 @@ export default function InviteFlow({ token }: { token: string }) {
               )
             }
             onDecline={decline}
+            onDismissNotice={() => setNotice(null)}
           />
         )}
 
@@ -333,7 +335,13 @@ export default function InviteFlow({ token }: { token: string }) {
         )}
 
         {step === "declined" && (
-          <DeclinedScreen theme={theme} busy={busy} onRejoin={rejoin} />
+          <DeclinedScreen
+            theme={theme}
+            busy={busy}
+            notice={notice}
+            onRejoin={rejoin}
+            onDismissNotice={() => setNotice(null)}
+          />
         )}
 
         {step === "waiting" && (

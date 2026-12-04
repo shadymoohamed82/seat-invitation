@@ -442,10 +442,28 @@ export function useInviteFlow({ token }: { token: string }) {
       return;
     }
     setBusy(true);
+    setNotice(null);
     try {
-      await fetch(`/api/invite/${token}/decline`, { method: "POST" });
+      const res = await fetch(`/api/invite/${token}/decline`, { method: "POST" });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        // Wave 6 (K2): the old code ignored the response and moved to
+        // the "declined" step even when the decline had failed — the
+        // guest believed they had declined while the host still
+        // counted them as coming. A failure now shows the shared
+        // notice and the guest stays on the current step; the reload
+        // is what corrects the step if the server DID decline and
+        // only the response was lost.
+        setNotice(noticeForCode(dict, d.code, res.status));
+        await load();
+        return;
+      }
       await load();
       setStep("declined");
+    } catch {
+      // Offline / the request never reached the server — the guest is
+      // NOT declined; say so and stay put instead of crashing the tap.
+      setNotice(noticeForCode(dict, undefined, 0));
     } finally {
       setBusy(false);
       setDeclineArmed(false);
@@ -454,10 +472,27 @@ export function useInviteFlow({ token }: { token: string }) {
 
   async function rejoin() {
     setBusy(true);
+    setNotice(null);
     try {
-      await fetch(`/api/invite/${token}/rejoin`, { method: "POST" });
+      const res = await fetch(`/api/invite/${token}/rejoin`, { method: "POST" });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        // Wave 6 (K2): same bug class as decline — the old code
+        // ignored the response and moved back to the "invite" step
+        // even when the rejoin had failed, so the guest believed they
+        // were coming back while the host still counted them as
+        // declined. A failure now shows the shared notice and the
+        // guest stays on the declined step.
+        setNotice(noticeForCode(dict, d.code, res.status));
+        await load();
+        return;
+      }
       await load();
       setStep("invite");
+    } catch {
+      // Offline / the request never reached the server — the guest is
+      // still declined; say so and stay put instead of crashing the tap.
+      setNotice(noticeForCode(dict, undefined, 0));
     } finally {
       setBusy(false);
     }

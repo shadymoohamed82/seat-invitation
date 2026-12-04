@@ -13,24 +13,41 @@
  * line says the page is watching.
  */
 import { useLang } from "@/components/LanguageProvider";
-import { SansDigits } from "@/components/ui";
+import { ErrorNotice, SansDigits } from "@/components/ui";
 import { formatEventDate, formatEventTime, venueLine } from "@/lib/i18n";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
+import type { MapNotice } from "./HallStep";
 
 export function DeclinedScreen({
   theme,
   busy,
+  notice,
   onRejoin,
+  onDismissNotice,
 }: {
   theme: VenueTheme;
   busy: boolean;
+  /** Wave 6 (K3): a failed rejoin sets this in the hook — the guest
+   *  stays on this step, so the notice renders here, above the
+   *  rejoin button, instead of nowhere. Same ErrorNotice pattern
+   *  as HallStep / ConfirmStep / ChangeStep. */
+  notice: MapNotice | null;
   onRejoin: () => void;
+  onDismissNotice: () => void;
 }) {
   const { dict } = useLang();
   return (
     <section className="rise mt-10 text-center">
       <h2 className="font-serif text-4xl font-semibold">{dict.declinedTitle}</h2>
       <p className="mt-4 text-sm opacity-80">{dict.declinedBody}</p>
+      {notice && (
+        <ErrorNotice
+          title={notice.title}
+          reason={notice.reason}
+          action={notice.action}
+          onDismiss={onDismissNotice}
+        />
+      )}
       <button
         type="button"
         onClick={onRejoin}

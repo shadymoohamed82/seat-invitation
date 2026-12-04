@@ -8,9 +8,10 @@
  * goes to the hall map.
  */
 import { useLang } from "@/components/LanguageProvider";
-import { SansDigits } from "@/components/ui";
+import { ErrorNotice, SansDigits } from "@/components/ui";
 import { formatEventDate, formatEventTime, venueLine } from "@/lib/i18n";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
+import type { MapNotice } from "./HallStep";
 
 export default function InviteScreen({
   event,
@@ -20,9 +21,11 @@ export default function InviteScreen({
   theme,
   busy,
   declineArmed,
+  notice,
   onCancelDecline,
   onChooseSeat,
   onDecline,
+  onDismissNotice,
 }: {
   event: Event;
   venue: Venue;
@@ -33,9 +36,15 @@ export default function InviteScreen({
   busy: boolean;
   /** v2.5 (B): the first "Can't make it" tap arms the confirm. */
   declineArmed: boolean;
+  /** Wave 6 (K3): a failed decline sets this in the hook — the
+   *  confirm dialog closes, so the notice renders here, next to the
+   *  decline control, instead of nowhere. Same ErrorNotice pattern
+   *  as HallStep / ConfirmStep / ChangeStep. */
+  notice: MapNotice | null;
   onCancelDecline: () => void;
   onChooseSeat: () => void;
   onDecline: () => void;
+  onDismissNotice: () => void;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
@@ -113,6 +122,17 @@ export default function InviteScreen({
       >
         {guest.mode === "assigned" ? dict.confirmYourSeat : dict.chooseYourSeat}
       </button>
+      {/* Wave 6 (K3): the decline failure notice — rendered where the
+          confirm dialog was, so the guest sees why they are still
+          invited instead of a dialog that just closed. */}
+      {notice && (
+        <ErrorNotice
+          title={notice.title}
+          reason={notice.reason}
+          action={notice.action}
+          onDismiss={onDismissNotice}
+        />
+      )}
       {/* v2.5 (B): "Can't make it" asks first — the first tap arms the
           confirm ("Are you sure?"), the second declines. The armed
           button says so and offers a way back. */}
