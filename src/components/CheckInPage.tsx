@@ -132,6 +132,15 @@ export default function CheckInPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const scanningRef = useRef(false);
+  // Wave 6 (camera): scanLoop reschedules itself with setTimeout —
+  // the id is kept here so stopCamera / unmount can cancel it
+  // explicitly instead of relying on the scanningRef flag alone.
+  const scanTimerRef = useRef<number | null>(null);
+  // Wave 6 (camera): guards a double-tap on "Scan with camera" —
+  // without it two in-flight getUserMedia calls resolve in turn and
+  // the second stream overwrites the first without ever being
+  // attached, leaking the first stream's tracks.
+  const startingCameraRef = useRef(false);
   const lastScanRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
 
   const refreshPending = useCallback(() => {
@@ -197,8 +206,24 @@ export default function CheckInPage() {
     if (scopedEventId) void refreshStillOutside();
   }, [scopedEventId, refreshStillOutside]);
 
+  function cancelScanLoop() {
+    if (scanTimerRef.current !== null) {
+      window.clearTimeout(scanTimerRef.current);
+      scanTimerRef.current = null;
+    }
+  }
+
+  function scheduleScan(delayMs: number) {
+    cancelScanLoop();
+    scanTimerRef.current = window.setTimeout(scanLoop, delayMs);
+  }
+
   function stopCamera() {
     scanningRef.current = false;
+    // Wave 6 (camera): cancelling the pending setTimeout is what
+    // actually stops the loop — the flag alone only stops the NEXT
+    // iteration's body, the already-queued callback still fired.
+    cancelScanLoop();
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -207,6 +232,9 @@ export default function CheckInPage() {
   }
 
   async function startCamera() {
+    // A second tap while the first getUserMedia is still pending
+    // resolves a second stream nobody attaches — ignore it.
+    if (startingCameraRef.current) return;
     setCameraError(null);
     // v2.5 (A8): a device without a camera is not "Something went
     // wrong" — say which reason, so the door person knows what to do.
@@ -214,19 +242,19 @@ export default function CheckInPage() {
       setCameraError(`${dict.noCameraTitle} — ${dict.noCameraWhy}`);
       return;
     }
+    startingCameraRef.current = true;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
         audio: false,
       });
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
+      // Wave 6 (camera): the stream is ONLY stored here. The <video>
+      // renders only once cameraOn is true, so attaching here would
+      // find videoRef.current still null — the stream was obtained
+      // and never attached, the video stayed black and scanLoop never
+      // saw a frame. The effect below attaches after the video mounts.
       setCameraOn(true);
-      scanningRef.current = true;
-      scanLoop();
     } catch (err) {
       const name = err instanceof DOMException ? err.name : "";
       if (name === "NotFoundError" || name === "OverconstrainedError") {
@@ -236,8 +264,49 @@ export default function CheckInPage() {
       } else {
         setCameraError(`${dict.cameraErrorTitle} — ${dict.cameraErrorWhy}`);
       }
+    } finally {
+      startingCameraRef.current = false;
     }
   }
+
+  // Wave 6 (camera): attach AFTER the <video> mounts. This effect
+  // runs on the commit that renders the video, so videoRef.current
+  // is set here — unlike startCamera, which ran before that render.
+  // Scanning starts only once play() resolves, so scanLoop never
+  // runs against a paused/black video.
+  useEffect(() => {
+    if (!cameraOn) return;
+    const video = videoRef.current;
+    const stream = streamRef.current;
+    if (!video || !stream) return;
+    video.srcObject = stream;
+    let cancelled = false;
+    const startScanning = () => {
+      if (cancelled) return;
+      if (!scanningRef.current) {
+        scanningRef.current = true;
+        scanLoop();
+      }
+    };
+    // jsdom (and some browsers) return undefined from play() — only
+    // chain when a real promise comes back.
+    const played = video.play() as unknown as Promise<void> | undefined;
+    if (played && typeof played.then === "function") {
+      played.then(startScanning).catch(() => {
+        if (!cancelled) {
+          setCameraError(`${dict.cameraErrorTitle} — ${dict.cameraErrorWhy}`);
+        }
+      });
+    } else {
+      startScanning();
+    }
+    return () => {
+      cancelled = true;
+    };
+    // scanLoop is re-created every render; the effect must run on
+    // cameraOn only, like the mount effect above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cameraOn]);
 
   async function scanLoop() {
     if (!scanningRef.current) return;
@@ -254,7 +323,7 @@ export default function CheckInPage() {
           try {
             jsqrRef.current = (await import("jsqr")).default;
           } catch {
-            window.setTimeout(scanLoop, 1000);
+            scheduleScan(1000);
             return;
           }
         }
@@ -273,7 +342,7 @@ export default function CheckInPage() {
         }
       }
     }
-    window.setTimeout(scanLoop, 250);
+    scheduleScan(250);
   }
 
   async function submitCode(rawCode: string) {
