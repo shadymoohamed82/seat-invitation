@@ -241,6 +241,12 @@ async function main() {
     page.on("console", (m) => {
       if (m.type() === "error") errors.push(m.text());
     });
+    // A failed request's URL is invisible in Chrome's console message
+    // ("Failed to load resource: ... 404"), so record it here.
+    page.on("response", (res) => {
+      if (res.status() >= 400)
+        errors.push(`HTTP ${res.status()} ${res.url()}`);
+    });
     for (const p of pages) {
       await measure(page, p.url, p.name);
       await shot(page, `${p.name}-${tag}`);
@@ -449,6 +455,12 @@ async function main() {
       page.on("console", (m) => {
         if (m.type() === "error") errors.push(m.text());
       });
+      // A failed request's URL is invisible in Chrome's console message
+      // ("Failed to load resource: ... 404"), so record it here.
+      page.on("response", (res) => {
+        if (res.status() >= 400)
+          errors.push(`HTTP ${res.status()} ${res.url()}`);
+      });
       const arPages: Array<{ name: string; url: string }> = [
         { name: "dashboard-ar", url: hostUrl(`${BASE}/events/${eventId}`) },
         { name: "new-event-ar", url: `${BASE}/events/new` },
@@ -597,6 +609,12 @@ async function guestWalk3D(
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
+  });
+  // A failed request's URL is invisible in Chrome's console message
+  // ("Failed to load resource: ... 404"), so record it here.
+  page.on("response", (res) => {
+    if (res.status() >= 400)
+      errors.push(`HTTP ${res.status()} ${res.url()}`);
   });
   await page.goto(`${BASE}/invite/${token}`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /choose your seat/i }).click();
