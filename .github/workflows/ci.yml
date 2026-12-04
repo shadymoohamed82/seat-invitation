@@ -1,6 +1,13 @@
 # E2E CI — tests, types, build and concurrency on every push/PR.
 # verify:screens runs on a schedule and manually (it needs a browser
 # and a production build, so it stays out of the fast path).
+#
+# HOW TO INSTALL THIS FILE (agents cannot push workflow files: the
+# GitHub App lacks the Workflows permission, 403): upload it yourself
+# in the GitHub web UI to .github/workflows/ci.yml on main (Add file
+# -> Upload files, or edit the file in place and paste this whole
+# file). Do NOT paste it into chat — phone paste flattens YAML
+# indentation and the file will break.
 name: CI
 
 on:
@@ -36,10 +43,36 @@ jobs:
           DATABASE_PATH=/tmp/ci-restored.db npm run db:restore -- /tmp/ci-backup.json
 
   screens:
-    # verify:screens needs Playwright's Chromium — installed
-    # explicitly here, never assumed present on the runner.
+    # PR-GATING DECISION: this job stays OFF the PR gate (schedule +
+    # workflow_dispatch only, see the `if:` below). It is slow by
+    # design — browser install + production build + a live server +
+    # the full screenshot / Arabic / guest-walk / 3D harness takes
+    # many minutes — and it is flakier than the unit suite (live
+    # server, real Chromium, SwiftShader WebGL). A slow, flaky gate
+    # blocks every merge; the weekly run plus manual runs (any PR
+    # author can trigger one from the Actions tab) catches visual
+    # regressions before release without taxing every PR. Revisit
+    # only if the job is proven fast (< ~5 min) and stable across
+    # many consecutive runs.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: screens
+      cancel-in-progress: false
+    env:
+      # BASE_URL is what scripts/verify-screens.ts talks to (it does
+      # NOT start its own server — it expects one already running at
+      # BASE_URL, default http://localhost:3000).
+      BASE_URL: http://localhost:3000
+      # Scratch database for the whole job. The --guest walk WRITES
+      # (registers test guests, holds seats, confirms bookings,
+      # creates events), so it must NEVER point at the demo or
+      # production database. DATABASE_URL is deliberately NOT set:
+      # with it unset the app uses a local SQLite file at
+      # DATABASE_PATH (src/lib/db.ts). $RUNNER_TEMP is wiped with
+      # the runner, so nothing persists.
+      DATABASE_PATH: ${{ runner.temp }}/ci-screens.db
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,6 +80,110 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci
-      - run: npx playwright-core --version || true
+
+      - name: Install Chromium for verify:screens
+        run: |
+          # --with-deps installs the OS libraries headless Chromium
+          # needs on the runner (libnss3, etc.).
+          npx playwright-core install --with-deps chromium
+          # CHROMIUM-REVISION TRAP (read before "fixing" this):
+          # scripts/verify-screens.ts defaults CHROME_PATH to
+          #   ~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome
+          # but the playwright-core pinned in package-lock.json
+          # (1.49.1) installs chromium-1148, NOT 1255 — `install
+          # chromium` follows the pinned version's browsers.json.
+          # The old job's `npx playwright-core --version || true`
+          # installed nothing, so the harness could never launch.
+          # Resolve the binary that was ACTUALLY installed instead
+          # of trusting the script's hardcoded default; this also
+          # keeps working when the lockfile bumps Playwright later.
+          CHROME_PATH="$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | head -n 1)"
+          if [ -z "$CHROME_PATH" ] || [ ! -x "$CHROME_PATH" ]; then
+            echo "ERROR: no Chromium binary found under ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome"
+            ls -R "$HOME/.cache/ms-playwright" || true
+            exit 1
+          fi
+          echo "Using Chromium: $CHROME_PATH"
+          echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
+
+      - name: Seed the scratch database (demo event + host secret)
+        run: |
+          # db:setup migrates, ensures the built-in venues
+          # (grand-hall, summit-hall) and creates the demo event
+          # "Meridian Labs Annual Dinner" (120 seats, empty hall).
+          # The harness needs that event: it takes the OLDEST event
+          # from /api/events, and its check-in picker test clicks the
+          # demo event by name. It also needs the demo's HOST_SECRET
+          # — without it the host pages show the gate instead of the
+          # dashboard, the map-geometry checks are skipped, and the
+          # --guest walk fails (guest import is host-gated). The
+          # seed prints the secret ONCE in the host link; capture
+          # it, mask it in logs, and hand it to later steps via
+          # $GITHUB_ENV. Runs against the scratch DATABASE_PATH only.
+          rm -f "$DATABASE_PATH"
+          npm run db:setup > seed.log 2>&1
+          cat seed.log
+          HOST_SECRET="$(grep -oP 'host=\K[^[:space:]]+' seed.log | head -n 1)"
+          if [ -z "$HOST_SECRET" ]; then
+            echo "ERROR: could not extract HOST_SECRET from the seed output"
+            exit 1
+          fi
+          echo "::add-mask::$HOST_SECRET"
+          echo "HOST_SECRET=$HOST_SECRET" >> "$GITHUB_ENV"
+
       - run: npm run build
-      - run: npm run verify:screens -- --guest
+
+      - name: Start the production server (scratch DB)
+        run: |
+          # `next start` needs the production build above and the
+          # SAME scratch DATABASE_PATH as the seed step (job env).
+          # Started in the background; the harness only speaks HTTP.
+          nohup npm run start -- -p 3000 > server.log 2>&1 &
+          echo $! > server.pid
+          # Wait for the server to answer (up to ~60s), then prove
+          # the seeded demo event is being served before the
+          # harness spends minutes screenshotting a broken server.
+          for i in $(seq 1 30); do
+            if curl -fsS "$BASE_URL/" > /dev/null 2>&1; then
+              echo "Server is up at $BASE_URL"
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS "$BASE_URL/" > /dev/null || { echo "ERROR: server did not start"; tail -n 100 server.log; exit 1; }
+          curl -fsS "$BASE_URL/api/events" | grep -q "Meridian Labs" || { echo "ERROR: seeded demo event not served by /api/events"; tail -n 100 server.log; exit 1; }
+
+      - name: Run verify:screens -- --guest
+        run: npm run verify:screens -- --guest
+        # Env the harness reads (scripts/verify-screens.ts):
+        #   BASE_URL    — job env (http://localhost:3000)
+        #   HOST_SECRET — from the seed step, via $GITHUB_ENV
+        #   CHROME_PATH — from the install step, via $GITHUB_ENV
+        #   OUT_DIR     — default ./verify (screenshots + perf log)
+        # --guest walks the full guest flow (register, hold, meal,
+        # confirm, QR card) on both hall shapes plus the 3D walk —
+        # all writes land in the scratch DB, never in demo/prod.
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ github.run_number }}
+          path: verify/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload server log (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-server-log-${{ github.run_number }}
+          path: server.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Stop the server
+        if: always()
+        run: |
+          kill "$(cat server.pid)" 2>/dev/null || true
+          pkill -f "next start" 2>/dev/null || true
