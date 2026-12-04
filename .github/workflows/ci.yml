@@ -114,20 +114,27 @@ jobs:
 
       - name: Seed the scratch database (demo event + host secret)
         run: |
-          # db:setup migrates, ensures the built-in venues
-          # (grand-hall, summit-hall) and creates the demo event
-          # "Meridian Labs Annual Dinner" (120 seats, empty hall).
-          # The harness needs that event: it takes the OLDEST event
-          # from /api/events, and its check-in picker test clicks the
-          # demo event by name. It also needs the demo's HOST_SECRET
-          # — without it the host pages show the gate instead of the
-          # dashboard, the map-geometry checks are skipped, and the
-          # --guest walk fails (guest import is host-gated). The
-          # seed prints the secret ONCE in the host link; capture
-          # it, mask it in logs, and hand it to later steps via
-          # $GITHUB_ENV. Runs against the scratch DATABASE_PATH only.
+          # db:seed-demo migrates, ensures the built-in venues
+          # (grand-hall, summit-hall) and creates the FIXED-id demo
+          # event "Meridian Labs Annual Dinner" (120 seats, empty
+          # hall). The fixed id matters: anonymous /api/events lists
+          # ONLY the fixed demo id (v2.13 privacy scoping), so
+          # `db:setup` (scripts/seed.ts) is WRONG here — it seeds
+          # the same name with a random id, which the public list
+          # never shows, and the server-readiness check below then
+          # fails with "seeded demo event not served by /api/events"
+          # (run #46). The harness needs that event: it takes the
+          # OLDEST event from /api/events, and its check-in picker
+          # test clicks the demo event by name. It also needs the
+          # demo's HOST_SECRET — without it the host pages show the
+          # gate instead of the dashboard, the map-geometry checks
+          # are skipped, and the --guest walk fails (guest import is
+          # host-gated). The seed prints the secret ONCE in the host
+          # link; capture it, mask it in logs, and hand it to later
+          # steps via $GITHUB_ENV. Runs against the scratch
+          # DATABASE_PATH only.
           rm -f "$DATABASE_PATH"
-          npm run db:setup > seed.log 2>&1
+          npm run db:seed-demo > seed.log 2>&1
           cat seed.log
           HOST_SECRET="$(grep -oP 'host=\K[^[:space:]]+' seed.log | head -n 1)"
           if [ -z "$HOST_SECRET" ]; then
