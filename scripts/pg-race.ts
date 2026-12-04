@@ -9,7 +9,7 @@
  * DATABASE_URL connection the rest of the proof scripts use.
  *
  * Usage:
- *   DATABASE_URL=postgres://postgres:postgres@localhost:5432/seat_invitation_pgrace \
+ *   DATABASE_URL=postgres://postgres:<password>@localhost:5432/seat_invitation_pgrace \
  *     npx tsx scripts/pg-race.ts
  *
  * The script spawns itself in worker mode:

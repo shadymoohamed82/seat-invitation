@@ -5,7 +5,7 @@
  * cluster (never Neon, never the live site). It is SKIPPED unless
  * SEAT_REAL_PG_URL is set to a maintenance URL the runner may
  * CREATE/DROP scratch databases on, e.g.:
- *   SEAT_REAL_PG_URL=postgres://postgres:postgres@htch-runtime:5432/postgres
+ *   SEAT_REAL_PG_URL=postgres://postgres:<password>@htch-runtime:5432/postgres
  * The scratch databases (w5c_snap, w5c_race) are created fresh here
  * and dropped in afterAll; they hold only proof data.
  *
@@ -22,7 +22,7 @@
  *   which take no CA option, so it needs NODE_EXTRA_CA_CERTS set
  *   on the VITEST process itself — run it as:
  *     NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ssl-cert-snakeoil.pem \
- *     SEAT_REAL_PG_URL=postgres://postgres:postgres@htch-runtime:5432/postgres \
+ *     SEAT_REAL_PG_URL=postgres://postgres:<password>@htch-runtime:5432/postgres \
  *     npx vitest run tests/realpg-wave5.test.ts
  *   (host htch-runtime, not localhost: the cert's SAN is
  *   htch-runtime). PG_SSL_VERIFY=0 is NOT used anywhere here.

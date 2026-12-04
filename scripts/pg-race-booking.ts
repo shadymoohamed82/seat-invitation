@@ -9,7 +9,7 @@
  * never production, never Neon.
  *
  * Usage (one scenario, or `all`):
- *   DATABASE_URL=postgres://postgres:postgres@localhost:5432/seat_invitation_pgrace_b \
+ *   DATABASE_URL=postgres://postgres:<password>@localhost:5432/seat_invitation_pgrace_b \
  *     npx tsx scripts/pg-race-booking.ts party
  *   DATABASE_URL=... npx tsx scripts/pg-race-booking.ts all
  *

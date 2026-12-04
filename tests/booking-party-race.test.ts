@@ -18,7 +18,7 @@
  * pg Pools): pre-fix it over-books a partySize=1 guest 2/10 holds and
  * leaves a declined guest holding a seat in 3/20 hold-vs-decline
  * rounds; post-fix all scenarios pass. Run it with
- *   PG_SSL_VERIFY=0 DATABASE_URL=postgres://postgres:postgres@localhost:5432/<scratch-db> \
+ *   PG_SSL_VERIFY=0 DATABASE_URL=postgres://postgres:<password>@localhost:5432/<scratch-db> \
  *     npx tsx scripts/pg-race-booking.ts all
  * (PG_SSL_VERIFY=0 because the local cluster serves the Ubuntu
  * snakeoil self-signed cert; never for Neon/production.)

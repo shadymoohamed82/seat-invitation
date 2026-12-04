@@ -11,7 +11,7 @@
  * fresh DB) is now part of the full migration — the fresh check expects
  * 000+001+002+003+004+005; the upgrade check still asserts 001 lands.
  * Usage:
- *   DATABASE_URL=postgres://postgres:postgres@localhost:5432/seat_invitation_pg001 \
+ *   DATABASE_URL=postgres://postgres:<password>@localhost:5432/seat_invitation_pg001 \
  *     npx tsx scripts/pg-proof-001.ts
  */
 import fs from "node:fs";
