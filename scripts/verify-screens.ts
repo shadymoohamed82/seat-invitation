@@ -616,6 +616,29 @@ async function guestWalk3D(
     if (res.status() >= 400)
       errors.push(`HTTP ${res.status()} ${res.url()}`);
   });
+  // CDP Network watch (runs #50/#53): the page-level "response"
+  // listener stayed silent for the CI-only 404, which means the
+  // request is browser-initiated and invisible to page events — the
+  // CDP Network domain sees those too. Only non-cancelled failures
+  // are recorded: the normal Next.js _rsc prefetch aborts are noise.
+  // A page response >= 400 is recorded by BOTH listeners on purpose:
+  // if only the CDP line names it, the request was browser-initiated.
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send("Network.enable");
+  const cdpUrls = new Map<string, string>();
+  cdp.on("Network.requestWillBeSent", (p) => {
+    cdpUrls.set(p.requestId, p.request.url);
+  });
+  cdp.on("Network.responseReceived", (p) => {
+    if (p.response.status >= 400)
+      errors.push(`CDP HTTP ${p.response.status} ${p.response.url}`);
+  });
+  cdp.on("Network.loadingFailed", (p) => {
+    if (!p.canceled)
+      errors.push(
+        `CDP FAILED ${p.errorText} ${cdpUrls.get(p.requestId) ?? p.requestId}`,
+      );
+  });
   await page.goto(`${BASE}/invite/${token}`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /choose your seat/i }).click();
   await page.waitForTimeout(800);
