@@ -6372,3 +6372,91 @@ that approval. **CI runs on the Wave 5 commits were NOT
 browser-checked** — the coordinator cannot run browser tasks; the
 parent agent checks runs on commits `b9bcd1c3` through `dcf39958`
 (plus the docs commit when it lands).
+
+## v2.18 — P0-B: CheckInPage camera lifecycle fix (4 December 2026)
+
+Wave 6, the P0 blocker from the second review. `startCamera()` in
+`src/components/CheckInPage.tsx` called `getUserMedia`, then attached
+the stream only `if (videoRef.current)` — but the `<video>` element
+renders only inside the `cameraOn` branch, so at attach time the ref
+was null: the stream was obtained and never attached, the video
+rendered black, and the scan loop never got frames. Fix: `startCamera`
+stores the stream only; a `useEffect` attaches it after the `<video>`
+mounts and starts scanning once `play()` resolves. The same change
+cancels the scan timer explicitly on stop/unmount and guards against a
+double tap on the scan button. Permission-denied / no-camera errors
+already had distinct messages and are unchanged. `jsdom@26.1.0` was
+added to devDependencies: without it the lifecycle tests silently skip
+in CI (no DOM). `package-lock.json` updated with the jsdom subtree
+(+507 lines) and pushed byte-identical — snapshot-push reads files via
+privsep descriptors (16 MiB limit), so the old v2.1 lock-size lesson
+does not apply to snapshot-push. Tests: `tests/checkin-camera.test.ts`
+7/7 lifecycle tests, passing locally twice. Commit `ba0070b4`,
+deployment `dpl_54F7t11ThtN7J7ahLts3MwW33BZZ` READY (production),
+CI run #38 Success 2m 52s
+(https://github.com/shadymoohamed82/seat-invitation/actions/runs/47343357747).
+**Camera scan is NOT claimed verified** — the fix is code + tests
+only; Shady's real-phone test is still open, and manual code entry
+stays the guaranteed path until it passes.
+
+(Note: v2.17 — applySuggestion honest partial-success, 23 tests — and
+v2.17.1 — localhost scratch-password scrub from usage comments —
+shipped live earlier the same day; their REPORT.md / CHANGELOG.md
+sections were not written in this pass.)
+
+## v2.19 — K2+K3: guest decline/rejoin UI checks res.ok (4 December 2026)
+
+Wave 6. The guest decline/rejoin path in `useInviteFlow.ts` now checks
+`res.ok`, shows the shared notice, reloads, and never advances the flow
+on a failed API call; offline failures are caught the same way. The
+notice is wired into `InviteFlow.tsx`, `InviteScreen.tsx`, and
+`StatusScreens.tsx` — the steps that previously never received it, so a
+failure was invisible to the guest. Tests:
+`tests/invite-decline-rejoin-ui.test.ts` 7/7. Commit `452e3731`,
+deployment `dpl_8eqoEreAvHpoZgiYWRGhPTeB4AGm` READY (production),
+CI run #39 Success 2m 17s
+(https://github.com/shadymoohamed82/seat-invitation/actions/runs/47343762268).
+
+## v2.20 — P2 polish: SeatMap keyboard, contrast, RTL (4 December 2026)
+
+Wave 6. SeatMap tables are keyboard-operable now: `tabIndex`,
+Enter/Space via a shared `activateTable()`, `aria-expanded` /
+`aria-pressed`, and keys originating from a seat button are ignored so
+the seat buttons inside a table keep working. Contrast fixes proven
+≥3:1 in FREE / HELD / BOOKED / VIP (fills unchanged, borders and
+opacity fixed). RTL letter-spacing leaks fixed: the `.caps` /
+`.caps-wide` classes are neutralised under `html[dir="rtl"]`; English
+rendering is pixel-identical. Tests:
+`tests/seatmap-accessibility.test.ts` 102 tests (101 failed before the
+fix, all pass after). Commit `fd464439`, deployment
+`dpl_5VRwAXAVkHEQ9w983oznxEG4hBdf` READY (production), CI run #40
+Success 2m 7s
+(https://github.com/shadymoohamed82/seat-invitation/actions/runs/47344233384).
+
+## v2.21 — P2 split: NewEventForm 1817 → 105 lines (4 December 2026)
+
+Wave 6. `NewEventForm.tsx` (1817 lines: event creation, custom venue,
+photos, vision, meals, theme) is now a 105-line thin composer plus 10
+files under `src/components/new-event/`, JSX moved verbatim — zero
+behavior change, proven by old-vs-new `renderToString` byte-identical.
+Tests: `tests/new-event-split.test.ts` 20/20. The `/checkin` rule was
+confirmed only, not rebuilt: anonymous sees the demo, an account sees
+its owned events, `?event=<id>` returns exactly one event. Commit
+`a0fcacb6`, deployment `dpl_4K6F9W8sDK7bKnv2XZXBPXqxLutk` READY
+(production), CI run #41 Success 2m 59s
+(https://github.com/shadymoohamed82/seat-invitation/actions/runs/47347544313).
+
+Final tree at `a0fcacb6`: full suite 1011 passed / 4 skipped (96
+files); `npx tsc --noEmit` clean; `npm run build` green; `npm run
+test:concurrency` 24→1. Wave 6 verification confirmations (no code
+changed for these): privacy (A) confirmed closed at `f718aff9` — the
+route GET line 113 calls `listVisibleEvents`; the contrary Copilot
+claim was a stale read. Backup, TLS, CSV formula protection, atomic
+creation, rate limiting, and auth all confirmed matching at HEAD. The
+booking race was re-run a third time on a fresh scratch Postgres DB
+(party 10→1 winner, hold-decline 20/20, confirm-decline 15/15,
+confirm-decline-vip 30/30, double-confirm 10/10) — a recorded run, not
+a CI artifact. Still open, all Shady's: screens `ci.yml` upload (file
+ready at `~/workspace/seat-invitation-ci/ci.yml`), CSV BOM yes/no after
+his Excel test, real-phone camera test, door PIN change (old PIN still
+current and compromised), door-picker demo-vs-blank.
