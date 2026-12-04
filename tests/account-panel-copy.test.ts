@@ -15,7 +15,7 @@ describe("account panel copy", () => {
     expect(en.accountLastSeen).toBe("Last seen");
     expect(en.copyCode).toBe("Copy code");
     expect(ar.accountLastSeen).toBe("آخر استخدام");
-    expect(ar.copyCode).toBe("نسخ الرمز");
+    expect(ar.copyCode).toBe("انسخ الرمز");
   });
 
   it("renders a session last-seen timestamp in the host's language", () => {

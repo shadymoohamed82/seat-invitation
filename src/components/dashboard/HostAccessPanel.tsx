@@ -325,6 +325,10 @@ export default function HostAccessPanel({
                 {deputyBusy ? dict.loading : dict.deputySave}
               </button>
             </div>
+            {/* v2.23 (F7): a disabled Name deputy must say why. */}
+            {!deputyBusy && !deputyInput.trim() && (
+              <p className="mt-2 text-sm opacity-70">{dict.enterDeputyNameFirst}</p>
+            )}
           </div>
         )}
       </div>

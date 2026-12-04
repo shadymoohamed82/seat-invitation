@@ -68,7 +68,7 @@ export default function SwapSection({
           className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"
           style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
         >
-          <option value="">—</option>
+          <option value="">{dict.chooseOption}</option>
           {seatedGuests.map((g) => (
             <option key={g.id} value={g.id}>
               {guestLabel(g)}
@@ -81,7 +81,7 @@ export default function SwapSection({
           className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"
           style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
         >
-          <option value="">—</option>
+          <option value="">{dict.chooseOption}</option>
           {seatedGuests.map((g) => (
             <option key={g.id} value={g.id}>
               {guestLabel(g)}
@@ -97,6 +97,10 @@ export default function SwapSection({
           {dict.swapSeats}
         </button>
         </div>
+      )}
+      {/* v2.23 (F7): a disabled Swap seats must say why. */}
+      {!busy && seatedGuests.length > 0 && (!swapA || !swapB) && (
+        <p className="mt-2 text-sm opacity-70">{dict.swapPickFirst}</p>
       )}
     </section>
   );

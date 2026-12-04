@@ -222,7 +222,7 @@ describe("small fixes (5)", () => {
     }
     expect(
       translateKnownMessage("Name is too long — at most 120 characters", getDict("ar")),
-    ).toBe("الاسم طويل جداً — 120 حرفاً كحد أقصى");
+    ).toBe("الاسم طويل أوي — 120 حرف بالكتير");
     expect(
       translateKnownMessage("Name is too long — at most 120 characters", getDict("en")),
     ).toBe("Name is too long — at most 120 characters");

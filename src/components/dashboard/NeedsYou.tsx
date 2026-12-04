@@ -57,12 +57,15 @@ export default function NeedsYou({
     });
   if (numbersDeadline) {
     const d = new Date(numbersDeadline);
-    const due = !Number.isNaN(d.getTime())
-      ? dict.needsDeadline.replace("{date}", formatEventDate(d, lang))
-      : dict.needsNoDeadline;
-    items.push({ label: due, href: "#meals" });
-  } else {
-    items.push({ label: dict.needsNoDeadline, href: "#settings-link" });
+    // v2.23 (F13): no deadline set is NOT a problem, so it is not a
+    // needs-you item — and an unreadable deadline is a data problem,
+    // not something the strip should nag about either.
+    if (!Number.isNaN(d.getTime())) {
+      items.push({
+        label: dict.needsDeadline.replace("{date}", formatEventDate(d, lang)),
+        href: "#meals",
+      });
+    }
   }
   if (vipUnseated > 0)
     items.push({

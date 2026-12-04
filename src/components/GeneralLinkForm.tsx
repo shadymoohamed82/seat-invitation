@@ -55,10 +55,12 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
         setVenue(d.venue);
       })
       .catch(() =>
+        // v2.23 (F8): a load failure is not an invalid link — the
+        // page could not be reached at all. Say that, with WHAT NEXT.
         setError({
-          title: dict.invalidLinkTitle,
-          reason: dict.invalidLinkWhy,
-          action: dict.invalidLinkNext,
+          title: dict.loadFailedTitle,
+          reason: dict.loadFailedWhy,
+          action: dict.loadFailedNext,
         }),
       );
   }, [eventId, dict.error]);

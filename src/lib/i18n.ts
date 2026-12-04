@@ -25,10 +25,8 @@ const en = {
   guestCountTwo: "2 guests",
   guestCountFew: "{count} guests",
   guestCountMany: "{count} guests",
-  hostHome: "Host home",
   events: "Events",
   newEvent: "New event",
-  noEvents: "No events yet. Create your first one.",
   // Home guidance (v2.2): a first-time host must see what to do first.
   homeGuideTitle: "How it works",
   homeGuideIntro:
@@ -42,8 +40,6 @@ const en = {
   exploreDemoWhat:
     "Open the demo dinner's dashboard — no host link needed. Add guests, book seats, and try the door check-in.",
   createEvent: "Create event",
-  chooseVenue: "Choose your venue",
-  newEventStep: "New event — Step 1",
   eventName: "Event name",
   eventDate: "Date & time",
   continue: "Continue",
@@ -62,15 +58,12 @@ const en = {
   invited: "Invited",
   confirmed: "Confirmed",
   declined: "Declined",
-  pending: "Pending",
+  pending: "Waiting for a reply",
   attendance: "Attendance",
   hallMap: "Hall map",
   free: "Available",
   booked: "Booked",
   vipReserved: "VIP reserved",
-  yourSeat: "Your seat",
-  meat: "Meat",
-  vegetarian: "Vegetarian",
   stillWaiting: "Still waiting",
   // v1.5 (P1-5): "Still waiting" shows only the first 20 — say so, and
   // let the host see them all.
@@ -83,7 +76,7 @@ const en = {
   importGuests: "Import guests",
   pasteList: "Paste your guest list",
   pasteHint:
-    "One guest per line: name, optional seat count, optional group after |. Example: Sara — 2 | VIP",
+    "One guest per line: name, optional seat count, optional group after |. Example: Sara — 2 | Family. A group is just a label — VIP seats are reserved from the dashboard.",
   uploadExcel: "Upload an Excel file",
   parse: "Review list",
   reviewTitle: "Review before saving",
@@ -110,7 +103,7 @@ const en = {
   // version already counts approved guests). (v1.1)
   waitingApprovalTitle: "You're on the list",
   waitingApprovalWhy:
-    "The host hasn't approved your invitation yet — this usually takes a moment.",
+    "The host hasn't approved your invitation yet.",
   waitingApprovalNext:
     "Keep this page open; it will update when you're approved. Or ask the host to approve you.",
   copyLink: "Copy link",
@@ -153,10 +146,8 @@ const en = {
   enteredAt: "Entered at",
   welcomeBack: "Welcome",
   unknownCode: "Unknown entry code",
-  queuedOffline: "Saved offline — will sync when you're back online",
   pendingSync: "waiting to sync",
   syncNow: "Sync now",
-  synced: "Synced",
   welcome: "Welcome",
   cordiallyInvited: "You are cordially invited",
   chooseYourSeat: "Choose your seat",
@@ -173,7 +164,6 @@ const en = {
   changeSeat: "Change seat",
   youAreIn: "You are in",
   seeYouThere: "See you there",
-  addToCalendar: "Add to Calendar",
   showAtDoor: "Show this card at the door",
   table: "Table",
   seat: "Seat",
@@ -181,9 +171,6 @@ const en = {
   stage: "Stage",
   danceFloor: "Dance floor",
   entrance: "Entrance",
-  longTable: "Long table",
-  holdExpired: "Your hold expired — please pick a seat again",
-  seatTaken: "That seat was just taken — please pick another",
   declinedTitle: "We'll miss you",
   declinedBody: "Thanks for letting us know. Your seat has been released.",
   undoDecline: "Actually, I'll come",
@@ -196,8 +183,6 @@ const en = {
   settings: "Settings",
   mealOptions: "Meal options",
   linkMode: "Link mode",
-  openGeneralLink: "Open the general link",
-  closeGeneralLink: "Close the general link",
   yourReservedSeat: "Your seat is reserved",
   confirmMealOnly: "Just confirm and choose your meal.",
   loading: "Loading…",
@@ -246,8 +231,14 @@ const en = {
     "The code may be mistyped, or the guest may not be on this event's list.",
   unknownCodeNext: "Check the code on the guest's card and try again.",
   errorTitle: "Something went wrong",
-  errorWhy: "We couldn't finish that. Nothing was saved.",
+  errorWhy: "We couldn't finish that request.",
   errorNext: "Try again — if it keeps happening, refresh the page.",
+  // Load failure (v2.23): a page that never loaded is not "nothing
+  // was saved" — nothing was being saved. The WHY names the cause
+  // the product can see (the server could not be reached).
+  loadFailedTitle: "This page didn't load",
+  loadFailedWhy: "We couldn't reach the server — the connection may have dropped.",
+  loadFailedNext: "Refresh the page to try again.",
   // v2.5 — held vs confirmed, shortfall, removed guests, door PIN,
   // invalid codes, camera errors, CSV, venue change, saved feedback.
   // v2.8 Wave 2 — door tool.
@@ -264,7 +255,6 @@ const en = {
   doorPinSetMark: "PIN set",
   doorIn: "In — {time}",
   doorAlreadyIn: "Already in — entered {time}",
-  doorPartySize: "Party of {n}",
   doorPartyWith: "Party of {n} — {name} + {rest}",
   doorMeal: "Meal: {meal}",
   doorUnknownCodeNext: "Check the code and try again, or search the name below.",
@@ -295,8 +285,6 @@ const en = {
     "Another guest is holding it — it frees up if they don't confirm within 5 minutes.",
   seatHeldNext: "Pick another gold seat, or wait a moment and try again.",
   partyShortfallTitle: "You held {held} of {party} seats",
-  partyShortfallWhy:
-    "Your invitation covers {party} seats and only {held} are held. Hold the rest, or tell us fewer of you are coming.",
   partyShortfallNext:
     "Pick the missing seats on the map, or choose how many are coming below.",
   comingCountLabel: "How many of you are coming?",
@@ -324,13 +312,12 @@ const en = {
   cameraDeniedWhy:
     "The browser blocked camera access — allow it in your browser settings, or type the entry code instead.",
   cameraErrorTitle: "The camera couldn't start",
-  cameraErrorWhy: "Something went wrong with the camera — type the entry code instead.",
+  cameraErrorWhy: "The camera didn't start, and we don't know why — type the entry code instead.",
   entryCodePlaceholder: "QW-XXXX-XX",
   doorPinLabel: "Door PIN",
   doorPinHint:
     "Optional — when set, the door page asks for this PIN before checking anyone in.",
   doorPinPlaceholder: "4–8 digits",
-  doorPinWrong: "Wrong PIN — try again.",
   notConfirmedTitle: "No confirmed booking",
   notConfirmedWhy:
     "This guest hasn't confirmed a seat yet — their code only works once they confirm.",
@@ -345,8 +332,9 @@ const en = {
   removeGuestConfirm: "Remove {name}?",
   shortfallsTitle: "Fewer seats than invited",
   shortfallLine: "{name} — {booked} of {party} seats ({missing} short)",
-  savedToast: "Saved",
   cancel: "Cancel",
+  // Empty select option (v2.23, F26): a bare "—" reads as nothing.
+  chooseOption: "Choose…",
   timeChangeNotice:
     "Guests are not told automatically when the time changes — send them the new time with the invite link.",
   nameLimitHint: "Up to 120 characters.",
@@ -443,7 +431,6 @@ const en = {
   // page — this is the note inside it, impossible to miss.
   hostLinkSaveWarning:
     "Save this link now — it also lives in the Host access panel on your dashboard.",
-  hostGateWrong: "That link doesn't work for this event — check it and try again.",
   // Host accounts (v2.11, Phase 3). One account for all of a host's
   // events — optional, never required; the host link keeps working.
   accountTitle: "Your account",
@@ -451,7 +438,7 @@ const en = {
     "One account for all your events — sign in once, and your events are yours on any device. Your host links keep working too.",
   accountEmail: "Email",
   accountPassword: "Password",
-  accountPasswordPlaceholder: "At least 8 characters",
+  accountPasswordPlaceholder: "At least 12 characters",
   accountSignIn: "Sign in",
   accountCreate: "Create account",
   accountSignOut: "Sign out",
@@ -490,7 +477,6 @@ const en = {
   accountClaimNeedsProof: "Claiming needs the host link or the recovery code for this event.",
   accountWrongReset: "That reset code is wrong.",
   accountWrongResetNext: "Check the code you saved when you created the account, and try again.",
-  accountSignInFirst: "Sign in to save this event to your account.",
   csrfTitle: "That change could not be verified",
   csrfWhy: "The page could not prove this change came from you.",
   csrfNext: "Reload the page and try again.",
@@ -503,7 +489,7 @@ const en = {
   // per browser, not per person (see recordGeneralLinkOpen).
   generalLinkOpens: "General link opens: {n}",
   generalLinkOpensWhat:
-    "One count per browser — the same browser reopening the link does not count again. Browsers, not people.",
+    "One count per browser — the same browser reopening the link does not count again. It shows whether the link is spreading, not how many guests opened it.",
   sendWhatsApp: "WhatsApp",
   manageGuests: "Manage guests",
   // Remind, honestly (v1.2): nothing is sent automatically — the button
@@ -516,6 +502,17 @@ const en = {
   enterNameFirst: "Enter your name to continue.",
   enterCodeFirst: "Type the entry code to continue.",
   enterHostLinkFirst: "Paste your host link to continue.",
+  // Why-lines for disabled buttons (v2.23, F7): a button that cannot
+  // be used must say why, next to the button.
+  swapPickFirst: "Pick two guests with seats first.",
+  enterDeputyNameFirst: "Enter the deputy's name to continue.",
+  enterAccountDetailsFirst:
+    "Enter your email and a password of at least 12 characters to continue.",
+  enterResetDetailsFirst:
+    "Enter your email, reset code, and a new password of at least 12 characters to continue.",
+  // For SettingsForm (Engineer 1 wires it in): the Change venue
+  // button is disabled while the same venue is selected.
+  venueChangePickFirst: "Pick a different venue to change it.",
   // Camera.
   stopCamera: "Stop camera",
   backToInvitation: "Back to invitation",
@@ -588,7 +585,7 @@ const en = {
   // the language of the UI — nothing is hardcoded in a component, and
   // nothing the server or parser produces in English is shown raw.
   // The paste-box example, in the language of the UI.
-  pastePlaceholder: "Omar Hassan\nFamily of Laila (4)\nSara — 2 | VIP\nAhmed ٣",
+  pastePlaceholder: "Omar Hassan\nFamily of Laila (4)\nSara — 2 | Family\nAhmed 3",
   // The English-name meal field: its label and placeholder, in the
   // language of the UI (never a bare "(English)").
   mealNameEn: "English name",
@@ -619,8 +616,6 @@ const en = {
   photoTooBigServer: "That photo is too big (over 2 MB). Please choose a smaller one.",
   photoProcessFailed: "Could not process this photo.",
   // v1.4 — event state, duplicate, two-tap VIP, scoped check-in.
-  upcoming: "Upcoming",
-  finished: "Finished",
   duplicateEvent: "Duplicate event",
   duplicateTitle: "Duplicate this event",
   duplicateWhat:
@@ -722,10 +717,12 @@ const en = {
   editorMoveBlocked: "That move would overlap another table — try a different spot.",
   editorMoveBlockedWhy: "That would put {label} on top of {other}.",
   editorMove: "Move",
+  // Seat stepper aria-labels (v2.23, F27): "−"/"+" alone name nothing.
+  stepperRemoveSeats: "Remove 2 seats",
+  stepperAddSeats: "Add 2 seats",
   editorMinTable: "A hall needs at least one table.",
   editorSeatLimitsRound: "Round tables hold 6 to 12 seats.",
   editorSeatLimitsLong: "Long tables hold 10 to 20 seats.",
-  mapLocked: "Seats are already booked — the map is locked so nobody's seat moves",
   editMap: "Change the map",
   noDanceFloorNote: "No dance floor fits with this many tables.",
   stepDescribe: "Step 2a — Describe your place",
@@ -788,19 +785,14 @@ const en = {
   bulkVerdictSoft: "Breaks a soft rule ({reason})",
   bulkVerdictBlockedApart: "Blocked — must-apart",
   bulkVerdictBlockedTogether: "Blocked — must sit together",
-  bulkVerdictWhyApart: "{a} must sit apart from {b}, who is at {table}.",
-  bulkVerdictWhyTogether: "{a} must sit together with {b}, who is at {table}.",
   bulkVerdictWhyNear: "{a} prefers to sit near {b}, who is at {table}.",
   bulkVerdictWhyVip: "{a} should sit near the stage.",
   bulkSoftConfirm: "This breaks a soft rule: {reason}. Seat them here anyway?",
   bulkSeatAnyway: "Seat anyway",
-  recoveryCodeTitle: "Your recovery code",
   recoveryCodeWhy: "Save this code somewhere safe. If you lose your host link, this code gets you back in — no one else can use it.",
   recoveryCodeWrong: "That recovery code does not match this event — check it and try again, or ask the deputy for the host link.",
   deputyTitle: "Deputy host",
-  deputyName: "Deputy name",
   deputySecretWhy: "Your deputy can run the dashboard with their own link. Revoking them changes nothing for you.",
-  deputyRevoked: "Deputy revoked — only their access was removed.",
   frozenChange: "Seat and meal changes closed at the venue-numbers deadline — ask the host to change them for you",
   frozenMeal: "Meal choices closed at the venue-numbers deadline — ask the host.",
   keepApartRefusal: "That table holds a guest you must not sit with — please pick another table, or ask the host",
@@ -889,7 +881,7 @@ const en = {
   checkinEventsFailed: "Couldn't load the events — check the connection and try again.",
   tryAgain: "Try again",
   visionUnavailable: "Photo reading is unavailable right now — describe the hall instead.",
-  visionNoKey: "Photo reading needs a Google AI Studio key (GEMINI_API_KEY). Create one free at https://aistudio.google.com/apikey and set it on the deployment — one photo costs well under $0.001. Until then, describe the hall instead.",
+  visionNoKey: "Photo reading needs a Google AI key — create one free from Google and add it to the deployment. Until then, describe the hall instead.",
   hallGala: "Charity Gala",
   hallCabaret: "Cabaret",
   hallTheatre: "Theatre",
@@ -911,7 +903,6 @@ const en = {
     "Add yourself as a guest on the Guests page — your own link is the fastest way to check the whole journey.",
   handoverGoGuests: "Go to the Guests page",
   deputySet: "Deputy set — send them this link",
-  deputyLinkLabel: "Deputy link",
   deputyNone: "No deputy named yet.",
   deputyRevoke: "Revoke deputy",
   deputyRevokeConfirm: "Click again — only the deputy's access ends",
@@ -948,6 +939,11 @@ const en = {
   dialApprovalHelp: "Each seat pick waits for your approval.",
   dialWorkload:
     "With {count} guests, expect up to {count} requests. Use bulk approve — or keep Instant and use seating rules to keep control without the queue.",
+  // At 0 guests the workload line is silly ("expect up to 0
+  // requests") — the zero case gets its own line (v2.23, F12).
+  // Wired in by SettingsForm (Engineer 1).
+  dialWorkloadZero:
+    "No guests yet — once guests arrive, each seat pick can wait for your approval here.",
   dialExpectation: "When do you approve requests?",
   dialExpectationHint:
     "Shown to waiting guests. Leave it empty and they see a general message instead — never a date you did not set.",
@@ -1029,7 +1025,6 @@ const en = {
   visionConfidencePartial: "partly hidden — check this one",
   visionConfidenceGuessed: "guessed from the pattern",
   visionFromPhoto: "from your photo",
-  visionFromWords: "from your words",
   visionCouldNotShow: "What the photo could not show",
   visionPeople: "This photo has people in it — counts may be off.",
   visionTablesFound: "We found {count} tables",
@@ -1060,7 +1055,6 @@ const en = {
   needsApprovals: "{count} waiting for approval",
   needsNonResponders: "{count} haven't replied",
   needsDeadline: "Meal numbers due {date}",
-  needsNoDeadline: "No numbers deadline set",
   needsVipUnseated: "{count} VIP guests without a seat",
   needsAccess: "{count} access requests",
   needsNone: "Nothing needs you right now.",
@@ -1070,13 +1064,9 @@ const en = {
     "Open the demo dinner, add yourself as a guest, and book a seat — the whole journey, in under a minute.",
   waitingCount: "{count} waiting",
   resendsTitle: "Guests who lost their link",
-  noResends: "No one asked for their link back.",
   importSummary: "{total} names, {saved} will be saved, {skipped} skipped, {duplicates} duplicates",
   importSummaryAnchor: "Review the skipped rows below before saving.",
-  importOneRound:
-    "One import round is included per event — check the list carefully before saving.",
   deadlineAffected: "This freezes changes for {names}.",
-  deadlineSet: "Set the deadline",
   stillOutsideCount: "{arrived} of {expected} inside — {outside} still outside",
   stillOutsideEmpty: "Everyone is inside.",
   stillOutsideShow: "Show who is still outside",
@@ -1097,7 +1087,7 @@ const ar: Dict = {
   // "الدعوة التي تُجلسك."
   tagline: "الدعوة التي تُجلسك.",
   taglineSub:
-    "كل ضيف يختار مقعده في ثوانٍ. المضيف يشاهد القاعة تمتلئ مباشرة. فعالية واحدة، سعر واحد.",
+    "كل ضيف بيختار مقعده في ثوانٍ. والمضيف بيشوف القاعة وهي بتمتلئ مباشرة. فعالية واحدة، سعر واحد.",
   // عدد الضيوف على بطاقات الرئيسية (v1.5 P1-7) — العربية لها صيغ جمع
   // مختلفة حسب العدد: واحد، اثنان، ٣–١٠، ١١ فأكثر.
   guestCountZero: "0 ضيوف",
@@ -1105,39 +1095,35 @@ const ar: Dict = {
   guestCountTwo: "ضيفان",
   guestCountFew: "{count} ضيوف",
   guestCountMany: "{count} ضيفاً",
-  hostHome: "الرئيسية",
   events: "الفعاليات",
   newEvent: "فعالية جديدة",
-  noEvents: "لا توجد فعاليات بعد. أنشئ أول فعالية.",
   // Home guidance (v2.2): a first-time host must see what to do first.
-  homeGuideTitle: "كيف يعمل",
+  homeGuideTitle: "إزاي بيشتغل",
   homeGuideIntro:
-    "أرسل لكل ضيف دعوة جميلة. يختار مقعده في ثوانٍ. وتتابع القاعة وهي تمتلئ مباشرة.",
-  homeGuideStep1: "أنشئ فعاليتك",
+    "ابعت لكل ضيف دعوة جميلة. بيختار مقعده في ثوانٍ. وتتابع القاعة وهي بتمتلئ مباشرة.",
+  homeGuideStep1: "اعمل فعاليتك",
   homeGuideStep2: "استورد ضيوفك",
-  homeGuideStep3: "أرسل الروابط",
-  homeGuideStep4: "تابع القاعة وهي تمتلئ",
-  homeGuideStep5: "سجّل دخول الضيوف عند الباب",
+  homeGuideStep3: "ابعت الروابط",
+  homeGuideStep4: "تابع القاعة وهي بتمتلئ",
+  homeGuideStep5: "سجّل حضور الضيوف عند الباب",
   exploreDemo: "جرّب العرض كمضيف",
   exploreDemoWhat:
-    "افتح لوحة عشاء العرض التجريبي — لا حاجة لرابط مضيف. أضف ضيوفاً، واحجز مقاعد، وجرّب تسجيل الدخول عند الباب.",
-  createEvent: "إنشاء الفعالية",
-  chooseVenue: "اختر المكان",
-  newEventStep: "فعالية جديدة — الخطوة ١",
+    "افتح لوحة عشاء العرض — مش محتاج رابط مضيف. ضيف ضيوف، واحجز مقاعد، وجرّب تسجيل الحضور عند الباب.",
+  createEvent: "اعمل الفعالية",
   eventName: "اسم الفعالية",
   eventDate: "التاريخ والوقت",
-  continue: "متابعة",
-  venueNote: "الدعوة وخريطة المقاعد ستأخذان شكل هذا المكان.",
+  continue: "كمّل",
+  venueNote: "الدعوة وخريطة المقاعد هياخدوا شكل المكان ده.",
   venuePhotoHint:
-    "اختياري — صورة واحدة لمكانك. يتم تصغيرها على جهازك أولاً، ثم تظهر كمصغّرة صغيرة يمكن للضيوف الضغط عليها.",
-  addVenuePhoto: "أضف صورة للمكان (اختياري)",
+    "اختياري — صورة واحدة لمكانك. بتتصغّر على جهازك الأول، وبعدين بتظهر كمصغّرة صغيرة الضيوف يقدروا يضغطوا عليها.",
+  addVenuePhoto: "ضيف صورة للمكان (اختياري)",
   // v1.5 (P2-1): كانت "لوحة المتابعة الحيّة" — والعنوان يضيف "· مباشر"
   // فتتكرر كلمة "حيّ". الكلمة الآن في مكان واحد.
-  dashboard: "لوحة المتابعة",
-  hallFillingUp: "القاعة تمتلئ",
+  dashboard: "لوحة التحكم",
+  hallFillingUp: "القاعة بتمتلئ",
   // v2.4 (item 2): عند عدم تسجيل دخول أحد، جملة "القاعة تمتلئ" كذب —
   // اللوحة تقول ذلك بوضوح بدلاً منها.
-  noCheckInsYet: "لم يسجّل أحد دخوله بعد",
+  noCheckInsYet: "لسه محدش سجّل حضوره",
   live: "مباشر",
   invited: "مدعو",
   confirmed: "أكّد",
@@ -1148,21 +1134,18 @@ const ar: Dict = {
   free: "متاح",
   booked: "محجوز",
   vipReserved: "محجوز لكبار الضيوف",
-  yourSeat: "مقعدك",
-  meat: "لحوم",
-  vegetarian: "نباتي",
-  stillWaiting: "ما زلنا بانتظار",
+  stillWaiting: "لسه مستنيين",
   // v1.5 (P1-5): "ما زلنا بانتظار" تعرض أول ٢٠ فقط — نقول ذلك، ونترك
   // للمضيف رؤية الجميع.
   showingOf: "عرض {shown} من {total}",
   showAll: "عرض الكل",
   showLess: "عرض أقل",
   remind: "ذكّر",
-  reminded: "تم تسجيل التذكير",
+  reminded: "اتسجّل التذكير",
   guests: "الضيوف",
   importGuests: "استيراد الضيوف",
   pasteList: "الصق قائمة الضيوف",
-  pasteHint: "ضيف في كل سطر: الاسم، وعدد مقاعد اختياري، ومجموعة اختيارية بعد |. مثال: سارة — 2 | كبار الضيوف",
+  pasteHint: "ضيف في كل سطر: الاسم، وعدد مقاعد اختياري، ومجموعة اختيارية بعد |. مثال: سارة — 2 | العائلة. المجموعة مجرد اسم — ومقاعد كبار الضيوف بتتحجز من اللوحة",
   uploadExcel: "ارفع ملف جدول بيانات",
   parse: "مراجعة القائمة",
   reviewTitle: "راجع قبل الحفظ",
@@ -1177,142 +1160,140 @@ const ar: Dict = {
   generalLink: "رابط عام واحد",
   generalLinkOpen: "الرابط العام مفتوح",
   generalLinkClosed: "الرابط العام مغلق",
-  generalLinkClosedTitle: "رابط الدعوة هذا مغلق",
+  generalLinkClosedTitle: "رابط الدعوة ده اتقفل",
   generalLinkClosedWhy:
-    "قام المضيف بتحويل الفعالية إلى دعوات خاصة، أو أغلق الرابط العام.",
+    "المضيف حوّل الفعالية لدعوات خاصة، أو قفل الرابط العام.",
   generalLinkClosedNext: "اطلب من المضيف رابط دعوتك الشخصي.",
   waitingApprovalTitle: "أنت على القائمة",
   waitingApprovalWhy:
-    "لم يوافق المضيف على دعوتك بعد — يستغرق هذا عادةً لحظة.",
+    "لسه المضيف موافقش على دعوتك.",
   waitingApprovalNext:
-    "أبقِ هذه الصفحة مفتوحة؛ ستتحدث عند الموافقة عليك. أو اطلب من المضيف الموافقة عليك.",
-  copyLink: "نسخ الرابط",
-  copyCode: "نسخ الرمز",
-  copied: "تم النسخ",
-  seatCap: "الحد الأقصى لمقاعد الرابط العام",
+    "خلّي الصفحة دي مفتوحة؛ هتتحدث لما يتوافق عليك. أو اطلب من المضيف يوافق عليك.",
+  copyLink: "انسخ الرابط",
+  copyCode: "انسخ الرمز",
+  copied: "اتنسخ",
+  seatCap: "أقصى عدد مقاعد للرابط العام",
   approve: "موافقة",
-  remove: "إزالة",
+  remove: "شيل",
   fromGeneralLink: "من الرابط العام",
   vip: "كبار الضيوف",
   assignSeat: "حجز مقعد",
   vipWhat:
-    "كبار الضيوف — أنت تحجز مقعدهم بنفسك. رابطهم يعرض المقعد المحجوز فقط ويطلب منهم التأكيد واختيار الوجبة.",
-  vipPickGuest: "اختر ضيفاً لتحجز له مقعداً",
+    "كبار الضيوف — انت بتحجز مقعدهم بنفسك. رابطهم بيعرض المقعد المحجوز بس وبيطلب منهم يأكدوا ويختاروا الوجبة.",
+  vipPickGuest: "اختار ضيف عشان تحجز له مقعد",
   vipTapSeat:
-    "ثم اضغط على مقعد ذهبي متاح في الخريطة أعلاه — وسيظهر كمحجوز في دعوتهم.",
-  getSuggestions: "احصل على اقتراحات",
-  swapSeats: "تبديل المقاعد",
-  swapSeatsHint: "اختر ضيفين لديهما مقعدان بالفعل، ثم بدّل بينهما.",
+    "وبعدين اضغط على مقعد ذهبي متاح في الخريطة اللي فوق — وهيظهر محجوز في دعوتهم.",
+  getSuggestions: "هات الاقتراحات",
+  swapSeats: "بدّل المقاعد",
+  swapSeatsHint: "اختار ضيفين ليهم مقاعد خلاص، وبعدين بدّل بينهم.",
   suggestions: "اقتراحات الجلوس",
-  apply: "تطبيق",
-  noSuggestions: "لا توجد اقتراحات الآن.",
-  checkIn: "تسجيل الدخول",
-  doorCheckIn: "تسجيل الدخول عند الباب",
+  apply: "طبّق",
+  noSuggestions: "مفيش اقتراحات دلوقتي.",
+  checkIn: "تسجيل الحضور",
+  doorCheckIn: "تسجيل الحضور عند الباب",
   doorCheckInWhat:
-    "يوم الفعالية، يُظهر الضيوف بطاقة رمز الاستجابة السريعة من دعوتهم عند الباب — وتمسحها بهاتفك لتُدخلهم.",
-  checkInStep1: "يُظهر الضيف بطاقة رمز الاستجابة السريعة عند الباب",
-  checkInStep2: "تمسحها هنا، أو تكتب كود الدخول",
-  checkInStep3: "ترى اسمه وطاولته — الأخضر يعني أنه دخل",
+    "يوم الفعالية، الضيوف بيورّوا بطاقة الرمز من دعوتهم عند الباب — وانت بتمسحها بتليفونك عشان تدخّلهم.",
+  checkInStep1: "الضيف بيورّي بطاقة الرمز عند الباب",
+  checkInStep2: "امسحها هنا، أو اكتب كود الدخول",
+  checkInStep3: "هتشوف اسمه وطاولته — الأخضر يعني إنه دخل",
   scanCamera: "امسح بالكاميرا",
-  scanOrType: "امسح رمز الاستجابة السريعة أو اكتب كود الدخول",
+  scanOrType: "امسح الرمز أو اكتب كود الدخول",
   entryCode: "كود الدخول",
-  checkInButton: "تسجيل الدخول",
-  alreadyEntered: "تم الدخول من قبل",
+  checkInButton: "تسجيل الحضور",
+  alreadyEntered: "دخل قبل كده",
   enteredAt: "وقت الدخول",
   welcomeBack: "أهلاً",
   unknownCode: "كود دخول غير معروف",
-  queuedOffline: "تم الحفظ دون اتصال — سيتم المزامنة عند عودة الإنترنت",
-  pendingSync: "بانتظار المزامنة",
-  syncNow: "مزامنة الآن",
-  synced: "تمت المزامنة",
+  pendingSync: "مستني المزامنة",
+  syncNow: "زامن دلوقتي",
   welcome: "أهلاً",
   cordiallyInvited: "يسعدنا دعوتك",
-  chooseYourSeat: "اختر مقعدك",
-  cantMakeIt: "لن أستطيع الحضور؟",
-  pickYourSeat: "اختر مقعدك",
+  chooseYourSeat: "اختار مقعدك",
+  cantMakeIt: "مش هقدر آجي؟",
+  pickYourSeat: "اختار مقعدك",
   // v1.5 (P1-6): عنوان "المكان الحقيقي" أُزيل — الخريطة تعرض مصغّرة
   // صورة المكان عند وجودها، ولا شيء عند عدم وجودها.
   confirmYourSeat: "أكّد مقعدك",
-  almostThere: "أوشكنا على الانتهاء",
+  almostThere: "قرّبنا نخلّص",
   heldForYou: "محجوز لك",
-  chooseYourMeal: "اختر وجبتك",
-  anythingWeShouldKnow: "هل هناك ما يجب أن نعرفه؟ — مثلاً حساسية",
-  confirmBooking: "تأكيد الحجز",
-  changeSeat: "تغيير المقعد",
+  chooseYourMeal: "اختار وجبتك",
+  anythingWeShouldKnow: "في حاجة لازم نعرفها؟ — مثلاً حساسية",
+  confirmBooking: "أكّد الحجز",
+  changeSeat: "غيّر المقعد",
   youAreIn: "تم تأكيد حضورك",
   seeYouThere: "نراك هناك",
-  addToCalendar: "أضف إلى التقويم",
-  showAtDoor: "أظهر هذه البطاقة عند الباب",
+  showAtDoor: "ورّي البطاقة دي عند الباب",
   table: "طاولة",
   seat: "مقعد",
   row: "صف",
   stage: "المسرح",
   danceFloor: "حلبة الرقص",
   entrance: "المدخل",
-  longTable: "طاولة طويلة",
-  holdExpired: "انتهت مدة الحجز المؤقت — اختر مقعداً مجدداً",
-  seatTaken: "تم حجز هذا المقعد للتو — اختر مقعداً آخر",
   declinedTitle: "سنفتقدك",
-  declinedBody: "شكراً لإخبارنا. تم تحرير مقعدك.",
-  undoDecline: "في الحقيقة، سأحضر",
+  declinedBody: "شكراً إنك قلت لنا. مقعدك اتحرر.",
+  undoDecline: "في الحقيقة، أنا جاي",
   registerName: "اسمك من فضلك",
-  registerHint: "سيظهر اسمك للمضيف عند حجزك.",
-  registerButton: "متابعة إلى دعوتك",
-  eventFull: "هذه الفعالية ممتلئة.",
-  backToDashboard: "عودة إلى اللوحة",
+  registerHint: "اسمك هيظهر للمضيف لما تحجز.",
+  registerButton: "كمّل لدعوتك",
+  eventFull: "الفعالية دي اتملت.",
+  backToDashboard: "ارجع للوحة",
   viewGuests: "الضيوف والروابط",
   settings: "الإعدادات",
   mealOptions: "خيارات الوجبات",
   linkMode: "نوع الرابط",
-  openGeneralLink: "فتح الرابط العام",
-  closeGeneralLink: "إغلاق الرابط العام",
   yourReservedSeat: "مقعدك محجوز",
-  confirmMealOnly: "فقط أكّد واختر وجبتك.",
-  loading: "جارٍ التحميل…",
-  error: "حدث خطأ. حاول مرة أخرى.",
+  confirmMealOnly: "أكّد بس واختار وجبتك.",
+  loading: "بيحمّل…",
+  error: "حصلت مشكلة. حاول تاني.",
   thePlace: "المكان",
-  viewPhoto: "اضغط لرؤية المكان",
-  hidePhoto: "إخفاء الصورة",
-  seatTakenTitle: "تم حجز هذا المقعد للتو",
-  seatTakenWhy: "ضيف آخر أكّده قبلك بلحظات.",
-  seatTakenNext: "اختر مقعداً ذهبياً آخر — دعوتك ما زالت مفتوحة.",
-  holdExpiredTitle: "انتهت مدة حجزك المؤقت",
+  viewPhoto: "اضغط عشان تشوف المكان",
+  hidePhoto: "اخفي الصورة",
+  seatTakenTitle: "المقعد ده اتحجز دلوقتي",
+  seatTakenWhy: "ضيف تاني أكّده قبلك بلحظات.",
+  seatTakenNext: "اختار مقعد ذهبي تاني — دعوتك لسه مفتوحة.",
+  holdExpiredTitle: "مدة حجزك المؤقت خلصت",
   holdExpiredWhy:
-    "يُحجز المقعد لمدة 5 دقائق، وبعدها يعود إلى القاعة ليتمكن ضيوف آخرون من اختياره.",
-  holdExpiredNext: "اختر مقعدك مجدداً — الأمر يستغرق ثوانٍ فقط.",
-  partyLimitTitle: "هذا أكثر من عدد المقاعد التي تغطيها دعوتك",
-  partyLimitWhy: "دعوتك تغطي عدداً محدداً من المقاعد.",
-  partyLimitNext: "اختر مقاعد أقل، أو اطلب من المضيف دعوة أكبر.",
+    "المقعد بيتحجز ٥ دقايق، وبعدها بيرجع للقاعة عشان ضيوف تانيين يقدروا يختاروه.",
+  holdExpiredNext: "اختار مقعدك تاني — الموضوع بياخد ثواني بس.",
+  partyLimitTitle: "ده أكتر من عدد المقاعد اللي دعوتك بتغطيها",
+  partyLimitWhy: "دعوتك بتغطي عدد محدد من المقاعد.",
+  partyLimitNext: "اختار مقاعد أقل، أو اطلب من المضيف دعوة أكبر.",
   // v2.4 (item 1): ضيف معه دعوة لعدد من المقاعد يحجزها كلها قبل
   // التأكيد — والخريطة تعرض العدّ الجاري ليعرف أين وصل.
   seatsHeldProgress: "حجزت {held} من {total} مقاعد",
-  seatsHeldMore: "اضغط على مقعد ذهبي آخر لحجز {remaining}",
+  seatsHeldMore: "اضغط على مقعد ذهبي تاني عشان تحجز {remaining}",
   seatsHeldDone: "تم حجز كل المقاعد — أكّد بالأسفل",
-  invalidLinkTitle: "رابط الدعوة هذا لا يعمل",
-  invalidLinkWhy: "قد يكون الرابط مكتوباً بشكل خاطئ أو ألغاه المضيف أو انتهت صلاحيته.",
-  invalidLinkNext: "اطلب من المضيف إرسال رابط جديد.",
+  invalidLinkTitle: "رابط الدعوة ده مش شغال",
+  invalidLinkWhy: "ممكن يكون الرابط مكتوب غلط أو المضيف لغاه أو صلاحيته خلصت.",
+  invalidLinkNext: "اطلب من المضيف يبعت لك رابط جديد.",
   // v2.4 (item 5): ضيف يفتح رابط فعالية حذفها المضيف يجب أن يسمع ذلك
   // بوضوح — لا "حدث خطأ ما".
-  eventDeletedTitle: "حذف المضيف هذه الفعالية",
-  eventDeletedWhy: "حذف المضيف فعالية «{name}». دعوتك لم تعد تعمل.",
-  rateLimitedTitle: "محاولات كثيرة — انتظر لحظة",
-  rateLimitedWhy: "نبطئ المحاولات المتكررة للحفاظ على عدالة الحجز.",
-  rateLimitedNext: "انتظر بضع ثوانٍ وحاول مجدداً.",
-  badFileTitle: "تعذّرت قراءة هذا الملف",
+  eventDeletedTitle: "المضيف مسح الفعالية دي",
+  eventDeletedWhy: "المضيف مسح فعالية «{name}». دعوتك مبقتش شغالة.",
+  rateLimitedTitle: "محاولات كتير — استنى لحظة",
+  rateLimitedWhy: "بنبطّأ المحاولات المتكررة عشان الحجز يفضل عادل.",
+  rateLimitedNext: "استنى ثواني وحاول تاني.",
+  badFileTitle: "مقدرناش نقرأ الملف ده",
   badFileWhy:
-    "قد يكون نوعه غير صحيح أو تالفاً. نقبل ملفات جداول البيانات (.xlsx، .xls، .csv) حتى 5 ميغابايت.",
-  badFileNext: "تحقق من الملف وحاول مجدداً، أو الصق القائمة كنص بدلاً من ذلك.",
-  offlineTitle: "أنت غير متصل",
+    "ممكن يكون نوعه غلط أو بايظ. بنقبل ملفات جداول البيانات (.xlsx، .xls، .csv) لحد 5 ميغابايت.",
+  badFileNext: "راجع الملف وحاول تاني، أو الصق القائمة كنص بدل كده.",
+  offlineTitle: "انت مش متصل",
   offlineWhy:
-    "تم حفظ تسجيل الدخول على هذا الجهاز وسيتم مزامنته عند عودة الإنترنت.",
-  offlineNext: "تابع تسجيل الضيوف — لن يضيع شيء.",
-  unknownCodeTitle: "لا يوجد ضيف بهذا الكود",
+    "تسجيل الحضور اتحفظ على الجهاز ده وهيتزامن لما الإنترنت يرجع.",
+  offlineNext: "كمّل تسجيل الضيوف — مفيش حاجة هتضيع.",
+  unknownCodeTitle: "مفيش ضيف بالكود ده",
   unknownCodeWhy:
-    "قد يكون الكود مكتوباً بشكل خاطئ، أو قد لا يكون الضيف في قائمة هذه الفعالية.",
-  unknownCodeNext: "تحقق من الكود على بطاقة الضيف وحاول مجدداً.",
-  errorTitle: "حدث خطأ ما",
-  errorWhy: "تعذّر إكمال ذلك. لم يتم حفظ أي شيء.",
-  errorNext: "حاول مجدداً — وإذا تكرر الأمر، حدّث الصفحة.",
+    "ممكن الكود يكون مكتوب غلط، أو الضيف مش في قائمة الفعالية دي.",
+  unknownCodeNext: "راجع الكود على بطاقة الضيف وحاول تاني.",
+  errorTitle: "حصلت مشكلة",
+  errorWhy: "مقدرناش نكمّل الطلب ده.",
+  errorNext: "حاول تاني — ولو اتكررت، حدّث الصفحة.",
+  // فشل التحميل (v2.23): صفحة متحملتش مش معناها "مفيش حاجة اتحفظت" —
+  // مكنش فيه حاجة بتتحفظ أصلاً. السبب هو اللي المنتج شايفه (الخادم
+  // مش قادرين نوصله).
+  loadFailedTitle: "الصفحة دي متحملتش",
+  loadFailedWhy: "مقدرناش نوصل للخادم — ممكن الاتصال يكون وقع.",
+  loadFailedNext: "حدّث الصفحة وحاول تاني.",
   // v2.5 — محجوز مؤقتاً مقابل مؤكد، النقص، ضيوف أُزيلوا، الرقم السري
   // للباب، أكواد غير صحيحة، أخطاء الكاميرا، CSV، تغيير القاعة، تأكيد الحفظ.
   // v2.8 Wave 2 — door tool.
@@ -1325,23 +1306,22 @@ const ar: Dict = {
   doorPinGateTitle: "اكتب الرقم السري للباب",
   doorPinGateWhy: "الباب ده محمي برقم سري حدده المضيف.",
   doorPinGateWrong:
-    "الرقم خطأ — الرقم السري ده حدده المضيف. اطلب الرقم السري من المضيف.",
+    "الرقم غلط — الرقم السري ده حدده المضيف. اطلب الرقم السري من المضيف.",
   doorPinSetMark: "الرقم متعيّن",
   doorIn: "دخل — {time}",
   doorAlreadyIn: "دخل قبل كده — دخل الساعة {time}",
-  doorPartySize: "المجموعة: {n}",
   doorPartyWith: "المجموعة {n} — {name} + {rest}",
   doorMeal: "الوجبة: {meal}",
-  doorUnknownCodeNext: "تحقق من الكود وحاول مجدداً، أو ابحث بالاسم بالأسفل.",
-  doorSearchLabel: "ابحث بالاسم أو كود الدخول",
+  doorUnknownCodeNext: "راجع الكود وحاول تاني، أو دوّر بالاسم تحت.",
+  doorSearchLabel: "دوّر بالاسم أو كود الدخول",
   doorSearchPlaceholder: "الاسم أو كود الدخول",
   doorSearchNoResults: "مفيش ضيف بالاسم أو الكود ده في الفعالية دي.",
   doorNotComing: "مش جاي — متدخلوش بالكود ده",
   doorStillOutsideHeader: "لسه برّه — {count}",
-  doorOfflineWaiting: "غير متصل — {n} عمليات تسجيل بانتظار المزامنة",
-  doorQueued: "في الانتظار — ستتم المزامنة عند عودة الإنترنت",
+  doorOfflineWaiting: "مش متصل — {n} عمليات تسجيل مستنية المزامنة",
+  doorQueued: "مستنية — هتتزامن لما الإنترنت يرجع",
   doorFinishedTitle: "الفعالية دي خلصت",
-  doorFinishedWhy: "الباب اتقفل — العرض ده سجل بس. مينفعش تسجيل دخول بعد كده.",
+  doorFinishedWhy: "الباب اتقفل — العرض ده سجل بس. مينفعش تسجيل حضور بعد كده.",
   doorNoManage: "الباب مبيغيّرش الضيوف أو الروابط أو الإعدادات — اسأل المضيف.",
   doorAskHost: "اسأل المضيف",
   doorSetupTitle: "تجهيز الباب",
@@ -1354,78 +1334,76 @@ const ar: Dict = {
   doorSetupOpenDoor: "افتح صفحة الباب",
   doorArrivedList: "اللي دخلوا — {count}",
   doorGuestDetail: "ضيف",
-  seatHeldTitle: "هذا المقعد محجوز مؤقتاً الآن",
+  seatHeldTitle: "المقعد ده محجوز مؤقتاً دلوقتي",
   seatHeldWhy:
-    "ضيف آخر يحجزه مؤقتاً — يتحرر إذا لم يؤكد خلال 5 دقائق.",
-  seatHeldNext: "اختر مقعداً ذهبياً آخر، أو انتظر لحظة وحاول مجدداً.",
+    "ضيف تاني حاجزه مؤقتاً — بيتحرر لو مأكدش خلال 5 دقايق.",
+  seatHeldNext: "اختار مقعد ذهبي تاني، أو استنى لحظة وحاول تاني.",
   partyShortfallTitle: "حجزت {held} من {party} مقاعد",
-  partyShortfallWhy:
-    "دعوتك تغطي {party} مقاعد وحجزت {held} فقط. احجز الباقي، أو أخبرنا أن عددكم أقل.",
   partyShortfallNext:
-    "اختر المقاعد الناقصة من الخريطة، أو اختر عدد القادمين بالأسفل.",
+    "اختار المقاعد الناقصة من الخريطة، أو اختار عدد القادمين تحت.",
   comingCountLabel: "كم عدد القادمين منكم؟",
-  comingCountHint: "أقل من عدد دعوتك — سيرى المضيف النقص.",
+  comingCountHint: "أقل من عدد دعوتك — المضيف هيشوف النقص.",
   hostQuestionsTitle: "بعض الأسئلة من المضيف",
-  declineConfirmTitle: "هل أنت متأكد أنك لن تحضر؟",
+  declineConfirmTitle: "متأكد إنك مش هتحضر؟",
   declineConfirmBody:
-    "سيتم تحرير مقعدك لضيف آخر. رابطك يبقى صالحاً إذا غيّرت رأيك.",
-  declineConfirmYes: "نعم، لن أحضر",
+    "مقعدك هيتحرر لضيف تاني. رابطك هيفضل شغال لو غيّرت رأيك.",
+  declineConfirmYes: "أيوه، مش هحضر",
   declineConfirmNo: "احتفظ بدعوتي",
-  guestRemovedTitle: "تمت إزالة هذه الدعوة",
-  guestRemovedWhy: "أزال المضيف {guest} من «{event}».",
-  invalidHostLinkTitle: "رابط المضيف هذا لا يعمل",
+  guestRemovedTitle: "الدعوة دي اتشالت",
+  guestRemovedWhy: "المضيف شال {guest} من «{event}».",
+  invalidHostLinkTitle: "رابط المضيف ده مش شغال",
   invalidHostLinkWhy:
-    "قد يكون الرابط مكتوباً بشكل خاطئ، أو تم استبداله — اطلب الرابط الحالي من الشخص الذي أنشأ الفعالية.",
+    "ممكن يكون الرابط مكتوب غلط، أو اتبدّل — اطلب الرابط الحالي من اللي عمل الفعالية.",
   seatStateHeld: "محجوز مؤقتاً",
-  checkinsStarted: "بدأ تسجيل الدخول",
-  invalidCodeTitle: "هذا الكود لا يبدو صحيحاً",
+  checkinsStarted: "بدأ تسجيل الحضور",
+  invalidCodeTitle: "الكود ده مش شكله صح",
   invalidCodeWhy:
-    "أكواد الدخول تبدو مثل QW-XXXX-XX — حرفان، ثم أربعة أحرف، ثم حرفان.",
-  invalidCodeNext: "تحقق من الكود على بطاقة الضيف واكتبه مجدداً.",
-  noCameraTitle: "لم يتم العثور على كاميرا",
-  noCameraWhy: "هذا الجهاز ليس به كاميرا — اكتب كود الدخول بدلاً من ذلك.",
-  cameraDeniedTitle: "الكاميرا محظورة",
+    "أكواد الدخول شكلها زي QW-XXXX-XX — حرفين، وبعدين أربع حروف، وبعدين حرفين.",
+  invalidCodeNext: "راجع الكود على بطاقة الضيف واكتبه تاني.",
+  noCameraTitle: "مفيش كاميرا",
+  noCameraWhy: "الجهاز ده مفيهوش كاميرا — اكتب كود الدخول بدل كده.",
+  cameraDeniedTitle: "الكاميرا مقفولة",
   cameraDeniedWhy:
-    "منع المتصفح الوصول إلى الكاميرا — اسمح به من إعدادات المتصفح، أو اكتب كود الدخول بدلاً من ذلك.",
-  cameraErrorTitle: "تعذّر تشغيل الكاميرا",
-  cameraErrorWhy: "حدث خطأ ما مع الكاميرا — اكتب كود الدخول بدلاً من ذلك.",
+    "المتصفح منع الوصول للكاميرا — اسمح بيه من إعدادات المتصفح، أو اكتب كود الدخول بدل كده.",
+  cameraErrorTitle: "الكاميرا مشتغلتش",
+  cameraErrorWhy: "الكاميرا مشتغلتش، والسبب مش واضح — اكتب كود الدخول بدل كده.",
   entryCodePlaceholder: "QW-XXXX-XX",
   doorPinLabel: "الرقم السري للباب",
   doorPinHint:
-    "اختياري — عند تعيينه، تطلب صفحة الباب هذا الرقم قبل تسجيل دخول أي ضيف.",
+    "اختياري — لما يتعيّن، صفحة الباب بتطلب الرقم ده قبل تسجيل حضور أي ضيف.",
   doorPinPlaceholder: "4–8 أرقام",
-  doorPinWrong: "الرقم خطأ — حاول مجدداً.",
-  notConfirmedTitle: "لا يوجد حجز مؤكد",
+  notConfirmedTitle: "مفيش حجز مؤكد",
   notConfirmedWhy:
-    "هذا الضيف لم يؤكد مقعداً بعد — كوده يعمل فقط بعد التأكيد.",
-  notConfirmedNext: "اطلب من الضيف التأكيد من رابط دعوته أولاً.",
-  csvExport: "تنزيل قائمة الضيوف كملف",
+    "الضيف ده لسه مأكدش مقعد — الكود بتاعه بيشتغل بس بعد التأكيد.",
+  notConfirmedNext: "اطلب من الضيف يأكد من رابط دعوته الأول.",
+  csvExport: "نزّل قائمة الضيوف كملف",
   phoneLabel: "الهاتف",
   phonePlaceholder: "رقم واتساب، مثال +20 100 123 4567",
-  guestRemovedNotice: "تمت إزالة {name}",
+  guestRemovedNotice: "اتشال {name}",
   guestRemovedUndo: "تراجع",
   guestAnswers: "الإجابات",
   guestNote: "ملاحظة",
-  removeGuestConfirm: "إزالة {name}؟",
+  removeGuestConfirm: "تشيل {name}؟",
   shortfallsTitle: "مقاعد أقل من الدعوة",
-  shortfallLine: "{name} — {booked} من {party} مقاعد (ينقص {missing})",
-  savedToast: "تم الحفظ",
+  shortfallLine: "{name} — {booked} من {party} مقاعد (ناقص {missing})",
   cancel: "إلغاء",
+  // خيار القائمة الفارغ (v2.23, F26): الشرطة "—" لوحدها مش مفهومة.
+  chooseOption: "اختار…",
   timeChangeNotice:
-    "لا يتم إخبار الضيوف تلقائياً عند تغيير الوقت — أرسل لهم الوقت الجديد مع رابط الدعوة.",
-  nameLimitHint: "حتى 120 حرفاً.",
+    "الضيوف مش بيتبلغوا لوحدهم لما الوقت يتغيّر — ابعت لهم الوقت الجديد مع رابط الدعوة.",
+  nameLimitHint: "لحد 120 حرف.",
   assumedCheck:
-    "تم افتراض بعض التفاصيل من وصفك — تحقق منها في النموذج بالأسفل قبل المتابعة.",
-  venueChangeTitle: "تغيير القاعة",
+    "افترضنا تفاصيل من وصفك — راجعها في النموذج اللي تحت قبل ما تكمّل.",
+  venueChangeTitle: "غيّر القاعة",
   venueChangeConfirm: "غيّر القاعة — قد تتحرك المقاعد المحجوزة",
   currentVenue: "الحالية",
   venueChangeWarning:
-    "الضيوف المحجوزون يحتفظون بمقاعدهم إذا وجدت في القاعة الجديدة. ومن يختفي مقعده يعود لاختيار مقعد — ورابطه يخبره بذلك.",
-  venueChangedMoved: "عاد {name} لاختيار مقعد",
+    "الضيوف اللي حجزوا هيحتفظوا بمقاعدهم لو موجودة في القاعة الجديدة. واللي مقعده يختفي هيرجع يختار مقعد — ورابطه هيقوله كده.",
+  venueChangedMoved: "{name} رجع يختار مقعد",
   mapLockedEdit:
-    "المقاعد محجوزة بالفعل — يمكنك تغيير الخريطة، لكن الضيوف المحجوزين يحتفظون بمقاعدهم إذا وجدت في الخريطة الجديدة.",
+    "المقاعد محجوزة خلاص — تقدر تغيّر الخريطة، بس الضيوف اللي حجزوا هيحتفظوا بمقاعدهم لو موجودة في الخريطة الجديدة.",
   mealDeleteWarning:
-    "هذه الوجبة مختارة من {seats} {seatWord}. حذفها يزيل هؤلاء الضيوف من عدّ الوجبات.",
+    "الوجبة دي مختارة من {seats} {seatWord}. حذفها هيشيل الضيوف دول من عدّ الوجبات.",
   mealDeleteConfirm: "احذف على أي حال",
   themeLineCinema: "صفوف سينما داكنة تحت شاشة كبيرة — أجواء ليلة سينمائية",
   inviteMessage:
@@ -1434,244 +1412,251 @@ const ar: Dict = {
     "{name}، تذكير سريع!\n{event} — {date} في {time}\nمقعدك مستنيك: {link}",
   swapSeatOf: "{name} — المقعد {n} من {total} في {table}",
   vipGroupExplain:
-    "تعيين كبار الشخصيات يكون مقعداً في كل مرة. لمجموعة من {n}، عيّن {n} {seatWord} — وكل ضيف يؤكد وجبته بنفسه.",
-  notFoundTitle: "هذه الصفحة غير موجودة",
-  notFoundWhy: "قد يكون الرابط خاطئاً أو تمت إزالة الصفحة.",
-  notFoundBack: "العودة إلى الصفحة الرئيسية",
+    "تعيين كبار الشخصيات بيكون مقعد في كل مرة. لمجموعة من {n}، عيّن {n} {seatWord} — وكل ضيف بيأكد وجبته بنفسه.",
+  notFoundTitle: "الصفحة دي مش موجودة",
+  notFoundWhy: "ممكن يكون الرابط غلط أو الصفحة اتشالت.",
+  notFoundBack: "ارجع للصفحة الرئيسية",
   yourInvitation: "دعوتك",
   seatOne: "مقعد",
   seatMany: "مقاعد",
-  checkinOne: "تسجيل دخول",
-  checkinMany: "تسجيلات دخول",
-  nameRequired: "من فضلك أدخل اسماً.",
-  nameRequiredWhy: "يحتاج المضيف إلى اسم ليعرف من القادم.",
-  eventNameRequired: "من فضلك سمِّ الفعالية.",
-  dateInvalid: "من فضلك اختر تاريخاً ووقتاً صحيحين.",
-  dateInvalidWhy: "تعذّرت قراءة التاريخ — اختره من التقويم.",
-  datePast: "هذا التاريخ في الماضي.",
-  datePastWhy: "الدعوة تحتاج تاريخاً لم يحدث بعد.",
-  fileTooBig: "هذا الملف كبير جداً (أكثر من 5 ميغابايت).",
-  pasteEmpty: "الصق قائمة الضيوف أولاً.",
+  checkinOne: "تسجيل حضور",
+  checkinMany: "تسجيلات حضور",
+  nameRequired: "من فضلك اكتب اسم.",
+  nameRequiredWhy: "المضيف محتاج اسم عشان يعرف مين اللي جاي.",
+  eventNameRequired: "من فضلك سمّي الفعالية.",
+  dateInvalid: "من فضلك اختار تاريخ ووقت صح.",
+  dateInvalidWhy: "مقدرناش نقرأ التاريخ — اختاره من التقويم.",
+  datePast: "التاريخ ده في الماضي.",
+  datePastWhy: "الدعوة محتاجة تاريخ لسه مجاش.",
+  fileTooBig: "الملف ده كبير أوي (أكتر من 5 ميغابايت).",
+  pasteEmpty: "الصق قائمة الضيوف الأول.",
   pasteEmptyWhy: "ضيف في كل سطر — الاسم، وعدد مقاعد اختياري.",
-  pasteEmptyNext: "الصق القائمة في المربع، ثم اضغط «مراجعة».",
-  skippedRows: "صفوف لم تُحفَظ — تحتاج تصحيحاً:",
-  skippedRowOne: "صف لم يُحفَظ — يحتاج تصحيحاً:",
+  pasteEmptyNext: "الصق القائمة في المربع، وبعدين اضغط «مراجعة».",
+  skippedRows: "صفوف متحفظتش — محتاجة تصحيح:",
+  skippedRowOne: "صف متحفظش — محتاج تصحيح:",
   file: "الملف",
   layoutRound: "طاولات مستديرة",
   layoutCinema: "صفوف سينما",
-  shapeRound: "طاولات مستديرة حول حلبة رقص — أسلوب عشاء",
+  shapeRound: "طاولات مستديرة حوالين حلبة رقص — ستايل عشاء",
   shapeCinema: "صفوف سينما تواجه مسرحاً وشاشة رئيسية",
   mainScreen: "الشاشة الرئيسية",
   hostAccess: "وصول المضيف",
   hostAccessWhat:
-    "هذا الرابط يفتح اللوحة. أي شخص معه الرابط يمكنه إدارة هذه الفعالية — احتفظ به لنفسك. إعادة توليده تُنهي الرابط القديم.",
+    "الرابط ده بيفتح اللوحة. أي حد معاه الرابط يقدر يدير الفعالية دي — خلّيه لنفسك. لو ولّدته تاني، الرابط القديم هيقف.",
   hostLink: "رابط المضيف",
-  regenerateHostLink: "إعادة توليد رابط المضيف",
-  hostLinkRegenerateConfirm: "اضغط مجدداً — الرابط القديم سيتوقف عن العمل",
+  regenerateHostLink: "ولّد رابط مضيف جديد",
+  hostLinkRegenerateConfirm: "اضغط تاني — الرابط القديم هيقف",
   hostLinkRegenerated:
-    "تم إنشاء رابط مضيف جديد — الرابط القديم لم يعد يعمل. احفظ الرابط الجديد الآن.",
+    "اتعمل رابط مضيف جديد — الرابط القديم مبقاش شغال. احفظ الرابط الجديد دلوقتي.",
   // Demo reset (Phase 2): the hosted demo event only — never on a real event.
   demoReset: "إعادة تعيين العرض",
   demoResetWhat:
-    "يمسح كل الضيوف والحجوزات وعمليات الدخول في الفعالية التجريبية ويحرر جميع المقاعد — وتعود القاعة فارغة كما يراها الزوار أول مرة.",
-  demoResetConfirm: "اضغط مجدداً — سيتم حذف كل الضيوف والحجوزات في العرض",
-  demoResetDone: "تمت إعادة تعيين العرض — القاعة فارغة مجدداً.",
+    "بيمسح كل الضيوف والحجوزات وعمليات الدخول في الفعالية التجريبية وبيحرر كل المقاعد — والقاعة بترجع فاضية زي ما الزوار بيشوفوها أول مرة.",
+  demoResetConfirm: "اضغط تاني — كل الضيوف والحجوزات في العرض هيتحذفوا",
+  demoResetDone: "العرض اتعاد تعيينه — القاعة فاضية تاني.",
   // Demo explore (v2.2): the demo opens without a host link; taking one
   // is optional, and only unlocks the Reset demo button.
-  demoExploreNote: "أنت تستكشف العرض — لا حاجة لرابط مضيف.",
-  demoClaim: "احصل على رابط مضيف لهذا العرض",
+  demoExploreNote: "انت بتستكشف العرض — مش محتاج رابط مضيف.",
+  demoClaim: "خد رابط مضيف للعرض ده",
   demoClaimWhat:
-    "خذ رابط مضيف إذا أردت واحداً محفوظاً لهذه الفعالية — وهو يفتح أيضاً زر إعادة تعيين العرض بالأسفل.",
-  hostGateTitle: "هذه لوحة المضيف",
+    "خد رابط مضيف لو عايز واحد محفوظ للفعالية دي — وهو كمان بيفتح زر إعادة تعيين العرض اللي تحت.",
+  hostGateTitle: "دي لوحة المضيف",
   hostGateWhy:
-    "رابط المضيف فقط هو الذي يفتح هذه الصفحة. الصق رابط المضيف أو السر أدناه — أو أنشئ رابط مضيف إذا لم يكن لهذه الفعالية رابط بعد.",
+    "رابط المضيف بس هو اللي بيفتح الصفحة دي. الصق رابط المضيف أو السر تحت — أو اعمل رابط مضيف لو الفعالية دي لسه ملهاش رابط.",
   // v2.5 (A15): جملة "يُعرض مرة واحدة" حُذفت — رابط المضيف يبقى
   // متاحاً في قسم وصول المضيف داخل اللوحة، فالنص يقول أين يوجد
   // بدلاً من التحذير بأنه سيختفي.
   hostGateWhereFrom:
-    "رابط المضيف موجود في اللوحة، في قسم وصول المضيف — اطلبه من الشخص الذي أنشأ الفعالية.",
+    "رابط المضيف موجود في اللوحة، في قسم وصول المضيف — اطلبه من اللي عمل الفعالية.",
   hostGatePlaceholder: "الصق رابط المضيف أو السر…",
-  hostGateButton: "فتح اللوحة",
-  hostGateNoLink: "لا يوجد رابط مضيف لهذه الفعالية بعد؟",
-  hostGateCreate: "إنشاء رابط مضيف",
-  hostGateCreated: "تم إنشاء رابط المضيف — احفظه الآن.",
+  hostGateButton: "افتح اللوحة",
+  hostGateNoLink: "لسه مفيش رابط مضيف للفعالية دي؟",
+  hostGateCreate: "اعمل رابط مضيف",
+  hostGateCreated: "رابط المضيف اتعمل — احفظه دلوقتي.",
   // v2.4 (item 3): لوحة النجاح بعد الإنشاء في أعلى الصفحة — وهذه هي
   // الملاحظة داخلها، يستحيل تفويتها.
   hostLinkSaveWarning:
-    "احفظ هذا الرابط الآن — وهو موجود أيضاً في قسم وصول المضيف في لوحتك.",
-  hostGateWrong: "هذا الرابط لا يعمل لهذه الفعالية — تحقق منه وحاول مجدداً.",
+    "احفظ الرابط ده دلوقتي — وهو موجود كمان في قسم وصول المضيف في لوحتك.",
   // حسابات المضيف (الإصدار ٢٫١١، المرحلة ٣). حساب واحد لكل مناسبات
   // المضيف — اختياري، وليس إلزامياً أبداً؛ رابط المضيف يظل يعمل.
   accountTitle: "حسابك",
   accountWhat:
-    "حساب واحد لكل مناسباتك — سجّل دخولك مرة واحدة، ومناسباتك لك على أي جهاز. وروابط المضيف تظل تعمل أيضًا.",
+    "حساب واحد لكل مناسباتك — سجّل دخولك مرة واحدة، ومناسباتك هتفضل بتاعتك على أي جهاز. وروابط المضيف هتفضل شغالة كمان.",
   accountEmail: "البريد الإلكتروني",
   accountPassword: "كلمة المرور",
-  accountPasswordPlaceholder: "٨ أحرف على الأقل",
+  accountPasswordPlaceholder: "١٢ حرفاً على الأقل",
   accountSignIn: "تسجيل الدخول",
-  accountCreate: "إنشاء حساب",
+  accountCreate: "اعمل حساب",
   accountSignOut: "تسجيل الخروج",
   accountSignedInAs: "مسجَّل دخولك باسم",
-  accountNeedAccount: "ليس لديك حساب بعد؟ أنشئ واحدًا — يستغرق دقيقة.",
-  accountHaveAccount: "لديك حساب بالفعل؟ سجّل دخولك.",
+  accountNeedAccount: "لسه معندكش حساب؟ اعمل واحد — بياخد دقيقة.",
+  accountHaveAccount: "عندك حساب؟ سجّل دخولك.",
   accountResetCode: "رمز الاستعادة",
   accountResetCodeWhat:
-    "احفظ هذا الرمز في مكان آمن — إنه الطريقة الوحيدة للعودة إذا نسيت كلمة المرور. لا توجد استعادة بالبريد.",
-  accountResetCodeSaved: "تم حفظ رمز الاستعادة — احتفظ به في مكان آمن.",
+    "احفظ الرمز ده في مكان آمن — دي الطريقة الوحيدة اللي ترجع بيها لو نسيت كلمة المرور. مفيش استعادة بالبريد.",
+  accountResetCodeSaved: "رمز الاستعادة اتحفظ — خلّيه في مكان آمن.",
   accountForgot: "نسيت كلمة المرور؟",
   accountReset: "إعادة تعيين كلمة المرور",
-  accountResetDone: "تم تغيير كلمة المرور — سجّل دخولك بكلمة المرور الجديدة.",
-  accountClaim: "احفظ هذه المناسبة في حسابي",
+  accountResetDone: "كلمة المرور اتغيّرت — سجّل دخولك بكلمة المرور الجديدة.",
+  accountClaim: "احفظ المناسبة دي في حسابي",
   accountClaimWhat:
-    "المطالبة لا تغيّر رابط المضيف أبدًا — يظل يعمل. هي فقط تربط هذه المناسبة بحسابك، لتفتحها بتسجيل الدخول.",
-  accountClaimed: "هذه المناسبة محفوظة في حسابك.",
-  accountClaimedByOther: "هذه المناسبة تخص حسابًا آخر بالفعل.",
+    "المطالبة مش بتغيّر رابط المضيف أبداً — هيفضل شغال. هي بس بتربط المناسبة دي بحسابك، عشان تفتحها بتسجيل الدخول.",
+  accountClaimed: "المناسبة دي محفوظة في حسابك.",
+  accountClaimedByOther: "المناسبة دي بتاعة حساب تاني.",
   accountClaimedByOtherNext:
-    "إذا كانت هذه مناسبتك، سجّل دخولك بالحساب الذي طالب بها — أو استخدم رابط المضيف.",
+    "لو دي مناسبتك، سجّل دخولك بالحساب اللي طالب بيها — أو استخدم رابط المضيف.",
   accountSessions: "الأجهزة المسجَّل دخولها",
   accountRevoke: "سجّل خروج هذا الجهاز",
-  accountCurrentDevice: "هذا الجهاز",
+  accountCurrentDevice: "الجهاز ده",
   accountLastSeen: "آخر استخدام",
-  accountNewResetCode: "احصل على رمز استعادة جديد",
-  accountNewResetCodeWhat: "الرمز القديم يتوقف عن العمل فورًا.",
-  accountSaveToAccount: "احفظ هذه المناسبة في حسابي",
+  accountNewResetCode: "خد رمز استعادة جديد",
+  accountNewResetCodeWhat: "الرمز القديم هيقف فوراً.",
+  accountSaveToAccount: "احفظ المناسبة دي في حسابي",
   accountSaveToAccountWhat:
-    "سجّل دخولك، وستُربط المناسبة بحسابك إضافةً إلى رابط المضيف.",
-  accountWrong: "البريد الإلكتروني أو كلمة المرور خطأ — تحقق منهما وحاول مجددًا.",
-  accountWrongWhy: "البريد الإلكتروني أو كلمة المرور لا يطابقان الحساب.",
-  accountExists: "يوجد حساب بهذا البريد الإلكتروني بالفعل — سجّل دخولك بدلًا من ذلك.",
-  accountExistsWhy: "هذا البريد الإلكتروني مسجَّل بالفعل.",
-  accountClaimedByOtherWhy: "حساب آخر طالب بهذه المناسبة أولًا.",
-  accountWrongResetWhy: "الرمز لا يطابق الرمز المحفوظ لهذا الحساب.",
-  accountClaimNeedsProof: "المطالبة تحتاج رابط المضيف أو رمز الاستعادة الخاص بهذه المناسبة.",
-  accountWrongReset: "رمز الاستعادة هذا خطأ.",
-  accountWrongResetNext: "تحقق من الرمز الذي حفظته عند إنشاء الحساب، وحاول مجددًا.",
-  accountSignInFirst: "سجّل دخولك لحفظ هذه المناسبة في حسابك.",
-  csrfTitle: "تعذّر التحقق من هذا التغيير",
-  csrfWhy: "تعذّر على الصفحة إثبات أن هذا التغيير جاء منك.",
-  csrfNext: "أعد تحميل الصفحة وحاول مجددًا.",
+    "سجّل دخولك، والمناسبة هتتربط بحسابك جنب رابط المضيف.",
+  accountWrong: "البريد الإلكتروني أو كلمة المرور غلط — راجعهم وحاول تاني.",
+  accountWrongWhy: "البريد الإلكتروني أو كلمة المرور مش مطابقين للحساب.",
+  accountExists: "في حساب بالبريد الإلكتروني ده — سجّل دخولك بدل كده.",
+  accountExistsWhy: "البريد الإلكتروني ده متسجّل قبل كده.",
+  accountClaimedByOtherWhy: "حساب تاني طالب بالمناسبة دي قبلك.",
+  accountWrongResetWhy: "الرمز مش مطابق للرمز المحفوظ للحساب ده.",
+  accountClaimNeedsProof: "المطالبة محتاجة رابط المضيف أو رمز الاستعادة بتاع المناسبة دي.",
+  accountWrongReset: "رمز الاستعادة ده غلط.",
+  accountWrongResetNext: "راجع الرمز اللي حفظته لما عملت الحساب، وحاول تاني.",
+  csrfTitle: "مقدرناش نتأكد من التغيير ده",
+  csrfWhy: "الصفحة مقدرتش تثبت إن التغيير ده جاي منك.",
+  csrfNext: "حدّث الصفحة وحاول تاني.",
   privateLinksWhat:
-    "كل ضيف له رابط خاص به — انسخه وأرسله على واتساب.",
+    "كل ضيف له رابط خاص بيه — انسخه وابعته على واتساب.",
   generalLinkWhat:
-    "رابط واحد يمكن لأي شخص فتحه — يكتب الضيوف أسماءهم أولاً، ثم توافق عليهم.",
+    "رابط واحد أي حد يقدر يفتحه — الضيوف بيكتبوا أسماءهم الأول، وبعدين بتوافق عليهم.",
   generalLinkOpens: "فتحات الرابط العام: {n}",
   generalLinkOpensWhat:
-    "عدد واحد لكل متصفح — نفس المتصفح لو فتح الرابط تاني مش بيتحسب تاني. دي متصفحات، مش ناس.",
+    "العدّ ده للمتصفحات مش للناس — نفس المتصفح لو فتح الرابط تاني مش بيتحسب تاني. هو بيوضّح الرابط بينتشر ولا لأ، مش عدد الضيوف اللي فتحوه.",
   sendWhatsApp: "واتساب",
   manageGuests: "إدارة الضيوف",
   remindWhat:
-    "التذكير يفتح واتساب برسالة جاهزة — تختار الضيف وترسلها بنفسك. لا يتم إرسال أي شيء تلقائياً.",
+    "التذكير بيفتح واتساب برسالة جاهزة — بتختار الضيف وبتبعتها بنفسك. مفيش حاجة بتتبعت لوحدها.",
   remindOpened: "التذكير جاهز",
-  pickMealFirst: "اختر وجبة للمتابعة.",
-  enterNameFirst: "أدخل اسمك للمتابعة.",
+  pickMealFirst: "اختار وجبة عشان تكمّل.",
+  enterNameFirst: "اكتب اسمك عشان تكمّل.",
   enterCodeFirst: "اكتب كود الدخول للمتابعة.",
   enterHostLinkFirst: "الصق رابط المضيف للمتابعة.",
-  stopCamera: "إيقاف الكاميرا",
-  backToInvitation: "عودة إلى الدعوة",
-  waitingLive: "بانتظار الموافقة — هذه الصفحة تتحدث من تلقاء نفسها.",
-  linesSkipped: "أسطر سيتم تخطيها",
-  lineSkippedOne: "سطر سيتم تخطيه",
+  // سطور توضيح الأزرار المعطلة (v2.23, F7): الزر اللي مش شغال لازم
+  // يقول ليه، جنب الزر نفسه.
+  swapPickFirst: "اختار ضيفين ليهم مقاعد الأول.",
+  enterDeputyNameFirst: "اكتب اسم النائب عشان تكمّل.",
+  enterAccountDetailsFirst:
+    "اكتب بريدك الإلكتروني وكلمة مرور ١٢ حرفاً على الأقل عشان تكمّل.",
+  enterResetDetailsFirst:
+    "اكتب بريدك الإلكتروني وكود الاستعادة وكلمة مرور جديدة ١٢ حرفاً على الأقل عشان تكمّل.",
+  // لنموذج الإعدادات (المهندس ١ يوصّله): زر تغيير القاعة معطّل
+  // طول ما نفس القاعة مختارة.
+  venueChangePickFirst: "اختار قاعة مختلفة عشان تغيّرها.",
+  stopCamera: "وقّف الكاميرا",
+  backToInvitation: "ارجع للدعوة",
+  waitingLive: "مستني الموافقة — الصفحة دي بتتحدث لوحدها.",
+  linesSkipped: "أسطر هتتخطى",
+  lineSkippedOne: "سطر هيتخطى",
   eventSettings: "إعدادات الفعالية",
-  settingsSaved: "تم حفظ الإعدادات",
+  settingsSaved: "الإعدادات اتحفظت",
   inviteText: "نص الدعوة",
-  inviteTextHint: "يظهر في دعوة الضيف، تحت اسمه.",
+  inviteTextHint: "بيظهر في دعوة الضيف، تحت اسمه.",
   mealNameAr: "الاسم بالعربية (اختياري)",
-  addMeal: "إضافة وجبة",
+  addMeal: "ضيف وجبة",
   customQuestions: "أسئلة إضافية",
-  customQuestionsHint: "تُسأل عند تأكيد الضيف — مثلاً حساسية الطعام.",
-  addQuestion: "إضافة سؤال",
+  customQuestionsHint: "بتتسأل لما الضيف يأكد — مثلاً حساسية الطعام.",
+  addQuestion: "ضيف سؤال",
   questionPlaceholder: "مثلاً: أي حساسية طعام؟",
   eventTheme: "السمة",
-  themeHint: "الدعوة وخريطة المقاعد تتبعان هذا الشكل.",
+  themeHint: "الدعوة وخريطة المقاعد بيتبعوا الشكل ده.",
   themeVenueDefault: "سمة المكان نفسه",
-  saveSettings: "حفظ الإعدادات",
+  saveSettings: "احفظ الإعدادات",
   // Delete event (v2.2): host-only, two-tap confirm, cannot be undone.
-  deleteEvent: "احذف هذه الفعالية",
+  deleteEvent: "احذف الفعالية دي",
   deleteEventWhat:
-    "يحذف الفعالية وضيوفها وحجوزاتها وعمليات الدخول. لا يمكن التراجع عن هذا.",
-  deleteEventConfirm: "اضغط مجدداً — سيتم حذف الفعالية وكل ما فيها",
+    "بيمسح الفعالية وضيوفها وحجوزاتها وعمليات الدخول. مينفعش التراجع عن ده.",
+  deleteEventConfirm: "اضغط تاني — الفعالية وكل اللي فيها هيتمسح",
   themeMode: "السمة",
   themeLight: "فاتح",
   themeDark: "داكن",
   themeSystem: "النظام",
   pickerStepShape: "الخطوة ١ — الشكل",
   pickerStepTheme: "الخطوة ٢ — الشكل النهائي",
-  chooseTheme: "اختر الشكل النهائي",
-  backToShape: "عودة إلى الشكل",
+  chooseTheme: "اختار الشكل النهائي",
+  backToShape: "ارجع للشكل",
   themeLineGrand: "عاجي دافئ وخشب — الشكل الكلاسيكي للعشاء",
   themeLineBlackGold: "أسود وذهبي — شكل الحفل الرسمي",
   themeLineGarden: "أخضر منعش — شكل الأمسية الخارجية",
   themeCinemaFixed: "صفوف السينما تحتفظ بسمتها الداكنة — شكل واحد صُمم للشاشة.",
   mapHint: "اضغط على مقعد ذهبي لحجزه — الذهبي متاح، والعنابي محجوز.",
-  createNeedsDetails: "سمِّ الفعالية واختر التاريخ للمتابعة.",
-  allReplied: "ردّ الجميع — لا شيء لمتابعته.",
+  createNeedsDetails: "سمّي الفعالية واختار التاريخ عشان تكمّل.",
+  allReplied: "الكل ردّ — مفيش حاجة تتابعها.",
   // v1.5 (P1-2): عند ٠ ضيوف "ردّ الجميع" كذبة — الحالة الفارغة تقول
   // ما ينقص بدلاً من ذلك.
-  noGuestsWaiting: "لا ضيوف بعد — استورد قائمتك لترى من لم يردّ بعد.",
-  noGuestsYet: "لا ضيوف بعد — استورد قائمتك أعلاه وستظهر روابطهم هنا.",
-  noGuestsLinks: "لا ضيوف بعد — أضفهم من صفحة الضيوف وستظهر روابطهم هنا.",
-  noUnseated: "الجميع لديهم مقاعد.",
+  noGuestsWaiting: "لسه مفيش ضيوف — استورد قائمتك عشان تشوف مين لسه مردّش.",
+  noGuestsYet: "لسه مفيش ضيوف — استورد قائمتك من فوق وهتظهر روابطهم هنا.",
+  noGuestsLinks: "لسه مفيش ضيوف — ضيفهم من صفحة الضيوف وهتظهر روابطهم هنا.",
+  noUnseated: "الكل ليهم مقاعد.",
   // v1.5 (P1-2): عند ٠ ضيوف "الجميع لديهم مقاعد" كذبة — نفس القاعدة
   // مثل noGuestsWaiting أعلاه.
-  noGuestsSeats: "لا ضيوف بعد — أضف الضيوف أولاً.",
-  noSeated: "لا أحد لديه مقعد بعد — ستظهر المقاعد هنا بعد حجز الضيوف.",
-  suggestionsWhat: "نملأ الطاولات قبل فتح طاولة جديدة، ونُبقي المجموعات معاً.",
-  mealRequired: "وجبة واحدة على الأقل مطلوبة — يختار الضيف واحدة عند التأكيد.",
-  mealMax: "حتى ٦ خيارات وجبات.",
-  questionMax: "حتى ٤ أسئلة إضافية.",
+  noGuestsSeats: "لسه مفيش ضيوف — ضيف الضيوف الأول.",
+  noSeated: "لسه محدش ليه مقعد — المقاعد هتظهر هنا بعد ما الضيوف يحجزوا.",
+  suggestionsWhat: "بنملا الطاولات قبل ما نفتح طاولة جديدة، وبنخلّي المجموعات مع بعض.",
+  mealRequired: "لازم وجبة واحدة على الأقل — الضيف بيختار واحدة لما يأكد.",
+  mealMax: "لحد ٦ خيارات وجبات.",
+  questionMax: "لحد ٤ أسئلة إضافية.",
   // نقاء اللغة (v1.3.1): كل نص يظهر للمستخدم يعيش هنا، بلغة الواجهة —
   // لا شيء مكتوب مباشرة في المكوّنات، ولا شيء ينتجه الخادم أو المحلّل
   // بالإنجليزية يُعرض كما هو.
-  pastePlaceholder: "عمر حسن\nعائلة ليلى (4)\nسارة — 2 | كبار الضيوف\nأحمد ٣",
+  pastePlaceholder: "عمر حسن\nعائلة ليلى (4)\nسارة — 2 | العائلة\nأحمد ٣",
   mealNameEn: "الاسم بالإنجليزية",
-  switchLanguage: "تغيير اللغة",
+  switchLanguage: "غيّر اللغة",
   dismiss: "إغلاق",
   arrived: "وصل",
-  waitingApproval: "بانتظار الموافقة",
-  addToCalendarGoogle: "أضف إلى التقويم — جوجل",
-  addToCalendarFile: "أضف إلى التقويم — .ics",
+  waitingApproval: "مستني الموافقة",
+  addToCalendarGoogle: "ضيف للتقويم — جوجل",
+  addToCalendarFile: "ضيف للتقويم — .ics",
   metaDescription:
-    "دعوة سينمائية يختار فيها كل ضيف مقعده في ثوانٍ، ويشاهد المضيف القاعة تمتلئ مباشرة.",
-  warnNoName: "تعذّرت قراءة اسم من هذا السطر.",
-  warnOnlyNumber: "هذا السطر رقم فقط — لا يوجد اسم.",
-  warnShortName: "الاسم يبدو قصيراً جداً — تحقق منه.",
-  warnPartyZero: "عدد المقاعد 0 لا معنى له — حُسب كمقعد واحد.",
-  warnPartyCap: "عدد المقاعد فوق 20 — تم تحديده بـ 20 مقعداً.",
+    "دعوة سينمائية كل ضيف بيختار فيها مقعده في ثوانٍ، والمضيف بيشوف القاعة وهي بتمتلئ مباشرة.",
+  warnNoName: "مقدرناش نقرأ اسم من السطر ده.",
+  warnOnlyNumber: "السطر ده رقم بس — مفيش اسم.",
+  warnShortName: "الاسم شكله قصير أوي — راجعه.",
+  warnPartyZero: "عدد المقاعد 0 ملهوش معنى — اتحسب كمقعد واحد.",
+  warnPartyCap: "عدد المقاعد فوق 20 — اتحدد بـ 20 مقعد.",
   warnDuplicateName:
-    "هذا الاسم يظهر أكثر من مرة — تأكد أنه ليس نفس الضيف مرتين.",
+    "الاسم ده بيظهر أكتر من مرة — اتأكد إنه مش نفس الضيف مرتين.",
   skippedNameReason:
-    "الاسم فارغ أو غير مقروء بعد إزالة التنسيق — صحّحه في شاشة المراجعة.",
-  guestNameTooLong: "الاسم طويل جداً — 120 حرفاً كحد أقصى",
-  photoNoUpload: "لم يتم رفع أي صورة. اختر صورة JPG أو PNG أو WebP.",
-  photoNotPhoto: "هذا الملف ليس صورة. اختر صورة JPG أو PNG أو WebP.",
-  photoTooBig: "هذه الصورة أكبر من 5 ميغابايت. اختر صورة أصغر.",
-  photoTooBigServer: "هذه الصورة كبيرة جداً (أكثر من 2 ميغابايت). اختر صورة أصغر.",
-  photoProcessFailed: "تعذّرت معالجة هذه الصورة.",
+    "الاسم فاضي أو مش مقروء بعد ما شلنا التنسيق — صحّحه في شاشة المراجعة.",
+  guestNameTooLong: "الاسم طويل أوي — 120 حرف بالكتير",
+  photoNoUpload: "مفيش صورة اترفعت. اختار صورة JPG أو PNG أو WebP.",
+  photoNotPhoto: "الملف ده مش صورة. اختار صورة JPG أو PNG أو WebP.",
+  photoTooBig: "الصورة دي أكبر من 5 ميغابايت. اختار صورة أصغر.",
+  photoTooBigServer: "الصورة دي كبيرة أوي (أكتر من 2 ميغابايت). اختار صورة أصغر.",
+  photoProcessFailed: "مقدرناش نعالج الصورة دي.",
   // v1.4 — event state, duplicate, two-tap VIP, scoped check-in.
-  upcoming: "قادمة",
-  finished: "منتهية",
   duplicateEvent: "تكرار الفعالية",
-  duplicateTitle: "تكرار هذه الفعالية",
+  duplicateTitle: "كرّر الفعالية دي",
   duplicateWhat:
-    "نسخة جديدة تبدأ من إعدادات هذه الفعالية — المكان، والسمة، والوجبات، ونص الدعوة، والأسئلة، ونوع الرابط، والحد الأقصى للمقاعد. لا يوجد أي حجز بعد.",
-  duplicateCopies: "يُنسخ من هذه الفعالية",
+    "نسخة جديدة بتبدأ من إعدادات الفعالية دي — المكان، والسمة، والوجبات، ونص الدعوة، والأسئلة، ونوع الرابط، والحد الأقصى للمقاعد. لسه مفيش أي حجز.",
+  duplicateCopies: "بيتنسخ من الفعالية دي",
   duplicateNewName: "اسم الفعالية الجديدة",
   duplicateNewNamePlaceholder: "مثال: العشاء السنوي ٢٠٢٨",
   duplicateNewDate: "التاريخ والوقت الجديد",
-  duplicateDateWhy: "اختر تاريخاً جديداً — التاريخ القديم لا يُنسخ أبداً.",
-  duplicateGuests: "أحضر قائمة الضيوف أيضاً",
+  duplicateDateWhy: "اختار تاريخ جديد — التاريخ القديم مش بيتنسخ أبداً.",
+  duplicateGuests: "هات قائمة الضيوف كمان",
   duplicateGuestsWhat:
-    "الأسماء فقط — لا أحد محجوز بعد، وسيحصل الجميع على رابط دعوة جديد.",
-  duplicateNoGuests: "لا يوجد ضيوف في هذه الفعالية.",
+    "الأسماء بس — لسه محدش محجوز، والكل هياخد رابط دعوة جديد.",
+  duplicateNoGuests: "مفيش ضيوف في الفعالية دي.",
   duplicateCreated:
-    "تم إنشاء النسخة — احفظ رابط المضيف الآن.",
-  inviteTextPlaceholder: "مثال: لا نستطيع الانتظار للاحتفال معك!",
+    "النسخة اتعملت — احفظ رابط المضيف دلوقتي.",
+  inviteTextPlaceholder: "مثال: مش قادرين نستنى نحتفل معاكم!",
   noCap: "بلا حد",
   vipSelectedSeat: "المقعد المختار",
-  vipConfirmAssign: "احجز هذا المقعد",
+  vipConfirmAssign: "احجز المقعد ده",
   vipCancelSelection: "إلغاء",
-  vipConfirmWhat: "لن يتم حجز أي شيء حتى تؤكد.",
-  checkinScoped: "تسجيل دخول ضيوف هذه الفعالية فقط.",
+  vipConfirmWhat: "مفيش حاجة هتتحجز لحد ما تأكد.",
+  checkinScoped: "تسجيل حضور ضيوف الفعالية دي بس.",
   // قاعة مخصصة (v2.3): المضيف يوصف المكان، والموقع يرسم الخريطة،
   // والمضيف يراجعها ويصحّح الحاجات الصغيرة.
   customVenueCard: "قاعتي الخاصة",
@@ -1748,10 +1733,13 @@ const ar: Dict = {
   editorMoveBlocked: "الحركة دي هتحط الطاولة فوق طاولة تانية — جرّب مكان تاني.",
   editorMoveBlockedWhy: "ده هيحط {label} فوق {other}.",
   editorMove: "حرّك",
+  // تسميات أزرار عدّ المقاعد لقارئ الشاشة (v2.23, F27): "−"/"+" لوحدهم
+  // مش بيوصفوا حاجة.
+  stepperRemoveSeats: "شيل مقعدين",
+  stepperAddSeats: "ضيف مقعدين",
   editorMinTable: "القاعة لازم يكون فيها طاولة واحدة على الأقل.",
   editorSeatLimitsRound: "الطاولة المدورة بتشيل من ٦ لـ ١٢ كرسي.",
   editorSeatLimitsLong: "الطاولة الطويلة بتشيل من ١٠ لـ ٢٠ كرسي.",
-  mapLocked: "في ضيوف حجزوا خلاص — الخريطة اتقفلت عشان مقعد حد ميتحركش",
   editMap: "غيّر الخريطة",
   noDanceFloorNote: "مفيش مكان لحلبة رقص مع العدد ده من الطاولات.",
   stepDescribe: "الخطوة ٢ أ — اوصف مكانك",
@@ -1811,19 +1799,14 @@ const ar: Dict = {
   bulkVerdictSoft: "بتكسر قاعدة تفضيلية ({reason})",
   bulkVerdictBlockedApart: "مقفولة — لازم يبعدوا عن بعض",
   bulkVerdictBlockedTogether: "مقفولة — لازم يقعدوا مع بعض",
-  bulkVerdictWhyApart: "{a} لازم يبعد عن {b}، اللي قاعد في {table}.",
-  bulkVerdictWhyTogether: "{a} لازم يقعد مع {b}، اللي قاعد في {table}.",
-  bulkVerdictWhyNear: "{a} يفضّل يقعد قريب من {b}، اللي قاعد في {table}.",
+  bulkVerdictWhyNear: "{a} بيفضّل يقعد قريب من {b}، اللي قاعد في {table}.",
   bulkVerdictWhyVip: "{a} المفروض يقعد قريب من المسرح.",
   bulkSoftConfirm: "دي بتكسر قاعدة تفضيلية: {reason}. تقعّدهم هنا برضه؟",
   bulkSeatAnyway: "قعّدهم برضه",
-  recoveryCodeTitle: "كود الاسترجاع بتاعك",
-  recoveryCodeWhy: "احفظ الكود ده في مكان آمن. لو ضيّعت لينك المضيف، الكود ده بيرجّعك — ومحدش غيرك يقدر يستخدمه.",
-  recoveryCodeWrong: "الكود ده مش مطابق للفعالية دي — راجعه وحاول تاني، أو اسأل النائب عن لينك المضيف.",
+  recoveryCodeWhy: "احفظ الكود ده في مكان آمن. لو ضيّعت رابط المضيف، الكود ده بيرجّعك — ومحدش غيرك يقدر يستخدمه.",
+  recoveryCodeWrong: "الكود ده مش مطابق للفعالية دي — راجعه وحاول تاني، أو اسأل النائب عن رابط المضيف.",
   deputyTitle: "نائب المضيف",
-  deputyName: "اسم النائب",
-  deputySecretWhy: "النائب يقدر يشغّل لوحة التحكم باللينك بتاعه. لو لغيت صلاحيته، مفيش حاجة بتتغير بالنسبة لك.",
-  deputyRevoked: "تم إلغاء النائب — صلاحيته هو بس اللي اتشالت.",
+  deputySecretWhy: "النائب يقدر يشغّل لوحة التحكم بالرابط بتاعه. لو لغيت صلاحيته، مفيش حاجة بتتغير بالنسبة لك.",
   frozenChange: "تغيير المقعد والوجبة اتقفل عند موعد أعداد المكان — اسأل المضيف يغيّرهملك",
   frozenMeal: "اختيار الوجبات اتقفل عند موعد أعداد المكان — اسأل المضيف.",
   keepApartRefusal: "الطاولة دي فيها ضيف لازم متقعدش معاه — اختار طاولة تانية، أو اسأل المضيف",
@@ -1831,9 +1814,9 @@ const ar: Dict = {
   accessEntrance: "قريب من المدخل",
   accessStepFree: "وصول بدون درجات",
   accessRequestLabel: "احتياجات الوصول",
-  resendTitle: "ضيّعت اللينك؟",
-  resendWhy: "اكتب اسمك وكود الدخول — لينك دعوتك هيظهر هنا. المضيف هيشوف إنك طلبت.",
-  resendNoMatch: "مفيش دعوة مطابقة للبيانات دي — راجع الاسم وكود الدخول، أو اسأل المضيف عن اللينك بتاعك.",
+  resendTitle: "ضيّعت الرابط؟",
+  resendWhy: "اكتب اسمك وكود الدخول — رابط دعوتك هيظهر هنا. المضيف هيشوف إنك طلبت.",
+  resendNoMatch: "مفيش دعوة مطابقة للبيانات دي — راجع الاسم وكود الدخول، أو اسأل المضيف عن الرابط بتاعك.",
   stillOutsideTitle: "لسه برّه",
   // v2.6 frontend (final review round) — 3D hall view, 2D zoom,
   // and the bare-/checkin event picker.
@@ -1842,9 +1825,9 @@ const ar: Dict = {
   ticketPlusOthers: "{name} + {n}",
   ticketAccessEntrance: "مقعد قريب من المدخل",
   ticketAccessStepFree: "بدون درجات — مقعد قريب من المدخل",
-  errKeepApartTitle: "هذا المقعد غير متاح لك",
-  errKeepApartWhy: "هذه الطاولة محفوظة لضيف آخر.",
-  errKeepApartNext: "اختر مقعداً ذهبياً في طاولة أخرى، أو اسأل المضيف.",
+  errKeepApartTitle: "المقعد ده مش متاح ليك",
+  errKeepApartWhy: "الطاولة دي محفوظة لضيف تاني.",
+  errKeepApartNext: "اختار مقعد ذهبي في طاولة تانية، أو اسأل المضيف.",
   errShortfallTitle: "عدد المقاعد اللي حجزتها أقل من عدد دعوتك",
   errShortfallWhy:
     "دعوتك بتغطي عدد ثابت من المقاعد — احجزهم كلهم، أو قولنا إن عددكم أقل.",
@@ -1897,20 +1880,20 @@ const ar: Dict = {
   errHoldRequestNotFoundWhy: "ممكن يكون اتقرر فيه أو اتسحب خلاص.",
   errHoldRequestNotFoundNext: "حدّث الصفحة عشان تشوف الطلبات الحالية.",
   errGuestNotFoundWhy: "الضيف ده مبقاش في قائمة الفعالية دي.",
-  view3D: "شاهد القاعة ثلاثية الأبعاد",
+  view3D: "شوف القاعة ثلاثية الأبعاد",
   backToMap: "ارجع للخريطة",
-  findMyTable: "أين طاولتي؟",
+  findMyTable: "لاقي طاولتي",
   showWholeHall: "اعرض القاعة كلها",
-  threeDUnavailable: "العرض ثلاثي الأبعاد غير متاح على هذا الجهاز — الخريطة تعمل بنفس الطريقة.",
-  threeDLoading: "جارٍ تحميل القاعة ثلاثية الأبعاد…",
-  threeDLoadFailed: "تعذّر تحميل القاعة ثلاثية الأبعاد — الخريطة تعمل بنفس الطريقة.",
+  threeDUnavailable: "العرض ثلاثي الأبعاد مش متاح على الجهاز ده — الخريطة بتشتغل بنفس الطريقة.",
+  threeDLoading: "بنحمّل القاعة ثلاثية الأبعاد…",
+  threeDLoadFailed: "مقدرناش نحمّل القاعة ثلاثية الأبعاد — الخريطة بتشتغل بنفس الطريقة.",
   checkinPickEvent: "الباب ده لأي فعالية؟",
   checkinPickEventWhy: "اختار الفعالية قبل المسح، عشان مفيش ضيف يتسجّل في ليلة غلط.",
-  checkinNoEvents: "مفيش فعاليات جاية — اطلب من المنظم ينشئ واحدة.",
+  checkinNoEvents: "مفيش فعاليات جاية — اطلب من المنظم يعمل واحدة.",
   checkinEventsFailed: "مقدرناش نحمّل الفعاليات — اتأكد من الاتصال وحاول تاني.",
   tryAgain: "حاول تاني",
   visionUnavailable: "قراءة الصورة مش متاحة دلوقتي — اوصف القاعة بدل كده.",
-  visionNoKey: "قراءة الصورة محتاجة مفتاح من جوجل — اعمله مجاناً من موقع جوجل وحطّه على النشر. الصورة الواحدة بتكلف أقل من ٠٫٠٠١ دولار. لحد ما يتحط، اوصف القاعة.",
+  visionNoKey: "قراءة الصورة محتاجة مفتاح من جوجل — اعمله مجاناً من موقع جوجل وحطّه على النشر. لحد ما يتحط، اوصف القاعة بدل كده.",
   hallGala: "حفل خيري",
   hallCabaret: "كباريه",
   hallTheatre: "مسرح",
@@ -1923,21 +1906,20 @@ const ar: Dict = {
   // P1-8 (Wave 5): shown when the signed-in account's claim failed —
   // the event is still theirs through the host link below.
   claimNotSavedWarning:
-    "تم إنشاء الفعالية، لكنها لم تُحفظ في حسابك. ما زالت لك — استخدم رابط المضيف بالأسفل.",
+    "الفعالية اتعملت، بس متحفظتش في حسابك. لسه بتاعتك — استخدم رابط المضيف اللي تحت.",
   handoverStepSaveLink: "احفظ رابط المضيف",
   handoverStepRecovery: "احفظ كود الاسترجاع",
-  handoverStepDeputy: "سمِّ نائباً (اختياري)",
+  handoverStepDeputy: "سمّي نائب (اختياري)",
   handoverStepTestGuest: "ابعت لنفسك رابط ضيف تجريبي",
   handoverTestGuestWhat:
-    "ضيف نفسك كضيف من صفحة الضيوف — رابطك هو أسرع طريقة لتجربة كل الخطوات.",
+    "ضيف نفسك كضيف من صفحة الضيوف — رابطك أسرع طريقة تجرّب بيها كل الخطوات.",
   handoverGoGuests: "روح لصفحة الضيوف",
-  deputySet: "تم تعيين النائب — ابعت له الرابط ده",
-  deputyLinkLabel: "رابط النائب",
+  deputySet: "النائب اتعيّن — ابعت له الرابط ده",
   deputyNone: "لسه مفيش نائب.",
   deputyRevoke: "إلغاء النائب",
   deputyRevokeConfirm: "اضغط تاني — صلاحية النائب بس اللي هتنتهي",
   deputyNamePlaceholder: "مثال: ليلى، مديرة المكتب",
-  deputySave: "سمِّ النائب",
+  deputySave: "سمّي النائب",
   recoveryTitle: "ضيّعت رابط المضيف؟",
   recoveryCodeLabel: "كود الاسترجاع",
   recoveryUse: "استرجع رابط المضيف",
@@ -1969,6 +1951,11 @@ const ar: Dict = {
   dialApprovalHelp: "كل اختيار مقعد بيستنى موافقتك.",
   dialWorkload:
     "مع {count} ضيف، توقّع لحد {count} طلب. استخدم الموافقة الجماعية — أو خلّيها فوري واستخدم قواعد الجلوس عشان تفضل متحكّم من غير قائمة انتظار.",
+  // مع صفر ضيوف سطر العبء بيبقى سخيف ("توقّع لحد ٠ طلب") — حالة
+  // الصفر ليها سطر خاص (v2.23, F12). التوصيل في نموذج الإعدادات
+  // (المهندس ١).
+  dialWorkloadZero:
+    "لسه مفيش ضيوف — لما الضيوف ييجوا، كل اختيار مقعد ممكن يستنى موافقتك هنا.",
   dialExpectation: "هتوافق على الطلبات إمتى؟",
   dialExpectationHint:
     "بتظهر للضيوف اللي مستنيين. سيبها فاضية وهيشوفوا رسالة عامة — مش تاريخ انت محددتوش.",
@@ -2043,14 +2030,13 @@ const ar: Dict = {
   // v2.6 UI — vision.
   visionTitle: "أو خلّي الصورة ترسم القاعة",
   visionHint:
-    "قف عند المدخل، وهات القاعة كلها في صورة واحدة، والترابيزات متظبطة زي ما هتكون ليلة الفعالية.",
+    "اقف عند المدخل، وهات القاعة كلها في صورة واحدة، والترابيزات متظبطة زي ما هتكون ليلة الفعالية.",
   visionReadPhoto: "اقرأ صورتي",
   visionReading: "بنقرأ صورتك…",
   visionConfidenceClear: "باينة بوضوح",
   visionConfidencePartial: "مخفيّة جزئياً — راجع دي",
   visionConfidenceGuessed: "متخمنة من النمط",
   visionFromPhoto: "من صورتك",
-  visionFromWords: "من كلامك",
   visionCouldNotShow: "اللي الصورة مقدرتش توضحه",
   visionPeople: "الصورة دي فيها ناس — العدّ ممكن يكون مش مظبوط.",
   visionTablesFound: "لقينا {count} طاولات",
@@ -2078,10 +2064,9 @@ const ar: Dict = {
   printNamesPerTable: "الأسماء على كل طاولة",
   // v2.6 UI — needs-you strip.
   needsYouTitle: "محتاجك",
-  needsApprovals: "{count} بانتظار الموافقة",
+  needsApprovals: "{count} مستني الموافقة",
   needsNonResponders: "{count} لسه مردّوش",
-  needsDeadline: "أعداد الوجبات مستحقة {date}",
-  needsNoDeadline: "مفيش موعد لأعداد المكان",
+  needsDeadline: "أعداد الوجبات لازمة {date}",
   needsVipUnseated: "{count} من كبار الضيوف من غير مقعد",
   needsAccess: "{count} طلبات وصول",
   needsNone: "مفيش حاجة محتاجاك دلوقتي.",
@@ -2089,18 +2074,14 @@ const ar: Dict = {
   heroTryDemo: "جرّبه بنفسك — احجز مقعد",
   heroDemoWhat:
     "افتح عشاء العرض، وضيف نفسك كضيف، واحجز مقعد — كل الخطوات في أقل من دقيقة.",
-  waitingCount: "{count} بانتظار الموافقة",
+  waitingCount: "{count} مستني الموافقة",
   resendsTitle: "ضيوف ضيّعوا رابطهم",
-  noResends: "محدش طلب رابطهم تاني.",
   importSummary: "{total} أسماء، {saved} هيتحفظوا، {skipped} هيتخطوا، {duplicates} مكررين",
-  importSummaryAnchor: "راجع الصفوف المتخطاة تحت قبل الحفظ.",
-  importOneRound:
-    "جولة استيراد واحدة مشمولة لكل فعالية — راجع القائمة كويس قبل الحفظ.",
+  importSummaryAnchor: "راجع الصفوف اللي اتخطت تحت قبل الحفظ.",
   deadlineAffected: "ده بيجمّد التغييرات لـ {names}.",
-  deadlineSet: "حدّد الموعد",
   stillOutsideCount: "{arrived} من {expected} دخلوا — {outside} لسه برّه",
   stillOutsideEmpty: "الكل دخل.",
-  stillOutsideShow: "أظهر مين لسه برّه",
+  stillOutsideShow: "اعرض مين لسه برّه",
   stillOutsideHide: "اخفي القائمة",
   stillOutsideNoTable: "لسه مالوش مقعد",
   pickEventFirst: "اختار فعالية الأول",
@@ -2439,13 +2420,15 @@ export function guestStatusLabel(status: string, dict: Dict): string {
  * those producers to return keys would change their contracts and
  * their tests, so instead this table translates each KNOWN English
  * string to the dict entry that says the same thing — the UI never
- * shows the English original. An unknown string is returned as-is:
- * it can only come from an unexpected server failure, and hiding it
- * would lose the only clue about what happened. Keep this table in
- * step with the producers: if a producer gains a new message, add its
- * translation here (tests/language-purity.test.ts fails otherwise).
+ * shows the English original. An unknown string is handled by
+ * the wrapper below: in the English UI it is returned as-is (it is already
+ * English), but in the Arabic UI it would read as untranslated English, so
+ * the generic in-language message is shown instead — the clue itself stays
+ * in the server logs. Keep this table in step with the producers: if a
+ * producer gains a new message, add its translation here
+ * (tests/language-purity.test.ts fails otherwise).
  */
-export function translateKnownMessage(text: string, dict: Dict): string {
+function translateKnown(text: string, dict: Dict): string | null {
   switch (text) {
     // Guest-list parser (src/lib/parse-guest-list.ts).
     case "Could not read a name from this line.":
@@ -2546,19 +2529,38 @@ export function translateKnownMessage(text: string, dict: Dict): string {
           .replace("{max}", tooMany[1])
           .replace("{total}", tooMany[2]);
       }
-      // v2.5 (B): the parser joins several warnings into one string
-      // ("Party size 0… This name appears…") — translate it sentence
-      // by sentence, so a combined warning still reads in the UI
-      // language instead of falling back to English.
-      if (text.includes(". ")) {
-        const parts = text.split(/(?<=\.) /);
-        if (parts.length > 1) {
-          const translated = parts.map((p) => translateKnownMessage(p, dict));
-          if (translated.some((t, i) => t !== parts[i])) {
-            return translated.join(" ");
-          }
-        }
-      }
-      return text;
+      return null;
   }
+}
+
+/**
+ * Whether this dictionary is the Arabic one (v2.23, F34): the
+ * translator only has the dict, not the language, so the Arabic
+ * script in a known key tells it.
+ */
+function dictIsArabic(dict: Dict): boolean {
+  return /[\u0600-\u06FF]/.test(dict.loading);
+}
+
+export function translateKnownMessage(text: string, dict: Dict): string {
+  const translated = translateKnown(text, dict);
+  if (translated !== null) return translated;
+  // v2.5 (B): the parser joins several warnings into one string
+  // ("Party size 0… This name appears…") — translate it sentence
+  // by sentence, but only when EVERY sentence is known: a half
+  // translated warning still leaks English into the Arabic UI.
+  if (text.includes(". ")) {
+    const parts = text.split(/(?<=\.) /);
+    if (parts.length > 1) {
+      const translatedParts = parts.map((p) => translateKnown(p, dict));
+      if (translatedParts.every((t): t is string => t !== null)) {
+        return translatedParts.join(" ");
+      }
+    }
+  }
+  // v2.23 (F34): an unknown server message is already English, so
+  // the English UI shows it as-is — but in the Arabic UI it would
+  // surface as untranslated English. Show the generic in-language
+  // message instead; the original stays in the server logs.
+  return dictIsArabic(dict) ? dict.error : text;
 }

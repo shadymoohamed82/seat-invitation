@@ -48,7 +48,7 @@ export default function HostGate({
   const [busy, setBusy] = useState(false);
   // v2.5 (B): a wrong host link says so PLAINLY — the error's title
   // is "This host link doesn't work", not "Something went wrong".
-  const [error, setError] = useState<{ title: string; reason: string } | null>(
+  const [error, setError] = useState<{ title: string; reason: string; action?: string } | null>(
     invalidLink
       ? { title: dict.invalidHostLinkTitle, reason: dict.invalidHostLinkWhy }
       : null,
@@ -86,7 +86,8 @@ export default function HostGate({
       }
       setRecoveredLink({ hostLink: data.hostLink, hostSecret: data.hostSecret });
     } catch {
-      setError({ title: dict.errorTitle, reason: dict.errorWhy });
+      // v2.23 (F8): a failed request gets a WHAT NEXT, not just a title.
+      setError({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
     } finally {
       setBusy(false);
     }
@@ -113,7 +114,8 @@ export default function HostGate({
       saveHostSecret(eventId, secret);
       onUnlock(secret);
     } catch {
-      setError({ title: dict.errorTitle, reason: dict.errorWhy });
+      // v2.23 (F8): a failed request gets a WHAT NEXT, not just a title.
+      setError({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
     } finally {
       setBusy(false);
     }
@@ -133,7 +135,8 @@ export default function HostGate({
       }
       setCreatedLink({ hostLink: data.hostLink, hostSecret: data.hostSecret });
     } catch {
-      setError({ title: dict.errorTitle, reason: dict.errorWhy });
+      // v2.23 (F8): a failed request gets a WHAT NEXT, not just a title.
+      setError({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
     } finally {
       setBusy(false);
     }
@@ -204,7 +207,7 @@ export default function HostGate({
             <ErrorNotice
               title={error.title}
               reason={error.reason}
-              action={dict.hostGateWhy}
+              action={error.action ?? dict.hostGateWhy}
               onDismiss={() => setError(null)}
             />
           )}

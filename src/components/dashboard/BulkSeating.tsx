@@ -347,7 +347,7 @@ export default function BulkSeating({
                 className="mt-2 w-full rounded-xl border px-3 py-2.5 text-sm"
                 style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
               >
-                <option value="">—</option>
+                <option value="">{dict.chooseOption}</option>
                 {groups.map((g) => (
                   <option key={g.name || "nogroup"} value={g.name}>
                     {g.name || dict.group} ({g.members.length})
@@ -368,7 +368,7 @@ export default function BulkSeating({
                 className="mt-2 w-full rounded-xl border px-3 py-2.5 text-sm"
                 style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
               >
-                <option value="">—</option>
+                <option value="">{dict.chooseOption}</option>
                 {tables.map((t) => {
                   const badge = tableBadge(t);
                   return (

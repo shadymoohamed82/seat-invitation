@@ -49,8 +49,8 @@ export default async function Home() {
           the whole journey, in under a minute. */}
       {demo && (
         <section
-          className="mt-8 rounded-3xl border-2 p-6 shadow-md"
-          style={{ borderColor: "#C9A227", background: "#FFFDF8" }}
+          className="mt-8 rounded-3xl border-2 bg-[#FAF6EF] p-6 shadow-md"
+          style={{ borderColor: "#C9A227" }}
         >
           <h2 className="font-serif text-3xl font-semibold">{dict.heroTryDemo}</h2>
           <p className="mt-2 text-sm leading-relaxed opacity-80">{dict.heroDemoWhat}</p>
@@ -88,7 +88,7 @@ export default async function Home() {
           href="/events/new"
           className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
         >
-          + {dict.newEvent}
+          {dict.newEvent}
         </Link>
         <Link
           href="/checkin"

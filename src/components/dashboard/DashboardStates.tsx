@@ -27,9 +27,15 @@ export function DeletedView({ eventName }: { eventName: string }) {
 }
 
 export function LoadErrorView({ error }: { error: string }) {
+  // v2.23 (F8): a load failure says WHAT (the title), WHY (the
+  // server could not be reached) and WHAT NEXT (refresh) — never
+  // the bare one-liner it used to be.
+  const { dict } = useLang();
   return (
     <main className="mx-auto max-w-3xl px-4 pt-16 text-center">
       <p className="font-semibold">{error}</p>
+      <p className="mt-2 text-sm opacity-80">{dict.loadFailedWhy}</p>
+      <p className="mt-1 text-sm font-semibold">{dict.loadFailedNext}</p>
     </main>
   );
 }

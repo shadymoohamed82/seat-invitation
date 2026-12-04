@@ -69,7 +69,7 @@ export default function VipAssign({
             className="mt-2 w-full rounded-xl border px-3 py-2.5"
             style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
           >
-            <option value="">—</option>
+            <option value="">{dict.chooseOption}</option>
             {unseatedGuests.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name} ({g.partySize})

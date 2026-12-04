@@ -708,7 +708,7 @@ export default function SeatingRulesPanel({
               className="mt-2 w-full rounded-xl border px-3 py-2.5 text-sm disabled:opacity-50"
               style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             >
-              <option value="">—</option>
+              <option value="">{dict.chooseOption}</option>
               {filtered.map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.name} —{" "}
@@ -765,6 +765,13 @@ export default function SeatingRulesPanel({
             >
               {busy ? dict.loading : dict.rulesAdd}
             </button>
+            {/* v2.23 (F7): a disabled Add rule must say why — the rule
+                needs one guest (VIP near stage) or at least two. */}
+            {!busy && pickedIds.length === 0 && (
+              <p className="mt-2 text-sm opacity-70">
+                {addType === "vip_near_stage" ? dict.rulesPickOne : dict.rulesPickTwo}
+              </p>
+            )}
           </div>
         </>
       )}

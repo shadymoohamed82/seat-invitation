@@ -1,0 +1,167 @@
+/**
+ * Copy rewrite v2.23 (Engineer 2, frontend/design round step 2):
+ * pins the dictionary changes of the P0 + P1 rewrite — removed keys
+ * are gone, new keys exist in both languages, the "| VIP" pattern is
+ * no longer taught, visionNoKey says the same generic thing in both
+ * languages, load failures never surface a raw browser message, and
+ * unknown server text never surfaces in English inside the Arabic UI.
+ */
+import { describe, expect, it } from "vitest";
+import { getDict, translateKnownMessage } from "@/lib/i18n";
+
+describe("copy rewrite v2.23", () => {
+  const en = getDict("en");
+  const ar = getDict("ar");
+
+  it("removed keys are gone (F25 dead keys + F6/F13 P1 removals)", () => {
+    const removed = [
+      // F19-F21 cinema/theatre words are NOT removed here: the keys
+      // are still used by the pre-removal components, so they leave
+      // with the venue removal in v2.24 (see the v2.24 commit).
+      // F25 dead keys
+      "meat",
+      "vegetarian",
+      "longTable",
+      "partyShortfallWhy",
+      "bulkVerdictWhyApart",
+      "bulkVerdictWhyTogether",
+      "noEvents",
+      "hostHome",
+      "chooseVenue",
+      "newEventStep",
+      "yourSeat",
+      "queuedOffline",
+      "synced",
+      "addToCalendar",
+      "holdExpired",
+      "seatTaken",
+      "openGeneralLink",
+      "closeGeneralLink",
+      "doorPartySize",
+      "doorPinWrong",
+      "savedToast",
+      "hostGateWrong",
+      "accountSignInFirst",
+      "mapLocked",
+      "recoveryCodeTitle",
+      "deputyName",
+      "deputyRevoked",
+      "deputyLinkLabel",
+      "visionFromWords",
+      "noResends",
+      "deadlineSet",
+      "upcoming",
+      "finished",
+      // F6/F13 (removed in the P1 scope)
+      "importOneRound",
+      "needsNoDeadline",
+    ];
+    for (const key of removed) {
+      expect(key in en, `${key} still in EN dict`).toBe(false);
+      expect(key in ar, `${key} still in AR dict`).toBe(false);
+    }
+  });
+
+  it("new why-lines and options exist in both languages (F7, F8, F26, F27)", () => {
+    const added = [
+      "loadFailedTitle",
+      "loadFailedWhy",
+      "loadFailedNext",
+      "swapPickFirst",
+      "enterDeputyNameFirst",
+      "enterAccountDetailsFirst",
+      "enterResetDetailsFirst",
+      "venueChangePickFirst",
+      "dialWorkloadZero",
+      "chooseOption",
+      "stepperRemoveSeats",
+      "stepperAddSeats",
+    ];
+    for (const key of added) {
+      expect(typeof en[key as keyof typeof en]).toBe("string");
+      expect(typeof ar[key as keyof typeof ar]).toBe("string");
+      expect(en[key as keyof typeof en].length).toBeGreaterThan(0);
+      expect(ar[key as keyof typeof ar].length).toBeGreaterThan(0);
+    }
+    expect(en.chooseOption).toBe("Choose…");
+    expect(ar.chooseOption).toBe("اختار…");
+  });
+
+  it("the paste hint no longer teaches '| VIP' as a VIP marker (F3)", () => {
+    expect(en.pasteHint).not.toContain("| VIP");
+    expect(en.pasteHint).toContain("VIP seats are reserved from the dashboard");
+    expect(en.pastePlaceholder).not.toContain("| VIP");
+    expect(en.pastePlaceholder).not.toMatch(/[؀-ۿ]/);
+    expect(ar.pasteHint).not.toContain("| VIP");
+    expect(ar.pastePlaceholder).not.toContain("| VIP");
+    expect(ar.pasteHint).toContain("كبار الضيوف");
+  });
+
+  it("visionNoKey says the same generic thing in both languages (F15)", () => {
+    for (const text of [en.visionNoKey, ar.visionNoKey]) {
+      expect(text).not.toContain("GEMINI");
+      expect(text).not.toContain("$");
+      expect(text).not.toContain("http");
+      expect(text).not.toContain("env");
+    }
+    // AR is the model: no price, no env-var name.
+    expect(ar.visionNoKey).not.toContain("دولار");
+  });
+
+  it("the generic fallback never claims nothing was saved (F8)", () => {
+    expect(en.errorWhy).not.toContain("Nothing was saved");
+    expect(en.errorWhy).toContain("couldn't finish that request");
+    expect(en.errorNext).toContain("Try again");
+  });
+
+  it("unknown server text never surfaces in English inside the AR UI (F34)", () => {
+    const unknown = "Something unexpected broke on the server (code 500)";
+    expect(translateKnownMessage(unknown, ar)).toBe(ar.error);
+    expect(translateKnownMessage(unknown, ar)).not.toMatch(/[A-Za-z]/);
+    // In the English UI the same text comes back as-is (it is English).
+    expect(translateKnownMessage(unknown, en)).toBe(unknown);
+    // Known text still translates.
+    expect(
+      translateKnownMessage("Name is too long — at most 120 characters", ar),
+    ).toBe("الاسم طويل أوي — 120 حرف بالكتير");
+  });
+
+  it("check-in is 'تسجيل الحضور' in Arabic, sign-in stays 'تسجيل الدخول' (F4)", () => {
+    expect(ar.checkIn).toBe("تسجيل الحضور");
+    expect(ar.accountSignIn).toBe("تسجيل الدخول");
+  });
+
+  it("Pending is the clearer Arabic, the link is a رابط everywhere (F14)", () => {
+    expect(en.pending).toBe("Waiting for a reply");
+    for (const key of [
+      "recoveryCodeWhy",
+      "recoveryCodeWrong",
+      "deputySecretWhy",
+      "resendTitle",
+      "resendWhy",
+      "resendNoMatch",
+    ] as const) {
+      expect(ar[key]).toContain("رابط");
+      expect(ar[key]).not.toContain("لينك");
+    }
+  });
+
+  it("the password minimum the panel teaches is the server's 12 (F7)", () => {
+    // The server requires 12 (host-accounts.ts createAccount +
+    // resetPasswordWithCode); the panel used to say 8, so a 9-char
+    // password enabled the button and then failed on the server.
+    expect(en.accountPasswordPlaceholder).toBe("At least 12 characters");
+    expect(ar.accountPasswordPlaceholder).toBe("١٢ حرفاً على الأقل");
+    expect(en.enterAccountDetailsFirst).toContain("12 characters");
+    expect(en.enterResetDetailsFirst).toContain("12 characters");
+    expect(ar.enterAccountDetailsFirst).toContain("١٢");
+    expect(ar.enterResetDetailsFirst).toContain("١٢");
+  });
+
+  it("the Arabic register is Egyptian throughout the sampled strings (F5)", () => {
+    expect(ar.almostThere).toBe("قرّبنا نخلّص");
+    expect(ar.checkInButton).toBe("تسجيل الحضور");
+    expect(ar.waitingApprovalWhy).not.toContain("سيتم");
+    expect(ar.waitingApprovalWhy).toContain("لسه");
+  });
+});

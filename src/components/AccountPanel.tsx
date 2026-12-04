@@ -370,12 +370,17 @@ export default function AccountPanel({
                 <button
                   type="button"
                   onClick={doReset}
-                  disabled={busy || !email.trim() || !resetCodeInput.trim() || newPassword.length < 8}
+                  disabled={busy || !email.trim() || !resetCodeInput.trim() || newPassword.length < 12}
                   className={buttonClass}
                 >
                   {dict.accountReset}
                 </button>
               </div>
+              {/* v2.23 (F7): a disabled Reset password must say why. */}
+              {!busy &&
+                (!email.trim() || !resetCodeInput.trim() || newPassword.length < 12) && (
+                  <p className="mt-2 text-xs opacity-70">{dict.enterResetDetailsFirst}</p>
+                )}
               <p className="text-xs opacity-70">{dict.accountResetCodeWhat}</p>
             </div>
           ) : (
@@ -408,12 +413,16 @@ export default function AccountPanel({
                 <button
                   type="button"
                   onClick={() => void doAuth(mode === "create" ? "register" : "login")}
-                  disabled={busy || !email.trim() || password.length < 8}
+                  disabled={busy || !email.trim() || password.length < 12}
                   className={buttonClass}
                 >
                   {mode === "create" ? dict.accountCreate : dict.accountSignIn}
                 </button>
               </div>
+              {/* v2.23 (F7): a disabled Sign in / Create account must say why. */}
+              {!busy && (!email.trim() || password.length < 12) && (
+                <p className="mt-2 text-xs opacity-70">{dict.enterAccountDetailsFirst}</p>
+              )}
               <p className="text-xs opacity-70">
                 {mode === "create" ? dict.accountHaveAccount : dict.accountNeedAccount}
               </p>

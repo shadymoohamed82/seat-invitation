@@ -192,9 +192,9 @@ export default function CustomVenueEditor({
               long-table sides balanced. */}
           <div className="mt-3 flex items-center gap-3">
             <span className="text-sm font-semibold">{dict.partySize}</span>
-            <button type="button" onClick={() => changeSeats(-2)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={{ borderColor: "#C9A22788" }} aria-label="−">−</button>
+            <button type="button" onClick={() => changeSeats(-2)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={{ borderColor: "#C9A22788" }} aria-label={dict.stepperRemoveSeats}>−</button>
             <span className="min-w-8 text-center font-bold" dir="ltr">{selected.seats}</span>
-            <button type="button" onClick={() => changeSeats(2)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={{ borderColor: "#C9A22788" }} aria-label="+">+</button>
+            <button type="button" onClick={() => changeSeats(2)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={{ borderColor: "#C9A22788" }} aria-label={dict.stepperAddSeats}>+</button>
             <span className="text-xs opacity-60">{seatLimit}</span>
           </div>
           {selected.kind === "round" && (

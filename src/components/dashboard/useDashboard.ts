@@ -207,7 +207,11 @@ export function useDashboard(eventId: string): DashboardState {
       setError(null);
       setDeleted(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : dict.error);
+      // v2.23 (F8): a load failure is not "something was saved" and
+      // never a raw browser message ("Failed to fetch" in the middle
+      // of the Arabic UI) — the load-failed title, with its WHY/NEXT
+      // rendered by LoadErrorView.
+      setError(dict.loadFailedTitle);
     }
   }, [eventId, dict.error]);
 

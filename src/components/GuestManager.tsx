@@ -247,7 +247,6 @@ export default function GuestManager({ eventId }: { eventId: string }) {
       {/* Import */}
       <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
         <h2 className="font-serif text-2xl font-semibold">{dict.importGuests}</h2>
-        <p className="mt-1 text-sm opacity-70">{dict.importOneRound}</p>
         {notice && (
           <ErrorNotice
             title={notice.title}
