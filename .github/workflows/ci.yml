@@ -72,13 +72,19 @@ jobs:
       # with it unset the app uses a local SQLite file at
       # DATABASE_PATH (src/lib/db.ts). $RUNNER_TEMP is wiped with
       # the runner, so nothing persists.
-      DATABASE_PATH: ${{ runner.temp }}/ci-screens.db
+      # NOTE: do NOT write DATABASE_PATH here as runner.temp —
+      # the `runner` context is not available in job-level `env`
+      # (GitHub rejects the whole workflow file at parse time).
+      # It is set by the "Set scratch database path" step below
+      # via $GITHUB_ENV instead.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: npm
+      - name: Set scratch database path
+        run: echo "DATABASE_PATH=$RUNNER_TEMP/ci-screens.db" >> "$GITHUB_ENV"
       - run: npm ci
 
       - name: Install Chromium for verify:screens
