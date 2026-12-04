@@ -6460,3 +6460,44 @@ a CI artifact. Still open, all Shady's: screens `ci.yml` upload (file
 ready at `~/workspace/seat-invitation-ci/ci.yml`), CSV BOM yes/no after
 his Excel test, real-phone camera test, door PIN change (old PIN still
 current and compromised), door-picker demo-vs-blank.
+
+## v2.22 — DoorView camera lifecycle fix: the /door page had the same black-video bug (4 December 2026)
+
+Shady approved this as its own separate commit after the v2.18 fix.
+`startCamera()` in `src/components/DoorView.tsx` had the IDENTICAL
+sequencing bug v2.18 fixed in CheckInPage: it called `getUserMedia`,
+then attached the stream only `if (videoRef.current)` — but the
+`<video>` renders only inside the `cameraOn` branch, so at attach
+time the ref was null: the stream was obtained and never attached,
+the video rendered black, and `scanLoop` (gated on
+`readyState === HAVE_ENOUGH_DATA`) could never decode a frame. The
+v2.18 fix never landed here, so the real door flow (/door) was still
+broken while /checkin was fixed — a phone test on /door would have
+looked like the v2.18 fix failed. Fix, mirroring v2.18 exactly:
+`startCamera` stores the stream only; a `useEffect` on `[cameraOn]`
+attaches it after the `<video>` mounts and starts scanning once
+`play()` resolves; the scan timer is cancelled explicitly on
+stop/unmount (`cancelScanLoop` / `scheduleScan`, replacing the two
+raw `window.setTimeout(scanLoop, …)` calls); double-tap guard on
+"Scan QR" (`startingCameraRef`). Permission-denied / no-camera error
+messages are unchanged and distinct. Nothing else in DoorView
+changed. Tests: new `tests/door-camera.test.ts`, 7 lifecycle tests
+mirroring `tests/checkin-camera.test.ts` (attach-after-mount, stop
+cancels timers + stops tracks, unmount cleanup, double-tap guard,
+permission-denied vs no-camera vs no-mediaDevices) — fail-before
+proven on the unfixed code (4 failed / 3 passed; the 3 error-path
+tests passed before and after), 7/7 after the fix. The door page
+unlocks in the test via `loadMeta` with `doorPinSet: false`, so no
+PIN entry is needed to reach the scan section.
+
+Final tree: full suite 1018 passed / 4 skipped (98 files, was 1011 /
+96 at `a0fcacb6` — exactly +7, the new tests); `npx tsc --noEmit`
+clean; `npm run build` green; `npm run test:concurrency` 24→1.
+**Camera scan is NOT claimed verified** — code + tests only; Shady's
+real-phone test on /door is still open, and manual code entry stays
+the guaranteed path until it passes. Still open, all Shady's:
+real-phone camera tests on /checkin and /door, screens-job green run
+(the screens `ci.yml` is live; the harness fix `c56808b1` is pushed
+and its manual screens run is pending), CSV BOM yes/no after his
+Excel test, door PIN change (old PIN still current and compromised),
+door-picker demo-vs-blank.

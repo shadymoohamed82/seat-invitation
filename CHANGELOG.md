@@ -4,6 +4,10 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
+## v2.22 — DoorView camera lifecycle fix (2026-12-04)
+
+**Door camera (v2.22):** the /door page had the IDENTICAL black-video sequencing bug v2.18 fixed in CheckInPage — the fix never landed here. `startCamera` now stores the stream only; a `useEffect` attaches it after the `<video>` mounts and starts scanning once `play()` resolves; scan-timer cancellation on stop/unmount; double-tap guard. New `tests/door-camera.test.ts`, 7 lifecycle tests — fail-before proven (4 failed / 3 passed on the unfixed code), 7/7 after. Nothing else in DoorView changed. **Camera scan is NOT claimed verified** — Shady's real-phone test on /door is still open. **Tests:** 1018 passed, 4 skipped (98 files); CI run pending (parent checks). See REPORT.md §v2.22.
+
 ## v2.18–v2.21 — Wave 6: camera fix, guest UI, polish, form split (2026-12-04)
 
 **Camera (v2.18):** the check-in stream now attaches after the `<video>` mounts (useEffect) — fixes the black-video ordering bug; scan-timer cancellation; double-tap guard. 7 lifecycle tests. `jsdom@26.1.0` added so the tests run in CI. **Camera scan is NOT claimed verified** — Shady's real-phone test is still open. **Guest UI (v2.19):** decline/rejoin checks `res.ok`, shows the shared notice, never advances on failure; notice wired into the steps that never received it. 7 tests. **Polish (v2.20):** SeatMap keyboard support (Tab/Enter/Space, aria), contrast ≥3:1 in all states, RTL letter-spacing fixed. 102 tests. **Split (v2.21):** `NewEventForm.tsx` 1817 → 105 lines + 10 files, zero behavior change. 20 tests. **Tests:** 1011 passed, 4 skipped (96 files) at `a0fcacb6`; CI runs #38–#41 green. **Still open (Shady's):** screens `ci.yml` upload, CSV BOM after his Excel test, real-phone camera test, door PIN change, door-picker demo-vs-blank. See REPORT.md §v2.18–§v2.21.
