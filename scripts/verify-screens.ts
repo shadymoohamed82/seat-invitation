@@ -423,9 +423,10 @@ async function main() {
     // then the 3D hall, then a real seat tap in 3D that holds the
     // seat and books it. Runs on the third guest, untouched until now.
     await guestWalk3D(browser, thirdToken);
-    // v2.6 frontend (P0-2): the bare-/checkin picker — with the demo
-    // event AND the cinema event both upcoming, a bare /checkin must
-    // ask which event first and show NO scanner until one is picked.
+    // v2.6 frontend (P0-2), updated for v2.13.5 scoping: the
+    // anonymous picker list holds only the demo event, so a bare
+    // /checkin auto-picks it — the check pins the auto-pick, the
+    // named event, and the direct ?event= link.
     await checkinPickerCheck(browser, eventId, cinemaId);
   }
 
@@ -743,10 +744,15 @@ async function guestWalk3D(
   await ctx.close();
 }
 
-/** The bare-/checkin picker (v2.6 frontend, P0-2): a bare /checkin
- * must ask which event first and show NO scanner until one is picked;
- * picking one reveals the scanner, and /checkin?event= still opens
- * directly on the scanner, exactly as before. */
+/** The bare-/checkin picker (v2.6 frontend, P0-2), updated for v2.13.5
+ * scoping: the anonymous list holds ONLY the demo event (one event),
+ * so the page auto-picks it — no picker, scanner shown directly with
+ * the event name. The picker list itself only renders when 2+ events
+ * are visible, which an anonymous caller can never see post-scoping
+ * (only a signed-in account with 2 owned events would); that path is
+ * therefore not exercised here. What IS pinned: a bare /checkin never
+ * scans unscoped, the auto-picked event is named on the page, and
+ * /checkin?event= still opens directly on the scanner. */
 async function checkinPickerCheck(
   browser: import("playwright-core").Browser,
   demoEventId: string,
@@ -755,40 +761,24 @@ async function checkinPickerCheck(
   const ctx = await newContext(browser, PHONE);
   const page = await ctx.newPage();
   await page.goto(`${BASE}/checkin`, { waitUntil: "networkidle" });
+  // One visible event (the demo): auto-picked, scanner shown directly.
   await page
-    .getByRole("heading", { name: /which event is this door for/i })
+    .getByRole("button", { name: /scan with camera/i })
     .waitFor({ timeout: 8000 })
     .catch(() => {
       failures.push(
-        "checkin picker @390: bare /checkin did not ask which event first",
+        "checkin picker @390: single-event auto-pick did not reveal the scanner",
       );
     });
-  const scannerBefore = await page
-    .getByRole("button", { name: /scan with camera/i })
-    .count();
-  const codeBefore = await page.locator('input[placeholder="QW-XXXX-XX"]').count();
-  if (scannerBefore > 0 || codeBefore > 0) {
-    failures.push(
-      "checkin picker @390: the scanner is visible before an event is picked",
-    );
-  }
-  await shot(page, "checkin-picker-390");
+  // The door team must see WHICH event this door is for.
   await page
-    .getByRole("button", { name: /Meridian Labs Annual Dinner/ })
+    .getByText(/Meridian Labs Annual Dinner/)
     .first()
-    .click({ timeout: 5000 })
-    .catch(() => {
-      failures.push("checkin picker @390: the demo event is not in the picker");
-    });
-  await page
-    .getByRole("button", { name: /scan with camera/i })
     .waitFor({ timeout: 8000 })
     .catch(() => {
-      failures.push(
-        "checkin picker @390: picking an event did not reveal the scanner",
-      );
+      failures.push("checkin picker @390: auto-picked event name not shown");
     });
-  await shot(page, "checkin-picked-390");
+  await shot(page, "checkin-picker-390");
   // Scoped link still works directly (no picker).
   await page.goto(`${BASE}/checkin?event=${demoEventId}`, {
     waitUntil: "networkidle",
