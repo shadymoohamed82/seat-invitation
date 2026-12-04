@@ -28,7 +28,8 @@ import type {
 } from "@/lib/types";
 import type { DashboardStats } from "./StatsSection";
 import type { Suggestion } from "./SuggestionsSection";
-import { noticeForCode } from "@/lib/error-ui";
+import type { Dict } from "@/lib/i18n";
+import { noticeForCode, type ErrorNotice } from "@/lib/error-ui";
 import {
   deriveGuestLists,
   hostHref,
@@ -97,6 +98,63 @@ export interface DashboardState extends DashboardGuestLists {
   setSwapB: (id: string) => void;
   cancelSeatSelection: () => void;
   handleSeatRequests: (n: number) => void;
+}
+
+/**
+ * One seat of an applied suggestion — what the assign call for that
+ * seat actually did. The dashboard has no atomic bulk-assign API (the
+ * assign endpoint seats one guest on one seat), so a suggestion is
+ * applied seat by seat and the honest result is the per-seat list.
+ */
+export interface ApplySeatAttempt {
+  /** Seat label as shown on the suggestion row, e.g. "T-01 · 3". */
+  label: string;
+  ok: boolean;
+  /** Registry code from the failure body, when the server sent one. */
+  code?: string;
+  /** HTTP status of the attempt; 0 means the request never reached
+   * the server (offline / unreachable). */
+  status?: number;
+}
+
+/**
+ * The notice for an applied suggestion — pure, so the UI error
+ * behaviour is testable without a browser (see
+ * tests/ui-error-behavior.test.ts).
+ *
+ * - Every seat applied → null: silent success, as before. Nothing
+ *   is shown, because nothing failed.
+ * - Nothing applied → the shared noticeForCode copy for the first
+ *   failure, unchanged: the host gets WHAT / WHY / WHAT NEXT for the
+ *   failure kind (taken seat, rate limit, host gate, …).
+ * - Some applied, some failed → a PARTIAL notice, never a success:
+ *   the title is still the shared copy for the failure kind, but the
+ *   reason names the seats that WERE seated and the seats that were
+ *   NOT, so the host never has to guess which half happened. The
+ *   generic reason ("Nothing was saved") is deliberately NOT reused
+ *   here — it would be false when seats were seated.
+ *
+ * Seat labels are venue data (numbers/labels), so they read the same
+ * in both languages; every word comes from the dictionary, so the
+ * language-purity rule holds. A dedicated partial-success dictionary
+ * key would read better than reusing `bulkApplied` — that is a
+ * follow-up for the i18n owner, not this fix.
+ */
+export function applySuggestionNotice(
+  dict: Dict,
+  attempts: ApplySeatAttempt[],
+): ErrorNotice | null {
+  const failures = attempts.filter((a) => !a.ok);
+  if (failures.length === 0) return null;
+  const first = failures[0];
+  const base = noticeForCode(dict, first.code, first.status ?? 0);
+  const applied = attempts.filter((a) => a.ok).map((a) => a.label);
+  if (applied.length === 0) return base;
+  return {
+    title: base.title,
+    reason: `${dict.bulkApplied} ${applied.join(", ")} — ${failures.map((a) => a.label).join(", ")}`,
+    action: base.action,
+  };
 }
 
 export function useDashboard(eventId: string): DashboardState {
@@ -192,8 +250,15 @@ export function useDashboard(eventId: string): DashboardState {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
 
   async function refreshSuggestions() {
-    const res = await hostFetch(`/api/events/${eventId}/seating`, eventId);
-    if (res.ok) setSuggestions((await res.json()).suggestions);
+    try {
+      const res = await hostFetch(`/api/events/${eventId}/seating`, eventId);
+      if (res.ok) setSuggestions((await res.json()).suggestions);
+    } catch {
+      // Offline / unreachable: the old suggestions stay on screen —
+      // a failed background refresh is not a false success, and the
+      // host can tap "Get suggestions" again. Never an unhandled
+      // rejection from a tap.
+    }
   }
 
   async function patchSettings(patch: Partial<Event>) {
@@ -209,21 +274,42 @@ export function useDashboard(eventId: string): DashboardState {
         setNotice(noticeForCode(dict, d.code, res.status));
       }
       await load();
+    } catch {
+      // Offline / unreachable: nothing was saved — say so instead of
+      // an unhandled rejection from the tap.
+      setNotice(noticeForCode(dict, undefined, 0));
     } finally {
       setBusy(false);
     }
   }
 
   async function guestAction(guestId: string, action: string) {
-    await hostFetch(`/api/events/${eventId}/guests/${guestId}`, eventId, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
-    });
-    if (action === "remind") {
-      setReminded((prev) => new Set(prev).add(guestId));
+    // The old code fired the PATCH and ignored the response — a 403
+    // (lost host link), a 429, or an offline tap all looked like
+    // success, and "remind" even ticked the reminded checkmark when
+    // nothing was sent. Now a failed call shows the shared notice
+    // and moves NO UI state: no reminded tick, no reload pretending
+    // otherwise. Only a confirmed success updates anything.
+    try {
+      const res = await hostFetch(`/api/events/${eventId}/guests/${guestId}`, eventId, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setNotice(noticeForCode(dict, d.code, res.status));
+        return;
+      }
+      if (action === "remind") {
+        setReminded((prev) => new Set(prev).add(guestId));
+      }
+      await load();
+    } catch {
+      // Offline / unreachable: nothing happened on the server, so
+      // nothing moves on the screen either — say so, generically.
+      setNotice(noticeForCode(dict, undefined, 0));
     }
-    await load();
   }
 
   function onSeatClick(seat: SeatView) {
@@ -243,13 +329,18 @@ export function useDashboard(eventId: string): DashboardState {
         body: JSON.stringify({ guestId: assignGuestId, seatId: selectedSeatId }),
       });
       if (!res.ok) {
-        const d = await res.json();
+        const d = await res.json().catch(() => ({}));
         setNotice(noticeForCode(dict, d.code, res.status));
       } else {
         setAssignGuestId("");
         setSelectedSeatId(null);
         await load();
       }
+    } catch {
+      // Offline / unreachable: the seat was not reserved — say so
+      // instead of an unhandled rejection, and keep the selection so
+      // the host can retry the same tap.
+      setNotice(noticeForCode(dict, undefined, 0));
     } finally {
       setBusy(false);
     }
@@ -259,18 +350,26 @@ export function useDashboard(eventId: string): DashboardState {
   // Returns false (and shows the reason) when the server refuses
   // — keep-apart, the accessible hold-back, a taken seat.
   async function assignOne(guestId: string, seatId: string): Promise<boolean> {
-    const res = await hostFetch(`/api/events/${eventId}/assign`, eventId, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ guestId, seatId }),
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setNotice(noticeForCode(dict, d.code, res.status));
+    try {
+      const res = await hostFetch(`/api/events/${eventId}/assign`, eventId, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guestId, seatId }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setNotice(noticeForCode(dict, d.code, res.status));
+        return false;
+      }
+      await load();
+      return true;
+    } catch {
+      // Offline / unreachable: nothing was assigned — false, plus
+      // the shared generic notice, so BulkSeating's "refused" line
+      // and the dashboard notice agree instead of crashing the tap.
+      setNotice(noticeForCode(dict, undefined, 0));
       return false;
     }
-    await load();
-    return true;
   }
 
   function pickAssignGuest(guestId: string) {
@@ -283,15 +382,60 @@ export function useDashboard(eventId: string): DashboardState {
     if (!data) return;
     const table = data.tables.find((t) => t.label === s.tableLabel);
     if (!table) return;
-    for (const label of s.seatLabels) {
+    // The assign endpoint seats ONE guest on ONE seat — there is no
+    // atomic bulk call — so a suggestion is applied seat by seat and
+    // EVERY response is checked. The old code fired the calls and
+    // ignored res.ok, so a seat taken a second earlier left a partial
+    // result with no feedback at all. Now the per-seat outcomes are
+    // collected and the host is told honestly which seats were seated
+    // and which were not (applySuggestionNotice) — never a silent
+    // partial, never a success when the API failed.
+    const attempts: ApplySeatAttempt[] = [];
+    for (let i = 0; i < s.seatLabels.length; i++) {
+      const label = s.seatLabels[i];
       const seat = table.seats.find((x) => x.label === label);
       if (!seat) continue;
-      await hostFetch(`/api/events/${eventId}/assign`, eventId, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ guestId: s.guestId, seatId: seat.id }),
-      });
+      try {
+        const res = await hostFetch(`/api/events/${eventId}/assign`, eventId, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ guestId: s.guestId, seatId: seat.id }),
+        });
+        if (res.ok) {
+          attempts.push({ label, ok: true });
+          continue;
+        }
+        const d = await res.json().catch(() => ({}));
+        const code =
+          typeof d?.code === "string" ? (d.code as string) : undefined;
+        attempts.push({ label, ok: false, code, status: res.status });
+        // A rate limit means every further call fails the same way —
+        // stop firing and report the rest as not seated, instead of
+        // hammering the bucket and hiding the pile-up.
+        if (res.status === 429) {
+          for (let j = i + 1; j < s.seatLabels.length; j++) {
+            const rest = table.seats.find((x) => x.label === s.seatLabels[j]);
+            if (rest)
+              attempts.push({
+                label: s.seatLabels[j],
+                ok: false,
+                code: "RATE_LIMITED",
+                status: 429,
+              });
+          }
+          break;
+        }
+      } catch {
+        // Offline / unreachable mid-loop: the seats already applied
+        // stay applied, the rest never happened — record this seat as
+        // failed (status 0) and stop, so the notice says so instead
+        // of pretending the suggestion applied.
+        attempts.push({ label, ok: false, status: 0 });
+        break;
+      }
     }
+    const notice = applySuggestionNotice(dict, attempts);
+    if (notice) setNotice(notice);
     await load();
     await refreshSuggestions();
   }
@@ -306,11 +450,15 @@ export function useDashboard(eventId: string): DashboardState {
         body: JSON.stringify({ guestAId: swapA, guestBId: swapB }),
       });
       if (!res.ok) {
-        const d = await res.json();
+        const d = await res.json().catch(() => ({}));
         setNotice(noticeForCode(dict, d.code, res.status));
       } else {
         await load();
       }
+    } catch {
+      // Offline / unreachable: no swap happened — say so instead of
+      // an unhandled rejection from the tap.
+      setNotice(noticeForCode(dict, undefined, 0));
     } finally {
       setBusy(false);
     }
