@@ -169,6 +169,34 @@ html[dir="rtl"] .font-script {
   text-transform: uppercase;
 }
 
+/* Letterspaced caps for the hall map (stage / dance floor / entrance
+ * labels, zoom chips) — the same treatment as .eyebrow, as named
+ * classes so RTL can switch them off (Tailwind tracking utilities
+ * cannot be conditional on direction). */
+.caps-wide {
+  letter-spacing: 0.3em;
+}
+.caps {
+  letter-spacing: 0.25em;
+}
+
+/* RTL (v2.17.2, P2 Wave 6): letter-spacing breaks Arabic joining —
+ * the letters come out disconnected — so every letterspaced
+ * treatment is neutralised under [dir="rtl"], including the
+ * letterspaced gold buttons (their Arabic labels are dict strings).
+ * Latin labels carry dir="ltr" on the element itself and keep
+ * theirs. Uppercase is a no-op on Arabic and is dropped from the
+ * eyebrow for the same reason. */
+html[dir="rtl"] .caps-wide,
+html[dir="rtl"] .caps,
+html[dir="rtl"] .eyebrow,
+html[dir="rtl"] .btn-gold {
+  letter-spacing: 0;
+}
+html[dir="rtl"] .eyebrow {
+  text-transform: none;
+}
+
 /**
  * Primary button — deep ink, hairline gold border, ivory text.
  * Gold is the accent here (the border), not the fill. In dark mode

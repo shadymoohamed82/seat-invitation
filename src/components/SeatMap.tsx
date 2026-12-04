@@ -57,6 +57,7 @@ import {
   seatDotPx,
   seatHitPx,
 } from "@/lib/layout";
+import { contrastRatio, mixHex } from "@/lib/types";
 import { tableOverlapsDanceFloor } from "@/lib/custom-venue";
 import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 
@@ -107,10 +108,80 @@ function CrownIcon({ className }: { className?: string }) {
   );
 }
 
-function seatFill(seat: SeatView, mine: boolean, theme: VenueTheme): string {
-  if (seat.status === "BOOKED") return theme.burgundy;
-  if (seat.status === "HELD") return mine ? theme.gold : "#A08A5A";
-  return theme.gold;
+/**
+ * v2.17.2 (P2, Wave 6) — a deeper gold for SMALL gold graphics on a
+ * light hall: raw theme gold is 2.25:1 on the Grand Hall's cream, so
+ * a gold dot or crown reads only by hue, not by contrast. Mixing
+ * 30% toward the theme ink keeps it gold (70% gold) while clearing
+ * WCAG 3:1 for non-text graphics on every venue, light and dark
+ * (worst case 3.18:1, Garden Terrace — see
+ * tests/seatmap-accessibility.test.ts). On dark halls the ink is
+ * light, so the mix lightens instead — still gold, still ≥3:1.
+ */
+export function deepGold(theme: VenueTheme): string {
+  return mixHex(theme.gold, theme.ink, 0.3);
+}
+
+export interface SeatDotColors {
+  fill: string;
+  border: string;
+  /** Resting opacity — 1 for every state. A HELD-by-other seat still
+   * pulses (the .seat-dot-held animation), but its RESTING state
+   * must read: the old 0.55 opacity put it at ~1.76:1. */
+  opacity: number;
+}
+
+/**
+ * v2.17.2 (P2, Wave 6) — the fill + border of one seat dot, chosen
+ * so the state reads on the hall behind it (WCAG 1.4.11, ≥3:1 for
+ * the boundary or the fill, light AND dark palettes, every venue):
+ * - FREE keeps the locked gold fill; the BORDER carries the
+ *   contrast (deep gold — the old #fff8 border was 1.04:1 on cream).
+ * - BOOKED keeps the locked burgundy fill; on dark-bg venues the
+ *   raw burgundy is 2.2:1, so the border is burgundy lightened
+ *   toward the ink instead of the old #00000033.
+ * - HELD by someone else was #A08A5A at 0.55 opacity (~1.76:1):
+ *   it is now a deeper hold tone at full opacity (≥3.66:1).
+ * - HELD by me keeps the gold fill; the border is deep gold, the
+ *   gold ring (seat-dot-mine) is the extra cue, not the only one.
+ */
+export function seatDotColors(
+  seat: SeatView,
+  mine: boolean,
+  theme: VenueTheme,
+): SeatDotColors {
+  if (seat.status === "BOOKED") {
+    return {
+      fill: theme.burgundy,
+      border:
+        contrastRatio(theme.burgundy, theme.bg) >= 3
+          ? "#00000033"
+          : mixHex(theme.burgundy, theme.ink, 0.5),
+      opacity: 1,
+    };
+  }
+  if (seat.status === "HELD") {
+    if (mine) return { fill: theme.gold, border: deepGold(theme), opacity: 1 };
+    const held = mixHex("#A08A5A", theme.ink, 0.2);
+    return { fill: held, border: held, opacity: 1 };
+  }
+  return { fill: theme.gold, border: deepGold(theme), opacity: 1 };
+}
+
+/**
+ * v2.17.2 (P2, Wave 6) — the table keyboard rule, pure so the test
+ * can prove it without a DOM: Enter/Space activate a table, every
+ * other key does nothing, and a key pressed on a nested SEAT button
+ * belongs to the seat — the seat is a real <button> and handles its
+ * own keys, so the table must ignore it (target !== currentTarget).
+ */
+export function tableKeyActivates(
+  key: string,
+  target: EventTarget | null,
+  currentTarget: EventTarget | null,
+): boolean {
+  if (target !== currentTarget) return false;
+  return key === "Enter" || key === " ";
 }
 
 /** One seat dot — memoised so a map update only re-renders changed seats. */
@@ -131,6 +202,9 @@ const SeatDot = memo(function SeatDot({
   size: number;
   tableLabel: string;
 }) {
+  // The dot's colours come from seatDotColors (contrast-proven per
+  // state — see the comment there), never from ad-hoc hex here.
+  const colors = seatDotColors(seat, mine, theme);
   return (
     <span
       className={[
@@ -143,17 +217,9 @@ const SeatDot = memo(function SeatDot({
       style={{
         width: size,
         height: size,
-        backgroundColor:
-          seat.status === "FREE" || mine
-            ? theme.gold
-            : seatFill(seat, mine, theme),
-        borderColor:
-          seat.status === "FREE"
-            ? "#fff8"
-            : seat.status === "BOOKED"
-              ? "#00000033"
-              : theme.gold,
-        opacity: seat.status === "HELD" && !mine ? 0.55 : 1,
+        backgroundColor: colors.fill,
+        borderColor: colors.border,
+        opacity: colors.opacity,
       }}
       title={`${tableLabel} · ${seat.label}`}
     />
@@ -375,7 +441,7 @@ export const SeatMap = memo(function SeatMap({
         {/* Stage — top (position from layout.ts, the single source of truth).
             In a cinema hall the stage carries the main screen too. */}
         <div
-          className={`absolute rounded-md border text-center font-semibold tracking-[0.3em] uppercase flex items-center justify-center ${isCinema ? "text-[9px]" : "text-[10px]"}`}
+          className={`absolute rounded-md border text-center font-semibold caps-wide uppercase flex items-center justify-center ${isCinema ? "text-[9px]" : "text-[10px]"}`}
           style={{
             left: `${(STAGE.x0 + STAGE.x1) / 2}%`,
             top: `${(STAGE.y0 + STAGE.y1) / 2}%`,
@@ -396,7 +462,7 @@ export const SeatMap = memo(function SeatMap({
             (see showDanceFloor above). */}
         {showDanceFloor && (
           <div
-            className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[10px] tracking-[0.25em] uppercase opacity-70"
+            className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[10px] caps uppercase opacity-70"
             style={{
               left: `${(DANCE_FLOOR.x0 + DANCE_FLOOR.x1) / 2}%`,
               top: `${(DANCE_FLOOR.y0 + DANCE_FLOOR.y1) / 2}%`,
@@ -429,7 +495,7 @@ export const SeatMap = memo(function SeatMap({
 
         {/* Entrance — bottom centre. */}
         <div
-          className="absolute rounded-t-md border-b-0 text-center text-[10px] tracking-[0.3em] uppercase flex items-end justify-center pb-0.5 opacity-80"
+          className="absolute rounded-t-md border-b-0 text-center text-[10px] caps-wide uppercase flex items-end justify-center pb-0.5 opacity-80"
           style={{
             left: `${(ENTRANCE.x0 + ENTRANCE.x1) / 2}%`,
             top: `${(ENTRANCE.y0 + ENTRANCE.y1) / 2}%`,
@@ -470,23 +536,43 @@ export const SeatMap = memo(function SeatMap({
             : isLong
               ? longSize!.hPct
               : ROUND_TABLE_H_PCT * scale;
+          // v2.17.2 (P2, Wave 6): a table is keyboard-operable when it
+          // is clickable — Tab reaches it, Enter/Space do what a tap
+          // does, and the screen reader hears its state (zoomed open
+          // or selected). Before this the div had role="button" and
+          // an onClick but no tabIndex and no key handler at all.
+          const interactive = !!(onTableClick || zoomEnabled);
+          const isZoomed = zoomedTable?.label === table.label;
+          const activateTable = () => {
+            if (onTableClick) onTableClick(table);
+            else if (zoomEnabled)
+              setZoomedTable((cur) =>
+                cur?.label === table.label ? null : table,
+              );
+          };
           return (
             <div
               key={table.id}
               className="absolute"
               data-table={table.label}
-              onClick={
-                onTableClick
-                  ? () => onTableClick(table)
-                  : zoomEnabled
-                    ? () =>
-                        setZoomedTable((cur) =>
-                          cur?.label === table.label ? null : table,
-                        )
-                    : undefined
+              onClick={interactive ? activateTable : undefined}
+              onKeyDown={
+                interactive
+                  ? (e) => {
+                      if (tableKeyActivates(e.key, e.target, e.currentTarget)) {
+                        e.preventDefault();
+                        activateTable();
+                      }
+                    }
+                  : undefined
               }
-              role={onTableClick || zoomEnabled ? "button" : undefined}
-              aria-label={onTableClick || zoomEnabled ? table.label : undefined}
+              role={interactive ? "button" : undefined}
+              tabIndex={interactive ? 0 : undefined}
+              aria-label={interactive ? table.label : undefined}
+              aria-expanded={zoomEnabled ? isZoomed : undefined}
+              aria-pressed={
+                onTableClick ? selectedTableLabel === table.label : undefined
+              }
               style={{
                 left,
                 top,
@@ -528,7 +614,7 @@ export const SeatMap = memo(function SeatMap({
               {table.vip && isRow ? (
                 <span
                   className="absolute left-[4.5%] top-1/2 -translate-y-1/2"
-                  style={{ color: theme.gold }}
+                  style={{ color: deepGold(theme) }}
                   title={dict.vipReserved}
                   aria-label={dict.vipReserved}
                 >
@@ -537,7 +623,7 @@ export const SeatMap = memo(function SeatMap({
               ) : table.vip ? (
                 <span
                   className="absolute -top-3 left-1/2 -translate-x-1/2"
-                  style={{ color: theme.gold }}
+                  style={{ color: deepGold(theme) }}
                   title={dict.vipReserved}
                   aria-label={dict.vipReserved}
                 >
@@ -745,7 +831,7 @@ export const SeatMap = memo(function SeatMap({
         {zoomedTable && zoomedTable.y > 40 && (
           <div
             aria-hidden
-            className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold tracking-[0.25em] uppercase"
+            className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold caps uppercase"
             style={{ color: theme.gold, background: `${theme.ink}22` }}
           >
             {dict.stage}
@@ -754,7 +840,7 @@ export const SeatMap = memo(function SeatMap({
         {zoomedTable && zoomedTable.y < 60 && (
           <div
             aria-hidden
-            className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold tracking-[0.25em] uppercase"
+            className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold caps uppercase"
             style={{ color: theme.ink, background: `${theme.gold}33` }}
           >
             {dict.entrance}
@@ -766,7 +852,7 @@ export const SeatMap = memo(function SeatMap({
       {showLegend && (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs" style={{ color: theme.ink }}>
           <span className="flex items-center gap-1.5">
-            <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: theme.gold, boxShadow: `0 0 8px ${theme.gold}` }} />
+            <span className="inline-block h-3 w-3 rounded-full border" style={{ backgroundColor: theme.gold, borderColor: deepGold(theme), boxShadow: `0 0 8px ${theme.gold}` }} />
             {dict.free}
           </span>
           <span className="flex items-center gap-1.5">
