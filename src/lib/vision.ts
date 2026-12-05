@@ -33,7 +33,7 @@
  * explanation and the description flow beside it — the feature is
  * complete, the credential is the only missing piece.
  */
-import { validateCustomLayout } from "./custom-venue";
+import { MAX_LONG_TABLES, validateCustomLayout } from "./custom-venue";
 import { longTableHeightPct, tableFootprint, type HallFeature, type TableSpec } from "./layout";
 import type { HallSpec } from "./parse-venue";
 
@@ -205,6 +205,83 @@ export function visionClampWarning(
   return `${label} showed ${from} chairs — ${noun} hold ${range}, so we set ${to}. Check this one.`;
 }
 
+/**
+ * Vision count clamp (full-team round, Phase 2, feature #1) — never
+ * suggest more long tables than the hall can hold.
+ *
+ * The photo can show MORE long tables than the editor/generator
+ * allow: Shady's photo has 8 long tables in the room and vision
+ * said 10. The 10-table suggestion passes the checkLayout gate —
+ * long tables are narrow, so the placer stacks them cleanly — while
+ * the editor/generator refuse anything above MAX_LONG_TABLES (8).
+ * Without this clamp the host could book guests onto tables that do
+ * not exist in the room.
+ *
+ * The other kinds need no clamp (proven by probe, see
+ * tests/vision-count-clamp.test.ts): round/square/oval above their
+ * ceilings (30/30/15) are refused by the gate itself ("Table T-16
+ * sits outside the hall"), and rows fail closed on overlap — only
+ * long tables slip through the gate, so only longs are clamped.
+ *
+ * Which tables are kept: the clearest first (confidence clear >
+ * partial > guessed), VIP tables before non-VIP at the same
+ * confidence (a VIP table the model saw is a real table the host
+ * cares about), then the model's listing order. The dropped tables
+ * are named by position + confidence in the warning — never dropped
+ * silently — and the warning points at the editor for a genuinely
+ * larger room, instead of pretending 8 is the room.
+ */
+const CONFIDENCE_RANK: Record<VisionConfidence, number> = {
+  clear: 0,
+  partial: 1,
+  guessed: 2,
+};
+
+export function clampVisionLongTables(tables: VisionTable[]): {
+  kept: VisionTable[];
+  dropped: VisionTable[];
+} {
+  const longs = tables.filter((t) => t.kind === "long");
+  if (longs.length <= MAX_LONG_TABLES) return { kept: tables, dropped: [] };
+  const ranked = longs
+    .map((vt, i) => ({ vt, i }))
+    .sort((a, b) => {
+      const c =
+        CONFIDENCE_RANK[a.vt.confidence] - CONFIDENCE_RANK[b.vt.confidence];
+      if (c !== 0) return c;
+      if ((a.vt.vip ?? false) !== (b.vt.vip ?? false)) return a.vt.vip ? -1 : 1;
+      return a.i - b.i;
+    });
+  const keepSet = new Set(ranked.slice(0, MAX_LONG_TABLES).map((r) => r.vt));
+  // Kept tables stay in the model's original order — placement
+  // sorts by column/row itself, so the clamp never reorders the map.
+  const kept = tables.filter((t) => t.kind !== "long" || keepSet.has(t));
+  const dropped = ranked
+    .slice(MAX_LONG_TABLES)
+    .sort((a, b) => a.i - b.i)
+    .map((r) => r.vt);
+  return { kept, dropped };
+}
+
+/** One dropped table, named so the host can match it to the photo. */
+export function describeDroppedTable(vt: VisionTable): string {
+  return `long table at ${vt.position} (${vt.confidence})`;
+}
+
+/** The count-clamp warning line for the review screen. */
+export function visionCountClampWarning(
+  shown: number,
+  kept: number,
+  dropped: VisionTable[],
+): string {
+  const droppedList = dropped.map(describeDroppedTable).join(", ");
+  return (
+    `Your photo showed ${shown} long tables — the hall holds at most ${MAX_LONG_TABLES}, ` +
+    `so we kept the ${kept} clearest. Left out: ${droppedList}. ` +
+    `If your hall really has more than ${MAX_LONG_TABLES}, add the rest in the editor. Check this one.`
+  );
+}
+
 export function visionToSpec(layout: VisionLayout): {
   tables: TableSpec[];
   features: HallFeature[];
@@ -216,6 +293,20 @@ export function visionToSpec(layout: VisionLayout): {
 } {
   // Clamp every count first (a 4-seat long table never reaches the
   // placer), then place by column with each table's own footprint.
+  // The count clamp runs first too: a photo showing more long
+  // tables than the hall holds is cut to MAX_LONG_TABLES here, so
+  // the placer, the labels and the spec all see the kept tables
+  // only — the dropped ones survive solely as names in the warning.
+  const { kept: keptTables, dropped: droppedTables } =
+    clampVisionLongTables(layout.tables);
+  const countWarning =
+    droppedTables.length > 0
+      ? visionCountClampWarning(
+          layout.tables.filter((t) => t.kind === "long").length,
+          MAX_LONG_TABLES,
+          droppedTables,
+        )
+      : null;
   type Placed = {
     vt: VisionTable;
     seats: number;
@@ -225,7 +316,7 @@ export function visionToSpec(layout: VisionLayout): {
   };
   const byColumn = new Map<number, Placed[]>();
   const changed = new Map<VisionTable, { from: number; seats: number }>();
-  for (const vt of layout.tables) {
+  for (const vt of keptTables) {
     const { seats, changedFrom } = clampVisionSeats(vt.kind, vt.seats);
     if (changedFrom !== null) changed.set(vt, { from: changedFrom, seats });
     const x = ZONE_X[vt.position];
@@ -285,6 +376,11 @@ export function visionToSpec(layout: VisionLayout): {
   const tables: TableSpec[] = [];
   const sources: Array<{ label: string; source: "from your photo"; confidence: VisionConfidence; note?: string }> = [];
   const adjustments: string[] = [];
+  // The count warning comes first: it is about the hall as a whole
+  // ("your photo showed 10 long tables"), before the per-table seat
+  // warnings below. It renders through the same warnings path on
+  // the review screen (see suggestLayoutFromPhoto).
+  if (countWarning) adjustments.push(countWarning);
   placed.forEach((p, i) => {
     const n = i + 1;
     const label = p.vt.kind === "row" ? String.fromCharCode(64 + n) : `T-${String(n).padStart(2, "0")}`;
