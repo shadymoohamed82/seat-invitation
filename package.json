@@ -60,13 +60,13 @@
     "lint": "next lint",
     "start": "next start",
     "test": "vitest run",
-    "pretest": "tsx scripts/write-og-seal.ts",
+    "pretest": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
     "test:concurrency": "tsx scripts/concurrency-test.ts",
     "verify:screens": "tsx scripts/verify-screens.ts",
     "verify:v25": "tsx scripts/verify-v25.ts",
     "check:floating-promises": "tsx scripts/check-floating-promises.ts",
-    "prebuild": "tsx scripts/write-og-seal.ts",
-    "predev": "tsx scripts/write-og-seal.ts"
+    "prebuild": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
+    "predev": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts"
   },
   "version": "1.0.1"
 }

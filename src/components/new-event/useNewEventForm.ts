@@ -70,6 +70,30 @@ export function isHtmlDark(doc: Document = document): boolean {
   return doc.documentElement.classList.contains("dark");
 }
 
+/**
+ * Pin the created host-link card to the top of the viewport.
+ *
+ * v2.27: the card belongs at 0 <= y < 200 (the harness's bound —
+ * the host must save this link without scrolling). Returns true
+ * when the card exists, whether or not a scroll was needed, false
+ * when it does not exist yet. `doc` is injected so tests can pass
+ * a fake document. The scroll is explicit behavior "instant": the
+ * page sets scroll-behavior smooth, and an "instant" scroll must
+ * never animate — a smooth scroll is exactly what the v2.27 tail
+ * is made of.
+ */
+export function pinCreatedHostLinkCard(
+  doc: Pick<Document, "querySelector">,
+): boolean {
+  const card = doc.querySelector('[data-testid="created-host-link"]');
+  if (!card) return false;
+  const y = card.getBoundingClientRect().y;
+  if (y < 0 || y >= 200) {
+    card.scrollIntoView({ behavior: "instant", block: "start" });
+  }
+  return true;
+}
+
 function useHtmlDark(): boolean {
   const [dark, setDark] = useState(false);
   useEffect(() => {
@@ -558,29 +582,79 @@ export function useNewEventForm(venues: Venue[]) {
     setPhoto(null);
   }
 
-  // v2.6 (P0-1): the handover checklist renders at the TOP of
-  // the page — scroll there once it exists, or the host stays
-  // staring at the bottom of the long form where Create was.
+  // v2.6 (P0-1) + v2.23 + v2.27: the handover checklist renders at
+  // the TOP of the page — scroll there once it exists, or the host
+  // stays staring at the bottom of the long form where Create was.
   // useLayoutEffect, not useEffect: it must run BEFORE paint —
   // a post-paint effect leaves a window where the panel is
   // measured while the page is still scrolled to the old form.
   // v2.23: scroll the HOST-LINK CARD itself to the top of the
   // viewport (block: "start"), not the page to 0 — the card sits
   // ~250px down the panel (header + title above it), so page-to-0
-  // left it at y=250.5, and the smooth-scroll race sometimes
-  // pushed it to y=-152.5, cut off above the viewport. The card
-  // is the thing the host must save, so it goes to y≈0. The
-  // inline scroll-behavior override from create() is still in
-  // place here, so this scroll is instant in every browser; it is
-  // restored on the next frame so later scrolling stays smooth.
+  // left it at y=250.5. The card is the thing the host must save,
+  // so it goes to y≈0.
+  // v2.27: the pin must HOLD, not just land. Root cause (proven by
+  // instrumented repro, 2026-12-05 — CI run #61 caught y=-122.5):
+  // the click that creates the event first scrolls the "Create
+  // event" button into view, and under `html { scroll-behavior:
+  // smooth }` that scroll is a SMOOTH animation still in flight
+  // when create() runs. The instant scrolls (scrollTo(0,0) in
+  // create() + this effect) fight the compositor animation, and
+  // ~150–225ms after the commit the animation's tail lands — one
+  // compositor step that jumps the page to the animation's target
+  // clamped to the new max scroll (scrollY 387, card y=-178.5),
+  // where it STAYS. Disabling scroll anchoring did NOT stop it
+  // (2/10 repro runs still failed); disabling smooth scrolling
+  // before the click stopped it 10/10. So this effect now:
+  //   1. pins the card instantly (the inline scroll-behavior
+  //      "auto" from create() is still in place),
+  //   2. re-pins on any scroll that moves the card out of
+  //      [0, 200) — the tail's own scroll event triggers the
+  //      correction within a frame,
+  //   3. re-pins once more after 1000ms (backstop: covers a tail
+  //      that fires without a scroll event, and slow CI),
+  //   4. dies the moment the user interacts (pointerdown / wheel /
+  //      touchstart / keydown) — their scroll wins — and after
+  //      1000ms, when smooth scrolling is restored.
+  // The v2.24 next-frame restore is gone: restoring smooth in the
+  // first frame re-armed the very animation the pin fights.
   useLayoutEffect(() => {
     if (!created) return;
-    const card = document.querySelector('[data-testid="created-host-link"]');
-    if (card) card.scrollIntoView({ block: "start" });
-    else window.scrollTo(0, 0);
-    requestAnimationFrame(() => {
+    pinCreatedHostLinkCard(document);
+    const INTERACTION_EVENTS = [
+      "pointerdown",
+      "wheel",
+      "touchstart",
+      "keydown",
+    ] as const;
+    let timer: number | undefined;
+    let tornDown = false;
+    const teardown = () => {
+      if (tornDown) return;
+      tornDown = true;
+      if (timer !== undefined) window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll, true);
+      for (const ev of INTERACTION_EVENTS) {
+        window.removeEventListener(ev, teardown);
+      }
       document.documentElement.style.scrollBehavior = "";
-    });
+    };
+    const onScroll = () => {
+      if (!tornDown) pinCreatedHostLinkCard(document);
+    };
+    // User interaction ends the watchdog BEFORE the scroll it
+    // causes: pointerdown / wheel / touchstart / keydown all fire
+    // before the scroll they produce, so the host's own scroll is
+    // never yanked back. The tail has no preceding interaction.
+    for (const ev of INTERACTION_EVENTS) {
+      window.addEventListener(ev, teardown, { passive: true });
+    }
+    window.addEventListener("scroll", onScroll, true);
+    timer = window.setTimeout(() => {
+      pinCreatedHostLinkCard(document);
+      teardown();
+    }, 1000);
+    return teardown;
   }, [created]);
 
   // Handover navigation — the created panel calls these; the router

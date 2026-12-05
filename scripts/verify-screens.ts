@@ -323,7 +323,13 @@ async function main() {
     // the host-link CARD itself must land near the top (y < 200).
     // Page-to-0 left it at y=250.5 and the smooth-scroll race
     // sometimes pushed it to y=-152.5, cut off above the viewport;
-    // both are failures now, not passes.
+    // both are failures now, not passes. v2.27: the card can still
+    // be moving ~200ms after it mounts (the click's smooth
+    // scroll-into-view tail — see useNewEventForm.ts), so measure
+    // the SETTLED position: y stable across two 100ms polls AND in
+    // range, within 5s. The bound is unchanged — a card that
+    // settles out of range still fails; this only waits out the
+    // transient, it never loosens the check.
     {
       const ctx = await newContext(browser, PHONE);
       const page = await ctx.newPage();
@@ -334,7 +340,22 @@ async function main() {
       await page.getByRole("button", { name: /^create event$/i }).click();
       const panel = page.locator('[data-testid="created-host-link"]');
       await panel.waitFor({ timeout: 10_000 });
-      const box = await panel.boundingBox();
+      let box = await panel.boundingBox();
+      let lastY = box?.y;
+      let stableMs = 0;
+      const settleStart = Date.now();
+      while (Date.now() - settleStart < 5_000) {
+        await page.waitForTimeout(100);
+        box = await panel.boundingBox();
+        if (!box) break;
+        if (lastY !== undefined && Math.abs(box.y - lastY) < 1) {
+          stableMs += 100;
+          if (stableMs >= 200 && box.y >= 0 && box.y < 200) break;
+        } else {
+          stableMs = 0;
+        }
+        lastY = box.y;
+      }
       const vh = page.viewportSize()!.height;
       if (!box || box.y < 0 || box.y >= 200) {
         failures.push(

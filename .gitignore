@@ -11,3 +11,6 @@ tsconfig.tsbuildinfo
 
 # Generated at build time by scripts/write-og-seal.ts (bytes live as text in src/lib/og-seal-b64.ts)
 public/og-seal.png
+
+# Generated at build time by scripts/write-favicon-ico.ts (bytes live as text in src/lib/favicon-ico-b64.ts)
+public/favicon.ico
