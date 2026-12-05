@@ -30,7 +30,7 @@
 
 export interface TableSpec {
   label: string;
-  kind: "round" | "long" | "row";
+  kind: TableKind;
   x: number;
   y: number;
   vip: boolean;
@@ -73,6 +73,59 @@ export interface TableSpec {
    */
   straight?: boolean;
 }
+
+/** The table shapes a hall can hold (v2.28). "round" and "long" are
+ * the original two; "square" (seats around all four sides) and
+ * "oval" (seats on an elliptical ring) were added when Shady pointed
+ * out two shapes is not flexibility. Every kind renders in BOTH the
+ * 2D SeatMap and the 3D view and is validated by checkLayout.
+ * A U-shape was considered and NOT shipped: at phone widths the seat
+ * dots (12px at a 256px map) cannot fit more than 2 seats on a U
+ * arm, so a grid-sized U holds 6 seats at most, and a room-sized U
+ * breaks the grid pitch and column rules — it needs a dedicated U
+ * layout engine, not a shape flag. */
+export type TableKind = "round" | "long" | "row" | "square" | "oval";
+
+/**
+ * Seats per table, by kind — the SAME limits the editor enforces
+ * (src/components/CustomVenueEditor.tsx) and the generator/vision
+ * paths must respect: a generated layout that breaks these is
+ * refused by validateCustomLayout, never stored. Long tables step
+ * by 2 (seats run down both sides, so the sides must stay balanced);
+ * the rest step by 1. Square caps at 8: three seats on one side
+ * would put 12px dots 12.8px apart on a phone map (the dot-gap rule
+ * in tests/layout.test.ts needs >1px of gap).
+ *
+ * v2.28 NOTE — why long tables start at 8, not 10: the editor used
+ * to say 10, and the first draft of this round kept 10. But four
+ * rows of 10-seat long tables do not fit the 100×128 plan at ANY
+ * width — four 21%-tall footprints are 96% of the room before any
+ * gap, against 85.5% between the stage and the entrance — so
+ * Shady's photo hall (eight long tables, ~8 chairs each, 2 columns
+ * × 4 rows) could not be drawn at all. Shortening the tables to
+ * make 10 fit breaks the tap-target rule instead (a 10-seat table
+ * short enough to fit four rows spaces its seats 11.5px apart at
+ * phone width, inside the 12px tap-target half-width). Eight is
+ * the smallest real banquet table — the photo proves it — and four
+ * 8-seat rows fit with a 1.7% gap and every tap rule green. The
+ * 4-seat table from the photo bug is still refused (clamped to 8
+ * with a warning). If the 10-seat floor is ever wanted back, the
+ * plan itself has to change first.
+ */
+export const TABLE_SEAT_LIMITS: Record<
+  Exclude<TableKind, "row">,
+  { min: number; max: number; step: number }
+> = {
+  round: { min: 6, max: 12, step: 1 },
+  long: { min: 8, max: 20, step: 2 },
+  square: { min: 4, max: 8, step: 1 },
+  // Oval caps at 10, not 12: 11+ seats squeeze the ellipse ends so
+  // the smallest chord falls below the 1px dot-gap at phone widths
+  // (11 seats: 0.54px at 256px; 12: -0.28px — the dots touch).
+  oval: { min: 6, max: 10, step: 1 },
+};
+/** Rows (the retired theatre shape, still rendered for old halls). */
+export const ROW_SEAT_LIMITS = { min: 4, max: 20, step: 1 };
 
 /** The hall shape a NEW event can pick (v2.23: round tables only —
  * the cinema-rows shape was retired from the options). */
@@ -222,6 +275,79 @@ export const LONG_TABLE_OVERHANG = 0.1; // seats sit 10% of box width outside th
  * width is 5.08% of height). */
 export const LONG_TABLE_SHORT_H_PCT = LONG_TABLE_W_PCT * HALL_ASPECT;
 
+/** Square table box — the same box as a round table (15% × 11.7%),
+ * so a square drops into the round grid with no pitch or column
+ * change: same footprint, same seat-dot spacing, same gate. */
+export const SQUARE_TABLE_W_PCT = 15;
+export const SQUARE_TABLE_H_PCT = SQUARE_TABLE_W_PCT / 1.28;
+/** Oval table box — wider than a round table (20% × 11.7%), same
+ * height, so the row pitch is unchanged but the footprint is wider:
+ * an oval hall caps at 3 columns (see columnsFor in custom-venue). */
+export const OVAL_TABLE_W_PCT = 20;
+export const OVAL_TABLE_H_PCT = SQUARE_TABLE_H_PCT;
+/** How far a square/oval seat sits outside the table edge, % of the
+ * box side it hangs off — the same 10% overhang long tables use. */
+export const SQUARE_SEAT_OVERHANG_PCT = 10;
+
+/**
+ * Position of one seat on a SQUARE table, in % of the table's box
+ * (0–100, with the 10% overhang outside it). Seats split as evenly
+ * as possible across the four sides — top, right, bottom, left —
+ * so 8 seats is 2 per side, 5 is 2/1/1/1. Shared by the 2D SeatMap
+ * and the 3D view, so the two can never disagree about where a seat
+ * is. The side order is fixed (top first), so seat 1 is always the
+ * top side's first seat.
+ */
+export function squareSeatPos(
+  seatIndex: number,
+  seatCount: number,
+): { px: number; py: number } {
+  const base = Math.floor(seatCount / 4);
+  const rem = seatCount % 4;
+  const counts = [0, 1, 2, 3].map((s) => base + (s < rem ? 1 : 0));
+  let idx = seatIndex;
+  for (let side = 0; side < 4; side++) {
+    if (idx < counts[side]) {
+      const c = counts[side];
+      const f = ((idx + 0.5) / c) * 100;
+      const o = SQUARE_SEAT_OVERHANG_PCT;
+      if (side === 0) return { px: f, py: -o };
+      if (side === 1) return { px: 100 + o, py: f };
+      if (side === 2) return { px: f, py: 100 + o };
+      return { px: -o, py: f };
+    }
+    idx -= counts[side];
+  }
+  return { px: 50, py: -SQUARE_SEAT_OVERHANG_PCT };
+}
+
+/** Distance between adjacent seat centres on one side of a square
+ * table, in px — the dot-gap rule's input (see tests/layout.test.ts).
+ * The tightest side holds ceil(seats/4) seats across the box width. */
+export function squareSeatSpacingPx(mapWidthPx: number, seatCount = 8): number {
+  const perSide = Math.ceil(seatCount / 4);
+  return (SQUARE_TABLE_W_PCT / perSide / 100) * mapWidthPx;
+}
+
+/** Smallest distance between adjacent seat centres on an oval table,
+ * in px — the ellipse squeezes seats together near the ends of its
+ * long axis, so the minimum chord (not the average) is the rule's
+ * input. Same angles the SeatMap draws, computed, not assumed. */
+export function ovalSeatSpacingPx(mapWidthPx: number, seatCount = 12): number {
+  const mapHeightPx = mapWidthPx / HALL_ASPECT;
+  const rx = (SEAT_ORBIT / 2) * (OVAL_TABLE_W_PCT / 100) * mapWidthPx;
+  const ry = (SEAT_ORBIT / 2) * (OVAL_TABLE_H_PCT / 100) * mapHeightPx;
+  let min = Infinity;
+  for (let i = 0; i < seatCount; i++) {
+    const a0 = (i / seatCount) * Math.PI * 2 - Math.PI / 2;
+    const a1 = ((i + 1) / seatCount) * Math.PI * 2 - Math.PI / 2;
+    const dx = rx * (Math.cos(a1) - Math.cos(a0));
+    const dy = ry * (Math.sin(a1) - Math.sin(a0));
+    min = Math.min(min, Math.hypot(dx, dy));
+  }
+  return min;
+}
+
 /**
  * Seat dots shrink on narrow maps. Ten dots on a 15%-wide table need
  * ~20px of spacing at 18px dots, so below ~376px of map width the dots
@@ -327,6 +453,36 @@ export function tableFootprint(
     const s = t.scale && t.scale > 0 && t.scale <= 1 ? t.scale : 1;
     const ex = (SEAT_ORBIT / 2) * ROUND_TABLE_W_PCT * s + dotR;
     const ey = (SEAT_ORBIT / 2) * ROUND_TABLE_H_PCT * s + dotRy;
+    return { label: t.label, x0: t.x - ex, x1: t.x + ex, y0: t.y - ey, y1: t.y + ey };
+  }
+  if (t.kind === "square") {
+    // v2.28: seats sit just outside the four edges (10% overhang),
+    // so the footprint is the box + overhang + dot radius — a hair
+    // wider than a round table's, which is why a square drops into
+    // the round grid unchanged.
+    const dotPx = seatDotPx(mapWidthPx);
+    const dotR = (dotPx / 2 / mapWidthPx) * 100;
+    const dotRy = (dotPx / 2 / mapHeightPx) * 100;
+    const s = t.scale && t.scale > 0 && t.scale <= 1 ? t.scale : 1;
+    const ex =
+      (SQUARE_TABLE_W_PCT / 2) * s +
+      (SQUARE_SEAT_OVERHANG_PCT / 100) * SQUARE_TABLE_W_PCT * s +
+      dotR;
+    const ey =
+      (SQUARE_TABLE_H_PCT / 2) * s +
+      (SQUARE_SEAT_OVERHANG_PCT / 100) * SQUARE_TABLE_H_PCT * s +
+      dotRy;
+    return { label: t.label, x0: t.x - ex, x1: t.x + ex, y0: t.y - ey, y1: t.y + ey };
+  }
+  if (t.kind === "oval") {
+    // v2.28: seats ride the same 1.15 orbit as a round table, on an
+    // ellipse — the footprint is the orbit's bounding box + dots.
+    const dotPx = seatDotPx(mapWidthPx);
+    const dotR = (dotPx / 2 / mapWidthPx) * 100;
+    const dotRy = (dotPx / 2 / mapHeightPx) * 100;
+    const s = t.scale && t.scale > 0 && t.scale <= 1 ? t.scale : 1;
+    const ex = (SEAT_ORBIT / 2) * OVAL_TABLE_W_PCT * s + dotR;
+    const ey = (SEAT_ORBIT / 2) * OVAL_TABLE_H_PCT * s + dotRy;
     return { label: t.label, x0: t.x - ex, x1: t.x + ex, y0: t.y - ey, y1: t.y + ey };
   }
   // Vertical long table: seats run down both long (vertical) sides.

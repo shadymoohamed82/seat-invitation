@@ -21,6 +21,12 @@
  *   hierarchy (see the patch below). The 2D map stays the default and
  *   the fallback — this component only ever loads when the guest asks
  *   for it (next/dynamic ssr:false in Hall3DView).
+ * - v2.28 detail: chair backs on every seat, gold centrepieces on
+ *   every table, a screen + podium + curtains on the stage, double
+ *   doors + a carpet runner at the entrance, and a hemisphere light
+ *   for depth. All of it is decoration that never raycasts — taps
+ *   still reach the seat or table behind it. No new imports: the
+ *   lazy chunk stays the same shape it was.
  *
  * Seat colours are the locked ones (gold = available, deep burgundy =
  * booked, gold crown = VIP) — the same theme object the 2D map uses.
@@ -248,12 +254,15 @@ function Scene({
       ),
     [tables],
   );
-  const roundTables = useMemo(
-    () => tables.filter((t) => t.kind === "round"),
+  const cylinderTables = useMemo(
+    // v2.28: ovals join the round instanced mesh — an oval IS a
+    // cylinder scaled non-uniformly (tableWorldSize gives it the
+    // wider w), so no second mesh is needed.
+    () => tables.filter((t) => t.kind === "round" || t.kind === "oval"),
     [tables],
   );
   const otherTables = useMemo(
-    () => tables.filter((t) => t.kind !== "round"),
+    () => tables.filter((t) => t.kind !== "round" && t.kind !== "oval"),
     [tables],
   );
   const isRowHall = tables.some((t) => t.kind === "row");
@@ -274,6 +283,10 @@ function Scene({
 
   // Geometries, built once and BVH-accelerated where they are raycast
   // as plain meshes (tables, floor, stage). Seats keep native raycast.
+  // v2.28: chair backs (one thin box per seat) and centrepieces (one
+  // gold cylinder per round/square/oval table, two per long table)
+  // are pure decoration — they never raycast (raycast={() => null}
+  // below), so a tap always reaches the seat or table behind them.
   const geometries = useMemo(() => {
     const table = new THREE.CylinderGeometry(1, 1, 1, 28);
     buildBVH(table);
@@ -283,7 +296,9 @@ function Scene({
     buildBVH(floor);
     const seat = new THREE.CylinderGeometry(0.17, 0.2, SEAT_HEIGHT, 12);
     const crown = new THREE.ConeGeometry(0.24, 0.5, 4);
-    return { table, box, floor, seat, crown };
+    const chairBack = new THREE.BoxGeometry(0.34, 0.45, 0.06);
+    const centrepiece = new THREE.CylinderGeometry(0.09, 0.11, 0.28, 12);
+    return { table, box, floor, seat, crown, chairBack, centrepiece };
   }, []);
   useEffect(
     () => () => {
@@ -292,6 +307,8 @@ function Scene({
       geometries.floor.dispose();
       geometries.seat.dispose();
       geometries.crown.dispose();
+      geometries.chairBack.dispose();
+      geometries.centrepiece.dispose();
     },
     [geometries],
   );
@@ -306,7 +323,7 @@ function Scene({
     const s = new THREE.Vector3();
     const p = new THREE.Vector3();
     const c = new THREE.Color();
-    roundTables.forEach((t, i) => {
+    cylinderTables.forEach((t, i) => {
       const size = tableWorldSize(t);
       const w = planToWorld(t.x, t.y);
       p.set(w.x, 0.28, w.z);
@@ -318,7 +335,87 @@ function Scene({
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     invalidate();
-  }, [roundTables, theme, invalidate]);
+  }, [cylinderTables, theme, invalidate]);
+
+  // Chair backs — one thin box per seat, just outside the seat away
+  // from its table, turned to face the table (yaw from the table
+  // centre). The top (0.645) stays below the seat top (0.7), so a
+  // back never covers the tappable point, and the mesh never
+  // raycasts — taps pass through to the seat behind it.
+  const tableCentres = useMemo(() => {
+    const map = new Map<string, { x: number; z: number }>();
+    for (const t of tables) map.set(t.label, planToWorld(t.x, t.y));
+    return map;
+  }, [tables]);
+  const backsRef = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = backsRef.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const p = new THREE.Vector3();
+    const s = new THREE.Vector3(1, 1, 1);
+    const e = new THREE.Euler();
+    const q = new THREE.Quaternion();
+    flatSeats.forEach((fs, i) => {
+      const centre = tableCentres.get(fs.tableLabel) ?? { x: fs.x, z: fs.z };
+      const dx = fs.x - centre.x;
+      const dz = fs.z - centre.z;
+      const len = Math.hypot(dx, dz) || 1;
+      const nx = dx / len;
+      const nz = dz / len;
+      // 0.17 out from the seat centre: the back stands behind the
+      // chair, not under it.
+      p.set(fs.x + nx * 0.17, 0.42, fs.z + nz * 0.17);
+      e.set(0, Math.atan2(nx, nz), 0);
+      q.setFromEuler(e);
+      m.compose(p, q, s);
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    invalidate();
+  }, [flatSeats, tableCentres, invalidate]);
+
+  // Centrepieces — a gold cylinder on every dressed table: one at
+  // the centre of a round/square/oval table, two along a long table
+  // (a third of the length in from each end). Rows are bands, not
+  // tables, so they get none.
+  const centrepieces = useMemo(() => {
+    const out: Array<{ x: number; y: number; z: number }> = [];
+    for (const t of tables) {
+      if (t.kind === "row") continue;
+      const size = tableWorldSize(t);
+      const w = planToWorld(t.x, t.y);
+      const topY = t.kind === "round" || t.kind === "oval" ? 0.56 : 0.46;
+      if (t.kind === "long") {
+        if (t.orient === "h") {
+          out.push({ x: w.x - size.w / 4, y: topY + 0.14, z: w.z });
+          out.push({ x: w.x + size.w / 4, y: topY + 0.14, z: w.z });
+        } else {
+          out.push({ x: w.x, y: topY + 0.14, z: w.z - size.d / 4 });
+          out.push({ x: w.x, y: topY + 0.14, z: w.z + size.d / 4 });
+        }
+      } else {
+        out.push({ x: w.x, y: topY + 0.14, z: w.z });
+      }
+    }
+    return out;
+  }, [tables]);
+  const centrepieceRef = useRef<THREE.InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = centrepieceRef.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const s = new THREE.Vector3(1, 1, 1);
+    const p = new THREE.Vector3();
+    centrepieces.forEach((cp, i) => {
+      p.set(cp.x, cp.y, cp.z);
+      m.compose(p, q, s);
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    invalidate();
+  }, [centrepieces, invalidate]);
 
   // Seats: one instanced mesh, colour by status, my seats slightly bigger.
   const seatsRef = useRef<THREE.InstancedMesh>(null);
@@ -387,6 +484,10 @@ function Scene({
       <color attach="background" args={[theme.bg]} />
       <ambientLight intensity={1.15} />
       <directionalLight position={[6, 12, 5]} intensity={1.6} />
+      {/* v2.28: soft top light — the directional alone left the far
+          side of the room flat. Sky = the venue's own cream, ground
+          a warm dark, so the room reads deep instead of washed. */}
+      <hemisphereLight args={[theme.bg, "#241c12", 0.4]} />
 
       {/* Floor slab — tap it to zoom back out to the whole hall. */}
       <mesh
@@ -419,6 +520,54 @@ function Scene({
         <meshStandardMaterial color={theme.gold} roughness={0.5} />
       </mesh>
 
+      {/* v2.28 stage dressing: a projection screen standing on the
+          stage (gold frame, dark face — the photo hall's big screen),
+          a podium to the left of it, and burgundy curtains framing
+          the stage. Decoration only — a tap here does nothing. */}
+      <mesh
+        geometry={geometries.box}
+        position={[stage.x, 1.45, stage.z - stageD / 2 - 0.06]}
+        scale={[stageW * 0.7, 1.7, 0.05]}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <meshStandardMaterial color={theme.gold} roughness={0.5} />
+      </mesh>
+      <mesh
+        geometry={geometries.box}
+        position={[stage.x, 1.42, stage.z - stageD / 2 - 0.02]}
+        scale={[stageW * 0.7 - 0.12, 1.6, 0.05]}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <meshStandardMaterial color={theme.ink} roughness={0.6} />
+      </mesh>
+      <mesh
+        geometry={geometries.box}
+        position={[stage.x - stageW / 2 - 0.55, 0.45, stage.z + 0.2]}
+        scale={[0.5, 0.9, 0.5]}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <meshStandardMaterial color={theme.ink} roughness={0.8} />
+      </mesh>
+      <mesh
+        geometry={geometries.box}
+        position={[stage.x - stageW / 2 - 0.55, 0.92, stage.z + 0.2]}
+        scale={[0.56, 0.05, 0.56]}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <meshStandardMaterial color={theme.gold} roughness={0.5} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`curtain-${side}`}
+          geometry={geometries.box}
+          position={[stage.x + side * (stageW / 2 + 0.28), 0.9, stage.z - 0.1]}
+          scale={[0.5, 1.8, 0.3]}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <meshStandardMaterial color={theme.burgundy} roughness={0.95} />
+        </mesh>
+      ))}
+
       {/* Dance floor — wooden centre, only when no table covers it. */}
       {showDanceFloor && (
         <mesh
@@ -441,16 +590,53 @@ function Scene({
         <meshStandardMaterial color={theme.gold} roughness={0.6} />
       </mesh>
 
+      {/* v2.28 entrance: double doors at the near end with a gold
+          lintel, and a burgundy carpet runner from the doors to the
+          dance floor — the room now has a way in, not just a strip. */}
+      {[-1, 1].map((side) => (
+        <mesh
+          key={`door-${side}`}
+          geometry={geometries.box}
+          position={[entrance.x + side * (entranceW / 4), 0.8, entrance.z + 0.35]}
+          scale={[entranceW / 2 - 0.12, 1.6, 0.15]}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <meshStandardMaterial color={theme.ink} roughness={0.8} />
+        </mesh>
+      ))}
+      <mesh
+        geometry={geometries.box}
+        position={[entrance.x, 1.68, entrance.z + 0.35]}
+        scale={[entranceW, 0.15, 0.2]}
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <meshStandardMaterial color={theme.gold} roughness={0.5} />
+      </mesh>
+      {showDanceFloor && (
+        <mesh
+          geometry={geometries.box}
+          position={[
+            entrance.x,
+            0.02,
+            (entrance.z + (dance.z + danceD / 2)) / 2,
+          ]}
+          scale={[1.2, 0.04, entrance.z - (dance.z + danceD / 2)]}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <meshStandardMaterial color={theme.burgundy} roughness={0.95} />
+        </mesh>
+      )}
+
       {/* Round tables — one instanced mesh. Tap a table to zoom to it. */}
       <instancedMesh
-        key={`round-${roundTables.length}`}
+        key={`round-${cylinderTables.length}`}
         ref={roundRef}
-        args={[undefined, undefined, Math.max(1, roundTables.length)]}
+        args={[undefined, undefined, Math.max(1, cylinderTables.length)]}
         geometry={geometries.table}
         onPointerDown={(e) => {
           e.stopPropagation();
           if (e.instanceId == null) return;
-          const t = roundTables[e.instanceId];
+          const t = cylinderTables[e.instanceId];
           if (t) onFocusTable(focusedTableLabel === t.label ? null : t.label);
         }}
       >
@@ -511,6 +697,31 @@ function Scene({
         onPointerDown={tapSeat}
       >
         <meshStandardMaterial color="#ffffff" roughness={0.7} />
+      </instancedMesh>
+
+      {/* v2.28: chair backs — one thin box per seat, turned to face
+          its table. Decoration only (no raycast): a tap passes
+          through to the seat behind it. */}
+      <instancedMesh
+        key={`backs-${flatSeats.length}`}
+        ref={backsRef}
+        args={[undefined, undefined, Math.max(1, flatSeats.length)]}
+        geometry={geometries.chairBack}
+        raycast={() => null}
+      >
+        <meshStandardMaterial color={theme.ink} roughness={0.9} />
+      </instancedMesh>
+
+      {/* v2.28: centrepieces — a gold cylinder on every dressed
+          table. Decoration only (no raycast). */}
+      <instancedMesh
+        key={`centrepieces-${centrepieces.length}`}
+        ref={centrepieceRef}
+        args={[undefined, undefined, Math.max(1, centrepieces.length)]}
+        geometry={geometries.centrepiece}
+        raycast={() => null}
+      >
+        <meshStandardMaterial color={theme.gold} roughness={0.4} />
       </instancedMesh>
 
       <CameraRig focus={focusedTableLabel} tables={tables} />

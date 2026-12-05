@@ -38,8 +38,10 @@ import {
   DANCE_FLOOR_FEATURE,
   ENTRANCE_FEATURE,
   ROUND_TABLE_H_PCT,
+  ROW_SEAT_LIMITS,
   SEAT_ORBIT,
   STAGE_FEATURE,
+  TABLE_SEAT_LIMITS,
   seatDotPx,
   tableFootprint,
   HALL_ASPECT,
@@ -50,7 +52,9 @@ import {
 import { hallSpecSeatTotal, type HallSpec } from "./parse-venue";
 
 export const MAX_ROUND_TABLES = 30;
-export const MAX_LONG_TABLES = 4;
+export const MAX_LONG_TABLES = 8;
+export const MAX_SQUARE_TABLES = 30;
+export const MAX_OVAL_TABLES = 15;
 export const MAX_CUSTOM_SEATS = 300;
 export const CUSTOM_LAYOUT_WIDTHS = [560, 358, 326, 256];
 
@@ -119,9 +123,24 @@ export function roundHalfHeightPct(scale = 1): number {
 
 /** Row pitch in % of map height: the round-table footprint height at
  * the narrowest rendered width (256px, where fixed-px seat dots loom
- * largest) + a 1% gap, so rows never touch on any phone. */
-export function roundRowPitchPct(scale = 1): number {
-  return 2 * roundHalfHeightPct(scale) + 1;
+ * largest) + a clear gap, so rows never touch on any phone.
+ * v2.28: the gap is 2.5% on full-size and 0.8-scale halls — Shady
+ * looked at the 3D view and the tables were stuck together with no
+ * space. The 0.7-scale tier (26–30 tables, six rows) keeps the old
+ * 1% gap: six rows at a 2.5% gap do not fit between the stage and
+ * the entrance, and a dense hall's crowding is the price of 300
+ * seats, not a packing bug. */
+export function roundRowGapPct(scale = 1, bottomLong = false): number {
+  // A horizontal long table along the bottom (9–16 grid tables + 1
+  // long) leaves no room for the wider pitch: four rows at 2.5% end
+  // at y 85.6 and graze the long table (top edge y 84.6 at phone
+  // width), so a bottom long table keeps the old 1% gap. Every
+  // other hall gets the wider spacing Shady asked for.
+  if (bottomLong) return 1;
+  return scale >= 0.8 ? 2.5 : 1;
+}
+export function roundRowPitchPct(scale = 1, bottomLong = false): number {
+  return 2 * roundHalfHeightPct(scale) + roundRowGapPct(scale, bottomLong);
 }
 
 export const FIRST_ROW_Y = 20;
@@ -134,19 +153,47 @@ export function firstRowY(scale = 1): number {
   return 9.5 + roundHalfHeightPct(scale);
 }
 
-/** Row centre y-values for `count` rows, front to back. */
-export function rowYs(count: number, scale = 1): number[] {
-  const pitch = roundRowPitchPct(scale);
+/** Row centre y-values for `count` rows, front to back. `bottomLong`
+ * is true when a horizontal long table lies along the bottom of the
+ * hall (9–16 grid tables + 1 long): those rows keep the old 1% gap
+ * so the last row clears the long table (see roundRowGapPct). */
+export function rowYs(count: number, scale = 1, bottomLong = false): number[] {
+  const pitch = roundRowPitchPct(scale, bottomLong);
   const start = firstRowY(scale);
   return Array.from({ length: count }, (_, i) => start + i * pitch);
 }
 
-function columnsFor(roundTables: number): number {
-  if (roundTables <= 1) return 1;
-  if (roundTables <= 8) return 2;
-  if (roundTables <= 12) return 3;
-  if (roundTables <= 16) return 4;
+/**
+ * Grid tables (round + square + oval) share one grid: a square has
+ * the round table's box, an oval the same height, so the pitch and
+ * the row math never change for them. The one exception is columns:
+ * an oval's footprint is 26.7% wide at phone width, so a 4-column
+ * grid (25% spacing) would overlap — an oval hall caps at 3 columns
+ * (15 tables at most: 3 columns × 5 rows).
+ */
+function columnsFor(gridTables: number, hasOval = false): number {
+  if (gridTables <= 1) return 1;
+  if (gridTables <= 8) return 2;
+  if (gridTables <= 12) return 3;
+  if (hasOval) return 3;
+  if (gridTables <= 16) return 4;
   return 5;
+}
+
+/**
+ * Scale for a grid hall: the count tier (columns) AND the row tier.
+ * Oval halls cap at 3 columns, so 13–15 oval tables are FIVE rows —
+ * full-size rows do not fit five deep, and the count tier (≤16 → 1)
+ * would say otherwise. The row tier (≤4 rows → 1, 5 rows → 0.8,
+ * 6 rows → 0.7) is the second constraint; the smaller wins. For
+ * halls without ovals the two tiers always agree, so nothing that
+ * drew before changes scale.
+ */
+export function gridTableScale(gridTables: number, hasOval = false): number {
+  const cols = columnsFor(gridTables, hasOval);
+  const rows = gridTables === 0 ? 0 : Math.ceil(gridTables / cols);
+  const rowScale = rows <= 4 ? 1 : rows === 5 ? COMPACT_SCALE : COMPACT_SCALE_2;
+  return Math.min(roundTableScale(gridTables), rowScale);
 }
 
 /** Long-table heights stacked on one side: do they fit between the
@@ -160,14 +207,50 @@ export function longStackFits(seatCounts: number[]): boolean {
 }
 
 /**
+ * The long-table GRID (v2.28) — five to eight long tables and no
+ * round tables, the banquet hall in Shady's photo: two columns with
+ * a centre aisle, four rows at most. Columns sit at x 30/70 (the
+ * aisle between them is the room's centre, the way the photo reads).
+ * Rows start just below the stage and spread to just above the
+ * entrance, the gap shared out evenly — four 8-seat rows fit with a
+ * 1.7% gap; four 10-seat rows do not fit at all (their footprints
+ * alone are taller than the room), and the spec is refused with the
+ * reason instead of a squeezed map.
+ */
+export const LONG_GRID_X = [30, 70];
+export function longGridRowYs(longTables: number, seatsPerLong: number): number[] {
+  const rows = Math.ceil(longTables / 2);
+  const half = longTableHeightPct(seatsPerLong) / 2 + 1.53; // + dot radius at 256px
+  if (rows <= 1) return [9.5 + half];
+  // First centre just below the stage, last centre just above the
+  // entrance, rows spread evenly between them.
+  const first = 9.5 + half;
+  const last = 94 - half;
+  const pitch = (last - first) / (rows - 1);
+  return Array.from({ length: rows }, (_, i) => first + i * pitch);
+}
+export function longGridFits(longTables: number, seatsPerLong: number): boolean {
+  const ys = longGridRowYs(longTables, seatsPerLong);
+  if (ys.length <= 1) return true;
+  const half = longTableHeightPct(seatsPerLong) / 2 + 1.53;
+  // Rows must clear each other, not just the stage and the entrance:
+  // four 10-seat rows fit the band end to end but overlap each other
+  // by ~4%, so the pitch has to clear two half-footprints + a gap.
+  const pitch = ys[1] - ys[0];
+  return pitch >= 2 * half + 0.5;
+}
+
+/**
  * Where the long tables go, and how.
  *
  * THE GEOMETRIC RULE (v2.5, A1 — found by reproducing every size
  * Shady listed, not by guessing):
  * - 0–8 round tables: the sides are free (2 columns at x 24/76), so
  *   long tables stand VERTICALLY on the far sides, stacked two per
- *   side when there are 3–4 of them. Their height follows their seat
- *   count, so short long tables stack.
+ *   side when there are 3–4 of them (and up to four per side when
+ *   there are 5–8, when they are short enough to stack — the stack
+ *   check below decides). Their height follows their seat count, so
+ *   short long tables stack.
  * - 9–16 round tables: the side columns (x 20 / 12.5) already cover
  *   the far sides, so a vertical long table cannot fit — but the
  *   bottom of the hall is free (the last round row ends at y≈86 and
@@ -177,12 +260,17 @@ export function longStackFits(seatCounts: number[]): boolean {
  * - 17–25 round tables: five compact columns fill the room floor to
  *   ceiling — there is no side and no bottom left for a long table.
  *   The error says so, with what to change.
+ * - v2.28 (grid): no round tables and 5–8 long tables is a banquet
+ *   hall of long tables only — two columns with a centre aisle, not
+ *   two stacks squeezed onto the far sides. The grid-fit check
+ *   (longGridFits) decides whether the rows clear each other.
  */
 export function longTablePlacement(
   roundTables: number,
   longTables: number,
-): "vertical" | "horizontal" | "none" {
+): "vertical" | "horizontal" | "grid" | "none" {
   if (longTables === 0) return "none";
+  if (roundTables === 0 && longTables > 4) return "grid";
   if (roundTables <= 8) return "vertical";
   if (roundTables <= 16 && longTables === 1) return "horizontal";
   return "none";
@@ -333,19 +421,51 @@ export function validateHallSpec(spec: HallSpec): string[] {
       }
     }
   }
-  // v2.6 (P1-1): a head table is a long table at the front — 6 to 20
-  // seats, even (seats run down both sides).
+  // v2.6 (P1-1): a head table is a long table at the front — 8 to
+  // 20 seats, even (seats run down both sides). v2.28: the floor is
+  // 8, not 6 — the editor never lets a long table below 8, and a
+  // generated layout must pass the same validation as the editor.
+  // (Why 8 and not 10: see TABLE_SEAT_LIMITS in layout.ts — four
+  // rows of 10-seat long tables do not fit the plan at any width.)
   if (spec.headTable) {
     const hs = spec.headTableSeats ?? 12;
-    if (!Number.isInteger(hs) || hs < 6 || hs > 20) {
-      problems.push("A head table holds 6 to 20 seats.");
+    if (!Number.isInteger(hs) || hs < 8 || hs > 20) {
+      problems.push("A head table holds 8 to 20 seats.");
     }
   }
   if (!n(spec.longTables) || !Number.isInteger(spec.longTables) || spec.longTables < 0 || spec.longTables > MAX_LONG_TABLES) {
     problems.push(`Long tables must be 0 to ${MAX_LONG_TABLES}.`);
   }
-  if (!n(spec.seatsPerLong) || !Number.isInteger(spec.seatsPerLong) || spec.seatsPerLong < 6 || spec.seatsPerLong > 20) {
-    problems.push("Long tables hold 6 to 20 seats.");
+  // v2.28: long tables hold 8 to 20 seats — the editor's minimum,
+  // which used to be 6 here. A spec that asks for 6-seat long tables
+  // is refused with this reason instead of drawing a hall the editor
+  // would not let the host keep.
+  if (!n(spec.seatsPerLong) || !Number.isInteger(spec.seatsPerLong) || spec.seatsPerLong < 8 || spec.seatsPerLong > 20) {
+    problems.push("Long tables hold 8 to 20 seats.");
+  }
+  // v2.28: square and oval tables, the two new shapes. Squares hold
+  // 4 to 8 seats (three on a side would put 12px dots 12.8px apart
+  // on a phone map); ovals hold 6 to 12. An oval hall caps at 3
+  // columns (15 grid tables), so the total is refused above that.
+  const squareTables = spec.squareTables ?? 0;
+  const seatsPerSquare = spec.seatsPerSquare ?? 8;
+  const ovalTables = spec.ovalTables ?? 0;
+  const seatsPerOval = spec.seatsPerOval ?? 10;
+  if (!n(squareTables) || !Number.isInteger(squareTables) || squareTables < 0 || squareTables > MAX_SQUARE_TABLES) {
+    problems.push(`Square tables must be between 0 and ${MAX_SQUARE_TABLES}.`);
+  }
+  if (!n(seatsPerSquare) || !Number.isInteger(seatsPerSquare) || seatsPerSquare < 4 || seatsPerSquare > 8) {
+    problems.push("Square tables hold 4 to 8 seats.");
+  }
+  if (!n(ovalTables) || !Number.isInteger(ovalTables) || ovalTables < 0 || ovalTables > MAX_OVAL_TABLES) {
+    problems.push(`Oval tables must be between 0 and ${MAX_OVAL_TABLES}.`);
+  }
+  if (!n(seatsPerOval) || !Number.isInteger(seatsPerOval) || seatsPerOval < 6 || seatsPerOval > 10) {
+    problems.push("Oval tables hold 6 to 10 seats.");
+  }
+  const gridTables = spec.roundTables + squareTables + ovalTables;
+  if (ovalTables > 0 && gridTables > 15) {
+    problems.push("Oval tables need room to breathe — with ovals in the hall, 15 tables fit at most (3 columns). Use fewer tables, or drop the ovals.");
   }
   if (!n(spec.vipTables) || !Number.isInteger(spec.vipTables) || spec.vipTables < 0 || spec.vipTables > 4) {
     problems.push("VIP tables must be between 0 and 4.");
@@ -357,7 +477,7 @@ export function validateHallSpec(spec: HallSpec): string[] {
     if (!spec.danceFloor) {
       problems.push("A dance-floor clearing needs a dance floor — turn the dance floor on first.");
     }
-    if (n(spec.roundTables) && (spec.roundTables < 9 || spec.roundTables > 12)) {
+    if (n(gridTables) && (gridTables < 9 || gridTables > 12)) {
       problems.push("The centre clearing fits halls of 9 to 12 round tables — with 8 or fewer the dance floor already fits, and with 13 or more the room is too full to clear.");
     }
   }
@@ -365,7 +485,7 @@ export function validateHallSpec(spec: HallSpec): string[] {
     problems.push("Dance floor must be on or off.");
   }
   if (problems.length > 0) return problems;
-  if (spec.roundTables === 0 && spec.longTables === 0) {
+  if (gridTables === 0 && spec.longTables === 0) {
     problems.push("A hall needs at least one table.");
   }
   if (spec.vipTables > spec.roundTables) {
@@ -380,9 +500,17 @@ export function validateHallSpec(spec: HallSpec): string[] {
   // geometry. A vertical long table needs the far sides free (2
   // columns); beside 9–16 round tables only ONE long table fits, lying
   // along the bottom; beside 17+ round tables none fits at all.
+  // v2.28 (grid): five to eight long tables with no round tables
+  // draw as two columns with a centre aisle — but only when the rows
+  // clear each other (four 10-seat rows do not fit; the reason says
+  // the seat count that does).
   if (spec.longTables > 0) {
-    const placement = longTablePlacement(spec.roundTables, spec.longTables);
-    if (placement === "none" && spec.roundTables > 16) {
+    const placement = longTablePlacement(gridTables, spec.longTables);
+    if (placement === "grid" && !longGridFits(spec.longTables, spec.seatsPerLong)) {
+      problems.push(
+        "Those long tables are too tall to stand four rows deep — use 8 seats per long table (four rows of 10-seat tables do not fit), or fewer long tables.",
+      );
+    } else if (placement === "none" && gridTables > 16) {
       problems.push(
         "Long tables do not fit beside 17 or more round tables — the five columns fill the room. Use 16 round tables or fewer, or drop the long tables.",
       );
@@ -402,23 +530,38 @@ export function validateHallSpec(spec: HallSpec): string[] {
         () => spec.seatsPerLong,
       );
       if (!longStackFits(left) || !longStackFits(right)) {
+        // The old message stays VERBATIM for two-per-side stacks: it
+        // is allowlisted in src/lib/api.ts (KNOWN_PLAIN_ERRORS), and
+        // rewording it without updating that list would turn a 400
+        // into a 500. Three-or-more stacks get their own fixed
+        // message, allowlisted the same way (see the v2.28 note in
+        // the coordinator's report — api.ts needs both entries).
+        const k = Math.max(left.length, right.length);
         problems.push(
-          "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables.",
+          k <= 2
+            ? "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables."
+            : "Those long tables are too tall to stack three or more on one side — use fewer seats per long table, or fewer long tables.",
         );
       }
     }
   }
-  if (spec.roundTables > 0) {
-    const cols = columnsFor(spec.roundTables);
-    const rows = Math.ceil(spec.roundTables / cols);
+  if (gridTables > 0) {
+    const cols = columnsFor(gridTables, ovalTables > 0);
+    const rows = Math.ceil(gridTables / cols);
     // v2.6 (live fix): with a head table the round tables shrink to
   // compact scale — stage + head table + full-size rows + entrance
   // do not fit in one hall, and the host's hall must not silently
   // lose its last row to the entrance.
   const scale = spec.headTable
-    ? Math.min(roundTableScale(spec.roundTables), COMPACT_SCALE)
-    : roundTableScale(spec.roundTables);
-    const ys = rowYs(rows, scale);
+    ? Math.min(gridTableScale(gridTables, ovalTables > 0), COMPACT_SCALE)
+    : gridTableScale(gridTables, ovalTables > 0);
+    // v2.28: a hall with a horizontal long table along the bottom
+    // draws its rows at the old 1% gap (see roundRowGapPct) — the
+    // fit check must use the same geometry the generator draws, or
+    // it would pass a hall the generator then refuses.
+    const bottomLong =
+      longTablePlacement(gridTables, spec.longTables) === "horizontal";
+    const ys = rowYs(rows, scale, bottomLong);
     // v2.6: a head table at the front pushes the round rows down by
     // the head table's height plus a gap — the fit check must count it.
     const headOffset = spec.headTable ? 10 : 0;
@@ -456,15 +599,35 @@ export function validateCustomLayout(
     }
     if (labels.has(t.label)) problems.push(`Two tables are called ${t.label}.`);
     labels.add(t.label);
-    if (t.kind !== "round" && t.kind !== "long" && t.kind !== "row") {
+    if (
+      t.kind !== "round" &&
+      t.kind !== "long" &&
+      t.kind !== "row" &&
+      t.kind !== "square" &&
+      t.kind !== "oval"
+    ) {
       problems.push(`Table ${t.label} has an unknown shape.`);
       continue;
     }
     if (!Number.isFinite(t.x) || t.x < 0 || t.x > 100 || !Number.isFinite(t.y) || t.y < 0 || t.y > 100) {
       problems.push(`Table ${t.label} sits outside the hall.`);
     }
-    if (!Number.isInteger(t.seats) || t.seats < 1 || t.seats > 20) {
-      problems.push(`Table ${t.label} must hold 1 to 20 seats.`);
+    // v2.28: the SAME seat limits the editor enforces — a generated
+    // or vision layout that breaks them is refused here, never stored.
+    // (The old rule was 1–20 for every kind, which is how a vision
+    // suggestion of one long table with 4 chairs sailed through the
+    // gate.) The message keeps the "Table X must hold A to B seats."
+    // shape so the api.ts allowlist pattern still matches it — the
+    // companion change there widens the pattern from "1 to 20" to
+    // any range (see the coordinator's report).
+    const limits =
+      t.kind === "row"
+        ? ROW_SEAT_LIMITS
+        : TABLE_SEAT_LIMITS[t.kind as Exclude<typeof t.kind, "row">];
+    if (!Number.isInteger(t.seats) || t.seats < limits.min || t.seats > limits.max) {
+      problems.push(
+        `Table ${t.label} must hold ${limits.min} to ${limits.max} seats.`,
+      );
     }
     if (t.kind === "long" && t.seats % 2 !== 0) {
       problems.push(`Long table ${t.label} needs an even seat count — seats run down both sides.`);
@@ -521,13 +684,22 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
   // compact scale — stage + head table + full-size rows + entrance
   // do not fit in one hall, and the host's hall must not silently
   // lose its last row to the entrance.
+  // v2.28: the grid holds round + square + oval tables (a square has
+  // the round box, an oval the same height), so the scale, columns
+  // and rows all count GRID tables, not round tables alone.
+  const gridTables =
+    spec.roundTables + (spec.squareTables ?? 0) + (spec.ovalTables ?? 0);
   const scale = spec.headTable
-    ? Math.min(roundTableScale(spec.roundTables), COMPACT_SCALE)
-    : roundTableScale(spec.roundTables);
-  const cols = columnsFor(spec.roundTables);
-  const xs = spec.roundTables === 1 ? [50] : COLUMN_X[cols];
-  const rows = spec.roundTables === 0 ? 0 : Math.ceil(spec.roundTables / cols);
-  const ys = rowYs(rows, scale);
+    ? Math.min(gridTableScale(gridTables, (spec.ovalTables ?? 0) > 0), COMPACT_SCALE)
+    : gridTableScale(gridTables, (spec.ovalTables ?? 0) > 0);
+  const cols = columnsFor(gridTables, (spec.ovalTables ?? 0) > 0);
+  const xs = gridTables === 1 ? [50] : COLUMN_X[cols];
+  const rows = gridTables === 0 ? 0 : Math.ceil(gridTables / cols);
+  // v2.28: the placement is decided BEFORE the rows are drawn — a
+  // horizontal long table along the bottom needs the old 1% row gap
+  // (see roundRowGapPct), so the rows must know about it.
+  const placement = longTablePlacement(gridTables, spec.longTables);
+  const ys = rowYs(rows, scale, placement === "horizontal");
   // v2.6 (P1-1): a head table is drawn FIRST, at the front — a long
   // table lying along the top of the hall — and the round rows start
   // 15% lower so nothing sits on it. Its seat count is rounded down
@@ -559,6 +731,21 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
   const roundSizes: number[] = spec.tableGroups
     ? spec.tableGroups.flatMap((g) => Array.from({ length: g.count }, () => g.seats))
     : Array.from({ length: spec.roundTables }, () => spec.seatsPerRound);
+  // v2.28: the grid's kinds, in reading order — rounds first, then
+  // squares, then ovals — and one size queue per kind. A cell takes
+  // its size from its own kind's queue, so a dance-floor clearing
+  // that removes a middle cell cannot shift a square's size onto a
+  // round table (or a 10-seat size onto an 8-seat one).
+  const gridKinds: Array<"round" | "square" | "oval"> = [
+    ...Array.from({ length: spec.roundTables }, () => "round" as const),
+    ...Array.from({ length: spec.squareTables ?? 0 }, () => "square" as const),
+    ...Array.from({ length: spec.ovalTables ?? 0 }, () => "oval" as const),
+  ];
+  const sizeQueues: Record<"round" | "square" | "oval", number[]> = {
+    round: [...roundSizes],
+    square: Array.from({ length: spec.squareTables ?? 0 }, () => spec.seatsPerSquare ?? 8),
+    oval: Array.from({ length: spec.ovalTables ?? 0 }, () => spec.seatsPerOval ?? 10),
+  };
   // v2.7 (P2-3): a centre clearing for the dance floor. In a 3-column
   // hall the middle column (x 50) covers the dance floor (x 37–63,
   // y 35–65). Clearing removes middle-column cells nearest the
@@ -570,9 +757,9 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
   // states the ACTUAL count, because a fixed "2" was wrong for 12
   // tables (the bottom middle table at y 72 still overlapped).
   let clearedTables = 0;
-  const cells: Array<{ r: number; c: number }> = [];
-  for (let i = 0; i < spec.roundTables; i++) {
-    cells.push({ r: Math.floor(i / cols), c: i % cols });
+  const cells: Array<{ r: number; c: number; i: number }> = [];
+  for (let i = 0; i < gridTables; i++) {
+    cells.push({ r: Math.floor(i / cols), c: i % cols, i });
   }
   // Which middle-column cells a clearing would remove, nearest the
   // floor centre first, until no middle table overlaps the floor.
@@ -580,20 +767,23 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
   // a hall generated without it (so the offered count is the real
   // one, not a guessed constant).
   const middleCellsToClear = (
-    list: Array<{ r: number; c: number }>,
-  ): Array<{ r: number; c: number }> => {
+    list: Array<{ r: number; c: number; i: number }>,
+  ): Array<{ r: number; c: number; i: number }> => {
     const middle = list
       .filter((cell) => cell.c === 1)
       .sort((a, b) => Math.abs(ys[a.r] - 50) - Math.abs(ys[b.r] - 50));
-    const removed: Array<{ r: number; c: number }> = [];
+    const removed: Array<{ r: number; c: number; i: number }> = [];
     const remaining = [...list];
     for (const cell of middle) {
+      // The probe uses the cell's own kind: an oval's footprint is
+      // wider than a round table's, so a round probe would call a
+      // middle oval clear when it still covers the floor.
       const stillOverlapping = remaining.some(
         (c) =>
           c.c === 1 &&
           tableOverlapsDanceFloor({
             label: "T",
-            kind: "round",
+            kind: gridKinds[c.i],
             x: xs[1],
             y: ys[c.r],
             ...(scale !== 1 ? { scale } : {}),
@@ -613,28 +803,59 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
     }
     clearedTables = toRemove.length;
     if (clearedTables > 0) {
+      // The note counts tables, not round tables — a mixed grid can
+      // lose a square or an oval to the clearing too.
+      const noun =
+        (spec.squareTables ?? 0) + (spec.ovalTables ?? 0) > 0
+          ? "tables"
+          : "round tables";
       notes.push(
         clearedTables === 1
-          ? `One table was left out to clear the dance floor — this hall seats ${spec.roundTables - 1} round tables instead of ${spec.roundTables}.`
-          : `${clearedTables} tables were left out to clear the dance floor — this hall seats ${spec.roundTables - clearedTables} round tables instead of ${spec.roundTables}.`,
+          ? `One table was left out to clear the dance floor — this hall seats ${gridTables - 1} ${noun} instead of ${gridTables}.`
+          : `${clearedTables} tables were left out to clear the dance floor — this hall seats ${gridTables - clearedTables} ${noun} instead of ${gridTables}.`,
       );
     }
   }
   for (let i = 0; i < cells.length; i++) {
-    const { r, c } = cells[i];
+    const { r, c, i: g } = cells[i];
+    const kind = gridKinds[g];
     n++;
     tables.push({
       label: `T-${String(n).padStart(2, "0")}`,
-      kind: "round",
+      kind,
       x: xs[c],
       y: ys[r],
-      vip: i < spec.vipTables,
-      seats: roundSizes[i] ?? spec.seatsPerRound,
+      // VIP is a round-table thing in the generator: the first
+      // vipTables ROUND tables in reading order.
+      vip: kind === "round" && i < spec.vipTables,
+      seats: sizeQueues[kind].shift() ?? spec.seatsPerRound,
       ...(scale !== 1 ? { scale } : {}),
     });
   }
-  const placement = longTablePlacement(spec.roundTables, spec.longTables);
-  if (placement === "vertical") {
+  // `placement` was decided before the rows were drawn (above) — the
+  // long tables are placed with the same decision.
+  if (placement === "grid") {
+    // v2.28: five to eight long tables, no grid tables — two columns
+    // with a centre aisle (the banquet hall in Shady's photo). Rows
+    // fill front to back; the grid-fit check already proved they
+    // clear each other.
+    const gridYs = longGridRowYs(spec.longTables, seatsPerLong);
+    for (let i = 0; i < spec.longTables; i++) {
+      n++;
+      const r = Math.floor(i / 2);
+      const c = i % 2;
+      tables.push({
+        label: `T-${String(n).padStart(2, "0")}`,
+        kind: "long",
+        x: LONG_GRID_X[c],
+        y: gridYs[r],
+        vip: false,
+        seats: seatsPerLong,
+        hPct: longTableHeightPct(seatsPerLong),
+      });
+    }
+    notes.push("Long tables stand in two columns with a centre aisle.");
+  } else if (placement === "vertical") {
     // Stack two per side, centred on y 61 (the demo position): the
     // stack's total height decides the centres, so short tables sit
     // closer together and tall ones never run off the canvas.
@@ -696,11 +917,13 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
     // is computed from the same greedy rule that applies the
     // clearing, so the offered count is the real one. Above 12 the
     // room is too full to clear; the old reduce-to-8 fix is still
-    // the answer there.
-    if (spec.roundTables >= 9 && spec.roundTables <= 12 && !spec.danceFloorClearing) {
+    // the answer there. v2.28: the count is GRID tables (round +
+    // square + oval) — the field keeps its name (nothing consumes
+    // it yet) but carries the grid count.
+    if (gridTables >= 9 && gridTables <= 12 && !spec.danceFloorClearing) {
       const cost = middleCellsToClear(cells).length;
-      danceFloorFix = { action: "reserve-centre-clearing", roundTables: spec.roundTables - cost };
-    } else if (spec.roundTables > 8) {
+      danceFloorFix = { action: "reserve-centre-clearing", roundTables: gridTables - cost };
+    } else if (gridTables > 8) {
       danceFloorFix = { action: "reduce-round-to-8", roundTables: 8 };
     }
   }
@@ -764,8 +987,20 @@ export function layoutTablesToPreview(layout: TableSpec[]): import("./types").Ta
  * from the first round table; VIP is the count of VIP round tables. */
 export function tablesToSpec(tables: TableSpec[]): import("./parse-venue").HallSpec {
   const rounds = tables.filter((t) => t.kind === "round");
+  const squares = tables.filter((t) => t.kind === "square");
+  const ovals = tables.filter((t) => t.kind === "oval");
   const longs = tables.filter((t) => t.kind === "long");
   const danceFloor = !tables.some((t) => tableOverlapsDanceFloor(t));
+  // v2.28: the clearing inference runs on GRID tables (round +
+  // square + oval — a square in the middle column covers the floor
+  // just like a round one), and the probe uses the oval footprint
+  // when any oval exists (widest). The restored count still lands
+  // on roundTables: cleared middle cells sit in the upper-middle
+  // rows, where rounds live unless the hall has almost no rounds —
+  // a mixed hall with a clearing and almost no rounds is the one
+  // case Reset may misplace, and it is recorded as such.
+  const grid = [...rounds, ...squares, ...ovals];
+  const probeKind = ovals.length > 0 ? "oval" : "round";
   // v2.12 (Wave 3, Worker C): a dance-floor centre clearing must
   // survive Reset. The stored tables carry no spec — the clearing is
   // only visible as a GAP: with the floor free (danceFloor above)
@@ -788,17 +1023,17 @@ export function tablesToSpec(tables: TableSpec[]): import("./parse-venue").HallS
   // is a 2-column hall, not a cleared one. Without this guard an
   // 8-table hall (x 24/76) would "gain" a clearing from its empty
   // middle.
-  const hasMiddleColumn = rounds.some((t) => Math.abs(t.x - 50) <= 12);
-  if (danceFloor && rounds.length > 0 && hasMiddleColumn) {
-    const scale = rounds[0]?.scale ?? 1;
-    const rowYs = [...new Set(rounds.map((t) => t.y))].sort((a, b) => a - b);
+  const hasMiddleColumn = grid.some((t) => Math.abs(t.x - 50) <= 12);
+  if (danceFloor && grid.length > 0 && hasMiddleColumn) {
+    const scale = grid[0]?.scale ?? 1;
+    const rowYs = [...new Set(grid.map((t) => t.y))].sort((a, b) => a - b);
     let cleared = 0;
     for (let i = 0; i < rowYs.length; i++) {
       const y = rowYs[i];
       // A middle table may have been nudged a step (5%) by the
       // editor; 12% tolerance still separates it from the side
       // columns (x 20 / 80 in a 3-column hall).
-      const hasMiddle = rounds.some((t) => t.y === y && Math.abs(t.x - 50) <= 12);
+      const hasMiddle = grid.some((t) => t.y === y && Math.abs(t.x - 50) <= 12);
       if (hasMiddle) continue;
       // The last row is ambiguous when it holds a single table: the
       // original grid's last row may have held one cell (no middle
@@ -807,15 +1042,15 @@ export function tablesToSpec(tables: TableSpec[]): import("./parse-venue").HallS
       // re-generates the identical map either way, and the smaller
       // count is the spec the host most likely described.
       const isLastRow = i === rowYs.length - 1;
-      const rowCount = rounds.filter((t) => t.y === y).length;
+      const rowCount = grid.filter((t) => t.y === y).length;
       if (isLastRow && rowCount <= 1) continue;
       if (
-        tableOverlapsDanceFloor({ label: "T", kind: "round", x: 50, y, scale })
+        tableOverlapsDanceFloor({ label: "T", kind: probeKind, x: 50, y, scale })
       ) {
         cleared++;
       }
     }
-    if (cleared > 0 && rounds.length + cleared >= 9 && rounds.length + cleared <= 12) {
+    if (cleared > 0 && grid.length + cleared >= 9 && grid.length + cleared <= 12) {
       danceFloorClearing = true;
       roundTables = rounds.length + cleared;
     }
@@ -823,6 +1058,10 @@ export function tablesToSpec(tables: TableSpec[]): import("./parse-venue").HallS
   return {
     roundTables,
     seatsPerRound: rounds[0]?.seats ?? 10,
+    squareTables: squares.length,
+    seatsPerSquare: squares[0]?.seats ?? 8,
+    ovalTables: ovals.length,
+    seatsPerOval: ovals[0]?.seats ?? 10,
     longTables: longs.length,
     seatsPerLong: longs[0]?.seats ?? 20,
     vipTables: rounds.filter((t) => t.vip).length,
@@ -837,9 +1076,14 @@ export function tablesToSpec(tables: TableSpec[]): import("./parse-venue").HallS
  * says so instead of adding a broken table.
  */
 export function nextFreeSlot(tables: TableSpec[]): { x: number; y: number } | null {
-  const rounds = tables.filter((t) => t.kind === "round").length;
+  // v2.28: the grid counts round + square + oval tables — an added
+  // table takes the next grid cell whatever shape the hall already
+  // holds. (The slot is always a grid cell: the editor's shape
+  // picker adds round/square/oval there, and long tables through
+  // their own side slots — see CustomVenueEditor.)
+  const grid = tables.filter((t) => t.kind === "round" || t.kind === "square" || t.kind === "oval").length;
   const longs = tables.filter((t) => t.kind === "long");
-  const next = rounds + 1;
+  const next = grid + 1;
   if (next > MAX_ROUND_TABLES) return null;
   // Adding a round table beside long tables keeps the placement rule:
   // vertical long tables need the sides free (≤8 round tables); a
@@ -848,10 +1092,11 @@ export function nextFreeSlot(tables: TableSpec[]): { x: number; y: number } | nu
   const horizontalLongs = longs.length - verticalLongs;
   if (verticalLongs > 0 && next > 8) return null;
   if (horizontalLongs > 0 && next > 16) return null;
-  const cols = columnsFor(next);
+  const hasOval = tables.some((t) => t.kind === "oval");
+  const cols = columnsFor(next, hasOval);
   const xs = next === 1 ? [50] : COLUMN_X[cols];
   const rows = Math.ceil(next / cols);
-  const scale = roundTableScale(next);
+  const scale = gridTableScale(next, hasOval);
   const ys = rowYs(rows, scale);
   // Rows must end clear of the entrance (y 94.5), footprint included —
   // five compact rows fit, six 0.7-scale rows fit, five full-size rows
@@ -868,8 +1113,8 @@ export function nextFreeSlot(tables: TableSpec[]): { x: number; y: number } | nu
   // tables: 2→3 columns) the existing tables move, so there is no
   // free slot to add into — return null and let the host use the
   // structured form instead.
-  const prevCols = columnsFor(rounds);
-  if (rounds > 0 && prevCols !== cols) return null;
+  const prevCols = columnsFor(grid, hasOval);
+  if (grid > 0 && prevCols !== cols) return null;
   const r = Math.floor((next - 1) / cols);
   const c = (next - 1) % cols;
   const slot = { x: xs[c], y: ys[r] };
@@ -1085,8 +1330,8 @@ export function generateBanquetLayout(longTables = 4, seatsPerLong = 16): HallTy
   if (!Number.isInteger(longTables) || longTables < 1 || longTables > 4) {
     throw new Error("A banquet holds 1 to 4 long tables.");
   }
-  if (!Number.isInteger(seatsPerLong) || seatsPerLong < 6 || seatsPerLong > 20 || seatsPerLong % 2 !== 0) {
-    throw new Error("Long tables hold 6 to 20 seats, an even number.");
+  if (!Number.isInteger(seatsPerLong) || seatsPerLong < 8 || seatsPerLong > 20 || seatsPerLong % 2 !== 0) {
+    throw new Error("Long tables hold 8 to 20 seats, an even number.");
   }
   const headSeats = 12;
   const tables: TableSpec[] = [

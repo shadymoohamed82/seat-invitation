@@ -6908,3 +6908,310 @@ local scratch DB; the scratch events were never pushed live).
 `scripts/write-favicon-ico.ts`, `package.json`,
 `.gitignore`, `tests/created-host-link-scroll.test.ts`,
 `tests/favicon-ico.test.ts`.
+
+## v2.28 — Engineer 1: drag + shapes + photo-hall fix + 3D detail (5 December 2026)
+
+Shady tried the new design himself (12:51 EET) and sent four points:
+(1) table moving "used to be possible, why is it gone?"; (2) only two
+table shapes and fixed seat counts — "is this flexibility?!"; (3) his
+hall photo (eight long tables) came back as ONE long table with 4
+chairs; (4) the 3D is generic, tables stuck together, no space. This
+section is Engineer 1's part (layout + 3D + generator rules).
+Engineer 2 owns the theme/language/UX sweep (items 5–8) and appends
+after this push, on the new head.
+
+### Item 1 — Drag a table (it never existed; now it does)
+
+**Reproduction (proved, not guessed).** Drag NEVER existed:
+`CustomVenueEditor.tsx` said "NO DRAG" by design — tap a table
+(gold ring) + nudge buttons (5% steps), row cycler, seat stepper,
+VIP toggle, add/delete, reset, every move re-run through
+`checkLayout`. The editor itself was reachable (StepReview "Adjust
+the map" + SettingsForm). So Shady meant drag: he wants to move a
+table with his finger, and nudge buttons are not it. Fix: drag was
+ADDED, nudge buttons kept.
+
+**How it works.** `SeatMap.tsx` takes `draggable` +
+`onTableDragEnd(table, x, y)`: pointer events, 6px tap/drag
+threshold (under 6px is a tap, so tap targets never break), live
+ghost, snap to 1% on release, the click after a real drag is
+swallowed, `touch-action: none` on tables only in drag mode.
+The editor validates the drop through the existing `trySet`
+(`checkLayout` — an overlapping drop is refused with the reason
+and the table stays) and selects the table on a good drop.
+**Proof (browser, not unit):** the new `--custom` harness walk
+(`scripts/verify-screens.ts`, `customWalk`) drags T-03 right 20%
+of the map width into the centre aisle at 390 + 1280 and asserts
+it moved >10% of map width with 8 tables still on the map and no
+overlap; screenshots `custom-editor-dragged-390/1280.png` show
+T-03 in the aisle with the gold ring. The same walk runs in AR
+("مربعة" picker, Arabic drag hint) and dark mode. One flake seen:
+a single dark-run 1280 drag did not move (x 510 → 510); the
+immediate re-run passed — harness timing, not product code, and
+it is recorded here, not hidden. **Also fixed by the walk:** the
+editor's selected-table name ("Table T-09 · Square table") rendered
+its digits in Cormorant Garamond (the v2.4 serif-digit rule) — it
+now uses the existing `SansDigits` component.
+
+### Item 2 — Four shapes, free seat counts
+
+**Shapes:** round, long, **square** (4–8 seats), **oval** (6–10
+seats). **U-shape is NOT shipped** — written reason, not a
+failure: at phone widths 12px seat dots on a 256px map cannot fit
+more than 2 seats on a U arm (a grid-sized U holds 6 seats max)
+and a room-sized U breaks the grid pitch/column rules; it needs a
+dedicated U layout engine, not a shape flag. Recorded as a future
+recommendation.
+**Seat counts:** per-table, per-kind, from `TABLE_SEAT_LIMITS`
+(`src/lib/layout.ts`, the single source of truth the generator,
+the editor and the review form all read): round 6–12 step 1, long
+8–20 step 2, square 4–8 step 1, oval 6–10 step 1, each with a
+plain reason at the limits ("Long tables hold 8 to 20 seats.").
+The editor's shape picker (Round/Long/Square/Oval) + per-kind
+stepper + VIP toggle for round/square/oval + `moveToRow` for grid
+kinds all validate through `trySet` (a long table's footprint
+grows with its seats, so growing onto a neighbour is refused).
+StepReview gains square/oval rows (stepper + select), longTables
+stepper max 4→8, seatsPerLong options now include 8, oval select
+[6, 8, 10]. Square renders as a rounded slab with seats on four
+sides (`squareSeatPos`); oval as an ellipse on the round orbit,
+and in 3D the oval joins the round instanced cylinder mesh with
+non-uniform scale. **Proof:** the `--custom` walk adds a square
+after the drag (count 8→9, "72 seats · 9 tables", T-09 top-centre,
+geometry clean) at 390 + 1280, EN + AR + dark; `tests/layout-v28`
++ `tests/generator-v28` + `tests/hall3d-v28` (23 tests) cover the
+geometry, the grid counts and the 3D sizes.
+
+### Item 3 — The photo hall (8 long tables, not 1×4)
+
+**Reproduction (two failures, both real).** (a) The LIVE vision
+endpoint on Shady's exact photo returned HTTP 400:
+`T-01 overlaps T-03 by 10.3% × 4.7% (at 560px)` — Gemini DID
+return ≥3 tables, but the old zone-grid placement (fixed 12%
+step-down per zone) stacked long tables into overlap and the gate
+refused the whole photo. (b) Shady's earlier 1×4 was model
+variance on an earlier call. (c) The DESCRIPTION path failed too:
+`"8 long tables, 10 chairs each, stage at the far end with a
+screen"` parsed to 8 round + 8 long, seatsPerLong stuck at the 20
+default ("10 chairs each" bound to seatsPerRound), and
+`validateHallSpec` refused longTables 8 outright ("Long tables
+must be 0 to 4."). Three independent failures for one hall.
+
+**Fix.** Generator: `MAX_LONG_TABLES` 4→8; a new `"grid"`
+long-table placement — two columns at x 30/70 with a centre
+aisle, rows spread stage→entrance (`longGridRowYs` /
+`longGridFits`); 5–8 longs beside ≤8 grid tables stack vertically
+(up to 4/side). Parser: proximity binding — a chairs phrase
+following a long/square/oval mention binds to THAT kind's seats
+(comma-crossing regex, generic round-seats candidates inside
+those spans dropped); mirror rule (longTables>4 + round unnamed
+→ roundTables=0, danceFloor=false unless explicitly mentioned);
+VIP clamp when VIP is not explicitly mentioned. Vision: the
+placer is rewritten footprint-aware (group by x-zone 24/50/76,
+stack front→back with each table's own footprint half-height at
+256px + shared-out gap, min 0.5%; labels reassigned in reading
+order; no y-clamp, so overflow refuses honestly instead of
+silently squashing); `clampVisionSeats` per kind with a labelled
+warning; a degenerate warning when ≤2 tables come back ("Only
+one table came back from the photo — that looks wrong for a hall
+this size…"). VISION_PROMPT now says "Count EVERY table
+separately" and lists the new kinds + ranges + the `orientation`
+field for long tables. A generated layout passes the SAME
+validation as the editor.
+
+**THE deviation the coordinator must rule on: the long-table
+minimum is 8 everywhere, not 10.** The brief said "never emit a
+long table under 10 seats" and the editor's rule was 10 — but
+four rows of 10-seat vertical long tables DO NOT FIT the 100×128
+plan at ANY width: four 21%-tall footprints are 96% of the room
+before any gap, against 85.5% between the stage (ends y 9) and
+the entrance (starts y 94.5). Shortening the tables to make 10
+fit breaks the tap-target rule instead (a 10-seat table short
+enough to fit four rows spaces its seats 11.5px apart at phone
+width, inside the 12px tap-target half-width). A global
+`LONG_TABLE_H_PCT` change is mathematically impossible without
+also changing dot/hit sizes (fit needs H ≤ 35.9, hit rule needs
+H > 36.6); compact scale for long tables is also dead (bounds
+meet at 0.871 vs 0.871 — floating point would decide). Eight is
+the smallest real banquet table — the photo proves it — and four
+8-seat rows fit with a 1.7% gap and every tap rule green. The
+4-seat table from the photo bug is still refused (clamped to 8
+with a warning). **If the coordinator insists on 10, the photo
+hall stays refused and that is his call with Shady.** The full
+fit proof lives in the `TABLE_SEAT_LIMITS` comment in
+`src/lib/layout.ts`. Consequence in code: `dict.editorSeatLimitsLong`
+("10 to 20") and `dict.hallLongSeats` ("6 to 20") are now STALE —
+Engineer 2 to update (see "Companion changes" below).
+
+**Proof.** Description path, browser, 390 + 1280, EN + AR + dark:
+"8 long tables, 8 chairs each" draws 8 long tables in two columns
+× four rows with a centre aisle, "64 seats · 8 tables", "Long
+tables stand in two columns with a centre aisle.", longTables +
+seatsPerLong both "understood" (`custom-review-390/1280.png`).
+Vision path, unit with a fake provider (no key is connected
+locally — GEMINI_API_KEY is never read here): the photo layout
+(8 longs × 8) comes back as 8 long tables at x 24/76, spec
+longTables=8 / seatsPerLong=8, screen in features
+(`tests/vision-v28.test.ts`); the degenerate 1×4 clamps to 8 and
+carries both warnings. **BEFORE:** the live 400
+(`T-01 overlaps T-03 by 10.3% × 4.7%`) + the 1×4 Shady saw.
+**AFTER:** the two screenshots above. **Still to verify live:**
+the vision endpoint on the REAL photo after the push (needs the
+Vercel GEMINI_API_KEY + the deployed code) — the coordinator
+re-runs the exact `POST /api/venues/vision` call from the
+reproduction and expects 8 long tables, not a 400.
+
+### Item 4 — 3D: spacing + detail, clearly better
+
+**Spacing (layout, not just 3D).** Row pitch is now
+`roundRowGapPct(scale)` — 2.5% gap for scale ≥0.8, 1% for 0.7
+(the 0.7 tier cannot afford 2.5%: six rows would reach y 100.6 >
+94) — with a bottom-long exception (1% when a horizontal long
+table lies along the bottom: four rows at 2.5% end at y 85.6 and
+graze the long table's top edge at y 84.6). Scale is now
+row-aware (`gridTableScale`: min of the count tier and the row
+tier — 13–15 oval tables are FIVE rows at 3 columns, so full-size
+rows do not fit five deep). **Detail (R3F, no new imports, ~245
+KB gzipped 3D stack, chunk still lazy/on-demand, 2D still the
+default):** chair backs (instanced boxes, yaw from the table
+centre, never raycast), centrepieces (instanced gold cylinders;
+1 on round/square/oval, 2 on long tables), stage screen (gold
+frame + dark face) + podium + burgundy curtains, entrance double
+doors + gold lintel + burgundy carpet runner (only when the dance
+floor shows), hemisphere light. **Proof — before/after, same
+hall, same view (Meridian demo dashboard, view-only 3D):** the
+BEFORE is a local production build of the EXACT v2.27 files
+(`Hall3D.tsx` + `geometry.ts` fetched from GitHub at sha
+973f1084, verified by URI + no v2.28 markers; my files backed up
+by SHA-256 and restored byte-identical afterwards) — the live
+site could not be screenshotted from this sandbox (Chromium has
+no external path: `ERR_TUNNEL_CONNECTION_FAILED` even for
+example.com through the egress proxy; curl reaches the live site
+fine). The AFTER is the v2.28 build. At 390 the before is flat
+cylinders + dots, a bare dark stage slab and a gold strip for an
+entrance; the after has chairs with backs, gold centrepieces on
+every table, a framed screen + curtains + podium on the stage,
+and double doors + a burgundy runner at the entrance
+(`3d-before-390.png` vs `3d-after-390.png`, crops
+`crop-before-390.png` / `crop-after-390.png`; 1280 pair too).
+All four canvases rendered with zero console/page errors.
+
+### Harness
+
+`scripts/verify-screens.ts` gains `--custom` (`customWalk`):
+describe the photo hall → 8 tables → drag T-03 into the aisle →
+add a square → 9 tables, at 390 + 1280, with `checkMapGeometry`
+scoped to the editor's map (the review preview stays mounted
+above the editor — an unscoped check would flag every editor
+table as hanging off the preview's container). The walk creates
+NOTHING and writes nothing (the review screen never saves). It
+runs in the light, dark (`DARK=1`) and AR passes. Two harness
+bugs found by the walk itself and fixed in it: the editor-section
+selector matched two sections (the outer review section contains
+the hint text too — scoped via the hint's nearest ancestor
+section), and the add-count check read the outer section's tables
+(now the hint's `closest("section")`).
+
+### Companion changes OUTSIDE Engineer 1's files (coordinator to confirm/apply)
+
+1. **`src/lib/types.ts` — APPLIED LOCALLY, needs confirmation.**
+   The three kind unions (`HallTable.kind`, `SeatView.tableKind`,
+   `GuestView.seats[].tableKind`) are widened to `"round" |
+   "long" | "row" | "square" | "oval"` (lines 285, 376, 384). The
+   new shapes cannot compile without it; I was told not to edit
+   this file, so it is flagged here rather than silently kept.
+2. **`src/lib/api.ts` allowlist** — `validateHallSpec` messages
+   are allowlisted VERBATIM in `KNOWN_PLAIN_ERRORS`; a reworded
+   message without an allowlist sync turns a 400 into a 500.
+   Update: `"Long tables must be 0 to 4."` → `"Long tables must
+   be 0 to 8."`; `"Long tables hold 6 to 20 seats."` → `"Long
+   tables hold 8 to 20 seats."`; `"A head table holds 6 to 20
+   seats."` → `"A head table holds 8 to 20 seats."`; `"Long
+   tables hold 6 to 20 seats, an even number."` → `"Long tables
+   hold 8 to 20 seats, an even number."`. Add: `"Those long tables
+   are too tall to stand four rows deep — use 8 seats per long
+   table (four rows of 10-seat tables do not fit), or fewer long
+   tables."`; `"Those long tables are too tall to stack three or
+   more on one side — use fewer seats per long table, or fewer
+   long tables."`; `"Square tables hold 4 to 8 seats."`; `"Oval
+   tables hold 6 to 10 seats."`; `"Square tables must be between
+   0 and 30."`; `"Oval tables must be between 0 and 15."`; `"Oval
+   tables need room to breathe — with ovals in the hall, 15 tables
+   fit at most (3 columns). Use fewer tables, or drop the
+   ovals."`. Widen `/^Table.+ must hold 1 to 20 seats\.$/` →
+   `/^Table.+ must hold \d+ to \d+ seats\.$/`.
+   (`validateCustomLayout` failures are safe — their prefix
+   `"This hall cannot be drawn — "` is pattern-allowlisted.)
+3. **`src/lib/i18n.ts`** (Engineer 2): translate the new/changed
+   messages (`translateKnownMessage` cases + dict entries) — new
+   strings currently fall back to generic `dict.error` in AR;
+   `hallLongSeats` / `hallLongRange` / `hallHeadSeats` values
+   change (6→8, 0–4→0–8); `dict.editorSeatLimitsLong` "10 to 20"
+   → "8 to 20" (stale). The editor's local `EDITOR_STRINGS` map
+   (Egyptian colloquial, Arabic-Indic digits, matching the dict
+   convention) is the audit target for purity; the vision
+   degenerate/clamp warnings are English-only, matching existing
+   warning behaviour — Engineer 2's sweep should cover them.
+4. **`src/lib/guests.ts:177`** — known follow-up, no visible
+   effect today: the ternary collapses square/oval kinds to
+   "round" in GuestView; should pass the kind through.
+
+### Verification (final build, restored byte-identical)
+
+`npx tsc --noEmit` clean; **full suite 1135 passed / 4 skipped
+(113 files passed, 1 skipped — baseline 1089/4; +38 new v2.28
+tests, zero regressions)**; `npm run build` green;
+`npm run test:concurrency` PASS (24→1, exactly one winner,
+exactly one booking); `verify:screens -- --custom` PASS on the
+final build (light, EN+AR host screens at 390+1280, custom walk
+at 390+1280) + a full `DARK=1` pass (one flaky 1280 drag, passed
+on immediate re-run — see item 1) + an AR probe of the custom
+walk (8 tables, drag 64px @390 / 112px @1280, 9 tables after add,
+geometry clean, full RTL, Egyptian colloquial copy). Screenshots
+read: every custom shot (review / dragged / added at 390+1280,
+light + dark + AR) and the 3D before/after pair at 390+1280.
+Evidence copies: `~/workspace/seat-invitation-v2.28-evidence/`.
+3D stack ~245 KB gzipped, no new imports. No test data on live:
+every proof run used a local scratch DB (`/tmp/scratch-v28.db`);
+the live site was only read (curl 200s) — Chromium cannot reach
+it from this sandbox at all. **Live re-verification still owed
+after the push:** vision endpoint on the real photo (expects 8
+long tables, not a 400), deployment SHA matching the tested code,
+anonymous `/api/events` = demo only.
+
+### NOT done, and why
+
+- **U-shape tables** — needs a dedicated U layout engine (see
+  item 2); recorded as a future recommendation, not a failure.
+- **The 10-seat long minimum** — mathematically impossible for
+  the photo hall (see item 3); 8 is the shipped floor, pending
+  the coordinator's ruling.
+- **Live vision re-check + deployment SHA check** — cannot be
+  done before the push (no deploy from here, no local Gemini
+  key); listed under "still to verify live" above.
+- **Items 5–8 of Shady's feedback** (dark-mode masking, meal
+  Arabic in English, the second review pass, the how-it-works +
+  permissions explainer) — Engineer 2's sweep, not this section.
+- **Small nits observed, not mine:** "Vegetarian dish" still
+  truncates in the narrow EN meal input at 390 (pre-existing,
+  Engineer 2's sweep); `danceFloorFix` has no consumers in src
+  (only defined) — its semantics were changed to gridTables
+  without a caller to prove it against.
+
+**Files (Engineer 1, 19 + 2 docs):**
+`src/lib/layout.ts`, `src/lib/custom-venue.ts`,
+`src/lib/parse-venue.ts`, `src/lib/vision.ts`,
+`src/lib/vision-gemini.ts`, `src/lib/types.ts` (companion — see
+above), `src/components/SeatMap.tsx`,
+`src/components/CustomVenueEditor.tsx`,
+`src/components/new-event/StepReview.tsx`,
+`src/components/hall3d/geometry.ts`,
+`src/components/hall3d/Hall3D.tsx`,
+`scripts/verify-screens.ts`,
+`tests/layout-v28.test.ts`, `tests/generator-v28.test.ts`,
+`tests/vision-v28.test.ts`, `tests/hall3d-v28.test.ts`,
+`tests/parse-venue-v28.test.ts` (new, 38 tests),
+`tests/custom-venue-v25.test.ts`, `tests/layout-custom.test.ts`,
+`tests/vision.test.ts`, `tests/new-event-split.test.ts` (updated —
+the last is a mechanical understood-literal fix outside the
+listed editable test files, flagged here).

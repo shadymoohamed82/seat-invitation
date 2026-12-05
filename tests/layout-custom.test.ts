@@ -192,13 +192,16 @@ describe("columns, dance floor and long tables", () => {
     // A generated spec CAN reach 300 now (v2.5, A1): 30 round tables
     // of 10, at the compact 0.7 scale. The cap is proven on a
     // hand-made layout through the same gate the server uses.
-    const big: TableSpec[] = Array.from({ length: 16 }, (_, i) => ({
+    // v2.28: 26 legal 12-seat round tables (312 seats) — the old
+    // 16 × 20-seat tables break the round 6–12 limit now, so the
+    // seat errors would fire instead of the cap alone.
+    const big: TableSpec[] = Array.from({ length: 26 }, (_, i) => ({
       label: `T-${String(i + 1).padStart(2, "0")}`,
       kind: "round" as const,
       x: 50,
       y: 50,
       vip: false,
-      seats: 20,
+      seats: 12,
     }));
     expect(validateCustomLayout(big)).toEqual([
       expect.stringMatching(/up to 300 seats/),

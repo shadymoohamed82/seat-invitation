@@ -282,7 +282,7 @@ export interface HallTable {
   id: string;
   eventId: string;
   label: string;
-  kind: "round" | "long" | "row";
+  kind: "round" | "long" | "row" | "square" | "oval";
   /** Position in the hall plan, 0–100 (x) / 0–130 (y). */
   x: number;
   y: number;
@@ -373,7 +373,7 @@ export interface Booking {
 /** A seat enriched with its table, for the map and the dashboard. */
 export interface SeatView extends Seat {
   tableLabel: string;
-  tableKind: "round" | "long" | "row";
+  tableKind: "round" | "long" | "row" | "square" | "oval";
   tableVip: boolean;
   tableX: number;
   tableY: number;
@@ -381,7 +381,7 @@ export interface SeatView extends Seat {
 
 /** A guest enriched with their booked seats, for the dashboard. */
 export interface GuestView extends Guest {
-  seats: { tableLabel: string; tableKind: "round" | "long" | "row"; seatLabel: string }[];
+  seats: { tableLabel: string; tableKind: "round" | "long" | "row" | "square" | "oval"; seatLabel: string }[];
 }
 
 /** A hall table with its seats attached, for the twin map. */

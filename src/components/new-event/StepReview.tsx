@@ -8,7 +8,7 @@
  */
 import Image from "next/image";
 import { SeatMap } from "@/components/SeatMap";
-import CustomVenueEditor from "@/components/CustomVenueEditor";
+import CustomVenueEditor, { EDITOR_STRINGS } from "@/components/CustomVenueEditor";
 import { ErrorNotice } from "@/components/ui";
 import { featuresForLayout } from "@/lib/custom-venue";
 import { formatSeatCount, formatTableCount, guestNoun, seatNoun, translateKnownMessage } from "@/lib/i18n";
@@ -46,6 +46,14 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
   // v2.23 tokens: panels + borders take the custom hall's preview
   // theme, never the hardcoded #C9A227.
   const pageTheme = previewTheme(customTheme);
+  // v2.28: the new-shape labels come from the editor's local strings
+  // map (i18n.ts has no square/oval copy yet — see EDITOR_STRINGS).
+  const s = EDITOR_STRINGS[lang];
+  // v2.28: the dance floor survives only in a 2-column hall — the
+  // columns count GRID tables (round + square + oval), not rounds
+  // alone, or a mixed hall would claim a floor the map does not draw.
+  const gridTables =
+    spec.roundTables + (spec.squareTables ?? 0) + (spec.ovalTables ?? 0);
   // The preview shows the features the finished map draws — the
   // same list creation persists (featuresForLayout: the dance floor
   // follows the tables, the rest follows the spec), so the preview
@@ -202,8 +210,20 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             <UnderstoodRow label={dict.seatsPerRound} value={String(spec.seatsPerRound)} understood={parsed.understood.seatsPerRound} dict={dict} />
             <UnderstoodRow label={dict.longTablesLabel} value={String(spec.longTables)} understood={parsed.understood.longTables} dict={dict} />
             <UnderstoodRow label={dict.seatsPerLong} value={String(spec.seatsPerLong)} understood={parsed.understood.seatsPerLong} dict={dict} />
+            {(spec.squareTables ?? 0) > 0 && (
+              <UnderstoodRow label={s.formSquareTables} value={String(spec.squareTables)} understood={parsed.understood.squareTables} dict={dict} />
+            )}
+            {(spec.squareTables ?? 0) > 0 && (
+              <UnderstoodRow label={s.formSeatsPerSquare} value={String(spec.seatsPerSquare)} understood={parsed.understood.seatsPerSquare} dict={dict} />
+            )}
+            {(spec.ovalTables ?? 0) > 0 && (
+              <UnderstoodRow label={s.formOvalTables} value={String(spec.ovalTables)} understood={parsed.understood.ovalTables} dict={dict} />
+            )}
+            {(spec.ovalTables ?? 0) > 0 && (
+              <UnderstoodRow label={s.formSeatsPerOval} value={String(spec.seatsPerOval)} understood={parsed.understood.seatsPerOval} dict={dict} />
+            )}
             <UnderstoodRow label={dict.vipTablesLabel} value={String(spec.vipTables)} understood={parsed.understood.vipTables} dict={dict} />
-            <UnderstoodRow label={dict.danceFloor} value={spec.danceFloor && spec.roundTables <= 8 ? "✓" : "—"} understood={parsed.understood.danceFloor} dict={dict} />
+            <UnderstoodRow label={dict.danceFloor} value={spec.danceFloor && gridTables <= 8 ? "✓" : "—"} understood={parsed.understood.danceFloor} dict={dict} />
           </ul>
           {parsed.unparsed && (
             <p className="mt-3 text-sm opacity-70">
@@ -250,14 +270,42 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             label={dict.longTablesLabel}
             value={spec.longTables}
             min={0}
-            max={4}
+            max={8}
             onChange={(v) => changeSpec({ longTables: v })}
           />
           <SelectField
             label={dict.seatsPerLong}
             value={spec.seatsPerLong}
-            options={[10, 12, 14, 16, 18, 20]}
+            options={[8, 10, 12, 14, 16, 18, 20]}
             onChange={(v) => changeSpec({ seatsPerLong: v })}
+            dark={dark}
+          />
+          <StepperField
+            label={s.formSquareTables}
+            value={spec.squareTables ?? 0}
+            min={0}
+            max={30}
+            onChange={(v) => changeSpec({ squareTables: v })}
+          />
+          <SelectField
+            label={s.formSeatsPerSquare}
+            value={spec.seatsPerSquare ?? 8}
+            options={[4, 6, 8]}
+            onChange={(v) => changeSpec({ seatsPerSquare: v })}
+            dark={dark}
+          />
+          <StepperField
+            label={s.formOvalTables}
+            value={spec.ovalTables ?? 0}
+            min={0}
+            max={15}
+            onChange={(v) => changeSpec({ ovalTables: v })}
+          />
+          <SelectField
+            label={s.formSeatsPerOval}
+            value={spec.seatsPerOval ?? 10}
+            options={[6, 8, 10]}
+            onChange={(v) => changeSpec({ seatsPerOval: v })}
             dark={dark}
           />
           <StepperField
@@ -271,13 +319,13 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             <input
               type="checkbox"
               checked={spec.danceFloor}
-              disabled={spec.roundTables > 8}
+              disabled={gridTables > 8}
               onChange={(e) => changeSpec({ danceFloor: e.target.checked })}
             />
             {dict.danceFloor}
           </label>
         </div>
-        {spec.roundTables > 8 && (
+        {gridTables > 8 && (
           <p className="mt-3 text-sm opacity-70">{dict.noDanceFloorNote}</p>
         )}
         {specError && error && (

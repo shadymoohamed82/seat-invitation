@@ -24,11 +24,15 @@ import {
   HALL_ASPECT,
   LONG_TABLE_OVERHANG,
   LONG_TABLE_W_PCT,
+  OVAL_TABLE_W_PCT,
   ROUND_TABLE_H_PCT,
   ROUND_TABLE_W_PCT,
   SEAT_ORBIT,
+  SQUARE_TABLE_H_PCT,
+  SQUARE_TABLE_W_PCT,
   rowSeatMapPos,
   longTableRenderSize,
+  squareSeatPos,
 } from "@/lib/layout";
 import type { SeatView, TableWithSeats } from "@/lib/types";
 
@@ -94,6 +98,21 @@ export function tableWorldSize(table: TableWithSeats): { w: number; d: number } 
     return { w: (size.wPct / 100) * WORLD_W, d: (size.hPct / 100) * WORLD_D };
   }
   const scale = table.scale && table.scale > 0 && table.scale <= 1 ? table.scale : 1;
+  // v2.28: a square has the round box (1.5 × 1.5); an oval is the
+  // same height but wider (2.0 × 1.5) — its 3D mesh is the round
+  // cylinder scaled non-uniformly (see Hall3D.tsx).
+  if (table.kind === "square") {
+    return {
+      w: (SQUARE_TABLE_W_PCT / 100) * WORLD_W * scale,
+      d: (SQUARE_TABLE_H_PCT / 100) * WORLD_D * scale,
+    };
+  }
+  if (table.kind === "oval") {
+    return {
+      w: (OVAL_TABLE_W_PCT / 100) * WORLD_W * scale,
+      d: (ROUND_TABLE_H_PCT / 100) * WORLD_D * scale,
+    };
+  }
   const diameter = (ROUND_TABLE_W_PCT / 100) * WORLD_W * scale;
   return { w: diameter, d: (ROUND_TABLE_H_PCT / 100) * WORLD_D * scale };
 }
@@ -137,16 +156,35 @@ export function seatWorldPositions(
       return { seat, x, z };
     });
   }
+  // v2.28: square seats sit around the four sides (layout.ts
+  // squareSeatPos, box-%) — converted to world the same way the 2D
+  // map converts them to dots, so a square's 3D chairs and its 2D
+  // dots are the same seats in the same places.
+  if (table.kind === "square") {
+    const size = tableWorldSize(table);
+    return seats.map((seat, i) => {
+      const pos = squareSeatPos(i, seats.length);
+      return {
+        seat,
+        x: centre.x + ((pos.px - 50) / 100) * size.w,
+        z: centre.z + ((pos.py - 50) / 100) * size.d,
+      };
+    });
+  }
   // Round table: seats on the ring, same angles as the 2D map
-  // (angle 0 is the top of the table, going clockwise).
+  // (angle 0 is the top of the table, going clockwise). An oval
+  // (v2.28) uses the same angles on an ELLIPTICAL orbit — its box
+  // is wider than it is tall, so the x orbit is the wider one.
   const scale = table.scale && table.scale > 0 && table.scale <= 1 ? table.scale : 1;
-  const orbit = ((ROUND_TABLE_W_PCT / 100) * WORLD_W * scale * SEAT_ORBIT) / 2;
+  const size = tableWorldSize(table);
+  const orbitX = (size.w * SEAT_ORBIT) / 2;
+  const orbitZ = (size.d * SEAT_ORBIT) / 2;
   return seats.map((seat, i) => {
     const angle = (i / seats.length) * Math.PI * 2 - Math.PI / 2;
     return {
       seat,
-      x: centre.x + orbit * Math.cos(angle),
-      z: centre.z + orbit * Math.sin(angle),
+      x: centre.x + orbitX * Math.cos(angle),
+      z: centre.z + orbitZ * Math.sin(angle),
     };
   });
 }

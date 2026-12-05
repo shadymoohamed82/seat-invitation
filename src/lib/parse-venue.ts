@@ -38,6 +38,15 @@ export interface HallSpec {
   vipTables: number;
   danceFloor: boolean;
   /**
+   * v2.28: square and oval tables — the two new shapes. Optional
+   * (older literals omit them) and defaulted to 0 / 8 / 0 / 10
+   * wherever a spec is read.
+   */
+  squareTables?: number;
+  seatsPerSquare?: number;
+  ovalTables?: number;
+  seatsPerOval?: number;
+  /**
    * v2.6 (P1-1): mixed table sizes — a list of groups, not two
    * scalars. "Six tables of 8 and four of 10" is [{count:6,seats:8},
    * {count:4,seats:10}]. Null = the scalar fields above are the spec
@@ -80,7 +89,11 @@ export type HallSpecField =
   | "stagePosition"
   | "screen"
   | "auctionArea"
-  | "entrancePosition";
+  | "entrancePosition"
+  | "squareTables"
+  | "seatsPerSquare"
+  | "ovalTables"
+  | "seatsPerOval";
 
 /** The standard hall (8 round × 10 + 2 long × 20) — the fallback when
  * the parser understood nothing, and the default for every field the
@@ -96,6 +109,10 @@ export const DEFAULT_HALL_SPEC: HallSpec = {
   seatsPerLong: 20,
   vipTables: 2,
   danceFloor: true,
+  squareTables: 0,
+  seatsPerSquare: 8,
+  ovalTables: 0,
+  seatsPerOval: 10,
 };
 
 export const MAX_VENUE_DESCRIPTION_CHARS = 500;
@@ -295,6 +312,10 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   const seatsPerRound: Candidate[] = [];
   const longTables: Candidate[] = [];
   const seatsPerLong: Candidate[] = [];
+  const squareTables: Candidate[] = [];
+  const seatsPerSquare: Candidate[] = [];
+  const ovalTables: Candidate[] = [];
+  const seatsPerOval: Candidate[] = [];
   const vipTables: Candidate[] = [];
   const danceFloor: Candidate[] = [];
 
@@ -322,7 +343,7 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   scan(/(\d+)\s*طاولة\s*مدورة(?!\s*ل{0,2}vip)/g, roundTables, (m) => Number(m[1]));
   // "10 tables" / "10 طاولة" with no kind word → round (the common case).
   scan(/(\d+)\s*tables?\b(?!\s*of\s+\d+\s*long)(?!\s*vip)/g, roundTables, (m) => Number(m[1]));
-  scan(/(\d+)\s*طاولة(?!\s*طويلة)(?!\s*ل{0,2}vip)/g, roundTables, (m) => Number(m[1]));
+  scan(/(\d+)\s*طاولة(?!\s*طويلة)(?!\s*مربعة)(?!\s*بيضاوية)(?!\s*ل{0,2}vip)/g, roundTables, (m) => Number(m[1]));
   // v2.5 (B): "كل" means "each table" — "كل طاولة ٨ كراسي" is 8
   // seats per table, and a bare "كل طاولة" is at least used text,
   // never "we didn't understand this part".
@@ -521,6 +542,57 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   scan(/(\d+)\s*طاولة\s*طويلة\s*(\d+)\s*كرسي/g, seatsPerLong, (m) => Number(m[2]));
   scan(/طاولة\s*طويلة\s*(\d+)\s*كرسي/g, seatsPerLong, (m) => Number(m[1]));
 
+  // --- Square + oval tables (v2.28) --------------------------------
+  scan(/(\d+)\s*square\s+tables?\s+of\s+(\d+)/g, squareTables, (m) => Number(m[1]));
+  scan(/(\d+)\s*square\s+tables?/g, squareTables, (m) => Number(m[1]));
+  scan(/(\d+)\s*طاولة\s*مربعة/g, squareTables, (m) => Number(m[1]));
+  scan(/(\d+)\s*square\s+tables?\s+of\s+(\d+)/g, seatsPerSquare, (m) => Number(m[2]));
+  scan(/(\d+)\s*طاولة\s*مربعة\s*(\d+)\s*كرسي/g, seatsPerSquare, (m) => Number(m[2]));
+  scan(/(\d+)\s*oval\s+tables?\s+of\s+(\d+)/g, ovalTables, (m) => Number(m[1]));
+  scan(/(\d+)\s*oval\s+tables?/g, ovalTables, (m) => Number(m[1]));
+  scan(/(\d+)\s*طاولة\s*بيضاوية/g, ovalTables, (m) => Number(m[1]));
+  scan(/(\d+)\s*oval\s+tables?\s+of\s+(\d+)/g, seatsPerOval, (m) => Number(m[2]));
+  scan(/(\d+)\s*طاولة\s*بيضاوية\s*(\d+)\s*كرسي/g, seatsPerOval, (m) => Number(m[2]));
+
+  // --- Per-table chairs bound to the kind just named (v2.28) -------
+  // "8 long tables, 10 chairs each" used to set seatsPerRound (the
+  // generic "N chairs each" pattern) while seatsPerLong stayed at
+  // the 20 default — the photo hall came back as 8 long tables of
+  // 20. When a chairs phrase follows a long/square/oval mention
+  // within a clause, the chairs belong to THAT kind. The spans are
+  // kept so the generic round-seats candidates inside them can be
+  // dropped below instead of double-counting the same phrase.
+  const kindChairSpans: Array<[number, number]> = [];
+  const bindKindSeats = (
+    re: RegExp,
+    out: Candidate[],
+  ): void => {
+    re.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text)) !== null) {
+      mark(m);
+      kindChairSpans.push([m.index, m.index + m[0].length]);
+      out.push({ index: m.index, value: Number(m[1]) });
+      if (m[0].length === 0) re.lastIndex++;
+    }
+  };
+  bindKindSeats(/long\s+tables?[^.;]{0,40}?(\d+)\s*(?:seats?|chairs?)/g, seatsPerLong);
+  bindKindSeats(/طاولة\s*طويلة[^.;]{0,40}?(\d+)\s*كرسي/g, seatsPerLong);
+  bindKindSeats(/square\s+tables?[^.;]{0,40}?(\d+)\s*(?:seats?|chairs?)/g, seatsPerSquare);
+  bindKindSeats(/طاولة\s*مربعة[^.;]{0,40}?(\d+)\s*كرسي/g, seatsPerSquare);
+  bindKindSeats(/oval\s+tables?[^.;]{0,40}?(\d+)\s*(?:seats?|chairs?)/g, seatsPerOval);
+  bindKindSeats(/طاولة\s*بيضاوية[^.;]{0,40}?(\d+)\s*كرسي/g, seatsPerOval);
+  // A chairs number inside a kind-bound phrase is that kind's seats,
+  // not the round tables' — drop it from the round candidates. (The
+  // generic scans above already ran; filtering here is the one place
+  // that sees both.)
+  for (let i = seatsPerRound.length - 1; i >= 0; i--) {
+    const idx = seatsPerRound[i].index;
+    if (kindChairSpans.some(([s, e]) => idx >= s && idx < e)) {
+      seatsPerRound.splice(i, 1);
+    }
+  }
+
   // --- VIP tables ---------------------------------------------------
   scan(/(\d+)\s*vip\s+tables?/g, vipTables, (m) => Number(m[1]));
   scan(/(\d+)\s*(?:round\s+)?tables?\s+vip/g, vipTables, (m) => Number(m[1]));
@@ -592,6 +664,10 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
     screen: false,
     auctionArea: false,
     entrancePosition: false,
+    squareTables: false,
+    seatsPerSquare: false,
+    ovalTables: false,
+    seatsPerOval: false,
   };
   // v2.6 (P1-1): contradictions — a field named twice with different
   // numbers. Last wins (as before), but the review screen must flag
@@ -617,6 +693,10 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   apply("seatsPerRound", seatsPerRound);
   apply("longTables", longTables);
   apply("seatsPerLong", seatsPerLong);
+  apply("squareTables", squareTables);
+  apply("seatsPerSquare", seatsPerSquare);
+  apply("ovalTables", ovalTables);
+  apply("seatsPerOval", seatsPerOval);
   apply("vipTables", vipTables);
   // Table groups (v2.6): two or more distinct (count, seats) pairs
   // replace the scalar summary — the generator draws the groups.
@@ -691,6 +771,33 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   if (understood.roundTables && !understood.longTables) {
     spec.longTables = 0;
   }
+  // v2.28, the mirror rule: the host named long tables (five or
+  // more — a long-table hall) but said nothing about round ones.
+  // The standard hall's 8 round tables do not belong in a
+  // long-table hall: five long tables beside 8 round tables would
+  // stack three high on the sides, and the photo hall (8 long
+  // tables, no rounds) would come back with 8 round tables the host
+  // never asked for. Four or fewer long tables keep the standard
+  // hall's rounds — that IS the standard hall.
+  if (understood.longTables && !understood.roundTables && spec.longTables > 4) {
+    spec.roundTables = 0;
+    // A long-table hall's empty centre is an aisle, not a dance
+    // floor — the default (on) would draw a dance-floor zone down
+    // the middle of the photo hall. Off unless the host asked for
+    // one ("with a dance floor" still turns it on).
+    if (!understood.danceFloor) spec.danceFloor = false;
+  }
+  // VIP tables are round tables. If the rounds went away (mirror
+  // rule above) there is nothing to make VIP — and if the host
+  // never mentioned VIP at all, the default 2 must not exceed the
+  // rounds that are actually there ("1 round table" with the
+  // default 2 VIP tables would be refused as "more VIP tables
+  // than round tables"). An EXPLICIT VIP count that exceeds the
+  // rounds is left alone: the review screen shows the
+  // contradiction and the host fixes it.
+  if (!understood.vipTables) {
+    spec.vipTables = Math.min(spec.vipTables, spec.roundTables);
+  }
   // danceFloor candidates carry 1 = yes, 0 = no; the last mention
   // wins. No candidate means the default (yes) stands, marked
   // assumed.
@@ -728,13 +835,15 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   return { spec, understood, unparsed, guestCount, stageMentioned, contradictions, capacityNote, unsupported };
 }
 
-/** Total seats a spec draws (round + long). */
+/** Total seats a spec draws (round + square + oval + long). */
 export function hallSpecSeatTotal(spec: HallSpec): number {
   const round = spec.tableGroups
     ? spec.tableGroups.reduce((n, g) => n + g.count * g.seats, 0)
     : spec.roundTables * spec.seatsPerRound;
+  const square = (spec.squareTables ?? 0) * (spec.seatsPerSquare ?? 8);
+  const oval = (spec.ovalTables ?? 0) * (spec.seatsPerOval ?? 10);
   const head = spec.headTable ? spec.headTableSeats ?? 12 : 0;
-  return round + spec.longTables * spec.seatsPerLong + head;
+  return round + square + oval + spec.longTables * spec.seatsPerLong + head;
 }
 
 /**

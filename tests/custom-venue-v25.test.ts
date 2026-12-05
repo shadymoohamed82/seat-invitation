@@ -73,7 +73,7 @@ describe("big round halls", () => {
 
   it("301 seats is refused with the seat cap", async () => {
     expect(
-      validateHallSpec(base({ roundTables: 25, seatsPerRound: 12, longTables: 1, seatsPerLong: 6 })),
+      validateHallSpec(base({ roundTables: 25, seatsPerRound: 12, longTables: 1, seatsPerLong: 8 })),
     ).toEqual(expect.arrayContaining([expect.stringContaining("up to 300 seats")]));
   });
 });
@@ -135,11 +135,12 @@ describe("dance floor resolution", () => {
     );
     expect(danceFloor).toBe(false);
     expect(notes.join(" ")).toMatch(/No dance floor fits/);
-    // v2.7: 9–12 tables are offered the centre clearing (cost 3
-    // tables in a 12-table hall — the bottom middle table's top edge
-    // still grazes the floor) instead of shrinking to 8 — the floor
-    // is kept.
-    expect(danceFloorFix).toEqual({ action: "reserve-centre-clearing", roundTables: 9 });
+    // v2.7: 9–12 tables are offered the centre clearing instead of
+    // shrinking to 8 — the floor is kept. v2.28: at the wider row
+    // pitch the bottom middle table clears the floor, so the
+    // clearing costs 2 tables in a 12-table hall (not 3) and the
+    // fix keeps 10.
+    expect(danceFloorFix).toEqual({ action: "reserve-centre-clearing", roundTables: 10 });
     // And applying the fix gives a hall WITH a dance floor.
     expect(
       generateLayout(base({ roundTables: 12, danceFloor: true, danceFloorClearing: true })).danceFloor,
@@ -227,7 +228,7 @@ describe("hall refusal reasons translate (v2.5, A1)", () => {
   const failingSpecs: Array<[string, HallSpec]> = [
     ["round range", { roundTables: 31, seatsPerRound: 8, longTables: 0, seatsPerLong: 8, vipTables: 0, danceFloor: false }],
     ["round seats", { roundTables: 8, seatsPerRound: 5, longTables: 0, seatsPerLong: 8, vipTables: 0, danceFloor: false }],
-    ["long range", { roundTables: 8, seatsPerRound: 8, longTables: 5, seatsPerLong: 8, vipTables: 0, danceFloor: false }],
+    ["long range", { roundTables: 8, seatsPerRound: 8, longTables: 9, seatsPerLong: 8, vipTables: 0, danceFloor: false }],
     ["long seats", { roundTables: 8, seatsPerRound: 8, longTables: 1, seatsPerLong: 5, vipTables: 0, danceFloor: false }],
     ["vip range", { roundTables: 8, seatsPerRound: 8, longTables: 0, seatsPerLong: 8, vipTables: 5, danceFloor: false }],
     ["dance floor flag", { roundTables: 8, seatsPerRound: 8, longTables: 0, seatsPerLong: 8, vipTables: 0, danceFloor: "yes" as unknown as boolean }],

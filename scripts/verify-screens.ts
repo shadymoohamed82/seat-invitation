@@ -26,6 +26,9 @@
  *   npm run build && npm run start            # production server on :3000
  *   npm run verify:screens                    # host screens only, no writes
  *   npm run verify:screens -- --guest         # also walk the guest flow
+ *   npm run verify:screens -- --custom        # also walk the v2.28 custom-venue flow
+ *                                              # (describe the photo hall, drag a
+ *                                              # table, add a square — no writes)
  *
  * Env: BASE_URL (default http://localhost:3000), EVENT_ID (default: the
  * first event from /api/events), HOST_SECRET (demo event's host secret),
@@ -65,6 +68,13 @@ const CHROME_ARGS = [
   "--enable-unsafe-swiftshader",
 ];
 const WITH_GUEST = process.argv.includes("--guest");
+/** --custom (v2.28): describe the photo hall, drag a table, add a
+ * square — the flexibility + 3D + polish round's proof. It creates
+ * NOTHING (the review screen never saves) and writes no data, but
+ * run it against a scratch server like --guest anyway: the walk
+ * opens /events/new and the editor, and a scratch DB keeps the run
+ * hermetic. */
+const WITH_CUSTOM = process.argv.includes("--custom");
 /** DARK=1: screenshot every screen in dark mode too. next-themes
  * persists the choice in localStorage ("theme" = "dark"); the init
  * script below sets it before the first paint, exactly like a real
@@ -132,11 +142,21 @@ async function shot(page: import("playwright-core").Page, name: string) {
   await page.screenshot({ path: path.join(OUT, `${name}${SFX}.png`), fullPage: true });
 }
 
-/** Fail if any two table boxes overlap or a table hangs off the map. */
-async function checkMapGeometry(page: import("playwright-core").Page, where: string) {
-  const problems = await page.evaluate(() => {
-    const map = document.querySelector("[data-table]")?.closest("div[class*='relative']");
-    const boxes = [...document.querySelectorAll("[data-table]")].map((el) => {
+/** Fail if any two table boxes overlap or a table hangs off the map.
+ * `scope` (a Locator) restricts the check to one map — the editor
+ * mounts a second SeatMap below the review preview, so an unscoped
+ * check would compare the editor's tables against the preview's
+ * container and flag every one of them as hanging off. */
+async function checkMapGeometry(
+  page: import("playwright-core").Page,
+  where: string,
+  scope?: import("playwright-core").Locator,
+) {
+  const rootHandle = scope ? await scope.elementHandle() : null;
+  const problems = await page.evaluate((root: Element | null) => {
+    const doc = root ?? document;
+    const map = doc.querySelector("[data-table]")?.closest("div[class*='relative']");
+    const boxes = [...doc.querySelectorAll("[data-table]")].map((el) => {
       const r = el.getBoundingClientRect();
       return { label: el.getAttribute("data-table")!, x0: r.left, x1: r.right, y0: r.top, y1: r.bottom };
     });
@@ -158,7 +178,7 @@ async function checkMapGeometry(page: import("playwright-core").Page, where: str
       }
     }
     return out;
-  });
+  }, rootHandle);
   for (const p of problems) failures.push(`${where}: ${p}`);
   return problems.length === 0;
 }
@@ -417,6 +437,15 @@ async function main() {
     await checkinPickerCheck(browser, eventId);
   }
 
+  // v2.28: the custom-venue walk — describe the photo hall ("8 long
+  // tables, 8 chairs each"), drag a table, add a square table. No
+  // event is created and nothing is written; the walk proves the
+  // generator, the drag, and the shape picker in the real browser.
+  if (WITH_CUSTOM) {
+    console.log("Custom walk (v2.28): describe the photo hall, drag a table, add a square — no writes.");
+    await customWalk(browser);
+  }
+
   await browser.close();
 
   // Arabic pass (v1.2): the same screens in Arabic (RTL), via the
@@ -574,6 +603,132 @@ async function guestWalk(
     );
   }
   await ctx.close();
+}
+
+/** The v2.28 custom-venue walk: describe the photo hall, drag a
+ * table, add a square table — at phone and desktop widths. The
+ * description is the photo hall in words ("8 long tables, 8 chairs
+ * each" — the photo's true count, which draws; "10 chairs each"
+ * would be refused with the reason, see tests/generator-v28).
+ * Nothing is created and nothing is written: the walk stops on the
+ * review screen + editor.
+ *
+ * The drag moves T-03 (row 2, left column) right into the centre
+ * aisle — 20% of the map width. Up/down and the other rows are all
+ * blocked by neighbours, which is exactly what the drag must refuse;
+ * the aisle at row 2 is the free spot, and it leaves the top-centre
+ * slot free for the square the walk adds next. */
+async function customWalk(browser: import("playwright-core").Browser) {
+  for (const viewport of [PHONE, DESKTOP]) {
+    const tag = viewport.width === 390 ? "390" : "1280";
+    const ctx = await newContext(browser, viewport);
+    const page = await ctx.newPage();
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
+
+    // Describe the hall.
+    await page.goto(`${BASE}/events/new`, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "My own hall" }).click();
+    await page
+      .getByPlaceholder(/10 round tables of 10/)
+      .fill("8 long tables, 8 chairs each");
+    await page.getByRole("button", { name: "Draw my hall" }).click();
+    await page
+      .waitForFunction(
+        () => document.querySelectorAll("[data-table]").length === 8,
+        undefined,
+        { timeout: 10_000 },
+      )
+      .catch(async () => {
+        failures.push(
+          `custom review @${tag}: expected 8 tables on the map, got ${await page.locator("[data-table]").count()}`,
+        );
+      });
+    await shot(page, `custom-review-${tag}`);
+    await checkMapGeometry(page, `custom review @${tag}`);
+    await checkNoSerifDigits(page, `custom review @${tag}`);
+
+    // Open the editor and drag T-03 into the aisle. The review
+    // screen's preview map stays mounted above the editor, so every
+    // editor selector is scoped to the editor section — the hint's
+    // nearest ancestor section IS the editor (the outer review
+    // section contains it too, so a hasText section filter matches
+    // two). An unscoped [data-table] would count both maps and drag
+    // the preview's table, which is not draggable.
+    await page.getByRole("button", { name: "Adjust the map" }).click();
+    await page.getByText("Drag a table to move it").waitFor({ timeout: 5_000 });
+    const editor = page
+      .locator("p", { hasText: "Drag a table to move it" })
+      .locator("xpath=ancestor::section[1]");
+    const editorTables = editor.locator("[data-table]");
+    const target = editorTables.nth(2);
+    const before = await target.boundingBox();
+    const map = await editorTables
+      .first()
+      .evaluate((el) => {
+        const m = el.closest("div[class*='relative']")!;
+        return m.getBoundingClientRect().toJSON();
+      });
+    if (!before) {
+      failures.push(`custom editor @${tag}: could not find the table to drag`);
+    } else {
+      const cx = before.x + before.width / 2;
+      const cy = before.y + before.height / 2;
+      const dx = map.width * 0.2;
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      for (let i = 1; i <= 10; i++) {
+        await page.mouse.move(cx + (dx * i) / 10, cy);
+        await page.waitForTimeout(16);
+      }
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      const after = await target.boundingBox();
+      if (!after || after.x + after.width / 2 - cx < map.width * 0.1) {
+        failures.push(
+          `custom editor @${tag}: drag did not move the table (before ${before.x.toFixed(0)}, after ${after?.x.toFixed(0)})`,
+        );
+      }
+    }
+    await shot(page, `custom-editor-dragged-${tag}`);
+    // Scoped to the editor's map (the review preview is a second
+    // map on the same page — see checkMapGeometry's `scope`).
+    await checkMapGeometry(page, `custom editor after drag @${tag}`, editor);
+
+    // Add a square table with the shape picker.
+    await editor.getByRole("button", { name: "Square", exact: true }).click();
+    await editor.getByRole("button", { name: "Add a table" }).click();
+    await page
+      .waitForFunction(
+        (count) => {
+          // The hint's closest section IS the editor — the outer
+          // review section contains it too, so a text search over
+          // sections finds the wrong one.
+          const hint = [...document.querySelectorAll("p")].find((p) =>
+            p.textContent?.includes("Drag a table to move it"),
+          );
+          const section = hint?.closest("section");
+          return (section?.querySelectorAll("[data-table]").length ?? 0) >= count;
+        },
+        9,
+        { timeout: 5_000 },
+      )
+      .catch(async () => {
+        failures.push(
+          `custom editor @${tag}: adding a square table did not reach 9 tables (got ${await editorTables.count()})`,
+        );
+      });
+    await shot(page, `custom-editor-added-${tag}`);
+    await checkMapGeometry(page, `custom editor after add @${tag}`, editor);
+    await checkNoSerifDigits(page, `custom editor @${tag}`);
+    if (errors.length > 0) {
+      failures.push(`custom @${tag}: console/page errors: ${errors.join(" | ")}`);
+    }
+    await ctx.close();
+  }
 }
 
 /** The 3D guest walk (v2.6 frontend, P0-7/P1-7): 2D zoom-to-table,

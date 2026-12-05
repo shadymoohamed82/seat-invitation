@@ -103,7 +103,7 @@ describe("visionToSpec + the checkLayout gate", () => {
       ...fakeLayout,
       tables: [{ kind: "long", seats: 7, position: "back-centre", confidence: "clear" }],
     });
-    expect(tables[0].seats).toBe(6);
+    expect(tables[0].seats).toBe(8);
   });
 });
 

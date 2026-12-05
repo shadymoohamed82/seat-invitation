@@ -20,6 +20,10 @@
  * narrow vertical boxes (6.5% × 42%) — v1 drew them 34% wide and
  * horizontal, hanging 12% off the canvas and on top of the round
  * columns. Never change a size here without re-running the layout test.
+ * v2.28: square tables share the round box (seats around four sides),
+ * oval tables are wider (20%) with seats on an ellipse, and the editor
+ * passes `draggable` so a table can be dragged (snap 1%, overlap
+ * refused by the editor) as well as nudged.
  *
  * Seat colours (locked, approved): glowing gold = available,
  * deep burgundy = booked, gold crown = VIP reserved. A seat held by the
@@ -42,12 +46,16 @@ import {
   ROW_BOX_H_PCT,
   DANCE_FLOOR,
   ENTRANCE,
+  HALL_ASPECT,
   LONG_TABLE_H_PCT,
   LONG_TABLE_OVERHANG,
   LONG_TABLE_W_PCT,
+  OVAL_TABLE_W_PCT,
   ROUND_TABLE_H_PCT,
   ROUND_TABLE_W_PCT,
   SEAT_ORBIT,
+  SQUARE_TABLE_H_PCT,
+  SQUARE_TABLE_W_PCT,
   STAGE,
   rowSeatMapPos,
   longSeatDotPx,
@@ -57,6 +65,7 @@ import {
   rowSeatHitPx,
   seatDotPx,
   seatHitPx,
+  squareSeatPos,
   type HallFeature,
 } from "@/lib/layout";
 import { contrastRatio, mixHex } from "@/lib/types";
@@ -112,6 +121,17 @@ export interface SeatMapProps {
    * built-in round venues).
    */
   features?: HallFeature[] | null;
+  /**
+   * v2.28: drag tables with a pointer (custom-venue editor only).
+   * A drag moves the table live (ghost) and snaps to 1% on release;
+   * the editor validates the new spot (overlap is refused with a
+   * reason) and the nudge buttons stay for precise moves and for
+   * keyboards. A press under 6px is a tap, not a drag — tap targets
+   * and table selection are untouched.
+   */
+  draggable?: boolean;
+  /** Called on drag release with the snapped map-% position. */
+  onTableDragEnd?: (table: TableWithSeats, x: number, y: number) => void;
 }
 
 function CrownIcon({ className }: { className?: string }) {
@@ -258,6 +278,8 @@ export const SeatMap = memo(function SeatMap({
   initialZoomTableLabel = null,
   viewOnly3D = false,
   features,
+  draggable = false,
+  onTableDragEnd,
 }: SeatMapProps) {
   const { dict } = useLang();
 
@@ -320,6 +342,92 @@ export const SeatMap = memo(function SeatMap({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  // v2.28 drag (editor only, `draggable`): the live ghost position
+  // while a table is being dragged, and the in-progress drag in a
+  // ref (pointer id, press point, the table's start spot, whether
+  // it moved past the 6px tap/drag threshold). A drag ends by
+  // snapping to 1% and calling onTableDragEnd; the click that
+  // follows a real drag is swallowed so the table is not also
+  // (re-)selected by the tap handler.
+  const [dragGhost, setDragGhost] = useState<{
+    label: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    origX: number;
+    origY: number;
+    moved: boolean;
+    table: TableWithSeats;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+  const beginDrag = (e: React.PointerEvent, table: TableWithSeats) => {
+    if (!draggable || e.button !== undefined && e.button !== 0) return;
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      origX: table.x,
+      origY: table.y,
+      moved: false,
+      table,
+    };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+  const moveDrag = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    const el = mapRef.current;
+    if (!d || !el || e.pointerId !== d.pointerId) return;
+    const rect = el.getBoundingClientRect();
+    const dxPct = ((e.clientX - d.startClientX) / rect.width) * 100;
+    const dyPct =
+      ((e.clientY - d.startClientY) / (rect.width / HALL_ASPECT)) * 100;
+    const movedPx = Math.hypot(
+      e.clientX - d.startClientX,
+      e.clientY - d.startClientY,
+    );
+    if (!d.moved && movedPx < 6) return;
+    d.moved = true;
+    setDragGhost({
+      label: d.table.label,
+      x: Math.min(100, Math.max(0, d.origX + dxPct)),
+      y: Math.min(100, Math.max(0, d.origY + dyPct)),
+    });
+  };
+  const endDrag = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    dragRef.current = null;
+    setDragGhost(null);
+    if (!d.moved) return;
+    // A real drag: swallow the click that follows it, and report the
+    // snapped position — the editor validates it (overlap is refused
+    // with a reason) and selects the table.
+    suppressClickRef.current = true;
+    const el = mapRef.current;
+    const rect = el?.getBoundingClientRect();
+    const dxPct = rect
+      ? ((e.clientX - d.startClientX) / rect.width) * 100
+      : 0;
+    const dyPct = rect
+      ? ((e.clientY - d.startClientY) / (rect.width / HALL_ASPECT)) * 100
+      : 0;
+    const x = Math.min(100, Math.max(0, Math.round(d.origX + dxPct)));
+    const y = Math.min(100, Math.max(0, Math.round(d.origY + dyPct)));
+    onTableDragEnd?.(d.table, x, y);
+  };
+  // A cancelled drag (system interruption) moves nothing — the
+  // pointer position on cancel is unreliable, so report nothing.
+  const cancelDrag = (e: React.PointerEvent) => {
+    const d = dragRef.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    dragRef.current = null;
+    setDragGhost(null);
+  };
 
   const hallStyle = {
     "--theme-bg": theme.bg,
@@ -599,11 +707,17 @@ export const SeatMap = memo(function SeatMap({
 
         {/* Tables */}
         {tables.map((table) => {
-          const left = `${table.x}%`;
-          const top = `${table.y}%`;
+          // v2.28 drag: while this table is being dragged its ghost
+          // position replaces its stored one (live, unsnapped).
+          const ghost =
+            dragGhost && dragGhost.label === table.label ? dragGhost : null;
+          const left = `${ghost ? ghost.x : table.x}%`;
+          const top = `${ghost ? ghost.y : table.y}%`;
           const seats = table.seats;
           const isLong = table.kind === "long";
           const isRow = table.kind === "row";
+          const isSquare = table.kind === "square";
+          const isOval = table.kind === "oval";
           // Sizes from layout.ts — the geometry test (tests/layout.test.ts)
           // proves these do not overlap at desktop and phone widths.
           // A row spans the full width of the map; its box is only
@@ -612,18 +726,26 @@ export const SeatMap = memo(function SeatMap({
           // compact round table renders smaller (scale), a long table
           // renders at its seat-count height (hPct), and a horizontal
           // long table swaps width and height (orient "h").
+          // v2.28: a square has the round box; an oval is the same
+          // height but wider (20%), so its seats sit on an ellipse.
           const scale = table.scale && table.scale > 0 && table.scale <= 1 ? table.scale : 1;
           const longSize = isLong ? longTableRenderSize(table) : null;
           const widthPct = isRow
             ? 100
             : isLong
               ? longSize!.wPct
-              : ROUND_TABLE_W_PCT * scale;
+              : isSquare
+                ? SQUARE_TABLE_W_PCT * scale
+                : isOval
+                  ? OVAL_TABLE_W_PCT * scale
+                  : ROUND_TABLE_W_PCT * scale;
           const heightPct = isRow
             ? ROW_BOX_H_PCT
             : isLong
               ? longSize!.hPct
-              : ROUND_TABLE_H_PCT * scale;
+              : isSquare
+                ? SQUARE_TABLE_H_PCT * scale
+                : ROUND_TABLE_H_PCT * scale;
           // v2.17.2 (P2, Wave 6): a table is keyboard-operable when it
           // is clickable — Tab reaches it, Enter/Space do what a tap
           // does, and the screen reader hears its state (zoomed open
@@ -643,7 +765,23 @@ export const SeatMap = memo(function SeatMap({
               key={table.id}
               className="absolute"
               data-table={table.label}
-              onClick={interactive ? activateTable : undefined}
+              onClick={
+                interactive
+                  ? () => {
+                      // v2.28: the click that follows a real drag is
+                      // swallowed — the drag already moved the table.
+                      if (suppressClickRef.current) {
+                        suppressClickRef.current = false;
+                        return;
+                      }
+                      activateTable();
+                    }
+                  : undefined
+              }
+              onPointerDown={draggable ? (e) => beginDrag(e, table) : undefined}
+              onPointerMove={draggable ? moveDrag : undefined}
+              onPointerUp={draggable ? endDrag : undefined}
+              onPointerCancel={draggable ? cancelDrag : undefined}
               onKeyDown={
                 interactive
                   ? (e) => {
@@ -667,17 +805,29 @@ export const SeatMap = memo(function SeatMap({
                 width: `${widthPct}%`,
                 height: `${heightPct}%`,
                 transform: "translate(-50%, -50%)",
-                cursor: onTableClick || zoomEnabled ? "pointer" : undefined,
+                cursor: draggable
+                  ? "grab"
+                  : onTableClick || zoomEnabled
+                    ? "pointer"
+                    : undefined,
+                // v2.28 drag: touch-action none ONLY in drag mode, so
+                // a finger drag moves the table instead of scrolling
+                // the page — and only on the table itself, never the
+                // whole map.
+                touchAction: draggable ? "none" : undefined,
                 outline:
                   selectedTableLabel === table.label
                     ? `2px solid ${theme.gold}`
                     : undefined,
                 outlineOffset: 2,
-                borderRadius: isLong ? "0.6rem" : "50%",
+                borderRadius: isLong || isSquare ? "0.6rem" : "50%",
               }}
             >
               {/* Table surface — a circle for round tables, a vertical slab
-                  for long tables, a faint horizontal band for a row. */}
+                  for long tables, a faint horizontal band for a row.
+                  v2.28: a square is a rounded slab, an oval an ellipse
+                  (the box is wider than it is tall, so 50% reads as
+                  an oval). */}
               {isRow ? (
                 <div
                   className="absolute inset-x-0 top-[12%] bottom-[12%] rounded-full border"
@@ -691,7 +841,7 @@ export const SeatMap = memo(function SeatMap({
                 <div
                   className="absolute inset-0 rounded-full border shadow-sm"
                   style={{
-                    borderRadius: isLong ? "0.6rem" : "50%",
+                    borderRadius: isLong || isSquare ? "0.6rem" : "50%",
                     borderColor: `${theme.gold}aa`,
                     background: table.vip
                       ? `linear-gradient(135deg, ${theme.gold}33, ${theme.gold}11)`
@@ -796,7 +946,17 @@ export const SeatMap = memo(function SeatMap({
                     px = side === 0 ? -LONG_TABLE_OVERHANG * 100 : 100 + LONG_TABLE_OVERHANG * 100;
                     py = ((idx + 0.5) / count) * 100;
                   }
+                } else if (isSquare) {
+                  // v2.28: square seats sit around the four sides
+                  // (layout.ts squareSeatPos) — same box as a round
+                  // table, so the dots land on the slab's edges.
+                  const pos = squareSeatPos(i, seats.length);
+                  px = pos.px;
+                  py = pos.py;
                 } else {
+                  // Round — and oval (v2.28): the same angle formula
+                  // in box-%, so on the oval's wider box the seats
+                  // sit on an ellipse, not a circle.
                   const angle = (i / seats.length) * Math.PI * 2 - Math.PI / 2;
                   px = 50 + 50 * Math.cos(angle) * SEAT_ORBIT;
                   py = 50 + 50 * Math.sin(angle) * SEAT_ORBIT;

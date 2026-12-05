@@ -125,7 +125,13 @@ export function parseVisionLayout(parsed: unknown): VisionLayout {
   for (const t of tablesRaw) {
     if (typeof t !== "object" || t === null) continue;
     const row = t as Record<string, unknown>;
-    const kind = row.kind === "long" || row.kind === "row" ? row.kind : "round";
+    const kind =
+      row.kind === "long" ||
+      row.kind === "row" ||
+      row.kind === "square" ||
+      row.kind === "oval"
+        ? row.kind
+        : "round";
     const seats = typeof row.seats === "number" && Number.isFinite(row.seats) ? Math.floor(row.seats) : 10;
     const position = typeof row.position === "string" && positions.has(row.position)
       ? (row.position as VisionLayout["tables"][number]["position"])
@@ -138,6 +144,11 @@ export function parseVisionLayout(parsed: unknown): VisionLayout {
       confidence,
       vip: row.vip === true,
       note: typeof row.note === "string" ? row.note.slice(0, 200) : undefined,
+      // v2.28: long-table orientation (vertical = front-to-back,
+      // horizontal = side-to-side). Anything else stays vertical.
+      ...(kind === "long" && row.orientation === "horizontal"
+        ? { orientation: "horizontal" as const }
+        : {}),
     });
   }
   const features: VisionLayout["features"] = [];
