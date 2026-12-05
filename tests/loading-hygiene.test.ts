@@ -26,6 +26,12 @@ import { describe, expect, it, vi, afterEach } from "vitest";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+// LanguageProvider calls useRouter, so the router is mocked; the
+// provider needs the active dict synchronously (S-16: initialDict).
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: () => {} }),
+}));
+
 // Vitest/esbuild compiles the components' JSX with the classic
 // runtime (React.createElement), so rendering them needs React on
 // the global object — same as tests/checkin-camera.test.ts does.
@@ -45,6 +51,25 @@ import {
 import { ErrorNotice, Skeleton } from "@/components/ui";
 import { InviteErrorScreen } from "@/components/invite/InviteFlowStates";
 import { LoadErrorView } from "@/components/dashboard/DashboardStates";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import { getDict } from "@/lib/i18n";
+
+// S-16: useLang() throws outside <LanguageProvider> and the dict is
+// a required initialDict prop — every render below goes through here.
+function renderWithLang(el: React.ReactElement): string {
+  // Props as a variable, not a fresh literal: the extra initialDict
+  // must not trip the old provider's excess-property check, while
+  // S-16's provider requires it. (Remove the indirection once S-16
+  // lands and the old contract is gone.)
+  const providerProps = {
+    initialLang: "en" as const,
+    initialDict: getDict("en"),
+    children: el,
+  };
+  return renderToStaticMarkup(
+    React.createElement(LanguageProvider, providerProps),
+  );
+}
 
 const originalFetch = globalThis.fetch;
 
@@ -132,7 +157,7 @@ describe("startWaitTimeout", () => {
 
 describe("ErrorNotice retry button (S-27)", () => {
   it("renders a Try again button only when onRetry is given", () => {
-    const withRetry = renderToStaticMarkup(
+    const withRetry = renderWithLang(
       React.createElement(ErrorNotice, {
         title: "Something went wrong",
         reason: "We couldn't finish that request.",
@@ -143,7 +168,7 @@ describe("ErrorNotice retry button (S-27)", () => {
     expect(withRetry).toContain("Try again");
     expect(withRetry).toContain("<button");
 
-    const withoutRetry = renderToStaticMarkup(
+    const withoutRetry = renderWithLang(
       React.createElement(ErrorNotice, {
         title: "Something went wrong",
         reason: "We couldn't finish that request.",
@@ -155,7 +180,7 @@ describe("ErrorNotice retry button (S-27)", () => {
   });
 
   it("disables the retry button while the retry is in flight", () => {
-    const html = renderToStaticMarkup(
+    const html = renderWithLang(
       React.createElement(ErrorNotice, {
         title: "Something went wrong",
         onRetry: () => {},
@@ -169,7 +194,7 @@ describe("ErrorNotice retry button (S-27)", () => {
 describe("load-error screens retry affordance (S-27)", () => {
   it("InviteErrorScreen renders Try again only when onRetry is wired", () => {
     expect(
-      renderToStaticMarkup(
+      renderWithLang(
         React.createElement(InviteErrorScreen, {
           error: "This page didn't load",
           onRetry: () => {},
@@ -177,7 +202,7 @@ describe("load-error screens retry affordance (S-27)", () => {
       ),
     ).toContain("Try again");
     expect(
-      renderToStaticMarkup(
+      renderWithLang(
         React.createElement(InviteErrorScreen, {
           error: "This page didn't load",
         }),
@@ -187,7 +212,7 @@ describe("load-error screens retry affordance (S-27)", () => {
 
   it("LoadErrorView renders Try again only when onRetry is wired", () => {
     expect(
-      renderToStaticMarkup(
+      renderWithLang(
         React.createElement(LoadErrorView, {
           error: "This page didn't load",
           onRetry: () => {},
@@ -195,7 +220,7 @@ describe("load-error screens retry affordance (S-27)", () => {
       ),
     ).toContain("Try again");
     expect(
-      renderToStaticMarkup(
+      renderWithLang(
         React.createElement(LoadErrorView, {
           error: "This page didn't load",
         }),
@@ -207,7 +232,7 @@ describe("load-error screens retry affordance (S-27)", () => {
 describe("Skeleton ARIA (S-28 verification — already present)", () => {
   it("the shared Skeleton keeps role=status", () => {
     expect(
-      renderToStaticMarkup(React.createElement(Skeleton, {})),
+      renderWithLang(React.createElement(Skeleton, {})),
     ).toContain('role="status"');
   });
 });
