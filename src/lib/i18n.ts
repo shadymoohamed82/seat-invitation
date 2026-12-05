@@ -1155,6 +1155,8 @@ const en = {
   // absent or unknown mode reads as 'qr' — the safe default.
   confirmDoorQr: "Your entry card is ready — show the QR code at the door.",
   confirmDoorNameList: "You're in — just give your name at the door.",
+  // L-04: at 60 s the hold text becomes this warning.
+  holdOneMinuteLeft: "1 minute left — confirm now",
   // Vision count clamp (full-team round, Phase 2, feature #1): the
   // review-screen warning when the photo showed more long tables
   // than the hall holds. {dropped} names the dropped tables by
@@ -2277,6 +2279,8 @@ const ar: Dict = {
   // بيتقري 'qr' — الاختيار الآمن.
   confirmDoorQr: "بطاقتك جاهزة — ورّي رمز الـQR عند الباب.",
   confirmDoorNameList: "تمام، انت داخل — بس قول اسمك عند الباب.",
+  // L-04: at 60 s the hold text becomes this warning.
+  holdOneMinuteLeft: "باقي دقيقة واحدة — أكّد دلوقتي",
   // Vision count clamp (full-team round, Phase 2, feature #1): the
   // review-screen warning when the photo showed more long tables
   // than the hall holds. {dropped} names the dropped tables by

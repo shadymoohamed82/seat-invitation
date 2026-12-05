@@ -56,7 +56,7 @@ vi.mock("next-themes", () => ({
     React.createElement(React.Fragment, null, children),
 }));
 
-import { CopyButton, ThemeToggle } from "@/components/ui";
+import { CopyButton, HoldTimer, ThemeToggle } from "@/components/ui";
 import { InviteLoadingSkeleton } from "@/components/invite/InviteFlowStates";
 import { getDict } from "@/lib/i18n";
 
@@ -213,6 +213,62 @@ describe("L-12(c) language toggle fade (static)", () => {
     );
     expect(html).toContain('class="lang-fade"');
     expect(html).toContain("EN | عربي");
+  });
+});
+
+// ------------------------------------------------------------------ L-04
+
+describe("L-04 hold timer (static)", () => {
+  // +500 ms absorbs the milliseconds between building expiresAt and
+  // the render, so `remaining` lands exactly on the requested second.
+  function renderHoldTimer(seconds: number, lang: "en" | "ar" = "en") {
+    const expiresAt = new Date(Date.now() + seconds * 1000 + 500).toISOString();
+    return renderToStaticMarkup(
+      React.createElement(
+        LanguageProvider,
+        providerProps(
+          lang,
+          React.createElement(HoldTimer, { expiresAt, onExpire: () => {} }),
+        ),
+      ),
+    );
+  }
+
+  it("at 300 s the underline is full and the countdown shows", () => {
+    const html = renderHoldTimer(300);
+    expect(html).toContain("05:00");
+    expect(html).toContain("scaleX(1)");
+    expect(html).not.toContain("1 minute left");
+  });
+
+  it("at 150 s the underline is half drained", () => {
+    const html = renderHoldTimer(150);
+    expect(html).toContain("02:30");
+    expect(html).toContain("scaleX(0.5)");
+  });
+
+  it("at 62 s it still counts down", () => {
+    const html = renderHoldTimer(62);
+    expect(html).toContain("01:02");
+    expect(html).not.toContain("1 minute left");
+    expect(html).not.toContain("text-burgundy");
+  });
+
+  it("at 60 s the text becomes the warning in burgundy", () => {
+    const html = renderHoldTimer(60);
+    expect(html).toContain("1 minute left — confirm now");
+    expect(html).toContain("text-burgundy");
+    expect(html).not.toContain("01:00");
+  });
+
+  it("at 59 s the warning shows", () => {
+    const html = renderHoldTimer(59);
+    expect(html).toContain("1 minute left — confirm now");
+  });
+
+  it("the warning is Arabic in the Arabic UI", () => {
+    const html = renderHoldTimer(30, "ar");
+    expect(html).toContain("باقي دقيقة واحدة — أكّد دلوقتي");
   });
 });
 
@@ -417,6 +473,43 @@ describe.skipIf(!HAS_JSDOM)("L-12(b)(c) toggles (jsdom)", () => {
       await act(async () => {
         vi.advanceTimersByTime(20000);
       });
+    });
+  });
+
+  // ---------------------------------------------------------- L-04
+  // The hold calls onExpire exactly once at zero (the interval is
+  // cleared with it), and never before.
+  describe("L-04 hold expiry", () => {
+    it("calls onExpire once at zero", async () => {
+      vi.useFakeTimers();
+      // The component floors to whole seconds, so with a 3 s hold the
+      // expiry fires on the 500 ms tick that first sees 0 s left
+      // (at 2.5 s), not at exactly 3 s — pre-existing timing, the
+      // server stays the authority on the hold.
+      const onExpire = vi.fn();
+      const expiresAt = new Date(Date.now() + 3000).toISOString();
+      await mount(
+        React.createElement(
+          LanguageProvider,
+          providerProps(
+            "en",
+            React.createElement(HoldTimer, { expiresAt, onExpire }),
+          ),
+        ),
+      );
+      await flushMicrotasks();
+      await act(async () => {
+        vi.advanceTimersByTime(1500);
+      });
+      expect(onExpire).not.toHaveBeenCalled();
+      await act(async () => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(onExpire).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(onExpire).toHaveBeenCalledTimes(1);
     });
   });
 });

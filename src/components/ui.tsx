@@ -226,6 +226,9 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
+/** The hold lasts 5 minutes (HOLD_MINUTES default in src/lib/booking.ts). */
+export const HOLD_TOTAL_SECONDS = 300;
+
 /** mm:ss countdown to a server-provided expiry. Calls onExpire once at 0. */
 export function HoldTimer({
   expiresAt,
@@ -255,9 +258,23 @@ export function HoldTimer({
   }, [expiresAt]);
   const mm = String(Math.floor(remaining / 60)).padStart(2, "0");
   const ss = String(remaining % 60).padStart(2, "0");
+  // L-04: the countdown is drawn as well as told — a gold underline
+  // drains left-to-right over the 5 minutes (scaleX driven by the
+  // same `remaining` value, no new timer, no fake progress: it IS
+  // the countdown). At 60 s the text BECOMES the warning (the mm:ss
+  // goes away) in burgundy. The underline transition lives in
+  // globals.css (.hold-underline) so reduced-motion can stop it.
+  const urgent = remaining <= 60;
   return (
-    <span className="font-semibold tabular-nums" dir="ltr">
-      {dict.heldForYou} — {mm}:{ss}
+    <span className="relative inline-block font-semibold tabular-nums" dir="ltr">
+      <span className={urgent ? "text-burgundy" : undefined}>
+        {urgent ? dict.holdOneMinuteLeft : `${dict.heldForYou} — ${mm}:${ss}`}
+      </span>
+      <span
+        aria-hidden
+        className="hold-underline absolute inset-x-0 -bottom-1 h-0.5 origin-left bg-gold"
+        style={{ transform: `scaleX(${remaining / HOLD_TOTAL_SECONDS})` }}
+      />
     </span>
   );
 }

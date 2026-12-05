@@ -378,6 +378,13 @@ html.dark .card-hover:hover {
 .lang-fade {
   animation: lang-fade-in 200ms cubic-bezier(0.17, 0.55, 0.55, 1) both;
 }
+
+/* L-04: the hold countdown's gold underline drains with the same
+ * `remaining` value (transform only, driven by the 500 ms interval
+ * — no new timer, no fake progress). */
+.hold-underline {
+  transition: transform 0.5s linear;
+}
 @keyframes rise {
   from {
     opacity: 0;
@@ -448,7 +455,8 @@ html.dark .skeleton {
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease,
-    background-color 0.15s ease;
+    background-color 0.15s ease,
+    opacity 0.3s ease;
 }
 /* The glow lives on hover only: a blurred shadow on all 120 dots at once
    is the most expensive paint on the page. One hovered dot is cheap. */
@@ -518,5 +526,13 @@ html.dark .skeleton {
   }
   .lang-fade {
     animation: none;
+  }
+  /* L-04: the hold underline and the seat-dot fade are static under
+   * reduced motion — the countdown text itself never stops. */
+  .hold-underline {
+    transition: none;
+  }
+  .seat-dot {
+    transition: none;
   }
 }
