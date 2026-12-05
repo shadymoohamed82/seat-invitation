@@ -312,12 +312,16 @@ export const BASELINE_TABLE_COLUMNS: Record<string, string[]> = {
 export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
   events: [
     "owner_account_id",
+    // 013 adds door_mode ('qr' | 'name-list').
+    "door_mode",
     // 014 adds deadline_disposition ('decline' | 'approve-clean').
     "deadline_disposition",
   ],
   guests: ["is_vip"],
   // 010 adds bookings.event_id (nullable, backfilled from the seat).
   bookings: ["event_id"],
+  // 013 adds checkin_events.method (how the guest entered).
+  checkin_events: ["method"],
 };
 
 /**

@@ -228,7 +228,16 @@ describe("migrations: fresh install (SQLite)", () => {
     for (const [key, sql] of expected.objects) {
       if (key === "table events") {
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          sql.slice(0, -1) + ", owner_account_id TEXT REFERENCES host_accounts(id))",
+          sql.slice(0, -1) + ", owner_account_id TEXT REFERENCES host_accounts(id), door_mode TEXT NOT NULL DEFAULT 'qr', deadline_disposition TEXT NOT NULL DEFAULT 'decline')",
+        );
+        continue;
+      }
+      if (key === "table checkin_events") {
+        // 013 appends the method column (door mode): the stored
+        // CREATE text gains it before the closing paren, same
+        // ALTER-append pattern as 001/007 above.
+        expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
+          sql.slice(0, -1) + ", method TEXT)",
         );
         continue;
       }
@@ -289,7 +298,13 @@ describe("migrations: fresh install (SQLite)", () => {
     for (const [table, line] of expected.columns) {
       if (table === "events") {
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
-          line + " | owner_account_id TEXT",
+          line + " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\"",
+        );
+        continue;
+      }
+      if (table === "checkin_events") {
+        expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
+          line + " | method TEXT",
         );
         continue;
       }
@@ -450,13 +465,22 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       }
       // 001's ALTER also rewrites the stored CREATE text of events
       // (SQLite appends the column to it) — strip that tail too.
-      // Same for 007's ALTER on guests.
+      // Same for 007's ALTER on guests, 013's door_mode + 014's
+      // deadline_disposition on events, and 013's method on
+      // checkin_events.
       const eventsSql = parsed.objects.get("table events");
       if (eventsSql) {
         parsed.objects.set(
           "table events",
-          eventsSql.replace(", owner_account_id TEXT REFERENCES host_accounts(id)", ""),
+          eventsSql
+            .replace(", owner_account_id TEXT REFERENCES host_accounts(id)", "")
+            .replace(", door_mode TEXT NOT NULL DEFAULT 'qr'", "")
+            .replace(", deadline_disposition TEXT NOT NULL DEFAULT 'decline'", ""),
         );
+      }
+      const checkinSql = parsed.objects.get("table checkin_events");
+      if (checkinSql) {
+        parsed.objects.set("table checkin_events", checkinSql.replace(", method TEXT", ""));
       }
       const guestsSql = parsed.objects.get("table guests");
       if (guestsSql) {
@@ -487,9 +511,21 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("host_accounts");
       parsed.columns.delete("host_sessions");
       // 001 appends owner_account_id to the events columns line.
+      // 013 appends door_mode, 014 deadline_disposition.
       const eventsLine = parsed.columns.get("events");
       if (eventsLine) {
-        parsed.columns.set("events", eventsLine.replace(" | owner_account_id TEXT", ""));
+        parsed.columns.set(
+          "events",
+          eventsLine
+            .replace(" | owner_account_id TEXT", "")
+            .replace(" | door_mode TEXT NOT NULL DEFAULT \"'qr'\"", "")
+            .replace(" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\"", ""),
+        );
+      }
+      // 013 appends method to the checkin_events columns line.
+      const checkinLine = parsed.columns.get("checkin_events");
+      if (checkinLine) {
+        parsed.columns.set("checkin_events", checkinLine.replace(" | method TEXT", ""));
       }
       // 007 appends is_vip to the guests columns line.
       const guestsLine = parsed.columns.get("guests");
@@ -598,11 +634,15 @@ describe("migrations: Postgres path (pg-mem)", () => {
     // too, not just SQLite.
     const expectedColumns: Record<string, string[]> = {
       ...BASELINE_TABLE_COLUMNS,
-      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id"],
+      // 013 appends door_mode to events; 014 appends
+      // deadline_disposition (same list as POST_BASELINE_COLUMNS).
+      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition"],
       // 007 appends is_vip to guests.
       guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip"],
       // 010 appends event_id to bookings.
       bookings: [...BASELINE_TABLE_COLUMNS.bookings, "event_id"],
+      // 013 appends method to checkin_events.
+      checkin_events: [...BASELINE_TABLE_COLUMNS.checkin_events, "method"],
       host_accounts: ["id", "email", "password_hash", "reset_code_hash", "created_at"],
       host_sessions: [
         "id",
