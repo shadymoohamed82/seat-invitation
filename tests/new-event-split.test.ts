@@ -438,6 +438,18 @@ describe("split render pins — the moved JSX still renders its copy", () => {
     expect(html).toContain(dict.understoodTitle);
     expect(html).toContain(dict.looksRight);
     expect(html).toContain(dict.adjustMap);
+    // v2.23 gap-close: the button is disabled with no map yet, and
+    // the screen says why, next to the button.
+    expect(html).toContain(dict.looksRightDrawFirst);
+  });
+  it("StepReview says why the looks-right button is disabled when the spec cannot be drawn", () => {
+    const html = renderToString(
+      React.createElement(StepReview, {
+        form: fakeForm({ specError: true }),
+      }),
+    );
+    expect(html).toContain(dict.looksRightFixFirst);
+    expect(html).not.toContain(dict.looksRightDrawFirst);
   });
   // v2.24 (item 4 follow-up): the "stage stays at the far end" line
   // was true when the stage never moved. A stage on the left/right IS

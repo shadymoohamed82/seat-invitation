@@ -42,6 +42,23 @@ const themeSchema = z.object({
  * never trust the client's coordinates — and a failing layout is
  * refused with 400 before any row exists.
  */
+// v2.24 (item 3): the drawn feature zones (stage, entrance, dance
+// floor, screen, auction) — the same list the client preview draws
+// (featuresForLayout) and the live map reads. Validated like the
+// layout: never trust the client's coordinates — createCustomVenue
+// re-validates the tables against these zones and refuses on overlap.
+// The refine refuses an inverted box (x0 >= x1 or y0 >= y1), which
+// would otherwise pass zod and only be caught implicitly by the
+// overlap validation.
+const hallFeatureSchema = z
+  .object({
+    label: z.string().min(1).max(32),
+    x0: z.number().min(0).max(100),
+    x1: z.number().min(0).max(100),
+    y0: z.number().min(0).max(100),
+    y1: z.number().min(0).max(100),
+  })
+  .refine((f) => f.x0 < f.x1 && f.y0 < f.y1);
 const customVenueSchema = z.object({
   name: nameSchema,
   // v2.5 (A1): at most 30 round + 4 long = 34 tables. The old cap
@@ -60,6 +77,7 @@ const customVenueSchema = z.object({
     .nullable()
     .optional(),
   theme: themeSchema,
+  features: z.array(hallFeatureSchema).max(8).optional(),
 });
 
 const createSchema = z.object({
@@ -169,6 +187,7 @@ export async function POST(req: NextRequest) {
           layout: body.data.customVenue.layout,
           theme: body.data.customVenue.theme,
           photo: body.data.customVenue.photo ?? null,
+          features: body.data.customVenue.features,
         });
         venueId = venue.id;
       }

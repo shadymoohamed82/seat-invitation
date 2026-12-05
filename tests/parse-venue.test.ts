@@ -293,3 +293,39 @@ describe("dance floor mentions", () => {
     expect(q.spec.danceFloor).toBe(true);
   });
 });
+
+describe("feature zones — 'area' after a zone noun is part of the phrase", () => {
+  it("'auction area' draws the auction zone and leaves nothing unparsed", async () => {
+    const p = parseVenueDescription("10 round tables of 10, auction area");
+    expect(p.spec.auctionArea).toBe(true);
+    expect(p.understood.auctionArea).toBe(true);
+    expect(p.unparsed).toBe("");
+  });
+
+  it("'screen area' and 'dance floor area' leave nothing unparsed either", async () => {
+    const s = parseVenueDescription("10 round tables of 10, screen area");
+    expect(s.spec.screen).toBe(true);
+    expect(s.unparsed).toBe("");
+    const d = parseVenueDescription("10 round tables of 10, dance floor area");
+    expect(d.spec.danceFloor).toBe(true);
+    expect(d.unparsed).toBe("");
+  });
+
+  it("Arabic 'منطقة مزاد' leaves nothing unparsed", async () => {
+    const p = parseVenueDescription("١٠ طاولات مدورة، منطقة مزاد");
+    expect(p.spec.auctionArea).toBe(true);
+    expect(p.unparsed).toBe("");
+  });
+
+  it("'no dance floor area' is understood as no dance floor, nothing unparsed", async () => {
+    const p = parseVenueDescription("10 round tables, no dance floor area");
+    expect(p.spec.danceFloor).toBe(false);
+    expect(p.unparsed).toBe("");
+  });
+
+  it("an 'area' the parser did NOT use still surfaces — 'a kids area'", async () => {
+    const p = parseVenueDescription("10 round tables of 10, a kids area");
+    expect(p.unparsed).toContain("kids");
+    expect(p.unparsed).toContain("area");
+  });
+});

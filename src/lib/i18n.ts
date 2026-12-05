@@ -663,6 +663,12 @@ const en = {
   notUsedPart: "We didn't use this part:",
   couldNotRead: "We couldn't read that — fill in the numbers below",
   looksRight: "This looks right — continue",
+  // Why-lines for the disabled "looks right" button (v2.23): the
+  // button is disabled while the hall as described cannot be drawn,
+  // or before any map exists — it must say which, next to the
+  // button, instead of sitting grey with no reason.
+  looksRightFixFirst: "Fix the hall details above to continue.",
+  looksRightDrawFirst: "Draw the hall first to continue.",
   adjustMap: "Adjust the map",
   stageFixed: "The stage stays at the far end in this version.",
   guestCountNote: "You mentioned {count} {guestWord} — this map has {seats} {seatWord}.",
@@ -705,6 +711,22 @@ const en = {
     "Only one long table fits beside 9 to 16 round tables — it lies along the bottom of the hall. Use 8 round tables or fewer for more long tables, or keep just one.",
   hallLongTooTall:
     "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables.",
+  // v2.24 (small fixes): the four validateHallSpec refusal reasons
+  // the F34 table did not cover — head table, table groups, centre
+  // clearing — plus the two sibling strings in the same set (a group
+  // list that is empty, a clearing with no dance floor). All six
+  // rendered as the generic dict.error in Arabic; they are exact
+  // copies of the validateHallSpec strings, so translateKnownMessage
+  // can match them.
+  hallHeadMax:
+    "A head table leaves room for 20 round tables at most — use fewer round tables, or drop the head table.",
+  hallHeadSeats: "A head table holds 6 to 20 seats.",
+  hallGroupEmpty: "Table groups must list at least one group.",
+  hallGroupCount: "Each table group must hold 1 to 30 tables.",
+  hallClearingNeedsFloor:
+    "A dance-floor clearing needs a dance floor — turn the dance floor on first.",
+  hallClearingRange:
+    "The centre clearing fits halls of 9 to 12 round tables — with 8 or fewer the dance floor already fits, and with 13 or more the room is too full to clear.",
   tableRound: "Table {label} · Round table",
   tableLong: "Table {label} · Long table",
   moveUp: "Move up",
@@ -1683,6 +1705,11 @@ const ar: Dict = {
   notUsedPart: "ما استخدمناش الجزء ده:",
   couldNotRead: "مقدرناش نفهم الوصف — املى الأرقام دي",
   looksRight: "الخريطة مظبوطة — كمّل",
+  // سطور توضيح لزرار "الخريطة مظبوطة" وهو مقفول (v2.23): الزرار
+  // بيتقفل لما القاعة بالوصف ده متترسمش، أو قبل ما يبقى فيه خريطة
+  // أصلاً — ولازم يقول أنهو سبب، جنب الزرار.
+  looksRightFixFirst: "ظبّط تفاصيل القاعة اللي فوق عشان تكمّل.",
+  looksRightDrawFirst: "ارسم القاعة الأول عشان تكمّل.",
   adjustMap: "ظبّط الخريطة",
   stageFixed: "المسرح هيفضل في الآخر في النسخة دي.",
   guestCountNote: "عدد الضيوف اللي قلته {count} — والخريطة دي فيها {seats} مقعد.",
@@ -1722,6 +1749,17 @@ const ar: Dict = {
     "طاولة طويلة واحدة بس تنفع جنب ٩ لـ ١٦ طاولة مدورة — بتتحط تحت في آخر القاعة. استخدم ٨ طاولات مدورة أو أقل لو عايز طاولات طويلة أكتر، أو خلّي واحدة بس.",
   hallLongTooTall:
     "الطاولات الطويلة دي أطول من إن اتنين يتكوموا على جنب واحد — قلّل المقاعد في كل طاولة طويلة (١٨ أو أقل ينفع اتنين على كل جنب)، أو قلّل الطاولات الطويلة.",
+  // v2.24 (small fixes): نفس أسباب الرفض الستة — شوف النسخة
+  // الإنجليزي فوق.
+  hallHeadMax:
+    "الطاولة الرئيسية بتسيب مكان لـ ٢٠ طاولة مدورة بالكتير — قلّل الطاولات المدورة، أو شيل الطاولة الرئيسية.",
+  hallHeadSeats: "الطاولة الرئيسية بتشيل من ٦ لـ ٢٠ مقعد.",
+  hallGroupEmpty: "مجموعات الطاولات لازم يكون فيها مجموعة واحدة على الأقل.",
+  hallGroupCount: "كل مجموعة طاولات لازم تكون من طاولة لـ ٣٠ طاولة.",
+  hallClearingNeedsFloor:
+    "تفضية النص محتاجة ساحة رقص — شغّل ساحة الرقص الأول.",
+  hallClearingRange:
+    "تفضية النص بتنفع لقاعات من ٩ لـ ١٢ طاولة مدورة — مع ٨ أو أقل ساحة الرقص بتنفع من غير تفضية، ومع ١٣ أو أكتر القاعة مليانة أوي على التفضية.",
   tableRound: "طاولة {label} · مدورة",
   tableLong: "طاولة {label} · طويلة",
   moveUp: "حرّك لفوق",
@@ -2548,6 +2586,20 @@ function translateKnown(text: string, dict: Dict): string | null {
       return dict.resendNoMatch;
     case "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables.":
       return dict.hallLongTooTall;
+    // v2.24 (small fixes): the head-table / table-group / clearing
+    // refusal reasons — exact validateHallSpec strings.
+    case "A head table leaves room for 20 round tables at most — use fewer round tables, or drop the head table.":
+      return dict.hallHeadMax;
+    case "A head table holds 6 to 20 seats.":
+      return dict.hallHeadSeats;
+    case "Table groups must list at least one group.":
+      return dict.hallGroupEmpty;
+    case "Each table group must hold 1 to 30 tables.":
+      return dict.hallGroupCount;
+    case "A dance-floor clearing needs a dance floor — turn the dance floor on first.":
+      return dict.hallClearingNeedsFloor;
+    case "The centre clearing fits halls of 9 to 12 round tables — with 8 or fewer the dance floor already fits, and with 13 or more the room is too full to clear.":
+      return dict.hallClearingRange;
     default:
       // v2.5 (A1): three refusal reasons carry numbers baked in —
       // match them by shape and rebuild from the dictionary, so the

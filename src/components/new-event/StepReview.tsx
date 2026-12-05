@@ -10,7 +10,9 @@ import Image from "next/image";
 import { SeatMap } from "@/components/SeatMap";
 import CustomVenueEditor from "@/components/CustomVenueEditor";
 import { ErrorNotice } from "@/components/ui";
+import { featuresForLayout } from "@/lib/custom-venue";
 import { formatSeatCount, formatTableCount, guestNoun, seatNoun, translateKnownMessage } from "@/lib/i18n";
+import { type HallFeature } from "@/lib/layout";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { NewEventFormState } from "./useNewEventForm";
 import { SelectField, StepperField, UnderstoodRow } from "./formFields";
@@ -44,6 +46,16 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
   // v2.23 tokens: panels + borders take the custom hall's preview
   // theme, never the hardcoded #C9A227.
   const pageTheme = previewTheme(customTheme);
+  // The preview shows the features the finished map draws — the
+  // same list creation persists (featuresForLayout: the dance floor
+  // follows the tables, the rest follows the spec), so the preview
+  // and the live map can never disagree. Without this the map fell
+  // back to the defaults and showed a dance floor the host had
+  // turned off — and a screen / auction area the host had asked for
+  // never appeared at all.
+  const previewFeatures: HallFeature[] = customLayout
+    ? featuresForLayout(spec, customLayout)
+    : [];
   return (
     <section className="mt-8 space-y-4">
       <p>
@@ -74,7 +86,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
         </div>
       )}
       <div className="rounded-3xl shadow-xl">
-        <SeatMap tables={customPreview} theme={previewTheme(customTheme)} />
+        <SeatMap tables={customPreview} theme={previewTheme(customTheme)} features={previewFeatures} />
       </div>
       <p className="text-center text-sm font-semibold">
         {formatSeatCount(customSeats, lang)}
@@ -311,6 +323,14 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
       >
         {dict.looksRight}
       </button>
+      {/* A disabled button must say why (v1.2 — P1-4): the map is
+          not drawn yet, or the numbers as written cannot be drawn
+          (the specific reason is in the notice above). */}
+      {(!customLayout || specError) && (
+        <p className="mt-2 text-center text-sm opacity-70">
+          {specError ? dict.looksRightFixFirst : dict.looksRightDrawFirst}
+        </p>
+      )}
     </section>
   );
 }

@@ -133,6 +133,47 @@ describe("copy rewrite v2.23", () => {
     ).toBe("الاسم طويل أوي — 120 حرف بالكتير");
   });
 
+  it("the head-table / table-group / clearing refusal reasons translate in Arabic (v2.24 small fixes)", () => {
+    // All six validateHallSpec strings the F34 table did not cover
+    // rendered as the generic dict.error in Arabic. Each must come
+    // back as its specific Arabic reason — no Latin letters, and
+    // never the generic fallback.
+    const cases: Array<[string, string]> = [
+      [
+        "A head table leaves room for 20 round tables at most — use fewer round tables, or drop the head table.",
+        "الطاولة الرئيسية بتسيب مكان لـ ٢٠ طاولة مدورة بالكتير — قلّل الطاولات المدورة، أو شيل الطاولة الرئيسية.",
+      ],
+      [
+        "A head table holds 6 to 20 seats.",
+        "الطاولة الرئيسية بتشيل من ٦ لـ ٢٠ مقعد.",
+      ],
+      [
+        "Table groups must list at least one group.",
+        "مجموعات الطاولات لازم يكون فيها مجموعة واحدة على الأقل.",
+      ],
+      [
+        "Each table group must hold 1 to 30 tables.",
+        "كل مجموعة طاولات لازم تكون من طاولة لـ ٣٠ طاولة.",
+      ],
+      [
+        "A dance-floor clearing needs a dance floor — turn the dance floor on first.",
+        "تفضية النص محتاجة ساحة رقص — شغّل ساحة الرقص الأول.",
+      ],
+      [
+        "The centre clearing fits halls of 9 to 12 round tables — with 8 or fewer the dance floor already fits, and with 13 or more the room is too full to clear.",
+        "تفضية النص بتنفع لقاعات من ٩ لـ ١٢ طاولة مدورة — مع ٨ أو أقل ساحة الرقص بتنفع من غير تفضية، ومع ١٣ أو أكتر القاعة مليانة أوي على التفضية.",
+      ],
+    ];
+    for (const [english, arabic] of cases) {
+      const translated = translateKnownMessage(english, ar);
+      expect(translated).toBe(arabic);
+      expect(translated).not.toBe(ar.error);
+      expect(translated).not.toMatch(/[A-Za-z]/);
+      // In the English UI the same string comes back as-is.
+      expect(translateKnownMessage(english, en)).toBe(english);
+    }
+  });
+
   it("check-in is 'تسجيل الحضور' in Arabic, sign-in stays 'تسجيل الدخول' (F4)", () => {
     expect(ar.checkIn).toBe("تسجيل الحضور");
     expect(ar.accountSignIn).toBe("تسجيل الدخول");

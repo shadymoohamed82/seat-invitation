@@ -452,7 +452,10 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   }
   let screen = false;
   {
-    const re = /\bscreen\b|شاشة/g;
+    // "screen area" is one phrase — the zone noun consumes the
+    // trailing "area", or the review says "We didn't use this part:
+    // area" while the screen IS drawn (same wart as "auction area").
+    const re = /\bscreen(?:\s+areas?)?\b|شاشة/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(text)) !== null) {
       mark(m);
@@ -461,7 +464,10 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   }
   let auctionArea = false;
   {
-    const re = /\bauction\b|مزاد/g;
+    // "auction area" / "منطقة مزاد" is one phrase — same rule as
+    // the screen above: the consumed phrase leaves no stray word
+    // in `unparsed`.
+    const re = /\bauction(?:\s+areas?)?\b|(?:منطقة\s+)?مزاد/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(text)) !== null) {
       mark(m);
@@ -534,10 +540,15 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
   // resolved the same way as every other field). The positive
   // patterns carry a lookbehind so "no dance floor" does not ALSO
   // match as a positive at a later index.
-  scan(/(?<!no\s)(?<!without\s)(?<!without\sa\s)\bdance[-\s]?floor\b/g, danceFloor, () => 1);
+  // (?:\s+areas?)? — "dance floor area" is one phrase, like
+  // "auction area" / "screen area" below: the zone noun consumes
+  // the trailing "area", or the review says "We didn't use this
+  // part: area" while the floor IS drawn. The negative branches
+  // consume it too ("no dance floor area" is still no floor).
+  scan(/(?<!no\s)(?<!without\s)(?<!without\sa\s)\bdance[-\s]?floor(?:\s+areas?)?\b/g, danceFloor, () => 1);
   scan(/(?<!بدون\s)ساحة/g, danceFloor, () => 1);
-  scan(/no\s+dance[-\s]?floor/g, danceFloor, () => 0);
-  scan(/without\s+(?:a\s+)?dance[-\s]?floor/g, danceFloor, () => 0);
+  scan(/no\s+dance[-\s]?floor(?:\s+areas?)?/g, danceFloor, () => 0);
+  scan(/without\s+(?:a\s+)?dance[-\s]?floor(?:\s+areas?)?/g, danceFloor, () => 0);
   scan(/بدون\s+ساحة/g, danceFloor, () => 0);
 
   // --- Guest count (hint only — never invents tables) ---------------
