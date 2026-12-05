@@ -28,18 +28,47 @@ const eventSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const limited = await checkRateLimit(req, "checkin", "checkin");
-  if (limited) return limited;
+  // X5 — two-tier check-in limiting, same shape as S-9 resend: parse
+  // the body FIRST (bounded — the Next.js default body limit applies
+  // and parseBody rejects bad JSON), so the scope is known before
+  // any bucket is spent. Tier 1 is the global `checkinGlobal`
+  // pre-limit (120/min, fail-closed — X5 follow-up Q1 decision (i):
+  // raised from 60 so two venues sharing one NAT at realistic pace
+  // no longer 429 each other), the abuse backstop it always was.
+  // Tier 2, only when the scan names an event, is the per-event
+  // tier — the `checkin` preset (60/min, fail-closed), scoped
+  // `checkin:event:<eventId>:<identity>`: one event's door rush stops
+  // at that event's bucket. Both tiers run before the PIN check and
+  // before the entry-code lookup, so the limit still protects both.
+  // Unscoped scans (no eventId — old door devices) keep the global
+  // bucket ONLY; they are never admitted to a per-event bucket they
+  // did not name.
   const body = await parseBody(req, eventSchema);
   if (!body.ok) return body.response;
+  const data = body.data as CheckInEvent & { pin?: string };
+  const limited = await checkRateLimit(req, "checkinGlobal", "checkin");
+  if (limited) return limited;
+  if (data.eventId) {
+    const eventLimited = await checkRateLimit(req, "checkin", `event:${data.eventId}`);
+    if (eventLimited) return eventLimited;
+  }
   try {
-    const data = body.data as CheckInEvent & { pin?: string };
     // Door PIN (v2.5, B): only when the scan is scoped to an event
     // whose host set a PIN. An unscoped door device has no event to
     // check a PIN against, exactly as before.
     if (data.eventId) {
       const event = await getEvent(data.eventId);
       if (event?.doorPin && !doorPinMatches(event.doorPin, data.pin)) {
+        // X5 PIN-oracle condition: a failed PIN here ALSO spends the
+        // S-8 `doorPin` budget (10/min, fail-closed, same scope
+        // `door-pin:<eventId>` as the two PIN-gated read endpoints),
+        // so all PIN oracles share one budget and a brute-forcer
+        // cannot pick the fastest one. Only failures spend it — a
+        // correct PIN never touches this bucket, so the door's 3 s
+        // rhythm and a real team typing the right PIN are unaffected.
+        // A missing PIN counts exactly like a wrong one.
+        const pinLimited = await checkRateLimit(req, "doorPin", `door-pin:${data.eventId}`);
+        if (pinLimited) return pinLimited;
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
     }

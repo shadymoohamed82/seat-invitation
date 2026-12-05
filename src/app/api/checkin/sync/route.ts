@@ -53,10 +53,25 @@ export async function POST(req: NextRequest) {
     // Door PIN (v2.5, B): same check as the single-scan route — a
     // queued scan for a PIN-protected event without the right PIN is
     // rejected outright, never checked in.
+    //
+    // X5 follow-up (Q2): a failed PIN here ALSO spends the S-8
+    // `doorPin` budget (10/min, fail-closed, scope
+    // `door-pin:<eventId>`), exactly once per failed request, on the
+    // first entry whose PIN was actually evaluated and failed — the
+    // loop returns on the first mismatch, so at most one wrong PIN
+    // is ever tested per request, and one spend = one evaluated
+    // guess, like the single-scan route. Spend nothing when no PIN
+    // was evaluated and failed (no eventId, event missing, event
+    // has no PIN, PIN correct — including a 200-entry correct-PIN
+    // drain, which spends zero). A later entry's PIN was never
+    // tested in this request, so its scope is never spent either.
+    // Fail-closed: an exhausted budget answers 429, not 403.
     for (const e of body.data.events) {
       if (e.eventId) {
         const event = await getEvent(e.eventId);
         if (event?.doorPin && !doorPinMatches(event.doorPin, e.pin)) {
+          const pinLimited = await checkRateLimit(req, "doorPin", `door-pin:${e.eventId}`);
+          if (pinLimited) return pinLimited;
           return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
         }
       }

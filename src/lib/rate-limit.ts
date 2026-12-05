@@ -32,7 +32,7 @@
  * accepted trade for exactness at the boundary (proposal 3, A).
  *
  * Failure mode is per preset (see LIMITS): abuse-sensitive presets
- * (`auth`, `authEvent`, `booking`, `checkin`, `doorPin`,
+ * (`auth`, `authEvent`, `booking`, `checkin`, `checkinGlobal`, `doorPin`,
  * `resendEvent`) FAIL CLOSED — when the database is unreachable
  * the request is 429'd instead of letting an attacker through
  * during exactly the outage they'd exploit. `import` fails OPEN
@@ -286,8 +286,22 @@ export async function checkRateLimit(
 export const LIMITS = {
   /** Guest hold/confirm/decline: 20 attempts per minute per identity. Fail-closed. */
   booking: { limit: 20, windowMs: 60_000, failClosed: true },
-  /** Check-in (scan or typed): 60 per minute per identity. Fail-closed. */
+  /** Check-in (scan or typed): 60 per minute per identity. Fail-closed.
+   * X5 follow-up (Q1 decision (i)): this preset is now the PER-EVENT
+   * tier only. The global tier moved to `checkinGlobal` (120/min)
+   * below — do NOT raise this limit to 120, that would raise the
+   * per-event tier too and silently drop the per-event isolation. */
   checkin: { limit: 60, windowMs: 60_000, failClosed: true },
+  /** Check-in GLOBAL backstop (X5 follow-up, Q1 decision (i)): 120 per
+   * minute per identity. Fail-closed. Used ONLY by the global tier of
+   * POST /api/checkin and POST /api/checkin/manual, scope `checkin`
+   * (key `checkinGlobal:checkin:<identity>`). With global 120 /
+   * per-event 60, the per-event tier binds first for any single event
+   * and the global tier binds only on aggregate across events plus
+   * unscoped scans (120 = two full events) — two venues sharing one
+   * NAT at realistic pace (80/min combined) no longer 429 each
+   * other, while the aggregate cap survives. */
+  checkinGlobal: { limit: 120, windowMs: 60_000, failClosed: true },
   /** Guest-list import and other host mutations: 10 per minute per identity.
    * DB-backed (X2: stays on the shared store — it guards a host write path;
    * fail-open to the memory fallback only when the store is unreachable). */
@@ -336,9 +350,9 @@ export async function isRateLimited(
 }> {
   const { limit, windowMs, failClosed } = LIMITS[preset];
   // X2: ONLY the `read` preset is memory-first. Every other preset
-  // (booking, checkin, auth, authEvent, doorPin, resendEvent, and
-  // import) keeps the shared-store path with its fail-closed /
-  // fail-open behaviour unchanged.
+  // (booking, checkin, checkinGlobal, auth, authEvent, doorPin,
+  // resendEvent, and import) keeps the shared-store path with its
+  // fail-closed / fail-open behaviour unchanged.
   const result = await checkRateLimit(key, limit, windowMs, {
     failClosed,
     memoryFirst: preset === "read",

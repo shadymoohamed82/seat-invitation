@@ -21,7 +21,8 @@ import { eventState } from "@/lib/types";
  * 'manual-host-confirmed' when the host confirmed the guest by phone
  * (design §4 step 5).
  *
- * Guards, in order: rate limit, PIN (403 WRONG_PIN, per event),
+ * Guards, in order: body validation, two-tier rate limit (global
+ * backstop + per-event tier, X5), PIN (403 WRONG_PIN, per event),
  * finished event (409 EVENT_FINISHED — after the date the door view
  * is read-only history), guest belongs to this event (404, same
  * "unknown" answer as a wrong code — no cross-event leak), no
@@ -50,17 +51,37 @@ const manualSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const limited = await checkRateLimit(req, "checkin", "checkin");
-  if (limited) return limited;
+  // X5 — the SAME two-tier shape as the scan route (condition 5).
+  // The review's premise ("manual check-ins go through the same
+  // /api/checkin route") is not true of this tree: the door calls
+  // this route for manual check-ins, so without this mirror a manual
+  // check-in would spend the global bucket only and NEVER the
+  // per-event bucket — one manual + one scan in the same minute
+  // would not share an event bucket, and a manual-check-in rush on
+  // event A could still starve event B through the global backstop.
+  // Parse first (bounded), global backstop (`checkinGlobal`, 120/min
+  // — X5 follow-up Q1 decision (i)), then the per-event tier
+  // (eventId is required here, so the tier always applies) — both
+  // before the PIN check and before the guest lookup.
   const body = await parseBody(req, manualSchema);
   if (!body.ok) return body.response;
+  const data = body.data;
+  const limited = await checkRateLimit(req, "checkinGlobal", "checkin");
+  if (limited) return limited;
+  const eventLimited = await checkRateLimit(req, "checkin", `event:${data.eventId}`);
+  if (eventLimited) return eventLimited;
   try {
-    const data = body.data;
     const event = await getEvent(data.eventId);
     if (!event) {
       return errorResponse("Unknown entry code", 404, "NOT_FOUND");
     }
     if (event.doorPin && !doorPinMatches(event.doorPin, data.pin)) {
+      // X5 PIN-oracle condition, same as the scan route: this route
+      // also checks the PIN before any guest lookup, so a failed PIN
+      // spends the shared S-8 `doorPin` budget (10/min, same scope
+      // `door-pin:<eventId>`). Only failures spend it.
+      const pinLimited = await checkRateLimit(req, "doorPin", `door-pin:${data.eventId}`);
+      if (pinLimited) return pinLimited;
       return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
     }
     if (eventState(event) === "finished") {
