@@ -1,0 +1,18 @@
+-- 006-drop-rate-limit-hits.sql — drop the dead rate-limit table (S-11 / P2-4).
+--
+-- Nothing has read `rate_limit_hits` since v2.8: the live limiter
+-- uses `rate_limit_counters` (migration 002, one atomic upsert per
+-- check) and the old prune → count → insert table was kept only
+-- until the new counter was proven live. It is still created on
+-- fresh installs (000-baseline), still backed up, and still listed
+-- in the schema fixture — dead surface that confuses the next
+-- reader into thinking two limiters exist.
+--
+-- DROP TABLE removes the table and its index
+-- (`idx_rate_limit_hits_key_ts`) together on both stores. The
+-- restore path already tolerates it: `backup.ts` ignores tables
+-- present in an old backup file but no longer backed up, so a
+-- backup written before 006 still restores and verifies.
+-- Idempotent (`IF EXISTS`): a database that never had the table
+-- (or one where 006 already ran) applies it as a no-op.
+DROP TABLE IF EXISTS rate_limit_hits;

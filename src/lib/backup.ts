@@ -31,13 +31,13 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (19 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (18 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
- *   - venues, events, tables, seats, guests, bookings,
+ *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,
- *     seat_hold_requests, deleted_events, deleted_event_invites,
- *     deleted_guests, audit_log — the product data + tombstones +
- *     audit trail, exactly as before.
+ *     seat_hold_requests, deleted_events,
+ *     deleted_event_invites, deleted_guests, audit_log — the product
+ *     data + tombstones + audit trail, exactly as before.
  *   - host_accounts, host_sessions (migration 001) — the account
  *     and its sessions. Only SHA-256 hashes of the session token
  *     and CSRF token are stored, never raw tokens — but a hash IS
@@ -48,12 +48,10 @@
  *     keep a key limited, but only until its window rolls over
  *     (the next check sees window_start in the past and resets
  *     the count to 1), so a stale counter is harmless.
- *   - rate_limit_hits — still backed up. The table is dead (nothing
- *     reads it since v2.8) and migration 006 is reserved for
- *     dropping it; WHEN 006 lands, this entry must be removed from
- *     BACKUP_TABLES in the same change (see the Wave 4 report §7),
- *     and old backup files keep restoring (unknown tables in a
- *     backup file are ignored by the restore below).
+ *   - rate_limit_hits — DROPPED by migration 006 (S-11): the table
+ *     was dead since v2.8 (nothing read it) and is no longer
+ *     backed up. Old backup files keep restoring (unknown tables
+ *     in a backup file are ignored by the restore below).
  *
  *   DELIBERATELY EXCLUDED:
  *   - schema_migrations — REGENERATED. The restore target is
@@ -111,19 +109,29 @@ export const BACKUP_TABLES = [
   "host_accounts",
   "events",
   "tables",
-  "seats",
+  // S-10 (migration 011): guests is a PARENT of seats now — a
+  // seat's booked_by / held_by must name a guest of the same
+  // event — so guests must restore BEFORE seats. The old order
+  // (seats before guests) restored booked seats before their
+  // owner existed and the FK refused the whole restore
+  // ("FOREIGN KEY constraint failed" in backup-wave5). The
+  // reverse (delete) order deletes seats before guests, which
+  // the same FKs also require.
   "guests",
+  "seats",
   "bookings",
   "checkin_events",
   "keep_apart",
   "seating_rules",
   "guest_link_resends",
   "seat_hold_requests",
+  // event_templates returns here when migration 015 (template
+  // library) lands — it was stripped from this push because 015
+  // is a separate scope (see BACKUP_TABLES follow-up).
   "deleted_events",
   "deleted_event_invites",
   "deleted_guests",
   "host_sessions",
-  "rate_limit_hits",
   "rate_limit_counters",
   "audit_log",
 ] as const;
@@ -231,7 +239,7 @@ export interface RestoreReport {
  * file's own columns before comparing — a row that gained a column
  * since the backup (bookings.event_id) compares equal when the
  * file's columns match. Tables present in the file but no longer
- * backed up (rate_limit_hits after the future 006 drop) are
+ * backed up (rate_limit_hits, dropped by migration 006) are
  * ignored. One reference needs a degradation, not an ignore: an
  * event whose owner_account_id names an account the file does not
  * contain (a 16-table file holding a claimed event) has its owner

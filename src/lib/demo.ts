@@ -296,11 +296,15 @@ export async function resetDemoEvent(): Promise<boolean> {
     await tx.prepare(
       `DELETE FROM checkin_events WHERE guest_id IN (SELECT id FROM guests WHERE event_id = ?)`,
     ).run(DEMO_EVENT_ID);
-    await tx.prepare(`DELETE FROM guests WHERE event_id = ?`).run(DEMO_EVENT_ID);
-    await tx.prepare(`DELETE FROM keep_apart WHERE event_id = ?`).run(DEMO_EVENT_ID);
+    // S-10 (migration 011): release the seats BEFORE deleting the
+    // guests — the seats.booked_by / held_by composite FKs would
+    // refuse the guest delete while a seat still references them
+    // (same reorder as deleteEvent in events.ts).
     await tx.prepare(
       `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL WHERE event_id = ?`,
     ).run(DEMO_EVENT_ID);
+    await tx.prepare(`DELETE FROM guests WHERE event_id = ?`).run(DEMO_EVENT_ID);
+    await tx.prepare(`DELETE FROM keep_apart WHERE event_id = ?`).run(DEMO_EVENT_ID);
     // v2.28: restore the seeded display settings (see header) —
     // the values ensureDemoSeeded() creates the demo with.
     await tx.prepare(

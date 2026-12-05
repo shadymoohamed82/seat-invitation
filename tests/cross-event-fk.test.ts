@@ -11,11 +11,12 @@
  * migration header): seat->table same-event, bookings guest/seat
  * same-event, keep_apart / seating_rules / guest_link_resends /
  * seat_hold_requests same-event. seats.booked_by_guest_id and
- * held_by_guest_id are NOT constrained by 010: an IMMEDIATE FK
- * would break deleteEvent / resetDemoEvent (guests are deleted
- * before seats are released there) and pg-mem cannot parse the
- * DEFERRABLE timing that would fix it — the gap is pinned by a
- * test below so it is visible, not hidden.
+ * held_by_guest_id were NOT constrained by 010: an IMMEDIATE FK
+ * would have broken deleteEvent / resetDemoEvent (guests were
+ * deleted before seats were released there). Migration 011 closes
+ * that gap — both flows release seats first now (S-10, full-team
+ * round) — so a seat's booked/held owner must be a guest of the
+ * same event. The flipped test below proves it.
  */
 import { describe, expect, it, afterEach } from "vitest";
 import fs from "node:fs";
@@ -128,8 +129,10 @@ describe("P1-9 cross-event FKs (SQLite)", () => {
       .prepare(`INSERT INTO bookings (id, guest_id, seat_id, meal, created_at, event_id) VALUES (?, ?, ?, ?, ?, ?)`)
       .run(newId(), guestA.id, seatA.id, "Meat", new Date().toISOString(), a.id);
     // A booking with event_id NULL is UNCHECKED (documented 010 gap:
-    // booking.ts / events.ts do not set event_id yet). This pins the
-    // semantics — a later migration makes the column NOT NULL.
+    // booking.ts sets event_id on its three INSERT sites (S-10), and
+    // the two events.ts map-edit rebook sites do too (S-10).
+    // This pins the semantics — a later migration makes the column
+    // NOT NULL once every writer sets it.
     await db
       .prepare(`INSERT INTO bookings (id, guest_id, seat_id, meal, created_at, event_id) VALUES (?, ?, ?, ?, ?, ?)`)
       .run(newId(), guestB.id, seatB.id, "Meat", new Date().toISOString(), null);
@@ -201,6 +204,10 @@ describe("P1-9 cross-event FKs (SQLite)", () => {
       );
     const seatsFk = await fkOf("seats");
     expect(seatsFk.some((f) => f.table === "tables" && f.from === "table_id")).toBe(true);
+    // 011: the seat-owner FKs — booked_by and held_by must name a
+    // guest of the seat's own event.
+    expect(seatsFk.some((f) => f.table === "guests" && f.from === "booked_by_guest_id")).toBe(true);
+    expect(seatsFk.some((f) => f.table === "guests" && f.from === "held_by_guest_id")).toBe(true);
     const bookingsFk = await fkOf("bookings");
     expect(bookingsFk.some((f) => f.table === "guests" && f.from === "guest_id")).toBe(true);
     expect(bookingsFk.some((f) => f.table === "seats" && f.from === "seat_id")).toBe(true);
@@ -216,22 +223,49 @@ describe("P1-9 cross-event FKs (SQLite)", () => {
     expect(indexes).toContain("uq_tables_id_event");
   });
 
-  it("KNOWN GAP (pinned, not hidden): booked_by / held_by are still unchecked", async () => {
-    // 010 deliberately adds NO FK on seats.booked_by_guest_id /
-    // held_by_guest_id (see the migration header): an IMMEDIATE FK
-    // would break deleteEvent / resetDemoEvent, and pg-mem cannot
-    // parse DEFERRABLE. A cross-event booked_by therefore still
-    // SUCCEEDS at the database level today. If a later migration
-    // adds those FKs, THIS TEST MUST BE FLIPPED to expect rejection.
+  it("011 closes the gap: booked_by / held_by must be a guest of the same event", async () => {
+    // 010 deliberately added NO FK on seats.booked_by_guest_id /
+    // held_by_guest_id (see the migration header). Migration 011
+    // adds them — the delete flows release seats first now, so an
+    // IMMEDIATE FK is safe. This test is the FLIPPED version of the
+    // pinned KNOWN GAP test: a cross-event owner is now REFUSED by
+    // the database, and a same-event owner still works.
     const db = await getDb();
-    const { seatA, guestB } = await twoEvents(db);
+    const { seatA, guestA, guestB } = await twoEvents(db);
+    await expectCrossEventRejected(
+      db,
+      `UPDATE seats SET booked_by_guest_id = ?, status = 'BOOKED' WHERE id = ?`,
+      [guestB.id, seatA.id],
+    );
+    await expectCrossEventRejected(
+      db,
+      `UPDATE seats SET held_by_guest_id = ?, status = 'HELD', hold_expires_at = ? WHERE id = ?`,
+      [guestB.id, new Date(Date.now() + 300_000).toISOString(), seatA.id],
+    );
+    // Same-event owners still work, booked and held.
     await db
       .prepare(`UPDATE seats SET booked_by_guest_id = ?, status = 'BOOKED' WHERE id = ?`)
-      .run(guestB.id, seatA.id);
-    const seat = row<{ booked_by_guest_id: string }>(
-      await db.prepare(`SELECT booked_by_guest_id FROM seats WHERE id = ?`).get(seatA.id),
-    );
-    expect(seat?.booked_by_guest_id).toBe(guestB.id);
+      .run(guestA.id, seatA.id);
+    expect(
+      row<{ booked_by_guest_id: string }>(
+        await db.prepare(`SELECT booked_by_guest_id FROM seats WHERE id = ?`).get(seatA.id),
+      )?.booked_by_guest_id,
+    ).toBe(guestA.id);
+    await db
+      .prepare(`UPDATE seats SET booked_by_guest_id = NULL, status = 'FREE' WHERE id = ?`)
+      .run(seatA.id);
+    await db
+      .prepare(`UPDATE seats SET held_by_guest_id = ?, status = 'HELD', hold_expires_at = ? WHERE id = ?`)
+      .run(guestA.id, new Date(Date.now() + 300_000).toISOString(), seatA.id);
+    expect(
+      row<{ held_by_guest_id: string }>(
+        await db.prepare(`SELECT held_by_guest_id FROM seats WHERE id = ?`).get(seatA.id),
+      )?.held_by_guest_id,
+    ).toBe(guestA.id);
+    // A NULL owner (FREE seat) still skips the check (MATCH SIMPLE).
+    await db
+      .prepare(`UPDATE seats SET held_by_guest_id = NULL, status = 'FREE', hold_expires_at = NULL WHERE id = ?`)
+      .run(seatA.id);
   });
 
   it("delete flows still work under the new FKs (SQLite)", async () => {
@@ -352,6 +386,31 @@ describe("P1-9 cross-event FKs (Postgres / pg-mem)", () => {
     );
   });
 
+  it("011 (pg-mem): a seat's booked/held owner must be a guest of the same event", async () => {
+    const db = await createPgMemAdapter();
+    await __setDbForTests(db);
+    await ensureVenues();
+    const a = await createEvent({ name: "PG 011 A", date: "2027-03-12T19:00:00", venueId: "grand-hall" });
+    const b = await createEvent({ name: "PG 011 B", date: "2027-03-12T19:00:00", venueId: "grand-hall" });
+    const [guestA] = await saveGuests(a.id, [{ name: "Guest A", partySize: 1 }]);
+    const [guestB] = await saveGuests(b.id, [{ name: "Guest B", partySize: 1 }]);
+    const seatA = (await listSeats(a.id))[0]!;
+    await expectCrossEventRejected(
+      db,
+      `UPDATE seats SET booked_by_guest_id = ?, status = 'BOOKED' WHERE id = ?`,
+      [guestB.id, seatA.id],
+    );
+    await expectCrossEventRejected(
+      db,
+      `UPDATE seats SET held_by_guest_id = ?, status = 'HELD', hold_expires_at = ? WHERE id = ?`,
+      [guestB.id, new Date(Date.now() + 300_000).toISOString(), seatA.id],
+    );
+    // Same-event owner still works on the pg path.
+    await db
+      .prepare(`UPDATE seats SET booked_by_guest_id = ?, status = 'BOOKED' WHERE id = ?`)
+      .run(guestA.id, seatA.id);
+  });
+
   it("deleteEvent works on the pg path under the new FKs", async () => {
     const db = await createPgMemAdapter();
     await __setDbForTests(db);
@@ -372,6 +431,16 @@ describe("P1-9 cross-event FKs (Postgres / pg-mem)", () => {
 describe("P1-9 migration 010 upgrade (SQLite)", () => {
   it("upgrades a 000–009 database: data intact, bookings backfilled, constraints enforced after", async () => {
     // 1. Build a pre-010 database (000–009 only) with real data.
+    // Two later migrations ride along even though they are
+    // post-010, because they are orthogonal to 010 and the current
+    // tree needs them for a working database: 006 drops the dead
+    // rate_limit_hits table (nothing in this test touches it), and
+    // 013-door-mode adds events.door_mode, which the current src's
+    // createEvent INSERT writes — a bare 000–009 database can no
+    // longer host an event at all. 010 is still pending, the
+    // bookings table still has no event_id, and the upgrade under
+    // test is unchanged. (If either rider is renumbered, this list
+    // fails loudly at tempMigrationsDir.)
     const pre010 = tempMigrationsDir([
       "000-baseline.sql",
       "001-host-accounts.sql",
@@ -379,9 +448,11 @@ describe("P1-9 migration 010 upgrade (SQLite)", () => {
       "003-scratch-cleanup.sql",
       "004-rate-limit-window-bigint.sql",
       "005-orphan-v211-live-proof.sql",
+      "006-drop-rate-limit-hits.sql",
       "007-guest-vip-flag.sql",
       "008-orphan-w4d-deputy-reprobe.sql",
       "009-orphan-w3-live-proof.sql",
+      "013-door-mode.sql",
     ]);
     const file = tempFile("010-upgrade");
     await switchDb(file);
@@ -402,15 +473,19 @@ describe("P1-9 migration 010 upgrade (SQLite)", () => {
     expect(bookingBefore).toBeTruthy();
     await closeDb();
 
-    // 2. Migrate with the real directory: 010 is pending, and so are
-    // the two later additive migrations — 013 adds events.door_mode
-    // (+ checkin_events.method) and 014 adds
-    // events.deadline_disposition. They ride along because the runner
-    // applies every pending migration; neither touches bookings, seats
-    // or the 010 constraints, so the upgrade under test is unchanged.
+    // 2. Migrate with the real directory: 010 and everything after
+    // it are pending (011 rebuilds seats with the owner FKs, 012
+    // adds the checkin_events(guest_id) index — an index-only
+    // migration, no data impact on the upgrade under test — and
+    // later migrations apply too). The assertion is deliberately
+    // list-proof: it pins that 010, 011 and 012 applied and that
+    // nothing OLDER than 010 re-applied, so the next migration
+    // never rots this line. The test's real invariant is the upgrade
+    // itself (steps 3–4), not the migration list.
     await switchDb(file);
     const report = await migrateDatabase();
-    expect(report.applied).toEqual(["010", "013", "014"]);
+    expect(report.applied).toEqual(expect.arrayContaining(["010", "011", "012"]));
+    expect(report.applied.every((v) => v >= "010")).toBe(true);
 
     // 3. Data intact, and the old booking was backfilled.
     const db = await getDb();

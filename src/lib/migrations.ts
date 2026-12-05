@@ -281,6 +281,11 @@ export async function ensureBaselineColumns(adapter: DbAdapter): Promise<void> {
  * The full v2.8 column list per table, in order — the contract the
  * 000 upgrade check verifies. Derived from tests/fixtures/
  * v28-schema-sqlite.txt (a fresh database built by the old getDb()).
+ * `rate_limit_hits` is NOT here: migration 006 dropped the dead
+ * table, so a post-006 database has no such table — and a
+ * pre-migration database that still has it passes anyway, because
+ * this check only verifies the listed tables (an extra table is not
+ * a mismatch).
  */
 export const BASELINE_TABLE_COLUMNS: Record<string, string[]> = {
   venues: ["id", "name", "city", "capacity", "photo", "tagline", "theme", "layout", "layout_json", "is_custom", "hall_type", "features_json"],
@@ -295,7 +300,6 @@ export const BASELINE_TABLE_COLUMNS: Record<string, string[]> = {
   deleted_events: ["event_id", "event_name", "deleted_at"],
   deleted_event_invites: ["token", "event_id", "event_name", "deleted_at"],
   deleted_guests: ["token", "event_id", "event_name", "guest_name", "snapshot", "deleted_at"],
-  rate_limit_hits: ["key", "ts"],
   audit_log: ["id", "event_id", "action", "actor", "detail", "created_at"],
   seating_rules: ["id", "event_id", "kind", "guest_a_id", "guest_b_id", "note", "created_at"],
   seat_hold_requests: ["id", "event_id", "guest_id", "seat_id", "status", "created_at", "decided_at", "decision_reason"],

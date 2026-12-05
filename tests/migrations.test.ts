@@ -232,6 +232,9 @@ describe("migrations: fresh install (SQLite)", () => {
         );
         continue;
       }
+      // 006 drops rate_limit_hits (SEC-A): the fixture still lists
+      // the table + index, the migrated database no longer has them.
+      if (key === "table rate_limit_hits" || key === "index idx_rate_limit_hits_key_ts") continue;
       if (key === "table checkin_events") {
         // 013 appends the method column (door mode): the stored
         // CREATE text gains it before the closing paren, same
@@ -250,10 +253,12 @@ describe("migrations: fresh install (SQLite)", () => {
       // 010 rebuilds six tables (same columns, plus the composite
       // FKs — and bookings.event_id). The stored SQL is the fixture
       // SQL with those fragments appended before the closing paren,
-      // in exactly the order migration 010 writes them.
+      // in exactly the order migration 010 writes them. 011 rebuilds
+      // seats once more, appending the two seat-owner FKs
+      // (booked_by / held_by) after 010's table FK — same pattern.
       const rebuilt010: Record<string, string> = {
         "table seats":
-          ",\n  UNIQUE (id, event_id),\n  FOREIGN KEY (table_id, event_id) REFERENCES tables (id, event_id) ON DELETE CASCADE\n)",
+          ",\n  UNIQUE (id, event_id),\n  FOREIGN KEY (table_id, event_id) REFERENCES tables (id, event_id) ON DELETE CASCADE,\n  FOREIGN KEY (booked_by_guest_id, event_id) REFERENCES guests (id, event_id),\n  FOREIGN KEY (held_by_guest_id, event_id) REFERENCES guests (id, event_id)\n)",
         "table bookings":
           ",\n  event_id TEXT,\n  FOREIGN KEY (guest_id, event_id) REFERENCES guests (id, event_id) ON DELETE CASCADE,\n  FOREIGN KEY (seat_id, event_id) REFERENCES seats (id, event_id)\n)",
         "table keep_apart":
@@ -276,16 +281,22 @@ describe("migrations: fresh install (SQLite)", () => {
     // No extra baseline tables (schema_migrations is runner infra;
     // rate_limit_counters belongs to the parallel 002 agent;
     // host_accounts / host_sessions + their index belong to 001;
-    // uq_guests_id_event / uq_tables_id_event belong to 010).
+    // uq_guests_id_event / uq_tables_id_event belong to 010;
+    // idx_checkin_events_guest belongs to 012; the event_templates
+    // table + its indexes belong to 015.)
     for (const key of actual.objects.keys()) {
       if (
         key === "table schema_migrations" ||
         key === "table rate_limit_counters" ||
         key === "table host_accounts" ||
         key === "table host_sessions" ||
+        key === "table event_templates" ||
         key === "index idx_host_sessions_account" ||
         key === "index uq_guests_id_event" ||
-        key === "index uq_tables_id_event"
+        key === "index uq_tables_id_event" ||
+        key === "index idx_checkin_events_guest" ||
+        key === "index idx_event_templates_owner" ||
+        key === "index idx_event_templates_source"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -296,6 +307,8 @@ describe("migrations: fresh install (SQLite)", () => {
     // 010 appends event_id to bookings (its rebuild adds the column
     // last, after created_at).
     for (const [table, line] of expected.columns) {
+      // 006 drops rate_limit_hits (see above).
+      if (table === "rate_limit_hits") continue;
       if (table === "events") {
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
           line + " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\"",
@@ -325,6 +338,8 @@ describe("migrations: fresh install (SQLite)", () => {
     // Named indexes (autoindex entries are PK/UNIQUE artefacts).
     for (const [name, line] of expected.indexes) {
       if (name.startsWith("sqlite_autoindex")) continue;
+      // 006 drops rate_limit_hits (see above).
+      if (name === "idx_rate_limit_hits_key_ts") continue;
       expect(actual.indexes.get(name), `index differs for ${name}`).toBe(line);
     }
     // The runner's own verification agrees.
@@ -441,7 +456,21 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           key === "table host_sessions" ||
           key === "index idx_host_sessions_account" ||
           key === "index uq_guests_id_event" ||
-          key === "index uq_tables_id_event"
+          key === "index uq_tables_id_event" ||
+          // 012 adds one index, no table: strip it from the
+          // comparison (its own tests prove the index, not this
+          // zero-DDL-for-the-baseline comparison).
+          key === "index idx_checkin_events_guest" ||
+          // 006 drops rate_limit_hits: the before-dump has the
+          // table + index, the after-dump does not — strip both
+          // sides so the comparison is about the baseline, not
+          // the drop.
+          key === "table rate_limit_hits" ||
+          key === "index idx_rate_limit_hits_key_ts" ||
+          // 015 adds the event_templates table + its two indexes.
+          key === "table event_templates" ||
+          key === "index idx_event_templates_owner" ||
+          key === "index idx_event_templates_source"
         ) {
           parsed.objects.delete(key);
         }
@@ -501,7 +530,15 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           // autoindex for seats' UNIQUE (id, event_id) constraint.
           name === "uq_guests_id_event" ||
           name === "uq_tables_id_event" ||
-          name === "sqlite_autoindex_seats_2"
+          name === "sqlite_autoindex_seats_2" ||
+          // 012's index (see the objects deletions above).
+          name === "idx_checkin_events_guest" ||
+          // 006 drops rate_limit_hits (see above).
+          name === "idx_rate_limit_hits_key_ts" ||
+          // 015's indexes (see the objects deletions above).
+          name === "idx_event_templates_owner" ||
+          name === "idx_event_templates_source" ||
+          name.startsWith("sqlite_autoindex_event_templates")
         ) {
           parsed.indexes.delete(name);
         }
@@ -510,6 +547,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("rate_limit_counters");
       parsed.columns.delete("host_accounts");
       parsed.columns.delete("host_sessions");
+      // 006 drops rate_limit_hits (see above).
+      parsed.columns.delete("rate_limit_hits");
+      // 015 adds event_templates (see above).
+      parsed.columns.delete("event_templates");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       const eventsLine = parsed.columns.get("events");

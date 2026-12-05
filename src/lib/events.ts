@@ -1073,8 +1073,15 @@ export async function updateVenueLayout(
     const rebook = tx.prepare(
       `UPDATE seats SET status = 'BOOKED', booked_by_guest_id = ? WHERE id = ?`,
     );
+    // S-10: the re-inserted booking carries its event_id, so 010's
+    // composite FKs check it instead of skipping the row as NULL
+    // (MATCH SIMPLE). Same 000-only tolerance as booking.ts: the
+    // column may not exist yet on a pre-010 database.
+    const hasEventId = (await getTableColumns(tx, "bookings")).includes("event_id");
     const reinsertBooking = tx.prepare(
-      `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES (?, ?, ?, ?, ?)`,
+      hasEventId
+        ? `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at, event_id) VALUES (?, ?, ?, ?, ?, ?)`
+        : `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES (?, ?, ?, ?, ?)`,
     );
     const unseat = tx.prepare(
       `UPDATE guests SET status = 'INVITED' WHERE id = ?`,
@@ -1104,6 +1111,7 @@ export async function updateVenueLayout(
         seatId,
         (b.meal as string | null) ?? null,
         nowIso(),
+        ...(hasEventId ? [eventId] : []),
       );
     }
   });
@@ -1204,8 +1212,13 @@ export async function changeEventVenue(
     const rebook = tx.prepare(
       `UPDATE seats SET status = 'BOOKED', booked_by_guest_id = ? WHERE id = ?`,
     );
+    // S-10: the re-inserted booking carries its event_id (see
+    // updateVenueLayout above for the 000-only tolerance).
+    const hasEventId = (await getTableColumns(tx, "bookings")).includes("event_id");
     const reinsertBooking = tx.prepare(
-      `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES (?, ?, ?, ?, ?)`,
+      hasEventId
+        ? `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at, event_id) VALUES (?, ?, ?, ?, ?, ?)`
+        : `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES (?, ?, ?, ?, ?)`,
     );
     const unseat = tx.prepare(
       `UPDATE guests SET status = 'INVITED' WHERE id = ?`,
@@ -1233,6 +1246,7 @@ export async function changeEventVenue(
         seatId,
         (b.meal as string | null) ?? null,
         nowIso(),
+        ...(hasEventId ? [eventId] : []),
       );
     }
   });
@@ -1418,6 +1432,15 @@ export async function deleteEvent(id: string): Promise<boolean> {
     }
     await tx.prepare(
       `DELETE FROM checkin_events WHERE guest_id IN (SELECT id FROM guests WHERE event_id = ?)`,
+    ).run(id);
+    // S-10 (migration 011): seats.booked_by / held_by now carry
+    // composite FKs to guests, so the seats must be RELEASED before
+    // the guests are deleted — deleting the guests first would hit
+    // the FK while seats still reference them. The release is
+    // idempotent (already-free seats match nothing) and the event
+    // delete below still cascades the seats/tables away.
+    await tx.prepare(
+      `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL WHERE event_id = ?`,
     ).run(id);
     await tx.prepare(`DELETE FROM guests WHERE event_id = ?`).run(id);
     deleted =

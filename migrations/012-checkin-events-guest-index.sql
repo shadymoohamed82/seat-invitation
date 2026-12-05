@@ -1,0 +1,23 @@
+-- 012-checkin-events-guest-index.sql — index checkin_events(guest_id)
+-- (speed S-19 / S7, migration only in this wave).
+--
+-- PROBLEM: the version fingerprint (src/lib/events.ts eventVersion)
+-- counts check-ins with
+--   SELECT COUNT(*) FROM checkin_events ce
+--   JOIN guests g ON g.id = ce.guest_id WHERE g.event_id = ?
+-- and checkin_events has NO index on guest_id (000 creates only the
+-- PK on id and the UNIQUE on operation_id). The planner therefore
+-- SCANs checkin_events across ALL events on every 3 s tick of every
+-- open page, then looks each guest up — fine at demo scale, cost
+-- grows linearly with total check-ins across all events.
+--
+-- FIX: one index. With it the join drives from the indexed guests
+-- side (idx_guests_event) and seeks checkin_events by guest_id
+-- instead of scanning. No query rewrite here: the count query lives
+-- in events.ts eventVersion, owned by the Wave B S-17 worker — if
+-- the index alone does not fix the SCAN, the rewrite is theirs.
+--
+-- ADDITIVE ONLY: a new index, no row modified, no column added.
+-- Same statement on both stores (SQLite + Postgres 16);
+-- CREATE INDEX IF NOT EXISTS is re-runnable, matching 010.
+CREATE INDEX IF NOT EXISTS idx_checkin_events_guest ON checkin_events(guest_id);
