@@ -39,6 +39,7 @@ export const ERROR_CODES = {
   FORBIDDEN: def("FORBIDDEN", 403, "This needs the host link — open the dashboard from your host link and try again."),
   UNAUTHORIZED: def("UNAUTHORIZED", 401, "Sign-in is required."),
   RATE_LIMITED: def("RATE_LIMITED", 429, "Too many requests — please try again shortly."),
+  METHOD_NOT_ALLOWED: def("METHOD_NOT_ALLOWED", 405, "Method not allowed."),
   INTERNAL_ERROR: def("INTERNAL_ERROR", 500, "Something went wrong on our side — please try again."),
   // Booking engine (BookingError codes — the same strings booking.ts throws)
   SEAT_UNAVAILABLE: def("SEAT_UNAVAILABLE", 409, "That seat was just taken — please pick another."),
@@ -59,6 +60,9 @@ export const ERROR_CODES = {
   NOT_CONFIRMED: def("NOT_CONFIRMED", 409, "This guest hasn't confirmed yet — they can't check in."),
   EVENT_FINISHED: def("EVENT_FINISHED", 409, "This event is finished — check-in is closed."),
   UNKNOWN_ENTRY_CODE: def("UNKNOWN_ENTRY_CODE", 404, "Unknown entry code."),
+  // Door mode (full-team round, Phase 2): the mode-change lock —
+  // once the first guest has entered, the door rule is frozen.
+  DOOR_MODE_LOCKED: def("DOOR_MODE_LOCKED", 409, "The door has started — the door rule is locked now."),
   // General link / waiting room
   GENERAL_CLOSED: def("GENERAL_CLOSED", 409, "This invitation link is closed — ask the host for your personal invitation link."),
   EVENT_FULL: def("EVENT_FULL", 409, "This event is full."),
