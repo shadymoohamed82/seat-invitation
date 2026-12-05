@@ -1,7 +1,9 @@
 "use client";
 
 /**
- * Print / PDF seating plan + caterer sheet (v2.6 UI, P1-5).
+ * Print / PDF seating plan + caterer sheet (v2.6 UI, P1-5) and
+ * printable place cards / table tents (full-team round, Phase 2,
+ * feature #4).
  *
  * Print stylesheet first, no new dependency: one click prints a
  * paper plan the banquet captain can hold — the hall map with guest
@@ -9,10 +11,99 @@
  * covers and dietary notes. The print-only section is hidden on
  * screen; the print stylesheet hides everything else on paper, so
  * the browser's own "Save as PDF" is the PDF.
+ *
+ * Place cards reuse the same print path: one card per confirmed
+ * guest — name, table, seat and meal ONLY. No QR, no entry code, no
+ * link: the card is not a credential, the phone entry card is. The
+ * host prints from the dashboard instead of retyping 100–300 names.
+ * Two print targets share one window.print() call — the active
+ * target's stylesheet is the one rendered (flushSync before the
+ * print, so the stylesheet is in the DOM before the print dialog
+ * reads it; no invented delay). A per-table filter prints one
+ * table at a time for the venue's per-table setup.
  */
+import { useState } from "react";
+import { flushSync } from "react-dom";
 import { useLang } from "@/components/LanguageProvider";
 import { formatEventDateTime, mealDisplayName } from "@/lib/i18n";
+import { buildPlaceCards, type PlaceCard } from "@/lib/place-cards";
 import type { Event, GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
+
+/**
+ * Shared print rule: the target is the only thing on paper, and it
+ * starts at the top of page 1 with no blank pages before or after.
+ *
+ * Measured 2026-12-05 (place-cards.pdf / plan.pdf, A4): the old
+ * visibility-only rule left the invisible dashboard occupying its
+ * full flow height — the cards PDF was 9 pages (5 blank, the title
+ * alone on p6, all cards on p7, 2 blank) and the plan PDF 8 pages
+ * (plan on p1, 7 blank). So the collapse below zeroes the height,
+ * margins, padding, borders and overflow of every element except
+ * the target subtree, and the target is absolutely positioned
+ * (mirroring the v2.6 plan rule) so it escapes its collapsed
+ * ancestors — the ancestor chain body → #__next → main → section
+ * is all static, with no transform/filter/position on it, so the
+ * target's containing block is the page itself and no ancestor's
+ * overflow clips it. The :not() exclusions mean the target's own
+ * styles apply untouched; nothing here needs a re-enable rule.
+ */
+function printCollapse(target: "#print-plan" | "#print-cards"): string {
+  return `
+          body *:not(${target}):not(${target} *) {
+            height: 0 !important;
+            min-height: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            overflow: hidden !important;
+          }
+      `;
+}
+
+/** The seating-plan print CSS — the v2.6 rule, plus the shared collapse (see above). */
+export function planPrintCss(): string {
+  return `
+        @media print {
+          body * { visibility: hidden !important; }
+          #print-plan, #print-plan * { visibility: visible !important; }
+          ${printCollapse("#print-plan")}
+          #print-plan { position: absolute; inset: 0; width: 100%; background: #fff !important; color: #000 !important; padding: 16px; }
+          #print-plan h1, #print-plan h2 { color: #000 !important; }
+          #print-plan table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+          #print-plan th, #print-plan td { border: 1px solid #999; padding: 6px 8px; text-align: start; font-size: 13px; }
+        }
+      `;
+}
+
+/**
+ * The place-cards print CSS. Only #print-cards is visible on
+ * paper — the plan, the dashboard and every other section stay
+ * hidden AND take no space (shared collapse above). Cards flow in
+ * two columns across pages; a card never splits across a page
+ * break (break-inside: avoid), and a long name wraps instead of
+ * truncating (overflow-wrap: anywhere) — a card that cuts a name
+ * sends the guest to the wrong seat.
+ */
+export function placeCardsPrintCss(): string {
+  return `
+        @media print {
+          body * { visibility: hidden !important; }
+          #print-cards, #print-cards * { visibility: visible !important; }
+          ${printCollapse("#print-cards")}
+          #print-cards { position: absolute; inset: 0; width: 100%; background: #fff !important; color: #000 !important; padding: 16px; }
+          #print-cards h1 { color: #000 !important; }
+          #print-cards .place-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+          #print-cards .place-card { border: 1.5px solid #000; padding: 12px 14px; break-inside: avoid; page-break-inside: avoid; }
+          #print-cards .place-card-event { font-size: 11px; color: #333 !important; }
+          #print-cards .place-card-name { font-size: 20px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+          #print-cards .place-card-table { font-size: 14px; font-weight: 700; margin-top: 6px; }
+          #print-cards .place-card-meal { font-size: 14px; margin-top: 2px; }
+        }
+      `;
+}
+
+/** Cards shown in the on-screen preview (the print run has them all). */
+const PREVIEW_CARDS = 12;
 
 export default function PrintSection({
   event,
@@ -38,6 +129,45 @@ export default function PrintSection({
       (g.answers && Object.values(g.answers).some((a) => a && a.trim())),
   );
 
+  // Place cards (feature #4): confirmed guests only, per-table
+  // filter, and which of the two print targets the next print run
+  // is for. The display-name map is label → display name (only
+  // where the table has one); the card reads display name ?? label,
+  // exactly like the seating plan.
+  const displayNames = new Map(
+    tables.filter((t) => t.displayName).map((t) => [t.label, t.displayName as string]),
+  );
+  const [cardTable, setCardTable] = useState<string>("all");
+  const [printTarget, setPrintTarget] = useState<"plan" | "cards">("plan");
+  const cards = buildPlaceCards(
+    guests,
+    displayNames,
+    cardTable === "all" ? null : cardTable,
+  );
+  const cardTables = [...new Set(cards.map((c) => c.tableLabel))].sort((a, b) =>
+    a.localeCompare(b),
+  );
+  const previewCards = cards.slice(0, PREVIEW_CARDS);
+
+  function cardTableLine(card: PlaceCard): string {
+    const table = card.tableDisplayName ?? card.tableLabel;
+    const seatWord = card.seatLabels.length === 1 ? dict.placeCardsSeat : dict.placeCardsSeats;
+    return `${dict.table} ${table} · ${seatWord} ${card.seatLabels.join(", ")}`;
+  }
+
+  function cardMeal(card: PlaceCard): string {
+    return card.meal
+      ? mealDisplayName(event.mealOptions, event.mealOptionsAr, card.meal, lang)
+      : dict.placeCardsNoMeal;
+  }
+
+  function print(target: "plan" | "cards") {
+    // The stylesheet is chosen by state — flush it into the DOM
+    // synchronously, then print. No timeout, no invented delay.
+    flushSync(() => setPrintTarget(target));
+    window.print();
+  }
+
   return (
     <section
       className="mt-6 rounded-2xl border p-4"
@@ -47,25 +177,82 @@ export default function PrintSection({
       <p className="mt-1 text-sm opacity-70">{dict.printWhat}</p>
       <button
         type="button"
-        onClick={() => window.print()}
+        onClick={() => print("plan")}
         className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold"
         style={{ background: theme.gold, color: "#2A1D13" }}
       >
         {dict.printButton}
       </button>
 
+      {/* Place cards (feature #4) — same print path, second target. */}
+      <h3 className="font-serif mt-6 text-xl font-semibold">{dict.placeCardsTitle}</h3>
+      <p className="mt-1 text-sm opacity-70">{dict.placeCardsWhat}</p>
+      <p className="mt-2 text-sm font-semibold">
+        {dict.placeCardsCount.replace("{count}", String(cards.length))}
+      </p>
+      {cards.length > 0 && (
+        <label className="mt-2 block text-sm">
+          <span className="text-xs opacity-70">{dict.placeCardsTableFilter}</span>
+          <select
+            value={cardTable}
+            onChange={(e) => setCardTable(e.target.value)}
+            className="mt-1 block w-full max-w-xs rounded-xl border px-3 py-2 text-sm"
+            style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+          >
+            <option value="all">{dict.placeCardsAllTables}</option>
+            {cardTables.map((label) => (
+              <option key={label} value={label}>
+                {displayNames.get(label) ?? label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <button
+        type="button"
+        onClick={() => print("cards")}
+        disabled={cards.length === 0}
+        className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
+        style={{ background: theme.gold, color: "#2A1D13" }}
+      >
+        {dict.placeCardsButton}
+      </button>
+      {cards.length === 0 && (
+        <p className="mt-2 text-sm opacity-70">{dict.placeCardsEmpty}</p>
+      )}
+      {previewCards.length > 0 && (
+        <div
+          className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2"
+          aria-label={dict.placeCardsTitle}
+        >
+          {previewCards.map((card) => (
+            <div
+              key={card.guestId}
+              className="rounded-xl border p-3"
+              style={{ borderColor: `${theme.gold}66` }}
+            >
+              <p className="font-serif break-words text-lg font-bold leading-tight">
+                {card.name}
+              </p>
+              <p className="mt-1 text-sm font-semibold" dir="ltr">
+                {cardTableLine(card)}
+              </p>
+              <p className="text-sm opacity-80">{cardMeal(card)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {cards.length > PREVIEW_CARDS && (
+        <p className="mt-2 text-sm opacity-70">
+          {dict.placeCardsMore.replace("{count}", String(cards.length - PREVIEW_CARDS))}
+        </p>
+      )}
+
       {/* The print stylesheet lives here, next to the section it
-          governs — no global CSS change, no new dependency. */}
-      <style>{`
-        @media print {
-          body * { visibility: hidden !important; }
-          #print-plan, #print-plan * { visibility: visible !important; }
-          #print-plan { position: absolute; inset: 0; width: 100%; background: #fff !important; color: #000 !important; padding: 16px; }
-          #print-plan h1, #print-plan h2 { color: #000 !important; }
-          #print-plan table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-          #print-plan th, #print-plan td { border: 1px solid #999; padding: 6px 8px; text-align: start; font-size: 13px; }
-        }
-      `}</style>
+          governs — no global CSS change, no new dependency. Only
+          the active target's rules are rendered, so printing the
+          plan never prints the cards and vice versa. */}
+      <style>{printTarget === "cards" ? placeCardsPrintCss() : planPrintCss()}</style>
 
       <div id="print-plan" className="hidden print:block" aria-hidden>
         <h1 style={{ fontSize: 22, fontWeight: 700 }}>{event.name}</h1>
@@ -141,6 +328,31 @@ export default function PrintSection({
             </ul>
           </>
         )}
+      </div>
+
+      {/* Place cards, print-only. Name + table + seat + meal — never
+          a QR, an entry code, a link or a token. The event line is
+          small type on each card, so a cut card still names its
+          dinner. */}
+      <div id="print-cards" className="hidden print:block" aria-hidden>
+        <h1 style={{ fontSize: 22, fontWeight: 700 }}>{event.name}</h1>
+        <p style={{ fontSize: 13 }}>
+          {formatEventDateTime(new Date(event.date), lang)}
+        </p>
+        <div className="place-card-grid">
+          {cards.map((card) => (
+            <div key={card.guestId} className="place-card">
+              <p className="place-card-event">
+                {event.name} · {formatEventDateTime(new Date(event.date), lang)}
+              </p>
+              <p className="place-card-name">{card.name}</p>
+              <p className="place-card-table" dir="ltr">
+                {cardTableLine(card)}
+              </p>
+              <p className="place-card-meal">{cardMeal(card)}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

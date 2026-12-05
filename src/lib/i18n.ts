@@ -1179,6 +1179,21 @@ const en = {
     "At the numbers deadline, requests still waiting are declined and the seats are released. The guest is told to ask the host.",
   deadlineRuleApproveClean:
     "At the numbers deadline, waiting picks that break no rule are approved; the rest are declined with the reason.",
+    "At the numbers deadline, waiting picks that break no rule are approved; the rest are declined with the reason.",
+  // Printable place cards / table tents (full-team round, Phase 2,
+  // feature #4): name + table + seat + meal only — no QR, no code.
+  placeCardsTitle: "Print place cards",
+  placeCardsWhat:
+    "One card per confirmed guest — name, table, seat and meal. No code on the card; the phone entry card is still the credential.",
+  placeCardsButton: "Print place cards",
+  placeCardsCount: "{count} cards",
+  placeCardsAllTables: "All tables",
+  placeCardsTableFilter: "Table",
+  placeCardsNoMeal: "No meal chosen",
+  placeCardsEmpty: "No confirmed guests yet — cards appear once guests confirm their seats.",
+  placeCardsMore: "+{count} more in print",
+  placeCardsSeat: "Seat",
+  placeCardsSeats: "Seats",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -2278,6 +2293,22 @@ const ar: Dict = {
     "عند موعد الأرقام النهائية، الطلبات اللي لسه مستنية بتترفض والمقاعد بتتحرر. الضيف بيتقاله يسأل المضيف.",
   deadlineRuleApproveClean:
     "عند موعد الأرقام النهائية، الاختيارات المستنية اللي مش بتكسر أي قاعدة بيتوافق عليها؛ والباقي بيترفض مع السبب.",
+    "عند موعد الأرقام النهائية، الاختيارات المستنية اللي مش بتكسر أي قاعدة بيتوافق عليها؛ والباقي بيترفض مع السبب.",
+  // بطاقات الأماكن القابلة للطباعة (الجولة الكاملة، المرحلة 2،
+  // الميزة 4): الاسم + الطاولة + المقعد + الوجبة بس — من غير QR
+  // ومن غير كود.
+  placeCardsTitle: "اطبع بطاقات الأماكن",
+  placeCardsWhat:
+    "بطاقة لكل ضيف أكّد — الاسم والطاولة والمقعد والوجبة. مفيش كود على البطاقة؛ وبطاقة الدخول على الموبايل هي اللي بتفتح الباب.",
+  placeCardsButton: "اطبع بطاقات الأماكن",
+  placeCardsCount: "{count} بطاقة",
+  placeCardsAllTables: "كل الطاولات",
+  placeCardsTableFilter: "الطاولة",
+  placeCardsNoMeal: "مفيش وجبة مختارة",
+  placeCardsEmpty: "لسه مفيش ضيوف أكّدوا — البطاقات بتظهر لما الضيوف يأكّدوا مقاعدهم.",
+  placeCardsMore: "+{count} كمان في الطباعة",
+  placeCardsSeat: "مقعد",
+  placeCardsSeats: "المقاعد",
 };
 
 export const dicts: Record<Lang, Dict> = { en, ar };
