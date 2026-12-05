@@ -1155,13 +1155,6 @@ const en = {
   // absent or unknown mode reads as 'qr' — the safe default.
   confirmDoorQr: "Your entry card is ready — show the QR code at the door.",
   confirmDoorNameList: "You're in — just give your name at the door.",
-  // Vision count clamp (full-team round, Phase 2, feature #1): the
-  // review-screen warning when the photo showed more long tables
-  // than the hall holds. {dropped} names the dropped tables by
-  // position + confidence (model vocabulary, same as the vision
-  // notes — English in both languages, as before).
-  visionLongCountClamp:
-    "Your photo showed {shown} long tables — the hall holds at most {max}, so we kept the {kept} clearest. Left out: {dropped}. If your hall really has more than {max}, add the rest in the editor. Check this one.",
   // Deadline disposition (full-team round, Phase 2, feature #3):
   // what the numbers deadline does to seat requests still waiting.
   // The two options name their consequence in plain words before
@@ -1200,6 +1193,7 @@ const en = {
   placeCardsMore: "+{count} more in print",
   placeCardsSeat: "Seat",
   placeCardsSeats: "Seats",
+  deadlineDispositionSaving: "Saving deadline rule…",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -2276,13 +2270,6 @@ const ar: Dict = {
   // بيتقري 'qr' — الاختيار الآمن.
   confirmDoorQr: "بطاقتك جاهزة — ورّي رمز الـQR عند الباب.",
   confirmDoorNameList: "تمام، انت داخل — بس قول اسمك عند الباب.",
-  // Vision count clamp (full-team round, Phase 2, feature #1): the
-  // review-screen warning when the photo showed more long tables
-  // than the hall holds. {dropped} names the dropped tables by
-  // position + confidence (model vocabulary, same as the vision
-  // notes — English in both languages, as before).
-  visionLongCountClamp:
-    "صورتك فيها {shown} ترابيزات طويلة — القاعة تشيل {max} بحد أقصى، فاحتفظنا بأوضح {kept}. اللي اتساب: {dropped}. لو قاعتك فعلاً فيها أكتر من {max}، ضيف الباقي من المحرر. راجع دي.",
   // قاعدة الموعد النهائي (الجولة الكاملة، المرحلة 2، الميزة 3):
   // اللي بيحصل لطلبات المقاعد اللي لسه مستنية لما موعد الأرقام
   // النهائية يعدّي. الاختيارين بيقولوا نتيجتهم بكلام واضح قبل ما
@@ -2321,6 +2308,7 @@ const ar: Dict = {
   placeCardsMore: "+{count} كمان في الطباعة",
   placeCardsSeat: "مقعد",
   placeCardsSeats: "المقاعد",
+  deadlineDispositionSaving: "جارٍ حفظ قاعدة الموعد…",
 };
 
 export const dicts: Record<Lang, Dict> = { en, ar };
@@ -2895,27 +2883,6 @@ function translateKnown(text: string, dict: Dict): string | null {
         return dict.hallTooManySeats
           .replace("{max}", tooMany[1])
           .replace("{total}", tooMany[2]);
-      }
-      // Vision count clamp (full-team round, Phase 2, feature #1):
-      // "Your photo showed 10 long tables — the hall holds at most
-      // 8, so we kept the 8 clearest. Left out: … . If your hall
-      // really has more than 8, add the rest in the editor. Check
-      // this one." The dropped list ({dropped}) is model vocabulary
-      // (position + confidence) and stays English in both languages,
-      // like the vision notes. NOTE: the review screen renders
-      // vision warnings raw today (StepReview.tsx) — this case makes
-      // the warning translatable wherever translateKnownMessage is
-      // applied; the one-line render-site change is recorded in the
-      // coordinator's report, not made here.
-      const longClamp = text.match(
-        /^Your photo showed (\d+) long tables — the hall holds at most (\d+), so we kept the (\d+) clearest\. Left out: (.+)\. If your hall really has more than (\d+), add the rest in the editor\. Check this one\.$/,
-      );
-      if (longClamp) {
-        return dict.visionLongCountClamp
-          .replace("{shown}", longClamp[1])
-          .replaceAll("{max}", longClamp[2])
-          .replace("{kept}", longClamp[3])
-          .replace("{dropped}", longClamp[4]);
       }
       return null;
   }
