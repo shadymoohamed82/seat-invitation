@@ -20,7 +20,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
+import { ThemeToggle, CopyButton, ErrorNotice, SansDigits, startWaitTimeout, SAVE_TIMEOUT_MS } from "@/components/ui";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { formatEventDateTime, mealOptionsLine, venueLine } from "@/lib/i18n";
 import type { Venue } from "@/lib/types";
@@ -45,6 +45,15 @@ export default function DuplicateForm({
     title: string;
     reason?: string;
     action?: string;
+    /**
+     * S-27 (L-11): only a failed wait is retryable — a timeout /
+     * unreachable save, or a 429 / 5xx refusal. Validation errors
+     * and a 403 are not: re-running the same input cannot help,
+     * and the host must fix the input instead. The name + date
+     * are never cleared on failure, so a retry re-runs the same
+     * duplicate with the same input.
+     */
+    retryable?: boolean;
   } | null>(null);
   const [created, setCreated] = useState<{
     eventId: string;
@@ -92,10 +101,13 @@ export default function DuplicateForm({
     if (!validate()) return;
     setSaving(true);
     setError(null);
+    // S-27 (L-11): the duplicate save ends within 15 s.
+    const wait = startWaitTimeout(SAVE_TIMEOUT_MS);
     try {
       const res = await hostFetch(`/api/events/${event.id}/duplicate`, event.id, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: wait.signal,
         body: JSON.stringify({ name: name.trim(), date, withGuests }),
       });
       const data = await res.json();
@@ -104,6 +116,7 @@ export default function DuplicateForm({
           title: res.status === 429 ? dict.rateLimitedTitle : res.status === 403 ? dict.hostGateTitle : dict.errorTitle,
           reason: res.status === 429 ? dict.rateLimitedWhy : res.status === 403 ? dict.hostGateWhy : dict.errorWhy,
           action: res.status === 429 ? dict.rateLimitedNext : res.status === 403 ? dict.hostGateButton : dict.errorNext,
+          retryable: res.status === 429 || res.status >= 500,
         });
         return;
       }
@@ -113,12 +126,19 @@ export default function DuplicateForm({
         hostSecret: data.hostSecret,
       });
     } catch {
+      // Unreachable or timed out — the name + date are untouched,
+      // so the retry re-runs the same duplicate. (A timeout after
+      // the server already created the copy is possible; the retry
+      // then creates a second copy — the host sees both on the
+      // dashboard and deletes the spare. No silent loss either way.)
       setError({
         title: dict.errorTitle,
         reason: dict.errorWhy,
         action: dict.errorNext,
+        retryable: true,
       });
     } finally {
+      wait.done();
       setSaving(false);
     }
   }
@@ -247,6 +267,8 @@ export default function DuplicateForm({
             title={error.title}
             reason={error.reason}
             action={error.action}
+            onRetry={error.retryable ? duplicate : undefined}
+            retryBusy={saving}
             onDismiss={() => setError(null)}
           />
         )}

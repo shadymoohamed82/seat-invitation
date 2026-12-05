@@ -8,9 +8,9 @@
  * answers the same 404 either way, so a wrong name cannot probe
  * whether a code exists.
  */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { CopyButton, ErrorNotice } from "@/components/ui";
+import { CopyButton, ErrorNotice, fetchWithTimeout, SAVE_TIMEOUT_MS } from "@/components/ui";
 import { translateKnownMessage } from "@/lib/i18n";
 
 export default function ResendLink({ eventId }: { eventId?: string }) {
@@ -21,16 +21,21 @@ export default function ResendLink({ eventId }: { eventId?: string }) {
   const [busy, setBusy] = useState(false);
   const [link, setLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // S-27 (L-11): which lookup the retry re-runs — name + code, or
+  // name + phone. The inputs are never cleared on failure.
+  const lastUsePhoneRef = useRef(false);
 
   async function find(usePhone: boolean) {
     if (!name.trim() || busy) return;
     if (usePhone && (!phone.trim() || !eventId)) return;
     if (!usePhone && !code.trim()) return;
+    lastUsePhoneRef.current = usePhone;
     setBusy(true);
     setError(null);
     setLink(null);
     try {
-      const res = await fetch("/api/invite/resend", {
+      // S-27 (L-11): the resend lookup ends within 15 s.
+      const res = await fetchWithTimeout("/api/invite/resend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
@@ -38,7 +43,7 @@ export default function ResendLink({ eventId }: { eventId?: string }) {
             ? { name: name.trim(), phone: phone.trim(), eventId }
             : { name: name.trim(), entryCode: code.trim().toUpperCase() },
         ),
-      });
+      }, SAVE_TIMEOUT_MS);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(
@@ -63,7 +68,13 @@ export default function ResendLink({ eventId }: { eventId?: string }) {
       <p className="mt-1 text-sm opacity-70">{dict.resendWhy}</p>
       {error && (
         <div className="mt-3">
-          <ErrorNotice title={dict.resendNoMatch} reason={error} onDismiss={() => setError(null)} />
+          <ErrorNotice
+            title={dict.resendNoMatch}
+            reason={error}
+            onRetry={() => find(lastUsePhoneRef.current)}
+            retryBusy={busy}
+            onDismiss={() => setError(null)}
+          />
         </div>
       )}
       <label className="mt-4 block">

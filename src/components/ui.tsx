@@ -72,19 +72,111 @@ export function ThemeToggle() {
       aria-label={`${dict.themeMode}: ${label}`}
       className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current opacity-80 transition hover:opacity-100 focus-visible:opacity-100"
     >
-      {/* v2.23: Lucide icons (Sun/Moon/Monitor, imported
-          individually, currentColor via the button) replace the three
-          hand-drawn SVGs. The VIP CrownIcon in SeatMap stays
-          hand-drawn — it is the product's crown mark, not UI chrome. */}
-      {current === "light" ? (
-        <Sun className="h-4 w-4" aria-hidden />
-      ) : current === "dark" ? (
-        <Moon className="h-4 w-4" aria-hidden />
-      ) : (
-        <Monitor className="h-4 w-4" aria-hidden />
-      )}
+      {/* L-12(b): the sun/moon icon cross-fades 200 ms (opacity only,
+          the L-12 curve) instead of swapping. All three icons stay
+          mounted, stacked; only the current one is opaque. */}
+      <span className="relative block h-4 w-4" aria-hidden>
+        <Sun
+          className="theme-icon absolute inset-0 h-4 w-4"
+          style={{ opacity: current === "light" ? 1 : 0 }}
+          aria-hidden
+        />
+        <Moon
+          className="theme-icon absolute inset-0 h-4 w-4"
+          style={{ opacity: current === "dark" ? 1 : 0 }}
+          aria-hidden
+        />
+        <Monitor
+          className="theme-icon absolute inset-0 h-4 w-4"
+          style={{ opacity: current === "system" ? 1 : 0 }}
+          aria-hidden
+        />
+      </span>
     </button>
   );
+}
+
+/**
+ * Named wait timeouts (S-27 / L-11) — every async wait in the product
+ * ends, one way or another, within its named timeout: either the
+ * answer arrives, or the caller shows the ErrorNotice shape with a
+ * retry. No wait is open-ended.
+ *
+ *  - loads (invite, dashboard, event pickers, rules, guest list): 10 s
+ *  - check-in waits (scan / typed code / manual / PIN): 15 s
+ *  - saves (duplicate, guests, resend, host-gate recovery/create,
+ *    seating rules): 15 s
+ * Vision (30 s) is the speed worker's surface, not this one.
+ */
+export const LOAD_TIMEOUT_MS = 10_000;
+export const INVITE_LOAD_TIMEOUT_MS = LOAD_TIMEOUT_MS;
+export const DASHBOARD_LOAD_TIMEOUT_MS = LOAD_TIMEOUT_MS;
+export const CHECKIN_TIMEOUT_MS = 15_000;
+export const SAVE_TIMEOUT_MS = 15_000;
+
+/** Thrown by fetchWithTimeout when the named timeout fires. */
+export class WaitTimeoutError extends Error {
+  readonly timeoutMs: number;
+  constructor(timeoutMs: number) {
+    super(`Timed out after ${timeoutMs}ms`);
+    this.name = "WaitTimeoutError";
+    this.timeoutMs = timeoutMs;
+  }
+}
+
+export function isTimeoutError(err: unknown): boolean {
+  return (
+    err instanceof WaitTimeoutError ||
+    (err instanceof Error && err.name === "TimeoutError") ||
+    (typeof DOMException !== "undefined" &&
+      err instanceof DOMException &&
+      err.name === "TimeoutError")
+  );
+}
+
+/**
+ * fetch with a named timeout: the request is aborted at `timeoutMs`
+ * and the caller gets a WaitTimeoutError (not a bare AbortError, so
+ * a timeout is distinguishable from a network failure — a timeout
+ * gets an error + retry, a network failure on check-in gets the
+ * offline outbox instead).
+ */
+export async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (controller.signal.aborted) throw new WaitTimeoutError(timeoutMs);
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * A timeout signal for calls that do not go through fetch directly
+ * (hostFetch forwards RequestInit, so the signal rides along).
+ * The caller checks `timedOut()` in its catch to tell a timeout
+ * from any other failure, and MUST call `done()` (success or
+ * failure) so the timer never fires after the wait is over.
+ */
+export function startWaitTimeout(timeoutMs: number): {
+  signal: AbortSignal;
+  done: () => void;
+  timedOut: () => boolean;
+} {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return {
+    signal: controller.signal,
+    done: () => clearTimeout(timer),
+    timedOut: () => controller.signal.aborted,
+  };
 }
 
 /**
@@ -127,6 +219,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
         window.setTimeout(() => setCopied(false), 2000);
       }}
       className="rounded-full border px-3 py-1.5 text-xs font-semibold transition hover:opacity-80"
+      aria-live="polite"
     >
       {copied ? dict.copied : label}
     </button>
@@ -180,17 +273,26 @@ export function HoldTimer({
  *   3. WHAT TO DO NEXT (action)
  * The indicator is redundant (icon + bold text + border), never colour
  * alone. The user's input is preserved — the notice never clears a form.
+ * S-27 (L-11): when `onRetry` is given, a "Try again" button sits
+ * beside the failure and re-runs the same call — never a full page
+ * reload as the only path. The button uses the existing dictionary
+ * string (no new wording); `retryBusy` disables it while the retry
+ * itself is in flight.
  */
 export function ErrorNotice({
   title,
   reason,
   action,
   onDismiss,
+  onRetry,
+  retryBusy,
 }: {
   title: string;
   reason?: string;
   action?: string;
   onDismiss?: () => void;
+  onRetry?: () => void;
+  retryBusy?: boolean;
 }) {
   const { dict } = useLang();
   return (
@@ -205,6 +307,16 @@ export function ErrorNotice({
         <p className="font-semibold text-red-900">{title}</p>
         {reason && <p className="mt-1 text-sm text-red-900/80">{reason}</p>}
         {action && <p className="mt-1 text-sm font-semibold text-red-900">{action}</p>}
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            disabled={retryBusy}
+            className="mt-3 rounded-full border border-red-800 px-4 py-2 text-sm font-bold text-red-900 disabled:opacity-50"
+          >
+            {dict.tryAgain}
+          </button>
+        )}
       </div>
       {onDismiss && (
         <button

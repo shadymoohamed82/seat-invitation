@@ -16,6 +16,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
+import { startWaitTimeout, LOAD_TIMEOUT_MS } from "@/components/ui";
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { Suggestion } from "./SuggestionsSection";
 
@@ -74,9 +75,14 @@ export default function BulkSeating({
   useEffect(() => {
     if (!resolvedEventId) return;
     let cancelled = false;
+    // S-27 (L-11): the background rules prefetch is bounded at
+    // 10 s — on a timeout the catch below falls back to free-seat
+    // counts only, exactly as when offline.
+    const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
     void hostFetch(
       `/api/events/${resolvedEventId}/seating-rules`,
       resolvedEventId,
+      { signal: wait.signal },
     )
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { rules?: BulkRuleView[] } | null) => {
@@ -85,7 +91,8 @@ export default function BulkSeating({
       .catch(() => {
         // No verdicts without the rules — the picker falls back to
         // free-seat counts only, exactly as before.
-      });
+      })
+      .finally(() => wait.done());
     return () => {
       cancelled = true;
     };
@@ -294,18 +301,28 @@ export default function BulkSeating({
     setSoftConfirm(false);
     const free = freeSeatsOf(chosenTable);
     let seated = 0;
-    for (let i = 0; i < chosenGroup.members.length; i++) {
-      const ok = await onAssign(chosenGroup.members[i].id, free[i].id);
-      if (!ok) {
-        setRefused(
-          `${chosenGroup.members[i].name} — ${dict.errorWhy}`,
-        );
-        break;
+    // S-27 (L-11): a failed assign must end the wait, not stick the
+    // button busy — the timeout itself lives in the parent's assign
+    // (Dashboard/useDashboard, not this file); what this file owns
+    // is failing gracefully. The group + table selection is
+    // preserved, so re-tapping Seat re-runs the same seating.
+    try {
+      for (let i = 0; i < chosenGroup.members.length; i++) {
+        const ok = await onAssign(chosenGroup.members[i].id, free[i].id);
+        if (!ok) {
+          setRefused(
+            `${chosenGroup.members[i].name} — ${dict.errorWhy}`,
+          );
+          break;
+        }
+        seated++;
       }
-      seated++;
+    } catch {
+      setRefused(dict.errorWhy);
+    } finally {
+      setBusy(false);
     }
     if (seated === chosenGroup.members.length) setDone(dict.bulkApplied);
-    setBusy(false);
   }
 
   // The auto-seat plan, grouped by table so the host reviews a table

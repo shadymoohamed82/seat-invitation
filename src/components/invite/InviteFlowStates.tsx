@@ -93,7 +93,19 @@ export function RemovedInviteScreen({
   );
 }
 
-export function InviteErrorScreen({ error }: { error: string }) {
+export function InviteErrorScreen({
+  error,
+  onRetry,
+}: {
+  error: string;
+  /**
+   * S-27 (L-11): retry that re-runs the invite load. The caller
+   * (InviteFlow) owns the load, so it owns wiring this — until it
+   * does, the button is not rendered and the screen keeps its
+   * existing refresh next-step.
+   */
+  onRetry?: () => void;
+}) {
   // v2.23 (F8): a load failure says WHAT (the title), WHY (the
   // server could not be reached) and WHAT NEXT (refresh) — never
   // the bare one-liner it used to be.
@@ -103,6 +115,15 @@ export function InviteErrorScreen({ error }: { error: string }) {
       <p className="font-semibold">{error}</p>
       <p className="mt-2 text-sm opacity-80">{dict.loadFailedWhy}</p>
       <p className="mt-1 text-sm font-semibold">{dict.loadFailedNext}</p>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="mt-6 rounded-full border px-5 py-2.5 text-sm font-bold"
+        >
+          {dict.tryAgain}
+        </button>
+      )}
     </main>
   );
 }

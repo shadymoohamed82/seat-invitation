@@ -25,6 +25,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { formatRulesCount } from "@/lib/i18n";
+import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
 import { withHost, hostFetch } from "@/lib/host-client"
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 
@@ -98,17 +99,29 @@ export default function SeatingRulesPanel({
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  // S-27 (L-11): only a timed-out / unreachable add is retryable —
+  // validation and server refusals are not, and the picked guests
+  // are preserved on failure so the retry re-runs the same add.
+  const [addRetryable, setAddRetryable] = useState(false);
   const [addDone, setAddDone] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  // S-27 (L-11): same for remove — the last rule the remove retry
+  // re-runs, set only on a timed-out / unreachable remove.
+  const [removeRetryable, setRemoveRetryable] = useState(false);
+  const lastRemoveIdRef = useRef<string | null>(null);
   const formRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(false);
+    // S-27 (L-11): the rules load ends within 10 s — on a timeout
+    // the existing tryAgain button below re-runs this same call.
+    const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
     try {
       const res = await hostFetch(
         `/api/events/${eventId}/seating-rules`, eventId,
+        { signal: wait.signal },
       );
       if (!res.ok) throw new Error("rules fetch failed");
       const data = (await res.json()) as {
@@ -120,12 +133,18 @@ export default function SeatingRulesPanel({
     } catch {
       setLoadError(true);
     } finally {
+      wait.done();
       setLoading(false);
     }
     // Largest table, for the must-together size check at add time.
     // A failed fetch only disables that one check — the panel still works.
+    // S-27 (L-11): bounded at 10 s too, so a hung fetch cannot hold
+    // the panel's load open.
+    const tableWait = startWaitTimeout(LOAD_TIMEOUT_MS);
     try {
-      const res = await hostFetch(`/api/events/${eventId}`, eventId);
+      const res = await hostFetch(`/api/events/${eventId}`, eventId, {
+        signal: tableWait.signal,
+      });
       if (res.ok) {
         const data = (await res.json()) as { tables?: TableWithSeats[] };
         const sizes = (data.tables ?? []).map((t) => t.seats.length);
@@ -133,6 +152,8 @@ export default function SeatingRulesPanel({
       }
     } catch {
       // No largest-table check; the engine still refuses impossible seats.
+    } finally {
+      tableWait.done();
     }
   }, [eventId]);
 
@@ -332,6 +353,7 @@ export default function SeatingRulesPanel({
 
   async function addRule(): Promise<void> {
     setAddError(null);
+    setAddRetryable(false);
     setAddDone(null);
     // Guest count for the kind.
     if (addType === "vip_near_stage") {
@@ -405,48 +427,68 @@ export default function SeatingRulesPanel({
     setBusy(true);
     let added = 0;
     let failed: string | null = null;
-    for (const { aId, bId } of pairs) {
-      const res = await hostFetch(
-        `/api/events/${eventId}/seating-rules`, eventId,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            kind: addType,
-            guestAId: aId,
-            guestBId: bId,
-          }),
-        },
-      );
-      if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        const serverError = data?.error ?? "";
-        if (/already exists/.test(serverError)) {
-          failed = dict.rulesDuplicate;
-        } else if (/remove it first/.test(serverError)) {
-          const opposite =
-            addType === "must_together" ? "must_apart" : "must_together";
-          failed = dict.rulesConflict.replace(
-            "{existing}",
-            describeRule(
-              opposite as SeatingRuleKind,
-              guestById.get(aId)?.name ?? "",
-              bId ? (guestById.get(bId)?.name ?? "") : null,
-            ),
+    let failedNetwork = false;
+    try {
+      for (const { aId, bId } of pairs) {
+        // S-27 (L-11): each rule save ends within 15 s.
+        const wait = startWaitTimeout(SAVE_TIMEOUT_MS);
+        let res: Response;
+        try {
+          res = await hostFetch(
+            `/api/events/${eventId}/seating-rules`, eventId,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              signal: wait.signal,
+              body: JSON.stringify({
+                kind: addType,
+                guestAId: aId,
+                guestBId: bId,
+              }),
+            },
           );
-        } else {
-          failed = dict.rulesAddFailed;
+        } finally {
+          wait.done();
         }
-        break;
+        if (!res.ok) {
+          const data = (await res.json().catch(() => null)) as {
+            error?: string;
+          } | null;
+          const serverError = data?.error ?? "";
+          if (/already exists/.test(serverError)) {
+            failed = dict.rulesDuplicate;
+          } else if (/remove it first/.test(serverError)) {
+            const opposite =
+              addType === "must_together" ? "must_apart" : "must_together";
+            failed = dict.rulesConflict.replace(
+              "{existing}",
+              describeRule(
+                opposite as SeatingRuleKind,
+                guestById.get(aId)?.name ?? "",
+                bId ? (guestById.get(bId)?.name ?? "") : null,
+              ),
+            );
+          } else {
+            failed = dict.rulesAddFailed;
+          }
+          break;
+        }
+        added++;
       }
-      added++;
+    } catch {
+      // Unreachable or timed out mid-chain — the picked guests are
+      // preserved, so the retry re-runs the same add. (A pair added
+      // before the failure stays added; the retry meets it as
+      // "already exists" and names it, and the refreshed list shows
+      // what landed.)
+      failed = dict.rulesAddFailed;
+      failedNetwork = true;
     }
     setBusy(false);
     await load();
     if (failed) {
       setAddError(failed);
+      setAddRetryable(failedNetwork);
       return;
     }
     setPickedIds([]);
@@ -460,11 +502,27 @@ export default function SeatingRulesPanel({
 
   async function removeRule(ruleId: string): Promise<void> {
     setRemoveError(null);
-    const res = await hostFetch(
-      `/api/events/${eventId}/seating-rules?ruleId=${encodeURIComponent(ruleId)}`,
-      eventId,
-      { method: "DELETE" },
-    );
+    setRemoveRetryable(false);
+    lastRemoveIdRef.current = ruleId;
+    // S-27 (L-11): the remove ends within 15 s.
+    const wait = startWaitTimeout(SAVE_TIMEOUT_MS);
+    let res: Response;
+    try {
+      res = await hostFetch(
+        `/api/events/${eventId}/seating-rules?ruleId=${encodeURIComponent(ruleId)}`,
+        eventId,
+        { method: "DELETE", signal: wait.signal },
+      );
+    } catch {
+      // Unreachable or timed out — the rule is untouched, so the
+      // retry re-runs the same remove.
+      setRemoveError(dict.rulesRemoveFailed);
+      setRemoveRetryable(true);
+      setConfirmRemoveId(null);
+      return;
+    } finally {
+      wait.done();
+    }
     if (!res.ok) {
       setRemoveError(dict.rulesRemoveFailed);
       setConfirmRemoveId(null);
@@ -649,6 +707,15 @@ export default function SeatingRulesPanel({
           {removeError && (
             <p className="mt-2 text-sm font-semibold text-red-800">
               {removeError}
+              {removeRetryable && lastRemoveIdRef.current && (
+                <button
+                  type="button"
+                  onClick={() => void removeRule(lastRemoveIdRef.current as string)}
+                  className="ms-2 underline"
+                >
+                  {dict.tryAgain}
+                </button>
+              )}
             </p>
           )}
 
@@ -751,6 +818,15 @@ export default function SeatingRulesPanel({
             {addError && (
               <p className="mt-2 text-sm font-semibold text-red-800" role="alert">
                 {addError}
+                {addRetryable && (
+                  <button
+                    type="button"
+                    onClick={() => void addRule()}
+                    className="ms-2 underline"
+                  >
+                    {dict.tryAgain}
+                  </button>
+                )}
               </p>
             )}
             {addDone && (
