@@ -13,10 +13,13 @@ import { eventState } from "@/lib/types";
  * guest id instead of by QR code.
  *
  * Same idempotent endpoint semantics as a scan — it calls checkIn()
- * with the guest's own entry code server-side, so a double tap cannot
- * double-count (second call returns the original entry time, "Already
- * in"). The entry code never travels to the door device: the door
- * holds the PIN, not the guest's credential.
+ * with the guest id, and the server resolves the guest's own entry
+ * code itself, so a double tap cannot double-count (second call
+ * returns the original entry time, "Already in"). The entry code
+ * never travels to the door device: the door holds the PIN, not the
+ * guest's credential. The method is recorded as 'manual-name', or
+ * 'manual-host-confirmed' when the host confirmed the guest by phone
+ * (design §4 step 5).
  *
  * Guards, in order: rate limit, PIN (403 WRONG_PIN, per event),
  * finished event (409 EVENT_FINISHED — after the date the door view
@@ -33,6 +36,17 @@ const manualSchema = z.object({
   }),
   deviceLabel: z.string().max(80).optional(),
   pin: z.string().max(20).optional(),
+  /**
+   * Full-team round, Phase 2, door mode — design §4 step 5: the
+   * door could not verify this guest alone and called the host, who
+   * confirmed them by phone. Recorded as method
+   * 'manual-host-confirmed' (not 'manual-name'), so the host sees
+   * afterwards exactly which entries were their call. False /
+   * absent = the door verified the guest themselves ('manual-name').
+   * This flag is a record of what happened, not a bypass: the same
+   * booking + finished-event guards apply either way.
+   */
+  hostConfirmed: z.boolean().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -58,7 +72,11 @@ export async function POST(req: NextRequest) {
     }
     const scan: CheckInEvent = {
       operationId: data.operationId,
-      code: guest.entryCode,
+      // Guest-id path (design §5): the server resolves the code
+      // itself — the credential never travels to the door device.
+      // The method names how the door verified them.
+      guestId: guest.id,
+      method: data.hostConfirmed ? "manual-host-confirmed" : "manual-name",
       scannedAt: data.scannedAt,
       deviceLabel: data.deviceLabel ?? "door",
       eventId: data.eventId,

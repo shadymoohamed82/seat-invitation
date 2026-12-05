@@ -158,6 +158,11 @@ export function useNewEventForm(venues: Venue[]) {
   const [linkMode, setLinkMode] = useState<"private" | "general">("private");
   // v2.8 Wave 2 — control dial at creation (§c.1): Instant is the default.
   const [pickMode, setPickMode] = useState<"instant" | "approval">("instant");
+  // Full-team round, Phase 2, door mode — design §1: how the door
+  // team lets guests in. QR-required is the default (today's
+  // behaviour); name-list is the explicit opt-in, with the risk
+  // sentence on the option itself. Carried into buildCreateBody.
+  const [doorMode, setDoorMode] = useState<"qr" | "name-list">("qr");
   // v2.6 (P0-6): the vision suggestion, when the host read a photo.
   // The suggestion is a TableSpec list + per-table confidence + what
   // the photo could not show — shown on the review screen, never
@@ -466,6 +471,7 @@ export function useNewEventForm(venues: Venue[]) {
           date,
           linkMode,
           pickMode,
+          doorMode,
           meals,
           inviteText,
           customActive,
@@ -702,6 +708,8 @@ export function useNewEventForm(venues: Venue[]) {
     setLinkMode,
     pickMode,
     setPickMode,
+    doorMode,
+    setDoorMode,
     photo,
     uploading,
     fileRef,

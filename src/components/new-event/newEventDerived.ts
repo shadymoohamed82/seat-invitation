@@ -201,6 +201,11 @@ export function buildCreateBody(
     date: string;
     linkMode: "private" | "general";
     pickMode: "instant" | "approval";
+    // Full-team round, Phase 2, door mode — design §1. Optional
+    // so older callers keep working: absent reads as 'qr', the safe
+    // default (the server defaults the same way). The real create
+    // flow always passes it explicitly.
+    doorMode?: "qr" | "name-list";
     meals: MealDraft[];
     inviteText: string;
     customActive: boolean;
@@ -228,6 +233,7 @@ export function buildCreateBody(
     date: input.date,
     linkMode: input.linkMode,
     pickMode: input.pickMode,
+    doorMode: input.doorMode ?? "qr",
     mealOptions,
     mealOptionsAr,
     inviteText: input.inviteText.trim() || undefined,

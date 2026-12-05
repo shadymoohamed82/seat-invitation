@@ -1,0 +1,29 @@
+-- 013-door-mode.sql — per-event door mode + check-in method (full-team round, Phase 2, door mode).
+--
+-- PROBLEM: the door has one policy for every event (QR code or typed
+-- entry code, §d). Some venues require QR; some do not — a groom at
+-- his wedding sends invitation links and whoever comes, comes. The
+-- host needs a per-event choice, and the night needs a record of HOW
+-- each guest entered.
+--
+-- FIX (additive only, two columns, no row modified):
+--   1. events.door_mode TEXT NOT NULL DEFAULT 'qr' — 'qr' (today's
+--      behaviour: the entry card's QR/code is the credential) or
+--      'name-list' (the door finds each guest by name; the code
+--      stays on the card in small type as the fallback proof). Every
+--      existing event — including the demo — reads 'qr': zero change
+--      for any live event, zero re-issue, zero host action.
+--   2. checkin_events.method TEXT (nullable) — 'qr' | 'typed-code' |
+--      'manual-name' | 'manual-host-confirmed'. Today the method is
+--      NOT recorded (checkIn() stores only device_label, and the
+--      manual route calls checkIn() with the guest's own code
+--      server-side, so a manual entry is indistinguishable from a
+--      scan). Old rows read NULL = method unknown, honestly — the
+--      dashboard shows no tag for them, never a guessed one.
+--
+-- Same statements on both stores (SQLite + Postgres 16); ALTER TABLE
+-- ADD COLUMN is the pattern of migrations 001 and 007. The runner
+-- translates `?` → `$n` for Postgres; these statements carry no
+-- parameters.
+ALTER TABLE events ADD COLUMN door_mode TEXT NOT NULL DEFAULT 'qr';
+ALTER TABLE checkin_events ADD COLUMN method TEXT;

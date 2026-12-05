@@ -20,6 +20,11 @@ const eventSchema = z.object({
   // v2.5 (B): the door PIN, when the host set one for this event.
   // Wrong or missing PIN → 403, before the code is even looked up.
   pin: z.string().max(20).optional(),
+  // Full-team round, Phase 2, door mode — design §5: how the guest
+  // entered. The camera scan passes 'qr', the typed code passes
+  // 'typed-code'; the server records it on checkin_events.method.
+  // Absent (old door devices) reads as the historic 'qr'.
+  method: z.enum(["qr", "typed-code"]).optional(),
 });
 
 export async function POST(req: NextRequest) {

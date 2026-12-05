@@ -45,6 +45,7 @@ import {
   drainOutbox,
   loadOutbox,
   queueCheckIn,
+  queueManualCheckIn,
 } from "@/lib/checkin-queue";
 import { newOperationId } from "@/lib/operation-id";
 import { eventState } from "@/lib/types";
@@ -60,6 +61,12 @@ interface DoorGuest {
   accessRequest: "entrance" | "step-free" | null;
   vip: boolean;
   checkedInAt: string | null;
+  /**
+   * Group name, when the host set one (design §3): the second
+   * distinguisher when two guests share a name ("Sara from
+   * Finance, or Sara from Sales?").
+   */
+  groupName: string | null;
 }
 
 interface StillOutsideRow {
@@ -105,6 +112,20 @@ export default function DoorView({ eventId }: { eventId: string }) {
   // for a legacy Arabic option). mealDisplayName translates it.
   const [mealOptions, setMealOptions] = useState<string[]>([]);
   const [mealOptionsAr, setMealOptionsAr] = useState<string[]>([]);
+  // Full-team round, Phase 2, door mode — design §1/§3: the event's
+  // door rule, from the same public payload (doorMode rides with
+  // the event like pickMode; 'qr' when absent — the safe default).
+  // It reorders this whole view: name-list makes search primary,
+  // promotes the guest list, and demotes the scan behind a
+  // disclosure; QR mode is today's order plus a visible no-phone
+  // link. The mode is set before `unlocked` in loadMeta, so the
+  // sections below never flash the wrong order.
+  const [doorMode, setDoorMode] = useState<"qr" | "name-list">("qr");
+  const isNameList = doorMode === "name-list";
+  // Name-list mode: the scan lives behind a disclosure (design
+  // §3.5) — a guest who shows a code still gets the fast lane.
+  // QR mode: the scan is the primary action, always open.
+  const [scanOpen, setScanOpen] = useState(true);
   const [metaError, setMetaError] = useState(false);
   const [metaLoading, setMetaLoading] = useState(true);
   // PIN gate: entered once per device per night.
@@ -135,8 +156,30 @@ export default function DoorView({ eventId }: { eventId: string }) {
   const [searchResults, setSearchResults] = useState<DoorGuest[]>([]);
   const [selected, setSelected] = useState<DoorGuest | null>(null);
   const [manualBusy, setManualBusy] = useState(false);
+  // Two-tap manual check-in (design §3.4): tap 1 arms the button
+  // — which NAMES the guest ("Check in Sara?") — tap 2 confirms.
+  // A fat-finger tap on the wrong "Sara" must never check the wrong
+  // person in. hostConfirmed arms the host-confirmed variant
+  // (design §4 step 5): the host confirmed this guest by phone.
+  const [manualArm, setManualArm] = useState<{
+    guestId: string;
+    hostConfirmed: boolean;
+  } | null>(null);
+  // The QR mode's no-phone link scrolls to the search box and
+  // focuses it (design §3/§4): the escape hatch must be findable
+  // in 2 seconds by a door person who has never seen the page.
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   // Offline outbox.
   const [pending, setPending] = useState(0);
+  // A manual check-in queued offline (design §4, offline note):
+  // the guest's name + table, shown on the result card as "Queued"
+  // until the outbox drains. (Scans queue by code — queuedCode
+  // below; manual entries carry a guest id, never a code.)
+  const [queuedGuest, setQueuedGuest] = useState<{
+    guestName: string;
+    tableLabel: string | null;
+    seatLabel: string | null;
+  } | null>(null);
   // Finished-event history.
   const [arrivedList, setArrivedList] = useState<DoorGuest[]>([]);
 
@@ -276,6 +319,14 @@ export default function DoorView({ eventId }: { eventId: string }) {
       setEventDate(data.event.date);
       setMealOptions(Array.isArray(data.event.mealOptions) ? data.event.mealOptions : []);
       setMealOptionsAr(Array.isArray(data.event.mealOptionsAr) ? data.event.mealOptionsAr : []);
+      // Door mode, BEFORE unlocked (see the state comment): the
+      // view never flashes the wrong order. Name-list opens with
+      // the guest list expanded and the scan behind its disclosure;
+      // QR mode opens with the scan primary, as today.
+      const mode = data.event.doorMode === "name-list" ? "name-list" : "qr";
+      setDoorMode(mode);
+      setScanOpen(mode !== "name-list");
+      setShowStillOutside(mode === "name-list");
       const needsPin = data.doorPinSet === true;
       setPinSet(needsPin);
       if (!needsPin) {
@@ -321,6 +372,30 @@ export default function DoorView({ eventId }: { eventId: string }) {
     const id = window.setInterval(refreshStillOutside, 3000);
     return () => window.clearInterval(id);
   }, [unlocked, refreshStillOutside]);
+
+  // Name-list mode (design §3.2): results appear as the door types
+  // (2+ characters, debounced) — the door is looking a person up,
+  // not re-typing every name. QR mode keeps the explicit search
+  // button: the scan is the primary path there, and an auto-search
+  // would fire on every code-shaped keystroke. The timer is cleaned
+  // up on every keystroke and on unmount.
+  useEffect(() => {
+    if (!isNameList || !unlocked || finished) return;
+    const q = query.trim();
+    if (q.length < 2) {
+      if (q.length === 0) {
+        setSearchResults([]);
+        setSearched(false);
+      }
+      return;
+    }
+    const id = window.setTimeout(() => void searchGuests(), 300);
+    return () => window.clearTimeout(id);
+    // searchGuests is re-created every render and reads `query` from
+    // its own closure — the effect re-runs on every query change, so
+    // the fired call always carries the query that scheduled it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, isNameList, unlocked, finished]);
 
   // Finished events: read-only history — the arrived list, with
   // entry times, from the same PIN-gated guest lookup as search.
@@ -473,7 +548,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
             now - lastScanRef.current.at > 3000
           ) {
             lastScanRef.current = { code: decoded.data, at: now };
-            void submitCode(decoded.data);
+            void submitCode(decoded.data, "qr");
           }
         }
       }
@@ -527,7 +602,15 @@ export default function DoorView({ eventId }: { eventId: string }) {
     }
   }
 
-  async function submitCode(rawCode: string) {
+  /**
+   * Submit a code — from the camera scan (via 'qr') or typed by hand
+   * (via 'typed-code'). The method rides with the entry (design §5):
+   * a typed code queued offline is still a typed code when it syncs,
+   * never a scan. A timeout is NOT offline — the request may have
+   * landed server-side, so it must never be queued for a second
+   * attempt; a real network failure still queues, as before.
+   */
+  async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-code") {
     const clean = rawCode.trim().toUpperCase();
     if (!clean || busy) return;
     if (!isEntryCodeFormat(clean)) {
@@ -542,6 +625,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
     setNotice(null);
     setResult(null);
     setQueuedCode(null);
+    setQueuedGuest(null);
     try {
       const res = await fetch("/api/checkin", {
         method: "POST",
@@ -549,6 +633,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
         body: JSON.stringify({
           operationId: newOperationId(),
           code: clean,
+          method: via,
           scannedAt: new Date().toISOString(),
           deviceLabel: "door",
           eventId,
@@ -614,7 +699,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
     } catch {
       // Offline or unreachable: queue it, don't lose the scan. The
       // result card says "Queued", never a silent success.
-      queueCheckIn(clean, "door", eventId, pin || undefined);
+      queueCheckIn(clean, "door", eventId, pin || undefined, via);
       refreshPending();
       setQueuedCode(clean);
       void sync();
@@ -656,6 +741,10 @@ export default function DoorView({ eventId }: { eventId: string }) {
   }
 
   async function openGuest(guestId: string) {
+    // A new guest disarms any two-tap confirm from the last one —
+    // the armed button names its guest, and must never survive a
+    // switch to a different "Sara".
+    setManualArm(null);
     try {
       const qs = new URLSearchParams({ event: eventId, guestId });
       if (pin) qs.set("pin", pin);
@@ -671,11 +760,30 @@ export default function DoorView({ eventId }: { eventId: string }) {
     }
   }
 
-  /** Manual check-in from guest detail — same idempotent endpoint
-   * semantics as a scan, so a double tap cannot double-count. */
-  async function manualCheckIn(guest: DoorGuest) {
+  /**
+   * Manual check-in from guest detail — same idempotent endpoint
+   * semantics as a scan, so a double tap cannot double-count.
+   *
+   * Two-tap (design §3.4) is enforced by the button, not here: the
+   * caller arms first ("Check in Sara?") and only the armed tap
+   * reaches this function. hostConfirmed (design §4 step 5) records
+   * the entry as 'manual-host-confirmed': the door called the host,
+   * who confirmed the guest by phone.
+   *
+   * Offline (design §4, offline note — the build-order gate): a
+   * manual check-in attempted with no connection queues a guest-id
+   * entry in the outbox (never the code) and shows "Queued", exactly
+   * like a scan. A timeout is NOT offline — the request may have
+   * landed, so it gets the retry notice and is never queued.
+   */
+  async function manualCheckIn(
+    guest: DoorGuest,
+    opts?: { hostConfirmed?: boolean },
+  ) {
     if (manualBusy || finished) return;
+    const hostConfirmed = opts?.hostConfirmed ?? false;
     setManualBusy(true);
+    setManualArm(null);
     setNotice(null);
     try {
       const res = await fetch("/api/checkin/manual", {
@@ -687,6 +795,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
           guestId: guest.guestId,
           scannedAt: new Date().toISOString(),
           deviceLabel: "door",
+          ...(hostConfirmed ? { hostConfirmed: true } : {}),
           ...(pin ? { pin } : {}),
         }),
       });
@@ -732,6 +841,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
       setSearchResults((prev) =>
         prev.map((g) => (g.guestId === guest.guestId ? updated : g)),
       );
+      setQueuedGuest(null);
       setResult({
         guestName: guest.guestName,
         tableLabel: guest.tableLabel,
@@ -745,11 +855,24 @@ export default function DoorView({ eventId }: { eventId: string }) {
       });
       void refreshStillOutside();
     } catch {
-      setNotice({
-        title: dict.offlineTitle,
-        reason: dict.offlineWhy,
-        action: dict.offlineNext,
+      // Offline or unreachable: queue the guest id (never the code)
+      // and show "Queued" for this guest — the outbox drains when
+      // connectivity returns, with the same operation-id idempotency
+      // as a scan, so a later retry cannot double-count.
+      queueManualCheckIn(guest.guestId, {
+        deviceLabel: "door",
+        eventId,
+        pin: pin || undefined,
+        hostConfirmed,
       });
+      refreshPending();
+      setQueuedGuest({
+        guestName: guest.guestName,
+        tableLabel: guest.tableLabel,
+        seatLabel: guest.seatLabel,
+      });
+      setResult(null);
+      void sync();
     } finally {
       setManualBusy(false);
     }
@@ -766,7 +889,18 @@ export default function DoorView({ eventId }: { eventId: string }) {
   const expected = progress?.expected ?? 0;
   const arrivedParty = Math.max(0, expected - outsideParty);
   const pct = expected > 0 ? Math.round((arrivedParty / expected) * 100) : 0;
+  // Name-list mode (design §3.2/§3.3): the door is looking a person
+  // up, not calling tables out — rows sort by NAME, A–Z,
+  // locale-aware (Arabic names sort correctly in the Arabic UI).
+  // QR mode keeps today's table order: the scan is faster than the
+  // list there, and the list is a table-ordered fallback.
+  const nameCollator = (a: string, b: string) =>
+    a.localeCompare(b, lang === "ar" ? "ar" : "en");
+  const sortedResults = isNameList
+    ? [...searchResults].sort((a, b) => nameCollator(a.guestName, b.guestName))
+    : searchResults;
   const sortedOutside = [...(progress?.list ?? [])].sort((a, b) => {
+    if (isNameList) return nameCollator(a.guestName, b.guestName);
     const ta = a.tableLabel ?? "￿";
     const tb = b.tableLabel ?? "￿";
     return ta.localeCompare(tb) || a.guestName.localeCompare(b.guestName);
@@ -796,6 +930,531 @@ export default function DoorView({ eventId }: { eventId: string }) {
     if (!g.tableLabel) return dict.stillOutsideNoTable;
     return g.seatLabel ? `${g.tableLabel} · ${g.seatLabel}` : g.tableLabel;
   }
+
+  const scanBlock = (
+    <>
+      {/* Scan — the primary action, thumb-reachable. */}
+      {unlocked && !finished && (
+        <>
+          <section
+            className="mt-6 rounded-2xl border bg-white/60 p-4"
+            style={{ borderColor: "#C9A22744" }}
+          >
+            {!cameraOn ? (
+              <button
+                type="button"
+                onClick={startCamera}
+                className="btn-gold w-full rounded-full px-6 py-4 text-base font-bold"
+              >
+                {dict.doorScanQr}
+              </button>
+            ) : (
+              <>
+                <video
+                  ref={videoRef}
+                  playsInline
+                  muted
+                  className="aspect-video w-full rounded-xl bg-black object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={stopCamera}
+                  className="mt-3 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
+                  style={{ borderColor: "#C9A22788" }}
+                >
+                  {dict.stopCamera}
+                </button>
+              </>
+            )}
+            <canvas ref={canvasRef} className="hidden" />
+            {cameraError && (
+              <p className="mt-2 text-sm font-semibold text-red-800">
+                {cameraError}
+              </p>
+            )}
+          </section>
+        </>
+      )}
+    </>
+  );
+
+  const typeCodeBlock = (
+    <>
+      {unlocked && !finished && (
+          <section
+            className="mt-4 rounded-2xl border bg-white/60 p-4"
+            style={{ borderColor: "#C9A22744" }}
+          >
+            <label className="block">
+              <span className="text-sm font-semibold">
+                {dict.doorTypeCode}
+              </span>
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void submitCode(code);
+                }}
+                placeholder={dict.entryCodePlaceholder}
+                dir="ltr"
+                autoCapitalize="characters"
+                autoComplete="off"
+                className="mt-2 w-full rounded-xl border bg-white px-4 py-4 text-center font-mono text-xl tracking-[0.2em]"
+                style={{ borderColor: "#C9A22766" }}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => void submitCode(code)}
+              disabled={busy || !code.trim()}
+              className="btn-gold mt-4 w-full rounded-full px-6 py-4 text-base font-bold disabled:opacity-50"
+            >
+              {busy ? dict.loading : dict.doorGo}
+            </button>
+            {!busy && !code.trim() && (
+              <p className="mt-2 text-center text-sm opacity-70">
+                {dict.enterCodeFirst}
+              </p>
+            )}
+            {/* No-phone escape hatch (design §3/§4): in QR mode the
+                phoneless guest is the most likely night-of failure,
+                so the manual path is a visible link, not a buried
+                feature — one tap scrolls to the search box and
+                focuses it. In name-list mode the search IS the
+                primary path, so no link is needed. */}
+            {!isNameList && (
+              <button
+                type="button"
+                onClick={() => {
+                  searchInputRef.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "center",
+                  });
+                  searchInputRef.current?.focus();
+                }}
+                className="mt-3 w-full text-center text-sm font-semibold underline"
+              >
+                {dict.doorNoPhone}
+              </button>
+            )}
+          </section>
+      )}
+    </>
+  );
+
+  const noticeBlock = (
+    <>
+      {notice && (
+        <ErrorNotice
+          title={notice.title}
+          reason={notice.reason}
+          action={notice.action}
+          onDismiss={() => setNotice(null)}
+        />
+      )}
+    </>
+  );
+
+  const resultBlock = (
+    <>
+      {/* Last-scan result — sticky under the scan. Also the home of
+          the queued cards: a queued scan (by code) or a queued
+          manual check-in (by guest name) both say "Queued", never a
+          silent success. */}
+      {(result || queuedCode || queuedGuest) && (
+        <section
+          className="rise sticky top-2 z-10 mt-6 rounded-2xl border bg-white p-6 text-center shadow-md"
+          style={{ borderColor: "#C9A22766" }}
+        >
+          {queuedCode ? (
+            <>
+              <p className="font-serif text-2xl font-semibold" dir="ltr">
+                {queuedCode}
+              </p>
+              <p className="mt-2 text-sm font-semibold text-amber-800">
+                {dict.doorQueued}
+              </p>
+            </>
+          ) : queuedGuest ? (
+            <>
+              <p className="font-serif text-2xl font-semibold">
+                <SansDigits text={queuedGuest.guestName} />
+              </p>
+              <p className="mt-2 text-lg" dir="ltr">
+                {queuedGuest.tableLabel
+                  ? queuedGuest.seatLabel
+                    ? `${queuedGuest.tableLabel} · ${queuedGuest.seatLabel}`
+                    : queuedGuest.tableLabel
+                  : dict.stillOutsideNoTable}
+              </p>
+              <p className="mt-2 text-sm font-semibold text-amber-800">
+                {dict.doorQueued}
+              </p>
+            </>
+          ) : result ? (
+            <>
+              {result.alreadyEntered && (
+                <p className="eyebrow" style={{ color: "#C9A227" }}>
+                  {dict.alreadyEntered}
+                </p>
+              )}
+              <p className="font-serif mt-2 text-3xl font-semibold">
+                <SansDigits text={result.guestName} />
+              </p>
+              {result.vip && (
+                <p className="mt-2">
+                  <span
+                    className="inline-block rounded-full border px-3 py-1 text-xs font-bold"
+                    style={{ borderColor: "#C9A22788", color: "#8A6D00" }}
+                  >
+                    ★ {dict.vip}
+                  </span>
+                </p>
+              )}
+              <p className="mt-2 text-lg" dir="ltr">
+                {tableSeat(result)}
+              </p>
+              {partyLine(result) && (
+                <p className="mt-1 text-sm opacity-70">{partyLine(result)}</p>
+              )}
+              {result.meal && (
+                <p className="mt-1 text-sm">
+                  {dict.doorMeal.replace(
+                    "{meal}",
+                    mealDisplayName(mealOptions, mealOptionsAr, result.meal, lang),
+                  )}
+                </p>
+              )}
+              {accessLabel(result) && (
+                <p className="mt-1 text-sm font-semibold">
+                  {accessLabel(result)}
+                </p>
+              )}
+              <p className="mt-3 text-lg font-bold text-green-800">
+                {result.alreadyEntered
+                  ? dict.doorAlreadyIn.replace(
+                      "{time}",
+                      formatEventTime(new Date(result.enteredAt), lang),
+                    )
+                  : dict.doorIn.replace(
+                      "{time}",
+                      formatEventTime(new Date(result.enteredAt), lang),
+                    )}
+              </p>
+            </>
+          ) : null}
+        </section>
+      )}
+    </>
+  );
+
+  const searchBlock = (
+    <>
+      {/* Search by name or entry code. In name-list mode this is the
+          primary action (design §3.2): the placeholder names the job,
+          results appear as the door types, and rows sort A–Z. */}
+      {unlocked && !finished && (
+        <section
+          className="mt-6 rounded-2xl border bg-white/60 p-4"
+          style={{ borderColor: "#C9A22744" }}
+        >
+          <label className="block">
+            <span className="text-sm font-semibold">
+              {dict.doorSearchLabel}
+            </span>
+            <input
+              ref={searchInputRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void searchGuests();
+              }}
+              placeholder={isNameList ? dict.doorSearchNamePlaceholder : dict.doorSearchPlaceholder}
+              autoComplete="off"
+              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-lg"
+              style={{ borderColor: "#C9A22766" }}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => void searchGuests()}
+            disabled={searching || !query.trim()}
+            className="btn-gold mt-3 w-full rounded-full px-6 py-3 text-sm font-bold disabled:opacity-50"
+          >
+            {searching ? dict.loading : dict.doorSearchLabel}
+          </button>
+          {searched && !searching && searchResults.length === 0 && (
+            <p className="mt-3 text-sm font-semibold">
+              {dict.doorSearchNoResults}
+            </p>
+          )}
+          {searchResults.length > 0 && (
+            <ul className="mt-3 space-y-2">
+              {sortedResults.map((g) => (
+                <li key={g.guestId}>
+                  <button
+                    type="button"
+                    onClick={() => void openGuest(g.guestId)}
+                    className="w-full rounded-2xl border bg-white p-3 text-start shadow-sm"
+                    style={{ borderColor: "#C9A22766" }}
+                  >
+                    <span className="block font-semibold">
+                      <SansDigits text={g.guestName} />
+                      {g.vip && (
+                        <span className="ms-2 text-xs font-bold" style={{ color: "#8A6D00" }}>
+                          ★ {dict.vip}
+                        </span>
+                      )}
+                      {g.groupName && (
+                        <span className="ms-2 rounded-full border px-2 py-0.5 text-xs font-semibold" style={{ borderColor: "#C9A22766" }}>
+                          {g.groupName}
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-1 block text-sm opacity-70" dir="ltr">
+                      {tableSeat(g)}
+                      {g.partySize > 1 && ` · ${g.partySize}`}
+                    </span>
+                    <span className="mt-1 block text-sm font-semibold">
+                      {g.status === "DECLINED"
+                        ? dict.doorNotComing
+                        : guestStatusLabel(g.status, dict)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </>
+  );
+
+  const detailBlock = (
+    <>
+      {/* Guest detail. */}
+      {selected && (
+        <section
+          className="mt-6 rounded-2xl border bg-white p-6 shadow-md"
+          style={{ borderColor: "#C9A22766" }}
+          aria-label={dict.doorGuestDetail}
+        >
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-serif text-3xl font-semibold">
+              <SansDigits text={selected.guestName} />
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+              style={{ borderColor: "#C9A22788" }}
+              aria-label={dict.cancel}
+            >
+              ✕
+            </button>
+          </div>
+          {selected.vip && (
+            <p className="mt-2">
+              <span
+                className="inline-block rounded-full border px-3 py-1 text-xs font-bold"
+                style={{ borderColor: "#C9A22788", color: "#8A6D00" }}
+              >
+                ★ {dict.vip}
+              </span>
+            </p>
+          )}
+          {selected.groupName && (
+            <p className="mt-2">
+              <span
+                className="inline-block rounded-full border px-3 py-1 text-xs font-semibold"
+                style={{ borderColor: "#C9A22766" }}
+              >
+                {selected.groupName}
+              </span>
+            </p>
+          )}
+          <p className="mt-2 text-lg" dir="ltr">
+            {tableSeat(selected)}
+          </p>
+          {partyLine(selected) && (
+            <p className="mt-1 text-sm opacity-70">
+              {partyLine(selected)}
+            </p>
+          )}
+          {selected.meal && (
+            <p className="mt-1 text-sm">
+              {dict.doorMeal.replace(
+                "{meal}",
+                mealDisplayName(mealOptions, mealOptionsAr, selected.meal, lang),
+              )}
+            </p>
+          )}
+          {accessLabel(selected) && (
+            <p className="mt-1 text-sm font-semibold">
+              {accessLabel(selected)}
+            </p>
+          )}
+          <p className="mt-2 text-sm font-semibold">
+            {selected.status === "DECLINED"
+              ? dict.doorNotComing
+              : guestStatusLabel(selected.status, dict)}
+            {selected.checkedInAt
+              ? ` — ${dict.enteredAt} ${formatEventTime(new Date(selected.checkedInAt), lang)}`
+              : ""}
+          </p>
+          {/* Read-aloud cross-check (design §3.4): the door reads the
+              table + seat aloud and the guest confirms or corrects —
+              the last cheap check before the tap, and what stops a
+              wrong-"Sara" check-in alongside the two-tap below. */}
+          {!finished &&
+            selected.status !== "ARRIVED" &&
+            selected.status !== "DECLINED" &&
+            selected.tableLabel && (
+              <p className="mt-2 text-sm font-semibold">
+                {dict.doorReadAloud.replace("{tableseat}", tableSeat(selected))}
+              </p>
+            )}
+          {/* Two-tap manual check-in (design §3.4): tap 1 arms the
+              button — which NAMES the guest — tap 2 confirms. A
+              DECLINED guest shows "Not coming" with NO button (the
+              server refuses them too, 409 NOT_CONFIRMED), and an
+              ARRIVED guest shows their entry time with no button. */}
+          {!finished &&
+            selected.status !== "ARRIVED" &&
+            selected.status !== "DECLINED" && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      manualArm?.guestId === selected.guestId &&
+                      !manualArm.hostConfirmed
+                    ) {
+                      void manualCheckIn(selected);
+                    } else {
+                      setManualArm({ guestId: selected.guestId, hostConfirmed: false });
+                    }
+                  }}
+                  disabled={manualBusy}
+                  className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+                >
+                  {manualBusy
+                    ? dict.loading
+                    : manualArm?.guestId === selected.guestId && !manualArm.hostConfirmed
+                      ? dict.doorCheckInConfirm.replace(
+                          "{name}",
+                          selected.guestName.split(" ")[0],
+                        )
+                      : dict.checkInButton}
+                </button>
+                {/* Host-confirmed (design §4 step 5): the door could
+                    not verify this guest alone and called the host,
+                    who confirmed them by phone. Same two-tap, but the
+                    entry is recorded as 'manual-host-confirmed' so
+                    the host sees afterwards which entries were their
+                    call. Never a bypass: the same booking + finished
+                    guards apply. */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      manualArm?.guestId === selected.guestId &&
+                      manualArm.hostConfirmed
+                    ) {
+                      void manualCheckIn(selected, { hostConfirmed: true });
+                    } else {
+                      setManualArm({ guestId: selected.guestId, hostConfirmed: true });
+                    }
+                  }}
+                  disabled={manualBusy}
+                  className="mt-3 w-full rounded-full border px-6 py-3 text-sm font-semibold disabled:opacity-50"
+                  style={{ borderColor: "#C9A22788" }}
+                >
+                  {manualBusy
+                    ? dict.loading
+                    : manualArm?.guestId === selected.guestId && manualArm.hostConfirmed
+                      ? dict.doorHostConfirmedCheckIn.replace(
+                          "{name}",
+                          selected.guestName.split(" ")[0],
+                        )
+                      : dict.doorHostConfirmed}
+                </button>
+              </>
+            )}
+        </section>
+      )}
+    </>
+  );
+
+  const listBlock = (
+    <>
+      {/* Still outside — below the fold by design, read-only. In
+          name-list mode this IS the door's working surface (design
+          §3.3): the header names it the guest list, and loadMeta
+          opens it expanded; in QR mode it stays collapsed below the
+          fold, as today — the scan is faster than the list there. */}
+      {unlocked && progress && (
+        <section
+          className="mt-6 rounded-2xl border bg-white/60 p-4"
+          style={{ borderColor: "#C9A22744" }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-serif text-xl font-semibold">
+              {isNameList
+                ? dict.doorGuestListHeader.replace("{n}", String(outsideParty))
+                : dict.doorStillOutsideHeader.replace(
+                    "{count}",
+                    String(outsideParty),
+                  )}
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowStillOutside((v) => !v)}
+              className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+              style={{ borderColor: "#C9A22788" }}
+            >
+              {showStillOutside
+                ? dict.stillOutsideHide
+                : dict.stillOutsideShow}
+            </button>
+          </div>
+          {showStillOutside &&
+            (sortedOutside.length === 0 ? (
+              <p className="mt-2 text-sm opacity-70">
+                {dict.stillOutsideEmpty}
+              </p>
+            ) : (
+              <ul className="mt-2 space-y-1 text-sm">
+                {sortedOutside.map((g) => (
+                  <li key={g.guestId}>
+                    <button
+                      type="button"
+                      onClick={() => void openGuest(g.guestId)}
+                      className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-2 text-start"
+                    >
+                      <span>
+                        <strong>
+                          <SansDigits text={g.guestName} />
+                        </strong>
+                        {g.partySize > 1 && (
+                          <span className="opacity-70"> · {g.partySize}</span>
+                        )}
+                        <span className="ms-2 rounded-full border px-2 py-0.5 text-xs font-semibold">
+                          {guestStatusLabel(g.status, dict)}
+                        </span>
+                      </span>
+                      <span dir="ltr" className="opacity-80">
+                        {tableSeat(g)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ))}
+        </section>
+      )}
+    </>
+  );
 
   return (
     <main className="mx-auto max-w-xl px-4 pb-16 pt-8">
@@ -947,367 +1606,48 @@ export default function DoorView({ eventId }: { eventId: string }) {
         </p>
       )}
 
-      {/* Scan — the primary action, thumb-reachable. */}
-      {unlocked && !finished && (
+      {/* Door-mode order (design §3): QR mode runs scan → typed
+          code → result → search → detail → guest list, exactly as
+          today. Name-list mode runs search → guest list → detail →
+          scan (behind a disclosure) → result. The blocks are the
+          SAME sections in both orders — one mode, two surfaces, no
+          drift between them. Each block keeps its own guard
+          (unlocked / finished / selected), so this composition only
+          orders them; it never decides visibility. */}
+      {isNameList ? (
         <>
-          <section
-            className="mt-6 rounded-2xl border bg-white/60 p-4"
-            style={{ borderColor: "#C9A22744" }}
-          >
-            {!cameraOn ? (
-              <button
-                type="button"
-                onClick={startCamera}
-                className="btn-gold w-full rounded-full px-6 py-4 text-base font-bold"
-              >
-                {dict.doorScanQr}
-              </button>
-            ) : (
-              <>
-                <video
-                  ref={videoRef}
-                  playsInline
-                  muted
-                  className="aspect-video w-full rounded-xl bg-black object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={stopCamera}
-                  className="mt-3 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
-                  style={{ borderColor: "#C9A22788" }}
-                >
-                  {dict.stopCamera}
-                </button>
-              </>
-            )}
-            <canvas ref={canvasRef} className="hidden" />
-            {cameraError && (
-              <p className="mt-2 text-sm font-semibold text-red-800">
-                {cameraError}
-              </p>
-            )}
-          </section>
-
-          <section
-            className="mt-4 rounded-2xl border bg-white/60 p-4"
-            style={{ borderColor: "#C9A22744" }}
-          >
-            <label className="block">
-              <span className="text-sm font-semibold">
-                {dict.doorTypeCode}
-              </span>
-              <input
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase())}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") void submitCode(code);
-                }}
-                placeholder={dict.entryCodePlaceholder}
-                dir="ltr"
-                autoCapitalize="characters"
-                autoComplete="off"
-                className="mt-2 w-full rounded-xl border bg-white px-4 py-4 text-center font-mono text-xl tracking-[0.2em]"
-                style={{ borderColor: "#C9A22766" }}
-              />
-            </label>
+          {searchBlock}
+          {listBlock}
+          {detailBlock}
+          {unlocked && !finished && !scanOpen && (
             <button
               type="button"
-              onClick={() => void submitCode(code)}
-              disabled={busy || !code.trim()}
-              className="btn-gold mt-4 w-full rounded-full px-6 py-4 text-base font-bold disabled:opacity-50"
+              onClick={() => setScanOpen(true)}
+              className="mt-6 w-full rounded-full border px-6 py-3.5 text-sm font-bold"
+              style={{ borderColor: "#C9A22788" }}
             >
-              {busy ? dict.loading : dict.doorGo}
+              {dict.doorScanInstead}
             </button>
-            {!busy && !code.trim() && (
-              <p className="mt-2 text-center text-sm opacity-70">
-                {dict.enterCodeFirst}
-              </p>
-            )}
-          </section>
+          )}
+          {unlocked && !finished && scanOpen && (
+            <>
+              {scanBlock}
+              {typeCodeBlock}
+            </>
+          )}
+          {noticeBlock}
+          {resultBlock}
         </>
-      )}
-
-      {notice && (
-        <ErrorNotice
-          title={notice.title}
-          reason={notice.reason}
-          action={notice.action}
-          onDismiss={() => setNotice(null)}
-        />
-      )}
-
-      {/* Last-scan result — sticky under the scan. */}
-      {(result || queuedCode) && (
-        <section
-          className="rise sticky top-2 z-10 mt-6 rounded-2xl border bg-white p-6 text-center shadow-md"
-          style={{ borderColor: "#C9A22766" }}
-        >
-          {queuedCode ? (
-            <>
-              <p className="font-serif text-2xl font-semibold" dir="ltr">
-                {queuedCode}
-              </p>
-              <p className="mt-2 text-sm font-semibold text-amber-800">
-                {dict.doorQueued}
-              </p>
-            </>
-          ) : result ? (
-            <>
-              {result.alreadyEntered && (
-                <p className="eyebrow" style={{ color: "#C9A227" }}>
-                  {dict.alreadyEntered}
-                </p>
-              )}
-              <p className="font-serif mt-2 text-3xl font-semibold">
-                <SansDigits text={result.guestName} />
-              </p>
-              {result.vip && (
-                <p className="mt-2">
-                  <span
-                    className="inline-block rounded-full border px-3 py-1 text-xs font-bold"
-                    style={{ borderColor: "#C9A22788", color: "#8A6D00" }}
-                  >
-                    ★ {dict.vip}
-                  </span>
-                </p>
-              )}
-              <p className="mt-2 text-lg" dir="ltr">
-                {tableSeat(result)}
-              </p>
-              {partyLine(result) && (
-                <p className="mt-1 text-sm opacity-70">{partyLine(result)}</p>
-              )}
-              {result.meal && (
-                <p className="mt-1 text-sm">
-                  {dict.doorMeal.replace(
-                    "{meal}",
-                    mealDisplayName(mealOptions, mealOptionsAr, result.meal, lang),
-                  )}
-                </p>
-              )}
-              {accessLabel(result) && (
-                <p className="mt-1 text-sm font-semibold">
-                  {accessLabel(result)}
-                </p>
-              )}
-              <p className="mt-3 text-lg font-bold text-green-800">
-                {result.alreadyEntered
-                  ? dict.doorAlreadyIn.replace(
-                      "{time}",
-                      formatEventTime(new Date(result.enteredAt), lang),
-                    )
-                  : dict.doorIn.replace(
-                      "{time}",
-                      formatEventTime(new Date(result.enteredAt), lang),
-                    )}
-              </p>
-            </>
-          ) : null}
-        </section>
-      )}
-
-      {/* Search by name or entry code. */}
-      {unlocked && !finished && (
-        <section
-          className="mt-6 rounded-2xl border bg-white/60 p-4"
-          style={{ borderColor: "#C9A22744" }}
-        >
-          <label className="block">
-            <span className="text-sm font-semibold">
-              {dict.doorSearchLabel}
-            </span>
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void searchGuests();
-              }}
-              placeholder={dict.doorSearchPlaceholder}
-              autoComplete="off"
-              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-lg"
-              style={{ borderColor: "#C9A22766" }}
-            />
-          </label>
-          <button
-            type="button"
-            onClick={() => void searchGuests()}
-            disabled={searching || !query.trim()}
-            className="btn-gold mt-3 w-full rounded-full px-6 py-3 text-sm font-bold disabled:opacity-50"
-          >
-            {searching ? dict.loading : dict.doorSearchLabel}
-          </button>
-          {searched && !searching && searchResults.length === 0 && (
-            <p className="mt-3 text-sm font-semibold">
-              {dict.doorSearchNoResults}
-            </p>
-          )}
-          {searchResults.length > 0 && (
-            <ul className="mt-3 space-y-2">
-              {searchResults.map((g) => (
-                <li key={g.guestId}>
-                  <button
-                    type="button"
-                    onClick={() => void openGuest(g.guestId)}
-                    className="w-full rounded-2xl border bg-white p-3 text-start shadow-sm"
-                    style={{ borderColor: "#C9A22766" }}
-                  >
-                    <span className="block font-semibold">
-                      <SansDigits text={g.guestName} />
-                      {g.vip && (
-                        <span className="ms-2 text-xs font-bold" style={{ color: "#8A6D00" }}>
-                          ★ {dict.vip}
-                        </span>
-                      )}
-                    </span>
-                    <span className="mt-1 block text-sm opacity-70" dir="ltr">
-                      {tableSeat(g)}
-                    </span>
-                    <span className="mt-1 block text-sm font-semibold">
-                      {g.status === "DECLINED"
-                        ? dict.doorNotComing
-                        : guestStatusLabel(g.status, dict)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {/* Guest detail. */}
-      {selected && (
-        <section
-          className="mt-6 rounded-2xl border bg-white p-6 shadow-md"
-          style={{ borderColor: "#C9A22766" }}
-          aria-label={dict.doorGuestDetail}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <p className="font-serif text-3xl font-semibold">
-              <SansDigits text={selected.guestName} />
-            </p>
-            <button
-              type="button"
-              onClick={() => setSelected(null)}
-              className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-              style={{ borderColor: "#C9A22788" }}
-              aria-label={dict.cancel}
-            >
-              ✕
-            </button>
-          </div>
-          {selected.vip && (
-            <p className="mt-2">
-              <span
-                className="inline-block rounded-full border px-3 py-1 text-xs font-bold"
-                style={{ borderColor: "#C9A22788", color: "#8A6D00" }}
-              >
-                ★ {dict.vip}
-              </span>
-            </p>
-          )}
-          <p className="mt-2 text-lg" dir="ltr">
-            {tableSeat(selected)}
-          </p>
-          {partyLine(selected) && (
-            <p className="mt-1 text-sm opacity-70">
-              {partyLine(selected)}
-            </p>
-          )}
-          {selected.meal && (
-            <p className="mt-1 text-sm">
-              {dict.doorMeal.replace(
-                "{meal}",
-                mealDisplayName(mealOptions, mealOptionsAr, selected.meal, lang),
-              )}
-            </p>
-          )}
-          {accessLabel(selected) && (
-            <p className="mt-1 text-sm font-semibold">
-              {accessLabel(selected)}
-            </p>
-          )}
-          <p className="mt-2 text-sm font-semibold">
-            {selected.status === "DECLINED"
-              ? dict.doorNotComing
-              : guestStatusLabel(selected.status, dict)}
-            {selected.checkedInAt
-              ? ` — ${dict.enteredAt} ${formatEventTime(new Date(selected.checkedInAt), lang)}`
-              : ""}
-          </p>
-          {!finished &&
-            selected.status !== "ARRIVED" &&
-            selected.status !== "DECLINED" && (
-              <button
-                type="button"
-                onClick={() => void manualCheckIn(selected)}
-                disabled={manualBusy}
-                className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
-              >
-                {manualBusy ? dict.loading : dict.checkInButton}
-              </button>
-            )}
-        </section>
-      )}
-
-      {/* Still outside — below the fold by design, read-only. */}
-      {unlocked && progress && (
-        <section
-          className="mt-6 rounded-2xl border bg-white/60 p-4"
-          style={{ borderColor: "#C9A22744" }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-serif text-xl font-semibold">
-              {dict.doorStillOutsideHeader.replace(
-                "{count}",
-                String(outsideParty),
-              )}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setShowStillOutside((v) => !v)}
-              className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-              style={{ borderColor: "#C9A22788" }}
-            >
-              {showStillOutside
-                ? dict.stillOutsideHide
-                : dict.stillOutsideShow}
-            </button>
-          </div>
-          {showStillOutside &&
-            (sortedOutside.length === 0 ? (
-              <p className="mt-2 text-sm opacity-70">
-                {dict.stillOutsideEmpty}
-              </p>
-            ) : (
-              <ul className="mt-2 space-y-1 text-sm">
-                {sortedOutside.map((g) => (
-                  <li key={g.guestId}>
-                    <button
-                      type="button"
-                      onClick={() => void openGuest(g.guestId)}
-                      className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-2 text-start"
-                    >
-                      <span>
-                        <strong>
-                          <SansDigits text={g.guestName} />
-                        </strong>
-                        {g.partySize > 1 && (
-                          <span className="opacity-70"> · {g.partySize}</span>
-                        )}
-                        <span className="ms-2 rounded-full border px-2 py-0.5 text-xs font-semibold">
-                          {guestStatusLabel(g.status, dict)}
-                        </span>
-                      </span>
-                      <span dir="ltr" className="opacity-80">
-                        {tableSeat(g)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ))}
-        </section>
+      ) : (
+        <>
+          {scanBlock}
+          {typeCodeBlock}
+          {noticeBlock}
+          {resultBlock}
+          {searchBlock}
+          {detailBlock}
+          {listBlock}
+        </>
       )}
 
       {/* Finished-event history: who arrived, with entry times. */}

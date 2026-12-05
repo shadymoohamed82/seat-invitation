@@ -8,19 +8,37 @@ import { doorPinMatches, getEvent } from "@/lib/events";
 const syncSchema = z.object({
   events: z
     .array(
-      z.object({
-        operationId: idSchema,
-        code: entryCodeSchema,
-        scannedAt: z.string().refine(isRealDateTime, {
-          message: "scannedAt must be a valid date-time",
+      z
+        .object({
+          operationId: idSchema,
+          // A scan / typed-code entry carries the code; a manual
+          // entry (offline outbox, design §4) carries the guest id
+          // instead — the code never rests on the door device. The
+          // refine below enforces exactly one of the two.
+          code: entryCodeSchema.optional(),
+          guestId: idSchema.optional(),
+          // How the guest entered (design §5). Manual entries carry
+          // 'manual-name' / 'manual-host-confirmed'; scans 'qr';
+          // typed codes 'typed-code'.
+          method: z
+            .enum(["qr", "typed-code", "manual-name", "manual-host-confirmed"])
+            .optional(),
+          scannedAt: z.string().refine(isRealDateTime, {
+            message: "scannedAt must be a valid date-time",
+          }),
+          deviceLabel: z.string().max(80).optional(),
+          // The outbox carries the event scope with the scan (v1.4) —
+          // a queued scan from one event's door stays scoped to it.
+          eventId: idSchema.optional(),
+          // v2.5 (B): the door PIN rides with the queued scan.
+          pin: z.string().max(20).optional(),
+        })
+        .refine((v) => !!v.code !== !!v.guestId, {
+          message: "An outbox entry needs exactly one of code or guestId",
+        })
+        .refine((v) => !v.guestId || !!v.eventId, {
+          message: "A manual outbox entry needs its event scope",
         }),
-        deviceLabel: z.string().max(80).optional(),
-        // The outbox carries the event scope with the scan (v1.4) —
-        // a queued scan from one event's door stays scoped to it.
-        eventId: idSchema.optional(),
-        // v2.5 (B): the door PIN rides with the queued scan.
-        pin: z.string().max(20).optional(),
-      }),
     )
     .min(1)
     .max(200),

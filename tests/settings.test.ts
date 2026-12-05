@@ -176,6 +176,18 @@ describe("v1.2 column migration", () => {
     // the same reason events/venues are recreated old-style above.
     // DROP COLUMN keeps the guest rows; only the 007 column goes.
     raw.exec(`ALTER TABLE guests DROP COLUMN is_vip`);
+    // Full-team round, Phase 2 (door mode, migration 013): the same
+    // "old database" premise applies to checkin_events. A real
+    // pre-v1.2 database has no method column (013 adds it), but the
+    // shared test setup already migrated this file, so
+    // checkin_events carries it. Without dropping it the runner
+    // re-applies 013 on a table that already has the column and
+    // fails "duplicate column name: method" — the same failure the
+    // is_vip drop above already fixes for 007. (events is recreated
+    // old-style above, so its 013 column door_mode needs no drop;
+    // 014's deadline_disposition is likewise absent from the
+    // recreated events table.)
+    raw.exec(`ALTER TABLE checkin_events DROP COLUMN method`);
     raw.close();
 
     // Migration step (not first open): 000's CREATEs are no-ops for

@@ -23,6 +23,8 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
     setLinkMode,
     pickMode,
     setPickMode,
+    doorMode,
+    setDoorMode,
     inviteText,
     setInviteText,
     error,
@@ -205,6 +207,37 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           </div>
           <p className="mt-2 text-xs opacity-70">
             {pickMode === "instant" ? dict.dialInstantHelp : dict.dialApprovalHelp}
+          </p>
+        </div>
+        {/* Full-team round, Phase 2, door mode — design §1: "At the
+            door", next to the pick-mode dial. Same two-radio pattern.
+            QR-required is the default (today's behaviour); name-list
+            is the explicit opt-in, and the risk sentence rides ON the
+            option itself — the host opts into the weaker mode with
+            the trade-off in front of them. */}
+        <div className="mt-4">
+          <span className="eyebrow opacity-70">{dict.doorModeTitle}</span>
+          <p className="mt-1 text-xs opacity-70">{dict.doorModeHelp}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setDoorMode("qr")}
+              className={`rounded-full px-4 py-2 text-sm font-semibold${doorMode === "qr" ? " btn-gold" : ""}`}
+              style={doorMode === "qr" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
+            >
+              {dict.doorModeQr}
+            </button>
+            <button
+              type="button"
+              onClick={() => setDoorMode("name-list")}
+              className={`rounded-full px-4 py-2 text-sm font-semibold${doorMode === "name-list" ? " btn-gold" : ""}`}
+              style={doorMode === "name-list" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
+            >
+              {dict.doorModeNameList}
+            </button>
+          </div>
+          <p className="mt-2 text-xs opacity-70">
+            {doorMode === "qr" ? dict.doorModeQrHelp : dict.doorModeNameListHelp}
           </p>
         </div>
       </div>

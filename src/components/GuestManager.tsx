@@ -455,6 +455,29 @@ export default function GuestManager({ eventId }: { eventId: string }) {
             {dict.csvExport}
           </button>
         </div>
+        {/* Door mode (design §5): how the night actually ran — one
+            line, only the methods that happened (a night with 40
+            host-confirmed entries tells the host the door team was
+            guessing; a night with none shows nothing extra). Guests
+            who entered before the method column existed show no tag
+            and are not counted — unknown is unknown, never guessed. */}
+        {(() => {
+          const counts = { qr: 0, code: 0, name: 0, host: 0 };
+          for (const g of guests) {
+            if (g.status !== "ARRIVED") continue;
+            if (g.checkinMethod === "qr") counts.qr++;
+            else if (g.checkinMethod === "typed-code") counts.code++;
+            else if (g.checkinMethod === "manual-name") counts.name++;
+            else if (g.checkinMethod === "manual-host-confirmed") counts.host++;
+          }
+          const parts: string[] = [];
+          if (counts.qr > 0) parts.push(dict.doorBreakdownQr.replace("{n}", String(counts.qr)));
+          if (counts.code > 0) parts.push(dict.doorBreakdownCode.replace("{n}", String(counts.code)));
+          if (counts.name > 0) parts.push(dict.doorBreakdownName.replace("{n}", String(counts.name)));
+          if (counts.host > 0) parts.push(dict.doorBreakdownHost.replace("{n}", String(counts.host)));
+          if (parts.length === 0) return null;
+          return <p className="mt-2 text-sm opacity-80">{parts.join(" · ")}</p>;
+        })()}
         {removedNotice && (
           <p className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
             <span>{dict.guestRemovedNotice.replace("{name}", removedNotice.name)}</span>
@@ -488,8 +511,27 @@ export default function GuestManager({ eventId }: { eventId: string }) {
                       </span>
                     )}
                   </span>
-                  <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold">
-                    {guestStatusLabel(g.status, dict)}
+                  <span className="flex shrink-0 items-center gap-1">
+                    <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold">
+                      {guestStatusLabel(g.status, dict)}
+                    </span>
+                    {/* Door mode (design §5): how THIS guest entered —
+                        one word next to their status, only for guests
+                        who arrived with a recorded method. */}
+                    {g.status === "ARRIVED" && g.checkinMethod && (
+                      <span
+                        className="rounded-full border px-2 py-0.5 text-xs font-semibold"
+                        style={{ borderColor: "#C9A22766" }}
+                      >
+                        {g.checkinMethod === "qr"
+                          ? dict.doorMethodQr
+                          : g.checkinMethod === "typed-code"
+                            ? dict.doorMethodCode
+                            : g.checkinMethod === "manual-name"
+                              ? dict.doorMethodName
+                              : dict.doorMethodHost}
+                      </span>
+                    )}
                   </span>
                 </div>
                 {/* v2.5 (B): seat labels are LTR codes — isolated in

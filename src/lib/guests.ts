@@ -198,7 +198,40 @@ export async function listGuests(eventId: string): Promise<GuestView[]> {
     });
     byGuest.set(b.guest_id as string, list);
   }
-  return guests.map((g) => ({ ...g, seats: byGuest.get(g.id) ?? [] }));
+  // Door mode (full-team round, Phase 2, design §5): how each
+  // guest entered — the FIRST check-in row's method, by received_at
+  // (a second attempt writes another row with the second attempt's
+  // method, which must not overwrite the first). The query lives
+  // here, not in checkin.ts: checkin.ts imports getGuestById from
+  // this file, so importing it back would be a cycle. A database
+  // migrated with only 000 has no method column — the query throws
+  // and the honest answer is "unknown for everyone" (null), never
+  // a guessed method.
+  const methodByGuest = new Map<string, string>();
+  try {
+    const methodRows = rows<{ guest_id: string; method: string | null }>(
+      await db
+        .prepare(
+          `SELECT ce.guest_id, ce.method FROM checkin_events ce
+           JOIN guests g ON g.id = ce.guest_id
+           WHERE g.event_id = ? AND ce.method IS NOT NULL
+           ORDER BY ce.received_at ASC, ce.id ASC`,
+        )
+        .all(eventId),
+    );
+    for (const r of methodRows) {
+      if (!methodByGuest.has(r.guest_id) && r.method) {
+        methodByGuest.set(r.guest_id, r.method);
+      }
+    }
+  } catch {
+    // Pre-013 database: no method column — unknown, not guessed.
+  }
+  return guests.map((g) => ({
+    ...g,
+    seats: byGuest.get(g.id) ?? [],
+    checkinMethod: (methodByGuest.get(g.id) as GuestView["checkinMethod"]) ?? null,
+  }));
 }
 
 export async function approveGuest(guestId: string): Promise<Guest> {

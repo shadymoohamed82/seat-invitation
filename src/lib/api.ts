@@ -193,6 +193,11 @@ const KNOWN_PLAIN_ERRORS = new Map<string, KnownPlainError>([
   ["That deadline is not a valid date and time.", { code: "VALIDATION_FAILED", status: 400 }],
   ["That description is too long — at most 500 characters.", { code: "VALIDATION_FAILED", status: 400 }],
   ["pickMode must be instant or approval.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["doorMode must be qr or name-list.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "The door has started — changing the rule mid-night would confuse the door team.",
+    { code: "DOOR_MODE_LOCKED", status: 409 },
+  ],
   ["Only a custom hall's map can be changed.", { code: "VALIDATION_FAILED", status: 400 }],
   [
     "Seats are already booked — confirm the change to move the map. Booked guests keep their seats where the new map still has them.",

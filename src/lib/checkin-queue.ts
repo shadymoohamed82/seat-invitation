@@ -41,17 +41,62 @@ export function queueCheckIn(
   deviceLabel?: string,
   eventId?: string,
   pin?: string,
+  method?: "qr" | "typed-code",
 ): CheckInEvent {
   const event: CheckInEvent = {
     operationId: newOperationId(),
     code,
     scannedAt: new Date().toISOString(),
     deviceLabel,
+    // The method rides with the queued entry (design §5) — a typed
+    // code queued offline is still a typed code when it syncs, not
+    // a scan. A camera scan passes 'qr' explicitly; an old caller
+    // omits it and the server reads the historic default.
+    ...(method ? { method } : {}),
     // The scope rides with the queued scan (v1.4) — a scan queued at
     // one event's door syncs scoped to that event, never unscoped.
     ...(eventId ? { eventId } : {}),
     // v2.5 (B): the door PIN rides with the queued scan too.
     ...(pin ? { pin } : {}),
+  };
+  const outbox = loadOutbox();
+  outbox.push(event);
+  saveOutbox(outbox);
+  return event;
+}
+
+/**
+ * Append a MANUAL check-in to the outbox (full-team round, Phase 2,
+ * door mode — design §4, offline note). BUILD-ORDER GATE: today
+ * only scans queue; a manual check-in attempted offline fails and
+ * the guest waits. In name-list mode the manual path IS the main
+ * path, so it needs the same FIFO + operation-id idempotency as a
+ * scan before name-list is sold.
+ *
+ * The entry carries the GUEST ID, never the entry code: the code is
+ * the guest's credential and never travels to (or rests on) the
+ * door device — the server resolves it from the id at sync time,
+ * exactly like the online manual route. The method is
+ * 'manual-name', or 'manual-host-confirmed' when the host already
+ * confirmed this guest by phone (design §4 step 5).
+ */
+export function queueManualCheckIn(
+  guestId: string,
+  opts?: {
+    deviceLabel?: string;
+    eventId?: string;
+    pin?: string;
+    hostConfirmed?: boolean;
+  },
+): CheckInEvent {
+  const event: CheckInEvent = {
+    operationId: newOperationId(),
+    guestId,
+    method: opts?.hostConfirmed ? "manual-host-confirmed" : "manual-name",
+    scannedAt: new Date().toISOString(),
+    deviceLabel: opts?.deviceLabel,
+    ...(opts?.eventId ? { eventId: opts.eventId } : {}),
+    ...(opts?.pin ? { pin: opts.pin } : {}),
   };
   const outbox = loadOutbox();
   outbox.push(event);
@@ -84,7 +129,11 @@ export async function drainOutbox(): Promise<{
 }> {
   const outbox = loadOutbox();
   if (outbox.length === 0) return { accepted: 0, rejected: 0, invalidDropped: 0 };
-  const valid = outbox.filter((e) => isEntryCodeFormat(e.code));
+  // A manual entry carries a guestId and NO code — it is valid by
+  // construction (the id came from the door's own guest lookup), so
+  // the code-format filter below must never drop it. Only code
+  // entries are format-checked.
+  const valid = outbox.filter((e) => e.guestId || isEntryCodeFormat(e.code ?? ""));
   const invalidDropped = outbox.length - valid.length;
   if (invalidDropped > 0) {
     saveOutbox(valid);

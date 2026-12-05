@@ -200,6 +200,24 @@ export interface Venue {
   isCustom: boolean;
 }
 
+export type DoorMode = "qr" | "name-list";
+
+/**
+ * How a guest entered (full-team round, Phase 2, door mode — design
+ * §5). Recorded on checkin_events.method, one row per entry attempt.
+ * - 'qr': camera scan of the entry card's QR.
+ * - 'typed-code': the door typed the entry code by hand.
+ * - 'manual-name': the door found the guest by name and checked them
+ *   in from the guest detail (the name-list path, or the no-phone
+ *   escape hatch in QR mode).
+ * - 'manual-host-confirmed': as manual-name, but only after the host
+ *   confirmed the guest by phone — the door could not verify them
+ *   alone. The host sees afterwards exactly which entries were
+ *   their call.
+ * NULL (old rows, pre-migration) = method unknown, never guessed.
+ */
+export type CheckInMethod = "qr" | "typed-code" | "manual-name" | "manual-host-confirmed";
+
 export interface Event {
   id: string;
   name: string;
@@ -279,6 +297,16 @@ export interface Event {
    * wait. Stored as events.deadline_disposition (migration 014).
    */
   deadlineDisposition: "decline" | "approve-clean";
+  /**
+   * Per-event door mode (full-team round, Phase 2, door mode —
+   * design §1). 'qr' (default): the guest's entry card (QR + code)
+   * is the credential; nobody enters on a name alone. 'name-list':
+   * the door finds each guest by name and checks them in — no QR
+   * needed, no phone needed. The mode is NOT sensitive data: it
+   * rides in the public event payload like pickMode (unlike
+   * doorPin, which is never serialised). Existing events read 'qr'.
+   */
+  doorMode: DoorMode;
   /**
    * v2.11 (Phase 3 — host accounts): the account that owns this
    * event, or null. NULL means "secret-link owned", never "public":
@@ -393,6 +421,14 @@ export interface SeatView extends Seat {
 /** A guest enriched with their booked seats, for the dashboard. */
 export interface GuestView extends Guest {
   seats: { tableLabel: string; tableKind: "round" | "long" | "row" | "square" | "oval"; seatLabel: string }[];
+  /**
+   * How this guest entered (full-team round, Phase 2, door mode —
+   * design §5): the method of their FIRST check-in row, or null
+   * when they have not entered / the entry predates the method
+   * column. The dashboard renders it as a per-guest tag (QR / Code
+   * / Name / Host-confirmed) and a one-line breakdown.
+   */
+  checkinMethod: CheckInMethod | null;
 }
 
 /** A hall table with its seats attached, for the twin map. */

@@ -46,6 +46,13 @@ export default function CheckInPage() {
   // has no scope and works exactly as before.
   const [scopedEventId, setScopedEventId] = useState<string | null>(null);
   const [scopedEventName, setScopedEventName] = useState<string | null>(null);
+  // Full-team round, Phase 2, door mode — design §3: /checkin is the
+  // scan surface, /door is the name surface, and the two must stay
+  // consistent. In name-list mode this page keeps working (a guest
+  // who shows a code gets the fast lane) but points the door at
+  // /door for name lookup; in QR mode it shows the no-phone escape
+  // hatch link. 'qr' when the meta has no mode — the safe default.
+  const [doorMode, setDoorMode] = useState<"qr" | "name-list">("qr");
   // v2.6 (P0-2): the bare-/checkin guard. A bare /checkin (no
   // ?event=) asks WHICH event this door is for BEFORE any scan UI
   // renders — a wrong bookmark can never scan a guest into the wrong
@@ -171,6 +178,9 @@ export default function CheckInPage() {
           .then((data) => {
             if (data?.event?.name) setScopedEventName(data.event.name);
             if (data?.doorPinSet) setPinNeeded(true);
+            if (data?.event?.doorMode) {
+              setDoorMode(data.event.doorMode === "name-list" ? "name-list" : "qr");
+            }
           })
           .catch(() => {
             // Unreachable — the page still works unscoped.
@@ -337,7 +347,7 @@ export default function CheckInPage() {
             now - lastScanRef.current.at > 3000
           ) {
             lastScanRef.current = { code: decoded.data, at: now };
-            void submitCode(decoded.data);
+            void submitCode(decoded.data, "qr");
           }
         }
       }
@@ -345,7 +355,7 @@ export default function CheckInPage() {
     scheduleScan(250);
   }
 
-  async function submitCode(rawCode: string) {
+  async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-code") {
     const clean = rawCode.trim().toUpperCase();
     if (!clean || busy) return;
     // v2.5 (A7): an invalid code is "invalid code" — checked HERE,
@@ -371,6 +381,9 @@ export default function CheckInPage() {
         body: JSON.stringify({
           operationId: newOperationId(),
           code: clean,
+          // Door mode (design §5): the method rides with the entry
+          // — a camera scan is 'qr', a typed code is 'typed-code'.
+          method: via,
           scannedAt: new Date().toISOString(),
           deviceLabel: "door",
           ...(scopedEventId ? { eventId: scopedEventId } : {}),
@@ -413,7 +426,7 @@ export default function CheckInPage() {
       void refreshStillOutside();
     } catch {
       // Offline or unreachable: queue it, don't lose the scan.
-      queueCheckIn(clean, "door", scopedEventId ?? undefined, pinNeeded ? pin : undefined);
+      queueCheckIn(clean, "door", scopedEventId ?? undefined, pinNeeded ? pin : undefined, via);
       refreshPending();
       setResult(null);
       setError(null);
@@ -454,6 +467,32 @@ export default function CheckInPage() {
               <SansDigits text={scopedEventName} />
             </span>
           )}
+        </p>
+      )}
+      {/* Door mode (design §3): this is the scan surface — in
+          name-list mode the name lookup lives on /door, so the door
+          team gets a banner + a link there (scanning still works
+          here — a guest who shows a code gets the fast lane). In QR
+          mode the same link is the no-phone escape hatch. */}
+      {scopedEventId && doorMode === "name-list" && (
+        <p className="mt-2 rounded-xl border bg-white/60 px-3 py-2 text-sm" style={{ borderColor: "#C9A22744" }}>
+          {dict.doorNameListBanner}{" "}
+          <a
+            className="font-semibold underline"
+            href={`/door?event=${encodeURIComponent(scopedEventId)}`}
+          >
+            {dict.doorFindByName}
+          </a>
+        </p>
+      )}
+      {scopedEventId && doorMode !== "name-list" && (
+        <p className="mt-2 text-center text-sm">
+          <a
+            className="font-semibold underline"
+            href={`/door?event=${encodeURIComponent(scopedEventId)}`}
+          >
+            {dict.doorNoPhone}
+          </a>
         </p>
       )}
       {scopedEventId && stillOutside && (

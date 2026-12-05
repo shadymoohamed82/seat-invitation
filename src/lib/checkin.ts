@@ -19,7 +19,8 @@
  */
 import { getDb, row, rows, withTransaction, nowIso } from "./db";
 import { newId } from "./tokens";
-import { getGuestByEntryCode } from "./guests";
+import { getGuestByEntryCode, getGuestById } from "./guests";
+import type { CheckInMethod } from "./types";
 // Entry-code shape lives in a client-safe module (see entry-code.ts):
 // the door page imports it directly, so it must never pull in the
 // database layer. Re-exported here so server callers keep one import.
@@ -37,7 +38,23 @@ export type CheckInResult =
 
 export interface CheckInEvent {
   operationId: string;
-  code: string;
+  /**
+   * The entry code (scan / typed-code path). Omitted on the manual
+   * path: a manual check-in names the guest by id instead, and the
+   * server resolves their code itself — the code never travels to
+   * the door device. Exactly one of `code` / `guestId` must be set.
+   */
+  code?: string;
+  /** The guest, for the manual path (door detail / offline outbox). */
+  guestId?: string;
+  /**
+   * How the guest entered (full-team round, Phase 2, door mode —
+   * design §5). Recorded on checkin_events.method. Absent on old
+   * callers (pre-method outbox entries, tests that predate the
+   * column) reads as 'qr' — the historic default path — except the
+   * manual route, which always sets its own method explicitly.
+   */
+  method?: CheckInMethod;
   scannedAt: string; // ISO, when the scan happened on the device
   deviceLabel?: string;
   /**
@@ -54,6 +71,12 @@ export interface CheckInEvent {
 
 export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
   return await withTransaction(async (tx) => {
+    // The method rides with the entry (design §5) — every row
+    // records how the guest came in. Old callers omit it; 'qr' is
+    // the historic default path. A manual caller always sets its
+    // own method (manual-name / manual-host-confirmed), never the
+    // default.
+    const method: CheckInMethod = event.method ?? "qr";
     // Layer 1 — raw id dedup: replaying an operation id returns its
     // original result without doing any work.
     const prior = row<Record<string, unknown>>(
@@ -85,7 +108,17 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
       };
     }
 
-    const guest = await getGuestByEntryCode(event.code);
+    // The guest, by code (scan / typed) or by id (manual — the door
+    // detail names the guest, and the server resolves their code
+    // itself, so the credential never travels to the door device).
+    // A guestId that names no guest — or a guest from another event
+    // — answers the same "unknown code": a manual id must not reveal
+    // that the guest exists at all.
+    const guest = event.guestId
+      ? await getGuestById(event.guestId)
+      : event.code
+        ? await getGuestByEntryCode(event.code)
+        : undefined;
     if (!guest) {
       return { ok: false, error: "NOT_FOUND", message: "Unknown entry code" };
     }
@@ -125,8 +158,8 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
     // Layer 2 — semantic idempotency: already entered → original time.
     if (guest.checkedInAt) {
       await tx.prepare(
-        `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label, method)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         newId(),
         guest.id,
@@ -134,6 +167,7 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
         guest.checkedInAt,
         nowIso(),
         event.deviceLabel ?? null,
+        method,
       );
       const seat = row<Record<string, unknown>>(
         await tx
@@ -161,8 +195,8 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
       guest.id,
     );
     await tx.prepare(
-      `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label, method)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     ).run(
       newId(),
       guest.id,
@@ -170,6 +204,7 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
       event.scannedAt,
       nowIso(),
       event.deviceLabel ?? null,
+      method,
     );
     const seat = row<Record<string, unknown>>(
       await tx
@@ -295,4 +330,68 @@ export async function stillOutside(eventId: string): Promise<{
       .get(eventId),
   )?.n ?? 0;
   return { eventId, stillOutside: [...seen.values()], arrived, expected };
+}
+
+/* ==================================================================
+ * Full-team round, Phase 2, door mode — design §5: HOW each guest
+ * entered, for the dashboard's per-guest tag + one-line breakdown.
+ *
+ * A guest checks in once (semantic idempotency), but a second
+ * attempt still writes a row — with the SECOND attempt's method —
+ * so the method that counts is the FIRST row's, by received_at
+ * (server time of insert). The join happens in code, the same on
+ * both stores; the query is one indexed scan over the event's
+ * guests (idx_checkin_events_guest, migration 012).
+ *
+ * A database migrated with only 000 has no method column: the
+ * query throws, and the honest answer is "unknown for everyone"
+ * (an empty map), never a guessed method — the dashboard shows no
+ * tag for those guests.
+ * ================================================================== */
+
+/** First-entry method per guest id, for one event. */
+export async function checkinMethodsForEvent(
+  eventId: string,
+): Promise<Map<string, CheckInMethod>> {
+  const first = new Map<string, CheckInMethod>();
+  try {
+    const db = await getDb();
+    const found = rows<{ guest_id: string; method: string | null }>(
+      await db
+        .prepare(
+          `SELECT ce.guest_id, ce.method FROM checkin_events ce
+           JOIN guests g ON g.id = ce.guest_id
+           WHERE g.event_id = ? AND ce.method IS NOT NULL
+           ORDER BY ce.received_at ASC, ce.id ASC`,
+        )
+        .all(eventId),
+    );
+    for (const r of found) {
+      if (!first.has(r.guest_id) && r.method) {
+        first.set(r.guest_id, r.method as CheckInMethod);
+      }
+    }
+  } catch {
+    // Pre-013 database: no method column — unknown, not guessed.
+    return new Map();
+  }
+  return first;
+}
+
+/** One-line breakdown of how the night ran: counts per method. */
+export async function checkinMethodBreakdown(eventId: string): Promise<{
+  qr: number;
+  typedCode: number;
+  manualName: number;
+  manualHostConfirmed: number;
+}> {
+  const methods = await checkinMethodsForEvent(eventId);
+  const out = { qr: 0, typedCode: 0, manualName: 0, manualHostConfirmed: 0 };
+  for (const m of methods.values()) {
+    if (m === "qr") out.qr++;
+    else if (m === "typed-code") out.typedCode++;
+    else if (m === "manual-name") out.manualName++;
+    else if (m === "manual-host-confirmed") out.manualHostConfirmed++;
+  }
+  return out;
 }

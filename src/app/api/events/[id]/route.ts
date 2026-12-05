@@ -57,6 +57,11 @@ const settingsSchema = z.object({
   // v2.7 (control dial): how guests pick seats — instant (default)
   // or approval (picks wait for the host).
   pickMode: z.enum(["instant", "approval"]).optional(),
+  // Full-team round, Phase 2, door mode — design §1 + §7: how the
+  // door team lets guests in. The Settings screen sends this; the
+  // server enforces the mid-night lock (updateEventSettings throws
+  // DOOR_MODE_LOCKED once the first guest has entered).
+  doorMode: z.enum(["qr", "name-list"]).optional(),
   // v2.7 (door tool): what the host tells a waiting guest to expect.
   approvalExpectation: z.string().max(200).nullable().optional(),
   // v2.8 Wave 2 (control dial): approve clean picks automatically
@@ -174,6 +179,18 @@ export async function PATCH(
     // Settings screen can show the time-change notice (who is told).
     const dateChanged =
       body.data.date !== undefined && body.data.date !== current.date;
+    // Door mode (full-team round, Phase 2, design §7): the response
+    // says whether the mode moved and from what to what, so the
+    // Settings screen can show the right notice BEFORE the host
+    // saves again — name-list → QR: guests must re-open their link
+    // for the QR (they are not told automatically); QR → name-list:
+    // cards already issued still work, the QR still scans. The
+    // Settings worker owns rendering these notices; this route only
+    // reports the change, never sends anything to guests.
+    const doorModeChanged =
+      body.data.doorMode !== undefined && body.data.doorMode !== current.doorMode
+        ? { from: current.doorMode, to: body.data.doorMode }
+        : null;
     const { confirmMealRemoval: _confirm, numbersDeadline, ...patch } = body.data;
     // v2.7: the audit trail records WHO changed settings (host or
     // deputy), never the credential that proved it.
@@ -187,7 +204,7 @@ export async function PATCH(
       event = moved.event;
       affectedGuests = moved.affected;
     }
-    return json({ event: publicEvent(event), dateChanged, affectedGuests });
+    return json({ event: publicEvent(event), dateChanged, doorModeChanged, affectedGuests });
   } catch (err) {
     return handleError(err);
   }

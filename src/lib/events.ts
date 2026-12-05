@@ -16,7 +16,8 @@ import { provisionRecoveryCode } from "./host-recovery";
 import { DEMO_LAYOUT, LAYOUTS, LEGACY_CINEMA_LAYOUT, type LayoutKind, type StoredLayoutKind, type TableSpec } from "./layout";
 import { validateCustomLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS } from "./custom-venue";
 import { recordAudit, type AuditEntry } from "./audit";
-import type { Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats, VenueTheme } from "./types";
+import { getTableColumns } from "./migrations";
+import type { CheckInMethod, DoorMode, Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats, VenueTheme } from "./types";
 
 /**
  * The built-in meals carry their Arabic name (v1.3.1). Used at creation
@@ -51,6 +52,12 @@ export interface CreateEventInput {
   linkMode?: LinkMode;
   /** v2.8 Wave 2 — control dial at creation (§c.1). */
   pickMode?: "instant" | "approval";
+  /**
+   * Per-event door mode (full-team round, Phase 2, door mode —
+   * design §1). 'qr' (default) or 'name-list'. Absent = 'qr': every
+   * existing caller keeps today's behaviour.
+   */
+  doorMode?: DoorMode;
   generalOpen?: boolean;
   seatCap?: number | null;
   mealOptions?: string[];
@@ -145,6 +152,13 @@ async function insertEventRows(
   resolved: ResolvedEventCreation,
 ): Promise<Event> {
   const { eventId, layout, linkMode, generalOpen, mealOptions, mealOptionsAr } = resolved;
+  // Door mode (full-team round, Phase 2, design §1): the create
+  // route's zod schema validates first, but the service refuses a
+  // bad value too — a direct caller must never store a mode the
+  // readers cannot understand. Same message as the settings path.
+  if (input.doorMode !== undefined && input.doorMode !== "qr" && input.doorMode !== "name-list") {
+    throw new Error("doorMode must be qr or name-list.");
+  }
   await tx.prepare(
     `INSERT INTO events (id, name, date, venue_id, link_mode, general_open, seat_cap, meal_options, meal_options_ar, invite_text, custom_questions, theme_override, numbers_deadline, pick_mode, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -165,6 +179,22 @@ async function insertEventRows(
     input.pickMode ?? "instant",
     nowIso(),
   );
+  // The mode is NOT in the INSERT above: a database that has not
+  // run migration 013 yet has no door_mode column, and creating an
+  // event on it must still work (the migration-upgrade tests build
+  // events on a 000-only database — same reason the VIP flag is a
+  // separate UPDATE in guests.ts). When the column exists the mode
+  // is written here; when it does not, the default 'qr' is what 013
+  // backfills, and a requested 'name-list' is refused loudly instead
+  // of silently becoming 'qr'.
+  if (input.doorMode !== undefined) {
+    const cols = await getTableColumns(tx, "events");
+    if (cols.includes("door_mode")) {
+      await tx.prepare(`UPDATE events SET door_mode = ? WHERE id = ?`).run(input.doorMode, eventId);
+    } else if (input.doorMode !== "qr") {
+      throw new Error("doorMode needs migration 013 — run the migrations first.");
+    }
+  }
   const insertTable = tx.prepare(
     `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
@@ -757,6 +787,16 @@ export async function updateEventSettings(
     numbersDeadline?: string | null;
     /** v2.7 (control dial): "instant" or "approval". */
     pickMode?: "instant" | "approval";
+    /**
+     * Per-event door mode (full-team round, Phase 2, door mode —
+     * design §1 + §7). 'qr' or 'name-list'. Changeable until the
+     * first check-in of the event, then locked (see the lock below):
+     * a mid-night switch would leave the door team working one rule
+     * while guests arrive under another. Entry codes never change
+     * on a mode switch — the mode is a door rule, not a credential
+     * rotation — so no guest loses their seat or link.
+     */
+    doorMode?: DoorMode;
     /** v2.7 (door tool): host-set approval expectation, free text. */
     approvalExpectation?: string | null;
     /** v2.8 Wave 2 (control dial): auto-approve clean picks. */
@@ -835,6 +875,23 @@ export async function updateEventSettings(
     sets.push("pick_mode = ?");
     values.push(patch.pickMode);
   }
+  if (patch.doorMode !== undefined) {
+    if (patch.doorMode !== "qr" && patch.doorMode !== "name-list") {
+      throw new Error("doorMode must be qr or name-list.");
+    }
+    // Mid-night lock (design §7): once the first guest has entered,
+    // the rule is frozen — the door team must not work one rule
+    // while guests arrive under another. A host who truly must
+    // switch mid-night calls the operator; it is a human decision,
+    // not a button. The check runs inside this same call, before
+    // any write, so a direct API call cannot bypass the UI either.
+    // A no-op write (same mode again) is never locked.
+    if (patch.doorMode !== current.doorMode && (await hasDoorCheckins(eventId))) {
+      throw new Error(DOOR_MODE_LOCKED_MESSAGE);
+    }
+    sets.push("door_mode = ?");
+    values.push(patch.doorMode);
+  }
   if (patch.approvalExpectation !== undefined) {
     sets.push("approval_expectation = ?");
     values.push(patch.approvalExpectation);
@@ -862,11 +919,39 @@ export async function updateEventSettings(
     if (patch.doorPin !== undefined) {
       await recordAudit(eventId, "door_pin_changed", actor, patch.doorPin === null ? "PIN cleared" : "PIN set");
     }
+    if (patch.doorMode !== undefined && patch.doorMode !== current.doorMode) {
+      await recordAudit(eventId, "door_mode_changed", actor, `${current.doorMode} → ${patch.doorMode}`);
+    }
   }
   const updated = await getEvent(eventId);
   if (!updated) throw new Error("Event update failed");
   return updated;
 }
+
+/**
+ * Has any guest entered this event yet? (Full-team round, Phase 2,
+ * door mode — design §7: the mode-change lock.) A checkin_events
+ * row joined to the event's guests is the record — a guest whose
+ * status flipped to ARRIVED always has one, and a second scan of
+ * the same guest writes another row, so the count is never 0 after
+ * the first entry. Read-only, no write.
+ */
+export async function hasDoorCheckins(eventId: string): Promise<boolean> {
+  const db = await getDb();
+  const found = row<{ n: number }>(
+    await db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM checkin_events ce
+         JOIN guests g ON g.id = ce.guest_id WHERE g.event_id = ?`,
+      )
+      .get(eventId),
+  );
+  return (found?.n ?? 0) > 0;
+}
+
+/** The door rule is frozen once the first guest has entered. */
+export const DOOR_MODE_LOCKED_MESSAGE =
+  "The door has started — changing the rule mid-night would confuse the door team.";
 
 /**
  * Is this event's map locked? (v2.3, §3.3) Locked once any guest has
@@ -1415,6 +1500,12 @@ export function mapEvent(r: Record<string, unknown>): Event {
     createdAt: r.created_at as string,
     numbersDeadline: (r.numbers_deadline as string | null) ?? null,
     pickMode: (r.pick_mode as string) === "approval" ? "approval" : "instant",
+    // Door mode (full-team round, Phase 2): the column arrives with
+    // migration 013; a database migrated with only 000 has no such
+    // column — SELECT * simply omits it, so 'qr' is the honest read
+    // there (same pattern as ownerAccountId above). 'qr' is also the
+    // safe read for any unrecognised stored value.
+    doorMode: (r.door_mode as string) === "name-list" ? "name-list" : "qr",
     approvalExpectation: (r.approval_expectation as string | null) ?? null,
     generalLinkOpens: (r.general_link_opens as number | null) ?? 0,
     autoApproveClean: (r.auto_approve_clean as number | null) === 1,

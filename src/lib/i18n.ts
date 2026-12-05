@@ -1203,6 +1203,47 @@ const en = {
   placeCardsSeat: "Seat",
   placeCardsSeats: "Seats",
   deadlineDispositionSaving: "Saving deadline rule…",
+  // Door mode (full-team round, Phase 2, design-door-mode §1/§7):
+  // the host's door rule — exact wording from the design, risk
+  // sentence on the name-list option itself.
+  doorModeTitle: "At the door",
+  doorModeHelp: "How does the door team let guests in?",
+  doorModeQr: "QR code required",
+  doorModeQrHelp:
+    "Guests show the QR code on their entry card. The door scans it — or types the code. Only the guest's own code lets them in.",
+  doorModeNameList: "Name list only",
+  doorModeNameListHelp:
+    "No QR needed. The door team finds each guest by name and checks them in. Simpler for guests — but anyone who knows a name could claim it, so the door team must check who the person is.",
+  doorModeLocked:
+    "The door has started — changing the rule mid-night would confuse the door team.",
+  doorModeReopenNotice:
+    "Guests who already have their card need to re-open their link for the QR code — they are not told automatically.",
+  doorModeQrStillWorks:
+    "Guests who already have their card can still use it — the QR still works at the door.",
+  // Door mode (full-team round, Phase 2, design-door-mode §3/§4/§5):
+  // the door view per mode, the no-phone escape hatch, the two-tap
+  // manual check-in, the host-confirmed path, and the dashboard's
+  // method tags + breakdown. "QR" stays a Latin token in Arabic
+  // (same precedent as ".ics" / "WhatsApp").
+  doorNoPhone: "Guest has no phone? Find them by name",
+  doorSearchNamePlaceholder: "Type the guest's name",
+  doorGuestListHeader: "Guest list — {n} still outside",
+  doorScanInstead: "Scan a QR code instead",
+  doorCheckInConfirm: "Check in {name}?",
+  doorHostConfirmed: "Host confirmed by phone",
+  doorHostConfirmedCheckIn: "Host confirmed — check in {name}?",
+  doorReadAloud: "You're at {tableseat} — right?",
+  doorMethodQr: "QR",
+  doorMethodCode: "Code",
+  doorMethodName: "Name",
+  doorMethodHost: "Host-confirmed",
+  doorBreakdownQr: "{n} entered by QR",
+  doorBreakdownCode: "{n} by code",
+  doorBreakdownName: "{n} by name",
+  doorBreakdownHost: "{n} host-confirmed",
+  doorFindByName: "Find a guest by name",
+  doorNameListBanner:
+    "This event runs on the name list — guests give their name at the door.",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -2327,6 +2368,47 @@ const ar: Dict = {
   placeCardsSeat: "مقعد",
   placeCardsSeats: "المقاعد",
   deadlineDispositionSaving: "جارٍ حفظ قاعدة الموعد…",
+  // وضع الباب (الجولة الكاملة، المرحلة 2، design-door-mode §1/§7):
+  // قاعدة الباب اللي المضيف بيختارها — نفس صياغة التصميم بالظبط،
+  // وجملة الخطر على اختيار قائمة الأسماء نفسه.
+  doorModeTitle: "عند الباب",
+  doorModeHelp: "فريق الباب هيدخّل الضيوف إزاي؟",
+  doorModeQr: "رمز QR مطلوب",
+  doorModeQrHelp:
+    "الضيف يورّي رمز الـQR اللي على بطاقته. الباب بيمسحه أو بيكتب الكود. محدش يدخل غير بكوده هو.",
+  doorModeNameList: "قائمة الأسماء فقط",
+  doorModeNameListHelp:
+    "من غير QR. فريق الباب بيلاقي كل ضيف باسمه ويدخّله. أسهل للضيوف — بس أي حد يعرف اسم ممكن يدّعي إنه هو، فلازم فريق الباب يتأكد من هوية الشخص.",
+  doorModeLocked:
+    "الباب بدأ يدخّل — تغيير القاعدة في نص الليلة هيلغبط فريق الباب.",
+  doorModeReopenNotice:
+    "الضيوف اللي معاهم البطاقة لازم يفتحوا اللينك تاني عشان ياخدوا رمز الـQR — ومحدش هيبلّغهم أوتوماتيك.",
+  doorModeQrStillWorks:
+    "الضيوف اللي معاهم البطاقة يقدروا يستخدموها عادي — الـQR لسه شغال عند الباب.",
+  // وضع الباب (الجولة الكاملة، المرحلة 2، design-door-mode §3/§4/§5):
+  // شاشة الباب حسب الوضع، ومخرج الضيف اللي معهوش موبايل، وتسجيل
+  // الحضور اليدوي بخطوتين، ومسار تأكيد المضيف، ووسوم طريقة الدخول
+  // والملخص في لوحة التحكم. "QR" بتفضل لاتيني في العربي (نفس سابقة
+  // ".ics" / "WhatsApp").
+  doorNoPhone: "الضيف معهوش موبايل؟ دوّر عليه باسمه",
+  doorSearchNamePlaceholder: "اكتب اسم الضيف",
+  doorGuestListHeader: "قائمة الضيوف — {n} لسه برّه",
+  doorScanInstead: "امسح رمز QR بدل كده",
+  doorCheckInConfirm: "تدخّل {name}؟",
+  doorHostConfirmed: "المضيف أكّد بالتليفون",
+  doorHostConfirmedCheckIn: "المضيف أكّد — تدخّل {name}؟",
+  doorReadAloud: "انت على {tableseat} — صح؟",
+  doorMethodQr: "QR",
+  doorMethodCode: "كود",
+  doorMethodName: "بالاسم",
+  doorMethodHost: "بتأكيد المضيف",
+  doorBreakdownQr: "{n} دخلوا بـQR",
+  doorBreakdownCode: "{n} بالكود",
+  doorBreakdownName: "{n} بالاسم",
+  doorBreakdownHost: "{n} بتأكيد المضيف",
+  doorFindByName: "دوّر على ضيف باسمه",
+  doorNameListBanner:
+    "الفعالية دي شغالة بقائمة الأسماء — الضيوف بيقولوا اسمهم عند الباب.",
 };
 
 export const dicts: Record<Lang, Dict> = { en, ar };

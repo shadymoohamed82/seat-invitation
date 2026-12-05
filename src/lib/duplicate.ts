@@ -74,6 +74,11 @@ export async function duplicateEvent(
     venueId: source.venueId,
     linkMode: source.linkMode,
     generalOpen: source.generalOpen,
+    // Door mode (full-team round, Phase 2, design §7): the mode is
+    // a setting, not a booking — a duplicated event inherits it,
+    // like pickMode. Bookings, holds, check-ins, tokens and codes
+    // never carry over (existing duplicate rule, unchanged).
+    doorMode: source.doorMode,
     seatCap: source.seatCap,
     mealOptions: source.mealOptions,
     mealOptionsAr: source.mealOptionsAr,

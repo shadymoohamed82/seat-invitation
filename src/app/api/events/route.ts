@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { withTransaction } from "@/lib/db";
-import { createEventWithHostSecret, listVisibleEvents, publicEvent } from "@/lib/events";
+import { createEventWithHostSecret, getEvent, listVisibleEvents, publicEvent, updateEventSettings } from "@/lib/events";
 import { createCustomVenue } from "@/lib/venues";
 import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { hostLink } from "@/lib/host-auth";
@@ -91,8 +91,34 @@ const createSchema = z.object({
   venueId: idSchema.optional(),
   customVenue: customVenueSchema.optional(),
   linkMode: z.enum(["private", "general"]).optional(),
+  // F-1 (full-team round, Phase 2): the host may state generalOpen
+  // explicitly; when they do not, the pass-through below decides
+  // (an explicit general link is born open). Absent here stays
+  // absent — resolveEventCreation still applies the hall-type
+  // default for a private link.
+  generalOpen: z.boolean().optional(),
   // v2.8 Wave 2 — control dial at creation (§c.1).
   pickMode: z.enum(["instant", "approval"]).optional(),
+  // Full-team round, Phase 2, door mode — design §1: how the door
+  // team lets guests in. 'qr' (default) or 'name-list'.
+  doorMode: z.enum(["qr", "name-list"]).optional(),
+  // Full-team round, Phase 2 (template apply through the picker):
+  // four OPTIONAL fields a template carries, applied post-creation
+  // like the template apply path does (templates.ts), so a template
+  // applied through the picker + create form keeps its settings
+  // instead of falling back to creation defaults. Absent = default:
+  // seatCap null (no cap), generalOpen decided by the pass-through
+  // below, autoApproveClean false, approvalExpectation unset.
+  // seatCap bounds mirror PATCH /api/events/[id] (0–1000).
+  seatCap: z.number().int().min(0).max(1000).nullable().optional(),
+  // v2.8 Wave 2 (control dial): approve clean picks automatically
+  // as they arrive. A creation field only via this route — the
+  // create form itself does not offer it; the picker passes a
+  // template's value through.
+  autoApproveClean: z.boolean().optional(),
+  // v2.7 (door tool): what the host tells a waiting guest to
+  // expect. Max 200, mirroring PATCH /api/events/[id].
+  approvalExpectation: z.string().max(200).nullable().optional(),
   // v2.11 (Phase 3): save the new event to the signed-in host's
   // account at creation (the "save to my account" checkbox). The
   // account is never required — without it, creation works exactly
@@ -183,7 +209,7 @@ export async function POST(req: NextRequest) {
     // createCustomVenue joins the ambient transaction through
     // getDb(), and createEventWithHostSecret takes the tx through
     // (it verifies the tx is the active one — see events.ts).
-    const { event, hostSecret, recoveryCode } = await withTransaction(async (tx) => {
+    const createdEvent = await withTransaction(async (tx) => {
       let venueId = body.data.venueId;
       if (body.data.customVenue) {
         const venue = await createCustomVenue({
@@ -196,13 +222,31 @@ export async function POST(req: NextRequest) {
         venueId = venue.id;
       }
       if (!venueId) throw new Error("Pick a venue — a saved hall, or describe your own.");
-      return createEventWithHostSecret(
+      const created = await createEventWithHostSecret(
         {
           name: body.data.name,
           date: body.data.date,
           venueId,
           linkMode: body.data.linkMode,
+          // F-1 (full-team round, Phase 2): an explicit general link
+          // is born OPEN. Before this, a host who picked a hall-type
+          // venue (gala/cabaret/garden/banquet) and "One general
+          // link" got link_mode=general with general_open=0 — the
+          // hall-type default (closed) won because the client never
+          // sends generalOpen, so every guest opening the spreading
+          // link saw "This invitation link is closed" and the host
+          // was never warned. An explicit generalOpen still wins
+          // (a host who deliberately creates a closed link keeps
+          // it); only an UNSTATED generalOpen is filled in, and only
+          // for a general link — a private link keeps the hall-type
+          // default exactly as before.
+          generalOpen:
+            body.data.linkMode === "general" && body.data.generalOpen === undefined
+              ? true
+              : body.data.generalOpen,
+          seatCap: body.data.seatCap,
           pickMode: body.data.pickMode,
+          doorMode: body.data.doorMode,
           mealOptions: body.data.mealOptions,
           mealOptionsAr: body.data.mealOptionsAr,
           inviteText: body.data.inviteText,
@@ -210,7 +254,39 @@ export async function POST(req: NextRequest) {
         },
         { tx },
       );
+      // Template-carried settings (full-team round, Phase 2): the
+      // template apply path (templates.ts) lands autoApproveClean +
+      // approvalExpectation with updateEventSettings AFTER creation,
+      // because they are settings, not creation fields. The create
+      // route does the same — but INSIDE this creation transaction
+      // (updateEventSettings joins it through getDb(), so a failed
+      // patch rolls the whole creation back instead of needing the
+      // template path's delete-the-event fallback). Only the fields
+      // actually sent are patched; absent = creation defaults.
+      if (body.data.autoApproveClean !== undefined || body.data.approvalExpectation !== undefined) {
+        await updateEventSettings(
+          created.event.id,
+          {
+            ...(body.data.autoApproveClean !== undefined
+              ? { autoApproveClean: body.data.autoApproveClean }
+              : {}),
+            ...(body.data.approvalExpectation !== undefined
+              ? { approvalExpectation: body.data.approvalExpectation }
+              : {}),
+          },
+          "host",
+        );
+      }
+      return created;
     });
+    // The 201 body must carry the patched settings, not the
+    // pre-patch read from inside the transaction (same re-read the
+    // template apply path does). Only when a patch was sent.
+    let event = createdEvent.event;
+    if (body.data.autoApproveClean !== undefined || body.data.approvalExpectation !== undefined) {
+      event = (await getEvent(event.id)) ?? event;
+    }
+    const { hostSecret, recoveryCode } = createdEvent;
     // v2.11: the account claim is deliberately OUTSIDE the creation
     // transaction, AFTER it commits — it is OPTIONAL (the host link
     // is the real access), and a failure here must NEVER strand the
