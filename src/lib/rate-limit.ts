@@ -35,11 +35,34 @@
  * (`auth`, `authEvent`, `booking`, `checkin`, `doorPin`,
  * `resendEvent`) FAIL CLOSED — when the database is unreachable
  * the request is 429'd instead of letting an attacker through
- * during exactly the outage they'd exploit. `read` and `import`
- * fail OPEN onto the in-memory fallback, so the public site stays
- * readable and host work degrades to per-instance limiting
- * instead of 500ing. The in-memory map stays as that fallback
- * only.
+ * during exactly the outage they'd exploit. `import` fails OPEN
+ * onto the in-memory fallback, so host work degrades to
+ * per-instance limiting instead of 500ing.
+ *
+ * X2 (Phase 2, option A — SEC-B approved, conditions 1–5): the
+ * `read` preset is MEMORY-FIRST — it is served from the in-memory
+ * limiter without ever touching the shared store, so a version /
+ * dashboard poll no longer pays a counter upsert on the same
+ * writer queue (SQLite mutex / pg pool) that holds and confirms
+ * queue on. Same limit (120/min), same window (60 s), same keying
+ * (`read:<scope>:<identity>`, including the `account:<id>`
+ * identity) as on the store; only the store changes. The accepted
+ * trade is per-instance buckets (N instances × 120/min instead of
+ * 120/min shared) — the read cap protects AVAILABILITY (writer
+ * queue + DB load), not confidentiality, and authorisation on
+ * every read route is enforced independently of the limit, so
+ * weakening read-limit exactness cannot disclose anything.
+ * ONLY `read` is memory-first: every other preset stays on the
+ * shared store, fail-closed where marked. `import` also stays
+ * DB-backed (it guards a host write path). The in-memory map is
+ * therefore the primary store for `read` and the outage fallback
+ * for `import`; its existing 10k-key pruning stays.
+ *
+ * X2 does NOT fix the NAT 429s: seven viewers behind one NAT
+ * still share one IP-keyed bucket per instance and still 429 at
+ * the 7th viewer (that is X4's territory, and only for signed-in
+ * viewers). Option B (batch/flush counter writes) was NOT
+ * approved and is not built here.
  *
  * Table creation: `rate_limit_counters` arrives as migration
  * `migrations/002-rate-limit-counters.sql` (the durable record).
@@ -219,9 +242,21 @@ export async function checkRateLimit(
   key: string,
   limit: number,
   windowMs: number,
-  opts?: { failClosed?: boolean },
+  opts?: { failClosed?: boolean; memoryFirst?: boolean },
 ): Promise<RateLimitResult> {
   const now = Date.now();
+  if (opts?.memoryFirst) {
+    // X2 (Phase 2, option A): the `read` preset never touches the
+    // shared store — polls are served from the per-instance
+    // in-memory limiter (same limit, window and key as the store;
+    // sliding-window shape, which can only be stricter than the
+    // store's fixed window at a boundary, never looser). No DB
+    // call is made here at all, so a booking burst cannot slow a
+    // poll and a poll cannot slow a booking. The failClosed flag
+    // is irrelevant on this path: the memory limiter is always
+    // available, so there is no outage mode to fail in.
+    return checkMemory(key, limit, windowMs, now);
+  }
   try {
     return await checkShared(key, limit, windowMs, now);
   } catch {
@@ -253,9 +288,14 @@ export const LIMITS = {
   booking: { limit: 20, windowMs: 60_000, failClosed: true },
   /** Check-in (scan or typed): 60 per minute per identity. Fail-closed. */
   checkin: { limit: 60, windowMs: 60_000, failClosed: true },
-  /** Guest-list import and other host mutations: 10 per minute per identity. Fail-open (memory fallback). */
+  /** Guest-list import and other host mutations: 10 per minute per identity.
+   * DB-backed (X2: stays on the shared store — it guards a host write path;
+   * fail-open to the memory fallback only when the store is unreachable). */
   import: { limit: 10, windowMs: 60_000, failClosed: false },
-  /** General read traffic: 120 per minute per identity. Fail-open (memory fallback). */
+  /** General read traffic: 120 per minute per identity. MEMORY-FIRST (X2):
+   * served from the per-instance in-memory limiter, never the shared store —
+   * polls stop paying a counter upsert on the booking writer's queue.
+   * Same limit/window/keying as before; only the store changed. */
   read: { limit: 120, windowMs: 60_000, failClosed: false },
   /** Auth-sensitive endpoints that are NOT per-event (deputy provisioning): 10 per minute per identity. Fail-closed. */
   auth: { limit: 10, windowMs: 60_000, failClosed: true },
@@ -295,7 +335,14 @@ export async function isRateLimited(
   failedClosed: boolean;
 }> {
   const { limit, windowMs, failClosed } = LIMITS[preset];
-  const result = await checkRateLimit(key, limit, windowMs, { failClosed });
+  // X2: ONLY the `read` preset is memory-first. Every other preset
+  // (booking, checkin, auth, authEvent, doorPin, resendEvent, and
+  // import) keeps the shared-store path with its fail-closed /
+  // fail-open behaviour unchanged.
+  const result = await checkRateLimit(key, limit, windowMs, {
+    failClosed,
+    memoryFirst: preset === "read",
+  });
   return {
     limited: !result.allowed,
     retryAfterSeconds: result.retryAfterSeconds,

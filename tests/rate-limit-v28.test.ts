@@ -192,6 +192,74 @@ describe("presets (SQLite)", () => {
   });
 });
 
+describe("X2 — read preset is memory-first, everything else stays DB-backed", () => {
+  // The observable difference between the two stores: a shared-store
+  // check leaves a row in `rate_limit_counters`; a memory-first check
+  // never touches the table. These tests assert exactly that, per
+  // preset — so a future change that moves another preset (or
+  // un-moves `read`) fails loudly here instead of silently
+  // re-serialising polls onto the booking writer's queue.
+  let seq = 0;
+  const uniq = (tag: string) => `${tag}:x2:${Date.now()}:${seq++}`;
+
+  it("read leaves NO counter row, even after 121 calls (120 allowed, 121st denied)", async () => {
+    const key = uniq("read");
+    for (let i = 0; i < 120; i++) {
+      expect((await isRateLimited(key, "read")).limited).toBe(false);
+    }
+    const denied = await isRateLimited(key, "read");
+    expect(denied.limited).toBe(true);
+    expect(denied.retryAfterSeconds).toBeGreaterThan(0);
+    expect(denied.failedClosed).toBe(false);
+    // Same limit as before (120/min) — but enforced in memory:
+    // no row was ever written to the shared store.
+    expect(await counterRow(key)).toBeUndefined();
+  });
+
+  it("every other preset still writes a counter row (DB-backed)", async () => {
+    const presets = [
+      "booking",
+      "checkin",
+      "auth",
+      "authEvent",
+      "doorPin",
+      "resendEvent",
+      "import",
+    ] as const;
+    for (const preset of presets) {
+      const key = uniq(preset);
+      const result = await isRateLimited(key, preset);
+      expect(result.limited).toBe(false);
+      const stored = await counterRow(key);
+      expect(stored?.count).toBe(1);
+    }
+  });
+
+  it("read keying is unchanged — per-key isolation in memory, incl. account keys", async () => {
+    const stamp = Date.now();
+    const hot = `read:version:ev-${stamp}:192.0.2.1:`;
+    const cold = `read:version:ev-${stamp}:192.0.2.2:`;
+    for (let i = 0; i < 120; i++) {
+      expect((await isRateLimited(hot, "read")).limited).toBe(false);
+    }
+    expect((await isRateLimited(hot, "read")).limited).toBe(true);
+    // A different identity is a different bucket; an account-keyed
+    // bucket (X4 shape) is a different bucket too.
+    expect((await isRateLimited(cold, "read")).limited).toBe(false);
+    const accountKey = `read:version:ev-${stamp}:account:42`;
+    expect((await isRateLimited(accountKey, "read")).limited).toBe(false);
+    expect(await counterRow(hot)).toBeUndefined();
+    expect(await counterRow(cold)).toBeUndefined();
+    expect(await counterRow(accountKey)).toBeUndefined();
+  });
+
+  it("the raw checkRateLimit path stays DB-backed (only the read preset is memory-first)", async () => {
+    const key = uniq("raw");
+    expect((await checkRateLimit(key, 3, 60_000)).allowed).toBe(true);
+    expect((await counterRow(key))?.count).toBe(1);
+  });
+});
+
 describe("multi-process exactness at the boundary (SQLite)", () => {
   it("20 processes hammering one key with limit 10 admit exactly 10", async () => {
     const key = `mp:${Date.now()}`;
