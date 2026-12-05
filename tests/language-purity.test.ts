@@ -13,7 +13,8 @@
  *   render with user data / a URL, never shown as words.
  * - File-format codes: .xlsx / .xls / .csv / .ics and JPG / PNG / WebP
  *   — technical identifiers, not words (the words around them, like
- *   "Excel" or "CSV", must still be translated).
+ *   "Excel" or "CSV", must still be translated). QR is the same
+ *   class: the machine-readable code format (design-door-mode §2).
  * - The language toggle itself (EN | عربي) — it must show both, by
  *   design. It is a component, not a dictionary string, so it is not
  *   scanned here; it is covered by the screenshot check instead.
@@ -45,8 +46,10 @@ const LATIN = /[A-Za-z]/;
 const DIGITS = /[0-9٠-٩]/g;
 // Template placeholders ({name}, {event}, …) are replaced at render.
 const PLACEHOLDERS = /\{[^}]*\}/g;
-// File-format codes — technical identifiers, not words.
-const FORMAT_CODES = /\.(xlsx|xls|csv|ics)\b|\b(JPG|PNG|WebP)\b/g;
+// File-format codes — technical identifiers, not words. QR is the
+// same class: the machine-readable code format (design-door-mode §2
+// Arabic confirm line names it: "ورّي رمز الـQR عند الباب").
+const FORMAT_CODES = /\.(xlsx|xls|csv|ics)\b|\b(JPG|PNG|WebP|QR)\b/g;
 // Entry-code shapes (QW-XXXX-XX) — code shapes, not words (v2.5, A7:
 // the invalid-code message shows the shape as an example, and the
 // entry-code input's placeholder IS the shape).

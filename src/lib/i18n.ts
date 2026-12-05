@@ -1149,6 +1149,12 @@ const en = {
     "You changed a number mid-description — we used the last one. Check the numbers below.",
   unsupportedFlag:
     "Something you described is not drawn in this version — check the map carefully.",
+  // Door mode (full-team round, Phase 2): the confirm-screen line
+  // that sets the guest's expectation for the door, per design-door-mode
+  // §2. Shown according to event.doorMode ('qr' | 'name-list');
+  // absent or unknown mode reads as 'qr' — the safe default.
+  confirmDoorQr: "Your entry card is ready — show the QR code at the door.",
+  confirmDoorNameList: "You're in — just give your name at the door.",
 } as const;
 
 export type Dict = { [K in keyof typeof en]: string };
@@ -2219,6 +2225,12 @@ const ar: Dict = {
     "غيّرت رقم في نص الوصف — استخدمنا آخر رقم. راجع الأرقام تحت.",
   unsupportedFlag:
     "حاجة وصفتها مش مرسومة في النسخة دي — راجع الخريطة كويس.",
+  // وضع الباب (الجولة الكاملة، المرحلة 2): سطر شاشة التأكيد اللي
+  // بيجهّز الضيف للباب، حسب design-door-mode §2. بيتعرض حسب
+  // event.doorMode ('qr' | 'name-list')؛ ولو مش موجود أو مش معروف
+  // بيتقري 'qr' — الاختيار الآمن.
+  confirmDoorQr: "بطاقتك جاهزة — ورّي رمز الـQR عند الباب.",
+  confirmDoorNameList: "تمام، انت داخل — بس قول اسمك عند الباب.",
 };
 
 export const dicts: Record<Lang, Dict> = { en, ar };

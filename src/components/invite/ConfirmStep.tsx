@@ -75,6 +75,20 @@ export default function ConfirmStep({
     { length: guest.partySize - heldCount },
     (_, i) => heldCount + i,
   );
+  // Door mode (full-team round, Phase 2, design-door-mode §2): the
+  // confirm-screen line that sets the guest's expectation for the
+  // door — QR to show, or just their name. The field is
+  // `event.doorMode: "qr" | "name-list"` on the public payload
+  // (default 'qr'; the server coerces anything else to 'qr'). The
+  // check below still defaults to the QR line for anything that is
+  // not exactly 'name-list', so a stale payload that never carried
+  // the field shows the safe line, never a blank. The line sits
+  // above the button so the guest reads it before confirming, not
+  // after.
+  const doorLine =
+    event.doorMode === "name-list"
+      ? dict.confirmDoorNameList
+      : dict.confirmDoorQr;
 
   return (
     <section className="rise mt-4">
@@ -208,6 +222,9 @@ export default function ConfirmStep({
             style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
           />
         </label>
+        {/* Door mode (§2): what the night will ask at the door —
+            read before the guest taps confirm. */}
+        <p className="mt-6 text-center text-sm opacity-70">{doorLine}</p>
         <button
           type="button"
           onClick={onConfirm}
