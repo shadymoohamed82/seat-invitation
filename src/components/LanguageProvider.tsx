@@ -79,7 +79,13 @@ export function LanguageToggle() {
       className="shrink-0 whitespace-nowrap rounded-full border border-current px-3 py-1 text-xs font-semibold tracking-widest opacity-80 transition hover:opacity-100"
       aria-label={dict.switchLanguage}
     >
-      EN | عربي
+      {/* L-12(c): the toggle's chrome fades 200 ms on a language
+          switch (keyed by lang so the fade replays). The page content
+          itself is never delayed by this — it re-renders immediately;
+          only the chrome softens. */}
+      <span key={lang} className="lang-fade">
+        EN | عربي
+      </span>
     </button>
   );
 }

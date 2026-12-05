@@ -402,10 +402,15 @@ describe("P1-9 migration 010 upgrade (SQLite)", () => {
     expect(bookingBefore).toBeTruthy();
     await closeDb();
 
-    // 2. Migrate with the real directory: only 010 is pending.
+    // 2. Migrate with the real directory: 010 is pending, and so are
+    // the two later additive migrations — 013 adds events.door_mode
+    // (+ checkin_events.method) and 014 adds
+    // events.deadline_disposition. They ride along because the runner
+    // applies every pending migration; neither touches bookings, seats
+    // or the 010 constraints, so the upgrade under test is unchanged.
     await switchDb(file);
     const report = await migrateDatabase();
-    expect(report.applied).toEqual(["010"]);
+    expect(report.applied).toEqual(["010", "013", "014"]);
 
     // 3. Data intact, and the old booking was backfilled.
     const db = await getDb();
