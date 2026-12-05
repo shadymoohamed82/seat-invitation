@@ -1097,7 +1097,17 @@ export function nextFreeSlot(tables: TableSpec[]): { x: number; y: number } | nu
   const xs = next === 1 ? [50] : COLUMN_X[cols];
   const rows = Math.ceil(next / cols);
   const scale = gridTableScale(next, hasOval);
-  const ys = rowYs(rows, scale);
+  // S-4 (NIT-2): the generator draws grid rows on the narrow 1% pitch
+  // when a horizontal long table lies along the bottom (placement ===
+  // "horizontal", y 89) — the slot must use the same pitch, or it
+  // lands up to 4.5% off-row (3 rows x 1.5%). A head table also
+  // carries orient "h" but sits at the FRONT (y 17), and the
+  // generator does NOT narrow the pitch for it — so only a horizontal
+  // long in the bottom half counts. (The head table's own +15 row
+  // shift is a separate pre-existing gap in nextFreeSlot, not fixed
+  // here; see the S-4 report note.)
+  const bottomLong = longs.some((t) => t.orient === "h" && t.y > 50);
+  const ys = rowYs(rows, scale, bottomLong);
   // Rows must end clear of the entrance (y 94.5), footprint included —
   // five compact rows fit, six 0.7-scale rows fit, five full-size rows
   // do not.

@@ -15,7 +15,9 @@ import {
 } from "@/lib/parse-venue";
 import {
   generateLayout,
+  gridTableScale,
   nextFreeSlot,
+  rowYs,
   tablesToSpec,
   validateCustomLayout,
   validateHallSpec,
@@ -283,6 +285,77 @@ describe("editor helpers", () => {
     expect(nextFreeSlot(generateLayout(DEFAULT_HALL_SPEC).tables)).toBeNull();
     // A full 16-table hall has no slot either.
     expect(nextFreeSlot(generateLayout(spec({ roundTables: 16, longTables: 0 })).tables)).toBeNull();
+  });
+
+  it("nextFreeSlot lands exactly on the generator grid with a bottom long table (S-4 / NIT-2)", () => {
+    // 9–16 grid tables + 1 long: the generator lays the long along
+    // the bottom (y 89) and the grid rows on the narrow 1% pitch.
+    // The slot for the next table must sit on that same grid — before
+    // the fix it came back 4.5% low (76.99 vs the 4th row at 72.49).
+    // Ground truth is the generator's own n+1 layout: the slot must
+    // be one of its grid cells.
+    for (let n = 9; n <= 15; n++) {
+      const layout = generateLayout(spec({ roundTables: n, longTables: 1, vipTables: 0 }));
+      const grown = generateLayout(spec({ roundTables: n + 1, longTables: 1, vipTables: 0 }));
+      const slot = nextFreeSlot(layout.tables);
+      if (n === 12) {
+        // 12→13 changes the column count (3→4): no free slot to add
+        // into, by design — the host uses the structured form instead.
+        expect(slot).toBeNull();
+        continue;
+      }
+      const gridYs = [...new Set(grown.tables.filter((t) => t.kind === "round").map((t) => t.y))];
+      const gridXs = [...new Set(grown.tables.filter((t) => t.kind === "round").map((t) => t.x))];
+      expect(slot).not.toBeNull();
+      expect(gridYs).toContain(slot!.y);
+      expect(gridXs).toContain(slot!.x);
+    }
+  });
+
+  it("nextFreeSlot stays on the generator grid without a long table (S-4 control)", () => {
+    for (let n = 9; n <= 15; n++) {
+      if (n === 12) continue; // column change → null, covered above
+      const layout = generateLayout(spec({ roundTables: n, longTables: 0, vipTables: 0 }));
+      const grown = generateLayout(spec({ roundTables: n + 1, longTables: 0, vipTables: 0 }));
+      const slot = nextFreeSlot(layout.tables);
+      const gridYs = [...new Set(grown.tables.filter((t) => t.kind === "round").map((t) => t.y))];
+      expect(slot).not.toBeNull();
+      expect(gridYs).toContain(slot!.y);
+    }
+  });
+
+  it("nextFreeSlot returns null at the 8→9 column change and finds the first cell in an all-long hall (S-4)", () => {
+    expect(
+      nextFreeSlot(generateLayout(spec({ roundTables: 8, longTables: 0, vipTables: 0 })).tables),
+    ).toBeNull();
+    expect(
+      nextFreeSlot(generateLayout(spec({ roundTables: 8, longTables: 1, vipTables: 0 })).tables),
+    ).toBeNull();
+    // All-long hall: no grid tables yet — the first grid cell is the
+    // front-centre cell of the one-row grid.
+    const allLong = generateLayout(
+      spec({ roundTables: 0, longTables: 5, vipTables: 0, seatsPerLong: 8 }),
+    );
+    expect(nextFreeSlot(allLong.tables)).toEqual({
+      x: 50,
+      y: rowYs(1, gridTableScale(1))[0],
+    });
+  });
+
+  it("a head table does not trigger the narrow pitch (S-4 regression guard)", () => {
+    // A head table carries orient "h" but sits at the FRONT (y 17) —
+    // the generator does NOT narrow the grid pitch for it, so the slot
+    // must stay on the wide pitch. NOTE: the head table's own +15 row
+    // shift (and its compact 0.8 scale) are NOT applied by
+    // nextFreeSlot yet — a separate known gap, named in the S-4
+    // report, not claimed fixed here. This test pins the pitch only.
+    const head = generateLayout(
+      spec({ roundTables: 6, longTables: 0, vipTables: 0, headTable: true }),
+    );
+    const slot = nextFreeSlot(head.tables);
+    expect(slot).not.toBeNull();
+    expect(slot!.y).toBe(rowYs(4, gridTableScale(7))[3]);
+    expect(slot!.y).not.toBe(rowYs(4, gridTableScale(7), true)[3]);
   });
 
   it("tablesToSpec round-trips a generated layout", async () => {
