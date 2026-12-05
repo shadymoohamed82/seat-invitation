@@ -24,6 +24,13 @@ export async function GET(req: NextRequest) {
     if (event.doorPin) {
       const pin = req.nextUrl.searchParams.get("pin") ?? undefined;
       if (!doorPinMatches(event.doorPin, pin)) {
+        // S-8 / P2-1: same fail-closed `doorPin` budget as the
+        // guest-lookup route (10 wrong PINs/min per event +
+        // identity, one shared scope `door-pin:<eventId>`), counted
+        // only on failure — see checkin/guests/route.ts for why the
+        // correct-PIN 3 s poll never spends it.
+        const pinLimited = await checkRateLimit(req, "doorPin", `door-pin:${eventId}`);
+        if (pinLimited) return pinLimited;
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
     }

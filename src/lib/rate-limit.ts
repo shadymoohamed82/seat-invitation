@@ -32,13 +32,14 @@
  * accepted trade for exactness at the boundary (proposal 3, A).
  *
  * Failure mode is per preset (see LIMITS): abuse-sensitive presets
- * (`auth`, `authEvent`, `booking`, `checkin`) FAIL CLOSED — when
- * the database is unreachable the request is 429'd instead of
- * letting an attacker through during exactly the outage they'd
- * exploit. `read` and `import` fail OPEN onto the in-memory
- * fallback, so the public site stays readable and host work degrades
- * to per-instance limiting instead of 500ing. The in-memory map
- * stays as that fallback only.
+ * (`auth`, `authEvent`, `booking`, `checkin`, `doorPin`,
+ * `resendEvent`) FAIL CLOSED — when the database is unreachable
+ * the request is 429'd instead of letting an attacker through
+ * during exactly the outage they'd exploit. `read` and `import`
+ * fail OPEN onto the in-memory fallback, so the public site stays
+ * readable and host work degrades to per-instance limiting
+ * instead of 500ing. The in-memory map stays as that fallback
+ * only.
  *
  * Table creation: `rate_limit_counters` arrives as migration
  * `migrations/002-rate-limit-counters.sql` (the durable record).
@@ -46,9 +47,11 @@
  * the table is ALSO created lazily here (`CREATE TABLE IF NOT
  * EXISTS`, once per database adapter) so a database that has never
  * run the migration still works — applying 002 afterwards is a
- * no-op. The old `rate_limit_hits` table is deliberately NOT
- * dropped here; it stays until the new counter is proven live, and
- * a later migration drops it.
+ * no-op. The old `rate_limit_hits` table was deliberately NOT
+ * dropped here; it stayed until the new counter was proven live.
+ * Migration 006 (S-11) is the drop — nothing in this file reads
+ * the old table, and the drop itself is a versioned migration, not
+ * a lazy DDL here.
  *
  * Keys: `{preset}:{scope}:{identity}`, where identity today is the
  * client IP from a Vercel-written header only (`x-vercel-forwarded-for`,
@@ -258,6 +261,21 @@ export const LIMITS = {
   auth: { limit: 10, windowMs: 60_000, failClosed: true },
   /** Auth-sensitive endpoints keyed per event (host-secret provision/regenerate, recovery-code use): 5 per minute per event + identity. Fail-closed. */
   authEvent: { limit: 5, windowMs: 60_000, failClosed: true },
+  /** Door-PIN guessing on the PIN-gated read endpoints (S-8 / P2-1):
+   * 10 wrong PINs per minute per event + identity. Fail-closed.
+   * Only FAILED PIN attempts consume this budget (the routes count
+   * a hit after doorPinMatches says no) — the door's 3 s poll sends
+   * the correct PIN on every tick, so legitimate polling never
+   * touches it and a real door team can never be locked out by
+   * polling. The two PIN-gated read endpoints share one scope per
+   * event (`door-pin:<eventId>`), so guessing through either one
+   * spends the same 10/min. */
+  doorPin: { limit: 10, windowMs: 60_000, failClosed: true },
+  /** Successful resend-my-link requests, per event (S-9 / P2-2):
+   * 10 per minute per event + identity. Fail-closed. This is the
+   * second tier — the global authEvent pre-limit still gates the
+   * lookup first, so one event's rush cannot starve another's. */
+  resendEvent: { limit: 10, windowMs: 60_000, failClosed: true },
 } as const;
 
 export type RateLimitPresetName = keyof typeof LIMITS;

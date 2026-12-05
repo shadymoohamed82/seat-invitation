@@ -34,6 +34,13 @@ export interface DoorGuestRow {
   accessRequest: "entrance" | "step-free" | null;
   vip: boolean;
   checkedInAt: string | null;
+  /**
+   * Group name, when the host set one (full-team round, Phase 2,
+   * door mode — design §3). Two guests sharing a name are told
+   * apart by table + seat + party size first; the group ("Sara
+   * from Finance, or Sara from Sales?") is the second distinguisher.
+   */
+  groupName: string | null;
 }
 
 export async function GET(req: NextRequest) {
@@ -52,6 +59,16 @@ export async function GET(req: NextRequest) {
     if (event.doorPin) {
       const pin = req.nextUrl.searchParams.get("pin") ?? undefined;
       if (!doorPinMatches(event.doorPin, pin)) {
+        // S-8 / P2-1: a failed PIN spends the fail-closed `doorPin`
+        // budget (10 wrong PINs/min per event + identity, shared
+        // with still-outside). Only failures count — the door's 3 s
+        // poll sends the correct PIN every tick, so legitimate
+        // polling never touches this bucket and a real door team
+        // cannot be locked out by polling. A missing PIN counts
+        // exactly like a wrong one: both are attempts to pass the
+        // gate without the credential.
+        const pinLimited = await checkRateLimit(req, "doorPin", `door-pin:${eventId}`);
+        if (pinLimited) return pinLimited;
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
     }
@@ -82,6 +99,7 @@ export async function GET(req: NextRequest) {
       accessRequest: g.accessRequest,
       vip: vipGuestIds.has(g.id),
       checkedInAt: g.checkedInAt,
+      groupName: g.group ?? null,
     }));
     const guestId = req.nextUrl.searchParams.get("guestId");
     const q = (req.nextUrl.searchParams.get("q") ?? "").trim();
