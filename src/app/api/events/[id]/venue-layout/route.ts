@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { changeEventVenue, getEvent, isVenueLayoutLocked, publicEvent, updateVenueLayout } from "@/lib/events";
+import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";
@@ -87,6 +88,17 @@ export async function POST(
   if (!auth.ok) return auth.response;
   const body = await parseBody(req, venueSchema);
   if (!body.ok) return body.response;
+  // v2.23: the same refusal as creation — changing an event's venue
+  // TO a retired hall is a new choice of that hall, not a legacy
+  // event keeping its venue. Checked before the locked check: a
+  // retired pick is invalid whether or not seats are booked.
+  if (RETIRED_VENUE_IDS.includes(body.data.venueId)) {
+    return errorResponse(
+      "That hall is no longer offered — pick one of the current halls.",
+      400,
+      "VALIDATION_FAILED",
+    );
+  }
   if (await isVenueLayoutLocked(id) && !body.data.confirmLocked) {
     return errorResponse(
       "Seats are already booked — confirm the change to move the venue. Booked guests keep their seats where the new hall still has them.",

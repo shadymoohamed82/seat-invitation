@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withTransaction } from "@/lib/db";
 import { createEventWithHostSecret, listVisibleEvents, publicEvent } from "@/lib/events";
 import { createCustomVenue } from "@/lib/venues";
+import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { hostLink } from "@/lib/host-auth";
 import { claimEvent, getEventOwnerAccountId } from "@/lib/host-accounts";
 import { requireAccount, resolveAccountSession } from "@/lib/auth-middleware";
@@ -121,6 +122,21 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   const body = await parseBody(req, createSchema);
   if (!body.ok) return body.response;
+  // v2.23: the Summit Hall (cinema rows) and the Theatre Hall were
+  // retired from the options — no picker offers them, and no NEW
+  // event may be created on one. The check is on the id itself, so
+  // it refuses on a fresh database (where the row was never seeded
+  // and the lookup below would otherwise answer 404) and on an old
+  // database that still holds the row (where it would otherwise
+  // answer 201). Existing events and duplicates are untouched —
+  // they go through the service layer, not this route.
+  if (body.data.venueId && RETIRED_VENUE_IDS.includes(body.data.venueId)) {
+    return errorResponse(
+      "That hall is no longer offered — pick one of the current halls.",
+      400,
+      "VALIDATION_FAILED",
+    );
+  }
   // Saving to an account needs the account first (and the CSRF
   // token, since it is a cookie-auth mutation) — checked BEFORE
   // creating anything, so a failed save never leaves an orphan event.
