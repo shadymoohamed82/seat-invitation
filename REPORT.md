@@ -6501,3 +6501,318 @@ real-phone camera tests on /checkin and /door, screens-job green run
 and its manual screens run is pending), CSV BOM yes/no after his
 Excel test, door PIN change (old PIN still current and compromised),
 door-picker demo-vs-blank.
+
+## v2.23 — Frontend/design round: copy rewrite (4 December 2026)
+
+Frontend/design round, Engineer 2 (copy). Every word of the product
+was reviewed against the round's copy findings (F1–F34) and rewritten
+where it taught the wrong thing, leaked English into the Arabic UI, or
+promised something the code does not do. Commit `b337ee05`,
+deployment `dpl_GCLF2idec8xUsz4Rszm5FneKpyBV` READY (production).
+
+**Scope 1 (P0):** F1 — the home dark-mode hero card was cream-on-cream
+(`src/app/page.tsx:53`, now a dark token); F3 + F10 — the guests-page
+paste hint and placeholder no longer teach the "| VIP" pattern (a group
+is just a label; VIP seats are reserved from the dashboard).
+
+**Scope 2 (P1 copy + flow words):** F4 — check-in in Arabic is now
+"تسجيل الحضور"; F5 — one Egyptian Arabic register throughout
+(Shady speaks Egyptian, the ICP is Egypt/Gulf, and most recent copy was
+already Egyptian; the coined brand tagline "الدعوة التي تُجلسك." is
+kept, as are established technical verbs, entry-code shapes, the
+WhatsApp brand, and numbers/dates per the standing exceptions); F6 —
+the false "One import round is included per event" claim is REMOVED
+(no such limit exists in the code); F7 — why-lines under disabled
+buttons, so a greyed-out button now says what it needs
+("Pick at least two guests for this rule.", "Enter the deputy's name
+to continue.", "Enter your email and a password of at least 12
+characters to continue."); F8 — real WHAT/WHY/NEXT errors plus
+HostGate actions; F12 — dial zero-guest wording; F13–F16; F26 —
+"Choose…" / "اختار…" in every select (VIP, rules, bulk group/table,
+swap); F27 — stepper aria-labels; F29; F30 — the home button reads
+"New event" (the "+" is gone); F34 — no English leak in the Arabic UI.
+The password UI is corrected to 12 everywhere it said 8 (the server
+already required 12 — `src/lib/host-accounts.ts:226,291` — so a 9-char
+password enabled the button and then failed on the server);
+`accountPasswordPlaceholder` is now "At least 12 characters" /
+"١٢ حرفاً على الأقل".
+
+**Scope 4:** 33 verified-dead dictionary keys removed (`src/lib/i18n.ts`
+only).
+
+**Scope 5:** new `tests/copy-rewrite-v223.test.ts`, 10/10.
+
+**Scope 3 did NOT ship here — it moved to v2.24.** Pristine + all 5
+patches fails `tsc` with 6 errors: 4 removed keys are still used by
+pristine components (`themeLineCinema`, `themeCinemaFixed`,
+`rowsSuggestion`, `theatreLinkNote`), and `tests/ui-v26.test.ts`
+expects the `VENUE_I18N` theatre entry. So v2.23 ships scopes 1, 2, 4,
+5 only; the removal words land in v2.24 once Engineer 1's components
+stop using them. (See §v2.24.)
+
+**Proposals only, not applied:** F9 — the meal defaults stay
+"Meat"/"Vegetarian" ("لحوم"/"نباتي"); the proposed "Meat dish" /
+"Vegetarian dish" ("طبق لحم"/"طبق نباتي") lives in Engineer 1's files
+(`events.ts`, `demo.ts`, `useNewEventForm.ts`). F16 — the proposed card
+order (Round, Gala, Cabaret, Garden, Banquet, My own hall) with a
+"Cairo · 120 Guests" line on the Round card is a rendering decision
+for Engineer 1. Both landed in v2.24 (see §v2.24).
+
+**Verification (Engineer 2, on an isolated snapshot tree — Engineer 1
+was rebuilding the shared tree mid-run):** `npx tsc --noEmit` clean; `npm run build` green; full suite 1028 passed /
+4 skipped (99 files); scope-5 tests 10/10, `tests/v251.test.ts` 11/11,
+`tests/account-panel-copy.test.ts` 2/2; concurrency 24 attempts →
+exactly 1 winner, 1 booking. Load-failure screens proven live by route
+interception on a scratch server: dashboard EN ("This page didn't load
+/ We couldn't reach the server — the connection may have dropped. /
+Refresh the page to try again.") and invite AR ("الصفحة دي متحملتش /
+مقدرناش نوصل للخادم — ممكن الاتصال يكون وقع. / حدّث الصفحة وحاول
+تاني."). Screenshots read: home 390+1280, guests 390, dashboard
+390+1280 EN+AR, settings 1280; F1 fixed in the dark home hero. The
+live DB was untouched (scratch DBs only, deleted after).
+
+**What was NOT done in v2.23 (recorded, owned elsewhere):** F2 —
+Engineer 1's (`globals.css` RTL extension). F18 — the native
+`type="datetime-local"` input stays; no custom date picker built.
+`layoutCinema` / `shapeCinema` removal blocked on
+`DuplicateForm.tsx:163,165` (Engineer 1's file). The F7 "Change venue"
+and F12 dial why-lines are provided as keys here
+(`venueChangePickFirst`, `dialWorkloadZero`) but wired by Engineer 1
+in v2.24. GuestManager's silent load failure (load returns on
+`!res.ok` without ever setting its `error` state, so the ErrorNotice
+is dead in practice) was observed, out of scope, not fixed. The
+create-flow host-link panel lands above the fold only sometimes
+(scroll race, cold cache — `useNewEventForm.ts`); the host can miss
+"save your host link" until they scroll up. Fixed in v2.24 (see §v2.24).
+
+**Files (20):** `src/lib/i18n.ts`, `src/app/page.tsx`,
+`src/components/GuestManager.tsx`,
+`src/components/dashboard/NeedsYou.tsx`,
+`src/components/dashboard/SeatingRulesPanel.tsx`,
+`src/components/dashboard/SwapSection.tsx`,
+`src/components/dashboard/BulkSeating.tsx`,
+`src/components/dashboard/VipAssign.tsx`,
+`src/components/dashboard/HostAccessPanel.tsx`,
+`src/components/AccountPanel.tsx`,
+`src/components/CustomVenueEditor.tsx`,
+`src/components/dashboard/HostGate.tsx`,
+`src/components/dashboard/useDashboard.ts`,
+`src/components/invite/useInviteFlow.ts`,
+`src/components/dashboard/DashboardStates.tsx`,
+`src/components/invite/InviteFlowStates.tsx`,
+`src/components/GeneralLinkForm.tsx`,
+`tests/account-panel-copy.test.ts`, `tests/v251.test.ts`,
+`tests/copy-rewrite-v223.test.ts`.
+
+## v2.24 — Frontend/design round: visual system + removal + follow-ups (4 December 2026)
+
+Frontend/design round, Engineer 1 (visual + removal). The token/theme
+layer is now the single source of truth, the two retired venue shapes
+leave the options, and the copy-rewrite follow-ups land. Commit
+`db9342f4`, deployment `dpl_3P2vFD3uz1ZtTbqXu9vJ6DWd8yKJ` READY
+(production).
+
+**Removal:** the cinema-rows shape (Summit Hall) and Theatre 300 are
+removed from the options; existing cinema/theatre events keep working.
+Remaining halls: Gala 120, Cabaret 100, Garden 80, Banquet 76, plus
+custom venue. Scope 3 from v2.23 lands here: 9 dictionary keys removed
+(`themeLineCinema`, `layoutCinema`, `shapeCinema`,
+`themeCinemaFixed`, `rowsSuggestion`, `hallTheatre`,
+`theatreLinkNote`, plus the `VENUE_I18N` theatre-hall entry and the
+Summit tagline made cinema-free).
+
+**Grouping adjustment (found by the pusher's `tsc` gate, recorded
+honestly):** v2.24 as specified failed `tsc` with 3 errors without two
+gap-close items, so they ship here: (1) `featureLabel` + `feature*`
+keys, and (4) the `suggestCinema` removal.
+
+**Visual system:** per-venue theme tokens over the black + gold base —
+each venue now looks distinct, pinned by
+`tests/hall-distinctness.test.ts`. Custom-venue photo readability:
+scrim 55–75% + a backdrop-blur frosted panel + a contrast check in the
+actual text zone (`tests/photo-readability.test.ts`).
+
+**Copy follow-ups from v2.23:** F2 — EntryCard AR TABLE/SEAT labels
+letter-spacing fix (RTL neutralisation extended). F9 — meal wording is
+now "Meat dish" / "Vegetarian dish" ("طبق لحم" / "طبق نباتي"); the
+legacy keys stay in `DEFAULT_MEAL_AR` for old-event repair. F16 —
+picker order Round, Gala, Cabaret, Garden, Banquet, My own hall, with
+"Cairo · 120 Guests" on the Round card. Password minimum 12 everywhere
+(`src/lib/api.ts:224`, `src/lib/sanitize.ts` `passwordSchema`,
+`src/lib/host-accounts.ts` already 12). Why-lines wired
+(`dialWorkloadZero`, `venueChangePickFirst`).
+
+**Root causes fixed:** the host-link scroll race — root cause:
+`behavior: "instant"` is not honoured under `scroll-behavior: smooth`;
+the fix sets `scrollBehavior` auto inline and scrolls the card itself;
+the harness is tightened to y < 200. SeatMap label clipping
+(AUCTION / PERFORMANCE FLOOR / COVERED AREA). The F-A create-flow
+light-mode dark-on-dark — `theme.ink` colour added wherever a theme
+surface background is set (StepShape, StepLook, StepDescribe,
+StepReview, VenuePhotoSection, EventDetails, CreatedPanel). Dark-mode
+meal/date inputs fixed via `isHtmlDark()` — root cause: SSR/hydration
+divergence (see §v2.26 for the full proof). Custom-venue features now
+persist (`features_json` stored at creation; the live map agrees with
+the preview). `spec.screen` / `auctionArea` / `stagePosition` /
+`entrancePosition` are now drawn by the generator
+(`stagePosition="back"` / `entrancePosition="back"` are not drawable —
+they fall back to front/centre defaults, pinned by test). F34 —
+generator refusal now renders in the current language (`drawHall`
+stores RAW English, rendered through `translateKnownMessage`).
+
+`src/lib/retired-venues.ts` ships in this commit (`venues.ts` imports
+it); the refusal itself is v2.25 (see §v2.25).
+
+**Verification:** `npx tsc --noEmit` clean; `npm run build` green;
+full suite 1048 passed / 4 skipped (103 files).
+
+**Files (61):** `package-lock.json`, `package.json`,
+`scripts/verify-screens.ts`, `src/app/globals.css`,
+`src/components/DuplicateForm.tsx`, `src/components/SeatMap.tsx`,
+`src/components/SettingsForm.tsx`,
+`src/components/dashboard/HallMapSection.tsx`,
+`src/components/hall3d/Hall3D.tsx`,
+`src/components/hall3d/geometry.ts`,
+`src/components/invite/HallStep.tsx`,
+`src/components/new-event/CreatedPanel.tsx`,
+`src/components/new-event/EventDetails.tsx`,
+`src/components/new-event/StepDescribe.tsx`,
+`src/components/new-event/StepLook.tsx`,
+`src/components/new-event/StepReview.tsx`,
+`src/components/new-event/StepShape.tsx`,
+`src/components/new-event/VenuePhotoSection.tsx`,
+`src/components/new-event/formFields.tsx`,
+`src/components/new-event/newEventDerived.ts`,
+`src/components/new-event/useNewEventForm.ts`,
+`src/components/ui.tsx`, `src/lib/api.ts`, `src/lib/custom-venue.ts`,
+`src/lib/demo.ts`, `src/lib/events.ts`, `src/lib/host-accounts.ts`,
+`src/lib/i18n.ts`, `src/lib/layout.ts`, `src/lib/parse-venue.ts`,
+`src/lib/retired-venues.ts`, `src/lib/sanitize.ts`,
+`src/lib/types.ts`, `src/lib/venues.ts`,
+`tests/api-error-leak.test.ts`, `tests/change-booking.test.ts`,
+`tests/cleanup-venues-pg.test.ts`,
+`tests/copy-rewrite-v223.test.ts`, `tests/custom-venue-pg.test.ts`,
+`tests/custom-venue-v25.test.ts`, `tests/custom-venue.test.ts`,
+`tests/design-tokens.test.ts`, `tests/generator-v27.test.ts`,
+`tests/hall-distinctness.test.ts`, `tests/hall-types.test.ts`,
+`tests/hall3d.test.ts`, `tests/host-accounts.test.ts`,
+`tests/language-purity.test.ts`, `tests/layout-cinema.test.ts`,
+`tests/light-theme.test.ts`, `tests/meal-repair.test.ts`,
+`tests/new-event-split.test.ts`, `tests/parse-venue.test.ts`,
+`tests/photo-readability.test.ts`, `tests/postgres.test.ts`,
+`tests/seatmap-long-label.test.ts`, `tests/settings.test.ts`,
+`tests/ticket-ui.test.ts`, `tests/ui-error-behavior.test.ts`,
+`tests/ui-v26.test.ts`, `tests/venue-change-v25.test.ts`.
+
+## v2.25 — Retired-venue refusal (4 December 2026)
+
+The removal in v2.24 took Summit Hall and Theatre 300 out of the
+options, but nothing stopped a crafted request from creating an event
+on a retired venue. This commit closes that hole at the route layer.
+Commit `46038b01`, deployment `dpl_6RtnmwtrhZAAKvhV5snoCEYAXB35`
+READY (production).
+
+New `src/lib/retired-venues.ts`:
+`RETIRED_VENUE_IDS = ["summit-hall", "theatre-hall"]`. POST
+`/api/events` and POST venue-layout refuse retired IDs with 400
+`VALIDATION_FAILED`. The refusal is route-layer only — `events.ts` is
+untouched, so legacy events still build for duplicate and existing
+flows — and duplicate preserves the source venue (there is no venue
+pick in the duplicate flow). The venue-layout refusal hunk landed here
+rather than in v2.24 (grouping adjustment).
+
+Tests: new `tests/retired-venues-refused.test.ts`, 9/9 — fail-before
+proven (4 failed / 5 passed on the unfixed code).
+
+**Verification:** `npx tsc --noEmit` clean; `npm run build` green;
+full suite 1057 passed / 4 skipped (104 files).
+
+**Files (3):** `src/app/api/events/route.ts`,
+`src/app/api/events/[id]/venue-layout/route.ts`,
+`tests/retired-venues-refused.test.ts`.
+
+## v2.26 — Frontend/design round: round-up (4 December 2026)
+
+Round-up commit: the route seam, the last Arabic translations, the
+parse-venue wart, and the next-themes investigation that closes the
+dark-mode root-cause question. Commit `512b4a39`, deployment
+`dpl_F6Wc3jvxPGwcBYCfMPLqaT6cMFQ3` READY (production).
+
+**Route seam:** features travel through the zod `customVenueSchema` +
+`createCustomVenue`, with `.refine` inverted-box hardening. UI
+re-proof: 8-table halls — floor OFF → no dance floor on the guest
+map, floor ON → present.
+
+**Translations:** the six `validateHallSpec` refusal reasons are now
+translated to Arabic (`hallHeadMax`, `hallHeadSeats`,
+`hallGroupEmpty`, `hallGroupCount`, `hallClearingNeedsFloor`,
+`hallClearingRange`).
+
+**Parse-venue wart fixed:** the "area" wart — auction / screen /
+dance-floor area, Arabic "منطقة مزاد".
+
+**next-themes investigation (the dark-mode root cause, settled):**
+chunk duplication in next-themes is REAL but NOT the cause of the
+dark-mode symptom. The cause is SSR/hydration divergence — proven:
+deduping the chunk did not fix it; toggling the theme twice did.
+`GeneralLinkForm` / `SettingsForm` are proven NOT broken (they render
+skeletons while data loads). New `tests/theme-hydration.test.ts` pins
+the immunity rule. Bundler dedupe NOT shipped — recommendation: don't
+(~3.2 KB saved, global chunk-graph risk, fixes no symptom).
+`useHtmlDark` is now the only correct pattern for components rendering
+theme-dependent output from server props during first paint.
+
+**Verification:** `npx tsc --noEmit` clean; `npm run build` green;
+full suite 1072 passed / 4 skipped (106 files). Concurrency re-proven
+on the pushed tree: 24 attempts → exactly 1 winner, 1 booking.
+
+**Live verification on the final head (coordinator, independent):**
+home 200, `/door` 200, anonymous `/api/events` = demo only
+(`demo-meridian-labs-annual-dinner`), `/api/auth/me` =
+`{"signedIn":false}`, reset without auth = 401, no `doorPin` key in any
+response (only the `doorPinSet: false` boolean flag, by design, pinned
+by `tests/v251.test.ts:52`).
+
+**Known drift (recorded, not fixed):** the in-code version labels
+(`v2.23` / `v2.24` comments) do not match the commit numbers — the
+workers used them loosely. The comments were NOT re-labelled.
+
+**GitHub resources used in the round (research — learn, don't copy;
+no template was copied, no paid service used):** shadcn/ui (~130k
+stars, MIT — copy-paste components from ONE CSS-variable token file),
+Base UI (~11.6k stars, MIT — unstyled primitives), Lucide (~26.3k
+stars, ISC — one icon set), Motion / framer-motion (~36.1k stars, MIT
+— subtle motion only), AutoAnimate (~14k, MIT), Magic UI (~23.9k, MIT
+— at most 2–3 effects on the invitation only). Reference only:
+seatmap-canvas. Skipped: commercial seating SDKs, full UI frameworks,
+GSAP, full templates, Vitrine.
+
+**What was NOT done (round-level, recorded honestly):**
+`.github/workflows/ci.yml` not pushed — the local copy is STALE, the
+remote is newer; pushing local would regress it (refresh from remote,
+not the other way round). `docs/reference-venues/*` binaries never
+pushed (recorded in REPORT.md:2951). Per-page hardcoded brand literals
+remain (same gold/ink values everywhere — no drift, cleanup for later).
+`confirmBooking()` does not validate the meal against the menu (only
+`changeSeatAndMeal` does — backend follow-up, flagged for the owner).
+AUCTION label crowds the STAGE chip at 390. "Vegetarian dish"
+truncates to "Vegetarian d…" in the narrow EN meal input at 390 (value
+intact, field scrolls). `nextFreeSlot` 1%-off corner. Deputy/vision
+error chip states are code-verified only, not screenshot-triggered.
+The refusal notice renders twice on the create page (StepDescribe +
+EventDetails — pre-existing). A 10-table hall legitimately drops the
+dance floor (middle-column tables cover it). `/tmp` (512 MB tmpfs)
+fills with `seat-test-*` DBs during full suites — use
+`TMPDIR=~/workspace/.push-work/tmp` or clear `/tmp` first.
+
+**Still open, all Shady's:** real-phone camera tests on `/checkin`
+and `/door`; CSV BOM yes/no after his Excel test; door PIN change
+(old PIN 1234 still current and compromised — he changes it in
+Settings and replies "changed" only, never the new PIN);
+door-picker demo-vs-blank.
+
+**Files (9):** `src/app/api/events/route.ts`,
+`src/components/new-event/StepReview.tsx`, `src/lib/i18n.ts`,
+`src/lib/parse-venue.ts`, `tests/copy-rewrite-v223.test.ts`,
+`tests/new-event-split.test.ts`, `tests/parse-venue.test.ts`,
+`tests/route-events-features.test.ts`, `tests/theme-hydration.test.ts`.
