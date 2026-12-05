@@ -14,6 +14,7 @@
  * card take their colours from the venue the host picked — the identity
  * follows the place, it is not fixed.
  */
+import { createHash } from "node:crypto";
 import { getDb, row, rows } from "./db";
 import { newId } from "./tokens";
 import { RETIRED_VENUE_IDS } from "./retired-venues";
@@ -52,7 +53,10 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> &
     id: "metropolitan-ballroom",
     name: "Metropolitan Ballroom",
     city: "Cairo",
-    capacity: 200,
+    // §2c (approved): the label said 200 but the hall draws 120
+    // seats (the round layout: 12 tables of 10) — a host counting
+    // heads for the caterer was promised 80 seats that do not exist.
+    capacity: 120,
     layout: "round",
     hallType: null,
     features: null,
@@ -251,11 +255,30 @@ export async function ensureVenues(): Promise<void> {
       );
     }
   }
-  // Demo venues never carry a photo: if an older database still has the
-  // hardcoded demo photos, clear them. An organizer-provided photo is
-  // only ever set through setVenuePhoto() (upload route).
+  // Demo venues never carry a hardcoded photo: if an older database
+  // still has one, clear it — BUT only a legacy value, never a host
+  // upload. A host upload is stored by setVenuePhoto() (upload route)
+  // as a data URL (`data:image/...;base64,...`); the old hardcoded
+  // demo photos were legacy `/venues/...` file paths / external URLs
+  // / bare strings, never data URLs. The previous blanket
+  // `SET photo = ''` ran on EVERY getVenue() call — including
+  // setVenuePhoto()'s own read-back — so an upload to grand-hall /
+  // metropolitan-ballroom / garden-terrace was wiped in the same
+  // request that stored it (POST answered 201 with {photo:null}).
+  // The narrowed predicate keeps the one-time cleanup intent for a
+  // database restored from a pre-clear backup while making it
+  // impossible for a read to wipe a host's upload. New rows are
+  // seeded with photo '' above, so nothing here can re-seed a photo.
   await db.prepare(
-    `UPDATE venues SET photo = '' WHERE id IN ('grand-hall','metropolitan-ballroom','garden-terrace')`,
+    `UPDATE venues SET photo = '' WHERE id IN ('grand-hall','metropolitan-ballroom','garden-terrace') AND photo NOT LIKE 'data:image/%'`,
+  ).run();
+  // §2c (approved): the Metropolitan row was seeded with capacity
+  // 200 while its round layout draws 120 seats. INSERT OR IGNORE
+  // above never heals a stale row (the v2.6 hall-type lesson), so
+  // refresh the capacity here — built-in rows are never user-edited,
+  // and a custom venue is a different row.
+  await db.prepare(
+    `UPDATE venues SET capacity = 120 WHERE id = 'metropolitan-ballroom' AND is_custom = 0`,
   ).run();
 }
 
@@ -264,6 +287,73 @@ export async function setVenuePhoto(id: string, photo: string | null): Promise<V
   const db = await getDb();
   await db.prepare(`UPDATE venues SET photo = ? WHERE id = ?`).run(photo ?? "", id);
   return getVenue(id);
+}
+
+/**
+ * S-15 (S2): the venue photo as a cacheable URL, not a data URL.
+ *
+ * The photo is STORED as a data URL on the venue row (~270 kB) and
+ * mapVenue used to hand that whole string to every caller — so the
+ * dashboard/invite full payload carried it, and the 3 s poller
+ * re-downloaded it on every version-change reload (~250–280 kB gzip
+ * per reload). The Venue a caller sees now carries the photo route
+ * instead: `/api/venues/<id>/photo?v=<hash>` — a ~60-byte string.
+ * The browser fetches the bytes once (the route answers immutable,
+ * max-age 1 year) and the payload stays ~79 kB raw.
+ *
+ * Cache invalidation is the hash: it is the first 16 hex chars of
+ * the SHA-256 of the stored data URL, so a changed photo is a
+ * different URL and the old one is never re-served stale. A legacy
+ * /venues/ file photo is already a URL and passes through unchanged
+ * (and DELETE's isLocalFilePhoto check still sees it). Storage is
+ * untouched — only the VIEW of the photo changed; getStoredVenuePhoto
+ * below still reads the raw data URL for the route to serve.
+ */
+/** Version hash of a stored photo (first 16 hex of its SHA-256) —
+ * the cache-buster in the photo URL and the ETag of the photo route.
+ * A changed photo is a different hash, so a cached copy can never
+ * be served stale under a new URL. */
+export function photoVersionHash(photo: string): string {
+  return createHash("sha256").update(photo).digest("hex").slice(0, 16);
+}
+
+/**
+ * S-15 (S2) — edge case (Shady's execution bar: no happy path
+ * only): a stored photo that is NOT a servable image must never
+ * reach the UI as a broken image. Uploads are validated (jpeg/png/
+ * webp, 2 MB), so this can only come from a corrupt row — but the
+ * read path is the defence in depth, the same principle as
+ * mapVenue's layout_json validation below: a corrupt stored photo
+ * maps to null and the venue simply shows without a photo (every
+ * consumer already guards `venue.photo &&`). The photo route's
+ * serving gate uses this same pattern.
+ */
+export const SERVABLE_PHOTO_DATA_URL =
+  /^data:(image\/jpeg|image\/png|image\/webp);base64,(.+)$/;
+
+export function venuePhotoUrl(venueId: string, photo: string | null): string | null {
+  if (!photo) return null;
+  if (photo.startsWith("data:")) {
+    if (!SERVABLE_PHOTO_DATA_URL.test(photo)) return null;
+    return `/api/venues/${venueId}/photo?v=${photoVersionHash(photo)}`;
+  }
+  // Legacy /venues/ file photos and absolute URLs pass through —
+  // anything else (a bare garbage string) is not a photo at all.
+  if (photo.startsWith("/") || photo.startsWith("http://") || photo.startsWith("https://")) {
+    return photo;
+  }
+  return null;
+}
+
+/** The photo exactly as stored on the venue row (raw data URL, or a
+ * legacy /venues/ path, or null) — for the photo route, which serves
+ * the bytes. Everything else should use the Venue's photo URL. */
+export async function getStoredVenuePhoto(id: string): Promise<string | null> {
+  const db = await getDb();
+  const found = row<{ photo: string | null }>(
+    await db.prepare(`SELECT photo FROM venues WHERE id = ?`).get(id),
+  );
+  return (found?.photo as string) || null;
 }
 
 /** Map one venues row onto a Venue — layout_json is parsed (and
@@ -304,7 +394,9 @@ function mapVenue(r: Record<string, unknown>): Venue {
     layout: ((r.layout as string) === "cinema" ? "cinema" : "round") as StoredLayoutKind,
     hallType: (r.hall_type as string | null) ?? null,
     features,
-    photo: (r.photo as string) || null,
+    // S-15: a stored data-URL photo is served as the photo-route URL
+    // (see venuePhotoUrl) — the ~270 kB string never rides a payload.
+    photo: venuePhotoUrl(r.id as string, (r.photo as string) || null),
     tagline: r.tagline as string,
     theme: canonicalTheme ?? (JSON.parse(r.theme as string) as VenueTheme),
     layoutJson,

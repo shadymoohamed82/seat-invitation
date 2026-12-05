@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { getVenue, setVenuePhoto } from "@/lib/venues";
+import { getStoredVenuePhoto, getVenue, photoVersionHash, SERVABLE_PHOTO_DATA_URL, setVenuePhoto } from "@/lib/venues";
 import { isLocalFilePhoto, photoDataUrl } from "@/lib/photo-storage";
 import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
@@ -68,6 +68,73 @@ export async function DELETE(
     }
     await setVenuePhoto(id, null);
     return json({ photo: null });
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+/**
+ * S-15 (S2): serve the stored photo as bytes, cacheable forever.
+ *
+ * The Venue a payload carries now holds this route's URL instead of
+ * the ~270 kB data URL (see venuePhotoUrl), so the dashboard/invite
+ * payload no longer re-downloads the photo on every version-change
+ * reload — the browser fetches it once and caches it. The `v`
+ * query param is the photo's version hash: a changed photo is a
+ * different URL, so `immutable, max-age=31536000` can never serve a
+ * stale photo. The ETag is the same hash; a matching If-None-Match
+ * answers 304. No rate limit: this is a public asset (the photo is
+ * shown on guest invitations), and one cached fetch replaces a
+ * 270 kB string on every poller reload.
+ *
+ * This replaces the S-25 bare-405 GET: the route now HAS a GET, so
+ * it leaves the api-405-json list (that test's photo entry is
+ * removed with this change).
+ */
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  try {
+    const venue = await getVenue(id);
+    if (!venue) return errorResponse("Venue not found", 404);
+    const stored = await getStoredVenuePhoto(id);
+    if (!stored) return errorResponse("Venue not found", 404);
+    const etag = `"${photoVersionHash(stored)}"`;
+    const headers = {
+      "Cache-Control": "public, max-age=31536000, immutable",
+      ETag: etag,
+    };
+    if (req.headers.get("if-none-match") === etag) {
+      return new Response(null, { status: 304, headers });
+    }
+    if (stored.startsWith("data:")) {
+      // One gate, shared with venuePhotoUrl (src/lib/venues.ts):
+      // only a servable image data URL is ever served — anything
+      // else (wrong mime, empty payload) is a 404, never a 500 and
+      // never bytes with a lying Content-Type.
+      const match = SERVABLE_PHOTO_DATA_URL.exec(stored);
+      if (!match) return errorResponse("Venue not found", 404);
+      const bytes = Buffer.from(match[2], "base64");
+      return new Response(bytes as unknown as BodyInit, {
+        headers: { ...headers, "Content-Type": match[1] },
+      });
+    }
+    if (isLocalFilePhoto(stored)) {
+      const file = path.join(process.cwd(), "public", stored.replace(/^\//, ""));
+      const bytes = await fs.readFile(file).catch(() => null);
+      if (!bytes) return errorResponse("Venue not found", 404);
+      const type = stored.endsWith(".png")
+        ? "image/png"
+        : stored.endsWith(".webp")
+          ? "image/webp"
+          : "image/jpeg";
+      return new Response(bytes as unknown as BodyInit, {
+        headers: { ...headers, "Content-Type": type },
+      });
+    }
+    return errorResponse("Venue not found", 404);
   } catch (err) {
     return handleError(err);
   }

@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
 import { createEvent, getEvent, isVenueLayoutLocked, listSeats, listTables, updateVenueLayout } from "@/lib/events";
-import { createCustomVenue, getVenue, listVenues, DEFAULT_VENUES } from "@/lib/venues";
+import { createCustomVenue, getVenue, listVenues, photoVersionHash, setVenuePhoto, DEFAULT_VENUES } from "@/lib/venues";
 import { generateLayout } from "@/lib/custom-venue";
 import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
 import { duplicateEvent } from "@/lib/duplicate";
@@ -18,7 +18,7 @@ import { saveGuests } from "@/lib/guests";
 import { confirmBooking, holdSeat } from "@/lib/booking";
 import { POST as createEventRoute } from "@/app/api/events/route";
 import { PATCH as updateLayoutRoute } from "@/app/api/events/[id]/venue-layout/route";
-import { POST as uploadPhotoRoute } from "@/app/api/venues/[id]/photo/route";
+import { GET as photoGet, POST as uploadPhotoRoute } from "@/app/api/venues/[id]/photo/route";
 import { useTempDb } from "./setup";
 
 await useTempDb();
@@ -57,7 +57,10 @@ describe("custom venue service", () => {
     expect(venue.isCustom).toBe(true);
     expect(venue.layoutJson).toEqual(LAYOUT);
     expect(venue.capacity).toBe(120);
-    expect(venue.photo).toBe(photo);
+    // S-15: the Venue carries the photo ROUTE url, not the stored
+    // data URL — the bytes still live on the venue row (proved by
+    // the round-trip test below, which reads them back via GET).
+    expect(venue.photo).toBe(`/api/venues/${venue.id}/photo?v=${photoVersionHash(photo)}`);
     const again = await getVenue(venue.id);
     expect(again?.layoutJson).toEqual(LAYOUT);
     expect((await listVenues()).some((v) => v.id === venue.id && v.isCustom)).toBe(true);
@@ -380,9 +383,41 @@ describe("photo round-trip (database storage, v2.3)", () => {
     const res = await uploadPhotoRoute(req, { params: Promise.resolve({ id: venue.id }) });
     expect(res.status).toBe(201);
     const data = await res.json();
-    expect(data.photo.startsWith("data:image/png;base64,")).toBe(true);
+    // S-15: POST answers the photo ROUTE url (version-hashed); the
+    // stored data URL never rides a payload again. The bytes are
+    // still on the venue row — GET serves them back byte-identical,
+    // with an immutable cache header and the same hash as ETag.
+    expect(data.photo).toBe(`/api/venues/${venue.id}/photo?v=${photoVersionHash(`data:image/png;base64,${Buffer.from(png).toString("base64")}`)}`);
     expect((await getVenue(venue.id))?.photo).toBe(data.photo);
-    // Reading it back from a fresh getVenue proves it survived in the DB.
-    expect((await getVenue(venue.id))?.photo?.startsWith("data:image/png;base64,")).toBe(true);
+    const getReq = new NextRequest(`http://localhost${data.photo as string}`);
+    const getRes = await photoGet(getReq, { params: Promise.resolve({ id: venue.id }) });
+    expect(getRes.status).toBe(200);
+    expect(getRes.headers.get("Content-Type")).toBe("image/png");
+    expect(getRes.headers.get("Cache-Control")).toContain("immutable");
+    expect(new Uint8Array(await getRes.arrayBuffer())).toEqual(png);
+    // A matching If-None-Match answers 304 with no body.
+    const cachedReq = new NextRequest(`http://localhost${data.photo as string}`, {
+      headers: { "If-None-Match": getRes.headers.get("ETag") ?? "" },
+    });
+    const cachedRes = await photoGet(cachedReq, { params: Promise.resolve({ id: venue.id }) });
+    expect(cachedRes.status).toBe(304);
+  });
+
+  it("a corrupt stored photo never reaches the UI: the venue shows without a photo, GET answers 404", async () => {
+    // Uploads are validated, so a corrupt row can only come from a
+    // direct write — the read path is the defence in depth. The
+    // guest sees the invitation + map normally, never a broken
+    // image; the host sees no photo instead of a dead one.
+    const venue = await makeCustomVenue();
+    await setVenuePhoto(venue.id, "data:text/html;base64,PHNjcmlwdD4=");
+    expect((await getVenue(venue.id))?.photo).toBe(null);
+    const badReq = new NextRequest(`http://localhost/api/venues/${venue.id}/photo`);
+    const badRes = await photoGet(badReq, { params: Promise.resolve({ id: venue.id }) });
+    expect(badRes.status).toBe(404);
+    // And a bare garbage string is the same story.
+    await setVenuePhoto(venue.id, "not-a-photo");
+    expect((await getVenue(venue.id))?.photo).toBe(null);
+    const garbageRes = await photoGet(badReq, { params: Promise.resolve({ id: venue.id }) });
+    expect(garbageRes.status).toBe(404);
   });
 });

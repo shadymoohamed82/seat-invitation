@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { listBuiltInVenues } from "@/lib/venues";
 import { layoutTablesForVenue } from "@/lib/events";
-import type { TableWithSeats } from "@/lib/types";
 import NewEventForm from "@/components/NewEventForm";
+import { toTablePreviews, type TablePreview } from "@/components/new-event/tablePreview";
 
 export const dynamic = "force-dynamic";
 
@@ -30,9 +30,15 @@ export default async function NewEventPage() {
   // Each venue gets its OWN layout (round tables vs cinema rows), so
   // the cards show genuinely different maps (v1.2). A custom venue
   // (v2.3) draws its stored generated map.
-  const layouts: Record<string, TableWithSeats[]> = {};
+  //
+  // S-14: table-only previews — the RSC payload used to embed ~800
+  // seat objects (458 kB HTML) the picker never renders (it draws
+  // tables; dots come from index + seat count). Only the table shape
+  // crosses the boundary now; StepShape/StepLook re-expand the FREE
+  // seats client-side (tablePreview.ts), pixel-identical.
+  const layouts: Record<string, TablePreview[]> = {};
   for (const venue of venues) {
-    layouts[venue.id] = layoutTablesForVenue(venue);
+    layouts[venue.id] = toTablePreviews(layoutTablesForVenue(venue));
   }
   return <NewEventForm venues={venues} layouts={layouts} />;
 }

@@ -11,6 +11,7 @@ import { SansDigits } from "@/components/ui";
 import { venueCity, venueName, venueTagline } from "@/lib/i18n";
 import type { TableWithSeats } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
+import { expandTablePreviews } from "./tablePreview";
 
 export default function StepShape({
   form,
@@ -71,7 +72,7 @@ export default function StepShape({
           >
             <div className="p-3" style={{ background: previewTheme(roundDefault.theme).bg }}>
               <SeatMap
-                tables={layouts[roundDefault.id] ?? []}
+                tables={expandTablePreviews(layouts[roundDefault.id] ?? [])}
                 theme={previewTheme(roundDefault.theme)}
                 features={roundDefault.features}
                 compact
@@ -129,7 +130,7 @@ export default function StepShape({
           >
             <div className="p-3" style={{ background: previewTheme(venue.theme).bg }}>
               <SeatMap
-                tables={layouts[venue.id] ?? []}
+                tables={expandTablePreviews(layouts[venue.id] ?? [])}
                 theme={previewTheme(venue.theme)}
                 features={venue.features}
                 compact

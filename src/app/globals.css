@@ -179,6 +179,24 @@ html[dir="rtl"] .font-script {
   text-transform: uppercase;
 }
 
+/* S-5 (NIT-4): at phone widths the letterspaced eyebrow wraps —
+ * "STEP 2B — CHECK THE MAP" needs ~290px at 0.28em but only ~262px
+ * are left beside the theme + language toggles, and the event-name
+ * eyebrows ("MERIDIAN LABS ANNUAL DINNER") wrap the same way.
+ * CSS only, no copy change: tighten the tracking a little and let
+ * the page headers wrap, so the toggles drop below the title block
+ * instead of squeezing the eyebrow. Every page header shares the
+ * `header.flex` pattern, so one rule covers them all; the skeleton
+ * header (a div, not a header) is untouched. */
+@media (max-width: 400px) {
+  .eyebrow {
+    letter-spacing: 0.18em;
+  }
+  header.flex {
+    flex-wrap: wrap;
+  }
+}
+
 /* Letterspaced caps for the hall map (stage / dance floor / entrance
  * labels, zoom chips) — the same treatment as .eyebrow, as named
  * classes so RTL can switch them off (Tailwind tracking utilities

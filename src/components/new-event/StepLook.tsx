@@ -12,6 +12,7 @@ import { SansDigits } from "@/components/ui";
 import { formatSeatCount, formatTableCount, venueCity, venueName, venueTagline } from "@/lib/i18n";
 import type { TableWithSeats } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
+import { expandTablePreviews } from "./tablePreview";
 
 export default function StepLook({
   form,
@@ -78,7 +79,7 @@ export default function StepLook({
           </p>
           <div className="mt-3 overflow-hidden rounded-2xl" style={{ background: previewTheme(selected.theme).bg }}>
             <SeatMap
-              tables={layouts[selected.id] ?? []}
+              tables={expandTablePreviews(layouts[selected.id] ?? [])}
               theme={previewTheme(selected.theme)}
               features={selected.features}
               compact
@@ -156,7 +157,7 @@ export default function StepLook({
               >
                 <div className="p-3" style={{ background: previewTheme(venue.theme).bg }}>
                   <SeatMap
-                    tables={layouts[venue.id] ?? []}
+                    tables={expandTablePreviews(layouts[venue.id] ?? [])}
                     theme={previewTheme(venue.theme)}
                     features={venue.features}
                     compact
