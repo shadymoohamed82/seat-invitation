@@ -19,7 +19,7 @@ import { idSchema } from "@/lib/sanitize";
  */
 const tableSpecSchema = z.object({
   label: z.string().min(1).max(16),
-  kind: z.enum(["round", "long"]),
+  kind: z.enum(["round", "long", "square", "oval"]),
   x: z.number().min(0).max(100),
   y: z.number().min(0).max(100),
   vip: z.boolean(),
@@ -113,4 +113,14 @@ export async function POST(
   } catch (err) {
     return handleError(err);
   }
+}
+
+/**
+ * S-25: a GET here is a wrong-method call, not a missing route.
+ * Next.js answers a missing handler with a bare 405 and an empty
+ * body, which a client parsing JSON reads as a SyntaxError. Answer
+ * the unified { error, code } shape instead.
+ */
+export async function GET() {
+  return errorResponse("Method not allowed", 405, "METHOD_NOT_ALLOWED");
 }

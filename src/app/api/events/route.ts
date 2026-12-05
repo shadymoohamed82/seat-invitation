@@ -12,7 +12,7 @@ import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/l
 
 const tableSpecSchema = z.object({
   label: z.string().min(1).max(16),
-  kind: z.enum(["round", "long"]),
+  kind: z.enum(["round", "long", "square", "oval"]),
   x: z.number().min(0).max(100),
   y: z.number().min(0).max(100),
   vip: z.boolean(),
