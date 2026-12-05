@@ -29,6 +29,10 @@ const event = (date: string): Event => ({
   approvalExpectation: null,
   generalLinkOpens: 0,
   autoApproveClean: false,
+  deadlineDisposition: "decline",
+  // DOOR's required field (full-team round, Phase 2, door mode):
+  // the default — this fixture is a plain event, QR at the door.
+  doorMode: "qr",
   ownerAccountId: null,
 });
 

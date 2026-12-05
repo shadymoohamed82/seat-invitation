@@ -20,8 +20,8 @@ import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { getEvent, listSeats, updateEventSettings } from "@/lib/events";
 import type { SeatView } from "@/lib/types";
-import { saveGuests } from "@/lib/guests";
-import { BookingError, assignSeatToGuest } from "@/lib/booking";
+import { saveGuests, getGuestById } from "@/lib/guests";
+import { BookingError, assignSeatToGuest, confirmBooking, declineInvitation } from "@/lib/booking";
 import { addKeepApart } from "@/lib/keep-apart";
 import { addSeatingRule } from "@/lib/seating-rules";
 import { provisionHostSecret } from "@/lib/host-auth";
@@ -43,6 +43,7 @@ import {
   GET as approvalsGet,
   POST as approvalsPost,
 } from "@/app/api/events/[id]/approvals/route";
+import { PATCH as patchEvent } from "@/app/api/events/[id]/route";
 
 await useTempDb();
 
@@ -359,5 +360,201 @@ describe("control dial UI proof (§c.6)", () => {
       "That table is reserved for another group",
     );
     expect(req1.id).toBeTruthy();
+  });
+});
+
+describe("deadline disposition — auto-approve-clean at the numbers deadline (feature #3)", () => {
+  function patchSettingsReq(eventId: string, secret: string | null, body?: unknown) {
+    const url = `http://localhost/api/events/${eventId}${secret ? `?host=${secret}` : ""}`;
+    return new NextRequest(new URL(url), {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  }
+
+  const eventParams = (id: string) => ({ params: Promise.resolve({ id }) });
+
+  /** Move the numbers deadline into the past, so the sweep fires. */
+  async function freezeNumbers(eventId: string) {
+    await updateEventSettings(eventId, {
+      numbersDeadline: new Date(Date.now() - 60_000).toISOString(),
+    });
+  }
+
+  it("fresh events read decline; PATCH persists the disposition + autoApproveClean (the v2.28 zod-strip fix); bad values 400; no host 403", async () => {
+    const event = await approvalEvent("DispositionRoute");
+    expect((await getEvent(event.id))?.deadlineDisposition).toBe("decline");
+    expect((await getEvent(event.id))?.autoApproveClean).toBe(false);
+    const secret = (await provisionHostSecret(event.id))!;
+    const ok = await patchEvent(
+      await patchSettingsReq(event.id, secret, {
+        deadlineDisposition: "approve-clean",
+        autoApproveClean: true,
+      }),
+      eventParams(event.id),
+    );
+    expect(ok.status).toBe(200);
+    expect((await getEvent(event.id))?.deadlineDisposition).toBe("approve-clean");
+    // v2.28: SettingsForm sent autoApproveClean, but settingsSchema
+    // had no such field, so zod stripped it and the checkbox never
+    // persisted. The route now keeps it.
+    expect((await getEvent(event.id))?.autoApproveClean).toBe(true);
+    const bad = await patchEvent(
+      await patchSettingsReq(event.id, secret, { deadlineDisposition: "sometimes" }),
+      eventParams(event.id),
+    );
+    expect(bad.status).toBe(400);
+    expect((await getEvent(event.id))?.deadlineDisposition).toBe("approve-clean");
+    const nobody = await patchEvent(
+      await patchSettingsReq(event.id, null, { deadlineDisposition: "decline" }),
+      eventParams(event.id),
+    );
+    expect(nobody.status).toBe(403);
+    expect((await getEvent(event.id))?.deadlineDisposition).toBe("approve-clean");
+  });
+
+  it("approve-clean at the deadline: clean approved (and confirmable after the deadline), flagged declined with reasons, host decisions stand, re-run is a no-op", async () => {
+    const event = await approvalEvent("SweepClean");
+    await updateEventSettings(event.id, { deadlineDisposition: "approve-clean" });
+    const [dana, omar, sara, layla, noor, hassan] = await saveGuests(event.id, [
+      { name: "Dana", partySize: 1 },
+      { name: "Omar", partySize: 1 },
+      { name: "Sara", partySize: 1 },
+      { name: "Layla", partySize: 1 },
+      { name: "Noor", partySize: 1 },
+      { name: "Hassan", partySize: 1 },
+    ]);
+    const [[, tableA], [, tableB]] = await seatsByTable(event.id);
+    // Clean: Dana requests table A — nothing about her breaks a rule.
+    const danaReq = await createHoldRequest(dana.id, tableA[0].id);
+    // Hard: Omar requests table A; keep-apart + the host books Sara
+    // at table A afterwards, so Omar's pick is hard-blocked.
+    const omarReq = await createHoldRequest(omar.id, tableA[1].id);
+    await addKeepApart(event.id, omar.id, sara.id);
+    await assignSeatToGuest(event.id, sara.id, tableA[2].id);
+    expect((await flagHoldRequest(event.id, omar.id, tableA[1].id)).hard).toBe(true);
+    // Soft: Layla must sit with Sara (booked at table A) but picked
+    // table B — the pick bends a rule the host stated.
+    await addSeatingRule(event.id, "must_together", layla.id, sara.id);
+    const laylaReq = await createHoldRequest(layla.id, tableB[0].id);
+    expect((await flagHoldRequest(event.id, layla.id, tableB[0].id)).soft).toBe(true);
+    // Host-decided BEFORE the deadline: Noor denied with the host's
+    // reason, Hassan approved with a real hold.
+    const noorReq = await createHoldRequest(noor.id, tableB[1].id);
+    await decideHoldRequest(event.id, noorReq.id, false, "Host said no");
+    const hassanReq = await createHoldRequest(hassan.id, tableB[2].id);
+    await decideHoldRequest(event.id, hassanReq.id, true);
+    await freezeNumbers(event.id);
+    // Only the three still-pending requests are settled.
+    expect(await sweepDeadlineRequests(event.id)).toBe(3);
+    // Clean approved with a real hold — and the guest can still
+    // confirm it after the deadline (confirm has no freeze gate;
+    // the freeze blocks seat/meal CHANGES, not confirming a hold).
+    expect((await getHoldRequest(event.id, danaReq.id))?.status).toBe("approved");
+    expect((await listSeats(event.id)).find((s) => s.id === tableA[0].id)?.status).toBe("HELD");
+    await confirmBooking(dana.id, "Vegetarian dish", null);
+    expect((await getGuestById(dana.id))?.status).toBe("CONFIRMED");
+    // Flagged declined with reasons, holding nothing.
+    const omarDecided = await getHoldRequest(event.id, omarReq.id);
+    expect(omarDecided?.status).toBe("denied");
+    expect(omarDecided?.reason).toMatch(/apart/i);
+    const laylaDecided = await getHoldRequest(event.id, laylaReq.id);
+    expect(laylaDecided?.status).toBe("denied");
+    expect(laylaDecided?.reason).toBeTruthy();
+    // The host's earlier decisions stand, exactly as decided.
+    const noorDecided = await getHoldRequest(event.id, noorReq.id);
+    expect(noorDecided?.status).toBe("denied");
+    expect(noorDecided?.reason).toBe("Host said no");
+    expect((await getHoldRequest(event.id, hassanReq.id))?.status).toBe("approved");
+    expect((await listSeats(event.id)).find((s) => s.id === tableB[2].id)?.status).toBe("HELD");
+    expect((await listSeats(event.id)).find((s) => s.id === tableB[2].id)?.heldByGuestId).toBe(hassan.id);
+    expect(await listHoldRequests(event.id, "pending")).toHaveLength(0);
+    expect(await sweepDeadlineRequests(event.id)).toBe(0);
+  });
+
+  it("default disposition still declines every pending request at the deadline", async () => {
+    const event = await approvalEvent("SweepDecline");
+    expect((await getEvent(event.id))?.deadlineDisposition).toBe("decline");
+    const [dana, omar] = await saveGuests(event.id, [
+      { name: "Dana", partySize: 1 },
+      { name: "Omar", partySize: 1 },
+    ]);
+    const seats = await listSeats(event.id);
+    const reqA = await createHoldRequest(dana.id, seats[0].id);
+    const reqB = await createHoldRequest(omar.id, seats[1].id);
+    await freezeNumbers(event.id);
+    expect(await sweepDeadlineRequests(event.id)).toBe(2);
+    for (const req of [reqA, reqB]) {
+      const decided = await getHoldRequest(event.id, req.id);
+      expect(decided?.status).toBe("denied");
+      expect(decided?.reason).toBe("numbers deadline passed");
+    }
+    expect(await sweepDeadlineRequests(event.id)).toBe(0);
+  });
+
+  it("a guest who declines after asking is never auto-approved", async () => {
+    const event = await approvalEvent("SweepDeclined");
+    await updateEventSettings(event.id, { deadlineDisposition: "approve-clean" });
+    const [dana] = await saveGuests(event.id, [{ name: "Dana", partySize: 1 }]);
+    const seat = (await listSeats(event.id))[0];
+    const req = await createHoldRequest(dana.id, seat.id);
+    await declineInvitation(dana.id);
+    expect((await getGuestById(dana.id))?.status).toBe("DECLINED");
+    await freezeNumbers(event.id);
+    expect(await sweepDeadlineRequests(event.id)).toBe(1);
+    const decided = await getHoldRequest(event.id, req.id);
+    expect(decided?.status).toBe("denied");
+    expect(decided?.reason).toMatch(/declined/i);
+    expect((await listSeats(event.id)).find((s) => s.id === seat.id)?.status).toBe("FREE");
+  });
+
+  it("a seat taken meanwhile is declined with a reason and never blocks the next request", async () => {
+    const event = await approvalEvent("SweepTaken");
+    await updateEventSettings(event.id, { deadlineDisposition: "approve-clean" });
+    const [dana, omar, sara] = await saveGuests(event.id, [
+      { name: "Dana", partySize: 1 },
+      { name: "Omar", partySize: 1 },
+      { name: "Sara", partySize: 1 },
+    ]);
+    const [[, tableA], [, tableB]] = await seatsByTable(event.id);
+    const danaReq = await createHoldRequest(dana.id, tableA[0].id);
+    const omarReq = await createHoldRequest(omar.id, tableB[0].id);
+    // The host seats Sara at Dana's requested seat after the request.
+    await assignSeatToGuest(event.id, sara.id, tableA[0].id);
+    await freezeNumbers(event.id);
+    expect(await sweepDeadlineRequests(event.id)).toBe(2);
+    const danaDecided = await getHoldRequest(event.id, danaReq.id);
+    expect(danaDecided?.status).toBe("denied");
+    expect(danaDecided?.reason).toBeTruthy();
+    expect((await getHoldRequest(event.id, omarReq.id))?.status).toBe("approved");
+    expect((await listSeats(event.id)).find((s) => s.id === tableB[0].id)?.status).toBe("HELD");
+  });
+
+  it("a rule added after the request still blocks it at sweep time", async () => {
+    const event = await approvalEvent("SweepLateRule");
+    await updateEventSettings(event.id, { deadlineDisposition: "approve-clean" });
+    const [dana, sara] = await saveGuests(event.id, [
+      { name: "Dana", partySize: 1 },
+      { name: "Sara", partySize: 1 },
+    ]);
+    const [[, tableA], [, tableB]] = await seatsByTable(event.id);
+    const req = await createHoldRequest(dana.id, tableB[0].id);
+    expect((await flagHoldRequest(event.id, dana.id, tableB[0].id)).soft).toBe(false);
+    await assignSeatToGuest(event.id, sara.id, tableA[0].id);
+    await addSeatingRule(event.id, "must_together", dana.id, sara.id);
+    expect((await flagHoldRequest(event.id, dana.id, tableB[0].id)).soft).toBe(true);
+    await freezeNumbers(event.id);
+    expect(await sweepDeadlineRequests(event.id)).toBe(1);
+    expect((await getHoldRequest(event.id, req.id))?.status).toBe("denied");
+  });
+
+  it("no numbers deadline, no sweep — even with approve-clean on", async () => {
+    const event = await approvalEvent("SweepNoDeadline");
+    await updateEventSettings(event.id, { deadlineDisposition: "approve-clean" });
+    const [dana] = await saveGuests(event.id, [{ name: "Dana", partySize: 1 }]);
+    const req = await createHoldRequest(dana.id, (await listSeats(event.id))[0].id);
+    expect(await sweepDeadlineRequests(event.id)).toBe(0);
+    expect((await getHoldRequest(event.id, req.id))?.status).toBe("pending");
   });
 });

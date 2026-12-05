@@ -1,0 +1,33 @@
+-- 014-deadline-disposition.sql — what the numbers deadline does to
+-- still-waiting seat requests (full-team round, Phase 2, feature #3).
+--
+-- STATUS BEFORE: the deadline sweep (src/lib/hold-requests.ts
+-- sweepDeadlineRequests) only ever declined — every still-pending
+-- request was auto-declined with "numbers deadline passed", even a
+-- clean pick the guest made in good faith and the host simply had
+-- not reviewed. The two halves existed separately (the
+-- auto-approve-clean setting for picks as they arrive, and the
+-- decline-only sweep); the combination did not.
+--
+-- FIX: one host-set disposition on the event, read by the sweep at
+-- deadline time:
+--   'decline'       — today's behaviour, the default. Every pending
+--                     request is declined, its seat released.
+--   'approve-clean' — a pending request whose pick breaks no rule
+--                     (no hard AND no soft flag, re-checked AT SWEEP
+--                     TIME against the rules as they stand then) is
+--                     approved with a real hold; a flagged one is
+--                     still declined, with the flag reason. A guest
+--                     who declined, or whose seat was taken meanwhile,
+--                     is never approved: the approve path is the same
+--                     decideHoldRequest the host uses, so a failed
+--                     hold marks the request denied with the reason
+--                     and the sweep moves on.
+--
+-- ADDITIVE ONLY: one new TEXT column, default 'decline', no existing
+-- row changes meaning — every event created before this migration
+-- reads as 'decline' (mapEvent normalises any other value to
+-- 'decline', so a hand-edited value can never flip the behaviour).
+-- Same statement on both stores (SQLite + Postgres 16); ALTER TABLE
+-- ADD COLUMN is the same pattern as migration 001 / 007.
+ALTER TABLE events ADD COLUMN deadline_disposition TEXT NOT NULL DEFAULT 'decline';

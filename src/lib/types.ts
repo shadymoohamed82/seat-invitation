@@ -269,6 +269,17 @@ export interface Event {
    */
   autoApproveClean: boolean;
   /**
+   * Full-team round, Phase 2, feature #3 — what the numbers
+   * deadline does to seat requests still waiting when it passes.
+   * "decline" (default, today's behaviour): every pending request
+   * is declined and its seat released. "approve-clean": a pending
+   * request whose pick breaks no rule at sweep time is approved
+   * with a real hold; a flagged one is still declined with the
+   * reason. Only matters in approval mode — instant picks never
+   * wait. Stored as events.deadline_disposition (migration 014).
+   */
+  deadlineDisposition: "decline" | "approve-clean";
+  /**
    * v2.11 (Phase 3 — host accounts): the account that owns this
    * event, or null. NULL means "secret-link owned", never "public":
    * legacy events stay NULL until a host claims them into an account,

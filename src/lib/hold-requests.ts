@@ -286,21 +286,71 @@ export async function requestsVersion(eventId: string): Promise<string> {
 }
 
 /**
- * Queue hygiene (§c.2): when the numbers deadline has passed,
- * still-pending requests are auto-declined with the reason "numbers
- * deadline passed" — the kitchen needs final numbers, and no request
- * waits forever. Returns how many were swept. The host-set
- * alternative (auto-approve-clean at the deadline) is NOT in this
- * wave — recorded as a follow-up.
+ * Queue hygiene (§c.2) + full-team round, Phase 2, feature #3:
+ * when the numbers deadline has passed, still-pending requests are
+ * decided by the event's deadline disposition — never left waiting.
+ *
+ * - "decline" (default, today's behaviour): every pending request
+ *   is auto-declined with the reason "numbers deadline passed" —
+ *   the kitchen needs final numbers, and no request waits forever.
+ * - "approve-clean": the pick is re-checked AT SWEEP TIME against
+ *   the rules as they stand now (a rule added after the request
+ *   still blocks it — the "clean" check never trusts request time).
+ *   A pick that breaks no hard and no soft rule is approved with
+ *   the real hold (the same decideHoldRequest the host uses, so a
+ *   seat taken meanwhile, or a guest who declined meanwhile, ends
+ *   denied with the reason instead of approved); a flagged pick is
+ *   declined with the flag reason.
+ *
+ * Idempotent: only status='pending' rows are ever touched, so a
+ * second run finds nothing and returns 0 — and a request the host
+ * decided a moment before the sweep is left exactly as the host
+ * decided it. One failed approval never blocks the other requests.
+ * Returns how many pending requests this run settled.
  */
 export async function sweepDeadlineRequests(eventId: string): Promise<number> {
   const event = await getEvent(eventId);
   if (!event || !isNumbersFrozen(event)) return 0;
   const pending = await listHoldRequests(eventId, "pending");
+  let swept = 0;
   for (const req of pending) {
-    await decideHoldRequest(eventId, req.id, false, "numbers deadline passed");
+    let settled = false;
+    try {
+      if (event.deadlineDisposition === "approve-clean") {
+        // A guest who declined after asking must never be approved
+        // — their pick is declined, not held. (decideHoldRequest's
+        // approve path would refuse them too, via holdSeat's
+        // DECLINED guard; this names the outcome instead of
+        // spending a hold attempt on it.)
+        const guest = await getGuestById(req.guestId);
+        if (guest?.status === "DECLINED") {
+          await decideHoldRequest(eventId, req.id, false, "Guest declined the invitation");
+        } else {
+          const flags = await flagHoldRequest(eventId, req.guestId, req.seatId);
+          if (!flags.hard && !flags.soft) {
+            await decideHoldRequest(eventId, req.id, true);
+          } else {
+            await decideHoldRequest(eventId, req.id, false, flags.reasons[0] ?? "numbers deadline passed");
+          }
+        }
+      } else {
+        await decideHoldRequest(eventId, req.id, false, "numbers deadline passed");
+      }
+      settled = true;
+    } catch {
+      // decideHoldRequest throws only after the request is decided
+      // — either the host decided it between the list above and
+      // this decide (the host's decision stands), or the approve
+      // attempt's hold failed and the request was already marked
+      // denied with the reason. Re-read once: settled means no
+      // longer pending. A still-pending row (decideHoldRequest
+      // never throws before deciding) is not counted, so a re-run
+      // retries it instead of claiming it.
+      settled = (await getHoldRequest(eventId, req.id))?.status !== "pending";
+    }
+    if (settled) swept++;
   }
-  return pending.length;
+  return swept;
 }
 
 /**

@@ -310,7 +310,11 @@ export const BASELINE_TABLE_COLUMNS: Record<string, string[]> = {
  * fails the check (an unknown schema is not a v2.8 database).
  */
 export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
-  events: ["owner_account_id"],
+  events: [
+    "owner_account_id",
+    // 014 adds deadline_disposition ('decline' | 'approve-clean').
+    "deadline_disposition",
+  ],
   guests: ["is_vip"],
   // 010 adds bookings.event_id (nullable, backfilled from the seat).
   bookings: ["event_id"],

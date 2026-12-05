@@ -4,6 +4,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { getEvent } from "@/lib/events";
 import { getVenue, listBuiltInVenues } from "@/lib/venues";
 import SettingsForm from "@/components/SettingsForm";
+import DeadlineDispositionForm from "@/components/DeadlineDispositionForm";
 
 export const dynamic = "force-dynamic";
 
@@ -44,5 +45,26 @@ export default async function SettingsPage({
     const own = await getVenue(event.venueId);
     if (own && !venues.some((v) => v.id === own.id)) venues.push(own);
   }
-  return <SettingsForm eventId={id} venues={venues} />;
+  return (
+    <>
+      <SettingsForm eventId={id} venues={venues} />
+      {/* Full-team round, Phase 2, feature #3 — the deadline
+          disposition lives here, under the dial in SettingsForm
+          (which another worker owns, so this is a sibling section,
+          not an edit to it). Rendered only once the event loads. */}
+      {event && (
+        <div className="mx-auto max-w-3xl px-4">
+          <DeadlineDispositionForm
+            eventId={id}
+            initialValue={event.deadlineDisposition ?? "decline"}
+            baseTheme={
+              event.themeOverride ??
+              venues.find((v) => v.id === event.venueId)?.theme ??
+              venues[0].theme
+            }
+          />
+        </div>
+      )}
+    </>
+  );
 }

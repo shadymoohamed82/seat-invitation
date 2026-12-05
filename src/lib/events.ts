@@ -761,6 +761,13 @@ export async function updateEventSettings(
     approvalExpectation?: string | null;
     /** v2.8 Wave 2 (control dial): auto-approve clean picks. */
     autoApproveClean?: boolean;
+    /**
+     * Full-team round, Phase 2, feature #3: what the numbers
+     * deadline does to still-waiting seat requests — "decline"
+     * (default) or "approve-clean". Any other value is refused
+     * here, never stored.
+     */
+    deadlineDisposition?: "decline" | "approve-clean";
   },
   actor: AuditEntry["actor"] = "host",
 ): Promise<Event> {
@@ -835,6 +842,13 @@ export async function updateEventSettings(
   if (patch.autoApproveClean !== undefined) {
     sets.push("auto_approve_clean = ?");
     values.push(patch.autoApproveClean ? 1 : 0);
+  }
+  if (patch.deadlineDisposition !== undefined) {
+    if (patch.deadlineDisposition !== "decline" && patch.deadlineDisposition !== "approve-clean") {
+      throw new Error("deadlineDisposition must be decline or approve-clean.");
+    }
+    sets.push("deadline_disposition = ?");
+    values.push(patch.deadlineDisposition);
   }
   if (sets.length > 0) {
     await db.prepare(`UPDATE events SET ${sets.join(", ")} WHERE id = ?`).run(
@@ -1404,6 +1418,16 @@ export function mapEvent(r: Record<string, unknown>): Event {
     approvalExpectation: (r.approval_expectation as string | null) ?? null,
     generalLinkOpens: (r.general_link_opens as number | null) ?? 0,
     autoApproveClean: (r.auto_approve_clean as number | null) === 1,
+    // Full-team round, Phase 2, feature #3 (migration 014): what
+    // the numbers deadline does to still-waiting requests.
+    // Normalised — only 'approve-clean' opts in; anything else
+    // (including a hand-edited value) reads as 'decline', the safe
+    // default. A database migrated with only 000 has no such
+    // column — SELECT * simply omits it, so null reads 'decline'.
+    deadlineDisposition:
+      (r.deadline_disposition as string | null) === "approve-clean"
+        ? "approve-clean"
+        : "decline",
     // v2.11: the column arrives with migration 001; a database
     // migrated with only 000 (migration tests) has no such column —
     // SELECT * simply omits it, so null is the honest read there.

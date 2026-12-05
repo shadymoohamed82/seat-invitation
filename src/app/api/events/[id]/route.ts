@@ -59,6 +59,15 @@ const settingsSchema = z.object({
   pickMode: z.enum(["instant", "approval"]).optional(),
   // v2.7 (door tool): what the host tells a waiting guest to expect.
   approvalExpectation: z.string().max(200).nullable().optional(),
+  // v2.8 Wave 2 (control dial): approve clean picks automatically
+  // as they arrive. NOTE — this field was missing from this schema
+  // in v2.28: SettingsForm sent it, zod stripped it as unknown,
+  // and the checkbox silently never persisted. It belongs here.
+  autoApproveClean: z.boolean().optional(),
+  // Full-team round, Phase 2, feature #3: what the numbers deadline
+  // does to still-waiting seat requests — "decline" (default) or
+  // "approve-clean". Anything else is a 400, never stored.
+  deadlineDisposition: z.enum(["decline", "approve-clean"]).optional(),
   // v2.5 (A9): the host's explicit "yes, delete it anyway" for a meal
   // option guests already chose.
   confirmMealRemoval: z.boolean().optional(),
