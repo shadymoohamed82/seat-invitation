@@ -171,6 +171,16 @@ const en = {
   stage: "Stage",
   danceFloor: "Dance floor",
   entrance: "Entrance",
+  // Hall feature labels — the dashed zones on the seat map (Gala
+  // auction, Cabaret screen + performance floor, Garden trees +
+  // paths + covered area). The map uppercases them with CSS, so the
+  // values stay plain words. See featureLabel() below.
+  featureAuction: "Auction",
+  featureScreen: "Screen",
+  featurePerformanceFloor: "Performance floor",
+  featureTrees: "Trees",
+  featurePath: "Path",
+  featureCoveredArea: "Covered area",
   declinedTitle: "We'll miss you",
   declinedBody: "Thanks for letting us know. Your seat has been released.",
   undoDecline: "Actually, I'll come",
@@ -351,7 +361,6 @@ const en = {
   mealDeleteWarning:
     "This meal is chosen by {seats} {seatWord}. Deleting it removes those guests from the meal count.",
   mealDeleteConfirm: "Delete anyway",
-  themeLineCinema: "Dark cinema rows under a big screen — a film-night feel",
   // v2.8 Wave 2 (§e.2): three short lines — greet by name first,
   // event + date in one line, link last. The host edits it in
   // WhatsApp before sending; nothing is sent automatically.
@@ -556,8 +565,6 @@ const en = {
   themeLineGrand: "Warm ivory and wood — the classic dinner look",
   themeLineBlackGold: "Black and gold — the gala look",
   themeLineGarden: "Fresh green — the outdoor evening look",
-  themeCinemaFixed:
-    "Cinema rows keep their dark theme — one look, made for the screen.",
   // Seat map, explained in one line (v1.3): what gold and burgundy mean.
   mapHint: "Tap a gold seat to hold it — gold is free, burgundy is taken.",
   // The create button stays disabled until the event has a name and a
@@ -657,7 +664,6 @@ const en = {
   couldNotRead: "We couldn't read that — fill in the numbers below",
   looksRight: "This looks right — continue",
   adjustMap: "Adjust the map",
-  rowsSuggestion: "Rows of chairs — use the Cinema rows shape",
   stageFixed: "The stage stays at the far end in this version.",
   guestCountNote: "You mentioned {count} {guestWord} — this map has {seats} {seatWord}.",
   capacitySeats: "{seats} seats",
@@ -882,11 +888,6 @@ const en = {
   tryAgain: "Try again",
   visionUnavailable: "Photo reading is unavailable right now — describe the hall instead.",
   visionNoKey: "Photo reading needs a Google AI key — create one free from Google and add it to the deployment. Until then, describe the hall instead.",
-  hallGala: "Charity Gala",
-  hallCabaret: "Cabaret",
-  hallTheatre: "Theatre",
-  hallGarden: "Garden",
-  hallBanquet: "Banquet",
   numbersDeadline: "Venue-numbers deadline",
   numbersDeadlineWhy: "After this date and time, meal options and guest seat and meal changes freeze — the kitchen gets its final numbers.",
   // v2.6 UI (final review round) — handover, deputy, recovery.
@@ -1014,7 +1015,6 @@ const en = {
     "One general link — only when the list spreads inside the company. You approve every guest.",
   hostAssignedNote:
     "Banquet default: the host assigns seats — guests do not pick their own.",
-  theatreLinkNote: "Theatre default: a general link, approved by you.",
   // v2.6 UI — vision.
   visionTitle: "Or let the photo draw the hall",
   visionHint:
@@ -1229,6 +1229,16 @@ const ar: Dict = {
   stage: "المسرح",
   danceFloor: "حلبة الرقص",
   entrance: "المدخل",
+  // أسماء مميزات القاعة — المناطق المتقطعة على خريطة المقاعد
+  // (مزاد الجالا، شاشة وساحة عرض الكاباريه، أشجار وممرات ومنطقة
+  // مغطاة في الحديقة). الخريطة بتحوّلها لحروف كبيرة بـ CSS، فالقيم
+  // بتفضل كلمات عادية. شوف featureLabel() تحت.
+  featureAuction: "مزاد",
+  featureScreen: "شاشة",
+  featurePerformanceFloor: "ساحة العرض",
+  featureTrees: "أشجار",
+  featurePath: "ممر",
+  featureCoveredArea: "منطقة مغطاة",
   declinedTitle: "سنفتقدك",
   declinedBody: "شكراً إنك قلت لنا. مقعدك اتحرر.",
   undoDecline: "في الحقيقة، أنا جاي",
@@ -1405,7 +1415,6 @@ const ar: Dict = {
   mealDeleteWarning:
     "الوجبة دي مختارة من {seats} {seatWord}. حذفها هيشيل الضيوف دول من عدّ الوجبات.",
   mealDeleteConfirm: "احذف على أي حال",
-  themeLineCinema: "صفوف سينما داكنة تحت شاشة كبيرة — أجواء ليلة سينمائية",
   inviteMessage:
     "{name}، أنت مدعو!\n{event} — {date} في {time}\nاختار مقعدك من هنا: {link}",
   reminderMessage:
@@ -1588,7 +1597,6 @@ const ar: Dict = {
   themeLineGrand: "عاجي دافئ وخشب — الشكل الكلاسيكي للعشاء",
   themeLineBlackGold: "أسود وذهبي — شكل الحفل الرسمي",
   themeLineGarden: "أخضر منعش — شكل الأمسية الخارجية",
-  themeCinemaFixed: "صفوف السينما تحتفظ بسمتها الداكنة — شكل واحد صُمم للشاشة.",
   mapHint: "اضغط على مقعد ذهبي لحجزه — الذهبي متاح، والعنابي محجوز.",
   createNeedsDetails: "سمّي الفعالية واختار التاريخ عشان تكمّل.",
   allReplied: "الكل ردّ — مفيش حاجة تتابعها.",
@@ -1676,7 +1684,6 @@ const ar: Dict = {
   couldNotRead: "مقدرناش نفهم الوصف — املى الأرقام دي",
   looksRight: "الخريطة مظبوطة — كمّل",
   adjustMap: "ظبّط الخريطة",
-  rowsSuggestion: "صفوف كراسي — استخدم شكل صفوف السينما",
   stageFixed: "المسرح هيفضل في الآخر في النسخة دي.",
   guestCountNote: "عدد الضيوف اللي قلته {count} — والخريطة دي فيها {seats} مقعد.",
   capacitySeats: "{seats} مقعد",
@@ -1894,11 +1901,6 @@ const ar: Dict = {
   tryAgain: "حاول تاني",
   visionUnavailable: "قراءة الصورة مش متاحة دلوقتي — اوصف القاعة بدل كده.",
   visionNoKey: "قراءة الصورة محتاجة مفتاح من جوجل — اعمله مجاناً من موقع جوجل وحطّه على النشر. لحد ما يتحط، اوصف القاعة بدل كده.",
-  hallGala: "حفل خيري",
-  hallCabaret: "كباريه",
-  hallTheatre: "مسرح",
-  hallGarden: "حديقة",
-  hallBanquet: "وليمة",
   numbersDeadline: "موعد أعداد المكان",
   numbersDeadlineWhy: "بعد التاريخ والوقت ده، خيارات الوجبات وتغييرات مقاعد ووجبات الضيوف بتتجمد — والمطبخ بياخد الأعداد النهائية.",
   // v2.6 UI (final review round) — handover, deputy, recovery.
@@ -2026,7 +2028,6 @@ const ar: Dict = {
     "رابط عام واحد — بس لما القائمة تنتشر جوه الشركة. بتوافق على كل ضيف بنفسك.",
   hostAssignedNote:
     "الافتراضي للوليمة: المضيف هو اللي بيوزّع المقاعد — الضيوف مش بيختاروا بنفسهم.",
-  theatreLinkNote: "الافتراضي للمسرح: رابط عام، بتوافق عليه بنفسك.",
   // v2.6 UI — vision.
   visionTitle: "أو خلّي الصورة ترسم القاعة",
   visionHint:
@@ -2155,14 +2156,6 @@ export const VENUE_I18N: Record<
       ar: "كباريه — كل طاولة بتواجه المسرح",
     },
   },
-  "theatre-hall": {
-    name: { en: "Theatre Hall", ar: "قاعة المسرح" },
-    city: { en: "Cairo", ar: "القاهرة" },
-    tagline: {
-      en: "Theatre — straight rows facing stage and screen",
-      ar: "مسرح — صفوف مستقيمة بتواجه المسرح والشاشة",
-    },
-  },
   "garden-hall": {
     name: { en: "Garden Hall", ar: "قاعة الحديقة" },
     city: { en: "Cairo", ar: "القاهرة" },
@@ -2183,8 +2176,8 @@ export const VENUE_I18N: Record<
     name: { en: "The Summit Hall", ar: "قاعة القمة" },
     city: { en: "Cairo", ar: "القاهرة" },
     tagline: {
-      en: "Cinema rows · Main screen · Keynotes",
-      ar: "صفوف سينما · شاشة رئيسية · مؤتمرات",
+      en: "Straight rows · Main screen · Keynotes",
+      ar: "صفوف مستقيمة · شاشة رئيسية · مؤتمرات",
     },
   },
 };
@@ -2410,6 +2403,42 @@ export function guestStatusLabel(status: string, dict: Dict): string {
 }
 
 /**
+ * Hall feature label in the current language (v2.23).
+ *
+ * The seat map stores features as English geometry labels
+ * ("AUCTION", "PERFORMANCE FLOOR") — the map must never render the
+ * raw label in the Arabic UI. The three built-in labels reuse the
+ * existing stage / dance-floor / entrance keys; the six extra zones
+ * have their own feature* keys. An unknown label passes through
+ * unchanged (an older or custom feature the dictionary does not know
+ * yet renders as-is rather than vanishing).
+ */
+export function featureLabel(label: string, dict: Dict): string {
+  switch (label) {
+    case "STAGE":
+      return dict.stage;
+    case "DANCE FLOOR":
+      return dict.danceFloor;
+    case "ENTRANCE":
+      return dict.entrance;
+    case "AUCTION":
+      return dict.featureAuction;
+    case "SCREEN":
+      return dict.featureScreen;
+    case "PERFORMANCE FLOOR":
+      return dict.featurePerformanceFloor;
+    case "TREES":
+      return dict.featureTrees;
+    case "PATH":
+      return dict.featurePath;
+    case "COVERED AREA":
+      return dict.featureCoveredArea;
+    default:
+      return label;
+  }
+}
+
+/**
  * Messages produced in English OUTSIDE the dictionary, translated at
  * render time (v1.3.1).
  *
@@ -2472,6 +2501,18 @@ function translateKnown(text: string, dict: Dict): string | null {
       return dict.venueDescTooLong;
     case "No dance floor fits with this many tables.":
       return dict.noDanceFloorNote;
+    // v2.24 (F34): the draw-failure notice itself — the title, the
+    // generic why and the action. drawHall stores these in English
+    // and the render sites translate them (see translateKnownMessage
+    // + StepReview / EventDetails / StepDescribe), so switching
+    // language after a failed draw re-translates the notice instead
+    // of leaving the English strings on screen.
+    case "We couldn't draw that hall":
+      return dict.customDrawFailed;
+    case "Check the numbers — the hall may be too big for this version, or the long tables may not fit beside the round ones.":
+      return dict.customDrawFailedWhy;
+    case "Change the numbers below and draw again.":
+      return dict.customDrawFailedNext;
     // v2.5 (A1): the hall generator's refusal reasons.
     case "Round tables hold 6 to 12 seats.":
       return dict.hallRoundSeats;
@@ -2543,6 +2584,13 @@ function dictIsArabic(dict: Dict): boolean {
 }
 
 export function translateKnownMessage(text: string, dict: Dict): string {
+  // v2.24 (F34): a string that is ALREADY a value in the current
+  // dictionary is in-language — pass it through unchanged. The
+  // render sites now translate stored errors at render time, and
+  // most stored errors were translated when they were set; without
+  // this guard an Arabic reason would fall through to the generic
+  // message below (it matches no English pattern).
+  if (Object.values(dict).includes(text)) return text;
   const translated = translateKnown(text, dict);
   if (translated !== null) return translated;
   // v2.5 (B): the parser joins several warnings into one string

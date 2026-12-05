@@ -223,8 +223,8 @@ export async function createAccount(
   password: string,
 ): Promise<{ account: HostAccount; resetCode: string }> {
   const clean = normalizeEmail(email);
-  if (!clean || password.length < 8) {
-    throw new Error("An email and a password of at least 8 characters are needed.");
+  if (!clean || password.length < 12) {
+    throw new Error("An email and a password of at least 12 characters are needed.");
   }
   if (await getAccountByEmail(clean)) {
     throw new Error("An account with this email already exists — sign in instead.");
@@ -288,7 +288,7 @@ export async function resetPasswordWithCode(
   code: string,
   newPassword: string,
 ): Promise<boolean> {
-  if (newPassword.length < 8) return false;
+  if (newPassword.length < 12) return false;
   const found = await getAccountByEmail(email);
   if (!found || !verifyResetCode(code, found.resetCodeHash)) return false;
   const passwordHash = await hashPassword(newPassword);

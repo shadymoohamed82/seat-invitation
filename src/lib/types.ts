@@ -3,7 +3,7 @@
  * repository functions in db.ts / services map SQLite rows onto them.
  */
 
-import type { LayoutKind } from "./layout";
+import type { StoredLayoutKind } from "./layout";
 
 export type LinkMode = "private" | "general";
 export type SeatStatus = "FREE" | "HELD" | "BOOKED";
@@ -156,10 +156,12 @@ export interface Venue {
   capacity: number;
   /** Which hall shape this venue uses — the venue changes the SHAPE,
    * not just the theme (v1.2): "round" is round tables around a dance
-   * floor, "cinema" is curved rows facing a stage and main screen. */
-  layout: LayoutKind;
+   * floor. "cinema" (curved rows facing a stage and main screen) is
+   * a STORED value only, for venues created before the shape was
+   * retired (v2.23) — never offered, never created. */
+  layout: StoredLayoutKind;
   /**
-   * v2.6 (P0-5): the hall TYPE — "gala" | "cabaret" | "theatre" |
+   * v2.6 (P0-5): the hall TYPE — "gala" | "cabaret" |
    * "garden" | "banquet" — or null for the two original shapes. The
    * type is a shape + feature set + segment story, not a colour; the
    * picker pre-fills segment-correct defaults from it.
@@ -184,8 +186,9 @@ export interface Venue {
   theme: VenueTheme;
   /**
    * Custom venues (v2.3): the generated twin map, stored as JSON.
-   * NULL for the four built-in venues, whose layout comes from
-   * LAYOUTS[venue.layout]. When present, createEvent uses this layout
+   * NULL for the built-in venues, whose layout comes from
+   * LAYOUTS[venue.layout] (round) or LEGACY_CINEMA_LAYOUT (a stored
+   * "cinema" venue). When present, createEvent uses this layout
    * instead of the built-in one — everything downstream consumes
    * tables, not layouts, so booking, check-in and SeatMap work
    * unchanged.

@@ -7,9 +7,10 @@
  * plan (stage at the top, dance floor in the centre, entrance at the
  * bottom). Round tables show their seats as dots around the circle;
  * LONG tables stand VERTICALLY on the far sides, seats running down
- * both long sides — exactly like the approved hall-twin image. A cinema
+ * both long sides — exactly like the approved hall-twin image. A row
  * hall instead shows curved ROWS A–H facing the stage and main screen,
- * with a centre aisle and VIP rows at the front (v1.2).
+ * with a centre aisle and VIP rows at the front (v1.2, retired from
+ * the options in v2.23 — existing row halls still render).
  *
  * GEOMETRY (v1.1 — the map-overlap fix): sizes and positions come from
  * src/lib/layout.ts, the single source of truth, and are checked by
@@ -36,9 +37,9 @@ import { useLang } from "./LanguageProvider";
 import Hall3DView from "./hall3d/Hall3DView";
 import { findMyTableLabel, zoomTransform2D } from "./hall3d/geometry";
 import {
-  CINEMA_AISLE_X0_PCT,
-  CINEMA_AISLE_X1_PCT,
-  CINEMA_ROW_BOX_H_PCT,
+  ROW_AISLE_X0_PCT,
+  ROW_AISLE_X1_PCT,
+  ROW_BOX_H_PCT,
   DANCE_FLOOR,
   ENTRANCE,
   LONG_TABLE_H_PCT,
@@ -48,7 +49,7 @@ import {
   ROUND_TABLE_W_PCT,
   SEAT_ORBIT,
   STAGE,
-  cinemaSeatMapPos,
+  rowSeatMapPos,
   longSeatDotPx,
   longSeatHitPx,
   longTableRenderSize,
@@ -56,8 +57,10 @@ import {
   rowSeatHitPx,
   seatDotPx,
   seatHitPx,
+  type HallFeature,
 } from "@/lib/layout";
 import { contrastRatio, mixHex } from "@/lib/types";
+import { featureLabel } from "@/lib/i18n";
 import { tableOverlapsDanceFloor } from "@/lib/custom-venue";
 import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 
@@ -98,6 +101,17 @@ export interface SeatMapProps {
    * Hall3DView gets NO onSeatClick.
    */
   viewOnly3D?: boolean;
+  /**
+   * v2.23 Scope 3: the venue's own feature geometry (hall types,
+   * custom halls — stored as features_json). When present (and the
+   * hall is not a row hall), the venue's STAGE / ENTRANCE replace
+   * the constants, extra features (AUCTION, SCREEN, PERFORMANCE
+   * FLOOR, TREES, PATH, COVERED AREA) render as dashed zones, and
+   * the dance floor shows only when the venue lists one. Without
+   * it the constants + the old dance-floor rule stand (demo +
+   * built-in round venues).
+   */
+  features?: HallFeature[] | null;
 }
 
 function CrownIcon({ className }: { className?: string }) {
@@ -243,6 +257,7 @@ export const SeatMap = memo(function SeatMap({
   showLegend = true,
   initialZoomTableLabel = null,
   viewOnly3D = false,
+  features,
 }: SeatMapProps) {
   const { dict } = useLang();
 
@@ -312,14 +327,41 @@ export const SeatMap = memo(function SeatMap({
     "--theme-gold": theme.gold,
   } as React.CSSProperties;
 
-  // A hall is a cinema hall when it has rows — the map then shows the
+  // A hall is a row hall when it has rows — the map then shows the
   // main screen on the stage, a centre aisle, and no dance floor.
-  const isCinema = tables.some((t) => t.kind === "row");
-  // The dance floor is drawn only when no table sits on it (v2.3):
-  // a 3–4 column custom hall covers it, and drawing one under a
-  // table would lie about the room. The generator uses the same rule.
-  const showDanceFloor =
-    !isCinema && !tables.some((t) => tableOverlapsDanceFloor(t));
+  const isRowHall = tables.some((t) => t.kind === "row");
+  // v2.23 Scope 3: a venue's own features replace the constants
+  // (row halls keep them — their stage carries the main screen and
+  // their aisle is bespoke). The Gala's stage is wider than the
+  // default, the Cabaret adds a screen + performance floor, the
+  // Garden adds trees + a path. The dance floor shows only when the
+  // venue lists one; without features the old rule (no table on it)
+  // stands.
+  const venueFeatures = !isRowHall && features ? features : null;
+  // The venue's own STAGE/ENTRANCE replace the constants — and the
+  // constants apply ONLY where the venue put nothing of its own. A
+  // feature zone that overlaps the stage band IS the top of the
+  // hall, not a stage: the Garden's COVERED AREA sits in the stage
+  // band (y 2–9), so a fallback stage chip would print on top of
+  // it. The Banquet keeps its stage: it lists no top feature, so
+  // the fallback stands (its head table sits below the stage bar
+  // by construction — see generateBanquetLayout).
+  const boxesOverlap = (
+    a: { x0: number; x1: number; y0: number; y1: number },
+    b: { x0: number; x1: number; y0: number; y1: number },
+  ) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  const stageBox =
+    venueFeatures?.find((f) => f.label === "STAGE") ??
+    (venueFeatures?.some((f) => boxesOverlap(f, STAGE)) ? null : STAGE);
+  const entranceBox =
+    venueFeatures?.find((f) => f.label === "ENTRANCE") ??
+    (venueFeatures?.some((f) => boxesOverlap(f, ENTRANCE)) ? null : ENTRANCE);
+  const showDanceFloor = venueFeatures
+    ? venueFeatures.some((f) => f.label === "DANCE FLOOR")
+    : !isRowHall && !tables.some((t) => tableOverlapsDanceFloor(t));
+  const extraFeatures = (venueFeatures ?? []).filter(
+    (f) => f.label !== "STAGE" && f.label !== "ENTRANCE" && f.label !== "DANCE FLOOR",
+  );
   const rowTables = tables.filter((t) => t.kind === "row");
   const rowTop = rowTables.length
     ? Math.min(...rowTables.map((t) => t.y)) - 4
@@ -429,7 +471,7 @@ export const SeatMap = memo(function SeatMap({
             and stay readable. transform-origin is the frame's top
             left; the translate is computed by zoomTransform2D. */}
         <div
-          className="absolute inset-0"
+          className="seat-map-plan absolute inset-0"
           style={{
             transform: zoomedTable
               ? zoomTransform2D(zoomedTable, mapWidth)
@@ -439,25 +481,29 @@ export const SeatMap = memo(function SeatMap({
           }}
         >
         {/* Stage — top (position from layout.ts, the single source of truth).
-            In a cinema hall the stage carries the main screen too. */}
+            In a row hall the stage carries the main screen too. A
+            venue whose own feature occupies the stage band has no
+            stage chip at all (see stageBox above). */}
+        {stageBox && (
         <div
-          className={`absolute rounded-md border text-center font-semibold caps-wide uppercase flex items-center justify-center ${isCinema ? "text-[9px]" : "text-[10px]"}`}
+          className={`absolute rounded-md border text-center font-semibold caps-wide uppercase flex items-center justify-center ${isRowHall ? "text-[9px]" : "text-[10px]"}`}
           style={{
-            left: `${(STAGE.x0 + STAGE.x1) / 2}%`,
-            top: `${(STAGE.y0 + STAGE.y1) / 2}%`,
-            width: `${STAGE.x1 - STAGE.x0}%`,
-            height: `${STAGE.y1 - STAGE.y0}%`,
+            left: `${(stageBox.x0 + stageBox.x1) / 2}%`,
+            top: `${(stageBox.y0 + stageBox.y1) / 2}%`,
+            width: `${stageBox.x1 - stageBox.x0}%`,
+            height: `${stageBox.y1 - stageBox.y0}%`,
             transform: "translate(-50%, -50%)",
             borderColor: `${theme.gold}88`,
             color: theme.gold,
             background: `${theme.ink}14`,
           }}
         >
-          {isCinema ? `${dict.stage} · ${dict.mainScreen}` : dict.stage}
+          {isRowHall ? `${dict.stage} · ${dict.mainScreen}` : dict.stage}
         </div>
+        )}
 
         {/* Dance floor — the wooden floor in the middle of the hall.
-            A cinema hall has no dance floor; it has a centre aisle.
+            A row hall has no dance floor; it has a centre aisle.
             A custom hall whose tables cover the floor has none either
             (see showDanceFloor above). */}
         {showDanceFloor && (
@@ -478,14 +524,14 @@ export const SeatMap = memo(function SeatMap({
           </div>
         )}
 
-        {/* Centre aisle — cinema halls only, between the stage and the entrance. */}
-        {isCinema && (
+        {/* Centre aisle — row halls only, between the stage and the entrance. */}
+        {isRowHall && (
           <div
             className="absolute border-x border-dashed"
             style={{
-              left: `${CINEMA_AISLE_X0_PCT}%`,
+              left: `${ROW_AISLE_X0_PCT}%`,
               top: `${rowTop}%`,
-              width: `${CINEMA_AISLE_X1_PCT - CINEMA_AISLE_X0_PCT}%`,
+              width: `${ROW_AISLE_X1_PCT - ROW_AISLE_X0_PCT}%`,
               height: `${rowBottom - rowTop}%`,
               borderColor: `${theme.gold}55`,
             }}
@@ -493,14 +539,17 @@ export const SeatMap = memo(function SeatMap({
           />
         )}
 
-        {/* Entrance — bottom centre. */}
+        {/* Entrance — bottom centre. A venue whose own feature
+            occupies the entrance band has no entrance chip (see
+            entranceBox above). */}
+        {entranceBox && (
         <div
           className="absolute rounded-t-md border-b-0 text-center text-[10px] caps-wide uppercase flex items-end justify-center pb-0.5 opacity-80"
           style={{
-            left: `${(ENTRANCE.x0 + ENTRANCE.x1) / 2}%`,
-            top: `${(ENTRANCE.y0 + ENTRANCE.y1) / 2}%`,
-            width: `${ENTRANCE.x1 - ENTRANCE.x0}%`,
-            height: `${ENTRANCE.y1 - ENTRANCE.y0}%`,
+            left: `${(entranceBox.x0 + entranceBox.x1) / 2}%`,
+            top: `${(entranceBox.y0 + entranceBox.y1) / 2}%`,
+            width: `${entranceBox.x1 - entranceBox.x0}%`,
+            height: `${entranceBox.y1 - entranceBox.y0}%`,
             transform: "translate(-50%, -50%)",
             borderColor: `${theme.gold}88`,
             color: theme.ink,
@@ -508,6 +557,45 @@ export const SeatMap = memo(function SeatMap({
         >
           {dict.entrance}
         </div>
+        )}
+
+        {/* v2.23 Scope 3: the venue's extra features as dashed zones
+            (AUCTION, SCREEN, PERFORMANCE FLOOR, TREES, PATH, COVERED
+            AREA) — this is what makes a hall read as its own place.
+            The visible label renders through featureLabel() in the
+            current language (v2.24, F-A follow-up: the EN-only gate
+            left the AUCTION zone an empty dashed box in AR).
+            Narrow zones (TREES, 8% wide) carry no text at any width — the
+            zone itself is the marker. title/aria-label keep the
+            meaning for hover + screen readers in both languages.
+            The label is a MAP label, not box text: the zone has NO
+            overflow-hidden, so a long label ("PERFORMANCE FLOOR",
+            "AUCTION" in a 12% zone) centres on its zone and extends
+            past the dashed border instead of clipping mid-word
+            ("UCTIO", "«FORMAN FLOOR" at phone width). The zones sit
+            in clear bands (top strip, mid-floor), so the overflow
+            reaches empty map, never a table. */}
+        {extraFeatures.map((f) => (
+          <div
+            key={`${f.label}-${f.x0}-${f.y0}`}
+            data-feature={f.label}
+            className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[9px] leading-tight caps uppercase opacity-70"
+            style={{
+              left: `${(f.x0 + f.x1) / 2}%`,
+              top: `${(f.y0 + f.y1) / 2}%`,
+              width: `${f.x1 - f.x0}%`,
+              height: `${f.y1 - f.y0}%`,
+              transform: "translate(-50%, -50%)",
+              borderColor: `${theme.gold}66`,
+              color: theme.ink,
+              background: `linear-gradient(135deg, ${theme.ink}14, ${theme.ink}08)`,
+            }}
+            title={featureLabel(f.label, dict)}
+            aria-label={featureLabel(f.label, dict)}
+          >
+            {f.x1 - f.x0 >= 10 ? featureLabel(f.label, dict) : null}
+          </div>
+        ))}
 
         {/* Tables */}
         {tables.map((table) => {
@@ -518,7 +606,7 @@ export const SeatMap = memo(function SeatMap({
           const isRow = table.kind === "row";
           // Sizes from layout.ts — the geometry test (tests/layout.test.ts)
           // proves these do not overlap at desktop and phone widths.
-          // A cinema row spans the full width of the map; its box is only
+          // A row spans the full width of the map; its box is only
           // 6.5% tall (rows are 9.5% apart, so they never touch).
           // v2.5 (A1): the map honours the table's own geometry — a
           // compact round table renders smaller (scale), a long table
@@ -532,7 +620,7 @@ export const SeatMap = memo(function SeatMap({
               ? longSize!.wPct
               : ROUND_TABLE_W_PCT * scale;
           const heightPct = isRow
-            ? CINEMA_ROW_BOX_H_PCT
+            ? ROW_BOX_H_PCT
             : isLong
               ? longSize!.hPct
               : ROUND_TABLE_H_PCT * scale;
@@ -589,7 +677,7 @@ export const SeatMap = memo(function SeatMap({
               }}
             >
               {/* Table surface — a circle for round tables, a vertical slab
-                  for long tables, a faint horizontal band for a cinema row. */}
+                  for long tables, a faint horizontal band for a row. */}
               {isRow ? (
                 <div
                   className="absolute inset-x-0 top-[12%] bottom-[12%] rounded-full border"
@@ -630,9 +718,18 @@ export const SeatMap = memo(function SeatMap({
                   <CrownIcon className="h-4 w-4" />
                 </span>
               ) : null}
-              {/* Table label — centred for round tables; below the table
-                  for long tables (a vertical table is too narrow to hold
-                  its own label); at the far left for a cinema row. */}
+              {/* Table label — centred for round tables; INSIDE the
+                  slab for long tables (F31). A below-table label sat
+                  at the map's bottom edge for the outer long tables
+                  (T-09/T-10, y 61 + 21% half-height) and fell off the
+                  frame entirely when one was zoomed (the zoom centres
+                  the table, so anything below it clips); a horizontal
+                  long table's below-label also crowded the ENTRANCE
+                  strip. A vertical slab is too narrow for a horizontal
+                  label, so it runs down the slab (writing-mode) — the
+                  seats sit OUTSIDE the slab on every side, so the
+                  label never collides with a dot, and it scales with
+                  the table when zoomed. */}
               {isRow ? (
                 <span
                   className="absolute left-[1%] top-1/2 -translate-y-1/2 text-[11px] font-bold tabular-nums tracking-wider"
@@ -643,8 +740,11 @@ export const SeatMap = memo(function SeatMap({
                 </span>
               ) : isLong ? (
                 <span
-                  className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-[10px] font-bold tabular-nums tracking-wider"
-                  style={{ color: theme.ink }}
+                  className="absolute inset-0 flex items-center justify-center text-[10px] font-bold tabular-nums tracking-wider"
+                  style={{
+                    color: theme.ink,
+                    writingMode: table.orient === "h" ? undefined : "vertical-rl",
+                  }}
                   dir="ltr"
                 >
                   {table.label}
@@ -666,14 +766,14 @@ export const SeatMap = memo(function SeatMap({
                   !!onSeatClick && (seat.status === "FREE" || mine || selected);
                 let px: number, py: number;
                 if (isRow) {
-                  // Cinema row: the arc position is in MAP-% (from
+                  // Row: the arc position is in MAP-% (from
                   // layout.ts). The row's box spans the full map width,
                   // so x carries over; y is converted into box-%.
-                  const pos = cinemaSeatMapPos(table.y, i, seats.length);
+                  const pos = rowSeatMapPos(table.y, i, seats.length);
                   px = pos.x;
                   py =
-                    ((pos.y - (table.y - CINEMA_ROW_BOX_H_PCT / 2)) /
-                      CINEMA_ROW_BOX_H_PCT) *
+                    ((pos.y - (table.y - ROW_BOX_H_PCT / 2)) /
+                      ROW_BOX_H_PCT) *
                     100;
                 } else if (isLong) {
                   // Vertical long table: seats run down both long sides.

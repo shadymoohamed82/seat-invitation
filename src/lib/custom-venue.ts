@@ -69,6 +69,11 @@ export interface GeneratedLayout {
   tables: TableSpec[];
   /** False when the middle column covers the dance floor. */
   danceFloor: boolean;
+  /** The feature list the twin draws (v2.24): stage, entrance,
+   * dance floor when it survives, screen / auction area when the
+   * spec asked for them. Creation persists this list, so the live
+   * map shows what the host approved. */
+  features: HallFeature[];
   /** Plain-language notes for the review screen (e.g. why there is
    * no dance floor). Empty when nothing needs saying. */
   notes: string[];
@@ -187,6 +192,101 @@ function layoutFeatures(danceFloor: boolean): HallFeature[] {
   const features = [STAGE_FEATURE, ENTRANCE_FEATURE];
   if (danceFloor) features.push(DANCE_FLOOR_FEATURE);
   return features;
+}
+
+/**
+ * v2.24 — the spec's named features as first-class geometry
+ * (parse-venue.ts parses them; until now the generator ignored
+ * them, so a host who wrote "screen" or "auction area" never saw
+ * either on any map, despite the parser comment claiming the
+ * generator places them).
+ *
+ * - screen: a strip ABOVE the stage (the cabaret precedent: the
+ *   screen sits over the stage, the stage below it), so the stage
+ *   chip still renders — a screen overlapping the stage band would
+ *   make SeatMap drop the stage chip (its fallback treats a band
+ *   occupant as the top of the hall). The strip is y 2–5 and the
+ *   stage compresses to y 5–9 (its full height is y 2–9): the first
+ *   row's top edge is y 9.5, so nothing moves and a 30-table hall
+ *   still fits — the rows never shift for a screen.
+ * - auctionArea: the front corner opposite the stage (the gala
+ *   precedent: front right, x 86–98); y 2–9, not the gala's y 2–10
+ *   — the custom first row's top edge is y 9.5, so a zone ending at
+ *   y 10 grazes it (the gate caught 0.3% at phone width).
+ *   A stage on the right pushes the auction to the front left.
+ * - stagePosition front/left/right: the stage bar anchors to the
+ *   front, the left wall, or the right wall. "back" is NOT drawn:
+ *   a stage at the back (by the entrance) would need the whole hall
+ *   mirrored — rows face the stage — and this version draws one
+ *   orientation only; the stage stays at the front (reported, not
+ *   faked).
+ * - entrancePosition centre/left/right: the entrance chip anchors
+ *   to the bottom centre, the bottom left, or the bottom right.
+ *   "back" is NOT drawn for the same reason (it would sit on the
+ *   stage); the entrance stays at the bottom centre.
+ */
+export const SCREEN_FEATURE: HallFeature = { label: "SCREEN", x0: 30, x1: 70, y0: 2, y1: 5 };
+export const AUCTION_FEATURE: HallFeature = { label: "AUCTION", x0: 86, x1: 98, y0: 2, y1: 9 };
+export const AUCTION_FEATURE_LEFT: HallFeature = { label: "AUCTION", x0: 2, x1: 14, y0: 2, y1: 9 };
+
+/** The stage box for a spec: position + the screen shift. */
+export function stageFeatureFor(spec: HallSpec): HallFeature {
+  const y0 = spec.screen ? 5 : 2;
+  const y1 = 9;
+  switch (spec.stagePosition) {
+    case "left":
+      return { label: "STAGE", x0: 2, x1: 58, y0, y1 };
+    case "right":
+      return { label: "STAGE", x0: 42, x1: 98, y0, y1 };
+    // "back" falls through to the front — see the note above.
+    default:
+      return { label: "STAGE", x0: 22, x1: 78, y0, y1 };
+  }
+}
+
+/** The entrance box for a spec: position along the bottom. */
+export function entranceFeatureFor(spec: HallSpec): HallFeature {
+  switch (spec.entrancePosition) {
+    case "left":
+      return { label: "ENTRANCE", x0: 2, x1: 28, y0: 94.5, y1: 98.5 };
+    case "right":
+      return { label: "ENTRANCE", x0: 72, x1: 98, y0: 94.5, y1: 98.5 };
+    // "back" falls through to the centre — see the note above.
+    default:
+      return ENTRANCE_FEATURE;
+  }
+}
+
+/**
+ * The full feature list for a spec + whether its dance floor
+ * survives (the same rule the generator proves: the spec asked for
+ * one AND no table sits on it). The review preview, the generator
+ * and the persisted venue all build from this one function, so the
+ * three can never disagree.
+ */
+export function specFeatures(spec: HallSpec, danceFloor: boolean): HallFeature[] {
+  const features = [stageFeatureFor(spec), entranceFeatureFor(spec)];
+  if (danceFloor) features.push(DANCE_FLOOR_FEATURE);
+  if (spec.screen) features.push(SCREEN_FEATURE);
+  if (spec.auctionArea) {
+    features.push(
+      spec.stagePosition === "right" ? AUCTION_FEATURE_LEFT : AUCTION_FEATURE,
+    );
+  }
+  return features;
+}
+
+/**
+ * The features for a finished table list + the spec that drew it
+ * (v2.24): the dance floor follows the TABLES (a map edit that
+ * moves a table onto the floor removes it — the review preview's
+ * rule), the rest follows the spec. Creation persists exactly this
+ * list, so the live map shows what the host approved.
+ */
+export function featuresForLayout(spec: HallSpec, tables: TableSpec[]): HallFeature[] {
+  const danceFloor =
+    spec.danceFloor && !tables.some((t) => tableOverlapsDanceFloor(t));
+  return specFeatures(spec, danceFloor);
 }
 
 /**
@@ -334,7 +434,8 @@ export function validateHallSpec(spec: HallSpec): string[] {
  * touches the database: shape rules + checkLayout at every rendered
  * width, with the dance-floor feature only when the layout shows one.
  * Returns human-readable reasons (empty = the map is clean).
- * v2.6: kind "row" is allowed (theatre rows), and a layout may carry
+ * v2.6: kind "row" is allowed (row tables from a retired shape or
+ * a generated row hall), and a layout may carry
  * its own feature list (stage/screen/auction/paths) to check against
  * instead of the round-hall defaults.
  */
@@ -604,18 +705,20 @@ export function generateLayout(spec: HallSpec): GeneratedLayout {
     }
   }
   // The generator proves its own map: a failing layout is a generator
-  // bug, caught here — never a map the host sees. The gate is the
-  // DEFAULT gate (no feature list): exactly the gate createEvent,
-  // createCustomVenue and updateVenueLayout use on the stored layout.
-  // A generator that gated against a different feature list than
-  // creation is how the banquet hall passed its tests and failed live.
-  const failures = validateCustomLayout(tables);
+  // bug, caught here — never a map the host sees. The gate runs
+  // against the GENERATED feature list (stage / entrance positions,
+  // screen, auction area included): exactly the list createCustomVenue
+  // validates when the venue is created with it, so a hall that
+  // passes here cannot fail at creation (v2.6 live bug: the banquet
+  // hall passed its tests and failed live on a different gate).
+  const features = specFeatures(spec, danceFloor);
+  const failures = validateCustomLayout(tables, features);
   if (failures.length > 0) {
     throw new Error(
       `This hall does not fit — ${failures[0]}`,
     );
   }
-  return { tables, danceFloor, notes, danceFloorFix };
+  return { tables, danceFloor, features, notes, danceFloorFix };
 }
 
 /** A generated (or edited) layout as preview tables with all seats
@@ -775,7 +878,7 @@ export function nextFreeSlot(tables: TableSpec[]): { x: number; y: number } | nu
 }
 
 /* ==================================================================
- * v2.6 (P0-5) — the five new hall types.
+ * v2.6 (P0-5) — the four hall types (v2.23: theatre retired).
  *
  * Each type is a shape + a feature set + a segment story, drawn by a
  * generator through the SAME checkLayout gate as every other map — a
@@ -786,7 +889,11 @@ export function nextFreeSlot(tables: TableSpec[]): { x: number; y: number } | nu
  * rendered widths (560/358/326/256px).
  * ================================================================== */
 
-export type HallType = "gala" | "cabaret" | "theatre" | "garden" | "banquet";
+export type HallType = "gala" | "cabaret" | "garden" | "banquet";
+
+/** The hall types a host can pick (v2.23). Any other stored
+ * hall_type (a retired type on an old venue row) is never offered. */
+export const OFFERED_HALL_TYPES: HallType[] = ["gala", "cabaret", "garden", "banquet"];
 
 export interface HallTypeLayout {
   tables: TableSpec[];
@@ -796,15 +903,15 @@ export interface HallTypeLayout {
 }
 
 /**
- * Straight rows for the Theatre type (P1-1 rows generator).
- * Rows are labelled A, B, C… from the stage; the first `vipRows` are
- * VIP (speakers / front rows) and the LAST row is the accessible row
- * near the entrance. Straight rows have no arc sag, so 15 rows × 20
- * seats = 300 fits between the stage (y 9) and the entrance (y 94.5)
- * at a 5.6% pitch — proved by checkLayout, not assumed.
+ * Straight rows (P1-1 rows generator). Rows are labelled A, B, C…
+ * from the stage; the first `vipRows` are VIP (speakers / front
+ * rows) and the LAST row is the accessible row near the entrance.
+ * Straight rows have no arc sag, so 15 rows × 20 seats = 300 fits
+ * between the stage (y 9) and the entrance (y 94.5) at a 5.6% pitch
+ * — proved by checkLayout, not assumed.
  *
- * v2.7 — curved rows (`{ curved: true }`): a cinema-style arc
- * (sag 2.5%, the same arc the Summit Hall's rows use) reads as a
+ * v2.7 — curved rows (`{ curved: true }`): a row arc (sag 2.5%,
+ * the same arc the retired Summit Hall's rows used) reads as a
  * theatre, not a classroom — but the arc costs vertical room. The
  * probe (2026-12-03) proved it: curved rows at the straight 5.6%
  * pitch PASS at 560px and FAIL at phone widths (adjacent rows
@@ -814,6 +921,11 @@ export interface HallTypeLayout {
  * ("curved rows fit 12 rows — use straight rows for 300 seats").
  * The gate below proves whichever shape is asked for at all four
  * widths; a curved layout that fails the gate is never returned.
+ *
+ * v2.23: the Theatre hall type that wrapped this generator was
+ * retired from the options. The generator stays as the generic row
+ * engine — existing row halls render from their stored tables, and
+ * no new theatre event is offered.
  */
 export function generateRowsLayout(
   rows = 15,
@@ -823,6 +935,11 @@ export function generateRowsLayout(
 ): TableSpec[] {
   const curved = opts?.curved ?? false;
   const maxRows = curved ? 12 : 15;
+  // NOTE (v2.23): these two messages still say "theatre" — they are
+  // allowlisted VERBATIM in src/lib/api.ts (KNOWN_PLAIN_ERRORS), so
+  // rewording them here without updating that list would turn a 400
+  // into a 500. The reword + allowlist sync belong in one change by
+  // the api.ts owner; the strings are user-facing but generic.
   if (!Number.isInteger(rows) || rows < 1 || rows > maxRows) {
     throw new Error(
       curved
@@ -934,27 +1051,6 @@ export function generateCabaretLayout(): HallTypeLayout {
   };
 }
 
-/** Theatre / Auditorium — straight rows + stage + screen + VIP front rows, to 300. */
-export function generateTheatreLayout(rows = 15, seatsPerRow = 20, opts?: { curved?: boolean }): HallTypeLayout {
-  const tables = generateRowsLayout(rows, seatsPerRow, 2, opts);
-  return {
-    tables,
-    features: [
-      { label: "STAGE", x0: 20, x1: 80, y0: 2, y1: 7 },
-      { label: "SCREEN", x0: 35, x1: 65, y0: 2, y1: 5 },
-      ENTRANCE_FEATURE,
-    ],
-    danceFloor: false,
-    notes: [
-      opts?.curved
-        ? "Curved rows facing the stage and main screen — 12 rows at most, so every seat still sees the stage."
-        : "Straight rows facing the stage and main screen.",
-      "Front rows are reserved for speakers.",
-      "The back row is step-free, near the entrance.",
-    ],
-  };
-}
-
 /** Garden / Outdoor — round clusters with paths, no walls, trees as soft markers, covered area. */
 export function generateGardenLayout(): HallTypeLayout {
   const positions: Array<[number, number]> = [
@@ -1039,7 +1135,6 @@ export function generateBanquetLayout(longTables = 4, seatsPerLong = 16): HallTy
 export const HALL_TYPE_GENERATORS: Record<HallType, () => HallTypeLayout> = {
   gala: () => generateGalaLayout(),
   cabaret: () => generateCabaretLayout(),
-  theatre: () => generateTheatreLayout(),
   garden: () => generateGardenLayout(),
   banquet: () => generateBanquetLayout(),
 };
@@ -1047,10 +1142,9 @@ export const HALL_TYPE_GENERATORS: Record<HallType, () => HallTypeLayout> = {
 /**
  * Segment-correct defaults a hall type pre-fills at creation (P0-5).
  * Gala → private links, VIP-heavy (the picker already makes its front
- * tables VIP). Theatre → a gated general link (a town hall spreads
- * inside the company) with VIP front rows. Banquet → private links
- * and host-assigned seating by default (the wedding rule: self-pick
- * is a risk at a banquet, a relief at a company dinner).
+ * tables VIP). Banquet → private links and host-assigned seating by
+ * default (the wedding rule: self-pick is a risk at a banquet, a
+ * relief at a company dinner).
  */
 export const HALL_TYPE_DEFAULTS: Record<
   HallType,
@@ -1058,7 +1152,6 @@ export const HALL_TYPE_DEFAULTS: Record<
 > = {
   gala: { linkMode: "private", generalOpen: false, hostAssigned: false },
   cabaret: { linkMode: "private", generalOpen: false, hostAssigned: false },
-  theatre: { linkMode: "general", generalOpen: true, hostAssigned: false },
   garden: { linkMode: "private", generalOpen: false, hostAssigned: false },
   banquet: { linkMode: "private", generalOpen: false, hostAssigned: true },
 };

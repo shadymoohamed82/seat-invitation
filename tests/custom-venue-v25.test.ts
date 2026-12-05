@@ -250,3 +250,108 @@ describe("hall refusal reasons translate (v2.5, A1)", () => {
     }
   });
 });
+
+describe("spec features as first-class geometry (v2.24)", () => {
+  it("a screen draws a SCREEN zone above a lowered stage — and the hall still passes the gate", async () => {
+    const { featuresForLayout, specFeatures } = await import("@/lib/custom-venue");
+    const { checkLayout } = await import("@/lib/layout");
+    const spec = base({ screen: true });
+    const made = generateLayout(spec);
+    const screen = made.features.find((f) => f.label === "SCREEN");
+    expect(screen).toMatchObject({ x0: 30, x1: 70, y0: 2, y1: 5 });
+    // The stage compresses below the screen (y 5–9 instead of
+    // y 2–9) instead of being covered by it — SeatMap would drop
+    // the stage chip if a feature sat on the stage band with no
+    // STAGE feature, and the rows never move for a screen.
+    const stage = made.features.find((f) => f.label === "STAGE");
+    expect(stage).toMatchObject({ y0: 5, y1: 9 });
+    // The same list comes back from the shared helpers — preview,
+    // generator and persistence build from one function.
+    expect(specFeatures(spec, made.danceFloor)).toEqual(made.features);
+    expect(featuresForLayout(spec, made.tables)).toEqual(made.features);
+    for (const w of [560, 358, 326, 256]) {
+      expect(checkLayout(made.tables, w, made.features)).toEqual([]);
+    }
+  });
+
+  it("an auction area draws an AUCTION zone at the front corner", async () => {
+    const spec = base({ auctionArea: true });
+    const made = generateLayout(spec);
+    expect(made.features.find((f) => f.label === "AUCTION")).toMatchObject({
+      x0: 86, x1: 98, y0: 2, y1: 9,
+    });
+    for (const w of [560, 358, 326, 256]) {
+      expect(checkLayout(made.tables, w, made.features)).toEqual([]);
+    }
+  });
+
+  it("a stage on the right pushes the auction area to the front left", async () => {
+    const made = generateLayout(base({ stagePosition: "right", auctionArea: true }));
+    expect(made.features.find((f) => f.label === "STAGE")).toMatchObject({
+      x0: 42, x1: 98,
+    });
+    expect(made.features.find((f) => f.label === "AUCTION")).toMatchObject({
+      x0: 2, x1: 14, y0: 2, y1: 9,
+    });
+    for (const w of [560, 358, 326, 256]) {
+      expect(checkLayout(made.tables, w, made.features)).toEqual([]);
+    }
+  });
+
+  it("stage left / right and entrance left / right move their boxes", async () => {
+    const { stageFeatureFor, entranceFeatureFor } = await import("@/lib/custom-venue");
+    expect(stageFeatureFor(base({ stagePosition: "left" }))).toMatchObject({ x0: 2, x1: 58 });
+    expect(stageFeatureFor(base({ stagePosition: "right" }))).toMatchObject({ x0: 42, x1: 98 });
+    expect(stageFeatureFor(base({ stagePosition: "front" }))).toMatchObject({ x0: 22, x1: 78 });
+    expect(entranceFeatureFor(base({ entrancePosition: "left" }))).toMatchObject({ x0: 2, x1: 28 });
+    expect(entranceFeatureFor(base({ entrancePosition: "right" }))).toMatchObject({ x0: 72, x1: 98 });
+    expect(entranceFeatureFor(base({ entrancePosition: "centre" }))).toMatchObject({ x0: 37, x1: 63 });
+    const made = generateLayout(
+      base({ stagePosition: "left", entrancePosition: "right" }),
+    );
+    for (const w of [560, 358, 326, 256]) {
+      expect(checkLayout(made.tables, w, made.features)).toEqual([]);
+    }
+  });
+
+  it("stage/entrance 'back' is NOT drawn — the boxes stay at the front / bottom (reported, not faked)", async () => {
+    // A stage at the back (by the entrance) would need the whole hall
+    // mirrored — rows face the stage. This version draws one
+    // orientation only, so the position falls back to the default
+    // instead of drawing a stage the host did not ask for.
+    const { stageFeatureFor, entranceFeatureFor } = await import("@/lib/custom-venue");
+    expect(stageFeatureFor(base({ stagePosition: "back" }))).toMatchObject({ x0: 22, x1: 78 });
+    expect(entranceFeatureFor(base({ entrancePosition: "back" }))).toMatchObject({ x0: 37, x1: 63 });
+  });
+
+  it("a screen hall still draws at 30 round tables — the rows never move for a screen", async () => {
+    const made = generateLayout(base({ roundTables: 30, seatsPerRound: 10, screen: true }));
+    expect(made.tables).toHaveLength(30);
+    for (const w of [560, 358, 326, 256]) {
+      expect(checkLayout(made.tables, w, made.features)).toEqual([]);
+    }
+  });
+
+  it("featuresForLayout follows the finished tables — a table on the floor removes it", async () => {
+    const { featuresForLayout } = await import("@/lib/custom-venue");
+    const spec = base({ danceFloor: true });
+    const made = generateLayout(spec);
+    expect(made.danceFloor).toBe(true);
+    expect(featuresForLayout(spec, made.tables).some((f) => f.label === "DANCE FLOOR")).toBe(true);
+    // Move one table onto the floor: the floor leaves the list.
+    const covered = made.tables.map((t, i) =>
+      i === 0 ? { ...t, x: 50, y: 50 } : t,
+    );
+    expect(featuresForLayout(spec, covered).some((f) => f.label === "DANCE FLOOR")).toBe(false);
+    // ...and the screen / auction area survive the move.
+    const withScreen = base({ danceFloor: true, screen: true, auctionArea: true });
+    const made2 = generateLayout(withScreen);
+    const covered2 = made2.tables.map((t, i) =>
+      i === 0 ? { ...t, x: 50, y: 50 } : t,
+    );
+    const feats = featuresForLayout(withScreen, covered2);
+    expect(feats.some((f) => f.label === "DANCE FLOOR")).toBe(false);
+    expect(feats.some((f) => f.label === "SCREEN")).toBe(true);
+    expect(feats.some((f) => f.label === "AUCTION")).toBe(true);
+  });
+});

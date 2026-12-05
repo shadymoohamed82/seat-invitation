@@ -54,6 +54,7 @@ import {
   defaultPhoto,
   defaultVenueId,
   orderedVenues,
+  orderHallTypeVenues,
   stepEyebrowFor,
   stepTitleFor,
   themeLineFor,
@@ -91,7 +92,6 @@ function fakeForm(over: Partial<NewEventFormState> = {}): NewEventFormState {
     selected: venues.find((v) => v.id === "grand-hall"),
     shape: "round",
     roundDefault: venues.find((v) => v.id === "grand-hall"),
-    cinemaDefault: venues.find((v) => v.id === "summit-hall"),
     hallTypeVenues: venues.filter((v) => v.hallType),
     orderedVenues,
     themeLine: (venue: Venue) => themeLineFor(venue, dict),
@@ -196,18 +196,44 @@ describe("newEventDerived — pure derivations", () => {
     expect(stepEyebrowFor(2, dict)).toBe(dict.pickerStepTheme);
   });
   it("theme order is the product order, Grand Hall first", () => {
-    expect(orderedVenues(venues).map((v) => v.id).slice(0, 4)).toEqual([
+    expect(orderedVenues(venues).map((v) => v.id).slice(0, 3)).toEqual([
       "grand-hall",
       "metropolitan-ballroom",
       "garden-terrace",
-      "summit-hall",
+    ]);
+    // v2.23 (F16): the hall-type venues follow in the approved
+    // picker order, so step 2 agrees with step 1.
+    expect(orderedVenues(venues).map((v) => v.id).slice(3, 7)).toEqual([
+      "gala-hall",
+      "cabaret-hall",
+      "garden-hall",
+      "banquet-hall",
+    ]);
+  });
+  it("hall-type picker order is Gala, Cabaret, Garden, Banquet — not alphabetical", () => {
+    // The database returns venues ORDER BY name, so the raw filter
+    // order is Banquet, Cabaret, Gala, Garden. The picker must show
+    // the approved order instead.
+    const alphabetical = [...venues.filter((v) => v.hallType)].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+    expect(alphabetical.map((v) => v.id)).toEqual([
+      "banquet-hall",
+      "cabaret-hall",
+      "gala-hall",
+      "garden-hall",
+    ]);
+    expect(orderHallTypeVenues(alphabetical).map((v) => v.id)).toEqual([
+      "gala-hall",
+      "cabaret-hall",
+      "garden-hall",
+      "banquet-hall",
     ]);
   });
   it("theme lines follow the venue", () => {
     const byId = (id: string) => venues.find((v) => v.id === id)!;
     expect(themeLineFor(byId("metropolitan-ballroom"), dict)).toBe(dict.themeLineBlackGold);
     expect(themeLineFor(byId("garden-terrace"), dict)).toBe(dict.themeLineGarden);
-    expect(themeLineFor(byId("summit-hall"), dict)).toBe(dict.themeLineCinema);
     expect(themeLineFor(byId("grand-hall"), dict)).toBe(dict.themeLineGrand);
   });
   it("validation fails in order: name, date, past date, meals, custom hall", () => {
@@ -297,6 +323,49 @@ describe("newEventDerived — pure derivations", () => {
     expect(custom.theme).toBe(theme);
     expect(custom.photo).toBe("data:image/jpeg;base64,x");
   });
+
+  it("create body: custom venue carries the features the live map will draw (v2.24)", async () => {
+    const { generateLayout } = await import("@/lib/custom-venue");
+    const { DEFAULT_HALL_SPEC } = await import("@/lib/parse-venue");
+    const theme = venues[0].theme;
+    const baseInput = {
+      name: "Gala",
+      date: "2999-01-01T19:00",
+      linkMode: "private" as const,
+      pickMode: "instant" as const,
+      meals: [{ en: "Meat", ar: "لحوم" }],
+      inviteText: "",
+      customActive: true,
+      customVenueName: "My Hall",
+      customPhoto: null,
+      customTheme: theme,
+      venueId: "",
+      signedIn: false,
+      saveToAccount: false,
+      lang: "en" as const,
+    };
+    // Dance floor OFF: the body carries no DANCE FLOOR — the live
+    // map must not resurrect one (the gap-close bug).
+    const offSpec = { ...DEFAULT_HALL_SPEC, danceFloor: false };
+    const offLayout = generateLayout(offSpec).tables;
+    const offBody = buildCreateBody(
+      { ...baseInput, customSeats: 120, customLayout: offLayout, spec: offSpec },
+      dict,
+    );
+    const offFeatures = (offBody.customVenue as { features: Array<{ label: string }> }).features;
+    expect(offFeatures.map((f) => f.label).sort()).toEqual(["ENTRANCE", "STAGE"]);
+    // Dance floor ON + screen + auction: all three ride along.
+    const onSpec = { ...DEFAULT_HALL_SPEC, danceFloor: true, screen: true, auctionArea: true };
+    const onLayout = generateLayout(onSpec).tables;
+    const onBody = buildCreateBody(
+      { ...baseInput, customSeats: 120, customLayout: onLayout, spec: onSpec },
+      dict,
+    );
+    const onFeatures = (onBody.customVenue as { features: Array<{ label: string }> }).features;
+    expect(onFeatures.map((f) => f.label).sort()).toEqual([
+      "AUCTION", "DANCE FLOOR", "ENTRANCE", "SCREEN", "STAGE",
+    ]);
+  });
 });
 
 describe("split render pins — the moved JSX still renders its copy", () => {
@@ -305,18 +374,20 @@ describe("split render pins — the moved JSX still renders its copy", () => {
       React.createElement(NewEventForm, { venues, layouts }),
     );
     expect(html).toContain(dict.layoutRound);
-    expect(html).toContain(dict.layoutCinema);
+    // v2.23: the cinema shape is retired — no cinema card renders.
+    expect(html).not.toContain(dict.layoutCinema);
     expect(html).toContain(dict.customVenueCard);
     expect(html).toContain("Charity Gala");
     expect(html).toContain(dict.createEvent);
   });
-  it("StepShape renders the three shapes", () => {
+  it("StepShape renders round + hall types + custom (no cinema card)", () => {
     const html = renderToString(
       React.createElement(StepShape, { form: fakeForm(), layouts }),
     );
     expect(html).toContain(dict.layoutRound);
-    expect(html).toContain(dict.layoutCinema);
+    expect(html).not.toContain(dict.layoutCinema);
     expect(html).toContain(dict.customVenueCard);
+    expect(html).toContain("Charity Gala");
   });
   it("StepDescribe renders photo + description + vision + draw button", () => {
     const html = renderToString(
@@ -360,7 +431,6 @@ describe("split render pins — the moved JSX still renders its copy", () => {
             unsupported: [],
             capacityNote: null,
             stageMentioned: false,
-            suggestCinema: false,
           },
         }),
       }),
@@ -368,6 +438,65 @@ describe("split render pins — the moved JSX still renders its copy", () => {
     expect(html).toContain(dict.understoodTitle);
     expect(html).toContain(dict.looksRight);
     expect(html).toContain(dict.adjustMap);
+  });
+  // v2.24 (item 4 follow-up): the "stage stays at the far end" line
+  // was true when the stage never moved. A stage on the left/right IS
+  // drawn there now, so the line must not claim otherwise.
+  const stageMentionedParsed = {
+    spec: {
+      roundTables: 8,
+      seatsPerRound: 10,
+      longTables: 2,
+      seatsPerLong: 20,
+      vipTables: 2,
+      danceFloor: true,
+      stagePosition: "left" as const,
+      screen: true,
+      auctionArea: true,
+      entrancePosition: "right" as const,
+    },
+    understood: {
+      roundTables: true,
+      seatsPerRound: true,
+      longTables: true,
+      seatsPerLong: true,
+      vipTables: false,
+      danceFloor: true,
+      tableGroups: false,
+      headTable: false,
+      stagePosition: true,
+      screen: true,
+      auctionArea: true,
+      entrancePosition: true,
+    },
+    unparsed: "",
+    guestCount: null,
+    contradictions: [],
+    unsupported: [],
+    capacityNote: null,
+    stageMentioned: true,
+  };
+  it("StepReview hides the stage-stays line when the stage moved left", () => {
+    const html = renderToString(
+      React.createElement(StepReview, {
+        form: fakeForm({
+          parsed: stageMentionedParsed,
+          spec: { ...stageMentionedParsed.spec },
+        }),
+      }),
+    );
+    expect(html).not.toContain(dict.stageFixed);
+  });
+  it("StepReview keeps the stage-stays line when the stage did not move", () => {
+    const html = renderToString(
+      React.createElement(StepReview, {
+        form: fakeForm({
+          parsed: stageMentionedParsed,
+          spec: { ...stageMentionedParsed.spec, stagePosition: undefined },
+        }),
+      }),
+    );
+    expect(html).toContain(dict.stageFixed);
   });
   it("StepLook renders the hall-type panel for a hall-type venue", () => {
     const gala = venues.find((v) => v.id === "gala-hall")!;
@@ -473,9 +602,37 @@ describe("split shape — composer thin, hook owns state", () => {
     expect(read("new-event/StepShape.tsx")).toContain("dict.layoutRound");
     expect(read("new-event/StepDescribe.tsx")).toContain("dict.drawMyHall");
     expect(read("new-event/StepReview.tsx")).toContain("dict.looksRight");
-    expect(read("new-event/StepLook.tsx")).toContain("dict.themeCinemaFixed");
+    expect(read("new-event/StepLook.tsx")).toContain("dict.backToShape");
     expect(read("new-event/EventDetails.tsx")).toContain("dict.createEvent");
     expect(read("new-event/CreatedPanel.tsx")).toContain("dict.handoverTitle");
     expect(read("new-event/VenuePhotoSection.tsx")).toContain("dict.venuePhotoHint");
+  });
+  it("hook never reads next-themes (F-A follow-up): useTheme() in this hook returns the no-provider fallback (resolvedTheme undefined) on the first load in dark mode, so the date / meal inputs rendered dark-on-dark while the toggle read the real theme. Dark is read from the <html> class instead. Root cause, proven 2026-12-04 (see tests/theme-hydration.test.ts): SSR / hydration divergence — the server renders the fallback and hydration does not patch the mismatched attributes — NOT the two copies of the module in the bundle (a scratch splitChunks dedupe to one chunk left the symptom unchanged)", () => {
+    // The isHtmlDark doc comment names the module — strip comments so
+    // only real imports trip this pin (same pattern as design-tokens).
+    const code = read("new-event/useNewEventForm.ts")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|\s)\/\/.*$/gm, "$1");
+    expect(code).not.toContain("next-themes");
+    expect(code).toContain("isHtmlDark");
+  });
+});
+
+// v2.24 (F-A follow-up) — dark mode is read from the <html> class,
+// the ground truth globals.css keys on. Fake docs only: the vitest
+// environment is node, so no real document exists here.
+describe("isHtmlDark — dark mode from the <html> class", () => {
+  const fakeDoc = (dark: boolean) =>
+    ({
+      documentElement: {
+        classList: { contains: (c: string) => c === "dark" && dark },
+      },
+    }) as unknown as Document;
+  it("false without the dark class, true with it", async () => {
+    const { isHtmlDark } = await import(
+      "@/components/new-event/useNewEventForm"
+    );
+    expect(isHtmlDark(fakeDoc(false))).toBe(false);
+    expect(isHtmlDark(fakeDoc(true))).toBe(true);
   });
 });

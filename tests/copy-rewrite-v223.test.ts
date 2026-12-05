@@ -13,11 +13,18 @@ describe("copy rewrite v2.23", () => {
   const en = getDict("en");
   const ar = getDict("ar");
 
-  it("removed keys are gone (F25 dead keys + F6/F13 P1 removals)", () => {
+  it("removed keys are gone (F19-F21, F25)", () => {
     const removed = [
-      // F19-F21 cinema/theatre words are NOT removed here: the keys
-      // are still used by the pre-removal components, so they leave
-      // with the venue removal in v2.24 (see the v2.24 commit).
+      // F19-F21 cinema/theatre words
+      "themeLineCinema",
+      "themeCinemaFixed",
+      "rowsSuggestion",
+      "hallTheatre",
+      "theatreLinkNote",
+      "hallGala",
+      "hallCabaret",
+      "hallGarden",
+      "hallBanquet",
       // F25 dead keys
       "meat",
       "vegetarian",

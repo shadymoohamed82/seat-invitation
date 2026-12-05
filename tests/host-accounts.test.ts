@@ -114,6 +114,12 @@ describe("accounts", () => {
   it("a short password is refused at registration", async () => {
     await expect(makeAccount("short-pass@example.com", "short")).rejects.toThrow();
   });
+
+  it("F28: a 10-character password is refused — the floor is 12", async () => {
+    await expect(makeAccount("ten-pass@example.com", "abcdefghij")).rejects.toThrow(
+      "at least 12 characters",
+    );
+  });
 });
 
 describe("sessions", () => {

@@ -76,7 +76,7 @@ describe("cleanupLiveVerificationVenues on the Postgres path", () => {
     expect(await cleanupLiveVerificationVenues()).toBe(0);
   });
 
-  it("leaves the nine built-in venues untouched, including the demo's", async () => {
+  it("leaves the seven built-in venues untouched, including the demo's", async () => {
     await cleanupLiveVerificationVenues();
     const builtins = (await listVenues()).filter((v) => !v.isCustom);
     expect(builtins.map((v) => v.id).sort()).toEqual([
@@ -87,8 +87,6 @@ describe("cleanupLiveVerificationVenues on the Postgres path", () => {
       "garden-terrace",
       "grand-hall",
       "metropolitan-ballroom",
-      "summit-hall",
-      "theatre-hall",
     ]);
     expect((await getVenue("grand-hall"))?.name).toBe("The Grand Hall");
   });

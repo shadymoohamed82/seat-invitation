@@ -24,13 +24,24 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
     nameDeputy,
     openGuests,
     openDashboard,
+    previewTheme,
+    selected,
+    roundDefault,
+    dark,
   } = form;
+  // v2.23 tokens: the created event's venue theme — the handover
+  // panels used to hardcode the Grand Hall surface (#FFFDF8) and
+  // gold (#C9A227); a Metropolitan event got Grand Hall colours.
+  const pageTheme = previewTheme(selected?.theme ?? roundDefault.theme);
+  // F-A (v2.24): the white deputy field keeps the page's ink, not
+  // the venue's (see StepDescribe's fieldInk).
+  const fieldInk = dark ? undefined : "#3B2A1E";
   if (!created) return null;
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="eyebrow" style={{ color: "#C9A227" }}>
+          <p className="eyebrow" style={{ color: pageTheme.gold }}>
             {dict.createEvent}
           </p>
           <h1 className="font-serif mt-2 text-4xl font-semibold">
@@ -60,18 +71,25 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
         <div
           data-testid="created-host-link"
           className="rounded-2xl border-2 p-5 shadow-md"
-          style={{ borderColor: "#C9A227", background: "#FFFDF8" }}
+          // F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
+          style={{ borderColor: pageTheme.gold, background: pageTheme.surface, color: pageTheme.ink }}
         >
           <p className="text-sm font-bold">
             <span dir="ltr">1.</span> {dict.handoverStepSaveLink}
           </p>
-          <p className="mt-1 text-sm font-bold" style={{ color: "#8A1A2D" }}>
+          {/* F-A (v2.24): the warning sits on the themed surface, not
+              on its own light chip — dark red on a dark Gala surface
+              is unreadable in light mode (the text-red-800 it
+              replaces went dim there, and only dark mode lifted it).
+              The light chip is the claim warning's pattern above:
+              the same #FDF0F0 / #8A1A2D pair, readable in both modes. */}
+          <p className="mt-1 rounded-xl border p-3 text-sm font-bold" style={{ borderColor: "#8A1A2D", background: "#FDF0F0", color: "#8A1A2D" }}>
             {dict.hostLinkSaveWarning}
           </p>
           <p className="mt-1 text-xs opacity-80">
             {dict.linkReopenable} — {dict.hostAccessWhat}
           </p>
-          <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+          <div className="mt-3 flex items-center gap-2 rounded-xl border px-3 py-2" style={{ background: pageTheme.bg }}>
             <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
               {created.hostLink}
             </code>
@@ -82,13 +100,14 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
           <div
             data-testid="created-recovery-code"
             className="rounded-2xl border-2 p-5 shadow-md"
-            style={{ borderColor: "#C9A227", background: "#FFFDF8" }}
+            // F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
+            style={{ borderColor: pageTheme.gold, background: pageTheme.surface, color: pageTheme.ink }}
           >
             <p className="text-sm font-bold">
               <span dir="ltr">2.</span> {dict.handoverStepRecovery}
             </p>
             <p className="mt-1 text-sm opacity-80">{dict.recoveryCodeWhy}</p>
-            <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+            <div className="mt-3 flex items-center gap-2 rounded-xl border px-3 py-2" style={{ background: pageTheme.bg }}>
               <code className="min-w-0 flex-1 break-all text-center font-mono text-lg font-bold tracking-[0.15em]" dir="ltr">
                 {created.recoveryCode}
               </code>
@@ -96,7 +115,7 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
             </div>
           </div>
         )}
-        <div className="rounded-2xl border p-5" style={{ borderColor: "#C9A22744", background: "#FFFDF8" }}>
+        <div className="rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
           <p className="text-sm font-bold">
             <span dir="ltr">3.</span> {dict.handoverStepDeputy}
           </p>
@@ -104,7 +123,7 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
           {deputyLink ? (
             <div className="mt-3">
               <p className="text-sm font-semibold">{dict.deputySet}</p>
-              <div className="mt-2 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+              <div className="mt-2 flex items-center gap-2 rounded-xl border px-3 py-2" style={{ background: pageTheme.bg }}>
                 <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
                   {deputyLink}
                 </code>
@@ -119,24 +138,27 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
                 placeholder={dict.deputyNamePlaceholder}
                 maxLength={120}
                 className="min-w-0 flex-1 rounded-xl border bg-white px-3 py-2.5 text-sm"
-                style={{ borderColor: "#C9A22766" }}
+                style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
               />
               <button
                 type="button"
                 onClick={nameDeputy}
                 disabled={deputyBusy || !deputyName.trim()}
                 className="rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: `${pageTheme.gold}88` }}
               >
                 {deputyBusy ? dict.loading : dict.deputySave}
               </button>
             </div>
           )}
           {deputyError && (
-            <p className="mt-2 text-sm font-semibold text-red-800">{deputyError}</p>
+            // F-A (v2.24): same light chip as the save warning above
+            // — dark red on the dark surface is unreadable in light
+            // mode (see the save-warning comment).
+            <p className="mt-2 rounded-xl border p-3 text-sm font-semibold" style={{ borderColor: "#8A1A2D", background: "#FDF0F0", color: "#8A1A2D" }}>{deputyError}</p>
           )}
         </div>
-        <div className="rounded-2xl border p-5" style={{ borderColor: "#C9A22744", background: "#FFFDF8" }}>
+        <div className="rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
           <p className="text-sm font-bold">
             <span dir="ltr">4.</span> {dict.handoverStepTestGuest}
           </p>
@@ -145,7 +167,7 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
             type="button"
             onClick={openGuests}
             className="mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold"
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: `${pageTheme.gold}88` }}
           >
             {dict.handoverGoGuests}
           </button>

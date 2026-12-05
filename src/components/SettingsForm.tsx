@@ -19,6 +19,7 @@ import CustomVenueEditor from "@/components/CustomVenueEditor";
 import HostGate from "@/components/dashboard/HostGate";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { tablesToSpec } from "@/lib/custom-venue";
+import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { isDataPhoto } from "@/lib/photo-storage";
 import { toDarkTheme, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
@@ -792,7 +793,14 @@ export default function SettingsForm({
                 {dict.themeVenueDefault}
                 {venue ? ` (${venueName(venue, lang)})` : ""}
               </button>
-              {venues.map((v) => (
+              {/* v2.23 (F22): retired venues' themes are not offered
+                  as a look — a host must not pick a cinema/theatre
+                  look. The event's own current theme stays visible
+                  (themeKey === v.id) so a legacy event's active theme
+                  is never hidden from its host. */}
+              {venues
+                .filter((v) => !RETIRED_VENUE_IDS.includes(v.id) || themeKey === v.id)
+                .map((v) => (
                 <button
                   key={v.id}
                   type="button"
@@ -873,10 +881,15 @@ export default function SettingsForm({
                 <span>
                   <span className="block font-semibold">{dict.dialApproval}</span>
                   <span className="block text-sm opacity-70">{dict.dialApprovalHelp}</span>
+                  {/* v2.23 (F12): at 0 guests the workload line is
+                      silly ("expect up to 0 requests") — the zero
+                      case gets its own line. */}
                   <span className="mt-1 block text-sm opacity-70">
-                    {dict.dialWorkload
-                      .replace("{count}", String(guestCount))
-                      .replace("{count}", String(guestCount))}
+                    {guestCount === 0
+                      ? dict.dialWorkloadZero
+                      : dict.dialWorkload
+                          .replace("{count}", String(guestCount))
+                          .replace("{count}", String(guestCount))}
                   </span>
                 </span>
               </label>
@@ -1031,12 +1044,21 @@ export default function SettingsForm({
               className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"
               style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             >
-              {venues.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {venueName(v, lang)}
-                  {v.id === event.venueId ? ` (${dict.currentVenue})` : ""}
-                </option>
-              ))}
+              {/* v2.23: retired halls (cinema rows, Theatre 300)
+                  are never offered as a NEW venue — but the event's
+                  own venue stays listed, so an existing cinema /
+                  theatre event keeps its venue and keeps working. */}
+              {venues
+                .filter(
+                  (v) =>
+                    v.id === event.venueId || !RETIRED_VENUE_IDS.includes(v.id),
+                )
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {venueName(v, lang)}
+                    {v.id === event.venueId ? ` (${dict.currentVenue})` : ""}
+                  </option>
+                ))}
             </select>
             <button
               type="button"
@@ -1055,6 +1077,12 @@ export default function SettingsForm({
                   : dict.venueChangeTitle}
             </button>
           </div>
+          {/* v2.23 (F7): a disabled button must say why — while the
+              current venue is still selected, the button is off
+              because there is nothing to change to yet. */}
+          {!venueChanging && newVenueId && newVenueId === event.venueId && (
+            <p className="mt-2 text-sm opacity-70">{dict.venueChangePickFirst}</p>
+          )}
         </section>
 
         {/* The place — the venue photo can be changed here (v2.3,

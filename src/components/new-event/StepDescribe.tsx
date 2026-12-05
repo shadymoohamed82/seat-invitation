@@ -8,6 +8,7 @@
  */
 import Image from "next/image";
 import { ErrorNotice } from "@/components/ui";
+import { translateKnownMessage } from "@/lib/i18n";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { NewEventFormState } from "./useNewEventForm";
 
@@ -30,9 +31,19 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
     error,
     setError,
     onDrawMyHall,
+    previewTheme,
+    customTheme,
+    dark,
   } = form;
+  // v2.23 tokens: the custom hall's preview theme, never #C9A227.
+  const pageTheme = previewTheme(customTheme);
+  // F-A (v2.24): the white fields keep the page's ink, not the
+  // venue's — a Gala surface is dark in light mode, so light venue
+  // ink on a white field would vanish. Dark mode inherits (the
+  // .bg-white override darkens the field, light ink reads on it).
+  const fieldInk = dark ? undefined : "#3B2A1E";
   return (
-    <section className="mt-8 space-y-4 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+    <section className="mt-8 space-y-4 rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
       <p>
         <button type="button" onClick={backToShape} className="text-sm underline">
           ← {dict.backToShape}
@@ -46,7 +57,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
           placeholder={dict.customVenueNamePlaceholder}
           maxLength={120}
           className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-xl"
-          style={{ borderColor: "#C9A22766" }}
+          style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
         />
       </label>
       <div className="block">
@@ -67,7 +78,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
               type="button"
               onClick={() => setCustomPhoto(null)}
               className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-              style={{ borderColor: "#C9A22788" }}
+              style={{ borderColor: `${pageTheme.gold}88` }}
             >
               {dict.remove}
             </button>
@@ -78,7 +89,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
             onClick={() => customFileRef.current?.click()}
             disabled={uploading}
             className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: `${pageTheme.gold}88` }}
           >
             {uploading ? dict.loading : dict.addVenuePhoto}
           </button>
@@ -100,13 +111,13 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
           maxLength={500}
           rows={3}
           className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
-          style={{ borderColor: "#C9A22766" }}
+          style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
         />
       </label>
       {/* v2.6 (P0-6): vision — beside the description, never
           instead of it. One photo, read server-side; no key means
           an honest 503 and the description flow stays open. */}
-      <div className="rounded-2xl border p-4" style={{ borderColor: "#C9A22744" }}>
+      <div className="rounded-2xl border p-4" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
         <p className="text-sm font-bold">{dict.visionTitle}</p>
         <p className="mt-1 text-sm opacity-70">{dict.visionHint}</p>
         <button
@@ -121,14 +132,21 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
           <p className="mt-2 text-center text-xs opacity-60">{dict.addVenuePhoto}</p>
         )}
         {visionError && (
-          <p className="mt-2 text-sm font-semibold text-red-800">{visionError}</p>
+          // F-A (v2.24): the error sits on the themed surface, not
+          // on its own light chip — dark red on a dark Gala surface
+          // is unreadable in light mode. The light chip is the
+          // claim warning's pattern (CreatedPanel): the same
+          // #FDF0F0 / #8A1A2D pair, readable in both modes.
+          <p className="mt-2 rounded-xl border p-3 text-sm font-semibold" style={{ borderColor: "#8A1A2D", background: "#FDF0F0", color: "#8A1A2D" }}>{visionError}</p>
         )}
       </div>
       {error && (
+        // v2.24 (F34): translated at render (see StepReview) — a
+        // stored English notice re-translates on language switch.
         <ErrorNotice
-          title={error.title}
-          reason={error.reason}
-          action={error.action}
+          title={translateKnownMessage(error.title, dict)}
+          reason={error.reason ? translateKnownMessage(error.reason, dict) : undefined}
+          action={error.action ? translateKnownMessage(error.action, dict) : undefined}
           onDismiss={() => setError(null)}
         />
       )}

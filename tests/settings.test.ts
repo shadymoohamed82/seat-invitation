@@ -1,8 +1,9 @@
 /**
  * Settings + venue-layout tests (v1.2 — P0-2, P0-4, P1-3).
  *
- * - A cinema venue builds rows, a round venue builds tables (the venue
- *   changes the SHAPE, not just the theme).
+ * - A retired cinema venue (a pre-retirement database row) still
+ *   builds rows; a round venue builds tables (the venue changes
+ *   the SHAPE, not just the theme).
  * - The host can change meal options (with Arabic names), invitation
  *   text, custom questions and the theme after creation — no code.
  * - Meal English/Arabic lists can never drift apart: a short Arabic
@@ -24,7 +25,34 @@ import { listVenues } from "@/lib/venues";
 await useTempDb();
 
 describe("venue layouts", () => {
-  it("a cinema venue builds 8 rows of 16 (128 seats); a round venue builds 10 tables (120 seats)", async () => {
+  it("a retired cinema venue row still builds 8 rows of 16 (128 seats); a round venue builds 10 tables (120 seats)", async () => {
+    // v2.23: summit-hall is no longer seeded or offered — but a
+    // database created before the retirement still holds the row,
+    // and an event on it must still build its rows.
+    const db = await getDb();
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO venues (id, name, city, capacity, layout, photo, tagline, theme, layout_json, features_json, hall_type, is_custom)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, NULL, 0)`,
+      )
+      .run(
+        "summit-hall",
+        "The Summit Hall",
+        "Cairo",
+        128,
+        "cinema",
+        "",
+        "Cinema rows · Main screen · Keynotes",
+        JSON.stringify({
+          bg: "#12151F",
+          surface: "#1A1E2A",
+          ink: "#F2EBD8",
+          muted: "#A8AFC4",
+          gold: "#D4AF37",
+          goldDeep: "#B08D3C",
+          burgundy: "#8E2438",
+        }),
+      );
     const venues = await listVenues();
     expect(venues.find((v) => v.id === "summit-hall")?.layout).toBe("cinema");
     expect(venues.find((v) => v.id === "grand-hall")?.layout).toBe("round");

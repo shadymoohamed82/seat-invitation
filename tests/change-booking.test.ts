@@ -23,7 +23,7 @@ import { getGuestById } from "@/lib/guests";
 
 await useTempDb();
 
-async function confirmGuest(eventId: string, guestId: string, meal = "Meat"): Promise<void> {
+async function confirmGuest(eventId: string, guestId: string, meal = "Meat dish"): Promise<void> {
   const seats = (await listSeats(eventId)).filter((s) => s.status === "FREE");
   await holdSeat(guestId, seats[0].id);
   await confirmBooking(guestId, meal, null);
@@ -46,10 +46,10 @@ describe("guest seat/meal change", () => {
     const target = (await listSeats(eventId)).find(
       (s) => s.status === "FREE" && s.tableId !== before.tableId,
     )!;
-    const result = await changeSeatAndMeal(guestId, [target.id], "Vegetarian");
+    const result = await changeSeatAndMeal(guestId, [target.id], "Vegetarian dish");
     expect(result.seats).toHaveLength(1);
     expect(result.seats[0].tableLabel).toBe(target.tableLabel);
-    expect((await getGuestById(guestId))?.meal).toBe("Vegetarian");
+    expect((await getGuestById(guestId))?.meal).toBe("Vegetarian dish");
     // The old seat is free again, the new one is booked.
     expect((await listSeats(eventId)).find((s) => s.id === before.id)?.status).toBe("FREE");
     expect((await listSeats(eventId)).find((s) => s.id === target.id)?.status).toBe("BOOKED");
@@ -57,19 +57,19 @@ describe("guest seat/meal change", () => {
 
   it("a meal-only change keeps the seats and updates the meal", async () => {
     const before = (await listSeats(eventId)).find((s) => s.bookedByGuestId === guestId)!;
-    const result = await changeSeatAndMeal(guestId, [], "Vegetarian");
+    const result = await changeSeatAndMeal(guestId, [], "Vegetarian dish");
     expect(result.seats[0].seatLabel).toBe(before.label);
-    expect((await getGuestById(guestId))?.meal).toBe("Vegetarian");
+    expect((await getGuestById(guestId))?.meal).toBe("Vegetarian dish");
   });
 
   it("a taken seat refuses, and the guest keeps their old seat", async () => {
     const [other] = await saveGuests(eventId, [{ name: "Other", partySize: 1 }]);
     const free = (await listSeats(eventId)).filter((s) => s.status === "FREE");
     await holdSeat(other.id, free[0].id);
-    await confirmBooking(other.id, "Meat", null);
+    await confirmBooking(other.id, "Meat dish", null);
     const taken = (await listSeats(eventId)).find((s) => s.id === free[0].id)!;
     expect(taken.status).toBe("BOOKED");
-    await expect(changeSeatAndMeal(guestId, [taken.id], "Meat")).rejects.toThrowError(
+    await expect(changeSeatAndMeal(guestId, [taken.id], "Meat dish")).rejects.toThrowError(
       /just taken/,
     );
     // Still seated where they were.
@@ -79,11 +79,11 @@ describe("guest seat/meal change", () => {
   it("after the numbers deadline the change refuses with a reason", async () => {
     await setNumbersDeadline(eventId, new Date(Date.now() - 60_000).toISOString());
     const target = (await listSeats(eventId)).find((s) => s.status === "FREE")!;
-    await expect(changeSeatAndMeal(guestId, [target.id], "Meat")).rejects.toThrow(BookingError);
-    await expect(changeSeatAndMeal(guestId, [target.id], "Meat")).rejects.toThrowError(
+    await expect(changeSeatAndMeal(guestId, [target.id], "Meat dish")).rejects.toThrow(BookingError);
+    await expect(changeSeatAndMeal(guestId, [target.id], "Meat dish")).rejects.toThrowError(
       /numbers deadline/,
     );
-    await expect(changeSeatAndMeal(guestId, [], "Vegetarian")).rejects.toThrowError(
+    await expect(changeSeatAndMeal(guestId, [], "Vegetarian dish")).rejects.toThrowError(
       /numbers deadline/,
     );
   });
@@ -91,7 +91,7 @@ describe("guest seat/meal change", () => {
   it("an unconfirmed guest cannot change seats", async () => {
     const [fresh] = await saveGuests(eventId, [{ name: "Fresh", partySize: 1 }]);
     const target = (await listSeats(eventId)).find((s) => s.status === "FREE")!;
-    await expect(changeSeatAndMeal(fresh.id, [target.id], "Meat")).rejects.toThrowError(
+    await expect(changeSeatAndMeal(fresh.id, [target.id], "Meat dish")).rejects.toThrowError(
       /confirmed guest/,
     );
   });

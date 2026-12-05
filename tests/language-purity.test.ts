@@ -24,6 +24,7 @@
 import { describe, expect, it } from "vitest";
 import {
   dicts,
+  featureLabel,
   formatGuestCount,
   formatRulesCount,
   guestStatusLabel,
@@ -133,6 +134,14 @@ describe("messages produced outside the dictionary", () => {
     // Custom venue (v2.3): the description parser + the generator.
     "That description is too long — at most 500 characters.",
     "No dance floor fits with this many tables.",
+    // v2.5 (A1) refusal reasons — the generator's specific errors.
+    "Long tables do not fit beside 17 or more round tables — the five columns fill the room. Use 16 round tables or fewer, or drop the long tables.",
+    // v2.24 (F34): the draw-failure notice itself — title, generic
+    // why, action. drawHall stores these in English; the render
+    // sites translate them, so they must be in this table.
+    "We couldn't draw that hall",
+    "Check the numbers — the hall may be too big for this version, or the long tables may not fit beside the round ones.",
+    "Change the numbers below and draw again.",
   ];
 
   it("every known English message translates to pure copy in both languages", async () => {
@@ -155,13 +164,71 @@ describe("messages produced outside the dictionary", () => {
       assertPure(translateKnownMessage(w, dicts.ar), dicts.ar, `parser:${w}`, "ar");
     }
   });
+
+  it("v2.24 (F34): the draw-failure notice translates whole — title, reason, action", async () => {
+    expect(translateKnownMessage("We couldn't draw that hall", dicts.ar)).toBe(
+      dicts.ar.customDrawFailed,
+    );
+    expect(
+      translateKnownMessage(
+        "Long tables do not fit beside 17 or more round tables — the five columns fill the room. Use 16 round tables or fewer, or drop the long tables.",
+        dicts.ar,
+      ),
+    ).toBe(dicts.ar.hallLongNoFit17);
+    expect(
+      translateKnownMessage("Change the numbers below and draw again.", dicts.ar),
+    ).toBe(dicts.ar.customDrawFailedNext);
+  });
+
+  it("v2.24 (F34): a string already in the current dictionary passes through unchanged", async () => {
+    // The render sites translate stored errors at render time; most
+    // stored errors were translated when they were set. Without this
+    // guard an Arabic reason would fall through to the generic
+    // message (it matches no English pattern).
+    expect(translateKnownMessage(dicts.ar.customDrawFailed, dicts.ar)).toBe(
+      dicts.ar.customDrawFailed,
+    );
+    expect(translateKnownMessage(dicts.ar.customDrawFailedWhy, dicts.ar)).toBe(
+      dicts.ar.customDrawFailedWhy,
+    );
+    expect(translateKnownMessage(dicts.en.customDrawFailed, dicts.en)).toBe(
+      dicts.en.customDrawFailed,
+    );
+  });
+});
+
+describe("hall feature labels (v2.23 keys, v2.24 wiring)", () => {
+  // SeatMap renders featureLabel() for the visible label, the title
+  // and the aria-label — an English label in the AR UI (or an empty
+  // dashed box where مزاد should be) is a language-purity failure.
+  const ALL: Array<[string, string, string]> = [
+    ["STAGE", "Stage", "المسرح"],
+    ["DANCE FLOOR", "Dance floor", "حلبة الرقص"],
+    ["ENTRANCE", "Entrance", "المدخل"],
+    ["AUCTION", "Auction", "مزاد"],
+    ["SCREEN", "Screen", "شاشة"],
+    ["PERFORMANCE FLOOR", "Performance floor", "ساحة العرض"],
+    ["TREES", "Trees", "أشجار"],
+    ["PATH", "Path", "ممر"],
+    ["COVERED AREA", "Covered area", "منطقة مغطاة"],
+  ];
+  it.each(ALL)("feature %s reads in both languages", (label, en, ar) => {
+    expect(featureLabel(label, dicts.en)).toBe(en);
+    expect(featureLabel(label, dicts.ar)).toBe(ar);
+    assertPure(featureLabel(label, dicts.en), dicts.en, `feature:${label}`, "en");
+    assertPure(featureLabel(label, dicts.ar), dicts.ar, `feature:${label}`, "ar");
+  });
+  it("an unknown label passes through unchanged, never vanishes", async () => {
+    expect(featureLabel("BALCONY", dicts.en)).toBe("BALCONY");
+    expect(featureLabel("BALCONY", dicts.ar)).toBe("BALCONY");
+  });
 });
 
 describe("default meals carry their Arabic name", () => {
   it("an event created without Arabic meal names still reads Arabic", async () => {
     const event = await makeEvent(`Meals ${Date.now()}`);
-    expect(event.mealOptions).toEqual(["Meat", "Vegetarian"]);
-    expect(event.mealOptionsAr).toEqual(["لحوم", "نباتي"]);
+    expect(event.mealOptions).toEqual(["Meat dish", "Vegetarian dish"]);
+    expect(event.mealOptionsAr).toEqual(["طبق لحم", "طبق نباتي"]);
   });
 });
 

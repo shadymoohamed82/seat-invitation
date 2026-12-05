@@ -1,12 +1,12 @@
 /**
  * Final review round UI (v2.6) — the UI-facing logic the new screens
  * depend on, proved without a browser:
- * - every built-in venue (the two original shapes + the five new hall
+ * - every built-in venue (the original round halls + the four hall
  *   types) has a translated name/city/tagline, so the picker can say
  *   WHO each hall is for in either language;
  * - the demo event reads with its Arabic name in an Arabic UI;
  * - the hall-type segment defaults the picker applies (gala private,
- *   theatre gated general, banquet host-assigned);
+ *   banquet host-assigned);
  * - the dead duplicateNameWarning string is gone from both dicts;
  * - the new server messages the change/resend flows show are
  *   translated at render.
@@ -25,16 +25,14 @@ const BUILT_IN_IDS = [
   "grand-hall",
   "metropolitan-ballroom",
   "garden-terrace",
-  "summit-hall",
   "gala-hall",
   "cabaret-hall",
-  "theatre-hall",
   "garden-hall",
   "banquet-hall",
 ];
 
 describe("v2.6 UI — picker translations", () => {
-  it("every built-in venue (9) is seeded", async () => {
+  it("every built-in venue (7) is seeded", async () => {
     expect(DEFAULT_VENUES.map((v) => v.id).sort()).toEqual(
       [...BUILT_IN_IDS].sort(),
     );
@@ -54,11 +52,10 @@ describe("v2.6 UI — picker translations", () => {
     }
   });
 
-  it("the five hall types carry a hallType on the seeded row", async () => {
+  it("the four hall types carry a hallType on the seeded row", async () => {
     for (const [id, type] of [
       ["gala-hall", "gala"],
       ["cabaret-hall", "cabaret"],
-      ["theatre-hall", "theatre"],
       ["garden-hall", "garden"],
       ["banquet-hall", "banquet"],
     ] as const) {
@@ -85,11 +82,10 @@ describe("v2.6 UI — picker preview keeps the hall's geometry", () => {
 });
 
 describe("v2.6 UI — hall-type segment defaults", () => {
-  it("gala and cabaret start private, theatre starts on the gated general link", async () => {
+  it("gala and cabaret start private, banquet is host-assigned", async () => {
     expect(HALL_TYPE_DEFAULTS.gala.linkMode).toBe("private");
     expect(HALL_TYPE_DEFAULTS.cabaret.linkMode).toBe("private");
-    expect(HALL_TYPE_DEFAULTS.theatre.linkMode).toBe("general");
-    expect(HALL_TYPE_DEFAULTS.theatre.generalOpen).toBe(true);
+    expect(HALL_TYPE_DEFAULTS.banquet.hostAssigned).toBe(true);
   });
 
   it("banquet defaults to host-assigned", async () => {

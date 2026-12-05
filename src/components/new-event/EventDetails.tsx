@@ -7,6 +7,7 @@
  * no copy, class, endpoint, or behaviour change.
  */
 import { ErrorNotice } from "@/components/ui";
+import { translateKnownMessage } from "@/lib/i18n";
 import type { NewEventFormState } from "./useNewEventForm";
 
 export default function EventDetails({ form }: { form: NewEventFormState }) {
@@ -32,9 +33,28 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
     saving,
     create,
     selected,
+    previewTheme,
+    roundDefault,
+    dark,
   } = form;
+  // v2.23 tokens: the panels + borders take the selected venue's
+  // preview theme — never the hardcoded #C9A227 (the Metropolitan
+  // gold is #D4AF37). The link-mode / dial pills used to FILL with
+  // gold when active; gold never fills a button — the active pill
+  // now wears .btn-gold (ink + gold border + ivory text), like the
+  // Create button below.
+  const pageTheme = previewTheme(selected?.theme ?? roundDefault.theme);
+  // F-A (v2.24): the white fields keep the page's ink, not the
+  // venue's — a Gala surface is dark in light mode, so light venue
+  // ink on a white field would vanish. Dark mode inherits (the
+  // .bg-white override darkens the field, light ink reads on it).
+  const fieldInk = dark ? undefined : "#3B2A1E";
   return (
-    <div className="mt-6 space-y-4 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+    <div
+      className="mt-6 space-y-4 rounded-2xl border p-5"
+      // F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
+      style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}
+    >
       <label className="block">
         <span className="eyebrow opacity-70">{dict.eventName}</span>
         <input
@@ -43,7 +63,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           placeholder={dict.duplicateNewNamePlaceholder}
           maxLength={120}
           className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-xl"
-          style={{ borderColor: "#C9A22766" }}
+          style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
         />
         {/* v2.5 (A11): the limit sits under the field — a longer
             name used to fail with a generic message. */}
@@ -56,7 +76,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           value={date}
           onChange={(e) => setDate(e.target.value)}
           className="mt-2 w-full rounded-xl border bg-white px-4 py-3"
-          style={{ borderColor: "#C9A22766" }}
+          style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
         />
       </label>
       {/* Meal options — English name + Arabic name each. The guest
@@ -80,7 +100,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
                   placeholder={dict.mealNameEn}
                   aria-label={dict.mealNameEn}
                   className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
-                  style={{ borderColor: "#C9A22766" }}
+                  style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
                 />
               </label>
               <label className="min-w-0 flex-1">
@@ -94,7 +114,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
                   aria-label={dict.mealNameAr}
                   dir="rtl"
                   className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
-                  style={{ borderColor: "#C9A22766" }}
+                  style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
                 />
               </label>
               <button
@@ -102,7 +122,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
                 onClick={() => setMeals(meals.filter((_, j) => j !== i))}
                 disabled={meals.length <= 1}
                 className="shrink-0 rounded-full border px-3 py-2 text-xs font-semibold disabled:opacity-40"
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: `${pageTheme.gold}88` }}
                 aria-label={dict.remove}
               >
                 {dict.remove}
@@ -115,7 +135,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           onClick={() => setMeals([...meals, { en: "", ar: "" }])}
           disabled={meals.length >= 6}
           className="mt-2 rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40"
-          style={{ borderColor: "#C9A22788" }}
+          style={{ borderColor: `${pageTheme.gold}88` }}
         >
           + {dict.addMeal}
         </button>
@@ -135,24 +155,16 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           <button
             type="button"
             onClick={() => setLinkMode("private")}
-            className="rounded-full px-4 py-2 text-sm font-semibold"
-            style={{
-              background: linkMode === "private" ? "#C9A227" : "transparent",
-              color: linkMode === "private" ? "#2A1D13" : undefined,
-              border: "1px solid #C9A22788",
-            }}
+            className={`rounded-full px-4 py-2 text-sm font-semibold${linkMode === "private" ? " btn-gold" : ""}`}
+            style={linkMode === "private" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
           >
             {dict.privatePerGuest}
           </button>
           <button
             type="button"
             onClick={() => setLinkMode("general")}
-            className="rounded-full px-4 py-2 text-sm font-semibold"
-            style={{
-              background: linkMode === "general" ? "#C9A227" : "transparent",
-              color: linkMode === "general" ? "#2A1D13" : undefined,
-              border: "1px solid #C9A22788",
-            }}
+            className={`rounded-full px-4 py-2 text-sm font-semibold${linkMode === "general" ? " btn-gold" : ""}`}
+            style={linkMode === "general" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
           >
             {dict.generalLink}
           </button>
@@ -163,9 +175,6 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         {selected?.hallType === "banquet" && (
           <p className="mt-2 text-xs opacity-70">{dict.hostAssignedNote}</p>
         )}
-        {selected?.hallType === "theatre" && (
-          <p className="mt-2 text-xs opacity-70">{dict.theatreLinkNote}</p>
-        )}
         {/* v2.8 Wave 2 — control dial at creation (§c.1), next to the
             link-mode choice, with the per-mode guidance. */}
         <div className="mt-4">
@@ -174,24 +183,16 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
             <button
               type="button"
               onClick={() => setPickMode("instant")}
-              className="rounded-full px-4 py-2 text-sm font-semibold"
-              style={{
-                background: pickMode === "instant" ? "#C9A227" : "transparent",
-                color: pickMode === "instant" ? "#2A1D13" : undefined,
-                border: "1px solid #C9A22788",
-              }}
+              className={`rounded-full px-4 py-2 text-sm font-semibold${pickMode === "instant" ? " btn-gold" : ""}`}
+              style={pickMode === "instant" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
             >
               {dict.dialInstant}
             </button>
             <button
               type="button"
               onClick={() => setPickMode("approval")}
-              className="rounded-full px-4 py-2 text-sm font-semibold"
-              style={{
-                background: pickMode === "approval" ? "#C9A227" : "transparent",
-                color: pickMode === "approval" ? "#2A1D13" : undefined,
-                border: "1px solid #C9A22788",
-              }}
+              className={`rounded-full px-4 py-2 text-sm font-semibold${pickMode === "approval" ? " btn-gold" : ""}`}
+              style={pickMode === "approval" ? undefined : { border: `1px solid ${pageTheme.gold}88` }}
             >
               {dict.dialApproval}
             </button>
@@ -209,15 +210,17 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           placeholder={dict.inviteTextPlaceholder}
           maxLength={200}
           className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
-          style={{ borderColor: "#C9A22766" }}
+          style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
         />
         <span className="mt-1 block text-xs opacity-60">{dict.inviteTextHint}</span>
       </label>
       {error && (
+        // v2.24 (F34): translated at render (see StepReview) — a
+        // stored English notice re-translates on language switch.
         <ErrorNotice
-          title={error.title}
-          reason={error.reason}
-          action={error.action}
+          title={translateKnownMessage(error.title, dict)}
+          reason={error.reason ? translateKnownMessage(error.reason, dict) : undefined}
+          action={error.action ? translateKnownMessage(error.action, dict) : undefined}
           onDismiss={() => setError(null)}
         />
       )}

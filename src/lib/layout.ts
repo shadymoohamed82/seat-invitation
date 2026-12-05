@@ -66,7 +66,7 @@ export interface TableSpec {
    */
   displayName?: string;
   /**
-   * v2.6 (P0-5, Theatre): a STRAIGHT row, not a curved cinema row.
+   * v2.6 (P0-5): a STRAIGHT row, not a curved row.
    * A straight row has no arc sag, so its footprint is only the
    * seat dots tall — that is what lets 15 straight rows reach 300
    * seats where 8 curved rows reach 128.
@@ -74,8 +74,18 @@ export interface TableSpec {
   straight?: boolean;
 }
 
-/** The two hall shapes the product ships with (Shady's decision, v1.2). */
-export type LayoutKind = "round" | "cinema";
+/** The hall shape a NEW event can pick (v2.23: round tables only —
+ * the cinema-rows shape was retired from the options). */
+export type LayoutKind = "round";
+/**
+ * The layout stored on an existing venue row. "cinema" survives
+ * ONLY for venues created before the cinema shape was retired
+ * (v2.23): their events keep rendering from their stored tables,
+ * and duplicating one rebuilds its rows from LEGACY_CINEMA_LAYOUT
+ * below. It is never offered anywhere — no picker, no API option —
+ * and no new venue row is ever stored with it.
+ */
+export type StoredLayoutKind = "round" | "cinema";
 
 /** The demo hall layout every new round-tables event is created with. */
 export const DEMO_LAYOUT: TableSpec[] = [
@@ -92,52 +102,59 @@ export const DEMO_LAYOUT: TableSpec[] = [
 ];
 
 /**
- * The cinema layout — the second hall shape (v1.2), from the approved
- * conference screen (TECH SUMMIT 2027): curved rows A–H facing a stage
- * with a main screen, a centre aisle, VIP rows A–B at the front.
+ * Legacy rows (v1.2) — the retired cinema-rows shape, kept ONLY so
+ * an existing cinema event can be duplicated: duplicating rebuilds
+ * the new event's tables from its venue's stored layout, and the
+ * venue row for a pre-retirement cinema hall carries no layout_json.
+ * Nothing offers this shape, nothing new is created from it except
+ * a duplicate of an event that already has it. Rows A–H face a
+ * stage with a main screen, a centre aisle, VIP rows A–B at the
+ * front.
  *
  * Geometry: each row is an arc of 16 seats — 8 on the left of the aisle
  * (x 8–44) and 8 on the right (x 56–92), so the centre aisle (x 46–54)
  * stays empty. The arc sags toward the stage: the centre seats sit
- * CINEMA_SAG_PCT higher (closer to the stage) than the edge seats, the
+ * ROW_SAG_PCT higher (closer to the stage) than the edge seats, the
  * way real cinema rows curve. Rows are 9.5% apart; a row's footprint is
  * ~5% tall, so neighbouring rows never touch. Row labels sit at the far
  * left (x ≈ 2%), clear of the first seat (x 8%).
  */
-export const CINEMA_ROW_LABELS = ["A", "B", "C", "D", "E", "F", "G", "H"];
-export const CINEMA_ROW_SEATS = 16;
-export const CINEMA_ROW_X0_PCT = 8; // leftmost seat centre, % of map width
-export const CINEMA_ROW_X1_PCT = 92; // rightmost seat centre
-export const CINEMA_AISLE_X0_PCT = 46; // centre aisle, % of map width
-export const CINEMA_AISLE_X1_PCT = 54;
-export const CINEMA_SAG_PCT = 2.5; // arc sag, % of map height
-export const CINEMA_ROW_BOX_H_PCT = 6.5; // row box height, % of map height
-export const CINEMA_ROW_Y = [18, 27.5, 37, 46.5, 56, 65.5, 75, 84.5];
+export const LEGACY_ROW_LABELS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+export const LEGACY_ROW_SEATS = 16;
+export const ROW_X0_PCT = 8; // leftmost seat centre, % of map width
+export const ROW_X1_PCT = 92; // rightmost seat centre
+export const ROW_AISLE_X0_PCT = 46; // centre aisle, % of map width
+export const ROW_AISLE_X1_PCT = 54;
+export const ROW_SAG_PCT = 2.5; // arc sag, % of map height
+export const ROW_BOX_H_PCT = 6.5; // row box height, % of map height
+export const LEGACY_ROW_Y = [18, 27.5, 37, 46.5, 56, 65.5, 75, 84.5];
 
-export const CINEMA_LAYOUT: TableSpec[] = CINEMA_ROW_LABELS.map((label, i) => ({
+export const LEGACY_CINEMA_LAYOUT: TableSpec[] = LEGACY_ROW_LABELS.map((label, i) => ({
   label,
   kind: "row",
   x: 50,
-  y: CINEMA_ROW_Y[i],
+  y: LEGACY_ROW_Y[i],
   vip: i < 2, // rows A–B are the VIP rows, nearest the stage
-  seats: CINEMA_ROW_SEATS,
+  seats: LEGACY_ROW_SEATS,
 }));
 
-/** Both shapes, by kind — the venue picks one (see venues.ts). */
+/** The shapes a new event can pick — round tables only (v2.23). */
 export const LAYOUTS: Record<LayoutKind, TableSpec[]> = {
   round: DEMO_LAYOUT,
-  cinema: CINEMA_LAYOUT,
 };
 
 /**
- * Map-% position of one seat in a cinema row.
+ * Map-% position of one seat in a row of seats.
  * Left half (indices 0–7) runs x 8→44, right half (8–15) runs x 56→92;
- * y follows the arc: centre seats are CINEMA_SAG_PCT closer to the stage.
+ * y follows the arc: centre seats are ROW_SAG_PCT closer to the stage.
+ * Every row table renders through these positions — straight rows
+ * included, as before; only the footprint treats straight rows as
+ * sag-free (see tableFootprint).
  */
-export function cinemaSeatMapPos(
+export function rowSeatMapPos(
   rowY: number,
   seatIndex: number,
-  seatCount: number = CINEMA_ROW_SEATS,
+  seatCount: number = LEGACY_ROW_SEATS,
 ): { x: number; y: number } {
   const half = Math.ceil(seatCount / 2);
   const side = seatIndex < half ? 0 : 1;
@@ -145,11 +162,11 @@ export function cinemaSeatMapPos(
   const count = side === 0 ? half : seatCount - half;
   const x =
     side === 0
-      ? CINEMA_ROW_X0_PCT + (idx / Math.max(1, count - 1)) * (44 - CINEMA_ROW_X0_PCT)
-      : 56 + (idx / Math.max(1, count - 1)) * (CINEMA_ROW_X1_PCT - 56);
+      ? ROW_X0_PCT + (idx / Math.max(1, count - 1)) * (44 - ROW_X0_PCT)
+      : 56 + (idx / Math.max(1, count - 1)) * (ROW_X1_PCT - 56);
   // u is -1 at the far left, +1 at the far right, 0 at the centre aisle.
   const u = (x - 50) / 42;
-  const y = rowY - CINEMA_SAG_PCT * (1 - u * u);
+  const y = rowY - ROW_SAG_PCT * (1 - u * u);
   return { x, y };
 }
 
@@ -242,23 +259,23 @@ export function roundSeatSpacingPx(mapWidthPx: number): number {
 export function longSeatSpacingPx(mapWidthPx: number): number {
   return (LONG_TABLE_H_PCT / 10 / 100) * (mapWidthPx / HALL_ASPECT);
 }
-/** Cinema-row seat dot: smaller than a round-table dot, because row seats sit closer together (5.1% apart vs ~6.3% on a round table's ring). */
+/** Row seat dot: smaller than a round-table dot, because row seats sit closer together (5.1% apart vs ~6.3% on a round table's ring). */
 export function rowSeatDotPx(mapWidthPx: number): number {
   if (mapWidthPx >= 376) return 14;
   if (mapWidthPx >= 300) return 13;
   return 10;
 }
-/** Cinema-row tap target: always smaller than the row seat spacing, so a tap can never pick the neighbour (see the test). */
+/** Row tap target: always smaller than the row seat spacing, so a tap can never pick the neighbour (see the test). */
 export function rowSeatHitPx(mapWidthPx: number): number {
   return Math.min(
     rowSeatDotPx(mapWidthPx) + 8,
     Math.floor(rowSeatSpacingPx(mapWidthPx)) - 2,
   );
 }
-/** Distance between adjacent seat centres in a cinema row, in px. */
+/** Distance between adjacent seat centres in a row, in px. */
 export function rowSeatSpacingPx(mapWidthPx: number): number {
   // 8 seats across 36% of the map width (x 8–44 on the left of the aisle).
-  return ((44 - CINEMA_ROW_X0_PCT) / 7 / 100) * mapWidthPx;
+  return ((44 - ROW_X0_PCT) / 7 / 100) * mapWidthPx;
 }
 
 /** Fixed features of the hall, in % of the container (x0/x1/y0/y1). */
@@ -285,19 +302,19 @@ export function tableFootprint(
 ): Footprint {
   const mapHeightPx = mapWidthPx / HALL_ASPECT;
   if (t.kind === "row") {
-    // Cinema row: the arc of seats plus the row label at the far left.
+    // Row: the arc of seats plus the row label at the far left.
     // The footprint spans the whole row (label → last seat) and the arc
     // height (sag + dot radius); rows are 9.5% apart, so they never touch.
-    // v2.6: a STRAIGHT theatre row has no sag — its footprint is only
+    // v2.6: a STRAIGHT row has no sag — its footprint is only
     // the dots tall, which is what makes 300 straight-row seats fit.
     const dotPx = seatDotPx(mapWidthPx);
     const dotR = (dotPx / 2 / mapWidthPx) * 100;
     const dotRy = (dotPx / 2 / mapHeightPx) * 100;
-    const sag = t.straight ? 0 : CINEMA_SAG_PCT;
+    const sag = t.straight ? 0 : ROW_SAG_PCT;
     return {
       label: t.label,
       x0: 1.2,
-      x1: CINEMA_ROW_X1_PCT + dotR,
+      x1: ROW_X1_PCT + dotR,
       y0: t.y - sag - dotRy,
       y1: t.y + dotRy,
     };
@@ -382,12 +399,11 @@ export const ROUND_HALL_FEATURES: HallFeature[] = [
   ENTRANCE_FEATURE,
 ];
 
-/** A cinema hall has no dance floor — only the stage and the entrance. */
-export const CINEMA_HALL_FEATURES: HallFeature[] = [STAGE_FEATURE, ENTRANCE_FEATURE];
-
-/** Which fixed features a layout's tables must not overlap. */
-export function layoutFeatures(kind: LayoutKind): HallFeature[] {
-  return kind === "cinema" ? CINEMA_HALL_FEATURES : ROUND_HALL_FEATURES;
+/** Which fixed features a layout's tables must not overlap —
+ * a round-tables hall: stage, dance floor, entrance. Row halls
+ * carry their own feature list at validation time. */
+export function layoutFeatures(_kind: LayoutKind): HallFeature[] {
+  return ROUND_HALL_FEATURES;
 }
 
 /**
@@ -396,7 +412,7 @@ export function layoutFeatures(kind: LayoutKind): HallFeature[] {
  * Returns a list of human-readable failures (empty = the map is clean).
  * Run it at desktop width (560px) AND phone width (358px).
  * `features` are the fixed hall features for the layout's shape —
- * a cinema hall has no dance floor, so its rows are not checked
+ * a row hall has no dance floor, so its rows are not checked
  * against one.
  */
 export function checkLayout(

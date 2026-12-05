@@ -1,8 +1,9 @@
 /**
- * v2.6 (P0-5 + P1-1) — the five new hall types + the rows generator.
+ * v2.6 (P0-5 + P1-1) — the four hall types + the rows generator.
  * Every generator must pass the SAME checkLayout gate as every other
  * map, at every rendered width (560/358/326/256px) — a failing layout
- * never ships.
+ * never ships. (v2.23: the theatre hall type was retired; the rows
+ * generator stays as the generic row engine.)
  */
 import { describe, expect, it } from "vitest";
 import { checkLayout, type HallFeature } from "@/lib/layout";
@@ -13,7 +14,6 @@ import {
   generateGalaLayout,
   generateGardenLayout,
   generateRowsLayout,
-  generateTheatreLayout,
   hallTypeLayout,
   HALL_TYPE_DEFAULTS,
   validateCustomLayout,
@@ -56,19 +56,6 @@ describe("hall types pass the geometry gate", () => {
     expect(features.map((f) => f.label)).not.toContain("DANCE FLOOR");
   });
 
-  it("theatre: 15 straight rows × 20 seats = 300, VIP front rows, accessible back row", async () => {
-    const { tables, features } = generateTheatreLayout();
-    await gateClean(tables, features);
-    expect(tables).toHaveLength(15);
-    expect(seatTotal(tables)).toBe(300);
-    expect(tables.filter((t) => t.vip)).toHaveLength(2);
-    expect(tables[0].label).toBe("A");
-    expect(tables[14].label).toBe("O");
-    expect(tables[14].accessible).toBe(true);
-    expect(tables.every((t) => t.straight)).toBe(true);
-    expect(features.map((f) => f.label)).toContain("SCREEN");
-  });
-
   it("garden: 8 round clusters with paths and trees, no walls", async () => {
     const { tables, features } = generateGardenLayout();
     await gateClean(tables, features);
@@ -89,23 +76,21 @@ describe("hall types pass the geometry gate", () => {
     expect(features.map((f) => f.label)).toContain("ENTRANCE");
   });
 
-  it("hallTypeLayout resolves all five types, and the defaults are segment-correct", async () => {
-    const types: HallType[] = ["gala", "cabaret", "theatre", "garden", "banquet"];
+  it("hallTypeLayout resolves all four types, and the defaults are segment-correct", async () => {
+    const types: HallType[] = ["gala", "cabaret", "garden", "banquet"];
     for (const type of types) {
       const layout = hallTypeLayout(type);
       expect(layout.tables.length).toBeGreaterThan(0);
       await gateClean(layout.tables, layout.features);
     }
     expect(HALL_TYPE_DEFAULTS.gala.linkMode).toBe("private");
-    expect(HALL_TYPE_DEFAULTS.theatre.linkMode).toBe("general");
-    expect(HALL_TYPE_DEFAULTS.theatre.generalOpen).toBe(true);
     expect(HALL_TYPE_DEFAULTS.banquet.hostAssigned).toBe(true);
     expect(() => hallTypeLayout("nope" as HallType)).toThrow(/Unknown hall type/);
   });
 });
 
 describe("rows generator (P1-1)", () => {
-  it("a small theatre (8 rows × 16) passes the gate", async () => {
+  it("a small row hall (8 rows × 16) passes the gate", async () => {
     const tables = generateRowsLayout(8, 16, 2);
     await gateClean(tables, [
       { label: "STAGE", x0: 20, x1: 80, y0: 2, y1: 7 },

@@ -13,8 +13,8 @@
  * secret host link — pass HOST_SECRET (from `npm run db:setup`, which
  * prints the demo event's host link) to screenshot the dashboard
  * itself; without it the harness screenshots the host gate instead,
- * which is also a valid check. --guest creates a cinema event too and
- * walks the guest flow on BOTH hall shapes.
+ * which is also a valid check. --guest walks the guest flow on the
+ * round hall (v2.23: the cinema walk was removed with the shape).
  *
  * v2.4: the harness also fails on any digit rendered in a serif or
  * script face (checkNoSerifDigits — Cormorant's 1 reads as I); the
@@ -214,8 +214,8 @@ async function main() {
     const data = (await res.json()) as { events?: Array<{ id: string }> };
     // /api/events lists newest first; the seeded demo event is the
     // OLDEST, so take the last one. Taking the first breaks on a
-    // second run: the previous run's cinema event would be picked,
-    // and HOST_SECRET (the demo's) would 403 against it.
+    // second run: the previous run's harness-created event would be
+    // picked, and HOST_SECRET (the demo's) would 403 against it.
     eventId = data.events?.[data.events.length - 1]?.id ?? "";
   }
   if (!eventId) throw new Error("No event found — is the server running with a seeded database?");
@@ -303,43 +303,6 @@ async function main() {
     const party2Token = guests[1]?.token;
     if (!party2Token) throw new Error("second test guest has no token");
 
-    // The second hall shape: a cinema event, created through the API
-    // (which returns its own host secret). Its dashboard + guest map
-    // must be as clean as the round hall's.
-    const cinemaRes = await fetch(`${BASE}/api/events`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: "Tech Summit 2027",
-        date: "2027-04-10T09:00:00",
-        venueId: "summit-hall",
-        linkMode: "private",
-        mealOptions: ["Meat", "Vegetarian"],
-        mealOptionsAr: ["لحم", "نباتي"],
-      }),
-    });
-    if (!cinemaRes.ok) throw new Error(`could not create cinema event: ${cinemaRes.status}`);
-    const cinema = (await cinemaRes.json()) as {
-      event: { id: string };
-      hostSecret: string;
-    };
-    const cinemaId = cinema.event.id;
-    const cinemaHost = `?host=${encodeURIComponent(cinema.hostSecret)}`;
-    const cinemaGuestRes = await fetch(
-      `${BASE}/api/events/${cinemaId}/guests${cinemaHost}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rows: [{ name: "Cinema Guest", partySize: 1 }] }),
-      },
-    );
-    if (!cinemaGuestRes.ok) throw new Error(`could not create cinema guest: ${cinemaGuestRes.status}`);
-    const cinemaGuests = (await cinemaGuestRes.json()) as {
-      guests: Array<{ token: string }>;
-    };
-    const cinemaToken = cinemaGuests.guests[0]?.token;
-    if (!cinemaToken) throw new Error("cinema guest has no token");
-
     // Dashboard again, now with guests — the per-guest links panel.
     for (const viewport of [DESKTOP, PHONE]) {
       const tag = viewport.width === 390 ? "390" : "1280";
@@ -349,11 +312,6 @@ async function main() {
       await shot(page, `dashboard-guests-${tag}`);
       await checkMapGeometry(page, `dashboard with guests @${tag}`);
       await checkNoSerifDigits(page, `dashboard with guests @${tag}`);
-      // Cinema dashboard at both widths.
-      await page.goto(`${BASE}/events/${cinemaId}${cinemaHost}`, { waitUntil: "networkidle" });
-      await shot(page, `dashboard-cinema-${tag}`);
-      await checkMapGeometry(page, `cinema dashboard @${tag}`);
-      await checkNoSerifDigits(page, `cinema dashboard @${tag}`);
       await ctx.close();
     }
 
@@ -361,7 +319,11 @@ async function main() {
     // and prove the host-link panel sits ABOVE THE FOLD — the link
     // used to render at the bottom of the long form, where Shady
     // lost it. The panel's bounding box must start inside the
-    // viewport (no scrolling to find it).
+    // viewport (no scrolling to find it). v2.23: the bar is higher —
+    // the host-link CARD itself must land near the top (y < 200).
+    // Page-to-0 left it at y=250.5 and the smooth-scroll race
+    // sometimes pushed it to y=-152.5, cut off above the viewport;
+    // both are failures now, not passes.
     {
       const ctx = await newContext(browser, PHONE);
       const page = await ctx.newPage();
@@ -374,9 +336,9 @@ async function main() {
       await panel.waitFor({ timeout: 10_000 });
       const box = await panel.boundingBox();
       const vh = page.viewportSize()!.height;
-      if (!box || box.y < 0 || box.y >= vh) {
+      if (!box || box.y < 0 || box.y >= 200) {
         failures.push(
-          `create flow @390: host-link panel not above the fold (y=${box?.y}, viewport=${vh})`,
+          `create flow @390: host-link card not at the top (y=${box?.y}, viewport=${vh})`,
         );
       }
       await shot(page, "created-host-link-390");
@@ -421,8 +383,6 @@ async function main() {
 
     // Guest walk on the round hall (existing flow).
     await guestWalk(browser, token, "guest");
-    // Guest walk on the cinema hall — same flow, rows instead of tables.
-    await guestWalk(browser, cinemaToken, "guest-cinema");
     // v2.4 (item 1): the party-of-2 walk — hold two seats, then confirm.
     await guestWalk(browser, party2Token, "guest-party2", 2);
     // v2.6 frontend (P0-7/P1-7): the 3D walk — zoom-to-table in 2D,
@@ -433,7 +393,7 @@ async function main() {
     // anonymous picker list holds only the demo event, so a bare
     // /checkin auto-picks it — the check pins the auto-pick, the
     // named event, and the direct ?event= link.
-    await checkinPickerCheck(browser, eventId, cinemaId);
+    await checkinPickerCheck(browser, eventId);
   }
 
   await browser.close();
@@ -574,7 +534,7 @@ async function guestWalk(
   await shot(page, `${prefix}-held-390`);
   await checkNoSerifDigits(page, `${prefix} held @390`);
   // Pick a meal (required), then confirm the booking.
-  await page.getByRole("button", { name: /^meat$/i }).click();
+  await page.getByRole("button", { name: /^meat dish$/i }).click();
   await page.getByRole("button", { name: /confirm booking/i }).click();
   await page.waitForTimeout(800);
   await shot(page, `${prefix}-entry-card-390`);
@@ -757,7 +717,7 @@ async function guestWalk3D(
   }
   await shot(page, "guest-3d-held-390");
   await checkNoSerifDigits(page, "guest 3D held @390");
-  await page.getByRole("button", { name: /^meat$/i }).click();
+  await page.getByRole("button", { name: /^meat dish$/i }).click();
   await page.getByRole("button", { name: /confirm booking/i }).click();
   await page.waitForTimeout(800);
   await shot(page, "guest-3d-entry-card-390");
@@ -797,7 +757,6 @@ async function guestWalk3D(
 async function checkinPickerCheck(
   browser: import("playwright-core").Browser,
   demoEventId: string,
-  _cinemaEventId: string,
 ) {
   const ctx = await newContext(browser, PHONE);
   const page = await ctx.newPage();

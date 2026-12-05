@@ -109,9 +109,6 @@ export interface ParsedVenueDescription {
   /** A guest count the host mentioned ("200 guests") — a sanity hint
    * only. It never invents tables. Null when not mentioned. */
   guestCount: number | null;
-  /** The host described rows of chairs — the Cinema rows shape, not a
-   * round-tables hall. The review screen suggests that card instead. */
-  suggestCinema: boolean;
   /** The stage was mentioned ("stage at the far end"). Recognised as
    * a word, NOT acted on: the stage stays at the far end in v2.3. */
   stageMentioned: boolean;
@@ -554,24 +551,13 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
     }
   }
 
-  // --- Rows of chairs → suggest the Cinema rows card ----------------
-  const suggestCinema =
-    /\brows?\s+of\s+(?:chairs?|seats?)\b/.test(text) ||
-    /\bcinema\b/.test(text) ||
-    /صفوف\s*(?:كراسي|كرسي|مقاعد|مقعد)/.test(text) ||
-    /سينما/.test(text);
-  if (suggestCinema) {
-    // Mark the rows phrase as used, so it does not surface as unparsed.
-    for (const re of [
-      /\brows?\s+of\s+(?:chairs?|seats?)\b/g,
-      /\bcinema\b/g,
-      /صفوف\s*(?:كراسي|كرسي|مقاعد|مقعد)/g,
-      /سينما/g,
-    ]) {
-      let m: RegExpExecArray | null;
-      while ((m = re.exec(text)) !== null) mark(m);
-    }
-  }
+  // --- Rows of chairs ------------------------------------------------
+  // Rows are not offered any more (the Cinema rows shape was
+  // removed): a rows description parses as nothing — no tables are
+  // invented from it, and the words surface in `unparsed` below so
+  // the host sees they were not used, instead of the review screen
+  // suggesting a card the host cannot pick. Nothing here marks the
+  // rows phrase as used.
 
   const stageMentioned = /\bstage\b/.test(text) || /مسرح/.test(text);
   if (stageMentioned) {
@@ -728,7 +714,7 @@ export function parseVenueDescription(input: string): ParsedVenueDescription {
 
   const capacityNote = capacityNoteFor(spec, guestCount);
 
-  return { spec, understood, unparsed, guestCount, suggestCinema, stageMentioned, contradictions, capacityNote, unsupported };
+  return { spec, understood, unparsed, guestCount, stageMentioned, contradictions, capacityNote, unsupported };
 }
 
 /** Total seats a spec draws (round + long). */

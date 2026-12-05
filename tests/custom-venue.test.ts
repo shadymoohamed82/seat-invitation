@@ -109,6 +109,65 @@ describe("custom venue service", () => {
   });
 });
 
+describe("custom venue features persist (v2.24)", () => {
+  it("a venue created with features stores them — a dance floor the host turned off stays off", async () => {
+    const { featuresForLayout } = await import("@/lib/custom-venue");
+    const spec = { ...DEFAULT_HALL_SPEC, danceFloor: false };
+    const layout = generateLayout(spec).tables;
+    const venue = await createCustomVenue({
+      name: "No Floor Hall",
+      layout,
+      theme: THEME,
+      features: featuresForLayout(spec, layout),
+    });
+    const stored = await getVenue(venue.id);
+    expect(stored?.features?.some((f) => f.label === "DANCE FLOOR")).toBe(false);
+    expect(stored?.features?.map((f) => f.label).sort()).toEqual(["ENTRANCE", "STAGE"]);
+  });
+
+  it("a venue created with a screen + auction area stores both", async () => {
+    const { featuresForLayout } = await import("@/lib/custom-venue");
+    const spec = { ...DEFAULT_HALL_SPEC, danceFloor: false, screen: true, auctionArea: true };
+    const layout = generateLayout(spec).tables;
+    const venue = await createCustomVenue({
+      name: "Screen Hall",
+      layout,
+      theme: THEME,
+      features: featuresForLayout(spec, layout),
+    });
+    const stored = await getVenue(venue.id);
+    expect(stored?.features?.map((f) => f.label).sort()).toEqual([
+      "AUCTION", "ENTRANCE", "SCREEN", "STAGE",
+    ]);
+  });
+
+  it("without features the old layout rule stands — a floor no table covers is stored", async () => {
+    const venue = await createCustomVenue({
+      name: "Fallback Hall",
+      layout: LAYOUT,
+      theme: THEME,
+    });
+    // DEFAULT_HALL_SPEC is 8 round tables (2 columns): no table sits
+    // on the floor, so the fallback stores one.
+    expect((await getVenue(venue.id))?.features?.some((f) => f.label === "DANCE FLOOR")).toBe(true);
+  });
+
+  it("refuses features a table sits on — a stored screen is a gate, not a label", async () => {
+    const { featuresForLayout } = await import("@/lib/custom-venue");
+    const spec = { ...DEFAULT_HALL_SPEC, danceFloor: false, auctionArea: true };
+    const layout = generateLayout(spec).tables;
+    const features = featuresForLayout(spec, layout);
+    // Drag a long table onto the auction area: creation refuses it.
+    const covered = [
+      ...layout,
+      { label: "T-99", kind: "long" as const, x: 93.5, y: 10, vip: false, seats: 6, hPct: 12.6 },
+    ];
+    await expect(
+      createCustomVenue({ name: "Covered Hall", layout: covered, theme: THEME, features }),
+    ).rejects.toThrow(/cannot be drawn/);
+  });
+});
+
 describe("create route with a custom venue", () => {
   it("creates the venue AND the event in one POST (201)", async () => {
     const res = await postEvents({

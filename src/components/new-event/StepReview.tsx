@@ -21,7 +21,6 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
     lang,
     setStep,
     parsed,
-    setParsed,
     description,
     customPhoto,
     customVenueName,
@@ -40,7 +39,11 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
     setError,
     editingMap,
     setEditingMap,
+    dark,
   } = form;
+  // v2.23 tokens: panels + borders take the custom hall's preview
+  // theme, never the hardcoded #C9A227.
+  const pageTheme = previewTheme(customTheme);
   return (
     <section className="mt-8 space-y-4">
       <p>
@@ -53,14 +56,8 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
           {dict.youSaid} <span className="font-semibold">{description.trim()}</span>
         </p>
       )}
-      {parsed?.suggestCinema && (
-        <ErrorNotice
-          title={dict.rowsSuggestion}
-          onDismiss={() => setParsed(parsed ? { ...parsed, suggestCinema: false } : parsed)}
-        />
-      )}
       {customPhoto && (
-        <div className="overflow-hidden rounded-2xl">
+        <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
           <Image
             src={customPhoto}
             alt={customVenueName || dict.customVenueCard}
@@ -68,9 +65,12 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             height={500}
             loading="lazy"
             unoptimized={isDataPhoto(customPhoto)}
-            className="w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover"
           />
-          <p className="bg-white/60 px-4 py-2 text-sm font-semibold">{dict.thePlace}</p>
+          <div className="photo-scrim absolute inset-0" aria-hidden />
+          <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
+            {dict.thePlace}
+          </p>
         </div>
       )}
       <div className="rounded-3xl shadow-xl">
@@ -96,7 +96,8 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
         </p>
       )}
       {vision && (
-        <div className="rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+        // F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
+        <div className="rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
           <h2 className="font-serif text-xl font-semibold">{dict.visionTitle}</h2>
           <p className="mt-2 text-sm font-semibold">
             {dict.visionTablesFound.replace("{count}", String(vision.sources.length))}
@@ -108,7 +109,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-3"
                 style={
                   src.confidence !== "clear"
-                    ? { border: "2px solid #C9A227", borderRadius: "0.75rem" }
+                    ? { border: `2px solid ${pageTheme.gold}`, borderRadius: "0.75rem" }
                     : undefined
                 }
               >
@@ -151,12 +152,12 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
         </div>
       )}
       {parsed && parsed.contradictions.length > 0 && (
-        <p className="rounded-xl border p-3 text-center text-sm font-semibold" style={{ borderColor: "#C9A22766" }}>
+        <p className="rounded-xl border p-3 text-center text-sm font-semibold" style={{ borderColor: `${pageTheme.gold}66` }}>
           {dict.contradictionFlag}
         </p>
       )}
       {parsed && parsed.unsupported.length > 0 && (
-        <p className="rounded-xl border p-3 text-center text-sm font-semibold" style={{ borderColor: "#C9A22766" }}>
+        <p className="rounded-xl border p-3 text-center text-sm font-semibold" style={{ borderColor: `${pageTheme.gold}66` }}>
           {dict.unsupportedFlag}
         </p>
       )}
@@ -169,13 +170,20 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             .replace("{seatWord}", seatNoun(customSeats, lang))}
         </p>
       )}
-      {parsed?.stageMentioned && (
-        <p className="text-center text-sm opacity-70">{dict.stageFixed}</p>
-      )}
+      {/* v2.24: the stage only "stays at the far end" when it did
+          not move — a stage on the left/right IS drawn there (see
+          stageFeatureFor), so the line must not claim otherwise. */}
+      {parsed?.stageMentioned &&
+        (!spec.stagePosition ||
+          spec.stagePosition === "front" ||
+          spec.stagePosition === "back") && (
+          <p className="text-center text-sm opacity-70">{dict.stageFixed}</p>
+        )}
       {/* What we understood — each field marked understood or
           assumed; anything unused shown, never silently dropped. */}
       {parsed && (
-        <div className="rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+        // F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
+        <div className="rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
           <h2 className="font-serif text-xl font-semibold">{dict.understoodTitle}</h2>
           <ul className="mt-3 space-y-1 text-sm">
             <UnderstoodRow label={dict.layoutRound} value={String(spec.roundTables)} understood={parsed.understood.roundTables} dict={dict} />
@@ -199,7 +207,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
               was assumed, the screen says so plainly and asks the
               host to check the form below before continuing. */}
           {(Object.values(parsed.understood) as boolean[]).some((u) => !u) && (
-            <p className="mt-3 rounded-xl border p-3 text-sm font-semibold" style={{ borderColor: "#C9A22766" }}>
+            <p className="mt-3 rounded-xl border p-3 text-sm font-semibold" style={{ borderColor: `${pageTheme.gold}66` }}>
               {dict.assumedCheck}
             </p>
           )}
@@ -207,7 +215,10 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
       )}
       {/* The structured form — always present, fully editable;
           every change re-draws the map instantly. */}
-      <div className="rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+      {/* F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
+          The selects keep the page's ink, not the venue's — they
+          are white fields (see StepDescribe's fieldInk). */}
+      <div className="rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
         <div className="grid gap-4 sm:grid-cols-2">
           <StepperField
             label={dict.layoutRound}
@@ -221,6 +232,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             value={spec.seatsPerRound}
             options={[6, 8, 10, 12]}
             onChange={(v) => changeSpec({ seatsPerRound: v })}
+            dark={dark}
           />
           <StepperField
             label={dict.longTablesLabel}
@@ -234,6 +246,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
             value={spec.seatsPerLong}
             options={[10, 12, 14, 16, 18, 20]}
             onChange={(v) => changeSpec({ seatsPerLong: v })}
+            dark={dark}
           />
           <StepperField
             label={dict.vipTablesLabel}
@@ -257,10 +270,13 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
         )}
         {specError && error && (
           <div className="mt-4">
+            {/* v2.24 (F34): the notice is translated at render, so a
+                language switch after a failed draw re-translates it
+                (drawHall stores it in raw English). */}
             <ErrorNotice
-              title={error.title}
-              reason={error.reason}
-              action={error.action}
+              title={translateKnownMessage(error.title, dict)}
+              reason={error.reason ? translateKnownMessage(error.reason, dict) : undefined}
+              action={error.action ? translateKnownMessage(error.action, dict) : undefined}
               onDismiss={() => setError(null)}
             />
           </div>
@@ -282,7 +298,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
           type="button"
           onClick={() => setEditingMap(true)}
           className="w-full rounded-full border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: "#C9A22788" }}
+          style={{ borderColor: `${pageTheme.gold}88` }}
         >
           {dict.adjustMap}
         </button>

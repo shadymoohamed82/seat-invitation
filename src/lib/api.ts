@@ -221,7 +221,7 @@ const KNOWN_PLAIN_ERRORS = new Map<string, KnownPlainError>([
     { code: "VALIDATION_FAILED", status: 400 },
   ],
   [
-    "An email and a password of at least 8 characters are needed.",
+    "An email and a password of at least 12 characters are needed.",
     { code: "VALIDATION_FAILED", status: 400 },
   ],
   // Reached via handleError only when a route does not pre-check it

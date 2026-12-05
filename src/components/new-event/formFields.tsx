@@ -77,11 +77,17 @@ export function SelectField({
   value,
   options,
   onChange,
+  dark,
 }: {
   label: string;
   value: number;
   options: number[];
   onChange: (v: number) => void;
+  /** F-A (v2.24): the select is a white field on a themed panel —
+      it keeps the page's ink in light mode, not the venue's (see
+      StepDescribe's fieldInk). Dark mode inherits (the .bg-white
+      override darkens the field, light ink reads on it). */
+  dark?: boolean;
 }) {
   return (
     <label className="block">
@@ -90,7 +96,7 @@ export function SelectField({
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
         className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
-        style={{ borderColor: "#C9A22766" }}
+        style={{ borderColor: "#C9A22766", color: dark ? undefined : "#3B2A1E" }}
       >
         {options.map((o) => (
           <option key={o} value={o}>

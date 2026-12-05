@@ -12,7 +12,7 @@
  *
  * Seat positions reuse the 2D placement exactly: round-table seats sit
  * on the same orbit (SEAT_ORBIT) at the same angles, long-table seats
- * run down the same two sides, cinema-row seats use cinemaSeatMapPos.
+ * run down the same two sides, row seats use rowSeatMapPos.
  * A seat's 3D position and its 2D dot are the same seat in the same
  * place — proven by tests/hall3d.test.ts.
  *
@@ -20,14 +20,14 @@
  * in plain node. The scene itself lives in Hall3D.tsx.
  */
 import {
-  CINEMA_ROW_BOX_H_PCT,
+  ROW_BOX_H_PCT,
   HALL_ASPECT,
   LONG_TABLE_OVERHANG,
   LONG_TABLE_W_PCT,
   ROUND_TABLE_H_PCT,
   ROUND_TABLE_W_PCT,
   SEAT_ORBIT,
-  cinemaSeatMapPos,
+  rowSeatMapPos,
   longTableRenderSize,
 } from "@/lib/layout";
 import type { SeatView, TableWithSeats } from "@/lib/types";
@@ -87,7 +87,7 @@ export function planToWorld(xPct: number, yPct: number): { x: number; z: number 
 export function tableWorldSize(table: TableWithSeats): { w: number; d: number } {
   if (table.kind === "row") {
     // A row band spans the hall; its depth is the row box height.
-    return { w: WORLD_W * 0.92, d: (CINEMA_ROW_BOX_H_PCT / 100) * WORLD_D };
+    return { w: WORLD_W * 0.92, d: (ROW_BOX_H_PCT / 100) * WORLD_D };
   }
   if (table.kind === "long") {
     const size = longTableRenderSize(table);
@@ -106,7 +106,7 @@ export function seatWorldPositions(
   const seats = table.seats;
   if (table.kind === "row") {
     return seats.map((seat, i) => {
-      const pos = cinemaSeatMapPos(table.y, i, seats.length);
+      const pos = rowSeatMapPos(table.y, i, seats.length);
       const w = planToWorld(pos.x, pos.y);
       return { seat, x: w.x, z: w.z };
     });
@@ -191,7 +191,7 @@ export function freeSeatCount(table: TableWithSeats): number {
   return table.seats.filter((s) => s.status === "FREE").length;
 }
 
-/** Is the hall a cinema hall (rows, not tables)? Same rule as SeatMap. */
-export function isCinemaHall(tables: TableWithSeats[]): boolean {
+/** Is the hall a row hall (rows, not tables)? Same rule as SeatMap. */
+export function isRowHallHall(tables: TableWithSeats[]): boolean {
   return tables.some((t) => t.kind === "row");
 }

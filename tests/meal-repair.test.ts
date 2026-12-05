@@ -3,7 +3,8 @@
  *
  * Events created before v1.3.1 can carry a blank Arabic meal name, and
  * the Arabic UI used to fall back to the English name. The read-time
- * repair fills the built-in default (Meat → لحوم, Vegetarian → نباتي)
+ * repair fills the built-in default ("Meat dish" → طبق لحم; the
+ * pre-v2.23 "Meat" → لحوم keys stay in DEFAULT_MEAL_AR for old rows)
  * ONLY where the Arabic field is blank — a host-entered Arabic name is
  * never overwritten, and a meal with no built-in default stays blank
  * (it still falls back to English at display, as before).
@@ -30,7 +31,7 @@ describe("meal Arabic repair on open", () => {
     // Simulate a pre-v1.3.1 row: blanks where the Arabic names belong.
     await blankMealAr(event.id, ["", ""]);
     const read = (await getEvent(event.id))!;
-    expect(read.mealOptionsAr).toEqual(["لحوم", "نباتي"]);
+    expect(read.mealOptionsAr).toEqual(["طبق لحم", "طبق نباتي"]);
   });
 
   it("never overwrites a host-entered Arabic name", async () => {

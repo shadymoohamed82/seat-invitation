@@ -120,9 +120,13 @@ export default function HallStep({
       {/* Organizer-provided photo. A CUSTOM venue (v2.3) shows it as
           a banner above the twin map — the "photo + map" screen: the
           real place on top, "Pick your seat" below. A built-in venue
-          keeps the small tap-to-view thumbnail (v1.5). */}
+          keeps the small tap-to-view thumbnail (v1.5). v2.23 Scope 4:
+          the banner is a fixed 16/10 phone-sized frame (object-cover,
+          object-center) with the scrim + frosted caption chip — the
+          old banner had no fixed aspect (a tall photo pushed the map
+          off-screen) and the caption sat below it on a flat bar. */}
       {venue.photo && venue.isCustom ? (
-        <div className="mt-4 overflow-hidden rounded-2xl">
+        <div className="relative mt-4 aspect-[16/10] overflow-hidden rounded-2xl">
           <Image
             src={venue.photo}
             alt={venueName(venue, lang)}
@@ -130,9 +134,10 @@ export default function HallStep({
             height={500}
             loading="lazy"
             unoptimized={venue.photo.startsWith("data:")}
-            className="w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover"
           />
-          <p className="px-4 py-2 text-sm font-semibold" style={{ background: theme.surface }}>
+          <div className="photo-scrim absolute inset-0" aria-hidden />
+          <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
             {dict.thePlace}
           </p>
         </div>
@@ -162,7 +167,7 @@ export default function HallStep({
             </span>
           </button>
           {showPhoto && (
-            <div className="mt-3 overflow-hidden rounded-2xl">
+            <div className="relative mt-3 aspect-[16/10] overflow-hidden rounded-2xl">
               <Image
                 src={venue.photo}
                 alt={venueName(venue, lang)}
@@ -170,8 +175,12 @@ export default function HallStep({
                 height={500}
                 loading="lazy"
                 unoptimized={venue.photo.startsWith("data:")}
-                className="w-full object-cover"
+                className="absolute inset-0 h-full w-full object-cover"
               />
+              <div className="photo-scrim absolute inset-0" aria-hidden />
+              <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
+                {dict.thePlace}
+              </p>
             </div>
           )}
         </div>
@@ -189,6 +198,7 @@ export default function HallStep({
         <SeatMap
           tables={tables}
           theme={theme}
+          features={venue.features}
           mySeatIds={myHeldIds}
           onSeatClick={onSeatClick}
           initialZoomTableLabel={initialZoomTableLabel ?? null}
@@ -210,7 +220,7 @@ export default function HallStep({
           <button
             type="button"
             onClick={onConfirm}
-            className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold"
+            className="btn-gold btn-shimmer mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold"
           >
             {dict.confirmYourSeat}
           </button>

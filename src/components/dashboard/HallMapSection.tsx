@@ -12,6 +12,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
 import { withHost } from "@/lib/host-client";
 import { venueName } from "@/lib/i18n";
+import { isDataPhoto } from "@/lib/photo-storage";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import { selectedSeatLabel } from "./dashboardDerived";
 
@@ -60,24 +61,31 @@ export default function HallMapSection({
           )}
         </p>
       )}
+      {/* v2.23 Scope 4: the venue photo is a full-width 16/10 banner
+          with the scrim + frosted caption chip — the old 128×80
+          thumbnail was too small to read the place from. */}
       {venue.photo && (
-        <div className="mt-3 flex items-center gap-3">
+        <div className="relative mt-3 aspect-[16/10] overflow-hidden rounded-2xl">
           <Image
             src={venue.photo}
             alt={venueName(venue, lang)}
-            width={128}
-            height={80}
+            width={800}
+            height={500}
             loading="lazy"
-            unoptimized={venue.photo.startsWith("data:")}
-            className="h-20 w-32 rounded-xl object-cover"
+            unoptimized={isDataPhoto(venue.photo)}
+            className="absolute inset-0 h-full w-full object-cover"
           />
-          <span className="text-sm opacity-70">{dict.thePlace}</span>
+          <div className="photo-scrim absolute inset-0" aria-hidden />
+          <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
+            {dict.thePlace}
+          </p>
         </div>
       )}
       <div className="mt-4">
         <SeatMap
           tables={tables}
           theme={theme}
+          features={venue.features}
           selectedSeatIds={selectedSeatId ? new Set([selectedSeatId]) : new Set()}
           onSeatClick={assignGuestId ? onSeatClick : undefined}
           viewOnly3D

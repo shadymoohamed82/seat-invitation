@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * Step 1 — the SHAPE (Wave 6 P2 split of NewEventForm.tsx). Three
- * cards: round tables, cinema rows, or "My own hall" (custom —
- * describe it, we draw the map), plus the five hall-type cards.
- * Moved verbatim; no copy, class, or behaviour change.
+ * Step 1 — the SHAPE (Wave 6 P2 split of NewEventForm.tsx). Two
+ * cards: round tables, or "My own hall" (custom — describe it, we
+ * draw the map), plus the four hall-type cards. Moved verbatim; no
+ * copy, class, or behaviour change.
  */
-import { SeatMap } from "@/components/SeatMap";
+import { SeatMap, deepGold } from "@/components/SeatMap";
 import { SansDigits } from "@/components/ui";
 import { venueCity, venueName, venueTagline } from "@/lib/i18n";
 import type { TableWithSeats } from "@/lib/types";
@@ -26,7 +26,6 @@ export default function StepShape({
     dict,
     lang,
     roundDefault,
-    cinemaDefault,
     hallTypeVenues,
     shape,
     customActive,
@@ -38,6 +37,11 @@ export default function StepShape({
     startCustom,
     setStep,
   } = form;
+  // v2.23 tokens: the cards take their gold + surface from the
+  // venue's own preview theme, never the hardcoded #C9A227 — the
+  // Metropolitan gold is #D4AF37, and in dark mode the card must be
+  // the venue's dark surface, not white/#FAF6EF.
+  const roundTheme = previewTheme(roundDefault.theme);
   return (
     <>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
@@ -50,12 +54,17 @@ export default function StepShape({
               pickVenue(roundDefault);
               setStep(2);
             }}
-            className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
+            className="card-hover overflow-hidden rounded-2xl border text-start shadow-sm"
             style={{
-              borderColor: shape === "round" && !customActive ? "#C9A227" : "#C9A22744",
+              borderColor: shape === "round" && !customActive ? roundTheme.gold : `${roundTheme.gold}44`,
+              background: roundTheme.surface,
+              // F-A (v2.24): a themed surface needs its themed ink —
+              // in light mode a Gala/Cabaret card is a dark surface
+              // under dark body ink, so the name + city line vanish.
+              color: roundTheme.ink,
               boxShadow:
                 shape === "round" && !customActive
-                  ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
+                  ? `0 0 0 2px ${roundTheme.gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
                   : undefined,
             }}
             aria-label={dict.layoutRound}
@@ -64,6 +73,7 @@ export default function StepShape({
               <SeatMap
                 tables={layouts[roundDefault.id] ?? []}
                 theme={previewTheme(roundDefault.theme)}
+                features={roundDefault.features}
                 compact
                 showLegend={false}
               />
@@ -72,54 +82,27 @@ export default function StepShape({
               <span className="block font-serif text-2xl font-semibold">
                 {dict.layoutRound}
               </span>
-              <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
+              {/* F16: the round card showed no city/guest-count line
+                  while every hall-type card does — same line, same
+                  words (venueCity + capacity + dict.guests), from the
+                  round default's own venue. Rendering only. */}
+              <span className="block text-sm opacity-70">
+                {venueCity(roundDefault, lang)} · {roundDefault.capacity} {dict.guests}
+              </span>
+              <span
+                className="mt-1 block text-sm font-semibold"
+                style={{ color: deepGold(roundTheme) }}
+              >
                 {dict.shapeRound}
               </span>
             </span>
           </button>
         )}
-        {cinemaDefault && (
-          <button
-            key="shape-cinema"
-            type="button"
-            onClick={() => {
-              discardCustom();
-              pickVenue(cinemaDefault);
-              setStep(2);
-            }}
-            className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
-            style={{
-              borderColor: shape === "cinema" && !customActive ? "#C9A227" : "#C9A22744",
-              boxShadow:
-                shape === "cinema" && !customActive
-                  ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
-                  : undefined,
-            }}
-            aria-label={dict.layoutCinema}
-          >
-            <div className="p-3" style={{ background: previewTheme(cinemaDefault.theme).bg }}>
-              <SeatMap
-                tables={layouts[cinemaDefault.id] ?? []}
-                theme={previewTheme(cinemaDefault.theme)}
-                compact
-                showLegend={false}
-              />
-            </div>
-            <span className="block p-4">
-              <span className="block font-serif text-2xl font-semibold">
-                {dict.layoutCinema}
-              </span>
-              <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
-                {dict.shapeCinema}
-              </span>
-            </span>
-          </button>
-        )}
-        {/* v2.6 (P0-5): the five new hall types — each card shows
+        {/* v2.6 (P0-5): the four hall types — each card shows
             its REAL map and one line saying WHO it is for, not
             only what it looks like. Picking one applies its
-            segment defaults (gala → private links, theatre →
-            gated general link, banquet → host-assigned). */}
+            segment defaults (gala → private links, banquet →
+            host-assigned). */}
         {hallTypeVenues.map((venue) => (
           <button
             key={venue.id}
@@ -128,12 +111,18 @@ export default function StepShape({
               discardCustom();
               pickHall(venue);
             }}
-            className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
+            className="card-hover overflow-hidden rounded-2xl border text-start shadow-sm"
             style={{
-              borderColor: venue.id === venueId && !customActive ? "#C9A227" : "#C9A22744",
+              borderColor:
+                venue.id === venueId && !customActive
+                  ? previewTheme(venue.theme).gold
+                  : `${previewTheme(venue.theme).gold}44`,
+              background: previewTheme(venue.theme).surface,
+              // F-A (v2.24): themed surface ⇒ themed ink (see above).
+              color: previewTheme(venue.theme).ink,
               boxShadow:
                 venue.id === venueId && !customActive
-                  ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
+                  ? `0 0 0 2px ${previewTheme(venue.theme).gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
                   : undefined,
             }}
             aria-label={venueName(venue, lang)}
@@ -142,6 +131,7 @@ export default function StepShape({
               <SeatMap
                 tables={layouts[venue.id] ?? []}
                 theme={previewTheme(venue.theme)}
+                features={venue.features}
                 compact
                 showLegend={false}
               />
@@ -153,7 +143,10 @@ export default function StepShape({
               <span className="block text-sm opacity-70">
                 {venueCity(venue, lang)} · {venue.capacity} {dict.guests}
               </span>
-              <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
+              <span
+                className="mt-1 block text-sm font-semibold"
+                style={{ color: deepGold(previewTheme(venue.theme)) }}
+              >
                 {venueTagline(venue, lang)}
               </span>
             </span>
@@ -163,17 +156,25 @@ export default function StepShape({
           key="shape-custom"
           type="button"
           onClick={startCustom}
-          className="card-hover overflow-hidden rounded-2xl border bg-white text-start shadow-sm"
+          className="card-hover overflow-hidden rounded-2xl border text-start shadow-sm"
           style={{
-            borderColor: customActive ? "#C9A227" : "#C9A22744",
+            borderColor: customActive ? roundTheme.gold : `${roundTheme.gold}44`,
+            background: roundTheme.surface,
+            // F-A (v2.24): themed surface ⇒ themed ink (see above).
+            color: roundTheme.ink,
             boxShadow: customActive
-              ? "0 0 0 2px #C9A22755, 0 12px 30px -12px rgba(59,42,30,.35)"
+              ? `0 0 0 2px ${roundTheme.gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
               : undefined,
           }}
           aria-label={dict.customVenueCard}
         >
-          <div className="flex min-h-[120px] items-center justify-center p-3" style={{ background: "#FAF6EF" }}>
-            <span className="font-serif text-5xl" style={{ color: "#C9A227" }} aria-hidden>
+          <div
+            className="flex min-h-[120px] items-center justify-center p-3"
+            // F-A (v2.24): themed surface ⇒ themed ink (the ✎ glyph
+            // carries its own gold, but the rule is uniform).
+            style={{ background: roundTheme.surface, color: roundTheme.ink }}
+          >
+            <span className="font-serif text-5xl" style={{ color: roundTheme.gold }} aria-hidden>
               ✎
             </span>
           </div>
@@ -181,7 +182,10 @@ export default function StepShape({
             <span className="block font-serif text-2xl font-semibold">
               {dict.customVenueCard}
             </span>
-            <span className="mt-1 block text-sm font-semibold" style={{ color: "#8A6D1B" }}>
+            <span
+              className="mt-1 block text-sm font-semibold"
+              style={{ color: deepGold(roundTheme) }}
+            >
               {dict.customVenueLine}
             </span>
           </span>

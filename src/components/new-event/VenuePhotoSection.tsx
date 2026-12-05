@@ -12,32 +12,45 @@ import { isDataPhoto } from "@/lib/photo-storage";
 import type { NewEventFormState } from "./useNewEventForm";
 
 export default function VenuePhotoSection({ form }: { form: NewEventFormState }) {
-  const { dict, selected, photo, uploading, fileRef, onPhoto, removePhoto } = form;
+  const { dict, selected, photo, uploading, fileRef, onPhoto, removePhoto, previewTheme, roundDefault } = form;
+  // v2.23 tokens: the selected venue's preview theme, never #C9A227.
+  const pageTheme = previewTheme(selected?.theme ?? roundDefault.theme);
   return (
     <section
-      className="mt-6 rounded-2xl border bg-white/60 p-5"
-      style={{ borderColor: "#C9A22744" }}
+      className="mt-6 rounded-2xl border p-5"
+      // F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
+      style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}
     >
       <h2 className="font-serif text-xl font-semibold">{dict.thePlace}</h2>
       <p className="mt-1 text-sm opacity-70">
         {dict.venuePhotoHint}
       </p>
       {photo ? (
-        <div className="mt-3 flex items-center gap-3">
-          <Image
-            src={photo}
-            alt={selected?.name ?? ""}
-            width={192}
-            height={128}
-            loading="lazy"
-            unoptimized={isDataPhoto(photo)}
-            className="h-24 w-36 rounded-xl object-cover"
-          />
+        <div className="mt-3">
+          {/* v2.23 Scope 4: the upload preview is the same 16/10
+              banner + scrim + frosted chip as the guest and dashboard
+              displays — the old 192×128 thumbnail was too small to
+              judge whether the place reads. */}
+          <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
+            <Image
+              src={photo}
+              alt={selected?.name ?? ""}
+              width={800}
+              height={500}
+              loading="lazy"
+              unoptimized={isDataPhoto(photo)}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div className="photo-scrim absolute inset-0" aria-hidden />
+            <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
+              {dict.thePlace}
+            </p>
+          </div>
           <button
             type="button"
             onClick={removePhoto}
-            className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-            style={{ borderColor: "#C9A22788" }}
+            className="mt-2 rounded-full border px-3 py-1.5 text-xs font-semibold"
+            style={{ borderColor: `${pageTheme.gold}88` }}
           >
             {dict.remove}
           </button>
@@ -48,7 +61,7 @@ export default function VenuePhotoSection({ form }: { form: NewEventFormState })
           onClick={() => fileRef.current?.click()}
           disabled={uploading}
           className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
-          style={{ borderColor: "#C9A22788" }}
+          style={{ borderColor: `${pageTheme.gold}88` }}
         >
           {uploading ? dict.loading : dict.addVenuePhoto}
         </button>

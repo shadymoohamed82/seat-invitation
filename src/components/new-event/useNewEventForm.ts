@@ -13,13 +13,12 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import { useLang } from "@/components/LanguageProvider";
 import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { csrfHeaders } from "@/lib/host-client";
-import { translateKnownMessage } from "@/lib/i18n";
+import { dicts, translateKnownMessage } from "@/lib/i18n";
 import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/parse-venue";
-import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, type HallType } from "@/lib/custom-venue";
+import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, OFFERED_HALL_TYPES, type HallType } from "@/lib/custom-venue";
 import { toDarkTheme, type Venue, type VenueTheme } from "@/lib/types";
 import type { TableSpec } from "@/lib/layout";
 import {
@@ -27,6 +26,7 @@ import {
   defaultPhoto,
   defaultVenueId,
   orderedVenues as orderVenues,
+  orderHallTypeVenues,
   stepEyebrowFor,
   stepTitleFor,
   themeLineFor,
@@ -49,6 +49,39 @@ export interface CreatedEvent {
 }
 
 export type NewEventFormState = ReturnType<typeof useNewEventForm>;
+
+/**
+ * Is the page in dark mode right now? Read from the <html> class, not
+ * from next-themes' useTheme().
+ *
+ * v2.24 (F-A follow-up): the form's useTheme() returned the
+ * no-provider fallback (resolvedTheme undefined) while the toggle in
+ * the SAME component tree read "dark" — the production bundle carries
+ * two full copies of the next-themes module (layout chunk + page
+ * chunk), so the two calls bind to two different contexts. The
+ * <html> .dark class is what globals.css actually keys on, and
+ * next-themes' own blocking script sets it before first paint, so it
+ * is the ground truth. A MutationObserver keeps it live when the
+ * toggle flips the theme. The duplicated-module root cause (which
+ * also affects GeneralLinkForm/SettingsForm's dark branches) is a
+ * bundler-level fix, outside this file — flagged to the coordinator.
+ */
+export function isHtmlDark(doc: Document = document): boolean {
+  return doc.documentElement.classList.contains("dark");
+}
+
+function useHtmlDark(): boolean {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const el = document.documentElement;
+    const update = () => setDark(isHtmlDark(document));
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(el, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
+  return dark;
+}
 
 export function useNewEventForm(venues: Venue[]) {
   const { dict, lang } = useLang();
@@ -90,14 +123,14 @@ export function useNewEventForm(venues: Venue[]) {
   // guest picks one at confirmation; the Arabic name is what the
   // Arabic invitation shows (v1.2 — P1-3).
   const [meals, setMeals] = useState<MealDraft[]>([
-    { en: "Meat", ar: "لحوم" },
-    { en: "Vegetarian", ar: "نباتي" },
+    { en: "Meat dish", ar: "طبق لحم" },
+    { en: "Vegetarian dish", ar: "طبق نباتي" },
   ]);
   const [inviteText, setInviteText] = useState("");
   // v2.6 (P0-5): the picker applies segment-correct defaults — a
-  // gala starts private, a theatre starts on the gated general link,
-  // a banquet starts host-assigned. The host can change the mode
-  // below; the picker only pre-fills it, never locks it.
+  // gala starts private, a banquet starts host-assigned. The host
+  // can change the mode below; the picker only pre-fills it, never
+  // locks it.
   const [linkMode, setLinkMode] = useState<"private" | "general">("private");
   // v2.8 Wave 2 — control dial at creation (§c.1): Instant is the default.
   const [pickMode, setPickMode] = useState<"instant" | "approval">("instant");
@@ -129,29 +162,33 @@ export function useNewEventForm(venues: Venue[]) {
   // the shape choice picks that shape's default venue, the look choice
   // picks the venue itself. Existing events are unaffected.
   const [step, setStep] = useState<NewEventStep>(1);
-  const { resolvedTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
+  const dark = useHtmlDark();
   // The mini maps are previews of what the guest will see — in dark
   // mode they preview the dark-derived palette, not the light one.
   const previewTheme = (t: VenueTheme) => (dark ? toDarkTheme(t) : t);
   const shape = selected?.layout ?? "round";
   // The shape preview shows the CANONICAL venue of that shape — the
   // Grand Hall for round tables (the demo venue, the classic dinner
-  // look), the Summit Hall for cinema rows. NOT the first venue the
-  // database happens to return: that is the Metropolitan Ballroom
-  // (black & gold), and a dark map would make "round tables" look
-  // like a dark theme instead of a shape. Falls back gracefully if
-  // a venue id is ever missing.
+  // look). NOT the first venue the database happens to return: that
+  // is the Metropolitan Ballroom (black & gold), and a dark map would
+  // make "round tables" look like a dark theme instead of a shape.
+  // Falls back gracefully if a venue id is ever missing. v2.23: the
+  // cinema shape was retired, so there is no second shape card.
   const roundDefault =
     venues.find((v) => v.id === "grand-hall") ??
     venues.find((v) => v.layout === "round") ??
     venues[0];
-  const cinemaDefault =
-    venues.find((v) => v.id === "summit-hall") ??
-    venues.find((v) => v.layout === "cinema");
-  // v2.6 (P0-5): the five new hall types, each a seeded venue row
-  // with its own generated map — "Gala — 120" is one tap.
-  const hallTypeVenues = venues.filter((v) => v.hallType);
+  // v2.6 (P0-5): the four hall types, each a seeded venue row
+  // with its own generated map — "Gala — 120" is one tap. Retired
+  // hall types on old rows are never offered (OFFERED_HALL_TYPES).
+  // v2.23 (F16): the cards render in the approved picker order —
+  // Gala, Cabaret, Garden, Banquet — not the database's alphabetical
+  // order (Banquet Hall would sort first).
+  const hallTypeVenues = orderHallTypeVenues(
+    venues.filter(
+      (v) => v.hallType && (OFFERED_HALL_TYPES as string[]).includes(v.hallType),
+    ),
+  );
   const orderedVenues = (list: Venue[]) => orderVenues(list);
   const themeLine = (venue: Venue) => themeLineFor(venue, dict);
   function pickVenue(venue: Venue) {
@@ -290,16 +327,25 @@ export function useNewEventForm(venues: Venue[]) {
       // internal failure ("This hall does not fit — …") is a
       // generator bug, not a user error, so it keeps the generic
       // message instead of leaking an internal detail.
+      // v2.24 (F34): the notice is stored in RAW English
+      // (dicts.en) and translated AT RENDER by the sites that show
+      // it (StepReview / EventDetails / StepDescribe). Translating
+      // here froze the language: a host who drew a failing hall in
+      // English and then switched to Arabic kept the English
+      // notice on screen, because the stored strings never
+      // re-translated. The render sites translate through
+      // translateKnownMessage, whose table covers the title, the
+      // generic why, the action and every refusal reason.
       const thrown = err instanceof Error ? err.message : "";
       const reason = thrown.startsWith("This hall does not fit")
-        ? dict.customDrawFailedWhy
+        ? dicts.en.customDrawFailedWhy
         : thrown
-          ? translateKnownMessage(thrown, dict)
-          : dict.customDrawFailedWhy;
+          ? thrown
+          : dicts.en.customDrawFailedWhy;
       setError({
-        title: dict.customDrawFailed,
+        title: dicts.en.customDrawFailed,
         reason,
-        action: dict.customDrawFailedNext,
+        action: dicts.en.customDrawFailedNext,
       });
       return false;
     }
@@ -404,6 +450,10 @@ export function useNewEventForm(venues: Venue[]) {
           customLayout,
           customPhoto,
           customTheme,
+          // v2.24: the spec rides along so the body carries the
+          // venue's features (see buildCreateBody) — the live map
+          // draws what the host approved, not the fallback.
+          spec,
           venueId,
           signedIn,
           saveToAccount,
@@ -441,20 +491,25 @@ export function useNewEventForm(venues: Venue[]) {
         // string instead — only its PRESENCE is read here.
         claimFailed: Boolean(data.warning),
       });
-      // Scroll TWICE (v2.6 UI): once here, in this tick, before
-      // React commits — scrolling before the commit keeps scroll
-      // anchoring from restoring the form's scroll position during
-      // the commit (the panel was measured at scrollY 361, y -152.5,
-      // even with the layout effect alone); and once in the layout
-      // effect below, after the commit, so the checklist is at the
-      // top whatever the browser did in between.
-      // behavior "instant" (v2.6 UI): the page sets
-      // scroll-behavior: smooth, so a plain scrollTo(0) ANIMATES —
-      // the commit lands mid-animation and the browser clamps the
-      // in-flight scroll to the new page's max (361px), leaving the
-      // panel measured at y -152.5. Instant scroll cannot be
-      // interrupted that way.
-      window.scrollTo({ top: 0, behavior: "instant" });
+      // Scroll TWICE (v2.6 UI, hardened v2.23): once here, in this
+      // tick, before React commits — scrolling before the commit
+      // keeps scroll anchoring from restoring the form's scroll
+      // position during the commit; and once in the layout effect
+      // below, after the commit, so the host-link card lands at the
+      // top of the viewport whatever the browser did in between.
+      // WHY THE OVERRIDE: the page sets scroll-behavior: smooth, so
+      // a plain scrollTo(0) ANIMATES — and behavior: "instant" is
+      // not honoured by every Chromium (the harness measured the
+      // card at y=-152.5 even with the double scroll: the commit
+      // landed mid-animation, the browser clamped the in-flight
+      // scroll to the new page's max, and the measurement raced
+      // the animation). Setting the root's inline scroll-behavior
+      // to "auto" beats the stylesheet in EVERY browser, so the
+      // scroll below is instant by construction, not by option.
+      // The layout effect restores the inline style after paint,
+      // so later user scrolling stays smooth.
+      document.documentElement.style.scrollBehavior = "auto";
+      window.scrollTo(0, 0);
     } catch {
       setError({
         title: dict.errorTitle,
@@ -509,8 +564,23 @@ export function useNewEventForm(venues: Venue[]) {
   // useLayoutEffect, not useEffect: it must run BEFORE paint —
   // a post-paint effect leaves a window where the panel is
   // measured while the page is still scrolled to the old form.
+  // v2.23: scroll the HOST-LINK CARD itself to the top of the
+  // viewport (block: "start"), not the page to 0 — the card sits
+  // ~250px down the panel (header + title above it), so page-to-0
+  // left it at y=250.5, and the smooth-scroll race sometimes
+  // pushed it to y=-152.5, cut off above the viewport. The card
+  // is the thing the host must save, so it goes to y≈0. The
+  // inline scroll-behavior override from create() is still in
+  // place here, so this scroll is instant in every browser; it is
+  // restored on the next frame so later scrolling stays smooth.
   useLayoutEffect(() => {
-    if (created) window.scrollTo({ top: 0, behavior: "instant" });
+    if (!created) return;
+    const card = document.querySelector('[data-testid="created-host-link"]');
+    if (card) card.scrollIntoView({ block: "start" });
+    else window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      document.documentElement.style.scrollBehavior = "";
+    });
   }, [created]);
 
   // Handover navigation — the created panel calls these; the router
@@ -541,7 +611,6 @@ export function useNewEventForm(venues: Venue[]) {
     selected,
     shape,
     roundDefault,
-    cinemaDefault,
     hallTypeVenues,
     orderedVenues,
     themeLine,

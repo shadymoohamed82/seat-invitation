@@ -11,6 +11,8 @@
 import { formatSeatCount, type Dict } from "@/lib/i18n";
 import type { TableSpec } from "@/lib/layout";
 import type { Venue, VenueTheme } from "@/lib/types";
+import { OFFERED_HALL_TYPES, featuresForLayout } from "@/lib/custom-venue";
+import type { HallSpec } from "@/lib/parse-venue";
 
 export type NewEventStep = 1 | "describe" | "review" | 2;
 
@@ -67,8 +69,18 @@ export function stepEyebrowFor(step: NewEventStep, dict: Dict): string {
 }
 
 // Step 2 lists themes in the product's own order (Grand Hall first,
-// the demo look) — not the database's alphabetical order.
-export const VENUE_ORDER = ["grand-hall", "metropolitan-ballroom", "garden-terrace", "summit-hall"];
+// the demo look) — not the database's alphabetical order. The four
+// hall-type venues follow in the approved picker order (v2.23, F16:
+// Gala, Cabaret, Garden, Banquet), so step 2 agrees with step 1.
+export const VENUE_ORDER = [
+  "grand-hall",
+  "metropolitan-ballroom",
+  "garden-terrace",
+  "gala-hall",
+  "cabaret-hall",
+  "garden-hall",
+  "banquet-hall",
+];
 
 export function orderOf(id: string): number {
   const i = VENUE_ORDER.indexOf(id);
@@ -79,14 +91,26 @@ export function orderedVenues(list: Venue[]): Venue[] {
   return [...list].sort((a, b) => orderOf(a.id) - orderOf(b.id));
 }
 
+/**
+ * Step 1 picker order for the hall-type cards (v2.23, F16): Gala,
+ * Cabaret, Garden, Banquet — the approved order, not the database's
+ * alphabetical order (listBuiltInVenues is ORDER BY name, so
+ * "Banquet Hall" would sort first). Unknown hall types sort last.
+ */
+export function orderHallTypeVenues(list: Venue[]): Venue[] {
+  const rank = (v: Venue) => {
+    const i = (OFFERED_HALL_TYPES as string[]).indexOf(v.hallType ?? "");
+    return i === -1 ? OFFERED_HALL_TYPES.length : i;
+  };
+  return [...list].sort((a, b) => rank(a) - rank(b));
+}
+
 export function themeLineFor(venue: Venue, dict: Dict): string {
   return venue.id === "metropolitan-ballroom"
     ? dict.themeLineBlackGold
     : venue.id === "garden-terrace"
       ? dict.themeLineGarden
-      : venue.id === "summit-hall"
-        ? dict.themeLineCinema
-        : dict.themeLineGrand;
+      : dict.themeLineGrand;
 }
 
 /**
@@ -165,6 +189,11 @@ export function buildCreateBody(
     customLayout: TableSpec[] | null;
     customPhoto: string | null;
     customTheme: VenueTheme;
+    /** v2.24: the spec the custom hall was drawn from — the creation
+     * body carries its features (featuresForLayout), so the live map
+     * shows what the host approved. Without it the body carries no
+     * features and the server falls back to its layout rule. */
+    spec?: HallSpec;
     venueId: string;
     signedIn: boolean;
     saveToAccount: boolean;
@@ -196,6 +225,12 @@ export function buildCreateBody(
       layout: input.customLayout,
       photo: input.customPhoto,
       theme: input.customTheme,
+      // v2.24: the features the live map will draw — from the spec +
+      // the FINISHED tables (a map edit that moved a table onto the
+      // floor removes it here, exactly as the review preview shows).
+      ...(input.spec && input.customLayout
+        ? { features: featuresForLayout(input.spec, input.customLayout) }
+        : {}),
     };
   } else {
     body.venueId = input.venueId;

@@ -257,7 +257,7 @@ export default function DuplicateForm({
             <h2 className="font-serif text-xl font-semibold">{dict.hostLink}</h2>
             <p className="mt-1 text-sm opacity-80">{dict.duplicateCreated}</p>
             <p className="mt-2 text-sm opacity-80">{dict.hostAccessWhat}</p>
-            <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+            <div className="mt-3 flex items-center gap-2 rounded-xl border bg-white px-3 py-2">
               <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
                 {created.hostLink}
               </code>

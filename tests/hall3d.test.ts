@@ -26,7 +26,7 @@ import {
   tableWorldSize,
   zoomTransform2D,
 } from "@/components/hall3d/geometry";
-import { DEMO_LAYOUT, CINEMA_LAYOUT } from "@/lib/layout";
+import { DEMO_LAYOUT, LEGACY_CINEMA_LAYOUT } from "@/lib/layout";
 import type { SeatView, TableWithSeats } from "@/lib/types";
 
 function makeTables(): TableWithSeats[] {
@@ -120,8 +120,8 @@ describe("seatWorldPositions — the 3D scene is the 2D map", () => {
     }
   });
 
-  it("cinema-row seats stay out of the centre aisle", async () => {
-    const tables: TableWithSeats[] = CINEMA_LAYOUT.map((spec, ti) => ({
+  it("row seats stay out of the centre aisle", async () => {
+    const tables: TableWithSeats[] = LEGACY_CINEMA_LAYOUT.map((spec, ti) => ({
       id: `row-${ti}`,
       eventId: "event-1",
       label: spec.label,

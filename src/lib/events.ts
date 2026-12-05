@@ -13,7 +13,7 @@ import { newId } from "./tokens";
 import { getVenue, updateCustomVenueLayout } from "./venues";
 import { provisionHostSecret, DEMO_EVENT_ID } from "./host-auth";
 import { provisionRecoveryCode } from "./host-recovery";
-import { DEMO_LAYOUT, LAYOUTS, type LayoutKind, type TableSpec } from "./layout";
+import { DEMO_LAYOUT, LAYOUTS, LEGACY_CINEMA_LAYOUT, type LayoutKind, type StoredLayoutKind, type TableSpec } from "./layout";
 import { validateCustomLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS } from "./custom-venue";
 import { recordAudit, type AuditEntry } from "./audit";
 import type { Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats, VenueTheme } from "./types";
@@ -23,8 +23,14 @@ import type { Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats, VenueT
  * AND at read time: events created before v1.3.1 can carry a blank
  * Arabic name, and the read-time repair in mapEvent fills it here —
  * only where the Arabic field is blank, never over host-entered data.
+ * v2.23 (F9): the defaults are dishes now ("Meat dish" / "طبق لحم"),
+ * not ingredients. The old "Meat" / "Vegetarian" keys stay: events
+ * created before v2.23 stored those names, and their blank Arabic
+ * names still repair through this table (meal-repair.test.ts).
  */
 export const DEFAULT_MEAL_AR: Record<string, string> = {
+  "Meat dish": "طبق لحم",
+  "Vegetarian dish": "طبق نباتي",
   Meat: "لحوم",
   Vegetarian: "نباتي",
 };
@@ -77,9 +83,10 @@ async function resolveEventCreation(input: CreateEventInput): Promise<ResolvedEv
   if (!venue) throw new Error("Venue not found");
   const eventId = input.id ?? newId();
   // v2.6 (P0-5): a hall type pre-fills segment-correct defaults when
-  // the caller did not choose: theatre gets a gated general link,
-  // gala/banquet/garden/cabaret stay private. An explicit linkMode
-  // always wins over the default.
+  // the caller did not choose: gala/banquet/garden/cabaret stay
+  // private. An explicit linkMode always wins over the default.
+  // A retired hall type on an old venue row has no defaults entry —
+  // the lookup below is undefined and the private default applies.
   const typeDefaults = venue.hallType
     ? HALL_TYPE_DEFAULTS[venue.hallType as keyof typeof HALL_TYPE_DEFAULTS]
     : undefined;
@@ -88,7 +95,7 @@ async function resolveEventCreation(input: CreateEventInput): Promise<ResolvedEv
   const mealOptions =
     input.mealOptions && input.mealOptions.length > 0
       ? input.mealOptions
-      : ["Meat", "Vegetarian"];
+      : ["Meat dish", "Vegetarian dish"];
   // Arabic meal names ride alongside the English ones, same order;
   // a missing entry ("") falls back to the English name at display time.
   const mealOptionsAr = (input.mealOptionsAr ?? []).slice(0, mealOptions.length);
@@ -101,12 +108,16 @@ async function resolveEventCreation(input: CreateEventInput): Promise<ResolvedEv
   }
   // The hall shape comes from the VENUE (v1.2): the venue changes the
   // shape, not just the theme — a round-tables venue builds round
-  // tables, a cinema venue builds rows A–H. A custom venue (v2.3)
-  // carries its own generated map on the venue row: use it instead,
-  // after validating it server-side (never trust stored coordinates
-  // blindly — a corrupt layout_json must fail creation, not draw a
-  // broken map).
-  const layout = venue.layoutJson ?? LAYOUTS[venue.layout];
+  // tables. A stored "cinema" venue (pre-retirement, v2.23) builds
+  // its legacy rows A–H, so duplicating an existing cinema event
+  // keeps its rows; no picker offers that shape any more. A custom
+  // venue (v2.3) carries its own generated map on the venue row: use
+  // it instead, after validating it server-side (never trust stored
+  // coordinates blindly — a corrupt layout_json must fail creation,
+  // not draw a broken map).
+  const layout =
+    venue.layoutJson ??
+    (venue.layout === "cinema" ? LEGACY_CINEMA_LAYOUT : LAYOUTS[venue.layout]);
   if (venue.layoutJson) {
     const problems = validateCustomLayout(venue.layoutJson);
     if (problems.length > 0) {
@@ -415,25 +426,24 @@ export async function listTablesWithSeats(eventId: string): Promise<TableWithSea
  * a custom venue (v2.3) draws its stored generated map.
  */
 export function layoutTablesForVenue(venue: {
-  layout: LayoutKind;
+  layout: StoredLayoutKind;
   layoutJson?: import("./layout").TableSpec[] | null;
 }): TableWithSeats[] {
   if (venue.layoutJson) {
     return layoutTablesToPreview(venue.layoutJson);
   }
+  // A stored "cinema" venue (pre-retirement) previews its legacy
+  // rows — the picker never asks for one, but the preview must
+  // still draw what the venue IS if it is ever rendered.
+  if (venue.layout === "cinema") {
+    return specsToPreviewTables(LEGACY_CINEMA_LAYOUT);
+  }
   return demoLayoutTables(venue.layout);
 }
 
-/**
- * A layout as tables with all seats FREE — used by the venue picker so
- * the host sees the LAYOUT he is choosing (tables, stage, dance floor,
- * entrance — or rows, stage and screen for a cinema venue), drawn from
- * the same data the booking engine uses. No photo is involved: the
- * layout is the venue. The picker passes one preview per venue, so the
- * cards show genuinely different maps.
- */
-export function demoLayoutTables(layout: LayoutKind = "round"): TableWithSeats[] {
-  return LAYOUTS[layout].map((spec, ti) => ({
+/** Table specs as preview tables with all seats FREE. */
+function specsToPreviewTables(specs: TableSpec[]): TableWithSeats[] {
+  return specs.map((spec, ti) => ({
     id: `demo-${spec.label}`,
     eventId: "",
     label: spec.label,
@@ -457,6 +467,17 @@ export function demoLayoutTables(layout: LayoutKind = "round"): TableWithSeats[]
       tableY: spec.y,
     })),
   }));
+}
+
+/**
+ * A layout as tables with all seats FREE — used by the venue picker so
+ * the host sees the LAYOUT he is choosing (tables, stage, dance floor,
+ * entrance), drawn from the same data the booking engine uses. No
+ * photo is involved: the layout is the venue. The picker passes one
+ * preview per venue, so the cards show genuinely different maps.
+ */
+export function demoLayoutTables(layout: LayoutKind = "round"): TableWithSeats[] {
+  return specsToPreviewTables(LAYOUTS[layout]);
 }
 
 /**
@@ -584,7 +605,7 @@ export interface EventStats {
  *   any more — confirm requires the full party or a declared
  *   shortfall — but the count stays seat-based so it can never lie.)
  * - meals are counted PER SEAT from the bookings table: a 4-seat
- *   booking that chose Meat is Meat × 4, not × 1.
+ *   booking that chose "Meat dish" is "Meat dish" × 4, not × 1.
  * - invited counts only APPROVED guests: a general-link request
  *   waiting for approval is `pendingApproval`, not an invitation.
  */
@@ -1012,7 +1033,11 @@ export async function changeEventVenue(
   const venue = await getVenue(venueId);
   if (!venue) throw new Error("Venue not found");
   if (venue.id === event.venueId) return { event, moved: [] };
-  const layout = venue.layoutJson ?? LAYOUTS[venue.layout];
+  // v2.23: a stored "cinema" venue rebuilds its legacy rows, so an
+  // existing cinema event can still change venue back and forth.
+  const layout =
+    venue.layoutJson ??
+    (venue.layout === "cinema" ? LEGACY_CINEMA_LAYOUT : LAYOUTS[venue.layout]);
   if (venue.layoutJson) {
     const problems = validateCustomLayout(venue.layoutJson);
     if (problems.length > 0) {
@@ -1339,7 +1364,7 @@ export async function getDeletedEventByToken(token: string): Promise<DeletedEven
 
 export function mapEvent(r: Record<string, unknown>): Event {
   const mealOptions: string[] = JSON.parse(
-    (r.meal_options as string) || '["Meat","Vegetarian"]',
+    (r.meal_options as string) || '["Meat dish","Vegetarian dish"]',
   );
   const mealOptionsAr: string[] = JSON.parse(
     (r.meal_options_ar as string) || "[]",
@@ -1347,7 +1372,8 @@ export function mapEvent(r: Record<string, unknown>): Event {
   while (mealOptionsAr.length < mealOptions.length) mealOptionsAr.push("");
   // One-time repair for events created before v1.3.1 (v1.4): an old
   // event whose Arabic meal name is blank reads the built-in default
-  // (Meat → لحوم, Vegetarian → نباتي) instead of falling back to
+  // ("Meat dish" → طبق لحم; the pre-v2.23 "Meat" → لحوم keys stay in
+  // DEFAULT_MEAL_AR for the same reason) instead of falling back to
   // English in the Arabic UI. ONLY blanks are filled — a host-entered
   // Arabic name is never overwritten. Read-time only, so the stored
   // row is untouched until the host next saves Settings (which then

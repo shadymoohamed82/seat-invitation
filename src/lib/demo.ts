@@ -56,8 +56,8 @@ export async function ensureDemoSeeded(): Promise<{ event: Event; hostSecret: st
       date: "2027-03-12T19:00:00",
       venueId: "grand-hall",
       linkMode: "private",
-      mealOptions: ["Meat", "Vegetarian"],
-      mealOptionsAr: ["لحوم", "نباتي"],
+      mealOptions: ["Meat dish", "Vegetarian dish"],
+      mealOptionsAr: ["طبق لحم", "طبق نباتي"],
     });
     return { event, hostSecret };
   } catch (err) {

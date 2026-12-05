@@ -3,7 +3,7 @@
  *
  * WHY THIS FILE EXISTS: the v1.3 dark-contrast tests only cover the
  * DERIVED dark palettes. The native light themes were never tested —
- * and the Summit Hall's dark theme on a LIGHT page was fine, while
+ * and a dark venue theme on a LIGHT page was fine, while
  * its dashboard cards used fixed white backgrounds with ivory text
  * (~1.4:1, unreadable). The fix makes every card use the venue's
  * `surface`; this test proves the text that sits on that surface

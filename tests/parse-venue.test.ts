@@ -109,10 +109,11 @@ describe("English patterns", () => {
     expect(p.spec.roundTables).toBe(10);
   });
 
-  it("suggests the Cinema rows shape for 'rows of chairs'", async () => {
+  it("rows of chairs parse as nothing — the words come back as unparsed, never a suggestion", async () => {
     const p = parseVenueDescription("rows of chairs for 100 people");
-    expect(p.suggestCinema).toBe(true);
-    expect(parseVenueDescription("cinema rows").suggestCinema).toBe(true);
+    expect(p.spec).toEqual(DEFAULT_HALL_SPEC);
+    expect(p.unparsed).toContain("rows");
+    expect(parseVenueDescription("cinema rows").unparsed).toContain("cinema");
   });
 
   it("contradictions: the last number for a field wins", async () => {
@@ -196,8 +197,10 @@ describe("Arabic patterns (incl. Egyptian dialect)", () => {
     expect(p.spec).toEqual(DEFAULT_HALL_SPEC);
   });
 
-  it("suggests Cinema rows for 'صفوف كراسي'", async () => {
-    expect(parseVenueDescription("صفوف كراسي").suggestCinema).toBe(true);
+  it("'صفوف كراسي' parses as nothing — the rows come back as unparsed", async () => {
+    const p = parseVenueDescription("صفوف كراسي");
+    expect(p.spec).toEqual(DEFAULT_HALL_SPEC);
+    expect(p.unparsed).toContain("صفوف");
   });
 });
 

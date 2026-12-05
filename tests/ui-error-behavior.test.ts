@@ -114,7 +114,7 @@ async function makeHostEvent() {
   return { event, hostSecret };
 }
 
-async function confirmGuest(eventId: string, name: string, meal = "Meat") {
+async function confirmGuest(eventId: string, name: string, meal = "Meat dish") {
   const [g] = await saveGuests(eventId, [{ name, partySize: 1 }]);
   const free = (await listSeats(eventId)).filter((s) => s.status === "FREE");
   await holdSeat(g.id, free[0].id);
@@ -507,12 +507,12 @@ describe("invite change seat / meal — failures refuse with a code, successes l
     expect(badMeal.status).toBe(400);
     const ok = await postChange(
       req("POST", `http://localhost/api/invite/${token}/change`, {
-        body: { seatIds: [], meal: "Vegetarian" },
+        body: { seatIds: [], meal: "Vegetarian dish" },
       }),
       tokenParams(token),
     );
     expect(ok.status).toBe(200);
-    expect((await getGuestById(g.id))?.meal).toBe("Vegetarian");
+    expect((await getGuestById(g.id))?.meal).toBe("Vegetarian dish");
   });
 
   it("a change onto a taken seat 409s SEAT_UNAVAILABLE and the guest keeps their old seat", async () => {
@@ -528,7 +528,7 @@ describe("invite change seat / meal — failures refuse with a code, successes l
     )!;
     const res = await postChange(
       req("POST", `http://localhost/api/invite/${token}/change`, {
-        body: { seatIds: [taken.id], meal: "Meat" },
+        body: { seatIds: [taken.id], meal: "Meat dish" },
       }),
       tokenParams(token),
     );

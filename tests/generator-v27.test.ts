@@ -1,5 +1,5 @@
 /**
- * v2.7 — generator APIs: curved theatre rows, dance-floor centre
+ * v2.7 — generator APIs: curved rows, dance-floor centre
  * clearing, and table displayName persistence through event creation.
  */
 import { describe, expect, it } from "vitest";
@@ -7,7 +7,6 @@ import { useTempDb, makeEvent } from "./setup";
 import {
   generateLayout,
   generateRowsLayout,
-  generateTheatreLayout,
   validateCustomLayout,
   validateHallSpec,
 } from "@/lib/custom-venue";
@@ -20,11 +19,11 @@ await useTempDb();
 
 const WIDTHS = [560, 358, 326, 256];
 
-// Theatre rows are checked against THEATRE features (stage y1 7,
+// Row halls are checked against ROW features (stage y1 7,
 // screen, entrance — no dance floor), not the round-hall defaults:
-// a cinema/theatre hall has no dance floor, so checking against it
+// a row hall has no dance floor, so checking against it
 // would flag rows that sit where the floor would be.
-const THEATRE_FEATURES: HallFeature[] = [
+const ROW_FEATURES: HallFeature[] = [
   { label: "STAGE", x0: 20, x1: 80, y0: 2, y1: 7 },
   { label: "SCREEN", x0: 35, x1: 65, y0: 2, y1: 5 },
   ENTRANCE_FEATURE,
@@ -39,16 +38,13 @@ function gateFailures(
   return out;
 }
 
-describe("curved theatre rows", () => {
+describe("curved rows", () => {
   it("curved rows pass the gate at all widths up to 12 rows", async () => {
     const tables = generateRowsLayout(12, 20, 2, { curved: true });
     expect(tables).toHaveLength(12);
     expect(tables.every((t) => t.straight === false)).toBe(true);
-    expect(await gateFailures(tables, THEATRE_FEATURES)).toEqual([]);
-    // The theatre generator wraps them with the same features.
-    const theatre = generateTheatreLayout(12, 20, { curved: true });
-    expect(validateCustomLayout(theatre.tables, theatre.features)).toEqual([]);
-    expect(theatre.notes[0]).toMatch(/Curved rows/);
+    expect(await gateFailures(tables, ROW_FEATURES)).toEqual([]);
+    expect(validateCustomLayout(tables, ROW_FEATURES)).toEqual([]);
   });
 
   it("13+ curved rows are refused with a clear reason (use straight rows for 300)", async () => {
@@ -62,7 +58,7 @@ describe("curved theatre rows", () => {
     const tables = generateRowsLayout(15, 20, 2);
     expect(tables).toHaveLength(15);
     expect(tables.every((t) => t.straight === true)).toBe(true);
-    expect(await gateFailures(tables, THEATRE_FEATURES)).toEqual([]);
+    expect(await gateFailures(tables, ROW_FEATURES)).toEqual([]);
   });
 
   it("curved rows at the straight pitch fail the gate on phones — the wider pitch is what makes them fit", async () => {

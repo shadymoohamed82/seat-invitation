@@ -256,7 +256,7 @@ function Scene({
     () => tables.filter((t) => t.kind !== "round"),
     [tables],
   );
-  const isCinema = tables.some((t) => t.kind === "row");
+  const isRowHall = tables.some((t) => t.kind === "row");
 
   // A signature of every seat's state: when the 3s poll changes a
   // seat, the instance colours (and the frame) refresh. With
@@ -364,7 +364,7 @@ function Scene({
   // The dance floor is drawn only when no table sits on it — the same
   // rule as the 2D map (a 3–4 column custom hall covers it).
   const showDanceFloor =
-    !isCinema && !tables.some((t) => tableOverlapsDanceFloor(t));
+    !isRowHall && !tables.some((t) => tableOverlapsDanceFloor(t));
 
   function tapSeat(e: { instanceId?: number; stopPropagation: () => void }) {
     e.stopPropagation();
@@ -457,7 +457,7 @@ function Scene({
         <meshStandardMaterial color="#ffffff" roughness={0.85} />
       </instancedMesh>
 
-      {/* Long tables and cinema rows — few enough for plain meshes. */}
+      {/* Long tables and row bands — few enough for plain meshes. */}
       {otherTables.map((t) => {
         const size = tableWorldSize(t);
         const w = planToWorld(t.x, t.y);

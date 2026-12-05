@@ -53,7 +53,7 @@ async function makePgCustomEvent(name: string): Promise<Event> {
 
 describe("custom venues on the Postgres path", () => {
   it("migrates layout_json / is_custom and lists the four built-ins + custom rows", async () => {
-    expect((await listVenues()).filter((v) => !v.isCustom)).toHaveLength(9); // v2.6: 4 original + 5 hall types
+    expect((await listVenues()).filter((v) => !v.isCustom)).toHaveLength(7); // v2.6: 4 original + 5 hall types; v2.23: Summit + Theatre retired
     const venue = await createCustomVenue({ name: "PG Hall", layout: LAYOUT, theme: THEME });
     expect((await getVenue(venue.id))?.layoutJson).toEqual(LAYOUT);
     expect((await getVenue(venue.id))?.isCustom).toBe(true);

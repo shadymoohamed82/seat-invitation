@@ -57,8 +57,13 @@ describe("changeEventVenue", () => {
   it("guests whose seat disappears go back to INVITED and are named", async () => {
     const event = await makeEvent(`Move lose ${Date.now()}`);
     const { guest } = await bookFirstSeat(event.id, "Loser");
-    // The Summit Hall is cinema rows A–H: no T-01 table exists there.
-    const { moved: movedGuests } = await changeEventVenue(event.id, "summit-hall", {
+    // A custom hall with no T-01 table: the booked seat disappears.
+    const otherHall = await createCustomVenue({
+      name: `Other Hall ${Date.now()}`,
+      layout: [{ label: "X-01", kind: "round", x: 50, y: 50, vip: false, seats: 10 }],
+      theme: DEFAULT_VENUES[0].theme,
+    });
+    const { moved: movedGuests } = await changeEventVenue(event.id, otherHall.id, {
       confirmLocked: true,
     });
     expect(movedGuests).toEqual([{ guestId: guest.id, guestName: "Loser" }]);

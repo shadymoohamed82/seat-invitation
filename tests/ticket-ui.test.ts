@@ -43,7 +43,7 @@ async function bookSara() {
   const free = (await listSeats(event.id)).filter((s) => s.status === "FREE");
   await holdSeat(guest.id, free[0].id);
   await holdSeat(guest.id, free[1].id);
-  await confirmBooking(guest.id, "Vegetarian", null);
+  await confirmBooking(guest.id, "Vegetarian dish", null);
   const booked = (await getGuestById(guest.id))!;
   const tables = await listTablesWithSeats(event.id);
   const bookedSeats = (await listSeats(event.id)).filter(
@@ -59,7 +59,7 @@ describe("§e.4 proof test — booking end to end → entry card", () => {
   it("completes a booking and the card data is present (name, table + seat, meal, entry code)", async () => {
     const { event, guest, bookedSeats, table } = await bookSara();
     expect(guest.status).toBe("CONFIRMED");
-    expect(guest.meal).toBe("Vegetarian");
+    expect(guest.meal).toBe("Vegetarian dish");
     // The QR payload IS the entry code — the door types it when the
     // camera fails, so the card must carry the code itself.
     expect(guest.entryCode).toBeTruthy();
@@ -79,9 +79,9 @@ describe("§e.4 proof test — booking end to end → entry card", () => {
   it("edit-after-send: changing the meal shows on the same link", async () => {
     const { guest } = await bookSara();
     const token = guest.token!;
-    await changeSeatAndMeal(guest.id, [], "Meat");
+    await changeSeatAndMeal(guest.id, [], "Meat dish");
     const refetched = (await getGuestByToken(token))!;
-    expect(refetched.meal).toBe("Meat");
+    expect(refetched.meal).toBe("Meat dish");
     expect(refetched.token).toBe(token);
     // The seats did not move — a meal-only change re-books the same seats.
     expect(refetched.status).toBe("CONFIRMED");
@@ -120,7 +120,7 @@ describe("EntryCard hero order (rendered to string)", () => {
       idx(guest.name),
       idx("Table 6"),
       idx("Seat 3"),
-      idx("Vegetarian"),
+      idx("Vegetarian dish"),
       idx("data:image/png;base64"),
       idx(guest.entryCode!),
     ];

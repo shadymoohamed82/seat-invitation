@@ -196,7 +196,7 @@ export const customQuestionsSchema = z
  * Host-account credentials (v2.11, Phase 3). The email is normalised
  * (trim + lower-case) BEFORE the format check, so `  Dana@Example.com `
  * and `dana@example.com` are the same account — the stored email is
- * always the normalised form. Passwords are 8–128 characters; the
+ * always the normalised form. Passwords are 12–128 characters; the
  * length cap stops a giant password from stalling scrypt, the floor
  * stops the weakest passwords. Nothing here ever logs the password.
  */
@@ -212,8 +212,8 @@ export const emailSchema = z
 
 export const passwordSchema = z
   .string()
-  .refine((v) => v.length >= 8, {
-    message: "The password needs at least 8 characters.",
+  .refine((v) => v.length >= 12, {
+    message: "The password needs at least 12 characters.",
   })
   .refine((v) => v.length <= 128, {
     message: "The password is too long — at most 128 characters.",
