@@ -100,16 +100,32 @@ describe("dashboardDerived — guest lists (moved out of Dashboard.tsx)", () => 
     expect(lists.vipUnseated).toBe(1);
   });
 
-  it("accessRequestCount counts guests with an access request; waitingApprovalCount counts PENDING_APPROVAL", () => {
+  it("accessRequestCount counts guests with an access request; waitingApprovalCount counts general + unapproved (S-3 / NIT-5)", () => {
     const lists = deriveGuestLists([
       makeGuest({ id: "a", accessRequest: "step-free" }),
       makeGuest({ id: "b", accessRequest: "entrance" }),
-      makeGuest({ id: "c", status: "PENDING_APPROVAL" }),
-      makeGuest({ id: "d", status: "PENDING_APPROVAL" }),
-      makeGuest({ id: "e" }),
+      // General-link guest waiting on the host: counts.
+      makeGuest({ id: "c", source: "general", approved: false }),
+      // Private guest, unapproved: does not count.
+      makeGuest({ id: "d", source: "private", approved: false }),
+      // General guest already approved: does not count.
+      makeGuest({ id: "e", source: "general", approved: true }),
+      makeGuest({ id: "f" }),
     ]);
     expect(lists.accessRequestCount).toBe(2);
-    expect(lists.waitingApprovalCount).toBe(2);
+    expect(lists.waitingApprovalCount).toBe(1);
+  });
+
+  it("waitingApprovalCount ignores the never-written PENDING_APPROVAL status", () => {
+    // No code path ever writes status PENDING_APPROVAL (the general
+    // registration writes INVITED + approved = 0); a guest carrying
+    // that status with a private source and approved = true must not
+    // be counted as waiting.
+    const lists = deriveGuestLists([
+      makeGuest({ id: "a", status: "PENDING_APPROVAL" }),
+      makeGuest({ id: "b", status: "PENDING_APPROVAL", source: "general", approved: false }),
+    ]);
+    expect(lists.waitingApprovalCount).toBe(1);
   });
 
   it("empty guest list derives empty lists and zero counts", () => {

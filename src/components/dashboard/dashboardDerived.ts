@@ -36,8 +36,11 @@ export function deriveGuestLists(guests: GuestView[]): DashboardGuestLists {
       (g) => g.mode === "assigned" && g.seats.length === 0,
     ).length,
     accessRequestCount: guests.filter((g) => g.accessRequest).length,
+    // S-3 (NIT-5): no code path ever writes status PENDING_APPROVAL —
+    // the general-link registration writes INVITED + approved = 0, so
+    // "waiting for approval" is source === "general" && !approved.
     waitingApprovalCount: guests.filter(
-      (g) => g.status === "PENDING_APPROVAL",
+      (g) => g.source === "general" && !g.approved,
     ).length,
   };
 }
