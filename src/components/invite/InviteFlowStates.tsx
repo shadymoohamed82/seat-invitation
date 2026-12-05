@@ -10,8 +10,13 @@
  * guest never sees a blank page while their link loads). No behaviour
  * change, no copy change.
  */
+import { useEffect, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, Skeleton } from "@/components/ui";
+import {
+  INVITE_LOAD_TIMEOUT_MS,
+  ThemeToggle,
+  Skeleton,
+} from "@/components/ui";
 import ResendLink from "../ResendLink";
 
 function Toggles() {
@@ -128,8 +133,38 @@ export function InviteErrorScreen({
   );
 }
 
-/** Skeleton, shaped like the invitation (seal + script name + CTA). */
-export function InviteLoadingSkeleton() {
+/**
+ * Skeleton, shaped like the invitation (seal + script name + CTA).
+ *
+ * L-02: the skeleton owns its own 10 s timer (the same named timeout
+ * as a real load failure). If the invite payload has not arrived by
+ * then, the skeleton is replaced by the same error state a real
+ * failure shows — never an endless shimmer. The retry is wired by
+ * the caller (InviteFlow owns the load, DIR's wiring); until it is,
+ * no retry button renders and the screen keeps its existing refresh
+ * next-step — the same contract as InviteErrorScreen today. The
+ * seal-draw animation itself is DIR's (the real seal), not this
+ * file's.
+ */
+export function InviteLoadingSkeleton({
+  onRetry,
+}: {
+  onRetry?: () => void;
+}) {
+  const { dict } = useLang();
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(
+      () => setTimedOut(true),
+      INVITE_LOAD_TIMEOUT_MS,
+    );
+    return () => window.clearTimeout(id);
+  }, []);
+  if (timedOut) {
+    return (
+      <InviteErrorScreen error={dict.loadFailedTitle} onRetry={onRetry} />
+    );
+  }
   return (
     <main className="mx-auto max-w-xl px-4 pb-16 pt-6" aria-busy="true">
       <div className="flex justify-end gap-2">
