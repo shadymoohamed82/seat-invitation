@@ -28,6 +28,8 @@ import {
   formatGuestCount,
   formatRulesCount,
   guestStatusLabel,
+  mealDisplayName,
+  mealOptionsLine,
   translateKnownMessage,
   VENUE_I18N,
   type Dict,
@@ -229,6 +231,22 @@ describe("default meals carry their Arabic name", () => {
     const event = await makeEvent(`Meals ${Date.now()}`);
     expect(event.mealOptions).toEqual(["Meat dish", "Vegetarian dish"]);
     expect(event.mealOptionsAr).toEqual(["طبق لحم", "طبق نباتي"]);
+  });
+
+  it("meal names render pure in both languages — the v2.28 duplicate/door leak", async () => {
+    // Regression: DuplicateForm rendered "Meat (لحوم)" in BOTH
+    // languages, and DoorView rendered the stored meal raw. Both now
+    // go through mealDisplayName / mealOptionsLine.
+    const en = ["Meat dish", "Vegetarian dish"];
+    const ar = ["طبق لحم", "طبق نباتي"];
+    for (const meal of en) {
+      assertPure(mealDisplayName(en, ar, meal, "en"), dicts.en, `meal-en:${meal}`, "en");
+      assertPure(mealDisplayName(en, ar, meal, "ar"), dicts.ar, `meal-ar:${meal}`, "ar");
+    }
+    expect(mealOptionsLine(en, ar, "en")).toBe("Meat dish · Vegetarian dish");
+    expect(mealOptionsLine(en, ar, "ar")).toBe("طبق لحم · طبق نباتي");
+    assertPure(mealOptionsLine(en, ar, "en"), dicts.en, "meal-line:en", "en");
+    assertPure(mealOptionsLine(en, ar, "ar"), dicts.ar, "meal-line:ar", "ar");
   });
 });
 

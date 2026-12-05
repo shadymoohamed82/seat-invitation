@@ -27,6 +27,8 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
     setInviteText,
     error,
     setError,
+    step,
+    specError,
     signedIn,
     saveToAccount,
     setSaveToAccount,
@@ -89,7 +91,11 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
             // v1.5 (P2-3): each meal box now carries a VISIBLE label
             // saying which language it is — a placeholder alone
             // disappears the moment the host starts typing.
-            <div key={i} className="flex items-end gap-2">
+            // v2.28: the two name boxes stack below the sm
+            // breakpoint — side by side at 390 each box is ~140px
+            // and "Vegetarian dish" truncates; stacked, each box
+            // is full width and the whole name stays visible.
+            <div key={i} className="flex flex-col gap-2 sm:flex-row sm:items-end">
               <label className="min-w-0 flex-1">
                 <span className="mb-1 block text-xs opacity-70">{dict.mealNameEn}</span>
                 <input
@@ -121,7 +127,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
                 type="button"
                 onClick={() => setMeals(meals.filter((_, j) => j !== i))}
                 disabled={meals.length <= 1}
-                className="shrink-0 rounded-full border px-3 py-2 text-xs font-semibold disabled:opacity-40"
+                className="shrink-0 self-end rounded-full border px-3 py-2 text-xs font-semibold disabled:opacity-40"
                 style={{ borderColor: `${pageTheme.gold}88` }}
                 aria-label={dict.remove}
               >
@@ -214,7 +220,14 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         />
         <span className="mt-1 block text-xs opacity-60">{dict.inviteTextHint}</span>
       </label>
-      {error && (
+      {/* v2.28: this notice renders here ONLY when no step above
+          renders it — StepDescribe always shows the error, and
+          StepReview shows it for a failed draw (specError). Before,
+          a failed draw on those steps showed the same notice twice
+          on one page (here + in the step). A create-time error on
+          the review step (specError false — e.g. a meal-name check)
+          still renders here, because the step would not show it. */}
+      {error && !(step === "describe" || (step === "review" && specError)) && (
         // v2.24 (F34): translated at render (see StepReview) — a
         // stored English notice re-translates on language switch.
         <ErrorNotice

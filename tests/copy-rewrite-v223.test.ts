@@ -144,8 +144,8 @@ describe("copy rewrite v2.23", () => {
         "الطاولة الرئيسية بتسيب مكان لـ ٢٠ طاولة مدورة بالكتير — قلّل الطاولات المدورة، أو شيل الطاولة الرئيسية.",
       ],
       [
-        "A head table holds 6 to 20 seats.",
-        "الطاولة الرئيسية بتشيل من ٦ لـ ٢٠ مقعد.",
+        "A head table holds 8 to 20 seats.",
+        "الطاولة الرئيسية بتشيل من ٨ لـ ٢٠ مقعد.",
       ],
       [
         "Table groups must list at least one group.",

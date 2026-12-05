@@ -71,11 +71,11 @@ export default function StatsSection({
         <StatCard label={dict.declined} value={stats.declined} theme={theme} />
         <StatCard label={dict.pending} value={stats.pending} theme={theme} />
       </div>
-      {stats.pendingApproval > 0 && (
-        <p className="mt-2 text-sm opacity-70">
-          {stats.pendingApproval} · {dict.waitingApproval}
-        </p>
-      )}
+      {/* v2.28: the pending-approval count is NOT repeated here as a
+          bare line — the "Needs you" strip above already shows the
+          same number as a link to the queue ("{count} waiting for
+          approval" → #non-responders). A second, dead copy under the
+          cards read as a stray line. */}
       {stats.shortfalls.length > 0 && (
         <div
           className="mt-3 rounded-2xl border p-4"

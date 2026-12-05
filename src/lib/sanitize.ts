@@ -135,6 +135,40 @@ export const mealOptionSchema = z
     message: "A meal option is too long — at most 40 characters",
   });
 
+/**
+ * Script guards (v2.28 — meal language purity). A meal has TWO
+ * names, one per language, so each field must hold only its own
+ * script: Arabic typed into the English name shows up in the English
+ * invitation (the guest confirm step renders the stored English name
+ * as-is), and English typed into the Arabic name shows up in the
+ * Arabic one. Digits and punctuation are script-neutral and pass.
+ */
+export const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/;
+export const LATIN_LETTERS = /[A-Za-z]/;
+export function hasArabicScript(v: string): boolean {
+  return ARABIC_SCRIPT.test(v);
+}
+export function hasLatinLetters(v: string): boolean {
+  return LATIN_LETTERS.test(v);
+}
+
+/**
+ * The English meal NAME field (create + Settings) — same as
+ * mealOptionSchema, plus the script guard. This is deliberately a
+ * SEPARATE schema: the guest confirm/change routes reuse
+ * mealOptionSchema for the meal VALUE the guest picked, and a legacy
+ * event whose stored options already contain Arabic must still let
+ * its guests confirm — the guard belongs on the host-side name
+ * fields, not on the guest's pick.
+ */
+export const mealOptionEnSchema = mealOptionSchema.refine(
+  (v) => !hasArabicScript(v),
+  {
+    message:
+      "The English meal name must use English letters — Arabic text would show up in the English invitation.",
+  },
+);
+
 export const tokenSchema = z
   .string()
   .regex(/^[A-Za-z0-9_-]{20,64}$/, "Invalid token");
@@ -158,6 +192,13 @@ export const mealOptionsArSchema = z
       .transform((v) => cleanText(v))
       .refine((v) => v.length <= 40, {
         message: "An Arabic meal name is too long — at most 40 characters",
+      })
+      // v2.28: the Arabic name must be Arabic — Latin letters typed
+      // here would show up in the Arabic invitation. Empty ("") means
+      // "no Arabic name", and stays allowed.
+      .refine((v) => v === "" || !hasLatinLetters(v), {
+        message:
+          "The Arabic meal name must use Arabic letters — English text would show up in the Arabic invitation.",
       }),
   )
   .max(8, "Too many meal options (max 8)");

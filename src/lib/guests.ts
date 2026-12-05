@@ -174,13 +174,26 @@ export async function listGuests(eventId: string): Promise<GuestView[]> {
   );
   const byGuest = new Map<
     string,
-    { tableLabel: string; tableKind: "round" | "long" | "row"; seatLabel: string }[]
+    {
+      tableLabel: string;
+      tableKind: "round" | "long" | "row" | "square" | "oval";
+      seatLabel: string;
+    }[]
   >();
   for (const b of bookings) {
     const list = byGuest.get(b.guest_id as string) ?? [];
+    // v2.28: pass the stored kind through — the old ternary
+    // collapsed square/oval to "round", so a guest seated at a
+    // square or oval table was shown a round table everywhere
+    // GuestView renders the kind. Anything unrecognised stays
+    // "round" (the pre-v2.28 shapes were only round/long/row).
+    const kind = b.table_kind as string;
     list.push({
       tableLabel: b.table_label as string,
-      tableKind: (b.table_kind as string) === "row" ? "row" : (b.table_kind as string) === "long" ? "long" : "round",
+      tableKind:
+        kind === "row" || kind === "long" || kind === "square" || kind === "oval"
+          ? kind
+          : "round",
       seatLabel: b.seat_label as string,
     });
     byGuest.set(b.guest_id as string, list);

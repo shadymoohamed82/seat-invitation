@@ -251,7 +251,11 @@ const KNOWN_PLAIN_ERRORS = new Map<string, KnownPlainError>([
   ],
   ["Those two guests are already kept apart.", { code: "VALIDATION_FAILED", status: 400 }],
   // Hall-spec problems (validateHallSpec — bare `throw problems[0]`
-  // in generateLayout; constants: 30 round tables, 4 long, 300 seats).
+  // in generateLayout; constants: 30 round tables, 8 long, 300 seats).
+  // v2.28: the long floor moved 6→8, the long cap 4→8, the head-table
+  // floor 6→8, and square/oval + the two new "too tall" reasons were
+  // added — every message validateHallSpec can throw must be here
+  // verbatim, or handleError answers it with a 500.
   ["Round tables must be between 0 and 30.", { code: "VALIDATION_FAILED", status: 400 }],
   [
     "A head table leaves room for 20 round tables at most — use fewer round tables, or drop the head table.",
@@ -260,9 +264,17 @@ const KNOWN_PLAIN_ERRORS = new Map<string, KnownPlainError>([
   ["Round tables hold 6 to 12 seats.", { code: "VALIDATION_FAILED", status: 400 }],
   ["Table groups must list at least one group.", { code: "VALIDATION_FAILED", status: 400 }],
   ["Each table group must hold 1 to 30 tables.", { code: "VALIDATION_FAILED", status: 400 }],
-  ["A head table holds 6 to 20 seats.", { code: "VALIDATION_FAILED", status: 400 }],
-  ["Long tables must be 0 to 4.", { code: "VALIDATION_FAILED", status: 400 }],
-  ["Long tables hold 6 to 20 seats.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["A head table holds 8 to 20 seats.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Long tables must be 0 to 8.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Long tables hold 8 to 20 seats.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Square tables must be between 0 and 30.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Square tables hold 4 to 8 seats.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Oval tables must be between 0 and 15.", { code: "VALIDATION_FAILED", status: 400 }],
+  ["Oval tables hold 6 to 10 seats.", { code: "VALIDATION_FAILED", status: 400 }],
+  [
+    "Oval tables need room to breathe — with ovals in the hall, 15 tables fit at most (3 columns). Use fewer tables, or drop the ovals.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
   ["VIP tables must be between 0 and 4.", { code: "VALIDATION_FAILED", status: 400 }],
   [
     "A dance-floor clearing needs a dance floor — turn the dance floor on first.",
@@ -288,6 +300,14 @@ const KNOWN_PLAIN_ERRORS = new Map<string, KnownPlainError>([
     { code: "VALIDATION_FAILED", status: 400 },
   ],
   [
+    "Those long tables are too tall to stand four rows deep — use 8 seats per long table (four rows of 10-seat tables do not fit), or fewer long tables.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "Those long tables are too tall to stack three or more on one side — use fewer seats per long table, or fewer long tables.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
     "This hall does not fit — too many round tables for the room.",
     { code: "VALIDATION_FAILED", status: 400 },
   ],
@@ -304,7 +324,7 @@ const KNOWN_PLAIN_ERRORS = new Map<string, KnownPlainError>([
   ],
   ["A banquet holds 1 to 4 long tables.", { code: "VALIDATION_FAILED", status: 400 }],
   [
-    "Long tables hold 6 to 20 seats, an even number.",
+    "Long tables hold 8 to 20 seats, an even number.",
     { code: "VALIDATION_FAILED", status: 400 },
   ],
 ]);
@@ -324,7 +344,7 @@ const KNOWN_PLAIN_ERROR_PATTERNS: RegExp[] = [
   /^Two tables are called .+\.$/,
   /^Table .+ has an unknown shape\.$/,
   /^Table .+ sits outside the hall\.$/,
-  /^Table .+ must hold 1 to 20 seats\.$/,
+  /^Table .+ must hold \d+ to \d+ seats\.$/,
   /^Long table .+ needs an even seat count — seats run down both sides\.$/,
 ];
 

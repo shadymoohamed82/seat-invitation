@@ -22,7 +22,7 @@ import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
-import { formatEventDateTime, venueLine } from "@/lib/i18n";
+import { formatEventDateTime, mealOptionsLine, venueLine } from "@/lib/i18n";
 import type { Venue } from "@/lib/types";
 import type { PublicEvent } from "@/lib/events";
 
@@ -167,9 +167,10 @@ export default function DuplicateForm({
           <div className="flex gap-2">
             <dt className="w-28 shrink-0 font-semibold opacity-70">{dict.mealOptions}</dt>
             <dd>
-              {event.mealOptions
-                .map((m, i) => (event.mealOptionsAr[i] ? `${m} (${event.mealOptionsAr[i]})` : m))
-                .join(" · ")}
+              {/* v2.28: the meal line is language-pure — EN shows the
+                  English names, AR shows the Arabic names. It used to
+                  render "Meat (لحوم)" in both languages. */}
+              {mealOptionsLine(event.mealOptions, event.mealOptionsAr, lang)}
             </dd>
           </div>
           <div className="flex gap-2">

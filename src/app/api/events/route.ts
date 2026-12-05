@@ -7,7 +7,7 @@ import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { hostLink } from "@/lib/host-auth";
 import { claimEvent, getEventOwnerAccountId } from "@/lib/host-accounts";
 import { requireAccount, resolveAccountSession } from "@/lib/auth-middleware";
-import { eventDateSchema, futureEventDateSchema, idSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
+import { eventDateSchema, futureEventDateSchema, idSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const tableSpecSchema = z.object({
@@ -98,7 +98,11 @@ const createSchema = z.object({
   // account is never required — without it, creation works exactly
   // as before, secret-link-first.
   saveToAccount: z.boolean().optional(),
-  mealOptions: z.array(mealOptionSchema).min(1).max(8).optional(),
+  // v2.28 (meal language): the host-side meal NAME field — Arabic
+  // here would show up in the English invitation, so it is refused
+  // (400) with a plain reason. The guest confirm/change routes keep
+  // the plain schema for the meal VALUE (see sanitize.ts).
+  mealOptions: z.array(mealOptionEnSchema).min(1).max(8).optional(),
   // Arabic meal names, same order as mealOptions ("" = not set).
   mealOptionsAr: mealOptionsArSchema.optional(),
   // Short welcome text shown on the guest's invitation.

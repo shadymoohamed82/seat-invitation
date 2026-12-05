@@ -7215,3 +7215,264 @@ above), `src/components/SeatMap.tsx`,
 `tests/vision.test.ts`, `tests/new-event-split.test.ts` (updated —
 the last is a mechanical understood-literal fix outside the
 listed editable test files, flagged here).
+
+## v2.28 — Engineer 2: meal language purity, demo drift fix, sweep + companion fixes (5 December 2026)
+
+Engineer 1's part (above) shipped drag + shapes + the photo-hall fix
++ 3D. This section is the follow-up: the companion changes Engineer
+1 flagged, the meal-guard wirings Engineer 2 built but could not
+wire, and the item-7 review sweep on the merged tree. Engineer 2's
+own part (items 5–8: theme/language/UX) is in the middle of this
+section; the companion + sweep work around it is the follow-up
+engineer's.
+
+### What Engineer 2 had already done (verified, not redone)
+
+`src/lib/i18n.ts` — `mealOptionsLine()` + `mealNameEnScript` /
+`mealNameArScript` dict keys; `src/lib/sanitize.ts` —
+`hasArabicScript` / `hasLatinLetters`, `mealOptionEnSchema`, the
+Latin guard on `mealOptionsArSchema`; `src/lib/demo.ts` —
+`resetDemoEvent` restores the seeded meals + clears
+`theme_override`; `src/components/DuplicateForm.tsx` — meal line via
+`mealOptionsLine`; `src/components/DoorView.tsx` — door meal via
+`mealDisplayName`; `src/components/SettingsForm.tsx` — client script
+validation in `save()`; `tests/meal-language.test.ts` (7 tests);
+`tests/language-purity.test.ts` — meal regression block. All verified
+present as described before any new work started.
+
+### A. Companion changes (Engineer 1's §v2.28, applied exactly)
+
+**A1 — `src/lib/api.ts` allowlist.** Synced verbatim with the
+new/changed `validateHallSpec` messages — exactly E1's list (4
+updates, 7 additions, 1 pattern widening): `"A head table holds 6 to 20 seats."` →
+`"A head table holds 8 to 20 seats."`; `"Long tables must be 0 to
+4."` → `"Long tables must be 0 to 8."`; `"Long tables hold 6 to 20
+seats."` → `"Long tables hold 8 to 20 seats."`; `"Long tables hold 6
+to 20 seats, an even number."` → `"Long tables hold 8 to 20 seats,
+an even number."` (the banquet path at `custom-venue.ts:1334`
+already emitted the 8–20 form). Added: the four-rows refusal, the
+three-or-more stack refusal, `"Square tables hold 4 to 8 seats."`,
+`"Oval tables hold 6 to 10 seats."`, `"Square tables must be
+between 0 and 30."`, `"Oval tables must be between 0 and 15."`,
+the oval-breathe refusal. Widened `/^Table .+ must hold 1 to 20
+seats\.$/` → `/^Table .+ must hold \d+ to \d+ seats\.$/`. The
+hall-spec comment now says 8 long, not 4.
+
+**A2 — `src/lib/i18n.ts`.** All of the above translated (new dict
+keys + `translateKnown` cases + shape-matched rebuilds for the two
+new range messages); stale limits fixed — `hallLongSeats` 6→8 (EN +
+AR), `hallHeadSeats` 6→8 (EN + AR), `editorSeatLimitsLong` 10→8 (EN
++ AR). The local `{en, ar}` map is gone: `EDITOR_STRINGS` in
+`CustomVenueEditor.tsx` (18 keys) moved into the dictionary
+(`tableSquare` / `tableOval`, `editorSeatLimitsSquare` /
+`editorSeatLimitsOval`, `editorStepperRemoveSeat` / `AddSeat`,
+`editorDragHint`, `editorShape*`, `editorForm*`) and both consumers
+(`CustomVenueEditor.tsx`, `StepReview.tsx`) now read `dict` — one
+dictionary, so the seat-limit numbers can never drift from the dict
+again (the local copy said 8–20 while the dict still said 10–20).
+Purity audit of the moved strings: EN English-only, AR Arabic-only
+with Arabic-Indic digits, matching the dict convention; the whole
+dict is re-checked by `tests/language-purity.test.ts`.
+**Found while proving A2:** the per-table seat messages had NO
+Arabic translation at all (`"Table T-01 must hold 4 to 8 seats."`
+fell back to the generic error in AR) — and neither did the two gate
+prefixes that carry them (`"This hall cannot be drawn — …"` /
+`"This hall does not fit — …"`), nor the long-table even-count
+reason. All four now translate: new keys `tableSeatsRange`,
+`hallCannotDraw`, `hallDoesNotFit`, `longTableEvenSeats` + shape
+regexes in `translateKnown`'s default branch (labels are data and
+pass through; rebuilt digits stay Latin, the same as the existing
+range rebuilds — digits in either script are numbers, not words).
+This was a pre-existing gap for every custom-layout refusal, not a
+v2.28 regression; the fix covers all of them.
+
+**A3 — `src/lib/guests.ts:177`.** The ternary collapsed square/oval
+to `"round"` in GuestView; the kind now passes through (unknown
+kinds still fall back to `"round"`). **Sibling copies found by the
+same search and fixed:** `src/lib/events.ts` — `mapSeatView`
+(`:1438`) and `listTables` (`:399`) both cast the kind to
+`"round" | "long" | "row"` while `SeatView` / `HallTable` were
+already widened to include square/oval; both casts now name the
+full union. (Runtime impact of the casts was nil — a cast does not
+transform — but the types lied about what could come back.)
+
+### B. Meal-guard wirings (Engineer 2 built the guard, could not wire it)
+
+**B1 — the two API routes.** `src/app/api/events/route.ts:101` and
+`src/app/api/events/[id]/route.ts:35` now use `mealOptionEnSchema`
+for the `mealOptions` array (+ import); the guest confirm/change
+routes deliberately keep the plain schema for the meal VALUE, so a
+legacy event whose stored options already contain Arabic still lets
+its guests confirm (see `sanitize.ts`). **Proof:**
+`tests/meal-api-guard-v28.test.ts` (5 tests) — POST `/api/events`
+with `["لحوم"]` → 400 with the plain reason, mixed `"Meat لحوم"` →
+400, Latin in `mealOptionsAr` → 400, pure names → 201; PATCH with
+`["لحوم"]` → 400, pure names → 200.
+
+**B2 — the new-event form.** `validateInputs` in
+`src/components/new-event/newEventDerived.ts` now runs the same two
+script checks as `SettingsForm.save()` (same helpers, same dict
+reasons), so Arabic typed into the EN meal field is refused before
+any request, with the reason in the host's language. **Proof:**
+`tests/new-event-split.test.ts` (2 new assertions) + the browser
+proof in §C below (case 2).
+
+### C. Item-7 sweep (fresh review of the merged tree)
+
+**Fixed — the dashboard's stray line.** `StatsSection.tsx`
+rendered a bare `"{count} · Waiting approval"` line under the stat
+cards — the SAME number, same condition (`pendingApproval > 0`),
+already shown one screen up in the "Needs you" strip as a link
+(`"{count} waiting for approval"` → `#non-responders`). It was a
+dead duplicate; the line is removed, the strip keeps the count as
+the action link. Proven by code (identical value + condition) and
+by the dashboard screenshots (light + dark, 390 + 1280); the
+`pendingApproval > 0` state itself was not reproduced in the
+harness run (its guests are private-link, never
+`PENDING_APPROVAL`).
+
+**Fixed — "Vegetarian dish" truncation at 390.** Both meal rows
+(`SettingsForm.tsx`, `EventDetails.tsx`) put the EN + AR inputs
+side by side at 390, each ~140px wide, so the value scrolled out
+of view. The rows now stack below the `sm` breakpoint
+(`flex-col` → `sm:flex-row`), each input full width, with the
+Remove control `self-end`. Proven by the settings screenshots at
+390 (light + dark): "Vegetarian dish" fully visible in both, and
+the same stacked rows on the review screen (`custom-review-390`).
+
+**Fixed — the refusal notice rendered twice.** A failed draw on
+the describe/review steps showed the same `ErrorNotice` twice on
+one page: once in the step (`StepDescribe` / `StepReview`) and
+once in `EventDetails`, which is always mounted below the step.
+`EventDetails` now renders its copy only when no step above
+renders it — hidden on "describe", hidden on "review" when
+`specError` is true, shown otherwise — so a create-time error on
+the review step (e.g. the new meal-script check, `specError`
+false) still has exactly one home. **Proof (browser, production
+build, 390):** a one-off Playwright script (not a repo test — the
+repo has no DOM setup): failing draw → exactly 1 visible alert;
+valid hall + Arabic meal name + Create → exactly 1 visible alert
+with the plain reason. (First run of the proof counted 2 — the
+second "alert" was Next.js's own `__next-route-announcer__`, a
+clipped 1px live region present on every page, not a notice; the
+script excludes it.)
+
+**Fixed — `scripts/seed.ts` still seeded the pre-v2.23 meal
+names.** The local-dev seed passed `["Meat", "Vegetarian"]` while
+the product default since F9 (v2.23/v2.24) is `["Meat dish",
+"Vegetarian dish"]` — and the `verify:screens -- --guest` walk
+clicks a button named "meat dish". The walk failed at the meal
+step on the seeded event (confirm screen showed "Meat" /
+"Vegetarian", no "meat dish" button existed). Seed now passes the
+dish names (+ AR `["طبق لحم", "طبق نباتي"]`); the light + dark
+screens passes below run against the fixed seed.
+
+**Found, not fixed — the checkin picker check needs the demo
+event seeded.** The first full screens run failed its 2 checkin
+checks ("single-event auto-pick did not reveal the scanner") —
+not a product bug: the scratch DB was seeded with `db:setup`
+only, which creates a NON-demo event, so the anonymous list was
+empty and `/checkin` correctly said "No upcoming events". The
+harness's checkin check assumes the demo event is the visible
+one. Re-seeded with `db:seed-demo` as well and the checks passed.
+Recorded here so the next run seeds both.
+
+**Looked at, deliberately left.** "AUCTION crowds STAGE at 390"
+(pre-existing, E1's 3D/layout round owns the hall rendering);
+"refusal notice renders twice" is fixed above, but the
+`nextFreeSlot` 1%-off nit and the `danceFloorFix` dead code E1
+noted were not touched (out of this round's scope, no host-visible
+symptom proven); the "STEP 2B — CHECK THE MAP" eyebrow wraps to
+two lines at 390 (letterspaced caps, cosmetic, pre-existing);
+long-table labels on the dashboard map render vertically at the
+map edges (by design, geometry check green).
+
+### D. Verification (final tree)
+
+`npx tsc --noEmit` clean; **full suite 1143 passed / 4 skipped
+(116 files: 115 passed, 1 skipped — E1 head 1135/4; +8 new tests:
+`tests/hall-messages-v28.test.ts` 3, `tests/meal-api-guard-v28.test.ts`
+5)**; the `EventDetails` double-notice edit landed after that run
+started, so the 5 files importing it were re-run separately
+(62 passed). `npm run build` green on the final tree;
+`npm run test:concurrency` PASS (24→1, exactly one winner,
+exactly one booking). `verify:screens -- --guest --custom` on the
+final production build against a scratch DB (seed + demo-seed):
+**light PASS, dark PASS** (the dark run first hit the known E1
+harness flake — 1280 drag did not move, x 510 → 510 — and the
+immediate re-run passed, same as E1 recorded). Screenshots read:
+dashboard / settings / new-event / custom review / custom editor
+dragged / guest invitation / map / held / entry card / guest card
+AR, at 390 + 1280, light + dark — including the stacked meal rows,
+the dragged T-03 with "Long tables hold 8 to 20 seats.", the AR
+entry card showing "طبق لحم", and the dark settings page with the
+theme visibly applied inside. Screenshots: `verify/` (this run) +
+`/tmp/double-notice-case1-390.png` + `/tmp/double-notice-case2-390.png`.
+No test data on live: every proof run used a scratch DB (the
+--guest walk's guests/bookings and the created event live only in
+`/home/hatch/.tmp-test/scratch-v28b.db`, deleted after the runs);
+the live site was only read (curl 200s + the one vision call).
+
+### E. Live vision re-check (Engineer 1's requested proof)
+
+One call, POST `/api/venues/vision` on the live site with Shady's
+exact photo (137,164-char data URL, under the 2,000,000 limit):
+**HTTP 200 in 7.9s — the 400 is gone.** The suggestion is **10
+long tables, not 8**: 8 × 10 seats + 2 × 8 seats, two columns at x
+24/76, five rows, STAGE + SCREEN features, warnings that T-03/T-04
+were partly hidden. The returned tables pass `validateCustomLayout`
+clean (`[]`) — the placer did its job; Gemini itself counted 2
+extra tables (model variance, the same class E1 recorded for the
+earlier 1×4). The host can delete the 2 extra tables on the review
+screen — the flow is not blocked — but the count is NOT 8, so this
+is reported as it is, not as a pass on the count. The suggestion's
+spec says `longTables: 10`, above `MAX_LONG_TABLES` 8: creation
+persists the layout tables (gate-clean), not the spec, so it does
+not refuse — but a "draw again" from that spec would. Live baseline
+at the same time: home 200, `/door` 200, anonymous `/api/events`
+= demo only. **Live demo still drifted:** the demo event still
+shows `['Meat', 'Vegetarian']` + the dark-navy `theme_override` —
+E2's `resetDemoEvent` fix heals that at the next daily cron reset
+(02:00 UTC) AFTER this push deploys; it is not healed yet and is
+not claimed healed here. Still owed after the push: deployment SHA
+matching this code, anonymous `/api/events` = demo only re-checked
+on the new deployment, live demo observed healed after the cron.
+
+### NOT done, and why
+
+- **Vision count 10 vs the photo's 8** — Gemini's count, not the
+  placer's; one call only (rate-limited) and re-prompting is not in
+  this round's scope. Needs the coordinator's call: accept the
+  host-deletes-2 flow, or a follow-up on the vision prompt/count.
+- **The 10-seat long minimum** — unchanged from E1: still 8,
+  pending the coordinator's ruling.
+- **U-shape tables** — unchanged from E1: needs a dedicated U
+  engine, future recommendation.
+- **Door PIN (1234, compromised)** — unchanged; still needs Shady
+  to change it in Settings (he replies "changed" only, never the
+  new PIN).
+- **Pricing/business + film/marketing** — deferred to the end, per
+  Shady.
+- **Sentry, Wallet pass, sliding-window rate limiting, seat-swap
+  fns old pattern, composite FKs, door-picker demo-vs-blank,
+  LinksPanel waitingCount, poll mid-tap, dark-3D flake,
+  rate_limit_hits drop, resend scoping** — open from earlier
+  rounds, untouched here.
+
+**Files (Engineer 2 + follow-up, 25):**
+`src/lib/i18n.ts`, `src/lib/sanitize.ts`, `src/lib/demo.ts`,
+`src/lib/api.ts`, `src/lib/guests.ts`, `src/lib/events.ts`,
+`src/components/DuplicateForm.tsx`, `src/components/DoorView.tsx`,
+`src/components/SettingsForm.tsx`,
+`src/components/CustomVenueEditor.tsx`,
+`src/components/new-event/StepReview.tsx`,
+`src/components/new-event/EventDetails.tsx`,
+`src/components/new-event/newEventDerived.ts`,
+`src/components/dashboard/StatsSection.tsx`,
+`src/app/api/events/route.ts`,
+`src/app/api/events/[id]/route.ts`, `scripts/seed.ts`,
+`tests/meal-language.test.ts`, `tests/language-purity.test.ts`,
+`tests/hall-messages-v28.test.ts` (new),
+`tests/meal-api-guard-v28.test.ts` (new),
+`tests/new-event-split.test.ts`,
+`tests/copy-rewrite-v223.test.ts`, `REPORT.md`, `CHANGELOG.md`.

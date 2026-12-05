@@ -24,6 +24,7 @@ import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { isDataPhoto } from "@/lib/photo-storage";
 import { toDarkTheme, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
 import { translateKnownMessage, venueName, seatNoun } from "@/lib/i18n";
+import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
 import type { TableSpec } from "@/lib/layout";
 
 /** ISO date-time → the "YYYY-MM-DDTHH:mm" a datetime-local input needs. */
@@ -235,6 +236,26 @@ export default function SettingsForm({
       setNotice({
         title: dict.errorTitle,
         reason: dict.mealRequired,
+        action: dict.errorNext,
+      });
+      return;
+    }
+    // v2.28 (meal language): each meal name must hold only its own
+    // script — Arabic in the English field would show up in the
+    // English invitation, and vice versa. The server enforces the
+    // same rule; this check says so in the host's language first.
+    if (meals.some((m) => hasArabicScript(m.en.trim()))) {
+      setNotice({
+        title: dict.errorTitle,
+        reason: dict.mealNameEnScript,
+        action: dict.errorNext,
+      });
+      return;
+    }
+    if (meals.some((m) => m.ar.trim() !== "" && hasLatinLetters(m.ar.trim()))) {
+      setNotice({
+        title: dict.errorTitle,
+        reason: dict.mealNameArScript,
         action: dict.errorNext,
       });
       return;
@@ -625,7 +646,12 @@ export default function SettingsForm({
                 // v1.5 (P2-3): each meal box now carries a VISIBLE label
                 // saying which language it is — a placeholder alone
                 // disappears the moment the host starts typing.
-                <div key={i} className="flex items-end gap-2">
+                // v2.28: the two name boxes stack below the sm
+                // breakpoint — side by side at 390 each box is
+                // ~140px and "Vegetarian dish" truncates; stacked,
+                // each box is full width and the whole name stays
+                // visible.
+                <div key={i} className="flex flex-col gap-2 sm:flex-row sm:items-end">
                   <label className="min-w-0 flex-1">
                     <span className="mb-1 block text-xs opacity-70">{dict.mealNameEn}</span>
                     <input
@@ -658,7 +684,7 @@ export default function SettingsForm({
                       chose it; the second tap removes it, and the
                       save carries the host's confirmation. */}
                   {mealDeleteArmed === i ? (
-                    <span className="flex shrink-0 flex-col items-end gap-1">
+                    <span className="flex shrink-0 flex-col items-end gap-1 self-end">
                       <span className="max-w-40 text-end text-xs font-semibold">
                         {dict.mealDeleteWarning
                           .replace("{seats}", String(mealCounts[meal.en] ?? 0))
@@ -696,7 +722,7 @@ export default function SettingsForm({
                           : setMeals(meals.filter((_, j) => j !== i))
                       }
                       disabled={meals.length <= 1}
-                      className="shrink-0 rounded-full border px-3 py-2 text-xs font-semibold disabled:opacity-40"
+                      className="shrink-0 self-end rounded-full border px-3 py-2 text-xs font-semibold disabled:opacity-40"
                       style={{ borderColor: `${theme.gold}88` }}
                       aria-label={dict.remove}
                     >

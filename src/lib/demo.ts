@@ -276,6 +276,18 @@ export async function cleanupLiveVerificationVenues(): Promise<number> {
  * their guests (ON DELETE CASCADE); check-ins have no cascade, so they
  * are deleted first. Keep-apart rules reference deleted guests, so
  * they go too — "pristine" means pristine.
+ *
+ * v2.28 (demo drift — Shady's dark-mode report): the reset used to
+ * restore only guests/seats, so anything a visitor changed in
+ * explore-mode Settings STUCK. The live demo had drifted exactly
+ * that way: a dark-navy theme override (so the theme toggle changed
+ * almost nothing "inside" — the venue's dark palette barely moves
+ * in dark mode) and pre-v2.23 short meal names ("Meat" instead of
+ * the seeded "Meat dish"). The reset now restores the seeded meal
+ * options and clears the theme override, so the demo is a light
+ * Grand Hall again and the toggle visibly changes the inside.
+ * linkMode/generalOpen are deliberately NOT restored: the demo runs
+ * as an open general link on purpose, so visitors can try it.
  */
 export async function resetDemoEvent(): Promise<boolean> {
   const event = await getEvent(DEMO_EVENT_ID);
@@ -289,6 +301,15 @@ export async function resetDemoEvent(): Promise<boolean> {
     await tx.prepare(
       `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL WHERE event_id = ?`,
     ).run(DEMO_EVENT_ID);
+    // v2.28: restore the seeded display settings (see header) —
+    // the values ensureDemoSeeded() creates the demo with.
+    await tx.prepare(
+      `UPDATE events SET meal_options = ?, meal_options_ar = ?, theme_override = NULL WHERE id = ?`,
+    ).run(
+      JSON.stringify(["Meat dish", "Vegetarian dish"]),
+      JSON.stringify(["طبق لحم", "طبق نباتي"]),
+      DEMO_EVENT_ID,
+    );
   });
   return true;
 }

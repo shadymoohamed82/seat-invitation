@@ -13,6 +13,7 @@ import type { TableSpec } from "@/lib/layout";
 import type { Venue, VenueTheme } from "@/lib/types";
 import { OFFERED_HALL_TYPES, featuresForLayout } from "@/lib/custom-venue";
 import type { HallSpec } from "@/lib/parse-venue";
+import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
 
 export type NewEventStep = 1 | "describe" | "review" | 2;
 
@@ -156,6 +157,25 @@ export function validateInputs(
     return {
       title: dict.errorTitle,
       reason: dict.mealRequired,
+      action: dict.errorNext,
+    };
+  }
+  // v2.28 (meal language): each meal name must hold only its own
+  // script — Arabic in the English field would show up in the
+  // English invitation, and vice versa. Same check as SettingsForm
+  // save(); the server enforces it too (mealOptionEnSchema /
+  // mealOptionsArSchema), this says so in the host's language first.
+  if (input.meals.some((m) => hasArabicScript(m.en.trim()))) {
+    return {
+      title: dict.errorTitle,
+      reason: dict.mealNameEnScript,
+      action: dict.errorNext,
+    };
+  }
+  if (input.meals.some((m) => m.ar.trim() !== "" && hasLatinLetters(m.ar.trim()))) {
+    return {
+      title: dict.errorTitle,
+      reason: dict.mealNameArScript,
       action: dict.errorNext,
     };
   }

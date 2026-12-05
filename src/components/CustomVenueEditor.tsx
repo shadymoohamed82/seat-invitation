@@ -28,62 +28,12 @@ import type { HallSpec } from "@/lib/parse-venue";
 import type { TableSpec } from "@/lib/layout";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
 
-// v2.28: strings this editor (and the review screen's shape rows)
-// need that i18n.ts does not have yet — new shapes, the 8-seat long
-// floor, step-1 stepper labels. ONE local {en, ar} map (the
-// coordinator's rule: Engineer 2's sweep audits these for purity
-// and moves them into i18n.ts). NOTE: dict.editorSeatLimitsLong
-// still says "10 to 20" — stale since the floor moved to 8 (see
-// TABLE_SEAT_LIMITS in layout.ts); the editor reads the long limit
-// from here until Engineer 2 updates the dict.
-export const EDITOR_STRINGS = {
-  en: {
-    tableSquare: "Table {label} · Square table",
-    tableOval: "Table {label} · Oval table",
-    seatLimitsRound: "Round tables hold 6 to 12 seats.",
-    seatLimitsLong: "Long tables hold 8 to 20 seats.",
-    seatLimitsSquare: "Square tables hold 4 to 8 seats.",
-    seatLimitsOval: "Oval tables hold 6 to 10 seats.",
-    stepperRemoveSeat: "Remove a seat",
-    stepperAddSeat: "Add a seat",
-    dragHint: "Drag a table to move it — or use the arrows below.",
-    shapeLabel: "Table shape",
-    shapeRound: "Round",
-    shapeLong: "Long",
-    shapeSquare: "Square",
-    shapeOval: "Oval",
-    // Review-screen form labels for the new shapes.
-    formSquareTables: "Square tables",
-    formSeatsPerSquare: "Seats per square table",
-    formOvalTables: "Oval tables",
-    formSeatsPerOval: "Seats per oval table",
-  },
-  ar: {
-    tableSquare: "طاولة {label} · مربعة",
-    tableOval: "طاولة {label} · بيضاوية",
-    seatLimitsRound: "الطاولة المدورة بتشيل من ٦ لـ ١٢ كرسي.",
-    seatLimitsLong: "الطاولة الطويلة بتشيل من ٨ لـ ٢٠ كرسي.",
-    seatLimitsSquare: "الطاولة المربعة بتشيل من ٤ لـ ٨ كراسي.",
-    seatLimitsOval: "الطاولة البيضاوية بتشيل من ٦ لـ ١٠ كراسي.",
-    stepperRemoveSeat: "شيل مقعد",
-    stepperAddSeat: "ضيف مقعد",
-    dragHint: "اسحب الطاولة عشان تنقلها — أو استخدم الأسهم اللي تحت.",
-    shapeLabel: "شكل الطاولة",
-    shapeRound: "مدورة",
-    shapeLong: "طويلة",
-    shapeSquare: "مربعة",
-    shapeOval: "بيضاوية",
-    formSquareTables: "طاولات مربعة",
-    formSeatsPerSquare: "مقاعد الطاولة المربعة",
-    formOvalTables: "طاولات بيضاوية",
-    formSeatsPerOval: "مقاعد الطاولة البيضاوية",
-  },
-} as const;
-
-export type EditorStrings = Record<
-  keyof (typeof EDITOR_STRINGS)["en"],
-  string
->;
+// v2.28: the editor's strings live in the dictionary (i18n.ts) —
+// tableSquare/tableOval, editorSeatLimitsSquare/Oval,
+// editorStepperRemoveSeat/AddSeat, editorDragHint, editorShape*,
+// editorForm* — so the seat-limit numbers can never drift from
+// the dict again (the local map used to say 8–20 while the dict
+// still said 10–20).
 
 const NUDGE = 5; // one grid step, % of the plan
 
@@ -109,8 +59,6 @@ export default function CustomVenueEditor({
   // v2.28: the shape the next added table gets (round by default —
   // the old behaviour, when add was round-only).
   const [addShape, setAddShape] = useState<Exclude<TableKind, "row">>("round");
-  // v2.28: the local strings, in the current language.
-  const s: EditorStrings = EDITOR_STRINGS[lang];
 
   const preview = useMemo(() => layoutTablesToPreview(tables), [tables]);
   const seats = tables.reduce((n, t) => n + t.seats, 0);
@@ -272,25 +220,24 @@ export default function CustomVenueEditor({
     }
   }
 
-  // v2.28: the seat-limit line comes from the local map (all four
-  // kinds) — dict.editorSeatLimitsLong still says 10–20, stale
-  // since the floor moved to 8.
+  // v2.28: the seat-limit line comes from the dictionary (all four
+  // kinds) — the values match TABLE_SEAT_LIMITS in layout.ts.
   const seatLimit = selected
     ? selected.kind === "long"
-      ? s.seatLimitsLong
+      ? dict.editorSeatLimitsLong
       : selected.kind === "square"
-        ? s.seatLimitsSquare
+        ? dict.editorSeatLimitsSquare
         : selected.kind === "oval"
-          ? s.seatLimitsOval
-          : s.seatLimitsRound
-    : s.seatLimitsRound;
+          ? dict.editorSeatLimitsOval
+          : dict.editorSeatLimitsRound
+    : dict.editorSeatLimitsRound;
   const selectedName = selected
     ? selected.kind === "long"
       ? dict.tableLong.replace("{label}", selected.label)
       : selected.kind === "square"
-        ? s.tableSquare.replace("{label}", selected.label)
+        ? dict.tableSquare.replace("{label}", selected.label)
         : selected.kind === "oval"
-          ? s.tableOval.replace("{label}", selected.label)
+          ? dict.tableOval.replace("{label}", selected.label)
           : dict.tableRound.replace("{label}", selected.label)
     : "";
   // v2.28: the stepper step is the kind's step — long tables move
@@ -316,7 +263,7 @@ export default function CustomVenueEditor({
           draggable
           onTableDragEnd={onTableDragEnd}
         />
-        <p className="mt-2 text-center text-xs opacity-60">{s.dragHint}</p>
+        <p className="mt-2 text-center text-xs opacity-60">{dict.editorDragHint}</p>
       </div>
       {notice && (
         <div className="mt-3">
@@ -335,9 +282,9 @@ export default function CustomVenueEditor({
               even and the sides balanced; the rest step by 1. */}
           <div className="mt-3 flex items-center gap-3">
             <span className="text-sm font-semibold">{dict.partySize}</span>
-            <button type="button" onClick={() => changeSeats(-seatStep)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={{ borderColor: "#C9A22788" }} aria-label={seatStep === 2 ? dict.stepperRemoveSeats : s.stepperRemoveSeat}>−</button>
+            <button type="button" onClick={() => changeSeats(-seatStep)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={{ borderColor: "#C9A22788" }} aria-label={seatStep === 2 ? dict.stepperRemoveSeats : dict.editorStepperRemoveSeat}>−</button>
             <span className="min-w-8 text-center font-bold" dir="ltr">{selected.seats}</span>
-            <button type="button" onClick={() => changeSeats(seatStep)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={{ borderColor: "#C9A22788" }} aria-label={seatStep === 2 ? dict.stepperAddSeats : s.stepperAddSeat}>+</button>
+            <button type="button" onClick={() => changeSeats(seatStep)} className="rounded-full border px-3 py-1.5 text-sm font-bold" style={{ borderColor: "#C9A22788" }} aria-label={seatStep === 2 ? dict.stepperAddSeats : dict.editorStepperAddSeat}>+</button>
             <span className="text-xs opacity-60">{seatLimit}</span>
           </div>
           {selected.kind !== "long" && selected.kind !== "row" && (
@@ -386,13 +333,13 @@ export default function CustomVenueEditor({
       {/* v2.28: add-table shape picker — the shape the next table
           gets. Long tables try the far sides first (see addTable). */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-semibold">{s.shapeLabel}</span>
+        <span className="text-xs font-semibold">{dict.editorShapeLabel}</span>
         {(
           [
-            ["round", s.shapeRound],
-            ["long", s.shapeLong],
-            ["square", s.shapeSquare],
-            ["oval", s.shapeOval],
+            ["round", dict.editorShapeRound],
+            ["long", dict.editorShapeLong],
+            ["square", dict.editorShapeSquare],
+            ["oval", dict.editorShapeOval],
           ] as const
         ).map(([kind, label]) => (
           <button

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOptionSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
+import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { deleteEvent, getDeletedEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, setNumbersDeadline, eventStats, publicEvent } from "@/lib/events";
 import { listKeepApart } from "@/lib/keep-apart";
 import { evaluateSeatingRules, listSeatingRules } from "@/lib/seating-rules";
@@ -32,7 +32,9 @@ const settingsSchema = z.object({
   linkMode: z.enum(["private", "general"]).optional(),
   generalOpen: z.boolean().optional(),
   seatCap: z.number().int().min(0).max(1000).nullable().optional(),
-  mealOptions: z.array(mealOptionSchema).min(1).max(8).optional(),
+  // v2.28 (meal language): same guard as creation — the host-side
+  // meal NAME field, Arabic refused (see route.ts).
+  mealOptions: z.array(mealOptionEnSchema).min(1).max(8).optional(),
   mealOptionsAr: mealOptionsArSchema.optional(),
   customQuestions: customQuestionsSchema.optional(),
   inviteText: inviteTextSchema.nullable().optional(),

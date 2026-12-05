@@ -38,6 +38,7 @@ import {
   formatEventTime,
   formatGuestCount,
   guestStatusLabel,
+  mealDisplayName,
 } from "@/lib/i18n";
 import { isEntryCodeFormat } from "@/lib/entry-code";
 import {
@@ -98,6 +99,12 @@ export default function DoorView({ eventId }: { eventId: string }) {
   const [eventName, setEventName] = useState<string | null>(null);
   const [eventDate, setEventDate] = useState<string | null>(null);
   const [pinSet, setPinSet] = useState(false);
+  // v2.28: the meal options ride with the same public payload — the
+  // door used to render the guest's stored meal raw, so an Arabic
+  // door saw the English "Meat" inside Arabic copy (and vice versa
+  // for a legacy Arabic option). mealDisplayName translates it.
+  const [mealOptions, setMealOptions] = useState<string[]>([]);
+  const [mealOptionsAr, setMealOptionsAr] = useState<string[]>([]);
   const [metaError, setMetaError] = useState(false);
   const [metaLoading, setMetaLoading] = useState(true);
   // PIN gate: entered once per device per night.
@@ -267,6 +274,8 @@ export default function DoorView({ eventId }: { eventId: string }) {
       if (!data?.event?.name) throw new Error("No event");
       setEventName(data.event.name);
       setEventDate(data.event.date);
+      setMealOptions(Array.isArray(data.event.mealOptions) ? data.event.mealOptions : []);
+      setMealOptionsAr(Array.isArray(data.event.mealOptionsAr) ? data.event.mealOptionsAr : []);
       const needsPin = data.doorPinSet === true;
       setPinSet(needsPin);
       if (!needsPin) {
@@ -1070,7 +1079,10 @@ export default function DoorView({ eventId }: { eventId: string }) {
               )}
               {result.meal && (
                 <p className="mt-1 text-sm">
-                  {dict.doorMeal.replace("{meal}", result.meal)}
+                  {dict.doorMeal.replace(
+                    "{meal}",
+                    mealDisplayName(mealOptions, mealOptionsAr, result.meal, lang),
+                  )}
                 </p>
               )}
               {accessLabel(result) && (
@@ -1204,7 +1216,10 @@ export default function DoorView({ eventId }: { eventId: string }) {
           )}
           {selected.meal && (
             <p className="mt-1 text-sm">
-              {dict.doorMeal.replace("{meal}", selected.meal)}
+              {dict.doorMeal.replace(
+                "{meal}",
+                mealDisplayName(mealOptions, mealOptionsAr, selected.meal, lang),
+              )}
             </p>
           )}
           {accessLabel(selected) && (

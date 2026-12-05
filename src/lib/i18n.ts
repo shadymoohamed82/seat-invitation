@@ -596,6 +596,12 @@ const en = {
   // The English-name meal field: its label and placeholder, in the
   // language of the UI (never a bare "(English)").
   mealNameEn: "English name",
+  // v2.28 (meal language): the English meal name must be English —
+  // Arabic typed here would show up in the English invitation.
+  mealNameEnScript:
+    "The English name must use English letters — Arabic text would show up in the English invitation.",
+  mealNameArScript:
+    "The Arabic name must use Arabic letters — English text would show up in the Arabic invitation.",
   switchLanguage: "Switch language",
   dismiss: "Dismiss",
   arrived: "Arrived",
@@ -698,7 +704,7 @@ const en = {
   hallRoundRange: "Round tables must be between 0 and {max}.",
   hallRoundSeats: "Round tables hold 6 to 12 seats.",
   hallLongRange: "Long tables must be 0 to {max}.",
-  hallLongSeats: "Long tables hold 6 to 20 seats.",
+  hallLongSeats: "Long tables hold 8 to 20 seats.",
   hallVipRange: "VIP tables must be between 0 and 4.",
   hallDanceFloorBool: "Dance floor must be on or off.",
   hallNeedsTable: "A hall needs at least one table.",
@@ -711,6 +717,31 @@ const en = {
     "Only one long table fits beside 9 to 16 round tables — it lies along the bottom of the hall. Use 8 round tables or fewer for more long tables, or keep just one.",
   hallLongTooTall:
     "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables.",
+  // v2.28: the new/changed validateHallSpec reasons — the four-row
+  // grid refusal, the three-or-more stack refusal, the square/oval
+  // limits, and the banquet even-count refusal. The range keys use
+  // {max} and are matched by shape in translateKnownMessage.
+  hallLongTooTallFourRows:
+    "Those long tables are too tall to stand four rows deep — use 8 seats per long table (four rows of 10-seat tables do not fit), or fewer long tables.",
+  hallLongTooTallThree:
+    "Those long tables are too tall to stack three or more on one side — use fewer seats per long table, or fewer long tables.",
+  hallSquareRange: "Square tables must be between 0 and {max}.",
+  hallSquareSeats: "Square tables hold 4 to 8 seats.",
+  hallOvalRange: "Oval tables must be between 0 and {max}.",
+  hallOvalSeats: "Oval tables hold 6 to 10 seats.",
+  hallOvalBreathe:
+    "Oval tables need room to breathe — with ovals in the hall, 15 tables fit at most (3 columns). Use fewer tables, or drop the ovals.",
+  hallLongSeatsEven: "Long tables hold 8 to 20 seats, an even number.",
+  // v2.28: the per-table seat-limit reason ("Table T-01 must hold
+  // 4 to 8 seats.") and the two gate prefixes that carry a reason
+  // ("This hall cannot be drawn — …" / "This hall does not fit —
+  // …") — all three had no Arabic translation, so the Arabic UI
+  // showed the generic error for every custom-layout refusal.
+  tableSeatsRange: "Table {label} must hold {min} to {max} seats.",
+  hallCannotDraw: "This hall cannot be drawn — {reason}",
+  hallDoesNotFit: "This hall does not fit — {reason}",
+  longTableEvenSeats:
+    "Long table {label} needs an even seat count — seats run down both sides.",
   // v2.24 (small fixes): the four validateHallSpec refusal reasons
   // the F34 table did not cover — head table, table groups, centre
   // clearing — plus the two sibling strings in the same set (a group
@@ -720,7 +751,7 @@ const en = {
   // can match them.
   hallHeadMax:
     "A head table leaves room for 20 round tables at most — use fewer round tables, or drop the head table.",
-  hallHeadSeats: "A head table holds 6 to 20 seats.",
+  hallHeadSeats: "A head table holds 8 to 20 seats.",
   hallGroupEmpty: "Table groups must list at least one group.",
   hallGroupCount: "Each table group must hold 1 to 30 tables.",
   hallClearingNeedsFloor:
@@ -729,6 +760,8 @@ const en = {
     "The centre clearing fits halls of 9 to 12 round tables — with 8 or fewer the dance floor already fits, and with 13 or more the room is too full to clear.",
   tableRound: "Table {label} · Round table",
   tableLong: "Table {label} · Long table",
+  tableSquare: "Table {label} · Square table",
+  tableOval: "Table {label} · Oval table",
   moveUp: "Move up",
   moveDown: "Move down",
   moveLeft: "Move left",
@@ -750,7 +783,24 @@ const en = {
   stepperAddSeats: "Add 2 seats",
   editorMinTable: "A hall needs at least one table.",
   editorSeatLimitsRound: "Round tables hold 6 to 12 seats.",
-  editorSeatLimitsLong: "Long tables hold 10 to 20 seats.",
+  editorSeatLimitsLong: "Long tables hold 8 to 20 seats.",
+  editorSeatLimitsSquare: "Square tables hold 4 to 8 seats.",
+  editorSeatLimitsOval: "Oval tables hold 6 to 10 seats.",
+  // v2.28: the editor's own strings, moved in from EDITOR_STRINGS
+  // (CustomVenueEditor.tsx) — one dictionary, no local copy, so the
+  // seat-limit numbers can never drift from the dict again.
+  editorStepperRemoveSeat: "Remove a seat",
+  editorStepperAddSeat: "Add a seat",
+  editorDragHint: "Drag a table to move it — or use the arrows below.",
+  editorShapeLabel: "Table shape",
+  editorShapeRound: "Round",
+  editorShapeLong: "Long",
+  editorShapeSquare: "Square",
+  editorShapeOval: "Oval",
+  editorFormSquareTables: "Square tables",
+  editorFormSeatsPerSquare: "Seats per square table",
+  editorFormOvalTables: "Oval tables",
+  editorFormSeatsPerOval: "Seats per oval table",
   editMap: "Change the map",
   noDanceFloorNote: "No dance floor fits with this many tables.",
   stepDescribe: "Step 2a — Describe your place",
@@ -1641,6 +1691,12 @@ const ar: Dict = {
   // بالإنجليزية يُعرض كما هو.
   pastePlaceholder: "عمر حسن\nعائلة ليلى (4)\nسارة — 2 | العائلة\nأحمد ٣",
   mealNameEn: "الاسم بالإنجليزية",
+  // v2.28 (لغة الوجبات): اسم الوجبة الإنجليزي لازم يكون إنجليزي —
+  // العربي المكتوب هنا بيظهر في الدعوة الإنجليزية.
+  mealNameEnScript:
+    "الاسم بالإنجليزية لازم يتكتب بحروف إنجليزية — الحروف العربية بتظهر في الدعوة الإنجليزية.",
+  mealNameArScript:
+    "الاسم بالعربية لازم يتكتب بحروف عربية — الحروف الإنجليزية بتظهر في الدعوة العربية.",
   switchLanguage: "غيّر اللغة",
   dismiss: "إغلاق",
   arrived: "وصل",
@@ -1736,7 +1792,7 @@ const ar: Dict = {
   hallRoundRange: "الطاولات المدورة لازم تكون بين ٠ و {max}.",
   hallRoundSeats: "الطاولة المدورة بتشيل من ٦ لـ ١٢ مقعد.",
   hallLongRange: "الطاولات الطويلة لازم تكون من ٠ لـ {max}.",
-  hallLongSeats: "الطاولة الطويلة بتشيل من ٦ لـ ٢٠ مقعد.",
+  hallLongSeats: "الطاولة الطويلة بتشيل من ٨ لـ ٢٠ مقعد.",
   hallVipRange: "طاولات كبار الضيوف لازم تكون بين ٠ و ٤.",
   hallDanceFloorBool: "ساحة الرقص لازم تكون شغالة أو مطفية.",
   hallNeedsTable: "القاعة محتاجة طاولة واحدة على الأقل.",
@@ -1749,11 +1805,29 @@ const ar: Dict = {
     "طاولة طويلة واحدة بس تنفع جنب ٩ لـ ١٦ طاولة مدورة — بتتحط تحت في آخر القاعة. استخدم ٨ طاولات مدورة أو أقل لو عايز طاولات طويلة أكتر، أو خلّي واحدة بس.",
   hallLongTooTall:
     "الطاولات الطويلة دي أطول من إن اتنين يتكوموا على جنب واحد — قلّل المقاعد في كل طاولة طويلة (١٨ أو أقل ينفع اتنين على كل جنب)، أو قلّل الطاولات الطويلة.",
+  // v2.28: أسباب الرفض الجديدة — شوف النسخة الإنجليزية فوق.
+  hallLongTooTallFourRows:
+    "الطاولات الطويلة دي أطول من إنها تقف أربع صفوف — استخدم ٨ مقاعد في كل طاولة طويلة (أربع صفوف من طاولات ١٠ مقاعد مش نافعة)، أو قلّل الطاولات الطويلة.",
+  hallLongTooTallThree:
+    "الطاولات الطويلة دي أطول من إن تلاتة أو أكتر يتكوموا على جنب واحد — قلّل المقاعد في كل طاولة طويلة، أو قلّل الطاولات الطويلة.",
+  hallSquareRange: "الطاولات المربعة لازم تكون بين ٠ و {max}.",
+  hallSquareSeats: "الطاولة المربعة بتشيل من ٤ لـ ٨ مقاعد.",
+  hallOvalRange: "الطاولات البيضاوية لازم تكون بين ٠ و {max}.",
+  hallOvalSeats: "الطاولة البيضاوية بتشيل من ٦ لـ ١٠ مقاعد.",
+  hallOvalBreathe:
+    "الطاولات البيضاوية محتاجة مكان تتنفس فيه — مع البيضاوي، ١٥ طاولة بالكتير (٣ أعمدة). قلّل الطاولات، أو شيل البيضاوي.",
+  hallLongSeatsEven: "الطاولة الطويلة بتشيل من ٨ لـ ٢٠ مقعد، وعدد زوجي.",
+  // v2.28: سبب حد المقاعد لكل طاولة + البادئتين اللي شايلين سبب — شوف النسخة الإنجليزية فوق.
+  tableSeatsRange: "طاولة {label} لازم تشيل من {min} لـ {max} مقعد.",
+  hallCannotDraw: "مقدرناش نرسم القاعة دي — {reason}",
+  hallDoesNotFit: "القاعة دي مش مكفية — {reason}",
+  longTableEvenSeats:
+    "الطاولة الطويلة {label} لازم يكون عدد مقاعدها زوجي — المقاعد بتمشي على الجنبين.",
   // v2.24 (small fixes): نفس أسباب الرفض الستة — شوف النسخة
   // الإنجليزي فوق.
   hallHeadMax:
     "الطاولة الرئيسية بتسيب مكان لـ ٢٠ طاولة مدورة بالكتير — قلّل الطاولات المدورة، أو شيل الطاولة الرئيسية.",
-  hallHeadSeats: "الطاولة الرئيسية بتشيل من ٦ لـ ٢٠ مقعد.",
+  hallHeadSeats: "الطاولة الرئيسية بتشيل من ٨ لـ ٢٠ مقعد.",
   hallGroupEmpty: "مجموعات الطاولات لازم يكون فيها مجموعة واحدة على الأقل.",
   hallGroupCount: "كل مجموعة طاولات لازم تكون من طاولة لـ ٣٠ طاولة.",
   hallClearingNeedsFloor:
@@ -1762,6 +1836,8 @@ const ar: Dict = {
     "تفضية النص بتنفع لقاعات من ٩ لـ ١٢ طاولة مدورة — مع ٨ أو أقل ساحة الرقص بتنفع من غير تفضية، ومع ١٣ أو أكتر القاعة مليانة أوي على التفضية.",
   tableRound: "طاولة {label} · مدورة",
   tableLong: "طاولة {label} · طويلة",
+  tableSquare: "طاولة {label} · مربعة",
+  tableOval: "طاولة {label} · بيضاوية",
   moveUp: "حرّك لفوق",
   moveDown: "حرّك لتحت",
   moveLeft: "حرّك للشمال",
@@ -1784,7 +1860,22 @@ const ar: Dict = {
   stepperAddSeats: "ضيف مقعدين",
   editorMinTable: "القاعة لازم يكون فيها طاولة واحدة على الأقل.",
   editorSeatLimitsRound: "الطاولة المدورة بتشيل من ٦ لـ ١٢ كرسي.",
-  editorSeatLimitsLong: "الطاولة الطويلة بتشيل من ١٠ لـ ٢٠ كرسي.",
+  editorSeatLimitsLong: "الطاولة الطويلة بتشيل من ٨ لـ ٢٠ كرسي.",
+  editorSeatLimitsSquare: "الطاولة المربعة بتشيل من ٤ لـ ٨ كراسي.",
+  editorSeatLimitsOval: "الطاولة البيضاوية بتشيل من ٦ لـ ١٠ كراسي.",
+  // v2.28: نصوص المحرر نفسه — اتنقلت من EDITOR_STRINGS لقاموس واحد.
+  editorStepperRemoveSeat: "شيل مقعد",
+  editorStepperAddSeat: "ضيف مقعد",
+  editorDragHint: "اسحب الطاولة عشان تنقلها — أو استخدم الأسهم اللي تحت.",
+  editorShapeLabel: "شكل الطاولة",
+  editorShapeRound: "مدورة",
+  editorShapeLong: "طويلة",
+  editorShapeSquare: "مربعة",
+  editorShapeOval: "بيضاوية",
+  editorFormSquareTables: "طاولات مربعة",
+  editorFormSeatsPerSquare: "مقاعد الطاولة المربعة",
+  editorFormOvalTables: "طاولات بيضاوية",
+  editorFormSeatsPerOval: "مقاعد الطاولة البيضاوية",
   editMap: "غيّر الخريطة",
   noDanceFloorNote: "مفيش مكان لحلبة رقص مع العدد ده من الطاولات.",
   stepDescribe: "الخطوة ٢ أ — اوصف مكانك",
@@ -2262,6 +2353,23 @@ export function mealDisplayName(
 }
 
 /**
+ * The meal options as one language-pure line (v2.28): each option in
+ * the UI language, joined with " · ". The duplicate review used to
+ * render "Meat (لحوم)" in BOTH languages — Arabic inside the English
+ * UI and English inside the Arabic UI. Every other meal surface
+ * already goes through mealDisplayName; this one does now too.
+ */
+export function mealOptionsLine(
+  mealOptions: string[],
+  mealOptionsAr: string[],
+  lang: Lang,
+): string {
+  return mealOptions
+    .map((m) => mealDisplayName(mealOptions, mealOptionsAr, m, lang))
+    .join(" · ");
+}
+
+/**
  * Dates and times — ONE format on every screen (v1.3).
  *
  * Before, each screen formatted dates inline: most used the same
@@ -2554,7 +2662,7 @@ function translateKnown(text: string, dict: Dict): string | null {
     // v2.5 (A1): the hall generator's refusal reasons.
     case "Round tables hold 6 to 12 seats.":
       return dict.hallRoundSeats;
-    case "Long tables hold 6 to 20 seats.":
+    case "Long tables hold 8 to 20 seats.":
       return dict.hallLongSeats;
     case "VIP tables must be between 0 and 4.":
       return dict.hallVipRange;
@@ -2586,11 +2694,24 @@ function translateKnown(text: string, dict: Dict): string | null {
       return dict.resendNoMatch;
     case "Those long tables are too tall to stack two on one side — use fewer seats per long table (18 or fewer fits two per side), or fewer long tables.":
       return dict.hallLongTooTall;
+    // v2.28: the new validateHallSpec reasons.
+    case "Those long tables are too tall to stand four rows deep — use 8 seats per long table (four rows of 10-seat tables do not fit), or fewer long tables.":
+      return dict.hallLongTooTallFourRows;
+    case "Those long tables are too tall to stack three or more on one side — use fewer seats per long table, or fewer long tables.":
+      return dict.hallLongTooTallThree;
+    case "Square tables hold 4 to 8 seats.":
+      return dict.hallSquareSeats;
+    case "Oval tables hold 6 to 10 seats.":
+      return dict.hallOvalSeats;
+    case "Oval tables need room to breathe — with ovals in the hall, 15 tables fit at most (3 columns). Use fewer tables, or drop the ovals.":
+      return dict.hallOvalBreathe;
+    case "Long tables hold 8 to 20 seats, an even number.":
+      return dict.hallLongSeatsEven;
     // v2.24 (small fixes): the head-table / table-group / clearing
     // refusal reasons — exact validateHallSpec strings.
     case "A head table leaves room for 20 round tables at most — use fewer round tables, or drop the head table.":
       return dict.hallHeadMax;
-    case "A head table holds 6 to 20 seats.":
+    case "A head table holds 8 to 20 seats.":
       return dict.hallHeadSeats;
     case "Table groups must list at least one group.":
       return dict.hallGroupEmpty;
@@ -2613,6 +2734,57 @@ function translateKnown(text: string, dict: Dict): string | null {
       const longRange = text.match(/^Long tables must be 0 to (\d+)\.$/);
       if (longRange) {
         return dict.hallLongRange.replace("{max}", longRange[1]);
+      }
+      const squareRange = text.match(
+        /^Square tables must be between 0 and (\d+)\.$/,
+      );
+      if (squareRange) {
+        return dict.hallSquareRange.replace("{max}", squareRange[1]);
+      }
+      const ovalRange = text.match(
+        /^Oval tables must be between 0 and (\d+)\.$/,
+      );
+      if (ovalRange) {
+        return dict.hallOvalRange.replace("{max}", ovalRange[1]);
+      }
+      // v2.28: the per-table seat limit — "Table T-01 must hold 4
+      // to 8 seats." The label is data (same in both languages);
+      // the numbers are rebuilt from the dictionary.
+      const tableSeats = text.match(
+        /^Table (.+) must hold (\d+) to (\d+) seats\.$/,
+      );
+      if (tableSeats) {
+        return dict.tableSeatsRange
+          .replace("{label}", tableSeats[1])
+          .replace("{min}", tableSeats[2])
+          .replace("{max}", tableSeats[3]);
+      }
+      // v2.28: the long-table even-count reason — "Long table T-03
+      // needs an even seat count — seats run down both sides."
+      const longEven = text.match(
+        /^Long table (.+) needs an even seat count — seats run down both sides\.$/,
+      );
+      if (longEven) {
+        return dict.longTableEvenSeats.replace("{label}", longEven[1]);
+      }
+      // v2.28: the custom-layout gate prefixes — translate the
+      // reason inside and keep the prefix in-language. An unknown
+      // inner reason (e.g. an overlap at a pixel width) stays
+      // untranslated, so the whole string falls back to the generic
+      // error in Arabic, exactly as before.
+      const cannotDraw = text.match(/^This hall cannot be drawn — (.+)$/);
+      if (cannotDraw) {
+        const inner = translateKnown(cannotDraw[1], dict);
+        if (inner !== null) {
+          return dict.hallCannotDraw.replace("{reason}", inner);
+        }
+      }
+      const doesNotFit = text.match(/^This hall does not fit — (.+)$/);
+      if (doesNotFit) {
+        const inner = translateKnown(doesNotFit[1], dict);
+        if (inner !== null) {
+          return dict.hallDoesNotFit.replace("{reason}", inner);
+        }
       }
       const tooMany = text.match(
         /^This version draws up to (\d+) seats — this hall would have (\d+)\. Use fewer tables or fewer seats per table\.$/,

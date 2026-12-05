@@ -250,6 +250,14 @@ describe("newEventDerived — pure derivations", () => {
     expect(validateInputs({ ...base, date: "" }, dict)?.title).toBe(dict.dateInvalid);
     expect(validateInputs({ ...base, date: "2001-01-01T19:00" }, dict)?.title).toBe(dict.datePast);
     expect(validateInputs({ ...base, meals: [{ en: " ", ar: "" }] }, dict)?.title).toBe(dict.errorTitle);
+    // v2.28 (meal language): Arabic in the English name, and Latin
+    // in the Arabic name, are refused with the plain reason.
+    expect(
+      validateInputs({ ...base, meals: [{ en: "لحوم", ar: "" }] }, dict)?.reason,
+    ).toBe(dict.mealNameEnScript);
+    expect(
+      validateInputs({ ...base, meals: [{ en: "Meat", ar: "Chicken" }] }, dict)?.reason,
+    ).toBe(dict.mealNameArScript);
     expect(
       validateInputs({ ...base, customActive: true, customLayout: null }, dict)?.title,
     ).toBe(dict.customDrawFailed);
