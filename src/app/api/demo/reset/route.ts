@@ -18,10 +18,33 @@
  * reset — 404.
  */
 import { NextRequest } from "next/server";
+import crypto from "node:crypto";
 import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/lib/demo";
 import { verifyHostSecret } from "@/lib/host-auth";
 import { recordAudit } from "@/lib/audit";
+
+/**
+ * Constant-time Bearer check for CRON_SECRET (S-12 / P2-6): the old
+ * code compared with `auth === \`Bearer ${cronSecret}\``. The
+ * codebase's own rule ("never compare secrets with `===`") already
+ * holds everywhere else (host secrets use timingSafeEqual in
+ * `doorPinMatches` / `verifyHostSecret`); this route was the one
+ * exception. timingSafeEqual needs equal-length buffers — a
+ * different-length header is a mismatch outright (comparing
+ * unequal-length buffers would throw). The empty-secret guard stays:
+ * an unset CRON_SECRET never matches, not even against `Bearer `.
+ */
+function cronBearerMatches(
+  auth: string | null,
+  cronSecret: string | undefined,
+): boolean {
+  if (!cronSecret || !auth) return false;
+  const expected = Buffer.from(`Bearer ${cronSecret}`, "utf8");
+  const actual = Buffer.from(auth, "utf8");
+  if (actual.length !== expected.length) return false;
+  return crypto.timingSafeEqual(actual, expected);
+}
 
 async function handleReset(req: NextRequest) {
   // The cron proves itself FIRST: a call authenticated with
@@ -30,8 +53,7 @@ async function handleReset(req: NextRequest) {
   // dashboard button, unauthenticated traffic) is limited as before.
   const cronSecret = process.env.CRON_SECRET;
   const auth = req.headers.get("authorization");
-  const cronOk =
-    !!cronSecret && !!auth && auth === `Bearer ${cronSecret}`;
+  const cronOk = cronBearerMatches(auth, cronSecret);
 
   if (!cronOk) {
     const limited = await checkRateLimit(req, "import", "demo-reset");
