@@ -31,6 +31,31 @@
  *   Final state must ALWAYS be: guest CONFIRMED, seat BOOKED, exactly
  *   1 booking row for the seat (both confirms succeeding is tolerated
  *   — confirming assigned seats is idempotent — but the rows must agree).
+ * - change-decline: fresh guest CONFIRMED on one seat races
+ *   changeSeatAndMeal (to a second seat) vs declineInvitation. Final
+ *   state must ALWAYS be: guest DECLINED, 0 seats, 0 bookings.
+ * - double-change: fresh guest CONFIRMED on two seats (partySize=2)
+ *   races two changeSeatAndMeal calls to DISJOINT seat pairs. Final
+ *   state must ALWAYS be: guest CONFIRMED, exactly 2 seats, exactly
+ *   2 bookings, and every booking row points at a seat BOOKED by the
+ *   guest (no booking pointing at a FREE seat, no double count).
+ * - swap-decline: two CONFIRMED guests race swapGuestSeats vs a
+ *   decline of one of them. Final state must ALWAYS be: the declined
+ *   guest DECLINED with 0 seats/bookings, the other CONFIRMED with
+ *   exactly 1 seat + 1 booking, and no seat left FREE with an owner
+ *   or BOOKED by a DECLINED guest. A deadlock aborting the decline
+ *   is a FAIL, not a pass.
+ * - assign-decline: fresh INVITED guest races assignSeatToGuest vs
+ *   declineInvitation. Final state must ALWAYS be: guest DECLINED,
+ *   0 seats, 0 bookings — the assign must not resurrect them.
+ *
+ * The four new scenarios run IN-PROCESS (Promise.allSettled over
+ * direct calls, sharing the pool — the way parallel HTTP requests
+ * arrive on different pool clients). Separate OS processes add
+ * ~100 ms of spawn jitter that dwarfs the ~10 ms race window and
+ * hides the race: a first 25-round separate-process run of these
+ * races "passed" 25/25, which proves nothing (security audit,
+ * Phase 1). The older scenarios keep the spawn pattern.
  */
 import { spawn } from "node:child_process";
 import path from "node:path";
@@ -45,6 +70,8 @@ import {
   confirmBooking,
   declineInvitation,
   assignSeatToGuest,
+  changeSeatAndMeal,
+  swapGuestSeats,
   BookingError,
 } from "../src/lib/booking";
 
@@ -52,6 +79,10 @@ const HOLD_DECLINE_ROUNDS = 20;
 const CONFIRM_DECLINE_ROUNDS = 15;
 const CONFIRM_DECLINE_VIP_ROUNDS = 30;
 const DOUBLE_CONFIRM_ROUNDS = 10;
+const CHANGE_DECLINE_ROUNDS = 25;
+const DOUBLE_CHANGE_ROUNDS = 15;
+const SWAP_DECLINE_ROUNDS = 25;
+const ASSIGN_DECLINE_ROUNDS = 20;
 const PARTY_WORKERS = 10;
 
 type WorkerResult = string;
@@ -314,7 +345,227 @@ const SCENARIOS: Record<string, () => Promise<boolean>> = {
   "confirm-decline": () => scenarioConfirmDecline(false),
   "confirm-decline-vip": () => scenarioConfirmDecline(true),
   "double-confirm": scenarioDoubleConfirm,
+  "change-decline": scenarioChangeDecline,
+  "double-change": scenarioDoubleChange,
+  "swap-decline": scenarioSwapDecline,
+  "assign-decline": scenarioAssignDecline,
 };
+
+/* ---- In-process races (S-1): direct calls, Promise.allSettled ---- */
+
+function codeOf(err: unknown): string {
+  return err instanceof BookingError ? err.code : err instanceof Error ? err.message : "error";
+}
+
+/** Run one booking-engine call in-process; never throws — reports WIN/LOSE. */
+async function attempt(fn: () => Promise<unknown>): Promise<string> {
+  try {
+    await fn();
+    return "WIN";
+  } catch (err) {
+    return `LOSE:${codeOf(err)}`;
+  }
+}
+
+/** Every booking row for the guest must point at a seat BOOKED by that guest. */
+async function bookingsAgreeWithSeats(guestId: string): Promise<boolean> {
+  const db = await getDb();
+  const bad = row<{ n: number }>(
+    await db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM bookings b
+         JOIN seats s ON s.id = b.seat_id
+         WHERE b.guest_id = ? AND NOT (s.status = 'BOOKED' AND s.booked_by_guest_id = ?)`,
+      )
+      .get(guestId, guestId),
+  );
+  return (bad?.n ?? -1) === 0;
+}
+
+/** No seat in the event is left FREE with an owner, or BOOKED by a DECLINED guest. */
+async function noOrphanSeatOwners(eventId: string): Promise<boolean> {
+  const db = await getDb();
+  const bad = row<{ n: number }>(
+    await db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM seats s
+         WHERE s.event_id = ?
+           AND ((s.status = 'FREE' AND s.booked_by_guest_id IS NOT NULL)
+             OR (s.status = 'BOOKED' AND s.booked_by_guest_id IN
+                 (SELECT id FROM guests WHERE event_id = ? AND status = 'DECLINED')))`,
+      )
+      .get(eventId, eventId),
+  );
+  return (bad?.n ?? -1) === 0;
+}
+
+async function scenarioChangeDecline(): Promise<boolean> {
+  await migrateDatabase();
+  await ensureVenues();
+  const event = await createEvent({
+    name: "PG Change Decline Race",
+    date: "2027-03-12T19:00:00",
+    venueId: "grand-hall",
+  });
+  const seats = await listSeats(event.id);
+  let bad = 0;
+  for (let round = 0; round < CHANGE_DECLINE_ROUNDS; round++) {
+    const [guest] = await saveGuests(event.id, [{ name: `CD ${round}`, partySize: 1 }]);
+    const from = seats[round * 2].id;
+    const to = seats[round * 2 + 1].id;
+    await holdSeat(guest.id, from);
+    await confirmBooking(guest.id, "Meat", null);
+    const [changeRes, declineRes] = await Promise.all([
+      attempt(() => changeSeatAndMeal(guest.id, [to], "Meat dish")),
+      attempt(() => declineInvitation(guest.id)),
+    ]);
+    const final = await readFinalState(guest.id, event.id);
+    const ok = declinedClean(final) && (await bookingsAgreeWithSeats(guest.id));
+    if (!ok) {
+      bad++;
+      console.log(
+        `[change-decline] round ${round} FAIL — change=${changeRes} decline=${declineRes} final=${JSON.stringify(final)}`,
+      );
+    }
+  }
+  console.log(`[change-decline] Rounds: ${CHANGE_DECLINE_ROUNDS}, inconsistent finals: ${bad}`);
+  console.log(
+    bad === 0
+      ? "[change-decline] PASS — every round ends DECLINED with no seats/bookings."
+      : "[change-decline] FAIL — guest/seat/booking rows disagree after the race.",
+  );
+  return bad === 0;
+}
+
+async function scenarioDoubleChange(): Promise<boolean> {
+  await migrateDatabase();
+  await ensureVenues();
+  const event = await createEvent({
+    name: "PG Double Change Race",
+    date: "2027-03-12T19:00:00",
+    venueId: "grand-hall",
+  });
+  const seats = await listSeats(event.id);
+  let bad = 0;
+  for (let round = 0; round < DOUBLE_CHANGE_ROUNDS; round++) {
+    const [guest] = await saveGuests(event.id, [{ name: `DC ${round}`, partySize: 2 }]);
+    const base = round * 6;
+    const from = [seats[base].id, seats[base + 1].id];
+    const toA = [seats[base + 2].id, seats[base + 3].id];
+    const toB = [seats[base + 4].id, seats[base + 5].id];
+    await holdSeat(guest.id, from[0]);
+    await holdSeat(guest.id, from[1]);
+    await confirmBooking(guest.id, "Meat", null);
+    const [c1, c2] = await Promise.all([
+      attempt(() => changeSeatAndMeal(guest.id, toA, "Meat dish")),
+      attempt(() => changeSeatAndMeal(guest.id, toB, "Meat dish")),
+    ]);
+    const final = await readFinalState(guest.id, event.id);
+    const ok =
+      final.status === "CONFIRMED" &&
+      final.seats === 2 &&
+      final.bookings === 2 &&
+      (await bookingsAgreeWithSeats(guest.id));
+    if (!ok) {
+      bad++;
+      console.log(
+        `[double-change] round ${round} FAIL — change1=${c1} change2=${c2} final=${JSON.stringify(final)}`,
+      );
+    }
+  }
+  console.log(`[double-change] Rounds: ${DOUBLE_CHANGE_ROUNDS}, inconsistent finals: ${bad}`);
+  console.log(
+    bad === 0
+      ? "[double-change] PASS — every round ends CONFIRMED with exactly 2 seats and 2 bookings."
+      : "[double-change] FAIL — duplicate/missing booking rows after the race.",
+  );
+  return bad === 0;
+}
+
+async function scenarioSwapDecline(): Promise<boolean> {
+  await migrateDatabase();
+  await ensureVenues();
+  const event = await createEvent({
+    name: "PG Swap Decline Race",
+    date: "2027-03-12T19:00:00",
+    venueId: "grand-hall",
+  });
+  const seats = await listSeats(event.id);
+  let bad = 0;
+  for (let round = 0; round < SWAP_DECLINE_ROUNDS; round++) {
+    const [guestA, guestB] = await saveGuests(event.id, [
+      { name: `SD-A ${round}`, partySize: 1 },
+      { name: `SD-B ${round}`, partySize: 1 },
+    ]);
+    const seatA = seats[round * 2].id;
+    const seatB = seats[round * 2 + 1].id;
+    await holdSeat(guestA.id, seatA);
+    await confirmBooking(guestA.id, "Meat", null);
+    await holdSeat(guestB.id, seatB);
+    await confirmBooking(guestB.id, "Meat", null);
+    const [swapRes, declineRes] = await Promise.all([
+      attempt(() => swapGuestSeats(event.id, guestA.id, guestB.id)),
+      attempt(() => declineInvitation(guestA.id)),
+    ]);
+    const finalA = await readFinalState(guestA.id, event.id);
+    const finalB = await readFinalState(guestB.id, event.id);
+    const ok =
+      declinedClean(finalA) &&
+      finalB.status === "CONFIRMED" &&
+      finalB.seats === 1 &&
+      finalB.bookings === 1 &&
+      (await bookingsAgreeWithSeats(guestB.id)) &&
+      (await noOrphanSeatOwners(event.id));
+    if (!ok) {
+      bad++;
+      console.log(
+        `[swap-decline] round ${round} FAIL — swap=${swapRes} decline=${declineRes} finalA=${JSON.stringify(finalA)} finalB=${JSON.stringify(finalB)}`,
+      );
+    }
+  }
+  console.log(`[swap-decline] Rounds: ${SWAP_DECLINE_ROUNDS}, inconsistent finals: ${bad}`);
+  console.log(
+    bad === 0
+      ? "[swap-decline] PASS — every round ends with A DECLINED clean and B CONFIRMED on exactly 1 seat."
+      : "[swap-decline] FAIL — guest/seat/booking rows disagree after the race.",
+  );
+  return bad === 0;
+}
+
+async function scenarioAssignDecline(): Promise<boolean> {
+  await migrateDatabase();
+  await ensureVenues();
+  const event = await createEvent({
+    name: "PG Assign Decline Race",
+    date: "2027-03-12T19:00:00",
+    venueId: "grand-hall",
+  });
+  const seats = await listSeats(event.id);
+  let bad = 0;
+  for (let round = 0; round < ASSIGN_DECLINE_ROUNDS; round++) {
+    const [guest] = await saveGuests(event.id, [{ name: `AD ${round}`, partySize: 1 }]);
+    const seatId = seats[round].id;
+    const [assignRes, declineRes] = await Promise.all([
+      attempt(() => assignSeatToGuest(event.id, guest.id, seatId)),
+      attempt(() => declineInvitation(guest.id)),
+    ]);
+    const final = await readFinalState(guest.id, event.id);
+    const ok = declinedClean(final);
+    if (!ok) {
+      bad++;
+      console.log(
+        `[assign-decline] round ${round} FAIL — assign=${assignRes} decline=${declineRes} final=${JSON.stringify(final)}`,
+      );
+    }
+  }
+  console.log(`[assign-decline] Rounds: ${ASSIGN_DECLINE_ROUNDS}, inconsistent finals: ${bad}`);
+  console.log(
+    bad === 0
+      ? "[assign-decline] PASS — every round ends DECLINED with no seats/bookings."
+      : "[assign-decline] FAIL — declined guest was resurrected with a seat/booking.",
+  );
+  return bad === 0;
+}
 
 async function main(): Promise<void> {
   const mode = process.argv[2];
@@ -330,7 +581,7 @@ async function main(): Promise<void> {
   for (const name of names) {
     const fn = SCENARIOS[name];
     if (!fn) {
-      console.error(`Unknown scenario: ${name} (party | hold-decline | confirm-decline | confirm-decline-vip | double-confirm | all)`);
+      console.error(`Unknown scenario: ${name} (party | hold-decline | confirm-decline | confirm-decline-vip | double-confirm | change-decline | double-change | swap-decline | assign-decline | all)`);
       process.exit(2);
     }
     // Fresh DB state per scenario is unnecessary — each scenario makes
