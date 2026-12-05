@@ -1,8 +1,9 @@
 # Security
 
-**Current state:** v2.16.2. This file states what is protected, how, and
-what is still open — it does not claim what it cannot prove. For the
-architecture decisions behind these controls, see `ARCHITECTURE.md`.
+**Current state:** v2.28 + Phase 2 §1 (full-team round, 2026-12-05).
+This file states what is protected, how, and what is still open — it
+does not claim what it cannot prove. For the architecture decisions
+behind these controls, see `ARCHITECTURE.md`.
 
 ## Threat model (who we protect against)
 
@@ -23,12 +24,13 @@ Out of scope for this file: the hosting platform's own security
 | Host secret | 256-bit random, SHA-256 stored, constant-time compare; regenerating kills the old link immediately. | `tests/host-auth.test.ts` |
 | Recovery code | 12 chars, unambiguous alphabet, SHA-256 stored; using it provisions a fresh host secret and kills the old link. | `tests/host-recovery.test.ts` |
 | Deputy | Own revocable secret; cannot manage deputies, recover, or regenerate the host secret. Revoking kills only the deputy. | `tests/host-recovery.test.ts` |
-| Door PIN | Stored as `sha256:<hex>` (v2.5.1); legacy plaintext rows accepted until the host next saves Settings. Never serialised — `publicEvent()` is the choke point for every response. | `tests/v251.test.ts`, live probe 45/45 |
+| Door PIN | Stored as `sha256:<hex>` (v2.5.1); legacy plaintext rows accepted until the host next saves Settings. Never serialised — `publicEvent()` is the choke point for every response. Wrong-PIN attempts on the two PIN-gated read endpoints (`/api/checkin/guests`, `/api/checkin/still-outside`) spend a shared fail-closed `doorPin` budget (10/min per event + identity, S-8 / P2-1, Phase 2 §1); only failures spend it, so the door's correct-PIN 3 s poll can never lock the real door team out. | `tests/v251.test.ts`, live probe 45/45, `tests/door-pin-rate-limit.test.ts` |
 | Entry code | Unguessable, unique per guest, event-scoped; the door page rejects other events' codes. The entry code IS the door credential (no host secret on the door device, by design — the offline outbox carries none). | `tests/checkin.test.ts` |
 | Booking atomicity | Conditional UPDATEs + UNIQUE(`bookings.seat_id`); 24 parallel processes → exactly 1 winner. | `npm run test:concurrency` |
 | Input validation | zod on every mutation body; `sanitize.ts` strips markup; every SQL query is parameterised. | `tests/validation.test.ts`, `tests/injection.test.ts` (SQL injection impossible — proven by test) |
 | Host accounts | Optional, additive (v2.11): email + scrypt password, opaque DB sessions (30-day, sliding), httpOnly `si_session` cookie + double-submit CSRF, RBAC matrix (`EVENT_PERMISSIONS`). Claiming never retires the secret link, recovery code or deputy. Password reset via the no-email bridge (documented as weaker). | `tests/host-accounts.test.ts`, `tests/auth-matrix.test.ts` |
-| Rate limiting | Postgres atomic counters (`rate_limit_counters`, one `INSERT … ON CONFLICT … RETURNING` claim per check, v2.9; BIGINT `window_start` since v2.9.1); booking 20/min, check-in 60/min, import 10/min, read 120/min, auth 10/min, authEvent 5/min; 429 + `Retry-After`. Abuse-sensitive presets fail closed on DB outage; import/read fall back to in-memory. | `tests/rate-limit-v28.test.ts`, `tests/rate-limit-spoof.test.ts` |
+| Rate limiting | Postgres atomic counters (`rate_limit_counters`, one `INSERT … ON CONFLICT … RETURNING` claim per check, v2.9; BIGINT `window_start` since v2.9.1); booking 20/min, check-in 60/min, import 10/min, read 120/min, auth 10/min, authEvent 5/min, doorPin 10/min (S-8), resendEvent 10/min per event (S-9, second tier after the per-credential authEvent pre-limit); 429 + `Retry-After`. Abuse-sensitive presets fail closed on DB outage; import/read fall back to in-memory. The dead `rate_limit_hits` table's drop (migration 006, S-11) is written and tested in the tree; its push waits on coordinator sequencing (shared files, see `ARCHITECTURE.md`). | `tests/rate-limit-v28.test.ts`, `tests/rate-limit-spoof.test.ts`, `tests/door-pin-rate-limit.test.ts`, `tests/invite-resend-rate-limit.test.ts` |
+| Demo-reset cron auth | `CRON_SECRET` Bearer <redacted> compared with `crypto.timingSafeEqual`, never `===` (S-12 / P2-6, Phase 2 §1); an unset secret never matches, and a cron-authenticated reset is never rate-limited. | `tests/demo-reset-auth.test.ts` |
 | Event-list privacy | Anonymous callers see the demo event only (v2.13); a signed-in account sees the demo + the events it owns; a dead session cookie is treated as anonymous, never an error. | `tests/event-list-privacy.test.ts` |
 | Booking race | Guest-row lock (`SELECT … FOR UPDATE` on Postgres, v2.15): party size + status are re-read inside the transaction, so a decline that just committed is never missed and a party count is never read stale. | `tests/booking-party-race.test.ts` |
 | Atomic event creation | Event + venue + seats + host secret + recovery code are created in one transaction (v2.16); a failed account claim answers 201 with the secret + `claimed: false` + warning, never a bare 500. | `tests/event-creation-atomicity.test.ts` |
@@ -63,6 +65,14 @@ Out of scope for this file: the hosting platform's own security
   per-IP exactness cannot be proven from this VM (the egress
   rotates source IPs) — event/account-scoped buckets are the
   live-provable ones.
+- **Check-in PIN oracle (found in the X2/X4/X5 security review,
+  2026-12-05 — not yet built).** `POST /api/checkin` checks the door
+  PIN *before* the entry-code lookup, so it is a third PIN-guessing
+  oracle at the 60/min check-in budget — 6× faster than the 10/min
+  `doorPin` budget on the read endpoints. Approved fix (an X5
+  condition): spend the `doorPin` budget on a failed PIN there too,
+  so all three oracles share one 10/min budget. Tracked with X5;
+  the 6-digit PIN recommendation stands with it (Shady's action).
 - **No monitoring/alerting vendor.** Structured logs only; Sentry is
   not wired (no account/DSN — see `ARCHITECTURE.md`).
 - **Secrets in URLs.** The host secret travels in `?host=` — it can

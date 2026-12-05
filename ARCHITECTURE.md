@@ -1,17 +1,24 @@
 # Architecture
 
-**Current state:** v2.16.2 (hardening round) — GitHub head
-`dcf39958`. Tests: 852 passed / 4 skipped, 92 files
-(coordinator-verified as of v2.16.2). Live:
-https://seat-invitation.vercel.app (git auto-deploy ON).
+**Current state:** v2.28 + Phase 2 §1 (full-team round, 2026-12-05) —
+GitHub head `dea41400` (remote head at verification time; the S-8 /
+S-9 / S-12 / S-13 pushes wait on the coordinator's go-ahead — the
+full suite is red only on other workers' in-flight files, see the
+SEC-B verify report). Tests: 1378 passed / 10 failed / 13 skipped,
+142 files (full-suite verification run 2026-12-05; the 10 failures
+are other workers' files + load flakes, none in SEC-B's scope).
+Live: https://seat-invitation.vercel.app (git auto-deploy ON).
 
 This file is the current architecture, not the history. The history lives
-in `REPORT.md` (§v1.1 → §v2.16.3) and `CHANGELOG.md` (through v2.16.3);
-the v2.13–v2.16.2 hardening changes are described in the sections
-below and in `SECURITY.md`. The four big architecture-round changes
-— async data layer, host accounts + auth, Postgres atomic-counter
-rate limiting, formal migrations — all SHIPPED (v2.9–v2.11) and are
-part of this file's "current" picture.
+in `REPORT.md` (§v1.1 → §v2.28) and `CHANGELOG.md` (through v2.28);
+the Phase 2 §1 (full-team round) changes are in the tree and their
+consolidated REPORT.md / CHANGELOG.md sections are the coordinator's
+final docs commit at the end of the round. The v2.13–v2.16.2 hardening
+changes are described in the sections below and in `SECURITY.md`.
+The four big architecture-round changes — async data layer, host
+accounts + auth, Postgres atomic-counter rate limiting, formal
+migrations — all SHIPPED (v2.9–v2.11) and are part of this file's
+"current" picture.
 
 ## The system in one paragraph
 
@@ -53,7 +60,7 @@ for measured First Load JS per round).
 | Control dial | `src/lib/hold-requests.ts`, `events.pick_mode` | `instant` (default) or `approval` — approval mode queues seat picks for the host. |
 | Errors | `src/lib/error-codes.ts`, `src/lib/api.ts` | ONE registry; every API error returns `{ error, code }`. Frontend translates CODES, never English strings. |
 | Logging / audit | `src/lib/logger.ts`, `src/lib/audit.ts` | Structured JSON logs (one line per event); `audit_log` rows for sensitive ops, host-readable at `GET /api/events/[id]/audit`. |
-| Rate limiting | `src/lib/rate-limit.ts`, `src/lib/api.ts` | Postgres atomic counters (`rate_limit_counters`, BIGINT `window_start`, v2.9/004); presets booking / checkin / import / read / auth / authEvent. Key format `{preset}:{scope}:{identity}`; the identity is `account:<id>` when a valid session cookie is present, otherwise the client IP (v2.11). Login + password-reset also have a per-email `authEvent` bucket (5/min, SHA-256 keyed). |
+| Rate limiting | `src/lib/rate-limit.ts`, `src/lib/api.ts` | Postgres atomic counters (`rate_limit_counters`, BIGINT `window_start`, v2.9/004); presets booking / checkin / import / read / auth / authEvent / doorPin (S-8) / resendEvent (S-9). Key format `{preset}:{scope}:{identity}`; the identity is `account:<id>` when a valid session cookie is present, otherwise the client IP (v2.11). Login + password-reset also have a per-email `authEvent` bucket (5/min, SHA-256 keyed). |
 | Backup | `src/lib/backup.ts`, `scripts/backup.ts`, `scripts/restore.ts` | Logical JSON dump + checksum; restore into a scratch DB with verification. Neon free tier has no PITR — this is the procedure instead. |
 | Vision | `src/lib/vision.ts`, `src/lib/vision-gemini.ts` | Pluggable; `GEMINI_API_KEY` IS set on Vercel production (v2.11.3 — Shady's own key, pasted by him; model `gemini-3.5-flash-lite`, live-proven with a real 7-table suggestion). Where no key is set it honestly 503s with `NO_KEY`. Never faked. |
 
@@ -105,9 +112,15 @@ tombstones (`EVENT_DELETED`, `GUEST_REMOVED`), generic
 ## Rate limiting (current)
 
 Postgres atomic counters (`rate_limit_counters`, BIGINT
-`window_start`, v2.9/004), sliding window, 429 + `Retry-After`.
+`window_start`, v2.9/004), FIXED window (one window per key; a
+boundary burst of up to 2× the limit is the accepted trade for
+exactness — see `SECURITY.md` and the Phase 1 security report's
+sliding-window assessment), 429 + `Retry-After`.
 Presets: booking 20/min, check-in 60/min, import 10/min, read
-120/min, auth 10/min, authEvent 5/min. Every mutation route is
+120/min, auth 10/min, authEvent 5/min, doorPin 10/min per event +
+identity (S-8, only failed PINs spend it), resendEvent 10/min per
+event + identity (S-9, second tier after the per-credential
+authEvent pre-limit). Every mutation route is
 limited. Key format `{preset}:{scope}:{identity}` — the identity
 is `account:<id>` when a valid session cookie is present,
 otherwise the client IP (v2.11); login + password-reset also
@@ -133,10 +146,19 @@ DDL. Shipped since: `001` host accounts (v2.11), `002` rate-limit
 counters (v2.9), `003` one-time scratch cleanup, `004` BIGINT
 `window_start` hotfix (v2.9.1), `005`/`008`/`009` one-time orphan
 cleanups by exact id, `007` guest VIP flag (v2.12), `010`
-cross-event FK constraints (v2.14). `006` is unused — reserved for
-the `rate_limit_hits` drop (not done: backup/restore compat).
-Concurrent migration runs are serialised by a Postgres advisory
-lock (`pg_advisory_xact_lock`, v2.14.1). A shipped migration file is immutable — editing one
+cross-event FK constraints (v2.14). `006` is the
+`rate_limit_hits` drop (S-11, Phase 2 §1 — written and tested in
+the tree; its push waits on coordinator sequencing because the
+files it touches alongside the migration — `src/lib/backup.ts`,
+`src/lib/migrations.ts`, `tests/migrations.test.ts` — are shared
+with other in-flight workers). Shipped since 010 (all in the
+tree, Phase 2 §1; push status per worker): `012` check-in guest
+index, `013` door mode (`events.door_mode`, `checkin_events.method`),
+`014` deadline disposition, `015` event templates. `011` is
+reserved for SEC-A's composite FKs for `seats.booked_by` /
+`held_by` (S-10) and is not yet written. Concurrent migration
+runs are serialised by a Postgres advisory lock
+(`pg_advisory_xact_lock`, v2.14.1). A shipped migration file is immutable — editing one
 trips a checksum mismatch and stops the run.
 
 - `getDb()` opens the connection ONLY and fails fast on an
@@ -171,8 +193,9 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers above first (001, 002, 004, 005, 007, 008, 009,
-   010 taken; 006 reserved for the `rate_limit_hits` drop).
+   shipped numbers above first (001–010 taken; 006 taken by the
+   `rate_limit_hits` drop; 011 reserved for SEC-A's S-10;
+   012–015 taken).
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure
@@ -221,11 +244,14 @@ secrets — treat them like a database copy.
 
 ## What is deliberately NOT in the architecture
 
-Automatic sending, payments, rooms (multi-room), drag-to-move,
-realtime/websockets, subscriptions, music, template library,
-post-event value, vision live proof (no key), video. Each is out by
-Shady's decision; they are recorded as future recommendations only,
-not built quietly inside another feature.
+Automatic sending, payments, rooms (multi-room),
+realtime/websockets, subscriptions, music, post-event value. Each
+is out by Shady's decision; they are recorded as future
+recommendations only, not built quietly inside another feature.
+(Drag-to-move shipped in v2.28 and the template library was
+approved and built in Phase 2 §1, so neither belongs on this list
+anymore; vision photo-reading is live with Shady's key — see the
+Vision row above.)
 
 ## Known limitations (honest)
 
