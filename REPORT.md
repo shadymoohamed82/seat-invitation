@@ -6373,6 +6373,83 @@ browser-checked** — the coordinator cannot run browser tasks; the
 parent agent checks runs on commits `b9bcd1c3` through `dcf39958`
 (plus the docs commit when it lands).
 
+## v2.17 — K: applySuggestion honest partial-success + UI error behavior (4 December 2026)
+
+Wave 6, Worker K. The dashboard used to fire mutations and ignore the
+response: `applySuggestion` looped over a suggestion's seats, POSTing
+one assign per seat and never checking `res.ok` — a seat taken a
+second earlier left a partial result with no feedback at all.
+`guestAction` (approve / remove / remind / …) did the same, and even
+ticked the "reminded" checkmark when the remind call had failed.
+`confirmVipAssign`, `doSwap`, `patchSettings` and `assignOne` crashed
+the tap with an unhandled rejection when the request never reached
+the server (offline) or the error body was not JSON.
+
+Fix, all in `src/components/dashboard/useDashboard.ts` (+177/−29):
+`applySuggestion` and `guestAction` check every response and surface
+failures through the shared notice; a partial apply now shows a
+PARTIAL notice naming the seated seats and the failed seats — never a
+success when some seats failed, and never "Nothing was saved" when
+seats were seated. The reminded tick moves only after a confirmed
+success. Every `hostFetch` in the hook is wrapped in try/catch, so an
+offline tap shows the notice instead of crashing. Tests: new
+`tests/ui-error-behavior.test.ts`, 23 tests in 7 describes — pure
+(`applySuggestionNotice` mapping, incl. status-0 offline), structural
+(hook checks every response; fails on the old code), and route-level
+integration (assign 409 `SEAT_UNAVAILABLE` as the partial-apply
+trigger, host-gate 403s, guest-action 403/404, decline/rejoin/
+change-meal failures and successes, a tripped rate-limit bucket
+answering 429 `RATE_LIMITED`). Commit `2b18a0f8`.
+
+**Who feels it — GUEST:** a seat taken a second earlier no longer
+leaves the guest staring at a silent half-seated suggestion; the
+notice names what worked and what did not. **HOST:** the dashboard
+stops lying — a failed remind no longer shows a tick, a half-applied
+suggestion is labelled half-applied, so the host acts on true state.
+**SHADY (operator):** the same failure modes the door team hits on
+the night now surface as notices instead of unhandled rejections, so
+support calls start from a visible message, not a dead tap.
+
+## v2.17.1 — Scrub local scratch Postgres password from usage comments (4 December 2026)
+
+A local scratch Postgres password had been left in usage comments.
+Scrubbed to a placeholder in 5 files, one line each (6+/6− total):
+`scripts/pg-proof-001.ts`, `scripts/pg-race-booking.ts`,
+`scripts/pg-race.ts`, `tests/booking-party-race.test.ts`,
+`tests/realpg-wave5.test.ts`. Localhost-only, no behavior change, no
+test change. Commit `758f117a`. (The password value itself is not
+recorded here and was never shared.)
+
+**Who feels it — GUEST:** nothing — no guest-facing change.
+**HOST:** nothing — no host-facing change. **SHADY (operator):** a
+credential that should never have been in the tree is out of it; the
+scratch scripts still document how to run them, with a placeholder
+instead of a real password.
+
+## v2.17.2 — RTL letter-spacing neutralisation (4 December 2026)
+
+There is no standalone v2.17.2 commit: the change labelled
+"v2.17.2" in `src/app/globals.css:197` shipped inside commit
+`fd464439` (v2.20). Verified against the remote diffs: `globals.css`
+at `452e3731` (v2.19) has no such block; at `fd464439` it gains 28
+lines — `.caps` (0.25em) and `.caps-wide` (0.3em) classes for the
+letterspaced hall-map labels, plus an `html[dir="rtl"]` rule that
+neutralises `letter-spacing` on `.caps-wide`, `.caps`, `.eyebrow`
+and `.btn-gold`, and drops `text-transform` on the eyebrow under RTL.
+Reason: letter-spacing breaks Arabic joining — the letters come out
+disconnected. Latin labels carry `dir="ltr"` on the element itself
+and keep their spacing. The rest of `fd464439` (SeatMap keyboard
+support, contrast, AR labels, 102 accessibility tests) belongs to
+v2.20, not to v2.17.2, and is recorded under §v2.20.
+
+**Who feels it — GUEST:** an Arabic-speaking guest now sees joined,
+readable Arabic on the map labels, buttons and eyebrows instead of
+disconnected letters. **HOST:** the Arabic invitation and dashboard
+read as proper Arabic — the host is no longer showing guests broken
+text. **SHADY (operator):** the RTL rule is one place in CSS, not
+per-component fixes, so future letterspaced treatments inherit the
+neutralisation instead of re-introducing the bug.
+
 ## v2.18 — P0-B: CheckInPage camera lifecycle fix (4 December 2026)
 
 Wave 6, the P0 blocker from the second review. `startCamera()` in
@@ -6399,10 +6476,9 @@ CI run #38 Success 2m 52s
 only; Shady's real-phone test is still open, and manual code entry
 stays the guaranteed path until it passes.
 
-(Note: v2.17 — applySuggestion honest partial-success, 23 tests — and
-v2.17.1 — localhost scratch-password scrub from usage comments —
-shipped live earlier the same day; their REPORT.md / CHANGELOG.md
-sections were not written in this pass.)
+(v2.17, v2.17.1 and v2.17.2 now have their own REPORT.md /
+CHANGELOG.md sections above, written in the full-team round from the
+remote commit history — see §v2.17, §v2.17.1, §v2.17.2.)
 
 ## v2.19 — K2+K3: guest decline/rejoin UI checks res.ok (4 December 2026)
 
