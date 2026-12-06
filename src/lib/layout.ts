@@ -370,6 +370,39 @@ export function seatDotPx(mapWidthPx: number): number {
 export function seatHitPx(mapWidthPx: number): number {
   return seatDotPx(mapWidthPx) + 10; // 28 / 25 / 22
 }
+/**
+ * NIT-1 (§2c): does a hall-feature label fit its zone at the
+ * RENDERED width? The map renders feature labels at 9px with the
+ * .caps class (0.25em letter-spacing, Latin only — globals.css
+ * neutralises tracking under [dir="rtl"], so Arabic gets none).
+ * The old gate (zone >= 10% wide) let the AUCTION label through:
+ * its zone is 12% wide (86–98), but at 390px the map is ~358px,
+ * so the zone is ~43px while "AUCTION" at 9px + tracking is ~58px
+ * in the real render (measured in the browser proof: 58.2px) —
+ * so it overflowed left onto the STAGE chip. Estimate per glyph
+ * (0.72em Latin uppercase, 0.62em Arabic, 0.30em space) + tracking,
+ * with 2px slack; the estimate is deliberately conservative (the
+ * browser proof measured AUCTION 58.2px vs 61.1px estimated,
+ * PERFORMANCE FLOOR 146.4px vs 144.4px estimated), so a label
+ * that passes here fits in the real render too. The zone box
+ * itself always renders — only the text hides.
+ */
+export function featureLabelFits(
+  label: string,
+  zoneWidthPct: number,
+  mapWidthPx: number,
+  fontPx = 9,
+): boolean {
+  const zonePx = (zoneWidthPct / 100) * mapWidthPx;
+  let textPx = 0;
+  for (const ch of label) {
+    if (ch === " ") textPx += fontPx * 0.3;
+    else if (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(ch))
+      textPx += fontPx * 0.62;
+    else textPx += fontPx * (0.72 + 0.25);
+  }
+  return textPx + 2 <= zonePx;
+}
 export function longSeatDotPx(mapWidthPx: number): number {
   return mapWidthPx >= 300 ? 14 : 10;
 }

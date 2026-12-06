@@ -1121,8 +1121,8 @@ export const en = {
   printNamesPerTable: "Names per table",
   // v2.6 UI — needs-you strip.
   needsYouTitle: "Needs you",
-  needsApprovals: "{count} waiting for approval",
-  needsNonResponders: "{count} haven't replied",
+  needsApprovals: "{count} guests waiting for approval",
+  needsNonResponders: "{count} guests haven't replied",
   needsDeadline: "Meal numbers due {date}",
   needsVipUnseated: "{count} VIP guests without a seat",
   needsAccess: "{count} access requests",
@@ -1291,4 +1291,20 @@ export const en = {
   // label itself reuses view3D; the retry reuses tryAgain.
   view3DHeroSub: "Walk through the room before you pick your seat",
   viewMyTable3D: "See my table in 3D",
+  // F-3 (§2c, full-team round): reason lines for disabled buttons —
+  // the button says why it cannot be tapped yet. (Adopted from the
+  // LOAD worker's staged F-3 build, verified against this head.)
+  resendNeedNameCode: "Enter your name and your entry code to find your invitation.",
+  resendNeedNamePhone: "Enter your name and your phone number to find your invitation.",
+  bulkNeedGroup: "Pick a group first.",
+  bulkNeedTable: "Pick a table for this group.",
+  bulkNeedSeats: "This table doesn't have enough free seats for this group.",
+  doorSearchNeed: "Type a name or entry code to search.",
+  // NIT-3 (§2c): the one-tap dance-floor remedy on the review
+  // screen — the numbers are the generator's computed ones.
+  danceFloorFixClear: "Clear the centre so the dance floor fits — {count} tables",
+  danceFloorFixReduce: "Use {count} round tables",
+  // F-2 (§2c): the stat cards count PEOPLE — the unit under each
+  // card's label, so "4 invited" is never read as 4 rows.
+  statUnitPeople: "People",
 } as const;

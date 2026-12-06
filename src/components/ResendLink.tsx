@@ -107,6 +107,12 @@ export default function ResendLink({ eventId }: { eventId?: string }) {
       >
         {busy ? dict.loading : dict.resendFindLink}
       </button>
+      {/* F-3: a disabled button says why — the guest never has to
+          guess what is missing. Shown only while the button is
+          disabled for missing input, never while it is busy. */}
+      {!busy && (!name.trim() || !code.trim()) && (
+        <p className="mt-2 text-sm opacity-80">{dict.resendNeedNameCode}</p>
+      )}
       {eventId && (
         <>
           <p className="mt-4 text-center text-sm opacity-70">{dict.resendByPhone}</p>
@@ -130,6 +136,13 @@ export default function ResendLink({ eventId }: { eventId?: string }) {
           >
             {busy ? dict.loading : dict.resendFindLink}
           </button>
+          {/* F-3: same reason line as the name + code button, for the
+              phone variant. */}
+          {!busy && (!name.trim() || !phone.trim()) && (
+            <p className="mt-2 text-sm opacity-80">
+              {dict.resendNeedNamePhone}
+            </p>
+          )}
         </>
       )}
       {link && (

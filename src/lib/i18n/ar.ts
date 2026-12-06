@@ -1052,8 +1052,8 @@ export const ar: Dict = {
   printNamesPerTable: "الأسماء على كل طاولة",
   // v2.6 UI — needs-you strip.
   needsYouTitle: "محتاجك",
-  needsApprovals: "{count} مستني الموافقة",
-  needsNonResponders: "{count} لسه مردّوش",
+  needsApprovals: "{count} ضيوف مستنيين الموافقة",
+  needsNonResponders: "{count} ضيوف لسه مردّوش",
   needsDeadline: "أعداد الوجبات لازمة {date}",
   needsVipUnseated: "{count} من كبار الضيوف من غير مقعد",
   needsAccess: "{count} طلبات وصول",
@@ -1218,4 +1218,16 @@ export const ar: Dict = {
   // نفسه بيعيد استخدام view3D؛ وإعادة المحاولة بتعيد استخدام tryAgain.
   view3DHeroSub: "اتفرّج على القاعة قبل ما تختار مكانك",
   viewMyTable3D: "شوف طاولتي ثلاثية الأبعاد",
+  // F-3 (§2c): سطور سبب الأزرار المعطّلة — الزر بيقول ليه مش شغال دلوقتي.
+  resendNeedNameCode: "اكتب اسمك وكود الدخول عشان تلاقي دعوتك.",
+  resendNeedNamePhone: "اكتب اسمك ورقم تليفونك عشان تلاقي دعوتك.",
+  bulkNeedGroup: "اختار مجموعة الأول.",
+  bulkNeedTable: "اختار ترابيزة للمجموعة دي.",
+  bulkNeedSeats: "الترابيزة دي مفيهاش مقاعد فاضية كفاية للمجموعة دي.",
+  doorSearchNeed: "اكتب اسم أو كود دخول عشان تدوّر.",
+  // NIT-3 (§2c): حل حلبة الرقص بضغطة واحدة في شاشة المراجعة.
+  danceFloorFixClear: "فضّي الوسط عشان حلبة الرقص تدخل — {count} طاولات",
+  danceFloorFixReduce: "استخدم {count} طاولات مستديرة",
+  // F-2 (§2c): بطاقات الإحصائيات بتعد أشخاص.
+  statUnitPeople: "أشخاص",
 };

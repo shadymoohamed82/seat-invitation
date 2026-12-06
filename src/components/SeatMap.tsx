@@ -61,6 +61,7 @@ import {
   longSeatDotPx,
   longSeatHitPx,
   longTableRenderSize,
+  featureLabelFits,
   rowSeatDotPx,
   rowSeatHitPx,
   seatDotPx,
@@ -540,6 +541,21 @@ export const SeatMap = memo(function SeatMap({
     table: TableWithSeats;
   } | null>(null);
   const suppressClickRef = useRef(false);
+  // NIT-6 (§2c): the seat id whose hold was already started by
+  // pointerdown, so the click that follows the same tap does not
+  // fire a second hold. Cleared by that click, or on pointerup /
+  // pointercancel (deferred a tick, so the click of the same tap
+  // still sees it). A tap that never becomes a click (the poll
+  // disabled the button mid-gesture) leaves the flag to expire on
+  // the next pointerup — it never blocks a later, separate tap,
+  // because pointerdown always overwrites it with the new seat.
+  const seatPointerHeldRef = useRef<string | null>(null);
+  const clearSeatPointerHeld = (seatId: string) => {
+    setTimeout(() => {
+      if (seatPointerHeldRef.current === seatId)
+        seatPointerHeldRef.current = null;
+    }, 0);
+  };
   const beginDrag = (e: React.PointerEvent, table: TableWithSeats) => {
     if (!draggable || e.button !== undefined && e.button !== 0) return;
     dragRef.current = {
@@ -923,16 +939,17 @@ export const SeatMap = memo(function SeatMap({
             The visible label renders through featureLabel() in the
             current language (v2.24, F-A follow-up: the EN-only gate
             left the AUCTION zone an empty dashed box in AR).
-            Narrow zones (TREES, 8% wide) carry no text at any width — the
-            zone itself is the marker. title/aria-label keep the
-            meaning for hover + screen readers in both languages.
-            The label is a MAP label, not box text: the zone has NO
-            overflow-hidden, so a long label ("PERFORMANCE FLOOR",
-            "AUCTION" in a 12% zone) centres on its zone and extends
-            past the dashed border instead of clipping mid-word
-            ("UCTIO", "«FORMAN FLOOR" at phone width). The zones sit
-            in clear bands (top strip, mid-floor), so the overflow
-            reaches empty map, never a table. */}
+            NIT-1 (§2c): the label renders only when it FITS its zone
+            at the rendered width (featureLabelFits, src/lib/layout.ts
+            — measured mapWidth, not the viewport). The old gate
+            (zone >= 10% wide) let AUCTION through: its zone is 12%
+            wide, but at 390px the zone is ~43px and the label ~58px,
+            so it overflowed left onto the STAGE chip. A label that
+            cannot fit is hidden — the dashed zone itself stays, and
+            title/aria-label keep the meaning for hover + screen
+            readers in both languages. Narrow zones (TREES, 8% wide)
+            carry no text at any width — the zone itself is the
+            marker. */}
         {extraFeatures.map((f) => (
           <div
             key={`${f.label}-${f.x0}-${f.y0}`}
@@ -951,7 +968,9 @@ export const SeatMap = memo(function SeatMap({
             title={featureLabel(f.label, dict)}
             aria-label={featureLabel(f.label, dict)}
           >
-            {f.x1 - f.x0 >= 10 ? featureLabel(f.label, dict) : null}
+            {featureLabelFits(featureLabel(f.label, dict), f.x1 - f.x0, mapWidth)
+              ? featureLabel(f.label, dict)
+              : null}
           </div>
         ))}
 
@@ -1279,11 +1298,41 @@ export const SeatMap = memo(function SeatMap({
                             }
                           : undefined
                       }
+                      // NIT-6 (§2c): initiate the hold on pointerdown,
+                      // not on click. On a churning hall the 3 s poll
+                      // can flip this seat FREE → HELD/BOOKED between
+                      // pointerdown and click; the button becomes
+                      // disabled in place and the browser suppresses
+                      // the click, so a click-only tap vanished with
+                      // no feedback. The hold started at pointerdown
+                      // still lands — and when the seat really was
+                      // taken in that window the server answers
+                      // SEAT_UNAVAILABLE, which useInviteFlow shows
+                      // as the taken notice instead of silence. One
+                      // gesture, one request: the click that follows
+                      // this pointerdown is swallowed (see the ref
+                      // above). Keyboard / assistive-tech activation
+                      // has no pointerdown, so it still fires on
+                      // click, exactly once.
+                      onPointerDown={(e) => {
+                        if (e.button !== undefined && e.button !== 0)
+                          return;
+                        seatPointerHeldRef.current = seat.id;
+                        onSeatClick(seat);
+                      }}
+                      onPointerUp={() => clearSeatPointerHeld(seat.id)}
+                      onPointerCancel={() =>
+                        clearSeatPointerHeld(seat.id)
+                      }
                       onClick={(e) => {
                         // In table-select mode a seat tap must not
                         // also select the table underneath it — and
                         // on a guest map it must not zoom it either.
                         if (onTableClick || zoomEnabled) e.stopPropagation();
+                        if (seatPointerHeldRef.current === seat.id) {
+                          seatPointerHeldRef.current = null;
+                          return;
+                        }
                         onSeatClick(seat);
                       }}
                       className="absolute flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2"

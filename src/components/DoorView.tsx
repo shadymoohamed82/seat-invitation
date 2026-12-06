@@ -1183,6 +1183,13 @@ export default function DoorView({ eventId }: { eventId: string }) {
           >
             {searching ? dict.loading : dict.doorSearchLabel}
           </button>
+          {/* F-3 (§2c): a disabled button says why — the door team
+              never has to guess what is missing. Shown only while
+              the button is disabled for an empty search, never
+              while it is busy searching. */}
+          {!searching && !query.trim() && (
+            <p className="mt-2 text-sm opacity-80">{dict.doorSearchNeed}</p>
+          )}
           {searched && !searching && searchResults.length === 0 && (
             <p className="mt-3 text-sm font-semibold">
               {dict.doorSearchNoResults}

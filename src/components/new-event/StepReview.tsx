@@ -33,6 +33,9 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
     customLayout,
     setCustomLayout,
     customNotes,
+    danceFloorFix,
+    applyDanceFloorFix,
+    finishMapEdit,
     vision,
     spec,
     changeSpec,
@@ -110,6 +113,28 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
           {translateKnownMessage(note, dict)}
         </p>
       ))}
+      {/* NIT-3 (§2c): the generator computed a one-tap remedy for
+          the missing dance floor — offer it here, where the "No
+          dance floor fits" note already sits. The button IS the
+          suggestion (the numbers are the computed ones: the
+          resulting table count for a clearing, 8 rounds for a
+          reduction). It shows iff danceFloorFix is non-null;
+          applying it re-lays the hall through the existing gate,
+          and the suggestion disappears once the floor fits. */}
+      {danceFloorFix && customLayout && (
+        <div className="text-center">
+          <button
+            type="button"
+            onClick={applyDanceFloorFix}
+            className="rounded-full border px-5 py-2.5 text-sm font-semibold"
+            style={{ borderColor: `${pageTheme.gold}88` }}
+          >
+            {danceFloorFix.action === "reserve-centre-clearing"
+              ? dict.danceFloorFixClear.replace("{count}", String(danceFloorFix.roundTables))
+              : dict.danceFloorFixReduce.replace("{count}", String(danceFloorFix.roundTables))}
+          </button>
+        </div>
+      )}
       {parsed && parsed.guestCount !== null && parsed.guestCount > customSeats && (
         <p className="text-center text-sm opacity-70">
           {dict.guestCountNote
@@ -351,10 +376,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
           initialTables={customLayout}
           spec={spec}
           theme={previewTheme(customTheme)}
-          onDone={(tables) => {
-            setCustomLayout(tables);
-            setEditingMap(false);
-          }}
+          onDone={finishMapEdit}
           onCancel={() => setEditingMap(false)}
         />
       ) : (

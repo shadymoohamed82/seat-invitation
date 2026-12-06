@@ -262,6 +262,24 @@ export default function BulkSeating({
       ? verdictFor(chosenTable, chosenGroup.members)
       : null;
 
+  // F-3: the Seat button says why it cannot be tapped yet, in
+  // priority order — no group, no table, not enough free seats, or
+  // a hard-rule block (reusing the badge text). Shown only while
+  // the button is disabled for a missing choice, never while busy.
+  const seatDisabledReason: string | null = busy
+    ? null
+    : !chosenGroup
+      ? dict.bulkNeedGroup
+      : !chosenTable
+        ? dict.bulkNeedTable
+        : !fits
+          ? dict.bulkNeedSeats
+          : chosenVerdict?.level === "blocked"
+            ? chosenVerdict.blockedKind === "apart"
+              ? dict.bulkVerdictBlockedApart
+              : dict.bulkVerdictBlockedTogether
+            : null;
+
   /** The picker badge for a table, for the group currently picked. */
   function tableBadge(table: TableWithSeats): string | null {
     if (!chosenGroup) return null;
@@ -466,6 +484,9 @@ export default function BulkSeating({
                 ? dict.bulkSeatAnyway
                 : dict.bulkSeatGroup}
           </button>
+          {seatDisabledReason && (
+            <p className="mt-2 text-sm opacity-80">{seatDisabledReason}</p>
+          )}
           {done && <p className="mt-2 text-sm font-semibold">{done}</p>}
           {refused && <p className="mt-2 text-sm font-semibold text-red-800">{refused}</p>}
 

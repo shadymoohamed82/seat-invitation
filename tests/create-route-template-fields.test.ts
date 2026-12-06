@@ -106,6 +106,25 @@ describe("create route — template-carried fields", () => {
     await deleteEvent(body.event.id);
   });
 
+  it("F-1 positive direction: unstated generalOpen on a general link is born open", async () => {
+    const venue = (await makeEvent()).venueId;
+    const res = await postCreate({
+      name: "General Link Dinner",
+      date: futureDate(),
+      venueId: venue,
+      linkMode: "general",
+    });
+    expect(res.status).toBe(201);
+    const body = await res.json();
+    // The F-1 fill-in at the API boundary (route.ts): an UNSTATED
+    // generalOpen on a general link resolves to true — the link
+    // guests open is open. (The explicit-false test above pins the
+    // other direction: an explicit false still wins.)
+    expect(body.event.generalOpen).toBe(true);
+    expect((await getEvent(body.event.id))?.generalOpen).toBe(true);
+    await deleteEvent(body.event.id);
+  });
+
   it("absent fields keep creation defaults", async () => {
     const venue = (await makeEvent()).venueId;
     const res = await postCreate({

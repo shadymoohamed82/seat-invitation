@@ -30,11 +30,13 @@ function StatCard({
   value,
   accent,
   theme,
+  unit,
 }: {
   label: string;
   value: number | string;
   accent?: boolean;
   theme: VenueTheme;
+  unit: string;
 }) {
   return (
     <div
@@ -46,6 +48,11 @@ function StatCard({
           first thing a host reads. Tabular figures keep them aligned. */}
       <p className="font-sans text-4xl font-bold leading-none tabular-nums">{value}</p>
       <p className="eyebrow mt-2 opacity-70">{label}</p>
+      {/* F-2 (§2c): the stat cards count PEOPLE, not guest rows —
+          the unit sits under the label, so "4 invited" next to
+          "3 guests haven't replied" in Needs you is never read as
+          the same 3 people counted twice. */}
+      <p className="caps mt-1 text-[10px] opacity-50">{unit}</p>
     </div>
   );
 }
@@ -66,10 +73,10 @@ export default function StatsSection({
   return (
     <>
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label={dict.invited} value={stats.invited} theme={theme} />
-        <StatCard label={dict.confirmed} value={stats.confirmed} accent theme={theme} />
-        <StatCard label={dict.declined} value={stats.declined} theme={theme} />
-        <StatCard label={dict.pending} value={stats.pending} theme={theme} />
+        <StatCard label={dict.invited} value={stats.invited} theme={theme} unit={dict.statUnitPeople} />
+        <StatCard label={dict.confirmed} value={stats.confirmed} accent theme={theme} unit={dict.statUnitPeople} />
+        <StatCard label={dict.declined} value={stats.declined} theme={theme} unit={dict.statUnitPeople} />
+        <StatCard label={dict.pending} value={stats.pending} theme={theme} unit={dict.statUnitPeople} />
       </div>
       {/* v2.28: the pending-approval count is NOT repeated here as a
           bare line — the "Needs you" strip above already shows the

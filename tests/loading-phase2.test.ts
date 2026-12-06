@@ -57,6 +57,10 @@ vi.mock("next-themes", () => ({
 }));
 
 import { CopyButton, HoldTimer, ThemeToggle } from "@/components/ui";
+import ResendLink from "@/components/ResendLink";
+import BulkSeating from "@/components/dashboard/BulkSeating";
+import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
+import type { Suggestion } from "@/components/dashboard/SuggestionsSection";
 import { InviteLoadingSkeleton } from "@/components/invite/InviteFlowStates";
 import { getDict } from "@/lib/i18n";
 
@@ -511,5 +515,335 @@ describe.skipIf(!HAS_JSDOM)("L-12(b)(c) toggles (jsdom)", () => {
       });
       expect(onExpire).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+// ------------------------------------------------------------------ F-3
+
+const F3_THEME: VenueTheme = {
+  bg: "#000000",
+  surface: "#111111",
+  ink: "#ffffff",
+  muted: "#aaaaaa",
+  gold: "#C9A227",
+  goldDeep: "#8a6d1f",
+  burgundy: "#6D1A2D",
+};
+
+function f3Guest(id: string, name: string, group: string): GuestView {
+  return {
+    id,
+    eventId: "evt-1",
+    name,
+    partySize: 1,
+    token: null,
+    entryCode: null,
+    status: "CONFIRMED",
+    meal: null,
+    note: null,
+    mode: "choose",
+    isVip: false,
+    source: "private",
+    approved: true,
+    reminderSentAt: null,
+    checkedInAt: null,
+    createdAt: "2026-12-01T00:00:00.000Z",
+    phone: null,
+    group,
+    accessRequest: null,
+    answers: null,
+    seats: [],
+    checkinMethod: null,
+  };
+}
+
+function f3Table(
+  id: string,
+  label: string,
+  free: number,
+  booked: number,
+): TableWithSeats {
+  const seats: TableWithSeats["seats"] = [];
+  for (let i = 0; i < free; i++) {
+    seats.push({
+      id: `${id}-s${i}`,
+      tableId: id,
+      eventId: "evt-1",
+      label: `${i + 1}`,
+      status: "FREE",
+      heldByGuestId: null,
+      holdExpiresAt: null,
+      bookedByGuestId: null,
+      tableLabel: label,
+      tableKind: "round",
+      tableVip: false,
+      tableX: 10,
+      tableY: 10,
+    });
+  }
+  for (let i = 0; i < booked; i++) {
+    seats.push({
+      id: `${id}-b${i}`,
+      tableId: id,
+      eventId: "evt-1",
+      label: `b${i + 1}`,
+      status: "BOOKED",
+      heldByGuestId: null,
+      holdExpiresAt: null,
+      bookedByGuestId: "other-guest",
+      tableLabel: label,
+      tableKind: "round",
+      tableVip: false,
+      tableX: 10,
+      tableY: 10,
+    });
+  }
+  return {
+    id,
+    eventId: "evt-1",
+    label,
+    kind: "round",
+    x: 10,
+    y: 10,
+    vip: false,
+    seats,
+  };
+}
+
+describe("F-3 disabled-button reason lines (static)", () => {
+  it("ResendLink: empty inputs → main button disabled + reason line", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(LanguageProvider, providerProps("en", React.createElement(ResendLink, {}))),
+    );
+    expect(html).toContain("Enter your name and your entry code");
+    expect(html).toContain("disabled");
+  });
+
+  it("ResendLink: phone variant → its own reason line when empty", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(LanguageProvider, providerProps(
+        "en",
+        React.createElement(ResendLink, { eventId: "evt-1" }),
+      )),
+    );
+    expect(html).toContain("Enter your name and your phone number");
+  });
+
+  it("ResendLink: Arabic reason lines", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(LanguageProvider, providerProps("ar", React.createElement(ResendLink, {}))),
+    );
+    expect(html).toContain("اكتب اسمك وكود الدخول عشان تلاقي دعوتك.");
+  });
+
+  it("BulkSeating: no group picked → 'Pick a group first.'", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(LanguageProvider, providerProps(
+        "en",
+        React.createElement(BulkSeating, {
+          guests: [f3Guest("g1", "Aya", "Family"), f3Guest("g2", "Omar", "Family")],
+          tables: [f3Table("t1", "Big", 2, 0)],
+          suggestions: [] as Suggestion[],
+          onRefreshSuggestions: () => {},
+          onApplySuggestion: () => {},
+          onAssign: async () => true,
+          theme: F3_THEME,
+          eventId: "evt-1",
+        }),
+      )),
+    );
+    expect(html).toContain("Pick a group first.");
+    expect(html).toContain("disabled");
+  });
+
+  it("BulkSeating: Arabic reason line", () => {
+    const html = renderToStaticMarkup(
+      React.createElement(LanguageProvider, providerProps(
+        "ar",
+        React.createElement(BulkSeating, {
+          guests: [f3Guest("g1", "Aya", "Family")],
+          tables: [f3Table("t1", "Big", 2, 0)],
+          suggestions: [] as Suggestion[],
+          onRefreshSuggestions: () => {},
+          onApplySuggestion: () => {},
+          onAssign: async () => true,
+          theme: F3_THEME,
+          eventId: "evt-1",
+        }),
+      )),
+    );
+    expect(html).toContain("اختار مجموعة الأول.");
+  });
+});
+
+describe.skipIf(!HAS_JSDOM)("F-3 disabled-button reason lines (jsdom)", () => {
+  let root: Root | null = null;
+  let container: HTMLDivElement | null = null;
+
+  beforeEach(() => {
+    vi.useRealTimers();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: false, json: async () => null })),
+    );
+  });
+
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    if (root) {
+      await act(async () => {
+        root!.unmount();
+      });
+      root = null;
+    }
+    container?.remove();
+    container = null;
+  });
+
+  async function mountF3(el: React.ReactElement) {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    const { createRoot } = await import("react-dom/client");
+    root = createRoot(container);
+    await act(async () => {
+      root!.render(React.createElement(LanguageProvider, providerProps("en", el)));
+    });
+    return container;
+  }
+
+  function setInputValue(el: HTMLInputElement, value: string) {
+    const setter = Object.getOwnPropertyDescriptor(
+      window.HTMLInputElement.prototype,
+      "value",
+    )!.set!;
+    setter.call(el, value);
+    // Node already defines a global Event, so the jsdom installer kept
+    // it — jsdom elements only accept events from the jsdom window.
+    el.dispatchEvent(
+      new (jsdomWindow as unknown as { Event: typeof Event }).Event(
+        "input",
+        { bubbles: true },
+      ),
+    );
+  }
+
+  function setSelectValue(el: HTMLSelectElement, value: string) {
+    const setter = Object.getOwnPropertyDescriptor(
+      window.HTMLSelectElement.prototype,
+      "value",
+    )!.set!;
+    setter.call(el, value);
+    el.dispatchEvent(
+      new (jsdomWindow as unknown as { Event: typeof Event }).Event(
+        "change",
+        { bubbles: true },
+      ),
+    );
+  }
+
+  it("ResendLink: typing name + code clears the reason and enables the button", async () => {
+    const c = await mountF3(React.createElement(ResendLink, {}));
+    const inputs = [...c.querySelectorAll("input")];
+    expect(inputs.length).toBe(2);
+    const button = c.querySelector("button")!;
+    expect(button.disabled).toBe(true);
+    expect(c.textContent).toContain("Enter your name and your entry code");
+    await act(async () => {
+      setInputValue(inputs[0], "Aya");
+      setInputValue(inputs[1], "ML-ABC-12");
+    });
+    expect(button.disabled).toBe(false);
+    expect(c.textContent).not.toContain("Enter your name and your entry code");
+  });
+
+  it("BulkSeating: reason walks the priority — group → table → seats → none", async () => {
+    const c = await mountF3(
+      React.createElement(BulkSeating, {
+        guests: [f3Guest("g1", "Aya", "Family"), f3Guest("g2", "Omar", "Family")],
+        tables: [f3Table("t1", "Small", 1, 0), f3Table("t2", "Big", 2, 0)],
+        suggestions: [] as Suggestion[],
+        onRefreshSuggestions: () => {},
+        onApplySuggestion: () => {},
+        onAssign: async () => true,
+        theme: F3_THEME,
+        eventId: "evt-1",
+      }),
+    );
+    const selects = [...c.querySelectorAll("select")];
+    expect(selects.length).toBe(2);
+    const seatButton = [...c.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Seat this group"),
+    )!;
+    expect(c.textContent).toContain("Pick a group first.");
+    expect(seatButton.disabled).toBe(true);
+    // Pick the group → now the table is missing.
+    await act(async () => {
+      setSelectValue(selects[0], "Family");
+    });
+    expect(c.textContent).toContain("Pick a table for this group.");
+    // Pick the too-small table → not enough free seats.
+    await act(async () => {
+      setSelectValue(selects[1], "Small");
+    });
+    expect(c.textContent).toContain(
+      "This table doesn't have enough free seats for this group.",
+    );
+    // Pick the fitting table → no reason, button enabled.
+    await act(async () => {
+      setSelectValue(selects[1], "Big");
+    });
+    expect(c.textContent).not.toContain("Pick a group first.");
+    expect(c.textContent).not.toContain("Pick a table for this group.");
+    expect(c.textContent).not.toContain("doesn't have enough free seats");
+    expect(seatButton.disabled).toBe(false);
+  });
+
+  it("BulkSeating: a must-apart rule inside the group → blocked reason", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          rules: [
+            {
+              id: "r1",
+              kind: "must_apart",
+              guestAId: "g1",
+              guestAName: "Aya",
+              guestBId: "g2",
+              guestBName: "Omar",
+            },
+          ],
+        }),
+      })),
+    );
+    const c = await mountF3(
+      React.createElement(BulkSeating, {
+        guests: [f3Guest("g1", "Aya", "Family"), f3Guest("g2", "Omar", "Family")],
+        tables: [f3Table("t2", "Big", 2, 0)],
+        suggestions: [] as Suggestion[],
+        onRefreshSuggestions: () => {},
+        onApplySuggestion: () => {},
+        onAssign: async () => true,
+        theme: F3_THEME,
+        eventId: "evt-1",
+      }),
+    );
+    // Let the rules prefetch land before picking.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const selects = [...c.querySelectorAll("select")];
+    const seatButton = [...c.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Seat this group"),
+    )!;
+    await act(async () => {
+      setSelectValue(selects[0], "Family");
+    });
+    await act(async () => {
+      setSelectValue(selects[1], "Big");
+    });
+    expect(seatButton.disabled).toBe(true);
+    expect(c.textContent).toContain("Blocked — must-apart");
   });
 });

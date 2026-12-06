@@ -18,7 +18,7 @@ import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { csrfHeaders } from "@/lib/host-client";
 import { DRAW_FAILED_NOTICE_EN, translateKnownMessage } from "@/lib/i18n-client";
 import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/parse-venue";
-import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, OFFERED_HALL_TYPES, type HallType } from "@/lib/custom-venue";
+import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, OFFERED_HALL_TYPES, type GeneratedLayout, type HallType } from "@/lib/custom-venue";
 import { toDarkTheme, type Venue, type VenueTheme } from "@/lib/types";
 import type { TableSpec } from "@/lib/layout";
 import type { TemplateSnapshot } from "@/lib/templates";
@@ -335,6 +335,9 @@ export function useNewEventForm(venues: Venue[]) {
       // vision panel below carries the per-table sources instead).
       setParsed((prev) => (prev ? { ...prev, spec: suggestion.spec } : prev));
       setCustomLayout(suggestion.tables);
+      // NIT-3: a vision layout is not spec-generated — the previous
+      // draw's fix offer no longer describes the map on screen.
+      setDanceFloorFix(null);
       setSpecError(false);
       setStep("review");
     } catch {
@@ -382,6 +385,11 @@ export function useNewEventForm(venues: Venue[]) {
   const [spec, setSpec] = useState<HallSpec>(DEFAULT_HALL_SPEC);
   const [customLayout, setCustomLayout] = useState<TableSpec[] | null>(null);
   const [customNotes, setCustomNotes] = useState<string[]>([]);
+  // NIT-3 (§2c): the generator's one-tap dance-floor remedy (null
+  // when the floor fits or was never asked for). Set ONLY by
+  // drawHall, from the layout on screen — a vision layout or a
+  // hand-edited map is not spec-generated, so those paths clear it.
+  const [danceFloorFix, setDanceFloorFix] = useState<GeneratedLayout["danceFloorFix"]>(null);
   const [specError, setSpecError] = useState(false);
   const [editingMap, setEditingMap] = useState(false);
   const [customTheme, setCustomTheme] = useState<VenueTheme>(
@@ -399,6 +407,7 @@ export function useNewEventForm(venues: Venue[]) {
       const made = generateLayout(fromSpec);
       setCustomLayout(made.tables);
       setCustomNotes(made.notes);
+      setDanceFloorFix(made.danceFloorFix ?? null);
       setSpecError(false);
       return true;
     } catch (err) {
@@ -462,6 +471,37 @@ export function useNewEventForm(venues: Venue[]) {
     drawHall(next);
   }
 
+  // NIT-3 (§2c): apply the generator's dance-floor fix as one tap,
+  // through the same gate every spec change uses (changeSpec →
+  // drawHall → validateCustomLayout), so the re-laid hall is always
+  // a hall the gate accepts. The fix's roundTables is the RESULTING
+  // grid count:
+  //   - reserve-centre-clearing: keep the described count and let
+  //     the generator clear the middle column itself — setting the
+  //     reduced count AND the clearing would clear twice.
+  //   - reduce-round-to-8: the spec field IS roundTables, so the fix
+  //     applies verbatim; a mixed hall (squares/ovals on top)
+  //     re-lays and the suggestion recomputes from the new layout
+  //     instead of promising a floor it cannot deliver.
+  // After applying, drawHall recomputes the fix from the new layout:
+  // it is null when the floor fits, so the suggestion disappears.
+  function applyDanceFloorFix() {
+    if (!danceFloorFix) return;
+    if (danceFloorFix.action === "reserve-centre-clearing") {
+      changeSpec({ danceFloorClearing: true });
+    } else {
+      changeSpec({ roundTables: danceFloorFix.roundTables });
+    }
+  }
+
+  // A hand-edited map (CustomVenueEditor → onDone) is no longer the
+  // generated one — the spec-level fix offer no longer describes it.
+  function finishMapEdit(tables: TableSpec[]) {
+    setCustomLayout(tables);
+    setDanceFloorFix(null);
+    setEditingMap(false);
+  }
+
   async function onCustomPhoto(file: File | undefined) {
     if (!file) return;
     const problem = validatePhotoFile(file);
@@ -497,6 +537,7 @@ export function useNewEventForm(venues: Venue[]) {
   function discardCustom() {
     setCustomActive(false);
     setCustomLayout(null);
+    setDanceFloorFix(null);
     setParsed(null);
     setSpec(DEFAULT_HALL_SPEC);
     setStep(1);
@@ -796,6 +837,9 @@ export function useNewEventForm(venues: Venue[]) {
     customLayout,
     setCustomLayout,
     customNotes,
+    danceFloorFix,
+    applyDanceFloorFix,
+    finishMapEdit,
     specError,
     editingMap,
     setEditingMap,
