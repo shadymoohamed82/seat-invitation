@@ -83,6 +83,19 @@ export interface SeatMapProps {
   selectedSeatIds?: Set<string>;
   /** Called when an available seat is tapped (guest/host flows). */
   onSeatClick?: (seat: SeatView) => void;
+  /**
+   * L-05 (full-team round, Phase 2): the seat whose hold request is
+   * in flight right now — it glows gold immediately (optimistic,
+   * local only; the confirm bar stays pending until the server
+   * answers). Null = no hold in flight.
+   */
+  pendingSeatId?: string | null;
+  /**
+   * L-05: the seat whose hold just lost the race (another guest
+   * took it) — it shakes once and the notice names the next step.
+   * The parent clears it after the shake plays.
+   */
+  shakenSeatId?: string | null;
   /** Called when a TABLE is tapped (custom-venue editor). When set,
    * seat taps still work but do not select the table. */
   onTableClick?: (table: TableWithSeats) => void;
@@ -337,6 +350,8 @@ const SeatDot = memo(function SeatDot({
   seat,
   mine,
   selected,
+  pending,
+  shake,
   theme,
   size,
   tableLabel,
@@ -347,6 +362,10 @@ const SeatDot = memo(function SeatDot({
   /** Host-selected (VIP assign, swap) — the same gold ring as "mine",
    * so "selected" always means the same thing (v1.3). */
   selected: boolean;
+  /** L-05: the hold for this seat is in flight — optimistic gold glow. */
+  pending?: boolean;
+  /** L-05: this seat just lost the hold race — shake once. */
+  shake?: boolean;
   theme: VenueTheme;
   size: number;
   tableLabel: string;
@@ -365,6 +384,8 @@ const SeatDot = memo(function SeatDot({
         selected && !mine ? "seat-dot-selected" : "",
         seat.status === "HELD" && !mine ? "seat-dot-held" : "",
         destPulse ? "night-dest-pulse" : "",
+        pending ? "seat-dot-pending" : "",
+        shake ? "seat-dot-shake" : "",
       ].join(" ")}
       style={{
         width: size,
@@ -388,6 +409,8 @@ export const SeatMap = memo(function SeatMap({
   mySeatIds,
   selectedSeatIds = new Set(),
   onSeatClick,
+  pendingSeatId = null,
+  shakenSeatId = null,
   onTableClick,
   selectedTableLabel = null,
   allow3D,
@@ -1249,6 +1272,8 @@ export const SeatMap = memo(function SeatMap({
                     seat={seat}
                     mine={mine}
                     selected={selected}
+                    pending={pendingSeatId === seat.id}
+                    shake={shakenSeatId === seat.id}
                     theme={theme}
                     size={size}
                     tableLabel={table.label}

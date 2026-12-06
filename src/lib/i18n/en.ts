@@ -267,7 +267,7 @@ export const en = {
   doorUnknownCodeNext: "Check the code and try again, or search the name below.",
   doorSearchLabel: "Search by name or entry code",
   doorSearchPlaceholder: "Name or entry code",
-  doorSearchNoResults: "No guest matches that name or code on this event.",
+  doorSearchNoResults: "No matches — try the first three letters.",
   doorNotComing: "Not coming — do not admit on this code",
   doorStillOutsideHeader: "Still outside — {count}",
   doorOfflineWaiting: "Offline — {n} scans waiting to sync",
@@ -1307,4 +1307,30 @@ export const en = {
   // F-2 (§2c): the stat cards count PEOPLE — the unit under each
   // card's label, so "4 invited" is never read as 4 rows.
   statUnitPeople: "People",
+  // Creative loading (full-team round, Phase 2, L-01/L-03/L-05/
+  // L-06/L-07/L-08/L-09): pending-button verbs — the specific verb,
+  // never bare "Loading"; the vision phases; the dashboard stale
+  // line; the camera opening state.
+  pendingSavingSettings: "Saving settings…",
+  pendingChangingVenue: "Changing venue…",
+  pendingUploadingPhoto: "Uploading photo…",
+  pendingSavingMap: "Saving map…",
+  pendingDeletingEvent: "Deleting event…",
+  pendingSigningIn: "Signing in…",
+  pendingRecoveringLink: "Recovering your link…",
+  pendingCreatingLink: "Creating your link…",
+  pendingDuplicating: "Duplicating…",
+  pendingSavingGuests: "Saving guests…",
+  pendingConfirmingSeat: "Confirming your seat…",
+  pendingCheckingIn: "Checking in…",
+  pendingSearchingGuests: "Searching…",
+  pendingHoldingSeat: "Holding your seat…",
+  createEventSaving: "Creating your event…",
+  visionPhotoReceived: "Photo received ✓",
+  visionReadingTables: "Reading the tables…",
+  visionResultLong: "{longTables} long tables · {seats} seats — review below",
+  visionResultTables: "{tables} tables · {seats} seats — review below",
+  dashboardUpdatedJustNow: "Updated just now",
+  dashboardStale: "Showing data from {time}",
+  cameraOpening: "Opening camera…",
 } as const;

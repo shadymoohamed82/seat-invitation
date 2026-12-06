@@ -30,6 +30,7 @@
  * .entry-ticket rule) — on a dark theme the event ink is light cream,
  * which would be unreadable on white (v1.2).
  */
+import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
 import { googleCalendarUrl } from "@/lib/calendar";
@@ -58,6 +59,54 @@ function PlateIcon({ className }: { className?: string }) {
       <circle cx="12" cy="12" r="4.5" strokeWidth="1.8" />
     </svg>
   );
+}
+
+/**
+ * L-06 (full-team round, Phase 2): the hero table/seat numbers count
+ * up to their confirmed value over 600 ms when the entry card
+ * arrives — a settle, not a fabrication: the numbers are the
+ * confirmed seat's numbers from the first paint (the static render
+ * shows the final value), and the count runs only on mount, from 0
+ * to the number inside the label ("T-06" counts 00→06, "Seat 3"
+ * counts 0→3). A label with no digits, and reduced-motion, render
+ * statically — the count is a feeling, never the truth.
+ */
+export function CountUp({ text }: { text: string }) {
+  const match = text.match(/^(.*?)(\d+)(.*)$/);
+  const target = match ? Number(match[2]) : null;
+  const [shown, setShown] = useState<number | null>(target);
+  useEffect(() => {
+    if (target === null || target <= 0) return;
+    if (
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+    // 12 steps × 50 ms = 600 ms, the L-06 arrival.
+    const steps = 12;
+    let step = 0;
+    setShown(0);
+    const id = window.setInterval(() => {
+      step += 1;
+      if (step >= steps) {
+        window.clearInterval(id);
+        setShown(target);
+        return;
+      }
+      setShown(Math.round((target * step) / steps));
+    }, 50);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!match || target === null || shown === null) return <>{text}</>;
+  const digits = String(shown).padStart(match[2].length, "0");
+  // One string child, never three — adjacent fragment children make
+  // renderToString emit <!-- --> separators ("T-<!-- -->01"), which
+  // breaks indexOf checks on the card HTML and reads oddly in
+  // copied text. A single string renders as one text node.
+  return <>{`${match[1]}${digits}${match[3]}`}</>;
 }
 
 export default function EntryCard({
@@ -197,7 +246,7 @@ export default function EntryCard({
                     }`}
                     dir="ltr"
                   >
-                    {heroTable}
+                    <CountUp text={heroTable} />
                   </span>
                 </span>
               )}
@@ -207,7 +256,7 @@ export default function EntryCard({
                     {dict.seat}
                   </span>
                   <span className="block text-2xl font-bold leading-tight tabular-nums" dir="ltr">
-                    {heroSeat}
+                    <CountUp text={heroSeat} />
                   </span>
                 </span>
               )}

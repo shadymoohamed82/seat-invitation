@@ -339,7 +339,11 @@ export function useNewEventForm(venues: Venue[]) {
       // draw's fix offer no longer describes the map on screen.
       setDanceFloorFix(null);
       setSpecError(false);
-      setStep("review");
+      // L-07: NO auto-advance to review. The describe step now shows
+      // the result phase ("8 long tables · 64 seats — review below")
+      // and the host taps "Check the map" when ready — the panel
+      // never advances a phase the server has not confirmed, and the
+      // host is never yanked away from the description mid-edit.
     } catch {
       setVisionError(dict.visionUnavailable);
     } finally {

@@ -14,7 +14,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
-import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
+import { ThemeToggle, ErrorNotice, PendingSpinner, Skeleton } from "@/components/ui";
 import CustomVenueEditor from "@/components/CustomVenueEditor";
 import HostGate from "@/components/dashboard/HostGate";
 import DoorModeSection from "@/components/settings/DoorModeSection";
@@ -1105,13 +1105,24 @@ export default function SettingsForm({
             onChange={setDoorMode}
           />
 
+          {/* L-01: while saving the button keeps its colour, gains
+              the sweep + spinner and names the verb; it is dimmed
+              only when disabled for missing input, never while busy. */}
           <button
             type="button"
             onClick={save}
             disabled={saving || !name.trim() || !date}
-            className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+            aria-busy={saving}
+            className={`btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide ${saving ? "btn-shimmer" : "disabled:opacity-50"}`}
           >
-            {saving ? dict.loading : dict.saveSettings}
+            {saving ? (
+              <span className="inline-flex items-center justify-center gap-2">
+                <PendingSpinner />
+                {dict.pendingSavingSettings}
+              </span>
+            ) : (
+              dict.saveSettings
+            )}
           </button>
           {!saving && (!name.trim() || !date) && (
             <p className="mt-2 text-center text-xs opacity-60">
@@ -1160,17 +1171,23 @@ export default function SettingsForm({
               type="button"
               onClick={changeVenue}
               disabled={venueChanging || !newVenueId || newVenueId === event.venueId}
-              className="rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-40"
+              aria-busy={venueChanging}
+              className={`rounded-full border px-4 py-2.5 text-sm font-semibold ${venueChanging ? "btn-shimmer" : "disabled:opacity-40"}`}
               style={{
                 borderColor: venueChangeArmed ? "#B3261E88" : `${theme.gold}88`,
                 color: venueChangeArmed ? "#B3261E" : undefined,
               }}
             >
-              {venueChanging
-                ? dict.loading
-                : venueChangeArmed
-                  ? dict.venueChangeConfirm
-                  : dict.venueChangeTitle}
+              {venueChanging ? (
+                <span className="inline-flex items-center gap-2">
+                  <PendingSpinner />
+                  {dict.pendingChangingVenue}
+                </span>
+              ) : venueChangeArmed ? (
+                dict.venueChangeConfirm
+              ) : (
+                dict.venueChangeTitle
+              )}
             </button>
           </div>
           {/* v2.23 (F7): a disabled button must say why — while the
@@ -1213,10 +1230,18 @@ export default function SettingsForm({
               type="button"
               onClick={() => photoFileRef.current?.click()}
               disabled={uploadingPhoto}
-              className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+              aria-busy={uploadingPhoto}
+              className={`mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold ${uploadingPhoto ? "btn-shimmer" : "disabled:opacity-50"}`}
               style={{ borderColor: `${theme.gold}88` }}
             >
-              {uploadingPhoto ? dict.loading : dict.addVenuePhoto}
+              {uploadingPhoto ? (
+                <span className="inline-flex items-center gap-2">
+                  <PendingSpinner />
+                  {dict.pendingUploadingPhoto}
+                </span>
+              ) : (
+                dict.addVenuePhoto
+              )}
             </button>
           )}
           <input
@@ -1280,18 +1305,24 @@ export default function SettingsForm({
                   setEditingMap(true);
                 }}
                 disabled={mapSaving}
-                className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+                aria-busy={mapSaving}
+                className={`mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold ${mapSaving ? "btn-shimmer" : "disabled:opacity-50"}`}
                 style={{
                   borderColor:
                     layoutLocked && mapEditArmed ? "#B3261E88" : `${theme.gold}88`,
                   color: layoutLocked && mapEditArmed ? "#B3261E" : undefined,
                 }}
               >
-                {mapSaving
-                  ? dict.loading
-                  : layoutLocked && !mapEditArmed
-                    ? dict.editMap
-                    : dict.adjustMap}
+                {mapSaving ? (
+                  <span className="inline-flex items-center gap-2">
+                    <PendingSpinner />
+                    {dict.pendingSavingMap}
+                  </span>
+                ) : layoutLocked && !mapEditArmed ? (
+                  dict.editMap
+                ) : (
+                  dict.adjustMap
+                )}
               </button>
             )}
           </section>
@@ -1309,14 +1340,20 @@ export default function SettingsForm({
             type="button"
             onClick={deleteThisEvent}
             disabled={deleting}
-            className={`mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50 ${deleteArming ? "btn-danger-armed" : ""}`}
+            aria-busy={deleting}
+            className={`mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold ${deleting ? "btn-shimmer" : "disabled:opacity-50"} ${deleteArming ? "btn-danger-armed" : ""}`}
             style={deleteArming ? undefined : { borderColor: "#B3261E88", color: "#B3261E" }}
           >
-            {deleting
-              ? dict.loading
-              : deleteArming
-                ? dict.deleteEventConfirm
-                : dict.deleteEvent}
+            {deleting ? (
+              <span className="inline-flex items-center gap-2">
+                <PendingSpinner />
+                {dict.pendingDeletingEvent}
+              </span>
+            ) : deleteArming ? (
+              dict.deleteEventConfirm
+            ) : (
+              dict.deleteEvent
+            )}
           </button>
         </section>
       </div>

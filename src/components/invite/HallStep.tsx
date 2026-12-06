@@ -13,7 +13,7 @@ import { useCallback, useState } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
-import { ErrorNotice, HoldTimer } from "@/components/ui";
+import { ErrorNotice, HoldTimer, PendingSpinner } from "@/components/ui";
 import { venueName } from "@/lib/i18n-client";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 
@@ -60,6 +60,8 @@ export default function HallStep({
   approvalMode,
   initialZoomTableLabel,
   pathSeatId,
+  pendingSeatId = null,
+  shakenSeatId = null,
 }: {
   tables: TableWithSeats[];
   venue: Venue;
@@ -88,6 +90,11 @@ export default function HallStep({
   /** B-PATH: the booked seat "Find my table" walks the path to.
    * When absent the path follows the latest held seat instead. */
   pathSeatId?: string | null;
+  /** L-05: the seat whose hold is in flight (optimistic glow) and
+   * the seat that just lost the race (shake once) — passed through
+   * to SeatMap, which owns the dot classes. */
+  pendingSeatId?: string | null;
+  shakenSeatId?: string | null;
 }) {
   const { dict, lang } = useLang();
   const [showPhoto, setShowPhoto] = useState(false);
@@ -281,6 +288,8 @@ export default function HallStep({
           features={venue.features}
           mySeatIds={myHeldIds}
           onSeatClick={onSeatClick}
+          pendingSeatId={pendingSeatId}
+          shakenSeatId={shakenSeatId}
           initialZoomTableLabel={initialZoomTableLabel ?? null}
           open3DSignal={threeDRequest.n}
           open3DFocusLabel={threeDRequest.focus}
@@ -288,6 +297,24 @@ export default function HallStep({
           pathSeatId={pathTargetId}
         />
       </div>
+      {/* L-05: while a hold is in flight and no seat is held yet,
+          the confirm bar slides up with a PENDING state — the gold
+          sweep + spinner + the specific verb — instead of silence.
+          The bar never claims the seat: it says "Holding…", and the
+          real confirm button only appears once the server has held
+          a seat (myHeld above). */}
+      {pendingSeatId && myHeld.length === 0 && (
+        <div
+          className="btn-shimmer mt-4 rounded-2xl border p-4 text-center shadow-sm"
+          style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+          aria-busy="true"
+        >
+          <p className="inline-flex items-center justify-center gap-2 text-sm font-semibold">
+            <PendingSpinner />
+            {dict.pendingHoldingSeat}
+          </p>
+        </div>
+      )}
       {myHeld.length > 0 && (
         <div
           className="night-bar-rise mt-4 rounded-2xl border p-4 text-center shadow-sm"

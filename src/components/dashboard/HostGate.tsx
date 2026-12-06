@@ -18,7 +18,7 @@
  */
 import { useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, CopyButton, ErrorNotice } from "@/components/ui";
+import { ThemeToggle, CopyButton, ErrorNotice, PendingSpinner } from "@/components/ui";
 import { extractHostSecret } from "@/lib/sanitize";
 import { saveHostSecret } from "@/lib/host-client";
 
@@ -46,6 +46,11 @@ export default function HostGate({
   const { dict } = useLang();
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  // L-01: which action is busy — the three buttons share one `busy`
+  // flag, but each names its own verb while it runs (signing in /
+  // recovering / creating), so the pending label is specific, never
+  // bare "Loading". Cleared in every finally below.
+  const [busyAction, setBusyAction] = useState<"open" | "recover" | "create" | null>(null);
   // v2.5 (B): a wrong host link says so PLAINLY — the error's title
   // is "This host link doesn't work", not "Something went wrong".
   const [error, setError] = useState<{ title: string; reason: string; action?: string } | null>(
@@ -69,6 +74,7 @@ export default function HostGate({
   async function recover() {
     if (!recoveryCode.trim() || busy) return;
     setBusy(true);
+    setBusyAction("recover");
     setError(null);
     try {
       const res = await fetch(`/api/events/${eventId}/recover`, {
@@ -90,6 +96,7 @@ export default function HostGate({
       setError({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -100,6 +107,7 @@ export default function HostGate({
       return;
     }
     setBusy(true);
+    setBusyAction("open");
     setError(null);
     try {
       const res = await fetch(
@@ -118,11 +126,13 @@ export default function HostGate({
       setError({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   }
 
   async function createLink() {
     setBusy(true);
+    setBusyAction("create");
     setError(null);
     try {
       const res = await fetch(`/api/events/${eventId}/host-secret`, {
@@ -139,6 +149,7 @@ export default function HostGate({
       setError({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
     } finally {
       setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -215,9 +226,17 @@ export default function HostGate({
             type="button"
             onClick={openDashboard}
             disabled={busy || !input.trim()}
-            className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+            aria-busy={busyAction === "open"}
+            className={`btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide ${busyAction === "open" ? "btn-shimmer" : "disabled:opacity-50"}`}
           >
-            {busy ? dict.loading : dict.hostGateButton}
+            {busyAction === "open" ? (
+              <span className="inline-flex items-center justify-center gap-2">
+                <PendingSpinner />
+                {dict.pendingSigningIn}
+              </span>
+            ) : (
+              dict.hostGateButton
+            )}
           </button>
           {!busy && !input.trim() && (
             <p className="text-center text-sm opacity-70">{dict.enterHostLinkFirst}</p>
@@ -262,10 +281,18 @@ export default function HostGate({
                   type="button"
                   onClick={recover}
                   disabled={busy || !recoveryCode.trim()}
-                  className="rounded-full border px-4 py-3 text-sm font-semibold disabled:opacity-50"
+                  aria-busy={busyAction === "recover"}
+                  className={`rounded-full border px-4 py-3 text-sm font-semibold ${busyAction === "recover" ? "btn-shimmer" : "disabled:opacity-50"}`}
                   style={{ borderColor: "#C9A22788" }}
                 >
-                  {busy ? dict.loading : dict.recoveryUse}
+                  {busyAction === "recover" ? (
+                    <span className="inline-flex items-center gap-2">
+                      <PendingSpinner />
+                      {dict.pendingRecoveringLink}
+                    </span>
+                  ) : (
+                    dict.recoveryUse
+                  )}
                 </button>
               </div>
             )}
@@ -277,10 +304,18 @@ export default function HostGate({
                 type="button"
                 onClick={createLink}
                 disabled={busy}
-                className="mt-2 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
+                aria-busy={busyAction === "create"}
+                className={`mt-2 rounded-full border px-5 py-2.5 text-sm font-semibold ${busyAction === "create" ? "btn-shimmer" : "disabled:opacity-50"}`}
                 style={{ borderColor: "#C9A22788" }}
               >
-                {dict.hostGateCreate}
+                {busyAction === "create" ? (
+                  <span className="inline-flex items-center gap-2">
+                    <PendingSpinner />
+                    {dict.pendingCreatingLink}
+                  </span>
+                ) : (
+                  dict.hostGateCreate
+                )}
               </button>
             </div>
           )}

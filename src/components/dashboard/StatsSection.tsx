@@ -1,6 +1,7 @@
 "use client";
 
 /** Stat cards + the "hall is filling up" attendance bar (dashboard). */
+import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { countCheckins } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
@@ -25,18 +26,35 @@ export interface DashboardStats {
   }[];
 }
 
+/**
+ * L-03, pure so the test can prove it without a DOM: which of the
+ * four headline counts moved between two polls. Only a changed
+ * numeral flashes — an unchanged count never does.
+ */
+export function changedStatKeys(
+  prev: Pick<DashboardStats, "invited" | "confirmed" | "declined" | "pending"> | null,
+  next: Pick<DashboardStats, "invited" | "confirmed" | "declined" | "pending">,
+): ("invited" | "confirmed" | "declined" | "pending")[] {
+  if (!prev) return [];
+  const keys = ["invited", "confirmed", "declined", "pending"] as const;
+  return keys.filter((k) => prev[k] !== next[k]);
+}
+
 function StatCard({
   label,
   value,
   accent,
   theme,
   unit,
+  flash,
 }: {
   label: string;
   value: number | string;
   accent?: boolean;
   theme: VenueTheme;
   unit: string;
+  /** L-03: this numeral changed on the last poll — flash gold once. */
+  flash?: boolean;
 }) {
   return (
     <div
@@ -46,7 +64,15 @@ function StatCard({
       {/* Numbers are sans, never serif: Cormorant Garamond's 1 and 0
           read as I and O at a glance, and these four numbers are the
           first thing a host reads. Tabular figures keep them aligned. */}
-      <p className="font-sans text-4xl font-bold leading-none tabular-nums">{value}</p>
+      {/* L-03: key={value} restarts the 200 ms gold flash whenever
+          the value itself changes — the flash is the poll diff made
+          visible, never a timer. */}
+      <p
+        key={String(value)}
+        className={`font-sans text-4xl font-bold leading-none tabular-nums ${flash ? "stat-flash" : ""}`}
+      >
+        {value}
+      </p>
       <p className="eyebrow mt-2 opacity-70">{label}</p>
       {/* F-2 (§2c): the stat cards count PEOPLE, not guest rows —
           the unit sits under the label, so "4 invited" next to
@@ -60,24 +86,65 @@ function StatCard({
 export default function StatsSection({
   stats,
   theme,
+  lastUpdatedAt = null,
+  pollStale = false,
 }: {
   stats: DashboardStats;
   theme: VenueTheme;
+  /** L-03: when the last successful load landed (null = unknown). */
+  lastUpdatedAt?: number | null;
+  /** L-03: the 3 s poll has failed since the last good load. */
+  pollStale?: boolean;
 }) {
   const { dict, lang } = useLang();
+  // L-03: the flash set is the diff between the previous poll's
+  // counts and this render's — computed in an effect so the render
+  // itself stays pure, and cleared on the next poll with no change.
+  const prevStatsRef = useRef<Pick<
+    DashboardStats,
+    "invited" | "confirmed" | "declined" | "pending"
+  > | null>(null);
+  const [flashKeys, setFlashKeys] = useState<
+    ("invited" | "confirmed" | "declined" | "pending")[]
+  >([]);
+  useEffect(() => {
+    setFlashKeys(changedStatKeys(prevStatsRef.current, stats));
+    prevStatsRef.current = stats;
+  }, [stats]);
   // v2.5 (B): "The hall is filling up" at 2 check-ins was a lie — it
   // now needs a quarter of the hall through the door. Below that the
   // dashboard says check-ins have started, honestly.
   const filling =
     stats.invited > 0 && stats.arrived / stats.invited >= 0.25;
+  // L-03: the stale line names the last good data's time, in the
+  // host's language (Arabic-Indic digits under ar-EG, like every
+  // other time on the page). "Updated just now" is the fresh state.
+  const staleTime =
+    lastUpdatedAt === null
+      ? null
+      : new Date(lastUpdatedAt).toLocaleTimeString(
+          lang === "ar" ? "ar-EG" : "en-GB",
+          { hour: "2-digit", minute: "2-digit" },
+        );
   return (
     <>
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label={dict.invited} value={stats.invited} theme={theme} unit={dict.statUnitPeople} />
-        <StatCard label={dict.confirmed} value={stats.confirmed} accent theme={theme} unit={dict.statUnitPeople} />
-        <StatCard label={dict.declined} value={stats.declined} theme={theme} unit={dict.statUnitPeople} />
-        <StatCard label={dict.pending} value={stats.pending} theme={theme} unit={dict.statUnitPeople} />
+        <StatCard label={dict.invited} value={stats.invited} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("invited")} />
+        <StatCard label={dict.confirmed} value={stats.confirmed} accent theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("confirmed")} />
+        <StatCard label={dict.declined} value={stats.declined} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("declined")} />
+        <StatCard label={dict.pending} value={stats.pending} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("pending")} />
       </div>
+      {/* L-03: the quiet live line under the counts — "Updated just
+          now" after a good poll, "Showing data from …" when the poll
+          has failed since. role="status" so a screen reader hears
+          the change; never a spinner, never a banner. */}
+      {(staleTime !== null || pollStale) && (
+        <p className="mt-2 text-center text-xs opacity-60" role="status">
+          {pollStale && staleTime !== null
+            ? dict.dashboardStale.replace("{time}", staleTime)
+            : dict.dashboardUpdatedJustNow}
+        </p>
+      )}
       {/* v2.28: the pending-approval count is NOT repeated here as a
           bare line — the "Needs you" strip above already shows the
           same number as a link to the queue ("{count} waiting for

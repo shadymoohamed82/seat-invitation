@@ -20,7 +20,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, CopyButton, ErrorNotice, SansDigits, startWaitTimeout, SAVE_TIMEOUT_MS } from "@/components/ui";
+import { ThemeToggle, CopyButton, ErrorNotice, PendingSpinner, SansDigits, startWaitTimeout, SAVE_TIMEOUT_MS } from "@/components/ui";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { formatEventDateTime, mealOptionsLine, venueLine } from "@/lib/i18n-client";
 import type { Venue } from "@/lib/types";
@@ -302,9 +302,17 @@ export default function DuplicateForm({
               type="button"
               onClick={duplicate}
               disabled={saving || !name.trim() || !date}
-              className="btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+              aria-busy={saving}
+              className={`btn-gold w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide ${saving ? "btn-shimmer" : "disabled:opacity-50"}`}
             >
-              {saving ? dict.loading : dict.duplicateEvent}
+              {saving ? (
+                <span className="inline-flex items-center justify-center gap-2">
+                  <PendingSpinner />
+                  {dict.pendingDuplicating}
+                </span>
+              ) : (
+                dict.duplicateEvent
+              )}
             </button>
             {(!name.trim() || !date) && (
               <p className="mt-2 text-center text-xs opacity-60">

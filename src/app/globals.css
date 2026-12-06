@@ -307,6 +307,15 @@ html[dir="rtl"] .tracking-\[0\.25em\]:not([dir="ltr"]) {
     transform: translateX(100%);
   }
 }
+/* L-12: the single easing curve for all NEW transitions (the
+ * CreatedPanel host-link flash, the vision photo dim). Existing
+ * transitions keep their 0.2 s ease — this class is only added
+ * where a new transition is introduced, so the product still feels
+ * made by one hand without re-timing anything that already ships. */
+.ease-product {
+  transition-timing-function: cubic-bezier(0.17, 0.55, 0.55, 1);
+}
+
 html.dark .btn-gold {
   background: #3d2c1c;
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
@@ -482,6 +491,54 @@ html.dark .skeleton {
   transform: scale(1.25);
   box-shadow: 0 0 10px 1px rgba(201, 162, 39, 0.7);
 }
+/* L-05: a tap answers back in 150 ms — the :active treatment is the
+ * hover treatment, applied while the finger is down (the dot is a
+ * span inside the tap-target button, so the selector rides on the
+ * button's :active). Transform/opacity only, same 0.15 s transition
+ * as .seat-dot. */
+button:active .seat-dot-available {
+  transform: scale(1.25);
+  box-shadow: 0 0 10px 1px rgba(201, 162, 39, 0.7);
+}
+/* L-05: the optimistic pending seat — the tapped seat glows gold
+ * immediately, while the hold request is still in flight. It is
+ * never presented as a booking: the confirm bar stays pending until
+ * the server answers. */
+.seat-dot-pending {
+  transform: scale(1.25);
+  box-shadow: 0 0 10px 1px rgba(201, 162, 39, 0.7);
+}
+/* L-05: the lost race — the seat shakes once (4 px, 200 ms,
+ * transform-only) when the hold fails because another guest took
+ * it, and the notice names the next step. */
+.seat-dot-shake {
+  animation: seat-shake 200ms ease-in-out;
+}
+@keyframes seat-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+/* L-03: a poll-changed numeral flashes gold once (200 ms, colour
+ * only) so the host sees the hall filling without any spinner. */
+.stat-flash {
+  animation: stat-flash 200ms ease-in-out;
+}
+@keyframes stat-flash {
+  0% {
+    color: #c9a227;
+  }
+  100% {
+    color: inherit;
+  }
+}
 .seat-dot:focus-visible {
   outline: 2px solid var(--brand-gold);
   outline-offset: 2px;
@@ -549,6 +606,22 @@ html.dark .skeleton {
    * reduced motion — the countdown text itself never stops. */
   .hold-underline {
     transition: none;
+  }
+  /* L-05/L-03/L-07: the shake, the pending glow, the stat flash and
+   * the vision ring are static under reduced motion — the text
+   * (the notice, the counts, the phase line) still says what
+   * happened, the motion just does not play. */
+  .seat-dot-shake,
+  .stat-flash {
+    animation: none;
+  }
+  .seat-dot-pending,
+  button:active .seat-dot-available {
+    transform: none;
+    box-shadow: none;
+  }
+  .animate-spin {
+    animation: none;
   }
   .seat-dot {
     transition: none;

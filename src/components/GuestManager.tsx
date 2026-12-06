@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, CopyButton, ErrorNotice, SansDigits } from "@/components/ui";
+import { ThemeToggle, CopyButton, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
 import HostGate from "@/components/dashboard/HostGate";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { countSeats, guestStatusLabel, seatDisplayLabel, translateKnownMessage } from "@/lib/i18n-client";
@@ -425,9 +425,17 @@ export default function GuestManager({ eventId }: { eventId: string }) {
             type="button"
             onClick={save}
             disabled={saving || validCount === 0}
-            className="btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50"
+            aria-busy={saving}
+            className={`btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold ${saving ? "btn-shimmer" : "disabled:opacity-50"}`}
           >
-            {saving ? dict.loading : `${dict.saveGuests} (${validCount})`}
+            {saving ? (
+              <span className="inline-flex items-center justify-center gap-2">
+                <PendingSpinner />
+                {dict.pendingSavingGuests} ({validCount})
+              </span>
+            ) : (
+              `${dict.saveGuests} (${validCount})`
+            )}
           </button>
           {skippedCount > 0 && (
             <p className="mt-2 text-center text-xs text-amber-800">

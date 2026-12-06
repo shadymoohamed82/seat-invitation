@@ -323,12 +323,26 @@ export function useInviteFlow({ token }: { token: string }) {
   // refused by the server notice), one at a time, in tap order.
   const holdQueueRef = useRef<SeatView[]>([]);
   const holdRunningRef = useRef(false);
+  // L-05 (full-team round, Phase 2): the seat whose hold is in
+  // flight (optimistic gold glow on the map, pending bar until the
+  // server answers) and the seat that just lost the race (shake
+  // once). The glow is never a booking — myHeld only moves when
+  // the server's fresh payload says so.
+  const [pendingSeatId, setPendingSeatId] = useState<string | null>(null);
+  const [shakenSeatId, setShakenSeatId] = useState<string | null>(null);
+  const shakeTimerRef = useRef<number | null>(null);
+  useEffect(() => {
+    return () => {
+      if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+    };
+  }, []);
 
   async function pumpHold() {
     if (holdRunningRef.current) return;
     const seat = holdQueueRef.current.shift();
     if (!seat) return;
     holdRunningRef.current = true;
+    setPendingSeatId(seat.id);
     setNotice(null);
     try {
       const res = await fetch(`/api/invite/${token}/hold`, {
@@ -338,6 +352,16 @@ export function useInviteFlow({ token }: { token: string }) {
       });
       const d = await res.json();
       if (!res.ok) {
+        // L-05: the lost race — the seat shakes once and the notice
+        // names the next step (noticeForCode already maps
+        // SEAT_UNAVAILABLE to "that seat was just taken"). The
+        // shake clears after the animation so a later tap on the
+        // same seat can shake again.
+        if (d.code === "SEAT_UNAVAILABLE") {
+          setShakenSeatId(seat.id);
+          if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
+          shakeTimerRef.current = window.setTimeout(() => setShakenSeatId(null), 600);
+        }
         setNotice(noticeForCode(dict, d.code, res.status));
         await loadData();
         return;
@@ -375,6 +399,10 @@ export function useInviteFlow({ token }: { token: string }) {
       }
     } finally {
       holdRunningRef.current = false;
+      // L-05: the pending glow ends with this attempt — success or
+      // failure. The next queued tap (if any) sets its own glow when
+      // its pump starts, so the glow never lingers on a stale seat.
+      setPendingSeatId((prev) => (prev === seat.id ? null : prev));
       pumpHold();
     }
   }
@@ -613,6 +641,8 @@ export function useInviteFlow({ token }: { token: string }) {
     myBooked,
     myHeldIds,
     holdExpiresAt,
+    pendingSeatId,
+    shakenSeatId,
     seatLabelOf,
     seatsSummary,
     confirmSeats,

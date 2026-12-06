@@ -255,7 +255,7 @@ export const ar: Dict = {
   doorUnknownCodeNext: "راجع الكود وحاول تاني، أو دوّر بالاسم تحت.",
   doorSearchLabel: "دوّر بالاسم أو كود الدخول",
   doorSearchPlaceholder: "الاسم أو كود الدخول",
-  doorSearchNoResults: "مفيش ضيف بالاسم أو الكود ده في الفعالية دي.",
+  doorSearchNoResults: "مفيش نتائج — جرّب أول تلات حروف.",
   doorNotComing: "مش جاي — متدخلوش بالكود ده",
   doorStillOutsideHeader: "لسه برّه — {count}",
   doorOfflineWaiting: "مش متصل — {n} عمليات تسجيل مستنية المزامنة",
@@ -1230,4 +1230,30 @@ export const ar: Dict = {
   danceFloorFixReduce: "استخدم {count} طاولات مستديرة",
   // F-2 (§2c): بطاقات الإحصائيات بتعد أشخاص.
   statUnitPeople: "أشخاص",
+  // التحميل الإبداعي (الجولة الكاملة، المرحلة 2، L-01/L-03/L-05/
+  // L-06/L-07/L-08/L-09): أفعال الأزرار وهي شغالة — الفعل المحدد،
+  // مش "بيحمّل" بس؛ ومراحل قراءة الصورة؛ وسطر البيانات القديمة في
+  // لوحة التحكم؛ وحالة فتح الكاميرا.
+  pendingSavingSettings: "جارٍ حفظ الإعدادات…",
+  pendingChangingVenue: "جارٍ تغيير المكان…",
+  pendingUploadingPhoto: "جارٍ رفع الصورة…",
+  pendingSavingMap: "جارٍ حفظ الخريطة…",
+  pendingDeletingEvent: "جارٍ حذف الفعالية…",
+  pendingSigningIn: "جارٍ تسجيل الدخول…",
+  pendingRecoveringLink: "جارٍ استرجاع الرابط…",
+  pendingCreatingLink: "جارٍ إنشاء الرابط…",
+  pendingDuplicating: "جارٍ النسخ…",
+  pendingSavingGuests: "جارٍ حفظ الضيوف…",
+  pendingConfirmingSeat: "جارٍ تأكيد مقعدك…",
+  pendingCheckingIn: "جارٍ تسجيل الحضور…",
+  pendingSearchingGuests: "جارٍ البحث…",
+  pendingHoldingSeat: "جارٍ حجز مقعدك…",
+  createEventSaving: "جارٍ إنشاء الفعالية…",
+  visionPhotoReceived: "تم استلام الصورة ✓",
+  visionReadingTables: "بنقرأ الطاولات…",
+  visionResultLong: "{longTables} طاولات طويلة · {seats} مقعد — راجعهم تحت",
+  visionResultTables: "{tables} طاولات · {seats} مقعد — راجعهم تحت",
+  dashboardUpdatedJustNow: "تم التحديث الآن",
+  dashboardStale: "البيانات المعروضة من {time}",
+  cameraOpening: "بنفتح الكاميرا…",
 };

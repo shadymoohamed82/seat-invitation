@@ -124,6 +124,8 @@ export default function InviteFlow({ token }: { token: string }) {
     myBooked,
     myHeldIds,
     holdExpiresAt,
+    pendingSeatId,
+    shakenSeatId,
     seatLabelOf,
     seatsSummary,
     confirmSeats,
@@ -155,13 +157,17 @@ export default function InviteFlow({ token }: { token: string }) {
     );
   }
   if (error && !data) {
-    // B-INVITE add-on: the failed load offers "Try again" (dict.tryAgain),
-    // re-running the invite load in place — no full page reload, no lost
-    // place. The button only renders because onRetry is passed (S-27/L-11).
-    return <InviteErrorScreen error={error} onRetry={load} />;
+    // B-INVITE add-on + L-02 / S-27: the failed load offers "Try again"
+    // (dict.tryAgain), re-running the invite load in place — no full
+    // page reload, no lost place. The button only renders because
+    // onRetry is passed.
+    return <InviteErrorScreen error={error} onRetry={() => void load()} />;
   }
   if (!data || !theme) {
-    return <InviteLoadingSkeleton />;
+    // L-02 / S-27: same wiring for the skeleton's own 10 s timeout
+    // — when the payload has not arrived, the skeleton becomes the
+    // error state with the same working retry.
+    return <InviteLoadingSkeleton onRetry={() => void load()} />;
   }
 
   const { guest, event, venue } = data;
@@ -294,6 +300,8 @@ export default function InviteFlow({ token }: { token: string }) {
                 bookedCount={myBooked.length}
                 seatLabelOf={seatLabelOf}
                 notice={notice}
+                pendingSeatId={pendingSeatId}
+                shakenSeatId={shakenSeatId}
                 onSeatClick={(seat) => {
                   // v2.8 Wave 2 (§e.1): "Find my table" opens the map
                   // to LOOK — a confirmed guest viewing their table

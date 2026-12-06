@@ -10,7 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, ErrorNotice, SansDigits } from "@/components/ui";
+import { ThemeToggle, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
 import { formatEventDate, formatEventTime, formatGuestCount } from "@/lib/i18n-client";
 import { noticeForCode } from "@/lib/error-ui";
 import { isEntryCodeFormat } from "@/lib/entry-code";
@@ -39,6 +39,11 @@ export default function CheckInPage() {
   const [pending, setPending] = useState(0);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  // L-09: the camera is opening — between the tap and the live
+  // viewfinder. The viewfinder skeleton (dark frame + corner marks
+  // + "Opening camera…") shows in that gap, never a blank frame,
+  // and clears the moment the video mounts or the camera fails.
+  const [cameraOpening, setCameraOpening] = useState(false);
   // Event scope (v1.4): the dashboard links here as
   // /checkin?event=<id>, and scans are then scoped to that event.
   // Read from the URL directly (not useSearchParams) so this page
@@ -230,6 +235,7 @@ export default function CheckInPage() {
 
   function stopCamera() {
     scanningRef.current = false;
+    setCameraOpening(false);
     // Wave 6 (camera): cancelling the pending setTimeout is what
     // actually stops the loop — the flag alone only stops the NEXT
     // iteration's body, the already-queued callback still fired.
@@ -253,6 +259,7 @@ export default function CheckInPage() {
       return;
     }
     startingCameraRef.current = true;
+    setCameraOpening(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
@@ -265,7 +272,9 @@ export default function CheckInPage() {
       // and never attached, the video stayed black and scanLoop never
       // saw a frame. The effect below attaches after the video mounts.
       setCameraOn(true);
+      setCameraOpening(false);
     } catch (err) {
+      setCameraOpening(false);
       const name = err instanceof DOMException ? err.name : "";
       if (name === "NotFoundError" || name === "OverconstrainedError") {
         setCameraError(`${dict.noCameraTitle} — ${dict.noCameraWhy}`);
@@ -634,13 +643,34 @@ export default function CheckInPage() {
       {/* Camera */}
       <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }}>
         {!cameraOn ? (
-          <button
-            type="button"
-            onClick={startCamera}
-            className="btn-gold w-full rounded-full px-6 py-3.5 text-sm font-bold"
-          >
-            {dict.scanCamera}
-          </button>
+          cameraOpening ? (
+            // L-09: the viewfinder skeleton — the dark frame the live
+            // video will fill, corner marks + the opening line, so
+            // the door never stares at a blank frame while the camera
+            // starts. It resolves to the live viewfinder or to the
+            // camera error + typed-code fallback, never a blank.
+            <div
+              className="relative aspect-video w-full rounded-xl bg-black"
+              role="status"
+              aria-label={dict.cameraOpening}
+            >
+              <span aria-hidden className="absolute left-3 top-3 h-6 w-6 border-l-2 border-t-2" style={{ borderColor: "#C9A227" }} />
+              <span aria-hidden className="absolute right-3 top-3 h-6 w-6 border-r-2 border-t-2" style={{ borderColor: "#C9A227" }} />
+              <span aria-hidden className="absolute bottom-3 left-3 h-6 w-6 border-b-2 border-l-2" style={{ borderColor: "#C9A227" }} />
+              <span aria-hidden className="absolute bottom-3 right-3 h-6 w-6 border-b-2 border-r-2" style={{ borderColor: "#C9A227" }} />
+              <p className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-white">
+                {dict.cameraOpening}
+              </p>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={startCamera}
+              className="btn-gold w-full rounded-full px-6 py-3.5 text-sm font-bold"
+            >
+              {dict.scanCamera}
+            </button>
+          )
         ) : (
           <>
             <video
@@ -703,9 +733,17 @@ export default function CheckInPage() {
           type="button"
           onClick={() => void submitCode(code)}
           disabled={busy || !code.trim()}
-          className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+          aria-busy={busy}
+          className={`btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold ${busy ? "btn-shimmer" : "disabled:opacity-50"}`}
         >
-          {busy ? dict.loading : dict.checkInButton}
+          {busy ? (
+            <span className="inline-flex items-center justify-center gap-2">
+              <PendingSpinner />
+              {dict.pendingCheckingIn}
+            </span>
+          ) : (
+            dict.checkInButton
+          )}
         </button>
         {!busy && !code.trim() && (
           <p className="mt-2 text-center text-sm opacity-70">{dict.enterCodeFirst}</p>

@@ -32,7 +32,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, ErrorNotice, SansDigits } from "@/components/ui";
+import { ThemeToggle, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
 import {
   formatEventDate,
   formatEventTime,
@@ -1179,9 +1179,17 @@ export default function DoorView({ eventId }: { eventId: string }) {
             type="button"
             onClick={() => void searchGuests()}
             disabled={searching || !query.trim()}
-            className="btn-gold mt-3 w-full rounded-full px-6 py-3 text-sm font-bold disabled:opacity-50"
+            aria-busy={searching}
+            className={`btn-gold mt-3 w-full rounded-full px-6 py-3 text-sm font-bold ${searching ? "btn-shimmer" : "disabled:opacity-50"}`}
           >
-            {searching ? dict.loading : dict.doorSearchLabel}
+            {searching ? (
+              <span className="inline-flex items-center justify-center gap-2">
+                <PendingSpinner />
+                {dict.pendingSearchingGuests}
+              </span>
+            ) : (
+              dict.doorSearchLabel
+            )}
           </button>
           {/* F-3 (§2c): a disabled button says why — the door team
               never has to guess what is missing. Shown only while

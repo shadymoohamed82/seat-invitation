@@ -143,6 +143,7 @@ export default function DeadlineDispositionForm({
         type="button"
         onClick={save}
         disabled={!changed || saving}
+        aria-busy={saving}
         className="mt-4 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
         style={{ background: theme.gold, color: "#2A1D13" }}
       >

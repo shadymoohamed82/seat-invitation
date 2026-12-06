@@ -198,6 +198,23 @@ export function Skeleton({ className = "" }: { className?: string }) {
   );
 }
 
+/**
+ * L-01 (full-team round, Phase 2): the 16 px inline spinner shared
+ * by every pending button in the product — Tailwind animate-spin, no
+ * new CSS. Under prefers-reduced-motion it is a static ring
+ * (motion-reduce:animate-none); the .btn-shimmer sweep is already
+ * disabled there by globals.css. A pending button keeps its colour,
+ * gains this spinner + the sweep, and names the specific verb.
+ */
+export function PendingSpinner() {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
+    />
+  );
+}
+
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const { dict } = useLang();
   const [copied, setCopied] = useState(false);

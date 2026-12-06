@@ -9,7 +9,7 @@
  * a disabled button must never leave the guest wondering.
  */
 import { useLang } from "@/components/LanguageProvider";
-import { ErrorNotice, HoldTimer } from "@/components/ui";
+import { ErrorNotice, HoldTimer, PendingSpinner } from "@/components/ui";
 import { mealDisplayName } from "@/lib/i18n-client";
 import type { Event, Guest, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
@@ -229,9 +229,17 @@ export default function ConfirmStep({
           type="button"
           onClick={onConfirm}
           disabled={busy || !meal}
-          className="btn-gold mt-6 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+          aria-busy={busy}
+          className={`btn-gold mt-6 w-full rounded-full px-6 py-3.5 text-sm font-bold ${busy ? "btn-shimmer" : "disabled:opacity-50"}`}
         >
-          {busy ? dict.loading : dict.confirmBooking}
+          {busy ? (
+            <span className="inline-flex items-center justify-center gap-2">
+              <PendingSpinner />
+              {dict.pendingConfirmingSeat}
+            </span>
+          ) : (
+            dict.confirmBooking
+          )}
         </button>
         {/* A disabled button must say why (v1.2 — P1-4): without a
             meal picked the button is grey and the guest is told what

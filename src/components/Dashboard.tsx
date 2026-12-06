@@ -58,7 +58,10 @@ export default function Dashboard({
   const d = useDashboard(eventId);
 
   if (d.deleted) return <DeletedView eventName={d.deleted.eventName} />;
-  if (d.error && !d.data) return <LoadErrorView error={d.error} />;
+  // L-02 / S-27: the retry re-runs the dashboard load — the error
+  // screen's "Try again" button renders only because a caller
+  // passes onRetry.
+  if (d.error && !d.data) return <LoadErrorView error={d.error} onRetry={() => void d.load()} />;
   if (!d.data) return <DashboardSkeleton />;
 
   // No valid host secret → the gate, not the dashboard. The event name
@@ -122,7 +125,7 @@ export default function Dashboard({
           />
         )}
 
-        {stats && <StatsSection stats={stats} theme={theme} />}
+        {stats && <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale} />}
 
         <HallMapSection
           eventId={eventId}

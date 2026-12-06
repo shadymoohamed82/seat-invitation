@@ -86,6 +86,15 @@ export interface DashboardState extends DashboardGuestLists {
    * next) — shown under the header, next to the action that failed.
    * No alert(). */
   notice: { title: string; reason?: string; action?: string } | null;
+  /**
+   * L-03: when the last successful dashboard load landed, and
+   * whether the 3 s poll has failed since — the stats section
+   * shows "Updated just now" after a good poll and a quiet
+   * "Showing data from …" line when the poll is stale, instead of
+   * an error banner. Null until the first load lands.
+   */
+  lastUpdatedAt: number | null;
+  pollStale: boolean;
   settingsHref: string;
   duplicateHref: string;
   load: () => Promise<void>;
@@ -192,6 +201,9 @@ export function useDashboard(eventId: string): DashboardState {
   // S-17: the approval queue's refresh signal (see the version tick
   // below) — one 3 s poller per dashboard tab, not two.
   const [approvalRefresh, setApprovalRefresh] = useState(0);
+  // L-03: the stale line's clock (see the interface comment).
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
+  const [pollStale, setPollStale] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -214,6 +226,9 @@ export function useDashboard(eventId: string): DashboardState {
       setData(await res.json());
       setError(null);
       setDeleted(null);
+      // L-03: a good load is fresh data — the stale line clears.
+      setLastUpdatedAt(Date.now());
+      setPollStale(false);
     } catch (err) {
       // v2.23 (F8): a load failure is not "something was saved" and
       // never a raw browser message ("Failed to fetch" in the middle
@@ -254,6 +269,10 @@ export function useDashboard(eventId: string): DashboardState {
         }
       } catch {
         // Offline or unreachable — keep the last data, retry next tick.
+        // L-03: the dashboard stays usable and the stats section
+        // says the data is stale (with its time) instead of flashing
+        // an error banner; the next good poll clears it via load().
+        setPollStale(true);
       }
     };
     const id = window.setInterval(tick, 3000);
@@ -518,6 +537,8 @@ export function useDashboard(eventId: string): DashboardState {
     seatRequests,
     approvalRefresh,
     notice,
+    lastUpdatedAt,
+    pollStale,
     settingsHref,
     duplicateHref,
     load,

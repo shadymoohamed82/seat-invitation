@@ -6,7 +6,7 @@
  * save-to-account checkbox, and the Create button. Moved verbatim;
  * no copy, class, endpoint, or behaviour change.
  */
-import { ErrorNotice } from "@/components/ui";
+import { ErrorNotice, PendingSpinner } from "@/components/ui";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import type { NewEventFormState } from "./useNewEventForm";
 
@@ -294,9 +294,17 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         type="button"
         onClick={create}
         disabled={saving || !name.trim() || !date}
-        className="btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide disabled:opacity-50"
+        aria-busy={saving}
+        className={`btn-gold mt-4 w-full rounded-full px-5 py-3.5 text-sm font-bold tracking-wide ${saving ? "btn-shimmer" : "disabled:opacity-50"}`}
       >
-        {saving ? dict.loading : dict.createEvent}
+        {saving ? (
+          <span className="inline-flex items-center justify-center gap-2">
+            <PendingSpinner />
+            {dict.createEventSaving}
+          </span>
+        ) : (
+          dict.createEvent
+        )}
       </button>
       {(!name.trim() || !date) && (
         <p className="mt-2 text-center text-xs opacity-60">
