@@ -151,6 +151,16 @@ describe("v1.2 column migration", () => {
       capacity INTEGER NOT NULL, photo TEXT NOT NULL,
       tagline TEXT NOT NULL DEFAULT '', theme TEXT NOT NULL
     )`);
+    // Phase 3 (M1, migration 016): the old event below points at
+    // 'grand-hall', so the venue row must exist — a real pre-v1.2
+    // database always holds it (ensureVenues seeds the built-ins).
+    // The synthetic rebuild left venues empty, which 000–015 never
+    // noticed (nothing rebuilt events), but 016 copies events into
+    // a table carrying the venue FK, and the copy refuses a venue
+    // that does not exist. Seed the one row the event names.
+    raw.exec(
+      `INSERT INTO venues (id, name, city, capacity, photo, tagline, theme) VALUES ('grand-hall', 'The Grand Hall', 'Cairo', 120, '', 'Round tables · Wooden dance floor · White drapery', '{"bg":"#FAF6EF","surface":"#FFFDF8","ink":"#3B2A1E","muted":"#6B543F","gold":"#C9A227","goldDeep":"#B08D3C","burgundy":"#6D1A2D"}')`,
+    );
     raw.exec(`CREATE TABLE events (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, date TEXT NOT NULL,
       venue_id TEXT NOT NULL, link_mode TEXT NOT NULL DEFAULT 'private',

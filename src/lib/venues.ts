@@ -428,7 +428,16 @@ export async function listBuiltInVenues(): Promise<Venue[]> {
   );
 }
 
-export async function getVenue(id: string): Promise<Venue | undefined> {
+/**
+ * Phase 3 (M1): `id` may be null — an Event with no venue
+ * (venueId null) has no venue row to find, and the lookup answers
+ * undefined, exactly as for an unknown id. Every caller already
+ * handles an undefined venue (the GET /api/events/[id] read path
+ * tolerates a missing venue row); no behaviour changes for seated
+ * events, whose venueId is always a string.
+ */
+export async function getVenue(id: string | null | undefined): Promise<Venue | undefined> {
+  if (id == null) return undefined;
   await ensureVenues();
   const db = await getDb();
   const found = row<Record<string, unknown>>(

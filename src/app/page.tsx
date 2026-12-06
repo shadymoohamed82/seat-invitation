@@ -58,7 +58,9 @@ export default async function Home() {
             <SansDigits text={demoEventName(demo.id, demo.name, lang)} />
           </p>
           <p className="mt-1 text-sm opacity-70">
-            {venues.get(demo.venueId) ? `${venueName(venues.get(demo.venueId)!, lang)} · ` : ""}
+            {demo.venueId && venues.get(demo.venueId)
+              ? `${venueName(venues.get(demo.venueId)!, lang)} · `
+              : ""}
             <span className="whitespace-nowrap">
               {formatEventDateTime(new Date(demo.date), lang)}
             </span>

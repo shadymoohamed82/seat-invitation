@@ -320,6 +320,15 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
     "door_mode",
     // 014 adds deadline_disposition ('decline' | 'approve-clean').
     "deadline_disposition",
+    // 016 adds event_type (the preset label; NULL = unspecified).
+    // NOTE (M1): event_type goes here, NOT in
+    // BASELINE_TABLE_COLUMNS — the baseline is the v2.8 contract the
+    // 000-upgrade check verifies against a pre-migration database,
+    // which has no event_type column; listing it there would make
+    // every genuine v2.8 database fail the baseline check. The
+    // nullable venue_id needs no entry at all: the check compares
+    // column NAMES, and the name is unchanged.
+    "event_type",
   ],
   guests: ["is_vip"],
   // 010 adds bookings.event_id (nullable, backfilled from the seat).

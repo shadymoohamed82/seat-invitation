@@ -31,6 +31,27 @@ export interface VenueTheme {
 }
 
 /**
+ * The product-default theme (Phase 3, M1): the theme an event renders
+ * with when it has NO venue and NO theme override — i.e. a no-hall
+ * event, where there is no venue to take a theme from. The values are
+ * the Grand Hall's theme (venues.ts DEFAULT_VENUES "grand-hall"):
+ * the first/default venue, the demo's venue, the flagship's look.
+ * A test pins the two equal (tests/migration-016-event-modularity
+ * .test.ts) so a drift in either place fails loudly instead of
+ * silently re-theming every no-hall event. `as const` would freeze
+ * the object; the plain literal keeps the VenueTheme shape.
+ */
+export const DEFAULT_EVENT_THEME: VenueTheme = {
+  bg: "#FAF6EF",
+  surface: "#FFFDF8",
+  ink: "#3B2A1E",
+  muted: "#6B543F",
+  gold: "#C9A227",
+  goldDeep: "#B08D3C",
+  burgundy: "#6D1A2D",
+};
+
+/**
  * The theme an event actually renders with: the host's Settings override
  * wins, otherwise the venue's own theme. Every event screen (dashboard,
  * invitation, general link, check-in) must use this — never
@@ -42,14 +63,37 @@ export interface VenueTheme {
  * re-derives colours — the venue's identity (which hues, which shape)
  * is unchanged. A dark theme is NOT the light theme inverted: see
  * toDarkTheme below.
+ *
+ * Phase 3 (M1): `venue` may be null — a no-hall event has no venue
+ * to take a theme from. With no override and no venue the
+ * product-default theme applies (DEFAULT_EVENT_THEME above), so a
+ * no-hall screen renders themed, never unthemed and never crashed.
+ * Seated events are untouched: they always pass a venue.
  */
 export function effectiveTheme(
   event: { themeOverride: VenueTheme | null },
-  venue: Venue,
+  venue: Venue | null | undefined,
   dark = false,
 ): VenueTheme {
-  const base = event.themeOverride ?? venue.theme;
+  const base = event.themeOverride ?? venue?.theme ?? DEFAULT_EVENT_THEME;
   return dark ? toDarkTheme(base) : base;
+}
+
+/**
+ * Single source of truth for "does this event have seating?"
+ * (Phase 3, M1 — proposal §3.2). Seating exists exactly when the
+ * event has a venue AND tables exist: a hall event always fans its
+ * layout out into tables at creation, and a no-hall event has zero
+ * tables by construction. Behaviour is decided by DATA, never by
+ * the event-type label — a seated event cannot accidentally read
+ * as seatless, and vice versa. M2–M4 branch on this helper; M1
+ * only defines it (no caller changes yet).
+ */
+export function hasSeating(
+  event: { venueId: string | null },
+  tables: readonly unknown[] | null | undefined,
+): boolean {
+  return event.venueId !== null && (tables?.length ?? 0) > 0;
 }
 
 /**
@@ -223,7 +267,22 @@ export interface Event {
   name: string;
   /** ISO date-time of the event. */
   date: string;
-  venueId: string;
+  /**
+   * Phase 3 (M1, migration 016): the venue, or null for a no-hall
+   * event. NULL *is* the "no hall" flag — there is no separate
+   * has_hall column. Every existing event reads its venue as
+   * before; only events created without a hall (M2) read null.
+   */
+  venueId: string | null;
+  /**
+   * Phase 3 (M1, migration 016): the preset label the event was
+   * created as ('annual-dinner' | 'wedding' | 'standing-reception'
+   * | 'conference' | 'open-house' | 'custom'), or null when it was
+   * never recorded — every existing event reads null. A label only:
+   * no reader branches on it; behaviour follows the data
+   * (venue_id, meal_options), never the type.
+   */
+  eventType: string | null;
   linkMode: LinkMode;
   generalOpen: boolean;
   seatCap: number | null;

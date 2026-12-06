@@ -48,7 +48,15 @@ export interface CreateEventInput {
   id?: string;
   name: string;
   date: string; // ISO
-  venueId: string;
+  /**
+   * Phase 3 (M1, migration 016): optional / nullable at the TYPE
+   * level only — the runtime still requires a venue in M1
+   * (resolveEventCreation throws "Venue not found" for a missing
+   * one, exactly as before). M2 relaxes the runtime to accept a
+   * null venue for no-hall events; until then no caller may omit
+   * it and no behaviour changes.
+   */
+  venueId?: string | null;
   linkMode?: LinkMode;
   /** v2.8 Wave 2 — control dial at creation (§c.1). */
   pickMode?: "instant" | "approval";
@@ -86,7 +94,11 @@ interface ResolvedEventCreation {
 }
 
 async function resolveEventCreation(input: CreateEventInput): Promise<ResolvedEventCreation> {
-  const venue = await getVenue(input.venueId);
+  // Phase 3 (M1): venueId is nullable at the type level, but a
+  // venue is still required at runtime in M1 — a null/missing venue
+  // throws the same "Venue not found" as an unknown id. M2 relaxes
+  // this branch for no-hall events.
+  const venue = input.venueId == null ? undefined : await getVenue(input.venueId);
   if (!venue) throw new Error("Venue not found");
   const eventId = input.id ?? newId();
   // v2.6 (P0-5): a hall type pre-fills segment-correct defaults when
@@ -1549,7 +1561,13 @@ export function mapEvent(r: Record<string, unknown>): Event {
     id: r.id as string,
     name: r.name as string,
     date: r.date as string,
-    venueId: r.venue_id as string,
+    venueId: (r.venue_id as string | null) ?? null,
+    // Phase 3 (M1, migration 016): the preset label, null for every
+    // existing event (the column arrives with 016; a database
+    // migrated with only 000 has no such column — SELECT * simply
+    // omits it, so null is the honest read there, same pattern as
+    // ownerAccountId above).
+    eventType: (r.event_type as string | null) ?? null,
     linkMode: r.link_mode as LinkMode,
     generalOpen: (r.general_open as number) === 1,
     seatCap: (r.seat_cap as number | null) ?? null,

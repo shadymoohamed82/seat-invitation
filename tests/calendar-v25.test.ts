@@ -35,6 +35,9 @@ const event = (date: string): Event => ({
   // the default — this fixture is a plain event, QR at the door.
   doorMode: "qr",
   ownerAccountId: null,
+  // Phase 3 (M1): the preset label — null, this fixture is an
+  // unspecified (pre-modularity) event.
+  eventType: null,
 });
 
 const guest: Guest = {

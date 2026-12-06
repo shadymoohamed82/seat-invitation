@@ -227,8 +227,14 @@ describe("migrations: fresh install (SQLite)", () => {
     // PRAGMA foreign_key_list shows it).
     for (const [key, sql] of expected.objects) {
       if (key === "table events") {
+        // 016 rebuilds events (venue_id nullable + event_type
+        // appended last, one column per line — the ALTER-appended
+        // one-liners are expanded by the rewrite). The stored text
+        // is the 016 CREATE TABLE text, with the table name
+        // double-quoted by the rename (the same artefact 010's
+        // rebuilds leave behind).
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          sql.slice(0, -1) + ", owner_account_id TEXT REFERENCES host_accounts(id), door_mode TEXT NOT NULL DEFAULT 'qr', deadline_disposition TEXT NOT NULL DEFAULT 'decline')",
+          `CREATE TABLE "events" (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  date TEXT NOT NULL,\n  venue_id TEXT REFERENCES venues(id),\n  link_mode TEXT NOT NULL DEFAULT 'private',\n  general_open INTEGER NOT NULL DEFAULT 1,\n  seat_cap INTEGER,\n  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',\n  meal_options_ar TEXT NOT NULL DEFAULT '[]',\n  invite_text TEXT,\n  theme_override TEXT,\n  host_secret_hash TEXT,\n  custom_questions TEXT NOT NULL DEFAULT '[]',\n  status TEXT NOT NULL DEFAULT 'active',\n  created_at TEXT NOT NULL,\n  door_pin TEXT,\n  recovery_hash TEXT,\n  deputy_name TEXT,\n  deputy_secret_hash TEXT,\n  numbers_deadline TEXT,\n  pick_mode TEXT NOT NULL DEFAULT 'instant',\n  approval_expectation TEXT,\n  general_link_opens INTEGER NOT NULL DEFAULT 0,\n  auto_approve_clean INTEGER NOT NULL DEFAULT 0,\n  owner_account_id TEXT REFERENCES host_accounts(id),\n  door_mode TEXT NOT NULL DEFAULT 'qr',\n  deadline_disposition TEXT NOT NULL DEFAULT 'decline',\n  event_type TEXT\n)`,
         );
         continue;
       }
@@ -236,17 +242,31 @@ describe("migrations: fresh install (SQLite)", () => {
       // the table + index, the migrated database no longer has them.
       if (key === "table rate_limit_hits" || key === "index idx_rate_limit_hits_key_ts") continue;
       if (key === "table checkin_events") {
-        // 013 appends the method column (door mode): the stored
-        // CREATE text gains it before the closing paren, same
-        // ALTER-append pattern as 001/007 above.
+        // 013 appends the method column (door mode); 016 rebuilds
+        // the table, so the stored CREATE text is the 016 text —
+        // same columns, one per line, table name double-quoted by
+        // the rename (see the events branch above).
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          sql.slice(0, -1) + ", method TEXT)",
+          `CREATE TABLE "checkin_events" (\n  id TEXT PRIMARY KEY,\n  guest_id TEXT NOT NULL REFERENCES "guests"(id),\n  operation_id TEXT NOT NULL UNIQUE,\n  scanned_at TEXT NOT NULL,\n  received_at TEXT NOT NULL,\n  device_label TEXT,\n  method TEXT\n)`,
         );
         continue;
       }
       if (key === "table guests") {
+        // 016 rebuilds guests (same columns, plus the UNIQUE
+        // (id, event_id) table constraint — the composite-FK target
+        // the rebuilt children need; see the 016 header). Table
+        // name double-quoted by the rename, as above.
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          sql.slice(0, -1) + ", is_vip INTEGER NOT NULL DEFAULT 0)",
+          `CREATE TABLE "guests" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  name TEXT NOT NULL,\n  party_size INTEGER NOT NULL DEFAULT 1,\n  token TEXT UNIQUE,\n  entry_code TEXT UNIQUE,\n  status TEXT NOT NULL DEFAULT 'INVITED',\n  meal TEXT,\n  note TEXT,\n  mode TEXT NOT NULL DEFAULT 'choose',\n  source TEXT NOT NULL DEFAULT 'private',\n  approved INTEGER NOT NULL DEFAULT 1,\n  reminder_sent_at TEXT,\n  checked_in_at TEXT,\n  phone TEXT,\n  group_name TEXT,\n  answers TEXT,\n  created_at TEXT NOT NULL,\n  access_request TEXT,\n  is_vip INTEGER NOT NULL DEFAULT 0,\n  UNIQUE (id, event_id)\n)`,
+        );
+        continue;
+      }
+      if (key === "table tables") {
+        // 016 rebuilds tables (same columns, plus the UNIQUE
+        // (id, event_id) table constraint — same reason as guests
+        // above). Table name double-quoted by the rename, as above.
+        expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
+          `CREATE TABLE "tables" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  label TEXT NOT NULL,\n  kind TEXT NOT NULL,\n  x REAL NOT NULL,\n  y REAL NOT NULL,\n  vip INTEGER NOT NULL DEFAULT 0,\n  scale REAL,\n  h_pct REAL,\n  orient TEXT,\n  accessible INTEGER NOT NULL DEFAULT 0,\n  display_name TEXT,\n  UNIQUE (id, event_id)\n)`,
         );
         continue;
       }
@@ -310,8 +330,11 @@ describe("migrations: fresh install (SQLite)", () => {
       // 006 drops rate_limit_hits (see above).
       if (table === "rate_limit_hits") continue;
       if (table === "events") {
+        // 016 makes venue_id nullable (the fixture line still says
+        // NOT NULL) and appends event_type last.
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
-          line + " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\"",
+          line.replace("venue_id TEXT NOT NULL", "venue_id TEXT") +
+            " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\" | event_type TEXT",
         );
         continue;
       }
@@ -481,13 +504,22 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
         // definitions themselves are proved by the dedicated 010
         // tests (tests/cross-event-fk.test.ts), not by this
         // zero-DDL-for-the-baseline comparison.
+        // 016 rebuilds four more tables the same way (events,
+        // guests, tables, checkin_events — venue_id nullable,
+        // event_type, the UNIQUE (id, event_id) targets, clean
+        // formatting); proved by the dedicated 016 tests
+        // (tests/migration-016-event-modularity.test.ts).
         if (
           key === "table seats" ||
           key === "table bookings" ||
           key === "table keep_apart" ||
           key === "table seating_rules" ||
           key === "table guest_link_resends" ||
-          key === "table seat_hold_requests"
+          key === "table seat_hold_requests" ||
+          key === "table events" ||
+          key === "table guests" ||
+          key === "table tables" ||
+          key === "table checkin_events"
         ) {
           parsed.objects.delete(key);
         }
@@ -531,6 +563,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "uq_guests_id_event" ||
           name === "uq_tables_id_event" ||
           name === "sqlite_autoindex_seats_2" ||
+          // 016's UNIQUE (id, event_id) table constraints on guests
+          // and tables (see the objects deletions above): their
+          // autoindexes, named by SQLite after the rebuild.
+          name === "sqlite_autoindex_guests_4" ||
+          name === "sqlite_autoindex_tables_2" ||
           // 012's index (see the objects deletions above).
           name === "idx_checkin_events_guest" ||
           // 006 drops rate_limit_hits (see above).
@@ -553,6 +590,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("event_templates");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
+      // 016 makes venue_id nullable and appends event_type: both
+      // sides are normalised to the post-016 form so the comparison
+      // is about the baseline, not the migration (the 016 tests
+      // prove the nullability and the new column directly).
       const eventsLine = parsed.columns.get("events");
       if (eventsLine) {
         parsed.columns.set(
@@ -560,7 +601,9 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           eventsLine
             .replace(" | owner_account_id TEXT", "")
             .replace(" | door_mode TEXT NOT NULL DEFAULT \"'qr'\"", "")
-            .replace(" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\"", ""),
+            .replace(" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\"", "")
+            .replace("venue_id TEXT NOT NULL", "venue_id TEXT")
+            .replace(" | event_type TEXT", ""),
         );
       }
       // 013 appends method to the checkin_events columns line.
@@ -677,7 +720,7 @@ describe("migrations: Postgres path (pg-mem)", () => {
       ...BASELINE_TABLE_COLUMNS,
       // 013 appends door_mode to events; 014 appends
       // deadline_disposition (same list as POST_BASELINE_COLUMNS).
-      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition"],
+      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type"],
       // 007 appends is_vip to guests.
       guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip"],
       // 010 appends event_id to bookings.

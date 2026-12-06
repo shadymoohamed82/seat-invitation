@@ -217,7 +217,10 @@ export default function SettingsForm({
     setPinInput("");
     setClearPin(false);
     setMealCounts((data.stats?.meals as Record<string, number>) ?? {});
-    setNewVenueId(ev.venueId);
+    // Phase 3 (M1): venueId is nullable — a no-hall event has no
+    // venue to pre-select in the picker; "" is "none selected".
+    // Seated events still pre-select their venue, as before.
+    setNewVenueId(ev.venueId ?? "");
     setMeals(
       ev.mealOptions.map((en, i) => ({ en, ar: ev.mealOptionsAr[i] ?? "" })),
     );
