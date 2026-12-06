@@ -13,6 +13,12 @@
  * - Lists the signed-in account's templates (GET /api/templates).
  *   Anonymous hosts see the sign-in line, not an error — templates
  *   are private, and an anonymous create flow has no library to show.
+ *   The page resolves the session server-side and passes `signedIn`
+ *   (the session cookie is httpOnly, so the client cannot read it);
+ *   when it is false the list fetch is skipped entirely — an
+ *   anonymous caller can only 401, and the failed request logs a
+ *   console error on the page. Undefined = unknown (direct renders):
+ *   fetch as before, with the 401 fallback below.
  * - Pre-selects ?template=<id>&fromEvent=<eventId> from the URL
  *   (the dashboard's "Use for a new event" link): the single
  *   template is fetched with the source event's host secret from
@@ -40,15 +46,25 @@ export default function TemplatePicker({
   onSelect,
   selectedId,
   onClear,
+  signedIn: signedInProp,
 }: {
   /** Called with the full snapshot — the form fills from it. */
   onSelect: (snapshot: TemplateSnapshot, id: string) => void;
   selectedId: string | null;
   onClear: () => void;
+  /**
+   * Whether the visitor is signed in to a host account, resolved
+   * server-side by /events/new. When false the account list fetch
+   * is skipped entirely (an anonymous caller can only 401). When
+   * true — or undefined (direct renders, unknown) — the list is
+   * fetched as before, with the 401 fallback below for a session
+   * that died between the page render and the mount.
+   */
+  signedIn?: boolean;
 }) {
   const { dict } = useLang();
   const [templates, setTemplates] = useState<TemplateSummary[] | null>(null);
-  const [signedIn, setSignedIn] = useState(true);
+  const [signedIn, setSignedIn] = useState(signedInProp ?? true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingOne, setLoadingOne] = useState(false);
   const [oneError, setOneError] = useState<string | null>(null);
@@ -100,6 +116,12 @@ export default function TemplatePicker({
   );
 
   useEffect(() => {
+    // Anonymous visitors have no template library — never fire the
+    // list fetch for them (it can only 401, and the failed request
+    // logs a console error on the page). The sign-in line below is
+    // the whole picker for them; the ?template= pre-select in the
+    // next effect still runs for secret-link hosts.
+    if (signedInProp === false) return;
     let cancelled = false;
     const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
     (async () => {
@@ -124,7 +146,7 @@ export default function TemplatePicker({
     return () => {
       cancelled = true;
     };
-  }, [dict.templatesLoadError]);
+  }, [dict.templatesLoadError, signedInProp]);
 
   // Pre-select from the dashboard's "Use for a new event" link, once.
   useEffect(() => {

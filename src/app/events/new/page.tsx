@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { listBuiltInVenues } from "@/lib/venues";
 import { layoutTablesForVenue } from "@/lib/events";
 import NewEventForm from "@/components/NewEventForm";
@@ -40,5 +41,16 @@ export default async function NewEventPage() {
   for (const venue of venues) {
     layouts[venue.id] = toTablePreviews(layoutTablesForVenue(venue));
   }
-  return <NewEventForm venues={venues} layouts={layouts} />;
+  // Template library (Variant 2): the picker lists the signed-in
+  // account's templates. An anonymous visitor has no library — and
+  // the picker's bare GET /api/templates can only 401 for them,
+  // which logs a console error on the page. Resolve the session
+  // here, server-side (the session cookie is httpOnly, so the
+  // client cannot read it), and pass the answer down so the picker
+  // never fires the pointless fetch. Secret-link hosts are
+  // unaffected: the picker's ?template= pre-select fetches with the
+  // event secret, not the account list.
+  const cookieStore = await cookies();
+  const session = await verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
+  return <NewEventForm venues={venues} layouts={layouts} signedIn={session !== null} />;
 }

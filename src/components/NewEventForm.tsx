@@ -47,12 +47,14 @@ import VenuePhotoSection from "./new-event/VenuePhotoSection";
 export default function NewEventForm({
   venues,
   layouts,
+  signedIn,
 }: {
   venues: Venue[];
   /** One layout preview per venue — the venue changes the SHAPE, so
    * each card shows its own map (v1.2). Custom venues draw their
    * stored generated map (v2.3). */
   layouts: Record<string, TableWithSeats[]>;
+  signedIn: boolean;
 }) {
   const form = useNewEventForm(venues);
   const { dict, step, stepTitle, stepEyebrow, customActive, created } = form;
@@ -86,14 +88,13 @@ export default function NewEventForm({
       </header>
 
       {/* Template library (Variant 2): start from a saved setup —
-          the hall, meals and settings fill in; only the name and
-          date are new. The fill is a one-time copy (see
-          templateSnapshotFill), so the picker sits above the steps
-          and the host still edits everything it filled. */}
+          the hall, meals and settings fill in (one-time copy, see
+          templateSnapshotFill); the host still edits everything. */}
       <TemplatePicker
         onSelect={form.applyTemplate}
         selectedId={form.templateId}
         onClear={form.clearTemplate}
+        signedIn={signedIn}
       />
 
       {step === 1 ? (

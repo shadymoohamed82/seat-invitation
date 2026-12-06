@@ -378,8 +378,10 @@ describe("newEventDerived — pure derivations", () => {
 
 describe("split render pins — the moved JSX still renders its copy", () => {
   it("composer renders step 1: shape cards + hall types + custom card", () => {
+    // signedIn: true — the pre-guard behaviour (static render runs
+    // no effects, so the picker's list fetch never fires here).
     const html = renderToString(
-      React.createElement(NewEventForm, { venues, layouts }),
+      React.createElement(NewEventForm, { venues, layouts, signedIn: true }),
     );
     expect(html).toContain(dict.layoutRound);
     // v2.23: the cinema shape is retired — no cinema card renders.
