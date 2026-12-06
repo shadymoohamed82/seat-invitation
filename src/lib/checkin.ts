@@ -277,6 +277,18 @@ export interface StillOutsideGuest {
   seatLabel: string | null;
   status: string;
   partySize: number;
+  /**
+   * DF-78: the door opens the guest detail from this row when
+   * offline, so the row must carry everything the detail shows —
+   * otherwise the offline detail silently loses the meal, the VIP
+   * crown, the group distinguisher and the access flag the door
+   * uses to tell two guests apart. Same audience as the guest
+   * lookup (PIN-gated still-outside endpoint), so no new exposure.
+   */
+  meal: string | null;
+  accessRequest: "entrance" | "step-free" | null;
+  vip: boolean;
+  groupName: string | null;
 }
 
 export async function stillOutside(eventId: string): Promise<{
@@ -286,6 +298,21 @@ export async function stillOutside(eventId: string): Promise<{
   expected: number;
 }> {
   const db = await getDb();
+  // VIP = booked at a VIP table — the same query as the guest lookup
+  // (src/app/api/checkin/guests/route.ts). One query for the event.
+  const vipGuestIds = new Set(
+    rows<{ guest_id: string }>(
+      await db
+        .prepare(
+          `SELECT DISTINCT b.guest_id AS guest_id
+           FROM bookings b
+           JOIN seats s ON s.id = b.seat_id
+           JOIN tables t ON t.id = s.table_id
+           WHERE s.event_id = ? AND t.vip = 1`,
+        )
+        .all(eventId),
+    ).map((r) => r.guest_id),
+  );
   const guests = rows<Record<string, unknown>>(
     await db
       .prepare(
@@ -312,6 +339,10 @@ export async function stillOutside(eventId: string): Promise<{
         seatLabel: (g.seat_label as string | null) ?? null,
         status: g.status as string,
         partySize: g.party_size as number,
+        meal: (g.meal as string | null) ?? null,
+        accessRequest: (g.access_request as "entrance" | "step-free" | null) ?? null,
+        vip: vipGuestIds.has(id),
+        groupName: (g.group_name as string | null) ?? null,
       });
     }
   }

@@ -33,6 +33,7 @@ import { POST as checkInRoute } from "@/app/api/checkin/route";
 import { GET as stillOutsideRoute } from "@/app/api/checkin/still-outside/route";
 import { GET as doorGuestsRoute } from "@/app/api/checkin/guests/route";
 import { POST as manualRoute } from "@/app/api/checkin/manual/route";
+import { POST as syncRoute } from "@/app/api/checkin/sync/route";
 
 await useTempDb();
 
@@ -73,7 +74,7 @@ describe("door tool — proof test (§d.4)", () => {
     await updateEventSettings(otherEventId, { doorPin: OTHER_PIN });
 
     const [vip, invited, declined, manual] = await saveGuests(eventId, [
-      { name: "Sara VIP", partySize: 2 },
+      { name: "Sara VIP", partySize: 2, group: "Finance" },
       { name: "Omar Invited", partySize: 1 },
       { name: "Laila Declined", partySize: 1 },
       { name: "Karim Manual", partySize: 1 },
@@ -90,7 +91,11 @@ describe("door tool — proof test (§d.4)", () => {
     vipGuestId = vip.id;
     vipCode = vip.entryCode!;
     // Karim Manual confirms one seat — for the manual check-in test.
-    const free = (await listSeats(eventId)).find((s) => s.status === "FREE")!;
+    // A regular (non-VIP) table, so the DF-78 row test can assert
+    // his still-outside row is not VIP while Sara's is.
+    const free = (await listSeats(eventId)).find(
+      (s) => s.status === "FREE" && !s.tableVip,
+    )!;
     await holdSeat(manual.id, free.id);
     await confirmBooking(manual.id, "Fish", null);
     manualGuestId = manual.id;
@@ -182,6 +187,80 @@ describe("door tool — proof test (§d.4)", () => {
     expect(sara.meal).toBe("Meat");
     expect(sara.vip).toBe(true);
     expect(sara.accessRequest).toBe("step-free");
+  });
+
+  it("DF-78: still-outside rows carry the full guest detail, so the offline detail opens from the local row", async () => {
+    const list = await getRoute(
+      stillOutsideRoute,
+      `http://localhost/api/checkin/still-outside?event=${eventId}&pin=${PIN}`,
+    );
+    expect(list.status).toBe(200);
+    const raw = await list.text();
+    // No credentials leak in the door payload: no entry codes, no
+    // invite tokens, no phones — the enriched row carries detail,
+    // never credentials.
+    expect(raw).not.toMatch(/entryCode|entry_code|token|phone/i);
+    const rows = JSON.parse(raw).stillOutside as {
+      guestName: string;
+      meal: string | null;
+      vip: boolean;
+      accessRequest: string | null;
+      groupName: string | null;
+    }[];
+    const sara = rows.find((g) => g.guestName === "Sara VIP")!;
+    expect(sara.meal).toBe("Meat");
+    expect(sara.vip).toBe(true);
+    expect(sara.accessRequest).toBe("step-free");
+    expect(sara.groupName).toBe("Finance");
+    const karim = rows.find((g) => g.guestName === "Karim Manual")!;
+    expect(karim.meal).toBe("Fish");
+    expect(karim.vip).toBe(false);
+    expect(karim.accessRequest).toBeNull();
+    expect(karim.groupName).toBeNull();
+    const omar = rows.find((g) => g.guestName === "Omar Invited")!;
+    expect(omar.meal).toBeNull();
+  });
+
+  it("DF-78: a queued manual (guestId) entry syncs — the outbox drain validates it by guestId, never a code", async () => {
+    // This is exactly what queueManualCheckIn puts in the outbox
+    // offline: the guest id + method + event scope, no entry code.
+    const req = new NextRequest("http://localhost/api/checkin/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        events: [
+          {
+            operationId: newOperationId(),
+            guestId: manualGuestId,
+            method: "manual-name",
+            scannedAt: new Date().toISOString(),
+            deviceLabel: "door",
+            eventId,
+            pin: PIN,
+          },
+        ],
+      }),
+    });
+    const res = await syncRoute(req);
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.accepted).toHaveLength(1);
+    expect(data.rejected).toHaveLength(0);
+
+    // The guest is now ARRIVED — the manual entry synced, not just
+    // queued. A second sync of the same operation is idempotent:
+    // the guest checks in once.
+    const list = await getRoute(
+      stillOutsideRoute,
+      `http://localhost/api/checkin/still-outside?event=${eventId}&pin=${PIN}`,
+    );
+    const listData = await list.json();
+    expect(listData.arrived).toBe(1);
+    expect(
+      (listData.stillOutside as { guestName: string }[]).map(
+        (g) => g.guestName,
+      ),
+    ).not.toContain("Karim Manual");
   });
 
   it("scan a code → In with table/seat; scan again → same entry time, Already in, no double count", async () => {

@@ -76,6 +76,13 @@ interface StillOutsideRow {
   seatLabel: string | null;
   status: string;
   partySize: number;
+  // DF-78: the server carries these on the still-outside row (see
+  // src/lib/checkin.ts) so the offline detail shows the same guest
+  // the online refetch would — meal, VIP, group, access flag.
+  meal: string | null;
+  accessRequest: "entrance" | "step-free" | null;
+  vip: boolean;
+  groupName: string | null;
 }
 
 interface DoorScanResult {
@@ -708,12 +715,66 @@ export default function DoorView({ eventId }: { eventId: string }) {
     }
   }
 
+  /**
+   * DF-78 — the offline local guest. The still-outside list is
+   * already on this device (3 s poll while online), and its rows
+   * now carry everything the detail shows (meal, VIP, group,
+   * access flag — see StillOutsideRow). A still-outside guest is
+   * still outside, so checkedInAt is null by construction.
+   */
+  function doorGuestFromRow(row: StillOutsideRow): DoorGuest {
+    return {
+      guestId: row.guestId,
+      guestName: row.guestName,
+      tableLabel: row.tableLabel,
+      seatLabel: row.seatLabel,
+      partySize: row.partySize,
+      status: row.status,
+      meal: row.meal,
+      accessRequest: row.accessRequest,
+      vip: row.vip,
+      checkedInAt: null,
+      groupName: row.groupName,
+    };
+  }
+
+  /** Find a guest in state already on this device — no network. */
+  function findLocalGuest(guestId: string): DoorGuest | null {
+    const row = (progress?.list ?? []).find((g) => g.guestId === guestId);
+    if (row) return doorGuestFromRow(row);
+    const searched = searchResults.find((g) => g.guestId === guestId);
+    if (searched) return searched;
+    return arrivedList.find((g) => g.guestId === guestId) ?? null;
+  }
+
+  /**
+   * DF-78 — offline search filters the already-fetched
+   * still-outside list by name, no network fetch. An entry code
+   * cannot match offline by design: codes never travel to (or rest
+   * on) the door device, so a code query finds nothing locally —
+   * the typed-code box is the offline route for codes.
+   */
+  function searchLocal(q: string): DoorGuest[] {
+    const needle = q.trim().toLocaleLowerCase();
+    if (!needle) return [];
+    return (progress?.list ?? [])
+      .filter((g) => g.guestName.toLocaleLowerCase().includes(needle))
+      .map(doorGuestFromRow);
+  }
+
   async function searchGuests() {
     const q = query.trim();
     if (!q) return;
     setSearching(true);
     setSearched(true);
     setSelected(null);
+    // DF-78: offline, search the local list directly — no fetch to
+    // fail, the results appear as fast as typing them.
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setSearchResults(searchLocal(q));
+      setSearching(false);
+      return;
+    }
     try {
       const qs = new URLSearchParams({ event: eventId, q });
       if (pin) qs.set("pin", pin);
@@ -730,11 +791,19 @@ export default function DoorView({ eventId }: { eventId: string }) {
       const data = await res.json();
       setSearchResults(Array.isArray(data?.guests) ? data.guests : []);
     } catch {
-      setNotice({
-        title: dict.offlineTitle,
-        reason: dict.offlineWhy,
-        action: dict.offlineNext,
-      });
+      // The network failed (flaky venue Wi-Fi, not just navigator
+      // offline): the local list may still answer the name. Only
+      // when it cannot do we show the offline notice, as today.
+      const local = searchLocal(q);
+      if (local.length > 0) {
+        setSearchResults(local);
+      } else {
+        setNotice({
+          title: dict.offlineTitle,
+          reason: dict.offlineWhy,
+          action: dict.offlineNext,
+        });
+      }
     } finally {
       setSearching(false);
     }
@@ -745,6 +814,21 @@ export default function DoorView({ eventId }: { eventId: string }) {
     // the armed button names its guest, and must never survive a
     // switch to a different "Sara".
     setManualArm(null);
+    // DF-78: offline, the refetch below fails and "the detail stays
+    // closed" — and the manual check-in behind it is unreachable.
+    // The still-outside list already holds this guest, so open the
+    // detail from local state instead of refetching. Online the
+    // refetch still runs, exactly as today.
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      const local = findLocalGuest(guestId);
+      if (local) {
+        setSelected(local);
+        return;
+      }
+      // Not in any local list (e.g. an arrived guest): there is
+      // nothing to open offline — fall through to the fetch, which
+      // fails and leaves the detail closed, as today.
+    }
     try {
       const qs = new URLSearchParams({ event: eventId, guestId });
       if (pin) qs.set("pin", pin);
@@ -756,7 +840,11 @@ export default function DoorView({ eventId }: { eventId: string }) {
       const g = (data?.guests as DoorGuest[] | undefined)?.[0];
       if (g) setSelected(g);
     } catch {
-      // Offline — the detail stays closed.
+      // The network failed after the online check (flaky Wi-Fi):
+      // fall back to the local row instead of leaving the detail
+      // closed. Without a local row there is nothing to open.
+      const local = findLocalGuest(guestId);
+      if (local) setSelected(local);
     }
   }
 
