@@ -20,7 +20,7 @@
  *   and stage meshes raycast through a three-mesh-bvh bounding-volume
  *   hierarchy (see the patch below). The 2D map stays the default and
  *   the fallback — this component only ever loads when the guest asks
- *   for it (next/dynamic ssr:false in Hall3DView).
+ *   for it (explicit dynamic import() in Hall3DView).
  * - v2.28 detail: chair backs on every seat, gold centrepieces on
  *   every table, a screen + podium + curtains on the stage, double
  *   doors + a carpet runner at the entrance, and a hemisphere light
@@ -130,6 +130,18 @@ function CameraRig({
   const invalidate = useThree((s) => s.invalidate);
   const desired = useRef({ target: new THREE.Vector3(0, 0, 0), zoom: 30 });
   const animating = useRef(false);
+  // 3D Option 1: a guest who asked for reduced motion never gets
+  // the eased camera flight — the camera jumps straight to its
+  // target instead (the 0.18/frame lerp below is skipped). The
+  // scene content is identical; only the motion is removed. Read
+  // once per mount: the scene only ever mounts on the client, and
+  // a mid-session OS setting change is not a case to chase.
+  const prefersReducedMotion = useMemo(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    [],
+  );
 
   // The zoom that fits the whole hall in the current canvas —
   // derived from the camera in geometry.ts, not guessed (the first
@@ -180,6 +192,17 @@ function CameraRig({
   useFrame(() => {
     if (!animating.current || !controls) return;
     const d = desired.current;
+    // Reduced motion: jump, don't ease — one frame to the target,
+    // then the loop stops (see prefersReducedMotion above).
+    if (prefersReducedMotion) {
+      controls.target.copy(d.target);
+      camera.zoom = d.zoom;
+      camera.updateProjectionMatrix();
+      controls.update();
+      animating.current = false;
+      invalidate();
+      return;
+    }
     controls.target.lerp(d.target, 0.18);
     camera.zoom += (d.zoom - camera.zoom) * 0.18;
     camera.updateProjectionMatrix();

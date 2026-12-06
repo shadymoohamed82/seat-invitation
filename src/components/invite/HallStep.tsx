@@ -9,13 +9,31 @@
  * the confirm button; the back link returns to the invitation (not
  * to any dashboard — a guest has no dashboard).
  */
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
 import { ErrorNotice, HoldTimer } from "@/components/ui";
 import { venueName } from "@/lib/i18n";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
+
+/** Small 3D-cube mark for the hero button (inline SVG, currentColor — no new asset). */
+function CubeIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden
+    >
+      <path d="M12 2.5 21 7.5v9l-9 5-9-5v-9l9-5z" />
+      <path d="M12 12 21 7.5M12 12v9.5M12 12 3 7.5" />
+    </svg>
+  );
+}
 
 export interface MapNotice {
   title: string;
@@ -69,6 +87,36 @@ export default function HallStep({
 }) {
   const { dict, lang } = useLang();
   const [showPhoto, setShowPhoto] = useState(false);
+  // 3D Option 1: the hero button lives here, above the map; the
+  // hold card's "my table in 3D" lives below it. Both open 3D
+  // through SeatMap's open-signal (a counter, so two taps on the
+  // same table still open). SeatMap reports the offer's state —
+  // the hero shows only while 3D is actually available; when it
+  // is not, SeatMap's own reason line shows in its place.
+  const [threeDStatus, setThreeDStatus] = useState({
+    available: false,
+    failed: false,
+    mode: "2d" as "2d" | "3d",
+  });
+  const handleThreeDStatus = useCallback(
+    (s: { available: boolean; failed: boolean; mode: "2d" | "3d" }) => {
+      setThreeDStatus((prev) =>
+        prev.available === s.available &&
+        prev.failed === s.failed &&
+        prev.mode === s.mode
+          ? prev
+          : s,
+      );
+    },
+    [],
+  );
+  const [threeDRequest, setThreeDRequest] = useState<{
+    n: number;
+    focus: string | null;
+  }>({ n: 0, focus: null });
+  const open3D = useCallback((focus: string | null) => {
+    setThreeDRequest((r) => ({ n: r.n + 1, focus }));
+  }, []);
   // v2.4 (item 1): the running count — held + reserved, against the
   // party size. A 1-seat guest never sees this line (their flow is
   // one tap → confirm, unchanged).
@@ -86,6 +134,29 @@ export default function HallStep({
       {/* One line saying what gold and burgundy mean — a first-time
           guest must not have to learn the legend by trial and error. */}
       <p className="mt-2 text-center text-sm opacity-70">{dict.mapHint}</p>
+      {/* 3D Option 1: the hero control — the one way into 3D on
+          the hall step. Full width (same 560 px as the map),
+          48 px tall, gold-outlined, with the cube mark. 2D stays
+          the default: this opens 3D only on a tap, never by
+          itself. Shown only while 3D is available and the guest
+          is on the 2D map; otherwise SeatMap's reason line shows
+          in its place, above the map. */}
+      {threeDStatus.available && threeDStatus.mode === "2d" && (
+        <button
+          type="button"
+          onClick={() => open3D(null)}
+          className="mx-auto mt-4 flex h-12 w-full max-w-[560px] items-center justify-center gap-3 rounded-2xl border-2 px-4"
+          style={{ borderColor: `${theme.gold}aa`, color: theme.ink }}
+        >
+          <CubeIcon className="h-5 w-5 shrink-0" />
+          <span className="text-center leading-tight">
+            <span className="block text-[15px] font-bold">{dict.view3D}</span>
+            <span className="block text-[11px] opacity-70">
+              {dict.view3DHeroSub}
+            </span>
+          </span>
+        </button>
+      )}
       {/* v2.8 Wave 2 (§c.1): approval mode says so before the guest
           picks — "your seat pick goes to the host for approval". */}
       {approvalMode && (
@@ -202,6 +273,9 @@ export default function HallStep({
           mySeatIds={myHeldIds}
           onSeatClick={onSeatClick}
           initialZoomTableLabel={initialZoomTableLabel ?? null}
+          open3DSignal={threeDRequest.n}
+          open3DFocusLabel={threeDRequest.focus}
+          onThreeDStatus={handleThreeDStatus}
         />
       </div>
       {myHeld.length > 0 && (
@@ -217,13 +291,36 @@ export default function HallStep({
               <HoldTimer expiresAt={holdExpiresAt} onExpire={onHoldExpired} />
             </p>
           )}
-          <button
-            type="button"
-            onClick={onConfirm}
-            className="btn-gold btn-shimmer mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold"
-          >
-            {dict.confirmYourSeat}
-          </button>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={onConfirm}
+              className="btn-gold btn-shimmer flex-1 rounded-full px-6 py-3.5 text-sm font-bold"
+            >
+              {dict.confirmYourSeat}
+            </button>
+            {/* 3D Option 1: the high-intent moment — right after
+                the pick, the guest is offered their own table in
+                3D, focused on the held table. Beside confirm on
+                wide screens, under it on a phone. The hold timer
+                keeps running and confirm stays visible under the
+                3D view, exactly as today. B-ordering: the golden
+                path draws on 2D first (not in this head yet); this
+                offer only appears once the hold — and its card —
+                has landed, never stacked on another motion.
+                Hidden while the guest is already in 3D — the
+                toolbar's "Find my table" does the re-focus there. */}
+            {threeDStatus.available && threeDStatus.mode === "2d" && (
+              <button
+                type="button"
+                onClick={() => open3D(myHeld[0]?.tableLabel ?? null)}
+                className="flex-1 rounded-full border-2 px-6 py-3.5 text-sm font-bold"
+                style={{ borderColor: `${theme.gold}aa`, color: theme.ink }}
+              >
+                {dict.viewMyTable3D}
+              </button>
+            )}
+          </div>
         </div>
       )}
       <button

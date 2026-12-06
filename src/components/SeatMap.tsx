@@ -111,6 +111,31 @@ export interface SeatMapProps {
    */
   viewOnly3D?: boolean;
   /**
+   * 3D Option 1 (full-team round, Phase 2): the hero control lives
+   * in HallStep, above this map — it opens 3D by bumping this
+   * counter. open3DFocusLabel is the table 3D opens focused on
+   * (the held table, from the hold card); null falls back to the
+   * table the guest had zoomed in 2D, then the whole hall. No
+   * signal, no open: 3D never opens by itself.
+   */
+  open3DSignal?: number;
+  open3DFocusLabel?: string | null;
+  /**
+   * 3D Option 1: reports the 3D offer's state to the parent
+   * (HallStep's hero button) — available means WebGL is present
+   * and 3D has not failed; failed means the last load failed and
+   * the parent must hide the hero button until a retry clears it;
+   * mode tells the parent whether 3D is open right now, so the
+   * hero (and the hold card's 3D button) hide while the guest is
+   * already in 3D — an entry control must never offer the view
+   * the guest is standing in.
+   */
+  onThreeDStatus?: (status: {
+    available: boolean;
+    failed: boolean;
+    mode: "2d" | "3d";
+  }) => void;
+  /**
    * v2.23 Scope 3: the venue's own feature geometry (hall types,
    * custom halls — stored as features_json). When present (and the
    * hall is not a row hall), the venue's STAGE / ENTRANCE replace
@@ -277,6 +302,9 @@ export const SeatMap = memo(function SeatMap({
   showLegend = true,
   initialZoomTableLabel = null,
   viewOnly3D = false,
+  open3DSignal = 0,
+  open3DFocusLabel = null,
+  onThreeDStatus,
   features,
   draggable = false,
   onTableDragEnd,
@@ -310,7 +338,9 @@ export const SeatMap = memo(function SeatMap({
   }, [initialZoomTableLabel, tables]);
   // No-WebGL devices never see the toggle: the map stays 2D and one
   // line says why (detected eagerly, so the guest never taps into a
-  // dead end). A failed 3D load hides it the same way.
+  // dead end). A failed 3D load hides it the same way — until the
+  // guest taps Retry, which clears the flag and re-offers 3D (the
+  // next open re-fetches the chunk; see Hall3DView).
   const [noWebGL, setNoWebGL] = useState(false);
   const [threeDFailed, setThreeDFailed] = useState(false);
   useEffect(() => {
@@ -324,6 +354,34 @@ export const SeatMap = memo(function SeatMap({
       setNoWebGL(true);
     }
   }, [threeDEnabled]);
+  // 3D Option 1: the hero button lives in the parent (HallStep) —
+  // report the offer's state so it can show the button, or the
+  // reason line, or nothing. The parent's setter is guarded by
+  // equality (see HallStep), so this never loops.
+  const threeDAvailable = threeDEnabled && !noWebGL && !threeDFailed;
+  useEffect(() => {
+    if (!threeDEnabled) return;
+    onThreeDStatus?.({
+      available: threeDAvailable,
+      failed: threeDFailed,
+      mode,
+    });
+  }, [threeDEnabled, threeDAvailable, threeDFailed, mode, onThreeDStatus]);
+  // 3D Option 1: the parent's open request (hero button, or the
+  // hold card's "my table in 3D"). The focus is the requested
+  // table, else the table zoomed in 2D, else the whole hall — the
+  // same initialFocusLabel mechanism as before, just driven from
+  // outside this component. The signal is a counter so two taps
+  // on the same table still open (a boolean would not re-fire).
+  const [threeDFocus, setThreeDFocus] = useState<string | null>(null);
+  const lastOpenSignalRef = useRef(0);
+  useEffect(() => {
+    if (!threeDEnabled || open3DSignal <= lastOpenSignalRef.current) return;
+    lastOpenSignalRef.current = open3DSignal;
+    setThreeDFocus(open3DFocusLabel ?? zoomedTable?.label ?? null);
+    setMode("3d");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open3DSignal, threeDEnabled]);
 
   // The map is responsive (full width, max 560px), so the seat dots must
   // size themselves to the rendered width: 18px dots on a 326px phone map
@@ -485,14 +543,19 @@ export const SeatMap = memo(function SeatMap({
 
   return (
     <div style={hallStyle}>
-      {/* Guest-map toolbar (P1-7/P0-7): 3D toggle, find-my-table, and
-          the zoomed-table readout. The 2D map is the default — 3D
+      {/* Guest-map toolbar (P1-7/P0-7): find-my-table and the
+          zoomed-table readout. The 2D map is the default — 3D
           loads only when the guest taps it, and the map is one tap
-          back. Nothing here renders on the dashboard, the editor or
-          the picker thumbnails (see guestMode above). */}
+          back. Nothing here renders on the editor or the picker
+          thumbnails (see guestMode above).
+          3D Option 1: the small 3D pill is GONE from guest maps —
+          the hall step's hero button is the one way in. It stays
+          on view-only HOST maps (dashboard, new-event review),
+          where there is no hero button: removing it there would
+          leave the host preview with no entry at all. */}
       {threeDEnabled && mode === "2d" && (
         <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
-          {!noWebGL && !threeDFailed && (
+          {viewOnly3D && !noWebGL && !threeDFailed && (
             <button
               type="button"
               onClick={() => setMode("3d")}
@@ -544,6 +607,23 @@ export const SeatMap = memo(function SeatMap({
       {(noWebGL || threeDFailed) && threeDEnabled && mode === "2d" && (
         <p className="mb-3 text-center text-sm opacity-70">
           {noWebGL ? dict.threeDUnavailable : dict.threeDLoadFailed}
+          {/* 3D Option 1: a failed load hides 3D for the session no
+              longer — Retry clears the flag and re-offers it. The
+              next open re-fetches the chunk (see Hall3DView), so a
+              retry is a real retry, not a replay of the failure. */}
+          {threeDFailed && (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={() => setThreeDFailed(false)}
+                className="font-bold underline"
+                style={{ color: theme.ink }}
+              >
+                {dict.tryAgain}
+              </button>
+            </>
+          )}
         </p>
       )}
 
@@ -556,7 +636,10 @@ export const SeatMap = memo(function SeatMap({
           // v2.8: view-only 3D never takes a seat click — a host
           // assigning seats stays in 2D.
           onSeatClick={viewOnly3D ? undefined : onSeatClick}
-          initialFocusLabel={zoomedTable?.label ?? null}
+          // 3D Option 1: the focus is the table the parent asked
+          // for (hero: the 2D-zoomed table or the whole hall;
+          // hold card: the held table), else the 2D zoom.
+          initialFocusLabel={threeDFocus ?? zoomedTable?.label ?? null}
           onBackToMap={() => setMode("2d")}
           onLoadFailed={() => {
             setThreeDFailed(true);

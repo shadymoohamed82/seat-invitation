@@ -93,7 +93,12 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
         </div>
       )}
       <div className="rounded-3xl shadow-xl">
-        <SeatMap tables={customPreview} theme={previewTheme(customTheme)} features={previewFeatures} />
+        {/* 3D Option 1: the host previews the same 3D the guest
+            will see (view-only — assigning stays 2D by design).
+            The dashboard already wires viewOnly3D (HallMapSection);
+            this is the review-screen half, so the host approves
+            the twin in 3D before the event exists. */}
+        <SeatMap tables={customPreview} theme={previewTheme(customTheme)} features={previewFeatures} viewOnly3D />
       </div>
       <p className="text-center text-sm font-semibold">
         {formatSeatCount(customSeats, lang)}

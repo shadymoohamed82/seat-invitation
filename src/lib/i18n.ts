@@ -953,6 +953,11 @@ const en = {
   threeDUnavailable: "3D isn't available on this device — the map works the same way.",
   threeDLoading: "Loading the 3D hall…",
   threeDLoadFailed: "The 3D hall didn't load — the map works the same way.",
+  // 3D Option 1 (full-team round, Phase 2): the hero control's
+  // sub-line, and the hold card's "my table in 3D" action. The hero
+  // label itself reuses view3D; the retry reuses tryAgain.
+  view3DHeroSub: "Walk through the room before you pick your seat",
+  viewMyTable3D: "See my table in 3D",
   checkinPickEvent: "Which event is this door for?",
   checkinPickEventWhy: "Pick the event before scanning, so a guest is never checked into the wrong night.",
   checkinNoEvents: "No upcoming events — ask the host to create one.",
@@ -1155,6 +1160,12 @@ const en = {
   // absent or unknown mode reads as 'qr' — the safe default.
   confirmDoorQr: "Your entry card is ready — show the QR code at the door.",
   confirmDoorNameList: "You're in — just give your name at the door.",
+  // Door mode (full-team round, Phase 2, design-door-mode §2): the
+  // entry-card variant for name-list events — no QR, the code only
+  // as a quiet line, and the door line under the card.
+  ticketTellName:
+    "Tell the door your name — your table and seat are on this card",
+  ticketCodeIfAsked: "Entry code — only if the door asks:",
   // L-04: at 60 s the hold text becomes this warning.
   holdOneMinuteLeft: "1 minute left — confirm now",
   // Vision count clamp (full-team round, Phase 2, feature #1): the
@@ -2118,6 +2129,11 @@ const ar: Dict = {
   threeDUnavailable: "العرض ثلاثي الأبعاد مش متاح على الجهاز ده — الخريطة بتشتغل بنفس الطريقة.",
   threeDLoading: "بنحمّل القاعة ثلاثية الأبعاد…",
   threeDLoadFailed: "مقدرناش نحمّل القاعة ثلاثية الأبعاد — الخريطة بتشتغل بنفس الطريقة.",
+  // الخيار ١ للعرض ثلاثي الأبعاد (الجولة الكاملة، المرحلة 2): سطر
+  // زر القاعة الرئيسي، وزر "طاولتي" في بطاقة الحجز. عنوان الزر
+  // نفسه بيعيد استخدام view3D؛ وإعادة المحاولة بتعيد استخدام tryAgain.
+  view3DHeroSub: "اتفرّج على القاعة قبل ما تختار مكانك",
+  viewMyTable3D: "شوف طاولتي ثلاثية الأبعاد",
   checkinPickEvent: "الباب ده لأي فعالية؟",
   checkinPickEventWhy: "اختار الفعالية قبل المسح، عشان مفيش ضيف يتسجّل في ليلة غلط.",
   checkinNoEvents: "مفيش فعاليات جاية — اطلب من المنظم يعمل واحدة.",
@@ -2320,6 +2336,11 @@ const ar: Dict = {
   // بيتقري 'qr' — الاختيار الآمن.
   confirmDoorQr: "بطاقتك جاهزة — ورّي رمز الـQR عند الباب.",
   confirmDoorNameList: "تمام، انت داخل — بس قول اسمك عند الباب.",
+  // وضع الباب (الجولة الكاملة، المرحلة 2، design-door-mode §2):
+  // نسخة بطاقة الدخول لفعاليات قائمة الأسماء — من غير QR، والكود
+  // سطر هادي بس، وسطر الباب تحت البطاقة.
+  ticketTellName: "قول اسمك عند الباب — الترابيزة والكرسي مكتوبين على البطاقة",
+  ticketCodeIfAsked: "كود الدخول — بس لو الباب طلبه:",
   // L-04: at 60 s the hold text becomes this warning.
   holdOneMinuteLeft: "باقي دقيقة واحدة — أكّد دلوقتي",
   // Vision count clamp (full-team round, Phase 2, feature #1): the

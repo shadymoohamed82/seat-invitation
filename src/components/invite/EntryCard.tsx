@@ -15,7 +15,9 @@
  *      is passed — another engineer wires it in InviteFlow);
  *   4. meal, one line, in the guest's language, with the plate mark;
  *   5. QR large, high contrast, on white — always — + entry code
- *      under it in large type so the door can type it;
+ *      under it in large type so the door can type it; in
+ *      name-list mode (design-door-mode §2) there is no QR at all
+ *      and the code is one quiet line instead.
  *   6. access note ONLY if present, as a quiet line.
  * Actions live BELOW the card, never on it: Add to calendar
  * (Google/.ics, guest's language), Change seat/meal before the
@@ -111,6 +113,17 @@ export default function EntryCard({
   // 'assigned' alone is not VIP: bulk seating and suggestions also
   // assign, and those guests must not wear a crown.
   const isVip = guest.isVip;
+  // Door mode (full-team round, Phase 2, design-door-mode §2):
+  // in name-list mode the card changes, the journey does not.
+  // No QR is rendered (no dead QR-shaped hole), the entry code
+  // stays as one quiet line under the meal (it is still the
+  // strongest identity check the door has), the name becomes the
+  // largest text on the card (it is now the credential the guest
+  // speaks aloud), and the table number grows — the card's job is
+  // now "tell the door your name and find your table". Anything
+  // that is not exactly 'name-list' reads as QR (the safe default,
+  // same as ConfirmStep).
+  const nameList = event.doorMode === "name-list";
   const accessNote =
     guest.accessRequest === "step-free"
       ? dict.ticketAccessStepFree
@@ -147,8 +160,14 @@ export default function EntryCard({
 
         <div className="mx-auto my-4 h-px w-24" style={{ background: `${theme.gold}66` }} aria-hidden />
 
-        {/* (2) Guest name + party size. */}
-        <p className="font-serif text-3xl font-semibold leading-tight">
+        {/* (2) Guest name + party size. In name-list mode the name
+            is the credential the guest speaks aloud, so it is the
+            largest text on the card. */}
+        <p
+          className={`font-serif font-semibold leading-tight ${
+            nameList ? "text-4xl" : "text-3xl"
+          }`}
+        >
           <SansDigits text={guest.name} />
         </p>
         {guest.partySize > 1 && (
@@ -161,7 +180,9 @@ export default function EntryCard({
           </p>
         )}
 
-        {/* (3) Table + Seat — the hero numbers. */}
+        {/* (3) Table + Seat — the hero numbers. In name-list mode
+            the table number grows: the card's job is now "tell the
+            door your name and find your table". */}
         {(heroTable || heroSeat) && (
           <div className="mt-4">
             <div className="flex items-end justify-center gap-4">
@@ -170,7 +191,12 @@ export default function EntryCard({
                   <span className="block text-[11px] font-bold tracking-[0.25em] uppercase opacity-60">
                     {dict.table}
                   </span>
-                  <span className="block text-5xl font-bold leading-tight tabular-nums" dir="ltr">
+                  <span
+                    className={`block font-bold leading-tight tabular-nums ${
+                      nameList ? "text-6xl" : "text-5xl"
+                    }`}
+                    dir="ltr"
+                  >
                     {heroTable}
                   </span>
                 </span>
@@ -214,15 +240,30 @@ export default function EntryCard({
 
         <div className="mx-auto my-4 h-px w-24" style={{ background: `${theme.gold}66` }} aria-hidden />
 
-        {/* (5) QR on white, always — + entry code under it. */}
-        {qrUrl ? (
-          <img src={qrUrl} alt={dict.entryCode} className="mx-auto h-56 w-56" />
+        {/* (5) QR on white, always — + entry code under it. In
+            name-list mode there is NO QR: no image, no fetch, no
+            "loading" placeholder — and the code is one quiet line
+            instead of the large type, the fallback proof (§6), not
+            the hero. */}
+        {nameList ? (
+          <p className="mt-4 text-sm opacity-80">
+            {dict.ticketCodeIfAsked}{" "}
+            <span className="whitespace-nowrap font-mono font-bold" dir="ltr">
+              {guest.entryCode}
+            </span>
+          </p>
         ) : (
-          <p className="py-24 text-sm opacity-60">{dict.loading}</p>
+          <>
+            {qrUrl ? (
+              <img src={qrUrl} alt={dict.entryCode} className="mx-auto h-56 w-56" />
+            ) : (
+              <p className="py-24 text-sm opacity-60">{dict.loading}</p>
+            )}
+            <p className="mt-4 font-mono text-2xl font-bold tracking-[0.2em]" dir="ltr">
+              {guest.entryCode}
+            </p>
+          </>
         )}
-        <p className="mt-4 font-mono text-2xl font-bold tracking-[0.2em]" dir="ltr">
-          {guest.entryCode}
-        </p>
 
         {/* (6) Access note — only if present, as a quiet line. */}
         {accessNote && (
@@ -230,8 +271,11 @@ export default function EntryCard({
         )}
       </div>
 
-      {/* (7) Actions BELOW the card, never on it. */}
-      <p className="mt-4 text-sm opacity-70">{dict.showAtDoor}</p>
+      {/* (7) Actions BELOW the card, never on it. In name-list mode
+          the line tells the guest what the night asks of them. */}
+      <p className="mt-4 text-sm opacity-70">
+        {nameList ? dict.ticketTellName : dict.showAtDoor}
+      </p>
       {(onChangeSeat || onChangeMeal) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {onChangeSeat && (

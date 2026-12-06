@@ -3,15 +3,24 @@
 /**
  * The 3D view wrapper (P0-7) — the only place the 3D code is loaded.
  *
- * The scene itself (Hall3D.tsx, three + R3F + drei ≈ 320 KB gzip) is
- * loaded with next/dynamic + ssr:false, and this wrapper is rendered
- * ONLY while the guest is in 3D mode — so the chunk never touches the
- * first load of any page, and a guest who never opens 3D never
- * downloads it. While it loads, a skeleton shaped like the hall shows
- * (never a blank frame, never a bare spinner). If the chunk fails to
- * load, or the scene throws, the error boundary reports it and the
- * guest is sent back to the 2D map with a reason — never stuck in a
- * loading 3D scene with no way back.
+ * The scene itself (Hall3D.tsx, three + R3F + drei ≈ 271 kB gzip,
+ * manifest-measured) is loaded with an explicit dynamic import() in
+ * an effect, and this wrapper is rendered ONLY while the guest is in
+ * 3D mode — so the chunk never touches the first load of any page,
+ * and a guest who never opens 3D never downloads it. While it loads,
+ * a skeleton shaped like the hall shows (never a blank frame, never
+ * a bare spinner). If the chunk fails to load, or the scene throws,
+ * the guest is sent back to the 2D map with a reason — never stuck
+ * in a loading 3D scene with no way back.
+ *
+ * 3D Option 1 (full-team round, Phase 2): the load has a 15 s
+ * timeout (loading-report L-11 — every wait gets timeout + error +
+ * retry). The import runs fresh on every mount, so a retry after a
+ * failure really re-fetches the chunk instead of replaying a cached
+ * rejection — that is why this is an explicit import() and not
+ * next/dynamic (whose lazy payload would keep throwing the same
+ * cached failure). The parent (SeatMap) owns the failed flag and
+ * offers the Retry that clears it.
  *
  * The toolbar under the canvas is HTML, always visible: the focused
  * table (label + free seats), "Find my table", "Whole hall", and
@@ -19,16 +28,21 @@
  * component (HallStep renders them under the map), so they stay
  * visible in 3D exactly as in 2D.
  */
-import { Component, type ReactNode, useState } from "react";
-import dynamic from "next/dynamic";
+import {
+  Component,
+  type ComponentType,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { findMyTableLabel, freeSeatCount } from "./geometry";
 import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 
-const Hall3DScene = dynamic(() => import("./Hall3D"), {
-  ssr: false,
-  loading: () => <Hall3DSkeleton />,
-});
+/** 3D load timeout (ms) — loading-report L-11: a stalled chunk
+ *  never sits on the skeleton indefinitely. */
+export const THREE_D_LOAD_TIMEOUT_MS = 15_000;
 
 function Hall3DSkeleton() {
   const { dict } = useLang();
@@ -120,6 +134,37 @@ export default function Hall3DView({
   const [focusedLabel, setFocusedLabel] = useState<string | null>(
     initialFocusLabel ?? null,
   );
+  // 3D Option 1: the chunk loads with an explicit import() and a
+  // 15 s timeout. onLoadFailed is an inline arrow in SeatMap, so it
+  // is read through a ref — the effect runs once per mount, not once
+  // per parent render, or a re-render would restart the timer. A
+  // fresh mount (the guest taps the hero / retry again) re-runs the
+  // import, so a retry really re-fetches the chunk.
+  const onLoadFailedRef = useRef(onLoadFailed);
+  onLoadFailedRef.current = onLoadFailed;
+  const [Scene, setScene] =
+    useState<typeof import("./Hall3D").default | null>(null);
+  useEffect(() => {
+    let live = true;
+    const timer = setTimeout(() => {
+      if (live) onLoadFailedRef.current();
+    }, THREE_D_LOAD_TIMEOUT_MS);
+    import("./Hall3D")
+      .then((m) => {
+        if (!live) return;
+        clearTimeout(timer);
+        setScene(() => m.default);
+      })
+      .catch(() => {
+        if (!live) return;
+        clearTimeout(timer);
+        onLoadFailedRef.current();
+      });
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, []);
   const focusedTable =
     tables.find((t) => t.label === focusedLabel) ?? null;
   const myTableLabel = findMyTableLabel(tables, mySeatIds ?? new Set());
@@ -135,15 +180,19 @@ export default function Hall3DView({
         }}
       >
         <Hall3DErrorBoundary onError={onLoadFailed}>
-          <Hall3DScene
-            tables={tables}
-            theme={theme}
-            mySeatIds={mySeatIds}
-            selectedSeatIds={selectedSeatIds}
-            onSeatClick={onSeatClick}
-            focusedTableLabel={focusedLabel}
-            onFocusTable={setFocusedLabel}
-          />
+          {Scene ? (
+            <Scene
+              tables={tables}
+              theme={theme}
+              mySeatIds={mySeatIds}
+              selectedSeatIds={selectedSeatIds}
+              onSeatClick={onSeatClick}
+              focusedTableLabel={focusedLabel}
+              onFocusTable={setFocusedLabel}
+            />
+          ) : (
+            <Hall3DSkeleton />
+          )}
         </Hall3DErrorBoundary>
         {/* Orientation labels — DOM, not scene text, so they stay
             readable at every zoom and in both languages. Up is the
