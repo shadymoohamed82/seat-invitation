@@ -945,6 +945,7 @@ export const en = {
   errGuestNotFoundWhy: "That guest isn't on this event's list anymore.",
   view3D: "See the hall in 3D",
   backToMap: "Back to the map",
+  backToConfirm: "Back to confirm",
   findMyTable: "Find my table",
   showWholeHall: "Show the whole hall",
   threeDUnavailable: "3D isn't available on this device — the map works the same way.",

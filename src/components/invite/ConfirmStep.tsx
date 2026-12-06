@@ -8,10 +8,13 @@
  * disabled until a meal is picked, and the line under it says why —
  * a disabled button must never leave the guest wondering.
  */
+import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, HoldTimer, PendingSpinner } from "@/components/ui";
+import Hall3DView from "../hall3d/Hall3DView";
 import { mealDisplayName } from "@/lib/i18n-client";
-import type { Event, Guest, VenueTheme } from "@/lib/types";
+import { hasWebGL } from "@/lib/webgl";
+import type { Event, Guest, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 
 export default function ConfirmStep({
@@ -21,6 +24,9 @@ export default function ConfirmStep({
   seatsSummary,
   holdExpiresAt,
   heldCount,
+  tables,
+  myHeldIds,
+  focusTableLabel,
   meal,
   note,
   busy,
@@ -45,6 +51,12 @@ export default function ConfirmStep({
   holdExpiresAt: string | null;
   /** Held + already-booked seats for this guest (v2.5, A2). */
   heldCount: number;
+  /** The hall's tables — the 3D view renders them (DF-77). */
+  tables: TableWithSeats[];
+  /** The guest's own held seats — 3D's "Find my table" focuses them. */
+  myHeldIds: Set<string>;
+  /** The held/reserved table 3D opens focused on (DF-77). */
+  focusTableLabel: string | null;
   meal: string | null;
   note: string;
   busy: boolean;
@@ -66,6 +78,23 @@ export default function ConfirmStep({
   onDismissNotice: () => void;
 }) {
   const { dict, lang } = useLang();
+  // DF-77: a party-of-1 guest never sees the map step's hold card —
+  // one tap holds their only seat and auto-advances here — so the
+  // confirm step carries the same "See my table in 3D" button the
+  // hold card has. Availability is the same canvas probe SeatMap
+  // runs (src/lib/webgl.ts), as a lazy initializer: the value is
+  // known at first paint, so a WebGL-less device never sees the
+  // button flash in and out, and the reason line shows in its place
+  // exactly as on the map step. The 3D view itself is unchanged
+  // (Hall3DView: 15 s timeout + retry, reduced-motion camera jump).
+  // While the guest is in 3D the meal form hides — its state lives
+  // in the flow hook, so nothing picked is lost — and the held seat
+  // + timer stay visible above the scene, exactly as the hold card
+  // stays visible under 3D on the map step.
+  const [show3D, setShow3D] = useState(false);
+  const [threeDAvailable] = useState(() => hasWebGL());
+  const [threeDFailed, setThreeDFailed] = useState(false);
+  const threeDOpen = threeDAvailable && !threeDFailed;
   // v2.5 (A2): fewer seats held than the invitation covers — the
   // guest says how many are actually coming instead of silently
   // confirming a half-party. The server refuses a shortfall without
@@ -106,13 +135,71 @@ export default function ConfirmStep({
           onDismiss={onDismissNotice}
         />
       )}
-      {/* v1.5 (P0-2): the card and the note field use the venue's
-          surface, not fixed white — see InviteScreen for why. */}
+      {show3D ? (
+        <div className="mt-6">
+          <p className="text-center font-semibold">{seatsSummary}</p>
+          {holdExpiresAt && guest.mode !== "assigned" && (
+            <p className="mt-1 text-center text-sm">
+              <HoldTimer expiresAt={holdExpiresAt} onExpire={onHoldExpired} />
+            </p>
+          )}
+          <div className="mt-4">
+            <Hall3DView
+              tables={tables}
+              theme={theme}
+              mySeatIds={myHeldIds}
+              initialFocusLabel={focusTableLabel}
+              backLabel={dict.backToConfirm}
+              onBackToMap={() => setShow3D(false)}
+              onLoadFailed={() => {
+                setThreeDFailed(true);
+                setShow3D(false);
+              }}
+            />
+          </div>
+        </div>
+      ) : (
       <div className="mt-6 rounded-2xl border p-6 shadow-md" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
+        {/* v1.5 (P0-2): the card and the note field use the venue's
+            surface, not fixed white — see InviteScreen for why. */}
         <p className="font-semibold">{seatsSummary}</p>
         {holdExpiresAt && guest.mode !== "assigned" && (
           <p className="mt-1 text-sm">
             <HoldTimer expiresAt={holdExpiresAt} onExpire={onHoldExpired} />
+          </p>
+        )}
+        {/* DF-77: the "my table in 3D" offer — the same button the
+            hold card carries on the map step, in the same style.
+            A party-of-1 guest arrives here without ever seeing the
+            hold card, so this is their only way into 3D. When 3D
+            cannot run, the reason line shows in its place (the same
+            copy as the map step) and a failed load offers Retry. */}
+        {threeDOpen ? (
+          <button
+            type="button"
+            onClick={() => setShow3D(true)}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-full border-2 px-6 py-3.5 text-sm font-bold"
+            style={{ borderColor: `${theme.gold}aa`, color: theme.ink }}
+          >
+            {dict.viewMyTable3D}
+          </button>
+        ) : (
+          <p className="mt-4 text-center text-sm opacity-70">
+            {!threeDAvailable ? (
+              dict.threeDUnavailable
+            ) : (
+              <>
+                {dict.threeDLoadFailed}{" "}
+                <button
+                  type="button"
+                  onClick={() => setThreeDFailed(false)}
+                  className="font-bold underline"
+                  style={{ color: theme.ink }}
+                >
+                  {dict.tryAgain}
+                </button>
+              </>
+            )}
           </p>
         )}
         {shortfall && (
@@ -257,6 +344,7 @@ export default function ConfirmStep({
           </button>
         )}
       </div>
+      )}
     </section>
   );
 }

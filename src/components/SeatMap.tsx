@@ -39,6 +39,7 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLang } from "./LanguageProvider";
 import Hall3DView from "./hall3d/Hall3DView";
+import { hasWebGL } from "@/lib/webgl";
 import { findMyTableLabel, zoomTransform2D } from "./hall3d/geometry";
 import {
   ROW_AISLE_X0_PCT,
@@ -457,19 +458,14 @@ export const SeatMap = memo(function SeatMap({
   // line says why (detected eagerly, so the guest never taps into a
   // dead end). A failed 3D load hides it the same way — until the
   // guest taps Retry, which clears the flag and re-offers 3D (the
-  // next open re-fetches the chunk; see Hall3DView).
+  // next open re-fetches the chunk; see Hall3DView). The probe is
+  // shared with ConfirmStep (src/lib/webgl.ts, DF-77) so both steps
+  // agree on whether this device can do 3D.
   const [noWebGL, setNoWebGL] = useState(false);
   const [threeDFailed, setThreeDFailed] = useState(false);
   useEffect(() => {
     if (!threeDEnabled) return;
-    try {
-      const canvas = document.createElement("canvas");
-      const gl =
-        canvas.getContext("webgl2") || canvas.getContext("webgl");
-      if (!gl) setNoWebGL(true);
-    } catch {
-      setNoWebGL(true);
-    }
+    if (!hasWebGL()) setNoWebGL(true);
   }, [threeDEnabled]);
   // 3D Option 1: the hero button lives in the parent (HallStep) —
   // report the offer's state so it can show the button, or the

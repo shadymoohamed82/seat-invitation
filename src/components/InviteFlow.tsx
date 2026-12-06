@@ -335,6 +335,11 @@ export default function InviteFlow({ token }: { token: string }) {
             seatsSummary={confirmSeats}
             holdExpiresAt={holdExpiresAt}
             heldCount={myHeld.length + myBooked.length}
+            tables={data.tables}
+            myHeldIds={myHeldIds}
+            focusTableLabel={
+              myHeld[0]?.tableLabel ?? myBooked[0]?.tableLabel ?? null
+            }
             meal={meal}
             note={note}
             busy={busy}

@@ -876,6 +876,7 @@ export const ar: Dict = {
   errGuestNotFoundWhy: "الضيف ده مبقاش في قائمة الفعالية دي.",
   view3D: "شوف القاعة ثلاثية الأبعاد",
   backToMap: "ارجع للخريطة",
+  backToConfirm: "ارجع للتأكيد",
   findMyTable: "لاقي طاولتي",
   showWholeHall: "اعرض القاعة كلها",
   threeDUnavailable: "العرض ثلاثي الأبعاد مش متاح على الجهاز ده — الخريطة بتشتغل بنفس الطريقة.",

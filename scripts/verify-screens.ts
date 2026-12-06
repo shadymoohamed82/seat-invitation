@@ -572,6 +572,15 @@ async function guestWalk(
     // summary — the map is already gone. The exact seat numbers vary
     // run to run (earlier walks book the first seats), so the check
     // is two "Table · N" items, not specific numbers.
+    // DF-77: the hold card's own "See my table in 3D" button — the
+    // party-of-2+ path that already worked — must still be there,
+    // exactly once, while the guest is still on the map.
+    const holdCard3D = page.getByRole("button", { name: /see my table in 3d/i });
+    if ((await holdCard3D.count()) !== 1) {
+      failures.push(
+        `${prefix} @390: hold card should show 'See my table in 3D' exactly once, got ${await holdCard3D.count()}`,
+      );
+    }
     await page.locator("[data-table] button:not([disabled])").nth(1).click();
     await page.waitForTimeout(500);
     const summary = page.getByText(/· \d+, .*· \d+/);
@@ -583,6 +592,72 @@ async function guestWalk(
   }
   await shot(page, `${prefix}-held-390`);
   await checkNoSerifDigits(page, `${prefix} held @390`);
+  // DF-77: the confirm step carries the same "See my table in 3D"
+  // button the hold card has — a party-of-1 guest auto-advances
+  // here without ever seeing the hold card, so this is their only
+  // way into 3D. Exactly once on the screen, never two. For the
+  // party of 1 the walk also opens it (the scene must render,
+  // focused on the held table) and comes back to the confirm form
+  // with the meal choice still to make; the party of 2 proves
+  // presence only — the open path is the same component.
+  await page
+    .getByRole("button", { name: /confirm booking/i })
+    .waitFor({ timeout: 5000 })
+    .catch(() => {
+      failures.push(`${prefix} @390: no confirm step after the hold`);
+    });
+  const confirm3D = page.getByRole("button", { name: /see my table in 3d/i });
+  if ((await confirm3D.count()) !== 1) {
+    failures.push(
+      `${prefix} @390: confirm step should show 'See my table in 3D' exactly once, got ${await confirm3D.count()}`,
+    );
+  }
+  if (partySize === 1 && (await confirm3D.count()) === 1) {
+    await confirm3D.click({ timeout: 5000 });
+    const sceneReady = await page
+      .waitForFunction(
+        () =>
+          ((window as unknown as { __hall3dSeats?: Array<unknown> })
+            .__hall3dSeats?.length ?? 0) > 0,
+        undefined,
+        { timeout: 20000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    if (!sceneReady) {
+      failures.push(
+        `${prefix} @390: confirm-step 'See my table in 3D' did not open the 3D scene (no __hall3dSeats after 20s)`,
+      );
+      await shot(page, `${prefix}-confirm-3d-failed-390`);
+    } else {
+      await page.waitForTimeout(1500); // let the fit animation settle
+      await shot(page, `${prefix}-confirm-3d-390`);
+      await checkNoSerifDigits(page, `${prefix} confirm 3D @390`);
+      // Back returns to the confirm form — with its own label, not
+      // "Back to the map" — and the meal pick is still ahead.
+      await page
+        .getByRole("button", { name: /back to confirm/i })
+        .click({ timeout: 5000 })
+        .catch(() => {
+          failures.push(
+            `${prefix} @390: 3D from the confirm step has no 'Back to confirm'`,
+          );
+        });
+      await page
+        .getByRole("button", { name: /^meat dish$/i })
+        .waitFor({ timeout: 5000 })
+        .catch(() => {
+          failures.push(
+            `${prefix} @390: 'Back to confirm' did not return to the confirm form`,
+          );
+        });
+      if ((await confirm3D.count()) !== 1) {
+        failures.push(
+          `${prefix} @390: after returning from 3D, the confirm step should show 'See my table in 3D' exactly once, got ${await confirm3D.count()}`,
+        );
+      }
+    }
+  }
   // Pick a meal (required), then confirm the booking.
   await page.getByRole("button", { name: /^meat dish$/i }).click();
   await page.getByRole("button", { name: /confirm booking/i }).click();

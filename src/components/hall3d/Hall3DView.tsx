@@ -117,6 +117,7 @@ export default function Hall3DView({
   selectedSeatIds,
   onSeatClick,
   initialFocusLabel,
+  backLabel,
   onBackToMap,
   onLoadFailed,
 }: {
@@ -127,6 +128,10 @@ export default function Hall3DView({
   onSeatClick?: (seat: SeatView) => void;
   /** The table the guest had zoomed in 2D — 3D opens on it. */
   initialFocusLabel?: string | null;
+  /** DF-77: the confirm step opens 3D too — its back button returns
+   *  to the confirm form, not the map, so it carries its own label
+   *  (dict.backToConfirm). Defaults to "Back to the map". */
+  backLabel?: string;
   onBackToMap: () => void;
   onLoadFailed: () => void;
 }) {
@@ -254,7 +259,7 @@ export default function Hall3DView({
           onClick={onBackToMap}
           className="btn-gold rounded-full px-4 py-2 text-sm font-bold"
         >
-          {dict.backToMap}
+          {backLabel ?? dict.backToMap}
         </button>
       </div>
       <p className="mt-2 text-center text-sm opacity-70">{dict.mapHint}</p>
