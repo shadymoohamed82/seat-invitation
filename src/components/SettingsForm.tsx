@@ -17,12 +17,13 @@ import { useTheme } from "next-themes";
 import { ThemeToggle, ErrorNotice, Skeleton } from "@/components/ui";
 import CustomVenueEditor from "@/components/CustomVenueEditor";
 import HostGate from "@/components/dashboard/HostGate";
+import DoorModeSection from "@/components/settings/DoorModeSection";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { tablesToSpec } from "@/lib/custom-venue";
 import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { isDataPhoto } from "@/lib/photo-storage";
-import { toDarkTheme, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
+import { toDarkTheme, type DoorMode, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
 import { translateKnownMessage, venueName, seatNoun } from "@/lib/i18n-client";
 import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
 import type { TableSpec } from "@/lib/layout";
@@ -97,6 +98,19 @@ export default function SettingsForm({
   // v2.5 (A10): the date moved in this save — the response says so,
   // and the screen shows who is (and isn't) told.
   const [dateChangedNote, setDateChangedNote] = useState(false);
+  // Full-team round, Phase 2, door mode (design §1 + §7): the door
+  // rule, changeable here until the first check-in. `doorStarted`
+  // comes from the GET (host-only); the stats fallback covers a
+  // response that predates the field. `doorModeChanged` is the
+  // switch the last save actually persisted, so the re-open notice
+  // stays visible after the save, not only before it.
+  const [doorMode, setDoorMode] = useState<DoorMode>("qr");
+  const [originalDoorMode, setOriginalDoorMode] = useState<DoorMode>("qr");
+  const [doorStarted, setDoorStarted] = useState(false);
+  const [doorModeChanged, setDoorModeChanged] = useState<{
+    from: DoorMode;
+    to: DoorMode;
+  } | null>(null);
   // v2.5 (A12): changing the venue after creation.
   const [newVenueId, setNewVenueId] = useState("");
   const [venueChangeArmed, setVenueChangeArmed] = useState(false);
@@ -147,6 +161,16 @@ export default function SettingsForm({
     setDeadlineAffected([]);
     setPickMode(ev.pickMode ?? "instant");
     setOriginalPickMode(ev.pickMode ?? "instant");
+    setDoorMode(ev.doorMode ?? "qr");
+    setOriginalDoorMode(ev.doorMode ?? "qr");
+    // The mid-night lock (design §7): the GET reports it directly;
+    // a response without the field falls back to the arrived count
+    // (a guest is ARRIVED only after a check-in row exists).
+    setDoorStarted(
+      (data as { doorStarted?: boolean }).doorStarted === true ||
+        ((data.stats as { arrived?: number } | null)?.arrived ?? 0) > 0,
+    );
+    setDoorModeChanged(null);
     setApprovalExpectation(ev.approvalExpectation ?? "");
     setOriginalExpectation(ev.approvalExpectation ?? "");
     setAutoApproveClean(ev.autoApproveClean ?? false);
@@ -274,6 +298,7 @@ export default function SettingsForm({
     setSaving(true);
     setSaved(false);
     setDateChangedNote(false);
+    setDoorModeChanged(null);
     setNotice(null);
     try {
       const themeOverride =
@@ -304,6 +329,11 @@ export default function SettingsForm({
           ...(deadline !== originalDeadline
             ? { numbersDeadline: deadline ? new Date(deadline).toISOString() : null }
             : {}),
+          // Full-team round, Phase 2, door mode (design §1 + §7):
+          // the rule — only when it moved. The server enforces the
+          // mid-night lock; a 409 DOOR_MODE_LOCKED below says so
+          // plainly instead of failing silently.
+          ...(doorMode !== originalDoorMode ? { doorMode } : {}),
           // v2.8 Wave 2 (control dial): the mode, the expectation and
           // auto-approve-clean — only when they moved.
           ...(pickMode !== originalPickMode ? { pickMode } : {}),
@@ -315,6 +345,19 @@ export default function SettingsForm({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        // Door mode (design §7): the door has started, so the rule
+        // is frozen — the server refused with 409 DOOR_MODE_LOCKED.
+        // Say so plainly (the lock reason, in the host's language)
+        // and re-read, so the control shows the locked state; this
+        // is NOT the meal-removal 409 below.
+        if (res.status === 409 && (data as { code?: string }).code === "DOOR_MODE_LOCKED") {
+          setNotice({
+            title: dict.doorModeLocked,
+            action: dict.errorNext,
+          });
+          await load();
+          return;
+        }
         // v2.5 (A9): the server refused because a removed meal was
         // chosen by guests — show the count, and let the next save
         // carry the confirmation.
@@ -342,6 +385,12 @@ export default function SettingsForm({
       }
       setSaved(true);
       setDateChangedNote(data.dateChanged === true);
+      // Door mode (design §7): the response names the switch the
+      // save actually persisted — set AFTER load(), which resets
+      // the note, so the re-open notice stays visible after saving.
+      const savedDoorModeChanged = (data as {
+        doorModeChanged?: { from: DoorMode; to: DoorMode } | null;
+      }).doorModeChanged ?? null;
       setDeadlineAffected(
         Array.isArray(data.affectedGuests)
           ? data.affectedGuests.map((g: { guestName: string }) => g.guestName)
@@ -385,6 +434,9 @@ export default function SettingsForm({
       }
       setRemovedMealNames([]);
       await load();
+      // Door mode: the persisted switch, shown after the reload so
+      // the re-open notice survives it (load() resets the note).
+      setDoorModeChanged(savedDoorModeChanged);
     } catch {
       setNotice({
         title: dict.errorTitle,
@@ -1034,6 +1086,24 @@ export default function SettingsForm({
               )}
             </div>
           </div>
+
+          {/* Full-team round, Phase 2, door mode (design §1.2): the
+              door rule lives in Settings, in the Door section
+              directly under the door-PIN block — same two radio
+              cards, same wording as the create-flow picker. It does
+              NOT live on the dashboard or the door view: the door
+              team does not choose the policy; the host does, before
+              the night. The section shows the current mode, the
+              mid-night lock once the door has started, and the
+              re-open notice before (and after) a switch. */}
+          <DoorModeSection
+            value={doorMode}
+            savedValue={originalDoorMode}
+            locked={doorStarted}
+            justChanged={doorModeChanged}
+            theme={theme}
+            onChange={setDoorMode}
+          />
 
           <button
             type="button"

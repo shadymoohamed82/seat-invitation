@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
-import { deleteEvent, getDeletedEvent, getEvent, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, setNumbersDeadline, eventStats, publicEvent } from "@/lib/events";
+import { deleteEvent, getDeletedEvent, getEvent, hasDoorCheckins, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, setNumbersDeadline, eventStats, publicEvent } from "@/lib/events";
 import { listKeepApart } from "@/lib/keep-apart";
 import { evaluateSeatingRules, listSeatingRules } from "@/lib/seating-rules";
 import { listLinkResends } from "@/lib/guests";
@@ -124,6 +124,11 @@ export async function GET(
       // v2.5 (B): the door page needs to know a PIN is set (never the
       // PIN itself) so it can ask for it before any code works.
       doorPinSet: event.doorPin !== null,
+      // Full-team round, Phase 2, door mode (design §7): Settings
+      // needs to know the door has started — the mode-change lock.
+      // Host-only, like the stats: the lock state is the host's
+      // business, and the door view already shows arrivals itself.
+      doorStarted: host ? await hasDoorCheckins(id) : false,
       // Whether the event has a host link at all (harmless to reveal —
       // the gate needs it to offer "create a host link" for legacy
       // events instead of "paste your link").
