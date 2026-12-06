@@ -42,6 +42,13 @@ export interface InviteData {
   tables: TableWithSeats[];
   seats: SeatView[];
   holdRequests?: HoldRequestView[];
+  /**
+   * S-22: the poller fingerprint for this payload (same triple as
+   * GET /api/invite/[token]/version). The hook syncs its poller refs
+   * from it so the next tick does not re-fetch what an action just
+   * delivered. Optional so older payload shapes still typecheck.
+   */
+  fingerprint?: { version: string; guestStatus: string; requestsVersion: string };
 }
 
 export interface PendingRequest {

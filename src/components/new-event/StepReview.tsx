@@ -7,9 +7,21 @@
  * yet. Moved verbatim; no copy, class, or behaviour change.
  */
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { SeatMap } from "@/components/SeatMap";
-import CustomVenueEditor from "@/components/CustomVenueEditor";
-import { ErrorNotice } from "@/components/ui";
+import { ErrorNotice, Skeleton } from "@/components/ui";
+// S-20: same lazy boundary as SettingsForm — the editor is only
+// needed when the host taps "adjust map" on the review step. It
+// shared the settings first-load chunk (4050, ~2.9 kB gzip); lazy
+// here too, so neither route pays for it up front.
+const CustomVenueEditor = dynamic(
+  () => import("@/components/CustomVenueEditor"),
+  { loading: () => <Skeleton className="mt-4 h-64 w-full" /> },
+);
+/** Warm the editor chunk before the tap (hover / focus / touch). */
+function preloadVenueEditor(): void {
+  void import("@/components/CustomVenueEditor");
+}
 import { featuresForLayout } from "@/lib/custom-venue";
 import { formatSeatCount, formatTableCount, guestNoun, seatNoun, translateKnownMessage } from "@/lib/i18n-client";
 import { type HallFeature } from "@/lib/layout";
@@ -383,6 +395,9 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
         <button
           type="button"
           onClick={() => setEditingMap(true)}
+          onMouseEnter={preloadVenueEditor}
+          onFocus={preloadVenueEditor}
+          onTouchStart={preloadVenueEditor}
           className="w-full rounded-full border px-5 py-3 text-sm font-semibold"
           style={{ borderColor: `${pageTheme.gold}88` }}
         >

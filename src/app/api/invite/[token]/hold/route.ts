@@ -4,10 +4,24 @@ import { holdSeat, releaseHold } from "@/lib/booking";
 import { getGuestByToken } from "@/lib/guests";
 import { getEvent, listSeats } from "@/lib/events";
 import { createHoldRequest } from "@/lib/hold-requests";
+import { loadInvitePayload, type InvitePayload } from "@/lib/invite-payload";
 import { checkRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
 import { idSchema } from "@/lib/sanitize";
 
 const holdSchema = z.object({ seatId: idSchema });
+
+/**
+ * S-22: the fresh invite payload, attached to the hold response so
+ * the client applies it instead of re-fetching the whole GET. Never
+ * throws the action away: if the payload cannot be built (guest or
+ * event gone between the mutation and the read — vanishingly rare),
+ * the action still answers with its own fields and the client falls
+ * back to its GET.
+ */
+async function invitePayload(token: string): Promise<InvitePayload | undefined> {
+  const result = await loadInvitePayload(token);
+  return result.kind === "ok" ? result.payload : undefined;
+}
 
 export async function POST(
   req: NextRequest,
@@ -37,15 +51,16 @@ export async function POST(
         return json({
           seat: (await listSeats(guest.eventId)).find((s) => s.id === body.data.seatId) ?? null,
           holdExpiresAt: request.holdExpiresAt ?? null,
+          invite: await invitePayload(token),
         });
       }
       return json(
-        { code: "HOLD_PENDING", requestId: request.id, request },
+        { code: "HOLD_PENDING", requestId: request.id, request, invite: await invitePayload(token) },
         202,
       );
     }
     const result = await holdSeat(guest.id, body.data.seatId);
-    return json(result);
+    return json({ ...result, invite: await invitePayload(token) });
   } catch (err) {
     return handleError(err);
   }

@@ -241,6 +241,31 @@ export async function holdSeat(
     // above would leave a declined guest holding a seat.
     const locked = await lockGuestRow(tx, guestId);
     assertGuestCanBook(locked);
+    // S-22 (idempotent re-hold): the guest already holds THIS seat
+    // with an unexpired hold — e.g. the first hold committed but its
+    // response was lost (cold start / dropped connection, the S-21
+    // loss mode), and the guest tapped again. Answer success with the
+    // ORIGINAL expiry instead of PARTY_LIMIT: the seat is already
+    // theirs, and the expiry is NOT extended, so a client can never
+    // stretch a hold by re-tapping. Checked under the lock, before
+    // the party-limit count (which would count this very seat).
+    const own = row<{ status: string; held_by_guest_id: string | null; hold_expires_at: string | null }>(
+      await tx
+        .prepare(`SELECT status, held_by_guest_id, hold_expires_at FROM seats WHERE id = ?`)
+        .get(seatId),
+    );
+    if (
+      own?.status === "HELD" &&
+      own.held_by_guest_id === guestId &&
+      own.hold_expires_at !== null &&
+      own.hold_expires_at > nowIso()
+    ) {
+      const seatRow = row<Record<string, unknown>>(
+        await tx.prepare(`SELECT * FROM seats WHERE id = ?`).get(seatId),
+      );
+      if (!seatRow) throw new BookingError("SEAT_UNAVAILABLE", "Seat not found");
+      return seatRow;
+    }
     // Party limit: held (unexpired) + booked must stay below party size.
     const counts = row<{ n: number }>(
       await tx
@@ -305,7 +330,10 @@ export async function holdSeat(
       holdExpiresAt: (result.hold_expires_at as string | null) ?? null,
       bookedByGuestId: (result.booked_by_guest_id as string | null) ?? null,
     },
-    holdExpiresAt: expiresAt,
+    // S-22: the expiry comes from the row, not the fresh value above:
+    // a re-hold of the guest's own seat returns the ORIGINAL expiry
+    // (never extended), so the two fields always agree.
+    holdExpiresAt: (result.hold_expires_at as string | null) ?? expiresAt,
   };
 }
 

@@ -112,6 +112,59 @@ export function useInviteFlow({ token }: { token: string }) {
     stepRef.current = step;
   }, [step]);
 
+  // S-22: the poller refs live here (above applyPayload) so applying
+  // a payload can sync them — a payload carries its fingerprint, and
+  // the next 3 s tick must see no change after an action just
+  // delivered the fresh hall.
+  const versionRef = useRef<string | null>(null);
+  const statusRef = useRef<string | null>(null);
+  const requestsVersionRef = useRef<string | null>(null);
+
+  // S-22: applying a payload to state — shared by loadData (the GET)
+  // and by the hold/confirm actions, whose responses now carry the
+  // fresh payload (`invite`) so the client skips the follow-up GET.
+  const applyPayload = useCallback((next: InviteData): InviteData => {
+    setData(next);
+    // S-22: sync the poller refs from the payload's fingerprint, so
+    // the next tick sees no change and does not re-fetch the hall
+    // this payload just delivered (the trailing GET the first S-22
+    // build still left behind).
+    if (next.fingerprint) {
+      versionRef.current = next.fingerprint.version;
+      statusRef.current = next.fingerprint.guestStatus;
+      requestsVersionRef.current = next.fingerprint.requestsVersion;
+    }
+    setError(null);
+    setDeleted(null);
+    setRemoved(null);
+    setInvalidLink(false);
+    // v2.8 Wave 2 (§c.3): reconcile this guest's own seat requests
+    // (see reconcileHoldRequests in ./invite-flow-logic).
+    const reconciled = reconcileHoldRequests(
+      next.holdRequests ?? [],
+      pendingRequestRef.current,
+    );
+    if (reconciled.kind === "pending") {
+      setPendingRequest(reconciled.pending);
+      pendingRequestRef.current = reconciled.pending.requestId;
+      setDeclinedRequest(null);
+    } else if (reconciled.kind === "decided") {
+      if (reconciled.declined) {
+        setDeclinedRequest(reconciled.declined);
+        if (reconciled.goToMap) setStep("map");
+      }
+      setPendingRequest(null);
+      pendingRequestRef.current = null;
+    }
+    const nextStep = deriveStepFromPayload(
+      next.guest,
+      stepRef.current,
+      reconciled.kind === "pending",
+    );
+    if (nextStep) setStep(nextStep);
+    return next;
+  }, []);
+
   const loadData = useCallback(async (): Promise<InviteData | null> => {
     try {
       const res = await fetch(`/api/invite/${token}`, { cache: "no-store" });
@@ -140,36 +193,7 @@ export function useInviteFlow({ token }: { token: string }) {
         throw new Error(dict.error);
       }
       const next: InviteData = await res.json();
-      setData(next);
-      setError(null);
-      setDeleted(null);
-      setRemoved(null);
-      setInvalidLink(false);
-      // v2.8 Wave 2 (§c.3): reconcile this guest's own seat requests
-      // (see reconcileHoldRequests in ./invite-flow-logic).
-      const reconciled = reconcileHoldRequests(
-        next.holdRequests ?? [],
-        pendingRequestRef.current,
-      );
-      if (reconciled.kind === "pending") {
-        setPendingRequest(reconciled.pending);
-        pendingRequestRef.current = reconciled.pending.requestId;
-        setDeclinedRequest(null);
-      } else if (reconciled.kind === "decided") {
-        if (reconciled.declined) {
-          setDeclinedRequest(reconciled.declined);
-          if (reconciled.goToMap) setStep("map");
-        }
-        setPendingRequest(null);
-        pendingRequestRef.current = null;
-      }
-      const nextStep = deriveStepFromPayload(
-        next.guest,
-        stepRef.current,
-        reconciled.kind === "pending",
-      );
-      if (nextStep) setStep(nextStep);
-      return next;
+      return applyPayload(next);
     } catch (err) {
       // v2.23 (F8): a load failure is not "something was saved" and
       // never a raw browser message ("Failed to fetch" in the middle
@@ -178,15 +202,24 @@ export function useInviteFlow({ token }: { token: string }) {
       setError(dict.loadFailedTitle);
       return null;
     }
-  }, [token, dict.error]);
+  }, [token, dict.error, applyPayload]);
+
+  // S-22: apply an action response's payload when it carries one,
+  // otherwise re-fetch the GET (the old behaviour — e.g. an older
+  // server that does not attach `invite` yet).
+  const applyActionPayload = useCallback(
+    async (invite: unknown): Promise<InviteData | null> => {
+      if (invite && typeof invite === "object") {
+        return applyPayload(invite as InviteData);
+      }
+      return loadData();
+    },
+    [applyPayload, loadData],
+  );
 
   const load = useCallback(async () => {
     await loadData();
   }, [loadData]);
-
-  const versionRef = useRef<string | null>(null);
-  const statusRef = useRef<string | null>(null);
-  const requestsVersionRef = useRef<string | null>(null);
 
   useEffect(() => {
     load();
@@ -378,10 +411,14 @@ export function useInviteFlow({ token }: { token: string }) {
         pendingRequestRef.current = req.id;
         setWaitingDismissed(false);
         setDeclinedRequest(null);
-        await loadData();
+        // S-22: the 202 carries the fresh payload too — apply it
+        // instead of the follow-up GET.
+        await applyActionPayload(d.invite);
         return;
       }
-      const next = await loadData();
+      // S-22: the 200 carries the fresh payload — apply it instead
+      // of the follow-up GET (one round trip saved per tap).
+      const next = await applyActionPayload(d.invite);
       // v2.4 (item 1): a party of N holds N seats before confirming.
       // The old code jumped to the confirm step after the FIRST hold,
       // so a 2-seat guest was asked for 1 seat and booked 1. Now the
@@ -392,6 +429,23 @@ export function useInviteFlow({ token }: { token: string }) {
       // The count comes from the fresh payload, not a stale closure —
       // the queue processes one tap at a time, so the next tap sees
       // the new state.
+      if (!next) return;
+      const heldAfter = countCoveredSeats(next.seats, next.guest.id);
+      if (heldAfter >= next.guest.partySize) {
+        setStep("confirm");
+      }
+    } catch {
+      // S-22 (keep-alive loss mode, S-21): the hold POST threw — no
+      // response was received, so the hold may or may not have
+      // committed. NEVER re-POST blindly (a second hold of a seat
+      // the guest already holds is safe server-side since S-22, but
+      // guessing is still wrong when the failure was elsewhere).
+      // One idempotent GET reconciles: if the seat IS held, the
+      // covered-count check below moves the guest on exactly as a
+      // successful hold would; if the GET fails too, loadData shows
+      // the load-failed screen and the guest stays on the map with
+      // nothing half-done.
+      const next = await loadData();
       if (!next) return;
       const heldAfter = countCoveredSeats(next.seats, next.guest.id);
       if (heldAfter >= next.guest.partySize) {
@@ -459,8 +513,25 @@ export function useInviteFlow({ token }: { token: string }) {
         }
         return;
       }
-      await load();
+      // S-22: the confirm response carries the fresh payload — apply
+      // it instead of the follow-up GET (one round trip saved).
+      await applyActionPayload(d.invite);
       setStep("card");
+    } catch {
+      // S-22 (keep-alive loss mode, S-21): the confirm POST threw —
+      // no response was received, so the booking may have committed
+      // with the response lost. NEVER re-POST a confirm blindly. One
+      // idempotent GET reconciles: a CONFIRMED guest is derived to
+      // the entry card by the payload; if the GET fails too, loadData
+      // shows the load-failed screen and the guest stays on confirm
+      // with their meal choice intact.
+      const next = await loadData();
+      if (
+        next &&
+        (next.guest.status === "CONFIRMED" || next.guest.status === "ARRIVED")
+      ) {
+        setStep("card");
+      }
     } finally {
       setBusy(false);
     }

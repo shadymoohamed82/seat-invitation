@@ -4,6 +4,7 @@ import { confirmBooking } from "@/lib/booking";
 import { getGuestByToken } from "@/lib/guests";
 import { checkRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
 import { getEvent } from "@/lib/events";
+import { loadInvitePayload } from "@/lib/invite-payload";
 import { mealOptionSchema, noteSchema } from "@/lib/sanitize";
 
 const confirmSchema = z.object({
@@ -55,7 +56,15 @@ export async function POST(
         accessRequest: body.data.accessRequest,
       },
     );
-    return json(result);
+    // S-22: the fresh invite payload rides the confirm response so
+    // the client applies it instead of re-fetching the whole GET.
+    // If the payload cannot be built, the booking still stands and
+    // the client falls back to its GET (same as before).
+    const inviteResult = await loadInvitePayload(token);
+    return json({
+      ...result,
+      invite: inviteResult.kind === "ok" ? inviteResult.payload : undefined,
+    });
   } catch (err) {
     return handleError(err);
   }

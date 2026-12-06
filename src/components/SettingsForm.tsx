@@ -15,7 +15,24 @@ import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { ThemeToggle, ErrorNotice, PendingSpinner, Skeleton } from "@/components/ui";
-import CustomVenueEditor from "@/components/CustomVenueEditor";
+import dynamic from "next/dynamic";
+// S-20: the venue editor is only needed when the host taps "adjust
+// map", so it loads on demand instead of riding the settings first
+// load. Chunk 4050 (editor + photo helpers, ~2.9 kB gzip) used to be
+// in the settings + new-event first-load lists; after this it is a
+// lazy chunk fetched on tap. The dashboard never carried it (see
+// MANIFEST.md chunk attribution) — the dashboard-first-load question
+// was moot. The trigger button preloads it on hover/focus/touch so
+// the tap itself never waits on the network; the Skeleton below is
+// only for a cold tap on a slow connection.
+const CustomVenueEditor = dynamic(
+  () => import("@/components/CustomVenueEditor"),
+  { loading: () => <Skeleton className="mt-4 h-64 w-full" /> },
+);
+/** Warm the editor chunk before the tap (hover / focus / touch). */
+function preloadVenueEditor(): void {
+  void import("@/components/CustomVenueEditor");
+}
 import HostGate from "@/components/dashboard/HostGate";
 import DoorModeSection from "@/components/settings/DoorModeSection";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
@@ -1304,6 +1321,9 @@ export default function SettingsForm({
                   setMapEditArmed(false);
                   setEditingMap(true);
                 }}
+                onMouseEnter={preloadVenueEditor}
+                onFocus={preloadVenueEditor}
+                onTouchStart={preloadVenueEditor}
                 disabled={mapSaving}
                 aria-busy={mapSaving}
                 className={`mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold ${mapSaving ? "btn-shimmer" : "disabled:opacity-50"}`}
