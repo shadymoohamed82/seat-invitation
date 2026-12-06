@@ -4,6 +4,7 @@ import { dirOf, getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
+import "./night-unfolds.css";
 
 // The browser tab is UI copy too: its title and description follow the
 // active language (v1.3.1), from the same dictionary as the screens.

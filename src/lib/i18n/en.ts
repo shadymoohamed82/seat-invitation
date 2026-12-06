@@ -1161,6 +1161,11 @@ export const en = {
   // notes — English in both languages, as before).
   visionLongCountClamp:
     "Your photo showed {shown} long tables — the hall holds at most {max}, so we kept the {kept} clearest. Left out: {dropped}. If your hall really has more than {max}, add the rest in the editor. Check this one.",
+  // B-INVITE (full-team round, Phase 2, direction B): story chrome.
+  nightScrollHint: "Scroll to continue",
+  storyProgress: "Invitation step {n} of 4",
+  // B-PATH (full-team round, Phase 2, direction B): golden path.
+  nightYourSeat: "Your seat",
   // Deadline disposition (full-team round, Phase 2, feature #3):
   // what the numbers deadline does to seat requests still waiting.
   // The two options name their consequence in plain words before

@@ -59,6 +59,7 @@ export default function HallStep({
   onDismissNotice,
   approvalMode,
   initialZoomTableLabel,
+  pathSeatId,
 }: {
   tables: TableWithSeats[];
   venue: Venue;
@@ -84,6 +85,9 @@ export default function HallStep({
   /** v2.8 Wave 2 (§e.1): "Find my table" opens the map zoomed to
    * this table. Null = no zoom. */
   initialZoomTableLabel?: string | null;
+  /** B-PATH: the booked seat "Find my table" walks the path to.
+   * When absent the path follows the latest held seat instead. */
+  pathSeatId?: string | null;
 }) {
   const { dict, lang } = useLang();
   const [showPhoto, setShowPhoto] = useState(false);
@@ -117,6 +121,11 @@ export default function HallStep({
   const open3D = useCallback((focus: string | null) => {
     setThreeDRequest((r) => ({ n: r.n + 1, focus }));
   }, []);
+  // B-PATH: the golden path walks to the "Find my table" seat when
+  // one is given, otherwise to the latest held seat — the seat the
+  // guest just picked. The confirm bar slides up with it.
+  const pathTargetId =
+    pathSeatId ?? myHeld[myHeld.length - 1]?.id ?? null;
   // v2.4 (item 1): the running count — held + reserved, against the
   // party size. A 1-seat guest never sees this line (their flow is
   // one tap → confirm, unchanged).
@@ -276,11 +285,12 @@ export default function HallStep({
           open3DSignal={threeDRequest.n}
           open3DFocusLabel={threeDRequest.focus}
           onThreeDStatus={handleThreeDStatus}
+          pathSeatId={pathTargetId}
         />
       </div>
       {myHeld.length > 0 && (
         <div
-          className="mt-4 rounded-2xl border p-4 text-center shadow-sm"
+          className="night-bar-rise mt-4 rounded-2xl border p-4 text-center shadow-sm"
           style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
         >
           <p className="font-semibold">

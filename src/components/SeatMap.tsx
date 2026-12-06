@@ -136,6 +136,15 @@ export interface SeatMapProps {
     mode: "2d" | "3d";
   }) => void;
   /**
+   * B-PATH (direction B): the seat the golden path walks to — the
+   * guest's latest held seat, or their booked seat on "Find my
+   * table". The path is an overlay layer only; the map is unchanged.
+   * Null = no path. The path draws only while the map is unzoomed
+   * (zoomed, the guest is already looking at their table) and never
+   * under prefers-reduced-motion.
+   */
+  pathSeatId?: string | null;
+  /**
    * v2.23 Scope 3: the venue's own feature geometry (hall types,
    * custom halls — stored as features_json). When present (and the
    * hall is not a row hall), the venue's STAGE / ENTRANCE replace
@@ -157,6 +166,85 @@ export interface SeatMapProps {
   draggable?: boolean;
   /** Called on drag release with the snapped map-% position. */
   onTableDragEnd?: (table: TableWithSeats, x: number, y: number) => void;
+}
+
+/**
+ * B-PATH — the golden path's curve, pure so the test can prove it
+ * without a DOM: from the entrance (sx, sy) to the chosen seat
+ * (ex, ey), an S-curve with horizontal tangents at both ends — the
+ * path leaves the entrance heading up the hall and arrives at the
+ * seat heading up too, like the mockup's fly-over line.
+ */
+export function goldenPathD(
+  sx: number,
+  sy: number,
+  ex: number,
+  ey: number,
+): string {
+  const my = (sy + ey) / 2;
+  return `M ${sx} ${sy} C ${sx} ${my}, ${ex} ${my}, ${ex} ${ey}`;
+}
+
+/**
+ * TAGFIX — "Your seat" tag placement rule (Direction B, B-PATH).
+ *
+ * The tag rides ABOVE the destination dot by default (16px gap, the
+ * tag is one text-sm line, ~20px tall, so it occupies
+ * [ey - 36, ey - 16]). When the above-tag would intersect the STAGE
+ * chip it is NOT rendered at all for that seat — the destination
+ * stays unmistakably marked three other ways (the gold end-dot at
+ * the seat, the once-pulse, and the golden path terminating there),
+ * and the hold card below the map names the exact seat.
+ *
+ * WHY NOT FLIP BELOW (tried first, rejected with evidence): the
+ * obvious rule — render the tag below the dot when it would hit the
+ * stage — was implemented and probed in a real browser at 390px,
+ * and the flipped tag lands ON the table label: for the demo's
+ * T-01 top seat the tag occupies [ey+16, ey+36] while the centred
+ * "T-01" label sits one orbit-radius (~31px) below the seat, so the
+ * gold tag prints straight across the label (probe screenshot
+ * verify-tagfix/tagfix-top-BELOW-rejected-390.png, pre-R2 run). The twin map is
+ * too dense for a flipped tag: above is the stage chip, below is
+ * the table label, the sides are the neighbouring seat dots, and
+ * below the table is the next row's seats. Printing a label over
+ * another label would trade one overlap for another, so the rule
+ * omits instead of flipping.
+ *
+ * The collision test itself is measured: the seat centre and the
+ * map size come from the same MEASURED pathGeom the path uses, and
+ * the chip box is stageBox (the single source of truth for the chip;
+ * null when a venue feature occupies the stage band, i.e. no chip is
+ * rendered — then there is nothing to collide with and the tag
+ * always renders). So the rule holds for ANY hall shape.
+ *
+ * The tag width is NOT measured (that would need a second render
+ * pass); the half-width below is a conservative estimate — "✦ Your
+ * seat" at text-sm bold is ~84px wide (measured in the probe),
+ * the Arabic "✦ مقعدك" shorter — so a marginal seat hides a little
+ * early rather than a little late, which is the safe side.
+ * Pure, so the test proves it without a DOM.
+ */
+export const NIGHT_TAG_GAP_PX = 16;
+export const NIGHT_TAG_HEIGHT_PX = 20;
+export const NIGHT_TAG_HALF_WIDTH_PX = 60;
+
+export function yourSeatTagHidden(
+  ex: number,
+  ey: number,
+  mapW: number,
+  mapH: number,
+  stageBox: { x0: number; x1: number; y0: number; y1: number } | null,
+): boolean {
+  if (!stageBox) return false;
+  const tagTop = ey - NIGHT_TAG_GAP_PX - NIGHT_TAG_HEIGHT_PX;
+  const stageBottomPx = (stageBox.y1 / 100) * mapH;
+  if (tagTop >= stageBottomPx) return false;
+  const stageLeftPx = (stageBox.x0 / 100) * mapW;
+  const stageRightPx = (stageBox.x1 / 100) * mapW;
+  return (
+    ex + NIGHT_TAG_HALF_WIDTH_PX > stageLeftPx &&
+    ex - NIGHT_TAG_HALF_WIDTH_PX < stageRightPx
+  );
 }
 
 function CrownIcon({ className }: { className?: string }) {
@@ -251,6 +339,7 @@ const SeatDot = memo(function SeatDot({
   theme,
   size,
   tableLabel,
+  destPulse,
 }: {
   seat: SeatView;
   mine: boolean;
@@ -260,6 +349,8 @@ const SeatDot = memo(function SeatDot({
   theme: VenueTheme;
   size: number;
   tableLabel: string;
+  /** B-PATH: the destination seat pulses once when the path lands. */
+  destPulse?: boolean;
 }) {
   // The dot's colours come from seatDotColors (contrast-proven per
   // state — see the comment there), never from ad-hoc hex here.
@@ -272,6 +363,7 @@ const SeatDot = memo(function SeatDot({
         mine ? "seat-dot-mine" : "",
         selected && !mine ? "seat-dot-selected" : "",
         seat.status === "HELD" && !mine ? "seat-dot-held" : "",
+        destPulse ? "night-dest-pulse" : "",
       ].join(" ")}
       style={{
         width: size,
@@ -305,6 +397,7 @@ export const SeatMap = memo(function SeatMap({
   open3DSignal = 0,
   open3DFocusLabel = null,
   onThreeDStatus,
+  pathSeatId = null,
   features,
   draggable = false,
   onTableDragEnd,
@@ -382,6 +475,30 @@ export const SeatMap = memo(function SeatMap({
     setMode("3d");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open3DSignal, threeDEnabled]);
+
+  // B-PATH: the golden path is MEASURED, never assumed — the
+  // destination seat's real rendered centre, in the real hall
+  // geometry, so the path lands on the real seat in ANY hall shape
+  // (the twin criterion). Measuring also makes RTL correct for
+  // free: the path follows the rendered seat wherever it is.
+  // Under prefers-reduced-motion there is no path at all.
+  const [reducedMotion, setReducedMotion] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  const pathSeatElRef = useRef<HTMLButtonElement | null>(null);
+  const [pathGeom, setPathGeom] = useState<{
+    sx: number;
+    sy: number;
+    ex: number;
+    ey: number;
+    w: number;
+    h: number;
+  } | null>(null);
 
   // The map is responsive (full width, max 560px), so the seat dots must
   // size themselves to the rendered width: 18px dots on a 326px phone map
@@ -528,6 +645,41 @@ export const SeatMap = memo(function SeatMap({
   const extraFeatures = (venueFeatures ?? []).filter(
     (f) => f.label !== "STAGE" && f.label !== "ENTRANCE" && f.label !== "DANCE FLOOR",
   );
+
+  // B-PATH: measure the path once the destination seat is in the
+  // DOM (and again when the map resizes, the hall changes, or the
+  // guest zooms — the path only draws while unzoomed, so a zoom
+  // clears it). Start = the entrance band's centre; end = the seat
+  // button's centre, both in frame pixels. (Placed here, after
+  // entranceBox is declared — the staged position above the map
+  // measure read it before its declaration and failed tsc.)
+  useLayoutEffect(() => {
+    if (!pathSeatId || reducedMotion || zoomedTable) {
+      setPathGeom(null);
+      return;
+    }
+    const frame = mapRef.current;
+    const seatEl = pathSeatElRef.current;
+    if (!frame || !seatEl) {
+      setPathGeom(null);
+      return;
+    }
+    const frameRect = frame.getBoundingClientRect();
+    const seatRect = seatEl.getBoundingClientRect();
+    if (frameRect.width === 0 || frameRect.height === 0) {
+      setPathGeom(null);
+      return;
+    }
+    const box = entranceBox ?? ENTRANCE;
+    setPathGeom({
+      sx: ((box.x0 + box.x1) / 2 / 100) * frameRect.width,
+      sy: ((box.y0 + box.y1) / 2 / 100) * frameRect.height,
+      ex: seatRect.left - frameRect.left + seatRect.width / 2,
+      ey: seatRect.top - frameRect.top + seatRect.height / 2,
+      w: frameRect.width,
+      h: frameRect.height,
+    });
+  }, [pathSeatId, reducedMotion, zoomedTable, mapWidth, tables, entranceBox]);
   const rowTables = tables.filter((t) => t.kind === "row");
   const rowTop = rowTables.length
     ? Math.min(...rowTables.map((t) => t.y)) - 4
@@ -540,6 +692,21 @@ export const SeatMap = memo(function SeatMap({
     mySeatIds && mySeatIds.size > 0
       ? findMyTableLabel(tables, mySeatIds)
       : null;
+
+  // TAGFIX — the "Your seat" tag is OMITTED when the above-tag would
+  // intersect the STAGE chip (see yourSeatTagHidden). Same measured
+  // pathGeom as the path, so it holds for any hall shape; false
+  // while the overlay is unmeasured. Flip-below was tried and
+  // rejected: the flipped tag lands on the table label.
+  const tagHidden =
+    !!pathGeom &&
+    yourSeatTagHidden(
+      pathGeom.ex,
+      pathGeom.ey,
+      pathGeom.w,
+      pathGeom.h,
+      stageBox,
+    );
 
   return (
     <div style={hallStyle}>
@@ -1066,6 +1233,7 @@ export const SeatMap = memo(function SeatMap({
                     theme={theme}
                     size={size}
                     tableLabel={table.label}
+                    destPulse={seat.id === pathSeatId && !reducedMotion}
                   />
                 );
                 const key = seat.id;
@@ -1104,6 +1272,13 @@ export const SeatMap = memo(function SeatMap({
                     <button
                       key={key}
                       type="button"
+                      ref={
+                        seat.id === pathSeatId
+                          ? (el) => {
+                              pathSeatElRef.current = el;
+                            }
+                          : undefined
+                      }
                       onClick={(e) => {
                         // In table-select mode a seat tap must not
                         // also select the table underneath it — and
@@ -1187,6 +1362,90 @@ export const SeatMap = memo(function SeatMap({
             style={{ color: theme.ink, background: `${theme.gold}33` }}
           >
             {dict.entrance}
+          </div>
+        )}
+        {/* B-PATH: the golden path overlay — an SVG layer on top of
+            the unchanged map. A dashed gold path draws itself from
+            the entrance to the chosen seat (~900 ms, once, keyed by
+            the seat so a new pick redraws it), the destination seat
+            pulses once, and the labels sit CLEAR of the dots: the
+            ENTRANCE label rides above the start dot with a gap (the
+            mockup's label sat on the dot), the "Your seat" tag rides
+            above the end dot — unless the seat is in the top row and
+            the tag would hit the STAGE chip, in which case the tag
+            is omitted for that seat (TAGFIX rule, see
+            yourSeatTagHidden; the data-night-tag attribute on the
+            overlay records "above" or "hidden"). The destination
+            stays marked by the gold end-dot, the pulse and the path,
+            and the hold card names the seat. Decorative — the seat
+            button already
+            carries the accessible name — so the whole layer is
+            aria-hidden and pointer-events-none, and it never renders
+            while zoomed or under reduced motion. */}
+        {pathGeom && pathSeatId && !zoomedTable && !reducedMotion && (
+          <div
+            key={pathSeatId}
+            className="pointer-events-none absolute inset-0"
+            data-night-tag={tagHidden ? "hidden" : "above"}
+            aria-hidden
+          >
+            <svg
+              width="100%"
+              height="100%"
+              viewBox={`0 0 ${pathGeom.w} ${pathGeom.h}`}
+              preserveAspectRatio="none"
+            >
+              <path
+                d={goldenPathD(pathGeom.sx, pathGeom.sy, pathGeom.ex, pathGeom.ey)}
+                fill="none"
+                stroke={theme.gold}
+                strokeWidth={2.5}
+                strokeDasharray={1}
+                strokeDashoffset={1}
+                pathLength={1}
+                className="night-path-draw"
+              />
+              <circle
+                cx={pathGeom.sx}
+                cy={pathGeom.sy}
+                r={6}
+                fill="#F5EEDD"
+                stroke={theme.gold}
+                strokeWidth={2}
+              />
+              <circle
+                cx={pathGeom.ex}
+                cy={pathGeom.ey}
+                r={8}
+                fill={theme.gold}
+              />
+            </svg>
+            <div
+              className="caps absolute text-[10px] font-bold uppercase"
+              style={{
+                left: pathGeom.sx,
+                top: pathGeom.sy - 22,
+                transform: "translate(-50%, -100%)",
+                color: theme.gold,
+                whiteSpace: "nowrap",
+              }}
+            >
+              ↑ {dict.entrance}
+            </div>
+            {!tagHidden && (
+              <div
+                className="absolute text-sm font-bold"
+                style={{
+                  left: pathGeom.ex,
+                  top: pathGeom.ey - 16,
+                  transform: "translate(-50%, -100%)",
+                  color: theme.gold,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                ✦ {dict.nightYourSeat}
+              </div>
+            )}
           </div>
         )}
       </div>

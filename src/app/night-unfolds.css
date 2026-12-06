@@ -1,0 +1,207 @@
+/**
+ * "The Night Unfolds" (direction B) — story chrome + motion.
+ *
+ * All new direction-B keyframes/classes live here, nowhere else:
+ * globals.css belongs to the speed worker this round. Every animation
+ * is transform/opacity (or stroke-dashoffset on one SVG ring) only,
+ * never a layout property, and every one of them has a
+ * prefers-reduced-motion off-ramp that leaves the FINAL state
+ * visible — a killed animation must never hide content.
+ *
+ * Locked identity is untouched: the same gold/burgundy tokens, the
+ * same fonts, the same seat colours. No new font, no new dependency.
+ */
+
+/* B-INVITE — burgundy curtain-edge strips flanking the invitation.
+ * The burgundy is the locked booked-seat burgundy, reused as fabric:
+ * the component sets --night-curtain-a/b from the venue theme. */
+.night-curtain {
+  position: relative;
+  padding-left: 30px;
+  padding-right: 30px;
+}
+.night-curtain::before,
+.night-curtain::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 26px;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--night-curtain-a, #6d1a2d) 0 14px,
+    var(--night-curtain-b, #571423) 14px 28px
+  );
+  opacity: 0.85;
+  pointer-events: none;
+}
+.night-curtain::before {
+  left: 0;
+  border-radius: 0 14px 14px 0;
+}
+.night-curtain::after {
+  right: 0;
+  border-radius: 14px 0 0 14px;
+}
+
+/* B-INVITE + B-TICKET — the seal draws itself (SVG stroke-dashoffset,
+ * 600 ms, once) and the monogram fades in after it. */
+.night-seal-glow {
+  box-shadow: 0 0 24px rgb(201 162 39 / 0.35);
+}
+.night-seal-draw {
+  animation: night-seal-draw 600ms ease-out forwards;
+}
+@keyframes night-seal-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.night-seal-letter {
+  animation: night-letter-in 400ms ease 200ms both;
+}
+@keyframes night-letter-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* B-INVITE — the gold CTA. The ONE place gold fills a button, only on
+ * the guest invitation's primary action (echoes the existing
+ * .btn-shimmer exception on the confirm button). */
+.night-cta-gold {
+  background: var(--brand-gold);
+  color: #171310;
+  border: 1px solid var(--brand-gold-light, #d9b84a);
+  box-shadow: 0 0 26px rgb(201 162 39 / 0.45);
+}
+.night-cta-gold:hover:not(:disabled) {
+  background: #d9b84a;
+}
+
+/* B-INVITE — the small bouncing chevron inviting scroll to the next
+ * frame. It reads as "scroll", not "tap here": it is a scroll action
+ * (it moves the page to the CTA) and it bounces vertically. */
+.night-chevron {
+  animation: night-bob 1.8s ease-in-out infinite;
+}
+@keyframes night-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translateY(5px);
+    opacity: 1;
+  }
+}
+
+/* B-INVITE — the 4-segment story progress bar. Filled = frames done,
+ * half = the frame the guest is on, empty = frames ahead. The half
+ * fill runs left-to-right in LTR and right-to-left in RTL. */
+.night-progress {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+.night-progress i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--night-track, rgb(245 238 221 / 0.25));
+}
+.night-progress i.on {
+  background: var(--night-gold, #c9a227);
+}
+.night-progress i.half {
+  background: linear-gradient(
+    90deg,
+    var(--night-gold, #c9a227) 50%,
+    var(--night-track, rgb(245 238 221 / 0.25)) 50%
+  );
+}
+html[dir="rtl"] .night-progress i.half {
+  background: linear-gradient(
+    -90deg,
+    var(--night-gold, #c9a227) 50%,
+    var(--night-track, rgb(245 238 221 / 0.25)) 50%
+  );
+}
+
+/* Reduced motion: every B animation stops AND leaves its final
+ * state visible. The chevron (pure invitation to scroll) is gone
+ * entirely — the CTA is still right there. */
+@media (prefers-reduced-motion: reduce) {
+  .night-seal-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .night-seal-letter {
+    animation: none;
+  }
+  .night-chevron {
+    display: none;
+  }
+  .night-path-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .night-dest-pulse,
+  .night-bar-rise {
+    animation: none;
+  }
+}
+
+/* B-PATH — the golden path draws itself from the entrance to the
+ * chosen seat (SVG stroke-dashoffset, ~900 ms, once, interruptible:
+ * a new pick remounts the overlay and draws the new path). The path
+ * is an overlay layer only — the map itself is unchanged. */
+.night-path-draw {
+  animation: night-path-draw 900ms ease-out forwards;
+}
+@keyframes night-path-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* B-PATH — the destination seat pulses once when the path lands. */
+.night-dest-pulse {
+  animation: night-dest-pulse 900ms ease-out 1;
+}
+@keyframes night-dest-pulse {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.4);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* B-PATH — the confirm bar slides up when a hold lands. */
+.night-bar-rise {
+  animation: night-bar-rise 300ms ease-out both;
+}
+@keyframes night-bar-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -7,9 +7,12 @@
  * reserved seat here and goes straight to confirmation; everyone else
  * goes to the hall map.
  */
+import { useRef } from "react";
+import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, SansDigits } from "@/components/ui";
-import { formatEventDate, formatEventTime, venueLine } from "@/lib/i18n-client";
+import { formatEventTime, venueLine, venueName } from "@/lib/i18n-client";
+import { mixHex } from "@/lib/types";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 
@@ -48,27 +51,73 @@ export default function InviteScreen({
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
-  const dateStr = formatEventDate(date, lang);
+  const locale = lang === "ar" ? "ar-EG" : "en-US";
+  // B-INVITE: the giant gold date numeral + the stacked rest
+  // (month/year, weekday + time, venue) — the same information as
+  // the old one-line date, rearranged as a masthead numeral.
+  const dayNumeral = date.toLocaleDateString(locale, { day: "numeric" });
+  const monthYear = date.toLocaleDateString(locale, {
+    month: "long",
+    year: "numeric",
+  });
+  const weekday = date.toLocaleDateString(locale, { weekday: "long" });
   const timeStr = formatEventTime(date, lang);
+  // B-INVITE: the chevron scrolls the page to the CTA — it reads as
+  // "scroll", never as "tap here" (the CTA itself opens the map).
+  const ctaRef = useRef<HTMLButtonElement>(null);
+  const scrollToCta = () => {
+    ctaRef.current?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+        .matches
+        ? "auto"
+        : "smooth",
+      block: "center",
+    });
+  };
+
+  // B-INVITE: burgundy curtain-edge strips flank the invitation.
+  // The burgundy is the locked booked-seat burgundy, reused as
+  // fabric — the darker fold is the same burgundy mixed toward the
+  // page ink, never a new colour.
+  const curtainVars = {
+    "--night-curtain-a": theme.burgundy,
+    "--night-curtain-b": mixHex(theme.burgundy, "#171310", 0.35),
+  } as React.CSSProperties;
 
   return (
-    <section className="rise mt-4 text-center">
-      {/* Monogram seal — bigger and heavier in v1.3: it is the first
-          thing the guest sees, and it carries the event's identity.
-          v1.5 (P0-1): this used to carry -mt-8, which pulled the whole
-          section up OVER the header — the header's language toggle sat
-          under the hero and could not be tapped, at 1280 and at 390.
-          The seal now sits below the header like every other step; the
-          toggle-click check in scripts/verify-screens.ts proves it. */}
+    <section className="night-curtain rise mt-4 text-center" style={curtainVars}>
+      {/* B-INVITE: the monogram seal draws itself (SVG
+          stroke-dashoffset, 600 ms, once) with a soft gold glow, and
+          the monogram fades in after the ring. Under reduced motion
+          the ring is simply there (see night-unfolds.css). */}
       <div
-        className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-2 font-serif text-4xl font-bold shadow-xl"
+        className="night-seal-glow relative mx-auto flex h-20 w-20 items-center justify-center rounded-full font-serif text-4xl font-bold shadow-xl"
         style={{
-          borderColor: theme.gold,
           background: theme.bg,
           color: theme.gold,
         }}
       >
-        {event.name.charAt(0).toUpperCase()}
+        <svg
+          className="absolute inset-0 h-full w-full"
+          viewBox="0 0 80 80"
+          aria-hidden
+        >
+          <circle
+            cx="40"
+            cy="40"
+            r="38.5"
+            fill="none"
+            stroke={theme.gold}
+            strokeWidth="2"
+            pathLength={100}
+            strokeDasharray={100}
+            strokeDashoffset={100}
+            className="night-seal-draw"
+          />
+        </svg>
+        <span className="night-seal-letter">
+          {event.name.charAt(0).toUpperCase()}
+        </span>
       </div>
       <p className="eyebrow mt-6" style={{ color: theme.gold }}>
         {dict.cordiallyInvited}
@@ -91,16 +140,35 @@ export default function InviteScreen({
           {event.inviteText}
         </p>
       )}
-      {/* v2.5 (B): the date + time line is bidi-isolated — in Arabic
-          the weekday, date and time used to garble ("الأحد، ٢٠ يونيو
-          ٢٠٢٧ · ٠٧:٠٠ م" rendered with the time in the wrong place).
-          Each run is isolated, the time stays LTR. */}
-      <p className="mt-2 text-sm tracking-wide opacity-80">
-        <bdi>{dateStr}</bdi> · <span dir="ltr">{timeStr}</span>
-      </p>
-      <p className="mt-1 break-words text-sm opacity-70">
-        {venueLine(venue, lang)}
-      </p>
+      {/* B-INVITE: the date as a giant gold numeral beside the
+          stacked month / weekday + time / venue. Each run is
+          bidi-isolated (v2.5 B) — in Arabic the weekday, date and
+          time used to garble; the numeral itself is locale-shaped
+          (١٢ in Arabic, 12 in English). */}
+      <div className="mt-6 flex items-center justify-center gap-3">
+        {/* No font-serif here: the harness bans digits in serif
+            (checkNoSerifDigits — v2.4 item 7, same rule as the guest
+            name above). The numeral stays giant + gold + bold; only
+            its typeface is the clean sans, so "12" reads as a numeral,
+            not a serif figure. */}
+        <span
+          className="text-6xl font-bold leading-none"
+          style={{ color: theme.gold }}
+        >
+          {dayNumeral}
+        </span>
+        <span className="text-start text-[11px] font-semibold uppercase leading-relaxed tracking-wide opacity-80">
+          <span className="block">
+            <bdi>{monthYear}</bdi>
+          </span>
+          <span className="block">
+            <bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span>
+          </span>
+          <span className="block">
+            <bdi>{venueLine(venue, lang)}</bdi>
+          </span>
+        </span>
+      </div>
       {/* v1.5 (P0-2): the reserved-seat box below uses the venue's
           surface, not fixed white — on the Summit Hall's dark
           background, ivory text on a white card read at ~1.4:1. */}
@@ -115,12 +183,50 @@ export default function InviteScreen({
           </p>
         </div>
       ) : null}
+      {/* B-INVITE: the venue photo is the backdrop the curtain opens
+          onto — the REAL hall photo, in the same 16/10 frame + scrim
+          + caption pattern as the map screen. Photo stays OPTIONAL:
+          no photo → the dark ground stands alone, as today. */}
+      {venue.photo && (
+        <div className="relative mx-auto mt-6 aspect-[16/10] max-w-sm overflow-hidden rounded-2xl">
+          <Image
+            src={venue.photo}
+            alt={venueName(venue, lang)}
+            width={800}
+            height={500}
+            loading="lazy"
+            unoptimized={venue.photo.startsWith("data:")}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="photo-scrim absolute inset-0" aria-hidden />
+          <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
+            {dict.thePlace}
+          </p>
+        </div>
+      )}
+      {/* B-INVITE: the gold CTA — the ONE place gold fills a button,
+          only on the guest invitation's primary action (echoes the
+          existing .btn-shimmer exception on the confirm button). */}
       <button
         type="button"
+        ref={ctaRef}
         onClick={onChooseSeat}
-        className="btn-gold mt-8 w-full rounded-full px-6 py-4 text-base font-bold tracking-wide"
+        className="night-cta-gold mt-8 w-full rounded-full px-6 py-4 text-base font-bold tracking-wide"
       >
         {guest.mode === "assigned" ? dict.confirmYourSeat : dict.chooseYourSeat}
+      </button>
+      {/* B-INVITE: a small bouncing chevron inviting scroll to the
+          next frame. It scrolls the page to the CTA — it never opens
+          the map itself, so it reads as "scroll", not "tap here".
+          Hidden under reduced motion (see night-unfolds.css). */}
+      <button
+        type="button"
+        onClick={scrollToCta}
+        aria-label={dict.nightScrollHint}
+        className="night-chevron mx-auto mt-2 flex h-10 w-10 items-center justify-center text-xl"
+        style={{ color: theme.gold }}
+      >
+        <span aria-hidden>⌄</span>
       </button>
       {/* Wave 6 (K3): the decline failure notice — rendered where the
           confirm dialog was, so the guest sees why they are still

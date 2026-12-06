@@ -36,7 +36,49 @@ import {
   InviteErrorScreen,
   InviteLoadingSkeleton,
 } from "./invite/InviteFlowStates";
-import { useInviteFlow } from "./invite/useInviteFlow";
+import { useInviteFlow, type InviteStep } from "./invite/useInviteFlow";
+
+/**
+ * B-INVITE — the story progress bar: the four guest frames
+ * (invitation → hall → confirm → entry card) as four segments.
+ * Completed frames are filled, the frame the guest is on is half,
+ * frames ahead are empty — so the bar always shows where the guest
+ * is. Change flows ride on their base frame (change-map = the hall,
+ * change-confirm / change-meal = confirm); the waiting room is the
+ * hall frame, the declined screen is the invitation frame.
+ */
+export function storyStepIndex(step: InviteStep): number {
+  switch (step) {
+    case "invite":
+    case "declined":
+      return 0;
+    case "map":
+    case "waiting":
+    case "change-map":
+      return 1;
+    case "confirm":
+    case "change-confirm":
+    case "change-meal":
+      return 2;
+    case "card":
+      return 3;
+  }
+}
+
+export type StorySegment = "filled" | "half" | "empty";
+
+export function storySegments(step: InviteStep): StorySegment[] {
+  const current = storyStepIndex(step);
+  // On the last frame the story is complete — all four filled.
+  // Anywhere else the frame the guest is on is half.
+  return [0, 1, 2, 3].map((i) =>
+    i < current || (current === 3 && i === 3)
+      ? "filled"
+      : i === current
+        ? "half"
+        : "empty",
+  );
+}
 
 export default function InviteFlow({ token }: { token: string }) {
   const flow = useInviteFlow({ token });
@@ -85,6 +127,7 @@ export default function InviteFlow({ token }: { token: string }) {
     seatLabelOf,
     seatsSummary,
     confirmSeats,
+    load,
     holdSeat,
     releaseAndBack,
     confirm,
@@ -112,7 +155,10 @@ export default function InviteFlow({ token }: { token: string }) {
     );
   }
   if (error && !data) {
-    return <InviteErrorScreen error={error} />;
+    // B-INVITE add-on: the failed load offers "Try again" (dict.tryAgain),
+    // re-running the invite load in place — no full page reload, no lost
+    // place. The button only renders because onRetry is passed (S-27/L-11).
+    return <InviteErrorScreen error={error} onRetry={load} />;
   }
   if (!data || !theme) {
     return <InviteLoadingSkeleton />;
@@ -132,6 +178,37 @@ export default function InviteFlow({ token }: { token: string }) {
             <LanguageToggle />
           </div>
         </div>
+
+        {/* B-INVITE: the 4-segment story progress bar, always
+            visible at the top — the guest always knows which frame
+            they are on, and the back action on every frame after the
+            first is never hidden. */}
+        {(() => {
+          const current = storyStepIndex(step);
+          return (
+            <div
+              className="night-progress"
+              role="progressbar"
+              aria-valuenow={current + 1}
+              aria-valuemin={1}
+              aria-valuemax={4}
+              aria-label={dict.storyProgress.replace(
+                "{n}",
+                String(current + 1),
+              )}
+              style={
+                {
+                  "--night-gold": theme.gold,
+                  "--night-track": `${theme.ink}33`,
+                } as React.CSSProperties
+              }
+            >
+              {storySegments(step).map((s, i) => (
+                <i key={i} className={s === "filled" ? "on" : s === "half" ? "half" : ""} />
+              ))}
+            </div>
+          );
+        })()}
 
         {step === "invite" && (
           <InviteScreen
