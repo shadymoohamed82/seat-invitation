@@ -10,7 +10,7 @@
  * reads as a broken strip).
  */
 import { useLang } from "@/components/LanguageProvider";
-import { formatEventDate } from "@/lib/i18n";
+import { formatEventDate } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
 
 export default function NeedsYou({

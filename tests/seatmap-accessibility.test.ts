@@ -29,6 +29,13 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import React from "react";
+
+// S-16: this file renders SeatMap bare (no <LanguageProvider>);
+// useLang falls back to the REGISTERED English dict, and this
+// side-effect import is what registers it (the server module
+// registers both languages at import). Test-only: production renders
+// always go through the provider in layout.tsx.
+import "@/lib/i18n";
 // Vitest/esbuild compiles the components' JSX with the classic
 // runtime (React.createElement) while Next uses the automatic one —
 // the components intentionally import no React. Expose it globally

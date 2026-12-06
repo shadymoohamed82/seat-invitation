@@ -22,7 +22,7 @@ import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, CopyButton, ErrorNotice, SansDigits, startWaitTimeout, SAVE_TIMEOUT_MS } from "@/components/ui";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
-import { formatEventDateTime, mealOptionsLine, venueLine } from "@/lib/i18n";
+import { formatEventDateTime, mealOptionsLine, venueLine } from "@/lib/i18n-client";
 import type { Venue } from "@/lib/types";
 import type { PublicEvent } from "@/lib/events";
 

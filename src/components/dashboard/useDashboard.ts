@@ -28,7 +28,7 @@ import type {
 } from "@/lib/types";
 import type { DashboardStats } from "./StatsSection";
 import type { Suggestion } from "./SuggestionsSection";
-import type { Dict } from "@/lib/i18n";
+import type { Dict } from "@/lib/i18n-client";
 import { noticeForCode, type ErrorNotice } from "@/lib/error-ui";
 import {
   deriveGuestLists,

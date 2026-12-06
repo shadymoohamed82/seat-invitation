@@ -2,7 +2,7 @@
 
 /** Stat cards + the "hall is filling up" attendance bar (dashboard). */
 import { useLang } from "@/components/LanguageProvider";
-import { countCheckins } from "@/lib/i18n";
+import { countCheckins } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
 
 export interface DashboardStats {

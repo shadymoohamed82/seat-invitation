@@ -69,7 +69,7 @@ import {
   type HallFeature,
 } from "@/lib/layout";
 import { contrastRatio, mixHex } from "@/lib/types";
-import { featureLabel } from "@/lib/i18n";
+import { featureLabel } from "@/lib/i18n-client";
 import { tableOverlapsDanceFloor } from "@/lib/custom-venue";
 import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 

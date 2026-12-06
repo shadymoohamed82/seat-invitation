@@ -21,7 +21,7 @@ import { useMemo, useState } from "react";
 import { SeatMap } from "@/components/SeatMap";
 import { ErrorNotice, SansDigits } from "@/components/ui";
 import { useLang } from "@/components/LanguageProvider";
-import { formatSeatCount, formatTableCount } from "@/lib/i18n";
+import { formatSeatCount, formatTableCount } from "@/lib/i18n-client";
 import { generateLayout, layoutTablesToPreview, nextFreeSlot, validateCustomLayout } from "@/lib/custom-venue";
 import { TABLE_SEAT_LIMITS, type TableKind } from "@/lib/layout";
 import type { HallSpec } from "@/lib/parse-venue";

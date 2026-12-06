@@ -13,7 +13,7 @@
  * happened.
  */
 import { useLang } from "@/components/LanguageProvider";
-import { seatDisplayLabel, seatNoun } from "@/lib/i18n";
+import { seatDisplayLabel, seatNoun } from "@/lib/i18n-client";
 import type { GuestView, SeatView, VenueTheme } from "@/lib/types";
 
 export default function VipAssign({

@@ -24,7 +24,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { formatRulesCount } from "@/lib/i18n";
+import { formatRulesCount } from "@/lib/i18n-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
 import { withHost, hostFetch } from "@/lib/host-client"
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";

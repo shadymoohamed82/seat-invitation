@@ -6,7 +6,7 @@
  * falling back to the English name when there is none.
  */
 import { useLang } from "@/components/LanguageProvider";
-import { mealDisplayName } from "@/lib/i18n";
+import { mealDisplayName } from "@/lib/i18n-client";
 import type { Event, VenueTheme } from "@/lib/types";
 import type { DashboardStats } from "./StatsSection";
 

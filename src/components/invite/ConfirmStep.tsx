@@ -10,7 +10,7 @@
  */
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, HoldTimer } from "@/components/ui";
-import { mealDisplayName } from "@/lib/i18n";
+import { mealDisplayName } from "@/lib/i18n-client";
 import type { Event, Guest, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 

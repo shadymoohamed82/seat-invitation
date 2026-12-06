@@ -8,11 +8,12 @@
  * - Language (v1.4): the guest's language. An Arabic guest gets an
  *   Arabic description and venue name; an English guest gets English.
  *   The event name itself is host-entered data and stays as typed,
- *   like everywhere else. `lang` defaults to "en" so existing callers
- *   keep working.
+ *   like everywhere else. Both `lang` and the `dict` for it are passed
+ *   in by the caller (S-16) — the dict is NOT looked up here, so this
+ *   module stays free of the server i18n entry (see description()).
  */
 import type { Event, Guest, Venue } from "./types";
-import { getDict, venueCity, venueName, type Lang } from "./i18n";
+import { venueCity, venueName, type Dict, type Lang } from "./i18n-core";
 
 /**
  * The event's timezone. Event dates are entered by the host as LOCAL
@@ -90,13 +91,20 @@ function icsEscape(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 }
 
+/**
+ * The description line for the calendar entry. The dict is passed in
+ * by the caller (S-16): this module is imported by client components
+ * (EntryCard's Google link), so it must not import the server i18n
+ * entry — that would re-bundle both dictionaries into the client.
+ * The server caller passes getDict(lang); the client caller passes
+ * its useLang() dict (the active language, already in hand).
+ */
 function description(
   event: Event,
   guest: Guest,
   seats: string,
-  lang: Lang,
+  dict: Dict,
 ): string {
-  const dict = getDict(lang);
   return `${guest.name} — ${seats}. ${dict.entryCode}: ${guest.entryCode ?? ""}`;
 }
 
@@ -109,7 +117,8 @@ export function buildIcs(
   venue: Venue | undefined,
   guest: Guest,
   seats: string,
-  lang: Lang = "en",
+  lang: Lang,
+  dict: Dict,
 ): string {
   // v2.5 (A5): the event date is Cairo wall time — convert it to the
   // UTC instant it names before formatting. A 7pm dinner in March
@@ -126,7 +135,7 @@ export function buildIcs(
     `DTSTART:${icsDate(start.toISOString())}`,
     `DTEND:${icsDate(end.toISOString())}`,
     `SUMMARY:${icsEscape(event.name)}`,
-    `DESCRIPTION:${icsEscape(description(event, guest, seats, lang))}`,
+    `DESCRIPTION:${icsEscape(description(event, guest, seats, dict))}`,
     `LOCATION:${icsEscape(location(venue, lang))}`,
     "END:VEVENT",
     "END:VCALENDAR",
@@ -139,7 +148,8 @@ export function googleCalendarUrl(
   venue: Venue | undefined,
   guest: Guest,
   seats: string,
-  lang: Lang = "en",
+  lang: Lang,
+  dict: Dict,
 ): string {
   // Same Cairo conversion as the .ics (v2.5, A5): the template link
   // carries UTC instants, so the wall time must be converted first.
@@ -151,7 +161,7 @@ export function googleCalendarUrl(
     action: "TEMPLATE",
     text: event.name,
     dates: `${fmt(start)}/${fmt(end)}`,
-    details: description(event, guest, seats, lang),
+    details: description(event, guest, seats, dict),
     location: location(venue, lang),
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;

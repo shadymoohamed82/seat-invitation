@@ -7,7 +7,7 @@
  * no copy, class, endpoint, or behaviour change.
  */
 import { ErrorNotice } from "@/components/ui";
-import { translateKnownMessage } from "@/lib/i18n";
+import { translateKnownMessage } from "@/lib/i18n-client";
 import type { NewEventFormState } from "./useNewEventForm";
 
 export default function EventDetails({ form }: { form: NewEventFormState }) {

@@ -61,6 +61,7 @@ import React from "react";
 // for these render pins only; production is unaffected.
 Object.assign(globalThis, { React });
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { getDict } from "@/lib/i18n";
 import GeneralLinkForm from "@/components/GeneralLinkForm";
 import SettingsForm from "@/components/SettingsForm";
 import Dashboard from "@/components/Dashboard";
@@ -80,6 +81,7 @@ function renderWithLang(element: React.ReactElement): string {
   return renderToString(
     React.createElement(LanguageProvider, {
       initialLang: "en",
+      initialDict: getDict("en"),
       children: element,
     }),
   );

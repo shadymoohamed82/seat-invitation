@@ -39,7 +39,7 @@ import {
   mealDisplayName,
   venueCity,
   venueName,
-} from "@/lib/i18n";
+} from "@/lib/i18n-client";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 
 function CrownIcon({ className }: { className?: string }) {
@@ -302,7 +302,7 @@ export default function EntryCard({
       )}
       <div className="mt-6 space-y-2">
         <a
-          href={googleCalendarUrl(event, venue, guest, seatsSummary, lang)}
+          href={googleCalendarUrl(event, venue, guest, seatsSummary, lang, dict)}
           target="_blank"
           rel="noreferrer"
           className="btn-gold block rounded-full px-6 py-3.5 text-sm font-bold"

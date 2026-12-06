@@ -5,7 +5,7 @@ import { getGuestByToken } from "@/lib/guests";
 import { getEvent, getDeletedEventByToken } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
 import { buildIcs } from "@/lib/calendar";
-import { LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { LANG_COOKIE, getDict, parseLang } from "@/lib/i18n";
 import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, validateTokenParam } from "@/lib/api";
 
 /** Download the .ics calendar file for a confirmed guest. */
@@ -35,7 +35,7 @@ export async function GET(
     // the language cookie the invitation itself set.
     const cookieStore = await cookies();
     const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
-    const ics = buildIcs(event, venue, guest, seats, lang);
+    const ics = buildIcs(event, venue, guest, seats, lang, getDict(lang));
     return new Response(ics, {
       status: 200,
       headers: {

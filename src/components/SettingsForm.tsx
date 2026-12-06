@@ -23,7 +23,7 @@ import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { isDataPhoto } from "@/lib/photo-storage";
 import { toDarkTheme, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
-import { translateKnownMessage, venueName, seatNoun } from "@/lib/i18n";
+import { translateKnownMessage, venueName, seatNoun } from "@/lib/i18n-client";
 import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
 import type { TableSpec } from "@/lib/layout";
 

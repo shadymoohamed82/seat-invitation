@@ -11,7 +11,7 @@ import { SeatMap } from "@/components/SeatMap";
 import CustomVenueEditor from "@/components/CustomVenueEditor";
 import { ErrorNotice } from "@/components/ui";
 import { featuresForLayout } from "@/lib/custom-venue";
-import { formatSeatCount, formatTableCount, guestNoun, seatNoun, translateKnownMessage } from "@/lib/i18n";
+import { formatSeatCount, formatTableCount, guestNoun, seatNoun, translateKnownMessage } from "@/lib/i18n-client";
 import { type HallFeature } from "@/lib/layout";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { NewEventFormState } from "./useNewEventForm";

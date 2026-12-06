@@ -8,7 +8,7 @@
  */
 import { SeatMap, deepGold } from "@/components/SeatMap";
 import { SansDigits } from "@/components/ui";
-import { venueCity, venueName, venueTagline } from "@/lib/i18n";
+import { venueCity, venueName, venueTagline } from "@/lib/i18n-client";
 import type { TableWithSeats } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
 import { expandTablePreviews } from "./tablePreview";

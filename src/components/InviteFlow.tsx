@@ -21,7 +21,7 @@
  */
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
-import { formatEventDateTime } from "@/lib/i18n";
+import { formatEventDateTime } from "@/lib/i18n-client";
 import InviteScreen from "./invite/InviteScreen";
 import HallStep from "./invite/HallStep";
 import ConfirmStep from "./invite/ConfirmStep";

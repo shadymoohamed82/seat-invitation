@@ -8,7 +8,7 @@
  */
 import Image from "next/image";
 import { ErrorNotice } from "@/components/ui";
-import { translateKnownMessage } from "@/lib/i18n";
+import { translateKnownMessage } from "@/lib/i18n-client";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { NewEventFormState } from "./useNewEventForm";
 

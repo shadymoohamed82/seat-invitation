@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, SansDigits } from "@/components/ui";
-import { demoEventName, formatEventDateTime, venueLine } from "@/lib/i18n";
+import { demoEventName, formatEventDateTime, venueLine } from "@/lib/i18n-client";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
 
 export default function DashboardHeader({

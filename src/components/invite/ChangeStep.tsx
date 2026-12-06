@@ -12,7 +12,7 @@
  */
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice } from "@/components/ui";
-import { mealDisplayName } from "@/lib/i18n";
+import { mealDisplayName } from "@/lib/i18n-client";
 import type { Event, SeatView, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 

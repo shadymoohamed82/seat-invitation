@@ -22,7 +22,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { effectiveTheme } from "@/lib/types";
-import { seatDisplayLabel } from "@/lib/i18n";
+import { seatDisplayLabel } from "@/lib/i18n-client";
 import type { SeatView, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 import { noticeForCode } from "@/lib/error-ui";

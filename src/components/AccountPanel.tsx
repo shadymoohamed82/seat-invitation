@@ -28,7 +28,7 @@ import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice } from "@/components/ui";
 import { csrfHeaders, getHostSecret } from "@/lib/host-client";
-import { formatEventDateTime } from "@/lib/i18n";
+import { formatEventDateTime } from "@/lib/i18n-client";
 import { noticeForCode } from "@/lib/error-ui";
 import type { Event, VenueTheme } from "@/lib/types";
 

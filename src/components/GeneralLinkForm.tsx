@@ -12,7 +12,7 @@ import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { ThemeToggle, ErrorNotice, Skeleton, SansDigits } from "@/components/ui";
 import { effectiveTheme, toDarkTheme } from "@/lib/types";
-import { formatEventDate, translateKnownMessage, venueName } from "@/lib/i18n";
+import { formatEventDate, translateKnownMessage, venueName } from "@/lib/i18n-client";
 import type { Event, Venue } from "@/lib/types";
 
 export default function GeneralLinkForm({ eventId }: { eventId: string }) {

@@ -20,7 +20,7 @@
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton } from "@/components/ui";
-import { formatEventDate, formatEventTime } from "@/lib/i18n";
+import { formatEventDate, formatEventTime } from "@/lib/i18n-client";
 import type { Event, GuestView, VenueTheme } from "@/lib/types";
 
 export default function LinksPanel({

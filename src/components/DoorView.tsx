@@ -39,7 +39,7 @@ import {
   formatGuestCount,
   guestStatusLabel,
   mealDisplayName,
-} from "@/lib/i18n";
+} from "@/lib/i18n-client";
 import { isEntryCodeFormat } from "@/lib/entry-code";
 import {
   drainOutbox,

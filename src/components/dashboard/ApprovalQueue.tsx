@@ -26,7 +26,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { withHost, hostFetch } from "@/lib/host-client"
-import { formatEventDateTime } from "@/lib/i18n";
+import { formatEventDateTime } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
 
 interface QueueRequest {

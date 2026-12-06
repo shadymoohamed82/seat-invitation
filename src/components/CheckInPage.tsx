@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice, SansDigits } from "@/components/ui";
-import { formatEventDate, formatEventTime, formatGuestCount } from "@/lib/i18n";
+import { formatEventDate, formatEventTime, formatGuestCount } from "@/lib/i18n-client";
 import { noticeForCode } from "@/lib/error-ui";
 import { isEntryCodeFormat } from "@/lib/entry-code";
 import {

@@ -9,7 +9,7 @@
  */
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, SansDigits } from "@/components/ui";
-import { formatEventDate, formatEventTime, venueLine } from "@/lib/i18n";
+import { formatEventDate, formatEventTime, venueLine } from "@/lib/i18n-client";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 

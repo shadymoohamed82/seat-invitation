@@ -32,7 +32,7 @@ export default async function RootLayout({
     <html lang={lang} dir={dirOf(lang)} suppressHydrationWarning>
       <body>
         <ThemeProvider>
-          <LanguageProvider initialLang={lang}>{children}</LanguageProvider>
+          <LanguageProvider initialLang={lang} initialDict={getDict(lang)}>{children}</LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

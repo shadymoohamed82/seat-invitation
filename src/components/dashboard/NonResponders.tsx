@@ -16,7 +16,7 @@
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
-import { formatEventDate, formatEventTime } from "@/lib/i18n";
+import { formatEventDate, formatEventTime } from "@/lib/i18n-client";
 import type { Event, GuestView, Venue, VenueTheme } from "@/lib/types";
 
 export default function NonResponders({

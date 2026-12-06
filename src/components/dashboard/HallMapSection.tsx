@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
 import { withHost } from "@/lib/host-client";
-import { venueName } from "@/lib/i18n";
+import { venueName } from "@/lib/i18n-client";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import { selectedSeatLabel } from "./dashboardDerived";

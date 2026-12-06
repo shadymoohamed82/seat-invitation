@@ -6,6 +6,16 @@
  * The server layout renders <html lang dir> from the cookie, so the first
  * paint is already in the right direction. The toggle updates the cookie
  * and the document attributes immediately, then refreshes server data.
+ *
+ * S-16 (S3 split): the dictionaries no longer live in the client
+ * bundle. The active language's dict arrives as the initialDict prop
+ * — the same object the server rendered with, serialised in the RSC
+ * payload, so the first client render matches the server HTML
+ * exactly (no flash, no hydration mismatch). The other language is
+ * preloaded after first paint (loadDict, its own chunk), so the
+ * toggle is a cache hit. setLang waits for the chunk when the
+ * preload has not finished yet rather than rendering untranslated —
+ * a toggle must never flash the wrong language.
  */
 import {
   createContext,
@@ -17,7 +27,15 @@ import {
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { dirOf, getDict, LANG_COOKIE, type Dict, type Lang } from "@/lib/i18n";
+import {
+  dicts,
+  dirOf,
+  LANG_COOKIE,
+  loadDict,
+  registerDict,
+  type Dict,
+  type Lang,
+} from "@/lib/i18n-client";
 
 interface LangContextValue {
   lang: Lang;
@@ -25,37 +43,85 @@ interface LangContextValue {
   setLang: (lang: Lang) => void;
 }
 
-const LangContext = createContext<LangContextValue>({
-  lang: "en",
-  dict: getDict("en"),
-  setLang: () => {},
-});
+const LangContext = createContext<LangContextValue | null>(null);
 
 export function useLang(): LangContextValue {
-  return useContext(LangContext);
+  const ctx = useContext(LangContext);
+  if (ctx) return ctx;
+  // S-16 FIX (bare renders): before the split the context carried a
+  // real EN default, so step components rendered bare in tests
+  // worked. The provider is always present in the app (layout.tsx),
+  // but tests render steps bare — fall back to the REGISTERED
+  // English dict (the server module registers both at import; the
+  // provider registers its initialDict before any child renders, so
+  // by render time the registry is populated). A render with nothing
+  // registered at all is genuinely broken and still throws.
+  const fallback = dicts.en ?? dicts.ar;
+  if (!fallback) {
+    throw new Error("useLang must be used inside <LanguageProvider>");
+  }
+  return { lang: "en", dict: fallback, setLang: () => {} };
 }
 
 export function LanguageProvider({
   initialLang,
+  initialDict,
   children,
 }: {
   initialLang: Lang;
-  children: ReactNode;
+  /** The active language's dict, from the server (getDict) — required:
+   * the first client render needs it synchronously, and the client
+   * bundle no longer carries either dictionary. */
+  initialDict: Dict;
+  // Optional so React.createElement(Provider, props, ...children)
+  // type-checks (LOAD's loading-phase2 tests render it that way);
+  // the app always passes children.
+  children?: ReactNode;
 }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
+  const [dict, setDict] = useState<Dict>(initialDict);
   const router = useRouter();
+
+  // The count/plural helpers read dicts[lang] — register the active
+  // language before any child renders (the provider renders before
+  // its children, so this runs first). Idempotent: same object.
+  registerDict(initialLang, initialDict);
 
   const setLang = useCallback(
     (next: Lang) => {
       if (next === lang) return;
-      setLangState(next);
-      document.cookie = `${LANG_COOKIE}=${next}; path=/; max-age=31536000; SameSite=Lax`;
-      document.documentElement.lang = next;
-      document.documentElement.dir = dirOf(next);
-      router.refresh();
+      // The other dict is preloaded after first paint (effect below),
+      // so this is a cache hit in practice. If the preload has not
+      // finished yet, wait for the chunk — never switch the state to
+      // a language whose strings are not in hand.
+      void loadDict(next).then((nextDict) => {
+        setDict(nextDict);
+        setLangState(next);
+        document.cookie = `${LANG_COOKIE}=${next}; path=/; max-age=31536000; SameSite=Lax`;
+        document.documentElement.lang = next;
+        document.documentElement.dir = dirOf(next);
+        router.refresh();
+      });
     },
     [lang, router],
   );
+
+  // Preload the other language after first paint, on idle — the
+  // chunk (~20 kB) must never compete with the first load. The
+  // toggle then switches without a fetch.
+  useEffect(() => {
+    const other: Lang = lang === "en" ? "ar" : "en";
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(() => {
+        void loadDict(other);
+      });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = window.setTimeout(() => {
+      void loadDict(other);
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [lang]);
 
   // Keep document attributes in sync if the server-rendered value changes.
   useEffect(() => {
@@ -63,10 +129,7 @@ export function LanguageProvider({
     document.documentElement.dir = dirOf(lang);
   }, [lang]);
 
-  const value = useMemo(
-    () => ({ lang, dict: getDict(lang), setLang }),
-    [lang, setLang],
-  );
+  const value = useMemo(() => ({ lang, dict, setLang }), [lang, dict, setLang]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 

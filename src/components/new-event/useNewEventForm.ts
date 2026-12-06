@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LanguageProvider";
 import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { csrfHeaders } from "@/lib/host-client";
-import { dicts, translateKnownMessage } from "@/lib/i18n";
+import { DRAW_FAILED_NOTICE_EN, translateKnownMessage } from "@/lib/i18n-client";
 import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/parse-venue";
 import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, OFFERED_HALL_TYPES, type HallType } from "@/lib/custom-venue";
 import { toDarkTheme, type Venue, type VenueTheme } from "@/lib/types";
@@ -357,24 +357,24 @@ export function useNewEventForm(venues: Venue[]) {
       // generator bug, not a user error, so it keeps the generic
       // message instead of leaking an internal detail.
       // v2.24 (F34): the notice is stored in RAW English
-      // (dicts.en) and translated AT RENDER by the sites that show
-      // it (StepReview / EventDetails / StepDescribe). Translating
-      // here froze the language: a host who drew a failing hall in
-      // English and then switched to Arabic kept the English
-      // notice on screen, because the stored strings never
+      // (DRAW_FAILED_NOTICE_EN) and translated AT RENDER by the sites
+      // that show it (StepReview / EventDetails / StepDescribe).
+      // Translating here froze the language: a host who drew a
+      // failing hall in English and then switched to Arabic kept the
+      // English notice on screen, because the stored strings never
       // re-translated. The render sites translate through
       // translateKnownMessage, whose table covers the title, the
       // generic why, the action and every refusal reason.
       const thrown = err instanceof Error ? err.message : "";
       const reason = thrown.startsWith("This hall does not fit")
-        ? dicts.en.customDrawFailedWhy
+        ? DRAW_FAILED_NOTICE_EN.why
         : thrown
           ? thrown
-          : dicts.en.customDrawFailedWhy;
+          : DRAW_FAILED_NOTICE_EN.why;
       setError({
-        title: dicts.en.customDrawFailed,
+        title: DRAW_FAILED_NOTICE_EN.title,
         reason,
-        action: dicts.en.customDrawFailedNext,
+        action: DRAW_FAILED_NOTICE_EN.next,
       });
       return false;
     }

@@ -101,6 +101,7 @@ function renderConfirm(event: Event, lang: "en" | "ar"): string {
     renderToStaticMarkup(
       React.createElement(LanguageProvider, {
         initialLang: lang,
+        initialDict: dicts[lang],
         children: React.createElement(ConfirmStep, {
           event,
           guest: guestFixture,

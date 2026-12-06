@@ -8,7 +8,7 @@
  * and so the hook and the sections share one definition.
  * No behaviour change: same defaults, same order, same payload.
  */
-import { formatSeatCount, type Dict } from "@/lib/i18n";
+import { formatSeatCount, type Dict } from "@/lib/i18n-client";
 import type { TableSpec } from "@/lib/layout";
 import type { Venue, VenueTheme } from "@/lib/types";
 import { OFFERED_HALL_TYPES, featuresForLayout } from "@/lib/custom-venue";

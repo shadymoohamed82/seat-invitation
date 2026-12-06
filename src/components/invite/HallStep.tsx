@@ -14,7 +14,7 @@ import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
 import { ErrorNotice, HoldTimer } from "@/components/ui";
-import { venueName } from "@/lib/i18n";
+import { venueName } from "@/lib/i18n-client";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 
 /** Small 3D-cube mark for the hero button (inline SVG, currentColor — no new asset). */

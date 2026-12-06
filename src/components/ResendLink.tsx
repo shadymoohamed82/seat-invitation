@@ -11,7 +11,7 @@
 import { useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice, fetchWithTimeout, SAVE_TIMEOUT_MS } from "@/components/ui";
-import { translateKnownMessage } from "@/lib/i18n";
+import { translateKnownMessage } from "@/lib/i18n-client";
 
 export default function ResendLink({ eventId }: { eventId?: string }) {
   const { dict } = useLang();

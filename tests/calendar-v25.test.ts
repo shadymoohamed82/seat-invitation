@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { buildIcs, googleCalendarUrl, wallTimeToUtcIso } from "@/lib/calendar";
+import { getDict } from "@/lib/i18n";
 import type { Event, Guest } from "@/lib/types";
 
 const event = (date: string): Event => ({
@@ -75,14 +76,14 @@ describe("wallTimeToUtcIso", () => {
 
 describe("buildIcs / googleCalendarUrl", () => {
   it("the .ics starts at 17:00Z for a 7pm March dinner", async () => {
-    const ics = buildIcs(event("2027-03-12T19:00:00"), undefined, guest, "T-01 · 1");
+    const ics = buildIcs(event("2027-03-12T19:00:00"), undefined, guest, "T-01 · 1", "en", getDict("en"));
     expect(ics).toContain("DTSTART:20270312T170000Z");
     expect(ics).toContain("DTEND:20270312T200000Z");
     expect(ics).not.toContain("DTSTART:20270312T190000Z");
   });
 
   it("the Google link carries the same UTC instant", async () => {
-    const url = googleCalendarUrl(event("2027-03-12T19:00:00"), undefined, guest, "T-01 · 1");
+    const url = googleCalendarUrl(event("2027-03-12T19:00:00"), undefined, guest, "T-01 · 1", "en", getDict("en"));
     expect(url).toContain("20270312T170000Z");
   });
 });
