@@ -17,8 +17,10 @@
  *   NO LONGER called from src/instrumentation.ts on server start
  *   (migrations round, 2026-12-03).
  * - `resetDemoEvent()` restores the demo to pristine: guests,
- * - `resetDemoEvent()` restores the demo to pristine: guests,
- *   bookings, check-ins and keep-apart rules gone, every seat FREE.
+ *   bookings, check-ins, keep-apart rules and seat-hold requests
+ *   gone, every seat FREE, and the seeded event settings back —
+ *   name, date, meals, theme, door mode, door PIN, numbers
+ *   deadline, pick mode and the general-link open count.
  *   Called by POST/GET /api/demo/reset (daily Vercel Cron + the
  *   manual "Reset demo" button on the demo dashboard).
  *
@@ -288,6 +290,33 @@ export async function cleanupLiveVerificationVenues(): Promise<number> {
  * Grand Hall again and the toggle visibly changes the inside.
  * linkMode/generalOpen are deliberately NOT restored: the demo runs
  * as an open general link on purpose, so visitors can try it.
+ *
+ * DF-79 (full-team round, Phase 2 — demo reset restores almost
+ * nothing): the same Settings drift applied to everything else a
+ * visitor can flip in explore mode, and the reset left all of it —
+ * doorMode, doorPin, numbersDeadline and generalLinkOpens (observed
+ * live: generalLinkOpens stayed 6 across resets). The reset now
+ * restores the full seeded settings set in the same UPDATE —
+ * name, date, seat cap, invite text, custom questions, pick mode,
+ * auto-approve-clean, deadline disposition, approval expectation,
+ * door mode ('qr'), door PIN (NULL), numbers deadline (NULL) and
+ * the general-link open count (0) — plus the pending seat-hold
+ * requests, which listHoldRequests reads raw (no guest join), so a
+ * stale request would surface in the host's approval queue and in
+ * the requests fingerprint for guests who no longer exist.
+ * Deliberately still NOT restored: linkMode/generalOpen (see above);
+ * venue_id / tables / seats layout — restoring the venue alone
+ * would strand tables built from another hall's layout, and a full
+ * layout re-seed is a bigger change than this reset owns (named gap,
+ * not done here); audit_log (the reset itself writes a demo_reset
+ * row after it runs) and guest_link_resends (never deleted by the
+ * app by design — and invisible after a reset anyway, since
+ * listLinkResends JOINs guests).
+ *
+ * The door mode is written by raw SQL here, not updateEventSettings,
+ * on purpose: the mid-night lock in updateEventSettings would refuse
+ * a mode change while check-ins exist — and the check-ins are deleted
+ * first in this same transaction, so the lock cannot trip on a reset.
  */
 export async function resetDemoEvent(): Promise<boolean> {
   const event = await getEvent(DEMO_EVENT_ID);
@@ -305,11 +334,27 @@ export async function resetDemoEvent(): Promise<boolean> {
     ).run(DEMO_EVENT_ID);
     await tx.prepare(`DELETE FROM guests WHERE event_id = ?`).run(DEMO_EVENT_ID);
     await tx.prepare(`DELETE FROM keep_apart WHERE event_id = ?`).run(DEMO_EVENT_ID);
-    // v2.28: restore the seeded display settings (see header) —
-    // the values ensureDemoSeeded() creates the demo with.
+    // DF-79: pending seat-hold requests reference the deleted
+    // guests (no FK) and are read raw — delete them with the rest
+    // of the guest state, or the approval queue shows ghosts.
+    await tx.prepare(`DELETE FROM seat_hold_requests WHERE event_id = ?`).run(DEMO_EVENT_ID);
+    // v2.28 + DF-79: restore the seeded settings (see header) —
+    // the values ensureDemoSeeded() creates the demo with, plus the
+    // column defaults for everything the seed leaves unset.
     await tx.prepare(
-      `UPDATE events SET meal_options = ?, meal_options_ar = ?, theme_override = NULL WHERE id = ?`,
+      `UPDATE events SET
+         name = ?, date = ?, seat_cap = NULL,
+         meal_options = ?, meal_options_ar = ?,
+         invite_text = NULL, custom_questions = '[]',
+         theme_override = NULL, numbers_deadline = NULL,
+         door_pin = NULL, pick_mode = 'instant',
+         auto_approve_clean = 0, deadline_disposition = 'decline',
+         approval_expectation = NULL, door_mode = 'qr',
+         general_link_opens = 0
+       WHERE id = ?`,
     ).run(
+      "Meridian Labs Annual Dinner",
+      "2027-03-12T19:00:00",
       JSON.stringify(["Meat dish", "Vegetarian dish"]),
       JSON.stringify(["طبق لحم", "طبق نباتي"]),
       DEMO_EVENT_ID,

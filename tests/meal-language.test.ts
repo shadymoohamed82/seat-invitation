@@ -27,7 +27,15 @@
 import { describe, expect, it } from "vitest";
 import { getDb } from "@/lib/db";
 import { ensureDemoSeeded, resetDemoEvent, DEMO_EVENT_ID } from "@/lib/demo";
-import { getEvent } from "@/lib/events";
+import {
+  createEvent,
+  getEvent,
+  listSeats,
+  recordGeneralLinkOpen,
+  updateEventSettings,
+} from "@/lib/events";
+import { saveGuests } from "@/lib/guests";
+import { createHoldRequest, listHoldRequests } from "@/lib/hold-requests";
 import { mealDisplayName, mealOptionsLine } from "@/lib/i18n";
 import {
   hasArabicScript,
@@ -150,5 +158,89 @@ describe("demo reset restores the seeded meals and theme (v2.28)", () => {
     // by design; dark-theme.test.ts pins that.)
     expect(light.bg).toBe("#FAF6EF");
     expect(dark.bg).not.toBe(light.bg);
+  });
+});
+
+describe("demo reset restores door mode, PIN, deadline and link opens (DF-79)", () => {
+  it("a flipped mode + PIN + deadline + 6 opens + drifted settings are all healed; another event is untouched", async () => {
+    await ensureDemoSeeded();
+    // A second event, drifted the same way, proves the reset is
+    // scoped to the demo.
+    const other = await createEvent({
+      name: "Other Dinner",
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+    });
+    await updateEventSettings(other.id, { doorMode: "name-list", doorPin: "9876" });
+
+    // Simulate the live drift through the real Settings path: an
+    // explore-mode visitor flips the door to name-list, sets a PIN,
+    // sets a numbers deadline, renames / re-dates / re-modes the
+    // demo — and six browsers opened the general link (the live
+    // count that stayed 6 across resets).
+    //
+    // The pending seat-hold request comes FIRST: autoApproveClean
+    // (flipped on below) auto-approves a clean pick AT CREATION, so
+    // a request made after that flip would never be pending.
+    await updateEventSettings(DEMO_EVENT_ID, { pickMode: "approval" });
+    const [guest] = await saveGuests(DEMO_EVENT_ID, [{ name: "Waiting Guest", partySize: 1 }]);
+    const seat = (await listSeats(DEMO_EVENT_ID))[0]!;
+    await createHoldRequest(guest.id, seat.id);
+    expect(await listHoldRequests(DEMO_EVENT_ID, "pending")).toHaveLength(1);
+
+    await updateEventSettings(DEMO_EVENT_ID, {
+      doorMode: "name-list",
+      doorPin: "4321",
+      numbersDeadline: "2027-03-01T19:00:00",
+      name: "Renamed Dinner",
+      date: "2027-04-01T19:00:00",
+      seatCap: 50,
+      inviteText: "Welcome!",
+      customQuestions: ["Any allergies?"],
+      autoApproveClean: true,
+      deadlineDisposition: "approve-clean",
+      approvalExpectation: "We approve every evening",
+    });
+    // The demo runs as an open general link on purpose — that
+    // deliberate configuration is NOT drift and must survive.
+    await updateEventSettings(DEMO_EVENT_ID, { linkMode: "general", generalOpen: true });
+    for (let i = 0; i < 6; i++) await recordGeneralLinkOpen(DEMO_EVENT_ID);
+
+    const drifted = (await getEvent(DEMO_EVENT_ID))!;
+    expect(drifted.doorMode).toBe("name-list");
+    expect(drifted.doorPin).not.toBeNull();
+    expect(drifted.numbersDeadline).toBe("2027-03-01T19:00:00");
+    expect(drifted.generalLinkOpens).toBe(6);
+    expect(drifted.pickMode).toBe("approval");
+    // Flipping autoApproveClean on does not retro-decide the queue.
+    expect(await listHoldRequests(DEMO_EVENT_ID, "pending")).toHaveLength(1);
+
+    expect(await resetDemoEvent()).toBe(true);
+    const restored = (await getEvent(DEMO_EVENT_ID))!;
+    // The four DF-79 fields.
+    expect(restored.doorMode).toBe("qr");
+    expect(restored.doorPin).toBeNull();
+    expect(restored.numbersDeadline).toBeNull();
+    expect(restored.generalLinkOpens).toBe(0);
+    // The rest of the seeded settings set.
+    expect(restored.name).toBe("Meridian Labs Annual Dinner");
+    expect(restored.date).toBe("2027-03-12T19:00:00");
+    expect(restored.seatCap).toBeNull();
+    expect(restored.mealOptions).toEqual(["Meat dish", "Vegetarian dish"]);
+    expect(restored.inviteText).toBeNull();
+    expect(restored.customQuestions).toEqual([]);
+    expect(restored.pickMode).toBe("instant");
+    expect(restored.autoApproveClean).toBe(false);
+    expect(restored.deadlineDisposition).toBe("decline");
+    expect(restored.approvalExpectation).toBeNull();
+    // No ghost hold request survives for the deleted guest.
+    expect(await listHoldRequests(DEMO_EVENT_ID)).toHaveLength(0);
+    // The deliberate demo configuration survives the reset.
+    expect(restored.linkMode).toBe("general");
+    expect(restored.generalOpen).toBe(true);
+    // The other event is untouched.
+    const otherAfter = (await getEvent(other.id))!;
+    expect(otherAfter.doorMode).toBe("name-list");
+    expect(otherAfter.doorPin).not.toBeNull();
   });
 });
