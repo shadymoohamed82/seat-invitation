@@ -21,6 +21,7 @@ import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVen
 import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, OFFERED_HALL_TYPES, type HallType } from "@/lib/custom-venue";
 import { toDarkTheme, type Venue, type VenueTheme } from "@/lib/types";
 import type { TableSpec } from "@/lib/layout";
+import type { TemplateSnapshot } from "@/lib/templates";
 import {
   buildCreateBody,
   defaultPhoto,
@@ -29,11 +30,13 @@ import {
   orderHallTypeVenues,
   stepEyebrowFor,
   stepTitleFor,
+  templateSnapshotFill,
   themeLineFor,
   validateInputs,
   type MealDraft,
   type NewEventError,
   type NewEventStep,
+  type TemplateFormFill,
   type VisionState,
 } from "./newEventDerived";
 
@@ -183,6 +186,55 @@ export function useNewEventForm(venues: Venue[]) {
   const [photo, setPhoto] = useState<string | null>(() => defaultPhoto(venues));
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Template library (Variant 2): the template the picker filled
+  // from, and the settings it carried that the form has no controls
+  // for (seat cap, general-open, auto-approve-clean, approval
+  // expectation, questions, theme override). The visible fill
+  // (hall, meals, modes) lands in ordinary form state above and
+  // stays editable; these carried settings ride into buildCreateBody
+  // only. Clearing the template forgets the id + these settings —
+  // the visible fill stays as the host sees it (a copy, not a link).
+  const [templateId, setTemplateId] = useState<string | null>(null);
+  const [templateCarried, setTemplateCarried] = useState<TemplateFormFill["carried"] | null>(null);
+
+  function applyTemplate(snapshot: TemplateSnapshot, id: string) {
+    const fill = templateSnapshotFill(snapshot);
+    setMeals(fill.meals);
+    setInviteText(fill.inviteText);
+    setLinkMode(fill.linkMode);
+    setPickMode(fill.pickMode);
+    setDoorMode(fill.doorMode);
+    setTemplateCarried(fill.carried);
+    setTemplateId(id);
+    const hall = fill.hall;
+    if (hall.kind === "builtin") {
+      const venue = venues.find((v) => v.id === hall.venueId);
+      if (venue) {
+        // The built-in hall is still offered: use it as-is.
+        setCustomActive(false);
+        setCustomLayout(null);
+        pickVenue(venue);
+        setStep(2);
+        return;
+      }
+      // A retired built-in hall: fall through to the custom copy
+      // below — the snapshot's layout draws the same hall.
+    }
+    setCustomActive(true);
+    setCustomVenueName(hall.venueName);
+    setCustomLayout(hall.layout);
+    setCustomTheme(hall.theme);
+    setCustomPhoto(hall.photo);
+    setParsed(null);
+    setSpec(DEFAULT_HALL_SPEC);
+    setStep("review");
+  }
+
+  function clearTemplate() {
+    setTemplateId(null);
+    setTemplateCarried(null);
+  }
 
   const selected = venues.find((v) => v.id === venueId);
 
@@ -488,6 +540,20 @@ export function useNewEventForm(venues: Venue[]) {
           signedIn,
           saveToAccount,
           lang,
+          // Template library (Variant 2): a template applied
+          // through the picker carries its settings — absent (no
+          // template) means creation defaults, as before.
+          ...(templateCarried
+            ? {
+                seatCap: templateCarried.seatCap,
+                generalOpen: templateCarried.generalOpen,
+                autoApproveClean: templateCarried.autoApproveClean,
+                approvalExpectation: templateCarried.approvalExpectation,
+                customQuestions: templateCarried.customQuestions,
+                themeOverride: templateCarried.themeOverride,
+                customFeatures: templateCarried.customFeatures,
+              }
+            : {}),
         },
         dict,
       );
@@ -762,5 +828,8 @@ export function useNewEventForm(venues: Venue[]) {
     signedIn,
     saveToAccount,
     setSaveToAccount,
+    templateId,
+    applyTemplate,
+    clearTemplate,
   };
 }

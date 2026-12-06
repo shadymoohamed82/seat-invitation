@@ -40,6 +40,7 @@ import StepDescribe from "./new-event/StepDescribe";
 import StepLook from "./new-event/StepLook";
 import StepReview from "./new-event/StepReview";
 import StepShape from "./new-event/StepShape";
+import TemplatePicker from "./TemplatePicker";
 import { useNewEventForm } from "./new-event/useNewEventForm";
 import VenuePhotoSection from "./new-event/VenuePhotoSection";
 
@@ -83,6 +84,17 @@ export default function NewEventForm({
           <LanguageToggle />
         </div>
       </header>
+
+      {/* Template library (Variant 2): start from a saved setup —
+          the hall, meals and settings fill in; only the name and
+          date are new. The fill is a one-time copy (see
+          templateSnapshotFill), so the picker sits above the steps
+          and the host still edits everything it filled. */}
+      <TemplatePicker
+        onSelect={form.applyTemplate}
+        selectedId={form.templateId}
+        onClear={form.clearTemplate}
+      />
 
       {step === 1 ? (
         <StepShape form={form} layouts={layouts} />

@@ -1185,6 +1185,40 @@ export const en = {
     "At the numbers deadline, requests still waiting are declined and the seats are released. The guest is told to ask the host.",
   deadlineRuleApproveClean:
     "At the numbers deadline, waiting picks that break no rule are approved; the rest are declined with the reason.",
+  // Template library (full-team round, Phase 2, feature #2, Variant 2):
+  // saved event templates — hall + meals + settings + rules (never
+  // guests, secrets or dates). Private only, no sharing.
+  templatesTitle: "Event templates",
+  templatesIntro:
+    "Start next year's dinner from a saved setup — the hall, meals and rules, already filled in.",
+  templatesSaveTitle: "Save this event as a template",
+  templatesSaveHint: "Only the setup is saved — never guests, dates or the host link.",
+  templateNameLabel: "Template name",
+  templateNamePlaceholder: "Annual dinner — standard",
+  templatesSaveButton: "Save as template",
+  templatesSaveName: "Save name",
+  templatesSaved: "Template saved",
+  templatesEmpty: "No templates yet — save this event as one and next year's setup takes minutes.",
+  templatesUse: "Use for a new event",
+  templatesRename: "Rename",
+  templatesDelete: "Delete",
+  templatesDeleteConfirm: "Delete this template? Events already made from it are not affected.",
+  templatesDeleteYes: "Delete template",
+  templatesCancel: "Cancel",
+  templatesTablesSeats: "{tables} tables · {seats} seats",
+  templatesRulesLeft:
+    "{count} seating rules were not carried — they named guests from the old event.",
+  templatesRulesNone: "No seating rules",
+  templatesPickTitle: "Start from a template",
+  templatesPickHint:
+    "Pick a saved setup — the hall, meals and settings fill in. Only the name and date are new.",
+  templatesPickSignIn: "Sign in to use your templates.",
+  templatesPickNone: "No templates yet.",
+  templatesApplied: "Template applied — check the hall, then add your guests.",
+  templatesFromEvent: "From this event",
+  templatesLoadError: "Templates could not be loaded — try again.",
+  templatesSaveError: "That template could not be saved.",
+  templatesDeleteError: "That template could not be deleted.",
   // Printable place cards / table tents (full-team round, Phase 2,
   // feature #4): name + table + seat + meal only — no QR, no code.
   placeCardsTitle: "Print place cards",

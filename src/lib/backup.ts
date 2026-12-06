@@ -31,7 +31,7 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (18 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (19 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
  *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,
@@ -125,9 +125,11 @@ export const BACKUP_TABLES = [
   "seating_rules",
   "guest_link_resends",
   "seat_hold_requests",
-  // event_templates returns here when migration 015 (template
-  // library) lands — it was stripped from this push because 015
-  // is a separate scope (see BACKUP_TABLES follow-up).
+  // Template library (Variant 2, migration 015): templates are a
+  // host's own data — a backup without them loses next year's
+  // setups. No FK: deleting a source event never deletes its
+  // templates, so order here is only about restore grouping.
+  "event_templates",
   "deleted_events",
   "deleted_event_invites",
   "deleted_guests",

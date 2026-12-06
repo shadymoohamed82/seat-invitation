@@ -7,7 +7,7 @@ import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { hostLink } from "@/lib/host-auth";
 import { claimEvent, getEventOwnerAccountId } from "@/lib/host-accounts";
 import { requireAccount, resolveAccountSession } from "@/lib/auth-middleware";
-import { eventDateSchema, futureEventDateSchema, idSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
+import { customQuestionsSchema, eventDateSchema, futureEventDateSchema, idSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const tableSpecSchema = z.object({
@@ -119,6 +119,15 @@ const createSchema = z.object({
   // v2.7 (door tool): what the host tells a waiting guest to
   // expect. Max 200, mirroring PATCH /api/events/[id].
   approvalExpectation: z.string().max(200).nullable().optional(),
+  // Full-team round, Phase 2 (template apply through the picker):
+  // the snapshot's questions + theme override ride the same way as
+  // the four fields above — createEventWithHostSecret already
+  // stores them, the route just never accepted them. Absent =
+  // defaults (no questions, no override). The questions cap (4)
+  // is the product rule every write path enforces, so a template
+  // saved through the product can never exceed it.
+  customQuestions: customQuestionsSchema.optional(),
+  themeOverride: themeSchema.nullable().optional(),
   // v2.11 (Phase 3): save the new event to the signed-in host's
   // account at creation (the "save to my account" checkbox). The
   // account is never required — without it, creation works exactly
@@ -250,6 +259,8 @@ export async function POST(req: NextRequest) {
           mealOptions: body.data.mealOptions,
           mealOptionsAr: body.data.mealOptionsAr,
           inviteText: body.data.inviteText,
+          customQuestions: body.data.customQuestions,
+          themeOverride: body.data.themeOverride,
           numbersDeadline: body.data.numbersDeadline ?? null,
         },
         { tx },

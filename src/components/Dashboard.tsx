@@ -34,6 +34,7 @@ import NeedsYou from "./dashboard/NeedsYou";
 import AccessRequests from "./dashboard/AccessRequests";
 import BulkSeating from "./dashboard/BulkSeating";
 import PrintSection from "./dashboard/PrintSection";
+import TemplatesSection from "./dashboard/TemplatesSection";
 import SeatingRulesPanel from "./dashboard/SeatingRulesPanel";
 import ApprovalQueue from "./dashboard/ApprovalQueue";
 import DoorSetupChecklist from "./dashboard/DoorSetupChecklist";
@@ -205,6 +206,8 @@ export default function Dashboard({
         <AccessRequests guests={guests} theme={theme} />
 
         <PrintSection event={event} guests={guests} tables={tables} theme={theme} />
+
+        <TemplatesSection eventId={eventId} theme={theme} />
 
         <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={d.data.deputy?.name ?? null} />
 

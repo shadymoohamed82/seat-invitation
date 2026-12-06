@@ -1,0 +1,84 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import {
+  checkRateLimit,
+  errorResponse,
+  handleError,
+  json,
+  parseBody,
+} from "@/lib/api";
+import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
+import {
+  createTemplateFromEvent,
+  listTemplates,
+  templateSummary,
+} from "@/lib/templates";
+import { idSchema, nameSchema } from "@/lib/sanitize";
+
+/**
+ * Template library (Variant 2) — collection.
+ *
+ * GET /api/templates — the caller's private templates: the signed-in
+ * account's own, plus (with ?eventId= + host access to that event)
+ * the templates saved from that event. Anonymous with no eventId
+ * gets 401; the list never contains another host's templates.
+ * POST /api/templates — save an event as a template (host-only, same
+ * gate as Duplicate). Body: { eventId, name }.
+ */
+const createSchema = z.object({
+  eventId: idSchema,
+  name: nameSchema,
+});
+
+export async function GET(req: NextRequest) {
+  const limited = await checkRateLimit(req, "read", "templates:list");
+  if (limited) return limited;
+  try {
+    const session = await resolveAccountSession(req);
+    const accountId = session?.account.id ?? null;
+    const eventId = req.nextUrl.searchParams.get("eventId");
+    if (!accountId && !eventId) {
+      return errorResponse("Sign in to continue.", 401, "UNAUTHORIZED");
+    }
+    // The event scope is passed through ONLY when host access to
+    // that event was just proven — an account caller who fails the
+    // event check still lists their own templates, never the event's.
+    let visibleEventId: string | null = null;
+    if (eventId) {
+      const auth = await authorizeEvent(req, eventId, "manage");
+      if (auth.ok) {
+        visibleEventId = eventId;
+      } else if (!accountId) {
+        return auth.response;
+      }
+    }
+    const templates = await listTemplates(accountId, visibleEventId);
+    return json({ templates: templates.map(templateSummary) });
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function POST(req: NextRequest) {
+  const limited = await checkRateLimit(req, "import", "templates:create");
+  if (limited) return limited;
+  const body = await parseBody(req, createSchema);
+  if (!body.ok) return body.response;
+  const auth = await authorizeEvent(req, body.data.eventId, "manage", {
+    mutating: true,
+    forbiddenMessage:
+      "Saving a template needs the host link — open the dashboard from your host link and try again.",
+  });
+  if (!auth.ok) return auth.response;
+  try {
+    const session = await resolveAccountSession(req);
+    const template = await createTemplateFromEvent(
+      body.data.eventId,
+      body.data.name,
+      session?.account.id ?? null,
+    );
+    return json({ template: templateSummary(template) }, 201);
+  } catch (err) {
+    return handleError(err);
+  }
+}

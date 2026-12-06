@@ -9,8 +9,9 @@
  * No behaviour change: same defaults, same order, same payload.
  */
 import { formatSeatCount, type Dict } from "@/lib/i18n-client";
-import type { TableSpec } from "@/lib/layout";
+import type { HallFeature, TableSpec } from "@/lib/layout";
 import type { Venue, VenueTheme } from "@/lib/types";
+import type { TemplateSnapshot } from "@/lib/templates";
 import { OFFERED_HALL_TYPES, featuresForLayout } from "@/lib/custom-venue";
 import type { HallSpec } from "@/lib/parse-venue";
 import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
@@ -219,6 +220,33 @@ export function buildCreateBody(
      * shows what the host approved. Without it the body carries no
      * features and the server falls back to its layout rule. */
     spec?: HallSpec;
+    /**
+     * Template-carried features (full-team round, Phase 2, template
+     * library): a template's snapshot stores the hall's features
+     * exactly as saved. When present they win over the spec-derived
+     * ones — a template hall must draw exactly as saved, not as the
+     * spec would re-derive it. Absent = the spec path, unchanged.
+     */
+    customFeatures?: HallFeature[] | null;
+    /**
+     * Template-carried settings (full-team round, Phase 2): the
+     * four fields POST /api/events already accepts for a template
+     * applied through the picker (see tests/
+     * create-route-template-fields.test.ts) plus the two snapshot
+     * fields the route accepts for the same reason. Absent =
+     * creation defaults — the route decides (F-1 pass-through for
+     * generalOpen, null seatCap, autoApproveClean false,
+     * approvalExpectation unset, no questions, no theme override).
+     * generalOpen must be passed EXPLICITLY when set — omitting it
+     * on a general link lets F-1 fill true, which would silently
+     * reopen a template that was saved closed.
+     */
+    seatCap?: number | null;
+    generalOpen?: boolean;
+    autoApproveClean?: boolean;
+    approvalExpectation?: string | null;
+    customQuestions?: string[];
+    themeOverride?: VenueTheme | null;
     venueId: string;
     signedIn: boolean;
     saveToAccount: boolean;
@@ -238,6 +266,13 @@ export function buildCreateBody(
     mealOptionsAr,
     inviteText: input.inviteText.trim() || undefined,
   };
+  if (input.seatCap !== undefined) body.seatCap = input.seatCap;
+  if (input.generalOpen !== undefined) body.generalOpen = input.generalOpen;
+  if (input.autoApproveClean !== undefined) body.autoApproveClean = input.autoApproveClean;
+  if (input.approvalExpectation !== undefined)
+    body.approvalExpectation = input.approvalExpectation;
+  if (input.customQuestions !== undefined) body.customQuestions = input.customQuestions;
+  if (input.themeOverride !== undefined) body.themeOverride = input.themeOverride;
   if (input.customActive) {
     const hallName =
       input.customVenueName.trim() ||
@@ -254,15 +289,113 @@ export function buildCreateBody(
       // v2.24: the features the live map will draw — from the spec +
       // the FINISHED tables (a map edit that moved a table onto the
       // floor removes it here, exactly as the review preview shows).
-      ...(input.spec && input.customLayout
-        ? { features: featuresForLayout(input.spec, input.customLayout) }
-        : {}),
+      // A template's saved features win over the spec derivation.
+      ...(input.customFeatures
+        ? { features: input.customFeatures }
+        : input.spec && input.customLayout
+          ? { features: featuresForLayout(input.spec, input.customLayout) }
+          : {}),
     };
   } else {
     body.venueId = input.venueId;
   }
   if (input.signedIn && input.saveToAccount) body.saveToAccount = true;
   return body;
+}
+
+/**
+ * Template library (Variant 2) — what one template snapshot fills
+ * into the create form. The fill is a one-time COPY, not a live
+ * link: the form submits the snapshot data, not the template id, so
+ * deleting the template in another tab mid-flow cannot break a
+ * create already in progress. The hall is the twin as saved; only
+ * the name and date stay new (they are never in the snapshot).
+ *
+ * The visible fields (hall, meals, invite text, link/pick/door
+ * modes) land in ordinary form state the host can still edit. The
+ * invisible carried settings (seat cap, general-open, auto-approve-
+ * clean, approval expectation, questions, theme override) ride in
+ * `carried` and are passed to buildCreateBody — the create form has
+ * no controls for them, so without this they would silently fall
+ * back to creation defaults.
+ */
+export interface TemplateFormFill {
+  meals: MealDraft[];
+  inviteText: string;
+  linkMode: "private" | "general";
+  pickMode: "instant" | "approval";
+  doorMode: "qr" | "name-list";
+  hall:
+    | {
+        kind: "builtin";
+        venueId: string;
+        venueName: string;
+        /** The saved layout etc. — used only if the built-in hall
+         * was retired since the template was saved: the snapshot
+         * then draws the same hall as a custom one. */
+        layout: TableSpec[];
+        theme: VenueTheme;
+        photo: string | null;
+        features: HallFeature[] | null;
+      }
+    | {
+        kind: "custom";
+        venueName: string;
+        layout: TableSpec[];
+        theme: VenueTheme;
+        photo: string | null;
+        features: HallFeature[] | null;
+      };
+  carried: {
+    seatCap: number | null;
+    generalOpen: boolean;
+    autoApproveClean: boolean;
+    approvalExpectation: string | null;
+    customQuestions: string[];
+    themeOverride: VenueTheme | null;
+    /** The custom hall's saved features, for buildCreateBody. */
+    customFeatures: HallFeature[] | null;
+  };
+}
+
+export function templateSnapshotFill(snapshot: TemplateSnapshot): TemplateFormFill {
+  return {
+    meals: snapshot.mealOptions.map((en, i) => ({
+      en,
+      ar: snapshot.mealOptionsAr[i] ?? "",
+    })),
+    inviteText: snapshot.inviteText ?? "",
+    linkMode: snapshot.linkMode,
+    pickMode: snapshot.pickMode,
+    doorMode: snapshot.doorMode,
+    hall: snapshot.hall.isCustom
+      ? {
+          kind: "custom",
+          venueName: snapshot.hall.venueName,
+          layout: snapshot.hall.layout,
+          theme: snapshot.hall.theme,
+          photo: snapshot.hall.photo,
+          features: snapshot.hall.features,
+        }
+      : {
+          kind: "builtin",
+          venueId: snapshot.hall.venueId,
+          venueName: snapshot.hall.venueName,
+          layout: snapshot.hall.layout,
+          theme: snapshot.hall.theme,
+          photo: snapshot.hall.photo,
+          features: snapshot.hall.features,
+        },
+    carried: {
+      seatCap: snapshot.seatCap,
+      generalOpen: snapshot.generalOpen,
+      autoApproveClean: snapshot.autoApproveClean,
+      approvalExpectation: snapshot.approvalExpectation,
+      customQuestions: snapshot.customQuestions,
+      themeOverride: snapshot.themeOverride,
+      customFeatures: snapshot.hall.features,
+    },
+  };
 }
 
 /** The vision suggestion, when the host read a photo (v2.6 P0-6). */
