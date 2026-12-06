@@ -268,22 +268,8 @@ export async function listHoldRequestsForGuest(eventId: string, guestId: string)
   return [...pending, ...decided.slice(0, 1)];
 }
 
-/**
- * Change fingerprint for this event's seat requests — count + latest
- * decision time. The guest's 3s version poller watches it: a denial
- * changes NO seat (so eventVersion does not move), but it moves this
- * fingerprint, so the waiting guest learns approval AND denial within
- * one poll cycle without re-downloading the hall on every tick.
- */
-export async function requestsVersion(eventId: string): Promise<string> {
-  const found = row<{ n: number; latest: string | null }>(
-    await (await getDb()).prepare(
-        `SELECT COUNT(*) AS n, MAX(decided_at) AS latest FROM seat_hold_requests WHERE event_id = ?`,
-      )
-      .get(eventId),
-  );
-  return `${found?.n ?? 0}:${found?.latest ?? ""}`;
-}
+// requestsVersion moved to src/lib/events.ts in S-17 (full-team round,
+// Phase 2) — it folds into eventVersion there. Import it from events.
 
 /**
  * Queue hygiene (§c.2) + full-team round, Phase 2, feature #3:

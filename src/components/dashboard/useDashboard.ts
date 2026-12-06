@@ -77,6 +77,11 @@ export interface DashboardState extends DashboardGuestLists {
   suggestions: Suggestion[];
   /** v2.8 Wave 2: seat-pick requests waiting in the approval queue. */
   seatRequests: number;
+  /** S-17: increments whenever the 3 s version tick sees the
+   * fingerprint move — the approval queue refreshes off this signal
+   * instead of its own 3 s interval, so the dashboard polls once per
+   * tick, not twice (see ApprovalQueue refreshSignal). */
+  approvalRefresh: number;
   /** Inline error notice (NN/g: what happened, why, what to do
    * next) — shown under the header, next to the action that failed.
    * No alert(). */
@@ -184,6 +189,9 @@ export function useDashboard(eventId: string): DashboardState {
   // link to it (see ApprovalQueue onCountChange).
   const [seatRequests, setSeatRequests] = useState(0);
   const handleSeatRequests = useCallback((n: number) => setSeatRequests(n), []);
+  // S-17: the approval queue's refresh signal (see the version tick
+  // below) — one 3 s poller per dashboard tab, not two.
+  const [approvalRefresh, setApprovalRefresh] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -220,6 +228,10 @@ export function useDashboard(eventId: string): DashboardState {
   // (Before: the whole hall — ~50 KB — was re-downloaded and re-rendered
   // every 3s, which is what made the dashboard feel laggy.) Polling
   // pauses while the tab is hidden.
+  // S-17: this is the dashboard's ONLY poller. The approval queue
+  // refreshes off the same tick (approvalRefresh below): the
+  // fingerprint now carries the hold-request count, so a new request,
+  // an approval, or a denial moves it within one 3 s cycle.
   const versionRef = useRef<string | null>(null);
   useEffect(() => {
     load();
@@ -237,6 +249,7 @@ export function useDashboard(eventId: string): DashboardState {
         }
         if (version !== versionRef.current) {
           versionRef.current = version;
+          setApprovalRefresh((n) => n + 1);
           await load();
         }
       } catch {
@@ -503,6 +516,7 @@ export function useDashboard(eventId: string): DashboardState {
     reminded,
     suggestions,
     seatRequests,
+    approvalRefresh,
     notice,
     settingsHref,
     duplicateHref,

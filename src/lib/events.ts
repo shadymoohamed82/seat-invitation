@@ -521,6 +521,19 @@ export function demoLayoutTables(layout: LayoutKind = "round"): TableWithSeats[]
  * show changes (guest funnel, approvals, seat states, meal counts,
  * check-ins) and it costs a few indexed queries, no extra writes and no
  * version column that can drift out of sync.
+ *
+ * S-17 (full-team round, Phase 2): the hold-request fingerprint
+ * (requestsVersion, below) folds in here, so the dashboard's ONE
+ * 3 s version tick also learns about request decisions — a denial
+ * changes no seat, so without this the dashboard would never notice
+ * it. The approval queue refreshes off the same tick instead of its
+ * own 3 s interval (see ApprovalQueue refreshSignal). The frozen
+ * flag (f) is in here for the same reason: the approvals GET sweeps
+ * deadline-passed requests, and the sweep used to be triggered by
+ * that 3 s interval — without a fingerprint move at the deadline,
+ * a dashboard left open across the deadline would never sweep.
+ * Both additions ride on reads the fingerprint already makes (one
+ * indexed COUNT + one column on the event row it already fetches).
  */
 export async function eventVersion(eventId: string): Promise<string> {
   const db = await getDb();
@@ -563,10 +576,14 @@ export async function eventVersion(eventId: string): Promise<string> {
   // v2.12 (Wave 3, Worker C): the general-link open count is shown
   // on the dashboard (LinksPanel), so the fingerprint must move when
   // it moves — otherwise the host's count only updates after a manual
-  // reload. One scalar read on the event row.
-  const opens = row<{ n: number }>(
+  // reload. One scalar read on the event row. S-17: the same row
+  // also carries numbers_deadline — the frozen flag (f) below moves
+  // the fingerprint the moment the deadline passes, so the
+  // dashboard reloads and the approval queue's deadline sweep runs
+  // (see the eventVersion header comment).
+  const eventRow = row<{ n: number; deadline: string | null }>(
     await db
-      .prepare(`SELECT general_link_opens AS n FROM events WHERE id = ?`)
+      .prepare(`SELECT general_link_opens AS n, numbers_deadline AS deadline FROM events WHERE id = ?`)
       .get(eventId),
   );
   const fingerprint = JSON.stringify({
@@ -575,7 +592,9 @@ export async function eventVersion(eventId: string): Promise<string> {
     s: seatCounts,
     m: meals,
     c: checkins?.n ?? 0,
-    o: opens?.n ?? 0,
+    o: eventRow?.n ?? 0,
+    r: await requestsVersion(eventId),
+    f: isNumbersFrozen({ numbersDeadline: eventRow?.deadline ?? null }) ? 1 : 0,
   });
   // Small FNV-1a hash — the version only needs to change when data does.
   let h = 0x811c9dc5;
@@ -584,6 +603,29 @@ export async function eventVersion(eventId: string): Promise<string> {
     h = Math.imul(h, 0x01000193);
   }
   return (h >>> 0).toString(36);
+}
+
+/**
+ * Change fingerprint for this event's seat requests — count + latest
+ * decision time. Moved here from hold-requests.ts in S-17 (full-team
+ * round, Phase 2): it now folds into eventVersion above, so one
+ * fingerprint covers requests too — a denial changes NO seat (so the
+ * seat/guest COUNTs do not move), but it moves this fingerprint, so
+ * the waiting guest AND the host dashboard learn approval AND denial
+ * within one 3 s poll cycle without re-downloading the hall on every
+ * tick. The invite version route still returns it alongside `version`
+ * for the guest's own poller. One indexed COUNT (idx_hold_requests_event).
+ */
+export async function requestsVersion(eventId: string): Promise<string> {
+  const db = await getDb();
+  const found = row<{ n: number; latest: string | null }>(
+    await db
+      .prepare(
+        `SELECT COUNT(*) AS n, MAX(decided_at) AS latest FROM seat_hold_requests WHERE event_id = ?`,
+      )
+      .get(eventId),
+  );
+  return `${found?.n ?? 0}:${found?.latest ?? ""}`;
 }
 
 export async function listSeats(eventId: string): Promise<SeatView[]> {

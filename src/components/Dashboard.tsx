@@ -168,7 +168,7 @@ export default function Dashboard({
 
         <SeatingRulesPanel eventId={eventId} guests={guests} theme={theme} />
 
-        <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} />
+        <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} />
 
         <BulkSeating
           guests={guests}

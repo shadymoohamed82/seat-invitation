@@ -18,7 +18,7 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
-import { getEvent, listSeats, updateEventSettings } from "@/lib/events";
+import { getEvent, listSeats, requestsVersion, updateEventSettings } from "@/lib/events";
 import type { SeatView } from "@/lib/types";
 import { saveGuests, getGuestById } from "@/lib/guests";
 import { BookingError, assignSeatToGuest, confirmBooking, declineInvitation } from "@/lib/booking";
@@ -33,7 +33,6 @@ import {
   getHoldRequest,
   listHoldRequests,
   listHoldRequestsForGuest,
-  requestsVersion,
   sweepDeadlineRequests,
 } from "@/lib/hold-requests";
 import { POST as holdRoute } from "@/app/api/invite/[token]/hold/route";

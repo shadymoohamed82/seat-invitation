@@ -1,14 +1,17 @@
 import { NextRequest } from "next/server";
 import { getGuestByToken } from "@/lib/guests";
-import { eventVersion, getDeletedEventByToken } from "@/lib/events";
-import { requestsVersion } from "@/lib/hold-requests";
+import { eventVersion, getDeletedEventByToken, requestsVersion } from "@/lib/events";
 import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 import { tokenSchema } from "@/lib/sanitize";
 
 /** Change fingerprint for one guest's invite view — see the events version route.
  * v2.8 Wave 2: `requestsVersion` rides alongside — a denial changes
- * no seat (so `version` does not move), but it moves this fingerprint,
- * so the waiting guest's poller re-fetches within one 3s cycle. */
+ * no seat (so the hall COUNTs do not move), but it moves this fingerprint,
+ * so the waiting guest's poller re-fetches within one 3s cycle.
+ * S-17: it also folds into `version` itself now (see eventVersion),
+ * so the host dashboard learns request decisions off its one tick too;
+ * it still rides alongside here so the guest poller can tell a request
+ * decision apart from a hall change. */
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ token: string }> },

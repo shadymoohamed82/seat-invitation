@@ -14,9 +14,13 @@
  * never approvable. The auto-approve-clean checkbox lives in
  * Settings, not here.
  *
- * Refresh: fetch on mount + its own 3s tick (the dashboard's version
- * poll does not know about request decisions — a denial changes no
- * seat, so the dashboard fingerprint does not move). The parent also
+ * Refresh (S-17, full-team round Phase 2): fetch on mount + whenever
+ * the dashboard's version tick sees a change (refreshSignal, driven
+ * by useDashboard's approvalRefresh). The version fingerprint now
+ * carries the hold-request count, so a new request, an approval, or
+ * a denial moves it within one 3 s cycle — this component keeps NO
+ * interval of its own, so the dashboard polls once per tick, not
+ * twice. Decide/bulk actions still reload directly. The parent also
  * gets the live count via onCountChange for the "Needs you" strip.
  */
 import { useCallback, useEffect, useState } from "react";
@@ -41,10 +45,14 @@ export default function ApprovalQueue({
   eventId,
   theme,
   onCountChange,
+  refreshSignal,
 }: {
   eventId: string;
   theme: VenueTheme;
   onCountChange?: (count: number) => void;
+  /** S-17: increments whenever the dashboard version tick sees a
+   * change — reload the queue then (no own interval). */
+  refreshSignal: number;
 }) {
   const { dict, lang } = useLang();
   const [requests, setRequests] = useState<QueueRequest[]>([]);
@@ -68,15 +76,19 @@ export default function ApprovalQueue({
       setRequests(next);
       onCountChange?.(next.length);
     } catch {
-      // Offline — keep the last queue, retry next tick.
+      // Offline — keep the last queue, retry on the next refresh.
     }
   }, [eventId, onCountChange]);
 
+  // S-17: no own interval — reload on mount and whenever the
+  // dashboard version tick reports a change (refreshSignal). A new
+  // request, an approval, or a denial moves the version fingerprint,
+  // so the queue is at most one 3 s cycle behind, as before — with
+  // half the requests. Offline: keep the last queue, retry on the
+  // next signal (load() also runs after every decide/bulk).
   useEffect(() => {
     load();
-    const id = window.setInterval(load, 3000);
-    return () => window.clearInterval(id);
-  }, [load]);
+  }, [load, refreshSignal]);
 
   async function decide(requestId: string, approve: boolean, reason?: string | null) {
     setBusy(true);
