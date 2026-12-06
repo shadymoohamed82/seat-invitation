@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { clearAuthCookies, revokeSession } from "@/lib/host-accounts";
 import { requireAccount } from "@/lib/auth-middleware";
-import { checkRateLimit, handleError, json } from "@/lib/api";
+import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * POST /api/auth/logout — revoke THIS session and clear its cookies
@@ -22,4 +22,14 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return handleError(err);
   }
+}
+
+/**
+ * S-25: a GET here is a wrong-method call, not a missing route.
+ * Next.js answers a missing handler with a bare 405 and an empty
+ * body, which a client parsing JSON reads as a SyntaxError. Answer
+ * the unified { error, code } shape instead.
+ */
+export async function GET() {
+  return errorResponse("Method not allowed", 405, "METHOD_NOT_ALLOWED");
 }
