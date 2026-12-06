@@ -293,6 +293,23 @@ export async function removeGuest(guestId: string): Promise<void> {
       `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL
        WHERE held_by_guest_id = ? OR booked_by_guest_id = ?`,
     ).run(guestId, guestId);
+    // DF-76 (2026-12-06, FDE rehearsal): removing an ARRIVED guest
+    // 500'd — checkin_events.guest_id REFERENCES guests(id) with NO
+    // ON DELETE CASCADE (migration 000), so the DELETE FROM guests
+    // below hit the FK while the guest's check-in rows still existed.
+    // Delete those rows here, inside this same transaction, BEFORE
+    // the guest row goes — the same explicit-delete pattern
+    // deleteEvent (src/lib/events.ts) and resetDemoEvent
+    // (src/lib/demo.ts) already use for the whole event. No schema
+    // change: adding ON DELETE CASCADE would need a table rebuild
+    // migration on both SQLite and Postgres for a row the app can
+    // already delete itself, and the explicit delete keeps the
+    // removal's full order visible in one place. Every other table
+    // naming a guest cascades already (bookings in 000; keep_apart,
+    // seating_rules, guest_link_resends, seat_hold_requests in 010),
+    // so checkin_events was the only gap — verified by the
+    // sibling audit in tests/remove-arrived-guest-df76.test.ts.
+    await tx.prepare(`DELETE FROM checkin_events WHERE guest_id = ?`).run(guestId);
     await tx.prepare(`DELETE FROM bookings WHERE guest_id = ?`).run(guestId);
     await tx.prepare(`DELETE FROM guests WHERE id = ?`).run(guestId);
   });
