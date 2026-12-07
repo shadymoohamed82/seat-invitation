@@ -1,0 +1,176 @@
+"use client";
+
+/**
+ * Sign-in / create-account form for the Organizer Home (Phase 4, O2).
+ *
+ * A visitor without a session gets a clear path, never a dead end:
+ * sign in with the account that owns their events, or create one.
+ * Claiming itself happens on an event's dashboard (it needs the
+ * host link or the recovery code for that event) — the signed-out
+ * copy above this form says so.
+ *
+ * Same endpoints and error shapes as the dashboard's AccountPanel
+ * (POST /api/auth/login | /api/auth/register, noticeForCode on
+ * failure). Registration returns the reset code ONCE: it is shown
+ * here with Copy until the host confirms they saved it — the code
+ * is the only way back in after a forgotten password, and there is
+ * no email reset. On success the router refreshes, so the server
+ * component re-renders with the session and the event list appears.
+ */
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useLang } from "@/components/LanguageProvider";
+import { CopyButton, ErrorNotice, SAVE_TIMEOUT_MS, startWaitTimeout } from "@/components/ui";
+import { noticeForCode } from "@/lib/error-ui";
+
+export default function HomeSignInForm() {
+  const { dict } = useLang();
+  const router = useRouter();
+  const [mode, setMode] = useState<"signin" | "create">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{
+    title: string;
+    reason?: string;
+    action?: string;
+  } | null>(null);
+  const [freshResetCode, setFreshResetCode] = useState<string | null>(null);
+
+  async function doAuth(kind: "login" | "register"): Promise<void> {
+    if (!email.trim() || !password || busy) return;
+    setBusy(true);
+    setNotice(null);
+    // S-27 (L-11): the sign-in save ends within 15 s.
+    const wait = startWaitTimeout(SAVE_TIMEOUT_MS);
+    try {
+      const res = await fetch(`/api/auth/${kind}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: wait.signal,
+        body: JSON.stringify({ email: email.trim(), password }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        resetCode?: string;
+        code?: string;
+      };
+      if (!res.ok) {
+        setNotice(noticeForCode(dict, data.code, res.status));
+        return;
+      }
+      // Registration shows the reset code ONCE — the host saves it
+      // before the list appears. Sign-in goes straight to the list.
+      if (kind === "register" && data.resetCode) {
+        setFreshResetCode(data.resetCode);
+        setPassword("");
+        return;
+      }
+      setPassword("");
+      router.refresh();
+    } catch {
+      setNotice({
+        title: dict.errorTitle,
+        reason: dict.errorWhy,
+        action: dict.errorNext,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (freshResetCode) {
+    return (
+      <section
+        className="mt-8 rounded-2xl border p-5"
+        style={{ borderColor: "#C9A22744" }}
+      >
+        <h2 className="font-serif text-2xl font-semibold">
+          {dict.accountResetCode}
+        </h2>
+        <p className="mt-1 text-sm leading-relaxed opacity-70">
+          {dict.accountResetCodeWhat}
+        </p>
+        <p className="mt-3 font-mono text-lg font-bold tracking-widest">
+          {freshResetCode}
+        </p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <CopyButton text={freshResetCode} label={dict.copyCode} />
+          <button
+            type="button"
+            onClick={() => router.refresh()}
+            className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+          >
+            {dict.homeResetSavedContinue}
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      className="mt-8 rounded-2xl border p-5"
+      style={{ borderColor: "#C9A22744" }}
+    >
+      <h2 className="font-serif text-2xl font-semibold">
+        {mode === "signin" ? dict.accountSignIn : dict.accountCreate}
+      </h2>
+      <div className="mt-4 space-y-3">
+        <label className="block text-sm font-semibold">
+          {dict.accountEmail}
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
+            style={{ borderColor: "#C9A22788" }}
+          />
+        </label>
+        <label className="block text-sm font-semibold">
+          {dict.accountPassword}
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={
+              mode === "signin" ? "current-password" : "new-password"
+            }
+            placeholder={dict.accountPasswordPlaceholder}
+            className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
+            style={{ borderColor: "#C9A22788" }}
+          />
+        </label>
+      </div>
+      {notice && (
+        <ErrorNotice
+          title={notice.title}
+          reason={notice.reason}
+          action={notice.action}
+          onDismiss={() => setNotice(null)}
+        />
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void doAuth(mode === "signin" ? "login" : "register")}
+          className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide disabled:opacity-50"
+        >
+          {mode === "signin" ? dict.accountSignIn : dict.accountCreate}
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            setMode(mode === "signin" ? "create" : "signin")
+          }
+          className="text-sm font-semibold underline"
+        >
+          {mode === "signin"
+            ? dict.accountNeedAccount
+            : dict.accountHaveAccount}
+        </button>
+      </div>
+    </section>
+  );
+}

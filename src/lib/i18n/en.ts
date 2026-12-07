@@ -1407,4 +1407,25 @@ export const en = {
   addHallWhat:
     "Pick a hall and the tables and seats will be built from it. Guests who already confirmed keep their confirmation and can pick a seat from their link.",
   addHallConfirm: "Add this hall",
+  // Phase 4, O2 — Organizer Home (/home). Direction B event cards:
+  // name, date, venue, status chip, honest counts, Open + Duplicate.
+  homeTitle: "My events",
+  homeIntro:
+    "Your events, soonest first — open any dashboard, or copy a past event to start the next one.",
+  homeUpcoming: "Upcoming",
+  homePast: "Past events",
+  homeChipUpcoming: "Upcoming",
+  homeChipTonight: "Tonight",
+  homeChipFinished: "Finished",
+  homeConfirmed: "{count} confirmed",
+  homeArrived: "{count} arrived",
+  homeOpen: "Open",
+  homeNoVenue: "No hall",
+  homeNoEvents: "No events yet",
+  homeNoEventsWhat: "Create your first event — it takes a few minutes.",
+  homeNoUpcoming: "Nothing coming up — your past events are below.",
+  homeSignedOutTitle: "See all your events in one place",
+  homeSignedOutWhat:
+    "Sign in with the account that owns your events. If you run an event from a host link, open it from the link and save it to your account from the dashboard — then it shows up here.",
+  homeResetSavedContinue: "I've saved it — show my events",
 } as const;

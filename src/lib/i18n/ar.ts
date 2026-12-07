@@ -1325,4 +1325,24 @@ export const ar: Dict = {
   addHallWhat:
     "اختار قاعة والجداول والمقاعد هتتبني منها. الضيوف اللي أكّدوا قبل كده تأكيدهم زي ما هو، ويقدروا يختاروا مقعد من الرابط بتاعهم.",
   addHallConfirm: "ضيف القاعة دي",
+  // Phase 4, O2 — Organizer Home (/home).
+  homeTitle: "فعالياتي",
+  homeIntro:
+    "فعالياتك، الأقرب الأول — افتح لوحة تحكم أي فعالية، أو انسخ فعالية فاتت وابدأ اللي بعدها.",
+  homeUpcoming: "اللي جاية",
+  homePast: "اللي فاتت",
+  homeChipUpcoming: "قادمة",
+  homeChipTonight: "الليلة",
+  homeChipFinished: "انتهت",
+  homeConfirmed: "{count} أكّدوا الحضور",
+  homeArrived: "{count} وصلوا",
+  homeOpen: "افتح",
+  homeNoVenue: "من غير قاعة",
+  homeNoEvents: "لسه مفيش فعاليات",
+  homeNoEventsWhat: "اعمل أول فعالية — الموضوع بياخد دقايق.",
+  homeNoUpcoming: "مفيش حاجة جاية — فعالياتك اللي فاتت تحت.",
+  homeSignedOutTitle: "شوف كل فعالياتك في مكان واحد",
+  homeSignedOutWhat:
+    "سجّل دخول بالحساب اللي عليه فعالياتك. ولو بتدير فعالية من رابط المضيف، افتحها من الرابط واحفظها على حسابك من لوحة التحكم — وهتظهر هنا.",
+  homeResetSavedContinue: "حفظته — ورّيني فعالياتي",
 };
