@@ -505,6 +505,10 @@ export interface TemplateFormFill {
   linkMode: "private" | "general";
   pickMode: "instant" | "approval";
   doorMode: "qr" | "name-list";
+  /**
+   * Phase 3 (M6): null for a hall-less template — the form fills
+   * "no hall" (useNewEventForm.applyTemplate) instead of a venue.
+   */
   hall:
     | {
         kind: "builtin";
@@ -525,7 +529,8 @@ export interface TemplateFormFill {
         theme: VenueTheme;
         photo: string | null;
         features: HallFeature[] | null;
-      };
+      }
+    | null;
   carried: {
     seatCap: number | null;
     generalOpen: boolean;
@@ -548,24 +553,29 @@ export function templateSnapshotFill(snapshot: TemplateSnapshot): TemplateFormFi
     linkMode: snapshot.linkMode,
     pickMode: snapshot.pickMode,
     doorMode: snapshot.doorMode,
-    hall: snapshot.hall.isCustom
-      ? {
-          kind: "custom",
-          venueName: snapshot.hall.venueName,
-          layout: snapshot.hall.layout,
-          theme: snapshot.hall.theme,
-          photo: snapshot.hall.photo,
-          features: snapshot.hall.features,
-        }
-      : {
-          kind: "builtin",
-          venueId: snapshot.hall.venueId,
-          venueName: snapshot.hall.venueName,
-          layout: snapshot.hall.layout,
-          theme: snapshot.hall.theme,
-          photo: snapshot.hall.photo,
-          features: snapshot.hall.features,
-        },
+    // Phase 3 (M6): a hall-less snapshot fills hall: null — the
+    // form's applyTemplate turns that into the no-hall choice.
+    hall:
+      snapshot.hall === null
+        ? null
+        : snapshot.hall.isCustom
+          ? {
+              kind: "custom",
+              venueName: snapshot.hall.venueName,
+              layout: snapshot.hall.layout,
+              theme: snapshot.hall.theme,
+              photo: snapshot.hall.photo,
+              features: snapshot.hall.features,
+            }
+          : {
+              kind: "builtin",
+              venueId: snapshot.hall.venueId,
+              venueName: snapshot.hall.venueName,
+              layout: snapshot.hall.layout,
+              theme: snapshot.hall.theme,
+              photo: snapshot.hall.photo,
+              features: snapshot.hall.features,
+            },
     carried: {
       seatCap: snapshot.seatCap,
       generalOpen: snapshot.generalOpen,
@@ -573,7 +583,7 @@ export function templateSnapshotFill(snapshot: TemplateSnapshot): TemplateFormFi
       approvalExpectation: snapshot.approvalExpectation,
       customQuestions: snapshot.customQuestions,
       themeOverride: snapshot.themeOverride,
-      customFeatures: snapshot.hall.features,
+      customFeatures: snapshot.hall?.features ?? null,
     },
   };
 }

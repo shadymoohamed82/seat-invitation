@@ -40,7 +40,60 @@ import { useLang } from "@/components/LanguageProvider";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import { csrfHeaders, hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS } from "@/components/ui";
+import { templateHallLine } from "@/lib/template-display";
 import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
+import type { Dict } from "@/lib/i18n-client";
+
+/**
+ * One template row in the picker list (Phase 3, M6: exported so
+ * tests can render it without the fetch). The markup is the row
+ * the picker always rendered, unchanged — only the hall line comes
+ * from templateHallLine now, so a hall-less template shows the
+ * no-hall line ("No hall · no seats") instead of a venue name with
+ * zero tables, and the picker and the dashboard list share the one
+ * rendering.
+ */
+export function TemplatePickerRow({
+  t,
+  dict,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  t: TemplateSummary;
+  dict: Dict;
+  selected: boolean;
+  disabled: boolean;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onSelect(t.id)}
+        disabled={disabled}
+        aria-pressed={selected}
+        className="w-full rounded-xl border p-3 text-left disabled:opacity-50"
+        style={{
+          borderColor: selected ? "#C9A227" : "#C9A22744",
+          borderWidth: selected ? 2 : 1,
+          background: selected ? "#C9A22714" : "transparent",
+        }}
+      >
+        <span className="block font-bold">{t.name}</span>
+        <span className="mt-0.5 block text-sm opacity-70">
+          {templateHallLine(t, dict.templatesNoHall, dict.templatesTablesSeats)}
+        </span>
+        <span className="mt-0.5 block text-sm opacity-70">{t.meals.join(" · ")}</span>
+        {t.rulesNotCarried > 0 && (
+          <span className="mt-0.5 block text-sm opacity-70">
+            {dict.templatesRulesLeft.replace("{count}", String(t.rulesNotCarried))}
+          </span>
+        )}
+      </button>
+    </li>
+  );
+}
 
 export default function TemplatePicker({
   onSelect,
@@ -179,39 +232,16 @@ export default function TemplatePicker({
         <p className="mt-3 text-sm opacity-70">{dict.templatesPickNone}</p>
       ) : (
         <ul className="mt-3 space-y-2">
-          {templates.map((t) => {
-            const isSelected = t.id === selectedId;
-            return (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  onClick={() => select(t.id, null)}
-                  disabled={loadingOne}
-                  aria-pressed={isSelected}
-                  className="w-full rounded-xl border p-3 text-left disabled:opacity-50"
-                  style={{
-                    borderColor: isSelected ? "#C9A227" : "#C9A22744",
-                    borderWidth: isSelected ? 2 : 1,
-                    background: isSelected ? "#C9A22714" : "transparent",
-                  }}
-                >
-                  <span className="block font-bold">{t.name}</span>
-                  <span className="mt-0.5 block text-sm opacity-70">
-                    {t.venueName} ·{" "}
-                    {dict.templatesTablesSeats
-                      .replace("{tables}", String(t.tables))
-                      .replace("{seats}", String(t.seats))}
-                  </span>
-                  <span className="mt-0.5 block text-sm opacity-70">{t.meals.join(" · ")}</span>
-                  {t.rulesNotCarried > 0 && (
-                    <span className="mt-0.5 block text-sm opacity-70">
-                      {dict.templatesRulesLeft.replace("{count}", String(t.rulesNotCarried))}
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
+          {templates.map((t) => (
+            <TemplatePickerRow
+              key={t.id}
+              t={t}
+              dict={dict}
+              selected={t.id === selectedId}
+              disabled={loadingOne}
+              onSelect={(id) => select(id, null)}
+            />
+          ))}
         </ul>
       )}
 
@@ -222,7 +252,11 @@ export default function TemplatePicker({
       )}
       {selected && (
         <div className="mt-3 flex items-center justify-between gap-3">
-          <p className="text-sm font-semibold">{dict.templatesApplied}</p>
+          <p className="text-sm font-semibold">
+            {selected.venueName === null
+              ? dict.templatesAppliedNoHall
+              : dict.templatesApplied}
+          </p>
           <button
             type="button"
             onClick={onClear}

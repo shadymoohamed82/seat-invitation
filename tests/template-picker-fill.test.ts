@@ -112,7 +112,7 @@ function baseBody() {
 describe("templateSnapshotFill", () => {
   it("a built-in hall stays a venue id; meals pair EN+AR; the carried settings ride along", () => {
     const fill = templateSnapshotFill(snapshot());
-    expect(fill.hall).toEqual({ kind: "builtin", venueId: "grand-hall", venueName: "The Grand Hall", layout: snapshot().hall.layout, theme: THEME, photo: null, features: [{ label: "STAGE", x0: 22, x1: 78, y0: 2, y1: 9 }] });
+    expect(fill.hall).toEqual({ kind: "builtin", venueId: "grand-hall", venueName: "The Grand Hall", layout: snapshot().hall!.layout, theme: THEME, photo: null, features: [{ label: "STAGE", x0: 22, x1: 78, y0: 2, y1: 9 }] });
     expect(fill.meals).toEqual([
       { en: "Meat dish", ar: "طبق لحم" },
       { en: "Vegetarian dish", ar: "طبق نباتي" },
@@ -148,12 +148,16 @@ describe("templateSnapshotFill", () => {
         },
       }),
     );
-    expect(fill.hall.kind).toBe("custom");
-    if (fill.hall.kind === "custom") {
-      expect(fill.hall.venueName).toBe("My Garden Hall");
-      expect(fill.hall.layout).toHaveLength(1);
-      expect(fill.hall.photo).toBe("data:image/jpeg;base64,x");
-      expect(fill.hall.features).toBeNull();
+    // Phase 3 (M6): fill.hall is nullable now (hall-less templates
+    // fill null) — narrow the local once, then the kind discriminant
+    // narrows the rest.
+    const hall = fill.hall;
+    expect(hall?.kind).toBe("custom");
+    if (hall?.kind === "custom") {
+      expect(hall.venueName).toBe("My Garden Hall");
+      expect(hall.layout).toHaveLength(1);
+      expect(hall.photo).toBe("data:image/jpeg;base64,x");
+      expect(hall.features).toBeNull();
     }
     expect(fill.carried.customFeatures).toBeNull();
   });

@@ -124,9 +124,9 @@ describe("createTemplateFromEvent", () => {
   it("snapshots the hall, meals and settings — exactly as the event stands", async () => {
     const source = await makeRichEvent(`Snap ${Date.now()}`);
     const t = await createTemplateFromEvent(source.id, "Annual dinner — standard", null);
-    expect(t.snapshot.hall.venueName).toBe("The Grand Hall");
-    expect(t.snapshot.hall.layout.length).toBe(10);
-    expect(t.snapshot.hall.layout.reduce((n, tb) => n + tb.seats, 0)).toBe(120);
+    expect(t.snapshot.hall?.venueName).toBe("The Grand Hall");
+    expect(t.snapshot.hall?.layout.length).toBe(10);
+    expect(t.snapshot.hall?.layout.reduce((n, tb) => n + tb.seats, 0)).toBe(120);
     expect(t.snapshot.mealOptions).toEqual(["Meat dish", "Vegetarian dish", "Fish"]);
     expect(t.snapshot.mealOptionsAr).toEqual(["طبق لحم", "طبق نباتي", "سمك"]);
     expect(t.snapshot.linkMode).toBe("general");

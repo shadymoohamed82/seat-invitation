@@ -1212,6 +1212,8 @@ export const en = {
   templatesDeleteYes: "Delete template",
   templatesCancel: "Cancel",
   templatesTablesSeats: "{tables} tables · {seats} seats",
+  // Phase 3 (M6): the picker/dashboard row for a hall-less template.
+  templatesNoHall: "No hall · no seats",
   templatesRulesLeft:
     "{count} seating rules were not carried — they named guests from the old event.",
   templatesRulesNone: "No seating rules",
@@ -1221,6 +1223,9 @@ export const en = {
   templatesPickSignIn: "Sign in to use your templates.",
   templatesPickNone: "No templates yet.",
   templatesApplied: "Template applied — check the hall, then add your guests.",
+  // Phase 3 (M6): the same line for a hall-less template — there is
+  // no hall to check.
+  templatesAppliedNoHall: "Template applied — no hall to check. Add your guests.",
   templatesFromEvent: "From this event",
   templatesLoadError: "Templates could not be loaded — try again.",
   templatesSaveError: "That template could not be saved.",

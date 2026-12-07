@@ -1141,6 +1141,8 @@ export const ar: Dict = {
   templatesDeleteYes: "احذف القالب",
   templatesCancel: "إلغاء",
   templatesTablesSeats: "{tables} ترابيزات · {seats} مقعد",
+  // Phase 3 (M6): the picker/dashboard row for a hall-less template.
+  templatesNoHall: "من غير قاعة · من غير مقاعد",
   templatesRulesLeft: "{count} من قواعد الجلوس متنقلتش — كانت بتسمّي ضيوف من الفعالية القديمة.",
   templatesRulesNone: "مفيش قواعد جلوس",
   templatesPickTitle: "ابدأ من قالب",
@@ -1148,6 +1150,9 @@ export const ar: Dict = {
   templatesPickSignIn: "سجّل الدخول عشان تستخدم القوالب بتاعتك.",
   templatesPickNone: "لسه مفيش قوالب.",
   templatesApplied: "تم تطبيق القالب — راجع القاعة، وبعدين ضيف ضيوفك.",
+  // Phase 3 (M6): the same line for a hall-less template — there is
+  // no hall to check.
+  templatesAppliedNoHall: "تم تطبيق القالب — مفيش قاعة تراجعها، ضيف ضيوفك.",
   templatesFromEvent: "من الفعالية دي",
   templatesLoadError: "تعذّر تحميل القوالب — حاول تاني.",
   templatesSaveError: "تعذّر حفظ القالب ده.",

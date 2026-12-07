@@ -26,6 +26,7 @@ import { translateKnownMessage } from "@/lib/i18n-client";
 import { hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
 import type { TemplateSummary } from "@/lib/templates";
+import { templateHallLine } from "@/lib/template-display";
 import type { VenueTheme } from "@/lib/types";
 
 export default function TemplatesSection({
@@ -240,10 +241,7 @@ export default function TemplatesSection({
                   <div className="min-w-0">
                     <p className="truncate font-bold">{t.name}</p>
                     <p className="mt-0.5 text-sm opacity-70">
-                      {t.venueName} ·{" "}
-                      {dict.templatesTablesSeats
-                        .replace("{tables}", String(t.tables))
-                        .replace("{seats}", String(t.seats))}
+                      {templateHallLine(t, dict.templatesNoHall, dict.templatesTablesSeats)}
                     </p>
                     <p className="mt-0.5 text-sm opacity-70">
                       {t.meals.join(" · ")}

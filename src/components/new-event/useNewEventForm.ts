@@ -260,6 +260,19 @@ export function useNewEventForm(venues: Venue[]) {
     setTemplateCarried(fill.carried);
     setTemplateId(id);
     const hall = fill.hall;
+    if (hall === null) {
+      // Phase 3 (M6): a hall-less template fills "no hall" — the
+      // form sends neither venueId nor customVenue (buildCreateBody,
+      // noHall), and Step 2 already renders its no-hall branch.
+      // The fill counts as hand-touched (like the hall pick below),
+      // so a later type re-pick does not overwrite it.
+      markTouched("hall");
+      setNoHall(true);
+      setCustomActive(false);
+      setCustomLayout(null);
+      setStep(2);
+      return;
+    }
     if (hall.kind === "builtin") {
       const venue = venues.find((v) => v.id === hall.venueId);
       if (venue) {

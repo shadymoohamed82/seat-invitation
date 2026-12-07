@@ -124,17 +124,27 @@ const hallFeatureSchema = z.object({
  * broken hall.
  */
 export const templateSnapshotSchema = z.object({
-  hall: z.object({
-    venueId: z.string().min(1).max(128),
-    venueName: z.string().min(1).max(120),
-    isCustom: z.boolean(),
-    hallType: z.string().nullable(),
-    layout: z.array(tableSpecSchema).min(1).max(34),
-    theme: themeSchema,
-    features: z.array(hallFeatureSchema).max(8).nullable(),
-    photo: z.string().max(400_000).nullable(),
-  }),
-  mealOptions: z.array(z.string().min(1).max(64)).min(1).max(8),
+  /**
+   * Phase 3 (M6): the hall is nullable — a no-hall event saves a
+   * hall-less snapshot (hall: null). When a hall IS present the
+   * same validation applies as before (layout min 1: a saved hall
+   * must always be drawable). Old snapshots (hall required) still
+   * parse: null is an addition, not a replacement.
+   */
+  hall: z
+    .object({
+      venueId: z.string().min(1).max(128),
+      venueName: z.string().min(1).max(120),
+      isCustom: z.boolean(),
+      hallType: z.string().nullable(),
+      layout: z.array(tableSpecSchema).min(1).max(34),
+      theme: themeSchema,
+      features: z.array(hallFeatureSchema).max(8).nullable(),
+      photo: z.string().max(400_000).nullable(),
+    })
+    .nullable(),
+  /** Phase 3 (M6): mealOptions may be [] — a no-meal event. */
+  mealOptions: z.array(z.string().min(1).max(64)).max(8),
   mealOptionsAr: z.array(z.string().max(64)).max(8),
   linkMode: z.enum(["private", "general"]),
   generalOpen: z.boolean(),
@@ -178,7 +188,8 @@ export interface TemplateSummary {
   sourceEventId: string | null;
   createdAt: string;
   updatedAt: string;
-  venueName: string;
+  /** Phase 3 (M6): null for a hall-less template. */
+  venueName: string | null;
   tables: number;
   seats: number;
   meals: string[];
@@ -192,15 +203,19 @@ export interface TemplateSummary {
 }
 
 export function templateSummary(t: EventTemplate): TemplateSummary {
-  const seats = t.snapshot.hall.layout.reduce((n, tb) => n + tb.seats, 0);
+  // Phase 3 (M6): a hall-less snapshot has no venue, no tables and
+  // no seats — the summary says so (venueName null, 0/0) instead of
+  // reading a hall that is not there.
+  const hall = t.snapshot.hall;
+  const seats = hall ? hall.layout.reduce((n, tb) => n + tb.seats, 0) : 0;
   return {
     id: t.id,
     name: t.name,
     sourceEventId: t.sourceEventId,
     createdAt: t.createdAt,
     updatedAt: t.updatedAt,
-    venueName: t.snapshot.hall.venueName,
-    tables: t.snapshot.hall.layout.length,
+    venueName: hall ? hall.venueName : null,
+    tables: hall ? hall.layout.length : 0,
     seats,
     meals: t.snapshot.mealOptions,
     linkMode: t.snapshot.linkMode,
@@ -304,41 +319,68 @@ export async function createTemplateFromEvent(
   const source = await getEvent(sourceId);
   if (!source) throw new Error("Event not found");
   if (sourceId === DEMO_EVENT_ID) throw new Error(TEMPLATE_DEMO_MESSAGE);
-  const venue = await getVenue(source.venueId);
-  if (!venue) throw new Error("Venue not found");
-  // The PHOTO must be the raw stored value (a data URL, or null) —
-  // getVenue maps it to a served URL (/api/venues/<id>/photo), and
-  // snapshotting that URL would chain the new event's photo to the
-  // OLD venue row: delete the old venue and the photo breaks. The
-  // snapshot owns its own copy of the bytes.
-  const rawPhotoRow = row<{ photo: string | null }>(
-    await (await getDb())
-      .prepare(`SELECT photo FROM venues WHERE id = ?`)
-      .get(source.venueId),
-  );
-  const rawPhoto = rawPhotoRow?.photo ? rawPhotoRow.photo : null;
+  // Phase 3 (M6): a no-hall event saves a hall-less snapshot
+  // (hall: null) — the venue lookup, the photo read and the layout
+  // validation are all hall work and are skipped. A hall WITH
+  // seating turned off (general admission) is NOT hall-less: it has
+  // a venue but no seats to save, so it is refused with a plain
+  // reason instead of saving a template that would lose the venue
+  // (hall: null) or carry an undrawable empty layout. Duplicating
+  // the event still reuses that setup (duplicate forwards venueId).
   const tables = await listTablesWithSeats(sourceId);
-  if (tables.length === 0) throw new Error("This event has no hall to save.");
-  const layout: TableSpec[] = tables.map((t) => ({
-    label: t.label,
-    kind: t.kind,
-    x: t.x,
-    y: t.y,
-    vip: t.vip,
-    seats: t.seats.length,
-    ...(t.scale !== undefined ? { scale: t.scale } : {}),
-    ...(t.hPct !== undefined ? { hPct: t.hPct } : {}),
-    ...(t.orient !== undefined ? { orient: t.orient } : {}),
-    // accessible: false is the same hall as no accessible flag (the
-    // editor only ever stores true); omitting it keeps the snapshot
-    // byte-equal to the venue row it came from, so apply re-uses
-    // that row instead of filing a twin.
-    ...(t.accessible ? { accessible: true } : {}),
-    ...(t.displayName !== undefined ? { displayName: t.displayName } : {}),
-  }));
-  const problems = validateCustomLayout(layout, venue.features ?? undefined);
-  if (problems.length > 0) {
-    throw new Error(`This hall cannot be saved — ${problems[0]}`);
+  let hall: TemplateSnapshot["hall"];
+  if (source.venueId === null) {
+    hall = null;
+  } else {
+    const venue = await getVenue(source.venueId);
+    if (!venue) throw new Error("Venue not found");
+    if (tables.length === 0) {
+      throw new Error(
+        "This event has a hall but no seats to save — turn seating on to save it as a template.",
+      );
+    }
+    // The PHOTO must be the raw stored value (a data URL, or null) —
+    // getVenue maps it to a served URL (/api/venues/<id>/photo), and
+    // snapshotting that URL would chain the new event's photo to the
+    // OLD venue row: delete the old venue and the photo breaks. The
+    // snapshot owns its own copy of the bytes.
+    const rawPhotoRow = row<{ photo: string | null }>(
+      await (await getDb())
+        .prepare(`SELECT photo FROM venues WHERE id = ?`)
+        .get(source.venueId),
+    );
+    const rawPhoto = rawPhotoRow?.photo ? rawPhotoRow.photo : null;
+    const layout: TableSpec[] = tables.map((t) => ({
+      label: t.label,
+      kind: t.kind,
+      x: t.x,
+      y: t.y,
+      vip: t.vip,
+      seats: t.seats.length,
+      ...(t.scale !== undefined ? { scale: t.scale } : {}),
+      ...(t.hPct !== undefined ? { hPct: t.hPct } : {}),
+      ...(t.orient !== undefined ? { orient: t.orient } : {}),
+      // accessible: false is the same hall as no accessible flag (the
+      // editor only ever stores true); omitting it keeps the snapshot
+      // byte-equal to the venue row it came from, so apply re-uses
+      // that row instead of filing a twin.
+      ...(t.accessible ? { accessible: true } : {}),
+      ...(t.displayName !== undefined ? { displayName: t.displayName } : {}),
+    }));
+    const problems = validateCustomLayout(layout, venue.features ?? undefined);
+    if (problems.length > 0) {
+      throw new Error(`This hall cannot be saved — ${problems[0]}`);
+    }
+    hall = {
+      venueId: venue.id,
+      venueName: venue.name,
+      isCustom: venue.isCustom,
+      hallType: venue.hallType,
+      layout,
+      theme: venue.theme,
+      features: venue.features,
+      photo: rawPhoto,
+    };
   }
   // Rules reduce to counts: every rule names guests, and guest ids
   // must never be stored in a template (they would point at people
@@ -354,16 +396,7 @@ export async function createTemplateFromEvent(
     .map(([kind, count]) => ({ kind, count }))
     .sort((a, b) => (a.kind < b.kind ? -1 : 1));
   const snapshot: TemplateSnapshot = {
-    hall: {
-      venueId: venue.id,
-      venueName: venue.name,
-      isCustom: venue.isCustom,
-      hallType: venue.hallType,
-      layout,
-      theme: venue.theme,
-      features: venue.features,
-      photo: rawPhoto,
-    },
+    hall,
     mealOptions: source.mealOptions,
     mealOptionsAr: source.mealOptionsAr,
     linkMode: source.linkMode,
@@ -454,7 +487,7 @@ function snapshotsEqual(a: unknown, b: unknown): boolean {
  * features: null files exactly this list, so the dedupe comparison
  * below must expect it — otherwise every apply would file a twin row.
  */
-function expectedFeatures(hall: TemplateSnapshot["hall"]): HallFeature[] {
+function expectedFeatures(hall: NonNullable<TemplateSnapshot["hall"]>): HallFeature[] {
   if (hall.features !== null) return hall.features;
   return [
     STAGE_FEATURE,
@@ -472,7 +505,7 @@ function expectedFeatures(hall: TemplateSnapshot["hall"]): HallFeature[] {
  * never reads a live venue row, so it can never drift.
  */
 async function findOrCreateTemplateVenue(
-  hall: TemplateSnapshot["hall"],
+  hall: NonNullable<TemplateSnapshot["hall"]>,
 ): Promise<string> {
   const db = await getDb();
   const customs = rows<Record<string, unknown>>(
@@ -548,25 +581,33 @@ export async function applyTemplate(
     throw new Error("That date is in the past.");
   }
   const s = template.snapshot;
-  // The hall is re-validated at apply time, not just at save time:
-  // the layout rules may have tightened since the template was
-  // saved, and a hall that can no longer be drawn must be refused
-  // with a reason — never created half-drawn. Nothing is written
-  // before this check passes.
-  const problems = validateCustomLayout(s.hall.layout, s.hall.features ?? undefined);
-  if (problems.length > 0) {
-    throw new Error(`This template's hall can no longer be drawn — ${problems[0]}`);
-  }
-  let venueId: string;
-  if (!s.hall.isCustom) {
-    // A built-in venue's layout is a code constant, so re-using it
-    // cannot drift. If it was retired since the template was saved,
-    // fall back to a custom venue filed from the snapshot instead of
-    // refusing a template that is still perfectly good.
-    const venue = await getVenue(s.hall.venueId);
-    venueId = venue ? venue.id : await findOrCreateTemplateVenue(s.hall);
+  // Phase 3 (M6): a hall-less snapshot applies straight through —
+  // venueId: null, so the new event is created with venue_id NULL.
+  // No hall means no layout to re-validate and no venue to resolve.
+  // A hall snapshot takes the existing path below, unchanged.
+  let venueId: string | null;
+  if (s.hall === null) {
+    venueId = null;
   } else {
-    venueId = await findOrCreateTemplateVenue(s.hall);
+    // The hall is re-validated at apply time, not just at save time:
+    // the layout rules may have tightened since the template was
+    // saved, and a hall that can no longer be drawn must be refused
+    // with a reason — never created half-drawn. Nothing is written
+    // before this check passes.
+    const problems = validateCustomLayout(s.hall.layout, s.hall.features ?? undefined);
+    if (problems.length > 0) {
+      throw new Error(`This template's hall can no longer be drawn — ${problems[0]}`);
+    }
+    if (!s.hall.isCustom) {
+      // A built-in venue's layout is a code constant, so re-using it
+      // cannot drift. If it was retired since the template was saved,
+      // fall back to a custom venue filed from the snapshot instead of
+      // refusing a template that is still perfectly good.
+      const venue = await getVenue(s.hall.venueId);
+      venueId = venue ? venue.id : await findOrCreateTemplateVenue(s.hall);
+    } else {
+      venueId = await findOrCreateTemplateVenue(s.hall);
+    }
   }
   const { event, hostSecret, recoveryCode } = await createEventWithHostSecret({
     name,
