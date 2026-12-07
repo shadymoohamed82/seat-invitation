@@ -303,7 +303,8 @@ describe("migrations: fresh install (SQLite)", () => {
     // host_accounts / host_sessions + their index belong to 001;
     // uq_guests_id_event / uq_tables_id_event belong to 010;
     // idx_checkin_events_guest belongs to 012; the event_templates
-    // table + its indexes belong to 015.)
+    // table + its indexes belong to 015; the organizer_profiles
+    // table belongs to 017.)
     for (const key of actual.objects.keys()) {
       if (
         key === "table schema_migrations" ||
@@ -311,6 +312,7 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "table host_accounts" ||
         key === "table host_sessions" ||
         key === "table event_templates" ||
+        key === "table organizer_profiles" ||
         key === "index idx_host_sessions_account" ||
         key === "index uq_guests_id_event" ||
         key === "index uq_tables_id_event" ||
@@ -493,7 +495,9 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           // 015 adds the event_templates table + its two indexes.
           key === "table event_templates" ||
           key === "index idx_event_templates_owner" ||
-          key === "index idx_event_templates_source"
+          key === "index idx_event_templates_source" ||
+          // 017 adds the organizer_profiles table (no indexes).
+          key === "table organizer_profiles"
         ) {
           parsed.objects.delete(key);
         }
@@ -575,7 +579,9 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           // 015's indexes (see the objects deletions above).
           name === "idx_event_templates_owner" ||
           name === "idx_event_templates_source" ||
-          name.startsWith("sqlite_autoindex_event_templates")
+          name.startsWith("sqlite_autoindex_event_templates") ||
+          // 017's PK autoindex (see the objects deletions above).
+          name.startsWith("sqlite_autoindex_organizer_profiles")
         ) {
           parsed.indexes.delete(name);
         }
@@ -588,6 +594,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("rate_limit_hits");
       // 015 adds event_templates (see above).
       parsed.columns.delete("event_templates");
+      // 017 adds organizer_profiles (see above).
+      parsed.columns.delete("organizer_profiles");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both
@@ -738,6 +746,19 @@ describe("migrations: Postgres path (pg-mem)", () => {
         "last_seen_at",
         "device_label",
       ],
+      // 017 adds organizer_profiles (1:1 with host_accounts).
+      organizer_profiles: [
+        "account_id",
+        "display_name",
+        "display_name_ar",
+        "organization_name",
+        "organization_name_ar",
+        "logo",
+        "colours_json",
+        "contact",
+        "created_at",
+        "updated_at",
+      ],
     };
     for (const [table, expected] of Object.entries(expectedColumns)) {
       const cols = rows<{ column_name: string }>(
@@ -796,6 +817,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("009");
     // 010 is the Wave 5 cross-event FK constraints migration (Worker C).
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("010");
+    // 017 is the organizer-profiles table (Phase 4, Direction 1+2, step O1).
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("017");
   });
 });
 

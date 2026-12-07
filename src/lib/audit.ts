@@ -8,10 +8,16 @@
  *
  * What is audited: host-secret regeneration, recovery use, deputy
  * create/revoke, event delete, settings changes, numbers-deadline
- * moves, door-PIN changes, demo reset. What is NOT audited: guest
- * reads, seat holds/confirms, check-in scans (those are operational
- * volume, not sensitive ops — the check-in history already exists
- * as checkin_events).
+ * moves, door-PIN changes, demo reset, organizer-profile changes.
+ * What is NOT audited: guest reads, seat holds/confirms, check-in
+ * scans (those are operational volume, not sensitive ops — the
+ * check-in history already exists as checkin_events).
+ *
+ * ACCOUNT-LEVEL actions (organizer_profile_changed) carry
+ * event_id NULL: the table is event-scoped and an account has no
+ * event. They do not appear in any event's audit view (listAudit is
+ * event-scoped); they exist in the table for a future
+ * account-level audit view. Their detail carries no values.
  *
  * Privacy: the actor is recorded as a role ("host" / "deputy" /
  * "system"), never a raw secret, token, PIN or recovery code.
@@ -30,7 +36,8 @@ export type AuditAction =
   | "door_pin_changed"
   | "door_mode_changed"
   | "demo_reset"
-  | "event_claimed";
+  | "event_claimed"
+  | "organizer_profile_changed";
 
 export interface AuditEntry {
   id: string;

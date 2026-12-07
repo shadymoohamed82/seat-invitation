@@ -31,7 +31,7 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (19 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (20 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
  *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,
@@ -43,6 +43,10 @@
  *     and CSRF token are stored, never raw tokens — but a hash IS
  *     the credential for verifySessionToken, so a backup file is
  *     exactly as sensitive as the database itself.
+ *   - organizer_profiles (migration 017) — the organizer's
+ *     identity. It references host_accounts, so it restores after
+ *     it; a backup without it loses the host's brand, not their
+ *     events.
  *   - rate_limit_counters (migrations 002+004) — the shared
  *     rate-limit windows. Restoring an old counter can briefly
  *     keep a key limited, but only until its window rolls over
@@ -82,7 +86,7 @@
  *   hand them out.
  *
  * CONSISTENCY (Wave 5, P1-6): dumpDatabase runs inside ONE
- * transaction, so the dump is a single moment, not 19 moments:
+ * transaction, so the dump is a single moment, not 20 moments:
  * - SQLite: withTransaction takes BEGIN IMMEDIATE, which holds the
  *   write lock for the whole dump — writers queue behind it and the
  *   reads see one snapshot. The dump briefly blocks writers (at
@@ -107,6 +111,7 @@ import { migrateDatabase } from "./migrations";
 export const BACKUP_TABLES = [
   "venues",
   "host_accounts",
+  "organizer_profiles",
   "events",
   "tables",
   // S-10 (migration 011): guests is a PARENT of seats now — a

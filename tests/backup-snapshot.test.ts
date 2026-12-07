@@ -1,7 +1,7 @@
 /**
  * Wave 5, P1-6 — consistent snapshot (src/lib/backup.ts).
  *
- * dumpDatabase reads ~19 tables one by one. Without a snapshot, a
+ * dumpDatabase reads ~20 tables one by one. Without a snapshot, a
  * writer committing between two table reads tears the dump: a
  * booking lands in the dump whose guest was read a moment earlier
  * (absent), or a seat reads BOOKED whose booking was read a moment
