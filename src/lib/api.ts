@@ -198,6 +198,16 @@ const KNOWN_PLAIN_ERRORS = new Map<string, KnownPlainError>([
     "The door has started — changing the rule mid-night would confuse the door team.",
     { code: "DOOR_MODE_LOCKED", status: 409 },
   ],
+  // Phase 3 (M5): the seating toggle refusals (setEventSeating
+  // throws these exact strings; the route answers the code).
+  [
+    "Guests already have seats — remove their seats first, then turn seating off.",
+    { code: "SEATING_HAS_BOOKINGS", status: 409 },
+  ],
+  [
+    "Seating needs a hall — add a hall first.",
+    { code: "SEATING_NEEDS_HALL", status: 409 },
+  ],
   ["Only a custom hall's map can be changed.", { code: "VALIDATION_FAILED", status: 400 }],
   [
     "Seats are already booked — confirm the change to move the map. Booked guests keep their seats where the new map still has them.",

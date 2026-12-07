@@ -31,6 +31,10 @@ export default function LinksPanel({
   theme,
   busy,
   onPatchSettings,
+  /** Phase 3 (M5): false for a seatless event — the seat-cap field
+      hides (there are no seats to cap). Defaults true so existing
+      renderers keep the seated behaviour. */
+  hasSeating = true,
 }: {
   event: Event;
   guests: GuestView[];
@@ -41,6 +45,7 @@ export default function LinksPanel({
   theme: VenueTheme;
   busy: boolean;
   onPatchSettings: (patch: Partial<Event>) => void;
+  hasSeating?: boolean;
 }) {
   const { dict, lang } = useLang();
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -191,23 +196,28 @@ export default function LinksPanel({
               />
               {event.generalOpen ? dict.generalLinkOpen : dict.generalLinkClosed}
             </label>
-            <label className="flex items-center gap-2 text-sm">
-              {dict.seatCap}
-              <input
-                type="number"
-                min={0}
-                max={1000}
-                value={event.seatCap ?? ""}
-                placeholder="—"
-                onChange={(e) =>
-                  onPatchSettings({
-                    seatCap: e.target.value === "" ? null : Number(e.target.value),
-                  })
-                }
-                className="w-20 rounded-lg border px-2 py-1"
-                style={{ borderColor: `${theme.gold}66` }}
-              />
-            </label>
+            {/* Phase 3 (M5): the seat cap is meaningless without
+                seats — it hides on a seatless event instead of
+                offering a cap on nothing. */}
+            {hasSeating && (
+              <label className="flex items-center gap-2 text-sm">
+                {dict.seatCap}
+                <input
+                  type="number"
+                  min={0}
+                  max={1000}
+                  value={event.seatCap ?? ""}
+                  placeholder="—"
+                  onChange={(e) =>
+                    onPatchSettings({
+                      seatCap: e.target.value === "" ? null : Number(e.target.value),
+                    })
+                  }
+                  className="w-20 rounded-lg border px-2 py-1"
+                  style={{ borderColor: `${theme.gold}66` }}
+                />
+              </label>
+            )}
           </div>
           <p className="text-sm">
             <Link href={`/events/${event.id}/guests`} className="underline">

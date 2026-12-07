@@ -110,18 +110,40 @@ export default function PrintSection({
   guests,
   tables,
   theme,
+  /** Phase 3 (M5): false for a seatless event — the seating-plan and
+      place-cards parts hide; the caterer sheet stays only while
+      meals exist. Defaults true so existing renderers keep the
+      seated behaviour. */
+  hasSeating = true,
 }: {
   event: Event;
   guests: GuestView[];
   tables: TableWithSeats[];
   theme: VenueTheme;
+  hasSeating?: boolean;
 }) {
   const { dict, lang } = useLang();
+  // Phase 3 (M5): covers and meal counts count SEATS on a seated
+  // event (one booking row is one seat) and PEOPLE on a seatless
+  // one (confirmed guests by status, one meal choice per party
+  // times the party size — the same rule eventStats uses).
+  const hasMeals = event.mealOptions.length > 0;
   const seated = guests.filter((g) => g.seats.length > 0);
-  const covers = seated.reduce((n, g) => n + g.seats.length, 0);
+  const confirmedGuests = guests.filter(
+    (g) => g.status === "CONFIRMED" || g.status === "ARRIVED",
+  );
+  const covers = hasSeating
+    ? seated.reduce((n, g) => n + g.seats.length, 0)
+    : confirmedGuests.reduce((n, g) => n + g.partySize, 0);
   const mealCounts: Record<string, number> = {};
-  for (const g of seated) {
-    if (g.meal) mealCounts[g.meal] = (mealCounts[g.meal] ?? 0) + g.seats.length;
+  if (hasSeating) {
+    for (const g of seated) {
+      if (g.meal) mealCounts[g.meal] = (mealCounts[g.meal] ?? 0) + g.seats.length;
+    }
+  } else {
+    for (const g of confirmedGuests) {
+      if (g.meal) mealCounts[g.meal] = (mealCounts[g.meal] ?? 0) + g.partySize;
+    }
   }
   const notes = guests.filter(
     (g) =>
@@ -168,24 +190,39 @@ export default function PrintSection({
     window.print();
   }
 
+  // Phase 3 (M5): with no seats and no meals there is nothing to
+  // print — no plan, no cards, no caterer sheet — so the section
+  // hides instead of rendering an empty print box.
+  if (!hasSeating && !hasMeals) return null;
+
   return (
     <section
       className="mt-6 rounded-2xl border p-4"
       style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
     >
-      <h2 className="font-serif text-2xl font-semibold">{dict.printTitle}</h2>
-      <p className="mt-1 text-sm opacity-70">{dict.printWhat}</p>
+      <h2 className="font-serif text-2xl font-semibold">
+        {hasSeating ? dict.printTitle : dict.printCatererTitle}
+      </h2>
+      <p className="mt-1 text-sm opacity-70">
+        {hasSeating ? dict.printWhat : dict.printCatererWhat}
+      </p>
       <button
         type="button"
         onClick={() => print("plan")}
         className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold"
         style={{ background: theme.gold, color: "#2A1D13" }}
       >
-        {dict.printButton}
+        {hasSeating ? dict.printButton : dict.printCatererButton}
       </button>
 
-      {/* Place cards (feature #4) — same print path, second target. */}
-      <h3 className="font-serif mt-6 text-xl font-semibold">{dict.placeCardsTitle}</h3>
+      {/* Place cards (feature #4) — same print path, second target.
+          Phase 3 (M5): seat-bound by definition — the whole block
+          hides on a seatless event (buildPlaceCards would return []
+          anyway, but an empty "Print place cards" section with a
+          disabled button reads as broken). */}
+      {hasSeating && (
+        <>
+          <h3 className="font-serif mt-6 text-xl font-semibold">{dict.placeCardsTitle}</h3>
       <p className="mt-1 text-sm opacity-70">{dict.placeCardsWhat}</p>
       <p className="mt-2 text-sm font-semibold">
         {dict.placeCardsCount.replace("{count}", String(cards.length))}
@@ -247,6 +284,8 @@ export default function PrintSection({
           {dict.placeCardsMore.replace("{count}", String(cards.length - PREVIEW_CARDS))}
         </p>
       )}
+        </>
+      )}
 
       {/* The print stylesheet lives here, next to the section it
           governs — no global CSS change, no new dependency. Only
@@ -259,30 +298,36 @@ export default function PrintSection({
         <p style={{ fontSize: 13 }}>
           {formatEventDateTime(new Date(event.date), lang)}
         </p>
-        <h2 style={{ fontSize: 18, fontWeight: 700, marginTop: 16 }}>
-          {dict.printNamesPerTable}
-        </h2>
-        <table>
-          <thead>
-            <tr>
-              <th>{dict.table}</th>
-              <th>{dict.guests}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tables.map((t) => {
-              const names = guests
-                .filter((g) => g.seats.some((s) => s.tableLabel === t.label))
-                .map((g) => g.name);
-              return (
-                <tr key={t.id}>
-                  <td dir="ltr">{t.displayName ?? t.label}</td>
-                  <td>{names.length > 0 ? names.join(", ") : "—"}</td>
+        {/* Phase 3 (M5): the names-per-table plan is seating-only —
+            a seatless print run is the caterer sheet below. */}
+        {hasSeating && (
+          <>
+            <h2 style={{ fontSize: 18, fontWeight: 700, marginTop: 16 }}>
+              {dict.printNamesPerTable}
+            </h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>{dict.table}</th>
+                  <th>{dict.guests}</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              </thead>
+              <tbody>
+                {tables.map((t) => {
+                  const names = guests
+                    .filter((g) => g.seats.some((s) => s.tableLabel === t.label))
+                    .map((g) => g.name);
+                  return (
+                    <tr key={t.id}>
+                      <td dir="ltr">{t.displayName ?? t.label}</td>
+                      <td>{names.length > 0 ? names.join(", ") : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </>
+        )}
         <h2 style={{ fontSize: 18, fontWeight: 700, marginTop: 16 }}>
           {dict.printCatererTitle}
         </h2>
@@ -333,8 +378,9 @@ export default function PrintSection({
       {/* Place cards, print-only. Name + table + seat + meal — never
           a QR, an entry code, a link or a token. The event line is
           small type on each card, so a cut card still names its
-          dinner. */}
-      <div id="print-cards" className="hidden print:block" aria-hidden>
+          dinner. Phase 3 (M5): seat-bound — not rendered seatless. */}
+      {hasSeating && (
+        <div id="print-cards" className="hidden print:block" aria-hidden>
         <h1 style={{ fontSize: 22, fontWeight: 700 }}>{event.name}</h1>
         <p style={{ fontSize: 13 }}>
           {formatEventDateTime(new Date(event.date), lang)}
@@ -353,7 +399,8 @@ export default function PrintSection({
             </div>
           ))}
         </div>
-      </div>
+        </div>
+      )}
     </section>
   );
 }

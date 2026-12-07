@@ -88,6 +88,10 @@ export default function StatsSection({
   theme,
   lastUpdatedAt = null,
   pollStale = false,
+  /** Phase 3 (M5): false for a seatless event — the hall-fill widget
+      becomes an attendance card (no "hall" wording), and the
+      shortfalls block hides (a shortfall is a seating concept). */
+  hasSeating = true,
 }: {
   stats: DashboardStats;
   theme: VenueTheme;
@@ -95,6 +99,7 @@ export default function StatsSection({
   lastUpdatedAt?: number | null;
   /** L-03: the 3 s poll has failed since the last good load. */
   pollStale?: boolean;
+  hasSeating?: boolean;
 }) {
   const { dict, lang } = useLang();
   // L-03: the flash set is the diff between the previous poll's
@@ -149,8 +154,11 @@ export default function StatsSection({
           bare line — the "Needs you" strip above already shows the
           same number as a link to the queue ("{count} waiting for
           approval" → #non-responders). A second, dead copy under the
-          cards read as a stray line. */}
-      {stats.shortfalls.length > 0 && (
+          cards read as a stray line. Phase 3 (M5): shortfalls are
+          seating-only — the server already returns [] without seats,
+          and the block hides here too, so a stale payload can never
+          show a seatless shortfall. */}
+      {hasSeating && stats.shortfalls.length > 0 && (
         <div
           className="mt-3 rounded-2xl border p-4"
           style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
@@ -194,13 +202,20 @@ export default function StatsSection({
             a lie — the dashboard says nobody has checked in yet. The
             audit also re-checked the other dashboard lines at zero:
             Still waiting / VIP / Swap / Links already say "No guests
-            yet" (v1.5 P1-2); this was the last one that lied. */}
+            yet" (v1.5 P1-2); this was the last one that lied.
+            Phase 3 (M5): without seating this is an ATTENDANCE card —
+            "arrived / invited", no "hall" wording. The "hall is
+            filling up" line never renders for a seatless event. */}
         <p className="mt-2 text-sm opacity-70">
           {stats.arrived === 0
             ? dict.noCheckInsYet
-            : filling
-              ? `${dict.hallFillingUp} · ${countCheckins(stats.arrived, lang)}`
-              : `${dict.checkinsStarted} · ${countCheckins(stats.arrived, lang)}`}
+            : !hasSeating
+              ? dict.attendanceArrivedOf
+                  .replace("{arrived}", String(stats.arrived))
+                  .replace("{total}", String(stats.invited - stats.declined))
+              : filling
+                ? `${dict.hallFillingUp} · ${countCheckins(stats.arrived, lang)}`
+                : `${dict.checkinsStarted} · ${countCheckins(stats.arrived, lang)}`}
         </p>
       </div>
     </>

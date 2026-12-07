@@ -20,6 +20,10 @@ export default function MealCounts({
   theme: VenueTheme;
 }) {
   const { dict, lang } = useLang();
+  // Phase 3 (M5): no meals, no meal counts — the section hides
+  // entirely instead of rendering an empty chip row + heading.
+  // (The hook above runs first: hooks never sit behind a return.)
+  if (event.mealOptions.length === 0) return null;
   // v1.5 (P0-2): the card below uses the venue's surface, not fixed
   // white — ivory text on white was unreadable on Summit Hall.
   return (

@@ -17,7 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { getHostSecret, hostFetch } from "@/lib/host-client";
-import { effectiveTheme } from "@/lib/types";
+import { effectiveTheme, hasSeating } from "@/lib/types";
 import type {
   Event,
   GuestView,
@@ -72,6 +72,12 @@ export interface DashboardState extends DashboardGuestLists {
   /** The theme the host picked in Settings wins; otherwise the
    * venue's own theme. Null until the payload loads. */
   theme: VenueTheme | null;
+  /** Phase 3 (M5): seating exists exactly when the event has a
+   * venue AND tables — the composer gates every seating section
+   * on this one value. False until the payload loads. */
+  seating: boolean;
+  /** Phase 3 (M5): the event has at least one meal option. */
+  hasMeals: boolean;
   assignGuestId: string;
   selectedSeatId: string | null;
   /** The seat the host tapped on the map — selected, not assigned. */
@@ -525,6 +531,12 @@ export function useDashboard(eventId: string): DashboardState {
   const selectedSeat = data
     ? (data.seats.find((s) => s.id === selectedSeatId) ?? null)
     : null;
+  // Phase 3 (M5): seating exists exactly when the event has a venue
+  // AND tables — the composer gates every seating section on this one
+  // value, so a hall with seating off hides them exactly like a
+  // no-hall event does. Seated events are untouched (true for them).
+  const seating = data ? hasSeating(data.event, data.tables) : false;
+  const hasMeals = data ? data.event.mealOptions.length > 0 : false;
 
   return {
     ...lists,
@@ -532,6 +544,8 @@ export function useDashboard(eventId: string): DashboardState {
     error,
     deleted,
     theme,
+    seating,
+    hasMeals,
     assignGuestId,
     selectedSeatId,
     selectedSeat,

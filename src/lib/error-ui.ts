@@ -200,6 +200,22 @@ export function noticeForCode(
         reason: dict.errEventFullWhy,
         action: dict.errEventFullNext,
       };
+    // Phase 3 (M5): the seating toggle refusals — the Settings
+    // toggle shows these when the server refuses (the OFF case is
+    // normally unreachable from the UI: the button is disabled with
+    // the count while seats are booked).
+    case "SEATING_HAS_BOOKINGS":
+      return {
+        title: dict.seatingOffRefusedTitle,
+        reason: dict.seatingOffRefusedWhy,
+        action: dict.errorNext,
+      };
+    case "SEATING_NEEDS_HALL":
+      return {
+        title: dict.seatingNeedsHallTitle,
+        reason: dict.seatingNeedsHallWhy,
+        action: dict.errorNext,
+      };
     case "EVENT_DELETED":
       return {
         title: dict.eventDeletedTitle,

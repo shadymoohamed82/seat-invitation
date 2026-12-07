@@ -9,6 +9,7 @@
  */
 import crypto from "node:crypto";
 import { getDb, row, rows, withTransaction, nowIso, type DbAdapter } from "./db";
+import { hasSeating } from "./types";
 import { newId } from "./tokens";
 import { getVenue, updateCustomVenueLayout } from "./venues";
 import { provisionHostSecret, DEMO_EVENT_ID } from "./host-auth";
@@ -760,6 +761,19 @@ export async function eventStats(eventId: string): Promise<EventStats> {
       .all(eventId),
   );
   const people = new Map(byStatus.map((c) => [c.status, c.people]));
+  // Phase 3 (M5): whether this event has seats at all — seating
+  // exists exactly when tables exist (a hall event always fans its
+  // layout out into tables at creation; a no-hall event, and a hall
+  // event with seating turned off, have zero). The seat-based
+  // counting below applies ONLY when seats exist; a seatless event
+  // counts by guest STATUS instead (R2). Seated counting is
+  // untouched — see tests/event-stats-seated-pinned.test.ts.
+  const tableCountRow = row<{ n: number }>(
+    await db
+      .prepare(`SELECT COUNT(*) AS n FROM tables WHERE event_id = ?`)
+      .get(eventId),
+  );
+  const hasSeats = (tableCountRow?.n ?? 0) > 0;
   const confirmedSeats = rows<{ status: string; seats: number }>(
     await db
       .prepare(
@@ -773,9 +787,16 @@ export async function eventStats(eventId: string): Promise<EventStats> {
   const seatsByStatus = new Map(
     confirmedSeats.map((c) => [c.status, c.seats]),
   );
-  const confirmed =
-    (seatsByStatus.get("CONFIRMED") ?? 0) + (seatsByStatus.get("ARRIVED") ?? 0);
-  const arrived = seatsByStatus.get("ARRIVED") ?? 0;
+  // Seatless: confirmed/arrived count PEOPLE by status (SUM of
+  // party_size, already in `people`) — a confirmed guest with no
+  // seats cannot exist on a seated event, but IS the normal case
+  // here. Seated: booked seats, exactly as before.
+  const confirmed = hasSeats
+    ? (seatsByStatus.get("CONFIRMED") ?? 0) + (seatsByStatus.get("ARRIVED") ?? 0)
+    : (people.get("CONFIRMED") ?? 0) + (people.get("ARRIVED") ?? 0);
+  const arrived = hasSeats
+    ? (seatsByStatus.get("ARRIVED") ?? 0)
+    : (people.get("ARRIVED") ?? 0);
   const invited =
     (people.get("INVITED") ?? 0) +
     (people.get("CONFIRMED") ?? 0) +
@@ -791,14 +812,22 @@ export async function eventStats(eventId: string): Promise<EventStats> {
       .get(eventId),
   );
   const pendingApproval = pendingApprovalRow?.people ?? 0;
-  // Meals per SEAT (A3): one bookings row is one seat.
+  // Meals per SEAT (A3): one bookings row is one seat — seated
+  // events only. A seatless event has no bookings, so its meals
+  // count per GUEST by status: one choice per party, times the
+  // party size (the guest picks one meal for the whole party, the
+  // same choice the seated path spreads across that party's seats).
   const mealRows = rows<{ meal: string | null; n: number }>(
     await db
       .prepare(
-        `SELECT b.meal, COUNT(*) AS n FROM bookings b
-         JOIN guests g ON g.id = b.guest_id
-         WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND b.meal IS NOT NULL
-         GROUP BY b.meal`,
+        hasSeats
+          ? `SELECT b.meal, COUNT(*) AS n FROM bookings b
+             JOIN guests g ON g.id = b.guest_id
+             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND b.meal IS NOT NULL
+             GROUP BY b.meal`
+          : `SELECT g.meal, SUM(g.party_size) AS n FROM guests g
+             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.meal IS NOT NULL
+             GROUP BY g.meal`,
       )
       .all(eventId),
   );
@@ -813,22 +842,28 @@ export async function eventStats(eventId: string): Promise<EventStats> {
   // WHERE clause is valid Postgres but pg-mem cannot resolve the
   // outer alias there (v2.5 — the test path died on "column g.id
   // does not exist"). A LEFT JOIN + GROUP BY works on both.
-  const shortfallRows = rows<{
-    id: string;
-    name: string;
-    party_size: number;
-    booked: number;
-  }>(
-    await db
-      .prepare(
-        `SELECT g.id, g.name, g.party_size, COUNT(b.id) AS booked
-         FROM guests g
-         LEFT JOIN bookings b ON b.guest_id = g.id
-         WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED')
-         GROUP BY g.id, g.name, g.party_size`,
+  const shortfallRows = hasSeats
+    ? rows<{
+        id: string;
+        name: string;
+        party_size: number;
+        booked: number;
+      }>(
+        await db
+          .prepare(
+            `SELECT g.id, g.name, g.party_size, COUNT(b.id) AS booked
+             FROM guests g
+             LEFT JOIN bookings b ON b.guest_id = g.id
+             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED')
+             GROUP BY g.id, g.name, g.party_size`,
+          )
+          .all(eventId),
       )
-      .all(eventId),
-  );
+    : [];
+  // Phase 3 (M5): shortfalls are a seating concept — with no seats
+  // every confirmed guest would "shortfall" by their whole party.
+  // The block hides when there are no seats, so the list is empty
+  // here by construction, never by filtering.
   const shortfalls = shortfallRows
     .filter((r) => r.party_size > Number(r.booked))
     .map((r) => ({
@@ -1063,6 +1098,57 @@ export async function hasDoorCheckins(eventId: string): Promise<boolean> {
 export const DOOR_MODE_LOCKED_MESSAGE =
   "The door has started — changing the rule mid-night would confuse the door team.";
 
+/** Phase 3 (M5): the seating toggle refusals — exact strings, so
+ * the API maps them to stable codes (see KNOWN_PLAIN_ERRORS). */
+export const SEATING_HAS_BOOKINGS_MESSAGE =
+  "Guests already have seats — remove their seats first, then turn seating off.";
+export const SEATING_NEEDS_HALL_MESSAGE =
+  "Seating needs a hall — add a hall first.";
+
+/**
+ * Phase 3 (M5): the ONE place a venue layout becomes tables + seats
+ * rows. changeEventVenue and setEventSeating (seating ON) share it,
+ * so "rebuild from the venue's layout" is the same path in both —
+ * never two copies that can drift. Returns "tableLabel:seatLabel" →
+ * seat id, which changeEventVenue needs to re-book guests.
+ */
+async function insertLayoutTables(
+  tx: DbAdapter,
+  eventId: string,
+  layout: TableSpec[],
+): Promise<Map<string, string>> {
+  const insertTable = tx.prepare(
+    `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const insertSeat = tx.prepare(
+    `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
+  );
+  const seatIds = new Map<string, string>();
+  for (const spec of layout) {
+    const tableId = newId();
+    await insertTable.run(
+      tableId,
+      eventId,
+      spec.label,
+      spec.kind,
+      spec.x,
+      spec.y,
+      spec.vip ? 1 : 0,
+      spec.scale ?? null,
+      spec.hPct ?? null,
+      spec.orient ?? null,
+      spec.accessible ? 1 : 0,
+      spec.displayName ?? null,
+    );
+    for (let i = 1; i <= spec.seats; i++) {
+      const seatId = newId();
+      await insertSeat.run(seatId, tableId, eventId, String(i));
+      seatIds.set(`${spec.label}:${i}`, seatId);
+    }
+  }
+  return seatIds;
+}
+
 /**
  * Is this event's map locked? (v2.3, §3.3) Locked once any guest has
  * booked — or holds — a seat: the map must not move under them. The
@@ -1290,35 +1376,9 @@ export async function changeEventVenue(
       venueId,
       eventId,
     );
-    const insertTable = tx.prepare(
-      `INSERT INTO tables (id, event_id, label, kind, x, y, vip, scale, h_pct, orient, accessible, display_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    );
-    const insertSeat = tx.prepare(
-      `INSERT INTO seats (id, table_id, event_id, label, status) VALUES (?, ?, ?, ?, 'FREE')`,
-    );
-    const seatIds = new Map<string, string>();
-    for (const spec of layout) {
-      const tableId = newId();
-      await insertTable.run(
-        tableId,
-        eventId,
-        spec.label,
-        spec.kind,
-        spec.x,
-        spec.y,
-        spec.vip ? 1 : 0,
-        spec.scale ?? null,
-        spec.hPct ?? null,
-        spec.orient ?? null,
-        spec.accessible ? 1 : 0,
-        spec.displayName ?? null,
-      );
-      for (let i = 1; i <= spec.seats; i++) {
-        const seatId = newId();
-        await insertSeat.run(seatId, tableId, eventId, String(i));
-        seatIds.set(`${spec.label}:${i}`, seatId);
-      }
-    }
+    // Phase 3 (M5): the layout fan-out is insertLayoutTables now —
+    // the same rebuild setEventSeating (seating ON) uses.
+    const seatIds = await insertLayoutTables(tx, eventId, layout);
     const rebook = tx.prepare(
       `UPDATE seats SET status = 'BOOKED', booked_by_guest_id = ? WHERE id = ?`,
     );
@@ -1365,11 +1425,123 @@ export async function changeEventVenue(
   return { event: updated, moved };
 }
 
+/**
+ * The seating on/off toggle (Phase 3, M5 — Shady's locked decision
+ * 3). The host turns seating off in Settings; behaviour follows the
+ * DATA, never a flag: seating exists exactly when the event has a
+ * venue AND tables (hasSeating), so the toggle only ever adds or
+ * removes the tables/seats rows — there is no column to disagree
+ * with the data.
+ *
+ * - OFF is REFUSED while any booking exists (409
+ *   SEATING_HAS_BOOKINGS): a hall with guests seated in it cannot
+ *   silently lose its seats. The host removes the seats first.
+ *   Allowed with zero bookings: tables + seats are deleted in one
+ *   transaction (hold requests cascade off the deleted seats, 010
+ *   FK; seating rules and keep-apart stay stored — they reference
+ *   guests, not seats, and apply again if seating turns back on).
+ *   Confirmed guests keep their status: with no seats, CONFIRMED
+ *   with no bookings IS the seatless state.
+ * - ON rebuilds tables/seats from the venue's layout through the
+ *   SAME insertLayoutTables path changeEventVenue uses. It needs a
+ *   hall (409 SEATING_NEEDS_HALL without one). Confirmed guests
+ *   with no seats go back to INVITED so they pick a seat from their
+ *   link — the same rule changeEventVenue applies to guests whose
+ *   seat disappears. ARRIVED guests keep their status: they already
+ *   entered, and no seat assignment can un-enter them.
+ * - A no-op (already in the requested state) succeeds unchanged.
+ */
+export async function setEventSeating(
+  eventId: string,
+  seatingOn: boolean,
+  actor: AuditEntry["actor"] = "host",
+): Promise<{
+  event: Event;
+  seating: boolean;
+  changed: boolean;
+  /** Confirmed guests sent back to INVITED so they pick a seat (ON only). */
+  unseated: { guestId: string; guestName: string }[];
+}> {
+  const event = await getEvent(eventId);
+  if (!event) throw new Error("Event not found");
+  const current = hasSeating(event, await listTables(eventId));
+  if (seatingOn === current) {
+    return { event, seating: current, changed: false, unseated: [] };
+  }
+  if (!seatingOn) {
+    const booked = row<{ n: number }>(
+      await (await getDb())
+        .prepare(
+          `SELECT COUNT(*) AS n FROM bookings b JOIN guests g ON g.id = b.guest_id WHERE g.event_id = ?`,
+        )
+        .get(eventId),
+    );
+    if ((booked?.n ?? 0) > 0) throw new Error(SEATING_HAS_BOOKINGS_MESSAGE);
+    await withTransaction(async (tx) => {
+      await tx.prepare(`DELETE FROM seats WHERE event_id = ?`).run(eventId);
+      await tx.prepare(`DELETE FROM tables WHERE event_id = ?`).run(eventId);
+    });
+    await recordAudit(eventId, "settings_changed", actor, "Seating turned off");
+    const updated = await getEvent(eventId);
+    if (!updated) throw new Error("Event update failed");
+    return { event: updated, seating: false, changed: true, unseated: [] };
+  }
+  if (event.venueId === null) throw new Error(SEATING_NEEDS_HALL_MESSAGE);
+  const venue = await getVenue(event.venueId);
+  if (!venue) throw new Error("Venue not found");
+  const layout =
+    venue.layoutJson ??
+    (venue.layout === "cinema" ? LEGACY_CINEMA_LAYOUT : LAYOUTS[venue.layout]);
+  if (venue.layoutJson) {
+    const problems = validateCustomLayout(venue.layoutJson);
+    if (problems.length > 0) {
+      throw new Error(`This hall cannot be drawn — ${problems[0]}`);
+    }
+  }
+  const unseated: { guestId: string; guestName: string }[] = [];
+  await withTransaction(async (tx) => {
+    await tx.prepare(`DELETE FROM seats WHERE event_id = ?`).run(eventId);
+    await tx.prepare(`DELETE FROM tables WHERE event_id = ?`).run(eventId);
+    await insertLayoutTables(tx, eventId, layout);
+    const confirmed = rows<{ id: string; name: string }>(
+      await tx
+        .prepare(
+          `SELECT g.id, g.name FROM guests g
+           LEFT JOIN bookings b ON b.guest_id = g.id
+           WHERE g.event_id = ? AND g.status = 'CONFIRMED' AND b.id IS NULL
+           GROUP BY g.id, g.name`,
+        )
+        .all(eventId),
+    );
+    for (const g of confirmed) {
+      await tx
+        .prepare(`UPDATE guests SET status = 'INVITED' WHERE id = ?`)
+        .run(g.id);
+      unseated.push({ guestId: g.id, guestName: g.name });
+    }
+  });
+  await recordAudit(eventId, "settings_changed", actor, "Seating turned on");
+  const updated = await getEvent(eventId);
+  if (!updated) throw new Error("Event update failed");
+  return { event: updated, seating: true, changed: true, unseated };
+}
+
 /** Bookings per meal option, by seat (v2.5, A9): deleting a meal
  * option the guests already chose must warn first — this is the count
  * the warning shows. */
 export async function mealBookingCounts(eventId: string): Promise<Record<string, number>> {
   const db = await getDb();
+  // Phase 3 (M5): a seatless event has no bookings, so the per-seat
+  // count below would read 0 for every meal and the delete warning
+  // would never fire. With no seats, count per GUEST by status —
+  // one choice per party, times the party size — the same rule
+  // eventStats uses for seatless meals.
+  const tableCountRow = row<{ n: number }>(
+    await db
+      .prepare(`SELECT COUNT(*) AS n FROM tables WHERE event_id = ?`)
+      .get(eventId),
+  );
+  const hasSeats = (tableCountRow?.n ?? 0) > 0;
   // The meal is qualified (b.meal): BOTH bookings and guests carry a
   // `meal` column, and a bare `meal` is ambiguous on Postgres — the
   // live A9 guard 400'd with "column reference \"meal\" is ambiguous"
@@ -1378,10 +1550,14 @@ export async function mealBookingCounts(eventId: string): Promise<Record<string,
   const rows_ = rows<{ meal: string | null; n: number }>(
     await db
       .prepare(
-        `SELECT b.meal, COUNT(*) AS n FROM bookings b
-         JOIN guests g ON g.id = b.guest_id
-         WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND b.meal IS NOT NULL
-         GROUP BY b.meal`,
+        hasSeats
+          ? `SELECT b.meal, COUNT(*) AS n FROM bookings b
+             JOIN guests g ON g.id = b.guest_id
+             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND b.meal IS NOT NULL
+             GROUP BY b.meal`
+          : `SELECT g.meal, SUM(g.party_size) AS n FROM guests g
+             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.meal IS NOT NULL
+             GROUP BY g.meal`,
       )
       .all(eventId),
   );

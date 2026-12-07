@@ -21,6 +21,15 @@ export default function NeedsYou({
   accessRequests,
   seatRequests,
   theme,
+  /** Phase 3 (M5): whether the event has meals / seating. The
+      numbers deadline gates meal numbers and seat-request
+      disposition — vacuous with neither, so its item hides then;
+      with seating but no meals it links to the queue, not #meals
+      (which no longer exists). VIP and seat-request items are
+      seating-only. Both default true so existing renderers (and
+      their tests) keep the seated behaviour. */
+  hasMeals = true,
+  hasSeating = true,
 }: {
   pendingApproval: number;
   nonResponders: number;
@@ -30,6 +39,8 @@ export default function NeedsYou({
   /** v2.8 Wave 2: seat-pick requests waiting in the approval queue. */
   seatRequests?: number;
   theme: VenueTheme;
+  hasMeals?: boolean;
+  hasSeating?: boolean;
 }) {
   const { dict, lang } = useLang();
   const items: { label: string; href: string }[] = [];
@@ -45,7 +56,7 @@ export default function NeedsYou({
     ? !Number.isNaN(new Date(numbersDeadline).getTime()) &&
       new Date(numbersDeadline).getTime() <= Date.now()
     : false;
-  if ((seatRequests ?? 0) > 0 && !deadlinePassed)
+  if ((seatRequests ?? 0) > 0 && !deadlinePassed && hasSeating)
     items.push({
       label: dict.needsSeatRequests.replace("{count}", String(seatRequests)),
       href: "#seat-requests",
@@ -55,7 +66,12 @@ export default function NeedsYou({
       label: dict.needsNonResponders.replace("{count}", String(nonResponders)),
       href: "#non-responders",
     });
-  if (numbersDeadline) {
+  // Phase 3 (M5): the deadline item only exists while it gates
+  // something — meals or seat requests. With neither, the deadline
+  // itself is hidden in Settings, so there is nothing to link to.
+  // The target follows the section that shows the deadline: #meals
+  // while meals exist (MealCounts prints it), the queue otherwise.
+  if (numbersDeadline && (hasMeals || hasSeating)) {
     const d = new Date(numbersDeadline);
     // v2.23 (F13): no deadline set is NOT a problem, so it is not a
     // needs-you item — and an unreadable deadline is a data problem,
@@ -63,11 +79,11 @@ export default function NeedsYou({
     if (!Number.isNaN(d.getTime())) {
       items.push({
         label: dict.needsDeadline.replace("{date}", formatEventDate(d, lang)),
-        href: "#meals",
+        href: hasMeals ? "#meals" : "#seat-requests",
       });
     }
   }
-  if (vipUnseated > 0)
+  if (vipUnseated > 0 && hasSeating)
     items.push({
       label: dict.needsVipUnseated.replace("{count}", String(vipUnseated)),
       href: "#vip",

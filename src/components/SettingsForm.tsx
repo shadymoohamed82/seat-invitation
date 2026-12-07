@@ -40,8 +40,9 @@ import { tablesToSpec } from "@/lib/custom-venue";
 import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { isDataPhoto } from "@/lib/photo-storage";
-import { toDarkTheme, type DoorMode, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
-import { translateKnownMessage, venueName, seatNoun } from "@/lib/i18n-client";
+import { hasSeating, toDarkTheme, type DoorMode, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
+import { translateKnownMessage, venueName, seatNoun, guestNoun } from "@/lib/i18n-client";
+import { noticeForCode } from "@/lib/error-ui";
 import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
 import type { TableSpec } from "@/lib/layout";
 
@@ -81,8 +82,10 @@ export default function SettingsForm({
   const [pinInput, setPinInput] = useState("");
   const [pinSet, setPinSet] = useState(false);
   const [clearPin, setClearPin] = useState(false);
-  // v2.5 (A9): meals chosen by guests, per SEAT — the delete warning
-  // names how many seats chose the meal being removed.
+  // v2.5 (A9): meals chosen by guests — the delete warning names
+  // how many chose the meal being removed. Phase 3 (M5): the count
+  // is per SEAT on a seated event and per GUEST on a seatless one
+  // (stats.meals follows the same rule) — the noun follows the count.
   const [mealCounts, setMealCounts] = useState<Record<string, number>>({});
   const [mealDeleteArmed, setMealDeleteArmed] = useState<number | null>(null);
   // v2.5 (A9): meals removed in this edit that guests had already
@@ -128,6 +131,16 @@ export default function SettingsForm({
     from: DoorMode;
     to: DoorMode;
   } | null>(null);
+  // Phase 3 (M5): the seating toggle (Shady's locked decision 3).
+  // `seatingArmedFor` is the toggle target the host armed ("Turn
+  // seating off?" → second tap confirms) — it only counts while it
+  // still names the current opposite state, so a state change
+  // elsewhere can never leave a stale armed button behind.
+  const [seatingArmedFor, setSeatingArmedFor] = useState<boolean | null>(null);
+  const [seatingBusy, setSeatingBusy] = useState(false);
+  // Phase 3 (M5): seats currently booked — the toggle-off refusal
+  // names this count, and the button is disabled while it is > 0.
+  const [bookedSeatCount, setBookedSeatCount] = useState(0);
   // v2.5 (A12): changing the venue after creation.
   const [newVenueId, setNewVenueId] = useState("");
   const [venueChangeArmed, setVenueChangeArmed] = useState(false);
@@ -155,6 +168,13 @@ export default function SettingsForm({
     reason?: string;
     action?: string;
   } | null>(null);
+
+  // Phase 3 (M5): whether this event has seating right now — the
+  // data decides (venue AND tables). The deadline, the pick-mode
+  // dial, the meal-count noun and the seating toggle all read this
+  // one value. False while the event is still loading (the form
+  // shows its skeleton then, so nothing reads it).
+  const seatingNow = event !== null && hasSeating(event, tables);
 
   const load = useCallback(async () => {
     const res = await hostFetch(`/api/events/${eventId}`, eventId, {
@@ -197,11 +217,18 @@ export default function SettingsForm({
     // v2.8 Wave 2: the counts the mode-switch screen names — how
     // many guests have confirmed seats, how many requests are
     // waiting, how many guests the workload line counts.
-    const guests = (data as { guests?: Array<{ status: string }> }).guests ?? [];
+    const guests = (data as { guests?: Array<{ status: string; seats?: unknown[] }> }).guests ?? [];
     setGuestCount(guests.length);
     setConfirmedCount(
       guests.filter((g) => g.status === "CONFIRMED" || g.status === "ARRIVED").length,
     );
+    // Phase 3 (M5): seats currently booked — the toggle-off refusal
+    // names this count (sum of booked seats, not guests: one guest
+    // can hold several).
+    setBookedSeatCount(
+      guests.reduce((n, g) => n + (g.seats?.length ?? 0), 0),
+    );
+    setSeatingArmedFor(null);
     try {
       const q = await hostFetch(`/api/events/${eventId}/approvals`, eventId, {
         cache: "no-store",
@@ -276,14 +303,10 @@ export default function SettingsForm({
   }
 
   async function save() {    const mealOptions = meals.map((m) => m.en.trim()).filter(Boolean);
-    if (mealOptions.length < 1) {
-      setNotice({
-        title: dict.errorTitle,
-        reason: dict.mealRequired,
-        action: dict.errorNext,
-      });
-      return;
-    }
+    // Phase 3 (M5): meals are OPTIONAL — an empty list means "no
+    // meals", and the server accepts [] (M2). The old min(1) refusal
+    // is gone; the editor says so when the list is empty instead
+    // (mealNoneHint under the editor).
     // v2.28 (meal language): each meal name must hold only its own
     // script — Arabic in the English field would show up in the
     // English invitation, and vice versa. The server enforces the
@@ -390,7 +413,9 @@ export default function SettingsForm({
           setNotice({
             title: dict.mealDeleteWarning
               .replace("{seats}", String(seats))
-              .replace("{seatWord}", seatNoun(seats, lang)),
+              // Phase 3 (M5): the count is seats on a seated event
+              // and guests on a seatless one — the noun follows it.
+              .replace("{seatWord}", seatingNow ? seatNoun(seats, lang) : guestNoun(seats, lang)),
             reason: dict.mealDeleteConfirm,
             action: dict.saveSettings,
           });
@@ -506,6 +531,55 @@ export default function SettingsForm({
       setNotice({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
     } finally {
       setVenueChanging(false);
+    }
+  }
+
+  /** Phase 3 (M5): the seating on/off toggle (Shady's locked
+   * decision 3). Two taps, like the venue change: the first arms
+   * ("Turn seating off?"), the second calls the toggle route. The
+   * SERVER enforces the refusals — OFF with bookings (409
+   * SEATING_HAS_BOOKINGS) and ON with no hall (409
+   * SEATING_NEEDS_HALL) — and the notice names the reason in the
+   * host's language; the button is also disabled while seats are
+   * booked, so the refusal is normally unreachable from the UI.
+   * After a successful ON, guests who went back to INVITED reuse
+   * the moved-guests line (venueChangedMoved). */
+  async function toggleSeating() {
+    if (!event) return;
+    const target = !seatingNow;
+    if (seatingArmedFor !== target) {
+      setSeatingArmedFor(target);
+      return;
+    }
+    setSeatingArmedFor(null);
+    setSeatingBusy(true);
+    setNotice(null);
+    try {
+      const res = await hostFetch(`/api/events/${eventId}/seating-toggle`, eventId, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ seating: target }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNotice(
+          noticeForCode(dict, (data as { code?: string }).code, res.status),
+        );
+        return;
+      }
+      const unseated = Array.isArray(
+        (data as { unseated?: { guestName: string }[] }).unseated,
+      )
+        ? (data as { unseated: { guestName: string }[] }).unseated.map(
+            (u) => u.guestName,
+          )
+        : [];
+      setMovedGuests(unseated);
+      await load();
+    } catch {
+      setNotice(noticeForCode(dict, undefined, 0));
+    } finally {
+      setSeatingBusy(false);
     }
   }
 
@@ -760,7 +834,7 @@ export default function SettingsForm({
                       <span className="max-w-40 text-end text-xs font-semibold">
                         {dict.mealDeleteWarning
                           .replace("{seats}", String(mealCounts[meal.en] ?? 0))
-                          .replace("{seatWord}", seatNoun(mealCounts[meal.en] ?? 0, lang))}
+                          .replace("{seatWord}", seatingNow ? seatNoun(mealCounts[meal.en] ?? 0, lang) : guestNoun(mealCounts[meal.en] ?? 0, lang))}
                       </span>
                       <span className="flex gap-1">
                         <button
@@ -793,8 +867,7 @@ export default function SettingsForm({
                           ? setMealDeleteArmed(i)
                           : setMeals(meals.filter((_, j) => j !== i))
                       }
-                      disabled={meals.length <= 1}
-                      className="shrink-0 self-end rounded-full border px-3 py-2 text-xs font-semibold disabled:opacity-40"
+                      className="shrink-0 self-end rounded-full border px-3 py-2 text-xs font-semibold"
                       style={{ borderColor: `${theme.gold}88` }}
                       aria-label={dict.remove}
                     >
@@ -816,8 +889,10 @@ export default function SettingsForm({
             {meals.length >= 6 && (
               <p className="mt-2 text-xs opacity-60">{dict.mealMax}</p>
             )}
-            {meals.length <= 1 && (
-              <p className="mt-2 text-xs opacity-60">{dict.mealRequired}</p>
+            {/* Phase 3 (M5): zero meals is allowed — the editor says
+                so instead of demanding one (the old min(1) rule). */}
+            {meals.length === 0 && (
+              <p className="mt-2 text-xs opacity-60">{dict.mealNoneHint}</p>
             )}
           </div>
 
@@ -925,30 +1000,40 @@ export default function SettingsForm({
           {/* v2.6 (P1-4): the venue-numbers deadline. After it, the
               product itself freezes meal options and guest seat/meal
               changes — the kitchen's number is the number the product
-              froze. Moving it names the confirmed guests it affects. */}
-          <div className="block">
-            <span className="eyebrow opacity-70">{dict.numbersDeadline}</span>
-            <span className="mt-1 block text-xs opacity-60">{dict.numbersDeadlineWhy}</span>
-            <input
-              type="datetime-local"
-              value={deadline}
-              onChange={(e) => setDeadline(e.target.value)}
-              className="mt-2 w-full rounded-xl border px-3 py-2 text-sm"
-              style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
-            />
-            {deadlineAffected.length > 0 && (
-              <p className="mt-2 text-sm font-semibold">
-                {dict.deadlineAffected.replace("{names}", deadlineAffected.join(", "))}
-              </p>
-            )}
-          </div>
+              froze. Moving it names the confirmed guests it affects.
+              Phase 3 (M5): hidden when neither meals nor seating
+              exist — it gates meal numbers and seat-request
+              disposition, vacuous without both. */}
+          {(event.mealOptions.length > 0 || seatingNow) && (
+            <div className="block">
+              <span className="eyebrow opacity-70">{dict.numbersDeadline}</span>
+              <span className="mt-1 block text-xs opacity-60">{dict.numbersDeadlineWhy}</span>
+              <input
+                type="datetime-local"
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+                className="mt-2 w-full rounded-xl border px-3 py-2 text-sm"
+                style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+              />
+              {deadlineAffected.length > 0 && (
+                <p className="mt-2 text-sm font-semibold">
+                  {dict.deadlineAffected.replace("{names}", deadlineAffected.join(", "))}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* v2.8 Wave 2 (control dial, §c.1): one setting, two modes,
               named in plain words. Instant is the default and the
               product as it works today; Approval sends every pick to
-              the queue. The helper line says the workload out loud. */}
-          <div className="block">
-            <span className="eyebrow opacity-70">{dict.dialTitle}</span>
+              the queue. The helper line says the workload out loud.
+              Phase 3 (M5): hidden without seating — the dial governs
+              seat picks, and there are none to govern. The stored
+              pickMode survives untouched and applies again if seating
+              turns back on. */}
+          {seatingNow && (
+            <div className="block">
+              <span className="eyebrow opacity-70">{dict.dialTitle}</span>
             <div className="mt-2 space-y-2">
               <label className="flex items-start gap-2 rounded-xl border p-3" style={{ borderColor: `${theme.gold}44` }}>
                 <input
@@ -1067,7 +1152,8 @@ export default function SettingsForm({
               </span>
             </label>
             <p className="mt-2 text-xs opacity-60">{dict.dialDeadlineRule}</p>
-          </div>
+            </div>
+          )}
 
           {/* v2.5 (B): the door PIN — optional, off by default. When
               set, the door page asks for it before checking anyone
@@ -1151,16 +1237,88 @@ export default function SettingsForm({
           )}
         </div>
 
-        {/* v2.5 (A12): the venue CAN change after creation now —
-            Settings used to offer theme only. Booked guests keep
-            their seats when the new hall has them; the rest go back
-            to picking a seat, and the screen names them. */}
+        {/* Phase 3 (M5): the seating on/off toggle (Shady's locked
+            decision 3). The host turns seating off later — full
+            freedom — and the server enforces the refusals: OFF while
+            seats are booked is refused (the button is disabled with
+            the count while that holds), ON with no hall is refused
+            (the button is not offered at all until a hall is added
+            below). Two taps, like the venue change. Turning seating
+            back on rebuilds the tables and seats from the hall. */}
         <section
           className="mt-6 rounded-2xl border p-5"
           style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
         >
-          <h2 className="font-serif text-2xl font-semibold">{dict.venueChangeTitle}</h2>
-          <p className="mt-1 text-sm opacity-70">{dict.venueChangeWarning}</p>
+          <h2 className="font-serif text-2xl font-semibold">{dict.seatingTitle}</h2>
+          <p className="mt-1 text-sm opacity-70">
+            {event.venueId === null
+              ? dict.seatingNoHall
+              : seatingNow
+                ? dict.seatingOnWhat
+                : dict.seatingOffWhat}
+          </p>
+          {event.venueId === null ? (
+            <p className="mt-3 text-sm font-semibold">{dict.seatingNeedsHall}</p>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={toggleSeating}
+                disabled={seatingBusy || (seatingNow && bookedSeatCount > 0)}
+                aria-busy={seatingBusy}
+                className={`mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold ${seatingBusy ? "btn-shimmer" : "disabled:opacity-40"}`}
+                style={{
+                  borderColor: seatingArmedFor === !seatingNow ? "#B3261E88" : `${theme.gold}88`,
+                  color: seatingArmedFor === !seatingNow ? "#B3261E" : undefined,
+                }}
+              >
+                {seatingBusy ? (
+                  <span className="inline-flex items-center gap-2">
+                    <PendingSpinner />
+                    {seatingNow ? dict.seatingTurnOff : dict.seatingTurnOn}
+                  </span>
+                ) : seatingArmedFor === !seatingNow ? (
+                  seatingNow ? dict.seatingTurnOffConfirm : dict.seatingTurnOnConfirm
+                ) : seatingNow ? (
+                  dict.seatingTurnOff
+                ) : (
+                  dict.seatingTurnOn
+                )}
+              </button>
+              {/* A disabled button must say why — while seats are
+                  booked, seating cannot turn off until the host
+                  removes them. */}
+              {seatingNow && bookedSeatCount > 0 && (
+                <p className="mt-2 text-sm opacity-70">
+                  {dict.seatingOffRefused
+                    .replace("{count}", String(bookedSeatCount))
+                    .replace("{seatWord}", seatNoun(bookedSeatCount, lang))}
+                </p>
+              )}
+            </>
+          )}
+        </section>
+
+        {/* v2.5 (A12): the venue CAN change after creation now —
+            Settings used to offer theme only. Booked guests keep
+            their seats when the new hall has them; the rest go back
+            to picking a seat, and the screen names them.
+            Phase 3 (M5): a no-hall event shows this section as ADD
+            A HALL instead — attaching a hall later is the same
+            changeEventVenue call, and hiding the section outright
+            would strand a no-hall event with no way to ever gain
+            one. The photo and map sections below still hide without
+            a venue (they belong to a venue that does not exist). */}
+        <section
+          className="mt-6 rounded-2xl border p-5"
+          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+        >
+          <h2 className="font-serif text-2xl font-semibold">
+            {event.venueId === null ? dict.addHallTitle : dict.venueChangeTitle}
+          </h2>
+          <p className="mt-1 text-sm opacity-70">
+            {event.venueId === null ? dict.addHallWhat : dict.venueChangeWarning}
+          </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <select
               value={newVenueId}
@@ -1171,6 +1329,9 @@ export default function SettingsForm({
               className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"
               style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             >
+              {event.venueId === null && (
+                <option value="">{dict.chooseOption}</option>
+              )}
               {/* v2.23: retired halls (cinema rows, Theatre 300)
                   are never offered as a NEW venue — but the event's
                   own venue stays listed, so an existing cinema /
@@ -1204,9 +1365,9 @@ export default function SettingsForm({
                   {dict.pendingChangingVenue}
                 </span>
               ) : venueChangeArmed ? (
-                dict.venueChangeConfirm
+                event.venueId === null ? dict.addHallConfirm : dict.venueChangeConfirm
               ) : (
-                dict.venueChangeTitle
+                event.venueId === null ? dict.addHallTitle : dict.venueChangeTitle
               )}
             </button>
           </div>
@@ -1219,10 +1380,14 @@ export default function SettingsForm({
         </section>
 
         {/* The place — the venue photo can be changed here (v2.3,
-            §5.2). Stored in the database, so it survives on hosted. */}        <section
-          className="mt-6 rounded-2xl border p-5"
-          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
-        >
+            §5.2). Stored in the database, so it survives on hosted.
+            Phase 3 (M5): hidden without a venue — the photo belongs
+            to a venue, and a no-hall event has none. */}
+        {venue && (
+          <section
+            className="mt-6 rounded-2xl border p-5"
+            style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+          >
           <h2 className="font-serif text-2xl font-semibold">{dict.thePlace}</h2>
           <p className="mt-1 text-sm opacity-70">{dict.venuePhotoHint}</p>
           {photo ? (
@@ -1271,7 +1436,8 @@ export default function SettingsForm({
             className="hidden"
             onChange={(e) => onPhoto(e.target.files?.[0])}
           />
-        </section>
+          </section>
+        )}
 
         {/* Custom hall map (v2.3, §3.3): editable here. v2.5 (A12):
             a booked map is no longer frozen — editing takes a second

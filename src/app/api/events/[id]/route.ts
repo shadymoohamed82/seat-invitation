@@ -173,8 +173,14 @@ export async function PATCH(
         const counts = await mealBookingCounts(id);
         const affected = removed.filter((m) => (counts[m] ?? 0) > 0);
         if (affected.length > 0) {
+          // Phase 3 (M5): the count is seats on a seated event and
+          // guests on a seatless one (mealBookingCounts follows the
+          // same rule) — the noun follows the count.
+          const hasSeats = (await listTablesWithSeats(id)).length > 0;
+          const unit = (n: number) =>
+            hasSeats ? `seat${n === 1 ? "" : "s"}` : `guest${n === 1 ? "" : "s"}`;
           const detail = affected
-            .map((m) => `${m}: ${counts[m]} seat${counts[m] === 1 ? "" : "s"}`)
+            .map((m) => `${m}: ${counts[m]} ${unit(counts[m])}`)
             .join(", ");
           return errorResponse(
             `Guests already chose ${detail}. Deleting ${affected.length === 1 ? "this option" : "these options"} removes them from the meal counts — confirm to delete anyway.`,

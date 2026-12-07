@@ -1356,4 +1356,34 @@ export const en = {
   confirmAttendance: "Confirm attendance",
   pendingConfirmingAttendance: "Confirming your attendance…",
   mealNoneHint: "No meals — guests confirm attendance only.",
+  // Phase 3 (M5): dashboard + settings, seatless rendering — the
+  // attendance card, the VIP reason line, the seating toggle, the
+  // caterer-only print, and adding a hall to a no-hall event.
+  attendanceArrivedOf: "{arrived} of {total} guests have arrived",
+  vipNeedsSeating:
+    "No seating on this event, so there is no VIP seat to reserve — guests confirm attendance only.",
+  seatingTitle: "Seating",
+  seatingOnWhat: "Seating is on — guests pick their seats on the hall map.",
+  seatingOffWhat:
+    "Seating is off — guests confirm attendance only (general admission in this hall).",
+  seatingNoHall: "This event has no hall yet — seating needs a hall.",
+  seatingTurnOff: "Turn seating off",
+  seatingTurnOn: "Turn seating on",
+  seatingTurnOffConfirm: "Turn seating off? The tables and seats will be removed.",
+  seatingTurnOnConfirm:
+    "Turn seating on? The tables and seats will be rebuilt from the hall.",
+  seatingOffRefused: "{count} {seatWord} already booked — remove their seats first.",
+  seatingNeedsHall: "Seating needs a hall — add a hall first.",
+  seatingOffRefusedTitle: "Can't turn seating off",
+  seatingOffRefusedWhy:
+    "Some guests already have seats — remove their seats first, then try again.",
+  seatingNeedsHallTitle: "Seating needs a hall",
+  seatingNeedsHallWhy: "Add a hall first, then turn seating on.",
+  printCatererButton: "Print caterer sheet",
+  printCatererWhat:
+    "A paper sheet for the kitchen — meal counts and total covers for the confirmed guests.",
+  addHallTitle: "Add a hall",
+  addHallWhat:
+    "Pick a hall and the tables and seats will be built from it. Guests who already confirmed keep their confirmation and can pick a seat from their link.",
+  addHallConfirm: "Add this hall",
 } as const;

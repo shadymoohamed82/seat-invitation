@@ -63,6 +63,12 @@ export const ERROR_CODES = {
   // Door mode (full-team round, Phase 2): the mode-change lock —
   // once the first guest has entered, the door rule is frozen.
   DOOR_MODE_LOCKED: def("DOOR_MODE_LOCKED", 409, "The door has started — the door rule is locked now."),
+  // Phase 3 (M5): the seating toggle refusals. Turning seating OFF
+  // while guests hold seats would silently unseat them; turning it
+  // ON with no hall has no layout to rebuild from. Both are 409s
+  // with a reason, never silent no-ops.
+  SEATING_HAS_BOOKINGS: def("SEATING_HAS_BOOKINGS", 409, "Guests already have seats — remove their seats first, then turn seating off."),
+  SEATING_NEEDS_HALL: def("SEATING_NEEDS_HALL", 409, "Seating needs a hall — add a hall first."),
   // General link / waiting room
   GENERAL_CLOSED: def("GENERAL_CLOSED", 409, "This invitation link is closed — ask the host for your personal invitation link."),
   EVENT_FULL: def("EVENT_FULL", 409, "This event is full."),

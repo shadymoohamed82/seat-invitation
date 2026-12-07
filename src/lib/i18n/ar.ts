@@ -1279,4 +1279,33 @@ export const ar: Dict = {
   confirmAttendance: "أكّد حضورك",
   pendingConfirmingAttendance: "جارٍ تأكيد حضورك…",
   mealNoneHint: "من غير وجبات — الضيوف يأكدوا الحضور بس.",
+  // Phase 3 (M5): dashboard + settings, seatless rendering — the
+  // attendance card, the VIP reason line, the seating toggle, the
+  // caterer-only print, and adding a hall to a no-hall event.
+  attendanceArrivedOf: "وصل {arrived} من {total} ضيف",
+  vipNeedsSeating:
+    "مفيش مقاعد في الحدث ده، فمفيش مقعد محجوز لكبار الضيوف — الضيوف بيأكدوا الحضور بس.",
+  seatingTitle: "المقاعد",
+  seatingOnWhat: "المقاعد شغالة — الضيوف بيختاروا مقاعدهم على خريطة القاعة.",
+  seatingOffWhat:
+    "المقاعد مقفولة — الضيوف بيأكدوا الحضور بس (دخول عام في القاعة دي).",
+  seatingNoHall: "لسه مفيش قاعة للحدث ده — المقاعد محتاجة قاعة.",
+  seatingTurnOff: "اقفل المقاعد",
+  seatingTurnOn: "شغّل المقاعد",
+  seatingTurnOffConfirm: "اقفل المقاعد؟ الجداول والمقاعد هتتشال.",
+  seatingTurnOnConfirm: "شغّل المقاعد؟ الجداول والمقاعد هتتبني تاني من القاعة.",
+  seatingOffRefused: "في مقاعد محجوزة ({count}) — شيل مقاعدهم الأول.",
+  seatingNeedsHall: "المقاعد محتاجة قاعة — ضيف قاعة الأول.",
+  seatingOffRefusedTitle: "مينفعش تقفل المقاعد",
+  seatingOffRefusedWhy:
+    "في ضيوف عندهم مقاعد محجوزة — شيل مقاعدهم الأول، وبعدين حاول تاني.",
+  seatingNeedsHallTitle: "المقاعد محتاجة قاعة",
+  seatingNeedsHallWhy: "ضيف قاعة الأول، وبعدين شغّل المقاعد.",
+  printCatererButton: "اطبع ورقة المطبخ",
+  printCatererWhat:
+    "ورقة للمطبخ — عدد الوجبات وإجمالي الضيوف للضيوف اللي أكّدوا.",
+  addHallTitle: "ضيف قاعة",
+  addHallWhat:
+    "اختار قاعة والجداول والمقاعد هتتبني منها. الضيوف اللي أكّدوا قبل كده تأكيدهم زي ما هو، ويقدروا يختاروا مقعد من الرابط بتاعهم.",
+  addHallConfirm: "ضيف القاعة دي",
 };

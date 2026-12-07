@@ -19,6 +19,7 @@
  * secret as ?host= (see lib/host-client.ts).
  */
 import { getHostSecret } from "@/lib/host-client";
+import { useLang } from "./LanguageProvider";
 import { ErrorNotice } from "@/components/ui";
 import HostGate from "./dashboard/HostGate";
 import StatsSection from "./dashboard/StatsSection";
@@ -56,6 +57,8 @@ export default function Dashboard({
   isDemo?: boolean;
 }) {
   const d = useDashboard(eventId);
+  // Phase 3 (M5): the VIP reason line below reads the dictionary.
+  const { dict } = useLang();
 
   if (d.deleted) return <DeletedView eventName={d.deleted.eventName} />;
   // L-02 / S-27: the retry re-runs the dashboard load — the error
@@ -86,15 +89,8 @@ export default function Dashboard({
   if (!d.theme) return <DashboardSkeleton />;
   const theme = d.theme;
   const { event, venue, tables, stats, guests } = d.data;
-  // Phase 3 (M2–M4 guard, §7.4): the hasHall gate. A no-hall event
-  // has no venue to draw — the hall map (which reads venue.isCustom
-  // / venue.photo / venue.features) does not render at all, and the
-  // theme already falls back to the product default (effectiveTheme,
-  // M1). The full M5 rendering work (hiding the seating sections,
-  // the attendance card, status-based stats) follows; until then
-  // the seating sections show their empty states, but nothing
-  // crashes — that is this guard's acceptance.
-  const hasHall = venue != null;
+  // Phase 3 (M5): d.seating / d.hasMeals come from useDashboard —
+  // seating ⟺ venue AND tables, so the composer stays thin.
 
   return (
     <main
@@ -131,14 +127,16 @@ export default function Dashboard({
             accessRequests={d.accessRequestCount}
             seatRequests={d.seatRequests}
             theme={theme}
+            hasMeals={d.hasMeals}
+            hasSeating={d.seating}
           />
         )}
 
-        {stats && <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale} />}
+        {stats && <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale} hasSeating={d.seating} />}
 
-        {/* Phase 3 (M2–M4 guard, §7.4): the hasHall gate — no venue,
-            no hall map. `venue` narrows the prop for the section. */}
-        {hasHall && venue && (
+        {/* Phase 3 (M5): the hall map is a seating section — it hides
+            without seating; the invitation shows the venue instead. */}
+        {d.seating && venue && (
           <HallMapSection
             eventId={eventId}
             venue={venue}
@@ -162,51 +160,74 @@ export default function Dashboard({
           theme={theme}
           busy={d.busy}
           onPatchSettings={d.patchSettings}
+          hasSeating={d.seating}
         />
 
-        <VipAssign
-          unseatedGuests={d.unseatedGuests}
-          guestCount={guests.length}
-          assignGuestId={d.assignGuestId}
-          onPickGuest={d.pickAssignGuest}
-          selectedSeat={d.selectedSeat}
-          onConfirm={d.confirmVipAssign}
-          onCancel={d.cancelSeatSelection}
-          busy={d.busy}
-          theme={theme}
-        />
+        {/* Phase 3 (M5): VIP assign is seat-bound — without seating
+            it hides with a reason line (R9), never silently absent. */}
+        {d.seating ? (
+          <VipAssign
+            unseatedGuests={d.unseatedGuests}
+            guestCount={guests.length}
+            assignGuestId={d.assignGuestId}
+            onPickGuest={d.pickAssignGuest}
+            selectedSeat={d.selectedSeat}
+            onConfirm={d.confirmVipAssign}
+            onCancel={d.cancelSeatSelection}
+            busy={d.busy}
+            theme={theme}
+          />
+        ) : (
+          <section
+            className="mt-6 rounded-2xl border p-4"
+            style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+          >
+            <h2 className="font-serif text-2xl font-semibold">
+              {dict.vip} — {dict.assignSeat}
+            </h2>
+            <p className="mt-1 text-sm opacity-70">{dict.vipNeedsSeating}</p>
+          </section>
+        )}
 
-        <SuggestionsSection
-          suggestions={d.suggestions}
-          onRefresh={d.refreshSuggestions}
-          onApply={d.applySuggestion}
-          theme={theme}
-        />
+        {/* Phase 3 (M5): the seating sections hide entirely without
+            seating — their empty states would read as broken. */}
+        {d.seating && (
+          <SuggestionsSection
+            suggestions={d.suggestions}
+            onRefresh={d.refreshSuggestions}
+            onApply={d.applySuggestion}
+            theme={theme}
+          />
+        )}
 
-        <SeatingRulesPanel eventId={eventId} guests={guests} theme={theme} />
+        {d.seating && <SeatingRulesPanel eventId={eventId} guests={guests} theme={theme} />}
 
-        <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} />
+        {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} />}
 
-        <BulkSeating
-          guests={guests}
-          tables={tables}
-          suggestions={d.suggestions}
-          onRefreshSuggestions={d.refreshSuggestions}
-          onApplySuggestion={d.applySuggestion}
-          onAssign={d.assignOne}
-          theme={theme}
-        />
+        {d.seating && (
+          <BulkSeating
+            guests={guests}
+            tables={tables}
+            suggestions={d.suggestions}
+            onRefreshSuggestions={d.refreshSuggestions}
+            onApplySuggestion={d.applySuggestion}
+            onAssign={d.assignOne}
+            theme={theme}
+          />
+        )}
 
-        <SwapSection
-          seatedGuests={d.seatedGuests}
-          swapA={d.swapA}
-          swapB={d.swapB}
-          onPickA={d.setSwapA}
-          onPickB={d.setSwapB}
-          onSwap={d.doSwap}
-          busy={d.busy}
-          theme={theme}
-        />
+        {d.seating && (
+          <SwapSection
+            seatedGuests={d.seatedGuests}
+            swapA={d.swapA}
+            swapB={d.swapB}
+            onPickA={d.setSwapA}
+            onPickB={d.setSwapB}
+            onSwap={d.doSwap}
+            busy={d.busy}
+            theme={theme}
+          />
+        )}
 
         <NonResponders
           event={event}
@@ -221,7 +242,7 @@ export default function Dashboard({
 
         <AccessRequests guests={guests} theme={theme} />
 
-        <PrintSection event={event} guests={guests} tables={tables} theme={theme} />
+        <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={d.seating} />
 
         <TemplatesSection eventId={eventId} theme={theme} />
 
