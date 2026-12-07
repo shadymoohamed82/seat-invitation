@@ -132,9 +132,21 @@ export const en = {
   doorCheckIn: "Door check-in",
   doorCheckInWhat:
     "On the day, guests show the QR card from their invitation at the door — you scan it with your phone to let them in.",
+  // M7-FIX (D2): the name-list variant — no QR card exists in this
+  // mode, so the intro must say the guest gives their name and the
+  // door finds them on the list. Gated on doorMode, not seating:
+  // a seated name-list event says the same thing.
+  doorCheckInWhatNameList:
+    "On the day, guests give their name at the door — you find them on the list to let them in.",
   checkInStep1: "The guest shows their QR card at the door",
   checkInStep2: "You scan it here, or type the entry code",
   checkInStep3: "You see their name and table — green means they're in",
+  // M7-FIX (D2): name-list steps — step 1/2 follow doorMode, step 3
+  // follows seating (a seatless event has no table to promise, in
+  // either door mode).
+  checkInStep1NameList: "The guest tells you their name at the door",
+  checkInStep2NameList: "You find them on the list — or type their entry code",
+  checkInStep3NoTable: "You see their name — green means they're in",
   scanCamera: "Scan with camera",
   scanOrType: "Scan a QR or type the entry code",
   entryCode: "Entry code",
@@ -1292,6 +1304,10 @@ export const en = {
   // as a quiet line, and the door line under the card.
   ticketTellName:
     "Tell the door your name — your table and seat are on this card",
+  // M7-FIX (D1): the seatless name-list variant — there is no table
+  // or seat on the card, so the line must not claim there is one.
+  // The guest's name is the credential; the list is where it lives.
+  ticketTellNameSeatless: "Tell the door your name — you're on the list",
   // 3D Option 1 (full-team round, Phase 2): the hero control's
   // sub-line, and the hold card's "my table in 3D" action. The hero
   // label itself reuses view3D; the retry reuses tryAgain.

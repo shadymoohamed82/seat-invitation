@@ -122,6 +122,7 @@ export default function EntryCard({
   onFindMyTable,
   tableLabel,
   seatLabel,
+  hasSeating: hasSeatingProp,
 }: {
   guest: Guest;
   event: Event;
@@ -144,6 +145,12 @@ export default function EntryCard({
       seatsSummary is split on " · " ("T-06 · Seat 1"). */
   tableLabel?: string;
   seatLabel?: string;
+  /** Phase 3 (M7-FIX, D1): whether this event has seating. InviteFlow
+      passes the authoritative hasSeating(event, tables); when a caller
+      does not pass it, a venue + a hero table/seat on the card means
+      seated, anything else means seatless — the door line under the
+      card must never claim a table/seat that is not on it. */
+  hasSeating?: boolean;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
@@ -175,6 +182,12 @@ export default function EntryCard({
   // that is not exactly 'name-list' reads as QR (the safe default,
   // same as ConfirmStep).
   const nameList = event.doorMode === "name-list";
+  // M7-FIX (D1): seating for the door line — the explicit prop wins
+  // (InviteFlow passes hasSeating(event, tables)); the fallback
+  // derives it from what is actually on the card, so older callers
+  // that pass no prop keep the old, true line for seated events.
+  const hasSeating =
+    hasSeatingProp ?? (venue != null && (heroTable !== "" || heroSeat !== ""));
   const accessNote =
     guest.accessRequest === "step-free"
       ? dict.ticketAccessStepFree
@@ -326,9 +339,16 @@ export default function EntryCard({
       </div>
 
       {/* (7) Actions BELOW the card, never on it. In name-list mode
-          the line tells the guest what the night asks of them. */}
+          the line tells the guest what the night asks of them.
+          M7-FIX (D1): the table/seat claim is gated on seating too —
+          a seatless name-list guest gets the list line, never a
+          table/seat that is not on their card. */}
       <p className="mt-4 text-sm opacity-70">
-        {nameList ? dict.ticketTellName : dict.showAtDoor}
+        {nameList
+          ? hasSeating
+            ? dict.ticketTellName
+            : dict.ticketTellNameSeatless
+          : dict.showAtDoor}
       </p>
       {(onChangeSeat || onChangeMeal) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">

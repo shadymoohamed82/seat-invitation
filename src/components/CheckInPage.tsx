@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
 import { formatEventDate, formatEventTime, formatGuestCount } from "@/lib/i18n-client";
+import { hasSeating } from "@/lib/types";
 import { noticeForCode } from "@/lib/error-ui";
 import { isEntryCodeFormat } from "@/lib/entry-code";
 import {
@@ -58,6 +59,11 @@ export default function CheckInPage() {
   // /door for name lookup; in QR mode it shows the no-phone escape
   // hatch link. 'qr' when the meta has no mode — the safe default.
   const [doorMode, setDoorMode] = useState<"qr" | "name-list">("qr");
+  // M7-FIX (D2): whether this event has seating, from the same event
+  // meta that carries doorMode. Default true = the old copy until the
+  // meta arrives (a seated event must never flash the seatless line);
+  // a seatless event flips it to false and step 3 drops the table.
+  const [seating, setSeating] = useState(true);
   // v2.6 (P0-2): the bare-/checkin guard. A bare /checkin (no
   // ?event=) asks WHICH event this door is for BEFORE any scan UI
   // renders — a wrong bookmark can never scan a guest into the wrong
@@ -75,10 +81,37 @@ export default function CheckInPage() {
   const [eventsLoading, setEventsLoading] = useState(false);
   const [eventsError, setEventsError] = useState(false);
 
+  // M7-FIX (D2): the event meta that decides the door copy — doorMode
+  // for the intro/steps 1–2, seating for step 3. Used both by the
+  // ?event= mount path and by the bare-/checkin picker, so the copy
+  // follows the mode whichever way the door team arrives here.
+  const loadEventMeta = useCallback(async (eventId: string) => {
+    try {
+      const res = await fetch(`/api/events/${encodeURIComponent(eventId)}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.event?.name) setScopedEventName(data.event.name);
+      if (data?.doorPinSet) setPinNeeded(true);
+      if (data?.event?.doorMode) {
+        setDoorMode(data.event.doorMode === "name-list" ? "name-list" : "qr");
+      }
+      // A payload without a tables array is stale/partial — leave
+      // the default (seated copy) rather than guessing seatless.
+      if (Array.isArray(data?.tables)) {
+        setSeating(hasSeating(data.event, data.tables));
+      }
+    } catch {
+      // Unreachable — the page still works unscoped.
+    }
+  }, []);
+
   function pickEvent(ev: CheckinEventChoice) {
     setScopedEventId(ev.id);
     setScopedEventName(ev.name);
     setPinNeeded(!!ev.doorPinSet);
+    void loadEventMeta(ev.id);
   }
 
   const loadEvents = useCallback(async () => {
@@ -178,18 +211,7 @@ export default function CheckInPage() {
       const eventId = new URLSearchParams(window.location.search).get("event");
       if (eventId) {
         setScopedEventId(eventId);
-        void fetch(`/api/events/${encodeURIComponent(eventId)}`, { cache: "no-store" })
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data) => {
-            if (data?.event?.name) setScopedEventName(data.event.name);
-            if (data?.doorPinSet) setPinNeeded(true);
-            if (data?.event?.doorMode) {
-              setDoorMode(data.event.doorMode === "name-list" ? "name-list" : "qr");
-            }
-          })
-          .catch(() => {
-            // Unreachable — the page still works unscoped.
-          });
+        void loadEventMeta(eventId);
       } else {
         // Bare /checkin (P0-2 guard): no scope in the URL, so ask
         // which event this door is for BEFORE any scan UI renders.
@@ -466,8 +488,12 @@ export default function CheckInPage() {
       </header>
 
       {/* What this page IS — a first-time host must get it in one glance:
-          on the day, this is the door. (v1.1) */}
-      <p className="mt-3 text-sm opacity-70">{dict.doorCheckInWhat}</p>
+          on the day, this is the door. (v1.1) M7-FIX (D2): the intro
+          follows doorMode — name-list guests give their name, they
+          have no QR card to show. */}
+      <p className="mt-3 text-sm opacity-70">
+        {doorMode === "name-list" ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}
+      </p>
       {scopedEventId && (
         <p className="mt-2 rounded-xl border bg-white/60 px-3 py-2 text-sm font-semibold" style={{ borderColor: "#C9A22744" }}>
           {dict.checkinScoped}
@@ -604,17 +630,21 @@ export default function CheckInPage() {
         aria-label={dict.doorCheckIn}
       >
         <ol className="space-y-2 text-sm">
+          {/* M7-FIX (D2): steps 1–2 follow doorMode (name-list guests
+              give their name; there is no QR card to show or scan);
+              step 3 follows seating (a seatless event has no table
+              to promise, in either door mode). */}
           <li className="flex gap-2">
             <span className="font-bold" style={{ color: "#C9A227" }} dir="ltr">1.</span>
-            <span>{dict.checkInStep1}</span>
+            <span>{doorMode === "name-list" ? dict.checkInStep1NameList : dict.checkInStep1}</span>
           </li>
           <li className="flex gap-2">
             <span className="font-bold" style={{ color: "#C9A227" }} dir="ltr">2.</span>
-            <span>{dict.checkInStep2}</span>
+            <span>{doorMode === "name-list" ? dict.checkInStep2NameList : dict.checkInStep2}</span>
           </li>
           <li className="flex gap-2">
             <span className="font-bold" style={{ color: "#C9A227" }} dir="ltr">3.</span>
-            <span>{dict.checkInStep3}</span>
+            <span>{seating ? dict.checkInStep3 : dict.checkInStep3NoTable}</span>
           </li>
         </ol>
       </section>

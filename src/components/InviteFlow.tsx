@@ -386,6 +386,9 @@ export default function InviteFlow({ token }: { token: string }) {
               seatsSummary={seatsSummary}
               qrUrl={qrUrl}
               token={token}
+              // M7-FIX (D1): the door line under the card is gated on
+              // seating — the authoritative hasSeating(event, tables).
+              hasSeating={hasSeats}
               // Phase 3 (M3): change flows hide for seatless events
               // except the meal-only change — there is no seat to
               // change and no map to find it on. The meal change

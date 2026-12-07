@@ -89,8 +89,15 @@ export default function DashboardHeader({
         </Link>
       </div>
       {/* One line that says what door check-in IS — a first-time host
-          must not have to guess what the button does. (v1.1) */}
-      <p className="mt-2 text-sm opacity-70">{dict.doorCheckInWhat}</p>
+          must not have to guess what the button does. (v1.1)
+          M7-FIX (D2): in name-list mode there is no QR card, so the
+          line says guests give their name and the door finds them
+          on the list. */}
+      <p className="mt-2 text-sm opacity-70">
+        {event.doorMode === "name-list"
+          ? dict.doorCheckInWhatNameList
+          : dict.doorCheckInWhat}
+      </p>
     </>
   );
 }
