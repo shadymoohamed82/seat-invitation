@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
-import { effectiveTheme } from "@/lib/types";
+import { effectiveTheme, hasSeating } from "@/lib/types";
 import { seatDisplayLabel } from "@/lib/i18n-client";
 import type { SeatView, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
@@ -273,6 +273,11 @@ export function useInviteFlow({ token }: { token: string }) {
     () => (data ? seatsOfGuest(data.seats, data.guest.id) : { held: [], booked: [] }),
     [data],
   );
+  // Phase 3 (M3): does this event have seating? The journey collapses
+  // for a seatless event — no map step, no hold, no shortfall, no
+  // seat change. The single source of truth (hasSeating): a venue AND
+  // tables; a no-hall event has neither.
+  const hasSeats = data ? hasSeating(data.event, data.tables) : false;
   const myHeldIds = useMemo(() => new Set(myHeld.map((s) => s.id)), [myHeld]);
   const holdExpiresAt = myHeld[0]?.holdExpiresAt ?? null;
 
@@ -479,7 +484,10 @@ export function useInviteFlow({ token }: { token: string }) {
   }
 
   async function confirm() {
-    if (!meal) return;
+    // Phase 3 (M3): the meal is required only when the event HAS
+    // meals. A seatless, meal-less guest confirms with meal null —
+    // the server already accepts meal: null (confirm/route.ts).
+    if (!meal && data && data.event.mealOptions.length > 0) return;
     if (!data) return;
     setBusy(true);
     setNotice(null);
@@ -497,9 +505,13 @@ export function useInviteFlow({ token }: { token: string }) {
           // the party to this count in the same transaction. When the
           // guest never touches the selector, the held count is the
           // declaration (they held exactly the seats they need).
+          // Phase 3 (M3): a seatless guest holds no seats by design
+          // — the covered count is the FULL party, so no shortfall
+          // is declared (the held count 0 would otherwise send
+          // partyComing 0, which the route refuses with min(1)).
           partyComing: effectivePartyComing(
             partyComing,
-            myHeld.length + myBooked.length,
+            hasSeats ? myHeld.length + myBooked.length : data.guest.partySize,
             data.guest.partySize,
           ),
         }),
@@ -681,6 +693,10 @@ export function useInviteFlow({ token }: { token: string }) {
     step,
     setStep,
     theme,
+    // Phase 3 (M3): the journey collapses when the event has no
+    // seating — InviteFlow routes the CTA and the change actions
+    // from this one flag.
+    hasSeats,
     meal,
     setMeal,
     note,

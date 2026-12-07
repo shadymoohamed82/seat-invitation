@@ -1257,4 +1257,26 @@ export const ar: Dict = {
   dashboardUpdatedJustNow: "تم التحديث الآن",
   dashboardStale: "البيانات المعروضة من {time}",
   cameraOpening: "بنفتح الكاميرا…",
+  // Phase 3 (M2): event-type presets + the no-hall choice. A preset
+  // suggests defaults; it never imposes a feature (see
+  // EVENT_TYPE_PRESETS in new-event/newEventDerived.ts).
+  eventTypeTitle: "نوع الفعالية إيه؟",
+  eventTypeAnnualDinner: "عشاء سنوي",
+  eventTypeAnnualDinnerDesc: "عشاء بمقاعد في قاعة — الضيوف يختاروا مقاعدهم.",
+  eventTypeWedding: "فرح",
+  eventTypeWeddingDesc: "الضيوف يأكدوا وييجوا — من غير مقاعد ولا باب مشدد.",
+  eventTypeStandingReception: "حفل استقبال",
+  eventTypeStandingReceptionDesc: "من غير قاعة ولا مقاعد — دعوات وتسجيل حضور بس.",
+  eventTypeConference: "مؤتمر",
+  eventTypeConferenceDesc: "مقاعد مفتوحة — حضور وتسجيل دخول بس.",
+  eventTypeOpenHouse: "يوم مفتوح",
+  eventTypeOpenHouseDesc: "اللي ييجي ييجي — دعوات وتسجيل حضور بس.",
+  eventTypeCustom: "حاجة تانية",
+  eventTypeCustomDesc: "اختار كل الإعدادات بنفسك.",
+  noHall: "من غير قاعة",
+  noHallLine: "دعوات وتسجيل حضور بس — من غير خريطة ولا مقاعد.",
+  noHallThemeNote: "من غير قاعة — فعاليتك هتظهر بالشكل الافتراضي.",
+  confirmAttendance: "أكّد حضورك",
+  pendingConfirmingAttendance: "جارٍ تأكيد حضورك…",
+  mealNoneHint: "من غير وجبات — الضيوف يأكدوا الحضور بس.",
 };

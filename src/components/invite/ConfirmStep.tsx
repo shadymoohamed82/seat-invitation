@@ -43,6 +43,7 @@ export default function ConfirmStep({
   onChangeSeat,
   onHoldExpired,
   onDismissNotice,
+  hasSeating,
 }: {
   event: Event;
   guest: Guest;
@@ -76,6 +77,13 @@ export default function ConfirmStep({
   onChangeSeat: () => void;
   onHoldExpired: () => void;
   onDismissNotice: () => void;
+  /**
+   * Phase 3 (M3): false for a seatless event — no seat summary, no
+   * 3D view, no shortfall selector, no seat change; the meal section
+   * shows only when the event HAS meals, and the button confirms
+   * attendance instead of a booking.
+   */
+  hasSeating: boolean;
 }) {
   const { dict, lang } = useLang();
   // DF-77: a party-of-1 guest never sees the map step's hold card —
@@ -99,7 +107,13 @@ export default function ConfirmStep({
   // guest says how many are actually coming instead of silently
   // confirming a half-party. The server refuses a shortfall without
   // this declaration, so the choice happens here, before confirming.
-  const shortfall = heldCount < guest.partySize;
+  // Phase 3 (M3): a seatless guest holds no seats by design — there
+  // is no shortfall to declare.
+  const shortfall = hasSeating && heldCount < guest.partySize;
+  // Phase 3 (M3): the meal section (and the meal requirement) exist
+  // only when the event HAS meals. With mealOptions [] the guest
+  // just confirms attendance.
+  const hasMeals = event.mealOptions.length > 0;
   const comingOptions = Array.from(
     { length: guest.partySize - heldCount },
     (_, i) => heldCount + i,
@@ -125,7 +139,7 @@ export default function ConfirmStep({
         {dict.almostThere}
       </p>
       <h2 className="font-serif mt-2 text-center text-3xl font-semibold">
-        {dict.confirmYourSeat}
+        {hasSeating ? dict.confirmYourSeat : dict.confirmAttendance}
       </h2>
       {notice && (
         <ErrorNotice
@@ -161,12 +175,19 @@ export default function ConfirmStep({
       ) : (
       <div className="mt-6 rounded-2xl border p-6 shadow-md" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
         {/* v1.5 (P0-2): the card and the note field use the venue's
-            surface, not fixed white — see InviteScreen for why. */}
-        <p className="font-semibold">{seatsSummary}</p>
-        {holdExpiresAt && guest.mode !== "assigned" && (
-          <p className="mt-1 text-sm">
-            <HoldTimer expiresAt={holdExpiresAt} onExpire={onHoldExpired} />
-          </p>
+            surface, not fixed white — see InviteScreen for why.
+            Phase 3 (M3): a seatless guest has no seat summary, no
+            hold timer and no 3D view — the card starts at the meal
+            section (or the questions, when there are no meals). */}
+        {hasSeating && (
+          <>
+            <p className="font-semibold">{seatsSummary}</p>
+            {holdExpiresAt && guest.mode !== "assigned" && (
+              <p className="mt-1 text-sm">
+                <HoldTimer expiresAt={holdExpiresAt} onExpire={onHoldExpired} />
+              </p>
+            )}
+          </>
         )}
         {/* DF-77: the "my table in 3D" offer — the same button the
             hold card carries on the map step, in the same style.
@@ -174,7 +195,7 @@ export default function ConfirmStep({
             hold card, so this is their only way into 3D. When 3D
             cannot run, the reason line shows in its place (the same
             copy as the map step) and a failed load offers Retry. */}
-        {threeDOpen ? (
+        {hasSeating && (threeDOpen ? (
           <button
             type="button"
             onClick={() => setShow3D(true)}
@@ -201,7 +222,7 @@ export default function ConfirmStep({
               </>
             )}
           </p>
-        )}
+        ))}
         {shortfall && (
           <div className="mt-4 rounded-xl border p-4" style={{ borderColor: `${theme.gold}66` }}>
             <p className="text-sm font-semibold">
@@ -227,23 +248,30 @@ export default function ConfirmStep({
             <p className="mt-2 text-xs opacity-70">{dict.comingCountHint}</p>
           </div>
         )}
-        <h3 className="mt-6 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
-        <div className="mt-4 grid grid-cols-2 gap-4">
-          {event.mealOptions.map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => onMeal(m)}
-              className="rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md"
-              style={{
-                borderColor: meal === m ? theme.gold : `${theme.gold}44`,
-                background: meal === m ? `${theme.gold}22` : "transparent",
-              }}
-            >
-              {mealDisplayName(event.mealOptions, event.mealOptionsAr, m, lang)}
-            </button>
-          ))}
-        </div>
+        {/* Phase 3 (M3): the meal section exists only when the event
+            HAS meals — with mealOptions [] there is nothing to pick
+            and the button below is never meal-gated. */}
+        {hasMeals && (
+          <>
+            <h3 className="mt-6 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
+            <div className="mt-4 grid grid-cols-2 gap-4">
+              {event.mealOptions.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => onMeal(m)}
+                  className="rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md"
+                  style={{
+                    borderColor: meal === m ? theme.gold : `${theme.gold}44`,
+                    background: meal === m ? `${theme.gold}22` : "transparent",
+                  }}
+                >
+                  {mealDisplayName(event.mealOptions, event.mealOptionsAr, m, lang)}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         {/* v2.5 (A4): the host's custom questions — saved in Settings
             for years, never shown to the guest until now. */}
         {event.customQuestions.length > 0 && (
@@ -315,26 +343,34 @@ export default function ConfirmStep({
         <button
           type="button"
           onClick={onConfirm}
-          disabled={busy || !meal}
+          // Phase 3 (M3): the meal gates the button only when the
+          // event HAS meals. A seatless, meal-less guest confirms
+          // attendance with the button enabled from the start.
+          disabled={busy || (hasMeals && !meal)}
           aria-busy={busy}
           className={`btn-gold mt-6 w-full rounded-full px-6 py-3.5 text-sm font-bold ${busy ? "btn-shimmer" : "disabled:opacity-50"}`}
         >
           {busy ? (
             <span className="inline-flex items-center justify-center gap-2">
               <PendingSpinner />
-              {dict.pendingConfirmingSeat}
+              {hasSeating ? dict.pendingConfirmingSeat : dict.pendingConfirmingAttendance}
             </span>
-          ) : (
+          ) : hasSeating ? (
             dict.confirmBooking
+          ) : (
+            dict.confirmAttendance
           )}
         </button>
         {/* A disabled button must say why (v1.2 — P1-4): without a
             meal picked the button is grey and the guest is told what
-            is missing, instead of wondering why it won't press. */}
-        {!meal && !busy && (
+            is missing, instead of wondering why it won't press.
+            Phase 3 (M3): only when meals exist — with no meals the
+            button is never meal-disabled. */}
+        {hasMeals && !meal && !busy && (
           <p className="mt-2 text-center text-sm opacity-70">{dict.pickMealFirst}</p>
         )}
-        {guest.mode !== "assigned" && (
+        {/* Phase 3 (M3): no seat to change on a seatless event. */}
+        {hasSeating && guest.mode !== "assigned" && (
           <button
             type="button"
             onClick={onChangeSeat}

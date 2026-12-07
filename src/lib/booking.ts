@@ -337,6 +337,22 @@ export async function holdSeat(
   };
 }
 
+/**
+ * Phase 3 (M3/M4): does this event have any tables? A no-hall event
+ * has zero tables by construction (insertEventRows fans out an empty
+ * layout), so a zero count IS the seatless test — no flag to disagree
+ * with the data. Read on the caller's adapter (inside the transaction
+ * when one is active), never from a stale pre-transaction read.
+ */
+async function eventHasNoTables(db: DbAdapter, eventId: string): Promise<boolean> {
+  const r = row<{ n: number }>(
+    await db
+      .prepare(`SELECT COUNT(*) AS n FROM tables WHERE event_id = ?`)
+      .get(eventId),
+  );
+  return (r?.n ?? 0) === 0;
+}
+
 /** Release one hold the guest owns. */
 export async function releaseHold(guestId: string, seatId: string): Promise<void> {
   await (await getDb()).prepare(
@@ -418,7 +434,14 @@ export async function confirmBooking(
         )
         .all(guestId),
     );
-    if (held.length === 0 && assigned.length === 0) {
+    // Phase 3 (M3): a seatless event has no seats to hold — the
+    // NO_VALID_HOLD and PARTY_SHORTFALL gates below are SEAT gates,
+    // so they are skipped when the event has no tables. The branch
+    // is conditioned on the EVENT (its table count, read under the
+    // lock), never on the guest or the request — a seated event
+    // keeps both gates exactly as before (R3).
+    const seatless = await eventHasNoTables(tx, locked.eventId);
+    if (held.length === 0 && assigned.length === 0 && !seatless) {
       throw new BookingError(
         "NO_VALID_HOLD",
         "Your hold expired — please pick a seat again",
@@ -427,7 +450,7 @@ export async function confirmBooking(
     // v2.5 (A2): the shortfall is explicit or it is refused.
     const heldCount = held.length + assigned.length;
     const partyComing = opts?.partyComing;
-    if (heldCount < locked.partySize) {
+    if (heldCount < locked.partySize && !seatless) {
       if (
         partyComing === undefined ||
         partyComing !== heldCount ||
@@ -1189,6 +1212,15 @@ export async function changeSeatAndMeal(
     throw new BookingError("NOT_YOUR_SEAT", "That meal is not on this event's menu");
   }
   const db = await getDb();
+  // Phase 3 (M3): a seatless event has no bookings by construction —
+  // a meal-only change (no new seats) must still work there. The
+  // zero-booking refusal below is a seat gate, so it is skipped for
+  // a meal-only change on a seatless event only. A seat CHANGE on a
+  // seatless event still refuses (there is no seat to change to).
+  const seatless = await eventHasNoTables(db, guest.eventId);
+  // Deduplicated up front: the zero-booking guard below needs the
+  // new-seat count (a meal-only change sends none).
+  const seatIds = [...new Set(newSeatIds)];
   const current = rows<{ seat_id: string; table_id: string; table_label: string; seat_label: string }>(
     await db
       .prepare(
@@ -1199,10 +1231,15 @@ export async function changeSeatAndMeal(
       .all(guestId),
   );
   if (current.length === 0) {
-    throw new BookingError("NO_VALID_HOLD", "This guest has no booked seats to change");
+    // Phase 3 (M3): a meal-only change (no new seats) on a seatless
+    // event is allowed — there are no bookings to change, only the
+    // meal. A SEAT change on a seatless event still refuses with
+    // NO_VALID_HOLD, exactly as a guest with no bookings did before.
+    if (!(seatless && seatIds.length === 0)) {
+      throw new BookingError("NO_VALID_HOLD", "This guest has no booked seats to change");
+    }
   }
   const ownSeatIds = new Set(current.map((c) => c.seat_id));
-  const seatIds = [...new Set(newSeatIds)];
   if (seatIds.length > 0 && seatIds.length !== current.length) {
     throw new BookingError(
       "PARTY_SHORTFALL",
@@ -1271,7 +1308,14 @@ export async function changeSeatAndMeal(
         .all(guestId),
     );
     if (currentInTx.length === 0) {
-      throw new BookingError("NO_VALID_HOLD", "This guest has no booked seats to change");
+      // Phase 3 (M3): same meal-only seatless allowance as the
+      // pre-transaction guard — recomputed under the lock, so a
+      // venue change landing between the two reads cannot smuggle
+      // a seat change through.
+      const seatlessInTx = await eventHasNoTables(tx, guest.eventId);
+      if (!(seatlessInTx && seatIds.length === 0)) {
+        throw new BookingError("NO_VALID_HOLD", "This guest has no booked seats to change");
+      }
     }
     if (seatIds.length > 0 && seatIds.length !== currentInTx.length) {
       throw new BookingError(

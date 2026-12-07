@@ -125,7 +125,9 @@ export default function EntryCard({
 }: {
   guest: Guest;
   event: Event;
-  venue: Venue;
+  // Phase 3 (M3): null/undefined for a no-hall event — the venue
+  // line hides when there is no venue.
+  venue: Venue | null | undefined;
   theme: VenueTheme;
   seatsSummary: string;
   qrUrl: string | null;
@@ -201,11 +203,14 @@ export default function EntryCard({
         <p className="mt-0.5 text-sm opacity-70">
           <span dir="ltr">{timeStr}</span>
         </p>
-        <p className="mt-0.5 text-sm opacity-70">
-          <SansDigits text={venueName(venue, lang)} />
-          {" · "}
-          <SansDigits text={venueCity(venue, lang)} />
-        </p>
+        {/* Phase 3 (M3): no venue line for a no-hall event. */}
+        {venue && (
+          <p className="mt-0.5 text-sm opacity-70">
+            <SansDigits text={venueName(venue, lang)} />
+            {" · "}
+            <SansDigits text={venueCity(venue, lang)} />
+          </p>
+        )}
 
         <div className="mx-auto my-4 h-px w-24" style={{ background: `${theme.gold}66` }} aria-hidden />
 

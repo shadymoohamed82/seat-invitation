@@ -200,6 +200,7 @@ function renderConfirm(opts: {
           onChangeSeat: noop,
           onHoldExpired: noop,
           onDismissNotice: noop,
+          hasSeating: true,
         }),
       }),
     ),

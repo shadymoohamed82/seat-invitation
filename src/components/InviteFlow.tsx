@@ -93,6 +93,10 @@ export default function InviteFlow({ token }: { token: string }) {
     step,
     setStep,
     theme,
+    // Phase 3 (M3): the journey collapses when the event has no
+    // seating — the CTA routes straight to confirm, and the seat
+    // change actions are not wired at all.
+    hasSeats,
     meal,
     setMeal,
     note,
@@ -228,23 +232,30 @@ export default function InviteFlow({ token }: { token: string }) {
             notice={notice}
             onCancelDecline={() => setDeclineArmed(false)}
             onChooseSeat={() =>
-              // v2.4 (item 1): a VIP whose reserved seats already cover
-              // the whole party goes straight to confirmation; a VIP
-              // with fewer reserved seats than their party size still
-              // picks the rest on the map, like everyone else.
+              // Phase 3 (M3): a seatless event goes straight to
+              // confirmation — there is no map to pick from. (A VIP
+              // whose reserved seats cover the party still skips the
+              // map, as before.)
               setStep(
-                guest.mode === "assigned" &&
-                  myBooked.length >= guest.partySize
+                !hasSeats ||
+                  (guest.mode === "assigned" &&
+                    myBooked.length >= guest.partySize)
                   ? "confirm"
                   : "map",
               )
             }
+            hasSeating={hasSeats}
             onDecline={decline}
             onDismissNotice={() => setNotice(null)}
           />
         )}
 
+        {/* Phase 3 (M3): the map step needs a venue — a seatless
+            guest never reaches it (the CTA routes straight to
+            confirm), so the narrowing is behaviour-neutral for
+            seated events and type-honest for seatless ones. */}
         {step === "map" &&
+          venue &&
           (pendingRequest && !waitingDismissed ? (
             <WaitingForApproval
               request={pendingRequest}
@@ -356,6 +367,7 @@ export default function InviteFlow({ token }: { token: string }) {
             onChangeSeat={releaseAndBack}
             onHoldExpired={onHoldExpired}
             onDismissNotice={() => setNotice(null)}
+            hasSeating={hasSeats}
           />
         )}
 
@@ -374,20 +386,33 @@ export default function InviteFlow({ token }: { token: string }) {
               seatsSummary={seatsSummary}
               qrUrl={qrUrl}
               token={token}
-              onChangeSeat={startSeatChange}
-              onChangeMeal={startMealChange}
-              onFindMyTable={() => {
-                // v2.8 Wave 2 (§e.1): open the map zoomed to the
-                // guest's table.
-                const first = myBooked[0];
-                setFindMyTableLabel(first?.tableLabel ?? null);
-                setStep("map");
-              }}
+              // Phase 3 (M3): change flows hide for seatless events
+              // except the meal-only change — there is no seat to
+              // change and no map to find it on. The meal change
+              // hides too when the event has no meals.
+              onChangeSeat={hasSeats ? startSeatChange : undefined}
+              onChangeMeal={
+                event.mealOptions.length > 0 ? startMealChange : undefined
+              }
+              onFindMyTable={
+                hasSeats
+                  ? () => {
+                      // v2.8 Wave 2 (§e.1): open the map zoomed to the
+                      // guest's table.
+                      const first = myBooked[0];
+                      setFindMyTableLabel(first?.tableLabel ?? null);
+                      setStep("map");
+                    }
+                  : undefined
+              }
             />
           </>
         )}
 
-        {step === "change-map" && (
+        {/* Phase 3 (M3): the seat-change map needs a venue too — a
+            seatless guest never starts a seat change (the card does
+            not wire it), so this narrowing is behaviour-neutral. */}
+        {step === "change-map" && venue && (
           <HallStep
             tables={data.tables}
             venue={venue}

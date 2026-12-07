@@ -105,6 +105,7 @@ function renderInvite(venue: Venue) {
         onChooseSeat: () => {},
         onDecline: () => {},
         onDismissNotice: () => {},
+        hasSeating: true,
       }),
     }),
   );

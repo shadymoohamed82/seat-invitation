@@ -57,7 +57,7 @@ export default function NewEventForm({
   signedIn: boolean;
 }) {
   const form = useNewEventForm(venues);
-  const { dict, step, stepTitle, stepEyebrow, customActive, created } = form;
+  const { dict, step, stepTitle, stepEyebrow, customActive, created, noHall } = form;
 
   // v2.4 (item 3): after creation the page IS the success panel —
   // the host link sits at the TOP, visible without scrolling on a
@@ -107,10 +107,10 @@ export default function NewEventForm({
         <StepLook form={form} layouts={layouts} />
       )}
 
-      {/* Optional venue photo — organizer-provided only. Built-in
-          flow: uploads to the selected venue. Custom flow: the photo
-          lives in Step 2a instead, so this section hides. */}
-      {!customActive && <VenuePhotoSection form={form} />}
+      {/* Optional venue photo — organizer-provided only. Built-in flow:
+          uploads to the selected venue. Custom flow: the photo lives in
+          Step 2a instead, so this section hides; no-hall events (M2) have no venue to attach a photo to. */}
+      {!customActive && !noHall && <VenuePhotoSection form={form} />}
 
       <EventDetails form={form} />
     </main>

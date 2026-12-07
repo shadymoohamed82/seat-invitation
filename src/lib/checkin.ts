@@ -140,7 +140,24 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
     // them (VIP assign) — the host confirmed that booking by
     // assigning it, so the door honours it even if the guest never
     // tapped confirm themselves. The table is not empty.
-    if (guest.status !== "CONFIRMED" && guest.status !== "ARRIVED") {
+    // Phase 3 (M4): a seatless event has no bookings by construction
+    // — "no confirmed booking" is the NORMAL state there, not a
+    // refusal. The bookings-count check is skipped when the event
+    // has no tables (counted on the transaction, so a venue change
+    // landing mid-scan cannot flip the gate). A seated event keeps
+    // the gate exactly as before. Note the consequence, stated
+    // plainly: on a seatless event an INVITED guest with a valid
+    // code is let in and becomes ARRIVED — the wedding name-list
+    // case ("whoever comes, comes") needs the door to work without
+    // a prior confirm tap; the code itself is the credential, and
+    // there is no table that could stay empty.
+    const tableCount = row<{ n: number }>(
+      await tx
+        .prepare(`SELECT COUNT(*) AS n FROM tables WHERE event_id = ?`)
+        .get(guest.eventId),
+    );
+    const seatless = (tableCount?.n ?? 0) === 0;
+    if (!seatless && guest.status !== "CONFIRMED" && guest.status !== "ARRIVED") {
       const booked = row<{ n: number }>(
         await tx
           .prepare(`SELECT COUNT(*) AS n FROM bookings WHERE guest_id = ?`)

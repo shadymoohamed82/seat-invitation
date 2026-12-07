@@ -67,7 +67,9 @@ export function WaitingScreen({
   theme,
 }: {
   event: Event;
-  venue: Venue;
+  // Phase 3 (M3): null/undefined for a no-hall event — the venue
+  // line hides when there is no venue.
+  venue: Venue | null | undefined;
   guestName: string;
   theme: VenueTheme;
 }) {
@@ -87,8 +89,13 @@ export function WaitingScreen({
       <p className="mt-4 text-sm opacity-80">{dict.waitingApprovalWhy}</p>
       <p className="mt-4 text-sm opacity-80">
         <bdi>{dateStr}</bdi> · <span dir="ltr">{timeStr}</span>
-        <br />
-        {venueLine(venue, lang)}
+        {/* Phase 3 (M3): no venue line for a no-hall event. */}
+        {venue && (
+          <>
+            <br />
+            {venueLine(venue, lang)}
+          </>
+        )}
       </p>
       <p className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold">
         <span

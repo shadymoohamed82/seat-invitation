@@ -10,7 +10,7 @@
 import { SeatMap, deepGold } from "@/components/SeatMap";
 import { SansDigits } from "@/components/ui";
 import { formatSeatCount, formatTableCount, venueCity, venueName, venueTagline } from "@/lib/i18n-client";
-import type { TableWithSeats } from "@/lib/types";
+import { DEFAULT_EVENT_THEME, type TableWithSeats } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
 import { expandTablePreviews } from "./tablePreview";
 
@@ -38,7 +38,12 @@ export default function StepLook({
     themeLine,
     pickVenue,
     previewTheme,
+    // Phase 3 (M2): a no-hall event has no layout preview to show.
+    noHall,
   } = form;
+  // The no-hall note wears the theme the event will actually render
+  // with (the product default), never a venue's theme.
+  const noHallTheme = previewTheme(DEFAULT_EVENT_THEME);
   return (
     <>
       <p className="mt-8">
@@ -50,7 +55,20 @@ export default function StepLook({
           ← {customActive ? dict.checkMapTitle : dict.backToShape}
         </button>
       </p>
-      {selected?.hallType ? (
+      {noHall ? (
+        <div
+          className="mt-4 rounded-2xl border p-5"
+          style={{
+            borderColor: `${noHallTheme.gold}44`,
+            background: noHallTheme.surface,
+            color: noHallTheme.ink,
+          }}
+        >
+          <p className="font-serif text-2xl font-semibold">{dict.noHall}</p>
+          <p className="mt-1 text-sm opacity-70">{dict.noHallThemeNote}</p>
+          <p className="mt-2 text-sm opacity-70">{dict.noHallLine}</p>
+        </div>
+      ) : selected?.hallType ? (
         <div
           className="mt-4 rounded-2xl border p-5"
           style={{

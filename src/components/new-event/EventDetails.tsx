@@ -8,6 +8,7 @@
  */
 import { ErrorNotice, PendingSpinner } from "@/components/ui";
 import { translateKnownMessage } from "@/lib/i18n-client";
+import { DEFAULT_EVENT_THEME } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
 
 export default function EventDetails({ form }: { form: NewEventFormState }) {
@@ -40,6 +41,9 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
     previewTheme,
     roundDefault,
     dark,
+    // Phase 3 (M2): a no-hall event themes from the product default,
+    // never from the (unpicked) default venue.
+    noHall,
   } = form;
   // v2.23 tokens: the panels + borders take the selected venue's
   // preview theme — never the hardcoded #C9A227 (the Metropolitan
@@ -47,7 +51,9 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
   // gold when active; gold never fills a button — the active pill
   // now wears .btn-gold (ink + gold border + ivory text), like the
   // Create button below.
-  const pageTheme = previewTheme(selected?.theme ?? roundDefault.theme);
+  const pageTheme = previewTheme(
+    noHall ? DEFAULT_EVENT_THEME : (selected?.theme ?? roundDefault.theme),
+  );
   // F-A (v2.24): the white fields keep the page's ink, not the
   // venue's — a Gala surface is dark in light mode, so light venue
   // ink on a white field would vanish. Dark mode inherits (the
@@ -128,7 +134,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
               <button
                 type="button"
                 onClick={() => setMeals(meals.filter((_, j) => j !== i))}
-                disabled={meals.length <= 1}
+                disabled={meals.length === 0}
                 className="shrink-0 self-end rounded-full border px-3 py-2 text-xs font-semibold disabled:opacity-40"
                 style={{ borderColor: `${pageTheme.gold}88` }}
                 aria-label={dict.remove}
@@ -150,8 +156,11 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         {meals.length >= 6 && (
           <p className="mt-2 text-xs opacity-60">{dict.mealMax}</p>
         )}
-        {meals.length <= 1 && (
-          <p className="mt-2 text-xs opacity-60">{dict.mealRequired}</p>
+        {/* Phase 3 (M2): zero meals is a valid choice now — the line
+            says what it means (guests just confirm attendance)
+            instead of the old "at least one meal is required". */}
+        {meals.length === 0 && (
+          <p className="mt-2 text-xs opacity-60">{dict.mealNoneHint}</p>
         )}
       </div>
       {/* v2.6 (P0-5 + P2-1): how guests get in — the picker

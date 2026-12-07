@@ -38,7 +38,15 @@ export interface HoldRequestView {
 export interface InviteData {
   guest: Guest;
   event: Event;
-  venue: Venue;
+  /**
+   * Phase 3 (M3): null/undefined for a no-hall event — the server
+   * payload (InvitePayload) already carries `Venue | undefined`, and
+   * the client must not pretend otherwise: InviteScreen, EntryCard
+   * and the waiting screen all render for seatless guests and hide
+   * the venue line + photo when there is none. The map step is the
+   * only place a venue is required (InviteFlow narrows on it).
+   */
+  venue: Venue | null | undefined;
   tables: TableWithSeats[];
   seats: SeatView[];
   holdRequests?: HoldRequestView[];

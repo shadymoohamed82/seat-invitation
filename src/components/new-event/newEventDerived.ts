@@ -50,6 +50,172 @@ export function defaultPhoto(venues: Venue[]): string | null {
   );
 }
 
+/**
+ * Phase 3 (M2) — event-type presets (§3.3). A preset is a DEFAULTS
+ * object, nothing more: the host picks a type first, the form fills
+ * in, and EVERY setting stays editable afterwards — including
+ * switching the type itself (re-picking re-fills only the settings
+ * the host has not touched by hand; see applyEventTypePreset).
+ * Behaviour never branches on the type label: it branches on the
+ * data (venue_id NULL = no hall, meal_options [] = no meals).
+ *
+ * `hall: false` means "no hall" — the event is created with neither
+ * venueId nor customVenue. `meals: false` means zero meal options.
+ * A field left undefined in a preset means "no suggestion" — the
+ * `custom` type suggests nothing at all.
+ */
+export type EventTypeKey =
+  | "annual-dinner"
+  | "wedding"
+  | "standing-reception"
+  | "conference"
+  | "open-house"
+  | "custom";
+
+export interface EventTypePreset {
+  hall?: boolean;
+  meals?: boolean;
+  linkMode?: "private" | "general";
+  pickMode?: "instant" | "approval";
+  doorMode?: "qr" | "name-list";
+}
+
+export const EVENT_TYPE_KEYS: EventTypeKey[] = [
+  "annual-dinner",
+  "wedding",
+  "standing-reception",
+  "conference",
+  "open-house",
+  "custom",
+];
+
+/** The flagship first and pre-selected; the custom type last. */
+export const EVENT_TYPE_PRESETS: Record<EventTypeKey, EventTypePreset> = {
+  // Today's product, unchanged: hall + seats + 2 meals, private
+  // links, QR door, instant picks.
+  "annual-dinner": {
+    hall: true,
+    meals: true,
+    linkMode: "private",
+    pickMode: "instant",
+    doorMode: "qr",
+  },
+  // Shady's canonical groom case: no hall, no seats, meals on,
+  // the link spreads, name-list door.
+  wedding: {
+    hall: false,
+    meals: true,
+    linkMode: "general",
+    pickMode: "instant",
+    doorMode: "name-list",
+  },
+  // Invitations + door only: no hall, no meals, spreading link.
+  "standing-reception": {
+    hall: false,
+    meals: false,
+    linkMode: "general",
+    pickMode: "instant",
+    doorMode: "name-list",
+  },
+  // Open seating: attendance + name badges, private links, QR door.
+  conference: {
+    hall: false,
+    meals: false,
+    linkMode: "private",
+    pickMode: "instant",
+    doorMode: "qr",
+  },
+  // Community gathering: whoever comes, comes.
+  "open-house": {
+    hall: false,
+    meals: false,
+    linkMode: "general",
+    pickMode: "instant",
+    doorMode: "name-list",
+  },
+  // No suggestion: every setting stays exactly as the host left it.
+  custom: {},
+};
+
+/** The two default meals a meals-on preset fills in. */
+export const DEFAULT_MEALS: MealDraft[] = [
+  { en: "Meat dish", ar: "طبق لحم" },
+  { en: "Vegetarian dish", ar: "طبق نباتي" },
+];
+
+/** Dictionary keys for a preset's name + one-line description. */
+const EVENT_TYPE_DICT_KEYS: Record<
+  EventTypeKey,
+  { name: keyof Dict; desc: keyof Dict }
+> = {
+  "annual-dinner": {
+    name: "eventTypeAnnualDinner",
+    desc: "eventTypeAnnualDinnerDesc",
+  },
+  wedding: { name: "eventTypeWedding", desc: "eventTypeWeddingDesc" },
+  "standing-reception": {
+    name: "eventTypeStandingReception",
+    desc: "eventTypeStandingReceptionDesc",
+  },
+  conference: { name: "eventTypeConference", desc: "eventTypeConferenceDesc" },
+  "open-house": { name: "eventTypeOpenHouse", desc: "eventTypeOpenHouseDesc" },
+  custom: { name: "eventTypeCustom", desc: "eventTypeCustomDesc" },
+};
+
+export function eventTypeNameKey(type: EventTypeKey): keyof Dict {
+  return EVENT_TYPE_DICT_KEYS[type].name;
+}
+
+export function eventTypeDescKey(type: EventTypeKey): keyof Dict {
+  return EVENT_TYPE_DICT_KEYS[type].desc;
+}
+
+/**
+ * What re-picking a type changes, given what the host already
+ * touched by hand. Untouched fields take the preset's suggestion;
+ * touched fields are NEVER overwritten — a host who picked "No
+ * hall" by hand and then switches to "Annual dinner" keeps their
+ * no-hall choice (the type suggests, it does not impose). The
+ * `custom` preset suggests nothing, so it changes nothing.
+ * Pure, so it is unit-testable without rendering the form.
+ */
+export function applyEventTypePreset(
+  type: EventTypeKey,
+  touched: ReadonlySet<string>,
+  current: {
+    noHall: boolean;
+    meals: MealDraft[];
+    linkMode: "private" | "general";
+    pickMode: "instant" | "approval";
+    doorMode: "qr" | "name-list";
+  },
+): {
+  noHall: boolean;
+  meals: MealDraft[];
+  linkMode: "private" | "general";
+  pickMode: "instant" | "approval";
+  doorMode: "qr" | "name-list";
+} {
+  const preset = EVENT_TYPE_PRESETS[type];
+  const next = { ...current, meals: [...current.meals] };
+  if (preset.hall !== undefined && !touched.has("hall")) {
+    next.noHall = !preset.hall;
+  }
+  if (preset.meals !== undefined && !touched.has("meals")) {
+    next.meals = preset.meals ? [...DEFAULT_MEALS] : [];
+  }
+  if (preset.linkMode !== undefined && !touched.has("linkMode")) {
+    next.linkMode = preset.linkMode;
+  }
+  if (preset.pickMode !== undefined && !touched.has("pickMode")) {
+    next.pickMode = preset.pickMode;
+  }
+  if (preset.doorMode !== undefined && !touched.has("doorMode")) {
+    next.doorMode = preset.doorMode;
+  }
+  return next;
+}
+
 export function stepTitleFor(step: NewEventStep, dict: Dict): string {
   return step === 1
     ? dict.pickYourHall
@@ -154,13 +320,9 @@ export function validateInputs(
       action: dict.dateInvalid,
     };
   }
-  if (input.meals.filter((m) => m.en.trim()).length < 1) {
-    return {
-      title: dict.errorTitle,
-      reason: dict.mealRequired,
-      action: dict.errorNext,
-    };
-  }
+  // Phase 3 (M2): meals are OPTIONAL — zero options is a valid
+  // choice now (the guest just confirms attendance). The script
+  // checks below still run on whatever names the host did enter.
   // v2.28 (meal language): each meal name must hold only its own
   // script — Arabic in the English field would show up in the
   // English invitation, and vice versa. Same check as SettingsForm
@@ -251,6 +413,19 @@ export function buildCreateBody(
     signedIn: boolean;
     saveToAccount: boolean;
     lang: "en" | "ar";
+    /**
+     * Phase 3 (M2): "No hall" as a first-class choice — when true
+     * (and no custom hall is active) the body sends NEITHER
+     * venueId NOR customVenue, and the server creates the event
+     * with venue_id NULL. False = today's behaviour (venueId, or
+     * customVenue when customActive).
+     */
+    noHall: boolean;
+    /**
+     * Phase 3 (M2): the preset label the event was created as —
+     * stored on the event row, never read by any behaviour branch.
+     */
+    eventType: EventTypeKey;
   },
   dict: Dict,
 ): Record<string, unknown> {
@@ -265,6 +440,7 @@ export function buildCreateBody(
     mealOptions,
     mealOptionsAr,
     inviteText: input.inviteText.trim() || undefined,
+    eventType: input.eventType,
   };
   if (input.seatCap !== undefined) body.seatCap = input.seatCap;
   if (input.generalOpen !== undefined) body.generalOpen = input.generalOpen;
@@ -296,6 +472,10 @@ export function buildCreateBody(
           ? { features: featuresForLayout(input.spec, input.customLayout) }
           : {}),
     };
+  } else if (input.noHall) {
+    // Phase 3 (M2): no hall — send NEITHER venueId NOR customVenue.
+    // (body.venueId stays absent; the zod refine accepts zero of
+    // the two, and the server creates the event with venue_id NULL.)
   } else {
     body.venueId = input.venueId;
   }

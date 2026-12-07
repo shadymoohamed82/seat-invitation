@@ -1334,4 +1334,26 @@ export const en = {
   dashboardUpdatedJustNow: "Updated just now",
   dashboardStale: "Showing data from {time}",
   cameraOpening: "Opening camera…",
+  // Phase 3 (M2): event-type presets + the no-hall choice. A preset
+  // suggests defaults; it never imposes a feature (see
+  // EVENT_TYPE_PRESETS in new-event/newEventDerived.ts).
+  eventTypeTitle: "What kind of event is this?",
+  eventTypeAnnualDinner: "Annual dinner",
+  eventTypeAnnualDinnerDesc: "A seated dinner in a hall — guests pick their seats.",
+  eventTypeWedding: "Wedding",
+  eventTypeWeddingDesc: "Guests confirm and come — no seats, no strict door.",
+  eventTypeStandingReception: "Standing reception",
+  eventTypeStandingReceptionDesc: "No hall, no seats — invitations and check-in only.",
+  eventTypeConference: "Conference",
+  eventTypeConferenceDesc: "Open seating — attendance and check-in only.",
+  eventTypeOpenHouse: "Open house",
+  eventTypeOpenHouseDesc: "Whoever comes, comes — invitations and check-in only.",
+  eventTypeCustom: "Something else",
+  eventTypeCustomDesc: "Pick every setting yourself.",
+  noHall: "No hall",
+  noHallLine: "Invitations and check-in only — no map, no seats.",
+  noHallThemeNote: "No hall — your event uses the default look.",
+  confirmAttendance: "Confirm attendance",
+  pendingConfirmingAttendance: "Confirming your attendance…",
+  mealNoneHint: "No meals — guests confirm attendance only.",
 } as const;

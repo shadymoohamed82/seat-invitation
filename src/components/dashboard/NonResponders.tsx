@@ -30,8 +30,9 @@ export default function NonResponders({
 }: {
   event: Event;
   /** Kept in the props (the dashboard passes it) — the v2.5
-      reminder text carries date + time instead of the venue. */
-  venue: Venue;
+      reminder text carries date + time instead of the venue.
+      Phase 3 (M2–M4 guard): null/undefined for a no-hall event. */
+  venue: Venue | null | undefined;
   nonResponders: GuestView[];
   /** Total guests on the event — tells a real empty state from "no
       guests at all" (v1.5 P1-2). */

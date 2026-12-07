@@ -38,7 +38,13 @@ import {
 
 export interface DashboardData {
   event: Event;
-  venue: Venue;
+  /**
+   * Phase 3 (M2–M4 guard, §7.4): null/undefined for a no-hall event
+   * — the GET route returns no venue row then. The theme fallback
+   * (effectiveTheme, M1) already tolerates it; the hall map is gated
+   * on it in Dashboard.tsx, and the header hides the venue line.
+   */
+  venue: Venue | null | undefined;
   tables: TableWithSeats[];
   seats: SeatView[];
   stats: DashboardStats | null;

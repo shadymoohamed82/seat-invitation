@@ -189,17 +189,20 @@ describe("016: fresh install (SQLite)", () => {
     await closeDb();
   });
 
-  it("creating an event without a venue still throws in M1 (M2 relaxes this)", async () => {
+  it("creating an event without a venue succeeds in M2 (venue_id NULL, zero tables)", async () => {
+    // M1 pinned the old rule (creation without a venue threw); M2
+    // relaxes it — a no-hall event is a first-class event.
     const file = tempFile("fresh-novenue");
     await switchDb(file);
     await migrateDatabase();
     await ensureVenues();
-    await expect(
-      createEvent({ name: "No Hall Yet", date: "2027-03-12T19:00:00", venueId: null }),
-    ).rejects.toThrow("Venue not found");
-    await expect(
-      createEvent({ name: "No Hall Yet", date: "2027-03-12T19:00:00" }),
-    ).rejects.toThrow("Venue not found");
+    const noVenue = await createEvent({ name: "No Hall Yet", date: "2027-03-12T19:00:00", venueId: null });
+    expect(noVenue.venueId).toBeNull();
+    expect(noVenue.eventType).toBeNull();
+    expect(await listTablesWithSeats(noVenue.id)).toEqual([]);
+    const omitted = await createEvent({ name: "No Hall Either", date: "2027-03-12T19:00:00" });
+    expect(omitted.venueId).toBeNull();
+    expect(await listTablesWithSeats(omitted.id)).toEqual([]);
     await closeDb();
   });
 

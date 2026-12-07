@@ -86,6 +86,15 @@ export default function Dashboard({
   if (!d.theme) return <DashboardSkeleton />;
   const theme = d.theme;
   const { event, venue, tables, stats, guests } = d.data;
+  // Phase 3 (M2–M4 guard, §7.4): the hasHall gate. A no-hall event
+  // has no venue to draw — the hall map (which reads venue.isCustom
+  // / venue.photo / venue.features) does not render at all, and the
+  // theme already falls back to the product default (effectiveTheme,
+  // M1). The full M5 rendering work (hiding the seating sections,
+  // the attendance card, status-based stats) follows; until then
+  // the seating sections show their empty states, but nothing
+  // crashes — that is this guard's acceptance.
+  const hasHall = venue != null;
 
   return (
     <main
@@ -127,17 +136,21 @@ export default function Dashboard({
 
         {stats && <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale} />}
 
-        <HallMapSection
-          eventId={eventId}
-          venue={venue}
-          tables={tables}
-          seats={d.data.seats}
-          theme={theme}
-          assignGuestId={d.assignGuestId}
-          selectedSeatId={d.selectedSeatId}
-          onSeatClick={d.onSeatClick}
-          layoutLocked={d.data.layoutLocked}
-        />
+        {/* Phase 3 (M2–M4 guard, §7.4): the hasHall gate — no venue,
+            no hall map. `venue` narrows the prop for the section. */}
+        {hasHall && venue && (
+          <HallMapSection
+            eventId={eventId}
+            venue={venue}
+            tables={tables}
+            seats={d.data.seats}
+            theme={theme}
+            assignGuestId={d.assignGuestId}
+            selectedSeatId={d.selectedSeatId}
+            onSeatClick={d.onSeatClick}
+            layoutLocked={d.data.layoutLocked}
+          />
+        )}
 
         {stats && <MealCounts event={event} stats={stats} theme={theme} />}
 

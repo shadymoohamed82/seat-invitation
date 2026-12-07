@@ -137,9 +137,25 @@ const createSchema = z.object({
   // here would show up in the English invitation, so it is refused
   // (400) with a plain reason. The guest confirm/change routes keep
   // the plain schema for the meal VALUE (see sanitize.ts).
-  mealOptions: z.array(mealOptionEnSchema).min(1).max(8).optional(),
+  // Phase 3 (M2): an EXPLICIT [] means "no meals" — the meals
+  // editor allows zero options now. Omission still means the
+  // default two (resolveEventCreation decides, not the schema).
+  mealOptions: z.array(mealOptionEnSchema).max(8).optional(),
   // Arabic meal names, same order as mealOptions ("" = not set).
   mealOptionsAr: mealOptionsArSchema.optional(),
+  // Phase 3 (M2): the preset label the event was created as. A
+  // label only — no reader branches on it; behaviour follows the
+  // data (venue_id, meal_options). Absent = unrecorded.
+  eventType: z
+    .enum([
+      "annual-dinner",
+      "wedding",
+      "standing-reception",
+      "conference",
+      "open-house",
+      "custom",
+    ])
+    .optional(),
   // Short welcome text shown on the guest's invitation.
   inviteText: inviteTextSchema.optional(),
   // v2.6 (P1-4): venue-numbers deadline (ISO date-time).
@@ -149,8 +165,11 @@ const createSchema = z.object({
       message: "That deadline is not a valid date and time.",
     })
     .optional(),
-}).refine((v) => !!v.venueId !== !!v.customVenue, {
-  message: "Pick a venue — a saved hall, or describe your own.",
+}).refine((v) => !(v.venueId && v.customVenue), {
+  // Phase 3 (M2): ZERO or ONE of venueId / customVenue — a
+  // no-hall event sends neither. Both at once is still refused:
+  // the server must not guess which hall the host meant.
+  message: "Pick one venue — a saved hall, or describe your own, not both.",
 });
 
 export async function GET(req: NextRequest) {
@@ -203,12 +222,11 @@ export async function POST(req: NextRequest) {
     if (!auth.ok) return auth.response;
     saveAccount = auth.account;
   }
-  // The zod refine above already enforces exactly one of venueId /
-  // customVenue; this is the same guard the old handler carried,
-  // kept before the transaction opens.
-  if (!body.data.venueId && !body.data.customVenue) {
-    return errorResponse("Pick a venue — a saved hall, or describe your own.", 400);
-  }
+  // Phase 3 (M2): a no-hall event sends NEITHER venueId NOR
+  // customVenue — the zod refine above is the only venue guard
+  // now (it refuses BOTH at once). There is no "pick a venue"
+  // throw any more: resolveEventCreation branches on a null venue
+  // and creates the event with an empty layout.
   try {
     // P1-8 (Wave 5): the custom venue, the event (+ tables + seats),
     // the host secret hash and the recovery hash are ONE transaction.
@@ -230,12 +248,16 @@ export async function POST(req: NextRequest) {
         });
         venueId = venue.id;
       }
-      if (!venueId) throw new Error("Pick a venue — a saved hall, or describe your own.");
+      // Phase 3 (M2): venueId is undefined here for a no-hall
+      // event (neither a saved hall nor a custom one) — that is
+      // the request, not an error. createEventWithHostSecret
+      // stores it as NULL.
       const created = await createEventWithHostSecret(
         {
           name: body.data.name,
           date: body.data.date,
           venueId,
+          eventType: body.data.eventType,
           linkMode: body.data.linkMode,
           // F-1 (full-team round, Phase 2): an explicit general link
           // is born OPEN. Before this, a host who picked a hall-type

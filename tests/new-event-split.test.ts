@@ -236,7 +236,7 @@ describe("newEventDerived — pure derivations", () => {
     expect(themeLineFor(byId("garden-terrace"), dict)).toBe(dict.themeLineGarden);
     expect(themeLineFor(byId("grand-hall"), dict)).toBe(dict.themeLineGrand);
   });
-  it("validation fails in order: name, date, past date, meals, custom hall", () => {
+  it("validation fails in order: name, date, past date, meal scripts, custom hall — and zero meals is valid", () => {
     const base = {
       name: "Gala",
       date: "2999-01-01T19:00",
@@ -249,7 +249,10 @@ describe("newEventDerived — pure derivations", () => {
     expect(validateInputs({ ...base, name: "  " }, dict)?.title).toBe(dict.eventNameRequired);
     expect(validateInputs({ ...base, date: "" }, dict)?.title).toBe(dict.dateInvalid);
     expect(validateInputs({ ...base, date: "2001-01-01T19:00" }, dict)?.title).toBe(dict.datePast);
-    expect(validateInputs({ ...base, meals: [{ en: " ", ar: "" }] }, dict)?.title).toBe(dict.errorTitle);
+    // Phase 3 (M2): zero meals is a valid choice — a blank meal row
+    // is dropped, not an error, and an empty list passes outright.
+    expect(validateInputs({ ...base, meals: [{ en: " ", ar: "" }] }, dict)).toBeNull();
+    expect(validateInputs({ ...base, meals: [] }, dict)).toBeNull();
     // v2.28 (meal language): Arabic in the English name, and Latin
     // in the Arabic name, are refused with the plain reason.
     expect(
@@ -287,6 +290,8 @@ describe("newEventDerived — pure derivations", () => {
         signedIn: false,
         saveToAccount: true,
         lang: "en",
+        noHall: false,
+        eventType: "annual-dinner",
       },
       dict,
     );
@@ -321,6 +326,8 @@ describe("newEventDerived — pure derivations", () => {
         signedIn: true,
         saveToAccount: true,
         lang: "en",
+        noHall: false,
+        eventType: "custom",
       },
       dict,
     );
@@ -351,6 +358,8 @@ describe("newEventDerived — pure derivations", () => {
       signedIn: false,
       saveToAccount: false,
       lang: "en" as const,
+      noHall: false,
+      eventType: "custom" as const,
     };
     // Dance floor OFF: the body carries no DANCE FLOOR — the live
     // map must not resurrect one (the gap-close bug).

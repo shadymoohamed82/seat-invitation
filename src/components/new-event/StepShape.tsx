@@ -12,6 +12,11 @@ import { venueCity, venueName, venueTagline } from "@/lib/i18n-client";
 import type { TableWithSeats } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
 import { expandTablePreviews } from "./tablePreview";
+import {
+  EVENT_TYPE_KEYS,
+  eventTypeDescKey,
+  eventTypeNameKey,
+} from "./newEventDerived";
 
 export default function StepShape({
   form,
@@ -37,6 +42,11 @@ export default function StepShape({
     pickHall,
     startCustom,
     setStep,
+    // Phase 3 (M2): the type picker + the no-hall choice.
+    eventType,
+    pickEventType,
+    noHall,
+    pickNoHall,
   } = form;
   // v2.23 tokens: the cards take their gold + surface from the
   // venue's own preview theme, never the hardcoded #C9A227 — the
@@ -45,6 +55,47 @@ export default function StepShape({
   const roundTheme = previewTheme(roundDefault.theme);
   return (
     <>
+      {/* Phase 3 (M2): the event type comes FIRST — six presets,
+          flagship pre-selected. A preset fills in suggestions; the
+          hall cards below stay fully pickable afterwards (a preset
+          suggests, it never locks the hall in or out). */}
+      <div className="mt-8">
+        <p className="eyebrow" style={{ color: roundTheme.gold }}>
+          {dict.eventTypeTitle}
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {EVENT_TYPE_KEYS.map((key) => {
+            const selected = eventType === key;
+            return (
+              <button
+                key={`type-${key}`}
+                type="button"
+                onClick={() => pickEventType(key)}
+                className="card-hover rounded-2xl border p-4 text-start shadow-sm"
+                style={{
+                  borderColor: selected
+                    ? roundTheme.gold
+                    : `${roundTheme.gold}44`,
+                  background: roundTheme.surface,
+                  color: roundTheme.ink,
+                  boxShadow: selected
+                    ? `0 0 0 2px ${roundTheme.gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
+                    : undefined,
+                }}
+                aria-label={dict[eventTypeNameKey(key)]}
+                aria-pressed={selected}
+              >
+                <span className="block font-serif text-xl font-semibold">
+                  {dict[eventTypeNameKey(key)]}
+                </span>
+                <span className="mt-1 block text-sm opacity-70">
+                  {dict[eventTypeDescKey(key)]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {roundDefault && (
           <button
@@ -188,6 +239,50 @@ export default function StepShape({
               style={{ color: deepGold(roundTheme) }}
             >
               {dict.customVenueLine}
+            </span>
+          </span>
+        </button>
+        {/* Phase 3 (M2): "No hall" as a first-class Step-1 choice —
+            invitations + check-in only, no map, no seats. The empty
+            dashed frame is the visual: nothing to draw, by choice.
+            Picking it stays on Step 1 (no "look" to pick without a
+            hall); a later hall pick clears it. */}
+        <button
+          key="shape-no-hall"
+          type="button"
+          onClick={pickNoHall}
+          className="card-hover overflow-hidden rounded-2xl border text-start shadow-sm"
+          style={{
+            borderColor: noHall && !customActive ? roundTheme.gold : `${roundTheme.gold}44`,
+            background: roundTheme.surface,
+            color: roundTheme.ink,
+            boxShadow:
+              noHall && !customActive
+                ? `0 0 0 2px ${roundTheme.gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
+                : undefined,
+          }}
+          aria-label={dict.noHall}
+          aria-pressed={noHall && !customActive}
+        >
+          <div
+            className="flex min-h-[120px] items-center justify-center p-3"
+            style={{ background: roundTheme.surface, color: roundTheme.ink }}
+          >
+            <span
+              className="block h-16 w-28 rounded-xl border-2 border-dashed"
+              style={{ borderColor: `${roundTheme.gold}88` }}
+              aria-hidden
+            />
+          </div>
+          <span className="block p-4">
+            <span className="block font-serif text-2xl font-semibold">
+              {dict.noHall}
+            </span>
+            <span
+              className="mt-1 block text-sm font-semibold"
+              style={{ color: deepGold(roundTheme) }}
+            >
+              {dict.noHallLine}
             </span>
           </span>
         </button>

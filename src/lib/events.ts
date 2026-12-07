@@ -55,8 +55,20 @@ export interface CreateEventInput {
    * one, exactly as before). M2 relaxes the runtime to accept a
    * null venue for no-hall events; until then no caller may omit
    * it and no behaviour changes.
+   *
+   * Phase 3 (M2): a null venue IS a no-hall event — resolveEventCreation
+   * branches on it (layout: [], no hall-type defaults). Seated callers
+   * are untouched: they always pass a venue.
    */
   venueId?: string | null;
+  /**
+   * Phase 3 (M2): the preset label the event was created as
+   * ('annual-dinner' | 'wedding' | 'standing-reception' |
+   * 'conference' | 'open-house' | 'custom'). A label only — no
+   * reader branches on it; behaviour follows the data (venue_id,
+   * meal_options), never the type. Absent = unrecorded (null).
+   */
+  eventType?: string | null;
   linkMode?: LinkMode;
   /** v2.8 Wave 2 — control dial at creation (§c.1). */
   pickMode?: "instant" | "approval";
@@ -94,11 +106,33 @@ interface ResolvedEventCreation {
 }
 
 async function resolveEventCreation(input: CreateEventInput): Promise<ResolvedEventCreation> {
-  // Phase 3 (M1): venueId is nullable at the type level, but a
-  // venue is still required at runtime in M1 — a null/missing venue
-  // throws the same "Venue not found" as an unknown id. M2 relaxes
-  // this branch for no-hall events.
-  const venue = input.venueId == null ? undefined : await getVenue(input.venueId);
+  // Phase 3 (M2): a null venue is a no-hall event — no venue to
+  // look up, no hall-type defaults, an empty layout (so
+  // insertEventRows fans out zero tables/seats). The link defaults
+  // are the plain ones (private, open) — the creation FORM fills
+  // preset defaults (wedding → general, name-list door); the
+  // service never guesses a type from a missing hall.
+  if (input.venueId == null) {
+    const eventId = input.id ?? newId();
+    const linkMode = input.linkMode ?? "private";
+    const generalOpen = input.generalOpen ?? true;
+    // Meals: an EXPLICIT [] means "no meals" — it must survive
+    // here, not silently become the default two. Only an OMITTED
+    // mealOptions (undefined) falls back to the defaults. A caller
+    // passing [] before M2 could never reach this branch (the route
+    // refused it with min(1)), so no existing caller changes meaning.
+    const mealOptions =
+      input.mealOptions !== undefined
+        ? input.mealOptions
+        : ["Meat dish", "Vegetarian dish"];
+    const mealOptionsAr = (input.mealOptionsAr ?? []).slice(0, mealOptions.length);
+    while (mealOptionsAr.length < mealOptions.length) mealOptionsAr.push("");
+    for (let i = 0; i < mealOptions.length; i++) {
+      if (!mealOptionsAr[i]) mealOptionsAr[i] = DEFAULT_MEAL_AR[mealOptions[i]] ?? "";
+    }
+    return { eventId, layout: [], linkMode, generalOpen, mealOptions, mealOptionsAr };
+  }
+  const venue = await getVenue(input.venueId);
   if (!venue) throw new Error("Venue not found");
   const eventId = input.id ?? newId();
   // v2.6 (P0-5): a hall type pre-fills segment-correct defaults when
@@ -111,8 +145,11 @@ async function resolveEventCreation(input: CreateEventInput): Promise<ResolvedEv
     : undefined;
   const linkMode = input.linkMode ?? typeDefaults?.linkMode ?? "private";
   const generalOpen = input.generalOpen ?? typeDefaults?.generalOpen ?? true;
+  // Phase 3 (M2): an EXPLICIT [] means "no meals", on a hall event
+  // exactly as on a no-hall one — only an omitted mealOptions falls
+  // back to the defaults (same rule as the no-hall branch above).
   const mealOptions =
-    input.mealOptions && input.mealOptions.length > 0
+    input.mealOptions !== undefined
       ? input.mealOptions
       : ["Meat dish", "Vegetarian dish"];
   // Arabic meal names ride alongside the English ones, same order;
@@ -178,7 +215,11 @@ async function insertEventRows(
     eventId,
     input.name,
     input.date,
-    input.venueId,
+    // Phase 3 (M2): a null venue IS the no-hall flag — the column
+    // is nullable since migration 016. An undefined venueId reads
+    // as null here (older callers omit it); a seated event always
+    // passes a real id, so its row is byte-identical to before.
+    input.venueId ?? null,
     linkMode,
     generalOpen ? 1 : 0,
     input.seatCap ?? null,
@@ -205,6 +246,21 @@ async function insertEventRows(
       await tx.prepare(`UPDATE events SET door_mode = ? WHERE id = ?`).run(input.doorMode, eventId);
     } else if (input.doorMode !== "qr") {
       throw new Error("doorMode needs migration 013 — run the migrations first.");
+    }
+  }
+  // Phase 3 (M2): the preset label rides the same pattern as
+  // doorMode — a separate UPDATE when the column exists (migration
+  // 016), never in the INSERT above: a database that has not run
+  // 016 yet has no event_type column, and creating an event on it
+  // must still work (the migration-upgrade tests build events on a
+  // 000-only database). A requested label on such a database is
+  // refused loudly instead of silently becoming null.
+  if (input.eventType !== undefined && input.eventType !== null) {
+    const cols = await getTableColumns(tx, "events");
+    if (cols.includes("event_type")) {
+      await tx.prepare(`UPDATE events SET event_type = ? WHERE id = ?`).run(input.eventType, eventId);
+    } else {
+      throw new Error("eventType needs migration 016 — run the migrations first.");
     }
   }
   const insertTable = tx.prepare(

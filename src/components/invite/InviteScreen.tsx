@@ -29,9 +29,12 @@ export default function InviteScreen({
   onChooseSeat,
   onDecline,
   onDismissNotice,
+  hasSeating,
 }: {
   event: Event;
-  venue: Venue;
+  // Phase 3 (M3): null/undefined for a no-hall event — the venue
+  // line and the photo hide when there is no venue.
+  venue: Venue | null | undefined;
   guest: Guest;
   /** e.g. "T-03 · 4" or "Row C · Seat 12" — the VIP's reserved seat. */
   seatsSummary: string;
@@ -48,6 +51,9 @@ export default function InviteScreen({
   onChooseSeat: () => void;
   onDecline: () => void;
   onDismissNotice: () => void;
+  /** Phase 3 (M3): false for a seatless event — the CTA reads
+   * "Confirm attendance" and goes straight to confirm. */
+  hasSeating: boolean;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
@@ -164,9 +170,12 @@ export default function InviteScreen({
           <span className="block">
             <bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span>
           </span>
-          <span className="block">
-            <bdi>{venueLine(venue, lang)}</bdi>
-          </span>
+          {/* Phase 3 (M3): no venue line for a no-hall event. */}
+          {venue && (
+            <span className="block">
+              <bdi>{venueLine(venue, lang)}</bdi>
+            </span>
+          )}
         </span>
       </div>
       {/* v1.5 (P0-2): the reserved-seat box below uses the venue's
@@ -186,8 +195,9 @@ export default function InviteScreen({
       {/* B-INVITE: the venue photo is the backdrop the curtain opens
           onto — the REAL hall photo, in the same 16/10 frame + scrim
           + caption pattern as the map screen. Photo stays OPTIONAL:
-          no photo → the dark ground stands alone, as today. */}
-      {venue.photo && (
+          no photo → the dark ground stands alone, as today. Phase 3
+          (M3): a no-hall event has no photo at all. */}
+      {venue?.photo && (
         <div className="relative mx-auto mt-6 aspect-[16/10] max-w-sm overflow-hidden rounded-2xl">
           <Image
             src={venue.photo}
@@ -213,7 +223,13 @@ export default function InviteScreen({
         onClick={onChooseSeat}
         className="night-cta-gold mt-8 w-full rounded-full px-6 py-4 text-base font-bold tracking-wide"
       >
-        {guest.mode === "assigned" ? dict.confirmYourSeat : dict.chooseYourSeat}
+        {/* Phase 3 (M3): a seatless guest confirms attendance — there
+            is no seat to choose. */}
+        {!hasSeating
+          ? dict.confirmAttendance
+          : guest.mode === "assigned"
+            ? dict.confirmYourSeat
+            : dict.chooseYourSeat}
       </button>
       {/* B-INVITE: a small bouncing chevron inviting scroll to the
           next frame. It scrolls the page to the CTA — it never opens

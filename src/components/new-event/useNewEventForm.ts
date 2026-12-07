@@ -23,7 +23,9 @@ import { toDarkTheme, type Venue, type VenueTheme } from "@/lib/types";
 import type { TableSpec } from "@/lib/layout";
 import type { TemplateSnapshot } from "@/lib/templates";
 import {
+  applyEventTypePreset,
   buildCreateBody,
+  DEFAULT_MEALS,
   defaultPhoto,
   defaultVenueId,
   orderedVenues as orderVenues,
@@ -33,6 +35,7 @@ import {
   templateSnapshotFill,
   themeLineFor,
   validateInputs,
+  type EventTypeKey,
   type MealDraft,
   type NewEventError,
   type NewEventStep,
@@ -149,10 +152,56 @@ export function useNewEventForm(venues: Venue[]) {
   // Meal options the host sets now (English + Arabic name each) — the
   // guest picks one at confirmation; the Arabic name is what the
   // Arabic invitation shows (v1.2 — P1-3).
-  const [meals, setMeals] = useState<MealDraft[]>([
-    { en: "Meat dish", ar: "طبق لحم" },
-    { en: "Vegetarian dish", ar: "طبق نباتي" },
-  ]);
+  // Phase 3 (M2): zero options is valid now — no meals means the
+  // guest just confirms attendance. DEFAULT_MEALS is the shared
+  // two-meal default (see newEventDerived).
+  const [meals, setMeals] = useState<MealDraft[]>([...DEFAULT_MEALS]);
+  // Phase 3 (M2) — the event-type preset + the no-hall choice.
+  // `eventType` is the preset label (flagship "annual-dinner"
+  // pre-selected); `noHall` is a first-class Step-1 choice. `touched`
+  // records which settings the host set by HAND, so re-picking a
+  // type re-fills only the untouched ones (applyEventTypePreset) —
+  // a preset suggests, it never overwrites a hand edit. Preset
+  // application itself never marks a field touched (it is a
+  // suggestion, not a hand edit); the wrapped setters below do.
+  const [eventType, setEventType] = useState<EventTypeKey>("annual-dinner");
+  const [noHall, setNoHall] = useState(false);
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  function markTouched(field: string) {
+    setTouched((prev) => (prev.has(field) ? prev : new Set(prev).add(field)));
+  }
+  function setMealsTouched(next: MealDraft[]) {
+    markTouched("meals");
+    setMeals(next);
+  }
+  function setLinkModeTouched(v: "private" | "general") {
+    markTouched("linkMode");
+    setLinkMode(v);
+  }
+  function setPickModeTouched(v: "instant" | "approval") {
+    markTouched("pickMode");
+    setPickMode(v);
+  }
+  function setDoorModeTouched(v: "qr" | "name-list") {
+    markTouched("doorMode");
+    setDoorMode(v);
+  }
+  /** Pick a type: fill the preset's suggestions into every setting
+   * the host has NOT touched by hand. Touched settings stay exactly
+   * as the host left them — including a hand-picked "No hall". */
+  function pickEventType(type: EventTypeKey) {
+    const next = applyEventTypePreset(
+      type,
+      touched,
+      { noHall, meals, linkMode, pickMode, doorMode },
+    );
+    setEventType(type);
+    setNoHall(next.noHall);
+    setMeals(next.meals);
+    setLinkMode(next.linkMode);
+    setPickMode(next.pickMode);
+    setDoorMode(next.doorMode);
+  }
   const [inviteText, setInviteText] = useState("");
   // v2.6 (P0-5): the picker applies segment-correct defaults — a
   // gala starts private, a banquet starts host-assigned. The host
@@ -200,11 +249,14 @@ export function useNewEventForm(venues: Venue[]) {
 
   function applyTemplate(snapshot: TemplateSnapshot, id: string) {
     const fill = templateSnapshotFill(snapshot);
-    setMeals(fill.meals);
+    // A template is a host choice: its fill counts as hand-touched,
+    // so a later type re-pick does not overwrite it. The hall pick
+    // below (pickVenue / the custom branch) marks "hall" touched.
+    setMealsTouched(fill.meals);
     setInviteText(fill.inviteText);
-    setLinkMode(fill.linkMode);
-    setPickMode(fill.pickMode);
-    setDoorMode(fill.doorMode);
+    setLinkModeTouched(fill.linkMode);
+    setPickModeTouched(fill.pickMode);
+    setDoorModeTouched(fill.doorMode);
     setTemplateCarried(fill.carried);
     setTemplateId(id);
     const hall = fill.hall;
@@ -221,6 +273,8 @@ export function useNewEventForm(venues: Venue[]) {
       // A retired built-in hall: fall through to the custom copy
       // below — the snapshot's layout draws the same hall.
     }
+    markTouched("hall");
+    setNoHall(false);
     setCustomActive(true);
     setCustomVenueName(hall.venueName);
     setCustomLayout(hall.layout);
@@ -273,11 +327,18 @@ export function useNewEventForm(venues: Venue[]) {
   const orderedVenues = (list: Venue[]) => orderVenues(list);
   const themeLine = (venue: Venue) => themeLineFor(venue, dict);
   function pickVenue(venue: Venue) {
+    // A hall pick is a hand choice: it clears "No hall" and marks
+    // the hall touched, so a later type re-pick keeps the hall.
+    markTouched("hall");
+    setNoHall(false);
     setVenueId(venue.id);
     setPhoto(venue.photo);
   }
 
   // v2.6 (P0-5): picking a hall type applies its segment defaults.
+  // The hall-type default is a SUGGESTION, not a hand edit — it
+  // uses the raw setter, so the link mode stays refillable by a
+  // later type re-pick.
   function pickHall(venue: Venue) {
     pickVenue(venue);
     if (venue.hallType) {
@@ -530,6 +591,8 @@ export function useNewEventForm(venues: Venue[]) {
   }
 
   function startCustom() {
+    markTouched("hall");
+    setNoHall(false);
     setCustomActive(true);
     setStep("describe");
   }
@@ -539,12 +602,24 @@ export function useNewEventForm(venues: Venue[]) {
   }
 
   function discardCustom() {
+    markTouched("hall");
+    setNoHall(false);
     setCustomActive(false);
     setCustomLayout(null);
     setDanceFloorFix(null);
     setParsed(null);
     setSpec(DEFAULT_HALL_SPEC);
     setStep(1);
+  }
+
+  /** "No hall" as a first-class Step-1 choice: invitations +
+   * check-in only, no map, no seats. Stays on Step 1 — there is no
+   * "look" to pick without a hall (StepLook renders its no-hall
+   * note if reached). A later hall pick clears it. */
+  function pickNoHall() {
+    markTouched("hall");
+    setNoHall(true);
+    setCustomActive(false);
   }
 
   function validate(): boolean {
@@ -585,6 +660,11 @@ export function useNewEventForm(venues: Venue[]) {
           signedIn,
           saveToAccount,
           lang,
+          // Phase 3 (M2): the no-hall choice + the preset label ride
+          // into the body — buildCreateBody sends neither venueId
+          // nor customVenue when noHall, and always sends eventType.
+          noHall,
+          eventType,
           // Template library (Variant 2): a template applied
           // through the picker carries its settings — absent (no
           // template) means creation defaults, as before.
@@ -812,15 +892,23 @@ export function useNewEventForm(venues: Venue[]) {
     date,
     setDate,
     meals,
-    setMeals,
+    // Phase 3 (M2): the meals setter marks "meals" touched, so a
+    // later type re-pick keeps the host's hand-edited menu (even an
+    // emptied one). Same for the three mode setters below.
+    setMeals: setMealsTouched,
     inviteText,
     setInviteText,
     linkMode,
-    setLinkMode,
+    setLinkMode: setLinkModeTouched,
     pickMode,
-    setPickMode,
+    setPickMode: setPickModeTouched,
     doorMode,
-    setDoorMode,
+    setDoorMode: setDoorModeTouched,
+    // Phase 3 (M2): the preset picker + the no-hall choice.
+    eventType,
+    pickEventType,
+    noHall,
+    pickNoHall,
     photo,
     uploading,
     fileRef,

@@ -777,9 +777,15 @@ export default function CheckInPage() {
           <p className="font-serif mt-2 text-3xl font-semibold">
             {dict.welcomeBack}, <SansDigits text={result.guestName} />
           </p>
-          <p className="mt-2 text-lg">
-            {result.tableLabel} · {result.seatLabel}
-          </p>
+          {/* Phase 3 (M4): a seatless guest has no table or seat —
+              the line hides instead of rendering "null · null" (the
+              same null fallback DoorView's tableSeat() uses). */}
+          {result.tableLabel && (
+            <p className="mt-2 text-lg">
+              {result.tableLabel}
+              {result.seatLabel ? ` · ${result.seatLabel}` : ""}
+            </p>
+          )}
           <p className="mt-1 text-sm opacity-70">
             {dict.enteredAt}{" "}
             {formatEventTime(new Date(result.enteredAt), lang)}

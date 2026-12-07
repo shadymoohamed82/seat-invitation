@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
-import { createEvent, getEvent, isVenueLayoutLocked, listSeats, listTables, updateVenueLayout } from "@/lib/events";
+import { createEvent, deleteEvent, getEvent, isVenueLayoutLocked, listSeats, listTables, updateVenueLayout } from "@/lib/events";
 import { createCustomVenue, getVenue, listVenues, photoVersionHash, setVenuePhoto, DEFAULT_VENUES } from "@/lib/venues";
 import { generateLayout } from "@/lib/custom-venue";
 import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
@@ -209,12 +209,18 @@ describe("create route with a custom venue", () => {
     expect((await listVenues()).length).toBe(before);
   });
 
-  it("needs exactly one of venueId / customVenue (400)", async () => {
+  it("at most one of venueId / customVenue: neither is a no-hall event (201), both is 400", async () => {
+    // Phase 3 (M2): no venue at all is a valid choice now — the
+    // "neither" case creates a hall-less event instead of 400.
     const neither = await postEvents({
       name: `Neither ${Date.now()}`,
       date: "2027-03-12T19:00:00",
     });
-    expect(neither.status).toBe(400);
+    expect(neither.status).toBe(201);
+    const neitherBody = await neither.json();
+    expect((await getEvent(neitherBody.event.id))?.venueId).toBeNull();
+    expect(await listTables(neitherBody.event.id)).toEqual([]);
+    await deleteEvent(neitherBody.event.id);
     const both = await postEvents({
       name: `Both ${Date.now()}`,
       date: "2027-03-12T19:00:00",

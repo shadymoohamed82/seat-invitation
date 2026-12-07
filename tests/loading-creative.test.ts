@@ -210,7 +210,8 @@ describe("L-01 shared pending-button language", () => {
             onChangeSeat: noop,
             onHoldExpired: noop,
             onDismissNotice: noop,
-          }),
+          hasSeating: true,
+        }),
         },
       ),
     );

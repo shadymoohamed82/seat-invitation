@@ -79,6 +79,10 @@ export async function duplicateEvent(
     // like pickMode. Bookings, holds, check-ins, tokens and codes
     // never carry over (existing duplicate rule, unchanged).
     doorMode: source.doorMode,
+    // Phase 3 (M2): the preset label carries over (a label only —
+    // behaviour follows the data). A hall-less source duplicates
+    // hall-less: venueId null now flows through creation.
+    eventType: source.eventType,
     seatCap: source.seatCap,
     mealOptions: source.mealOptions,
     mealOptionsAr: source.mealOptionsAr,

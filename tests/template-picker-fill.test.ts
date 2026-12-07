@@ -104,6 +104,8 @@ function baseBody() {
     signedIn: false,
     saveToAccount: false,
     lang: "en" as const,
+    noHall: false,
+    eventType: "annual-dinner" as const,
   };
 }
 

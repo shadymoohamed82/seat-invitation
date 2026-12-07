@@ -34,7 +34,10 @@ const settingsSchema = z.object({
   seatCap: z.number().int().min(0).max(1000).nullable().optional(),
   // v2.28 (meal language): same guard as creation — the host-side
   // meal NAME field, Arabic refused (see route.ts).
-  mealOptions: z.array(mealOptionEnSchema).min(1).max(8).optional(),
+  // Phase 3 (M2): an EXPLICIT [] means "no meals" — the Settings
+  // meal editor (M5) will allow clearing the last option; the API
+  // accepts it now so the setting is storable.
+  mealOptions: z.array(mealOptionEnSchema).max(8).optional(),
   mealOptionsAr: mealOptionsArSchema.optional(),
   customQuestions: customQuestionsSchema.optional(),
   inviteText: inviteTextSchema.nullable().optional(),

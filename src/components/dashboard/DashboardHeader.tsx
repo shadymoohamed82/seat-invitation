@@ -20,7 +20,9 @@ export default function DashboardHeader({
   duplicateHref,
 }: {
   event: Event;
-  venue: Venue;
+  // Phase 3 (M2–M4 guard, §7.4): null/undefined for a no-hall event
+  // — the venue line hides instead of crashing on venue.name.
+  venue: Venue | null | undefined;
   theme: VenueTheme;
   settingsHref: string;
   duplicateHref: string;
@@ -41,7 +43,11 @@ export default function DashboardHeader({
             <SansDigits text={demoEventName(event.id, event.name, lang)} />
           </h1>
           <p className="mt-1 break-words text-sm opacity-70">
-            {venueLine(venue, lang)} ·{" "}
+            {venue ? (
+              <>
+                {venueLine(venue, lang)} ·{" "}
+              </>
+            ) : null}
             <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
           </p>
         </div>

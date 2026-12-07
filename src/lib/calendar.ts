@@ -108,7 +108,7 @@ function description(
   return `${guest.name} — ${seats}. ${dict.entryCode}: ${guest.entryCode ?? ""}`;
 }
 
-function location(venue: Venue | undefined, lang: Lang): string {
+function location(venue: Venue | null | undefined, lang: Lang): string {
   return venue ? `${venueName(venue, lang)}, ${venueCity(venue, lang)}` : "";
 }
 
@@ -145,7 +145,9 @@ export function buildIcs(
 
 export function googleCalendarUrl(
   event: Event,
-  venue: Venue | undefined,
+  // Phase 3 (M3): null for a no-hall event — location() already
+  // renders "" for a missing venue.
+  venue: Venue | null | undefined,
   guest: Guest,
   seats: string,
   lang: Lang,

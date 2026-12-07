@@ -128,6 +128,7 @@ function renderConfirm(event: Event, lang: "en" | "ar"): string {
           onChangeSeat: noop,
           onHoldExpired: noop,
           onDismissNotice: noop,
+          hasSeating: true,
         }),
       }),
     ),
