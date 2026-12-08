@@ -69,14 +69,33 @@ export const DEFAULT_EVENT_THEME: VenueTheme = {
  * product-default theme applies (DEFAULT_EVENT_THEME above), so a
  * no-hall screen renders themed, never unthemed and never crashed.
  * Seated events are untouched: they always pass a venue.
+ *
+ * Phase 4 (O5, decision D5 as revised): `accent` is the organizer's
+ * ONE brand colour, taking gold's place in the same spots (gold and
+ * goldDeep). Precedence: the event's theme_override is a full theme
+ * and wins outright — an accent never overrides it. With no
+ * theme_override the accent replaces gold on the base theme (the
+ * venue's theme, or the product default for a no-hall event). Null
+ * reads as gold, as before. The accent is already contrast-gated
+ * (4.5:1 on black) where it is stored — this function trusts it,
+ * it does not re-gate.
  */
 export function effectiveTheme(
   event: { themeOverride: VenueTheme | null },
   venue: Venue | null | undefined,
   dark = false,
+  accent: string | null = null,
 ): VenueTheme {
   const base = event.themeOverride ?? venue?.theme ?? DEFAULT_EVENT_THEME;
-  return dark ? toDarkTheme(base) : base;
+  // D5 (revised): the brand accent takes gold's place — but only
+  // when the event has no theme override of its own. The override
+  // is the host's explicit per-event choice; the accent is the
+  // organizer default underneath it.
+  const accented =
+    event.themeOverride === null && accent !== null
+      ? { ...base, gold: accent, goldDeep: accent }
+      : base;
+  return dark ? toDarkTheme(accented) : accented;
 }
 
 /**

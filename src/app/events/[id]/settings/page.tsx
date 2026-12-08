@@ -5,6 +5,7 @@ import { getEvent } from "@/lib/events";
 import { getVenue, listBuiltInVenues } from "@/lib/venues";
 import SettingsForm from "@/components/SettingsForm";
 import DeadlineDispositionForm from "@/components/DeadlineDispositionForm";
+import IdentityOverridesSection from "@/components/settings/IdentityOverridesSection";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +65,22 @@ export default async function SettingsPage({
             }
           />
         </div>
+      )}
+      {/* Phase 4, O5 — the per-event organizer-identity overrides
+          (host line, host name, mark) + the "what the guest sees"
+          preview. A sibling section like the disposition form
+          above, not an edit to SettingsForm (which another worker
+          owns). Rendered only once the event loads. */}
+      {event && (
+        <IdentityOverridesSection
+          eventId={id}
+          eventName={event.name}
+          baseTheme={
+            event.themeOverride ??
+            venues.find((v) => v.id === event.venueId)?.theme ??
+            venues[0].theme
+          }
+        />
       )}
     </>
   );

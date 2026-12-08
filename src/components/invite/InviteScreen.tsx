@@ -12,6 +12,9 @@ import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, SansDigits } from "@/components/ui";
 import { formatEventTime, venueLine, venueName } from "@/lib/i18n-client";
+import { resolveDisplayName } from "@/lib/organizer-identity";
+import type { EffectiveOrganizerIdentity } from "@/lib/event-identity";
+import OrganizerMark from "@/components/invite/OrganizerMark";
 import { mixHex } from "@/lib/types";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
@@ -30,6 +33,7 @@ export default function InviteScreen({
   onDecline,
   onDismissNotice,
   hasSeating,
+  organizer,
 }: {
   event: Event;
   // Phase 3 (M3): null/undefined for a no-hall event — the venue
@@ -54,6 +58,19 @@ export default function InviteScreen({
   /** Phase 3 (M3): false for a seatless event — the CTA reads
    * "Confirm attendance" and goes straight to confirm. */
   hasSeating: boolean;
+  /**
+   * O5 (Phase 4, D3 / I-2): the event's EFFECTIVE organizer
+   * identity, resolved live at read time. Null = no host line: no
+   * profile, the profile switch off, the per-event hide, an
+   * unclaimed event, or the demo — the invitation renders exactly
+   * as it did before O5. The amendment (decision (b), 2026-12-08)
+   * adds the resolved mark SMALL beside the host line
+   * (OrganizerMark, h-5 w-5 — a quarter of the h-20 seal, never
+   * at seal scale); the seal, the script name and the guest name
+   * are untouched. Optional so older callers still typecheck —
+   * absent reads as no host line.
+   */
+  organizer?: EffectiveOrganizerIdentity | null;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
@@ -178,6 +195,32 @@ export default function InviteScreen({
           )}
         </span>
       </div>
+      {/* O5 (D3 / I-2) + amendment (decision (b), 2026-12-08):
+          the discreet host line — one small letterspaced line under
+          the date/venue, in the accent (gold, or the organizer's
+          brand colour where one applies), with the resolved mark
+          SMALL beside it (OrganizerMark, h-5 w-5 — a quarter of the
+          h-20 seal, never at seal scale). The seal, the script name
+          and the guest name above are untouched, and the eye still
+          lands on them first. The name resolves per language (the
+          O4 fallback: the other script as typed, never
+          auto-transliterated) — the guest is never told about the
+          fallback, they simply see the name. Null organizer (or a
+          name that somehow resolves to nothing) renders nothing. */}
+      {organizer &&
+        (() => {
+          const name = resolveDisplayName(organizer, lang);
+          if (!name.value) return null;
+          return (
+            <p className="mt-3 flex items-center justify-center gap-2 text-sm tracking-wide" style={{ color: theme.gold }}>
+              <OrganizerMark organizer={organizer} lang={lang} tone="accent" accent={theme.gold} />
+              <span>
+                {dict.profileHostedBy}{" "}
+                <bdi className="font-bold">{name.value}</bdi>
+              </span>
+            </p>
+          );
+        })()}
       {/* v1.5 (P0-2): the reserved-seat box below uses the venue's
           surface, not fixed white — on the Summit Hall's dark
           background, ivory text on a white card read at ~1.4:1. */}

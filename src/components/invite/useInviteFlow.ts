@@ -323,8 +323,17 @@ export function useInviteFlow({ token }: { token: string }) {
 
   // The theme the host picked in Settings wins; otherwise the venue's
   // own theme. Never venue.theme directly (see lib/types.ts).
+  // O5 (D5 as revised): the organizer's brand accent takes gold's
+  // place when the event has no theme override of its own — the
+  // precedence lives in effectiveTheme, this call only hands it the
+  // accent the payload resolved.
   const theme: VenueTheme | null = data
-    ? effectiveTheme(data.event, data.venue, resolvedTheme === "dark")
+    ? effectiveTheme(
+        data.event,
+        data.venue,
+        resolvedTheme === "dark",
+        data.organizer?.accent ?? null,
+      )
     : null;
 
   // QR for the entry card, generated on the device from the entry code.

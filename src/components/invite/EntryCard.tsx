@@ -41,6 +41,9 @@ import {
   venueCity,
   venueName,
 } from "@/lib/i18n-client";
+import { resolveDisplayName } from "@/lib/organizer-identity";
+import type { EffectiveOrganizerIdentity } from "@/lib/event-identity";
+import OrganizerMark from "@/components/invite/OrganizerMark";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 
 function CrownIcon({ className }: { className?: string }) {
@@ -123,6 +126,7 @@ export default function EntryCard({
   tableLabel,
   seatLabel,
   hasSeating: hasSeatingProp,
+  organizer,
 }: {
   guest: Guest;
   event: Event;
@@ -151,6 +155,18 @@ export default function EntryCard({
       seated, anything else means seatless — the door line under the
       card must never claim a table/seat that is not on it. */
   hasSeating?: boolean;
+  /**
+   * O5 (Phase 4, D3 / I-2): the SAME effective identity the
+   * invitation renders — the host line sits under the event
+   * identity, in the same order, or renders nothing when null.
+   * The amendment (decision (b), 2026-12-08) adds the resolved
+   * mark SMALL beside the host line (OrganizerMark, h-5 w-5, dark
+   * ink on the paper-white ticket); the card hierarchy (seal +
+   * event name → guest name → table/seat hero numbers → meal →
+   * QR + code) is not reordered. Optional so older callers still
+   * typecheck — absent reads as no host line.
+   */
+  organizer?: EffectiveOrganizerIdentity | null;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
@@ -224,6 +240,34 @@ export default function EntryCard({
             <SansDigits text={venueCity(venue, lang)} />
           </p>
         )}
+        {/* O5 (D3 / I-2) + amendment (decision (b), 2026-12-08):
+            the host line, under the event identity — the same line
+            the invitation shows, in the same order, with the
+            resolved mark SMALL beside it (OrganizerMark, h-5 w-5).
+            The card is paper-white with dark ink in BOTH themes,
+            so the line reads in the card ink (not gold — gold text
+            on white is ~2.9:1, unreadable at this size) and the
+            mark renders in the same dark ink; the accent still
+            reaches the card through the gold spots (the dividers,
+            the border, the crown). The mark itself is full-strength
+            ink (it is 20 px; dimming it would blur it) while the
+            text keeps the line's opacity-70. The card hierarchy
+            (seal + event name → guest name → table/seat hero
+            numbers → meal → QR + code) is not reordered. */}
+        {organizer &&
+          (() => {
+            const name = resolveDisplayName(organizer, lang);
+            if (!name.value) return null;
+            return (
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-xs tracking-wide">
+                <OrganizerMark organizer={organizer} lang={lang} tone="dark" />
+                <span className="opacity-70">
+                  {dict.profileHostedBy}{" "}
+                  <bdi className="font-bold">{name.value}</bdi>
+                </span>
+              </p>
+            );
+          })()}
 
         <div className="mx-auto my-4 h-px w-24" style={{ background: `${theme.gold}66` }} aria-hidden />
 

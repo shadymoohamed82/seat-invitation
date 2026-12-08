@@ -13,8 +13,9 @@
  *   validation (logo cap + data-URL gate, single strict accent
  *   colour, EN/AR script guards, empty → NULL), corrupt
  *   colours_json fails soft to NULL, audit rows carry event_id
- *   NULL and no PII, the guest-safe shape never carries logo
- *   bytes, contact or email.
+ *   NULL and no PII, the guest-safe shape carries the logo bytes
+ *   (decision (b), O5 amendment — the public mark) but never
+ *   contact or email.
  * - Route: GET/PUT over real NextRequest objects — 401 anonymous,
  *   CSRF required on PUT, tenant isolation between accounts,
  *   400 on bad input, 405 on POST, email never in the response.
@@ -292,18 +293,23 @@ describe("017: upgrade from a pre-017 database with seeded events", () => {
       organizationName: "Meridian Labs Ltd",
       organizationNameAr: "شركة ميريديان لابز",
       colours: { accent: "#C9A227" },
+      // O5 amendment (decision (b)): the guest-safe shape DOES
+      // carry the logo bytes — the public mark renders small on
+      // the guest surfaces, so the bytes have to reach the guest.
+      logo: TINY_LOGO,
       hasLogo: true,
       // O4: the show switch reads in the guest-safe shape (shown by default).
       showOnInvitations: true,
     });
-    // The guest-safe shape never carries the logo bytes, the
-    // contact, or anything identifying the account.
+    // The guest-safe shape never carries the contact or anything
+    // identifying the account — but it DOES carry the logo bytes
+    // (decision (b): the public mark, meant to be seen by guests).
     const resolvedJson = JSON.stringify(resolvedA);
-    expect(resolvedJson).not.toContain("data:image");
+    expect(resolvedJson).toContain("data:image");
+    expect(resolvedJson).toContain(TINY_LOGO);
     expect(resolvedJson).not.toContain("+20 100");
     expect(resolvedJson).not.toContain(accountA.id);
     expect(resolvedJson).not.toContain(accountA.email);
-    expect(resolvedJson).not.toContain("logo");
     expect(resolvedJson).not.toContain("contact");
     // B's event, the unclaimed event and the demo still resolve to null.
     expect(await resolveOrganizerProfileForEvent(claimedB.id)).toBeNull();
@@ -555,8 +561,10 @@ describe("organizer profile lib: validation + upsert", () => {
     expect("logo" in summary).toBe(false);
     expect(summary.hasLogo).toBe(true);
     expect(JSON.stringify(summary)).not.toContain("data:image");
-    // And the public shape agrees: no logo key at all.
-    expect("logo" in publicOrganizerProfile(profile)).toBe(false);
+    // The LIST shape still excludes the bytes — but the PUBLIC
+    // shape now carries them (decision (b), O5 amendment: the
+    // public mark renders small on the guest surfaces).
+    expect(publicOrganizerProfile(profile).logo).toBe(TINY_LOGO);
   });
 });
 

@@ -304,7 +304,8 @@ describe("migrations: fresh install (SQLite)", () => {
     // uq_guests_id_event / uq_tables_id_event belong to 010;
     // idx_checkin_events_guest belongs to 012; the event_templates
     // table + its indexes belong to 015; the organizer_profiles
-    // table belongs to 017.)
+    // table belongs to 017; the event_identity_overrides table
+    // belongs to 019.)
     for (const key of actual.objects.keys()) {
       if (
         key === "table schema_migrations" ||
@@ -313,6 +314,7 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "table host_sessions" ||
         key === "table event_templates" ||
         key === "table organizer_profiles" ||
+        key === "table event_identity_overrides" ||
         key === "index idx_host_sessions_account" ||
         key === "index uq_guests_id_event" ||
         key === "index uq_tables_id_event" ||
@@ -497,7 +499,9 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           key === "index idx_event_templates_owner" ||
           key === "index idx_event_templates_source" ||
           // 017 adds the organizer_profiles table (no indexes).
-          key === "table organizer_profiles"
+          key === "table organizer_profiles" ||
+          // 019 adds the event_identity_overrides table (no indexes).
+          key === "table event_identity_overrides"
         ) {
           parsed.objects.delete(key);
         }
@@ -581,7 +585,9 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_event_templates_source" ||
           name.startsWith("sqlite_autoindex_event_templates") ||
           // 017's PK autoindex (see the objects deletions above).
-          name.startsWith("sqlite_autoindex_organizer_profiles")
+          name.startsWith("sqlite_autoindex_organizer_profiles") ||
+          // 019's PK autoindex (see the objects deletions above).
+          name.startsWith("sqlite_autoindex_event_identity_overrides")
         ) {
           parsed.indexes.delete(name);
         }
@@ -596,6 +602,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("event_templates");
       // 017 adds organizer_profiles (see above).
       parsed.columns.delete("organizer_profiles");
+      // 019 adds event_identity_overrides (see above).
+      parsed.columns.delete("event_identity_overrides");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both
@@ -768,6 +776,17 @@ describe("migrations: Postgres path (pg-mem)", () => {
         "default_meal_options_ar_json",
         "default_door_mode",
         "default_language",
+      ],
+      // 019 adds event_identity_overrides (1:1 with events — one
+      // row per event that overrides any part of its identity).
+      event_identity_overrides: [
+        "event_id",
+        "show_on_invitations",
+        "display_name",
+        "display_name_ar",
+        "mark_mode",
+        "created_at",
+        "updated_at",
       ],
     };
     for (const [table, expected] of Object.entries(expectedColumns)) {

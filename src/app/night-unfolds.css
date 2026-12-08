@@ -74,15 +74,19 @@
 
 /* B-INVITE — the gold CTA. The ONE place gold fills a button, only on
  * the guest invitation's primary action (echoes the existing
- * .btn-shimmer exception on the confirm button). */
+ * .btn-shimmer exception on the confirm button). The fill, the hover
+ * and the glow all read --brand-gold, so an organizer brand accent
+ * (O5, D5 as revised) takes gold's place here too when the invite
+ * flow scopes the token to it — the fallbacks keep the default
+ * exactly as it was. */
 .night-cta-gold {
   background: var(--brand-gold);
   color: #171310;
   border: 1px solid var(--brand-gold-light, #d9b84a);
-  box-shadow: 0 0 26px rgb(201 162 39 / 0.45);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--brand-gold) 45%, transparent);
 }
 .night-cta-gold:hover:not(:disabled) {
-  background: #d9b84a;
+  background: var(--brand-gold-light, #d9b84a);
 }
 
 /* B-INVITE — the small bouncing chevron inviting scroll to the next

@@ -37,7 +37,10 @@ export type AuditAction =
   | "door_mode_changed"
   | "demo_reset"
   | "event_claimed"
-  | "organizer_profile_changed";
+  | "organizer_profile_changed"
+  // O5: per-event identity overrides (created / updated / cleared)
+  // — event-scoped, unlike the account-level profile change.
+  | "event_identity_overrides_changed";
 
 export interface AuditEntry {
   id: string;

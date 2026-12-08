@@ -31,13 +31,17 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (20 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (21 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
  *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,
  *     seat_hold_requests, deleted_events,
  *     deleted_event_invites, deleted_guests, audit_log — the product
  *     data + tombstones + audit trail, exactly as before.
+ *   - event_identity_overrides (migration 019) — the per-event
+ *     identity overrides. It references events, so it restores
+ *     after it; a backup without it loses this event's custom
+ *     host line / name / mark, not the event itself.
  *   - host_accounts, host_sessions (migration 001) — the account
  *     and its sessions. Only SHA-256 hashes of the session token
  *     and CSRF token are stored, never raw tokens — but a hash IS
@@ -86,7 +90,7 @@
  *   hand them out.
  *
  * CONSISTENCY (Wave 5, P1-6): dumpDatabase runs inside ONE
- * transaction, so the dump is a single moment, not 20 moments:
+ * transaction, so the dump is a single moment, not 21 moments:
  * - SQLite: withTransaction takes BEGIN IMMEDIATE, which holds the
  *   write lock for the whole dump — writers queue behind it and the
  *   reads see one snapshot. The dump briefly blocks writers (at
@@ -113,6 +117,10 @@ export const BACKUP_TABLES = [
   "host_accounts",
   "organizer_profiles",
   "events",
+  // O5 (migration 019): per-event identity overrides — a child of
+  // events (FK events(id) ON DELETE CASCADE), so it restores right
+  // after its parent.
+  "event_identity_overrides",
   "tables",
   // S-10 (migration 011): guests is a PARENT of seats now — a
   // seat's booked_by / held_by must name a guest of the same

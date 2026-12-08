@@ -219,11 +219,15 @@ describe("S-22 response-carried invite payload", () => {
     });
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, unknown>;
+    // O5 adds "organizer" (the effective organizer identity, null
+    // when the event has no claimed organizer) — the payload
+    // contract otherwise stays exactly as the refactor left it.
     expect(Object.keys(body).sort()).toEqual([
       "event",
       "fingerprint",
       "guest",
       "holdRequests",
+      "organizer",
       "seats",
       "tables",
       "venue",

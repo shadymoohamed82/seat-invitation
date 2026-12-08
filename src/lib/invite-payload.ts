@@ -12,6 +12,10 @@ import {
 import { getVenue } from "@/lib/venues";
 import { sweepExpiredHolds } from "@/lib/booking";
 import {
+  resolveEffectiveIdentityForEvent,
+} from "@/lib/event-identity-overrides";
+import type { EffectiveOrganizerIdentity } from "@/lib/event-identity";
+import {
   listHoldRequests,
   listHoldRequestsForGuest,
   sweepDeadlineRequests,
@@ -44,6 +48,17 @@ export interface InvitePayload {
   tables: TableWithSeats[];
   seats: SeatView[];
   holdRequests: HoldRequest[];
+  /**
+   * O5 (Phase 4, Direction 1+2): the event's EFFECTIVE organizer
+   * identity, guest-safe (names + accent + mark kind — no logo
+   * bytes, no contact, no account id). Null = no host line: no
+   * profile, the profile switch off, the per-event hide, an
+   * unclaimed event, or the demo. Resolved live at read time, so a
+   * profile edit propagates to live links without re-sending.
+   * The invitation and the entry card both read this one field,
+   * and the flow's theme reads its accent (see useInviteFlow).
+   */
+  organizer: EffectiveOrganizerIdentity | null;
   /**
    * S-22: the poller fingerprint for this payload — the same triple
    * GET /api/invite/[token]/version returns, computed by the same
@@ -122,6 +137,10 @@ export async function loadInvitePayload(
       // denial copy read from this; the poller watches the requests
       // fingerprint (version route) to know when to re-fetch it.
       holdRequests: await listHoldRequestsForGuest(event.id, guest.id),
+      // O5: the effective organizer identity for this event —
+      // resolved live, so a profile edit reaches a live link on
+      // the next load/poll without re-sending.
+      organizer: await resolveEffectiveIdentityForEvent(event.id),
       // Fingerprint last: it must describe the payload above.
       fingerprint: {
         version: await eventVersion(event.id),

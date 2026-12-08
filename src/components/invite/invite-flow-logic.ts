@@ -10,6 +10,7 @@
  * here fetches, sets state, or touches the DOM.
  */
 import type { Event, Guest, SeatView, TableWithSeats, Venue } from "@/lib/types";
+import type { EffectiveOrganizerIdentity } from "@/lib/event-identity";
 
 /** The guest journey, in order (see useInviteFlow for the map). */
 export type InviteStep =
@@ -50,6 +51,13 @@ export interface InviteData {
   tables: TableWithSeats[];
   seats: SeatView[];
   holdRequests?: HoldRequestView[];
+  /**
+   * O5: the event's EFFECTIVE organizer identity, guest-safe (the
+   * server payload's `organizer`). Null = no host line. Optional
+   * so older payload shapes still typecheck (the fingerprint
+   * precedent) — a payload without it renders exactly as before.
+   */
+  organizer?: EffectiveOrganizerIdentity | null;
   /**
    * S-22: the poller fingerprint for this payload (same triple as
    * GET /api/invite/[token]/version). The hook syncs its poller refs

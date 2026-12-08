@@ -1520,4 +1520,46 @@ export const en = {
   profileSave: "Save profile",
   profileSaving: "Saving profile…",
   profileSaved: "Profile saved.",
+  // Phase 4, O5 — per-event identity overrides (Settings).
+  identityTitle: "Organizer identity for this event",
+  identityWhat:
+    "What guests see about who hosts — for this event only. Your organizer profile is the default for all your events; anything you change here stays on this event.",
+  identityScope:
+    "An override affects this event only. Changing your organizer profile later will not change this event while an override is set.",
+  identityLoading: "Loading identity settings…",
+  identityLoadError: "Could not load the identity settings — try again.",
+  identityNoProfile:
+    "No organizer profile yet — set one up on your home page to have a default, or set a name for this event below.",
+  identityUnclaimedTitle: "This event is not claimed yet",
+  identityUnclaimedWhat:
+    "Organizer identity needs a claimed event. Open the dashboard from your host link and save this event to your account — then come back here.",
+  identityUnclaimedOpen: "Open the dashboard",
+  identityDemoTitle: "The demo never shows an organizer",
+  identityDemoWhat:
+    "The demo event has no organizer identity — it stays the same for every visitor.",
+  identityShowTitle: "Host line",
+  identityUseDefault: "Use organizer default",
+  identityCustom: "Custom for this event",
+  identityShowOn: "Show the host line on this event",
+  identityShowOff: "Hide the host line on this event",
+  identityEffective: "What guests will see",
+  identityEffectiveHidden: "No host line on this event",
+  identityNameTitle: "Host name for this event",
+  identityNameEn: "Name (English)",
+  identityNameAr: "Name (Arabic)",
+  identityNameHint: "Leave both empty to use the organizer default.",
+  identityMarkTitle: "Organizer mark",
+  identityMarkMonogram: "Monogram only",
+  identityMarkNone: "None — hidden",
+  identityMarkEffectiveLogo: "Your logo",
+  identityMarkEffectiveMonogram: "Monogram {letter}",
+  identityMarkEffectiveNone: "Hidden",
+  identityMarkEffectiveDefault: "Organizer default",
+  identityPreviewWhat:
+    "The invitation header for this event, with the host line as guests will see it. Flip the language to check both.",
+  identityPreviewHidden: "Hidden on this event — the invitation shows no host line.",
+  identitySave: "Save identity settings",
+  identitySaving: "Saving identity settings…",
+  identitySaved: "Identity settings saved.",
+  identitySaveError: "Could not save the identity settings — try again.",
 } as const;

@@ -22,6 +22,7 @@
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
 import { formatEventDateTime } from "@/lib/i18n-client";
+import { mixHex } from "@/lib/types";
 import InviteScreen from "./invite/InviteScreen";
 import HallStep from "./invite/HallStep";
 import ConfirmStep from "./invite/ConfirmStep";
@@ -179,7 +180,23 @@ export default function InviteFlow({ token }: { token: string }) {
   return (
     <main
       className="min-h-screen"
-      style={{ background: theme.bg, color: theme.ink }}
+      style={{
+        background: theme.bg,
+        color: theme.ink,
+        // O5 (D5 as revised): the brand accent takes gold's place
+        // in the same spots — the fixed --brand-gold token drives
+        // the CTA fill, the .btn-gold borders and the focus rings,
+        // which no theme object reaches. Scoped to this flow, and
+        // only when an accent applies: without one the token stays
+        // the global gold and nothing changes (venue themes already
+        // vary gold, the CTA never followed them).
+        ...(data.organizer?.accent
+          ? {
+              "--brand-gold": theme.gold,
+              "--brand-gold-light": mixHex(theme.gold, "#FFFFFF", 0.15),
+            } as React.CSSProperties
+          : {}),
+      }}
     >
       <div className="mx-auto max-w-xl px-4 pb-16 pt-6">
         <div className="flex justify-end">
@@ -227,6 +244,9 @@ export default function InviteFlow({ token }: { token: string }) {
             guest={guest}
             seatsSummary={seatsSummary}
             theme={theme}
+            // O5: the effective organizer identity — the invitation
+            // renders the host line from this, or nothing when null.
+            organizer={data.organizer}
             busy={busy}
             declineArmed={declineArmed}
             notice={notice}
@@ -383,6 +403,10 @@ export default function InviteFlow({ token }: { token: string }) {
               event={event}
               venue={venue}
               theme={theme}
+              // O5: the same effective identity as the invitation —
+              // the entry card renders the host line under the event
+              // identity, in the same order, or nothing when null.
+              organizer={data.organizer}
               seatsSummary={seatsSummary}
               qrUrl={qrUrl}
               token={token}

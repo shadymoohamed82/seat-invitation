@@ -30,10 +30,15 @@
  *   only.
  * - The GUEST-SAFE shape (`PublicOrganizerProfile`, via
  *   `resolveOrganizerProfileForEvent`) is what any future guest
- *   surface may show: names + accent + a `hasLogo` boolean. It
- *   never carries the logo bytes, never the contact (guest display
- *   of contact is a later decision — O5), never the account id or
- *   email.
+ *   surface may show: names + accent + the logo bytes + a `hasLogo`
+ *   boolean. It never carries the contact (guest display of
+ *   contact is a later decision — O5), never the account id or
+ *   email. The logo bytes ride here because decision (b) puts the
+ *   organizer's public brand mark on the guest surfaces at
+ *   host-line scale (O5 amendment) — a logo is a public mark the
+ *   guest is meant to see, not a secret; the bytes are the
+ *   O4-gated data URL (≥256 px short side, aspect ≤3:1,
+ *   letterboxed, 400,000-char cap), never an arbitrary URL.
  * - The LIST shape (`organizerProfileSummary`) likewise excludes
  *   the logo bytes (the TemplateSummary precedent: the photo stays
  *   out of list views). O1 has no list endpoint; the shape exists
@@ -129,9 +134,12 @@ export type OrganizerColours = z.infer<typeof organizerColoursSchema>;
  * A name field in one script. Empty normalises to NULL ("not set",
  * so the reader falls back to the other script as typed); over the
  * cap or in the wrong script is a 400 with a plain reason, never a
- * silent truncation (the sanitize.ts rule).
+ * silent truncation (the sanitize.ts rule). Exported for O5: the
+ * per-event name override validates its two script fields with
+ * exactly this rule, so a custom event name can never be
+ * wrong-script where the profile name cannot.
  */
-function profileNameField(script: "en" | "ar") {
+export function profileNameField(script: "en" | "ar") {
   return z
     .string()
     .transform((v) => {
@@ -254,12 +262,14 @@ export interface OrganizerProfile {
 }
 
 /**
- * What a guest surface may show: names + accent + whether a logo
- * exists. No logo bytes, no contact, no account id, no email —
+ * What a guest surface may show: names + accent + the logo bytes +
+ * whether a logo exists. No contact, no account id, no email —
  * the `publicEvent()` stripping precedent, applied to the profile.
- * O4 adds the show switch: O5's guest surfaces read it to decide
- * whether the host line renders at all. Defaults never leave the
- * server — they are host-only.
+ * The logo bytes ride here (decision (b), O5 amendment): the mark
+ * renders small on the guest invitation and entry card, so the
+ * bytes have to reach the guest. O4 adds the show switch: O5's
+ * guest surfaces read it to decide whether the host line renders
+ * at all. Defaults never leave the server — they are host-only.
  */
 export interface PublicOrganizerProfile {
   displayName: string | null;
@@ -267,6 +277,13 @@ export interface PublicOrganizerProfile {
   organizationName: string | null;
   organizationNameAr: string | null;
   colours: OrganizerColours | null;
+  /**
+   * The logo data URL (O4-gated), or null. The resolver only
+   * exposes it to a guest surface when the effective mark IS the
+   * logo (see resolveEffectiveIdentity) — this field existing
+   * here does not by itself put a logo on any surface.
+   */
+  logo: string | null;
   hasLogo: boolean;
   showOnInvitations: boolean;
 }
@@ -278,6 +295,7 @@ export function publicOrganizerProfile(p: OrganizerProfile): PublicOrganizerProf
     organizationName: p.organizationName,
     organizationNameAr: p.organizationNameAr,
     colours: p.colours,
+    logo: p.logo,
     hasLogo: p.logo !== null,
     showOnInvitations: p.showOnInvitations,
   };
