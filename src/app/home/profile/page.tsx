@@ -8,7 +8,7 @@ import { listBuiltInVenues } from "@/lib/venues";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
 import HomeSignInForm from "../HomeSignInForm";
-import ProfileEditor from "./ProfileEditor";
+import SignedInProfile from "./SignedInProfile";
 
 export const dynamic = "force-dynamic";
 
@@ -82,16 +82,13 @@ export default async function OrganizerProfilePage() {
           </div>
         </>
       ) : (
-        <SignedInProfile accountId={session.account.id} />
+        <SignedInProfileSection accountId={session.account.id} />
       )}
     </main>
   );
 }
 
-async function SignedInProfile({ accountId }: { accountId: string }) {
-  const cookieStore = await cookies();
-  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
-  const dict = getDict(lang);
+async function SignedInProfileSection({ accountId }: { accountId: string }) {
   const profile = await getOrganizerProfile(accountId);
   const venues = (await listBuiltInVenues()).map((v) => ({
     id: v.id,
@@ -99,18 +96,8 @@ async function SignedInProfile({ accountId }: { accountId: string }) {
     nameAr: venueName(v, "ar"),
   }));
 
-  return (
-    <div className="mt-8">
-      <div className="mb-8">
-        <Link
-          href="/home"
-          className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: "#C9A22788" }}
-        >
-          {dict.profileBackHome}
-        </Link>
-      </div>
-      <ProfileEditor initial={profile} venues={venues} />
-    </div>
-  );
+  // Step 4: the dirty guard lives in the client shell (the back
+  // link needs the editor's dirty state); this server section only
+  // fetches the data and hands it over.
+  return <SignedInProfile initial={profile} venues={venues} />;
 }

@@ -54,10 +54,17 @@ const FORMAT_CODES = /\.(xlsx|xls|csv|ics)\b|\b(JPG|PNG|WebP|QR)\b/g;
 // the invalid-code message shows the shape as an example, and the
 // entry-code input's placeholder IS the shape).
 const ENTRY_CODES = /\b[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{2}\b/g;
+// Hex colour values (#C9A227) — a machine value shown as a format
+// example, not words (Step 4: profileColourHex names the format
+// with the gold example in both languages).
+const HEX_COLOURS = /#[0-9A-Fa-f]{6}\b/g;
 
 function stripAllowed(value: string): string {
+  // Hex colours first: DIGITS below would eat the numerals inside
+  // #C9A227 and leave "#CA", which the hex pattern can no longer match.
   return value
     .replace(PLACEHOLDERS, "")
+    .replace(HEX_COLOURS, "")
     .replace(DIGITS, "")
     .replace(FORMAT_CODES, "")
     .replace(ENTRY_CODES, "");
@@ -147,6 +154,32 @@ describe("messages produced outside the dictionary", () => {
     "We couldn't draw that hall",
     "Check the numbers — the hall may be too big for this version, or the long tables may not fit beside the round ones.",
     "Change the numbers below and draw again.",
+    // Step 4 (integration round): the organizer-profile save's
+    // server messages (organizer-profiles.ts + sanitize.ts meal
+    // schemas). 15 distinct messages reach the client; "Name is too
+    // long — at most 120 characters" was already covered above by
+    // the guest-import entry, the other 14 are listed here.
+    "The brand colour must be a hex colour like #C9A227",
+    "That colour is too dark on black — pick a brighter accent",
+    "The English name must use English letters — Arabic text would show up in the English invitation.",
+    "The Arabic name must use Arabic letters — English text would show up in the Arabic invitation.",
+    "Contact is too long — at most 120 characters",
+    "Logo is too large — at most 400,000 characters",
+    "Logo must be an image data URL",
+    "That default hall could not be found — pick it from the list.",
+    "A meal option needs a name",
+    "A meal option is too long — at most 40 characters",
+    "The English meal name must use English letters — Arabic text would show up in the English invitation.",
+    "An Arabic meal name is too long — at most 40 characters",
+    "The Arabic meal name must use Arabic letters — English text would show up in the Arabic invitation.",
+    "Too many meal options (max 8)",
+    // Step 4, server-side logo gates (organizer-logo-server.ts):
+    // the dimension / type / unreadable refusals, in the editor's
+    // own dict sentences.
+    "That logo is too small — at least 256 px on the short side, or it turns blurry.",
+    "That logo is too wide or too tall to read as a mark — a square-ish image works best.",
+    "That file is not an image. Choose a PNG, JPG, WebP or SVG file.",
+    "That image could not be read. Try another file.",
   ];
 
   it("every known English message translates to pure copy in both languages", async () => {

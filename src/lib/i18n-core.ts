@@ -466,6 +466,59 @@ function translateKnown(text: string, dict: Dict): string | null {
     // Guest import, skipped rows (src/app/api/events/[id]/guests/route.ts).
     case "Name is too long — at most 120 characters":
       return dict.guestNameTooLong;
+    // Step 4 (integration round): the organizer-profile save
+    // (src/lib/organizer-profiles.ts + the sanitize.ts meal
+    // schemas). The PUT route returns these zod messages verbatim
+    // in `error`, and the profile editor renders them through
+    // translateKnownMessage — without a case here the Arabic UI
+    // would show the generic error instead of the reason. Count:
+    // 15 distinct messages reach the client this way; "Name is too
+    // long" above was already covered, the other 14 are new here.
+    // The profile name-script messages are the same English
+    // sentences as mealNameEnScript / mealNameArScript, so they
+    // reuse those entries (the English UI passes them through
+    // unchanged via the dict-value guard; the case is what the
+    // Arabic UI needs).
+    case "The brand colour must be a hex colour like #C9A227":
+      return dict.profileColourHex;
+    case "That colour is too dark on black — pick a brighter accent":
+      return dict.profileColourLow;
+    case "The English name must use English letters — Arabic text would show up in the English invitation.":
+      return dict.mealNameEnScript;
+    case "The Arabic name must use Arabic letters — English text would show up in the Arabic invitation.":
+      return dict.mealNameArScript;
+    case "Contact is too long — at most 120 characters":
+      return dict.profileContactTooLong;
+    case "Logo is too large — at most 400,000 characters":
+      return dict.profileLogoTooLargeServer;
+    case "Logo must be an image data URL":
+      return dict.profileLogoNotDataUrl;
+    case "That default hall could not be found — pick it from the list.":
+      return dict.profileDefaultHallNotFound;
+    case "A meal option needs a name":
+      return dict.mealOptionNeedsName;
+    case "A meal option is too long — at most 40 characters":
+      return dict.mealOptionTooLong;
+    case "The English meal name must use English letters — Arabic text would show up in the English invitation.":
+      return dict.mealOptionEnScript;
+    case "An Arabic meal name is too long — at most 40 characters":
+      return dict.mealOptionArTooLong;
+    case "The Arabic meal name must use Arabic letters — English text would show up in the Arabic invitation.":
+      return dict.mealOptionArScript;
+    case "Too many meal options (max 8)":
+      return dict.mealOptionsTooMany;
+    // Step 4, server-side logo gates (src/lib/organizer-logo-server.ts):
+    // the dimension / type / unreadable refusals use the editor's
+    // own dict sentences verbatim, so the same entries translate
+    // them back in both languages.
+    case "That logo is too small — at least 256 px on the short side, or it turns blurry.":
+      return dict.profileLogoTooSmall;
+    case "That logo is too wide or too tall to read as a mark — a square-ish image works best.":
+      return dict.profileLogoTooWide;
+    case "That file is not an image. Choose a PNG, JPG, WebP or SVG file.":
+      return dict.profileLogoWrongType;
+    case "That image could not be read. Try another file.":
+      return dict.profileLogoUnreadable;
     case "The name is empty or unreadable after removing markup — fix it on the review screen.":
       return dict.skippedNameReason;
     // General-link registration (src/lib/guests.ts).

@@ -22,7 +22,9 @@
  * - SVG: vector, so there is nothing to resize and no dimension to
  *   check — accepted as-is when the file itself fits the cap (the
  *   data URL is ~4/3 of the file, so the file pre-check is 280,000
- *   bytes). The server's data-URL + cap gates stay as the backstop.
+ *   bytes). The server enforces the same gates on the save path
+ *   (organizer-logo-server.ts) — a direct API call cannot store a
+ *   logo this file would have refused.
  *
  * Errors are CODES, not strings: the editor maps each code to an
  * in-language dictionary reason (language purity — a producer that

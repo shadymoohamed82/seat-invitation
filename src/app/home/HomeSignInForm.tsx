@@ -10,12 +10,17 @@
  * copy above this form says so.
  *
  * Same endpoints and error shapes as the dashboard's AccountPanel
- * (POST /api/auth/login | /api/auth/register, noticeForCode on
- * failure). Registration returns the reset code ONCE: it is shown
- * here with Copy until the host confirms they saved it — the code
- * is the only way back in after a forgotten password, and there is
- * no email reset. On success the router refreshes, so the server
- * component re-renders with the session and the event list appears.
+ * (POST /api/auth/login | /api/auth/register | /api/auth/reset,
+ * noticeForCode on failure). Registration returns the reset code
+ * ONCE: it is shown here with Copy until the host confirms they
+ * saved it — the code is the only way back in after a forgotten
+ * password, and there is no email reset. Step 4 adds the third
+ * mode, "reset": the same no-email 12-char reset-code bridge the
+ * dashboards already offer (email + reset code + new password),
+ * surfaced here because a signed-out organizer who forgot their
+ * password gets stuck exactly here, with no dashboard to reach.
+ * On success the router refreshes, so the server component
+ * re-renders with the session and the event list appears.
  */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -26,9 +31,12 @@ import { noticeForCode } from "@/lib/error-ui";
 export default function HomeSignInForm() {
   const { dict } = useLang();
   const router = useRouter();
-  const [mode, setMode] = useState<"signin" | "create">("signin");
+  const [mode, setMode] = useState<"signin" | "create" | "reset">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [resetCodeInput, setResetCodeInput] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [resetDone, setResetDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{
     title: string;
@@ -78,6 +86,44 @@ export default function HomeSignInForm() {
     }
   }
 
+  async function doReset(): Promise<void> {
+    // Step 4: mirrors AccountPanel's doReset exactly — same
+    // endpoint, same body, same single-use code bridge (the reset
+    // route revokes all sessions; a wrong code is a generic
+    // refusal via noticeForCode, never an enumeration leak).
+    if (!email.trim() || !resetCodeInput.trim() || !newPassword || busy) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/auth/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          resetCode: resetCodeInput.trim(),
+          newPassword,
+        }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { code?: string };
+      if (!res.ok) {
+        setNotice(noticeForCode(dict, data.code, res.status));
+        return;
+      }
+      setResetDone(true);
+      setNewPassword("");
+      setResetCodeInput("");
+      setMode("signin");
+    } catch {
+      setNotice({
+        title: dict.errorTitle,
+        reason: dict.errorWhy,
+        action: dict.errorNext,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (freshResetCode) {
     return (
       <section
@@ -115,8 +161,15 @@ export default function HomeSignInForm() {
       style={{ borderColor: "#C9A22744" }}
     >
       <h2 className="font-serif text-2xl font-semibold">
-        {mode === "signin" ? dict.accountSignIn : dict.accountCreate}
+        {mode === "signin"
+          ? dict.accountSignIn
+          : mode === "create"
+            ? dict.accountCreate
+            : dict.accountReset}
       </h2>
+      {resetDone && (
+        <p className="mt-3 text-sm font-semibold">{dict.accountResetDone}</p>
+      )}
       <div className="mt-4 space-y-3">
         <label className="block text-sm font-semibold">
           {dict.accountEmail}
@@ -129,20 +182,50 @@ export default function HomeSignInForm() {
             style={{ borderColor: "#C9A22788" }}
           />
         </label>
-        <label className="block text-sm font-semibold">
-          {dict.accountPassword}
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete={
-              mode === "signin" ? "current-password" : "new-password"
-            }
-            placeholder={dict.accountPasswordPlaceholder}
-            className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
-            style={{ borderColor: "#C9A22788" }}
-          />
-        </label>
+        {mode === "reset" ? (
+          <>
+            <label className="block text-sm font-semibold">
+              {dict.accountResetCode}
+              <input
+                type="text"
+                value={resetCodeInput}
+                onChange={(e) => setResetCodeInput(e.target.value)}
+                autoComplete="off"
+                dir="ltr"
+                className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
+                style={{ borderColor: "#C9A22788" }}
+              />
+            </label>
+            <label className="block text-sm font-semibold">
+              {dict.accountPassword}
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                autoComplete="new-password"
+                placeholder={dict.accountPasswordPlaceholder}
+                className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
+                style={{ borderColor: "#C9A22788" }}
+              />
+            </label>
+            <p className="text-xs opacity-70">{dict.accountResetCodeWhat}</p>
+          </>
+        ) : (
+          <label className="block text-sm font-semibold">
+            {dict.accountPassword}
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={
+                mode === "signin" ? "current-password" : "new-password"
+              }
+              placeholder={dict.accountPasswordPlaceholder}
+              className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
+              style={{ borderColor: "#C9A22788" }}
+            />
+          </label>
+        )}
       </div>
       {notice && (
         <ErrorNotice
@@ -153,26 +236,68 @@ export default function HomeSignInForm() {
         />
       )}
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void doAuth(mode === "signin" ? "login" : "register")}
-          className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide disabled:opacity-50"
-        >
-          {mode === "signin" ? dict.accountSignIn : dict.accountCreate}
-        </button>
-        <button
-          type="button"
-          onClick={() =>
-            setMode(mode === "signin" ? "create" : "signin")
-          }
-          className="text-sm font-semibold underline"
-        >
-          {mode === "signin"
-            ? dict.accountNeedAccount
-            : dict.accountHaveAccount}
-        </button>
+        {mode === "reset" ? (
+          <>
+            <button
+              type="button"
+              disabled={
+                busy ||
+                !email.trim() ||
+                !resetCodeInput.trim() ||
+                newPassword.length < 12
+              }
+              onClick={() => void doReset()}
+              className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide disabled:opacity-50"
+            >
+              {dict.accountReset}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("signin")}
+              className="text-sm font-semibold underline"
+            >
+              {dict.accountHaveAccount}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void doAuth(mode === "signin" ? "login" : "register")}
+              className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide disabled:opacity-50"
+            >
+              {mode === "signin" ? dict.accountSignIn : dict.accountCreate}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setMode(mode === "signin" ? "create" : "signin")
+              }
+              className="text-sm font-semibold underline"
+            >
+              {mode === "signin"
+                ? dict.accountNeedAccount
+                : dict.accountHaveAccount}
+            </button>
+            {mode === "signin" && (
+              <button
+                type="button"
+                onClick={() => setMode("reset")}
+                className="text-sm font-semibold underline"
+              >
+                {dict.accountForgot}
+              </button>
+            )}
+          </>
+        )}
       </div>
+      {/* v2.23 (F7): a disabled Reset password must say why. */}
+      {mode === "reset" &&
+        !busy &&
+        (!email.trim() || !resetCodeInput.trim() || newPassword.length < 12) && (
+          <p className="mt-2 text-xs opacity-70">{dict.enterResetDetailsFirst}</p>
+        )}
     </section>
   );
 }

@@ -1105,9 +1105,10 @@ describe("backup: an identity override survives dump + restore", () => {
 });
 
 describe("O5 amendment (decision (b)): the mark renders SMALL on guest surfaces", () => {
-  /** The 1×1 PNG data URL (the organizer-profile.test.ts TINY_LOGO). */
-  const TINY_LOGO =
-    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  /** A real 256x256 PNG data URL: the server-side logo gate (Step 4) refuses
+   *  a 1x1 logo as too small, so payload fixtures must carry a valid logo. */
+  const VALID_LOGO =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAADIElEQVR4nO3UIQEAIBDAwG9Db9qQCmIgduL81ObsdYGm+R0A/GMAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEPYAQ9omgP8O/XQAAAAASUVORK5CYII=";
 
   const NO_OVERRIDE: EventIdentityOverride = {
     showOnInvitations: null,
@@ -1118,11 +1119,11 @@ describe("O5 amendment (decision (b)): the mark renders SMALL on guest surfaces"
 
   /** Effective identities, resolved honestly through the resolver — never hand-built. */
   const logoIdentity = () =>
-    resolveEffectiveIdentity(publicProfile({ logo: TINY_LOGO }), null)!;
+    resolveEffectiveIdentity(publicProfile({ logo: VALID_LOGO }), null)!;
   const monogramIdentity = () =>
     resolveEffectiveIdentity(publicProfile(), null)!;
   const noneIdentity = () =>
-    resolveEffectiveIdentity(publicProfile({ logo: TINY_LOGO }), {
+    resolveEffectiveIdentity(publicProfile({ logo: VALID_LOGO }), {
       ...NO_OVERRIDE,
       markMode: "none",
     })!;
@@ -1210,7 +1211,7 @@ describe("O5 amendment (decision (b)): the mark renders SMALL on guest surfaces"
   it("resolver: the logo bytes ride ONLY when the mark IS the logo", () => {
     const logo = logoIdentity();
     expect(logo.mark).toBe("logo");
-    expect(logo.logo).toBe(TINY_LOGO);
+    expect(logo.logo).toBe(VALID_LOGO);
     const mono = monogramIdentity();
     expect(mono.mark).toBe("monogram");
     expect(mono.logo).toBeNull();
@@ -1224,7 +1225,7 @@ describe("O5 amendment (decision (b)): the mark renders SMALL on guest surfaces"
   });
 
   it("resolver: a per-event monogram override keeps the logo bytes off the guest surface", () => {
-    const eff = resolveEffectiveIdentity(publicProfile({ logo: TINY_LOGO }), {
+    const eff = resolveEffectiveIdentity(publicProfile({ logo: VALID_LOGO }), {
       ...NO_OVERRIDE,
       markMode: "monogram",
     })!;
@@ -1252,13 +1253,13 @@ describe("O5 amendment (decision (b)): the mark renders SMALL on guest surfaces"
     });
     expect(await claimEvent(event.id, account.id)).toEqual({ outcome: "claimed" });
     const [guest] = await saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
-    await upsertOrganizerProfile(account.id, { ...FULL_PROFILE, logo: TINY_LOGO });
+    await upsertOrganizerProfile(account.id, { ...FULL_PROFILE, logo: VALID_LOGO });
 
     const first = await loadInvitePayload(guest.token as string);
     expect(first.kind).toBe("ok");
     if (first.kind !== "ok") return;
     expect(first.payload.organizer?.mark).toBe("logo");
-    expect(first.payload.organizer?.logo).toBe(TINY_LOGO);
+    expect(first.payload.organizer?.logo).toBe(VALID_LOGO);
 
     await upsertEventIdentityOverrides(event.id, {
       showOnInvitations: null,
@@ -1277,7 +1278,7 @@ describe("O5 amendment (decision (b)): the mark renders SMALL on guest surfaces"
     const html = renderInvite(logoIdentity());
     expect(html).toContain("Hosted by");
     expect(html).toContain("Meridian Labs");
-    expect(html).toContain(`src="${TINY_LOGO}"`);
+    expect(html).toContain(`src="${VALID_LOGO}"`);
     const tag = markTag(html, "logo");
     expect(tag).not.toBe("");
     // Small: h-5 w-5 (20 px). Never seal scale (the seal is h-20
@@ -1292,7 +1293,7 @@ describe("O5 amendment (decision (b)): the mark renders SMALL on guest surfaces"
     const html = renderInvite(monogramIdentity());
     expect(html).toContain("Hosted by");
     expect(html).toContain("Meridian Labs");
-    expect(html).not.toContain(TINY_LOGO);
+    expect(html).not.toContain(VALID_LOGO);
     expect(html).not.toContain('data-mark-kind="logo"');
     const tag = markTag(html, "monogram");
     expect(tag).not.toBe("");
@@ -1329,7 +1330,7 @@ describe("O5 amendment (decision (b)): the mark renders SMALL on guest surfaces"
     const logoHtml = renderCard(logoIdentity());
     expect(logoHtml).toContain("Hosted by");
     expect(logoHtml).toContain("Meridian Labs");
-    expect(logoHtml).toContain(`src="${TINY_LOGO}"`);
+    expect(logoHtml).toContain(`src="${VALID_LOGO}"`);
     const logoTag = markTag(logoHtml, "logo");
     expect(logoTag).toContain("h-5 w-5");
     expect(logoTag).not.toContain("h-20");

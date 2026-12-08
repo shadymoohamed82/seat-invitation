@@ -55,7 +55,16 @@
  * (`src/lib/photo-storage.ts`). Capped at 400,000 characters (the
  * template snapshot photo cap precedent) and required to be a
  * `data:image/` URL. The client resizes before upload (O4); the
- * server cap is the backstop, not the resizer.
+ * server enforces the same gates (type, 256 px short side, aspect
+ * ≤ 3:1 — Step 4, organizer-logo-server.ts, via
+ * upsertOrganizerProfile below), so a direct API call cannot store
+ * a logo the editor would have refused. The cap is the backstop
+ * for size, not the resizer. The zod schema below is a SHAPE check
+ * only (cap + data-URL format): it must NOT decode bytes — a
+ * schema-level dimension check would refuse any data URL whose
+ * bytes are not a decodable image, including an at-cap payload
+ * that is only ever a size probe. Byte decoding lives in the
+ * upsert, the single server write path, so every writer is gated.
  *
  * LANGUAGE PURITY: names are host-typed data in two scripts, like
  * meal names (v2.28): the EN field must not contain Arabic script,
@@ -112,6 +121,10 @@ import {
 } from "./sanitize";
 import { accentPassesContrast } from "./organizer-identity";
 import { ORGANIZER_LOGO_MAX_CHARS } from "./organizer-logo";
+import {
+  LOGO_SERVER_MESSAGES,
+  validateLogoDataUrl,
+} from "./organizer-logo-server";
 
 export { ORGANIZER_LOGO_MAX_CHARS };
 
@@ -181,18 +194,32 @@ const contactField = z
     message: "Contact is too long — at most 120 characters",
   });
 
-/** Logo: a data-URL image within the cap; "" clears it (normalises to NULL). */
+/** Logo: a data-URL image within the cap; "" clears it (normalises to NULL).
+ * SHAPE ONLY (Step 4 fix): the cap and the data-URL format live
+ * here; byte decoding (type, 256 px short side, aspect ≤ 3:1)
+ * lives in upsertOrganizerProfile, not in the schema — the schema
+ * cannot tell a decodable image from an at-cap size probe, and a
+ * dimension check here would refuse the latter. Each upsert
+ * refusal carries the editor's own dict sentence
+ * (LOGO_SERVER_MESSAGES), so translateKnownMessage renders it
+ * in-language. */
 const logoField = z
   .string()
   .transform((v) => (v === "" ? null : v))
   .nullable()
   .optional()
-  .refine(
-    (v) => v === null || v === undefined || v.length <= ORGANIZER_LOGO_MAX_CHARS,
-    { message: "Logo is too large — at most 400,000 characters" },
-  )
-  .refine((v) => v === null || v === undefined || isDataPhoto(v), {
-    message: "Logo must be an image data URL",
+  .superRefine((v, ctx) => {
+    if (v === null || v === undefined) return;
+    if (v.length > ORGANIZER_LOGO_MAX_CHARS) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Logo is too large — at most 400,000 characters",
+      });
+      return;
+    }
+    if (!isDataPhoto(v)) {
+      ctx.addIssue({ code: "custom", message: "Logo must be an image data URL" });
+    }
   });
 
 /** The PUT body: every field optional + nullable (a PUT replaces the profile). */
@@ -234,7 +261,11 @@ export const organizerProfileInputSchema = z.object({
     .refine((v) => v === null || v === undefined || v.length <= 120, {
       message: "That default hall could not be found — pick it from the list.",
     }),
-  defaultMealOptions: z.array(mealOptionEnSchema).max(8).nullable().optional(),
+  // Step 4: the EN array carries the same explicit max message as
+  // the AR schema (mealOptionsArSchema) — without it, zod answers
+  // a 9-meal default with its own "Array must contain at most 8
+  // element(s)", which no translateKnownMessage entry covers.
+  defaultMealOptions: z.array(mealOptionEnSchema).max(8, "Too many meal options (max 8)").nullable().optional(),
   defaultMealOptionsAr: mealOptionsArSchema.nullable().optional(),
   defaultDoorMode: z.enum(["qr", "name-list"]).nullable().optional(),
   defaultLanguage: z.enum(["en", "ar"]).nullable().optional(),
@@ -426,6 +457,16 @@ export async function upsertOrganizerProfile(
   const organizationName = input.organizationName ?? null;
   const organizationNameAr = input.organizationNameAr ?? null;
   const logo = input.logo ?? null;
+  // Step 4 (fix): the byte-level logo gates live HERE, in the
+  // single server write path — not in the zod schema (see
+  // logoField). A direct API call and any lib caller are both
+  // gated: a 1x1 logo is too small, garbage bytes are unreadable.
+  // The message is on the api.ts allowlist, so the PUT route
+  // answers 400 VALIDATION_FAILED with the dict sentence, not 500.
+  if (logo) {
+    const logoError = validateLogoDataUrl(logo);
+    if (logoError) throw new Error(LOGO_SERVER_MESSAGES[logoError]);
+  }
   const coloursJson = input.colours ? JSON.stringify(input.colours) : null;
   const contact = input.contact ?? null;
   const contactWhatsapp = input.contactWhatsapp ?? null;

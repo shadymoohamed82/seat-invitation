@@ -33,7 +33,9 @@
  * Env: BASE_URL (default http://localhost:3000), EVENT_ID (default: the
  * first event from /api/events), HOST_SECRET (demo event's host secret),
  * OUT_DIR (default ./verify), CHROME_PATH
- * (default: the Playwright Chromium cache), DARK=1 (dark-mode pass:
+ * (default: the newest installed Playwright Chromium under
+ * ~/.cache/ms-playwright — see resolveChromePath; the old hardcoded
+ * chromium-1255 path is only the last-resort fallback), DARK=1 (dark-mode pass:
  * every screenshot is taken in dark mode, with a -dark suffix).
  *
  * WARNING — the --guest walk registers test guests, holds seats and
@@ -49,12 +51,45 @@ import path from "node:path";
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const OUT = process.env.OUT_DIR ?? path.join(process.cwd(), "verify");
 const HOST_SECRET = process.env.HOST_SECRET ?? "";
-const CHROME =
-  process.env.CHROME_PATH ??
-  path.join(
+/**
+ * Which Chromium to launch (Step 4, integration round).
+ *
+ * Precedence — CHROME_PATH wins when set; otherwise the newest
+ * installed Playwright Chromium under ~/.cache/ms-playwright
+ * (newest version first, `chrome-linux/chrome` before
+ * `chrome-linux64/chrome` — the cache layout differs by install);
+ * the old hardcoded chromium-1255 path is only the last resort, so
+ * a missing cache still fails exactly where it used to (at launch,
+ * with Playwright's own error) instead of silently picking
+ * something else. Behaviour is unchanged apart from the path
+ * source: the same browser, the same flags, the same harness.
+ * Exported so tests can prove the resolution without launching
+ * anything (the file's main() only runs when invoked directly).
+ */
+export function resolveChromePath(): string {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const cache = path.join(
     process.env.HOME ?? "~",
-    ".cache/ms-playwright/chromium-1255/chrome-linux64/chrome",
+    ".cache/ms-playwright",
   );
+  try {
+    const versions = fs
+      .readdirSync(cache)
+      .filter((d) => /^chromium-\d+$/.test(d))
+      .sort((a, b) => Number(b.slice("chromium-".length)) - Number(a.slice("chromium-".length)));
+    for (const version of versions) {
+      for (const sub of ["chrome-linux/chrome", "chrome-linux64/chrome"]) {
+        const candidate = path.join(cache, version, sub);
+        if (fs.existsSync(candidate)) return candidate;
+      }
+    }
+  } catch {
+    // Cache missing or unreadable — fall through to the old default.
+  }
+  return path.join(cache, "chromium-1255/chrome-linux64/chrome");
+}
+
+const CHROME = resolveChromePath();
 /** Headless Chromium on this VM has no WebGL by default — the 3D
  * hall would (correctly) hide behind its no-WebGL fallback and the
  * 3D walk could never run. SwiftShader gives it software WebGL, so
@@ -1045,7 +1080,12 @@ async function checkinPickerCheck(
   await ctx.close();
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Only run when invoked directly (tsx scripts/verify-screens.ts) —
+// importing the file (e.g. a test proving resolveChromePath) must
+// not launch the harness.
+if (process.argv[1]?.endsWith("verify-screens.ts")) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

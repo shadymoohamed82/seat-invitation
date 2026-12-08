@@ -28,7 +28,7 @@
  * the editor invites the host to move it into WhatsApp or email
  * instead of guessing which one it was.
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, SAVE_TIMEOUT_MS, startWaitTimeout } from "@/components/ui";
@@ -38,9 +38,11 @@ import { translateKnownMessage } from "@/lib/i18n-client";
 import type { Dict } from "@/lib/i18n-client";
 import type { OrganizerProfile } from "@/lib/organizer-profiles";
 import {
-  profileMealsDraft,
+  draftFromProfile,
+  profileDraftIsDirty,
   profileMealsSave,
-} from "@/lib/profile-meals";
+  type ProfileDraft,
+} from "@/lib/profile-draft";
 import {
   ACCENT_MIN_CONTRAST_ON_BLACK,
   accentContrastOnBlack,
@@ -61,67 +63,10 @@ export interface ProfileVenueOption {
   nameAr: string;
 }
 
-interface MealRow {
-  en: string;
-  ar: string;
-}
-
-interface Draft {
-  displayName: string;
-  displayNameAr: string;
-  organizationName: string;
-  organizationNameAr: string;
-  logo: string | null;
-  accent: string | null;
-  contactWhatsapp: string;
-  contactEmail: string;
-  legacyContact: string | null;
-  showOnInvitations: boolean;
-  defaultVenueId: string;
-  meals: MealRow[];
-  /**
-   * Step 2 (integration round, D2) — whether a meals default
-   * exists at all. NULL ("no default") and [] ("no meals, on
-   * purpose") both load as an empty-looking list, and only this
-   * flag tells them apart: it is false until the host touches the
-   * meals list, so a no-op save of a no-default profile writes
-   * NULL back and never flips it into an explicit empty list.
-   * The load/save mapping itself lives in profileMealsDraft /
-   * profileMealsSave (profile-meals.ts — client-safe, not the
-   * server module); this flag is the
-   * only editor state the sentinel needs.
-   */
-  mealsDefault: boolean;
-  defaultDoorMode: "" | "qr" | "name-list";
-  defaultLanguage: "" | "en" | "ar";
-}
+/** The editor draft — the shared shape from profile-draft.ts. */
+type Draft = ProfileDraft;
 
 const MAX_MEALS = 8;
-
-function draftFromProfile(p: OrganizerProfile | null): Draft {
-  // Step 2 (D2): the meals load mapping lives in
-  // profileMealsDraft — a NULL list ("no default") loads as one
-  // blank row with hasDefault false; an explicit [] ("no meals,
-  // on purpose") loads as zero rows with hasDefault true.
-  const mealsState = profileMealsDraft(p);
-  return {
-    displayName: p?.displayName ?? "",
-    displayNameAr: p?.displayNameAr ?? "",
-    organizationName: p?.organizationName ?? "",
-    organizationNameAr: p?.organizationNameAr ?? "",
-    logo: p?.logo ?? null,
-    accent: p?.colours?.accent ?? null,
-    contactWhatsapp: p?.contactWhatsapp ?? "",
-    contactEmail: p?.contactEmail ?? "",
-    legacyContact: p?.contact ?? null,
-    showOnInvitations: p?.showOnInvitations ?? true,
-    defaultVenueId: p?.defaultVenueId ?? "",
-    meals: mealsState.rows,
-    mealsDefault: mealsState.hasDefault,
-    defaultDoorMode: p?.defaultDoorMode ?? "",
-    defaultLanguage: p?.defaultLanguage ?? "",
-  };
-}
 
 const LOGO_ERROR_KEY: Record<LogoErrorCode, keyof Dict> = {
   "wrong-type": "profileLogoWrongType",
@@ -137,13 +82,47 @@ const inputClass = "mt-1 block w-full rounded-xl border px-3 py-3 text-base font
 export default function ProfileEditor({
   initial,
   venues,
+  onDirtyChange,
 }: {
   initial: OrganizerProfile | null;
   venues: ProfileVenueOption[];
+  /**
+   * Step 4: reports the dirty state to the parent (the back-link
+   * guard in SignedInProfile) whenever it changes. Optional — the
+   * editor works standalone without it.
+   */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const { dict, lang } = useLang();
   const router = useRouter();
   const [draft, setDraft] = useState<Draft>(() => draftFromProfile(initial));
+  // Step 4: the last SAVED draft — the dirty comparison baseline.
+  // It starts as the loaded profile and moves to the draft on every
+  // successful save, so a save clears the guard without a reload.
+  const [savedDraft, setSavedDraft] = useState<Draft>(() => draftFromProfile(initial));
+  const isDirty = profileDraftIsDirty(draft, savedDraft);
+
+  // Step 4: the unsaved-changes guard. There is no existing guard
+  // pattern in the codebase (no beforeunload, no dirty check
+  // anywhere) — so this is the first one, in two halves: the
+  // browser's own leave prompt for a refresh / tab close / hard
+  // navigation, and the parent's back-link confirm (via
+  // onDirtyChange) for the in-app way out. Neither half can
+  // silently discard edits: leaving always asks first.
+  useEffect(() => {
+    if (!isDirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      // Chrome still needs returnValue set for the prompt to show.
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isDirty]);
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
   const [logoBusy, setLogoBusy] = useState(false);
   const [logoError, setLogoError] = useState<LogoErrorCode | null>(null);
   const [notice, setNotice] = useState<{
@@ -292,6 +271,9 @@ export default function ProfileEditor({
         return;
       }
       setNotice({ title: dict.profileSaved });
+      // Step 4: the save moves the dirty baseline — the guard
+      // clears without waiting for the router refresh.
+      setSavedDraft(draft);
       router.refresh();
     } catch {
       setNotice({
@@ -328,6 +310,47 @@ export default function ProfileEditor({
             action={notice.action}
             onDismiss={() => setNotice(null)}
           />
+        </div>
+      )}
+
+      {/* Step 4: unsaved changes — visible, with a way to save and a
+          way to discard, so the host never loses edits silently and
+          never has to guess whether the form is dirty. */}
+      {isDirty && (
+        <div
+          className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3"
+          role="status"
+          style={{ borderColor: "#C9A22788" }}
+        >
+          {/* The text needs a readable minimum width: with plain
+              flex-1 + min-w-0 it shrank to one word per line at
+              390px (the buttons took the row and the text kept
+              ~70px). 12rem forces the buttons onto a second line
+              on narrow screens while the desktop row stays one
+              line. */}
+          <p className="min-w-0 flex-1 text-sm font-semibold" style={{ minWidth: "12rem" }}>
+            {dict.profileUnsavedChanges}
+          </p>
+          <button
+            type="button"
+            onClick={() => void save()}
+            disabled={busy || logoBusy}
+            className="btn-gold rounded-full px-4 py-2 text-sm font-bold tracking-wide disabled:opacity-50"
+          >
+            {busy ? dict.profileSaving : dict.profileSave}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(savedDraft);
+              setLogoError(null);
+              setNotice(null);
+            }}
+            className="inline-block rounded-full border px-4 py-2 text-sm font-semibold"
+            style={{ borderColor: "#C9A22788" }}
+          >
+            {dict.profileDiscardChanges}
+          </button>
         </div>
       )}
 

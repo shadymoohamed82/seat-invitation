@@ -611,6 +611,18 @@ export const en = {
     "The English name must use English letters — Arabic text would show up in the English invitation.",
   mealNameArScript:
     "The Arabic name must use Arabic letters — English text would show up in the Arabic invitation.",
+  // Step 4 (integration round): the profile save's server messages
+  // (organizer-profiles.ts + sanitize.ts meal schemas) reach the UI
+  // through translateKnownMessage — each one needs its own entry so
+  // the Arabic UI never shows the English original.
+  mealOptionNeedsName: "A meal option needs a name",
+  mealOptionTooLong: "A meal option is too long — at most 40 characters",
+  mealOptionEnScript:
+    "The English meal name must use English letters — Arabic text would show up in the English invitation.",
+  mealOptionArTooLong: "An Arabic meal name is too long — at most 40 characters",
+  mealOptionArScript:
+    "The Arabic meal name must use Arabic letters — English text would show up in the Arabic invitation.",
+  mealOptionsTooMany: "Too many meal options (max 8)",
   switchLanguage: "Switch language",
   dismiss: "Dismiss",
   arrived: "Arrived",
@@ -1504,10 +1516,17 @@ export const en = {
     "That logo is too wide or too tall to read as a mark — a square-ish image works best.",
   profileLogoTooLarge: "That logo is still too large after resizing. Choose a simpler image.",
   profileLogoUnreadable: "That image could not be read. Try another file.",
+  // Step 4: the profile save's server-side logo gates
+  // (organizer-logo-server.ts) — the char-cap and data-URL refusals
+  // the zod schema returns.
+  profileLogoTooLargeServer: "Logo is too large — at most 400,000 characters",
+  profileLogoNotDataUrl: "Logo must be an image data URL",
   profileContactTitle: "How guests reach you",
   profileContactWhat: "Shown to guests only where they need it — never used to send anything.",
   profileContactWhatsapp: "WhatsApp number",
   profileContactEmail: "Email",
+  // Step 4: the server's contact-length refusal, in the UI's language.
+  profileContactTooLong: "That contact is too long — at most 120 characters.",
   profileContactLegacy:
     "Previously saved contact: {contact} — move it into WhatsApp or email above.",
   profileColourTitle: "Brand colour",
@@ -1517,11 +1536,16 @@ export const en = {
   profileColourNone: "No brand colour — use gold",
   profileColourContrast: "Contrast on black: {ratio} to 1",
   profileColourLow: "Too dark on black — pick a brighter colour so it stays readable.",
+  // Step 4: the server's hex-format refusal for the brand colour.
+  profileColourHex: "The brand colour must be a hex colour like #C9A227",
   profileDefaultsTitle: "Event defaults",
   profileDefaultsWhat:
     "Starting values for new events — not branding. Each event can still pick its own.",
   profileDefaultVenue: "Default hall",
   profileDefaultVenueNone: "No default hall",
+  // Step 4: the server's refusal when the saved default hall is gone.
+  profileDefaultHallNotFound:
+    "That default hall could not be found — pick it from the list.",
   profileDefaultMeals: "Default meal options",
   profileDefaultMealsAdd: "Add a meal option",
   profileDefaultMealEn: "Meal (English)",
@@ -1549,6 +1573,12 @@ export const en = {
   profileSave: "Save profile",
   profileSaving: "Saving profile…",
   profileSaved: "Profile saved.",
+  // Step 4: the unsaved-changes guard — the banner and the
+  // leave-confirm, in the UI's language (beforeunload itself
+  // shows the browser's own wording).
+  profileUnsavedChanges: "You have unsaved changes — save before you leave.",
+  profileUnsavedLeave: "Leave without saving your changes?",
+  profileDiscardChanges: "Discard changes",
   // Phase 4, O5 — per-event identity overrides (Settings).
   identityTitle: "Organizer identity for this event",
   identityWhat:

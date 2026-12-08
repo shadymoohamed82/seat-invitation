@@ -123,14 +123,14 @@ function uniq(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
 }
 
-const TINY_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const VALID_LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAADIElEQVR4nO3UIQEAIBDAwG9Db9qQCmIgduL81ObsdYGm+R0A/GMAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEGYAEPYAQ9omgP8O/XQAAAAASUVORK5CYII=";
 
 const FULL_PROFILE = {
   displayName: "Meridian Labs",
   displayNameAr: "ميريديان لابز",
   organizationName: "Meridian Labs Ltd",
   organizationNameAr: "شركة ميريديان لابز",
-  logo: TINY_LOGO,
+  logo: VALID_LOGO,
   colours: { accent: "#C9A227" },
   contact: "+20 100 000 0000",
 };
@@ -296,7 +296,7 @@ describe("017: upgrade from a pre-017 database with seeded events", () => {
       // O5 amendment (decision (b)): the guest-safe shape DOES
       // carry the logo bytes — the public mark renders small on
       // the guest surfaces, so the bytes have to reach the guest.
-      logo: TINY_LOGO,
+      logo: VALID_LOGO,
       hasLogo: true,
       // O4: the show switch reads in the guest-safe shape (shown by default).
       showOnInvitations: true,
@@ -306,7 +306,7 @@ describe("017: upgrade from a pre-017 database with seeded events", () => {
     // (decision (b): the public mark, meant to be seen by guests).
     const resolvedJson = JSON.stringify(resolvedA);
     expect(resolvedJson).toContain("data:image");
-    expect(resolvedJson).toContain(TINY_LOGO);
+    expect(resolvedJson).toContain(VALID_LOGO);
     expect(resolvedJson).not.toContain("+20 100");
     expect(resolvedJson).not.toContain(accountA.id);
     expect(resolvedJson).not.toContain(accountA.email);
@@ -396,7 +396,7 @@ describe("017: Postgres (pg-mem)", () => {
     expect(await resolveOrganizerProfileForEvent(event.id)).toBeNull();
     const { profile, created } = await upsertOrganizerProfile(account.id, FULL_PROFILE);
     expect(created).toBe(true);
-    expect(profile.logo).toBe(TINY_LOGO);
+    expect(profile.logo).toBe(VALID_LOGO);
     expect(profile.colours).toEqual({ accent: "#C9A227" });
     const resolved = await resolveOrganizerProfileForEvent(event.id);
     expect(resolved?.displayName).toBe("Meridian Labs");
@@ -427,7 +427,7 @@ describe("organizer profile lib: validation + upsert", () => {
     expect(first.profile.displayNameAr).toBe("ميريديان لابز");
     expect(first.profile.organizationName).toBe("Meridian Labs Ltd");
     expect(first.profile.organizationNameAr).toBe("شركة ميريديان لابز");
-    expect(first.profile.logo).toBe(TINY_LOGO);
+    expect(first.profile.logo).toBe(VALID_LOGO);
     expect(first.profile.colours).toEqual({ accent: "#C9A227" });
     expect(first.profile.contact).toBe("+20 100 000 0000");
     expect(first.profile.createdAt).toBe(first.profile.updatedAt);
@@ -564,7 +564,7 @@ describe("organizer profile lib: validation + upsert", () => {
     // The LIST shape still excludes the bytes — but the PUBLIC
     // shape now carries them (decision (b), O5 amendment: the
     // public mark renders small on the guest surfaces).
-    expect(publicOrganizerProfile(profile).logo).toBe(TINY_LOGO);
+    expect(publicOrganizerProfile(profile).logo).toBe(VALID_LOGO);
   });
 });
 
@@ -648,7 +648,7 @@ describe("organizer profile API route", () => {
     expect(created.status).toBe(201);
     const createdData = (await created.json()) as { profile: Record<string, unknown> };
     expect(createdData.profile.displayName).toBe("Meridian Labs");
-    expect(createdData.profile.logo).toBe(TINY_LOGO);
+    expect(createdData.profile.logo).toBe(VALID_LOGO);
     expect(JSON.stringify(createdData)).not.toContain(email);
 
     const updated = await putProfileRoute(

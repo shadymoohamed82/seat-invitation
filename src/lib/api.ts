@@ -192,6 +192,25 @@ const KNOWN_PLAIN_ERRORS = new Map<string, KnownPlainError>([
     "That default hall could not be found — pick it from the list.",
     { code: "VALIDATION_FAILED", status: 400 },
   ],
+  // Step 4 (organizer profile): the server-side logo gates throw
+  // these dict sentences from upsertOrganizerProfile, so the PUT
+  // route answers 400 VALIDATION_FAILED with the reason, not 500.
+  [
+    "That logo is too small — at least 256 px on the short side, or it turns blurry.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "That logo is too wide or too tall to read as a mark — a square-ish image works best.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "That file is not an image. Choose a PNG, JPG, WebP or SVG file.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
+  [
+    "That image could not be read. Try another file.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
   // Validation-style domain errors (400 VALIDATION_FAILED).
   ["Name is required", { code: "VALIDATION_FAILED", status: 400 }],
   ["General link is closed for this event", { code: "VALIDATION_FAILED", status: 400 }],
