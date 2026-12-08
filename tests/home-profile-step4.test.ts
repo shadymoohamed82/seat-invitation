@@ -16,9 +16,14 @@
  * - the profile draft dirty check (profile-draft.ts): identical
  *   drafts are clean, any field edit is dirty;
  * - resolveChromePath (scripts/verify-screens.ts): CHROME_PATH
- *   wins when set; otherwise the newest installed Playwright
- *   Chromium is found without the workaround, and a machine with
- *   no Chromium cache falls back to the legacy path.
+ *   wins when set; otherwise the newest cached Playwright
+ *   Chromium with a binary is found (PLAYWRIGHT_BROWSERS_PATH
+ *   first, then ~/.cache/ms-playwright), and a machine with no
+ *   Chromium cache falls back to the legacy path. The cache tests
+ *   build a FAKE cache in a temp HOME — nothing here asserts the
+ *   real machine has Chromium installed (CI #127: the GitHub
+ *   runner has no Playwright cache, which is what the old
+ *   environment-coupled test tripped on).
  *
  * The HomeSignInForm reset mode itself is proved by the jsdom
  * render test (tests/home-signin-reset.test.ts): this file's
@@ -397,21 +402,58 @@ describe("Step 4: verify-screens resolves Chromium without the workaround", () =
     process.env = { ...OLD_ENV };
   });
 
+  // A fake Playwright cache under a temp dir — no assertion here
+  // depends on the real machine's cache (the GitHub runner has
+  // none, which is what failed CI #127: the old test asserted a
+  // real Chromium exists under ~/.cache/ms-playwright).
+  function makeFakeCache(
+    root: string,
+    versions: Array<{ name: string; withBinary: boolean }>,
+  ): string {
+    const cache = path.join(root, ".cache/ms-playwright");
+    for (const v of versions) {
+      const dir = path.join(cache, v.name, "chrome-linux");
+      fs.mkdirSync(dir, { recursive: true });
+      if (v.withBinary) fs.writeFileSync(path.join(dir, "chrome"), "");
+    }
+    return cache;
+  }
+
   it("CHROME_PATH wins when set", () => {
     process.env.CHROME_PATH = "/tmp/fake-chrome";
     expect(resolveChromePath()).toBe("/tmp/fake-chrome");
   });
 
-  it("without CHROME_PATH it finds the installed Chromium on this VM", () => {
+  it("without CHROME_PATH it finds the newest cached Chromium that has a binary", () => {
     delete process.env.CHROME_PATH;
-    const found = resolveChromePath();
-    expect(fs.existsSync(found)).toBe(true);
-    expect(found).toContain("chromium-");
-    expect(found.endsWith("/chrome")).toBe(true);
+    delete process.env.PLAYWRIGHT_BROWSERS_PATH;
+    process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), "seat-step4-fakehome-"));
+    // Newer chromium-1200 exists but has NO binary — the resolver
+    // must skip it and pick chromium-1148, which does.
+    const cache = makeFakeCache(process.env.HOME, [
+      { name: "chromium-1148", withBinary: true },
+      { name: "chromium-1200", withBinary: false },
+    ]);
+    expect(resolveChromePath()).toBe(
+      path.join(cache, "chromium-1148/chrome-linux/chrome"),
+    );
+  });
+
+  it("PLAYWRIGHT_BROWSERS_PATH wins over the default cache", () => {
+    delete process.env.CHROME_PATH;
+    process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), "seat-step4-fakehome-"));
+    makeFakeCache(process.env.HOME, [{ name: "chromium-1148", withBinary: true }]);
+    const customRoot = fs.mkdtempSync(path.join(os.tmpdir(), "seat-step4-pwpath-"));
+    const customChromeDir = path.join(customRoot, "chromium-1200", "chrome-linux");
+    fs.mkdirSync(customChromeDir, { recursive: true });
+    fs.writeFileSync(path.join(customChromeDir, "chrome"), "");
+    process.env.PLAYWRIGHT_BROWSERS_PATH = customRoot;
+    expect(resolveChromePath()).toBe(path.join(customChromeDir, "chrome"));
   });
 
   it("with no Chromium cache at all it falls back to the legacy path", () => {
     delete process.env.CHROME_PATH;
+    delete process.env.PLAYWRIGHT_BROWSERS_PATH;
     process.env.HOME = fs.mkdtempSync(path.join(os.tmpdir(), "seat-step4-nohome-"));
     expect(resolveChromePath()).toBe(
       path.join(process.env.HOME, ".cache/ms-playwright/chromium-1255/chrome-linux64/chrome"),

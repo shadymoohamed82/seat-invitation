@@ -55,38 +55,47 @@ const HOST_SECRET = process.env.HOST_SECRET ?? "";
  * Which Chromium to launch (Step 4, integration round).
  *
  * Precedence — CHROME_PATH wins when set; otherwise the newest
- * installed Playwright Chromium under ~/.cache/ms-playwright
- * (newest version first, `chrome-linux/chrome` before
- * `chrome-linux64/chrome` — the cache layout differs by install);
- * the old hardcoded chromium-1255 path is only the last resort, so
- * a missing cache still fails exactly where it used to (at launch,
- * with Playwright's own error) instead of silently picking
- * something else. Behaviour is unchanged apart from the path
- * source: the same browser, the same flags, the same harness.
- * Exported so tests can prove the resolution without launching
- * anything (the file's main() only runs when invoked directly).
+ * installed Playwright Chromium under PLAYWRIGHT_BROWSERS_PATH
+ * (the standard cache root Playwright itself honours — the GitHub
+ * Actions runner keeps its browsers there instead of
+ * ~/.cache/ms-playwright) or, when that is unset,
+ * ~/.cache/ms-playwright (newest version first,
+ * `chrome-linux/chrome` before `chrome-linux64/chrome` — the cache
+ * layout differs by install); the old hardcoded chromium-1255 path
+ * is only the last resort, so a missing cache still fails exactly
+ * where it used to (at launch, with Playwright's own error) instead
+ * of silently picking something else. Behaviour is unchanged apart
+ * from the path source: the same browser, the same flags, the same
+ * harness. Exported so tests can prove the resolution without
+ * launching anything (the file's main() only runs when invoked
+ * directly).
  */
 export function resolveChromePath(): string {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
-  const cache = path.join(
+  const defaultCache = path.join(
     process.env.HOME ?? "~",
     ".cache/ms-playwright",
   );
-  try {
-    const versions = fs
-      .readdirSync(cache)
-      .filter((d) => /^chromium-\d+$/.test(d))
-      .sort((a, b) => Number(b.slice("chromium-".length)) - Number(a.slice("chromium-".length)));
-    for (const version of versions) {
-      for (const sub of ["chrome-linux/chrome", "chrome-linux64/chrome"]) {
-        const candidate = path.join(cache, version, sub);
-        if (fs.existsSync(candidate)) return candidate;
+  const roots = process.env.PLAYWRIGHT_BROWSERS_PATH
+    ? [process.env.PLAYWRIGHT_BROWSERS_PATH, defaultCache]
+    : [defaultCache];
+  for (const cache of roots) {
+    try {
+      const versions = fs
+        .readdirSync(cache)
+        .filter((d) => /^chromium-\d+$/.test(d))
+        .sort((a, b) => Number(b.slice("chromium-".length)) - Number(a.slice("chromium-".length)));
+      for (const version of versions) {
+        for (const sub of ["chrome-linux/chrome", "chrome-linux64/chrome"]) {
+          const candidate = path.join(cache, version, sub);
+          if (fs.existsSync(candidate)) return candidate;
+        }
       }
+    } catch {
+      // Cache missing or unreadable — try the next root.
     }
-  } catch {
-    // Cache missing or unreadable — fall through to the old default.
   }
-  return path.join(cache, "chromium-1255/chrome-linux64/chrome");
+  return path.join(defaultCache, "chromium-1255/chrome-linux64/chrome");
 }
 
 const CHROME = resolveChromePath();
