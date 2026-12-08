@@ -37,6 +37,7 @@
 import { DEMO_EVENT_ID } from "./demo";
 import { eventStats, listVisibleEvents, type PublicEvent } from "./events";
 import { formatEventDate, venueName, type Lang } from "./i18n";
+import { listTemplates, templateSummary, type TemplateSummary } from "./templates";
 import { listVenues } from "./venues";
 
 /** The chip a home card shows: "Tonight" is an upcoming event whose date is today. */
@@ -273,8 +274,7 @@ export async function getOrganizerHome(
  * Kept beside the data (not in the page) so the shape of every
  * item is pinned in one place; the event name stays host-typed
  * data, shown as typed.
- */
-export function formatHomeNeed(
+ */export function formatHomeNeed(
   need: HomeNeed,
   dict: {
     needsApprovals: string;
@@ -293,4 +293,42 @@ export function formatHomeNeed(
     "{date}",
     formatEventDate(new Date(need.date ?? ""), lang),
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Templates on the home (Phase 4, O3)                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The signed-in account's own templates, for the "My templates"
+ * section on /home — the same private list GET /api/templates
+ * returns, through the same listTemplates (an account sees its own
+ * rows only; another account's templates 404 elsewhere and never
+ * appear here). The demo can never be templated
+ * (createTemplateFromEvent refuses it), so no demo template can
+ * ever surface. A template saved from a secret host link (owner
+ * NULL) is NOT in an account's list — the host sees it from the
+ * source event's dashboard, as before; the home does not widen
+ * any scope, it only surfaces the account's own library.
+ *
+ * Summaries only: the snapshot photo never rides in a list
+ * (the TemplateSummary precedent).
+ */
+export async function getHomeTemplates(
+  accountId: string,
+): Promise<TemplateSummary[]> {
+  return (await listTemplates(accountId, null)).map(templateSummary);
+}
+
+/**
+ * Where a home template row lands: the EXISTING creation flow
+ * with the template pre-loaded — not a rebuilt flow. The
+ * TemplatePicker on /events/new reads ?template=<id> on mount and
+ * fetches the single template with the session (the host is
+ * signed in here, so no &fromEvent= is needed — the dashboard's
+ * link carries it only for secret-link hosts). Applying it from
+ * there follows the existing all-or-nothing apply rules.
+ */
+export function homeTemplateUseHref(templateId: string): string {
+  return `/events/new?template=${encodeURIComponent(templateId)}`;
 }

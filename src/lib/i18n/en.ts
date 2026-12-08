@@ -1428,4 +1428,8 @@ export const en = {
   homeSignedOutWhat:
     "Sign in with the account that owns your events. If you run an event from a host link, open it from the link and save it to your account from the dashboard — then it shows up here.",
   homeResetSavedContinue: "I've saved it — show my events",
+  // Phase 4, O3 — templates surfaced on the Organizer Home.
+  homeTemplatesTitle: "My templates",
+  homeTemplatesWhat:
+    "Start a new event from a saved setup — the hall, meals and settings fill in, and you still choose the name and date.",
 } as const;

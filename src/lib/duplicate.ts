@@ -20,6 +20,13 @@
  *   FRESH recovery code; the old code and the old deputy stay with the
  *   old event. The numbers deadline (v2.6, P1-4) does not carry over
  *   either: a new event gets a new deadline.
+ * - Phase 4 (O3, decision D6): pickMode, autoApproveClean and
+ *   approvalExpectation DO carry over now — Templates always carried
+ *   them, Duplicate dropped them (the copy silently got the
+ *   'instant' default), and the home surfaces Duplicate on every
+ *   card, so the gap became visible on every reuse. The never-carry
+ *   list below is unchanged: bookings, holds, check-ins, statuses,
+ *   tokens, codes, host secret, recovery, deputy, deadline.
  * - v2.12 (Wave 3, Worker C): the VIP flag DOES carry over, with
  *   the guest row (is_vip, migration 007) — a VIP stays a VIP next
  *   year; their seat does not, because no seat carries over.
@@ -33,7 +40,12 @@
  * "draft" status — an event with no name and no date cannot be
  * created, so nothing can go live unreviewed.
  */
-import { createEventWithHostSecret, getEvent } from "./events";
+import {
+  createEventWithHostSecret,
+  deleteEvent,
+  getEvent,
+  updateEventSettings,
+} from "./events";
 import { listGuests, saveGuests } from "./guests";
 import { cleanText, isRealDateTime } from "./sanitize";
 import type { Event } from "./types";
@@ -79,6 +91,12 @@ export async function duplicateEvent(
     // like pickMode. Bookings, holds, check-ins, tokens and codes
     // never carry over (existing duplicate rule, unchanged).
     doorMode: source.doorMode,
+    // Phase 4 (O3, D6): pickMode carries too — Templates always
+    // carried it, Duplicate dropped it and the copy silently got
+    // the 'instant' default. insertEventRows writes
+    // input.pickMode ?? "instant", so passing the source value is
+    // the whole fix for this one.
+    pickMode: source.pickMode,
     // Phase 3 (M2): the preset label carries over (a label only —
     // behaviour follows the data). A hall-less source duplicates
     // hall-less: venueId null now flows through creation.
@@ -90,6 +108,24 @@ export async function duplicateEvent(
     customQuestions: source.customQuestions,
     themeOverride: source.themeOverride,
   });
+  // Phase 4 (O3, D6): autoApproveClean + approvalExpectation are
+  // settings, not creation fields — the same split as Templates
+  // (applyTemplate), so the same all-or-nothing rule: they land
+  // right after creation, and if the patch fails the half-copied
+  // event is deleted instead of going live with the wrong rules.
+  try {
+    await updateEventSettings(
+      event.id,
+      {
+        autoApproveClean: source.autoApproveClean,
+        approvalExpectation: source.approvalExpectation,
+      },
+      "host",
+    );
+  } catch (err) {
+    await deleteEvent(event.id);
+    throw err;
+  }
   if (input.withGuests) {
     const guests = await listGuests(sourceId);
     await saveGuests(
@@ -108,5 +144,10 @@ export async function duplicateEvent(
       })),
     );
   }
-  return { event, hostSecret, recoveryCode };
+  // The creation-time object predates the settings patch above, so
+  // it still reads the defaults — re-read, like applyTemplate does,
+  // so the caller (and the duplicate route's response) sees the
+  // carried pickMode / autoApproveClean / approvalExpectation.
+  const fresh = await getEvent(event.id);
+  return { event: fresh ?? event, hostSecret, recoveryCode };
 }

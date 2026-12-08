@@ -24,6 +24,7 @@
  * demo still gets the sign-in form — their account is for THEIR
  * events, and claiming happens on those dashboards.
  */
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice } from "@/components/ui";
@@ -442,6 +443,15 @@ export default function AccountPanel({
             <button type="button" onClick={doNewResetCode} disabled={busy} className={buttonClass}>
               {dict.accountNewResetCode}
             </button>
+            {/* Phase 4 (O3): the return path to the Organizer Home.
+                It lives in this signed-in branch only — an anonymous
+                visitor never sees this block, so the link can never
+                appear to them, and the public front door (/) stays
+                untouched. Same words as the home's own title, so the
+                host recognises it as the same place. */}
+            <Link href="/home" className={buttonClass}>
+              {dict.homeTitle}
+            </Link>
           </div>
           <p className="mt-1 text-xs opacity-70">{dict.accountNewResetCodeWhat}</p>
 

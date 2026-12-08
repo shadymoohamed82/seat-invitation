@@ -64,6 +64,39 @@ describe("duplicateEvent", () => {
     expect(event.themeOverride).toEqual((await getVenue("metropolitan-ballroom"))!.theme);
   });
 
+  it("carries pickMode, autoApproveClean and approvalExpectation (Phase 4, O3 — D6)", async () => {
+    const source = await makeFinishedEvent(`D6 ${Date.now()}`);
+    await updateEventSettings(source.id, {
+      pickMode: "approval",
+      autoApproveClean: true,
+      approvalExpectation: "Approve clean picks automatically.",
+    });
+    const { event } = await duplicateEvent(source.id, {
+      name: "Copy D6",
+      date: "2028-03-12T19:00:00",
+    });
+    expect(event.pickMode).toBe("approval");
+    expect(event.autoApproveClean).toBe(true);
+    expect(event.approvalExpectation).toBe("Approve clean picks automatically.");
+  });
+
+  it("carries the approval defaults, never inventing a stricter rule", async () => {
+    const source = await makeFinishedEvent(`D6-defaults ${Date.now()}`);
+    // The source was never touched in Settings: instant, no
+    // auto-approve, no expectation. The copy must read the same —
+    // not a stricter rule the host never set.
+    expect(source.pickMode).toBe("instant");
+    expect(source.autoApproveClean).toBe(false);
+    expect(source.approvalExpectation).toBeNull();
+    const { event } = await duplicateEvent(source.id, {
+      name: "Copy D6 defaults",
+      date: "2028-03-12T19:00:00",
+    });
+    expect(event.pickMode).toBe("instant");
+    expect(event.autoApproveClean).toBe(false);
+    expect(event.approvalExpectation).toBeNull();
+  });
+
   it("generates a fresh host secret — the old link stays with the old event", async () => {
     const source = await makeFinishedEvent(`Secret ${Date.now()}`);
     // A real event has a host link (creation provisions one); give the

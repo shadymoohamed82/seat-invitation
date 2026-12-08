@@ -6,6 +6,7 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { DEMO_EVENT_ID } from "@/lib/demo";
 import {
   formatHomeNeed,
+  getHomeTemplates,
   getOrganizerHome,
   type HomeNeed,
 } from "@/lib/organizer-home";
@@ -14,6 +15,7 @@ import { ThemeToggle } from "@/components/ui";
 import EventCard from "./EventCard";
 import HomeNeedsYou from "./HomeNeedsYou";
 import HomeSignInForm from "./HomeSignInForm";
+import HomeTemplates from "./HomeTemplates";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +102,12 @@ async function SignedInHome({ accountId }: { accountId: string }) {
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
   const home = await getOrganizerHome(accountId, lang);
+  // Phase 4 (O3): the account's own templates, surfaced below the
+  // events — the reuse source next to the reuse source (past
+  // events carry Duplicate; templates carry "Use for a new event").
+  // Loaded fresh here, like the counts: no cache, nothing to go
+  // stale. The section hides itself when the account has none.
+  const templates = await getHomeTemplates(accountId);
 
   // "Needs you", aggregated across the upcoming events (proposal
   // §2a): each item names its event and links to that event's
@@ -179,6 +187,8 @@ async function SignedInHome({ accountId }: { accountId: string }) {
           )}
         </>
       )}
+
+      <HomeTemplates templates={templates} dict={dict} />
     </>
   );
 }
