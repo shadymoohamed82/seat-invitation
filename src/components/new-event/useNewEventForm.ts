@@ -30,6 +30,7 @@ import {
   defaultVenueId,
   orderedVenues as orderVenues,
   orderHallTypeVenues,
+  snapshotLayoutMatchesLiveVenue,
   stepEyebrowFor,
   stepTitleFor,
   templateSnapshotFill,
@@ -259,6 +260,12 @@ export function useNewEventForm(venues: Venue[]) {
     setDoorModeTouched(fill.doorMode);
     setTemplateCarried(fill.carried);
     setTemplateId(id);
+    // Step 1 (integration round): applying a template NEVER moves
+    // the wizard — one tap fills the form in place and the host
+    // stays on step 1, moving forward with the existing step
+    // controls. The old setStep jumps (2 / "review") landed the
+    // host on StepLook's venue-card grid — the "another templates
+    // page" of the live bug report.
     const hall = fill.hall;
     if (hall === null) {
       // Phase 3 (M6): a hall-less template fills "no hall" — the
@@ -270,21 +277,22 @@ export function useNewEventForm(venues: Venue[]) {
       setNoHall(true);
       setCustomActive(false);
       setCustomLayout(null);
-      setStep(2);
       return;
     }
     if (hall.kind === "builtin") {
       const venue = venues.find((v) => v.id === hall.venueId);
-      if (venue) {
-        // The built-in hall is still offered: use it as-is.
+      // D6 (locked 2026-12-08): a template applies the hall EXACTLY
+      // AS SAVED. The live venue row is re-used only when the saved
+      // layout matches it — the hall was never reshaped. A reshaped
+      // hall, or a venue retired since the template was saved,
+      // falls through to the custom copy below, which draws the
+      // snapshot layout exactly as saved instead of the stock hall.
+      if (venue && snapshotLayoutMatchesLiveVenue(hall.layout, venue)) {
         setCustomActive(false);
         setCustomLayout(null);
         pickVenue(venue);
-        setStep(2);
         return;
       }
-      // A retired built-in hall: fall through to the custom copy
-      // below — the snapshot's layout draws the same hall.
     }
     markTouched("hall");
     setNoHall(false);
@@ -295,7 +303,6 @@ export function useNewEventForm(venues: Venue[]) {
     setCustomPhoto(hall.photo);
     setParsed(null);
     setSpec(DEFAULT_HALL_SPEC);
-    setStep("review");
   }
 
   function clearTemplate() {

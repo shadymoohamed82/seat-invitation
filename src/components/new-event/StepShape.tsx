@@ -47,7 +47,25 @@ export default function StepShape({
     pickEventType,
     noHall,
     pickNoHall,
+    meals,
+    linkMode,
+    doorMode,
   } = form;
+  // Step 1 (integration round): a preset tap must VISIBLY change
+  // the form. The tap always moved the gold ring — but the settings
+  // it fills (link, door, meals, no-hall) live below the fold, so on
+  // a phone the tap looked dead. This live summary names the setup
+  // the form holds right now, under the grid where the tap lands.
+  // It reads live form state, not the preset's wish: a hand edit
+  // that kept a setting (the touched guard) shows the kept value.
+  const typeSummary = [
+    noHall ? dict.noHall : dict.eventTypeSummaryHall,
+    meals.length > 0
+      ? dict.eventTypeSummaryMeals.replace("{count}", String(meals.length))
+      : dict.eventTypeSummaryNoMeals,
+    linkMode === "private" ? dict.privatePerGuest : dict.generalLink,
+    doorMode === "qr" ? dict.doorModeQr : dict.doorModeNameList,
+  ].join(" · ");
   // v2.23 tokens: the cards take their gold + surface from the
   // venue's own preview theme, never the hardcoded #C9A227 — the
   // Metropolitan gold is #D4AF37, and in dark mode the card must be
@@ -95,6 +113,9 @@ export default function StepShape({
             );
           })}
         </div>
+        <p className="mt-3 text-sm font-semibold" aria-live="polite">
+          {typeSummary}
+        </p>
       </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {roundDefault && (

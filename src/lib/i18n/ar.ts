@@ -1159,9 +1159,20 @@ export const ar: Dict = {
   templatesPickSignIn: "سجّل الدخول عشان تستخدم القوالب بتاعتك.",
   templatesPickNone: "لسه مفيش قوالب.",
   templatesApplied: "تم تطبيق القالب — راجع القاعة، وبعدين ضيف ضيوفك.",
+  // Step 1 (integration round): the applied banner names the
+  // template — the host must see WHICH setup just filled the form.
+  templatesAppliedNamed:
+    "تم تطبيق القالب «{name}» — راجع القاعة، وبعدين ضيف ضيوفك.",
   // Phase 3 (M6): the same line for a hall-less template — there is
   // no hall to check.
   templatesAppliedNoHall: "تم تطبيق القالب — مفيش قاعة تراجعها، ضيف ضيوفك.",
+  templatesAppliedNoHallNamed:
+    "تم تطبيق القالب «{name}» — مفيش قاعة تراجعها، ضيف ضيوفك.",
+  // Step 1 (integration round): an anonymous ?template= link 404s
+  // because the template is private — say so and point at sign-in
+  // / the host link instead of a generic error.
+  templatesNeedsSignIn:
+    "سجّل الدخول عشان تفتح القالب ده — أو افتحه من رابط المضيف بتاع الفعالية.",
   templatesFromEvent: "من الفعالية دي",
   templatesLoadError: "تعذّر تحميل القوالب — حاول تاني.",
   templatesSaveError: "تعذّر حفظ القالب ده.",
@@ -1290,6 +1301,14 @@ export const ar: Dict = {
   eventTypeOpenHouseDesc: "اللي ييجي ييجي — دعوات وتسجيل حضور بس.",
   eventTypeCustom: "حاجة تانية",
   eventTypeCustomDesc: "اختار كل الإعدادات بنفسك.",
+  // Step 1 (integration round): the preset tap must VISIBLY change
+  // the form — a live summary under the preset grid names the setup
+  // the tap actually produced (hall, meals, link, door), so a tap
+  // never looks dead. It reads the live form state, not the preset's
+  // wish: a hand edit that kept a setting shows the kept value.
+  eventTypeSummaryHall: "قاعة",
+  eventTypeSummaryMeals: "{count} وجبات",
+  eventTypeSummaryNoMeals: "من غير وجبات",
   noHall: "من غير قاعة",
   noHallLine: "دعوات وتسجيل حضور بس — من غير خريطة ولا مقاعد.",
   noHallThemeNote: "من غير قاعة — فعاليتك هتظهر بالشكل الافتراضي.",
@@ -1349,6 +1368,11 @@ export const ar: Dict = {
   homeTemplatesTitle: "قوالبي",
   homeTemplatesWhat:
     "ابدأ فعالية جديدة من إعداد محفوظ — القاعة والوجبات والإعدادات هتتملي، وانت لسه اللي بتختار الاسم والتاريخ.",
+  // Step 1 (integration round): the anonymous home gets a templates
+  // entry too — templates stay private, but the path to them is
+  // discoverable: sign in, and the list appears.
+  homeTemplatesSignInWhat:
+    "سجّل الدخول عشان تشوف الإعدادات اللي حفظتها — وتبدأ فعالية جديدة من واحد منها.",
   // Phase 4, O4 — ملف المنظّم (الهوية + الإعدادات الافتراضية).
   profileTitle: "ملف المنظّم",
   profileWhat:

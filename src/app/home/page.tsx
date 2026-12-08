@@ -91,6 +91,28 @@ export default async function OrganizerHomePage() {
               {dict.exploreDemo}
             </Link>
           </div>
+          {/* Step 1 (integration round, defect (d)): templates had
+              no entry point on the anonymous home — the list is
+              private, but the path to it is discoverable now: sign
+              in above, and the list appears. */}
+          <section
+            className="mt-8 rounded-2xl border p-5"
+            style={{ borderColor: "#C9A22744" }}
+            aria-label={dict.homeTemplatesTitle}
+          >
+            <h2 className="font-serif text-2xl font-semibold">
+              {dict.homeTemplatesTitle}
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed opacity-70">
+              {dict.homeTemplatesSignInWhat}
+            </p>
+            <a
+              href="#signin"
+              className="mt-3 inline-block rounded-full border px-4 py-2 text-sm font-bold"
+            >
+              {dict.accountSignIn}
+            </a>
+          </section>
         </>
       ) : (
         <SignedInHome accountId={session.account.id} />

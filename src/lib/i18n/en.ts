@@ -1235,9 +1235,20 @@ export const en = {
   templatesPickSignIn: "Sign in to use your templates.",
   templatesPickNone: "No templates yet.",
   templatesApplied: "Template applied — check the hall, then add your guests.",
+  // Step 1 (integration round): the applied banner names the
+  // template — the host must see WHICH setup just filled the form.
+  templatesAppliedNamed:
+    "Template “{name}” applied — check the hall, then add your guests.",
   // Phase 3 (M6): the same line for a hall-less template — there is
   // no hall to check.
   templatesAppliedNoHall: "Template applied — no hall to check. Add your guests.",
+  templatesAppliedNoHallNamed:
+    "Template “{name}” applied — no hall to check. Add your guests.",
+  // Step 1 (integration round): an anonymous ?template= link 404s
+  // because the template is private — say so and point at sign-in
+  // / the host link instead of a generic error.
+  templatesNeedsSignIn:
+    "Sign in to open this template — or open it from your event's host link.",
   templatesFromEvent: "From this event",
   templatesLoadError: "Templates could not be loaded — try again.",
   templatesSaveError: "That template could not be saved.",
@@ -1371,6 +1382,14 @@ export const en = {
   eventTypeOpenHouseDesc: "Whoever comes, comes — invitations and check-in only.",
   eventTypeCustom: "Something else",
   eventTypeCustomDesc: "Pick every setting yourself.",
+  // Step 1 (integration round): the preset tap must VISIBLY change
+  // the form — a live summary under the preset grid names the setup
+  // the tap actually produced (hall, meals, link, door), so a tap
+  // never looks dead. It reads the live form state, not the preset's
+  // wish: a hand edit that kept a setting shows the kept value.
+  eventTypeSummaryHall: "Hall",
+  eventTypeSummaryMeals: "{count} meals",
+  eventTypeSummaryNoMeals: "No meals",
   noHall: "No hall",
   noHallLine: "Invitations and check-in only — no map, no seats.",
   noHallThemeNote: "No hall — your event uses the default look.",
@@ -1432,6 +1451,11 @@ export const en = {
   homeTemplatesTitle: "My templates",
   homeTemplatesWhat:
     "Start a new event from a saved setup — the hall, meals and settings fill in, and you still choose the name and date.",
+  // Step 1 (integration round): the anonymous home gets a templates
+  // entry too — templates stay private, but the path to them is
+  // discoverable: sign in, and the list appears.
+  homeTemplatesSignInWhat:
+    "Sign in to see the setups you saved — and start a new event from one.",
   // Phase 4, O4 — organizer profile (identity + defaults).
   profileTitle: "Your organizer profile",
   profileWhat:

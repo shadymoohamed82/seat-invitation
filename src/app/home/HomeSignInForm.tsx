@@ -81,6 +81,7 @@ export default function HomeSignInForm() {
   if (freshResetCode) {
     return (
       <section
+        id="signin"
         className="mt-8 rounded-2xl border p-5"
         style={{ borderColor: "#C9A22744" }}
       >
@@ -109,6 +110,7 @@ export default function HomeSignInForm() {
 
   return (
     <section
+      id="signin"
       className="mt-8 rounded-2xl border p-5"
       style={{ borderColor: "#C9A22744" }}
     >

@@ -10,6 +10,7 @@
  */
 import { formatSeatCount, type Dict } from "@/lib/i18n-client";
 import type { HallFeature, TableSpec } from "@/lib/layout";
+import { LAYOUTS, LEGACY_CINEMA_LAYOUT } from "@/lib/layout";
 import type { Venue, VenueTheme } from "@/lib/types";
 import type { TemplateSnapshot } from "@/lib/templates";
 import { OFFERED_HALL_TYPES, featuresForLayout } from "@/lib/custom-venue";
@@ -484,6 +485,73 @@ export function buildCreateBody(
 }
 
 /**
+ * Step 1 (integration round, D6) — the live venue's layout, the way
+ * the booking engine resolves it (layoutTablesForVenue, server
+ * side): a stored layoutJson for a generated hall-type venue, the
+ * legacy rows for a stored cinema venue, the canonical round layout
+ * otherwise. This is the stock hall a template is compared against.
+ */
+export function liveVenueLayout(venue: Venue): TableSpec[] {
+  if (venue.layoutJson) return venue.layoutJson;
+  if (venue.layout === "cinema") return LEGACY_CINEMA_LAYOUT;
+  return LAYOUTS[venue.layout];
+}
+
+/**
+ * One table, canonicalised for comparison: the snapshot writer
+ * omits `accessible: false` (createTemplateFromEvent — false and
+ * absent are the same hall) while the venue row stores it
+ * explicitly, and optional fields are absent-or-present on either
+ * side. Only a field that is PRESENT and DIFFERENT fails the match.
+ */
+function canonicalTableSpec(t: TableSpec): Record<string, unknown> {
+  const out: Record<string, unknown> = {
+    label: t.label,
+    kind: t.kind,
+    x: t.x,
+    y: t.y,
+    vip: t.vip,
+    seats: t.seats,
+  };
+  if (t.scale !== undefined) out.scale = t.scale;
+  if (t.hPct !== undefined) out.hPct = t.hPct;
+  if (t.orient !== undefined) out.orient = t.orient;
+  if (t.accessible) out.accessible = true;
+  if (t.displayName !== undefined) out.displayName = t.displayName;
+  return out;
+}
+
+/**
+ * Step 1 (integration round, D6): is the snapshot's saved layout
+ * the live venue's layout, table for table? True only when the hall
+ * was never reshaped — then applyTemplate re-uses the live venue
+ * row (the snapshot is byte-equal to the venue it came from, by
+ * design in createTemplateFromEvent). False — a moved, added,
+ * removed or resized table, a changed seat count — means the host
+ * reshaped the hall, and the template must apply the snapshot
+ * layout as a custom copy instead of the stock hall. Order-free
+ * (sorted by label): a reordered list is the same hall. Any doubt
+ * fails toward the snapshot — a false match would silently apply
+ * the wrong hall, while a false mismatch only files a twin of the
+ * same hall.
+ */
+export function snapshotLayoutMatchesLiveVenue(
+  layout: TableSpec[],
+  venue: Venue,
+): boolean {
+  const live = liveVenueLayout(venue);
+  if (layout.length !== live.length) return false;
+  const byLabel = (tables: TableSpec[]): TableSpec[] =>
+    [...tables].sort((a, b) =>
+      a.label < b.label ? -1 : a.label > b.label ? 1 : 0,
+    );
+  return (
+    JSON.stringify(byLabel(layout).map(canonicalTableSpec)) ===
+    JSON.stringify(byLabel(live).map(canonicalTableSpec))
+  );
+}
+
+/**
  * Template library (Variant 2) — what one template snapshot fills
  * into the create form. The fill is a one-time COPY, not a live
  * link: the form submits the snapshot data, not the template id, so
@@ -514,9 +582,15 @@ export interface TemplateFormFill {
         kind: "builtin";
         venueId: string;
         venueName: string;
-        /** The saved layout etc. — used only if the built-in hall
-         * was retired since the template was saved: the snapshot
-         * then draws the same hall as a custom one. */
+        /**
+         * Step 1 (integration round, D6): the saved layout — a
+         * template applies the hall EXACTLY AS SAVED.
+         * applyTemplate re-uses the live venue row only when the
+         * saved layout matches it (snapshotLayoutMatchesLiveVenue,
+         * below); a reshaped hall — or a venue retired since the
+         * template was saved — applies the snapshot layout as a
+         * custom copy instead of the stock hall.
+         */
         layout: TableSpec[];
         theme: VenueTheme;
         photo: string | null;

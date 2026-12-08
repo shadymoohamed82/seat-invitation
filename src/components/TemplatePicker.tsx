@@ -36,6 +36,7 @@
  * hall, meals and settings; only name + date stay new.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import { csrfHeaders, hostFetch } from "@/lib/host-client";
@@ -43,6 +44,35 @@ import { startWaitTimeout, LOAD_TIMEOUT_MS } from "@/components/ui";
 import { templateHallLine } from "@/lib/template-display";
 import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
 import type { Dict } from "@/lib/i18n-client";
+
+/**
+ * Step 1 (integration round) — last-write-wins for template
+ * selects. The ?template= pre-select and a row tap are two async
+ * selects racing the same onSelect: a slow pre-select resolving
+ * after a tap must not clobber the tap. The picker holds one of
+ * these in a ref; each select takes the next sequence number, and
+ * only the select holding the newest number may apply or report.
+ * Exported so the guard itself is unit-testable without rendering
+ * (see tests/template-apply-in-place.test.ts) — the rows are also
+ * disabled={loadingOne} while a fetch is in flight, but a disabled
+ * attribute is a UI guard, not a logic guard: the sequence is what
+ * makes a stale resolution a no-op even when a tap gets through.
+ */
+export function createSelectSeq(): {
+  next: () => number;
+  isCurrent: (seq: number) => boolean;
+} {
+  let current = 0;
+  return {
+    next(): number {
+      current += 1;
+      return current;
+    },
+    isCurrent(seq: number): boolean {
+      return seq === current;
+    },
+  };
+}
 
 /**
  * One template row in the picker list (Phase 3, M6: exported so
@@ -123,14 +153,36 @@ export default function TemplatePicker({
   const [oneError, setOneError] = useState<string | null>(null);
   const cacheRef = useRef(new Map<string, TemplateSnapshot>());
   const pickedFromUrlRef = useRef(false);
+  // Step 1 (integration round): the name of every template this
+  // picker fetched — the applied banner names the template, and a
+  // ?template= pre-select of a secret-link template is not in the
+  // account list, so the list cannot name it (see `selected` below).
+  const [namesById, setNamesById] = useState<Record<string, string>>({});
+  // Step 1 (integration round): last-write-wins between the
+  // ?template= pre-select fetch and a row tap — only the newest
+  // select may apply or report. A slow pre-select resolving after
+  // a tap used to clobber the tap (only disabled={loadingOne}
+  // guarded it, and the pre-select is not a row).
+  const selectSeqRef = useRef(createSelectSeq());
 
   const fetchOne = useCallback(
-    async (id: string, fromEvent: string | null): Promise<TemplateSnapshot | null> => {
+    async (
+      id: string,
+      fromEvent: string | null,
+      seq: number,
+    ): Promise<TemplateSnapshot | null> => {
       const cached = cacheRef.current.get(id);
       if (cached) return cached;
-      setLoadingOne(true);
-      setOneError(null);
+      const current = () => selectSeqRef.current.isCurrent(seq);
+      if (current()) {
+        setLoadingOne(true);
+        setOneError(null);
+      }
       const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
+      // The response status decides the error copy: an anonymous
+      // 404 means "this template is private" — sign-in / host-link
+      // guidance, never the generic error.
+      let status = 0;
       try {
         const res = fromEvent
           ? await hostFetch(
@@ -142,27 +194,44 @@ export default function TemplatePicker({
               headers: csrfHeaders(),
               signal: wait.signal,
             });
+        status = res.status;
         if (!res.ok) throw new Error("template load failed");
-        const data = (await res.json()) as { template?: { snapshot?: TemplateSnapshot } };
+        const data = (await res.json()) as {
+          template?: { name?: string; snapshot?: TemplateSnapshot };
+        };
         if (!data.template?.snapshot) throw new Error("template load failed");
         cacheRef.current.set(id, data.template.snapshot);
+        const name = data.template.name;
+        if (typeof name === "string" && name.length > 0) {
+          setNamesById((prev) =>
+            prev[id] ? prev : { ...prev, [id]: name },
+          );
+        }
         return data.template.snapshot;
       } catch (err) {
-        setOneError(
-          err instanceof Error ? translateKnownMessage(err.message, dict) : dict.error,
-        );
+        if (current()) {
+          setOneError(
+            status === 404 && !signedIn
+              ? dict.templatesNeedsSignIn
+              : err instanceof Error
+                ? translateKnownMessage(err.message, dict)
+                : dict.error,
+          );
+        }
         return null;
       } finally {
         wait.done();
-        setLoadingOne(false);
+        if (current()) setLoadingOne(false);
       }
     },
-    [dict],
+    [dict, signedIn],
   );
 
   const select = useCallback(
     async (id: string, fromEvent: string | null) => {
-      const snapshot = await fetchOne(id, fromEvent);
+      const seq = selectSeqRef.current.next();
+      const snapshot = await fetchOne(id, fromEvent, seq);
+      if (!selectSeqRef.current.isCurrent(seq)) return;
       if (snapshot) onSelect(snapshot, id);
     },
     [fetchOne, onSelect],
@@ -214,6 +283,24 @@ export default function TemplatePicker({
   const selected = selectedId
     ? (templates ?? []).find((t) => t.id === selectedId) ?? null
     : null;
+  // Step 1 (integration round): the applied banner must render for
+  // ANY applied template — the old code only looked in the fetched
+  // account list, so a ?template= pre-select of a secret-link
+  // template (not in the list) filled the form silently, with no
+  // banner and no Clear button. The name then comes from the fetch
+  // that filled the form (namesById), and hall-less-ness from the
+  // cached snapshot. The banner names the template either way; the
+  // generic copy survives only as a fallback when no name is known.
+  const selectedSnapshot = selectedId
+    ? cacheRef.current.get(selectedId) ?? null
+    : null;
+  const selectedName =
+    selected?.name ?? (selectedId ? namesById[selectedId] ?? null : null);
+  const selectedNoHall = selected
+    ? selected.venueName === null
+    : selectedSnapshot
+      ? selectedSnapshot.hall === null
+      : false;
 
   return (
     <section className="mt-6 rounded-2xl border p-4" aria-label={dict.templatesPickTitle}>
@@ -221,7 +308,19 @@ export default function TemplatePicker({
       <p className="mt-1 text-sm opacity-70">{dict.templatesPickHint}</p>
 
       {!signedIn ? (
-        <p className="mt-3 text-sm opacity-70">{dict.templatesPickSignIn}</p>
+        <>
+          <p className="mt-3 text-sm opacity-70">{dict.templatesPickSignIn}</p>
+          {/* Step 1 (integration round, defect (a)): the box used to
+              be inert when anonymous — the same bordered card as the
+              interactive picker, but no action. It now offers a real
+              sign-in action: templates live on /home once signed in. */}
+          <Link
+            href="/home"
+            className="mt-3 inline-block rounded-full border px-4 py-2 text-sm font-bold"
+          >
+            {dict.accountSignIn}
+          </Link>
+        </>
       ) : loadError ? (
         <p role="alert" className="mt-3 text-sm font-semibold">
           {loadError}
@@ -250,12 +349,17 @@ export default function TemplatePicker({
           {oneError}
         </p>
       )}
-      {selected && (
+      {selectedId && (
         <div className="mt-3 flex items-center justify-between gap-3">
           <p className="text-sm font-semibold">
-            {selected.venueName === null
-              ? dict.templatesAppliedNoHall
-              : dict.templatesApplied}
+            {selectedName
+              ? (selectedNoHall
+                  ? dict.templatesAppliedNoHallNamed
+                  : dict.templatesAppliedNamed
+                ).replace("{name}", selectedName)
+              : selectedNoHall
+                ? dict.templatesAppliedNoHall
+                : dict.templatesApplied}
           </p>
           <button
             type="button"
