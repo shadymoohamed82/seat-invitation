@@ -38,6 +38,10 @@ import { translateKnownMessage } from "@/lib/i18n-client";
 import type { Dict } from "@/lib/i18n-client";
 import type { OrganizerProfile } from "@/lib/organizer-profiles";
 import {
+  profileMealsDraft,
+  profileMealsSave,
+} from "@/lib/profile-meals";
+import {
   ACCENT_MIN_CONTRAST_ON_BLACK,
   accentContrastOnBlack,
   accentPassesContrast,
@@ -75,6 +79,19 @@ interface Draft {
   showOnInvitations: boolean;
   defaultVenueId: string;
   meals: MealRow[];
+  /**
+   * Step 2 (integration round, D2) — whether a meals default
+   * exists at all. NULL ("no default") and [] ("no meals, on
+   * purpose") both load as an empty-looking list, and only this
+   * flag tells them apart: it is false until the host touches the
+   * meals list, so a no-op save of a no-default profile writes
+   * NULL back and never flips it into an explicit empty list.
+   * The load/save mapping itself lives in profileMealsDraft /
+   * profileMealsSave (profile-meals.ts — client-safe, not the
+   * server module); this flag is the
+   * only editor state the sentinel needs.
+   */
+  mealsDefault: boolean;
   defaultDoorMode: "" | "qr" | "name-list";
   defaultLanguage: "" | "en" | "ar";
 }
@@ -82,13 +99,11 @@ interface Draft {
 const MAX_MEALS = 8;
 
 function draftFromProfile(p: OrganizerProfile | null): Draft {
-  const meals: MealRow[] =
-    p && p.defaultMealOptions.length > 0
-      ? p.defaultMealOptions.map((en, i) => ({
-          en,
-          ar: p.defaultMealOptionsAr[i] ?? "",
-        }))
-      : [{ en: "", ar: "" }];
+  // Step 2 (D2): the meals load mapping lives in
+  // profileMealsDraft — a NULL list ("no default") loads as one
+  // blank row with hasDefault false; an explicit [] ("no meals,
+  // on purpose") loads as zero rows with hasDefault true.
+  const mealsState = profileMealsDraft(p);
   return {
     displayName: p?.displayName ?? "",
     displayNameAr: p?.displayNameAr ?? "",
@@ -101,7 +116,8 @@ function draftFromProfile(p: OrganizerProfile | null): Draft {
     legacyContact: p?.contact ?? null,
     showOnInvitations: p?.showOnInvitations ?? true,
     defaultVenueId: p?.defaultVenueId ?? "",
-    meals,
+    meals: mealsState.rows,
+    mealsDefault: mealsState.hasDefault,
     defaultDoorMode: p?.defaultDoorMode ?? "",
     defaultLanguage: p?.defaultLanguage ?? "",
   };
@@ -139,7 +155,17 @@ export default function ProfileEditor({
   const fileRef = useRef<HTMLInputElement>(null);
 
   const set = <K extends keyof Draft>(key: K, value: Draft[K]): void =>
-    setDraft((d) => ({ ...d, [key]: value }));
+    setDraft((d) => ({
+      ...d,
+      [key]: value,
+      // Step 2 (D2): any edit to the meals list asserts a meals
+      // default — typing a meal, adding a row, or removing the
+      // last row (zero rows = "no meals, on purpose"). A profile
+      // with no default keeps mealsDefault false until the host
+      // touches the list, so a no-op save never flips "no default"
+      // into "explicit no meals".
+      ...(key === "meals" ? { mealsDefault: true } : {}),
+    }));
 
   const monogram = organizerMonogram(
     {
@@ -222,7 +248,10 @@ export default function ProfileEditor({
     setNotice(null);
     const wait = startWaitTimeout(SAVE_TIMEOUT_MS);
     try {
-      const meals = draft.meals.filter((m) => m.en.trim() !== "" || m.ar.trim() !== "");
+      // Step 2 (D2): the meals save mapping lives in
+      // profileMealsSave — no default saves as NULL, an explicit
+      // empty list as [].
+      const mealSave = profileMealsSave(draft.meals, draft.mealsDefault);
       const body = {
         displayName: draft.displayName || null,
         displayNameAr: draft.displayNameAr || null,
@@ -235,8 +264,8 @@ export default function ProfileEditor({
         contactEmail: draft.contactEmail || null,
         showOnInvitations: draft.showOnInvitations,
         defaultVenueId: draft.defaultVenueId || null,
-        defaultMealOptions: meals.map((m) => m.en),
-        defaultMealOptionsAr: meals.map((m) => m.ar),
+        defaultMealOptions: mealSave.defaultMealOptions,
+        defaultMealOptionsAr: mealSave.defaultMealOptionsAr,
         defaultDoorMode: draft.defaultDoorMode || null,
         defaultLanguage: draft.defaultLanguage || null,
       };
@@ -628,7 +657,11 @@ export default function ProfileEditor({
                   <button
                     type="button"
                     aria-label={`${dict.remove} ${i + 1}`}
-                    disabled={draft.meals.length <= 1}
+                    // Step 2 (D2): the last row CAN be removed —
+                    // zero rows is how the host says "no meals, on
+                    // purpose" (an explicit empty default). The old
+                    // `length <= 1` guard made that state
+                    // unreachable from the editor.
                     onClick={() =>
                       set(
                         "meals",

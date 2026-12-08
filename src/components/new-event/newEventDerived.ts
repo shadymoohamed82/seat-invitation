@@ -144,6 +144,109 @@ export const DEFAULT_MEALS: MealDraft[] = [
   { en: "Vegetarian dish", ar: "طبق نباتي" },
 ];
 
+/**
+ * Step 2 (integration round) — the organizer's saved event
+ * defaults, as the creation page passes them to the form. Only the
+ * three wired fields ride here: language is PARKED (D1 — no
+ * per-event language exists, only each visitor's own setting), so
+ * defaultLanguage is deliberately absent from this shape and is
+ * never read in the creation flow. Meals carry the D2 sentinel:
+ * NULL = "no default" (the form keeps its built-in two meals),
+ * [] = an explicit "no meals" default.
+ */
+export interface OrganizerEventDefaults {
+  defaultVenueId: string | null;
+  defaultMealOptions: string[] | null;
+  defaultMealOptionsAr: string[] | null;
+  defaultDoorMode: "qr" | "name-list" | null;
+}
+
+export interface CreationDefaults {
+  venueId: string;
+  photo: string | null;
+  meals: MealDraft[];
+  doorMode: "qr" | "name-list";
+  eventType: EventTypeKey;
+  /** Fields the defaults filled — they count as touched, so a
+   * later type re-pick respects them (defaults > preset). */
+  touched: string[];
+}
+
+function mealsEqualDefaults(meals: MealDraft[]): boolean {
+  return (
+    meals.length === DEFAULT_MEALS.length &&
+    meals.every(
+      (m, i) => m.en === DEFAULT_MEALS[i].en && m.ar === DEFAULT_MEALS[i].ar,
+    )
+  );
+}
+
+/**
+ * Step 2 — resolve the form's initial state from the organizer's
+ * saved defaults (or today's built-ins when there are none). Pure,
+ * so the precedence is unit-testable without rendering: the page
+ * resolves the profile server-side and this runs once, at mount,
+ * as the useState initializers — there is no late application for
+ * a template or a host edit to race against.
+ * - Hall: the default id resolves against the built-in venues the
+ *   form can render; an unknown / retired id reads as no default
+ *   (the retired-built-in fallback in applyTemplate).
+ * - Meals: NULL = no default (built-in two meals); [] = explicit
+ *   no meals (D2 sentinel); otherwise the saved list.
+ * - Door mode: the saved mode, else "qr".
+ * - Type label: "custom" when the defaulted values diverge from
+ *   the annual-dinner preset — a hall still satisfies the preset's
+ *   hall:true whatever the hall is, so only meals or door mode
+ *   diverging renames it. The label is behaviour-free.
+ */
+export function resolveCreationDefaults(
+  venues: Venue[],
+  defaults: OrganizerEventDefaults | null | undefined,
+): CreationDefaults {
+  const touched: string[] = [];
+  let venueId = defaultVenueId(venues);
+  if (defaults?.defaultVenueId) {
+    const venue = venues.find((v) => v.id === defaults.defaultVenueId);
+    if (venue) {
+      venueId = venue.id;
+      touched.push("hall");
+    }
+  }
+  let meals: MealDraft[] = [...DEFAULT_MEALS];
+  if (
+    defaults?.defaultMealOptions !== null &&
+    defaults?.defaultMealOptions !== undefined
+  ) {
+    meals = defaults.defaultMealOptions.map((en, i) => ({
+      en,
+      ar: defaults.defaultMealOptionsAr?.[i] ?? "",
+    }));
+    touched.push("meals");
+  }
+  let doorMode: "qr" | "name-list" = "qr";
+  if (defaults?.defaultDoorMode) {
+    doorMode = defaults.defaultDoorMode;
+    touched.push("doorMode");
+  }
+  const diverges =
+    (defaults?.defaultMealOptions !== null &&
+      defaults?.defaultMealOptions !== undefined &&
+      !mealsEqualDefaults(meals)) ||
+    (defaults?.defaultDoorMode !== null &&
+      defaults?.defaultDoorMode !== undefined &&
+      defaults.defaultDoorMode !== "qr");
+  const photo =
+    venues.find((v) => v.id === venueId)?.photo ?? defaultPhoto(venues);
+  return {
+    venueId,
+    photo,
+    meals,
+    doorMode,
+    eventType: diverges ? "custom" : "annual-dinner",
+    touched,
+  };
+}
+
 /** Dictionary keys for a preset's name + one-line description. */
 const EVENT_TYPE_DICT_KEYS: Record<
   EventTypeKey,

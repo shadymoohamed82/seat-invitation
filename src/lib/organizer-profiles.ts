@@ -86,12 +86,15 @@
  * show_on_invitations switch, and the event defaults
  * (default_venue_id, default_meal_options_json +
  * default_meal_options_ar_json, default_door_mode,
- * default_language). The defaults are STORED here only — the
- * event-creation flow does not read them yet (the wiring is a later
- * step; see BUILD-NOTES.md for the exact pointer). The brand accent
- * gains its contrast gate here too (decision D5 as revised: the
- * accent must read on black, 4.5:1) — a stored accent that fails
- * the gate reads as NULL, the same fail-soft rule as corrupt JSON.
+ * default_language). Step 2 (integration round) wires the hall,
+ * meals and door-mode defaults into event creation
+ * (src/app/events/new/page.tsx → NewEventForm → useNewEventForm
+ * for the pre-fill, POST /api/events for the server fallback);
+ * language stays parked (D1 — no per-event language exists). The
+ * brand accent gains its contrast gate here too (decision D5 as
+ * revised: the accent must read on black, 4.5:1) — a stored accent
+ * that fails the gate reads as NULL, the same fail-soft rule as
+ * corrupt JSON.
  */
 import { z } from "zod";
 import { getDb, nowIso, row } from "./db";
@@ -215,6 +218,11 @@ export const organizerProfileInputSchema = z.object({
   // (checked in upsertOrganizerProfile, not in the schema — the
   // check needs the database); the meal pair reuses the event
   // creation schemas (max 8, same script guards, parallel arrays).
+  // Step 2 (D2 sentinel): an explicit [] is NOT "no default" — it
+  // is a deliberate "no meals" default, stored as the JSON text
+  // "[]" so it survives the round-trip while NULL stays NULL. The
+  // schema already accepts null and [] distinctly; upsert +
+  // mapProfile preserve the distinction (see below).
   defaultVenueId: z
     .string()
     .transform((v) => {
@@ -251,10 +259,14 @@ export interface OrganizerProfile {
   contactEmail: string | null;
   /** O4: the organizer-level "show on invitations" switch. */
   showOnInvitations: boolean;
-  /** O4: event defaults — NULL / [] = "no default". */
+  /** O4: event defaults — NULL = "no default", [] = an explicit
+   * "no meals" default (Step 2, D2 sentinel: an empty list stores
+   * as the JSON text "[]" so it reads back as [], while NULL
+   * stays NULL — a host who never serves meals must not get the
+   * built-in two meals on every new event). */
   defaultVenueId: string | null;
-  defaultMealOptions: string[];
-  defaultMealOptionsAr: string[];
+  defaultMealOptions: string[] | null;
+  defaultMealOptionsAr: string[] | null;
   defaultDoorMode: "qr" | "name-list" | null;
   defaultLanguage: "en" | "ar" | null;
   createdAt: string;
@@ -331,25 +343,31 @@ function parseColours(raw: string | null | undefined): OrganizerColours | null {
 }
 
 /**
- * Parse a stored meal-options JSON array. Fail-SOFT to []: the write
- * path validates strictly, so a stored value can only be corrupt by
- * direct DB tampering — and a corrupt cosmetic default must never
- * break the profile read (the colours_json precedent).
+ * Parse a stored meal-options JSON array. Fail-SOFT to NULL ("no
+ * default" — the colours_json precedent): the write path validates
+ * strictly, so a stored value can only be corrupt by direct DB
+ * tampering, and a corrupt default must never break the profile
+ * read. The Step 2 (D2) sentinel: a stored "[]" parses to [] — an
+ * explicit "no meals" default — while a NULL column parses to NULL
+ * ("no default"). The two were indistinguishable before Step 2
+ * (both read as []), which is exactly the ambiguity the sentinel
+ * removes.
  */
-function parseMealOptions(raw: string | null | undefined): string[] {
-  if (!raw) return [];
+function parseMealOptions(raw: string | null | undefined): string[] | null {
+  if (!raw) return null;
   try {
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
+    if (!Array.isArray(parsed)) return null;
     return parsed.filter((v): v is string => typeof v === "string");
   } catch {
-    return [];
+    return null;
   }
 }
 
 function mapProfile(r: Record<string, unknown>): OrganizerProfile {
   const mealOptions = parseMealOptions(r.default_meal_options_json as string | null);
-  const mealOptionsAr = parseMealOptions(r.default_meal_options_ar_json as string | null);
+  const mealOptionsArRaw =
+    parseMealOptions(r.default_meal_options_ar_json as string | null) ?? [];
   return {
     accountId: r.account_id as string,
     displayName: (r.display_name as string | null) ?? null,
@@ -366,7 +384,12 @@ function mapProfile(r: Record<string, unknown>): OrganizerProfile {
     defaultMealOptions: mealOptions,
     // The AR array rides alongside the EN one, same order (the
     // events.meal_options_ar precedent): pad short, trim long.
-    defaultMealOptionsAr: mealOptions.map((_, i) => mealOptionsAr[i] ?? ""),
+    // NULL rides with NULL — a missing AR list is "no default",
+    // never an explicit empty.
+    defaultMealOptionsAr:
+      mealOptions === null
+        ? null
+        : mealOptions.map((_, i) => mealOptionsArRaw[i] ?? ""),
     defaultDoorMode: (r.default_door_mode as "qr" | "name-list" | null) ?? null,
     defaultLanguage: (r.default_language as "en" | "ar" | null) ?? null,
     createdAt: r.created_at as string,
@@ -409,12 +432,20 @@ export async function upsertOrganizerProfile(
   const contactEmail = input.contactEmail ?? null;
   const showOnInvitations = input.showOnInvitations ?? true;
   const defaultVenueId = input.defaultVenueId ?? null;
-  const defaultMealOptions = input.defaultMealOptions ?? [];
+  // Step 2 (D2 sentinel): NULL input (omitted) = "no default" and
+  // stores as NULL; an explicit [] = "no meals, on purpose" and
+  // stores as the JSON text "[]" (see the store sites below — the
+  // old `length > 0 ? JSON : null` collapsed the two into NULL).
+  const defaultMealOptions = input.defaultMealOptions ?? null;
   // The AR array rides alongside the EN one, same order (the
   // events.meal_options_ar precedent): pad short, trim long.
-  const defaultMealOptionsAr = defaultMealOptions.map(
-    (_, i) => input.defaultMealOptionsAr?.[i] ?? "",
-  );
+  // NULL rides with NULL; an explicit [] rides with [].
+  const defaultMealOptionsAr =
+    defaultMealOptions === null
+      ? null
+      : defaultMealOptions.map(
+          (_, i) => input.defaultMealOptionsAr?.[i] ?? "",
+        );
   const defaultDoorMode = input.defaultDoorMode ?? null;
   const defaultLanguage = input.defaultLanguage ?? null;
 
@@ -451,8 +482,8 @@ export async function upsertOrganizerProfile(
           contactEmail,
           showOnInvitations ? 1 : 0,
           defaultVenueId,
-          defaultMealOptions.length > 0 ? JSON.stringify(defaultMealOptions) : null,
-          defaultMealOptions.length > 0 ? JSON.stringify(defaultMealOptionsAr) : null,
+          defaultMealOptions === null ? null : JSON.stringify(defaultMealOptions),
+          defaultMealOptionsAr === null ? null : JSON.stringify(defaultMealOptionsAr),
           defaultDoorMode,
           defaultLanguage,
           now,
@@ -484,8 +515,8 @@ export async function upsertOrganizerProfile(
         contactEmail,
         showOnInvitations ? 1 : 0,
         defaultVenueId,
-        defaultMealOptions.length > 0 ? JSON.stringify(defaultMealOptions) : null,
-        defaultMealOptions.length > 0 ? JSON.stringify(defaultMealOptionsAr) : null,
+        defaultMealOptions === null ? null : JSON.stringify(defaultMealOptions),
+        defaultMealOptionsAr === null ? null : JSON.stringify(defaultMealOptionsAr),
         defaultDoorMode,
         defaultLanguage,
         now,
@@ -527,3 +558,11 @@ export async function resolveOrganizerProfileForEvent(
   if (!profile) return null;
   return publicOrganizerProfile(profile);
 }
+
+// Step 2 (D2): the profile editor's meals load/save mapping
+// (profileMealsDraft / profileMealsSave) lives in
+// src/lib/profile-meals.ts, NOT here — the editor is a client
+// component, and importing this server module (db → pg) into the
+// client bundle breaks the production build. The storage sentinel
+// itself (upsert + mapProfile + the nullable types above) stays
+// here.

@@ -25,11 +25,9 @@ import type { TemplateSnapshot } from "@/lib/templates";
 import {
   applyEventTypePreset,
   buildCreateBody,
-  DEFAULT_MEALS,
-  defaultPhoto,
-  defaultVenueId,
   orderedVenues as orderVenues,
   orderHallTypeVenues,
+  resolveCreationDefaults,
   snapshotLayoutMatchesLiveVenue,
   stepEyebrowFor,
   stepTitleFor,
@@ -40,6 +38,7 @@ import {
   type MealDraft,
   type NewEventError,
   type NewEventStep,
+  type OrganizerEventDefaults,
   type TemplateFormFill,
   type VisionState,
 } from "./newEventDerived";
@@ -114,14 +113,27 @@ function useHtmlDark(): boolean {
   return dark;
 }
 
-export function useNewEventForm(venues: Venue[]) {
+export function useNewEventForm(
+  venues: Venue[],
+  defaults?: OrganizerEventDefaults,
+) {
   const { dict, lang } = useLang();
   const router = useRouter();
+  // Step 2 (integration round): the signed-in organizer's saved
+  // defaults arrive as INITIAL state — resolved server-side by
+  // /events/new, so they are present at first paint, before any
+  // host edit or template fetch can resolve. There is no late
+  // application to race: a template picked afterwards overwrites
+  // them (template wins, applyTemplate below), a host edit
+  // afterwards wins over them, and a later type tap respects them
+  // (they count as touched). No defaults (or anonymous) → today's
+  // built-ins, byte-identical (resolveCreationDefaults).
+  const creationDefaults = resolveCreationDefaults(venues, defaults);
   // v2.6 (P0-5, picker fix): the default hall is the FIRST card the
   // host sees — the Grand Hall (round tables) — not venues[0], which
   // the database returns alphabetically ("Banquet Hall" sorts first).
   // venues[0] made every fresh form a banquet by accident.
-  const [venueId, setVenueId] = useState(() => defaultVenueId(venues));
+  const [venueId, setVenueId] = useState(() => creationDefaults.venueId);
   // v1.5 (P1-1): the form used to arrive pre-filled with demo data
   // (Meridian Labs Annual Dinner, 2027-03-12) — a host who pressed
   // Create without looking shipped a demo event. The name and date
@@ -156,7 +168,7 @@ export function useNewEventForm(venues: Venue[]) {
   // Phase 3 (M2): zero options is valid now — no meals means the
   // guest just confirms attendance. DEFAULT_MEALS is the shared
   // two-meal default (see newEventDerived).
-  const [meals, setMeals] = useState<MealDraft[]>([...DEFAULT_MEALS]);
+  const [meals, setMeals] = useState<MealDraft[]>(() => creationDefaults.meals);
   // Phase 3 (M2) — the event-type preset + the no-hall choice.
   // `eventType` is the preset label (flagship "annual-dinner"
   // pre-selected); `noHall` is a first-class Step-1 choice. `touched`
@@ -165,9 +177,13 @@ export function useNewEventForm(venues: Venue[]) {
   // a preset suggests, it never overwrites a hand edit. Preset
   // application itself never marks a field touched (it is a
   // suggestion, not a hand edit); the wrapped setters below do.
-  const [eventType, setEventType] = useState<EventTypeKey>("annual-dinner");
+  const [eventType, setEventType] = useState<EventTypeKey>(
+    () => creationDefaults.eventType,
+  );
   const [noHall, setNoHall] = useState(false);
-  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  const [touched, setTouched] = useState<ReadonlySet<string>>(
+    () => new Set(creationDefaults.touched),
+  );
   function markTouched(field: string) {
     setTouched((prev) => (prev.has(field) ? prev : new Set(prev).add(field)));
   }
@@ -215,7 +231,9 @@ export function useNewEventForm(venues: Venue[]) {
   // team lets guests in. QR-required is the default (today's
   // behaviour); name-list is the explicit opt-in, with the risk
   // sentence on the option itself. Carried into buildCreateBody.
-  const [doorMode, setDoorMode] = useState<"qr" | "name-list">("qr");
+  const [doorMode, setDoorMode] = useState<"qr" | "name-list">(
+    () => creationDefaults.doorMode,
+  );
   // v2.6 (P0-6): the vision suggestion, when the host read a photo.
   // The suggestion is a TableSpec list + per-table confidence + what
   // the photo could not show — shown on the review screen, never
@@ -233,7 +251,7 @@ export function useNewEventForm(venues: Venue[]) {
   const [deputyLink, setDeputyLink] = useState<string | null>(null);
   const [deputyBusy, setDeputyBusy] = useState(false);
   const [deputyError, setDeputyError] = useState<string | null>(null);
-  const [photo, setPhoto] = useState<string | null>(() => defaultPhoto(venues));
+  const [photo, setPhoto] = useState<string | null>(() => creationDefaults.photo);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 

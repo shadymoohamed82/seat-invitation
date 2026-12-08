@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withTransaction } from "@/lib/db";
 import { createEventWithHostSecret, getEvent, listVisibleEvents, publicEvent, updateEventSettings } from "@/lib/events";
 import { createCustomVenue } from "@/lib/venues";
+import { getOrganizerProfile } from "@/lib/organizer-profiles";
 import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { hostLink } from "@/lib/host-auth";
 import { claimEvent, getEventOwnerAccountId } from "@/lib/host-accounts";
@@ -222,6 +223,48 @@ export async function POST(req: NextRequest) {
     if (!auth.ok) return auth.response;
     saveAccount = auth.account;
   }
+  // Step 2 (integration round, W6) — server fallback for direct
+  // API callers: a saveToAccount create fills only the fields the
+  // body omitted from the organizer's saved defaults (same
+  // precedence as the form pre-fill: explicit body > defaults >
+  // built-ins). No-op for anonymous creates (no saveAccount) and
+  // when the organizer saved no defaults. The form always sends
+  // mealOptions and doorMode explicitly, so this fallback is
+  // unreachable from the form for those fields — it protects
+  // direct API callers only; the client pre-fill is the mechanism
+  // that delivers the pre-fill. Language is PARKED (D1): no
+  // language fallback exists.
+  //
+  // venueId is DELIBERATELY NOT filled here, although the step
+  // brief lists it: in this API an omitted venueId IS the no-hall
+  // signal (Phase 3, M2 — a no-hall event sends neither venueId
+  // nor customVenue, and the form's own no-hall create omits
+  // venueId). Filling it would silently re-add the default hall
+  // to an explicit no-hall create — including a form create with
+  // save-to-account — and there is no body field that
+  // distinguishes "use my default hall" from "no hall". The
+  // client pre-fill already delivers the venue default to every
+  // form user; a direct API caller who wants the default hall
+  // passes its id explicitly (readable via GET
+  // /api/organizer/profile). A future explicit noHall body field
+  // would be needed before a server venue fallback is safe.
+  let fallbackMealOptions: string[] | undefined;
+  let fallbackMealOptionsAr: string[] | undefined;
+  let fallbackDoorMode: "qr" | "name-list" | undefined;
+  if (saveAccount) {
+    const profile = await getOrganizerProfile(saveAccount.id);
+    if (profile) {
+      // D2 sentinel: NULL = no default (leave the field omitted);
+      // [] = an explicit no-meals default — fill it, so an explicit
+      // [] survives resolveEventCreation instead of becoming the
+      // built-in two meals.
+      if (profile.defaultMealOptions !== null) {
+        fallbackMealOptions = profile.defaultMealOptions;
+        fallbackMealOptionsAr = profile.defaultMealOptionsAr ?? [];
+      }
+      if (profile.defaultDoorMode) fallbackDoorMode = profile.defaultDoorMode;
+    }
+  }
   // Phase 3 (M2): a no-hall event sends NEITHER venueId NOR
   // customVenue — the zod refine above is the only venue guard
   // now (it refuses BOTH at once). There is no "pick a venue"
@@ -277,9 +320,19 @@ export async function POST(req: NextRequest) {
               : body.data.generalOpen,
           seatCap: body.data.seatCap,
           pickMode: body.data.pickMode,
-          doorMode: body.data.doorMode,
-          mealOptions: body.data.mealOptions,
-          mealOptionsAr: body.data.mealOptionsAr,
+          // Step 2 (W6): the server fallback fills only omitted
+          // fields (see above) — an explicit [] for meals is an
+          // explicit no-meals choice and is never overwritten, and
+          // the profile AR list rides only with a filled EN list
+          // (a body-sent EN list keeps the server's own AR repair).
+          doorMode: body.data.doorMode ?? fallbackDoorMode,
+          mealOptions:
+            body.data.mealOptions ?? fallbackMealOptions,
+          mealOptionsAr:
+            body.data.mealOptionsAr ??
+            (body.data.mealOptions === undefined
+              ? fallbackMealOptionsAr
+              : undefined),
           inviteText: body.data.inviteText,
           customQuestions: body.data.customQuestions,
           themeOverride: body.data.themeOverride,

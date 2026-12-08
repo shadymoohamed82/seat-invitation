@@ -629,7 +629,12 @@ describe("split shape — composer thin, hook owns state", () => {
     expect(src).not.toContain("useState");
     expect(src).not.toContain("fetch(");
     expect(src).not.toContain("useRouter");
-    expect(src.split("\n").length).toBeLessThan(120);
+    // Step 2 (integration round): the cap moved 120 -> 130 for the
+    // `defaults` prop — a data prop resolved server-side by
+    // /events/new and passed straight to the hook. The composer
+    // still holds no state, no fetch and no router (the three
+    // assertions above); only the prop threading costs lines.
+    expect(src.split("\n").length).toBeLessThan(130);
   });
   it("hook owns the state and the creation POST", () => {
     const src = read("new-event/useNewEventForm.ts");

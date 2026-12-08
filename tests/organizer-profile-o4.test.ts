@@ -287,8 +287,11 @@ describe("018: upgrade from a pre-018 database with an O1 profile row", () => {
     // not silently hide an organizer who already filled a profile.
     expect(kept?.showOnInvitations).toBe(true);
     expect(kept?.defaultVenueId).toBeNull();
-    expect(kept?.defaultMealOptions).toEqual([]);
-    expect(kept?.defaultMealOptionsAr).toEqual([]);
+    // Step 2 (D2 sentinel): a legacy NULL meals list reads as NULL
+    // ("no default"), not [] — [] now means an explicit "no meals"
+    // default, and the two must stay distinguishable.
+    expect(kept?.defaultMealOptions).toBeNull();
+    expect(kept?.defaultMealOptionsAr).toBeNull();
     expect(kept?.defaultDoorMode).toBeNull();
     expect(kept?.defaultLanguage).toBeNull();
     expect((await getEvent(DEMO_EVENT_ID))?.ownerAccountId).toBeNull();
@@ -370,7 +373,9 @@ describe("organizer profile lib: O4 fields round-trip + PUT-replaces", () => {
     expect(await getOrganizerProfile(account.id)).toEqual(first.profile);
 
     // A PUT replaces the whole profile: omitted O4 fields read as
-    // NULL / [] — except the show switch, which reads as shown.
+    // NULL — except the show switch, which reads as shown. (Step 2:
+    // omitted meals read as NULL, "no default" — an explicit []
+    // would read as [] instead.)
     const second = await upsertOrganizerProfile(account.id, {
       displayName: "New Name",
       displayNameAr: null,
@@ -385,8 +390,8 @@ describe("organizer profile lib: O4 fields round-trip + PUT-replaces", () => {
     expect(second.profile.contactEmail).toBeNull();
     expect(second.profile.showOnInvitations).toBe(true);
     expect(second.profile.defaultVenueId).toBeNull();
-    expect(second.profile.defaultMealOptions).toEqual([]);
-    expect(second.profile.defaultMealOptionsAr).toEqual([]);
+    expect(second.profile.defaultMealOptions).toBeNull();
+    expect(second.profile.defaultMealOptionsAr).toBeNull();
     expect(second.profile.defaultDoorMode).toBeNull();
     expect(second.profile.defaultLanguage).toBeNull();
     expect(second.profile.createdAt).toBe(first.profile.createdAt);
@@ -504,7 +509,7 @@ describe("organizer profile lib: O4 validation", () => {
     ).toBe(true);
   });
 
-  it("a corrupt stored meal JSON reads as [], not a throw", async () => {
+  it("a corrupt stored meal JSON reads as null (no default), not a throw", async () => {
     await freshDb("lib-corrupt-meals");
     const { account } = await createAccount(uniq("o4-x"), PASSWORD);
     await upsertOrganizerProfile(account.id, FULL_O4_PROFILE);
@@ -512,8 +517,10 @@ describe("organizer profile lib: O4 validation", () => {
       .prepare(`UPDATE organizer_profiles SET default_meal_options_json = ? WHERE account_id = ?`)
       .run("{not json", account.id);
     const read = await getOrganizerProfile(account.id);
-    expect(read?.defaultMealOptions).toEqual([]);
-    expect(read?.defaultMealOptionsAr).toEqual([]);
+    // Step 2 (D2): corrupt reads as "no default" (the colours
+    // fail-soft precedent) — never as an explicit empty list.
+    expect(read?.defaultMealOptions).toBeNull();
+    expect(read?.defaultMealOptionsAr).toBeNull();
     expect(read?.displayName).toBe("Meridian Labs");
   });
 });

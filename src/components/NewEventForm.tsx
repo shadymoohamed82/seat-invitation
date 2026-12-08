@@ -42,12 +42,14 @@ import StepReview from "./new-event/StepReview";
 import StepShape from "./new-event/StepShape";
 import TemplatePicker from "./TemplatePicker";
 import { useNewEventForm } from "./new-event/useNewEventForm";
+import type { OrganizerEventDefaults } from "./new-event/newEventDerived";
 import VenuePhotoSection from "./new-event/VenuePhotoSection";
 
 export default function NewEventForm({
   venues,
   layouts,
   signedIn,
+  defaults,
 }: {
   venues: Venue[];
   /** One layout preview per venue — the venue changes the SHAPE, so
@@ -55,8 +57,13 @@ export default function NewEventForm({
    * stored generated map (v2.3). */
   layouts: Record<string, TableWithSeats[]>;
   signedIn: boolean;
+  /** Step 2 (integration round): the signed-in organizer's saved
+   * defaults, resolved server-side by /events/new — the form's
+   * initial state (useNewEventForm). Absent = no defaults, today's
+   * behaviour exactly. */
+  defaults?: OrganizerEventDefaults;
 }) {
-  const form = useNewEventForm(venues);
+  const form = useNewEventForm(venues, defaults);
   const { dict, step, stepTitle, stepEyebrow, customActive, created, noHall } = form;
 
   // v2.4 (item 3): after creation the page IS the success panel —

@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
+import { getOrganizerProfile } from "@/lib/organizer-profiles";
 import { listBuiltInVenues } from "@/lib/venues";
 import { layoutTablesForVenue } from "@/lib/events";
 import NewEventForm from "@/components/NewEventForm";
 import { toTablePreviews, type TablePreview } from "@/components/new-event/tablePreview";
+import type { OrganizerEventDefaults } from "@/components/new-event/newEventDerived";
 
 export const dynamic = "force-dynamic";
 
@@ -52,5 +54,31 @@ export default async function NewEventPage() {
   // event secret, not the account list.
   const cookieStore = await cookies();
   const session = await verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
-  return <NewEventForm venues={venues} layouts={layouts} signedIn={session !== null} />;
+  // Step 2 (integration round, W1 — server-side): the session is
+  // already resolved here, so the signed-in organizer's saved
+  // defaults ride down as the form's initial state — no client
+  // fetch, and an anonymous visitor never fires a doomed 401 (no
+  // profile → no defaults → today's behaviour exactly). They arrive
+  // with the first render, before any host edit or template fetch
+  // can resolve, so there is no late application to race (W7).
+  // Only the three wired fields ride here: language is PARKED
+  // (D1 — no per-event language exists), and the logo never rides
+  // (the full profile is host-only data; only its defaults cross).
+  const profile = session
+    ? await getOrganizerProfile(session.account.id)
+    : null;
+  const defaults: OrganizerEventDefaults = {
+    defaultVenueId: profile?.defaultVenueId ?? null,
+    defaultMealOptions: profile?.defaultMealOptions ?? null,
+    defaultMealOptionsAr: profile?.defaultMealOptionsAr ?? null,
+    defaultDoorMode: profile?.defaultDoorMode ?? null,
+  };
+  return (
+    <NewEventForm
+      venues={venues}
+      layouts={layouts}
+      signedIn={session !== null}
+      defaults={defaults}
+    />
+  );
 }
