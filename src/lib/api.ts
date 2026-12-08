@@ -168,7 +168,8 @@ export async function parseBody<T>(
  * The list below is the complete audit of `throw new Error` in the
  * service layer as of this change (guests / events / venues /
  * duplicate / custom-venue / seating-rules / keep-apart /
- * host-accounts / host-recovery / photo / parse-venue / backup).
+ * host-accounts / host-recovery / photo / parse-venue / backup /
+ * organizer-profiles).
  * VisionError and the register route's "already exists" check never
  * reach handleError (their routes answer them first). Messages that
  * end in "failed" ("Event creation failed", "Venue creation failed",
@@ -184,6 +185,13 @@ const KNOWN_PLAIN_ERRORS = new Map<string, KnownPlainError>([
   ["Event not found", { code: "NOT_FOUND", status: 404 }],
   ["Guest not found", { code: "NOT_FOUND", status: 404 }],
   ["Venue not found", { code: "NOT_FOUND", status: 404 }],
+  // O4 (organizer profile): a default hall that is not a real hall
+  // is a 400, not a 404 — the hall is a field value, not the
+  // resource being written.
+  [
+    "That default hall could not be found — pick it from the list.",
+    { code: "VALIDATION_FAILED", status: 400 },
+  ],
   // Validation-style domain errors (400 VALIDATION_FAILED).
   ["Name is required", { code: "VALIDATION_FAILED", status: 400 }],
   ["General link is closed for this event", { code: "VALIDATION_FAILED", status: 400 }],

@@ -1432,4 +1432,92 @@ export const en = {
   homeTemplatesTitle: "My templates",
   homeTemplatesWhat:
     "Start a new event from a saved setup — the hall, meals and settings fill in, and you still choose the name and date.",
+  // Phase 4, O4 — organizer profile (identity + defaults).
+  profileTitle: "Your organizer profile",
+  profileWhat:
+    "One name, logo and set of defaults for all your events. Guests see it only where you choose.",
+  profileEmpty: "No organizer profile yet",
+  profileEmptyWhat:
+    "Add your name and logo once — every event you run can show them, and your usual setup fills in as the default.",
+  profileSetUp: "Set up your profile",
+  profileEdit: "Edit profile",
+  profileShowOn: "Shown on invitations",
+  profileShowOff: "Hidden from invitations",
+  profileNoName: "No name set",
+  profilePageTitle: "Organizer profile",
+  profilePageWhat:
+    "Your stable identity across all your events — who hosts, how guests reach you, and your usual setup. Nothing here sends anything; it only fills in what guests and new events see.",
+  profileBackHome: "Back to my events",
+  profileIdentityTitle: "Who hosts",
+  profileIdentityWhat:
+    "The name guests see. Enter each script separately — the English name shows in English, the Arabic name in Arabic.",
+  profileDisplayName: "Display name (English)",
+  profileDisplayNameAr: "Display name (Arabic)",
+  profileOrgName: "Organization (English)",
+  profileOrgNameAr: "Organization (Arabic)",
+  profileFallbackAr:
+    "Arabic name not set — guests in Arabic will see the English name.",
+  profileFallbackEn:
+    "English name not set — guests in English will see the Arabic name.",
+  profileNameTooLong: "That name is too long — at most 120 characters.",
+  profileNameWrongScriptEn: "The English name must use English letters.",
+  profileNameWrongScriptAr: "The Arabic name must use Arabic letters.",
+  profileLogoTitle: "Logo",
+  profileLogoWhat:
+    "Square-ish, at least 256 px on the short side. A transparent PNG works best. We never stretch it — it is letterboxed into a square, or refused.",
+  profileLogoChoose: "Choose a logo",
+  profileLogoRemove: "Remove logo",
+  profileLogoWrongType: "That file is not an image. Choose a PNG, JPG, WebP or SVG file.",
+  profileLogoTooBig: "That file is over 5 MB. Choose a smaller one.",
+  profileLogoTooSmall:
+    "That logo is too small — at least 256 px on the short side, or it turns blurry.",
+  profileLogoTooWide:
+    "That logo is too wide or too tall to read as a mark — a square-ish image works best.",
+  profileLogoTooLarge: "That logo is still too large after resizing. Choose a simpler image.",
+  profileLogoUnreadable: "That image could not be read. Try another file.",
+  profileContactTitle: "How guests reach you",
+  profileContactWhat: "Shown to guests only where they need it — never used to send anything.",
+  profileContactWhatsapp: "WhatsApp number",
+  profileContactEmail: "Email",
+  profileContactLegacy:
+    "Previously saved contact: {contact} — move it into WhatsApp or email above.",
+  profileColourTitle: "Brand colour",
+  profileColourWhat:
+    "One colour only. It takes gold's place in the same spots — headings, buttons, details — on your own pages. The black cinematic look stays the product's.",
+  profileColourLabel: "Accent colour",
+  profileColourNone: "No brand colour — use gold",
+  profileColourContrast: "Contrast on black: {ratio} to 1",
+  profileColourLow: "Too dark on black — pick a brighter colour so it stays readable.",
+  profileDefaultsTitle: "Event defaults",
+  profileDefaultsWhat:
+    "Starting values for new events — not branding. Each event can still pick its own.",
+  profileDefaultVenue: "Default hall",
+  profileDefaultVenueNone: "No default hall",
+  profileDefaultMeals: "Default meal options",
+  profileDefaultMealsAdd: "Add a meal option",
+  profileDefaultMealEn: "Meal (English)",
+  profileDefaultMealAr: "Meal (Arabic)",
+  profileDefaultMealsMax: "At most 8 meal options.",
+  profileDefaultDoor: "Default door mode",
+  profileDefaultDoorNone: "No default",
+  profileDoorQr: "QR code required",
+  profileDoorNameList: "Name list only",
+  profileDefaultLanguage: "Default language",
+  profileDefaultLanguageNone: "No default",
+  profileLangEn: "English",
+  profileLangAr: "Arabic",
+  profileShowTitle: "Show on invitations",
+  profileShowWhat:
+    "When on, your organizer name shows on invitations and entry cards. You can still hide it for one event later.",
+  profileShowLabel: "Show my organizer name on invitations",
+  profilePreviewTitle: "What the guest sees",
+  profilePreviewWhat:
+    "A preview of the invitation header with your mark — before you save. Flip the language to check both.",
+  profilePreviewHidden:
+    "Hidden on invitations — turn “Show on invitations” on to preview the host line.",
+  profilePreviewEvent: "Annual Dinner",
+  profileHostedBy: "Hosted by",
+  profileSave: "Save profile",
+  profileSaving: "Saving profile…",
+  profileSaved: "Profile saved.",
 } as const;

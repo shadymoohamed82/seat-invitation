@@ -152,6 +152,15 @@ describe("017 organizer profiles: migration (SQLite fresh install)", () => {
       "contact",
       "created_at",
       "updated_at",
+      // O4 (018): contact split, show switch, event defaults.
+      "contact_whatsapp",
+      "contact_email",
+      "show_on_invitations",
+      "default_venue_id",
+      "default_meal_options_json",
+      "default_meal_options_ar_json",
+      "default_door_mode",
+      "default_language",
     ]);
     expect(
       row<{ n: number }>(
@@ -260,6 +269,19 @@ describe("017: upgrade from a pre-017 database with seeded events", () => {
       expect(await resolveOrganizerProfileForEvent(id)).toBeNull();
     }
 
+    // O4: the upsert below writes the 018 columns, so 018 lands
+    // here — after every 017-only assertion above. The 017 proof
+    // (byte-identical reads, no row auto-created, demo untouched)
+    // already ran on the 017-only database.
+    await closeDb();
+    await switchDb(file);
+    fs.copyFileSync(
+      path.join(MIGRATIONS_DIR, "018-organizer-profile-fields.sql"),
+      path.join(dir, "018-organizer-profile-fields.sql"),
+    );
+    const o4report = await applyMigrations(await openDb(), { migrationsDir: dir });
+    expect(o4report.applied).toEqual(["018"]);
+
     // A fills a profile in: it resolves for A's claimed event only.
     const { profile } = await upsertOrganizerProfile(accountA.id, FULL_PROFILE);
     expect(profile.accountId).toBe(accountA.id);
@@ -271,6 +293,8 @@ describe("017: upgrade from a pre-017 database with seeded events", () => {
       organizationNameAr: "شركة ميريديان لابز",
       colours: { accent: "#C9A227" },
       hasLogo: true,
+      // O4: the show switch reads in the guest-safe shape (shown by default).
+      showOnInvitations: true,
     });
     // The guest-safe shape never carries the logo bytes, the
     // contact, or anything identifying the account.
@@ -343,6 +367,15 @@ describe("017: Postgres (pg-mem)", () => {
       "contact",
       "created_at",
       "updated_at",
+      // O4 (018): contact split, show switch, event defaults.
+      "contact_whatsapp",
+      "contact_email",
+      "show_on_invitations",
+      "default_venue_id",
+      "default_meal_options_json",
+      "default_meal_options_ar_json",
+      "default_door_mode",
+      "default_language",
     ]);
   });
 

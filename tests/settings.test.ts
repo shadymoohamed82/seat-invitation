@@ -198,6 +198,27 @@ describe("v1.2 column migration", () => {
     // 014's deadline_disposition is likewise absent from the
     // recreated events table.)
     raw.exec(`ALTER TABLE checkin_events DROP COLUMN method`);
+    // Phase 4 (O4, migration 018): the same "old database" premise
+    // applies to organizer_profiles. A real pre-v1.2 database has
+    // none of the 018 columns (contact split, show switch, event
+    // defaults), but the shared test setup already migrated this
+    // file, so the table carries them. Without dropping them the
+    // runner re-applies 018 on a table that already has the columns
+    // and fails "duplicate column name: contact_whatsapp" — the same
+    // failure the is_vip / method drops above already fix for 007
+    // and 013.
+    for (const col of [
+      "contact_whatsapp",
+      "contact_email",
+      "show_on_invitations",
+      "default_venue_id",
+      "default_meal_options_json",
+      "default_meal_options_ar_json",
+      "default_door_mode",
+      "default_language",
+    ]) {
+      raw.exec(`ALTER TABLE organizer_profiles DROP COLUMN ${col}`);
+    }
     raw.close();
 
     // Migration step (not first open): 000's CREATEs are no-ops for

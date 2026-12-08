@@ -1349,4 +1349,92 @@ export const ar: Dict = {
   homeTemplatesTitle: "قوالبي",
   homeTemplatesWhat:
     "ابدأ فعالية جديدة من إعداد محفوظ — القاعة والوجبات والإعدادات هتتملي، وانت لسه اللي بتختار الاسم والتاريخ.",
+  // Phase 4, O4 — ملف المنظّم (الهوية + الإعدادات الافتراضية).
+  profileTitle: "ملف المنظّم",
+  profileWhat:
+    "اسم وشعار وإعدادات واحدة لكل فعالياتك. الضيوف بيشوفوها بس في الأماكن اللي انت تختارها.",
+  profileEmpty: "لسه مفيش ملف منظّم",
+  profileEmptyWhat:
+    "ضيف اسمك وشعارك مرة واحدة — كل فعالية بتعملها تقدر تظهرهم، وإعداداتك المعتادة هتتملي لوحدها.",
+  profileSetUp: "جهّز ملفك",
+  profileEdit: "عدّل الملف",
+  profileShowOn: "ظاهر على الدعوات",
+  profileShowOff: "مخفي من الدعوات",
+  profileNoName: "لسه مفيش اسم",
+  profilePageTitle: "ملف المنظّم",
+  profilePageWhat:
+    "هويتك الثابتة في كل فعالياتك — مين المنظّم، والضيوف يوصلوا لك إزاي، وإعداداتك المعتادة. مفيش حاجة هنا بتبعت أي رسالة؛ دي بس بتملا اللي الضيوف والفعاليات الجديدة بيشوفوه.",
+  profileBackHome: "ارجع لفعالياتي",
+  profileIdentityTitle: "مين المنظّم",
+  profileIdentityWhat:
+    "الاسم اللي الضيوف بيشوفوه. اكتب كل لغة لوحدها — الاسم الإنجليزي بيظهر بالإنجليزي، والاسم العربي بيظهر بالعربي.",
+  profileDisplayName: "الاسم المعروض (بالإنجليزي)",
+  profileDisplayNameAr: "الاسم المعروض (بالعربي)",
+  profileOrgName: "المؤسسة (بالإنجليزي)",
+  profileOrgNameAr: "المؤسسة (بالعربي)",
+  profileFallbackAr:
+    "الاسم العربي مش متسجّل — الضيوف بالعربي هيشوفوا الاسم الإنجليزي.",
+  profileFallbackEn:
+    "الاسم الإنجليزي مش متسجّل — الضيوف بالإنجليزي هيشوفوا الاسم العربي.",
+  profileNameTooLong: "الاسم ده طويل أوي — 120 حرف بالكتير.",
+  profileNameWrongScriptEn: "الاسم الإنجليزي لازم يكون بحروف إنجليزي.",
+  profileNameWrongScriptAr: "الاسم العربي لازم يكون بحروف عربي.",
+  profileLogoTitle: "الشعار",
+  profileLogoWhat:
+    "مربع تقريبًا، 256 بكسل على الأقل في أقصر ضلع. صورة شفافة بصيغة PNG أنسب حاجة. احنا مش بنمدّ الصورة أبدًا — بتتحط جوه مربع، أو بتترفض.",
+  profileLogoChoose: "اختار شعار",
+  profileLogoRemove: "امسح الشعار",
+  profileLogoWrongType: "الملف ده مش صورة. اختار ملف صورة.",
+  profileLogoTooBig: "الملف ده أكبر من 5 ميجا. اختار ملف أصغر.",
+  profileLogoTooSmall:
+    "الشعار ده صغير أوي — 256 بكسل على الأقل في أقصر ضلع، أو هيبقى مش واضح.",
+  profileLogoTooWide:
+    "الشعار ده عريض أو طويل أوي ومش هيتقرا كعلامة — صورة مربعة تقريبًا أنسب.",
+  profileLogoTooLarge: "الشعار ده لسه كبير بعد التصغير. اختار صورة أبسط.",
+  profileLogoUnreadable: "الصورة دي مش قادرين نقراها. جرّب ملف تاني.",
+  profileContactTitle: "الضيوف يوصلوا لك إزاي",
+  profileContactWhat: "بيظهر للضيوف بس في الأماكن اللي محتاجينه فيها — ومش بيتبعت بيه أي حاجة.",
+  profileContactWhatsapp: "رقم واتساب",
+  profileContactEmail: "الإيميل",
+  profileContactLegacy:
+    "جهة اتصال محفوظة قبل كده: {contact} — انقلها فوق في واتساب أو الإيميل.",
+  profileColourTitle: "لون البراند",
+  profileColourWhat:
+    "لون واحد بس. بياخد مكان الدهبي في نفس الأماكن — العناوين والأزرار والتفاصيل — على صفحاتك انت. الشكل الأسود السينمائي زي ما هو.",
+  profileColourLabel: "لون التمييز",
+  profileColourNone: "من غير لون براند — استخدم الدهبي",
+  profileColourContrast: "التباين على الأسود: {ratio} لـ 1",
+  profileColourLow: "غامق أوي على الأسود — اختار لون أفتح عشان يفضل واضح.",
+  profileDefaultsTitle: "الإعدادات الافتراضية للفعاليات",
+  profileDefaultsWhat:
+    "قيم بداية للفعاليات الجديدة — مش هوية بصرية. كل فعالية لسه تقدر تختار إعداداتها.",
+  profileDefaultVenue: "القاعة الافتراضية",
+  profileDefaultVenueNone: "من غير قاعة افتراضية",
+  profileDefaultMeals: "خيارات الوجبات الافتراضية",
+  profileDefaultMealsAdd: "ضيف وجبة",
+  profileDefaultMealEn: "الوجبة (بالإنجليزي)",
+  profileDefaultMealAr: "الوجبة (بالعربي)",
+  profileDefaultMealsMax: "8 وجبات بالكتير.",
+  profileDefaultDoor: "وضع الباب الافتراضي",
+  profileDefaultDoorNone: "من غير وضع افتراضي",
+  profileDoorQr: "رمز QR مطلوب",
+  profileDoorNameList: "قايمة أسماء بس",
+  profileDefaultLanguage: "اللغة الافتراضية",
+  profileDefaultLanguageNone: "من غير لغة افتراضية",
+  profileLangEn: "إنجليزي",
+  profileLangAr: "عربي",
+  profileShowTitle: "إظهار على الدعوات",
+  profileShowWhat:
+    "لما يكون شغّال، اسم المنظّم بيظهر على الدعوات وكروت الدخول. ولسه تقدر تخفيه لفعالية واحدة بعدين.",
+  profileShowLabel: "أظهر اسم المنظّم على الدعوات",
+  profilePreviewTitle: "الضيف هيشوف إيه",
+  profilePreviewWhat:
+    "معاينة لراس الدعوة بالعلامة بتاعتك — قبل الحفظ. بدّل اللغة عشان تشوف الاتنين.",
+  profilePreviewHidden:
+    "مخفي من الدعوات — شغّل «أظهر على الدعوات» عشان تعاين سطر المنظّم.",
+  profilePreviewEvent: "العشاء السنوي",
+  profileHostedBy: "باستضافة",
+  profileSave: "احفظ الملف",
+  profileSaving: "جارٍ حفظ الملف…",
+  profileSaved: "الملف اتحفظ.",
 };

@@ -747,6 +747,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
         "device_label",
       ],
       // 017 adds organizer_profiles (1:1 with host_accounts).
+      // 018 adds the O4 profile fields (contact split, show switch,
+      // event defaults) to the same table.
       organizer_profiles: [
         "account_id",
         "display_name",
@@ -758,6 +760,14 @@ describe("migrations: Postgres path (pg-mem)", () => {
         "contact",
         "created_at",
         "updated_at",
+        "contact_whatsapp",
+        "contact_email",
+        "show_on_invitations",
+        "default_venue_id",
+        "default_meal_options_json",
+        "default_meal_options_ar_json",
+        "default_door_mode",
+        "default_language",
       ],
     };
     for (const [table, expected] of Object.entries(expectedColumns)) {
@@ -819,6 +829,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("010");
     // 017 is the organizer-profiles table (Phase 4, Direction 1+2, step O1).
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("017");
+    // 018 adds the O4 profile fields (Phase 4, step O4).
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("018");
   });
 });
 

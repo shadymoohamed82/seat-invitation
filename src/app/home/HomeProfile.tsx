@@ -1,0 +1,124 @@
+import Link from "next/link";
+import type { Dict, Lang } from "@/lib/i18n";
+import type { OrganizerProfile } from "@/lib/organizer-profiles";
+import {
+  organizerMonogram,
+  resolveDisplayName,
+  resolveOrganizationName,
+} from "@/lib/organizer-identity";
+
+/**
+ * "Your organizer profile" on the Organizer Home (Phase 4, O4).
+ *
+ * The profile's front door, not its editor: one compact card that
+ * shows what the organizer's identity IS right now — mark, name,
+ * organization, whether it shows on invitations — and links to the
+ * full editor at /home/profile. The editor is a separate page
+ * because the form (names in two scripts, logo, contact, colour,
+ * defaults, show switch, live preview) is far too large for a
+ * section on a page whose job is listing events.
+ *
+ * Unlike "My templates", this section NEVER hides when empty: a
+ * host with no profile yet needs to discover it. The empty state
+ * says what the profile is for and links to set it up.
+ *
+ * The demo has no organizer and no profile, so nothing here can
+ * ever show a real organizer's identity on it — this section reads
+ * the signed-in account's own row only.
+ */
+export default function HomeProfile({
+  profile,
+  dict,
+  lang,
+}: {
+  profile: OrganizerProfile | null;
+  dict: Dict;
+  lang: Lang;
+}) {
+  const name = profile ? resolveDisplayName(profile, lang) : null;
+  const org = profile ? resolveOrganizationName(profile, lang) : null;
+  const monogram = profile ? organizerMonogram(profile, lang) : null;
+
+  return (
+    <section className="mt-10" aria-label={dict.profileTitle}>
+      <h2 className="font-serif text-2xl font-semibold">{dict.profileTitle}</h2>
+      <p className="mt-1 text-sm leading-relaxed opacity-70">{dict.profileWhat}</p>
+      <div
+        className="mt-4 rounded-2xl border p-4"
+        style={{ borderColor: "#C9A22744" }}
+      >
+        {!profile ? (
+          <>
+            <p className="font-bold">{dict.profileEmpty}</p>
+            <p className="mt-0.5 text-sm leading-relaxed opacity-70">
+              {dict.profileEmptyWhat}
+            </p>
+            <div className="mt-3">
+              <Link
+                href="/home/profile"
+                className="btn-gold inline-block rounded-full px-4 py-2 text-sm font-bold tracking-wide"
+              >
+                {dict.profileSetUp}
+              </Link>
+            </div>
+          </>
+        ) : (
+          <div className="flex items-start gap-4">
+            {profile.logo ? (
+              // The owner's own logo, small only, letterboxed — never
+              // stretched (object-contain inside the square).
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={profile.logo}
+                alt=""
+                className="h-14 w-14 shrink-0 rounded-full border object-contain"
+                style={{ borderColor: "#C9A22788" }}
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border font-serif text-2xl font-semibold"
+                style={{ borderColor: "#C9A22788", color: "#C9A227" }}
+              >
+                {monogram ?? "·"}
+              </span>
+            )}
+            <div className="min-w-0">
+              <p className="truncate font-bold">
+                <bdi>{name?.value ?? dict.profileNoName}</bdi>
+              </p>
+              {org?.value && (
+                <p className="mt-0.5 truncate text-sm opacity-70">
+                  <bdi>{org.value}</bdi>
+                </p>
+              )}
+              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm opacity-70">
+                {profile.colours && (
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-3.5 w-3.5 rounded-full border"
+                    style={{
+                      backgroundColor: profile.colours.accent,
+                      borderColor: "#C9A22788",
+                    }}
+                  />
+                )}
+                <span>
+                  {profile.showOnInvitations ? dict.profileShowOn : dict.profileShowOff}
+                </span>
+              </p>
+              <div className="mt-3">
+                <Link
+                  href="/home/profile"
+                  className="btn-gold inline-block rounded-full px-4 py-2 text-sm font-bold tracking-wide"
+                >
+                  {dict.profileEdit}
+                </Link>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

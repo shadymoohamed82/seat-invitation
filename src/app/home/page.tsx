@@ -10,10 +10,12 @@ import {
   getOrganizerHome,
   type HomeNeed,
 } from "@/lib/organizer-home";
+import { getOrganizerProfile } from "@/lib/organizer-profiles";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
 import EventCard from "./EventCard";
 import HomeNeedsYou from "./HomeNeedsYou";
+import HomeProfile from "./HomeProfile";
 import HomeSignInForm from "./HomeSignInForm";
 import HomeTemplates from "./HomeTemplates";
 
@@ -108,6 +110,9 @@ async function SignedInHome({ accountId }: { accountId: string }) {
   // Loaded fresh here, like the counts: no cache, nothing to go
   // stale. The section hides itself when the account has none.
   const templates = await getHomeTemplates(accountId);
+  // Phase 4 (O4): the account's own organizer profile — the
+  // summary card above the events. Loaded fresh, like the counts.
+  const profile = await getOrganizerProfile(accountId);
 
   // "Needs you", aggregated across the upcoming events (proposal
   // §2a): each item names its event and links to that event's
@@ -139,6 +144,8 @@ async function SignedInHome({ accountId }: { accountId: string }) {
       </div>
 
       <HomeNeedsYou items={needItems} dict={dict} />
+
+      <HomeProfile profile={profile} dict={dict} lang={lang} />
 
       {home.upcoming.length === 0 && home.past.length === 0 ? (
         <section

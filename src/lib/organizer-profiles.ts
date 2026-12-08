@@ -74,6 +74,19 @@
  * round wants to depend on, and the retry keeps the race safe on
  * both stores without a transaction (a failed INSERT would abort
  * a Postgres transaction, so the retry must live outside one).
+ *
+ * O4 (migration 018) adds the fields the profile editor needs:
+ * contact split (contact_whatsapp / contact_email — the O1 `contact`
+ * column stays for profiles saved before the split), the
+ * show_on_invitations switch, and the event defaults
+ * (default_venue_id, default_meal_options_json +
+ * default_meal_options_ar_json, default_door_mode,
+ * default_language). The defaults are STORED here only — the
+ * event-creation flow does not read them yet (the wiring is a later
+ * step; see BUILD-NOTES.md for the exact pointer). The brand accent
+ * gains its contrast gate here too (decision D5 as revised: the
+ * accent must read on black, 4.5:1) — a stored accent that fails
+ * the gate reads as NULL, the same fail-soft rule as corrupt JSON.
  */
 import { z } from "zod";
 import { getDb, nowIso, row } from "./db";
@@ -81,14 +94,18 @@ import { recordAudit } from "./audit";
 import { getEventOwnerAccountId } from "./host-accounts";
 import { isDemoEvent } from "./host-auth";
 import { isDataPhoto } from "./photo-storage";
+import { getVenue } from "./venues";
 import {
   cleanText,
   hasArabicScript,
   hasLatinLetters,
+  mealOptionEnSchema,
+  mealOptionsArSchema,
 } from "./sanitize";
+import { accentPassesContrast } from "./organizer-identity";
+import { ORGANIZER_LOGO_MAX_CHARS } from "./organizer-logo";
 
-/** Logo cap, in characters — the template snapshot photo cap precedent. */
-export const ORGANIZER_LOGO_MAX_CHARS = 400_000;
+export { ORGANIZER_LOGO_MAX_CHARS };
 
 /** One accent colour only (decision D5) — strict, no other keys. */
 export const organizerColoursSchema = z
@@ -97,7 +114,14 @@ export const organizerColoursSchema = z
       .string()
       .regex(/^#[0-9A-Fa-f]{6}$/, "The brand colour must be a hex colour like #C9A227"),
   })
-  .strict();
+  .strict()
+  // O4: the D5 contrast gate (revised decision — one accent, taking
+  // gold's place, with a contrast check on black). Gold #C9A227
+  // scores ~8.7; a dark accent that would vanish on black is
+  // refused at write time, and reads as NULL if ever stored.
+  .refine((c) => accentPassesContrast(c.accent), {
+    message: "That colour is too dark on black — pick a brighter accent",
+  });
 
 export type OrganizerColours = z.infer<typeof organizerColoursSchema>;
 
@@ -169,6 +193,35 @@ export const organizerProfileInputSchema = z.object({
   logo: logoField,
   colours: organizerColoursSchema.nullable().optional(),
   contact: contactField,
+  // O4 (migration 018): the contact split — WhatsApp and/or email,
+  // each labelled, each free text like the O1 contact (never
+  // format-guessed). The O1 `contact` stays accepted and stored.
+  contactWhatsapp: contactField,
+  contactEmail: contactField,
+  // O4: the organizer-level "show on invitations" switch. Omitted
+  // reads as shown (the column default) — a PUT that does not
+  // mention it must not silently hide the organizer.
+  showOnInvitations: z.boolean().optional(),
+  // O4: event defaults — starting values for new events, not
+  // branding. NULL / omitted = "no default". The venue must exist
+  // (checked in upsertOrganizerProfile, not in the schema — the
+  // check needs the database); the meal pair reuses the event
+  // creation schemas (max 8, same script guards, parallel arrays).
+  defaultVenueId: z
+    .string()
+    .transform((v) => {
+      const cleaned = cleanText(v);
+      return cleaned === "" ? null : cleaned;
+    })
+    .nullable()
+    .optional()
+    .refine((v) => v === null || v === undefined || v.length <= 120, {
+      message: "That default hall could not be found — pick it from the list.",
+    }),
+  defaultMealOptions: z.array(mealOptionEnSchema).max(8).nullable().optional(),
+  defaultMealOptionsAr: mealOptionsArSchema.nullable().optional(),
+  defaultDoorMode: z.enum(["qr", "name-list"]).nullable().optional(),
+  defaultLanguage: z.enum(["en", "ar"]).nullable().optional(),
 });
 
 export type OrganizerProfileInput = z.infer<typeof organizerProfileInputSchema>;
@@ -185,6 +238,17 @@ export interface OrganizerProfile {
   /** NULL = "use event/venue theme". */
   colours: OrganizerColours | null;
   contact: string | null;
+  /** O4: WhatsApp number and/or email (the contact split). */
+  contactWhatsapp: string | null;
+  contactEmail: string | null;
+  /** O4: the organizer-level "show on invitations" switch. */
+  showOnInvitations: boolean;
+  /** O4: event defaults — NULL / [] = "no default". */
+  defaultVenueId: string | null;
+  defaultMealOptions: string[];
+  defaultMealOptionsAr: string[];
+  defaultDoorMode: "qr" | "name-list" | null;
+  defaultLanguage: "en" | "ar" | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -193,6 +257,9 @@ export interface OrganizerProfile {
  * What a guest surface may show: names + accent + whether a logo
  * exists. No logo bytes, no contact, no account id, no email —
  * the `publicEvent()` stripping precedent, applied to the profile.
+ * O4 adds the show switch: O5's guest surfaces read it to decide
+ * whether the host line renders at all. Defaults never leave the
+ * server — they are host-only.
  */
 export interface PublicOrganizerProfile {
   displayName: string | null;
@@ -201,6 +268,7 @@ export interface PublicOrganizerProfile {
   organizationNameAr: string | null;
   colours: OrganizerColours | null;
   hasLogo: boolean;
+  showOnInvitations: boolean;
 }
 
 export function publicOrganizerProfile(p: OrganizerProfile): PublicOrganizerProfile {
@@ -211,6 +279,7 @@ export function publicOrganizerProfile(p: OrganizerProfile): PublicOrganizerProf
     organizationNameAr: p.organizationNameAr,
     colours: p.colours,
     hasLogo: p.logo !== null,
+    showOnInvitations: p.showOnInvitations,
   };
 }
 
@@ -243,7 +312,26 @@ function parseColours(raw: string | null | undefined): OrganizerColours | null {
   }
 }
 
+/**
+ * Parse a stored meal-options JSON array. Fail-SOFT to []: the write
+ * path validates strictly, so a stored value can only be corrupt by
+ * direct DB tampering — and a corrupt cosmetic default must never
+ * break the profile read (the colours_json precedent).
+ */
+function parseMealOptions(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((v): v is string => typeof v === "string");
+  } catch {
+    return [];
+  }
+}
+
 function mapProfile(r: Record<string, unknown>): OrganizerProfile {
+  const mealOptions = parseMealOptions(r.default_meal_options_json as string | null);
+  const mealOptionsAr = parseMealOptions(r.default_meal_options_ar_json as string | null);
   return {
     accountId: r.account_id as string,
     displayName: (r.display_name as string | null) ?? null,
@@ -253,6 +341,16 @@ function mapProfile(r: Record<string, unknown>): OrganizerProfile {
     logo: (r.logo as string | null) ?? null,
     colours: parseColours(r.colours_json as string | null),
     contact: (r.contact as string | null) ?? null,
+    contactWhatsapp: (r.contact_whatsapp as string | null) ?? null,
+    contactEmail: (r.contact_email as string | null) ?? null,
+    showOnInvitations: (r.show_on_invitations as number | null) !== 0,
+    defaultVenueId: (r.default_venue_id as string | null) ?? null,
+    defaultMealOptions: mealOptions,
+    // The AR array rides alongside the EN one, same order (the
+    // events.meal_options_ar precedent): pad short, trim long.
+    defaultMealOptionsAr: mealOptions.map((_, i) => mealOptionsAr[i] ?? ""),
+    defaultDoorMode: (r.default_door_mode as "qr" | "name-list" | null) ?? null,
+    defaultLanguage: (r.default_language as "en" | "ar" | null) ?? null,
     createdAt: r.created_at as string,
     updatedAt: r.updated_at as string,
   };
@@ -289,12 +387,39 @@ export async function upsertOrganizerProfile(
   const logo = input.logo ?? null;
   const coloursJson = input.colours ? JSON.stringify(input.colours) : null;
   const contact = input.contact ?? null;
+  const contactWhatsapp = input.contactWhatsapp ?? null;
+  const contactEmail = input.contactEmail ?? null;
+  const showOnInvitations = input.showOnInvitations ?? true;
+  const defaultVenueId = input.defaultVenueId ?? null;
+  const defaultMealOptions = input.defaultMealOptions ?? [];
+  // The AR array rides alongside the EN one, same order (the
+  // events.meal_options_ar precedent): pad short, trim long.
+  const defaultMealOptionsAr = defaultMealOptions.map(
+    (_, i) => input.defaultMealOptionsAr?.[i] ?? "",
+  );
+  const defaultDoorMode = input.defaultDoorMode ?? null;
+  const defaultLanguage = input.defaultLanguage ?? null;
+
+  // O4: a default hall must be a real hall. The check lives here
+  // (not in the zod schema — it needs the database) so every writer
+  // is covered, and the message is on the api.ts allowlist so the
+  // route answers 400 VALIDATION_FAILED, not 500. A stored default
+  // that later stops existing (a hall retired after the profile was
+  // saved) is NOT refused here — the reader treats an unknown
+  // default as "no default" instead (the creation flow's wiring,
+  // when it lands, resolves the id the same way getVenue does).
+  if (defaultVenueId) {
+    const venue = await getVenue(defaultVenueId);
+    if (!venue) {
+      throw new Error("That default hall could not be found — pick it from the list.");
+    }
+  }
 
   const update = async (): Promise<number> =>
     (
       await db
         .prepare(
-          `UPDATE organizer_profiles SET display_name = ?, display_name_ar = ?, organization_name = ?, organization_name_ar = ?, logo = ?, colours_json = ?, contact = ?, updated_at = ? WHERE account_id = ?`,
+          `UPDATE organizer_profiles SET display_name = ?, display_name_ar = ?, organization_name = ?, organization_name_ar = ?, logo = ?, colours_json = ?, contact = ?, contact_whatsapp = ?, contact_email = ?, show_on_invitations = ?, default_venue_id = ?, default_meal_options_json = ?, default_meal_options_ar_json = ?, default_door_mode = ?, default_language = ?, updated_at = ? WHERE account_id = ?`,
         )
         .run(
           displayName,
@@ -304,6 +429,14 @@ export async function upsertOrganizerProfile(
           logo,
           coloursJson,
           contact,
+          contactWhatsapp,
+          contactEmail,
+          showOnInvitations ? 1 : 0,
+          defaultVenueId,
+          defaultMealOptions.length > 0 ? JSON.stringify(defaultMealOptions) : null,
+          defaultMealOptions.length > 0 ? JSON.stringify(defaultMealOptionsAr) : null,
+          defaultDoorMode,
+          defaultLanguage,
           now,
           accountId,
         )
@@ -318,7 +451,7 @@ export async function upsertOrganizerProfile(
   try {
     await db
       .prepare(
-        `INSERT INTO organizer_profiles (account_id, display_name, display_name_ar, organization_name, organization_name_ar, logo, colours_json, contact, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO organizer_profiles (account_id, display_name, display_name_ar, organization_name, organization_name_ar, logo, colours_json, contact, contact_whatsapp, contact_email, show_on_invitations, default_venue_id, default_meal_options_json, default_meal_options_ar_json, default_door_mode, default_language, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         accountId,
@@ -329,6 +462,14 @@ export async function upsertOrganizerProfile(
         logo,
         coloursJson,
         contact,
+        contactWhatsapp,
+        contactEmail,
+        showOnInvitations ? 1 : 0,
+        defaultVenueId,
+        defaultMealOptions.length > 0 ? JSON.stringify(defaultMealOptions) : null,
+        defaultMealOptions.length > 0 ? JSON.stringify(defaultMealOptionsAr) : null,
+        defaultDoorMode,
+        defaultLanguage,
         now,
         now,
       );
