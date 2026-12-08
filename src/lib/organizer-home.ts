@@ -36,7 +36,7 @@
  */
 import { DEMO_EVENT_ID } from "./demo";
 import { eventStats, listVisibleEvents, type PublicEvent } from "./events";
-import { formatEventDate, venueName, type Lang } from "./i18n";
+import { formatEventDate, formatNeedsCount, venueName, type Lang } from "./i18n";
 import { listTemplates, templateSummary, type TemplateSummary } from "./templates";
 import { listVenues } from "./venues";
 
@@ -278,16 +278,18 @@ export async function getOrganizerHome(
   need: HomeNeed,
   dict: {
     needsApprovals: string;
+    needsApprovalsOne: string;
     needsNonResponders: string;
+    needsNonRespondersOne: string;
     needsDeadline: string;
   },
   lang: Lang,
 ): string {
   if (need.kind === "approvals") {
-    return dict.needsApprovals.replace("{count}", String(need.count ?? 0));
+    return formatNeedsCount(need.count ?? 0, dict.needsApprovalsOne, dict.needsApprovals);
   }
   if (need.kind === "nonResponders") {
-    return dict.needsNonResponders.replace("{count}", String(need.count ?? 0));
+    return formatNeedsCount(need.count ?? 0, dict.needsNonRespondersOne, dict.needsNonResponders);
   }
   return dict.needsDeadline.replace(
     "{date}",

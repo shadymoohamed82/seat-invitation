@@ -64,7 +64,11 @@ describe("still-outside list", () => {
     });
     expect(result.ok).toBe(true);
     const after = await stillOutside(eventId);
-    expect(after.arrived).toBe(1);
+    // Step 3 (C#10-O3): arrived reads in PEOPLE, not guest rows —
+    // the Confirmed Guest came as a party of 2, so 2 are inside
+    // (the old row count said 1, while `expected` already counted 3
+    // people). The door view derives the same figure.
+    expect(after.arrived).toBe(2);
     expect(after.stillOutside.map((g) => g.guestName)).toEqual(["Invited Guest"]);
   });
 });

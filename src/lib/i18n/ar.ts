@@ -1006,6 +1006,7 @@ export const ar: Dict = {
   approvalModeMapLine:
     "اختيارك للمقعد بيروح للمضيف للموافقة — وهتشوفه هنا لما يتوافق عليه.",
   needsSeatRequests: "{count} طلب مقعد مستني",
+  needsSeatRequestsOne: "طلب مقعد واحد مستني",
   dialDeadlinePassedGuest:
     "موعد الأرقام النهائية عدّى، فالاختيارات اللي متوافقش عليها اتحررت. اسأل المضيف.",
   // v2.6 UI — accessibility.
@@ -1063,10 +1064,14 @@ export const ar: Dict = {
   // v2.6 UI — needs-you strip.
   needsYouTitle: "محتاجك",
   needsApprovals: "{count} ضيوف مستنيين الموافقة",
+  needsApprovalsOne: "ضيف واحد مستني الموافقة",
   needsNonResponders: "{count} ضيوف لسه مردّوش",
+  needsNonRespondersOne: "ضيف واحد لسه مردّش",
   needsDeadline: "أعداد الوجبات لازمة {date}",
   needsVipUnseated: "{count} من كبار الضيوف من غير مقعد",
+  needsVipUnseatedOne: "ضيف واحد من كبار الضيوف من غير مقعد",
   needsAccess: "{count} طلبات وصول",
+  needsAccessOne: "طلب وصول واحد",
   needsNone: "مفيش حاجة محتاجاك دلوقتي.",
   // v2.6 UI — home hero + links panel + import.
   heroTryDemo: "جرّبه بنفسك — احجز مقعد",

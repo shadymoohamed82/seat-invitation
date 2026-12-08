@@ -276,6 +276,13 @@ export function useNewEventForm(
     setLinkModeTouched(fill.linkMode);
     setPickModeTouched(fill.pickMode);
     setDoorModeTouched(fill.doorMode);
+    // Step 3 (E P1): highlight the type the template was saved
+    // from — before this the flagship stayed highlighted though the
+    // settings were the template's. The fill above already counts as
+    // hand-touched (see the comment at the top of this function), so
+    // a later type re-pick changes the label the host tapped but
+    // refills none of the template's settings.
+    setEventType(fill.eventType);
     setTemplateCarried(fill.carried);
     setTemplateId(id);
     // Step 1 (integration round): applying a template NEVER moves

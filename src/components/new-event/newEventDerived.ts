@@ -677,6 +677,13 @@ export interface TemplateFormFill {
   pickMode: "instant" | "approval";
   doorMode: "qr" | "name-list";
   /**
+   * Step 3 (integration round, E P1): the preset label the template
+   * was saved from — the form highlights this type after apply, so
+   * the card matches the settings that were filled. "custom" when
+   * the snapshot carries no label (saved before Step 3).
+   */
+  eventType: EventTypeKey;
+  /**
    * Phase 3 (M6): null for a hall-less template — the form fills
    * "no hall" (useNewEventForm.applyTemplate) instead of a venue.
    */
@@ -730,6 +737,10 @@ export function templateSnapshotFill(snapshot: TemplateSnapshot): TemplateFormFi
     linkMode: snapshot.linkMode,
     pickMode: snapshot.pickMode,
     doorMode: snapshot.doorMode,
+    // Step 3 (E P1): the template's own type label — an old snapshot
+    // with no label reads as "custom", so the highlight never claims
+    // a preset the template was not saved from.
+    eventType: snapshot.eventType ?? "custom",
     // Phase 3 (M6): a hall-less snapshot fills hall: null — the
     // form's applyTemplate turns that into the no-hall choice.
     hall:

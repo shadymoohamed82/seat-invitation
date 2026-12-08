@@ -1,0 +1,340 @@
+/**
+ * Integration round, Step 3 — Creation correctness.
+ *
+ * Four small, independent, pure-correctness fixes, one file:
+ * - E P1 — the template snapshot round-trips `eventType`: a template
+ *   saved from a wedding highlights "wedding" on apply (before, the
+ *   flagship stayed highlighted though the settings were the
+ *   template's); an old snapshot with no label still loads and
+ *   applies as "custom", on the form fill and on the server apply
+ *   path (POST /api/templates/[id]/apply).
+ * - C#1 — claiming an event adopts the templates saved from it
+ *   through the secret link (owner-NULL rows of that one event only;
+ *   other events' rows and already-owned rows are untouched), so
+ *   they appear on /home.
+ * - C#10-O3 — the check-in counts read in PEOPLE, like the door
+ *   view: arrived + still-outside adds up to expected, never rows
+ *   vs people.
+ * - C#5 — "1 guest" singular in EN + AR ("1 guests" no more), at
+ *   both call sites (home "Needs you" + dashboard strip), including
+ *   the three sibling keys in the strip.
+ *
+ * Runs on the temp SQLite DB from tests/setup.ts (useTempDb), never
+ * on live.
+ */
+import * as React from "react";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+// The app's .tsx files compile JSX to React.createElement with no
+// React import (Next's compiler provides it at build time); under
+// vitest the global has to be provided here, before rendering.
+(globalThis as unknown as { React: typeof React }).React = React;
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: () => {} }),
+}));
+import { useTempDb } from "./setup";
+import { createEvent, getEvent } from "@/lib/events";
+import { ensureVenues, DEFAULT_VENUES } from "@/lib/venues";
+import {
+  applyTemplate,
+  createTemplateFromEvent,
+  getTemplate,
+  listTemplates,
+  templateSnapshotSchema,
+} from "@/lib/templates";
+import { templateSnapshotFill } from "@/components/new-event/newEventDerived";
+import { claimEvent, createAccount } from "@/lib/host-accounts";
+import { registerGeneralGuest, saveGuests } from "@/lib/guests";
+import { declineInvitation } from "@/lib/booking";
+import { checkIn, stillOutside } from "@/lib/checkin";
+import { newOperationId } from "@/lib/tokens";
+import { formatHomeNeed } from "@/lib/organizer-home";
+import { formatNeedsCount } from "@/lib/i18n-core";
+import { getDict } from "@/lib/i18n";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import NeedsYou from "@/components/dashboard/NeedsYou";
+import type { VenueTheme } from "@/lib/types";
+
+await useTempDb();
+
+const FUTURE = "2028-03-12T19:00:00";
+const PASSWORD = "correct-horse-battery-staple";
+const GRAND: VenueTheme = DEFAULT_VENUES.find((v) => v.id === "grand-hall")!.theme;
+
+function render(children: React.ReactNode, lang: "en" | "ar" = "en") {
+  return renderToStaticMarkup(
+    React.createElement(LanguageProvider, {
+      initialLang: lang,
+      initialDict: getDict(lang),
+      children,
+    }),
+  );
+}
+
+describe("E P1 — template snapshot round-trips eventType", () => {
+  it("saves the source event's type, fills it, and the server apply records it", async () => {
+    await ensureVenues();
+    const source = await createEvent({
+      name: "Step3 wedding source",
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+      eventType: "wedding",
+    });
+    const template = await createTemplateFromEvent(source.id, "Wedding setup", null);
+    expect(template.snapshot.eventType).toBe("wedding");
+    expect(templateSnapshotFill(template.snapshot).eventType).toBe("wedding");
+    const applied = await applyTemplate(template.id, { name: "Wedding copy", date: FUTURE });
+    expect((await getEvent(applied.event.id))!.eventType).toBe("wedding");
+  });
+
+  it("an old snapshot with no label still loads and applies as custom", async () => {
+    await ensureVenues();
+    const source = await createEvent({
+      name: "Step3 unlabelled source",
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+    });
+    const template = await createTemplateFromEvent(source.id, "Old setup", null);
+    // The stored row genuinely carries no label: JSON drops the
+    // undefined field, so a pre-Step-3 snapshot parses as-is.
+    expect("eventType" in template.snapshot).toBe(false);
+    expect(() => templateSnapshotSchema.parse(template.snapshot)).not.toThrow();
+    expect(templateSnapshotFill(template.snapshot).eventType).toBe("custom");
+    const applied = await applyTemplate(template.id, { name: "Old copy", date: FUTURE });
+    expect((await getEvent(applied.event.id))!.eventType).toBe("custom");
+  });
+});
+
+describe("C#1 — claim adopts the event's secret-link templates", () => {
+  it("backfills owner on NULL-owner rows of the claimed event only", async () => {
+    await ensureVenues();
+    const { account } = await createAccount("step3-claim@example.com", PASSWORD);
+    const eventA = await createEvent({
+      name: "Step3 claim A",
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+    });
+    const eventB = await createEvent({
+      name: "Step3 claim B",
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+    });
+    const adopted = await createTemplateFromEvent(eventA.id, "Saved before claim", null);
+    const alreadyOwned = await createTemplateFromEvent(eventA.id, "Already mine", account.id);
+    const otherEvent = await createTemplateFromEvent(eventB.id, "Another event", null);
+    expect(adopted.ownerAccountId).toBeNull();
+
+    const result = await claimEvent(eventA.id, account.id);
+    expect(result.outcome).toBe("claimed");
+
+    expect((await getTemplate(adopted.id))!.ownerAccountId).toBe(account.id);
+    expect((await getTemplate(alreadyOwned.id))!.ownerAccountId).toBe(account.id);
+    expect((await getTemplate(otherEvent.id))!.ownerAccountId).toBeNull();
+    // The /home path — listTemplates(accountId, null) — now sees it.
+    const homeIds = (await listTemplates(account.id, null)).map((t) => t.id);
+    expect(homeIds).toContain(adopted.id);
+    expect(homeIds).not.toContain(otherEvent.id);
+  });
+});
+
+describe("C#10-O3 — check-in counts read in people-units", () => {
+  it("arrived + still-outside adds up to expected, in people not rows", async () => {
+    const event = await createEvent({
+      name: "Step3 counts",
+      date: "2027-03-12T19:00:00",
+      venueId: null,
+    });
+    const [arriving, big, single, declined] = await saveGuests(event.id, [
+      { name: "Arriving", partySize: 2 },
+      { name: "Big party", partySize: 4 },
+      { name: "Single", partySize: 1 },
+      { name: "Declined", partySize: 3 },
+    ]);
+    await declineInvitation(declined.id);
+
+    const before = await stillOutside(event.id);
+    expect(before.arrived).toBe(0);
+    expect(before.expected).toBe(7); // 2 + 4 + 1 people; declined excluded
+    expect(before.stillOutside).toHaveLength(3); // rows — not the sentence's unit
+
+    const checked = await checkIn({
+      operationId: newOperationId(),
+      code: arriving.entryCode!,
+      scannedAt: new Date().toISOString(),
+      eventId: event.id,
+    });
+    expect(checked.ok).toBe(true);
+
+    const after = await stillOutside(event.id);
+    const outsidePeople = after.stillOutside.reduce((sum, g) => sum + g.partySize, 0);
+    expect(after.arrived).toBe(2); // a party of 2 inside, not "1 guest row"
+    expect(after.expected).toBe(7);
+    expect(outsidePeople).toBe(5);
+    expect(after.arrived + outsidePeople).toBe(after.expected);
+    // The sentence the check-in page renders from these numbers.
+    const en = getDict("en").stillOutsideCount
+      .replace("{arrived}", String(after.arrived))
+      .replace("{expected}", String(after.expected))
+      .replace("{outside}", String(outsidePeople));
+    expect(en).toBe("2 of 7 inside — 5 still outside");
+    const ar = getDict("ar").stillOutsideCount
+      .replace("{arrived}", String(after.arrived))
+      .replace("{expected}", String(after.expected))
+      .replace("{outside}", String(outsidePeople));
+    expect(ar).toBe("2 من 7 دخلوا — 5 لسه برّه");
+  });
+
+  it("an unapproved guest the seatless door let in cannot break the sum", async () => {
+    // A general-link guest starts approved = 0, and the seatless
+    // door lets an INVITED guest in without a confirm tap — so a
+    // direct SUM over ARRIVED would count someone `expected`
+    // excludes. The door derives arrived as expected − outside;
+    // the API returns the same derivation, so both surfaces agree.
+    const event = await createEvent({
+      name: "Step3 counts edge",
+      date: "2027-03-12T19:00:00",
+      venueId: null,
+      linkMode: "general",
+      generalOpen: true,
+    });
+    await saveGuests(event.id, [{ name: "Approved party", partySize: 2 }]);
+    const walkIn = await registerGeneralGuest(event.id, "Walk in");
+    const checked = await checkIn({
+      operationId: newOperationId(),
+      code: walkIn.entryCode!,
+      scannedAt: new Date().toISOString(),
+      eventId: event.id,
+    });
+    expect(checked.ok).toBe(true);
+
+    const result = await stillOutside(event.id);
+    const outsidePeople = result.stillOutside.reduce((sum, g) => sum + g.partySize, 0);
+    expect(result.expected).toBe(2);
+    expect(outsidePeople).toBe(2);
+    expect(result.arrived).toBe(0);
+    expect(result.arrived + outsidePeople).toBe(result.expected);
+  });
+});
+
+describe("C#5 — '1 guest' singular in EN and AR", () => {
+  it("formatNeedsCount picks the singular at 1, the plural template otherwise", () => {
+    expect(formatNeedsCount(1, "1 guest hasn't replied", "{count} guests haven't replied")).toBe(
+      "1 guest hasn't replied",
+    );
+    expect(formatNeedsCount(0, "1 guest hasn't replied", "{count} guests haven't replied")).toBe(
+      "0 guests haven't replied",
+    );
+    expect(formatNeedsCount(2, "1 guest hasn't replied", "{count} guests haven't replied")).toBe(
+      "2 guests haven't replied",
+    );
+  });
+
+  it("formatHomeNeed: 1 guest singular, 0 / 2+ plural, EN + AR", () => {
+    const en = getDict("en");
+    expect(
+      formatHomeNeed({ kind: "approvals", eventId: "e1", eventName: "Dinner", count: 1 }, en, "en"),
+    ).toBe("1 guest waiting for approval");
+    expect(
+      formatHomeNeed(
+        { kind: "nonResponders", eventId: "e1", eventName: "Dinner", count: 1 },
+        en,
+        "en",
+      ),
+    ).toBe("1 guest hasn't replied");
+    expect(
+      formatHomeNeed({ kind: "approvals", eventId: "e1", eventName: "Dinner", count: 0 }, en, "en"),
+    ).toBe("0 guests waiting for approval");
+    expect(
+      formatHomeNeed({ kind: "approvals", eventId: "e1", eventName: "Dinner", count: 2 }, en, "en"),
+    ).toBe("2 guests waiting for approval");
+    expect(
+      formatHomeNeed(
+        { kind: "nonResponders", eventId: "e1", eventName: "Dinner", count: 5 },
+        en,
+        "en",
+      ),
+    ).toBe("5 guests haven't replied");
+
+    const ar = getDict("ar");
+    expect(
+      formatHomeNeed({ kind: "approvals", eventId: "e1", eventName: "Dinner", count: 1 }, ar, "ar"),
+    ).toBe("ضيف واحد مستني الموافقة");
+    expect(
+      formatHomeNeed(
+        { kind: "nonResponders", eventId: "e1", eventName: "Dinner", count: 1 },
+        ar,
+        "ar",
+      ),
+    ).toBe("ضيف واحد لسه مردّش");
+    expect(
+      formatHomeNeed({ kind: "approvals", eventId: "e1", eventName: "Dinner", count: 2 }, ar, "ar"),
+    ).toBe("2 ضيوف مستنيين الموافقة");
+    expect(
+      formatHomeNeed(
+        { kind: "nonResponders", eventId: "e1", eventName: "Dinner", count: 11 },
+        ar,
+        "ar",
+      ),
+    ).toBe("11 ضيوف لسه مردّوش");
+  });
+
+  it("NeedsYou strip: every item singular at 1, EN + AR", () => {
+    const props = {
+      pendingApproval: 1,
+      nonResponders: 1,
+      numbersDeadline: null,
+      vipUnseated: 1,
+      accessRequests: 1,
+      seatRequests: 1,
+      theme: GRAND,
+      hasMeals: true,
+      hasSeating: true,
+    };
+    const htmlEn = render(createElement(NeedsYou, props), "en");
+    expect(htmlEn).toContain("1 guest waiting for approval");
+    // renderToStaticMarkup escapes ' as &#x27; — the raw string is
+    // pinned by the formatHomeNeed tests above.
+    expect(htmlEn).toContain("1 guest hasn&#x27;t replied");
+    expect(htmlEn).toContain("1 seat request waiting");
+    expect(htmlEn).toContain("1 VIP guest without a seat");
+    expect(htmlEn).toContain("1 access request");
+    expect(htmlEn).not.toContain("1 guests");
+    expect(htmlEn).not.toContain("1 seat requests");
+    expect(htmlEn).not.toContain("1 VIP guests");
+    expect(htmlEn).not.toContain("1 access requests");
+
+    const htmlAr = render(createElement(NeedsYou, props), "ar");
+    expect(htmlAr).toContain("ضيف واحد مستني الموافقة");
+    expect(htmlAr).toContain("ضيف واحد لسه مردّش");
+    expect(htmlAr).toContain("طلب مقعد واحد مستني");
+    expect(htmlAr).toContain("ضيف واحد من كبار الضيوف من غير مقعد");
+    expect(htmlAr).toContain("طلب وصول واحد");
+    expect(htmlAr).not.toContain("1 ضيوف");
+  });
+
+  it("NeedsYou strip: plural at 3, EN + AR", () => {
+    const props = {
+      pendingApproval: 3,
+      nonResponders: 3,
+      numbersDeadline: null,
+      vipUnseated: 3,
+      accessRequests: 3,
+      seatRequests: 3,
+      theme: GRAND,
+      hasMeals: true,
+      hasSeating: true,
+    };
+    const htmlEn = render(createElement(NeedsYou, props), "en");
+    expect(htmlEn).toContain("3 guests waiting for approval");
+    expect(htmlEn).toContain("3 guests haven&#x27;t replied");
+    expect(htmlEn).toContain("3 seat requests waiting");
+    expect(htmlEn).toContain("3 VIP guests without a seat");
+    expect(htmlEn).toContain("3 access requests");
+    const htmlAr = render(createElement(NeedsYou, props), "ar");
+    expect(htmlAr).toContain("3 ضيوف مستنيين الموافقة");
+    expect(htmlAr).toContain("3 ضيوف لسه مردّوش");
+  });
+});

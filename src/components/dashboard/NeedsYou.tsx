@@ -10,7 +10,7 @@
  * reads as a broken strip).
  */
 import { useLang } from "@/components/LanguageProvider";
-import { formatEventDate } from "@/lib/i18n-client";
+import { formatEventDate, formatNeedsCount } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
 
 export default function NeedsYou({
@@ -46,7 +46,7 @@ export default function NeedsYou({
   const items: { label: string; href: string }[] = [];
   if (pendingApproval > 0)
     items.push({
-      label: dict.needsApprovals.replace("{count}", String(pendingApproval)),
+      label: formatNeedsCount(pendingApproval, dict.needsApprovalsOne, dict.needsApprovals),
       href: "#non-responders",
     });
   // v2.8 Wave 2 (§c.2): the queue count shows until it is empty or
@@ -58,12 +58,12 @@ export default function NeedsYou({
     : false;
   if ((seatRequests ?? 0) > 0 && !deadlinePassed && hasSeating)
     items.push({
-      label: dict.needsSeatRequests.replace("{count}", String(seatRequests)),
+      label: formatNeedsCount(seatRequests ?? 0, dict.needsSeatRequestsOne, dict.needsSeatRequests),
       href: "#seat-requests",
     });
   if (nonResponders > 0)
     items.push({
-      label: dict.needsNonResponders.replace("{count}", String(nonResponders)),
+      label: formatNeedsCount(nonResponders, dict.needsNonRespondersOne, dict.needsNonResponders),
       href: "#non-responders",
     });
   // Phase 3 (M5): the deadline item only exists while it gates
@@ -85,12 +85,12 @@ export default function NeedsYou({
   }
   if (vipUnseated > 0 && hasSeating)
     items.push({
-      label: dict.needsVipUnseated.replace("{count}", String(vipUnseated)),
+      label: formatNeedsCount(vipUnseated, dict.needsVipUnseatedOne, dict.needsVipUnseated),
       href: "#vip",
     });
   if (accessRequests > 0)
     items.push({
-      label: dict.needsAccess.replace("{count}", String(accessRequests)),
+      label: formatNeedsCount(accessRequests, dict.needsAccessOne, dict.needsAccess),
       href: "#access-requests",
     });
 

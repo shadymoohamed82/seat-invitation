@@ -264,6 +264,23 @@ export function formatRulesCount(count: number, hard: number, soft: number, lang
 }
 
 /**
+ * "Needs you" counts with a real singular (Step 3, C#5): "1 guest
+ * hasn't replied" / "ضيف واحد لسه مردّش", never "1 guests". Same
+ * pattern as formatRulesCount — the singular lives in the
+ * dictionary (needsApprovalsOne et al.) and the helper picks it at
+ * count 1; 0 and 2+ keep the plural template.
+ *
+ * Why a whole singular sentence, not formatGuestCount: that helper
+ * returns a bare count phrase ("1 guest" / "ضيف واحد") and the verb
+ * after it inflects by count in Arabic — "مستني" for one,
+ * "مستنيين" for many — so no single suffix composes correctly in
+ * both languages at every count. The dictionary holds both forms.
+ */
+export function formatNeedsCount(count: number, one: string, many: string): string {
+  return count === 1 ? one : many.replace("{count}", String(count));
+}
+
+/**
  * The counted noun, singular-aware (v2.5.1, 5a): "1 seats" rendered
  * from several templates, not just the capacity line — the meal-delete
  * warning ("chosen by 1 seats"), the guest-count note ("1 guests"),

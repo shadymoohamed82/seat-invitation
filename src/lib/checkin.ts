@@ -363,13 +363,17 @@ export async function stillOutside(eventId: string): Promise<{
       });
     }
   }
-  const arrived = row<{ n: number }>(
-    await db
-      .prepare(
-        `SELECT COUNT(*) AS n FROM guests WHERE event_id = ? AND status = 'ARRIVED'`,
-      )
-      .get(eventId),
-  )?.n ?? 0;
+  // Step 3 (integration round, C#10-O3): people-units, like the door
+  // view — the sentence "{arrived} of {expected} inside — {outside}
+  // still outside" mixed guest ROWS (arrived was COUNT(*), outside
+  // was the list length) with PEOPLE (expected is SUM(party_size)).
+  // `arrived` is derived the door's way (expected − outside people,
+  // DoorView.tsx) so the two surfaces agree in every state — a
+  // direct SUM over ARRIVED would count an unapproved guest the
+  // seatless door let in, whom `expected` excludes, and the sentence
+  // would stop adding up.
+  const list = [...seen.values()];
+  const outsidePeople = list.reduce((sum, g) => sum + g.partySize, 0);
   const expected = row<{ n: number }>(
     await db
       .prepare(
@@ -377,7 +381,8 @@ export async function stillOutside(eventId: string): Promise<{
       )
       .get(eventId),
   )?.n ?? 0;
-  return { eventId, stillOutside: [...seen.values()], arrived, expected };
+  const arrived = Math.max(0, expected - outsidePeople);
+  return { eventId, stillOutside: list, arrived, expected };
 }
 
 /* ==================================================================

@@ -1078,6 +1078,7 @@ export const en = {
   approvalModeMapLine:
     "Your seat pick goes to the host for approval — you'll see it here when it's approved.",
   needsSeatRequests: "{count} seat requests waiting",
+  needsSeatRequestsOne: "1 seat request waiting",
   dialDeadlinePassedGuest:
     "The numbers deadline passed, so unapproved picks were released. Ask the host.",
   // v2.6 UI — accessibility.
@@ -1135,10 +1136,14 @@ export const en = {
   // v2.6 UI — needs-you strip.
   needsYouTitle: "Needs you",
   needsApprovals: "{count} guests waiting for approval",
+  needsApprovalsOne: "1 guest waiting for approval",
   needsNonResponders: "{count} guests haven't replied",
+  needsNonRespondersOne: "1 guest hasn't replied",
   needsDeadline: "Meal numbers due {date}",
   needsVipUnseated: "{count} VIP guests without a seat",
+  needsVipUnseatedOne: "1 VIP guest without a seat",
   needsAccess: "{count} access requests",
+  needsAccessOne: "1 access request",
   needsNone: "Nothing needs you right now.",
   // v2.6 UI — home hero + links panel + import.
   heroTryDemo: "Try it yourself — book a seat",

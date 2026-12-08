@@ -117,6 +117,20 @@ const hallFeatureSchema = z.object({
 });
 
 /**
+ * Step 3 (integration round, E P1): the preset labels a snapshot
+ * may carry. Mirrors EVENT_TYPE_KEYS in
+ * src/components/new-event/newEventDerived.ts.
+ */
+const EVENT_TYPE_VALUES = [
+  "annual-dinner",
+  "wedding",
+  "standing-reception",
+  "conference",
+  "open-house",
+  "custom",
+] as const;
+
+/**
  * The stored snapshot. A row whose JSON fails this schema is treated
  * as corrupt: reads throw, apply refuses with a plain reason, and no
  * event is ever created from it. Never trust a stored row blindly —
@@ -156,6 +170,15 @@ export const templateSnapshotSchema = z.object({
   themeOverride: themeSchema.nullable(),
   approvalExpectation: z.string().max(500).nullable(),
   doorMode: z.enum(["qr", "name-list"]),
+  /**
+   * Step 3 (integration round, E P1): the preset label the source
+   * event was created as — a label only, never read by any behaviour
+   * branch. Optional so snapshots saved before Step 3 still parse;
+   * apply defaults a missing label to "custom". The values mirror
+   * EVENT_TYPE_KEYS in src/components/new-event/newEventDerived.ts
+   * (this server lib does not import a component module).
+   */
+  eventType: z.enum(EVENT_TYPE_VALUES).optional(),
 });
 
 export type TemplateSnapshot = z.infer<typeof templateSnapshotSchema>;
@@ -395,6 +418,15 @@ export async function createTemplateFromEvent(
   const ruleSummary: TemplateRuleSummary[] = [...counts.entries()]
     .map(([kind, count]) => ({ kind, count }))
     .sort((a, b) => (a.kind < b.kind ? -1 : 1));
+  // Step 3 (E P1): the preset label rides the snapshot so apply can
+  // highlight the type the template was saved from. An event with no
+  // recorded label (a pre-016 row, or a label outside the six keys)
+  // saves no label — apply defaults it to "custom".
+  const eventType = (EVENT_TYPE_VALUES as readonly string[]).includes(
+    source.eventType ?? "",
+  )
+    ? (source.eventType as (typeof EVENT_TYPE_VALUES)[number])
+    : undefined;
   const snapshot: TemplateSnapshot = {
     hall,
     mealOptions: source.mealOptions,
@@ -409,6 +441,7 @@ export async function createTemplateFromEvent(
     themeOverride: source.themeOverride,
     approvalExpectation: source.approvalExpectation,
     doorMode: source.doorMode,
+    eventType,
   };
   // The snapshot is validated before it is stored, so a row can never
   // be written that apply would refuse to read.
@@ -623,6 +656,11 @@ export async function applyTemplate(
     themeOverride: s.themeOverride,
     pickMode: s.pickMode,
     doorMode: s.doorMode,
+    // Step 3 (E P1): the snapshot's preset label rides the new event,
+    // so the server apply path records the same type the form path
+    // does (fill.eventType ?? "custom"). An old snapshot with no
+    // label reads as "custom" — no preset — on both paths.
+    eventType: s.eventType ?? "custom",
   });
   // autoApproveClean + approvalExpectation are settings, not creation
   // fields. They land right after creation; if the patch fails, the

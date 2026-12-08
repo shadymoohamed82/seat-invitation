@@ -536,6 +536,17 @@ export async function claimEvent(eventId: string, accountId: string): Promise<Cl
       .run(accountId, eventId)
   ).changes;
   if (changed > 0) {
+    // Step 3 (integration round, C#1): claiming adopts the templates
+    // the host saved from this event through the secret link. Those
+    // rows are owner-NULL, so /home — listTemplates(accountId, null)
+    // — never showed them. Only NULL-owner rows of THIS event are
+    // re-keyed; rows another account owns, and rows of other events,
+    // are never touched.
+    await db
+      .prepare(
+        `UPDATE event_templates SET owner_account_id = ? WHERE source_event_id = ? AND owner_account_id IS NULL`,
+      )
+      .run(accountId, eventId);
     await recordAudit(eventId, "event_claimed", "host", `Claimed by account ${accountId}`);
     return { outcome: "claimed" };
   }

@@ -968,8 +968,9 @@ export default function DoorView({ eventId }: { eventId: string }) {
 
   // Progress in party-size semantics (§d.2): arrived = checked-in
   // party size, expected = approved, not declined, party size. The
-  // still-outside API returns the row count for arrived, so the door
-  // derives the party-size figure as expected − still outside.
+  // still-outside API returns arrived in the same party-size terms
+  // (Step 3, C#10-O3 — expected − still outside, in people), so
+  // this derivation and the API agree in every state.
   const outsideParty = (progress?.list ?? []).reduce(
     (sum, g) => sum + g.partySize,
     0,

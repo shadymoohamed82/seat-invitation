@@ -547,7 +547,13 @@ export default function CheckInPage() {
             {dict.stillOutsideCount
               .replace("{arrived}", String(stillOutside.arrived))
               .replace("{expected}", String(stillOutside.expected))
-              .replace("{outside}", String(stillOutside.list.length))}
+              // Step 3 (C#10-O3): people, not rows — the list holds
+              // one row per guest, each with its party size; the
+              // sentence reads in people-units like the door view.
+              .replace(
+                "{outside}",
+                String(stillOutside.list.reduce((sum, g) => sum + g.partySize, 0)),
+              )}
           </p>
           {showStillOutside &&
             (stillOutside.list.length === 0 ? (
