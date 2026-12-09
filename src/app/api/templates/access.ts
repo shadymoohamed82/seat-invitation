@@ -12,13 +12,22 @@
  *   passing that event's id as `eventId` (query for GET/DELETE, body
  *   for PATCH/apply) and passing authorizeEvent on it.
  *
+ * Step 5 (integration round, D3) adds one exception: the four
+ * starter templates (`builtin-*` ids) are PUBLIC and READ-ONLY —
+ * anyone may GET one, and every mutation refuses with 404.
+ *
  * A caller with neither gets 404, never 403 — so the answer never
  * confirms the template exists.
  */
 import type { NextRequest } from "next/server";
 import { errorResponse } from "@/lib/api";
 import { authorizeEvent, requireAccount, resolveAccountSession } from "@/lib/auth-middleware";
-import { getTemplate, type EventTemplate } from "@/lib/templates";
+import {
+  getBuiltinTemplate,
+  getTemplate,
+  isBuiltinTemplateId,
+  type EventTemplate,
+} from "@/lib/templates";
 
 export interface TemplateAccess {
   /** The signed-in account, when the caller has one. */
@@ -36,6 +45,24 @@ export async function loadVisibleTemplate(
   | { ok: false; response: Response }
 > {
   const notFound = errorResponse("Template not found", 404, "NOT_FOUND");
+  // Step 5 (integration round, D3): a starter template is PUBLIC
+  // and READ-ONLY — anyone may read it (the anonymous gallery and
+  // the ?template= pre-select both fetch it without an account),
+  // and nobody may mutate it: rename / delete / server-apply all
+  // refuse with the same 404 as a missing id, so the read-only
+  // promise holds at the API layer, not just in the UI. Applying a
+  // starter goes through the picker's client fill, never this gate.
+  if (isBuiltinTemplateId(id)) {
+    if (opts?.mutating) return { ok: false, response: notFound };
+    const builtin = getBuiltinTemplate(id);
+    if (!builtin) return { ok: false, response: notFound };
+    const session = await resolveAccountSession(req);
+    return {
+      ok: true,
+      template: builtin,
+      access: { accountId: session?.account.id ?? null, eventId: null },
+    };
+  }
   const template = await getTemplate(id);
   if (!template) return { ok: false, response: notFound };
   const session = await resolveAccountSession(req);

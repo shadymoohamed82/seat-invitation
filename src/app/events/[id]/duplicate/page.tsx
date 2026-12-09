@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getEvent, publicEvent } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
 import { listGuests } from "@/lib/guests";
+import { DEMO_EVENT_ID } from "@/lib/demo";
 import DuplicateForm from "@/components/DuplicateForm";
 
 export const dynamic = "force-dynamic";
@@ -38,5 +39,12 @@ export default async function DuplicatePage({
   if (!event) notFound();
   const venue = await getVenue(event.venueId);
   const guests = await listGuests(id);
-  return <DuplicateForm event={publicEvent(event)} venue={venue} guestCount={guests.length} />;
+  return (
+    <DuplicateForm
+      event={publicEvent(event)}
+      venue={venue}
+      guestCount={guests.length}
+      isDemo={id === DEMO_EVENT_ID}
+    />
+  );
 }

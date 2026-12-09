@@ -18,6 +18,7 @@ export default function DashboardHeader({
   theme,
   settingsHref,
   duplicateHref,
+  isDemo = false,
 }: {
   event: Event;
   // Phase 3 (M2–M4 guard, §7.4): null/undefined for a no-hall event
@@ -26,6 +27,12 @@ export default function DashboardHeader({
   theme: VenueTheme;
   settingsHref: string;
   duplicateHref: string;
+  /**
+   * Step 5 (integration round, D4): true only for the hosted demo
+   * event — the Duplicate link becomes the gold "Use this setup for
+   * your event" funnel entry instead of a plain Duplicate pill.
+   */
+  isDemo?: boolean;
 }) {
   const { dict, lang } = useLang();
   return (
@@ -82,10 +89,14 @@ export default function DashboardHeader({
         </Link>
         <Link
           href={duplicateHref}
-          className="rounded-full border px-4 py-2 text-sm font-semibold"
-          style={{ borderColor: `${theme.gold}88` }}
+          className={
+            isDemo
+              ? "btn-gold inline-block rounded-full px-4 py-2 text-sm font-bold"
+              : "rounded-full border px-4 py-2 text-sm font-semibold"
+          }
+          style={isDemo ? undefined : { borderColor: `${theme.gold}88` }}
         >
-          {dict.duplicateEvent}
+          {isDemo ? dict.demoUseSetup : dict.duplicateEvent}
         </Link>
       </div>
       {/* One line that says what door check-in IS — a first-time host

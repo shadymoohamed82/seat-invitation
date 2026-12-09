@@ -35,6 +35,7 @@ import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
 import type { TableWithSeats, Venue } from "@/lib/types";
 import CreatedPanel from "./new-event/CreatedPanel";
+import DemoStartCard from "./new-event/DemoStartCard";
 import EventDetails from "./new-event/EventDetails";
 import StepDescribe from "./new-event/StepDescribe";
 import StepLook from "./new-event/StepLook";
@@ -50,6 +51,8 @@ export default function NewEventForm({
   layouts,
   signedIn,
   defaults,
+  demoHref,
+  demoDuplicateHref,
 }: {
   venues: Venue[];
   /** One layout preview per venue — the venue changes the SHAPE, so
@@ -62,6 +65,15 @@ export default function NewEventForm({
    * initial state (useNewEventForm). Absent = no defaults, today's
    * behaviour exactly. */
   defaults?: OrganizerEventDefaults;
+  /**
+   * Step 5 (integration round, D4): the public demo's dashboard
+   * and duplicate URLs, resolved server-side by /events/new.
+   * They feed the anonymous "see a finished dinner first" card
+   * (DemoStartCard); absent = no card. Signed-in hosts never
+   * see the card — they already know the product.
+   */
+  demoHref?: string;
+  demoDuplicateHref?: string;
 }) {
   const form = useNewEventForm(venues, defaults);
   const { dict, step, stepTitle, stepEyebrow, customActive, created, noHall } = form;
@@ -103,6 +115,10 @@ export default function NewEventForm({
         onClear={form.clearTemplate}
         signedIn={signedIn}
       />
+
+      {!signedIn && demoHref && demoDuplicateHref && (
+        <DemoStartCard demoHref={demoHref} demoDuplicateHref={demoDuplicateHref} dict={dict} />
+      )}
 
       {step === 1 ? (
         <StepShape form={form} layouts={layouts} />

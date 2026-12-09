@@ -217,7 +217,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
         </>
       )}
 
-      <HomeTemplates templates={templates} dict={dict} />
+      <HomeTemplates templates={templates} dict={dict} lang={lang} />
     </>
   );
 }

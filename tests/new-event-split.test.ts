@@ -634,7 +634,11 @@ describe("split shape — composer thin, hook owns state", () => {
     // /events/new and passed straight to the hook. The composer
     // still holds no state, no fetch and no router (the three
     // assertions above); only the prop threading costs lines.
-    expect(src.split("\n").length).toBeLessThan(130);
+    // Step 5 (integration round): the cap moved 130 -> 145 for the
+    // demo card's two href props — the same prop threading, and
+    // the card itself lives in its own file (DemoStartCard), so
+    // the composer holds no section copy either.
+    expect(src.split("\n").length).toBeLessThan(145);
   });
   it("hook owns the state and the creation POST", () => {
     const src = read("new-event/useNewEventForm.ts");
@@ -650,6 +654,7 @@ describe("split shape — composer thin, hook owns state", () => {
     expect(read("new-event/EventDetails.tsx")).toContain("dict.createEvent");
     expect(read("new-event/CreatedPanel.tsx")).toContain("dict.handoverTitle");
     expect(read("new-event/VenuePhotoSection.tsx")).toContain("dict.venuePhotoHint");
+    expect(read("new-event/DemoStartCard.tsx")).toContain("dict.demoSeeFirstTitle");
   });
   it("hook never reads next-themes (F-A follow-up): useTheme() in this hook returns the no-provider fallback (resolvedTheme undefined) on the first load in dark mode, so the date / meal inputs rendered dark-on-dark while the toggle read the real theme. Dark is read from the <html> class instead. Root cause, proven 2026-12-04 (see tests/theme-hydration.test.ts): SSR / hydration divergence — the server renders the fallback and hydration does not patch the mismatched attributes — NOT the two copies of the module in the bundle (a scratch splitChunks dedupe to one chunk left the symptom unchanged)", () => {
     // The isHtmlDark doc comment names the module — strip comments so

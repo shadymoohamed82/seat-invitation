@@ -30,10 +30,18 @@ export default function DuplicateForm({
   event,
   venue,
   guestCount,
+  isDemo = false,
 }: {
   event: PublicEvent;
   venue: Venue | undefined;
   guestCount: number;
+  /**
+   * Step 5 (integration round, D4): true only for the hosted demo
+   * event — any visitor may duplicate it (the route authorizes demo
+   * visitors), so the "only the host's link opens this page" hint
+   * below is wrong there and hides.
+   */
+  isDemo?: boolean;
 }) {
   const { dict, lang } = useLang();
   const router = useRouter();
@@ -322,7 +330,7 @@ export default function DuplicateForm({
           </>
         )}
       </div>
-      {hasHostSecret === false && !created && (
+      {hasHostSecret === false && !created && !isDemo && (
         <p className="mt-4 text-center text-xs opacity-60">{dict.hostGateWhy}</p>
       )}
     </main>

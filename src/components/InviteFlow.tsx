@@ -265,6 +265,14 @@ export default function InviteFlow({ token }: { token: string }) {
               )
             }
             hasSeating={hasSeats}
+            // Step 5 (D4): the demo invitation carries the "start
+            // from this setup" footer. The canonical id is
+            // DEMO_EVENT_ID in src/lib/host-auth.ts, but that module
+            // is server-only (node:crypto + the db layer), so this
+            // client component compares against the same public URL
+            // slug — the value is the demo's fixed event id.
+            isDemo={event.id === "demo-meridian-labs-annual-dinner"}
+            demoDuplicateHref={`/events/${event.id}/duplicate`}
             onDecline={decline}
             onDismissNotice={() => setNotice(null)}
           />

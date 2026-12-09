@@ -1222,7 +1222,8 @@ export const en = {
     "At the numbers deadline, waiting picks that break no rule are approved; the rest are declined with the reason.",
   // Template library (full-team round, Phase 2, feature #2, Variant 2):
   // saved event templates — hall + meals + settings + rules (never
-  // guests, secrets or dates). Private only, no sharing.
+  // guests, secrets or dates). Private only, no sharing — except the
+  // four read-only starters (Step 5, D3), which anyone may start from.
   templatesTitle: "Event templates",
   templatesIntro:
     "Start next year's dinner from a saved setup — the hall, meals and rules, already filled in.",
@@ -1270,6 +1271,29 @@ export const en = {
   templatesLoadError: "Templates could not be loaded — try again.",
   templatesSaveError: "That template could not be saved.",
   templatesDeleteError: "That template could not be deleted.",
+  // Step 5 (integration round, D3/D4): the four read-only starter
+  // templates anyone can start from, and the "start from the demo"
+  // funnel. Starter names + one-line descriptions are dictionary
+  // copy (not host data), so both languages stay pure.
+  templatesStartersTitle: "Starter templates",
+  templatesStartersHint:
+    "Ready-made setups anyone can start from — pick one and make it yours. Only the name and date are new.",
+  templatesYourTitle: "Your templates",
+  starterAnnualDinnerName: "Annual dinner for 120",
+  starterAnnualDinnerDesc: "2 meals · private links · QR door",
+  starterWeddingName: "Wedding",
+  starterWeddingDesc: "Meals · general link · name-list door",
+  starterStandingReceptionName: "Standing reception",
+  starterStandingReceptionDesc: "Invitation + door only · general link · name-list door",
+  starterConferenceName: "Conference",
+  starterConferenceDesc: "No meals · private links · QR door",
+  demoUseSetup: "Use this setup for your event",
+  demoUseSetupWhat:
+    "Copy the demo dinner's setup — hall, meals and door — into your own event. No guests come with it.",
+  demoSeeFirstTitle: "See a finished dinner first",
+  demoSeeFirstWhat:
+    "The demo is a full annual dinner for 120 — open it, try a seat, then start from its setup.",
+  demoSeeFirstOpen: "See the finished dinner",
   // Printable place cards / table tents (full-team round, Phase 2,
   // feature #4): name + table + seat + meal only — no QR, no code.
   placeCardsTitle: "Print place cards",

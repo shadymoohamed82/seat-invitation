@@ -1,29 +1,44 @@
 /**
- * Template picker 401 (final verification, 2026-12-06).
+ * Template picker 401 (final verification, 2026-12-06; Step 5
+ * contract update, 2026-12-09).
  *
- * THE BUG: /events/new mounts TemplatePicker, which fetched bare
- * GET /api/templates on mount. For an anonymous visitor that can
- * only 401 — and the failed request logs a browser console error,
- * which the screens harness counts as a failure (4 failures: EN+AR
- * x 390+1280, light+dark). The API's 401 is deliberate; the defect
- * was the pointless fetch.
+ * THE ORIGINAL BUG: /events/new mounts TemplatePicker, which
+ * fetched bare GET /api/templates on mount. For an anonymous
+ * visitor that can only 401 — and the failed request logs a
+ * browser console error, which the screens harness counts as a
+ * failure (4 failures: EN+AR x 390+1280, light+dark). The API's
+ * 401 is deliberate; the defect was the pointless fetch.
  *
- * THE FIX (TemplatePicker + NewEventForm + events/new page): the
- * page resolves the session server-side (the session cookie is
- * httpOnly, so the client cannot read it) and passes `signedIn`
- * down; when false the picker skips the list fetch entirely and
- * shows the sign-in line.
+ * THE ORIGINAL FIX (TemplatePicker + NewEventForm + events/new
+ * page): the page resolves the session server-side (the session
+ * cookie is httpOnly, so the client cannot read it) and passes
+ * `signedIn` down; when false the picker skips the list fetch
+ * entirely and shows the sign-in line.
+ *
+ * STEP 5 (integration round, D3) REVERSES the anonymous half of
+ * that fix ON PURPOSE: the list fetch now carries the public
+ * starter templates (`GET /api/templates?builtins=1`), which
+ * answers 200 with an empty private list instead of a 401 — so
+ * the fetch is no longer pointless for anonymous visitors, it is
+ * how the gallery loads. The 401 itself is unchanged for the
+ * private list without the flag.
  *
  * WHAT THIS FILE PROVES (jsdom, mocked fetch):
- * - signedIn={false}: fetch is NEVER called; the sign-in line renders.
- * - signedIn={true}: the list fetch fires once; an empty list renders
- *   "No templates yet."
+ * - signedIn={false}: the list fetch fires once, to
+ *   `/api/templates?builtins=1`; with no starters it shows the
+ *   sign-in line (the old "never fetches" assertion is retired
+ *   with the Step 5 contract — see above).
+ * - signedIn={false} with starters: the gallery renders ("Starter
+ *   templates" + the starter names) above the sign-in line.
+ * - signedIn={true}: the list fetch fires once; an empty owned
+ *   list renders "No templates yet."
+ * - signedIn={true} with starters: starters render above the
+ *   owned section.
  * - no prop (unknown) + a 401 response: the old fallback still works
  *   (fetch fired, sign-in line shown).
  * - signedIn={false} + ?template=<id>&fromEvent=<event>: the list
- *   fetch still never fires, but the pre-select fetch DOES fire and
- *   onSelect receives the snapshot — the secret-link host flow
- *   survives the guard.
+ *   fetch AND the pre-select fetch both fire, and onSelect receives
+ *   the snapshot — the secret-link host flow survives the guard.
  *
  * ENVIRONMENT: the repo has no DOM test setup (node env, no
  * testing-library), so this file installs jsdom itself, in-file:
@@ -178,6 +193,30 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker anonymous 401 guard", () => {
   // the stub payload's shape does not matter — only its identity.
   const SNAPSHOT = { hall: { kind: "stub" } } as unknown as TemplateSnapshot;
 
+  // One starter summary, as GET /api/templates?builtins=1 returns
+  // it. The picker renders the localized name + description from
+  // the dictionary for a builtin id, so the summary's own name is
+  // only the fallback.
+  const STARTER = {
+    id: "builtin-annual-dinner",
+    name: "Annual dinner for 120",
+    sourceEventId: null,
+    createdAt: "",
+    updatedAt: "",
+    venueName: "The Grand Hall",
+    venueId: "grand-hall",
+    tables: 10,
+    seats: 120,
+    meals: ["Meat dish", "Vegetarian dish"],
+    linkMode: "private",
+    pickMode: "instant",
+    seatCap: null,
+    doorMode: "qr",
+    rulesCarried: 0,
+    rulesNotCarried: 0,
+    builtinKey: "annual-dinner",
+  };
+
   function jsonResponse(body: unknown, ok = true, status = 200): Response {
     return { ok, status, json: async () => body } as unknown as Response;
   }
@@ -188,8 +227,8 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker anonymous 401 guard", () => {
     onSelect = vi.fn();
     fetchMock = vi.fn(async (url: string | URL) => {
       const u = String(url);
-      if (u === "/api/templates") {
-        return jsonResponse({ templates: [] });
+      if (u === "/api/templates?builtins=1") {
+        return jsonResponse({ templates: [], builtins: [] });
       }
       if (u.startsWith("/api/templates/t1")) {
         return jsonResponse({ template: { snapshot: SNAPSHOT } });
@@ -247,34 +286,80 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker anonymous 401 guard", () => {
     return container;
   }
 
-  it("signedIn={false}: never fetches, shows the sign-in line", async () => {
+  it("signedIn={false}: fires the starters list fetch once, shows the sign-in line", async () => {
     const el = await renderPicker({ signedIn: false });
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/templates?builtins=1");
     expect(el.textContent).toContain("Sign in to use your templates.");
+    expect(el.textContent).not.toContain("Starter templates");
+  });
+
+  it("signedIn={false} with starters: the gallery renders above the sign-in line", async () => {
+    fetchMock.mockImplementation(async (url: string | URL) => {
+      const u = String(url);
+      if (u === "/api/templates?builtins=1") {
+        return jsonResponse({ templates: [], builtins: [STARTER] });
+      }
+      return jsonResponse({}, false, 404);
+    });
+    const el = await renderPicker({ signedIn: false });
+    expect(el.textContent).toContain("Starter templates");
+    expect(el.textContent).toContain("Annual dinner for 120");
+    expect(el.textContent).toContain("The Grand Hall");
+    expect(el.textContent).toContain("Sign in to use your templates.");
+    expect(el.textContent).not.toContain("Your templates");
+    expect(
+      (el.textContent ?? "").indexOf("Starter templates") <
+        (el.textContent ?? "").indexOf("Sign in to use your templates."),
+    ).toBe(true);
   });
 
   it("signedIn={true}: fires the list fetch once, shows the empty list", async () => {
     const el = await renderPicker({ signedIn: true });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/templates");
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/templates?builtins=1");
     expect(el.textContent).toContain("No templates yet.");
+  });
+
+  it("signedIn={true} with starters: starters render above the owned section", async () => {
+    fetchMock.mockImplementation(async (url: string | URL) => {
+      const u = String(url);
+      if (u === "/api/templates?builtins=1") {
+        return jsonResponse({ templates: [], builtins: [STARTER] });
+      }
+      return jsonResponse({}, false, 404);
+    });
+    const el = await renderPicker({ signedIn: true });
+    expect(el.textContent).toContain("Starter templates");
+    expect(el.textContent).toContain("Annual dinner for 120");
+    expect(el.textContent).toContain("Your templates");
+    expect(el.textContent).toContain("No templates yet.");
+    expect(
+      (el.textContent ?? "").indexOf("Starter templates") <
+        (el.textContent ?? "").indexOf("Your templates"),
+    ).toBe(true);
   });
 
   it("no prop + 401: the old fallback still works", async () => {
     fetchMock.mockImplementation(async () => jsonResponse({}, false, 401));
     const el = await renderPicker({});
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe("/api/templates");
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/templates?builtins=1");
     expect(el.textContent).toContain("Sign in to use your templates.");
   });
 
-  it("signedIn={false} + ?template= pre-select: list never fires, snapshot still loads", async () => {
+  it("signedIn={false} + ?template= pre-select: list AND pre-select both fire, snapshot still loads", async () => {
     window.history.replaceState(null, "", "/events/new?template=t1&fromEvent=e1");
     const el = await renderPicker({ signedIn: false });
-    // Exactly one fetch: the single-template pre-select, never the list.
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(String(fetchMock.mock.calls[0][0])).toContain("/api/templates/t1");
-    expect(String(fetchMock.mock.calls[0][0])).not.toBe("/api/templates");
+    // Two fetches now: the starters list, then the single-template
+    // pre-select — the secret-link host flow survives the guard.
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain(
+      "/api/templates?builtins=1",
+    );
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toContain(
+      "/api/templates/t1?eventId=e1",
+    );
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith(SNAPSHOT, "t1");
     expect(el.textContent).toContain("Sign in to use your templates.");

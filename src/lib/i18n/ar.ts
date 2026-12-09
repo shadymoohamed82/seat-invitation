@@ -1192,6 +1192,27 @@ export const ar: Dict = {
   templatesLoadError: "تعذّر تحميل القوالب — حاول تاني.",
   templatesSaveError: "تعذّر حفظ القالب ده.",
   templatesDeleteError: "تعذّر حذف القالب ده.",
+  // الخطوة 5 (جولة التكامل، D3/D4): القوالب الجاهزة الأربعة
+  // للقراءة بس اللي أي حد يقدر يبدأ منها، ومسار "ابدأ من العرض".
+  templatesStartersTitle: "قوالب جاهزة",
+  templatesStartersHint:
+    "إعدادات جاهزة أي حد يقدر يبدأ منها — اختار واحدة وخلّيها بتاعتك. الاسم والتاريخ بس اللي جداد.",
+  templatesYourTitle: "قوالبك",
+  starterAnnualDinnerName: "عشاء سنوي لـ 120 ضيف",
+  starterAnnualDinnerDesc: "وجبتان · روابط خاصة · باب برمز QR",
+  starterWeddingName: "فرح",
+  starterWeddingDesc: "وجبات · رابط عام · باب بقائمة الأسماء",
+  starterStandingReceptionName: "حفل استقبال",
+  starterStandingReceptionDesc: "دعوة وباب بس · رابط عام · باب بقائمة الأسماء",
+  starterConferenceName: "مؤتمر",
+  starterConferenceDesc: "من غير وجبات · روابط خاصة · باب برمز QR",
+  demoUseSetup: "استخدم الإعداد ده لفعاليتك",
+  demoUseSetupWhat:
+    "انسخ إعداد عشاء العرض — القاعة والأكل والباب — لفعاليتك. من غير ضيوف معاه.",
+  demoSeeFirstTitle: "شوف عشاء جاهز الأول",
+  demoSeeFirstWhat:
+    "العرض عشاء سنوي كامل لـ 120 ضيف — افتحه وجرّب مقعد، وبعدين ابدأ من الإعداد بتاعه.",
+  demoSeeFirstOpen: "شوف العشاء الجاهز",
   // بطاقات الأماكن القابلة للطباعة (الجولة الكاملة، المرحلة 2،
   // الميزة 4): الاسم + الطاولة + المقعد + الوجبة بس — من غير QR
   // ومن غير كود.

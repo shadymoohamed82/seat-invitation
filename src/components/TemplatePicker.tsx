@@ -10,15 +10,15 @@
  * from it. See the integration snippet in the coordinator's report.
  *
  * What it does:
- * - Lists the signed-in account's templates (GET /api/templates).
- *   Anonymous hosts see the sign-in line, not an error — templates
- *   are private, and an anonymous create flow has no library to show.
- *   The page resolves the session server-side and passes `signedIn`
- *   (the session cookie is httpOnly, so the client cannot read it);
- *   when it is false the list fetch is skipped entirely — an
- *   anonymous caller can only 401, and the failed request logs a
- *   console error on the page. Undefined = unknown (direct renders):
- *   fetch as before, with the 401 fallback below.
+ * - Lists the signed-in account's templates (GET /api/templates)
+ *   plus the four public starter templates (GET
+ *   /api/templates?builtins=1), rendered above the owned rows.
+ *   Anonymous visitors see the starters — the gallery replaces the
+ *   old dead sign-in line — with the sign-in action below as the
+ *   path to their own templates. The page resolves the session
+ *   server-side and passes `signedIn` (the session cookie is
+ *   httpOnly, so the client cannot read it); a dead session still
+ *   falls back to the signed-out view below.
  * - Pre-selects ?template=<id>&fromEvent=<eventId> from the URL
  *   (the dashboard's "Use for a new event" link): the single
  *   template is fetched with the source event's host secret from
@@ -42,8 +42,50 @@ import { translateKnownMessage } from "@/lib/i18n-client";
 import { csrfHeaders, hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS } from "@/components/ui";
 import { templateHallLine } from "@/lib/template-display";
-import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
-import type { Dict } from "@/lib/i18n-client";
+import type {
+  BuiltinTemplateKey,
+  TemplateSnapshot,
+  TemplateSummary,
+} from "@/lib/templates";
+import type { Dict, Lang } from "@/lib/i18n-client";
+
+/**
+ * Step 5 (integration round, D3) — the starter-template id scheme.
+ * A starter's id is `builtin-<key>`; the key is what the picker
+ * uses to render the localized name + description from the
+ * dictionary. Exported so the mapping itself is unit-testable
+ * without rendering (an unknown id is never a starter).
+ */
+export function builtinKeyFromId(id: string): BuiltinTemplateKey | null {
+  if (!id.startsWith("builtin-")) return null;
+  const key = id.slice("builtin-".length);
+  return key === "annual-dinner" ||
+    key === "wedding" ||
+    key === "standing-reception" ||
+    key === "conference"
+    ? key
+    : null;
+}
+
+export function starterNameKey(key: BuiltinTemplateKey): keyof Dict {
+  return key === "annual-dinner"
+    ? "starterAnnualDinnerName"
+    : key === "wedding"
+      ? "starterWeddingName"
+      : key === "standing-reception"
+        ? "starterStandingReceptionName"
+        : "starterConferenceName";
+}
+
+export function starterDescKey(key: BuiltinTemplateKey): keyof Dict {
+  return key === "annual-dinner"
+    ? "starterAnnualDinnerDesc"
+    : key === "wedding"
+      ? "starterWeddingDesc"
+      : key === "standing-reception"
+        ? "starterStandingReceptionDesc"
+        : "starterConferenceDesc";
+}
 
 /**
  * Step 1 (integration round) — last-write-wins for template
@@ -86,15 +128,30 @@ export function createSelectSeq(): {
 export function TemplatePickerRow({
   t,
   dict,
+  lang = "en",
   selected,
   disabled,
   onSelect,
+  displayName,
+  displayDesc,
 }: {
   t: TemplateSummary;
   dict: Dict;
+  /** Step 5 (D4 follow-up): the current language, for the venue
+   * name in the hall line — defaults to "en" for bare renders. */
+  lang?: Lang;
   selected: boolean;
   disabled: boolean;
   onSelect: (id: string) => void;
+  /**
+   * Step 5 (D3): a starter row shows its localized name +
+   * description from the dictionary instead of the summary's
+   * English fallback name and meal names — the starter is product
+   * copy, not host data, so it renders in the current language.
+   * Absent = an owned row, unchanged (host name + meal names).
+   */
+  displayName?: string;
+  displayDesc?: string;
 }) {
   return (
     <li>
@@ -110,11 +167,13 @@ export function TemplatePickerRow({
           background: selected ? "#C9A22714" : "transparent",
         }}
       >
-        <span className="block font-bold">{t.name}</span>
+        <span className="block font-bold">{displayName ?? t.name}</span>
         <span className="mt-0.5 block text-sm opacity-70">
-          {templateHallLine(t, dict.templatesNoHall, dict.templatesTablesSeats)}
+          {templateHallLine(t, dict.templatesNoHall, dict.templatesTablesSeats, lang)}
         </span>
-        <span className="mt-0.5 block text-sm opacity-70">{t.meals.join(" · ")}</span>
+        <span className="mt-0.5 block text-sm opacity-70">
+          {displayDesc ?? t.meals.join(" · ")}
+        </span>
         {t.rulesNotCarried > 0 && (
           <span className="mt-0.5 block text-sm opacity-70">
             {dict.templatesRulesLeft.replace("{count}", String(t.rulesNotCarried))}
@@ -145,8 +204,12 @@ export default function TemplatePicker({
    */
   signedIn?: boolean;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [templates, setTemplates] = useState<TemplateSummary[] | null>(null);
+  // Step 5 (D3): the public starter templates — fetched with the
+  // same request as the owned list (`?builtins=1`), rendered above
+  // it, for signed-in hosts and anonymous visitors alike.
+  const [builtins, setBuiltins] = useState<TemplateSummary[] | null>(null);
   const [signedIn, setSignedIn] = useState(signedInProp ?? true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingOne, setLoadingOne] = useState(false);
@@ -238,27 +301,39 @@ export default function TemplatePicker({
   );
 
   useEffect(() => {
-    // Anonymous visitors have no template library — never fire the
-    // list fetch for them (it can only 401, and the failed request
-    // logs a console error on the page). The sign-in line below is
-    // the whole picker for them; the ?template= pre-select in the
-    // next effect still runs for secret-link hosts.
-    if (signedInProp === false) return;
+    // Step 5 (D3): the list fetch ALWAYS runs — even for anonymous
+    // visitors — because it now carries the public starters too
+    // (`?builtins=1` answers 200 with an empty private list instead
+    // of a 401). Anonymous visitors have no owned library, so the
+    // fetch returns only starters; a session that died between the
+    // page render and the mount still falls back to signed-out
+    // below. The ?template= pre-select in the next effect still
+    // runs for secret-link hosts.
     let cancelled = false;
     const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
     (async () => {
       try {
-        const res = await fetch(`/api/templates`, {
+        const res = await fetch(`/api/templates?builtins=1`, {
           headers: csrfHeaders(),
           signal: wait.signal,
         });
         if (res.status === 401) {
-          if (!cancelled) setSignedIn(false);
+          if (!cancelled) {
+            setSignedIn(false);
+            setTemplates([]);
+            setBuiltins([]);
+          }
           return;
         }
         if (!res.ok) throw new Error("templates load failed");
-        const data = (await res.json()) as { templates?: TemplateSummary[] };
-        if (!cancelled) setTemplates(data.templates ?? []);
+        const data = (await res.json()) as {
+          templates?: TemplateSummary[];
+          builtins?: TemplateSummary[];
+        };
+        if (!cancelled) {
+          setTemplates(data.templates ?? []);
+          setBuiltins(data.builtins ?? []);
+        }
       } catch {
         if (!cancelled) setLoadError(dict.templatesLoadError);
       } finally {
@@ -268,7 +343,7 @@ export default function TemplatePicker({
     return () => {
       cancelled = true;
     };
-  }, [dict.templatesLoadError, signedInProp]);
+  }, [dict.templatesLoadError]);
 
   // Pre-select from the dashboard's "Use for a new event" link, once.
   useEffect(() => {
@@ -294,8 +369,15 @@ export default function TemplatePicker({
   const selectedSnapshot = selectedId
     ? cacheRef.current.get(selectedId) ?? null
     : null;
+  // Step 5 (D3): a starter's applied banner names it in the
+  // current language (dictionary), not the API's English fallback
+  // name — the fetch stores the fallback in namesById, so the
+  // dictionary wins here first.
+  const selectedBuiltinKey = selectedId ? builtinKeyFromId(selectedId) : null;
   const selectedName =
-    selected?.name ?? (selectedId ? namesById[selectedId] ?? null : null);
+    selected?.name ??
+    (selectedBuiltinKey ? dict[starterNameKey(selectedBuiltinKey)] : null) ??
+    (selectedId ? namesById[selectedId] ?? null : null);
   const selectedNoHall = selected
     ? selected.venueName === null
     : selectedSnapshot
@@ -307,41 +389,82 @@ export default function TemplatePicker({
       <h2 className="font-serif text-2xl font-semibold">{dict.templatesPickTitle}</h2>
       <p className="mt-1 text-sm opacity-70">{dict.templatesPickHint}</p>
 
-      {!signedIn ? (
-        <>
-          <p className="mt-3 text-sm opacity-70">{dict.templatesPickSignIn}</p>
-          {/* Step 1 (integration round, defect (a)): the box used to
-              be inert when anonymous — the same bordered card as the
-              interactive picker, but no action. It now offers a real
-              sign-in action: templates live on /home once signed in. */}
-          <Link
-            href="/home"
-            className="mt-3 inline-block rounded-full border px-4 py-2 text-sm font-bold"
-          >
-            {dict.accountSignIn}
-          </Link>
-        </>
-      ) : loadError ? (
-        <p role="alert" className="mt-3 text-sm font-semibold">
-          {loadError}
-        </p>
-      ) : templates === null ? (
+      {/* Step 5 (D3): the starter templates — everyone, including
+          anonymous visitors. The old dead sign-in line used to be
+          the whole picker for them; the gallery replaces it, and the
+          sign-in action moves below as the path to YOUR templates. */}
+      {templates === null && builtins === null && !loadError ? (
         <p className="mt-3 text-sm opacity-70">{dict.loading}</p>
-      ) : templates.length === 0 ? (
-        <p className="mt-3 text-sm opacity-70">{dict.templatesPickNone}</p>
       ) : (
-        <ul className="mt-3 space-y-2">
-          {templates.map((t) => (
-            <TemplatePickerRow
-              key={t.id}
-              t={t}
-              dict={dict}
-              selected={t.id === selectedId}
-              disabled={loadingOne}
-              onSelect={(id) => select(id, null)}
-            />
-          ))}
-        </ul>
+        <>
+          {builtins !== null && builtins.length > 0 && (
+            <div className="mt-4">
+              <h3 className="text-sm font-bold">{dict.templatesStartersTitle}</h3>
+              <p className="mt-0.5 text-sm opacity-70">{dict.templatesStartersHint}</p>
+              <ul className="mt-2 space-y-2">
+                {builtins.map((t) => {
+                  const key = builtinKeyFromId(t.id);
+                  return (
+                    <TemplatePickerRow
+                      key={t.id}
+                      t={t}
+                      dict={dict}
+                      lang={lang}
+                      selected={t.id === selectedId}
+                      disabled={loadingOne}
+                      onSelect={(id) => select(id, null)}
+                      displayName={key ? dict[starterNameKey(key)] : undefined}
+                      displayDesc={key ? dict[starterDescKey(key)] : undefined}
+                    />
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {!signedIn ? (
+            <div className="mt-4">
+              <p className="text-sm opacity-70">{dict.templatesPickSignIn}</p>
+              {/* Step 1 (integration round, defect (a)): the box used to
+                  be inert when anonymous — the same bordered card as the
+                  interactive picker, but no action. It now offers a real
+                  sign-in action: templates live on /home once signed in. */}
+              <Link
+                href="/home"
+                className="mt-3 inline-block rounded-full border px-4 py-2 text-sm font-bold"
+              >
+                {dict.accountSignIn}
+              </Link>
+            </div>
+          ) : loadError ? (
+            <p role="alert" className="mt-3 text-sm font-semibold">
+              {loadError}
+            </p>
+          ) : templates === null ? (
+            <p className="mt-3 text-sm opacity-70">{dict.loading}</p>
+          ) : (
+            <div className="mt-4">
+              <h3 className="text-sm font-bold">{dict.templatesYourTitle}</h3>
+              {templates.length === 0 ? (
+                <p className="mt-0.5 text-sm opacity-70">{dict.templatesPickNone}</p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {templates.map((t) => (
+                    <TemplatePickerRow
+                      key={t.id}
+                      t={t}
+                      dict={dict}
+                      lang={lang}
+                      selected={t.id === selectedId}
+                      disabled={loadingOne}
+                      onSelect={(id) => select(id, null)}
+                    />
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </>
       )}
 
       {oneError && (

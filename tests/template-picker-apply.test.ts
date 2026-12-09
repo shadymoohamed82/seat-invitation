@@ -5,6 +5,8 @@
  * pattern as tests/template-picker-401.test.ts):
  * - a signed-in row tap applies and the banner NAMES the template
  *   (not the generic copy), with Clear undoing in place;
+ * - a starter row tap applies through the same fetch path and the
+ *   banner names the starter in the current language (Step 5, D3);
  * - a ?template= pre-select of a template IN the account list names
  *   it too;
  * - a ?template= pre-select of a secret-link template NOT in the
@@ -174,6 +176,7 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
       createdAt: "",
       updatedAt: "",
       venueName: "The Grand Hall",
+      venueId: "grand-hall",
       tables: 10,
       seats: 120,
       meals: ["Meat dish"],
@@ -191,6 +194,7 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
       createdAt: "",
       updatedAt: "",
       venueName: null,
+      venueId: null,
       tables: 0,
       seats: 0,
       meals: [],
@@ -207,6 +211,30 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
     return { ok, status, json: async () => body } as unknown as Response;
   }
 
+  // Step 5 (D3): one starter summary, as GET
+  // /api/templates?builtins=1 returns it. The picker renders the
+  // localized name + description from the dictionary for a builtin
+  // id, so the summary's own name is only the fallback.
+  const WEDDING_STARTER = {
+    id: "builtin-wedding",
+    name: "Wedding",
+    sourceEventId: null,
+    createdAt: "",
+    updatedAt: "",
+    venueName: null,
+    venueId: null,
+    tables: 0,
+    seats: 0,
+    meals: ["Meat dish", "Vegetarian dish"],
+    linkMode: "general",
+    pickMode: "instant",
+    seatCap: null,
+    doorMode: "name-list",
+    rulesCarried: 0,
+    rulesNotCarried: 0,
+    builtinKey: "wedding",
+  };
+
   beforeEach(() => {
     document.body.innerHTML = "";
     window.history.replaceState(null, "", "/events/new");
@@ -215,8 +243,8 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
     resolveSlow = null;
     fetchMock = vi.fn(async (url: string | URL) => {
       const u = String(url);
-      if (u === "/api/templates") {
-        return jsonResponse({ templates: LIST });
+      if (u === "/api/templates?builtins=1") {
+        return jsonResponse({ templates: LIST, builtins: [] });
       }
       if (u.startsWith("/api/templates/t1")) {
         return jsonResponse({ template: { name: "First Template", snapshot: SNAP1 } });
@@ -226,6 +254,9 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
       }
       if (u.startsWith("/api/templates/t9")) {
         return jsonResponse({ template: { name: "Secret Template", snapshot: SNAP9 } });
+      }
+      if (u.startsWith("/api/templates/builtin-wedding")) {
+        return jsonResponse({ template: { name: "Wedding", snapshot: SNAP2 } });
       }
       return jsonResponse({}, false, 404);
     });
@@ -316,6 +347,38 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
     expect(el.textContent).not.toContain("Template “First Template” applied");
   });
 
+  it("starter row tap: applies through the same fetch path, banner names the starter", async () => {
+    // Step 5 (D3): the starter row is a normal picker row — one
+    // tap fetches its snapshot and applies it in place, and the
+    // banner names it in the current language (dictionary), not
+    // the API's fallback name.
+    fetchMock.mockImplementation(async (url: string | URL) => {
+      const u = String(url);
+      if (u === "/api/templates?builtins=1") {
+        return jsonResponse({ templates: LIST, builtins: [WEDDING_STARTER] });
+      }
+      if (u.startsWith("/api/templates/builtin-wedding")) {
+        return jsonResponse({ template: { name: "Wedding", snapshot: SNAP2 } });
+      }
+      if (u.startsWith("/api/templates/t1")) {
+        return jsonResponse({ template: { name: "First Template", snapshot: SNAP1 } });
+      }
+      if (u.startsWith("/api/templates/t2")) {
+        return jsonResponse({ template: { name: "Second Template", snapshot: SNAP2 } });
+      }
+      return jsonResponse({}, false, 404);
+    });
+    const el = await renderPicker({ signedIn: false });
+    expect(el.textContent).toContain("Starter templates");
+    await click(rowButton(el, "Wedding"));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(SNAP2, "builtin-wedding");
+    await renderPicker({ signedIn: false, selectedId: "builtin-wedding" });
+    expect(el.textContent).toContain(
+      "Template “Wedding” applied — no hall to check. Add your guests.",
+    );
+  });
+
   it("hall-less row tap: banner uses the named no-hall copy", async () => {
     const el = await renderPicker({ signedIn: true });
     await click(rowButton(el, "Second Template"));
@@ -381,7 +444,7 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
     window.history.replaceState(null, "", "/events/new?template=t1");
     fetchMock.mockImplementation(async (url: string | URL) => {
       const u = String(url);
-      if (u === "/api/templates") return jsonResponse({ templates: LIST });
+      if (u === "/api/templates?builtins=1") return jsonResponse({ templates: LIST, builtins: [] });
       if (u.startsWith("/api/templates/t1")) {
         return new Promise<Response>((resolve) => {
           resolveSlow = resolve;

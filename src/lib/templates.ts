@@ -4,7 +4,9 @@
  * A template is a saved EVENT setup: the hall (frozen at save time),
  * meals, link mode, pick mode, auto-approve-clean, invite text,
  * questions, theme override, approval expectation, door mode. Private
- * templates only — no sharing, no marketplace, no browsing surface.
+ * templates only — no sharing, no marketplace, no browsing surface —
+ * except the four read-only starter templates (Step 5, D3), which are
+ * public code constants anyone may start from and nobody may change.
  *
  * THE NEVER-CARRY RULE (same list as Duplicate v1.4, enforced by
  * construction — the snapshot type has no field for them, and apply
@@ -61,7 +63,7 @@ import {
   listTablesWithSeats,
   updateEventSettings,
 } from "./events";
-import { createCustomVenue, getVenue } from "./venues";
+import { createCustomVenue, DEFAULT_VENUES, getVenue } from "./venues";
 import { listSeatingRules } from "./seating-rules";
 import { listKeepApart } from "./keep-apart";
 import { tableOverlapsDanceFloor, validateCustomLayout } from "./custom-venue";
@@ -73,6 +75,7 @@ import type { DoorMode, Event, LinkMode, VenueTheme } from "./types";
 import type { HallFeature, TableSpec } from "./layout";
 import {
   DANCE_FLOOR_FEATURE,
+  DEMO_LAYOUT,
   ENTRANCE_FEATURE,
   STAGE_FEATURE,
 } from "./layout";
@@ -213,6 +216,15 @@ export interface TemplateSummary {
   updatedAt: string;
   /** Phase 3 (M6): null for a hall-less template. */
   venueName: string | null;
+  /**
+   * Step 5 (integration round, D4 follow-up): the venue's id, null
+   * for a hall-less template. The hall line localizes the venue
+   * name from it (templateHallLine) — a built-in venue's Arabic
+   * name lives in VENUE_I18N, so the picker row must not show the
+   * English name in Arabic. Custom venues have no entry there and
+   * fall back to the stored name.
+   */
+  venueId: string | null;
   tables: number;
   seats: number;
   meals: string[];
@@ -223,6 +235,13 @@ export interface TemplateSummary {
   /** Seating rules the source event had — shown, never carried. */
   rulesCarried: 0;
   rulesNotCarried: number;
+  /**
+   * Step 5 (integration round, D3): present only on a starter
+   * template — the key the picker uses to render its localized
+   * name + description from the dictionary. Owned templates never
+   * carry it; their name is the host's own text.
+   */
+  builtinKey?: BuiltinTemplateKey;
 }
 
 export function templateSummary(t: EventTemplate): TemplateSummary {
@@ -231,6 +250,7 @@ export function templateSummary(t: EventTemplate): TemplateSummary {
   // reading a hall that is not there.
   const hall = t.snapshot.hall;
   const seats = hall ? hall.layout.reduce((n, tb) => n + tb.seats, 0) : 0;
+  const builtinKey = builtinTemplateKey(t.id);
   return {
     id: t.id,
     name: t.name,
@@ -238,6 +258,7 @@ export function templateSummary(t: EventTemplate): TemplateSummary {
     createdAt: t.createdAt,
     updatedAt: t.updatedAt,
     venueName: hall ? hall.venueName : null,
+    venueId: hall ? hall.venueId : null,
     tables: hall ? hall.layout.length : 0,
     seats,
     meals: t.snapshot.mealOptions,
@@ -247,7 +268,187 @@ export function templateSummary(t: EventTemplate): TemplateSummary {
     doorMode: t.snapshot.doorMode,
     rulesCarried: 0,
     rulesNotCarried: t.rules.reduce((n, r) => n + r.count, 0),
+    ...(builtinKey ? { builtinKey } : {}),
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Starter templates (Step 5, integration round — D3, Shady 2026-12-09) */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The four read-only starter templates anyone can start from,
+ * visible even before signing in. They are CODE CONSTANTS, not
+ * database rows (the cleaner of the two shapes the proposal
+ * allowed): no migration, no seed step, nothing to deploy per
+ * database — and, structurally, they can never be edited, deleted
+ * or renamed, because there is no row to edit. They never appear
+ * in a host's private list: listTemplates reads the database only,
+ * and these ids are never stored there.
+ *
+ * Each starter mirrors one EVENT_TYPE_PRESETS entry
+ * (src/components/new-event/newEventDerived.ts) as a snapshot, so
+ * applying one fills exactly what picking that type would suggest
+ * — hall, meals, link/pick/door modes — with the same carried
+ * settings the presets leave unset (no seat cap, no questions, no
+ * theme override, auto-approve-clean off). The annual-dinner
+ * starter is the demo setup minus its guests: the Grand Hall
+ * (DEMO_LAYOUT — the same code constant the booking engine draws,
+ * so the snapshot matches the live venue table for table and
+ * apply re-uses the venue row per D6), the demo's two meals, the
+ * demo's private links, instant pick and QR door.
+ */
+export type BuiltinTemplateKey =
+  | "annual-dinner"
+  | "wedding"
+  | "standing-reception"
+  | "conference";
+
+export const BUILTIN_TEMPLATE_KEYS: BuiltinTemplateKey[] = [
+  "annual-dinner",
+  "wedding",
+  "standing-reception",
+  "conference",
+];
+
+export function builtinTemplateId(key: BuiltinTemplateKey): string {
+  return `builtin-${key}`;
+}
+
+export function isBuiltinTemplateId(id: string): boolean {
+  return BUILTIN_TEMPLATE_KEYS.some((k) => builtinTemplateId(k) === id);
+}
+
+export function builtinTemplateKey(id: string): BuiltinTemplateKey | null {
+  for (const k of BUILTIN_TEMPLATE_KEYS) {
+    if (builtinTemplateId(k) === id) return k;
+  }
+  return null;
+}
+
+/**
+ * The English fallback name the API carries for a starter. The
+ * picker renders the localized name from the dictionary instead
+ * (starter*Name keys) — this string is only the fallback for a
+ * caller that shows the summary raw.
+ */
+const BUILTIN_TEMPLATE_NAMES: Record<BuiltinTemplateKey, string> = {
+  "annual-dinner": "Annual dinner for 120",
+  wedding: "Wedding",
+  "standing-reception": "Standing reception",
+  conference: "Conference",
+};
+
+/**
+ * Starters have no save date — they ship with the product. The
+ * picker renders them in a fixed section in BUILTIN_TEMPLATE_KEYS
+ * order, never sorted with owned rows, so this date is never
+ * displayed; it only satisfies the summary shape.
+ */
+const BUILTIN_TEMPLATE_CREATED_AT = "2026-12-09T00:00:00.000Z";
+
+function builtinSnapshot(key: BuiltinTemplateKey): TemplateSnapshot {
+  // The two default meals (EVENT_TYPE_PRESETS meals-on): the same
+  // names the preset fills, EN + AR.
+  const dinnerMeals = ["Meat dish", "Vegetarian dish"];
+  const dinnerMealsAr = ["طبق لحم", "طبق نباتي"];
+  const shared = {
+    seatCap: null as number | null,
+    pickMode: "instant" as const,
+    autoApproveClean: false,
+    inviteText: null as string | null,
+    customQuestions: [] as string[],
+    themeOverride: null as VenueTheme | null,
+    approvalExpectation: null as string | null,
+  };
+  if (key === "annual-dinner") {
+    // The Grand Hall exactly as the catalogue defines it — theme
+    // from the DEFAULT_VENUES constant (no database read, so the
+    // starter exists on a fresh database too) and layout from
+    // DEMO_LAYOUT (the booking engine's own round layout).
+    const grandHall = DEFAULT_VENUES.find((v) => v.id === "grand-hall");
+    if (!grandHall) throw new Error("Grand Hall is missing from the venue catalogue");
+    return {
+      hall: {
+        venueId: "grand-hall",
+        venueName: "The Grand Hall",
+        isCustom: false,
+        hallType: null,
+        layout: DEMO_LAYOUT.map((t) => ({ ...t })),
+        theme: grandHall.theme,
+        features: null,
+        photo: null,
+      },
+      mealOptions: dinnerMeals,
+      mealOptionsAr: dinnerMealsAr,
+      linkMode: "private",
+      generalOpen: false,
+      doorMode: "qr",
+      eventType: "annual-dinner",
+      ...shared,
+    };
+  }
+  if (key === "wedding") {
+    return {
+      hall: null,
+      mealOptions: dinnerMeals,
+      mealOptionsAr: dinnerMealsAr,
+      linkMode: "general",
+      // F-1: a general link with unstated generalOpen opens; the
+      // starter states it — the wedding link spreads.
+      generalOpen: true,
+      doorMode: "name-list",
+      eventType: "wedding",
+      ...shared,
+    };
+  }
+  if (key === "standing-reception") {
+    return {
+      hall: null,
+      mealOptions: [],
+      mealOptionsAr: [],
+      linkMode: "general",
+      generalOpen: true,
+      doorMode: "name-list",
+      eventType: "standing-reception",
+      ...shared,
+    };
+  }
+  return {
+    hall: null,
+    mealOptions: [],
+    mealOptionsAr: [],
+    linkMode: "private",
+    generalOpen: false,
+    doorMode: "qr",
+    eventType: "conference",
+    ...shared,
+  };
+}
+
+/**
+ * The four starters, built once. Every snapshot is validated
+ * against templateSnapshotSchema here, so a bad starter fails at
+ * import time — never as a broken hall in the picker.
+ */
+const BUILTIN_TEMPLATES: EventTemplate[] = BUILTIN_TEMPLATE_KEYS.map((key) => ({
+  id: builtinTemplateId(key),
+  name: BUILTIN_TEMPLATE_NAMES[key],
+  ownerAccountId: null,
+  sourceEventId: null,
+  snapshot: templateSnapshotSchema.parse(builtinSnapshot(key)),
+  rules: [],
+  createdAt: BUILTIN_TEMPLATE_CREATED_AT,
+  updatedAt: BUILTIN_TEMPLATE_CREATED_AT,
+}));
+
+/** All four starters, in display order. A copy — callers never mutate the constants. */
+export function listBuiltinTemplates(): EventTemplate[] {
+  return [...BUILTIN_TEMPLATES];
+}
+
+export function getBuiltinTemplate(id: string): EventTemplate | undefined {
+  return BUILTIN_TEMPLATES.find((t) => t.id === id);
 }
 
 function mapTemplate(r: Record<string, unknown>): EventTemplate {

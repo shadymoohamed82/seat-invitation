@@ -104,6 +104,7 @@ export default function Dashboard({
           theme={theme}
           settingsHref={d.settingsHref}
           duplicateHref={d.duplicateHref}
+          isDemo={isDemo}
         />
 
         {d.notice && (

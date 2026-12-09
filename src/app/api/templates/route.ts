@@ -10,6 +10,7 @@ import {
 import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
 import {
   createTemplateFromEvent,
+  listBuiltinTemplates,
   listTemplates,
   templateSummary,
 } from "@/lib/templates";
@@ -22,6 +23,9 @@ import { idSchema, nameSchema } from "@/lib/sanitize";
  * account's own, plus (with ?eventId= + host access to that event)
  * the templates saved from that event. Anonymous with no eventId
  * gets 401; the list never contains another host's templates.
+ * With ?builtins=1 the response also carries `builtins` — the four
+ * public starter templates (Step 5, D3) — and an anonymous caller
+ * gets them with an empty private list instead of a 401.
  * POST /api/templates — save an event as a template (host-only, same
  * gate as Duplicate). Body: { eventId, name }.
  */
@@ -37,7 +41,16 @@ export async function GET(req: NextRequest) {
     const session = await resolveAccountSession(req);
     const accountId = session?.account.id ?? null;
     const eventId = req.nextUrl.searchParams.get("eventId");
+    // Step 5 (integration round, D3): `?builtins=1` asks for the
+    // public starter templates alongside the caller's private list.
+    // The picker — the only caller that passes it — renders the
+    // starters above the owned rows, for signed-in hosts and
+    // anonymous visitors alike. Every other caller keeps today's
+    // shape exactly (no `builtins` key in the response).
+    const builtinsRequested = req.nextUrl.searchParams.get("builtins") === "1";
+    const builtins = () => listBuiltinTemplates().map(templateSummary);
     if (!accountId && !eventId) {
+      if (builtinsRequested) return json({ templates: [], builtins: builtins() });
       return errorResponse("Sign in to continue.", 401, "UNAUTHORIZED");
     }
     // The event scope is passed through ONLY when host access to
@@ -49,11 +62,18 @@ export async function GET(req: NextRequest) {
       if (auth.ok) {
         visibleEventId = eventId;
       } else if (!accountId) {
+        // The public starters are still public: only the private
+        // event slice is empty. (The picker never passes eventId on
+        // the list fetch, so no real caller hits this branch.)
+        if (builtinsRequested) return json({ templates: [], builtins: builtins() });
         return auth.response;
       }
     }
     const templates = await listTemplates(accountId, visibleEventId);
-    return json({ templates: templates.map(templateSummary) });
+    return json({
+      templates: templates.map(templateSummary),
+      ...(builtinsRequested ? { builtins: builtins() } : {}),
+    });
   } catch (err) {
     return handleError(err);
   }

@@ -9,6 +9,7 @@
  */
 import { useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, SansDigits } from "@/components/ui";
 import { formatEventTime, venueLine, venueName } from "@/lib/i18n-client";
@@ -34,6 +35,8 @@ export default function InviteScreen({
   onDismissNotice,
   hasSeating,
   organizer,
+  isDemo = false,
+  demoDuplicateHref,
 }: {
   event: Event;
   // Phase 3 (M3): null/undefined for a no-hall event — the venue
@@ -58,6 +61,14 @@ export default function InviteScreen({
   /** Phase 3 (M3): false for a seatless event — the CTA reads
    * "Confirm attendance" and goes straight to confirm. */
   hasSeating: boolean;
+  /** Step 5 (integration round, D4): true only on the demo
+   * invitation — a discreet footer link lets a visitor who is
+   * looking at the finished dinner start from its setup. Guests on
+   * a real invitation never see it. `demoDuplicateHref` is the
+   * demo's duplicate URL, passed down from InviteFlow (which owns
+   * the demo check). */
+  isDemo?: boolean;
+  demoDuplicateHref?: string;
   /**
    * O5 (Phase 4, D3 / I-2): the event's EFFECTIVE organizer
    * identity, resolved live at read time. Null = no host line: no
@@ -333,6 +344,19 @@ export default function InviteScreen({
         >
           {dict.cantMakeIt}
         </button>
+      )}
+      {/* Step 5 (D4): the demo invitation's discreet funnel footer —
+          a visitor looking at the finished dinner can start from
+          its setup. Below the guest's own actions, small and
+          unobtrusive, so the invitation stays the guest's screen.
+          Real invitations render nothing here. */}
+      {isDemo && demoDuplicateHref && (
+        <p className="mx-auto mt-8 max-w-sm text-sm leading-relaxed opacity-70">
+          {dict.demoUseSetupWhat}{" "}
+          <Link href={demoDuplicateHref} className="font-semibold underline">
+            {dict.demoUseSetup}
+          </Link>
+        </p>
       )}
     </section>
   );

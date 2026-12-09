@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
+import { DEMO_EVENT_ID } from "@/lib/demo";
 import { getOrganizerProfile } from "@/lib/organizer-profiles";
 import { listBuiltInVenues } from "@/lib/venues";
 import { layoutTablesForVenue } from "@/lib/events";
@@ -79,6 +80,8 @@ export default async function NewEventPage() {
       layouts={layouts}
       signedIn={session !== null}
       defaults={defaults}
+      demoHref={`/events/${DEMO_EVENT_ID}`}
+      demoDuplicateHref={`/events/${DEMO_EVENT_ID}/duplicate`}
     />
   );
 }

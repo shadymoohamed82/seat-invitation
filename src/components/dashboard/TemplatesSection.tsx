@@ -36,7 +36,7 @@ export default function TemplatesSection({
   eventId: string;
   theme: VenueTheme;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -241,7 +241,7 @@ export default function TemplatesSection({
                   <div className="min-w-0">
                     <p className="truncate font-bold">{t.name}</p>
                     <p className="mt-0.5 text-sm opacity-70">
-                      {templateHallLine(t, dict.templatesNoHall, dict.templatesTablesSeats)}
+                      {templateHallLine(t, dict.templatesNoHall, dict.templatesTablesSeats, lang)}
                     </p>
                     <p className="mt-0.5 text-sm opacity-70">
                       {t.meals.join(" · ")}

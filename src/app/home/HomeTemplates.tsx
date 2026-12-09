@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { homeTemplateUseHref } from "@/lib/organizer-home";
 import { templateHallLine } from "@/lib/template-display";
-import type { Dict } from "@/lib/i18n";
+import type { Dict, Lang } from "@/lib/i18n";
 import type { TemplateSummary } from "@/lib/templates";
 import { SansDigits } from "@/components/ui";
 
@@ -24,9 +24,13 @@ import { SansDigits } from "@/components/ui";
 export default function HomeTemplates({
   templates,
   dict,
+  lang,
 }: {
   templates: TemplateSummary[];
   dict: Dict;
+  /** Step 5 (D4 follow-up): the current language, for the venue
+   * name in the hall line. */
+  lang: Lang;
 }) {
   if (templates.length === 0) return null;
   return (
@@ -48,7 +52,7 @@ export default function HomeTemplates({
               <SansDigits text={t.name} />
             </p>
             <p className="mt-0.5 text-sm opacity-70">
-              {templateHallLine(t, dict.templatesNoHall, dict.templatesTablesSeats)}
+              {templateHallLine(t, dict.templatesNoHall, dict.templatesTablesSeats, lang)}
             </p>
             {t.meals.length > 0 && (
               <p className="mt-0.5 text-sm opacity-70">{t.meals.join(" · ")}</p>
