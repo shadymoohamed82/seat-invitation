@@ -149,6 +149,9 @@ export default function CheckInPage() {
     arrived: number;
     expected: number;
     list: { guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; status: string; partySize: number }[];
+    /** General-link guests waiting for the host's approval (C#10) —
+     * visible as pending, never counted in arrived/expected. */
+    pendingApproval: { guestId: string; guestName: string; partySize: number }[];
   } | null>(null);
   const [showStillOutside, setShowStillOutside] = useState(false);
 
@@ -166,6 +169,11 @@ export default function CheckInPage() {
         arrived: data.arrived,
         expected: data.expected,
         list: data.stillOutside ?? [],
+        pendingApproval: (data.pendingApproval ?? []).map((g: { guestId: string; guestName: string; partySize: number }) => ({
+          guestId: g.guestId,
+          guestName: g.guestName,
+          partySize: g.partySize,
+        })),
       });
     } catch {
       // Offline — the list stays stale, the scan still works.
@@ -573,6 +581,26 @@ export default function CheckInPage() {
                 ))}
               </ul>
             ))}
+          {/* C#10 — waiting for host approval: visible as pending,
+              never counted in arrived/expected. */}
+          {stillOutside.pendingApproval.length > 0 && (
+            <div className="mt-4 border-t pt-3" style={{ borderColor: "#C9A22744" }}>
+              <h3 className="font-serif text-lg font-semibold">{dict.waitingApproval}</h3>
+              <ul className="mt-2 space-y-1 text-sm">
+                {stillOutside.pendingApproval.map((g) => (
+                  <li key={g.guestId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-2">
+                    <span>
+                      <strong>{g.guestName}</strong>
+                      {g.partySize > 1 && <span className="opacity-70"> · {g.partySize}</span>}
+                    </span>
+                    <span className="rounded-full border px-2 py-0.5 text-xs font-semibold opacity-80">
+                      {dict.waitingApproval}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
       {/* Bare-/checkin picker (P0-2 guard): no event scope yet, so no

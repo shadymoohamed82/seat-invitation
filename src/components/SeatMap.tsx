@@ -58,6 +58,8 @@ import {
   SQUARE_TABLE_H_PCT,
   SQUARE_TABLE_W_PCT,
   STAGE,
+  capSeatHitPx,
+  ovalSeatSpacingPx,
   rowSeatMapPos,
   longSeatDotPx,
   longSeatHitPx,
@@ -68,6 +70,7 @@ import {
   seatDotPx,
   seatHitPx,
   squareSeatPos,
+  squareSeatSpacingPx,
   type HallFeature,
 } from "@/lib/layout";
 import { contrastRatio, mixHex } from "@/lib/types";
@@ -260,6 +263,127 @@ export function yourSeatTagHidden(
     ex + NIGHT_TAG_HALF_WIDTH_PX > stageLeftPx &&
     ex - NIGHT_TAG_HALF_WIDTH_PX < stageRightPx
   );
+}
+
+/**
+ * TAGFIX (D10, market readiness) — "Your seat" tag placement, move
+ * first: the probe of the dense 120-seat Grand Hall (browser, 390px)
+ * showed the above-only rule prints the tag OVER the table label
+ * for side and bottom seats, not just the stage case it was built
+ * for: a right-side seat's above-tag lands inside its own table
+ * across the "T-03" label and the top dots, and a bottom seat's
+ * above-tag strikes straight through the "T-05" label. The tag
+ * must sit OUTSIDE its own table — on the side the seat faces.
+ *
+ * `nightTagPlacement` tries, in order: the outward side (from the
+ * destination table's centre through the seat — above for a top
+ * seat, below for a bottom seat, left/right for a side seat), then
+ * above, below, left, right. A side is taken only when its 84×20
+ * box (16px gap) stays inside the map and clears every hard
+ * obstacle: the STAGE chip, the printed labels (table labels +
+ * feature texts — dance floor, entrance, the "↑ ENTRANCE" overlay
+ * line), and the map edges. Seat dots are a SOFT obstacle, counted
+ * by centre: among the hard-clear sides the one covering the fewest
+ * dot centres wins (outward first on a tie), and the tag is omitted
+ * when even the best side covers two or more. One covered dot reads
+ * as the tag sitting on the map — the tag's ✦ lands on a dot — while
+ * two or more reads as the tag printed over the map: the re-probe
+ * showed the top-centre seat's left placement covering three dot
+ * centres and looking cluttered, while its right placement covers
+ * one and reads clean. A dot merely grazed at its edge (centre
+ * outside the tag's box, as in the T-03 top seat's 2px graze) does
+ * not count. When no side is clear the tag is omitted ("hidden") —
+ * the gold end-dot, the pulse and the path still mark the seat, and
+ * the hold card names it.
+ *
+ * The old `yourSeatTagHidden` stays for its tests (above-only vs
+ * the stage); this function is what the map actually uses. Pure, so
+ * the test proves it without a DOM.
+ */
+export type NightTagSide = "above" | "below" | "left" | "right";
+export type NightTagPlacement = NightTagSide | "hidden";
+
+export interface NightTagRect {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export function nightTagRectFor(
+  side: NightTagSide,
+  ex: number,
+  ey: number,
+): NightTagRect {
+  // The tag is one text-sm line, ~84px wide (measured) and 20px
+  // tall; above/below keep the conservative 60px half-width the
+  // stage rule uses, left/right use the measured width.
+  if (side === "above")
+    return { x0: ex - NIGHT_TAG_HALF_WIDTH_PX, x1: ex + NIGHT_TAG_HALF_WIDTH_PX, y0: ey - NIGHT_TAG_GAP_PX - NIGHT_TAG_HEIGHT_PX, y1: ey - NIGHT_TAG_GAP_PX };
+  if (side === "below")
+    return { x0: ex - NIGHT_TAG_HALF_WIDTH_PX, x1: ex + NIGHT_TAG_HALF_WIDTH_PX, y0: ey + NIGHT_TAG_GAP_PX, y1: ey + NIGHT_TAG_GAP_PX + NIGHT_TAG_HEIGHT_PX };
+  if (side === "left")
+    return { x0: ex - NIGHT_TAG_GAP_PX - 84, x1: ex - NIGHT_TAG_GAP_PX, y0: ey - NIGHT_TAG_HEIGHT_PX / 2, y1: ey + NIGHT_TAG_HEIGHT_PX / 2 };
+  return { x0: ex + NIGHT_TAG_GAP_PX, x1: ex + NIGHT_TAG_GAP_PX + 84, y0: ey - NIGHT_TAG_HEIGHT_PX / 2, y1: ey + NIGHT_TAG_HEIGHT_PX / 2 };
+}
+
+export function nightTagPlacement(
+  ex: number,
+  ey: number,
+  mapW: number,
+  mapH: number,
+  stageBox: { x0: number; x1: number; y0: number; y1: number } | null,
+  tableCenter: { x: number; y: number } | null,
+  labelRects: NightTagRect[],
+  dotCenters: Array<{ x: number; y: number }> = [],
+): NightTagPlacement {
+  const obstacles: NightTagRect[] = [...labelRects];
+  if (stageBox) {
+    obstacles.push({
+      x0: (stageBox.x0 / 100) * mapW,
+      x1: (stageBox.x1 / 100) * mapW,
+      y0: (stageBox.y0 / 100) * mapH,
+      y1: (stageBox.y1 / 100) * mapH,
+    });
+  }
+  const overlaps = (r: NightTagRect) =>
+    obstacles.some((o) => r.x0 < o.x1 && r.x1 > o.x0 && r.y0 < o.y1 && r.y1 > o.y0);
+  const inside = (r: NightTagRect) =>
+    r.x0 >= 0 && r.y0 >= 0 && r.x1 <= mapW && r.y1 <= mapH;
+  const clear = (side: NightTagSide) => {
+    const r = nightTagRectFor(side, ex, ey);
+    return inside(r) && !overlaps(r);
+  };
+  // Dots are soft: count the dot centres inside the side's box.
+  const dotCount = (side: NightTagSide) => {
+    const r = nightTagRectFor(side, ex, ey);
+    return dotCenters.filter((d) => d.x > r.x0 && d.x < r.x1 && d.y > r.y0 && d.y < r.y1).length;
+  };
+  // Outward first: the direction from the table centre through the
+  // seat is the side with open floor, never the table interior.
+  // No table centre (should not happen — the seat always belongs to
+  // a table) falls back to above-first, the old behaviour.
+  const outward: NightTagSide = !tableCenter
+    ? "above"
+    : Math.abs(ex - tableCenter.x) > Math.abs(ey - tableCenter.y)
+      ? ex >= tableCenter.x
+        ? "right"
+        : "left"
+      : ey >= tableCenter.y
+        ? "below"
+        : "above";
+  const order: NightTagSide[] = (
+    [outward, "above", "below", "left", "right"] as NightTagSide[]
+  ).filter((side, i, arr) => arr.indexOf(side) === i);
+  // Fewest covered dots wins; outward first on a tie. Two or more
+  // covered dots on every clear side means there is no clear space.
+  const clearSides = order.filter(clear);
+  if (clearSides.length === 0) return "hidden";
+  let best = clearSides[0];
+  for (const side of clearSides) {
+    if (dotCount(side) < dotCount(best)) best = side;
+  }
+  return dotCount(best) >= 2 ? "hidden" : best;
 }
 
 function CrownIcon({ className }: { className?: string }) {
@@ -688,32 +812,49 @@ export const SeatMap = memo(function SeatMap({
   // button's centre, both in frame pixels. (Placed here, after
   // entranceBox is declared — the staged position above the map
   // measure read it before its declaration and failed tsc.)
+  // The same pass measures every seat dot's centre (frame pixels,
+  // destination excluded) — the night tag's soft obstacle: a side
+  // covering two or more dot centres is not clear space (D10).
+  const [nightDotCenters, setNightDotCenters] = useState<Array<{ x: number; y: number }>>([]);
   useLayoutEffect(() => {
     if (!pathSeatId || reducedMotion || zoomedTable) {
       setPathGeom(null);
+      setNightDotCenters([]);
       return;
     }
     const frame = mapRef.current;
     const seatEl = pathSeatElRef.current;
     if (!frame || !seatEl) {
       setPathGeom(null);
+      setNightDotCenters([]);
       return;
     }
     const frameRect = frame.getBoundingClientRect();
     const seatRect = seatEl.getBoundingClientRect();
     if (frameRect.width === 0 || frameRect.height === 0) {
       setPathGeom(null);
+      setNightDotCenters([]);
       return;
     }
     const box = entranceBox ?? ENTRANCE;
+    const ex = seatRect.left - frameRect.left + seatRect.width / 2;
+    const ey = seatRect.top - frameRect.top + seatRect.height / 2;
     setPathGeom({
       sx: ((box.x0 + box.x1) / 2 / 100) * frameRect.width,
       sy: ((box.y0 + box.y1) / 2 / 100) * frameRect.height,
-      ex: seatRect.left - frameRect.left + seatRect.width / 2,
-      ey: seatRect.top - frameRect.top + seatRect.height / 2,
+      ex,
+      ey,
       w: frameRect.width,
       h: frameRect.height,
     });
+    setNightDotCenters(
+      [...frame.querySelectorAll("span.seat-dot")]
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.left - frameRect.left + r.width / 2, y: r.top - frameRect.top + r.height / 2 };
+        })
+        .filter((p) => Math.abs(p.x - ex) > 3 || Math.abs(p.y - ey) > 3),
+    );
   }, [pathSeatId, reducedMotion, zoomedTable, mapWidth, tables, entranceBox]);
   const rowTables = tables.filter((t) => t.kind === "row");
   const rowTop = rowTables.length
@@ -728,20 +869,83 @@ export const SeatMap = memo(function SeatMap({
       ? findMyTableLabel(tables, mySeatIds)
       : null;
 
-  // TAGFIX — the "Your seat" tag is OMITTED when the above-tag would
-  // intersect the STAGE chip (see yourSeatTagHidden). Same measured
-  // pathGeom as the path, so it holds for any hall shape; false
-  // while the overlay is unmeasured. Flip-below was tried and
-  // rejected: the flipped tag lands on the table label.
-  const tagHidden =
-    !!pathGeom &&
-    yourSeatTagHidden(
-      pathGeom.ex,
-      pathGeom.ey,
-      pathGeom.w,
-      pathGeom.h,
-      stageBox,
-    );
+  // TAGFIX (D10, market readiness) — move first: the tag sits on
+  // the outward side of the destination seat (see
+  // nightTagPlacement), falling back through above/below/left/right
+  // and omitted only when no side is clear. Same measured pathGeom
+  // as the path, so it holds for any hall shape; "hidden" while the
+  // overlay is unmeasured. The hard obstacles are the printed
+  // labels: every table's label (centred on its table — the tag
+  // must never print across "T-03" again), the dance-floor and
+  // entrance texts, and the overlay's own "↑ ENTRANCE" line. The
+  // stage chip is a separate obstacle inside nightTagPlacement.
+  const destinationTable = pathSeatId
+    ? tables.find((t) => t.seats.some((s) => s.id === pathSeatId)) ?? null
+    : null;
+  // The dance floor's printed text sits centred in its zone
+  // (a custom venue may move the zone — same box the label uses).
+  const danceFloorBox =
+    venueFeatures?.find((f) => f.label === "DANCE FLOOR") ?? DANCE_FLOOR;
+  const danceFloorTextRect: NightTagRect | null =
+    pathGeom && showDanceFloor
+      ? {
+          x0: (((danceFloorBox.x0 + danceFloorBox.x1) / 2 / 100) * pathGeom.w) - 32,
+          x1: (((danceFloorBox.x0 + danceFloorBox.x1) / 2 / 100) * pathGeom.w) + 32,
+          y0: (((danceFloorBox.y0 + danceFloorBox.y1) / 2 / 100) * pathGeom.h) - 14,
+          y1: (((danceFloorBox.y0 + danceFloorBox.y1) / 2 / 100) * pathGeom.h) + 14,
+        }
+      : null;
+  const tagLabelRects: NightTagRect[] = pathGeom
+    ? [
+        ...tables.map((t) => {
+          const cx = (t.x / 100) * pathGeom.w;
+          const cy = (t.y / 100) * pathGeom.h;
+          // Long vertical tables run their label down the slab;
+          // row labels sit at the row's left edge; the rest centre
+          // a horizontal "T-03" on the table.
+          if (t.kind === "long" && t.orient !== "h")
+            return { x0: cx - 8, x1: cx + 8, y0: cy - 24, y1: cy + 24 };
+          if (t.kind === "row")
+            return { x0: 0.01 * pathGeom.w, x1: 0.01 * pathGeom.w + 36, y0: cy - 8, y1: cy + 8 };
+          return { x0: cx - 18, x1: cx + 18, y0: cy - 9, y1: cy + 9 };
+        }),
+        ...(danceFloorTextRect ? [danceFloorTextRect] : []),
+        ...(entranceBox
+          ? [
+              {
+                x0: (((entranceBox.x0 + entranceBox.x1) / 2 / 100) * pathGeom.w) - 42,
+                x1: (((entranceBox.x0 + entranceBox.x1) / 2 / 100) * pathGeom.w) + 42,
+                y0: (((entranceBox.y0 + entranceBox.y1) / 2 / 100) * pathGeom.h) - 8,
+                y1: (((entranceBox.y0 + entranceBox.y1) / 2 / 100) * pathGeom.h) + 8,
+              },
+            ]
+          : []),
+        // The overlay's own "↑ ENTRANCE" line above the start dot.
+        {
+          x0: pathGeom.sx - 40,
+          x1: pathGeom.sx + 40,
+          y0: pathGeom.sy - 34,
+          y1: pathGeom.sy - 22,
+        },
+      ]
+    : [];
+  const tagPlacement: NightTagPlacement = pathGeom
+    ? nightTagPlacement(
+        pathGeom.ex,
+        pathGeom.ey,
+        pathGeom.w,
+        pathGeom.h,
+        stageBox,
+        destinationTable
+          ? {
+              x: (destinationTable.x / 100) * pathGeom.w,
+              y: (destinationTable.y / 100) * pathGeom.h,
+            }
+          : null,
+        tagLabelRects,
+        nightDotCenters,
+      )
+    : "hidden";
 
   return (
     <div style={hallStyle}>
@@ -1280,7 +1484,15 @@ export const SeatMap = memo(function SeatMap({
                 // Tap target: forgiving, but always smaller than the seat
                 // spacing — it must never cover a neighbouring seat's
                 // centre, or a tap picks the wrong seat (v1 used a fixed
-                // 36px and did exactly that on phones).
+                // 36px and did exactly that on phones). S-24 fix round:
+                // the spacing is the table's OWN — seat count and
+                // compact scale included (layout.ts seatHitPx /
+                // capSeatHitPx). A 30-table hall renders at 0.7 scale,
+                // where the old uncapped 25px box covered the
+                // neighbour's centre and a real tap on T-01,1 held
+                // T-01,2. The dot itself is unchanged (the render
+                // stays as it was); only the invisible hit box shrinks
+                // where the geometry demands it.
                 const hit = isRow
                   ? compact
                     ? 24
@@ -1291,7 +1503,17 @@ export const SeatMap = memo(function SeatMap({
                       : longSeatHitPx(mapWidth)
                     : compact
                       ? 24
-                      : seatHitPx(mapWidth);
+                      : isSquare
+                        ? capSeatHitPx(
+                            mapWidth,
+                            squareSeatSpacingPx(mapWidth, seats.length, scale),
+                          )
+                        : isOval
+                          ? capSeatHitPx(
+                              mapWidth,
+                              ovalSeatSpacingPx(mapWidth, seats.length, scale),
+                            )
+                          : seatHitPx(mapWidth, seats.length, scale);
                 // v2.5 (B): EVERY seat is a button when the map is
                 // interactive — a seat booked by someone else is a
                 // DISABLED button, not a span, and its label says the
@@ -1441,11 +1663,12 @@ export const SeatMap = memo(function SeatMap({
             pulses once, and the labels sit CLEAR of the dots: the
             ENTRANCE label rides above the start dot with a gap (the
             mockup's label sat on the dot), the "Your seat" tag rides
-            above the end dot — unless the seat is in the top row and
-            the tag would hit the STAGE chip, in which case the tag
-            is omitted for that seat (TAGFIX rule, see
-            yourSeatTagHidden; the data-night-tag attribute on the
-            overlay records "above" or "hidden"). The destination
+            on the OUTWARD side of the end dot — above a top seat,
+            below a bottom seat, left/right of a side seat — moving
+            around the stage chip and the printed labels first and
+            omitted only when no side is clear (TAGFIX D10, see
+            nightTagPlacement; the data-night-tag attribute on the
+            overlay records the side, or "hidden"). The destination
             stays marked by the gold end-dot, the pulse and the path,
             and the hold card names the seat. Decorative — the seat
             button already
@@ -1456,7 +1679,7 @@ export const SeatMap = memo(function SeatMap({
           <div
             key={pathSeatId}
             className="pointer-events-none absolute inset-0"
-            data-night-tag={tagHidden ? "hidden" : "above"}
+            data-night-tag={tagPlacement}
             aria-hidden
           >
             <svg
@@ -1502,13 +1725,20 @@ export const SeatMap = memo(function SeatMap({
             >
               ↑ {dict.entrance}
             </div>
-            {!tagHidden && (
+            {tagPlacement !== "hidden" && (
               <div
                 className="absolute text-sm font-bold"
                 style={{
-                  left: pathGeom.ex,
-                  top: pathGeom.ey - 16,
-                  transform: "translate(-50%, -100%)",
+                  // D10: the tag's anchor follows its side — above /
+                  // below centre on the seat, left / right centre on
+                  // it vertically, always 16px clear of the dot.
+                  ...(tagPlacement === "above"
+                    ? { left: pathGeom.ex, top: pathGeom.ey - 16, transform: "translate(-50%, -100%)" }
+                    : tagPlacement === "below"
+                      ? { left: pathGeom.ex, top: pathGeom.ey + 16, transform: "translate(-50%, 0)" }
+                      : tagPlacement === "left"
+                        ? { left: pathGeom.ex - 16, top: pathGeom.ey, transform: "translate(-100%, -50%)" }
+                        : { left: pathGeom.ex + 16, top: pathGeom.ey, transform: "translate(0, -50%)" }),
                   color: theme.gold,
                   whiteSpace: "nowrap",
                 }}

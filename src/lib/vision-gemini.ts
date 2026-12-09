@@ -24,7 +24,7 @@
  * with the exact instructions above, and the route answers 503 with
  * the same text. Do NOT fake a key and do NOT invent credentials.
  */
-import { VISION_PROMPT, VisionError, type VisionLayout, type VisionProvider } from "./vision";
+import { VISION_PROMPT, VISION_TIMEOUT_MS, VisionError, type VisionLayout, type VisionProvider } from "./vision";
 
 export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
@@ -56,9 +56,13 @@ export class GeminiVisionProvider implements VisionProvider {
       : VISION_PROMPT;
     let res: Response;
     try {
+      // L-07: the Gemini call aborts at 30 s — a hung provider must
+      // never hang the host's "read photo" step. AbortSignal.timeout
+      // rejects with a DOMException named "TimeoutError".
       res = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(key)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(VISION_TIMEOUT_MS),
         body: JSON.stringify({
           contents: [
             {
@@ -76,6 +80,12 @@ export class GeminiVisionProvider implements VisionProvider {
         }),
       });
     } catch (err) {
+      if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+        throw new VisionError(
+          "TIMEOUT",
+          "Photo reading took too long — pick the hall shape yourself.",
+        );
+      }
       throw new VisionError(
         "PROVIDER_ERROR",
         `Photo reading is unavailable right now (${err instanceof Error ? err.message : "network error"}) — describe the hall instead.`,

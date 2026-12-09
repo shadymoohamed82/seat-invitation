@@ -132,6 +132,19 @@ export default function ConfirmStep({
     event.doorMode === "name-list"
       ? dict.confirmDoorNameList
       : dict.confirmDoorQr;
+  // D13 (market readiness): the access options depend on seating —
+  // a seatless guest is never asked about sitting near the entrance.
+  const accessOptions: ReadonlyArray<readonly ["entrance" | "step-free" | null, string]> =
+    hasSeating
+      ? [
+          [null, dict.accessNone],
+          ["entrance", dict.accessEntrance],
+          ["step-free", dict.accessStepFree],
+        ]
+      : [
+          [null, dict.accessNoneSeatless],
+          ["step-free", dict.accessStepFree],
+        ];
 
   return (
     <section className="rise mt-4">
@@ -296,18 +309,19 @@ export default function ConfirmStep({
         {/* v2.6 (P0-4): the access need is a structured CHOICE —
             near the entrance or step-free — not a note the host has
             to notice. It is stored on the guest and shown on the
-            dashboard as a flag; suggestions seat them accordingly. */}
+            dashboard as a flag; suggestions seat them accordingly.
+            D13 (market readiness): on a seatless event there is no
+            seat to sit near the entrance — so the question is
+            reworded to step-free access only, and the "near the
+            entrance" option hides. The data is still useful to the
+            host; only the wording didn't fit. */}
         <div className="mt-6">
           <h3 className="font-serif text-xl font-semibold">{dict.accessRequestLabel}</h3>
-          <p className="mt-1 text-sm opacity-70">{dict.accessChoiceTitle}</p>
+          <p className="mt-1 text-sm opacity-70">
+            {hasSeating ? dict.accessChoiceTitle : dict.accessChoiceTitleSeatless}
+          </p>
           <div className="mt-3 space-y-2">
-            {(
-              [
-                [null, dict.accessNone],
-                ["entrance", dict.accessEntrance],
-                ["step-free", dict.accessStepFree],
-              ] as const
-            ).map(([value, label]) => (
+            {accessOptions.map(([value, label]) => (
               <label
                 key={String(value)}
                 className="flex items-center gap-2 rounded-xl border p-3 text-sm font-semibold"

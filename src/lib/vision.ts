@@ -81,11 +81,46 @@ export interface VisionProvider {
 
 export class VisionError extends Error {
   constructor(
-    public code: "NO_KEY" | "PROVIDER_ERROR" | "BAD_LAYOUT" | "BAD_PHOTO",
+    public code: "NO_KEY" | "PROVIDER_ERROR" | "BAD_LAYOUT" | "BAD_PHOTO" | "TIMEOUT",
     message: string,
   ) {
     super(message);
     this.name = "VisionError";
+  }
+}
+
+/**
+ * L-07 (market readiness): the vision path NEVER hangs — every
+ * layer bounds the "read photo" step at 30 seconds, with a clean
+ * fallback to the manual shape pick. One constant, three layers:
+ * the Gemini fetch aborts (vision-gemini.ts), the route races the
+ * whole suggestion (below), and the client aborts its own fetch
+ * (useNewEventForm.ts). A provider that ignores its signal still
+ * loses the race here, and a server that never answers still loses
+ * the race in the browser.
+ */
+export const VISION_TIMEOUT_MS = 30_000;
+
+export async function withVisionTimeout<T>(work: Promise<T>, timeoutMs = VISION_TIMEOUT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      work,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () =>
+            reject(
+              new VisionError(
+                "TIMEOUT",
+                "Photo reading took too long — pick the hall shape yourself.",
+              ),
+            ),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 

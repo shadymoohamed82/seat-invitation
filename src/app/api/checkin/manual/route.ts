@@ -106,9 +106,17 @@ export async function POST(req: NextRequest) {
     const result = await checkIn(scan);
     if (!result.ok) {
       // Unified shape (v2.7 contract): { error, code } — same mapping
-      // as the single-scan route.
-      const status = result.error === "NOT_CONFIRMED" ? 409 : 404;
-      const code = result.error === "NOT_CONFIRMED" ? "NOT_CONFIRMED" : "NOT_FOUND";
+      // as the single-scan route. C#10: NOT_APPROVED is a 409 with
+      // its own code, like NOT_CONFIRMED — the door shows "waiting
+      // for host approval", never "unknown code".
+      const status =
+        result.error === "NOT_CONFIRMED" || result.error === "NOT_APPROVED" ? 409 : 404;
+      const code =
+        result.error === "NOT_CONFIRMED"
+          ? "NOT_CONFIRMED"
+          : result.error === "NOT_APPROVED"
+            ? "NOT_APPROVED"
+            : "NOT_FOUND";
       return errorResponse(result.message, status, code);
     }
     return json(result);

@@ -629,6 +629,31 @@ describe("L-07 staged honest vision phases", () => {
     expect(html).not.toContain("animate-spin");
   });
 
+  it("when the read fails, the 'Reading the tables…' line clears and only the error shows (fix round)", () => {
+    // Verifier cosmetic note: after the no-key error settled, the
+    // status line still read "○ Reading the tables…" beside the
+    // error box — as if it were still working. The phase-2 line is
+    // a progress indicator: once the call has settled with an
+    // error, it must go away (no-key path and timeout path alike —
+    // both set visionError).
+    for (const visionError of [
+      en.visionNoKey,
+      en.visionTimeout,
+      en.visionUnavailable,
+    ]) {
+      const html = renderDescribe(
+        fakeForm({
+          customPhoto: "data:image/png;base64,AAAA",
+          visionError,
+        }),
+      );
+      expect(html).toContain("Photo received ✓");
+      expect(html).toContain(visionError);
+      expect(html).not.toContain("Reading the tables…");
+      expect(html).not.toContain("animate-spin");
+    }
+  });
+
   it("the vision keys exist in Arabic too", () => {
     expect(ar.visionPhotoReceived).toBe("تم استلام الصورة ✓");
     expect(ar.visionReadingTables).toBe("بنقرأ الطاولات…");
@@ -799,7 +824,7 @@ describe.skipIf(!HAS_JSDOM)("L-06 count-up + L-02 retry click + L-09 camera open
     vi.unstubAllGlobals();
   });
 
-  it("CountUp counts 00→06 over 600 ms, then rests on the final number", async () => {
+  it("CountUp mounted WITH the seat renders statically — never flashes T-00 (D11)", async () => {
     if (!createRootFn) throw new Error("jsdom missing");
     vi.useFakeTimers();
     container = document.createElement("div");
@@ -808,8 +833,39 @@ describe.skipIf(!HAS_JSDOM)("L-06 count-up + L-02 retry click + L-09 camera open
     await act(async () => {
       root!.render(React.createElement(CountUp, { text: "T-06" }));
     });
-    // The first paint is the final value (static render proof above);
-    // the effect restarts from 0, so mid-count it reads T-03.
+    expect(container.textContent).toBe("T-06");
+    // The old behaviour restarted from 0 on mount and flashed T-00
+    // for 600 ms after every confirm; the gated count-up never does.
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(container.textContent).toBe("T-06");
+    // A seat-to-seat change renders statically too — no T-00 on the
+    // change-seat flow either.
+    await act(async () => {
+      root!.render(React.createElement(CountUp, { text: "T-09" }));
+    });
+    expect(container.textContent).toBe("T-09");
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(container.textContent).toBe("T-09");
+  });
+
+  it("CountUp still counts 00→06 when the seat LOADS onto a seatless card (D11 ceremony)", async () => {
+    if (!createRootFn) throw new Error("jsdom missing");
+    vi.useFakeTimers();
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRootFn(container);
+    await act(async () => {
+      root!.render(React.createElement(CountUp, { text: "" }));
+    });
+    expect(container.textContent).toBe("");
+    // The seat arrives after the card mounted: the count-up runs.
+    await act(async () => {
+      root!.render(React.createElement(CountUp, { text: "T-06" }));
+    });
     await act(async () => {
       vi.advanceTimersByTime(300);
     });

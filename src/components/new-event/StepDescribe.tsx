@@ -172,26 +172,37 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
               </span>
               <span>{dict.visionPhotoReceived}</span>
             </li>
-            <li className="flex items-center gap-2">
-              {visionBusy ? (
-                <span
-                  aria-hidden
-                  className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 motion-reduce:animate-none"
-                  style={{ borderColor: pageTheme.gold, borderTopColor: "transparent" }}
-                />
-              ) : vision ? (
-                <span aria-hidden className="font-bold" style={{ color: pageTheme.gold }}>
-                  ✓
+            {/* Fix round (verifier cosmetic note): the phase-2 line is
+                a PROGRESS indicator — once the call has settled with
+                an error (no-key 503 or the 30 s timeout — both set
+                visionError), it must clear, not sit beside the error
+                box reading "○ Reading the tables…" as if it were
+                still working. The error box below is the settled
+                state, with the Read button as the retry. While the
+                call is in flight (visionBusy) or before it starts,
+                the line shows exactly as before. */}
+            {!visionError && (
+              <li className="flex items-center gap-2">
+                {visionBusy ? (
+                  <span
+                    aria-hidden
+                    className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 motion-reduce:animate-none"
+                    style={{ borderColor: pageTheme.gold, borderTopColor: "transparent" }}
+                  />
+                ) : vision ? (
+                  <span aria-hidden className="font-bold" style={{ color: pageTheme.gold }}>
+                    ✓
+                  </span>
+                ) : (
+                  <span aria-hidden className="opacity-40">
+                    ○
+                  </span>
+                )}
+                <span className={vision || visionBusy ? "" : "opacity-60"}>
+                  {dict.visionReadingTables}
                 </span>
-              ) : (
-                <span aria-hidden className="opacity-40">
-                  ○
-                </span>
-              )}
-              <span className={vision || visionBusy ? "" : "opacity-60"}>
-                {dict.visionReadingTables}
-              </span>
-            </li>
+              </li>
+            )}
             {vision && customLayout && (
               <li className="flex flex-wrap items-center gap-2">
                 <span aria-hidden className="font-bold" style={{ color: pageTheme.gold }}>

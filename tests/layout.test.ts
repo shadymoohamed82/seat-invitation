@@ -17,14 +17,17 @@ import { describe, expect, it } from "vitest";
 import { demoLayoutTables } from "@/lib/events";
 import {
   LEGACY_DEMO_LAYOUT,
+  capSeatHitPx,
   checkLayout,
   longSeatDotPx,
   longSeatHitPx,
   longSeatSpacingPx,
   minTableGap,
+  ovalSeatSpacingPx,
   roundSeatSpacingPx,
   seatDotPx,
   seatHitPx,
+  squareSeatSpacingPx,
 } from "@/lib/layout";
 
 describe("hall layout geometry", () => {
@@ -84,5 +87,67 @@ describe("hall layout geometry", () => {
   it("would have caught the v1 layout — the old coordinates fail the same check", async () => {
     expect(checkLayout(LEGACY_DEMO_LAYOUT, 560).length).toBeGreaterThan(0);
     expect(checkLayout(LEGACY_DEMO_LAYOUT, 358).length).toBeGreaterThan(0);
+  });
+});
+
+describe("compact-scale seat targeting (S-24 fix round)", () => {
+  /**
+   * The v1 rule ("tap targets never cover a neighbouring seat's
+   * centre") was proved only at scale 1 — but a 30-table hall
+   * renders its round tables at scale 0.7, so adjacent seat centres
+   * sit ~12px apart on a 326px phone map while the old fixed hit
+   * area was 25px wide: a real tap on T-01,1's centre held T-01,2
+   * (verifier: worst button-box overlap 292.2 px², same pair).
+   * The hit area must now be capped by the ACTUAL spacing — seat
+   * count and table scale included — so a tap can never pick the
+   * neighbour at any scale the generator produces (0.7/0.8/1).
+   */
+  it("round hit areas stay smaller than the true seat spacing at every scale", async () => {
+    for (const width of [560, 358, 326, 256]) {
+      for (const scale of [1, 0.8, 0.7]) {
+        for (const seats of [6, 8, 10, 12]) {
+          const spacing = roundSeatSpacingPx(width, seats, scale);
+          const hit = seatHitPx(width, seats, scale);
+          expect(
+            hit / 2,
+            `round hit half-width at ${width}px scale ${scale} ${seats} seats`,
+          ).toBeLessThan(spacing);
+          expect(
+            hit,
+            `round hit at ${width}px scale ${scale} ${seats} seats`,
+          ).toBeLessThanOrEqual(seatDotPx(width) + 10);
+        }
+      }
+    }
+  });
+
+  it("the old uncapped hit area fails the same check at 0.7 scale", async () => {
+    // The regression pin: at 326px / 0.7 scale / 10 seats the
+    // spacing is ~12.2px (0.7× the scale-1 spacing the old formula
+    // assumed) while the old dot+10 hit area (25px) reaches 12.5px
+    // from the centre — it covers the neighbour's centre. The new
+    // capped value (10px) does not.
+    const oldHit = seatDotPx(326) + 10; // the pre-fix formula
+    expect(oldHit / 2).toBeGreaterThan(roundSeatSpacingPx(326) * 0.7);
+    expect(seatHitPx(326, 10, 0.7) / 2).toBeLessThan(
+      roundSeatSpacingPx(326, 10, 0.7),
+    );
+  });
+
+  it("square and oval hit areas are capped by their own spacing at compact scale", async () => {
+    for (const width of [358, 326, 256]) {
+      for (const scale of [1, 0.8, 0.7]) {
+        const squareSpacing = squareSeatSpacingPx(width, 8, scale);
+        expect(
+          capSeatHitPx(width, squareSpacing) / 2,
+          `square hit half-width at ${width}px scale ${scale}`,
+        ).toBeLessThan(squareSpacing);
+        const ovalSpacing = ovalSeatSpacingPx(width, 12, scale);
+        expect(
+          capSeatHitPx(width, ovalSpacing) / 2,
+          `oval hit half-width at ${width}px scale ${scale}`,
+        ).toBeLessThan(ovalSpacing);
+      }
+    }
   });
 });

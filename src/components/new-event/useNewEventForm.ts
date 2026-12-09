@@ -18,6 +18,7 @@ import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { csrfHeaders } from "@/lib/host-client";
 import { DRAW_FAILED_NOTICE_EN, translateKnownMessage } from "@/lib/i18n-client";
 import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/parse-venue";
+import { VISION_TIMEOUT_MS } from "@/lib/vision";
 import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, OFFERED_HALL_TYPES, type GeneratedLayout, type HallType } from "@/lib/custom-venue";
 import { toDarkTheme, type Venue, type VenueTheme } from "@/lib/types";
 import type { TableSpec } from "@/lib/layout";
@@ -404,21 +405,29 @@ export function useNewEventForm(
   // server-side (the key never reaches the browser). Without a key
   // the route answers 503 NO_KEY — the screen says so honestly and
   // the description flow stays right beside it, never a dead end.
+  // L-07: the client's own 30 s bound (same VISION_TIMEOUT_MS the
+  // server enforces) — an aborted fetch shows the timeout copy and
+  // the manual shape pick stays right there; the step never hangs.
   async function onReadPhoto() {
     if (!customPhoto || visionBusy) return;
     setVisionBusy(true);
     setVisionError(null);
     setError(null);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), VISION_TIMEOUT_MS);
     try {
       const res = await fetch("/api/venues/vision", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ photo: customPhoto, description: description.trim() || undefined }),
+        signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (res.status === 503 && data.code === "NO_KEY") {
           setVisionError(dict.visionNoKey);
+        } else if (data.code === "TIMEOUT") {
+          setVisionError(dict.visionTimeout);
         } else {
           setVisionError(
             typeof data.error === "string"
@@ -457,9 +466,16 @@ export function useNewEventForm(
       // and the host taps "Check the map" when ready — the panel
       // never advances a phase the server has not confirmed, and the
       // host is never yanked away from the description mid-edit.
-    } catch {
-      setVisionError(dict.visionUnavailable);
+    } catch (err) {
+      // L-07: our own abort is a timeout, not a generic failure —
+      // the host gets the timeout copy and the manual pick.
+      if (err instanceof Error && err.name === "AbortError") {
+        setVisionError(dict.visionTimeout);
+      } else {
+        setVisionError(dict.visionUnavailable);
+      }
     } finally {
+      window.clearTimeout(timeoutId);
       setVisionBusy(false);
     }
   }

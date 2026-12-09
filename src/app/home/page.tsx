@@ -199,6 +199,11 @@ async function SignedInHome({ accountId }: { accountId: string }) {
 
       <HomeProfile profile={profile} dict={dict} lang={lang} />
 
+      {/* D14 (market readiness): "My templates" sits ABOVE Past
+          events — templates are the reuse primitive and the home's
+          signature action, so they come before the archive. */}
+      <HomeTemplates templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
+
       {home.upcoming.length === 0 && home.past.length === 0 ? (
         <section
           className="mt-8 rounded-2xl border p-5"
@@ -246,8 +251,6 @@ async function SignedInHome({ accountId }: { accountId: string }) {
           )}
         </>
       )}
-
-      <HomeTemplates templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
     </>
   );
 }

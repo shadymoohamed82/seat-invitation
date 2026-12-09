@@ -62,9 +62,16 @@ export function LoadErrorView({
 }
 
 export function DashboardSkeleton() {
+  // D15 (market readiness): a labelled wait — "Loading your
+  // evening…" — reads as intentional; a bare skeleton reads as
+  // broken. The label is the dictionary's, in the current language.
+  const { dict } = useLang();
   return (
     <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
-      <div className="flex items-start justify-between gap-4">
+      <p className="text-center text-sm font-semibold opacity-70" role="status">
+        {dict.dashboardLoading}
+      </p>
+      <div className="mt-4 flex items-start justify-between gap-4">
         <div className="flex-1">
           <Skeleton className="h-3 w-32 rounded-full" />
           <Skeleton className="mt-2 h-10 w-3/4 rounded-2xl" />

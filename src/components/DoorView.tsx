@@ -146,6 +146,9 @@ export default function DoorView({ eventId }: { eventId: string }) {
     arrived: number;
     expected: number;
     list: StillOutsideRow[];
+    /** General-link guests waiting for the host's approval (C#10) —
+     * visible as pending, never counted in arrived/expected. */
+    pendingApproval: StillOutsideRow[];
   } | null>(null);
   const [showStillOutside, setShowStillOutside] = useState(false);
   // Scan.
@@ -231,6 +234,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
         arrived: data.arrived,
         expected: data.expected,
         list: data.stillOutside ?? [],
+        pendingApproval: data.pendingApproval ?? [],
       });
     } catch {
       // Offline — the numbers stay stale, the scan still works.
@@ -288,6 +292,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
           arrived: data.arrived,
           expected: data.expected,
           list: data.stillOutside ?? [],
+          pendingApproval: data.pendingApproval ?? [],
         });
         try {
           window.sessionStorage.setItem(pinStorageKey(eventId), candidate);
@@ -673,6 +678,18 @@ export default function DoorView({ eventId }: { eventId: string }) {
           return;
         }
         if (res.status === 409) {
+          // C#10: an unapproved general-link guest is refused with
+          // their own message — "waiting for host approval", not
+          // the no-booking message. The code rides in the unified
+          // { error, code } shape.
+          if (data.code === "NOT_APPROVED") {
+            setNotice({
+              title: dict.waitingApprovalTitle,
+              reason: dict.waitingApprovalWhy,
+              action: dict.waitingApprovalNext,
+            });
+            return;
+          }
           setNotice({
             title: dict.notConfirmedTitle,
             reason: dict.notConfirmedWhy,
@@ -899,6 +916,18 @@ export default function DoorView({ eventId }: { eventId: string }) {
           setNotice({
             title: dict.doorFinishedTitle,
             reason: dict.doorFinishedWhy,
+          });
+          return;
+        }
+        if (res.status === 409 && data.code === "NOT_APPROVED") {
+          // C#10: the manual name-list path refuses an unapproved
+          // guest with the same "waiting for host approval" the
+          // scan path shows — the host called them by name, so the
+          // refusal must name the reason, not the booking.
+          setNotice({
+            title: dict.waitingApprovalTitle,
+            reason: dict.waitingApprovalWhy,
+            action: dict.waitingApprovalNext,
           });
           return;
         }
@@ -1555,6 +1584,41 @@ export default function DoorView({ eventId }: { eventId: string }) {
                 ))}
               </ul>
             ))}
+          {/* C#10 — waiting for host approval: general-link guests
+              the host has not approved yet. They are VISIBLE here
+              (never hidden) and NOT counted in arrived/expected
+              above — the door refuses them, and the host approves
+              them from the dashboard. Plain rows, not buttons: there
+              is no check-in to open for them. */}
+          {(progress?.pendingApproval ?? []).length > 0 && (
+            <div className="mt-4 border-t pt-3" style={{ borderColor: "#C9A22744" }}>
+              <h3 className="font-serif text-lg font-semibold">
+                {dict.waitingApproval}
+              </h3>
+              <ul className="mt-2 space-y-1 text-sm">
+                {[...(progress?.pendingApproval ?? [])]
+                  .sort((a, b) => nameCollator(a.guestName, b.guestName))
+                  .map((g) => (
+                    <li
+                      key={g.guestId}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-2"
+                    >
+                      <span>
+                        <strong>
+                          <SansDigits text={g.guestName} />
+                        </strong>
+                        {g.partySize > 1 && (
+                          <span className="opacity-70"> · {g.partySize}</span>
+                        )}
+                      </span>
+                      <span className="rounded-full border px-2 py-0.5 text-xs font-semibold opacity-80">
+                        {dict.waitingApproval}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
     </>

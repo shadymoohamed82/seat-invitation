@@ -33,13 +33,18 @@ export interface ProfileDraft {
    * Step 2 (integration round, D2) — whether a meals default
    * exists at all. NULL ("no default") and [] ("no meals, on
    * purpose") both load as an empty-looking list, and only this
-   * flag tells them apart: it is false until the host touches the
-   * meals list, so a no-op save of a no-default profile writes
-   * NULL back and never flips it into an explicit empty list.
-   * The load/save mapping itself lives in profileMealsDraft /
-   * profileMealsSave (profile-meals.ts — client-safe, not the
-   * server module); this flag is the
-   * only editor state the sentinel needs.
+   * flag tells them apart. D2 gap fix (market readiness): it is
+   * false until the host makes a REAL meals choice — a non-blank
+   * meal, or removing the last row — so a type-then-erase keystroke
+   * never flips "no default" into an explicit empty list (see
+   * mealsEditAssertsDefault in profile-meals.ts). Fix round: the
+   * editor RECOMPUTES this flag from the rows on every meals edit
+   * (ProfileEditor.set), so it is derivable from current editor
+   * state, never sticky — blank rows after an erase un-assert it.
+   * The editor's "No default" control is the way back. The load/save mapping
+   * itself lives in profileMealsDraft / profileMealsSave
+   * (profile-meals.ts — client-safe, not the server module); this
+   * flag is the only editor state the sentinel needs.
    */
   mealsDefault: boolean;
   defaultDoorMode: "" | "qr" | "name-list";

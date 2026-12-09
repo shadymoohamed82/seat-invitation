@@ -540,6 +540,37 @@ describe("M3 — guest journey: the seatless path", () => {
     await deleteEvent(event.id);
   });
 
+  it("D13 — seatless confirm rewords the access question: step-free only, no 'near the entrance'", async () => {
+    const seatless = await makeSeatlessEvent("D13 Reception", { mealOptions: [] });
+    const seatlessHtml = confirmStepHtml({
+      event: seatless,
+      meal: null,
+      hasSeating: false,
+      heldCount: 0,
+    });
+    expect(seatlessHtml).toContain(dicts.en.accessChoiceTitleSeatless);
+    // React escapes the apostrophe in static markup.
+    expect(seatlessHtml).toContain("No, I&#x27;m fine");
+    expect(seatlessHtml).toContain(dicts.en.accessStepFree);
+    expect(seatlessHtml).not.toContain(dicts.en.accessChoiceTitle);
+    expect(seatlessHtml).not.toContain(dicts.en.accessEntrance);
+    await deleteEvent(seatless.id);
+
+    // The seated question is unchanged: entrance + step-free.
+    const seated = await makeEvent(`D13 Seated ${Date.now()}`);
+    const seatedHtml = confirmStepHtml({
+      event: seated,
+      meal: null,
+      hasSeating: true,
+      heldCount: 1,
+    });
+    expect(seatedHtml).toContain(dicts.en.accessChoiceTitle);
+    expect(seatedHtml).toContain(dicts.en.accessEntrance);
+    expect(seatedHtml).toContain(dicts.en.accessStepFree);
+    expect(seatedHtml).not.toContain(dicts.en.accessChoiceTitleSeatless);
+    await deleteEvent(seated.id);
+  });
+
   it("decline / rejoin are unchanged for a seatless guest", async () => {
     const event = await makeSeatlessEvent("Decline Reception", { mealOptions: [] });
     const [guest] = await saveGuests(event.id, [{ name: "Declining Guest", partySize: 1 }]);

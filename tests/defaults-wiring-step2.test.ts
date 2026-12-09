@@ -38,6 +38,7 @@ import {
   upsertOrganizerProfile,
 } from "@/lib/organizer-profiles";
 import {
+  mealsEditAssertsDefault,
   profileMealsDraft,
   profileMealsSave,
 } from "@/lib/profile-meals";
@@ -234,6 +235,36 @@ describe("D2 sentinel — editor load/save mapping", () => {
     expect(
       profileMealsSave([{ en: "  ", ar: "" }], true),
     ).toEqual({ defaultMealOptions: [], defaultMealOptionsAr: [] });
+  });
+});
+
+describe("D2 gap fix — a mere keystroke never asserts a default", () => {
+  it("type-then-erase leaves blank rows, which assert nothing — the save stays NULL", () => {
+    // The no-default profile loads as one blank row; the host types
+    // a meal, then erases it. Both states are blank rows only.
+    expect(mealsEditAssertsDefault([{ en: "", ar: "" }])).toBe(false);
+    expect(mealsEditAssertsDefault([{ en: "Meat", ar: "" }])).toBe(true);
+    expect(mealsEditAssertsDefault([{ en: "", ar: "" }])).toBe(false);
+    expect(mealsEditAssertsDefault([{ en: "  ", ar: " " }])).toBe(false);
+    expect(mealsEditAssertsDefault([{ en: "", ar: "" }, { en: "", ar: "" }])).toBe(false);
+    // The full round-trip: type-then-erase + save writes NULL back.
+    const draft = profileMealsDraft(null);
+    const hasDefault = draft.hasDefault || mealsEditAssertsDefault([{ en: "", ar: "" }]);
+    expect(profileMealsSave([{ en: "", ar: "" }], hasDefault)).toEqual({
+      defaultMealOptions: null,
+      defaultMealOptionsAr: null,
+    });
+  });
+
+  it("a real meal asserts a default; removing the last row asserts explicit no-meals", () => {
+    expect(mealsEditAssertsDefault([{ en: "Fish dish", ar: "طبق سمك" }])).toBe(true);
+    expect(mealsEditAssertsDefault([{ en: "", ar: "طبق سمك" }])).toBe(true);
+    expect(mealsEditAssertsDefault([])).toBe(true);
+    // And the save mapping honours it: zero rows + asserted = [].
+    expect(profileMealsSave([], true)).toEqual({
+      defaultMealOptions: [],
+      defaultMealOptionsAr: [],
+    });
   });
 });
 

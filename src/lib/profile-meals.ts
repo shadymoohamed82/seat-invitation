@@ -62,3 +62,18 @@ export function profileMealsSave(
     defaultMealOptionsAr: kept.map((m) => m.ar),
   };
 }
+
+/**
+ * D2 gap fix (market readiness): which meals edits ASSERT a
+ * default — and which must never. A mere keystroke must not create
+ * one: typing a meal and erasing it again leaves only blank rows,
+ * and blank rows are not a choice, so they assert nothing. Two
+ * edits DO assert: typing a real (non-blank) meal, and removing the
+ * last row (zero rows is the host saying "no meals, on purpose").
+ * The editor's `set("meals", …)` calls this instead of asserting
+ * on any edit; the "No default" control is the way back.
+ */
+export function mealsEditAssertsDefault(rows: ProfileMealRow[]): boolean {
+  if (rows.length === 0) return true;
+  return rows.some((m) => m.en.trim() !== "" || m.ar.trim() !== "");
+}

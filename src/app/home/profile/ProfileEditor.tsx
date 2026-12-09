@@ -43,6 +43,7 @@ import {
   profileMealsSave,
   type ProfileDraft,
 } from "@/lib/profile-draft";
+import { mealsEditAssertsDefault } from "@/lib/profile-meals";
 import {
   ACCENT_MIN_CONTRAST_ON_BLACK,
   accentContrastOnBlack,
@@ -149,14 +150,28 @@ export default function ProfileEditor({
     setDraft((d) => ({
       ...d,
       [key]: value,
-      // Step 2 (D2): any edit to the meals list asserts a meals
-      // default — typing a meal, adding a row, or removing the
-      // last row (zero rows = "no meals, on purpose"). A profile
-      // with no default keeps mealsDefault false until the host
-      // touches the list, so a no-op save never flips "no default"
-      // into "explicit no meals".
-      ...(key === "meals" ? { mealsDefault: true } : {}),
+      // D2 gap fix, fix round (verifier defect 1): mealsDefault is
+      // RECOMPUTED from the rows on EVERY meals edit — the flag is
+      // derivable from current editor state, never sticky. The
+      // first build only ever set it true: a type-then-erase
+      // keystroke flipped it true and nothing un-asserted it, so
+      // Save wrote '[]' over a NULL no-default profile. Now blank
+      // rows => no default asserted (mealsEditAssertsDefault is
+      // false for blank rows, true for a real meal or zero rows),
+      // so type-then-erase returns the draft to no-default and a
+      // no-op save writes NULL back. The "No default" control
+      // (clearMealsDefault below) is still the explicit way back.
+      ...(key === "meals"
+        ? { mealsDefault: mealsEditAssertsDefault(value as Draft["meals"]) }
+        : {}),
     }));
+
+  // D2 gap fix (market readiness): the set → unset affordance —
+  // the host can go back to "no default" after setting one. The
+  // rows reset to the single blank row a no-default profile loads
+  // with, so a save after this writes NULL, never [].
+  const clearMealsDefault = (): void =>
+    setDraft((d) => ({ ...d, meals: [{ en: "", ar: "" }], mealsDefault: false }));
 
   const monogram = organizerMonogram(
     {
@@ -775,6 +790,25 @@ export default function ProfileEditor({
             </button>
             {draft.meals.length >= MAX_MEALS && (
               <p className="mt-1 text-sm opacity-70">{dict.profileDefaultMealsMax}</p>
+            )}
+            {/* D2 gap fix (market readiness): the "no default"
+                control — the set → unset affordance the venue
+                (None option) and door/language (None radios)
+                already have. When a default exists, the button
+                clears it back to no-default; when none exists, the
+                line says so, so the host can tell the two empty
+                states apart. */}
+            {draft.mealsDefault ? (
+              <button
+                type="button"
+                onClick={clearMealsDefault}
+                className="mt-3 ms-2 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
+                style={{ borderColor: "#C9A22788" }}
+              >
+                {dict.profileDefaultMealsClear}
+              </button>
+            ) : (
+              <p className="mt-2 text-sm opacity-70">{dict.profileDefaultMealsNoneHint}</p>
             )}
           </div>
 

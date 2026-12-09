@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { suggestLayoutFromPhoto, VisionError } from "@/lib/vision";
+import { suggestLayoutFromPhoto, VisionError, withVisionTimeout } from "@/lib/vision";
 import { defaultVisionProvider } from "@/lib/vision-gemini";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
@@ -26,10 +26,15 @@ export async function POST(req: NextRequest) {
   const body = await parseBody(req, visionSchema);
   if (!body.ok) return body.response;
   try {
-    const suggestion = await suggestLayoutFromPhoto(
-      defaultVisionProvider(),
-      body.data.photo,
-      body.data.description,
+    // L-07: the whole suggestion races a 30 s bound — a provider
+    // that ignores its own abort signal still cannot hang the host.
+    // The client has its own 30 s bound on top of this one.
+    const suggestion = await withVisionTimeout(
+      suggestLayoutFromPhoto(
+        defaultVisionProvider(),
+        body.data.photo,
+        body.data.description,
+      ),
     );
     return json({ suggestion });
   } catch (err) {
@@ -40,7 +45,9 @@ export async function POST(req: NextRequest) {
       );
     }
     if (err instanceof VisionError) {
-      return errorResponse(err.message, 400);
+      // The code rides in the body (TIMEOUT included) so the client
+      // can show the timeout copy instead of the generic one.
+      return json({ error: err.message, code: err.code }, 400);
     }
     return handleError(err);
   }

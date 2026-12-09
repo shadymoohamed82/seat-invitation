@@ -257,12 +257,12 @@ describe("C#10-O3 — check-in counts read in people-units", () => {
     expect(ar).toBe("2 من 7 دخلوا — 5 لسه برّه");
   });
 
-  it("an unapproved guest the seatless door let in cannot break the sum", async () => {
-    // A general-link guest starts approved = 0, and the seatless
-    // door lets an INVITED guest in without a confirm tap — so a
-    // direct SUM over ARRIVED would count someone `expected`
-    // excludes. The door derives arrived as expected − outside;
-    // the API returns the same derivation, so both surfaces agree.
+  it("an unapproved guest the seatless door refuses cannot break the sum (C#10)", async () => {
+    // A general-link guest starts approved = 0. C#10 (market
+    // readiness): the seatless door REFUSES them now — the seatless
+    // let-in is for INVITED (approved) guests, not for guests the
+    // host has not approved yet. They show as pending approval,
+    // counted nowhere, and the sum still adds up.
     const event = await createEvent({
       name: "Step3 counts edge",
       date: "2027-03-12T19:00:00",
@@ -278,7 +278,8 @@ describe("C#10-O3 — check-in counts read in people-units", () => {
       scannedAt: new Date().toISOString(),
       eventId: event.id,
     });
-    expect(checked.ok).toBe(true);
+    expect(checked.ok).toBe(false);
+    if (!checked.ok) expect(checked.error).toBe("NOT_APPROVED");
 
     const result = await stillOutside(event.id);
     const outsidePeople = result.stillOutside.reduce((sum, g) => sum + g.partySize, 0);
@@ -286,6 +287,8 @@ describe("C#10-O3 — check-in counts read in people-units", () => {
     expect(outsidePeople).toBe(2);
     expect(result.arrived).toBe(0);
     expect(result.arrived + outsidePeople).toBe(result.expected);
+    expect(result.pendingApproval).toHaveLength(1);
+    expect(result.pendingApproval[0].guestId).toBe(walkIn.id);
   });
 });
 

@@ -1360,4 +1360,25 @@ describe("O5 amendment (decision (b)): the mark renders SMALL on guest surfaces"
     expect(nullHtml).not.toContain("Hosted by");
     expect(nullHtml).not.toContain("data-mark-kind=");
   });
+
+  it("D9 — entry card: a logo rides on a dark chip so a light logo stays visible; the invitation does not chip it", () => {
+    const cardHtml = renderCard(logoIdentity());
+    // The chip wraps the logo img on the paper-white ticket.
+    expect(cardHtml).toContain('data-mark-kind="logo-chip"');
+    const chip = cardHtml.match(/<span[^>]*data-mark-kind="logo-chip"[^>]*>/);
+    expect(chip).not.toBeNull();
+    expect(chip![0]).toContain("#2A1D13");
+    expect(chip![0]).toContain("rounded-full");
+    // The logo itself is still there, unchanged, inside the chip.
+    expect(cardHtml).toContain(`src="${VALID_LOGO}"`);
+    // The black invitation needs no chip — the logo already sits
+    // on black there.
+    const inviteHtml = renderInvite(logoIdentity());
+    expect(inviteHtml).toContain(`src="${VALID_LOGO}"`);
+    expect(inviteHtml).not.toContain('data-mark-kind="logo-chip"');
+    // A monogram on the entry card is never chipped — the dark ring
+    // already reads on white.
+    const monoHtml = renderCard(monogramIdentity());
+    expect(monoHtml).not.toContain('data-mark-kind="logo-chip"');
+  });
 });

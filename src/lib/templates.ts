@@ -368,8 +368,11 @@ export async function attachSourceEventNames(
  * starter is the demo setup minus its guests: the Grand Hall
  * (DEMO_LAYOUT — the same code constant the booking engine draws,
  * so the snapshot matches the live venue table for table and
- * apply re-uses the venue row per D6), the demo's two meals, the
- * demo's private links, instant pick and QR door.
+ * apply re-uses the venue row per D6), the demo's two meals,
+ * instant pick and QR door — with private links, NOT the demo's
+ * own general+open: the demo runs open as the public try-it path
+ * (market-readiness item 5), while a starter is a host's own
+ * company dinner, invited by name.
  */
 export type BuiltinTemplateKey =
   | "annual-dinner"

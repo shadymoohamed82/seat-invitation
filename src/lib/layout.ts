@@ -323,20 +323,34 @@ export function squareSeatPos(
 
 /** Distance between adjacent seat centres on one side of a square
  * table, in px — the dot-gap rule's input (see tests/layout.test.ts).
- * The tightest side holds ceil(seats/4) seats across the box width. */
-export function squareSeatSpacingPx(mapWidthPx: number, seatCount = 8): number {
+ * The tightest side holds ceil(seats/4) seats across the box width.
+ * S-24 fix round: `scale` is the table's compact scale (1 / 0.8 /
+ * 0.7) — the box shrinks with it, so the spacing does too. The
+ * default (1) keeps every existing caller byte-identical. */
+export function squareSeatSpacingPx(
+  mapWidthPx: number,
+  seatCount = 8,
+  scale = 1,
+): number {
   const perSide = Math.ceil(seatCount / 4);
-  return (SQUARE_TABLE_W_PCT / perSide / 100) * mapWidthPx;
+  return (SQUARE_TABLE_W_PCT / perSide / 100) * mapWidthPx * scale;
 }
 
 /** Smallest distance between adjacent seat centres on an oval table,
  * in px — the ellipse squeezes seats together near the ends of its
  * long axis, so the minimum chord (not the average) is the rule's
- * input. Same angles the SeatMap draws, computed, not assumed. */
-export function ovalSeatSpacingPx(mapWidthPx: number, seatCount = 12): number {
+ * input. Same angles the SeatMap draws, computed, not assumed.
+ * S-24 fix round: `scale` is the table's compact scale — both radii
+ * shrink with it. Default (1) keeps existing callers identical. */
+export function ovalSeatSpacingPx(
+  mapWidthPx: number,
+  seatCount = 12,
+  scale = 1,
+): number {
   const mapHeightPx = mapWidthPx / HALL_ASPECT;
-  const rx = (SEAT_ORBIT / 2) * (OVAL_TABLE_W_PCT / 100) * mapWidthPx;
-  const ry = (SEAT_ORBIT / 2) * (OVAL_TABLE_H_PCT / 100) * mapHeightPx;
+  const rx = (SEAT_ORBIT / 2) * (OVAL_TABLE_W_PCT / 100) * mapWidthPx * scale;
+  const ry =
+    (SEAT_ORBIT / 2) * (OVAL_TABLE_H_PCT / 100) * mapHeightPx * scale;
   let min = Infinity;
   for (let i = 0; i < seatCount; i++) {
     const a0 = (i / seatCount) * Math.PI * 2 - Math.PI / 2;
@@ -351,12 +365,13 @@ export function ovalSeatSpacingPx(mapWidthPx: number, seatCount = 12): number {
 /**
  * Seat dots shrink on narrow maps. Ten dots on a 15%-wide table need
  * ~20px of spacing at 18px dots, so below ~376px of map width the dots
- * step down. The hit area (the invisible tap target) is always smaller
- * than the seat spacing, so a tap can never land on the wrong seat —
- * v1 used a fixed 36px hit area, which covered neighbouring seats'
- * centres on phones: a guest's finger (and Playwright) hit the wrong
- * seat. SeatMap measures its own width and uses these same functions,
- * so the test and the component can never drift apart.
+ * step down. The hit area (the invisible tap target) is capped by
+ * the TRUE seat spacing — seat count and table scale included
+ * (seatHitPx / capSeatHitPx, S-24 fix round) — so a tap can never
+ * land on the wrong seat. The old uncapped dot+10 assumed scale 1
+ * and 10 seats; at 0.7 scale it covered the neighbour's centre
+ * (see seatHitPx). SeatMap measures its own width and uses these
+ * same functions, so the test and the component can never drift apart.
  */
 /** Round-table seat dot: 18px on desktop, 15px on a phone map — the
  * v2.5 fix for "~10px dots": at 326px the seat spacing is ~17px, so
@@ -367,8 +382,44 @@ export function seatDotPx(mapWidthPx: number): number {
   if (mapWidthPx >= 300) return 15;
   return 12;
 }
-export function seatHitPx(mapWidthPx: number): number {
-  return seatDotPx(mapWidthPx) + 10; // 28 / 25 / 22
+/**
+ * S-24 fix round — the round-table hit area, capped by the TRUE
+ * seat spacing. The old `seatDotPx + 10` (28 / 25 / 22) was proved
+ * only at scale 1: a 30-table hall renders round tables at scale
+ * 0.7, so adjacent centres sit ~12px apart on a 326px phone map
+ * while the hit box reached 12.5px from its centre — a real tap on
+ * T-01,1's centre held T-01,2 (worst button-box overlap 292.2 px²).
+ * The cap is `floor(spacing) − 2`, the same shape as
+ * rowSeatHitPx's: the hit box can never cover a neighbouring seat's
+ * centre at any seat count (6–12) or scale (0.7/0.8/1) the
+ * generator produces. Defaults (10 seats, scale 1) keep the old
+ * value at every width — the cap only bites where the old value
+ * was wrong. The 6px floor is below the tightest real spacing
+ * (~8px: 12 seats, 0.7 scale, 256px map), so it never re-opens
+ * the overlap it exists to close.
+ */
+export function seatHitPx(
+  mapWidthPx: number,
+  seatCount = 10,
+  scale = 1,
+): number {
+  return capSeatHitPx(
+    mapWidthPx,
+    roundSeatSpacingPx(mapWidthPx, seatCount, scale),
+  );
+}
+/**
+ * The same cap for a spacing the caller computed itself (square /
+ * oval tables, whose rings differ from a round table's): the hit
+ * area is the dot + 10, but never wider than the spacing − 2px.
+ * SeatMap passes the per-kind spacing; the layout test pins the
+ * half-width < spacing rule for every kind and scale.
+ */
+export function capSeatHitPx(mapWidthPx: number, spacingPx: number): number {
+  return Math.max(
+    6,
+    Math.min(seatDotPx(mapWidthPx) + 10, Math.floor(spacingPx) - 2),
+  );
 }
 /**
  * NIT-1 (§2c): does a hall-feature label fit its zone at the
@@ -409,10 +460,20 @@ export function longSeatDotPx(mapWidthPx: number): number {
 export function longSeatHitPx(mapWidthPx: number): number {
   return longSeatDotPx(mapWidthPx) + 14; // 28 / 24
 }
-/** Distance between adjacent seat centres on a round table, in px. */
-export function roundSeatSpacingPx(mapWidthPx: number): number {
-  const radiusPx = (SEAT_ORBIT / 2) * (ROUND_TABLE_W_PCT / 100) * mapWidthPx;
-  return 2 * radiusPx * Math.sin(Math.PI / 10);
+/** Distance between adjacent seat centres on a round table, in px.
+ * S-24 fix round: `seatCount` (the ring's chord tightens as seats
+ * are added) and `scale` (compact halls shrink the whole table)
+ * are real inputs — the old 10-seat / scale-1 assumption is what
+ * let the 25px hit area cover a neighbour's centre at 0.7 scale.
+ * Defaults keep every existing caller identical. */
+export function roundSeatSpacingPx(
+  mapWidthPx: number,
+  seatCount = 10,
+  scale = 1,
+): number {
+  const radiusPx =
+    (SEAT_ORBIT / 2) * (ROUND_TABLE_W_PCT / 100) * mapWidthPx * scale;
+  return 2 * radiusPx * Math.sin(Math.PI / seatCount);
 }
 /** Distance between adjacent seat centres along a long table's side, in px. */
 export function longSeatSpacingPx(mapWidthPx: number): number {

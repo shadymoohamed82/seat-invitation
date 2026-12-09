@@ -158,7 +158,12 @@ describe("starter templates — code constants, exact setups", () => {
     const demoEvent = demo ? demo.event : (await getEvent(DEMO_EVENT_ID))!;
     expect(s.mealOptions).toEqual(demoEvent.mealOptions);
     expect(s.mealOptionsAr).toEqual(demoEvent.mealOptionsAr);
-    expect(s.linkMode).toBe(demoEvent.linkMode);
+    // Market-readiness item 5: the demo itself runs general+open
+    // (the public try-it path), but the starter deliberately does
+    // NOT mirror the demo's link mode — a company dinner's host
+    // invites named guests, so the starter keeps private links.
+    expect(s.linkMode).toBe("private");
+    expect(s.generalOpen).toBe(false);
     expect(s.pickMode).toBe(demoEvent.pickMode);
     expect(s.doorMode).toBe(demoEvent.doorMode);
     // Nothing a starter must never carry.
@@ -401,7 +406,12 @@ describe("demo funnel — anonymous duplicate authorizes (D4 claim)", () => {
     expect(copy.venueId).toBe("grand-hall");
     expect(copy.mealOptions).toEqual(["Meat dish", "Vegetarian dish"]);
     expect(copy.mealOptionsAr).toEqual(["طبق لحم", "طبق نباتي"]);
-    expect(copy.linkMode).toBe("private");
+    // Market-readiness item 5: the demo runs general+open (the
+    // public try-it path), and a duplicate carries the source's
+    // setup — so the copy is general+open too. The host can switch
+    // it to private links in Settings.
+    expect(copy.linkMode).toBe("general");
+    expect(copy.generalOpen).toBe(true);
     expect(copy.doorMode).toBe("qr");
     expect(copy.pickMode).toBe("instant");
     expect((await listTablesWithSeats(copy.id)).length).toBe(10);

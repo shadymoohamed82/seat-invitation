@@ -76,12 +76,21 @@ export async function POST(req: NextRequest) {
     if (!result.ok) {
       // v2.5 (A6): no confirmed booking is a 409 (the code is real,
       // the guest just hasn't confirmed) — the door page must show
-      // that, not "unknown code" and never the offline queue.
-      const status = result.error === "NOT_CONFIRMED" ? 409 : 404;
+      // that, not "unknown code" and never the offline queue. C#10:
+      // a guest the host has not approved yet is the same shape —
+      // a real code, a refusal with a reason (409 NOT_APPROVED),
+      // shown as "waiting for host approval".
+      const status =
+        result.error === "NOT_CONFIRMED" || result.error === "NOT_APPROVED" ? 409 : 404;
       // Unified shape (v2.7 contract): { error, code }. "CONFLICT" is
       // in the result type but never produced by checkIn — it maps to
       // NOT_FOUND here, the same 404 the legacy shape answered with.
-      const code = result.error === "NOT_CONFIRMED" ? "NOT_CONFIRMED" : "NOT_FOUND";
+      const code =
+        result.error === "NOT_CONFIRMED"
+          ? "NOT_CONFIRMED"
+          : result.error === "NOT_APPROVED"
+            ? "NOT_APPROVED"
+            : "NOT_FOUND";
       return errorResponse(result.message, status, code);
     }
     return json(result);

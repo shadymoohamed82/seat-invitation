@@ -17,7 +17,9 @@ import {
   LIVE_VERIFICATION_CUTOFF,
   cleanupLiveVerificationEvents,
   ensureDemoSeeded,
+  resetDemoEvent,
 } from "@/lib/demo";
+import { updateEventSettings } from "@/lib/events";
 
 await useTempDb();
 
@@ -47,6 +49,30 @@ describe("ensureDemoSeeded self-healing", () => {
     expect(seeded).toBeTruthy();
     expect(seeded!.event.id).toBe(DEMO_EVENT_ID);
     expect(await getEvent(other.id)).toBeTruthy();
+  });
+
+  it("seeds the demo as general+open — the public try-it path survives a reseed", async () => {
+    await ensureDemoSeeded();
+    const demo = await getEvent(DEMO_EVENT_ID);
+    expect(demo?.linkMode).toBe("general");
+    expect(demo?.generalOpen).toBe(true);
+  });
+
+  it("a reset reopens the demo as general+open after a visitor flips it private — and never touches the door PIN (DF-87)", async () => {
+    await ensureDemoSeeded();
+    // A visitor flips the demo to a private link in explore mode.
+    await updateEventSettings(DEMO_EVENT_ID, { linkMode: "private", generalOpen: false });
+    expect((await getEvent(DEMO_EVENT_ID))?.linkMode).toBe("private");
+    expect(await resetDemoEvent()).toBe(true);
+    const after = await getEvent(DEMO_EVENT_ID);
+    expect(after?.linkMode).toBe("general");
+    expect(after?.generalOpen).toBe(true);
+    // DF-87 is deferred to the very end: the reset still leaves the
+    // demo door PIN-less (NULL), exactly as before this round.
+    const pinRow = row<{ door_pin: string | null }>(
+      await (await getDb()).prepare(`SELECT door_pin FROM events WHERE id = ?`).get(DEMO_EVENT_ID),
+    );
+    expect(pinRow?.door_pin).toBeNull();
   });
 });
 

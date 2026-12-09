@@ -28,6 +28,10 @@
  * (gold or the brand colour, on black) and "dark" on the entry
  * card (dark ink on the paper-white ticket — gold on white is
  * ~2.9:1, the host line's own reason for dark ink there).
+ * D9 (market readiness): on the entry card the LOGO rides on a
+ * dark chip (the ticket's own dark ink) so a light/pale logo stays
+ * visible on white; the monogram is never chipped (its dark ring
+ * already reads), and the invitation needs no chip (black ground).
  */
 import { useState } from "react";
 import {
@@ -56,8 +60,13 @@ export default function OrganizerMark({
   // The logo renders only when the precedence resolved to it AND
   // its bytes arrived AND it loads — any of those failing falls
   // through to the monogram below, never to a broken image.
+  // D9 (market readiness): on the paper-white entry card (tone
+  // "dark") a light/pale logo is invisible on white — so the logo
+  // rides on a dark chip there, never refused. The chip is the
+  // ticket's own dark ink (#2A1D13); on the black invitation
+  // (tone "accent") the logo already sits on black, so no chip.
   if (organizer.mark === "logo" && organizer.logo && !logoFailed) {
-    return (
+    const img = (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={organizer.logo}
@@ -68,6 +77,19 @@ export default function OrganizerMark({
         className="h-5 w-5 shrink-0 object-contain"
       />
     );
+    if (tone === "dark") {
+      return (
+        <span
+          aria-hidden="true"
+          data-mark-kind="logo-chip"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full"
+          style={{ background: "#2A1D13" }}
+        >
+          {img}
+        </span>
+      );
+    }
+    return img;
   }
   // Monogram: the direct path, and the fallback when a logo
   // failed to arrive or to load. "none" renders nothing.

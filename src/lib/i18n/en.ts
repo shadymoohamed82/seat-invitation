@@ -213,6 +213,7 @@ export const en = {
   yourReservedSeat: "Your seat is reserved",
   confirmMealOnly: "Just confirm and choose your meal.",
   loading: "Loading…",
+  dashboardLoading: "Loading your evening…",
   error: "Something went wrong. Please try again.",
   // Error notices — NN/g: every error says WHAT happened, WHY it
   // happened, and WHAT TO DO NEXT, in plain language, next to the thing
@@ -990,6 +991,7 @@ export const en = {
   tryAgain: "Try again",
   visionUnavailable: "Photo reading is unavailable right now — describe the hall instead.",
   visionNoKey: "Photo reading needs a Google AI key — create one free from Google and add it to the deployment. Until then, describe the hall instead.",
+  visionTimeout: "Photo reading took too long — pick the hall shape yourself.",
   numbersDeadline: "Venue-numbers deadline",
   numbersDeadlineWhy: "After this date and time, meal options and guest seat and meal changes freeze — the kitchen gets its final numbers.",
   // v2.6 UI (final review round) — handover, deputy, recovery.
@@ -1103,7 +1105,9 @@ export const en = {
     "The numbers deadline passed, so unapproved picks were released. Ask the host.",
   // v2.6 UI — accessibility.
   accessChoiceTitle: "Do you need a seat that is easy to reach?",
+  accessChoiceTitleSeatless: "Do you need step-free access to the venue?",
   accessNone: "No, any seat is fine",
+  accessNoneSeatless: "No, I'm fine",
   accessStepFreeTables: "Step-free tables",
   accessRequestsTitle: "Access requests",
   noAccessRequests: "No guest asked for an easy-to-reach seat.",
@@ -1623,6 +1627,8 @@ export const en = {
     "That default hall could not be found — pick it from the list.",
   profileDefaultMeals: "Default meal options",
   profileDefaultMealsAdd: "Add a meal option",
+  profileDefaultMealsClear: "No default — ask me each time",
+  profileDefaultMealsNoneHint: "No default set — new events ask you about meals.",
   profileDefaultMealEn: "Meal (English)",
   profileDefaultMealAr: "Meal (Arabic)",
   profileDefaultMealsMax: "At most 8 meal options.",

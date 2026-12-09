@@ -28,7 +28,7 @@ export { ENTRY_CODE_RE, isEntryCodeFormat } from "./entry-code";
 
 export type CheckInResult =
   | { ok: true; guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; enteredAt: string; alreadyEntered: boolean }
-  | { ok: false; error: "NOT_FOUND" | "CONFLICT" | "NOT_CONFIRMED"; message: string };
+  | { ok: false; error: "NOT_FOUND" | "CONFLICT" | "NOT_CONFIRMED" | "NOT_APPROVED"; message: string };
 
 /** Entry-code shape: two letters, four alphanumerics, two alphanumerics
  * ("QW-XR95-PP"). Client AND server use it: a code that cannot match
@@ -128,6 +128,30 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
     // event must not reveal that it exists at all.
     if (event.eventId && guest.eventId !== event.eventId) {
       return { ok: false, error: "NOT_FOUND", message: "Unknown entry code" };
+    }
+
+    // Market-readiness (C#10, Shady 2026-12-09): the door enforces
+    // the host's approval decision. A general-link guest whose
+    // approval is still pending (approved = 0) is REFUSED with a
+    // "waiting for host approval" message — the code is real, the
+    // guest is visible to the host as pending approval, but they
+    // do not enter. This gate sits BEFORE the seatless let-in below
+    // on purpose: the seatless rule ("an INVITED guest with a valid
+    // code is let in as ARRIVED with no confirm step") is for
+    // invited (approved) guests, not for guests the host has not
+    // approved yet. The hold path already refuses the same guest
+    // (hold-requests.ts NOT_APPROVED), so the door is the last
+    // hole, not the first — and the manual name-list path and the
+    // offline outbox both call checkIn(), so the gate covers them
+    // too. An already-entered guest cannot be un-approved (no
+    // un-approve API exists), so the replay/already-entered paths
+    // above the gate are unaffected.
+    if (!guest.approved) {
+      return {
+        ok: false,
+        error: "NOT_APPROVED",
+        message: "The host hasn't approved this invitation yet",
+      };
     }
 
     // v2.5 (A6): only a guest WITH a booking may enter. An
@@ -260,11 +284,15 @@ export async function syncCheckIns(events: CheckInEvent[]): Promise<{
           operationId: event.operationId,
           reason: result.message,
           error: result.error,
-          // v2.5 (A7): an unknown code or a guest with no confirmed
-          // booking will NEVER succeed on retry — keeping it queued
-          // made "Sync now" look broken forever. Only a transient
-          // failure (a throw above) stays queued.
-          permanent: result.error === "NOT_FOUND" || result.error === "NOT_CONFIRMED",
+          // v2.5 (A7): an unknown code, a guest with no confirmed
+          // booking, or a guest the host has not approved yet will
+          // NEVER succeed on retry — keeping it queued made "Sync
+          // now" look broken forever. Only a transient failure (a
+          // throw above) stays queued.
+          permanent:
+            result.error === "NOT_FOUND" ||
+            result.error === "NOT_CONFIRMED" ||
+            result.error === "NOT_APPROVED",
         });
     } catch (err) {
       rejected.push({
@@ -311,6 +339,10 @@ export interface StillOutsideGuest {
 export async function stillOutside(eventId: string): Promise<{
   eventId: string;
   stillOutside: StillOutsideGuest[];
+  /** General-link guests still waiting for the host's approval —
+   * visible to the host as pending, never hidden, never counted
+   * in `arrived` / `expected` (C#10). */
+  pendingApproval: StillOutsideGuest[];
   arrived: number;
   expected: number;
 }> {
@@ -330,6 +362,12 @@ export async function stillOutside(eventId: string): Promise<{
         .all(eventId),
     ).map((r) => r.guest_id),
   );
+  // C#10: the list is APPROVED guests only. An unapproved
+  // general-link guest used to appear here while `expected`
+  // excluded them — so `arrived` (expected − outside) understated
+  // reality by their party size and the door let them in anyway.
+  // Now they live in `pendingApproval` below: visible to the host
+  // as waiting, counted nowhere.
   const guests = rows<Record<string, unknown>>(
     await db
       .prepare(
@@ -338,41 +376,60 @@ export async function stillOutside(eventId: string): Promise<{
          LEFT JOIN bookings b ON b.guest_id = g.id
          LEFT JOIN seats s ON s.id = b.seat_id
          LEFT JOIN tables t ON t.id = s.table_id
-         WHERE g.event_id = ? AND g.status IN ('INVITED', 'CONFIRMED')
+         WHERE g.event_id = ? AND g.status IN ('INVITED', 'CONFIRMED') AND g.approved = 1
+         ORDER BY g.created_at`,
+      )
+      .all(eventId),
+  );
+  const pendingRows = rows<Record<string, unknown>>(
+    await db
+      .prepare(
+        `SELECT g.*, t.label AS table_label, s.label AS seat_label
+         FROM guests g
+         LEFT JOIN bookings b ON b.guest_id = g.id
+         LEFT JOIN seats s ON s.id = b.seat_id
+         LEFT JOIN tables t ON t.id = s.table_id
+         WHERE g.event_id = ? AND g.status IN ('INVITED', 'CONFIRMED') AND g.approved = 0
          ORDER BY g.created_at`,
       )
       .all(eventId),
   );
   // One row per booking would duplicate a party of 4 four times — the
   // first seat is the party's table; the count is people, not rows.
-  const seen = new Map<string, StillOutsideGuest>();
-  for (const g of guests) {
-    const id = g.id as string;
-    if (!seen.has(id)) {
-      seen.set(id, {
-        guestId: id,
-        guestName: g.name as string,
-        tableLabel: (g.table_label as string | null) ?? null,
-        seatLabel: (g.seat_label as string | null) ?? null,
-        status: g.status as string,
-        partySize: g.party_size as number,
-        meal: (g.meal as string | null) ?? null,
-        accessRequest: (g.access_request as "entrance" | "step-free" | null) ?? null,
-        vip: vipGuestIds.has(id),
-        groupName: (g.group_name as string | null) ?? null,
-      });
+  // Same mapping for the approved list and the pending-approval list.
+  const toList = (rs: Record<string, unknown>[]): StillOutsideGuest[] => {
+    const seen = new Map<string, StillOutsideGuest>();
+    for (const g of rs) {
+      const id = g.id as string;
+      if (!seen.has(id)) {
+        seen.set(id, {
+          guestId: id,
+          guestName: g.name as string,
+          tableLabel: (g.table_label as string | null) ?? null,
+          seatLabel: (g.seat_label as string | null) ?? null,
+          status: g.status as string,
+          partySize: g.party_size as number,
+          meal: (g.meal as string | null) ?? null,
+          accessRequest: (g.access_request as "entrance" | "step-free" | null) ?? null,
+          vip: vipGuestIds.has(id),
+          groupName: (g.group_name as string | null) ?? null,
+        });
+      }
     }
-  }
+    return [...seen.values()];
+  };
+  const list = toList(guests);
+  const pendingApproval = toList(pendingRows);
   // Step 3 (integration round, C#10-O3): people-units, like the door
   // view — the sentence "{arrived} of {expected} inside — {outside}
   // still outside" mixed guest ROWS (arrived was COUNT(*), outside
   // was the list length) with PEOPLE (expected is SUM(party_size)).
   // `arrived` is derived the door's way (expected − outside people,
-  // DoorView.tsx) so the two surfaces agree in every state — a
-  // direct SUM over ARRIVED would count an unapproved guest the
-  // seatless door let in, whom `expected` excludes, and the sentence
-  // would stop adding up.
-  const list = [...seen.values()];
+  // DoorView.tsx) so the two surfaces agree in every state. Both
+  // sides of the subtraction are approved-only now (C#10): the
+  // door refuses unapproved guests, so a direct SUM over ARRIVED
+  // could never count one — and the pending list is kept out of
+  // both, so the sentence always adds up.
   const outsidePeople = list.reduce((sum, g) => sum + g.partySize, 0);
   const expected = row<{ n: number }>(
     await db
@@ -382,7 +439,7 @@ export async function stillOutside(eventId: string): Promise<{
       .get(eventId),
   )?.n ?? 0;
   const arrived = Math.max(0, expected - outsidePeople);
-  return { eventId, stillOutside: list, arrived, expected };
+  return { eventId, stillOutside: list, pendingApproval, arrived, expected };
 }
 
 /* ==================================================================

@@ -57,7 +57,13 @@ export async function ensureDemoSeeded(): Promise<{ event: Event; hostSecret: st
       name: "Meridian Labs Annual Dinner",
       date: "2027-03-12T19:00:00",
       venueId: "grand-hall",
-      linkMode: "private",
+      // Market readiness (demo reseed): the demo runs as an OPEN
+      // GENERAL link on purpose — it is the public try-it path, and
+      // the reset comment below always said so while the seed
+      // created it private. A delete + reseed used to silently close
+      // the try-it link; now seed and reset agree.
+      linkMode: "general",
+      generalOpen: true,
       mealOptions: ["Meat dish", "Vegetarian dish"],
       mealOptionsAr: ["طبق لحم", "طبق نباتي"],
     });
@@ -288,8 +294,11 @@ export async function cleanupLiveVerificationVenues(): Promise<number> {
  * the seeded "Meat dish"). The reset now restores the seeded meal
  * options and clears the theme override, so the demo is a light
  * Grand Hall again and the toggle visibly changes the inside.
- * linkMode/generalOpen are deliberately NOT restored: the demo runs
- * as an open general link on purpose, so visitors can try it.
+ * Market readiness: linkMode/generalOpen ARE restored now, to the
+ * seeded general+open — the old "deliberately NOT restored" left
+ * the try-it path dead whenever a visitor flipped the demo to a
+ * private link, because no reset ever reopened it and the seed
+ * itself created it private.
  *
  * DF-79 (full-team round, Phase 2 — demo reset restores almost
  * nothing): the same Settings drift applied to everything else a
@@ -304,14 +313,14 @@ export async function cleanupLiveVerificationVenues(): Promise<number> {
  * requests, which listHoldRequests reads raw (no guest join), so a
  * stale request would surface in the host's approval queue and in
  * the requests fingerprint for guests who no longer exist.
- * Deliberately still NOT restored: linkMode/generalOpen (see above);
- * venue_id / tables / seats layout — restoring the venue alone
- * would strand tables built from another hall's layout, and a full
- * layout re-seed is a bigger change than this reset owns (named gap,
- * not done here); audit_log (the reset itself writes a demo_reset
- * row after it runs) and guest_link_resends (never deleted by the
- * app by design — and invisible after a reset anyway, since
- * listLinkResends JOINs guests).
+ * Deliberately still NOT restored: venue_id / tables / seats
+ * layout — restoring the venue alone would strand tables built
+ * from another hall's layout, and a full layout re-seed is a bigger
+ * change than this reset owns (named gap, not done here); audit_log
+ * (the reset itself writes a demo_reset row after it runs) and
+ * guest_link_resends (never deleted by the app by design — and
+ * invisible after a reset anyway, since listLinkResends JOINs
+ * guests).
  *
  * The door mode is written by raw SQL here, not updateEventSettings,
  * on purpose: the mid-night lock in updateEventSettings would refuse
@@ -341,6 +350,12 @@ export async function resetDemoEvent(): Promise<boolean> {
     // v2.28 + DF-79: restore the seeded settings (see header) —
     // the values ensureDemoSeeded() creates the demo with, plus the
     // column defaults for everything the seed leaves unset.
+    // Market readiness: link_mode/general_open ARE restored now, to
+    // the seeded general+open — the reset used to leave them alone,
+    // so a visitor who flipped the demo to a private link closed
+    // the public try-it path and no reset ever reopened it. The
+    // door PIN is still NOT touched here (door_pin = NULL, DF-87
+    // deferred to the very end by Shady — do not change it).
     await tx.prepare(
       `UPDATE events SET
          name = ?, date = ?, seat_cap = NULL,
@@ -350,6 +365,7 @@ export async function resetDemoEvent(): Promise<boolean> {
          door_pin = NULL, pick_mode = 'instant',
          auto_approve_clean = 0, deadline_disposition = 'decline',
          approval_expectation = NULL, door_mode = 'qr',
+         link_mode = 'general', general_open = 1,
          general_link_opens = 0
        WHERE id = ?`,
     ).run(

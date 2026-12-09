@@ -793,12 +793,17 @@ export async function eventStats(eventId: string): Promise<EventStats> {
       .get(eventId),
   );
   const hasSeats = (tableCountRow?.n ?? 0) > 0;
+  // C#10: seat-based counts are approved-only, like the
+  // people counts above. An unapproved guest cannot hold a seat
+  // (hold gate), but a host-assigned VIP booking could still put
+  // them on a seat — without this filter the dashboard would count
+  // a guest the door refuses as confirmed/arrived.
   const confirmedSeats = rows<{ status: string; seats: number }>(
     await db
       .prepare(
         `SELECT g.status, COUNT(*) AS seats FROM bookings b
          JOIN guests g ON g.id = b.guest_id
-         WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED')
+         WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.approved = 1
          GROUP BY g.status`,
       )
       .all(eventId),
@@ -823,10 +828,18 @@ export async function eventStats(eventId: string): Promise<EventStats> {
     (people.get("DECLINED") ?? 0);
   const declined = people.get("DECLINED") ?? 0;
   const pending = people.get("INVITED") ?? 0;
+  // Fix round (verifier low-severity note): the count uses the SAME
+  // filter as the still-outside pending list (checkin.ts) — status IN
+  // ('INVITED','CONFIRMED') AND approved = 0. The old query counted
+  // every approved = 0 guest, so a guest who DECLINED before the host
+  // approved them was counted in the dashboard's pendingApproval
+  // number (NeedsYou) while appearing in no pending list. A declined
+  // guest is not waiting for approval any more — they are counted in
+  // `declined` above, nowhere else.
   const pendingApprovalRow = row<{ people: number }>(
     await db
       .prepare(
-        `SELECT SUM(party_size) AS people FROM guests WHERE event_id = ? AND approved = 0`,
+        `SELECT SUM(party_size) AS people FROM guests WHERE event_id = ? AND approved = 0 AND status IN ('INVITED', 'CONFIRMED')`,
       )
       .get(eventId),
   );
@@ -842,10 +855,10 @@ export async function eventStats(eventId: string): Promise<EventStats> {
         hasSeats
           ? `SELECT b.meal, COUNT(*) AS n FROM bookings b
              JOIN guests g ON g.id = b.guest_id
-             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND b.meal IS NOT NULL
+             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.approved = 1 AND b.meal IS NOT NULL
              GROUP BY b.meal`
           : `SELECT g.meal, SUM(g.party_size) AS n FROM guests g
-             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.meal IS NOT NULL
+             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.approved = 1 AND g.meal IS NOT NULL
              GROUP BY g.meal`,
       )
       .all(eventId),
@@ -873,7 +886,7 @@ export async function eventStats(eventId: string): Promise<EventStats> {
             `SELECT g.id, g.name, g.party_size, COUNT(b.id) AS booked
              FROM guests g
              LEFT JOIN bookings b ON b.guest_id = g.id
-             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED')
+             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.approved = 1
              GROUP BY g.id, g.name, g.party_size`,
           )
           .all(eventId),
@@ -1572,10 +1585,10 @@ export async function mealBookingCounts(eventId: string): Promise<Record<string,
         hasSeats
           ? `SELECT b.meal, COUNT(*) AS n FROM bookings b
              JOIN guests g ON g.id = b.guest_id
-             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND b.meal IS NOT NULL
+             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.approved = 1 AND b.meal IS NOT NULL
              GROUP BY b.meal`
           : `SELECT g.meal, SUM(g.party_size) AS n FROM guests g
-             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.meal IS NOT NULL
+             WHERE g.event_id = ? AND g.status IN ('CONFIRMED', 'ARRIVED') AND g.approved = 1 AND g.meal IS NOT NULL
              GROUP BY g.meal`,
       )
       .all(eventId),

@@ -118,9 +118,10 @@ export function removeFromOutbox(operationId: string): void {
  *   dropped HERE, before the request — one invalid code used to make
  *   the whole sync request fail validation (400), so NOTHING drained
  *   and the queue never cleared.
- * - A permanently rejected scan (unknown code, or a guest with no
- *   confirmed booking) is removed too — retrying it can never
- *   succeed. Only transient failures stay queued.
+ * - A permanently rejected scan (unknown code, a guest with no
+ *   confirmed booking, or a guest the host has not approved yet —
+ *   C#10) is removed too — retrying it can never succeed. Only
+ *   transient failures stay queued.
  */
 export async function drainOutbox(): Promise<{
   accepted: number;
