@@ -109,8 +109,8 @@ export async function duplicateEvent(
     themeOverride: source.themeOverride,
   });
   // Phase 4 (O3, D6): autoApproveClean + approvalExpectation are
-  // settings, not creation fields — the same split as Templates
-  // (applyTemplate), so the same all-or-nothing rule: they land
+  // settings, not creation fields — the same split as the template
+  // client fill, so the same all-or-nothing rule: they land
   // right after creation, and if the patch fails the half-copied
   // event is deleted instead of going live with the wrong rules.
   try {
@@ -145,9 +145,10 @@ export async function duplicateEvent(
     );
   }
   // The creation-time object predates the settings patch above, so
-  // it still reads the defaults — re-read, like applyTemplate does,
-  // so the caller (and the duplicate route's response) sees the
-  // carried pickMode / autoApproveClean / approvalExpectation.
+  // it still reads the defaults — re-read, like the template client
+  // fill does, so the caller (and the duplicate route's response)
+  // sees the carried pickMode / autoApproveClean /
+  // approvalExpectation.
   const fresh = await getEvent(event.id);
   return { event: fresh ?? event, hostSecret, recoveryCode };
 }

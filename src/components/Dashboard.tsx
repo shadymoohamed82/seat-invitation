@@ -245,7 +245,7 @@ export default function Dashboard({
 
         <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={d.seating} />
 
-        <TemplatesSection eventId={eventId} theme={theme} />
+        <TemplatesSection eventId={eventId} eventName={event.name} theme={theme} />
 
         <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={d.data.deputy?.name ?? null} />
 

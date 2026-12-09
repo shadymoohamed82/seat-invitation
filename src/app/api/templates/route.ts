@@ -9,6 +9,7 @@ import {
 } from "@/lib/api";
 import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
 import {
+  attachSourceEventNames,
   createTemplateFromEvent,
   listBuiltinTemplates,
   listTemplates,
@@ -70,8 +71,13 @@ export async function GET(req: NextRequest) {
       }
     }
     const templates = await listTemplates(accountId, visibleEventId);
+    // Step 6 (E P6/P7): every list row shows its created date and
+    // its source-event name — the summaries are enriched here, so
+    // the picker, the dashboard list and /home all read the same
+    // shape from the one list endpoint.
+    const enriched = await attachSourceEventNames(templates.map(templateSummary));
     return json({
-      templates: templates.map(templateSummary),
+      templates: enriched,
       ...(builtinsRequested ? { builtins: builtins() } : {}),
     });
   } catch (err) {
@@ -97,7 +103,8 @@ export async function POST(req: NextRequest) {
       body.data.name,
       session?.account.id ?? null,
     );
-    return json({ template: templateSummary(template) }, 201);
+    const [enriched] = await attachSourceEventNames([templateSummary(template)]);
+    return json({ template: enriched }, 201);
   } catch (err) {
     return handleError(err);
   }

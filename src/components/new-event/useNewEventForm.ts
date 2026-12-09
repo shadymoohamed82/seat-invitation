@@ -285,6 +285,13 @@ export function useNewEventForm(
     setEventType(fill.eventType);
     setTemplateCarried(fill.carried);
     setTemplateId(id);
+    // Step 6 (integration round, D5): a seating-off template needs
+    // NO branch here — the fill keeps the hall (the venue is picked
+    // below exactly as a seated template's would be) and the
+    // carried seatingOff rides into buildCreateBody, so the new
+    // event is born with that venue and zero tables. The picker
+    // banner names the seating-off state so the host can see what
+    // they got before pressing Create.
     // Step 1 (integration round): applying a template NEVER moves
     // the wizard — one tap fills the form in place and the host
     // stays on step 1, moving forward with the existing step
@@ -722,6 +729,9 @@ export function useNewEventForm(
                 customQuestions: templateCarried.customQuestions,
                 themeOverride: templateCarried.themeOverride,
                 customFeatures: templateCarried.customFeatures,
+                // Step 6 (D5): a seating-off template fill — the
+                // server keeps the venue and fans out zero tables.
+                seatingOff: templateCarried.seatingOff,
               }
             : {}),
         },

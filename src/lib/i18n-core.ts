@@ -229,6 +229,20 @@ export function formatEventDateTime(date: Date, lang: Lang): string {
 }
 
 /**
+ * Step 6 (integration round, E P6/P7): the SHORT date a template
+ * row shows ("Saved 12 Dec 2026") — the long formatEventDate
+ * (weekday + full month) is too long for a list meta line. Same
+ * locale rule as the other helpers (ar-EG / en-US).
+ */
+export function formatShortDate(date: Date, lang: Lang): string {
+  return date.toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/**
  * How a guest count reads on a home card (v1.5 P1-7): "1 guest",
  * "12 guests". Arabic plural rules are not one-form-fits-all — 1 and 2
  * have their own words, 3–10 take the plural, 11+ take the accusative

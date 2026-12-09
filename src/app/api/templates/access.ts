@@ -10,7 +10,7 @@
  * - a host who proves host access to the template's source event
  *   (the secret-link host's library has no account to key on), by
  *   passing that event's id as `eventId` (query for GET/DELETE, body
- *   for PATCH/apply) and passing authorizeEvent on it.
+ *   for PATCH) and passing authorizeEvent on it.
  *
  * Step 5 (integration round, D3) adds one exception: the four
  * starter templates (`builtin-*` ids) are PUBLIC and READ-ONLY —
@@ -48,10 +48,10 @@ export async function loadVisibleTemplate(
   // Step 5 (integration round, D3): a starter template is PUBLIC
   // and READ-ONLY — anyone may read it (the anonymous gallery and
   // the ?template= pre-select both fetch it without an account),
-  // and nobody may mutate it: rename / delete / server-apply all
-  // refuse with the same 404 as a missing id, so the read-only
-  // promise holds at the API layer, not just in the UI. Applying a
-  // starter goes through the picker's client fill, never this gate.
+  // and nobody may mutate it: rename / delete refuse with the same
+  // 404 as a missing id, so the read-only promise holds at the API
+  // layer, not just in the UI. Applying a starter goes through the
+  // picker's client fill, never this gate.
   if (isBuiltinTemplateId(id)) {
     if (opts?.mutating) return { ok: false, response: notFound };
     const builtin = getBuiltinTemplate(id);

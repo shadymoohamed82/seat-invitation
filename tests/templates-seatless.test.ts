@@ -18,11 +18,12 @@
  *   templates (EN + AR), and the create-form fill maps a hall-less
  *   snapshot to hall: null, so POST /api/events sends neither
  *   venueId nor customVenue.
- * - The named uncovered case: a hall WITH seating turned off (a
- *   general-admission event) has a venue but no seats to save — it
- *   is refused with a plain reason, not saved as a hall-less
- *   template (that would lose the venue) and not saved with an
- *   empty layout (a saved hall must always be drawable).
+ * - Step 6 (integration round, D5 — the real fix): a hall WITH
+ *   seating turned off (a general-admission event) now SAVES — the
+ *   snapshot keeps the venue's design layout plus a
+ *   `seatingOff: true` marker, and applying it creates the new
+ *   event with that hall and zero tables. The old refusal ("no
+ *   seats to save") is gone.
  */
 import * as React from "react";
 import { createElement } from "react";
@@ -47,8 +48,8 @@ import {
 import { listGuests, saveGuests } from "@/lib/guests";
 import { getDict } from "@/lib/i18n";
 import {
-  applyTemplate,
   createTemplateFromEvent,
+  getTemplate,
   templateSummary,
   type TemplateSnapshot,
   type TemplateSummary,
@@ -58,6 +59,7 @@ import { duplicateEvent } from "@/lib/duplicate";
 import {
   buildCreateBody,
   templateSnapshotFill,
+  type TemplateFormFill,
 } from "@/components/new-event/newEventDerived";
 import { TemplatePickerRow } from "@/components/TemplatePicker";
 import { POST as createTemplatePost } from "@/app/api/templates/route";
@@ -111,6 +113,68 @@ async function countEvents() {
   return row<{ n: number }>(await db.prepare(`SELECT COUNT(*) AS n FROM events`).get())!.n;
 }
 
+/**
+ * Step 6 (E P8): the KEPT apply path — the server apply route and
+ * lib applyTemplate are deleted, so an apply in tests goes the way
+ * the UI goes: fill the snapshot, build the create body exactly as
+ * useNewEventForm.create() does, POST /api/events. Returns the
+ * created event row plus the host secret the route returns once.
+ */
+async function applyViaFill(
+  fill: TemplateFormFill,
+  name: string,
+  date: string = FUTURE,
+): Promise<{ event: NonNullable<Awaited<ReturnType<typeof getEvent>>>; hostSecret: string }> {
+  const hall = fill.hall;
+  const body = buildCreateBody(
+    {
+      name,
+      date,
+      linkMode: fill.linkMode,
+      pickMode: fill.pickMode,
+      doorMode: fill.doorMode,
+      meals: fill.meals,
+      inviteText: fill.inviteText,
+      customActive: hall?.kind === "custom",
+      customVenueName: hall?.kind === "custom" ? hall.venueName : "",
+      customSeats: hall ? hall.layout.reduce((n, t) => n + t.seats, 0) : 0,
+      customLayout: hall?.kind === "custom" ? hall.layout : null,
+      customPhoto: hall?.kind === "custom" ? hall.photo : null,
+      customTheme: hall?.theme ?? THEME,
+      customFeatures: fill.carried.customFeatures,
+      seatCap: fill.carried.seatCap,
+      generalOpen: fill.carried.generalOpen,
+      autoApproveClean: fill.carried.autoApproveClean,
+      approvalExpectation: fill.carried.approvalExpectation,
+      customQuestions: fill.carried.customQuestions,
+      themeOverride: fill.carried.themeOverride,
+      seatingOff: fill.carried.seatingOff,
+      venueId: hall?.kind === "builtin" ? hall.venueId : "grand-hall",
+      signedIn: false,
+      saveToAccount: false,
+      lang: "en",
+      noHall: hall === null,
+      eventType: fill.eventType,
+    },
+    en,
+  );
+  const res = await createEventPost(
+    new NextRequest("http://localhost/api/events", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  );
+  expect(res.status).toBe(201);
+  const data = (await res.json()) as {
+    event: { id: string };
+    hostSecret: string;
+  };
+  const event = await getEvent(data.event.id);
+  expect(event).toBeTruthy();
+  return { event: event!, hostSecret: data.hostSecret };
+}
+
 describe("createTemplateFromEvent — hall-less events", () => {
   it("saves a no-hall, no-meal event: snapshot hall is null, meals are []", async () => {
     const source = await makeHallLessEvent(`Hall-less ${Date.now()}`);
@@ -139,28 +203,34 @@ describe("createTemplateFromEvent — hall-less events", () => {
     expect(templateSummary(t).venueName).toBeNull();
   });
 
-  it("a hall WITH seating turned off is refused with a plain reason — it has a venue but no seats to save", async () => {
+  it("a hall WITH seating turned off saves — venue design layout + seatingOff marker (Step 6, D5)", async () => {
     const source = await makeSeatedEvent(`General admission ${Date.now()}`);
     await setEventSeating(source.id, false, "host");
     expect((await getEvent(source.id))!.venueId).toBe("grand-hall");
     expect(await listTablesWithSeats(source.id)).toEqual([]);
-    await expect(
-      createTemplateFromEvent(source.id, "General admission", null),
-    ).rejects.toThrow("no seats to save");
+    const t = await createTemplateFromEvent(source.id, "General admission", null);
+    expect(t.snapshot.hall).not.toBeNull();
+    expect(t.snapshot.hall!.seatingOff).toBe(true);
+    // The layout is the VENUE's design layout (the hall as
+    // designed — turning seating back on rebuilds exactly this),
+    // not an empty layout: a saved hall stays drawable.
+    expect(t.snapshot.hall!.layout.length).toBe(10);
+    expect(t.snapshot.hall!.layout.reduce((n, tb) => n + tb.seats, 0)).toBe(120);
+    expect(templateSummary(t).seatingOff).toBe(true);
   });
 });
 
-describe("applyTemplate — hall-less round trip", () => {
+describe("kept apply path (fill + POST /api/events) — hall-less round trip", () => {
   it("a hall-less template produces a no-hall event, settings carried, nothing else", async () => {
     const source = await makeHallLessEvent(`Apply hall-less ${Date.now()}`, {
       mealOptions: ["Meat dish"],
       mealOptionsAr: ["طبق لحم"],
     });
     const t = await createTemplateFromEvent(source.id, "Hall-less", null);
-    const { event, hostSecret, recoveryCode } = await applyTemplate(t.id, {
-      name: "Standing Reception 2028",
-      date: FUTURE,
-    });
+    const { event, hostSecret } = await applyViaFill(
+      templateSnapshotFill(t.snapshot),
+      "Standing Reception 2028",
+    );
     expect(event.id).not.toBe(source.id);
     expect(event.name).toBe("Standing Reception 2028");
     expect(event.venueId).toBeNull();
@@ -171,19 +241,18 @@ describe("applyTemplate — hall-less round trip", () => {
     expect(event.doorMode).toBe("name-list");
     expect(await listGuests(event.id)).toEqual([]);
     expect(hostSecret).toBeTruthy();
-    expect(recoveryCode).toBeTruthy();
   });
 
   it("an OLD hall template still applies unchanged — hall event, same twin", async () => {
     const source = await makeSeatedEvent(`Old hall ${Date.now()}`);
     const t = await createTemplateFromEvent(source.id, "Old hall", null);
     expect(t.snapshot.hall).not.toBeNull();
-    const applied = await applyTemplate(t.id, { name: "Old hall copy", date: FUTURE });
-    expect(applied.event.venueId).toBe("grand-hall");
-    const tables = await listTablesWithSeats(applied.event.id);
+    const { event } = await applyViaFill(templateSnapshotFill(t.snapshot), "Old hall copy");
+    expect(event.venueId).toBe("grand-hall");
+    const tables = await listTablesWithSeats(event.id);
     expect(tables.length).toBe(10);
     expect(tables.reduce((n, tb) => n + tb.seats.length, 0)).toBe(120);
-    expect(applied.event.mealOptions).toEqual(["Meat dish", "Vegetarian dish"]);
+    expect(event.mealOptions).toEqual(["Meat dish", "Vegetarian dish"]);
   });
 
   it("a tampered hall-less snapshot fails loudly — no event is created", async () => {
@@ -201,9 +270,10 @@ describe("applyTemplate — hall-less round trip", () => {
         }),
         t.id,
       );
-    await expect(applyTemplate(t.id, { name: "Tampered hall", date: FUTURE })).rejects.toThrow(
-      "damaged",
-    );
+    // The kept path refuses a corrupt snapshot at READ time
+    // (mapTemplate validates on every read) — before any fill, and
+    // with no event created.
+    await expect(getTemplate(t.id)).rejects.toThrow("damaged");
     // Tamper 2: nine meal options (over the 8 cap).
     await db
       .prepare(`UPDATE event_templates SET snapshot_json = ? WHERE id = ?`)
@@ -214,16 +284,12 @@ describe("applyTemplate — hall-less round trip", () => {
         }),
         t.id,
       );
-    await expect(applyTemplate(t.id, { name: "Tampered meals", date: FUTURE })).rejects.toThrow(
-      "damaged",
-    );
+    await expect(getTemplate(t.id)).rejects.toThrow("damaged");
     // Tamper 3: hall is a string, not an object or null.
     await db
       .prepare(`UPDATE event_templates SET snapshot_json = ? WHERE id = ?`)
       .run(JSON.stringify({ ...t.snapshot, hall: "grand-hall" }), t.id);
-    await expect(applyTemplate(t.id, { name: "Tampered type", date: FUTURE })).rejects.toThrow(
-      "damaged",
-    );
+    await expect(getTemplate(t.id)).rejects.toThrow("damaged");
     expect(await countEvents()).toBe(before);
   });
 });

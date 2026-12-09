@@ -61,7 +61,6 @@ import {
   GET as oneGet,
   PATCH as onePatch,
 } from "@/app/api/templates/[id]/route";
-import { POST as applyPost } from "@/app/api/templates/[id]/apply/route";
 import { POST as duplicatePost } from "@/app/api/events/[id]/duplicate/route";
 
 await useTempDb();
@@ -370,14 +369,9 @@ describe("starter templates — API routes", () => {
       { params: Promise.resolve({ id: "builtin-wedding" }) },
     );
     expect(deleted.status).toBe(404);
-    const applied = await applyPost(
-      authed("POST", "/api/templates/builtin-wedding/apply", {
-        name: "From starter",
-        date: FUTURE,
-      }),
-      { params: Promise.resolve({ id: "builtin-wedding" }) },
-    );
-    expect(applied.status).toBe(404);
+    // Step 6 (E P8): the server apply route is deleted — a starter
+    // is applied through the picker's client fill, never through an
+    // apply endpoint — so there is no apply-404 to pin here anymore.
     // The starters are still all there afterwards.
     expect(listBuiltinTemplates()).toHaveLength(4);
     expect(getBuiltinTemplate("builtin-wedding")!.name).toBe("Wedding");

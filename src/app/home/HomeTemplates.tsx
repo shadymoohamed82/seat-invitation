@@ -1,20 +1,30 @@
+"use client";
+
 import Link from "next/link";
-import { homeTemplateUseHref } from "@/lib/organizer-home";
-import { templateHallLine } from "@/lib/template-display";
-import type { Dict, Lang } from "@/lib/i18n";
-import type { TemplateSummary } from "@/lib/templates";
-import { SansDigits } from "@/components/ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { homeTemplateUseHref } from "@/lib/template-display";
+import { translateKnownMessage } from "@/lib/i18n-client";
+import { csrfHeaders } from "@/lib/host-client";
+import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
+import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/template-display";
+import { TemplateListFilter, TemplateManageActions, TemplateRowContent } from "@/components/TemplateRow";
+import TemplatePreview from "@/components/TemplatePreview";
+import type { Dict, Lang } from "@/lib/i18n-client";
+import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
 
 /**
  * "My templates" on the Organizer Home (Phase 4, O3).
  *
- * The signed-in account's own templates, surfaced — not managed —
- * here: each row names the saved setup (hall line + meals, the
- * same rendering the creation-flow picker and the dashboard list
- * share, via templateHallLine) and links to the EXISTING creation
- * flow with the template pre-loaded (?template=<id>). Rename and
- * delete stay on the source event's dashboard; the home never
- * rebuilds the creation flow and never applies a template itself.
+ * The signed-in account's own templates, surfaced — and, since
+ * Step 6 (integration round, E P6), MANAGED — here: each row is
+ * the ONE shared rendering (TemplateRowContent — hall line, meals,
+ * rules note, created date + source-event name), with the shared
+ * rename/delete two-tap controls (TemplateManageActions, through
+ * the account session — the home lists the account's own rows, so
+ * no source-event secret is needed) and an inline preview
+ * (TemplatePreview — "What's inside"). "Use for a new event"
+ * links to the EXISTING creation flow with the template
+ * pre-loaded (?template=<id>).
  *
  * Rendered only when the account has at least one template: an
  * empty section would be a dead end — the creation flow's picker
@@ -22,7 +32,7 @@ import { SansDigits } from "@/components/ui";
  * never be templated, so no demo row can ever appear here.
  */
 export default function HomeTemplates({
-  templates,
+  templates: initialTemplates,
   dict,
   lang,
 }: {
@@ -32,7 +42,125 @@ export default function HomeTemplates({
    * name in the hall line. */
   lang: Lang;
 }) {
+  // Step 6 (E P6): the list lives in state so a rename/delete on
+  // this page refreshes it in place, without a full page reload.
+  const [templates, setTemplates] = useState<TemplateSummary[]>(initialTemplates);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [filterQuery, setFilterQuery] = useState("");
+  const previewCacheRef = useRef(new Map<string, TemplateSnapshot>());
+
+  // The server renders with fresh templates on every navigation;
+  // keep the local list in step when the parent passes a new one.
+  useEffect(() => {
+    setTemplates(initialTemplates);
+  }, [initialTemplates]);
+
+  async function readError(res: Response): Promise<string> {
+    try {
+      const data = (await res.json()) as { error?: string };
+      return data.error ?? dict.error;
+    } catch {
+      return dict.error;
+    }
+  }
+
+  // The home lists the account's own rows — rename/delete go
+  // through the account session (loadVisibleTemplate's owner
+  // branch), with CSRF like every other account mutation. The
+  // list is re-fetched after a change so the row shows the new
+  // name (and the source names stay attached).
+  async function reload() {
+    const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
+    try {
+      const res = await fetch(`/api/templates`, {
+        headers: csrfHeaders(),
+        signal: wait.signal,
+      });
+      if (!res.ok) throw new Error("templates load failed");
+      const data = (await res.json()) as { templates?: TemplateSummary[] };
+      setTemplates(data.templates ?? []);
+    } catch (err) {
+      // A failed reload leaves the stale list on screen rather
+      // than wiping it — the rename/delete itself already reported
+      // through the manage controls when it failed.
+      void err;
+    } finally {
+      wait.done();
+    }
+  }
+
+  async function renameTemplate(id: string, newName: string) {
+    const wait = startWaitTimeout(SAVE_TIMEOUT_MS);
+    try {
+      const res = await fetch(`/api/templates/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { ...csrfHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newName }),
+        signal: wait.signal,
+      });
+      if (!res.ok) throw new Error(await readError(res));
+    } finally {
+      wait.done();
+    }
+  }
+
+  async function deleteTemplate(id: string) {
+    const wait = startWaitTimeout(SAVE_TIMEOUT_MS);
+    try {
+      const res = await fetch(`/api/templates/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: csrfHeaders(),
+        signal: wait.signal,
+      });
+      if (!res.ok) throw new Error(await readError(res));
+    } finally {
+      wait.done();
+    }
+  }
+
+  const loadPreview = useCallback(
+    async (id: string) => {
+      if (previewCacheRef.current.get(id)) return;
+      setPreviewLoadingId(id);
+      setPreviewError(null);
+      const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
+      try {
+        const res = await fetch(`/api/templates/${encodeURIComponent(id)}`, {
+          headers: csrfHeaders(),
+          signal: wait.signal,
+        });
+        if (!res.ok) throw new Error("template load failed");
+        const data = (await res.json()) as {
+          template?: { snapshot?: TemplateSnapshot };
+        };
+        if (!data.template?.snapshot) throw new Error("template load failed");
+        previewCacheRef.current.set(id, data.template.snapshot);
+      } catch (err) {
+        setPreviewError(
+          err instanceof Error ? translateKnownMessage(err.message, dict) : dict.error,
+        );
+      } finally {
+        wait.done();
+        setPreviewLoadingId(null);
+      }
+    },
+    [dict],
+  );
+
+  function togglePreview(id: string) {
+    setPreviewError(null);
+    if (expandedId === id) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(id);
+    void loadPreview(id);
+  }
+
   if (templates.length === 0) return null;
+  const visibleTemplates = filterTemplateSummaries(templates, filterQuery);
   return (
     <section className="mt-10" aria-label={dict.homeTemplatesTitle}>
       <h2 className="font-serif text-2xl font-semibold">
@@ -41,32 +169,70 @@ export default function HomeTemplates({
       <p className="mt-1 text-sm leading-relaxed opacity-70">
         {dict.homeTemplatesWhat}
       </p>
+      {templates.length > 5 && (
+        <TemplateListFilter
+          query={filterQuery}
+          onQuery={setFilterQuery}
+          dict={dict}
+        />
+      )}
       <ul className="mt-4 space-y-3">
-        {templates.map((t) => (
-          <li
-            key={t.id}
-            className="rounded-2xl border p-4"
-            style={{ borderColor: "#C9A22744" }}
-          >
-            <p className="font-bold">
-              <SansDigits text={t.name} />
-            </p>
-            <p className="mt-0.5 text-sm opacity-70">
-              {templateHallLine(t, dict.templatesNoHall, dict.templatesTablesSeats, lang)}
-            </p>
-            {t.meals.length > 0 && (
-              <p className="mt-0.5 text-sm opacity-70">{t.meals.join(" · ")}</p>
-            )}
-            <div className="mt-3">
-              <Link
-                href={homeTemplateUseHref(t.id)}
-                className="btn-gold inline-block rounded-full px-4 py-2 text-sm font-bold tracking-wide"
-              >
-                {dict.templatesUse}
-              </Link>
-            </div>
-          </li>
-        ))}
+        {visibleTemplates.map((t) => {
+          const snapshot = previewCacheRef.current.get(t.id) ?? null;
+          const useHref = homeTemplateUseHref(t.id);
+          return (
+            <li
+              key={t.id}
+              className="rounded-2xl border p-4"
+              style={{ borderColor: "#C9A22744" }}
+            >
+              <TemplateRowContent t={t} dict={dict} lang={lang} />
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link
+                  href={useHref}
+                  className="btn-gold inline-block rounded-full px-4 py-2 text-sm font-bold tracking-wide"
+                >
+                  {dict.templatesUse}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => togglePreview(t.id)}
+                  aria-expanded={expandedId === t.id}
+                  className="rounded-full border px-4 py-2 text-sm font-bold"
+                >
+                  {dict.templatesPreviewTitle}
+                </button>
+              </div>
+              {expandedId === t.id &&
+                (snapshot ? (
+                  <TemplatePreview
+                    snapshot={snapshot}
+                    summary={t}
+                    dict={dict}
+                    lang={lang}
+                    applyHref={useHref}
+                    onClose={() => setExpandedId(null)}
+                  />
+                ) : previewLoadingId === t.id ? (
+                  <p className="mt-2 text-sm opacity-70">{dict.loading}</p>
+                ) : previewError ? (
+                  <p role="alert" className="mt-2 text-sm font-semibold">
+                    {previewError}
+                  </p>
+                ) : null)}
+              <TemplateManageActions
+                t={t}
+                dict={dict}
+                onRename={(newName) => renameTemplate(t.id, newName)}
+                onDelete={() => deleteTemplate(t.id)}
+                onChanged={reload}
+                isDuplicateName={(candidate) =>
+                  isDuplicateTemplateName(templates, candidate, t.id)
+                }
+              />
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

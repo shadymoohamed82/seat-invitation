@@ -15,7 +15,9 @@
  * at this head (template library not landed).
  *
  * UPDATE (template library, migration 015): the library HAS landed
- * since — GET /api/templates/[id]/apply has a 405 stub and joins
+ * since — GET /api/templates/[id]/apply had a 405 stub and joined
+ * ALL_GETS below. Step 6 (E P8) deleted that route (no UI caller),
+ * so it has no entry here anymore.
  * ALL_GETS below. The collection route has a real GET (list) and
  * the [id] route a real GET (one template), so neither belongs here.
  * POST /api/templates/[id] also has a 405 stub; it is pinned in
@@ -52,7 +54,6 @@ import { GET as generalGet } from "@/app/api/invite/general/[eventId]/route";
 import { GET as resendGet } from "@/app/api/invite/resend/route";
 import { GET as venueLayoutGet } from "@/app/api/events/[id]/venue-layout/route";
 import { GET as visionGet } from "@/app/api/venues/vision/route";
-import { GET as templateApplyGet } from "@/app/api/templates/[id]/apply/route";
 
 const ALL_GETS: Array<[string, () => Promise<Response>]> = [
   ["GET /api/events/[id]/guests", guestsGet],
@@ -81,7 +82,6 @@ const ALL_GETS: Array<[string, () => Promise<Response>]> = [
   ["GET /api/invite/resend", resendGet],
   ["GET /api/events/[id]/venue-layout", venueLayoutGet],
   ["GET /api/venues/vision", visionGet],
-  ["GET /api/templates/[id]/apply", templateApplyGet],
 ];
 
 describe("S-25: JSON 405 for GET on routes without a GET handler", () => {

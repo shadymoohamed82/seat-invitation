@@ -112,7 +112,7 @@ function baseBody() {
 describe("templateSnapshotFill", () => {
   it("a built-in hall stays a venue id; meals pair EN+AR; the carried settings ride along", () => {
     const fill = templateSnapshotFill(snapshot());
-    expect(fill.hall).toEqual({ kind: "builtin", venueId: "grand-hall", venueName: "The Grand Hall", layout: snapshot().hall!.layout, theme: THEME, photo: null, features: [{ label: "STAGE", x0: 22, x1: 78, y0: 2, y1: 9 }] });
+    expect(fill.hall).toEqual({ kind: "builtin", venueId: "grand-hall", venueName: "The Grand Hall", layout: snapshot().hall!.layout, theme: THEME, photo: null, features: [{ label: "STAGE", x0: 22, x1: 78, y0: 2, y1: 9 }], seatingOff: false });
     expect(fill.meals).toEqual([
       { en: "Meat dish", ar: "طبق لحم" },
       { en: "Vegetarian dish", ar: "طبق نباتي" },
@@ -130,6 +130,7 @@ describe("templateSnapshotFill", () => {
       customQuestions: ["Any food allergies?"],
       themeOverride: THEME,
       customFeatures: [{ label: "STAGE", x0: 22, x1: 78, y0: 2, y1: 9 }],
+      seatingOff: false,
     });
   });
 
@@ -170,6 +171,43 @@ describe("templateSnapshotFill", () => {
       { en: "Meat dish", ar: "طبق لحم" },
       { en: "Fish", ar: "" },
     ]);
+  });
+
+  it("a seating-off snapshot fills the hall AS SAVED with seatingOff true (Step 6, D5)", () => {
+    const fill = templateSnapshotFill(
+      snapshot({
+        hall: {
+          venueId: "grand-hall",
+          venueName: "The Grand Hall",
+          isCustom: false,
+          hallType: null,
+          layout: [
+            { label: "T-01", kind: "round", x: 30, y: 30, vip: false, seats: 10 },
+            { label: "T-02", kind: "round", x: 70, y: 30, vip: true, seats: 8 },
+          ],
+          theme: THEME,
+          features: null,
+          photo: null,
+          seatingOff: true,
+        },
+      }),
+    );
+    // The hall is still filled (the venue stays) — only the marker
+    // says the new event gets zero tables.
+    expect(fill.hall?.kind).toBe("builtin");
+    if (fill.hall?.kind === "builtin") {
+      expect(fill.hall.venueId).toBe("grand-hall");
+      expect(fill.hall.layout).toHaveLength(2);
+      expect(fill.hall.seatingOff).toBe(true);
+    }
+    expect(fill.carried.seatingOff).toBe(true);
+  });
+
+  it("an old snapshot without the marker fills seatingOff false — seating on, as before", () => {
+    const fill = templateSnapshotFill(snapshot());
+    expect(fill.hall?.kind).toBe("builtin");
+    if (fill.hall?.kind === "builtin") expect(fill.hall.seatingOff).toBe(false);
+    expect(fill.carried.seatingOff).toBe(false);
   });
 });
 
@@ -214,6 +252,14 @@ describe("buildCreateBody — template-carried fields", () => {
     expect(body.approvalExpectation).toBeUndefined();
     expect(body.customQuestions).toBeUndefined();
     expect(body.themeOverride).toBeUndefined();
+    expect(body.seatingOff).toBeUndefined();
+  });
+
+  it("sends seatingOff: true for a seating-off fill, never false (Step 6, D5)", () => {
+    const off = buildCreateBody({ ...baseBody(), seatingOff: true }, dict);
+    expect(off.seatingOff).toBe(true);
+    const on = buildCreateBody({ ...baseBody(), seatingOff: false }, dict);
+    expect(on.seatingOff).toBeUndefined();
   });
 
   it("a template's saved features win over the spec derivation for a custom hall", () => {

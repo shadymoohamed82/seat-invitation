@@ -9,8 +9,9 @@
  * public code constants anyone may start from and nobody may change.
  *
  * THE NEVER-CARRY RULE (same list as Duplicate v1.4, enforced by
- * construction — the snapshot type has no field for them, and apply
- * builds a fresh event through createEventWithHostSecret):
+ * construction — the snapshot type has no field for them, and the
+ * creation flow builds a fresh event from the snapshot's data
+ * through POST /api/events):
  * - guests, bookings, holds, check-ins, guest statuses — the new
  *   event starts with zero guests;
  * - invitation tokens, entry codes — none exist until guests are added;
@@ -24,6 +25,18 @@
  *   event starts with none; the host sets it fresh);
  * - the old name and the old date — both must be supplied new at
  *   apply time, and a past date is refused.
+ *
+ * APPLY (Step 6, integration round, E P8): ONE apply path — the
+ * creation flow's client fill (the picker fetches the snapshot and
+ * the form submits its data through POST /api/events). The server
+ * apply route (POST /api/templates/[id]/apply) and the lib
+ * applyTemplate behind it were deleted in Step 6: no UI or server
+ * caller used them (verified by grep — only their own tests did),
+ * and two paths doing the same job had already diverged once (the
+ * server path alone de-duplicated a custom hall on re-apply; the
+ * client path files a fresh venue row each time — see the Step 6
+ * manifest). A template is applied by filling the create form from
+ * its snapshot, never by a server-side create.
  *
  * SEATING RULES do not carry either, for a structural reason: every
  * rule names guests (must_together / must_apart / vip_near_stage all
@@ -56,28 +69,20 @@
 import { z } from "zod";
 import { getDb, row, rows, nowIso } from "./db";
 import { newId } from "./tokens";
-import {
-  createEventWithHostSecret,
-  deleteEvent,
-  getEvent,
-  listTablesWithSeats,
-  updateEventSettings,
-} from "./events";
-import { createCustomVenue, DEFAULT_VENUES, getVenue } from "./venues";
+import { getEvent, listTablesWithSeats } from "./events";
+import { DEFAULT_VENUES, getVenue } from "./venues";
 import { listSeatingRules } from "./seating-rules";
 import { listKeepApart } from "./keep-apart";
-import { tableOverlapsDanceFloor, validateCustomLayout } from "./custom-venue";
+import { validateCustomLayout } from "./custom-venue";
 import { DEMO_EVENT_ID } from "./demo";
-import { getEventOwnerAccountId, claimEvent } from "./host-accounts";
-import { hostLink } from "./host-auth";
-import { cleanText, isRealDateTime } from "./sanitize";
-import type { DoorMode, Event, LinkMode, VenueTheme } from "./types";
-import type { HallFeature, TableSpec } from "./layout";
+import { getEventOwnerAccountId } from "./host-accounts";
+import { cleanText } from "./sanitize";
+import type { DoorMode, LinkMode, VenueTheme } from "./types";
+import type { TableSpec } from "./layout";
 import {
-  DANCE_FLOOR_FEATURE,
   DEMO_LAYOUT,
-  ENTRANCE_FEATURE,
-  STAGE_FEATURE,
+  LAYOUTS,
+  LEGACY_CINEMA_LAYOUT,
 } from "./layout";
 
 /** The demo event is public — it can never be the source of a private template. */
@@ -158,6 +163,17 @@ export const templateSnapshotSchema = z.object({
       theme: themeSchema,
       features: z.array(hallFeatureSchema).max(8).nullable(),
       photo: z.string().max(400_000).nullable(),
+      /**
+       * Step 6 (integration round, D5 — the real fix): a hall
+       * event saved with seating turned OFF carries this marker.
+       * The layout is still the venue's design layout (≥1 table,
+       * always drawable) — seating-off is a property of the EVENT
+       * (zero tables), not of the hall design, so the snapshot
+       * keeps the design and the marker says "apply with zero
+       * tables". Optional so snapshots saved before Step 6 still
+       * parse; absent means seating on, as before.
+       */
+      seatingOff: z.boolean().optional(),
     })
     .nullable(),
   /** Phase 3 (M6): mealOptions may be [] — a no-meal event. */
@@ -228,6 +244,15 @@ export interface TemplateSummary {
   tables: number;
   seats: number;
   meals: string[];
+  /**
+   * Step 6 fix (D-1): the Arabic meal names, parallel to `meals`
+   * (snapshot.mealOptionsAr). Optional so hand-built summary
+   * literals keep compiling; templateSummary always sets it. The
+   * shared row renders meals through mealOptionsLine, which falls
+   * back to the English name per item when an Arabic name is
+   * missing — without this the row leaked English into Arabic.
+   */
+  mealsAr?: string[];
   linkMode: LinkMode;
   pickMode: "instant" | "approval";
   seatCap: number | null;
@@ -235,6 +260,24 @@ export interface TemplateSummary {
   /** Seating rules the source event had — shown, never carried. */
   rulesCarried: 0;
   rulesNotCarried: number;
+  /**
+   * Step 6 (integration round, D5): true when the snapshot's hall
+   * was saved with seating turned off — the hall has a venue but
+   * the event has no seats. The row renders "Seating off" instead
+   * of a tables/seats count. Optional so older call sites that
+   * build a summary literal by hand keep compiling; templateSummary
+   * always sets it.
+   */
+  seatingOff?: boolean;
+  /**
+   * Step 6 (integration round, E P6/P7): the SOURCE event's name,
+   * for the "Saved … · from …" meta line every list shows. Null
+   * when the template has no source event (a starter) or the source
+   * event is gone. Filled by attachSourceEventNames — the summary
+   * builder itself is sync and cannot read the event row, so it
+   * leaves null and the list paths enrich it.
+   */
+  sourceEventName?: string | null;
   /**
    * Step 5 (integration round, D3): present only on a starter
    * template — the key the picker uses to render its localized
@@ -262,14 +305,44 @@ export function templateSummary(t: EventTemplate): TemplateSummary {
     tables: hall ? hall.layout.length : 0,
     seats,
     meals: t.snapshot.mealOptions,
+    mealsAr: t.snapshot.mealOptionsAr,
     linkMode: t.snapshot.linkMode,
     pickMode: t.snapshot.pickMode,
     seatCap: t.snapshot.seatCap,
     doorMode: t.snapshot.doorMode,
     rulesCarried: 0,
     rulesNotCarried: t.rules.reduce((n, r) => n + r.count, 0),
+    seatingOff: hall?.seatingOff === true,
+    sourceEventName: null,
     ...(builtinKey ? { builtinKey } : {}),
   };
+}
+
+/**
+ * Step 6 (integration round, E P6/P7): fill the source-event
+ * names the sync templateSummary cannot read. One lookup per
+ * distinct source event (lists are small — a host's library is
+ * rarely more than a few dozen rows); a source event that is gone
+ * leaves its name null and the row simply shows no "from …".
+ * Summaries without a source event (starters, or a null source)
+ * pass through untouched. Returns NEW objects — the input list is
+ * never mutated.
+ */
+export async function attachSourceEventNames(
+  summaries: TemplateSummary[],
+): Promise<TemplateSummary[]> {
+  const ids = [...new Set(summaries.map((s) => s.sourceEventId).filter((id): id is string => id !== null))];
+  if (ids.length === 0) return summaries;
+  const names = new Map<string, string>();
+  for (const id of ids) {
+    const event = await getEvent(id);
+    if (event) names.set(id, event.name);
+  }
+  return summaries.map((s) =>
+    s.sourceEventId === null
+      ? s
+      : { ...s, sourceEventName: names.get(s.sourceEventId) ?? null },
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -545,12 +618,20 @@ export async function createTemplateFromEvent(
   if (sourceId === DEMO_EVENT_ID) throw new Error(TEMPLATE_DEMO_MESSAGE);
   // Phase 3 (M6): a no-hall event saves a hall-less snapshot
   // (hall: null) — the venue lookup, the photo read and the layout
-  // validation are all hall work and are skipped. A hall WITH
-  // seating turned off (general admission) is NOT hall-less: it has
-  // a venue but no seats to save, so it is refused with a plain
-  // reason instead of saving a template that would lose the venue
-  // (hall: null) or carry an undrawable empty layout. Duplicating
-  // the event still reuses that setup (duplicate forwards venueId).
+  // validation are all hall work and are skipped.
+  //
+  // Step 6 (integration round, D5 — the real fix): a hall WITH
+  // seating turned off (general admission) is NO LONGER refused.
+  // It has a venue but zero tables on the event, so the snapshot
+  // keeps the VENUE's design layout (the hall as designed — the
+  // same layout setEventSeating rebuilds from when seating turns
+  // back on) plus a `seatingOff: true` marker, and apply creates
+  // the new event with that venue and zero tables. The old refusal
+  // ("no seats to save") is gone: a hall with seating off is a
+  // legitimate recurring setup, and refusing it left the host with
+  // no template path at all. The layout is still validated and
+  // still ≥1 table — seating-off is a property of the event, not
+  // of the hall design, so a saved hall stays drawable.
   const tables = await listTablesWithSeats(sourceId);
   let hall: TemplateSnapshot["hall"];
   if (source.venueId === null) {
@@ -558,11 +639,7 @@ export async function createTemplateFromEvent(
   } else {
     const venue = await getVenue(source.venueId);
     if (!venue) throw new Error("Venue not found");
-    if (tables.length === 0) {
-      throw new Error(
-        "This event has a hall but no seats to save — turn seating on to save it as a template.",
-      );
-    }
+    const seatingOff = tables.length === 0;
     // The PHOTO must be the raw stored value (a data URL, or null) —
     // getVenue maps it to a served URL (/api/venues/<id>/photo), and
     // snapshotting that URL would chain the new event's photo to the
@@ -574,23 +651,33 @@ export async function createTemplateFromEvent(
         .get(source.venueId),
     );
     const rawPhoto = rawPhotoRow?.photo ? rawPhotoRow.photo : null;
-    const layout: TableSpec[] = tables.map((t) => ({
-      label: t.label,
-      kind: t.kind,
-      x: t.x,
-      y: t.y,
-      vip: t.vip,
-      seats: t.seats.length,
-      ...(t.scale !== undefined ? { scale: t.scale } : {}),
-      ...(t.hPct !== undefined ? { hPct: t.hPct } : {}),
-      ...(t.orient !== undefined ? { orient: t.orient } : {}),
-      // accessible: false is the same hall as no accessible flag (the
-      // editor only ever stores true); omitting it keeps the snapshot
-      // byte-equal to the venue row it came from, so apply re-uses
-      // that row instead of filing a twin.
-      ...(t.accessible ? { accessible: true } : {}),
-      ...(t.displayName !== undefined ? { displayName: t.displayName } : {}),
-    }));
+    // Seated: the layout is the event's own tables (the twin as it
+    // stands, after any drag or re-shape). Seating-off: the event
+    // has no tables, so the layout is the venue's design layout —
+    // a custom venue's stored layoutJson, a built-in's catalogue
+    // layout — exactly what turning seating back on would rebuild.
+    const layout: TableSpec[] = seatingOff
+      ? (venue.layoutJson ??
+        (venue.layout === "cinema" ? LEGACY_CINEMA_LAYOUT : LAYOUTS[venue.layout])).map(
+        (t) => ({ ...t }),
+      )
+      : tables.map((t) => ({
+          label: t.label,
+          kind: t.kind,
+          x: t.x,
+          y: t.y,
+          vip: t.vip,
+          seats: t.seats.length,
+          ...(t.scale !== undefined ? { scale: t.scale } : {}),
+          ...(t.hPct !== undefined ? { hPct: t.hPct } : {}),
+          ...(t.orient !== undefined ? { orient: t.orient } : {}),
+          // accessible: false is the same hall as no accessible flag (the
+          // editor only ever stores true); omitting it keeps the snapshot
+          // byte-equal to the venue row it came from, so apply re-uses
+          // that row instead of filing a twin.
+          ...(t.accessible ? { accessible: true } : {}),
+          ...(t.displayName !== undefined ? { displayName: t.displayName } : {}),
+        }));
     const problems = validateCustomLayout(layout, venue.features ?? undefined);
     if (problems.length > 0) {
       throw new Error(`This hall cannot be saved — ${problems[0]}`);
@@ -604,6 +691,7 @@ export async function createTemplateFromEvent(
       theme: venue.theme,
       features: venue.features,
       photo: rawPhoto,
+      ...(seatingOff ? { seatingOff: true as const } : {}),
     };
   }
   // Rules reduce to counts: every rule names guests, and guest ids
@@ -698,219 +786,3 @@ export async function deleteTemplate(id: string): Promise<boolean> {
   return changes > 0;
 }
 
-/* ------------------------------------------------------------------ */
-/* Apply                                                              */
-/* ------------------------------------------------------------------ */
-
-function stableStringify(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
-  const obj = value as Record<string, unknown>;
-  const keys = Object.keys(obj).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`).join(",")}}`;
-}
-
-function snapshotsEqual(a: unknown, b: unknown): boolean {
-  return stableStringify(a) === stableStringify(b);
-}
-
-/**
- * The feature list a venue filed without one ends up with (the same
- * default createCustomVenue applies): stage + entrance, plus a dance
- * floor unless a table already covers it. A snapshot with
- * features: null files exactly this list, so the dedupe comparison
- * below must expect it — otherwise every apply would file a twin row.
- */
-function expectedFeatures(hall: NonNullable<TemplateSnapshot["hall"]>): HallFeature[] {
-  if (hall.features !== null) return hall.features;
-  return [
-    STAGE_FEATURE,
-    ENTRANCE_FEATURE,
-    ...(hall.layout.some((t) => tableOverlapsDanceFloor(t)) ? [] : [DANCE_FLOOR_FEATURE]),
-  ];
-}
-
-/**
- * The custom venue for an applied hall. An identical hall already on
- * file (same tables, theme, features and photo) is re-used, so
- * applying one template twice does not litter "Saved halls" with
- * twin rows. A hall edited since it was filed no longer matches, so
- * the next apply files a fresh row from the snapshot — the template
- * never reads a live venue row, so it can never drift.
- */
-async function findOrCreateTemplateVenue(
-  hall: NonNullable<TemplateSnapshot["hall"]>,
-): Promise<string> {
-  const db = await getDb();
-  const customs = rows<Record<string, unknown>>(
-    await db
-      .prepare(`SELECT id, layout_json, features_json, theme, photo FROM venues WHERE is_custom = 1`)
-      .all(),
-  );
-  const expected = expectedFeatures(hall);
-  // Tables come back ORDER BY label from the event, but the venue
-  // row stores them in creation order (T-01, T-02, L-01 vs L-01,
-  // T-01, T-02) — compare as SETS keyed by label, or the same hall
-  // never matches and every apply files a twin row.
-  const byLabel = <T extends { label: string }>(arr: T[]): T[] =>
-    [...arr].sort((a, b) => (a.label < b.label ? -1 : a.label > b.label ? 1 : 0));
-  for (const v of customs) {
-    try {
-      const layout = JSON.parse(String(v.layout_json));
-      const features = v.features_json ? JSON.parse(String(v.features_json)) : null;
-      const theme = JSON.parse(String(v.theme));
-      // The stored photo is "" when there is none; the snapshot
-      // holds null for the same case — normalise before comparing.
-      if (
-        snapshotsEqual(byLabel(layout), byLabel(hall.layout)) &&
-        snapshotsEqual(byLabel(features ?? []), byLabel(expected)) &&
-        snapshotsEqual(theme, hall.theme) &&
-        (v.photo as string | null) === (hall.photo ?? "")
-      ) {
-        return v.id as string;
-      }
-    } catch {
-      // A corrupt venue row is not this template's problem — skip it.
-      continue;
-    }
-  }
-  const created = await createCustomVenue({
-    name: hall.venueName,
-    layout: hall.layout,
-    theme: hall.theme,
-    photo: hall.photo,
-    features: hall.features,
-  });
-  return created.id;
-}
-
-export interface ApplyTemplateInput {
-  name: string;
-  date: string;
-  /** Save the new event to this account (the create route's claim step). */
-  saveAccountId?: string | null;
-  /** Origin for the host link, when the caller has one. */
-  origin?: string;
-}
-
-export async function applyTemplate(
-  templateId: string,
-  input: ApplyTemplateInput,
-): Promise<{
-  event: Event;
-  hostSecret: string;
-  recoveryCode: string;
-  hostLink: string | null;
-  claimed: boolean;
-  warning?: string;
-}> {
-  const template = await getTemplate(templateId);
-  if (!template) throw new Error("Template not found");
-  const name = cleanText(input.name);
-  if (!name) throw new Error("Name is required");
-  if (!isRealDateTime(input.date)) {
-    throw new Error("That date could not be read — pick it from the calendar");
-  }
-  if (new Date(input.date).getTime() < Date.now()) {
-    throw new Error("That date is in the past.");
-  }
-  const s = template.snapshot;
-  // Phase 3 (M6): a hall-less snapshot applies straight through —
-  // venueId: null, so the new event is created with venue_id NULL.
-  // No hall means no layout to re-validate and no venue to resolve.
-  // A hall snapshot takes the existing path below, unchanged.
-  let venueId: string | null;
-  if (s.hall === null) {
-    venueId = null;
-  } else {
-    // The hall is re-validated at apply time, not just at save time:
-    // the layout rules may have tightened since the template was
-    // saved, and a hall that can no longer be drawn must be refused
-    // with a reason — never created half-drawn. Nothing is written
-    // before this check passes.
-    const problems = validateCustomLayout(s.hall.layout, s.hall.features ?? undefined);
-    if (problems.length > 0) {
-      throw new Error(`This template's hall can no longer be drawn — ${problems[0]}`);
-    }
-    if (!s.hall.isCustom) {
-      // A built-in venue's layout is a code constant, so re-using it
-      // cannot drift. If it was retired since the template was saved,
-      // fall back to a custom venue filed from the snapshot instead of
-      // refusing a template that is still perfectly good.
-      const venue = await getVenue(s.hall.venueId);
-      venueId = venue ? venue.id : await findOrCreateTemplateVenue(s.hall);
-    } else {
-      venueId = await findOrCreateTemplateVenue(s.hall);
-    }
-  }
-  const { event, hostSecret, recoveryCode } = await createEventWithHostSecret({
-    name,
-    date: input.date,
-    venueId,
-    linkMode: s.linkMode,
-    generalOpen: s.generalOpen,
-    seatCap: s.seatCap,
-    mealOptions: s.mealOptions,
-    mealOptionsAr: s.mealOptionsAr,
-    inviteText: s.inviteText ?? undefined,
-    customQuestions: s.customQuestions,
-    themeOverride: s.themeOverride,
-    pickMode: s.pickMode,
-    doorMode: s.doorMode,
-    // Step 3 (E P1): the snapshot's preset label rides the new event,
-    // so the server apply path records the same type the form path
-    // does (fill.eventType ?? "custom"). An old snapshot with no
-    // label reads as "custom" — no preset — on both paths.
-    eventType: s.eventType ?? "custom",
-  });
-  // autoApproveClean + approvalExpectation are settings, not creation
-  // fields. They land right after creation; if the patch fails, the
-  // half-applied event is deleted instead of going live with the
-  // wrong rules — a template apply is all-or-nothing.
-  try {
-    await updateEventSettings(
-      event.id,
-      {
-        autoApproveClean: s.autoApproveClean,
-        approvalExpectation: s.approvalExpectation,
-      },
-      "host",
-    );
-  } catch (err) {
-    await deleteEvent(event.id);
-    throw err;
-  }
-  // The account claim is optional, exactly as in POST /api/events:
-  // a failed claim must never strand the event or lose the secret.
-  let claimed = false;
-  let warning: string | undefined;
-  if (input.saveAccountId) {
-    try {
-      const result = await claimEvent(event.id, input.saveAccountId);
-      claimed = result.outcome === "claimed" || result.outcome === "already_mine";
-      if (!claimed) {
-        warning =
-          "The event was created but could not be saved to your account — it is still yours through the host link below.";
-      }
-    } catch {
-      try {
-        claimed = (await getEventOwnerAccountId(event.id)) === input.saveAccountId;
-      } catch {
-        claimed = false;
-      }
-      if (!claimed) {
-        warning =
-          "The event was created but could not be saved to your account — it is still yours through the host link below.";
-      }
-    }
-  }
-  const fresh = await getEvent(event.id);
-  return {
-    event: fresh ?? event,
-    hostSecret,
-    recoveryCode,
-    hostLink: input.origin ? hostLink(input.origin, event.id, hostSecret) : null,
-    claimed,
-    ...(warning ? { warning } : {}),
-  };
-}

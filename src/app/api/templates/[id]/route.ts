@@ -8,6 +8,7 @@ import {
   parseBody,
 } from "@/lib/api";
 import {
+  attachSourceEventNames,
   deleteTemplate,
   renameTemplate,
   templateSummary,
@@ -38,9 +39,10 @@ export async function GET(
     const eventId = req.nextUrl.searchParams.get("eventId");
     const found = await loadVisibleTemplate(req, id, { eventId });
     if (!found.ok) return found.response;
+    const [enriched] = await attachSourceEventNames([templateSummary(found.template)]);
     return json({
       template: {
-        ...templateSummary(found.template),
+        ...enriched,
         snapshot: found.template.snapshot,
         rules: found.template.rules,
       },
@@ -66,7 +68,8 @@ export async function PATCH(
     });
     if (!found.ok) return found.response;
     const renamed = await renameTemplate(id, body.data.name);
-    return json({ template: templateSummary(renamed) });
+    const [enriched] = await attachSourceEventNames([templateSummary(renamed)]);
+    return json({ template: enriched });
   } catch (err) {
     return handleError(err);
   }

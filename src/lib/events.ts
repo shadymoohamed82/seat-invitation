@@ -63,6 +63,17 @@ export interface CreateEventInput {
    */
   venueId?: string | null;
   /**
+   * Step 6 (integration round, D5): a hall event born with seating
+   * OFF — the venue is stored (venue_id set) but NO tables/seats
+   * are fanned out, so hasSeating reads false by data, exactly as
+   * if the host had created the event seated and then turned
+   * seating off in Settings. Only the template client fill passes
+   * it (a seating-off template applied through the picker); every
+   * other caller omits it and keeps today's behaviour. A null
+   * venue + seatingOff is the same as a null venue (no hall).
+   */
+  seatingOff?: boolean;
+  /**
    * Phase 3 (M2): the preset label the event was created as
    * ('annual-dinner' | 'wedding' | 'standing-reception' |
    * 'conference' | 'open-house' | 'custom'). A label only — no
@@ -172,9 +183,17 @@ async function resolveEventCreation(input: CreateEventInput): Promise<ResolvedEv
   // it instead, after validating it server-side (never trust stored
   // coordinates blindly — a corrupt layout_json must fail creation,
   // not draw a broken map).
-  const layout =
-    venue.layoutJson ??
-    (venue.layout === "cinema" ? LEGACY_CINEMA_LAYOUT : LAYOUTS[venue.layout]);
+  //
+  // Step 6 (integration round, D5): seatingOff keeps the venue but
+  // fans out ZERO tables — the event is born the way setEventSeating
+  // (seating OFF) leaves one: venue_id set, no tables, hasSeating
+  // false by data. The venue's stored layout is still validated
+  // above (the hall design stays honest), and turning seating back
+  // on later rebuilds exactly that layout.
+  const layout = input.seatingOff
+    ? []
+    : (venue.layoutJson ??
+      (venue.layout === "cinema" ? LEGACY_CINEMA_LAYOUT : LAYOUTS[venue.layout]));
   if (venue.layoutJson) {
     const problems = validateCustomLayout(venue.layoutJson);
     if (problems.length > 0) {

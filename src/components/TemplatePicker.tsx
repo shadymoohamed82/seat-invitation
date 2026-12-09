@@ -26,22 +26,32 @@
  *   they have no account. If that fetch fails (new tab, secret
  *   gone), the picker says so and the account list still works —
  *   the failure is named, never silent.
+ * - Step 6 (integration round, E P4): tapping a row EXPANDS an
+ *   inline preview (TemplatePreview — hall mini-map, the look it
+ *   brings, the full settings list, what is NOT carried) instead
+ *   of applying blind. Apply is a second, explicit tap — "Use this
+ *   setup" inside the preview. The ?template= pre-select still
+ *   applies directly: it is an explicit navigation from a "Use"
+ *   link, not a browse tap.
  * - Selecting a template copies its SNAPSHOT into the form state
  *   (the form submits the snapshot data, not the template id), so
  *   deleting the template in another tab mid-flow cannot break a
  *   create already in progress.
  *
  * GUEST: nothing — the guest never sees this picker; they see the
- * invitation the filled-in event produces. HOST: one tap fills the
- * hall, meals and settings; only name + date stay new.
+ * invitation the filled-in event produces. HOST: one tap previews
+ * the hall, meals and settings; a second tap fills the form; only
+ * name + date stay new.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import { csrfHeaders, hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS } from "@/components/ui";
-import { templateHallLine } from "@/lib/template-display";
+import { filterTemplateSummaries } from "@/lib/template-display";
+import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
+import TemplatePreview from "@/components/TemplatePreview";
 import type {
   BuiltinTemplateKey,
   TemplateSnapshot,
@@ -118,12 +128,13 @@ export function createSelectSeq(): {
 
 /**
  * One template row in the picker list (Phase 3, M6: exported so
- * tests can render it without the fetch). The markup is the row
- * the picker always rendered, unchanged — only the hall line comes
- * from templateHallLine now, so a hall-less template shows the
- * no-hall line ("No hall · no seats") instead of a venue name with
- * zero tables, and the picker and the dashboard list share the one
- * rendering.
+ * tests can render it without the fetch). The row content is the
+ * ONE shared rendering (TemplateRowContent — name, hall line,
+ * meals, rules note, created/source meta), so the picker, the
+ * dashboard list and /home can never drift apart again. The row
+ * tap expands the preview (children, rendered below the button
+ * inside the same list item); applying happens from the preview's
+ * "Use this setup" button, never from the row itself.
  */
 export function TemplatePickerRow({
   t,
@@ -134,6 +145,7 @@ export function TemplatePickerRow({
   onSelect,
   displayName,
   displayDesc,
+  children,
 }: {
   t: TemplateSummary;
   dict: Dict;
@@ -142,6 +154,7 @@ export function TemplatePickerRow({
   lang?: Lang;
   selected: boolean;
   disabled: boolean;
+  /** Step 6 (E P4): the row tap — the picker toggles the preview. */
   onSelect: (id: string) => void;
   /**
    * Step 5 (D3): a starter row shows its localized name +
@@ -152,6 +165,8 @@ export function TemplatePickerRow({
    */
   displayName?: string;
   displayDesc?: string;
+  /** Step 6 (E P4): the expanded preview, rendered below the row. */
+  children?: ReactNode;
 }) {
   return (
     <li>
@@ -160,6 +175,7 @@ export function TemplatePickerRow({
         onClick={() => onSelect(t.id)}
         disabled={disabled}
         aria-pressed={selected}
+        aria-expanded={children !== undefined && children !== null}
         className="w-full rounded-xl border p-3 text-left disabled:opacity-50"
         style={{
           borderColor: selected ? "#C9A227" : "#C9A22744",
@@ -167,19 +183,15 @@ export function TemplatePickerRow({
           background: selected ? "#C9A22714" : "transparent",
         }}
       >
-        <span className="block font-bold">{displayName ?? t.name}</span>
-        <span className="mt-0.5 block text-sm opacity-70">
-          {templateHallLine(t, dict.templatesNoHall, dict.templatesTablesSeats, lang)}
-        </span>
-        <span className="mt-0.5 block text-sm opacity-70">
-          {displayDesc ?? t.meals.join(" · ")}
-        </span>
-        {t.rulesNotCarried > 0 && (
-          <span className="mt-0.5 block text-sm opacity-70">
-            {dict.templatesRulesLeft.replace("{count}", String(t.rulesNotCarried))}
-          </span>
-        )}
+        <TemplateRowContent
+          t={t}
+          dict={dict}
+          lang={lang}
+          displayName={displayName}
+          displayDesc={displayDesc}
+        />
       </button>
+      {children}
     </li>
   );
 }
@@ -227,6 +239,17 @@ export default function TemplatePicker({
   // a tap used to clobber the tap (only disabled={loadingOne}
   // guarded it, and the pre-select is not a row).
   const selectSeqRef = useRef(createSelectSeq());
+  // Step 6 (integration round, E P4): the expanded preview — one
+  // row at a time. The preview snapshot comes from the same cache
+  // the apply path reads, so expanding never fetches twice and
+  // applying from the preview is instant when the snapshot is
+  // already cached.
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  // Step 6 (integration round, E P7): the text filter, shown once
+  // the owned list exceeds ~5 rows.
+  const [filterQuery, setFilterQuery] = useState("");
 
   const fetchOne = useCallback(
     async (
@@ -298,6 +321,66 @@ export default function TemplatePicker({
       if (snapshot) onSelect(snapshot, id);
     },
     [fetchOne, onSelect],
+  );
+
+  // Step 6 (E P4): load the snapshot a preview needs. Rows tapped
+  // from the picker have no fromEvent — the plain fetch answers
+  // for owned templates (account session) and for starters
+  // (public). The cache is shared with fetchOne, so a previewed
+  // template applies without a second fetch, and the loading state
+  // is separate from loadingOne so expanding never disables rows.
+  const loadPreview = useCallback(
+    async (id: string) => {
+      if (cacheRef.current.get(id)) return;
+      setPreviewLoadingId(id);
+      setPreviewError(null);
+      const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
+      try {
+        const res = await fetch(`/api/templates/${encodeURIComponent(id)}`, {
+          headers: csrfHeaders(),
+          signal: wait.signal,
+        });
+        if (!res.ok) throw new Error("template load failed");
+        const data = (await res.json()) as {
+          template?: { name?: string; snapshot?: TemplateSnapshot };
+        };
+        if (!data.template?.snapshot) throw new Error("template load failed");
+        cacheRef.current.set(id, data.template.snapshot);
+        const name = data.template.name;
+        if (typeof name === "string" && name.length > 0) {
+          setNamesById((prev) => (prev[id] ? prev : { ...prev, [id]: name }));
+        }
+      } catch (err) {
+        setPreviewError(
+          err instanceof Error ? translateKnownMessage(err.message, dict) : dict.error,
+        );
+      } finally {
+        wait.done();
+        setPreviewLoadingId(null);
+      }
+    },
+    [dict],
+  );
+
+  const togglePreview = useCallback(
+    (id: string) => {
+      setPreviewError(null);
+      if (expandedId === id) {
+        setExpandedId(null);
+        return;
+      }
+      setExpandedId(id);
+      void loadPreview(id);
+    },
+    [expandedId, loadPreview],
+  );
+
+  const applyFromPreview = useCallback(
+    (id: string) => {
+      setExpandedId(null);
+      void select(id, null);
+    },
+    [select],
   );
 
   useEffect(() => {
@@ -383,6 +466,44 @@ export default function TemplatePicker({
     : selectedSnapshot
       ? selectedSnapshot.hall === null
       : false;
+  // Step 6 (D5): the applied banner names the seating-off state so
+  // the host sees, before pressing Create, that the filled hall
+  // will have no seats.
+  const selectedSeatingOff =
+    selected?.seatingOff === true || selectedSnapshot?.hall?.seatingOff === true;
+  const visibleTemplates = filterTemplateSummaries(templates ?? [], filterQuery);
+
+  // The expanded preview for one row: the cached snapshot when it
+  // is there, a loading line while it loads, the named error when
+  // the fetch failed (e.g. deleted in another tab).
+  function previewFor(t: TemplateSummary, displayDesc?: string) {
+    if (expandedId !== t.id) return null;
+    const snapshot = cacheRef.current.get(t.id) ?? null;
+    if (snapshot) {
+      return (
+        <TemplatePreview
+          snapshot={snapshot}
+          summary={t}
+          dict={dict}
+          lang={lang}
+          displayDesc={displayDesc}
+          onApply={() => applyFromPreview(t.id)}
+          onClose={() => setExpandedId(null)}
+        />
+      );
+    }
+    if (previewLoadingId === t.id) {
+      return <p className="mt-2 text-sm opacity-70">{dict.loading}</p>;
+    }
+    if (previewError) {
+      return (
+        <p role="alert" className="mt-2 text-sm font-semibold">
+          {previewError}
+        </p>
+      );
+    }
+    return null;
+  }
 
   return (
     <section className="mt-6 rounded-2xl border p-4" aria-label={dict.templatesPickTitle}>
@@ -412,10 +533,12 @@ export default function TemplatePicker({
                       lang={lang}
                       selected={t.id === selectedId}
                       disabled={loadingOne}
-                      onSelect={(id) => select(id, null)}
+                      onSelect={(id) => togglePreview(id)}
                       displayName={key ? dict[starterNameKey(key)] : undefined}
                       displayDesc={key ? dict[starterDescKey(key)] : undefined}
-                    />
+                    >
+                      {previewFor(t, key ? dict[starterDescKey(key)] : undefined)}
+                    </TemplatePickerRow>
                   );
                 })}
               </ul>
@@ -445,11 +568,18 @@ export default function TemplatePicker({
           ) : (
             <div className="mt-4">
               <h3 className="text-sm font-bold">{dict.templatesYourTitle}</h3>
+              {templates.length > 5 && (
+                <TemplateListFilter
+                  query={filterQuery}
+                  onQuery={setFilterQuery}
+                  dict={dict}
+                />
+              )}
               {templates.length === 0 ? (
                 <p className="mt-0.5 text-sm opacity-70">{dict.templatesPickNone}</p>
               ) : (
                 <ul className="mt-2 space-y-2">
-                  {templates.map((t) => (
+                  {visibleTemplates.map((t) => (
                     <TemplatePickerRow
                       key={t.id}
                       t={t}
@@ -457,8 +587,10 @@ export default function TemplatePicker({
                       lang={lang}
                       selected={t.id === selectedId}
                       disabled={loadingOne}
-                      onSelect={(id) => select(id, null)}
-                    />
+                      onSelect={(id) => togglePreview(id)}
+                    >
+                      {previewFor(t)}
+                    </TemplatePickerRow>
                   ))}
                 </ul>
               )}
@@ -492,6 +624,9 @@ export default function TemplatePicker({
             {dict.templatesCancel}
           </button>
         </div>
+      )}
+      {selectedId && selectedSeatingOff && (
+        <p className="mt-2 text-sm font-semibold">{dict.templatesAppliedSeatingOff}</p>
       )}
     </section>
   );

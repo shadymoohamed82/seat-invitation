@@ -7,10 +7,15 @@
  * 1. "Save this event as a template" — one tap + a name. Only the
  *    setup is saved (hall + meals + settings + rules-as-counts);
  *    guests, dates, secrets, PINs and deadlines never leave the
- *    event (see src/lib/templates.ts).
- * 2. The host's templates, with rename (two-tap), delete (two-tap
- *    confirm — events already made from a template are unaffected)
- *    and "Use for a new event", which opens the create flow with
+ *    event (see src/lib/templates.ts). Step 6 (E P7): the name
+ *    input is pre-filled with the event's name (editable) — the
+ *    host no longer has to invent a name every time — and saving
+ *    under a name the library already has warns, never blocks.
+ * 2. The host's templates, with the ONE shared row rendering
+ *    (TemplateRowContent), the shared rename/delete two-tap
+ *    controls (TemplateManageActions), an inline preview
+ *    (TemplatePreview — "What's inside") and "Use for a new
+ *    event", which opens the create flow with
  *    ?template=<id>&fromEvent=<this event> so the picker there can
  *    load that one template even for a secret-link host (whose
  *    templates live under the source event, not an account).
@@ -25,30 +30,41 @@ import { useLang } from "@/components/LanguageProvider";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import { hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
-import type { TemplateSummary } from "@/lib/templates";
-import { templateHallLine } from "@/lib/template-display";
+import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
+import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/template-display";
+import { TemplateListFilter, TemplateManageActions, TemplateRowContent } from "@/components/TemplateRow";
+import TemplatePreview from "@/components/TemplatePreview";
 import type { VenueTheme } from "@/lib/types";
 
 export default function TemplatesSection({
   eventId,
+  eventName,
   theme,
 }: {
   eventId: string;
+  /**
+   * Step 6 (E P7): the event's name is the suggested template
+   * name — the input starts with it, editable, so the host does
+   * not invent a name every time.
+   */
+  eventName: string;
   theme: VenueTheme;
 }) {
   const { dict, lang } = useLang();
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(eventName);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedNote, setSavedNote] = useState(false);
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameName, setRenameName] = useState("");
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  // Step 6 (E P4/E P7): the expanded preview (one row at a time)
+  // and the list filter (shown once the list exceeds ~5 rows).
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [previewLoadingId, setPreviewLoadingId] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [filterQuery, setFilterQuery] = useState("");
+  const previewCacheRef = useRef(new Map<string, TemplateSnapshot>());
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -92,6 +108,13 @@ export default function TemplatesSection({
     }
   }
 
+  // Step 6 (E P7): warn (never block) when the name is already in
+  // the library — the host may still save it; telling two
+  // same-named templates apart is the only cost, and the warn line
+  // says so in plain words.
+  const duplicateWarn =
+    name.trim().length > 0 && isDuplicateTemplateName(templates, name.trim());
+
   async function saveTemplate() {
     if (!name.trim() || saving) return;
     setSaving(true);
@@ -106,7 +129,9 @@ export default function TemplatesSection({
         signal: wait.signal,
       });
       if (!res.ok) throw new Error(await readError(res));
-      setName("");
+      // The suggestion stands for the next save too — the host
+      // edits it again if the next template wants another name.
+      setName(eventName);
       setSavedNote(true);
       await load();
     } catch (err) {
@@ -121,35 +146,22 @@ export default function TemplatesSection({
     }
   }
 
-  async function renameTemplate(id: string) {
-    if (!renameName.trim() || busyId) return;
-    setBusyId(id);
-    setActionError(null);
+  async function renameTemplate(id: string, newName: string) {
     const wait = startWaitTimeout(SAVE_TIMEOUT_MS);
     try {
       const res = await hostFetch(`/api/templates/${encodeURIComponent(id)}`, eventId, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: renameName.trim(), eventId }),
+        body: JSON.stringify({ name: newName, eventId }),
         signal: wait.signal,
       });
       if (!res.ok) throw new Error(await readError(res));
-      setRenamingId(null);
-      await load();
-    } catch (err) {
-      setActionError(
-        err instanceof Error ? translateKnownMessage(err.message, dict) : dict.error,
-      );
     } finally {
       wait.done();
-      setBusyId(null);
     }
   }
 
   async function deleteTemplate(id: string) {
-    if (busyId) return;
-    setBusyId(id);
-    setActionError(null);
     const wait = startWaitTimeout(SAVE_TIMEOUT_MS);
     try {
       const res = await hostFetch(
@@ -158,19 +170,61 @@ export default function TemplatesSection({
         { method: "DELETE", signal: wait.signal },
       );
       if (!res.ok) throw new Error(await readError(res));
-      setConfirmDeleteId(null);
-      await load();
+    } finally {
+      wait.done();
+    }
+  }
+
+  // Step 6 (E P4): the preview snapshot, fetched with the source
+  // event's host secret — the same gate the list itself uses, so a
+  // secret-link host previews exactly the templates they can see.
+  async function loadPreview(id: string) {
+    if (previewCacheRef.current.get(id)) return;
+    setPreviewLoadingId(id);
+    setPreviewError(null);
+    const wait = startWaitTimeout(LOAD_TIMEOUT_MS);
+    try {
+      const res = await hostFetch(
+        `/api/templates/${encodeURIComponent(id)}?eventId=${encodeURIComponent(eventId)}`,
+        eventId,
+        { signal: wait.signal },
+      );
+      if (!res.ok) throw new Error("template load failed");
+      const data = (await res.json()) as {
+        template?: { snapshot?: TemplateSnapshot };
+      };
+      if (!data.template?.snapshot) throw new Error("template load failed");
+      previewCacheRef.current.set(id, data.template.snapshot);
     } catch (err) {
-      setActionError(
-        err instanceof Error
-          ? translateKnownMessage(err.message, dict)
-          : dict.templatesDeleteError,
+      setPreviewError(
+        err instanceof Error ? translateKnownMessage(err.message, dict) : dict.error,
       );
     } finally {
       wait.done();
-      setBusyId(null);
+      setPreviewLoadingId(null);
     }
   }
+
+  function togglePreview(id: string) {
+    setPreviewError(null);
+    if (expandedId === id) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(id);
+    void loadPreview(id);
+  }
+
+  const visibleTemplates = filterTemplateSummaries(templates, filterQuery);
+  const manageStyles = {
+    primary: { background: theme.gold, color: "#2A1D13" },
+    danger: { background: theme.burgundy, color: "#FFF6E8" },
+    outline: {
+      borderColor: `${theme.gold}66`,
+      color: theme.ink,
+      background: "transparent",
+    },
+  };
 
   return (
     <section
@@ -206,6 +260,11 @@ export default function TemplatesSection({
           {saving ? dict.loading : dict.templatesSaveButton}
         </button>
       </div>
+      {duplicateWarn && (
+        <p className="mt-2 text-sm font-semibold">
+          {dict.templatesDuplicateNameWarn.replace("{name}", name.trim())}
+        </p>
+      )}
       {saveError && (
         <p role="alert" className="mt-2 text-sm font-semibold" style={{ color: theme.burgundy }}>
           {saveError}
@@ -230,126 +289,83 @@ export default function TemplatesSection({
         ) : templates.length === 0 ? (
           <p className="text-sm opacity-70">{dict.templatesEmpty}</p>
         ) : (
-          <ul className="space-y-3">
-            {templates.map((t) => (
-              <li
-                key={t.id}
-                className="rounded-xl border p-3"
-                style={{ borderColor: `${theme.gold}44` }}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-bold">{t.name}</p>
-                    <p className="mt-0.5 text-sm opacity-70">
-                      {templateHallLine(t, dict.templatesNoHall, dict.templatesTablesSeats, lang)}
-                    </p>
-                    <p className="mt-0.5 text-sm opacity-70">
-                      {t.meals.join(" · ")}
-                      {t.rulesNotCarried > 0
-                        ? ` · ${dict.templatesRulesLeft.replace("{count}", String(t.rulesNotCarried))}`
-                        : ` · ${dict.templatesRulesNone}`}
-                    </p>
-                    {t.sourceEventId === eventId && (
-                      <p className="mt-0.5 text-xs opacity-60">{dict.templatesFromEvent}</p>
-                    )}
-                  </div>
-                </div>
-                {renamingId === t.id ? (
-                  <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                    <input
-                      type="text"
-                      value={renameName}
-                      onChange={(e) => setRenameName(e.target.value)}
-                      maxLength={120}
-                      aria-label={dict.templateNameLabel}
-                      className="min-w-0 flex-1 rounded-full border px-4 py-2 text-sm"
-                      style={{ borderColor: `${theme.gold}66`, background: "transparent", color: theme.ink }}
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => renameTemplate(t.id)}
-                        disabled={!renameName.trim() || busyId === t.id}
-                        className="rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50"
+          <>
+            {templates.length > 5 && (
+              <TemplateListFilter
+                query={filterQuery}
+                onQuery={setFilterQuery}
+                dict={dict}
+              />
+            )}
+            <ul className="mt-2 space-y-3">
+              {visibleTemplates.map((t) => {
+                const snapshot = previewCacheRef.current.get(t.id) ?? null;
+                const useHref = `/events/new?template=${encodeURIComponent(t.id)}&fromEvent=${encodeURIComponent(eventId)}`;
+                return (
+                  <li
+                    key={t.id}
+                    className="rounded-xl border p-3"
+                    style={{ borderColor: `${theme.gold}44` }}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <TemplateRowContent t={t} dict={dict} lang={lang} />
+                        {t.sourceEventId === eventId && (
+                          <p className="mt-0.5 text-xs opacity-60">{dict.templatesFromEvent}</p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <a
+                        href={useHref}
+                        className="rounded-full px-4 py-2 text-sm font-bold"
                         style={{ background: theme.gold, color: "#2A1D13" }}
                       >
-                        {busyId === t.id ? dict.loading : dict.templatesSaveName}
-                      </button>
+                        {dict.templatesUse}
+                      </a>
                       <button
                         type="button"
-                        onClick={() => setRenamingId(null)}
+                        onClick={() => togglePreview(t.id)}
+                        aria-expanded={expandedId === t.id}
                         className="rounded-full border px-4 py-2 text-sm font-bold"
                         style={{ borderColor: `${theme.gold}66` }}
                       >
-                        {dict.templatesCancel}
+                        {dict.templatesPreviewTitle}
                       </button>
                     </div>
-                  </div>
-                ) : confirmDeleteId === t.id ? (
-                  <div className="mt-2">
-                    <p className="text-sm font-semibold">{dict.templatesDeleteConfirm}</p>
-                    <div className="mt-2 flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => deleteTemplate(t.id)}
-                        disabled={busyId === t.id}
-                        className="rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50"
-                        style={{ background: theme.burgundy, color: "#FFF6E8" }}
-                      >
-                        {busyId === t.id ? dict.loading : dict.templatesDeleteYes}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-full border px-4 py-2 text-sm font-bold"
-                        style={{ borderColor: `${theme.gold}66` }}
-                      >
-                        {dict.templatesCancel}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <a
-                      href={`/events/new?template=${encodeURIComponent(t.id)}&fromEvent=${encodeURIComponent(eventId)}`}
-                      className="rounded-full px-4 py-2 text-sm font-bold"
-                      style={{ background: theme.gold, color: "#2A1D13" }}
-                    >
-                      {dict.templatesUse}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setRenamingId(t.id);
-                        setRenameName(t.name);
-                        setConfirmDeleteId(null);
-                      }}
-                      className="rounded-full border px-4 py-2 text-sm font-bold"
-                      style={{ borderColor: `${theme.gold}66` }}
-                    >
-                      {dict.templatesRename}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setConfirmDeleteId(t.id);
-                        setRenamingId(null);
-                      }}
-                      className="rounded-full border px-4 py-2 text-sm font-bold"
-                      style={{ borderColor: `${theme.gold}66` }}
-                    >
-                      {dict.templatesDelete}
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        {actionError && (
-          <p role="alert" className="mt-2 text-sm font-semibold" style={{ color: theme.burgundy }}>
-            {actionError}
-          </p>
+                    {expandedId === t.id &&
+                      (snapshot ? (
+                        <TemplatePreview
+                          snapshot={snapshot}
+                          summary={t}
+                          dict={dict}
+                          lang={lang}
+                          applyHref={useHref}
+                          onClose={() => setExpandedId(null)}
+                        />
+                      ) : previewLoadingId === t.id ? (
+                        <p className="mt-2 text-sm opacity-70">{dict.loading}</p>
+                      ) : previewError ? (
+                        <p role="alert" className="mt-2 text-sm font-semibold" style={{ color: theme.burgundy }}>
+                          {previewError}
+                        </p>
+                      ) : null)}
+                    <TemplateManageActions
+                      t={t}
+                      dict={dict}
+                      onRename={(newName) => renameTemplate(t.id, newName)}
+                      onDelete={() => deleteTemplate(t.id)}
+                      onChanged={load}
+                      isDuplicateName={(candidate) =>
+                        isDuplicateTemplateName(templates, candidate, t.id)
+                      }
+                      buttonStyles={manageStyles}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         )}
       </div>
     </section>

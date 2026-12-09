@@ -3,10 +3,13 @@
  *
  * WHAT THIS FILE PROVES (jsdom, mocked fetch — same in-file jsdom
  * pattern as tests/template-picker-401.test.ts):
- * - a signed-in row tap applies and the banner NAMES the template
+ * - Step 6 (E P4): a row tap EXPANDS the inline preview ("What's
+ *   inside" + "Use this setup") and does NOT apply; the second tap
+ *   ("Use this setup") applies, and the banner NAMES the template
  *   (not the generic copy), with Clear undoing in place;
- * - a starter row tap applies through the same fetch path and the
- *   banner names the starter in the current language (Step 5, D3);
+ * - a starter row tap previews + applies through the same fetch
+ *   path and the banner names the starter in the current language
+ *   (Step 5, D3);
  * - a ?template= pre-select of a template IN the account list names
  *   it too;
  * - a ?template= pre-select of a secret-link template NOT in the
@@ -137,6 +140,26 @@ if (jsdomMod) {
     },
   );
   jsdomWindow = dom.window;
+  // Step 6 (E P4): the preview renders SeatMap, whose effects call
+  // window.matchMedia + ResizeObserver — neither exists in jsdom
+  // 26. Test-only stubs, assigned before installJsdomGlobals so its
+  // getter loop exposes them on globalThis. The preview's map
+  // content itself is proven by the browser checks (screenshots),
+  // not by this file.
+  (dom.window as unknown as Record<string, unknown>).matchMedia = () => ({
+    matches: false,
+    media: "",
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    dispatchEvent: () => false,
+  });
+  (dom.window as unknown as Record<string, unknown>).ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
   installJsdomGlobals(dom.window);
   createRootFn = (await import("react-dom/client")).createRoot;
   TemplatePicker = (await import("@/components/TemplatePicker")).default;
@@ -155,17 +178,86 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
   // Deferred resolver for the slow pre-select in the race test.
   let resolveSlow: ((res: Response) => void) | null = null;
 
+  const THEME = {
+    bg: "#FAF6EF",
+    surface: "#FFFDF8",
+    ink: "#3B2A1E",
+    muted: "#6B543F",
+    gold: "#C9A227",
+    goldDeep: "#B08D3C",
+    burgundy: "#6D1A2D",
+  };
+  // Step 6 (E P4): the preview renders the FULL snapshot (settings
+  // list, questions, seat cap) — so the fixtures are full
+  // schema-valid snapshots, not the two-field stubs the old
+  // one-tap tests used (a partial snapshot would crash the
+  // preview on customQuestions, exactly as a corrupt one should
+  // be refused at read time).
   const SNAP1 = {
-    hall: { venueId: "grand-hall", venueName: "The Grand Hall", isCustom: false, layout: [] },
+    hall: {
+      venueId: "grand-hall",
+      venueName: "The Grand Hall",
+      isCustom: false,
+      hallType: null,
+      layout: [{ label: "T-01", kind: "round", x: 30, y: 30, vip: false, seats: 10 }],
+      theme: THEME,
+      features: null,
+      photo: null,
+    },
     mealOptions: ["Meat dish"],
+    mealOptionsAr: ["طبق لحم"],
+    linkMode: "private",
+    generalOpen: false,
+    seatCap: null,
+    pickMode: "instant",
+    autoApproveClean: false,
+    inviteText: "",
+    customQuestions: [],
+    themeOverride: null,
+    approvalExpectation: null,
+    doorMode: "qr",
+    eventType: "annual-dinner",
   } as unknown as TemplateSnapshot;
   const SNAP2 = {
     hall: null,
     mealOptions: [],
+    mealOptionsAr: [],
+    linkMode: "general",
+    generalOpen: true,
+    seatCap: null,
+    pickMode: "instant",
+    autoApproveClean: false,
+    inviteText: "",
+    customQuestions: [],
+    themeOverride: null,
+    approvalExpectation: null,
+    doorMode: "name-list",
+    eventType: "standing-reception",
   } as unknown as TemplateSnapshot;
   const SNAP9 = {
-    hall: { venueId: "grand-hall", venueName: "The Grand Hall", isCustom: false, layout: [] },
+    hall: {
+      venueId: "grand-hall",
+      venueName: "The Grand Hall",
+      isCustom: false,
+      hallType: null,
+      layout: [{ label: "T-01", kind: "round", x: 30, y: 30, vip: false, seats: 10 }],
+      theme: THEME,
+      features: null,
+      photo: null,
+    },
     mealOptions: ["Meat dish"],
+    mealOptionsAr: ["طبق لحم"],
+    linkMode: "private",
+    generalOpen: false,
+    seatCap: null,
+    pickMode: "instant",
+    autoApproveClean: false,
+    inviteText: "",
+    customQuestions: [],
+    themeOverride: null,
+    approvalExpectation: null,
+    doorMode: "qr",
+    eventType: "annual-dinner",
   } as unknown as TemplateSnapshot;
 
   const LIST = [
@@ -317,6 +409,15 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
     return btn as HTMLButtonElement;
   }
 
+  // Step 6 (E P4): the preview's second, explicit tap.
+  function applyButton(el: HTMLElement): HTMLButtonElement {
+    const btn = [...el.querySelectorAll("button")].find(
+      (b) => (b.textContent ?? "").trim() === "Use this setup",
+    );
+    if (!btn) throw new Error("no preview apply button");
+    return btn as HTMLButtonElement;
+  }
+
   async function click(el: HTMLElement) {
     await act(async () => {
       el.click();
@@ -324,9 +425,15 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
     await flushMicrotasks();
   }
 
-  it("signed-in row tap: banner names the template, Clear undoes in place", async () => {
+  it("signed-in row tap: opens the preview; 'Use this setup' applies, banner names the template, Clear undoes in place", async () => {
     const el = await renderPicker({ signedIn: true });
     await click(rowButton(el, "First Template"));
+    // Step 6 (E P4): the first tap previews — it does NOT apply.
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(el.textContent).toContain("What's inside");
+    expect(el.textContent).toContain("Use this setup");
+    // The second, explicit tap applies.
+    await click(applyButton(el));
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith(SNAP1, "t1");
     // The parent sets selectedId after onSelect — the banner must
@@ -347,11 +454,11 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
     expect(el.textContent).not.toContain("Template “First Template” applied");
   });
 
-  it("starter row tap: applies through the same fetch path, banner names the starter", async () => {
-    // Step 5 (D3): the starter row is a normal picker row — one
-    // tap fetches its snapshot and applies it in place, and the
-    // banner names it in the current language (dictionary), not
-    // the API's fallback name.
+  it("starter row tap: previews, then applies through the same fetch path, banner names the starter", async () => {
+    // Step 5 (D3): the starter row is a normal picker row — the
+    // preview opens on the first tap and "Use this setup" applies
+    // it in place, and the banner names it in the current language
+    // (dictionary), not the API's fallback name.
     fetchMock.mockImplementation(async (url: string | URL) => {
       const u = String(url);
       if (u === "/api/templates?builtins=1") {
@@ -371,6 +478,9 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
     const el = await renderPicker({ signedIn: false });
     expect(el.textContent).toContain("Starter templates");
     await click(rowButton(el, "Wedding"));
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(el.textContent).toContain("What's inside");
+    await click(applyButton(el));
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith(SNAP2, "builtin-wedding");
     await renderPicker({ signedIn: false, selectedId: "builtin-wedding" });
@@ -379,9 +489,12 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
     );
   });
 
-  it("hall-less row tap: banner uses the named no-hall copy", async () => {
+  it("hall-less row tap: previews (no hall section), then applies; banner uses the named no-hall copy", async () => {
     const el = await renderPicker({ signedIn: true });
     await click(rowButton(el, "Second Template"));
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(el.textContent).toContain("What's inside");
+    await click(applyButton(el));
     expect(onSelect).toHaveBeenCalledWith(SNAP2, "t2");
     await renderPicker({ signedIn: true, selectedId: "t2" });
     expect(el.textContent).toContain(

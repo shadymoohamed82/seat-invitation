@@ -1271,6 +1271,46 @@ export const en = {
   templatesLoadError: "Templates could not be loaded — try again.",
   templatesSaveError: "That template could not be saved.",
   templatesDeleteError: "That template could not be deleted.",
+  // Step 6 (integration round, E P4–P7): the template preview, the
+  // shared row meta, the list filter and the duplicate-name warn.
+  // All preview copy is dictionary copy (not host data), so both
+  // languages stay pure.
+  templatesSeatingOff: "Seating off",
+  templatesPreviewTitle: "What's inside",
+  templatesPreviewHall: "Hall",
+  templatesPreviewSettings: "Settings",
+  templatesPreviewLook: "Look",
+  templatesPreviewDoor: "Door",
+  templatesPreviewLink: "Links",
+  templatesPreviewPick: "Seat picks",
+  templatesPreviewSeatCap: "Seat cap",
+  templatesPreviewSeatCapNone: "No cap",
+  templatesPreviewGeneralOpen: "General link",
+  templatesPreviewYes: "Yes",
+  templatesPreviewNo: "No",
+  templatesPreviewAutoApprove: "Auto-approve clean picks",
+  templatesPreviewApproval: "Waiting guests are told",
+  templatesPreviewApprovalNone: "Nothing set",
+  templatesPreviewQuestions: "Questions",
+  templatesPreviewQuestionsNone: "No questions",
+  templatesPreviewSeating: "Seating",
+  templatesPreviewSeatingOn: "On — guests pick their seats",
+  templatesPreviewSeatingOff: "Off — guests come in without picking a seat",
+  templatesPreviewSeatingOffNote:
+    "Seating is off — the map shows the hall's design; guests will not pick seats.",
+  templatesPreviewNoGuests: "No guests, dates or host link come with it.",
+  templatesPreviewOwnLook: "Brings its own saved look, not your current brand.",
+  templatesPreviewUse: "Use this setup",
+  templatesPreviewClose: "Close preview",
+  templatesPreviewMeals: "Meals",
+  templatesPreviewEventType: "Type",
+  templatesFilterPlaceholder: "Search templates…",
+  templatesDuplicateNameWarn:
+    "You already have a template named “{name}” — saving another with the same name is fine, but telling them apart will be hard.",
+  templatesMetaFrom: "Saved {date} · from {name}",
+  templatesMetaDate: "Saved {date}",
+  templatesAppliedSeatingOff:
+    "Seating is off — guests will come in without picking a seat.",
   // Step 5 (integration round, D3/D4): the four read-only starter
   // templates anyone can start from, and the "start from the demo"
   // funnel. Starter names + one-line descriptions are dictionary

@@ -6,8 +6,9 @@
  *   saved from a wedding highlights "wedding" on apply (before, the
  *   flagship stayed highlighted though the settings were the
  *   template's); an old snapshot with no label still loads and
- *   applies as "custom", on the form fill and on the server apply
- *   path (POST /api/templates/[id]/apply).
+ *   applies as "custom", on the form fill and on the kept apply
+ *   path (fill + POST /api/events — the server apply route was
+ *   deleted in Step 6, E P8).
  * - C#1 — claiming an event adopts the templates saved from it
  *   through the secret link (owner-NULL rows of that one event only;
  *   other events' rows and already-owned rows are untouched), so
@@ -36,16 +37,17 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {} }),
 }));
 import { useTempDb } from "./setup";
+import { NextRequest } from "next/server";
+import { POST as createRoute } from "@/app/api/events/route";
 import { createEvent, getEvent } from "@/lib/events";
 import { ensureVenues, DEFAULT_VENUES } from "@/lib/venues";
 import {
-  applyTemplate,
   createTemplateFromEvent,
   getTemplate,
   listTemplates,
   templateSnapshotSchema,
 } from "@/lib/templates";
-import { templateSnapshotFill } from "@/components/new-event/newEventDerived";
+import { buildCreateBody, templateSnapshotFill } from "@/components/new-event/newEventDerived";
 import { claimEvent, createAccount } from "@/lib/host-accounts";
 import { registerGeneralGuest, saveGuests } from "@/lib/guests";
 import { declineInvitation } from "@/lib/booking";
@@ -75,7 +77,7 @@ function render(children: React.ReactNode, lang: "en" | "ar" = "en") {
 }
 
 describe("E P1 — template snapshot round-trips eventType", () => {
-  it("saves the source event's type, fills it, and the server apply records it", async () => {
+  it("saves the source event's type, fills it, and the kept apply path records it", async () => {
     await ensureVenues();
     const source = await createEvent({
       name: "Step3 wedding source",
@@ -85,9 +87,44 @@ describe("E P1 — template snapshot round-trips eventType", () => {
     });
     const template = await createTemplateFromEvent(source.id, "Wedding setup", null);
     expect(template.snapshot.eventType).toBe("wedding");
-    expect(templateSnapshotFill(template.snapshot).eventType).toBe("wedding");
-    const applied = await applyTemplate(template.id, { name: "Wedding copy", date: FUTURE });
-    expect((await getEvent(applied.event.id))!.eventType).toBe("wedding");
+    const fill = templateSnapshotFill(template.snapshot);
+    expect(fill.eventType).toBe("wedding");
+    // The kept apply path: the fill's label rides buildCreateBody
+    // into POST /api/events, and the created event records it.
+    const body = buildCreateBody(
+      {
+        name: "Wedding copy",
+        date: FUTURE,
+        linkMode: fill.linkMode,
+        pickMode: fill.pickMode,
+        doorMode: fill.doorMode,
+        meals: fill.meals,
+        inviteText: fill.inviteText,
+        customActive: false,
+        customVenueName: "",
+        customSeats: 0,
+        customLayout: null,
+        customPhoto: null,
+        customTheme: GRAND,
+        venueId: "grand-hall",
+        signedIn: false,
+        saveToAccount: false,
+        lang: "en",
+        noHall: false,
+        eventType: fill.eventType,
+      },
+      getDict("en"),
+    );
+    const res = await createRoute(
+      new NextRequest("http://localhost/api/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+    expect(res.status).toBe(201);
+    const data = (await res.json()) as { event: { id: string } };
+    expect((await getEvent(data.event.id))!.eventType).toBe("wedding");
   });
 
   it("an old snapshot with no label still loads and applies as custom", async () => {
@@ -102,9 +139,42 @@ describe("E P1 — template snapshot round-trips eventType", () => {
     // undefined field, so a pre-Step-3 snapshot parses as-is.
     expect("eventType" in template.snapshot).toBe(false);
     expect(() => templateSnapshotSchema.parse(template.snapshot)).not.toThrow();
-    expect(templateSnapshotFill(template.snapshot).eventType).toBe("custom");
-    const applied = await applyTemplate(template.id, { name: "Old copy", date: FUTURE });
-    expect((await getEvent(applied.event.id))!.eventType).toBe("custom");
+    const fill = templateSnapshotFill(template.snapshot);
+    expect(fill.eventType).toBe("custom");
+    const body = buildCreateBody(
+      {
+        name: "Old copy",
+        date: FUTURE,
+        linkMode: fill.linkMode,
+        pickMode: fill.pickMode,
+        doorMode: fill.doorMode,
+        meals: fill.meals,
+        inviteText: fill.inviteText,
+        customActive: false,
+        customVenueName: "",
+        customSeats: 0,
+        customLayout: null,
+        customPhoto: null,
+        customTheme: GRAND,
+        venueId: "grand-hall",
+        signedIn: false,
+        saveToAccount: false,
+        lang: "en",
+        noHall: false,
+        eventType: fill.eventType,
+      },
+      getDict("en"),
+    );
+    const res = await createRoute(
+      new NextRequest("http://localhost/api/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }),
+    );
+    expect(res.status).toBe(201);
+    const data = (await res.json()) as { event: { id: string } };
+    expect((await getEvent(data.event.id))!.eventType).toBe("custom");
   });
 });
 

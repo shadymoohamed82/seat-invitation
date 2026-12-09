@@ -37,7 +37,7 @@
 import { DEMO_EVENT_ID } from "./demo";
 import { eventStats, listVisibleEvents, type PublicEvent } from "./events";
 import { formatEventDate, formatNeedsCount, venueName, type Lang } from "./i18n";
-import { listTemplates, templateSummary, type TemplateSummary } from "./templates";
+import { attachSourceEventNames, listTemplates, templateSummary, type TemplateSummary } from "./templates";
 import { listVenues } from "./venues";
 
 /** The chip a home card shows: "Tonight" is an upcoming event whose date is today. */
@@ -319,18 +319,14 @@ export async function getOrganizerHome(
 export async function getHomeTemplates(
   accountId: string,
 ): Promise<TemplateSummary[]> {
-  return (await listTemplates(accountId, null)).map(templateSummary);
+  // Step 6 (E P6/P7): the home rows show the created date and the
+  // source-event name too — enriched here, like the list endpoint.
+  return attachSourceEventNames(
+    (await listTemplates(accountId, null)).map(templateSummary),
+  );
 }
 
-/**
- * Where a home template row lands: the EXISTING creation flow
- * with the template pre-loaded — not a rebuilt flow. The
- * TemplatePicker on /events/new reads ?template=<id> on mount and
- * fetches the single template with the session (the host is
- * signed in here, so no &fromEvent= is needed — the dashboard's
- * link carries it only for secret-link hosts). Applying it from
- * there follows the existing all-or-nothing apply rules.
- */
-export function homeTemplateUseHref(templateId: string): string {
-  return `/events/new?template=${encodeURIComponent(templateId)}`;
-}
+// Step 6 (E P6): homeTemplateUseHref lives in the client-safe
+// template-display.ts now (see there) — re-exported here so the
+// existing server-side import path keeps working.
+export { homeTemplateUseHref } from "./template-display";

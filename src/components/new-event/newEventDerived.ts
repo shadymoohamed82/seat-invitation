@@ -513,6 +513,13 @@ export function buildCreateBody(
     approvalExpectation?: string | null;
     customQuestions?: string[];
     themeOverride?: VenueTheme | null;
+    /**
+     * Step 6 (integration round, D5): a seating-off template
+     * fill — the hall rides as usual (venueId or customVenue) and
+     * this flag tells the server to fan out zero tables. Absent /
+     * false = today's behaviour (the venue's full layout).
+     */
+    seatingOff?: boolean;
     venueId: string;
     signedIn: boolean;
     saveToAccount: boolean;
@@ -553,6 +560,10 @@ export function buildCreateBody(
     body.approvalExpectation = input.approvalExpectation;
   if (input.customQuestions !== undefined) body.customQuestions = input.customQuestions;
   if (input.themeOverride !== undefined) body.themeOverride = input.themeOverride;
+  // Step 6 (D5): only a seating-off template fill sends this — a
+  // plain true, never false (absent and false mean the same thing
+  // to the server, and the body stays minimal).
+  if (input.seatingOff) body.seatingOff = true;
   if (input.customActive) {
     const hallName =
       input.customVenueName.trim() ||
@@ -705,6 +716,13 @@ export interface TemplateFormFill {
         theme: VenueTheme;
         photo: string | null;
         features: HallFeature[] | null;
+        /**
+         * Step 6 (integration round, D5): true when the snapshot's
+         * hall was saved with seating turned off — the fill keeps
+         * the venue (builtin id or custom draft) and the carried
+         * seatingOff below tells the server to fan out zero tables.
+         */
+        seatingOff: boolean;
       }
     | {
         kind: "custom";
@@ -713,6 +731,8 @@ export interface TemplateFormFill {
         theme: VenueTheme;
         photo: string | null;
         features: HallFeature[] | null;
+        /** Step 6 (D5): same marker as the builtin variant above. */
+        seatingOff: boolean;
       }
     | null;
   carried: {
@@ -724,6 +744,12 @@ export interface TemplateFormFill {
     themeOverride: VenueTheme | null;
     /** The custom hall's saved features, for buildCreateBody. */
     customFeatures: HallFeature[] | null;
+    /**
+     * Step 6 (integration round, D5): the seating-off marker, for
+     * buildCreateBody — the form's create() sends it so the new
+     * event is born with the hall and zero tables.
+     */
+    seatingOff: boolean;
   };
 }
 
@@ -743,6 +769,12 @@ export function templateSnapshotFill(snapshot: TemplateSnapshot): TemplateFormFi
     eventType: snapshot.eventType ?? "custom",
     // Phase 3 (M6): a hall-less snapshot fills hall: null — the
     // form's applyTemplate turns that into the no-hall choice.
+    // Step 6 (D5): a seating-off snapshot fills the hall AS SAVED
+    // (venue + design layout) with seatingOff: true — the form
+    // keeps the venue and the carried flag tells the server to fan
+    // out zero tables, so the new event has the hall with seating
+    // off. An old snapshot without the marker fills seatingOff:
+    // false — seating on, as before.
     hall:
       snapshot.hall === null
         ? null
@@ -754,6 +786,7 @@ export function templateSnapshotFill(snapshot: TemplateSnapshot): TemplateFormFi
               theme: snapshot.hall.theme,
               photo: snapshot.hall.photo,
               features: snapshot.hall.features,
+              seatingOff: snapshot.hall.seatingOff === true,
             }
           : {
               kind: "builtin",
@@ -763,6 +796,7 @@ export function templateSnapshotFill(snapshot: TemplateSnapshot): TemplateFormFi
               theme: snapshot.hall.theme,
               photo: snapshot.hall.photo,
               features: snapshot.hall.features,
+              seatingOff: snapshot.hall.seatingOff === true,
             },
     carried: {
       seatCap: snapshot.seatCap,
@@ -772,6 +806,7 @@ export function templateSnapshotFill(snapshot: TemplateSnapshot): TemplateFormFi
       customQuestions: snapshot.customQuestions,
       themeOverride: snapshot.themeOverride,
       customFeatures: snapshot.hall?.features ?? null,
+      seatingOff: snapshot.hall?.seatingOff === true,
     },
   };
 }

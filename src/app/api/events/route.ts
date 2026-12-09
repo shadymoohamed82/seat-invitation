@@ -159,6 +159,12 @@ const createSchema = z.object({
     .optional(),
   // Short welcome text shown on the guest's invitation.
   inviteText: inviteTextSchema.optional(),
+  // Step 6 (integration round, D5): a template applied through
+  // the picker may carry a hall with seating turned OFF — the new
+  // event keeps the venue but is born with zero tables (see
+  // resolveEventCreation). Only the template fill sends it; the
+  // form never offers it, and absent keeps today's behaviour.
+  seatingOff: z.boolean().optional(),
   // v2.6 (P1-4): venue-numbers deadline (ISO date-time).
   numbersDeadline: z
     .string()
@@ -300,6 +306,10 @@ export async function POST(req: NextRequest) {
           name: body.data.name,
           date: body.data.date,
           venueId,
+          // Step 6 (D5): a seating-off template fill rides through
+          // here — the venue stays, the tables do not (see
+          // resolveEventCreation). Absent = today's behaviour.
+          seatingOff: body.data.seatingOff,
           eventType: body.data.eventType,
           linkMode: body.data.linkMode,
           // F-1 (full-team round, Phase 2): an explicit general link

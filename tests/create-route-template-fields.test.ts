@@ -12,8 +12,8 @@
  *   (createEventWithHostSecret already takes them).
  * - autoApproveClean + approvalExpectation are settings, not
  *   creation fields: they land with updateEventSettings right after
- *   creation, inside the same transaction (the template apply path
- *   in templates.ts does the same call after creation, with a
+ *   creation, inside the same transaction (the duplicate path in
+ *   duplicate.ts does the same call after creation, with a
  *   delete-the-event fallback; here a failed patch rolls the whole
  *   creation back instead).
  * - Absent = creation defaults (seatCap null, generalOpen by the
