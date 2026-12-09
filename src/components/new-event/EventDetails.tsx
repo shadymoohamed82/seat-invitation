@@ -75,6 +75,20 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-xl"
           style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
         />
+        {/* Step 7 (integration round, F P5): the name as the guest
+            will see it — live in Great Vibes script under the
+            input, the moment the host types it. It renders only
+            once there is a name to show; the input's own
+            placeholder covers the empty state. */}
+        {name.trim() && (
+          <span
+            aria-live="polite"
+            className="font-script mt-2 block break-words text-3xl leading-tight"
+            style={{ color: pageTheme.gold }}
+          >
+            {name.trim()}
+          </span>
+        )}
         {/* v2.5 (A11): the limit sits under the field — a longer
             name used to fail with a generic message. */}
         <span className="mt-1 block text-xs opacity-60">{dict.nameLimitHint}</span>

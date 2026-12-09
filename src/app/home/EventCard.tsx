@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { formatEventDateTime, type Dict, type Lang } from "@/lib/i18n";
-import type { HomeEvent } from "@/lib/organizer-home";
+import { formatEventTime, type Dict, type Lang } from "@/lib/i18n";
+import type { HomeEvent, HomeVenueMap } from "@/lib/organizer-home";
+import { SeatMap } from "@/components/SeatMap";
 import { SansDigits } from "@/components/ui";
+import { expandTablePreviews } from "@/components/new-event/tablePreview";
 
 /**
  * One Direction B event card (Phase 4, O2): name, date, venue,
@@ -18,15 +20,29 @@ import { SansDigits } from "@/components/ui";
  * owner — no host secret needed in the tab), Duplicate goes to the
  * existing duplicate form (same authorisation, same never-carry
  * rules). No ?host= anywhere on this page.
+ *
+ * Step 7 (integration round, F P3): the card carries its visual
+ * identity — the mini twin map (the compact SeatMap preview from
+ * StepLook, looked up by venue id in the page's scoped venue
+ * map; a seatless event, or an event whose venue row is gone,
+ * shows no map) above the name, and the invitation-style date
+ * numeral (InviteScreen's masthead block at card scale: a giant
+ * gold numeral beside the stacked month / weekday + time / venue)
+ * in place of the old one-line date. Same information, arranged
+ * as a masthead — the numeral itself is locale-shaped.
  */
 export default function EventCard({
   event,
   dict,
   lang,
+  venueMaps = {},
 }: {
   event: HomeEvent;
   dict: Dict;
   lang: Lang;
+  /** Scoped venue maps, built by the page for its own events'
+   * venue ids only (see organizer-home HomeVenueMap). */
+  venueMaps?: Record<string, HomeVenueMap>;
 }) {
   const chip =
     event.state === "tonight"
@@ -40,6 +56,16 @@ export default function EventCard({
       : event.state === "finished"
         ? { borderColor: "#C9A22744", opacity: 0.65 }
         : { borderColor: "#C9A22788" };
+  const layout = event.venueId ? venueMaps[event.venueId] : undefined;
+  const date = new Date(event.date);
+  const locale = lang === "ar" ? "ar-EG" : "en-US";
+  const dayNumeral = date.toLocaleDateString(locale, { day: "numeric" });
+  const monthYear = date.toLocaleDateString(locale, {
+    month: "long",
+    year: "numeric",
+  });
+  const weekday = date.toLocaleDateString(locale, { weekday: "long" });
+  const timeStr = formatEventTime(date, lang);
 
   return (
     <article
@@ -48,6 +74,20 @@ export default function EventCard({
         borderColor: event.state === "tonight" ? "#C9A227" : "#C9A22744",
       }}
     >
+      {layout && (
+        <div
+          className="mb-4 overflow-hidden rounded-2xl"
+          style={{ background: layout.theme.bg }}
+        >
+          <SeatMap
+            tables={expandTablePreviews(layout.tables)}
+            theme={layout.theme}
+            features={layout.features}
+            compact
+            showLegend={false}
+          />
+        </div>
+      )}
       <div className="flex items-start justify-between gap-3">
         <h3 className="font-serif min-w-0 text-2xl font-semibold leading-tight">
           <SansDigits text={event.name} />
@@ -59,13 +99,25 @@ export default function EventCard({
           {chip}
         </span>
       </div>
-      <p className="mt-1 text-sm opacity-70">
-        {event.venueName ?? dict.homeNoVenue}
-        {" · "}
-        <span className="whitespace-nowrap">
-          {formatEventDateTime(new Date(event.date), lang)}
+      <div className="mt-3 flex items-center gap-3">
+        <span
+          className="text-4xl font-bold leading-none"
+          style={{ color: "#C9A227" }}
+        >
+          {dayNumeral}
         </span>
-      </p>
+        <span className="text-start text-[11px] font-semibold uppercase leading-relaxed tracking-wide opacity-80">
+          <span className="block">
+            <bdi>{monthYear}</bdi>
+          </span>
+          <span className="block">
+            <bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span>
+          </span>
+          <span className="block">
+            <bdi>{event.venueName ?? dict.homeNoVenue}</bdi>
+          </span>
+        </span>
+      </div>
       {event.counts !== null && (
         <p className="mt-2 text-sm">
           {dict.homeConfirmed.replace("{count}", String(event.counts.confirmed))}

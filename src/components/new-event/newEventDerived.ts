@@ -340,6 +340,34 @@ export function stepEyebrowFor(step: NewEventStep, dict: Dict): string {
         : dict.pickerStepTheme;
 }
 
+/** One segment of the creation stepper: filled / half / empty. */
+export type CreationSegment = "filled" | "half" | "empty";
+
+/**
+ * Step 7 (integration round, F P5): the creation flow's visual
+ * stepper — the guest flow's night-progress 4-segment bar
+ * (InviteFlow storySegments) mapped to shape → describe → review
+ * → look. Same rule as the guest bar: segments before the current
+ * step are filled, the current step is half, later steps are
+ * empty; on the last step (look) all four are filled. Details
+ * (EventDetails) is not a step — it rides below every step — so
+ * it has no segment.
+ */
+export function creationStepIndex(step: NewEventStep): number {
+  return step === 1 ? 0 : step === "describe" ? 1 : step === "review" ? 2 : 3;
+}
+
+export function creationSegments(step: NewEventStep): CreationSegment[] {
+  const current = creationStepIndex(step);
+  return [0, 1, 2, 3].map((i) =>
+    i < current || (current === 3 && i === 3)
+      ? "filled"
+      : i === current
+        ? "half"
+        : "empty",
+  );
+}
+
 // Step 2 lists themes in the product's own order (Grand Hall first,
 // the demo look) — not the database's alphabetical order. The four
 // hall-type venues follow in the approved picker order (v2.23, F16:

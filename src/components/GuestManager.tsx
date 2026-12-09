@@ -9,8 +9,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, CopyButton, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
+import { useLang } from "@/components/LanguageProvider";
+import { CopyButton, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
+import HostHeader from "@/components/HostHeader";
 import HostGate from "@/components/dashboard/HostGate";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { countSeats, guestStatusLabel, seatDisplayLabel, translateKnownMessage } from "@/lib/i18n-client";
@@ -224,19 +225,8 @@ export default function GuestManager({ eventId }: { eventId: string }) {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow" style={{ color: "#C9A227" }}>
-            {event?.name ?? dict.loading}
-          </p>
-          <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.guests}</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
-      </header>
+    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+      <HostHeader eyebrow={event?.name ?? dict.loading} title={dict.guests} />
 
       <p className="mt-4">
         <Link href={`/events/${eventId}`} className="text-sm underline">

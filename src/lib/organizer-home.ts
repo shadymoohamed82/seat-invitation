@@ -39,6 +39,8 @@ import { eventStats, listVisibleEvents, type PublicEvent } from "./events";
 import { formatEventDate, formatNeedsCount, venueName, type Lang } from "./i18n";
 import { attachSourceEventNames, listTemplates, templateSummary, type TemplateSummary } from "./templates";
 import { listVenues } from "./venues";
+import type { HallFeature } from "./layout";
+import type { TableWithSeats, VenueTheme } from "./types";
 
 /** The chip a home card shows: "Tonight" is an upcoming event whose date is today. */
 export type HomeEventState = "upcoming" | "tonight" | "finished";
@@ -93,9 +95,31 @@ export interface HomeEvent {
   date: string;
   /** Localised venue name, or null for a seatless (no-hall) event. */
   venueName: string | null;
+  /**
+   * Step 7 (integration round, F P3): the venue id, or null for a
+   * seatless event — the card's mini twin map looks its layout up
+   * by this id in the page's scoped venue map. Null reads no map.
+   */
+  venueId: string | null;
   state: HomeEventState;
   /** Null = stats could not be loaded fresh: the card shows date/status only. */
   counts: HomeEventCounts | null;
+}
+
+/**
+ * Step 7 (integration round, F P3): one venue's mini-map data for
+ * a /home card or template row — the table-only preview (the
+ * /events/new S-14 shape: tables carry seat counts, no seat
+ * objects), the venue's own theme, and its hall features. The
+ * page builds the map ONLY for venue ids its own events and
+ * templates reference — a custom venue belonging to another
+ * host's event never rides in the payload (the v2.4.1 rule: no
+ * custom venue reaches a page that does not own it).
+ */
+export interface HomeVenueMap {
+  tables: TableWithSeats[];
+  theme: VenueTheme;
+  features: HallFeature[] | null;
 }
 
 export type HomeNeedKind = "approvals" | "nonResponders" | "deadline";
@@ -185,6 +209,7 @@ export async function assembleOrganizerHome(
         venueName: event.venueId
           ? (venueNames.get(event.venueId) ?? null)
           : null,
+        venueId: event.venueId ?? null,
         state: homeEventState(event),
         counts: stats
           ? { confirmed: stats.confirmed, arrived: stats.arrived }

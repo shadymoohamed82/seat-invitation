@@ -5,8 +5,7 @@ import { getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { getOrganizerProfile } from "@/lib/organizer-profiles";
 import { listBuiltInVenues } from "@/lib/venues";
-import { LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle } from "@/components/ui";
+import HostHeader from "@/components/HostHeader";
 import HomeSignInForm from "../HomeSignInForm";
 import SignedInProfile from "./SignedInProfile";
 
@@ -49,24 +48,12 @@ export default async function OrganizerProfilePage() {
   );
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow" style={{ color: "#C9A227" }}>
-            {dict.brand}
-          </p>
-          <h1 className="font-serif mt-2 text-4xl font-semibold leading-tight">
-            {dict.profilePageTitle}
-          </h1>
-          <p className="mt-2 max-w-md text-sm leading-relaxed opacity-70">
-            {dict.profilePageWhat}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
-      </header>
+    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+      <HostHeader
+        eyebrow={dict.brand}
+        title={dict.profilePageTitle}
+        subline={dict.profilePageWhat}
+      />
 
       {!session ? (
         <>

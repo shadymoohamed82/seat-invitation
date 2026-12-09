@@ -94,7 +94,7 @@ export default function Dashboard({
 
   return (
     <main
-      className="min-h-screen px-4 pb-16 pt-6"
+      className="rise min-h-screen px-4 pb-16 pt-6"
       style={{ background: theme.bg, color: theme.ink }}
     >
       <div className="mx-auto max-w-3xl">

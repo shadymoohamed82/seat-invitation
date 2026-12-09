@@ -1,11 +1,12 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { listEvents } from "@/lib/events";
 import { DEMO_EVENT_ID } from "@/lib/demo";
 import { listVenues } from "@/lib/venues";
-import { LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, SansDigits } from "@/components/ui";
+import { SansDigits } from "@/components/ui";
+import HostHeader from "@/components/HostHeader";
 import { cookies } from "next/headers";
-import { demoEventName, formatEventDateTime, formatGuestCount, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
+import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import ResendLink from "@/components/ResendLink";
 
 export const dynamic = "force-dynamic";
@@ -19,59 +20,126 @@ export default async function Home() {
   // The demo is the front door (v2.2): the explore entry shows only
   // when the demo event actually exists.
   const demo = events.find((e) => e.id === DEMO_EVENT_ID);
+  // Step 7 (integration round, F P1): the hero card's date, in the
+  // invitation's own masthead shape — a giant numeral beside the
+  // stacked month / weekday + time / venue (InviteScreen's block,
+  // at card scale). Same locale rule as the invitation (ar-EG /
+  // en-US); the numeral itself is locale-shaped.
+  const demoDate = demo ? new Date(demo.date) : null;
+  const locale = lang === "ar" ? "ar-EG" : "en-US";
+  const dayNumeral = demoDate
+    ? demoDate.toLocaleDateString(locale, { day: "numeric" })
+    : "";
+  const monthYear = demoDate
+    ? demoDate.toLocaleDateString(locale, { month: "long", year: "numeric" })
+    : "";
+  const weekday = demoDate
+    ? demoDate.toLocaleDateString(locale, { weekday: "long" })
+    : "";
+  const timeStr = demoDate ? formatEventTime(demoDate, lang) : "";
+  const demoVenue = demo?.venueId ? venues.get(demo.venueId) : undefined;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow" style={{ color: "#C9A227" }}>
-            {dict.brand}
-          </p>
-          <h1 className="font-serif mt-2 text-4xl font-semibold leading-tight">
-            {dict.tagline}
-          </h1>
-          {/* v1.5 (P1-4): the subline is the decided positioning, word
-              for word — the headline alone ("The invitation that seats
-              itself.") does not say what the product does. */}
-          <p className="mt-2 max-w-md text-sm leading-relaxed opacity-70">
-            {dict.taglineSub}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
-      </header>
+    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+      {/* v1.5 (P1-4): the subline is the decided positioning, word
+          for word — the headline alone ("The invitation that seats
+          itself.") does not say what the product does. */}
+      <HostHeader eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
 
       {/* v2.6 (P1-8): the demo is the HERO — "try it yourself,
           book a seat" — not an entry in a list. A first-time buyer
           opens the demo, adds themself as a guest, and books a seat:
-          the whole journey, in under a minute. */}
-      {demo && (
+          the whole journey, in under a minute.
+          Step 7 (F P1): the hero is now a miniature black invitation
+          card — the seal, the script name, the big date numeral, the
+          gold CTA — reusing InviteScreen's seal + night-curtain
+          treatment at card scale. The card is ALWAYS the black
+          invitation (Screen 1 v3: bg #171310, ivory ink, gold,
+          burgundy curtain strips), whatever the page's light/dark
+          setting — it shows the invitation the buyer is being sold,
+          not the venue theme's light surface. The seal letter is
+          the demo name's first letter, exactly as the guest-facing
+          invitation draws it (InviteScreen uses event.name, so the
+          seal reads "M" in both languages). */}
+      {demo && demoDate && (
         <section
-          className="mt-8 rounded-3xl border-2 bg-[#FAF6EF] p-6 shadow-md"
-          style={{ borderColor: "#C9A227" }}
+          className="night-curtain rise mt-8 overflow-hidden rounded-3xl py-6 text-center shadow-md"
+          style={
+            {
+              background: "#171310",
+              color: "#FAF6EF",
+              "--night-curtain-a": "#6D1A2D",
+              "--night-curtain-b": "#571423",
+            } as CSSProperties
+          }
         >
-          <h2 className="font-serif text-3xl font-semibold">{dict.heroTryDemo}</h2>
-          <p className="mt-2 text-sm leading-relaxed opacity-80">{dict.heroDemoWhat}</p>
-          <p className="mt-3 font-serif text-2xl font-semibold">
+          <div
+            className="night-seal-glow relative mx-auto flex h-16 w-16 items-center justify-center rounded-full font-serif text-3xl font-bold shadow-xl"
+            style={{ background: "#171310", color: "#C9A227" }}
+          >
+            <svg
+              className="absolute inset-0 h-full w-full"
+              viewBox="0 0 80 80"
+              aria-hidden
+            >
+              <circle
+                cx="40"
+                cy="40"
+                r="38.5"
+                fill="none"
+                stroke="#C9A227"
+                strokeWidth="2"
+                pathLength={100}
+                strokeDasharray={100}
+                strokeDashoffset={100}
+                className="night-seal-draw"
+              />
+            </svg>
+            <span className="night-seal-letter">
+              {demo.name.charAt(0).toUpperCase()}
+            </span>
+          </div>
+          <p className="eyebrow mt-6" style={{ color: "#C9A227" }}>
+            {dict.cordiallyInvited}
+          </p>
+          <p className="font-script mt-4 break-words text-5xl leading-tight [overflow-wrap:anywhere]">
             <SansDigits text={demoEventName(demo.id, demo.name, lang)} />
           </p>
-          <p className="mt-1 text-sm opacity-70">
-            {demo.venueId && venues.get(demo.venueId)
-              ? `${venueName(venues.get(demo.venueId)!, lang)} · `
-              : ""}
-            <span className="whitespace-nowrap">
-              {formatEventDateTime(new Date(demo.date), lang)}
+          <div className="divider-diamond mx-auto mt-6 max-w-xs">
+            <span className="text-xs" style={{ color: "#C9A227" }}>
+              ◆
             </span>
-            {` · ${formatGuestCount(demo.guestCount, lang)}`}
+          </div>
+          <div className="mt-6 flex items-center justify-center gap-3">
+            <span
+              className="text-5xl font-bold leading-none"
+              style={{ color: "#C9A227" }}
+            >
+              {dayNumeral}
+            </span>
+            <span className="text-start text-[11px] font-semibold uppercase leading-relaxed tracking-wide opacity-80">
+              <span className="block">
+                <bdi>{monthYear}</bdi>
+              </span>
+              <span className="block">
+                <bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span>
+              </span>
+              {demoVenue && (
+                <span className="block">
+                  <bdi>{venueName(demoVenue, lang)}</bdi>
+                </span>
+              )}
+            </span>
+          </div>
+          <p className="mx-auto mt-6 max-w-sm text-sm leading-relaxed opacity-80">
+            {dict.heroDemoWhat}
           </p>
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
             <Link
               href={`/events/${demo.id}`}
-              className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+              className="night-cta-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
             >
-              {dict.exploreDemo}
+              {dict.heroTryDemo}
             </Link>
             <Link
               href={`/events/${demo.id}/guests`}
@@ -81,7 +149,6 @@ export default async function Home() {
               {dict.handoverGoGuests}
             </Link>
           </div>
-          <p className="mt-3 text-sm opacity-70">{dict.exploreDemoWhat}</p>
         </section>
       )}
 
@@ -101,32 +168,49 @@ export default async function Home() {
         </Link>
       </div>
 
-      {/* How it works (v2.2): a first-time host must see, at a glance,
-          what the product is and what to do first — the tagline alone
-          does not say it. The demo entry is the front door: the demo
-          dashboard opens without a host link. */}
+      {/* Step 7 (F P1): the "How it works" numbered list is gone —
+          the guest journey told as 4 frames (invitation → hall →
+          confirm → entry card) under the night-progress 4-segment
+          motif, all four filled: the demo hero above IS the
+          explanation, these frames name its beats. The old host
+          steps (homeGuideStep1..5) stay in the dictionary,
+          unused by this page. */}
       <section
         className="mt-8 rounded-2xl border bg-white/60 p-5"
         style={{ borderColor: "#C9A22744" }}
       >
         <h2 className="font-serif text-2xl font-semibold">{dict.homeGuideTitle}</h2>
         <p className="mt-1 text-sm leading-relaxed opacity-70">{dict.homeGuideIntro}</p>
-        <ol className="mt-4 space-y-2 text-sm">
+        <div
+          className="night-progress mt-4"
+          aria-hidden="true"
+          style={
+            {
+              "--night-gold": "#C9A227",
+              "--night-track": "#C9A22744",
+            } as CSSProperties
+          }
+        >
+          <i className="on" />
+          <i className="on" />
+          <i className="on" />
+          <i className="on" />
+        </div>
+        <ol className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            dict.homeGuideStep1,
-            dict.homeGuideStep2,
-            dict.homeGuideStep3,
-            dict.homeGuideStep4,
-            dict.homeGuideStep5,
-          ].map((step, i) => (
-            <li key={i} className="flex items-baseline gap-2">
+            dict.homeJourneyInvite,
+            dict.homeJourneyHall,
+            dict.homeJourneyConfirm,
+            dict.homeJourneyCard,
+          ].map((label, i) => (
+            <li key={label} className="flex items-center gap-2 text-sm font-semibold">
               <span
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
                 style={{ borderColor: "#C9A22788", color: "#8A6D1B" }}
               >
                 {i + 1}
               </span>
-              <span>{step}</span>
+              <span>{label}</span>
             </li>
           ))}
         </ol>

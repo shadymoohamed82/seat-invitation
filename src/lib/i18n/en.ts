@@ -33,6 +33,14 @@ export const en = {
   homeGuideStep3: "Send the links",
   homeGuideStep4: "Watch the hall fill",
   homeGuideStep5: "Check guests in at the door",
+  // Step 7 (integration round, F P1): the guest journey as 4
+  // frames — invitation → hall → confirm → entry card — reusing
+  // the night-progress 4-segment motif. The host steps above
+  // stay in the dictionary (they are the old "How it works" list).
+  homeJourneyInvite: "Invitation",
+  homeJourneyHall: "The hall",
+  homeJourneyConfirm: "Confirm",
+  homeJourneyCard: "Entry card",
   exploreDemo: "Explore the demo as host",
   exploreDemoWhat:
     "Open the demo dinner's dashboard — no host link needed. Add guests, book seats, and try the door check-in.",
@@ -1527,6 +1535,9 @@ export const en = {
   homeSignedOutTitle: "See all your events in one place",
   homeSignedOutWhat:
     "Sign in with the account that owns your events. If you run an event from a host link, open it from the link and save it to your account from the dashboard — then it shows up here.",
+  // Step 7 (integration round, F P10): one line of ceremony
+  // above the signed-out sign-in card, under the product seal.
+  homeSignedOutCeremony: "Your evenings, in one place.",
   homeResetSavedContinue: "I've saved it — show my events",
   // Phase 4, O3 — templates surfaced on the Organizer Home.
   homeTemplatesTitle: "My templates",

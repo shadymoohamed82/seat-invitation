@@ -9,6 +9,9 @@ import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components
 import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/template-display";
 import { TemplateListFilter, TemplateManageActions, TemplateRowContent } from "@/components/TemplateRow";
 import TemplatePreview from "@/components/TemplatePreview";
+import { SeatMap } from "@/components/SeatMap";
+import { expandTablePreviews } from "@/components/new-event/tablePreview";
+import type { HomeVenueMap } from "@/lib/organizer-home";
 import type { Dict, Lang } from "@/lib/i18n-client";
 import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
 
@@ -35,12 +38,22 @@ export default function HomeTemplates({
   templates: initialTemplates,
   dict,
   lang,
+  venueMaps = {},
 }: {
   templates: TemplateSummary[];
   dict: Dict;
   /** Step 5 (D4 follow-up): the current language, for the venue
    * name in the hall line. */
   lang: Lang;
+  /**
+   * Step 7 (integration round, F P3): the page's scoped venue
+   * maps — a row whose template has a hall shows its mini twin
+   * above the row content, so the hall being reused is visible
+   * at the moment of choice (the expanded preview already showed
+   * it; the row itself did not). Hall-less templates, and
+   * templates whose venue row is gone, show no map.
+   */
+  venueMaps?: Record<string, HomeVenueMap>;
 }) {
   // Step 6 (E P6): the list lives in state so a rename/delete on
   // this page refreshes it in place, without a full page reload.
@@ -180,12 +193,27 @@ export default function HomeTemplates({
         {visibleTemplates.map((t) => {
           const snapshot = previewCacheRef.current.get(t.id) ?? null;
           const useHref = homeTemplateUseHref(t.id);
+          const layout = t.venueId ? venueMaps[t.venueId] : undefined;
           return (
             <li
               key={t.id}
               className="rounded-2xl border p-4"
               style={{ borderColor: "#C9A22744" }}
             >
+              {layout && (
+                <div
+                  className="mb-3 overflow-hidden rounded-xl"
+                  style={{ background: layout.theme.bg }}
+                >
+                  <SeatMap
+                    tables={expandTablePreviews(layout.tables)}
+                    theme={layout.theme}
+                    features={layout.features}
+                    compact
+                    showLegend={false}
+                  />
+                </div>
+              )}
               <TemplateRowContent t={t} dict={dict} lang={lang} />
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link

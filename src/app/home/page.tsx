@@ -9,10 +9,13 @@ import {
   getHomeTemplates,
   getOrganizerHome,
   type HomeNeed,
+  type HomeVenueMap,
 } from "@/lib/organizer-home";
 import { getOrganizerProfile } from "@/lib/organizer-profiles";
-import { LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle } from "@/components/ui";
+import { layoutTablesForVenue } from "@/lib/events";
+import { listVenues } from "@/lib/venues";
+import { toTablePreviews } from "@/components/new-event/tablePreview";
+import HostHeader from "@/components/HostHeader";
 import EventCard from "./EventCard";
 import HomeNeedsYou from "./HomeNeedsYou";
 import HomeProfile from "./HomeProfile";
@@ -54,27 +57,31 @@ export default async function OrganizerHomePage() {
   );
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow" style={{ color: "#C9A227" }}>
-            {dict.brand}
-          </p>
-          <h1 className="font-serif mt-2 text-4xl font-semibold leading-tight">
-            {session ? dict.homeTitle : dict.homeSignedOutTitle}
-          </h1>
-          <p className="mt-2 max-w-md text-sm leading-relaxed opacity-70">
-            {session ? dict.homeIntro : dict.homeSignedOutWhat}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
-      </header>
+    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+      <HostHeader
+        eyebrow={dict.brand}
+        title={session ? dict.homeTitle : dict.homeSignedOutTitle}
+        subline={session ? dict.homeIntro : dict.homeSignedOutWhat}
+      />
 
       {!session ? (
         <>
+          {/* Step 7 (integration round, F P10): one line of ceremony
+              above the sign-in card — the product seal (the locked
+              monogram 'M') + one line. The sign-in form itself is
+              untouched. */}
+          <div className="mt-8 flex items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border font-serif text-xl font-bold"
+              style={{ borderColor: "#C9A227", color: "#C9A227", background: "#171310" }}
+            >
+              M
+            </span>
+            <p className="font-serif text-xl font-semibold">
+              {dict.homeSignedOutCeremony}
+            </p>
+          </div>
           <HomeSignInForm />
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
@@ -136,6 +143,29 @@ async function SignedInHome({ accountId }: { accountId: string }) {
   // summary card above the events. Loaded fresh, like the counts.
   const profile = await getOrganizerProfile(accountId);
 
+  // Step 7 (integration round, F P3): the mini twin maps for the
+  // event cards and the template rows — the /events/new pattern
+  // (table-only previews from the same layout data the booking
+  // engine uses), scoped to the venue ids THIS page's events and
+  // templates reference. A custom venue belonging to another
+  // host's event never rides in the payload (the v2.4.1 rule).
+  const neededVenueIds = new Set<string>();
+  for (const e of [...home.upcoming, ...home.past]) {
+    if (e.venueId) neededVenueIds.add(e.venueId);
+  }
+  for (const t of templates) {
+    if (t.venueId) neededVenueIds.add(t.venueId);
+  }
+  const venueMaps: Record<string, HomeVenueMap> = {};
+  for (const v of await listVenues()) {
+    if (!neededVenueIds.has(v.id)) continue;
+    venueMaps[v.id] = {
+      tables: toTablePreviews(layoutTablesForVenue(v)),
+      theme: v.theme,
+      features: v.features,
+    };
+  }
+
   // "Needs you", aggregated across the upcoming events (proposal
   // §2a): each item names its event and links to that event's
   // dashboard section — never a dead count.
@@ -194,7 +224,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
             ) : (
               <div className="mt-4 space-y-4">
                 {home.upcoming.map((event) => (
-                  <EventCard key={event.id} event={event} dict={dict} lang={lang} />
+                  <EventCard key={event.id} event={event} dict={dict} lang={lang} venueMaps={venueMaps} />
                 ))}
               </div>
             )}
@@ -209,7 +239,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
               </h2>
               <div className="mt-4 space-y-4">
                 {home.past.map((event) => (
-                  <EventCard key={event.id} event={event} dict={dict} lang={lang} />
+                  <EventCard key={event.id} event={event} dict={dict} lang={lang} venueMaps={venueMaps} />
                 ))}
               </div>
             </section>
@@ -217,7 +247,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
         </>
       )}
 
-      <HomeTemplates templates={templates} dict={dict} lang={lang} />
+      <HomeTemplates templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
     </>
   );
 }

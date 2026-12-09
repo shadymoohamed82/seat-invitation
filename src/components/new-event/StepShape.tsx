@@ -241,14 +241,44 @@ export default function StepShape({
           }}
           aria-label={dict.customVenueCard}
         >
+          {/* Step 7 (integration round, F P5): the bare ✎ glyph is
+              gone — the card is a drawn "blank hall" sketch: a
+              dashed hall outline holding three dashed round tables
+              and a dashed stage bar, in the card's gold. The cue
+              below the sketch is the existing copy
+              (customVenueLine: "Tell us about your place — we draw
+              the map") — no new words. */}
           <div
             className="flex min-h-[120px] items-center justify-center p-3"
-            // F-A (v2.24): themed surface ⇒ themed ink (the ✎ glyph
-            // carries its own gold, but the rule is uniform).
             style={{ background: roundTheme.surface, color: roundTheme.ink }}
           >
-            <span className="font-serif text-5xl" style={{ color: roundTheme.gold }} aria-hidden>
-              ✎
+            <span
+              className="flex h-[76px] w-[150px] flex-col justify-between rounded-xl border-2 border-dashed p-2"
+              style={{ borderColor: `${roundTheme.gold}88` }}
+              aria-hidden
+            >
+              <span
+                className="mx-auto block h-2 w-16 rounded-full border border-dashed"
+                style={{ borderColor: `${roundTheme.gold}88` }}
+              />
+              <span className="flex justify-around">
+                <span
+                  className="block h-6 w-6 rounded-full border border-dashed"
+                  style={{ borderColor: `${roundTheme.gold}88` }}
+                />
+                <span
+                  className="block h-6 w-6 rounded-full border border-dashed"
+                  style={{ borderColor: `${roundTheme.gold}88` }}
+                />
+                <span
+                  className="block h-6 w-6 rounded-full border border-dashed"
+                  style={{ borderColor: `${roundTheme.gold}88` }}
+                />
+              </span>
+              <span
+                className="mx-auto block h-2 w-10 rounded-full border border-dashed"
+                style={{ borderColor: `${roundTheme.gold}88` }}
+              />
             </span>
           </div>
           <span className="block p-4">

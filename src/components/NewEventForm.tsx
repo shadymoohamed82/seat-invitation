@@ -29,12 +29,11 @@
  * derivations in new-event/newEventDerived.ts, and each step in its
  * own file under new-event/ (StepShape, StepDescribe, StepReview,
  * StepLook, VenuePhotoSection, EventDetails, CreatedPanel,
- * formFields). No copy, class, endpoint, or behaviour change.
+ * CreationStepper, formFields). No copy, class, endpoint, or behaviour change.
  */
-import { LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle } from "@/components/ui";
 import type { TableWithSeats, Venue } from "@/lib/types";
 import CreatedPanel from "./new-event/CreatedPanel";
+import CreationStepper from "./new-event/CreationStepper";
 import DemoStartCard from "./new-event/DemoStartCard";
 import EventDetails from "./new-event/EventDetails";
 import StepDescribe from "./new-event/StepDescribe";
@@ -44,6 +43,7 @@ import StepShape from "./new-event/StepShape";
 import TemplatePicker from "./TemplatePicker";
 import { useNewEventForm } from "./new-event/useNewEventForm";
 import type { OrganizerEventDefaults } from "./new-event/newEventDerived";
+import HostHeader from "@/components/HostHeader";
 import VenuePhotoSection from "./new-event/VenuePhotoSection";
 
 export default function NewEventForm({
@@ -89,22 +89,13 @@ export default function NewEventForm({
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow" style={{ color: "#C9A227" }}>
-            {stepEyebrow}
-          </p>
-          <h1 className="font-serif mt-2 text-4xl font-semibold">
-            {stepTitle}
-          </h1>
-          <p className="mt-2 text-sm opacity-70">{dict.venueNote}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
-      </header>
+    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+      <HostHeader eyebrow={stepEyebrow} title={stepTitle} subline={dict.venueNote} />
+
+      {/* Step 7 (integration round, F P5): the visual stepper —
+          its own file (CreationStepper), so the composer stays
+          thin (see the line cap in tests/new-event-split.test.ts). */}
+      <CreationStepper step={step} stepTitle={stepTitle} dict={dict} />
 
       {/* Template library (Variant 2): start from a saved setup —
           the hall, meals and settings fill in (one-time copy, see
@@ -114,6 +105,8 @@ export default function NewEventForm({
         selectedId={form.templateId}
         onClear={form.clearTemplate}
         signedIn={signedIn}
+        layouts={layouts}
+        venues={venues}
       />
 
       {!signedIn && demoHref && demoDuplicateHref && (

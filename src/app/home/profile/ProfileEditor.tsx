@@ -79,6 +79,18 @@ const LOGO_ERROR_KEY: Record<LogoErrorCode, keyof Dict> = {
 
 const inputClass = "mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal";
 
+/**
+ * Step 7 (F P7): fields on the dark identity card keep a white
+ * ground with the page's dark ink (the EventDetails F-A rule) —
+ * a transparent field on #171310 would vanish. The defaults
+ * card keeps the plain border style (its ground is cream).
+ */
+const darkFieldStyle = {
+  borderColor: "#C9A22744",
+  background: "#FFFFFF",
+  color: "#3B2A1E",
+} as const;
+
 export default function ProfileEditor({
   initial,
   venues,
@@ -354,6 +366,29 @@ export default function ProfileEditor({
         </div>
       )}
 
+      {/* Step 7 (integration round, F P7): the preview is FIRST —
+          sticky on desktop — so the host sees the effect of a logo
+          or brand colour while typing, not after scrolling past
+          the whole form. The preview renders the draft, never the
+          saved profile, exactly as before — only its place moved. */}
+      <section
+        className="mb-8 lg:sticky lg:top-4 lg:z-10"
+        aria-label={dict.profilePreviewTitle}
+      >
+        <InviteHeaderPreview draft={previewDraft} dict={dict} lang={lang} />
+      </section>
+
+      {/* Step 7 (F P7): "Your identity" — name, logo, contact,
+          brand colour, show-on-invitations — on a dark card
+          echoing the preview above. Same fields, same order, same
+          validation; only the grouping moved. The white fields
+          keep the page's ink on a white ground (the EventDetails
+          F-A rule): a transparent field on the dark card would
+          vanish. */}
+      <div
+        className="rounded-3xl border p-5"
+        style={{ borderColor: "#C9A22766", background: "#171310", color: "#FAF6EF" }}
+      >
       {/* Identity — who hosts. */}
       <section aria-label={dict.profileIdentityTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.profileIdentityTitle}</h2>
@@ -373,7 +408,7 @@ export default function ProfileEditor({
               maxLength={120}
               autoComplete="off"
               className={inputClass}
-              style={{ borderColor: "#C9A22744" }}
+              style={darkFieldStyle}
             />
           </div>
           <div>
@@ -390,7 +425,7 @@ export default function ProfileEditor({
               dir="rtl"
               lang="ar"
               className={inputClass}
-              style={{ borderColor: "#C9A22744" }}
+              style={darkFieldStyle}
             />
             {nameFallback && (
               <p className="mt-1 text-sm opacity-70">{nameFallback}</p>
@@ -408,7 +443,7 @@ export default function ProfileEditor({
               maxLength={120}
               autoComplete="off"
               className={inputClass}
-              style={{ borderColor: "#C9A22744" }}
+              style={darkFieldStyle}
             />
           </div>
           <div>
@@ -425,7 +460,7 @@ export default function ProfileEditor({
               dir="rtl"
               lang="ar"
               className={inputClass}
-              style={{ borderColor: "#C9A22744" }}
+              style={darkFieldStyle}
             />
             {orgFallback && (
               <p className="mt-1 text-sm opacity-70">{orgFallback}</p>
@@ -517,7 +552,7 @@ export default function ProfileEditor({
               autoComplete="off"
               dir="ltr"
               className={inputClass}
-              style={{ borderColor: "#C9A22744" }}
+              style={darkFieldStyle}
             />
           </div>
           <div>
@@ -533,7 +568,7 @@ export default function ProfileEditor({
               autoComplete="off"
               dir="ltr"
               className={inputClass}
-              style={{ borderColor: "#C9A22744" }}
+              style={darkFieldStyle}
             />
           </div>
         </div>
@@ -545,7 +580,10 @@ export default function ProfileEditor({
         <p className="mt-1 text-sm leading-relaxed opacity-70">
           {dict.profileColourWhat}
         </p>
-        <div className="mt-4 flex items-center gap-3">
+        {/* Step 7: the identity card is narrower than the old full-width
+            form (p-5), so the row wraps instead of squeezing the
+            clear-colour button into a tall sliver on a phone. */}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <input
             id="profile-accent"
             type="color"
@@ -571,7 +609,7 @@ export default function ProfileEditor({
             maxLength={7}
             dir="ltr"
             className="w-32 rounded-xl border px-3 py-3 text-base font-normal"
-            style={{ borderColor: "#C9A22744" }}
+            style={darkFieldStyle}
           />
           {draft.accent && (
             <button
@@ -597,8 +635,35 @@ export default function ProfileEditor({
         )}
       </section>
 
+      {/* Show on invitations — the last identity field, so the
+          dark card closes here. It moves above Defaults (it was
+          below it): the identity zone is one card, the defaults
+          zone the other — the fields inside each zone keep their
+          order. */}
+      <section className="mt-10" aria-label={dict.profileShowTitle}>
+        <h2 className="font-serif text-2xl font-semibold">{dict.profileShowTitle}</h2>
+        <p className="mt-1 text-sm leading-relaxed opacity-70">{dict.profileShowWhat}</p>
+        <label className="mt-3 flex items-start gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            checked={draft.showOnInvitations}
+            onChange={(e) => set("showOnInvitations", e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[#C9A227]"
+          />
+          {dict.profileShowLabel}
+        </label>
+      </section>
+      </div>
+
+      {/* Step 7 (F P7): "Your defaults" — hall, meals, door,
+          language — on the current cream card. Same fields, same
+          order, same validation; only the grouping moved. */}
+      <div
+        className="mt-8 rounded-3xl border bg-white/60 p-5"
+        style={{ borderColor: "#C9A22744" }}
+      >
       {/* Event defaults — visibly separate from branding. */}
-      <section className="mt-10" aria-label={dict.profileDefaultsTitle}>
+      <section aria-label={dict.profileDefaultsTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.profileDefaultsTitle}</h2>
         <p className="mt-1 text-sm leading-relaxed opacity-70">
           {dict.profileDefaultsWhat}
@@ -762,26 +827,7 @@ export default function ProfileEditor({
           </fieldset>
         </div>
       </section>
-
-      {/* Show on invitations. */}
-      <section className="mt-10" aria-label={dict.profileShowTitle}>
-        <h2 className="font-serif text-2xl font-semibold">{dict.profileShowTitle}</h2>
-        <p className="mt-1 text-sm leading-relaxed opacity-70">{dict.profileShowWhat}</p>
-        <label className="mt-3 flex items-start gap-2 text-sm font-semibold">
-          <input
-            type="checkbox"
-            checked={draft.showOnInvitations}
-            onChange={(e) => set("showOnInvitations", e.target.checked)}
-            className="mt-0.5 h-5 w-5 shrink-0 accent-[#C9A227]"
-          />
-          {dict.profileShowLabel}
-        </label>
-      </section>
-
-      {/* Preview-before-save. */}
-      <section className="mt-10" aria-label={dict.profilePreviewTitle}>
-        <InviteHeaderPreview draft={previewDraft} dict={dict} lang={lang} />
-      </section>
+      </div>
 
       <div className="mt-8">
         <button

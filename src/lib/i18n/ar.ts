@@ -36,6 +36,12 @@ export const ar: Dict = {
   homeGuideStep3: "ابعت الروابط",
   homeGuideStep4: "تابع القاعة وهي بتمتلئ",
   homeGuideStep5: "سجّل حضور الضيوف عند الباب",
+  // Step 7 (integration round, F P1): the guest journey as 4
+  // frames — invitation → hall → confirm → entry card.
+  homeJourneyInvite: "الدعوة",
+  homeJourneyHall: "القاعة",
+  homeJourneyConfirm: "التأكيد",
+  homeJourneyCard: "بطاقة الدخول",
   exploreDemo: "جرّب العرض كمضيف",
   exploreDemoWhat:
     "افتح لوحة عشاء العرض — مش محتاج رابط مضيف. ضيف ضيوف، واحجز مقاعد، وجرّب تسجيل الحضور عند الباب.",
@@ -1437,6 +1443,9 @@ export const ar: Dict = {
   homeSignedOutTitle: "شوف كل فعالياتك في مكان واحد",
   homeSignedOutWhat:
     "سجّل دخول بالحساب اللي عليه فعالياتك. ولو بتدير فعالية من رابط المضيف، افتحها من الرابط واحفظها على حسابك من لوحة التحكم — وهتظهر هنا.",
+  // Step 7 (integration round, F P10): one line of ceremony
+  // above the signed-out sign-in card, under the product seal.
+  homeSignedOutCeremony: "كل أمسياتك، في مكان واحد.",
   homeResetSavedContinue: "حفظته — ورّيني فعالياتي",
   // Phase 4, O3 — القوالب على صفحة المضيف.
   homeTemplatesTitle: "قوالبي",

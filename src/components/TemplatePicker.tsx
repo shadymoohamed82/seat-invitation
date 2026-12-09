@@ -52,6 +52,10 @@ import { startWaitTimeout, LOAD_TIMEOUT_MS } from "@/components/ui";
 import { filterTemplateSummaries } from "@/lib/template-display";
 import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
 import TemplatePreview from "@/components/TemplatePreview";
+import { SeatMap } from "@/components/SeatMap";
+import { expandTablePreviews } from "@/components/new-event/tablePreview";
+import type { HallFeature } from "@/lib/layout";
+import type { TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import type {
   BuiltinTemplateKey,
   TemplateSnapshot,
@@ -145,6 +149,7 @@ export function TemplatePickerRow({
   onSelect,
   displayName,
   displayDesc,
+  layout,
   children,
 }: {
   t: TemplateSummary;
@@ -165,6 +170,20 @@ export function TemplatePickerRow({
    */
   displayName?: string;
   displayDesc?: string;
+  /**
+   * Step 7 (integration round, F P3): the template's hall as a
+   * mini twin map, rendered at the top of the row — a template's
+   * hall is its identity, and the row used to hide it until the
+   * preview was expanded. Absent = no map (hall-less template,
+   * or a venue the creation flow does not carry, e.g. a custom
+   * hall — the expanded preview still shows that hall from the
+   * snapshot).
+   */
+  layout?: {
+    tables: TableWithSeats[];
+    theme: VenueTheme;
+    features: HallFeature[] | null;
+  };
   /** Step 6 (E P4): the expanded preview, rendered below the row. */
   children?: ReactNode;
 }) {
@@ -176,13 +195,27 @@ export function TemplatePickerRow({
         disabled={disabled}
         aria-pressed={selected}
         aria-expanded={children !== undefined && children !== null}
-        className="w-full rounded-xl border p-3 text-left disabled:opacity-50"
+        className="w-full overflow-hidden rounded-xl border p-3 text-left disabled:opacity-50"
         style={{
           borderColor: selected ? "#C9A227" : "#C9A22744",
           borderWidth: selected ? 2 : 1,
           background: selected ? "#C9A22714" : "transparent",
         }}
       >
+        {layout && (
+          <div
+            className="mb-3 overflow-hidden rounded-xl"
+            style={{ background: layout.theme.bg }}
+          >
+            <SeatMap
+              tables={expandTablePreviews(layout.tables)}
+              theme={layout.theme}
+              features={layout.features}
+              compact
+              showLegend={false}
+            />
+          </div>
+        )}
         <TemplateRowContent
           t={t}
           dict={dict}
@@ -201,6 +234,8 @@ export default function TemplatePicker({
   selectedId,
   onClear,
   signedIn: signedInProp,
+  layouts,
+  venues,
 }: {
   /** Called with the full snapshot — the form fills from it. */
   onSelect: (snapshot: TemplateSnapshot, id: string) => void;
@@ -215,6 +250,17 @@ export default function TemplatePicker({
    * that died between the page render and the mount.
    */
   signedIn?: boolean;
+  /**
+   * Step 7 (integration round, F P3): the creation flow's own
+   * venue layouts + built-in venues (the /events/new page's
+   * props, built-ins only — the v2.4.1 rule: no custom venue
+   * reaches this picker). A row whose template names one of
+   * these venues shows its mini twin map; absent = no row maps
+   * (bare renders, tests). Custom-hall templates keep the
+   * expanded preview as their map.
+   */
+  layouts?: Record<string, TableWithSeats[]>;
+  venues?: Venue[];
 }) {
   const { dict, lang } = useLang();
   const [templates, setTemplates] = useState<TemplateSummary[] | null>(null);
@@ -473,6 +519,24 @@ export default function TemplatePicker({
     selected?.seatingOff === true || selectedSnapshot?.hall?.seatingOff === true;
   const visibleTemplates = filterTemplateSummaries(templates ?? [], filterQuery);
 
+  // Step 7 (integration round, F P3): a row's mini twin map —
+  // the template's venue looked up in the creation flow's own
+  // built-in layouts. A hall-less template, or a venue this flow
+  // does not carry, gets no map (undefined, not a broken one).
+  function rowLayout(t: TemplateSummary):
+    | {
+        tables: TableWithSeats[];
+        theme: VenueTheme;
+        features: HallFeature[] | null;
+      }
+    | undefined {
+    if (!t.venueId || !layouts) return undefined;
+    const venue = (venues ?? []).find((v) => v.id === t.venueId);
+    const tables = layouts[t.venueId];
+    if (!venue || !tables) return undefined;
+    return { tables, theme: venue.theme, features: venue.features };
+  }
+
   // The expanded preview for one row: the cached snapshot when it
   // is there, a loading line while it loads, the named error when
   // the fetch failed (e.g. deleted in another tab).
@@ -536,6 +600,7 @@ export default function TemplatePicker({
                       onSelect={(id) => togglePreview(id)}
                       displayName={key ? dict[starterNameKey(key)] : undefined}
                       displayDesc={key ? dict[starterDescKey(key)] : undefined}
+                      layout={rowLayout(t)}
                     >
                       {previewFor(t, key ? dict[starterDescKey(key)] : undefined)}
                     </TemplatePickerRow>
@@ -588,6 +653,7 @@ export default function TemplatePicker({
                       selected={t.id === selectedId}
                       disabled={loadingOne}
                       onSelect={(id) => togglePreview(id)}
+                      layout={rowLayout(t)}
                     >
                       {previewFor(t)}
                     </TemplatePickerRow>
