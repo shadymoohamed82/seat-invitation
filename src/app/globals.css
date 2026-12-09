@@ -383,6 +383,46 @@ html.dark .card-hover:hover {
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
 }
 
+/* Step 8 (F P4) — the two container treatments. Dark = "the
+ * night" (live moments: what needs the host, the attendance card,
+ * the hall map, the door progress + success); cream = "the
+ * paperwork" (admin sections). Tokens only, no new palette: the
+ * dark is the brand night surface (#171310, the same surface as
+ * the demo hero and the profile identity card) with a gold
+ * hairline; the cream is the brand paper. In dark mode the admin
+ * card lifts to the warm dark surface, the same override the
+ * cream utility cards already use — a cream card on a dark page
+ * would read as a hole, not paperwork. */
+.card-live {
+  background: #171310;
+  color: #faf6ef;
+  border: 1px solid #c9a22766;
+  border-radius: 1rem;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.28);
+}
+.card-admin {
+  background: #faf6ef;
+  color: #2a1d13;
+  border: 1px solid #c9a22744;
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px rgb(42 29 19 / 0.08);
+}
+html.dark .card-admin {
+  background: #241d16;
+  color: var(--brand-ivory);
+}
+/* Amber status text inside a dark live card: the light-mode amber
+ * is unreadable on #171310, so it lifts to the light amber the
+ * dark-mode overrides already use for the same utility. */
+.card-live .text-amber-800 {
+  color: #fcd34d;
+}
+/* Step 8 (F P6): the Settings sticky nav covers ~4rem, so anchored
+ * sections stop below it instead of under it. */
+[id^="settings-"] {
+  scroll-margin-top: 4.5rem;
+}
+
 /* Entrance — one soft rise per screen, never a bounce. */
 .rise {
   animation: rise 0.5s ease both;

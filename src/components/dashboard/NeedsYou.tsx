@@ -96,8 +96,7 @@ export default function NeedsYou({
 
   return (
     <section
-      className="mt-4 rounded-2xl border p-4"
-      style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+      className="card-live mt-4 p-4"
       aria-label={dict.needsYouTitle}
     >
       <h2 className="font-serif text-xl font-semibold">{dict.needsYouTitle}</h2>

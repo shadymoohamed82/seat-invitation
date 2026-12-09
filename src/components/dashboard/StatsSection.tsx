@@ -40,6 +40,56 @@ export function changedStatKeys(
   return keys.filter((k) => prev[k] !== next[k]);
 }
 
+/**
+ * Step 8 (F P2, D7 decided: option 1, the state-aware set) — the
+ * dashboard night headline, pure so the test can prove it without
+ * a DOM. The key is a dictionary key (days rides alongside for the
+ * "begins in N days" form); null = no headline — the attendance
+ * line underneath already says what is true.
+ *
+ * Order matters: everyone-inside wins over filling; filling wins
+ * over the future-night line; the future-night line runs ONLY
+ * while nobody has arrived (once the first guest is in, the night
+ * has begun — the headline must not claim it begins in N days).
+ * The honest zero-state rules stay: at 0 arrivals the dashboard
+ * never claims the hall is filling up.
+ */
+export type NightHeadline =
+  | { key: "hallFillingUp" }
+  | { key: "nightHeadlineArriving" }
+  | { key: "nightHeadlineEveryone" }
+  | { key: "nightBeginsIn"; days: number }
+  | { key: "nightBeginsTomorrow" }
+  | { key: "nightBeginsTonight" };
+
+export function nightHeadline(input: {
+  invited: number;
+  arrived: number;
+  declined: number;
+  eventDate: string;
+  hasSeating: boolean;
+  now?: number;
+}): NightHeadline | null {
+  const expected = input.invited - input.declined;
+  if (expected > 0 && input.arrived >= expected)
+    return { key: "nightHeadlineEveryone" };
+  const filling = input.invited > 0 && input.arrived / input.invited >= 0.25;
+  if (filling)
+    return { key: input.hasSeating ? "hallFillingUp" : "nightHeadlineArriving" };
+  if (input.arrived > 0) return null;
+  const startOfDay = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round(
+    (startOfDay(new Date(input.eventDate)).getTime() -
+      startOfDay(new Date(input.now ?? Date.now())).getTime()) /
+      86400000,
+  );
+  if (Number.isNaN(days) || days < 0) return null;
+  if (days === 0) return { key: "nightBeginsTonight" };
+  if (days === 1) return { key: "nightBeginsTomorrow" };
+  return { key: "nightBeginsIn", days };
+}
+
 function StatCard({
   label,
   value,
@@ -92,6 +142,11 @@ export default function StatsSection({
       becomes an attendance card (no "hall" wording), and the
       shortfalls block hides (a shortfall is a seating concept). */
   hasSeating = true,
+  /** Step 8 (F P2): the event date — the night headline needs it
+      for the "begins in N days" state. Optional: without a date
+      there is no headline, and the attendance line underneath
+      still says what is true. */
+  eventDate,
 }: {
   stats: DashboardStats;
   theme: VenueTheme;
@@ -100,6 +155,7 @@ export default function StatsSection({
   /** L-03: the 3 s poll has failed since the last good load. */
   pollStale?: boolean;
   hasSeating?: boolean;
+  eventDate?: string;
 }) {
   const { dict, lang } = useLang();
   // L-03: the flash set is the diff between the previous poll's
@@ -121,6 +177,23 @@ export default function StatsSection({
   // dashboard says check-ins have started, honestly.
   const filling =
     stats.invited > 0 && stats.arrived / stats.invited >= 0.25;
+  // Step 8 (F P2): the state-aware night headline above the stats.
+  const headline =
+    eventDate === undefined
+      ? null
+      : nightHeadline({
+          invited: stats.invited,
+          arrived: stats.arrived,
+          declined: stats.declined,
+          eventDate,
+          hasSeating,
+        });
+  const headlineText =
+    headline === null
+      ? null
+      : headline.key === "nightBeginsIn"
+        ? dict.nightBeginsIn.replace("{days}", String(headline.days))
+        : dict[headline.key];
   // L-03: the stale line names the last good data's time, in the
   // host's language (Arabic-Indic digits under ar-EG, like every
   // other time on the page). "Updated just now" is the fresh state.
@@ -133,6 +206,20 @@ export default function StatsSection({
         );
   return (
     <>
+      {/* Step 8 (F P2): the night headline — the Screen 5 mock's
+          serif moment, state-aware. The counts stay underneath;
+          when no headline state applies, nothing renders here and
+          the attendance line below says what is true. */}
+      {headlineText !== null && (
+        <h2 className="mt-6 font-serif text-3xl font-semibold leading-tight">
+          <span
+            className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle"
+            style={{ background: theme.gold }}
+            aria-hidden
+          />
+          {headlineText}
+        </h2>
+      )}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label={dict.invited} value={stats.invited} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("invited")} />
         <StatCard label={dict.confirmed} value={stats.confirmed} accent theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("confirmed")} />
@@ -178,11 +265,12 @@ export default function StatsSection({
         </div>
       )}
       {/* v1.5 (P0-2): the card uses the venue's surface, not fixed
-          white — ivory text on white was unreadable on Summit Hall. */}
-      <div
-        className="mt-3 rounded-2xl border p-4"
-        style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
-      >
+          white — ivory text on white was unreadable on Summit Hall.
+          Step 8 (F P4): the attendance card is a LIVE card — the
+          dark night surface with a gold hairline, not the admin
+          cream. The bar track is translucent ivory so it reads on
+          the dark surface (the venue ink was near-invisible here). */}
+      <div className="card-live mt-3 p-4">
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold">{dict.attendance}</span>
           <span className="font-sans text-2xl font-bold tabular-nums" dir="ltr">
@@ -191,7 +279,7 @@ export default function StatsSection({
         </div>
         <div
           className="mt-2 h-2.5 overflow-hidden rounded-full"
-          style={{ background: `${theme.ink}22` }}
+          style={{ background: "rgb(245 238 221 / 0.22)" }}
         >
           <div
             className="h-full rounded-full transition-all duration-500"

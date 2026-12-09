@@ -97,7 +97,6 @@ export default function HallStep({
   shakenSeatId?: string | null;
 }) {
   const { dict, lang } = useLang();
-  const [showPhoto, setShowPhoto] = useState(false);
   // 3D Option 1: the hero button lives here, above the map; the
   // hold card's "my table in 3D" lives below it. Both open 3D
   // through SeatMap's open-signal (a counter, so two taps on the
@@ -204,15 +203,22 @@ export default function HallStep({
             : ` — ${dict.seatsHeldDone}`}
         </p>
       )}
-      {/* Organizer-provided photo. A CUSTOM venue (v2.3) shows it as
-          a banner above the twin map — the "photo + map" screen: the
-          real place on top, "Pick your seat" below. A built-in venue
-          keeps the small tap-to-view thumbnail (v1.5). v2.23 Scope 4:
-          the banner is a fixed 16/10 phone-sized frame (object-cover,
-          object-center) with the scrim + frosted caption chip — the
-          old banner had no fixed aspect (a tall photo pushed the map
-          off-screen) and the caption sat below it on a flat bar. */}
-      {venue.photo && venue.isCustom ? (
+      {/* Organizer-provided photo — the "photo + map" screen: the
+          real place on top, "Pick your seat" below. Step 8 (F P9b):
+          the banner is the SAME for a built-in hall and a custom
+          hall whenever a real photo exists. Content check (pinned
+          in tests/platform-feel-step8.test.ts): every built-in
+          venue ships with photo: null — a built-in hall never has
+          a stock image, so any photo it shows is one the organizer
+          uploaded, i.e. a real photo of the place. No thumbnail,
+          no enlargement of a stock image: the thumbnail branch is
+          gone, and a hall with no photo still shows no photo at all.
+          v2.23 Scope 4: the banner is a fixed 16/10 phone-sized
+          frame (object-cover, object-center) with the scrim +
+          frosted caption chip — the old banner had no fixed aspect
+          (a tall photo pushed the map off-screen) and the caption
+          sat below it on a flat bar. */}
+      {venue.photo && (
         <div className="relative mt-4 aspect-[16/10] overflow-hidden rounded-2xl">
           <Image
             src={venue.photo}
@@ -228,50 +234,7 @@ export default function HallStep({
             {dict.thePlace}
           </p>
         </div>
-      ) : venue.photo ? (
-        <div className="mt-4">
-          <button
-            type="button"
-            onClick={() => setShowPhoto((v) => !v)}
-            className="flex w-full items-center gap-3 rounded-2xl border p-2 text-start"
-            style={{ borderColor: `${theme.gold}55` }}
-          >
-            <Image
-              src={venue.photo}
-              alt={venueName(venue, lang)}
-              width={96}
-              height={64}
-              loading="lazy"
-              unoptimized={venue.photo.startsWith("data:")}
-              className="h-16 w-24 shrink-0 rounded-xl object-cover"
-            />
-            <span className="text-sm">
-              <span className="font-semibold">{dict.thePlace}</span>
-              <br />
-              <span className="opacity-70">
-                {showPhoto ? dict.hidePhoto : dict.viewPhoto}
-              </span>
-            </span>
-          </button>
-          {showPhoto && (
-            <div className="relative mt-3 aspect-[16/10] overflow-hidden rounded-2xl">
-              <Image
-                src={venue.photo}
-                alt={venueName(venue, lang)}
-                width={800}
-                height={500}
-                loading="lazy"
-                unoptimized={venue.photo.startsWith("data:")}
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-              <div className="photo-scrim absolute inset-0" aria-hidden />
-              <p className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
-                {dict.thePlace}
-              </p>
-            </div>
-          )}
-        </div>
-      ) : null}
+      )}
       {notice && (
         <ErrorNotice
           title={notice.title}

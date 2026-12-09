@@ -24,8 +24,7 @@ export default function AccessRequests({
   return (
     <section
       id="access-requests"
-      className="mt-6 rounded-2xl border p-4"
-      style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+      className="card-admin mt-6 p-4"
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.accessRequestsTitle}</h2>
       {requested.length === 0 ? (

@@ -56,6 +56,16 @@ export const en = {
   // so it read "LIVE DASHBOARD · LIVE". The word now lives in one place.
   dashboard: "Dashboard",
   hallFillingUp: "The hall is filling up",
+  // Step 8 (F P2, D7 decided: option 1, the state-aware set) — the
+  // dashboard night headline. "Everyone is inside" at 100% of the
+  // expected guests; "Guests are arriving" is the seatless twin of
+  // the filling line (a seatless event has no hall to fill);
+  // the "begins" set runs before doors, while nobody has arrived.
+  nightHeadlineEveryone: "Everyone is inside",
+  nightHeadlineArriving: "Guests are arriving",
+  nightBeginsIn: "The night begins in {days} days",
+  nightBeginsTomorrow: "The night begins tomorrow",
+  nightBeginsTonight: "The night begins tonight",
   // v2.4 (item 2): at zero check-ins "The hall is filling up" is a
   // lie — the dashboard says so plainly instead.
   noCheckInsYet: "No one has checked in yet",
@@ -155,6 +165,12 @@ export const en = {
   checkInStep1NameList: "The guest tells you their name at the door",
   checkInStep2NameList: "You find them on the list — or type their entry code",
   checkInStep3NoTable: "You see their name — green means they're in",
+  // Step 8 (F P11): the 1-2-3 how-to list collapses to one line
+  // under the camera. (The old step keys stay — unused — so a
+  // later reader can see what the list said.)
+  checkInHowTo: "Point the camera at a QR code, or type the code below.",
+  checkInHowToNameList:
+    "Point the camera at a QR code, or type the code below — or find the guest by name at the door.",
   scanCamera: "Scan with camera",
   scanOrType: "Scan a QR or type the entry code",
   entryCode: "Entry code",
@@ -285,6 +301,8 @@ export const en = {
   doorAlreadyIn: "Already in — entered {time}",
   doorPartyWith: "Party of {n} — {name} + {rest}",
   doorMeal: "Meal: {meal}",
+  // Step 8 (F P8): the door success moment — big serif welcome.
+  doorWelcome: "Welcome, {name}",
   doorUnknownCodeNext: "Check the code and try again, or search the name below.",
   doorSearchLabel: "Search by name or entry code",
   doorSearchPlaceholder: "Name or entry code",
@@ -550,6 +568,10 @@ export const en = {
   lineSkippedOne: "line will be skipped",
   // Settings (v1.2 — P0-4).
   eventSettings: "Event settings",
+  // Step 8 (F P6): the three Settings group dividers.
+  settingsGroupEvening: "The evening",
+  settingsGroupDoor: "The door",
+  settingsGroupAfter: "After the night",
   settingsSaved: "Settings saved",
   inviteText: "Invitation text",
   inviteTextHint: "Shown on the guest's invitation, under their name.",

@@ -12,7 +12,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
 import { formatEventDate, formatEventTime, formatGuestCount } from "@/lib/i18n-client";
-import { hasSeating } from "@/lib/types";
 import { noticeForCode } from "@/lib/error-ui";
 import { isEntryCodeFormat } from "@/lib/entry-code";
 import {
@@ -59,11 +58,6 @@ export default function CheckInPage() {
   // /door for name lookup; in QR mode it shows the no-phone escape
   // hatch link. 'qr' when the meta has no mode — the safe default.
   const [doorMode, setDoorMode] = useState<"qr" | "name-list">("qr");
-  // M7-FIX (D2): whether this event has seating, from the same event
-  // meta that carries doorMode. Default true = the old copy until the
-  // meta arrives (a seated event must never flash the seatless line);
-  // a seatless event flips it to false and step 3 drops the table.
-  const [seating, setSeating] = useState(true);
   // v2.6 (P0-2): the bare-/checkin guard. A bare /checkin (no
   // ?event=) asks WHICH event this door is for BEFORE any scan UI
   // renders — a wrong bookmark can never scan a guest into the wrong
@@ -82,9 +76,11 @@ export default function CheckInPage() {
   const [eventsError, setEventsError] = useState(false);
 
   // M7-FIX (D2): the event meta that decides the door copy — doorMode
-  // for the intro/steps 1–2, seating for step 3. Used both by the
-  // ?event= mount path and by the bare-/checkin picker, so the copy
-  // follows the mode whichever way the door team arrives here.
+  // picks the intro line and the one-liner under the camera (Step 8,
+  // P11: the old 1-2-3 steps are gone, so seating no longer changes
+  // any copy here). Used both by the ?event= mount path and by the
+  // bare-/checkin picker, so the copy follows the mode whichever way
+  // the door team arrives here.
   const loadEventMeta = useCallback(async (eventId: string) => {
     try {
       const res = await fetch(`/api/events/${encodeURIComponent(eventId)}`, {
@@ -96,11 +92,6 @@ export default function CheckInPage() {
       if (data?.doorPinSet) setPinNeeded(true);
       if (data?.event?.doorMode) {
         setDoorMode(data.event.doorMode === "name-list" ? "name-list" : "qr");
-      }
-      // A payload without a tables array is stale/partial — leave
-      // the default (seated copy) rather than guessing seatless.
-      if (Array.isArray(data?.tables)) {
-        setSeating(hasSeating(data.event, data.tables));
       }
     } catch {
       // Unreachable — the page still works unscoped.
@@ -603,104 +594,12 @@ export default function CheckInPage() {
           )}
         </section>
       )}
-      {/* Bare-/checkin picker (P0-2 guard): no event scope yet, so no
-          scan UI at all — pick the event first. The camera and typed
-          code sections below only render once scopedEventId is set. */}
-      {!scopedEventId && (
-        <section
-          className="mt-4 rounded-2xl border bg-white/60 p-4"
-          style={{ borderColor: "#C9A22744" }}
-          aria-label={dict.checkinPickEvent}
-        >
-          <h2 className="font-serif text-xl font-semibold">{dict.checkinPickEvent}</h2>
-          <p className="mt-1 text-sm opacity-70">{dict.checkinPickEventWhy}</p>
-          {eventsLoading && (
-            <p className="mt-3 text-sm font-semibold">{dict.loading}</p>
-          )}
-          {eventsError && (
-            <div className="mt-3">
-              <p className="text-sm font-semibold text-red-800">{dict.checkinEventsFailed}</p>
-              <button
-                type="button"
-                onClick={() => void loadEvents()}
-                className="mt-2 rounded-full border px-4 py-2 text-sm font-bold"
-                style={{ borderColor: "#C9A22788" }}
-              >
-                {dict.tryAgain}
-              </button>
-            </div>
-          )}
-          {!eventsLoading && !eventsError && events.length === 0 && (
-            <p className="mt-3 text-sm font-semibold">{dict.checkinNoEvents}</p>
-          )}
-          {!eventsLoading && !eventsError && events.length > 1 && (
-            <ul className="mt-3 space-y-2">
-              {events.map((ev) => (
-                <li key={ev.id}>
-                  <button
-                    type="button"
-                    onClick={() => pickEvent(ev)}
-                    className="w-full rounded-2xl border bg-white p-4 text-start shadow-sm"
-                    style={{ borderColor: "#C9A22766" }}
-                  >
-                    <span className="block font-serif text-lg font-semibold">
-                      <SansDigits text={ev.name} />
-                    </span>
-                    <span className="mt-1 block text-sm opacity-70">
-                      <bdi>{formatEventDate(new Date(ev.date), lang)}</bdi>
-                      {" · "}
-                      {formatGuestCount(ev.guestCount, lang)}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-      <section
-        className="mt-4 rounded-2xl border bg-white/60 p-4"
-        style={{ borderColor: "#C9A22744" }}
-        aria-label={dict.doorCheckIn}
-      >
-        <ol className="space-y-2 text-sm">
-          {/* M7-FIX (D2): steps 1–2 follow doorMode (name-list guests
-              give their name; there is no QR card to show or scan);
-              step 3 follows seating (a seatless event has no table
-              to promise, in either door mode). */}
-          <li className="flex gap-2">
-            <span className="font-bold" style={{ color: "#C9A227" }} dir="ltr">1.</span>
-            <span>{doorMode === "name-list" ? dict.checkInStep1NameList : dict.checkInStep1}</span>
-          </li>
-          <li className="flex gap-2">
-            <span className="font-bold" style={{ color: "#C9A227" }} dir="ltr">2.</span>
-            <span>{doorMode === "name-list" ? dict.checkInStep2NameList : dict.checkInStep2}</span>
-          </li>
-          <li className="flex gap-2">
-            <span className="font-bold" style={{ color: "#C9A227" }} dir="ltr">3.</span>
-            <span>{seating ? dict.checkInStep3 : dict.checkInStep3NoTable}</span>
-          </li>
-        </ol>
-      </section>
-
-      {pending > 0 && (
-        <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm">
-          <span>
-            <strong dir="ltr">{pending}</strong> {dict.pendingSync}
-          </span>
-          <button
-            type="button"
-            onClick={sync}
-            className="rounded-full border px-3 py-1.5 text-xs font-bold"
-          >
-            {dict.syncNow}
-          </button>
-        </div>
-      )}
-
-      {/* Camera + typed code render ONLY once the door is scoped to
-          an event (P0-2 guard): a bare /checkin shows the picker
-          above, never a scanner. The offline outbox is untouched —
+      {/* Step 8 (F P11): the camera is the hero — it sits above
+          the event picker and the how-to line, so the door team
+          opens the page on the scanner, not on instructions.
+          Camera + typed code render ONLY once the door is scoped
+          to an event (P0-2 guard): a bare /checkin shows the picker
+          below, never a scanner. The offline outbox is untouched —
           a scan queued while offline still syncs exactly as before. */}
       {scopedEventId && (
       <>
@@ -759,6 +658,14 @@ export default function CheckInPage() {
         )}
       </section>
 
+        {/* Step 8 (F P11): the 1-2-3 how-to list is one line under
+            the camera — the camera is the page, the line is the
+            footnote. The old step keys stay in the dictionaries,
+            unused. */}
+        <p className="mt-3 text-center text-sm opacity-70">
+          {doorMode === "name-list" ? dict.checkInHowToNameList : dict.checkInHowTo}
+        </p>
+
       {/* Typed code */}
       <section className="mt-6 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }}>
         {pinNeeded && (
@@ -815,6 +722,79 @@ export default function CheckInPage() {
       </section>
       </>
       )}
+      {/* Bare-/checkin picker (P0-2 guard): no event scope yet, so no
+          scan UI at all — pick the event first. The camera and typed
+          code sections above only render once scopedEventId is set. */}
+      {!scopedEventId && (
+        <section
+          className="mt-4 rounded-2xl border bg-white/60 p-4"
+          style={{ borderColor: "#C9A22744" }}
+          aria-label={dict.checkinPickEvent}
+        >
+          <h2 className="font-serif text-xl font-semibold">{dict.checkinPickEvent}</h2>
+          <p className="mt-1 text-sm opacity-70">{dict.checkinPickEventWhy}</p>
+          {eventsLoading && (
+            <p className="mt-3 text-sm font-semibold">{dict.loading}</p>
+          )}
+          {eventsError && (
+            <div className="mt-3">
+              <p className="text-sm font-semibold text-red-800">{dict.checkinEventsFailed}</p>
+              <button
+                type="button"
+                onClick={() => void loadEvents()}
+                className="mt-2 rounded-full border px-4 py-2 text-sm font-bold"
+                style={{ borderColor: "#C9A22788" }}
+              >
+                {dict.tryAgain}
+              </button>
+            </div>
+          )}
+          {!eventsLoading && !eventsError && events.length === 0 && (
+            <p className="mt-3 text-sm font-semibold">{dict.checkinNoEvents}</p>
+          )}
+          {!eventsLoading && !eventsError && events.length > 1 && (
+            <ul className="mt-3 space-y-2">
+              {events.map((ev) => (
+                <li key={ev.id}>
+                  <button
+                    type="button"
+                    onClick={() => pickEvent(ev)}
+                    className="w-full rounded-2xl border bg-white p-4 text-start shadow-sm"
+                    style={{ borderColor: "#C9A22766" }}
+                  >
+                    <span className="block font-serif text-lg font-semibold">
+                      <SansDigits text={ev.name} />
+                    </span>
+                    <span className="mt-1 block text-sm opacity-70">
+                      <bdi>{formatEventDate(new Date(ev.date), lang)}</bdi>
+                      {" · "}
+                      {formatGuestCount(ev.guestCount, lang)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+
+      {pending > 0 && (
+        <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm">
+          <span>
+            <strong dir="ltr">{pending}</strong> {dict.pendingSync}
+          </span>
+          <button
+            type="button"
+            onClick={sync}
+            className="rounded-full border px-3 py-1.5 text-xs font-bold"
+          >
+            {dict.syncNow}
+          </button>
+        </div>
+      )}
+
+
 
       {error && (
         <p className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm font-semibold">

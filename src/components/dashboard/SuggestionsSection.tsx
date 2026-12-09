@@ -29,8 +29,7 @@ export default function SuggestionsSection({
   // white — ivory text on white was unreadable on Summit Hall.
   return (
     <section
-      className="mt-6 rounded-2xl border p-4"
-      style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+      className="card-admin mt-6 p-4"
     >
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-serif text-2xl font-semibold">{dict.suggestions}</h2>

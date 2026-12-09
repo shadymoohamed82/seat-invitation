@@ -33,6 +33,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
+import { CrownIcon, PlateIcon } from "@/components/invite/icons";
 import {
   formatEventDate,
   formatEventTime,
@@ -1178,12 +1179,11 @@ export default function DoorView({ eventId }: { eventId: string }) {
       {/* Last-scan result — sticky under the scan. Also the home of
           the queued cards: a queued scan (by code) or a queued
           manual check-in (by guest name) both say "Queued", never a
-          silent success. */}
+          silent success. Step 8 (F P8): the result is a LIVE card
+          (the dark night surface, gold hairline) — the door team
+          reads it at arm's length in a loud, dark hall. */}
       {(result || queuedCode || queuedGuest) && (
-        <section
-          className="rise sticky top-2 z-10 mt-6 rounded-2xl border bg-white p-6 text-center shadow-md"
-          style={{ borderColor: "#C9A22766" }}
-        >
+        <section className="card-live rise sticky top-2 z-10 mt-6 p-6 text-center">
           {queuedCode ? (
             <>
               <p className="font-serif text-2xl font-semibold" dir="ltr">
@@ -1211,32 +1211,71 @@ export default function DoorView({ eventId }: { eventId: string }) {
             </>
           ) : result ? (
             <>
+              {/* Step 8 (F P8): the success moment, rebuilt on the
+                  entry card's hierarchy — big serif welcome, TABLE +
+                  SEAT as hero numbers, meal line, gold throughout
+                  (VIP = crown + gold). Same data, same sticky
+                  position, same offline/queued behaviour; the green
+                  "success" line is gone — this product's success
+                  colour is gold. */}
               {result.alreadyEntered && (
                 <p className="eyebrow" style={{ color: "#C9A227" }}>
                   {dict.alreadyEntered}
                 </p>
               )}
-              <p className="font-serif mt-2 text-3xl font-semibold">
-                <SansDigits text={result.guestName} />
+              <p className="font-serif mt-2 text-4xl font-semibold leading-tight">
+                <SansDigits
+                  text={dict.doorWelcome.replace(
+                    "{name}",
+                    result.guestName.split(" ")[0],
+                  )}
+                />
               </p>
               {result.vip && (
-                <p className="mt-2">
-                  <span
-                    className="inline-block rounded-full border px-3 py-1 text-xs font-bold"
-                    style={{ borderColor: "#C9A22788", color: "#8A6D00" }}
-                  >
-                    ★ {dict.vip}
-                  </span>
+                <p
+                  className="mt-2 flex items-center justify-center gap-1.5 text-sm font-bold"
+                  style={{ color: "#C9A227" }}
+                >
+                  <CrownIcon className="h-5 w-5" />
+                  {dict.vip}
                 </p>
               )}
-              <p className="mt-2 text-lg" dir="ltr">
-                {tableSeat(result)}
-              </p>
+              {result.tableLabel ? (
+                <div className="mt-4 flex items-end justify-center gap-8">
+                  <span className="text-center">
+                    <span className="block text-[11px] font-bold uppercase tracking-[0.25em] opacity-60">
+                      {dict.table}
+                    </span>
+                    <span
+                      className="block font-sans text-5xl font-bold leading-tight tabular-nums"
+                      dir="ltr"
+                    >
+                      {result.tableLabel}
+                    </span>
+                  </span>
+                  {result.seatLabel && (
+                    <span className="text-center">
+                      <span className="block text-[11px] font-bold uppercase tracking-[0.25em] opacity-60">
+                        {dict.seat}
+                      </span>
+                      <span
+                        className="block font-sans text-5xl font-bold leading-tight tabular-nums"
+                        dir="ltr"
+                      >
+                        {result.seatLabel}
+                      </span>
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <p className="mt-2 text-lg">{dict.stillOutsideNoTable}</p>
+              )}
               {partyLine(result) && (
-                <p className="mt-1 text-sm opacity-70">{partyLine(result)}</p>
+                <p className="mt-2 text-sm opacity-70">{partyLine(result)}</p>
               )}
               {result.meal && (
-                <p className="mt-1 text-sm">
+                <p className="mt-2 flex items-center justify-center gap-1.5 text-sm">
+                  <PlateIcon className="h-4 w-4" />
                   {dict.doorMeal.replace(
                     "{meal}",
                     mealDisplayName(mealOptions, mealOptionsAr, result.meal, lang),
@@ -1248,7 +1287,10 @@ export default function DoorView({ eventId }: { eventId: string }) {
                   {accessLabel(result)}
                 </p>
               )}
-              <p className="mt-3 text-lg font-bold text-green-800">
+              <p
+                className="mt-3 text-lg font-bold"
+                style={{ color: "#C9A227" }}
+              >
                 {result.alreadyEntered
                   ? dict.doorAlreadyIn.replace(
                       "{time}",
@@ -1723,12 +1765,12 @@ export default function DoorView({ eventId }: { eventId: string }) {
         </section>
       )}
 
+      {/* Step 8 (F P8): the progress card is a LIVE card — the dark
+          night surface with the night headline ("Arrived X /
+          Expected Y — Z%"), not a white admin box. The bar track is
+          translucent ivory so it reads on the dark surface. */}
       {unlocked && progress && (
-        <section
-          className="mt-4 rounded-2xl border bg-white/60 p-4"
-          style={{ borderColor: "#C9A22744" }}
-          aria-label={dict.doorTitle}
-        >
+        <section className="card-live mt-4 p-4" aria-label={dict.doorTitle}>
           <p className="font-serif text-3xl font-semibold">
             {dict.doorProgress
               .replace("{arrived}", String(arrivedParty))
@@ -1736,7 +1778,8 @@ export default function DoorView({ eventId }: { eventId: string }) {
               .replace("{pct}", String(pct))}
           </p>
           <div
-            className="mt-3 h-3 w-full overflow-hidden rounded-full bg-black/10"
+            className="mt-3 h-3 w-full overflow-hidden rounded-full"
+            style={{ background: "rgb(245 238 221 / 0.22)" }}
             role="progressbar"
             aria-valuenow={pct}
             aria-valuemin={0}

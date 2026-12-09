@@ -51,8 +51,7 @@ export default function DoorSetupChecklist({
 
   return (
     <section
-      className="rounded-2xl border p-4"
-      style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+      className="card-admin p-4"
       aria-label={dict.doorSetupTitle}
     >
       <h2 className="font-serif text-xl font-semibold">{dict.doorSetupTitle}</h2>

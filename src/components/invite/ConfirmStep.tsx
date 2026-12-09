@@ -14,6 +14,7 @@ import { ErrorNotice, HoldTimer, PendingSpinner } from "@/components/ui";
 import Hall3DView from "../hall3d/Hall3DView";
 import { mealDisplayName } from "@/lib/i18n-client";
 import { hasWebGL } from "@/lib/webgl";
+import { PlateIcon } from "@/components/invite/icons";
 import type { Event, Guest, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 
@@ -269,16 +270,37 @@ export default function ConfirmStep({
             <h3 className="mt-6 font-serif text-xl font-semibold">{dict.chooseYourMeal}</h3>
             <div className="mt-4 grid grid-cols-2 gap-4">
               {event.mealOptions.map((m) => (
+                // Step 8 (F P9a): the meal picker ceremony — the plate
+                // mark above the name, a gold selected state, and a
+                // check. A plain border change was the whole ceremony
+                // before; the meal is the guest's last choice before
+                // the ticket, so the pick reads as a pick.
                 <button
                   key={m}
                   type="button"
                   onClick={() => onMeal(m)}
-                  className="rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md"
+                  aria-pressed={meal === m}
+                  className="relative rounded-2xl border-2 p-4 text-center font-semibold transition hover:shadow-md"
                   style={{
                     borderColor: meal === m ? theme.gold : `${theme.gold}44`,
                     background: meal === m ? `${theme.gold}22` : "transparent",
                   }}
                 >
+                  <span
+                    className="mb-2 block"
+                    style={{ color: meal === m ? theme.gold : undefined }}
+                  >
+                    <PlateIcon className="mx-auto h-7 w-7" />
+                  </span>
+                  {meal === m && (
+                    <span
+                      className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-sm font-bold"
+                      style={{ background: theme.gold, color: "#2A1D13" }}
+                      aria-hidden
+                    >
+                      ✓
+                    </span>
+                  )}
                   {mealDisplayName(event.mealOptions, event.mealOptionsAr, m, lang)}
                 </button>
               ))}

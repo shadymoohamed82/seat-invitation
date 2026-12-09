@@ -163,6 +163,15 @@ export interface SeatMapProps {
    */
   pathSeatId?: string | null;
   /**
+   * Step 8 (F P2): seats that became booked on the last poll — the
+   * host map pulses exactly these (the same night-dest-pulse the
+   * guest map uses for the destination seat), WITHOUT the golden
+   * path: the path is the guest's walk to their seat, it has no
+   * meaning on the host map. The pulse is a once-animation, so a
+   * seat that keeps the class after its 900 ms simply looks booked.
+   */
+  pulseSeatIds?: ReadonlySet<string>;
+  /**
    * v2.23 Scope 3: the venue's own feature geometry (hall types,
    * custom halls — stored as features_json). When present (and the
    * hall is not a row hall), the venue's STAGE / ENTRANCE replace
@@ -547,6 +556,7 @@ export const SeatMap = memo(function SeatMap({
   open3DFocusLabel = null,
   onThreeDStatus,
   pathSeatId = null,
+  pulseSeatIds,
   features,
   draggable = false,
   onTableDragEnd,
@@ -1477,7 +1487,10 @@ export const SeatMap = memo(function SeatMap({
                     theme={theme}
                     size={size}
                     tableLabel={table.label}
-                    destPulse={seat.id === pathSeatId && !reducedMotion}
+                    destPulse={
+                      (seat.id === pathSeatId || pulseSeatIds?.has(seat.id)) &&
+                      !reducedMotion
+                    }
                   />
                 );
                 const key = seat.id;

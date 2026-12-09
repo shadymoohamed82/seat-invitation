@@ -209,8 +209,7 @@ export default function HostAccessPanel({
   // white — ivory text on white was unreadable on Summit Hall.
   return (
     <section
-      className="mt-6 rounded-2xl border p-4"
-      style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+      className="card-admin mt-6 p-4"
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.hostAccess}</h2>
       {/* v2.6 (P2-5): the mental model in one glance — the LINK can

@@ -57,6 +57,12 @@ export const ar: Dict = {
   // فتتكرر كلمة "حيّ". الكلمة الآن في مكان واحد.
   dashboard: "لوحة التحكم",
   hallFillingUp: "القاعة بتمتلئ",
+  // الخطوة ٨ (F P2، D7 — الخيار ١، العناوين حسب الحالة).
+  nightHeadlineEveryone: "الكل جوه",
+  nightHeadlineArriving: "الضيوف بيوصلوا",
+  nightBeginsIn: "الليلة بتبدأ بعد {days} يوم",
+  nightBeginsTomorrow: "الليلة بتبدأ بكرة",
+  nightBeginsTonight: "الليلة بتبدأ النهاردة",
   // v2.4 (item 2): عند عدم تسجيل دخول أحد، جملة "القاعة تمتلئ" كذب —
   // اللوحة تقول ذلك بوضوح بدلاً منها.
   noCheckInsYet: "لسه محدش سجّل حضوره",
@@ -141,6 +147,10 @@ export const ar: Dict = {
   checkInStep1NameList: "الضيف بيقول اسمه عند الباب",
   checkInStep2NameList: "دوّر على اسمه في القائمة — أو اكتب كود الدخول",
   checkInStep3NoTable: "هتشوف اسمه — الأخضر يعني إنه دخل",
+  // الخطوة ٨ (F P11): قائمة الخطوات ١-٢-٣ بقت سطر واحد تحت الكاميرا.
+  checkInHowTo: "وجّه الكاميرا على رمز الـQR، أو اكتب الكود تحت.",
+  checkInHowToNameList:
+    "وجّه الكاميرا على رمز الـQR، أو اكتب الكود تحت — أو دوّر على الضيف باسمه عند الباب.",
   scanCamera: "امسح بالكاميرا",
   scanOrType: "امسح الرمز أو اكتب كود الدخول",
   entryCode: "كود الدخول",
@@ -268,6 +278,8 @@ export const ar: Dict = {
   doorAlreadyIn: "دخل قبل كده — دخل الساعة {time}",
   doorPartyWith: "المجموعة {n} — {name} + {rest}",
   doorMeal: "الوجبة: {meal}",
+  // الخطوة ٨ (F P8): لحظة النجاح عند الباب — ترحيب كبير بخط السيريف.
+  doorWelcome: "أهلاً، {name}",
   doorUnknownCodeNext: "راجع الكود وحاول تاني، أو دوّر بالاسم تحت.",
   doorSearchLabel: "دوّر بالاسم أو كود الدخول",
   doorSearchPlaceholder: "الاسم أو كود الدخول",
@@ -514,6 +526,10 @@ export const ar: Dict = {
   linesSkipped: "أسطر هتتخطى",
   lineSkippedOne: "سطر هيتخطى",
   eventSettings: "إعدادات الفعالية",
+  // الخطوة ٨ (F P6): فواصل مجموعات الإعدادات التلاتة.
+  settingsGroupEvening: "المساء",
+  settingsGroupDoor: "الباب",
+  settingsGroupAfter: "بعد الليلة",
   settingsSaved: "الإعدادات اتحفظت",
   inviteText: "نص الدعوة",
   inviteTextHint: "بيظهر في دعوة الضيف، تحت اسمه.",

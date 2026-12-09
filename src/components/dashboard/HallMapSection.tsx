@@ -8,6 +8,7 @@
  */
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
 import { withHost } from "@/lib/host-client";
@@ -15,6 +16,24 @@ import { venueName } from "@/lib/i18n-client";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import { selectedSeatLabel } from "./dashboardDerived";
+
+/**
+ * Step 8 (F P2), pure so the test can prove it without a DOM: which
+ * seats became booked between two polls. The same diff pattern as
+ * changedStatKeys in StatsSection — only a seat that flipped from
+ * free to booked pulses, never the already-booked seats, never on
+ * the first load (prev null), never a seat that was freed.
+ */
+export function newlyBookedSeatIds(
+  prev: Pick<SeatView, "id" | "bookedByGuestId">[] | null,
+  next: Pick<SeatView, "id" | "bookedByGuestId">[],
+): string[] {
+  if (!prev) return [];
+  const prevById = new Map(prev.map((s) => [s.id, s.bookedByGuestId]));
+  return next
+    .filter((s) => s.bookedByGuestId !== null && prevById.get(s.id) == null)
+    .map((s) => s.id);
+}
 
 export default function HallMapSection({
   eventId,
@@ -40,8 +59,24 @@ export default function HallMapSection({
   layoutLocked: boolean;
 }) {
   const { dict, lang } = useLang();
+  // Step 8 (F P2): the live map pulse — the diff between the
+  // previous poll's seats and this render's, same ref/effect
+  // pattern as StatsSection's flash keys. The set only grows with
+  // newly booked seats; the pulse itself is a once-animation, so a
+  // seat that keeps the class after its 900 ms simply looks booked.
+  const prevSeatsRef = useRef<SeatView[] | null>(null);
+  const [pulseSeatIds, setPulseSeatIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  useEffect(() => {
+    const fresh = newlyBookedSeatIds(prevSeatsRef.current, seats);
+    if (fresh.length > 0) {
+      setPulseSeatIds((prev) => new Set([...prev, ...fresh]));
+    }
+    prevSeatsRef.current = seats;
+  }, [seats]);
   return (
-    <section className="mt-6 rounded-2xl border p-4" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
+    <section className="card-live mt-6 p-4">
       <h2 className="font-serif text-2xl font-semibold">{dict.hallMap}</h2>
       {/* Custom hall (v2.3, §3.3): the map is editable from
           Settings. v2.5 (A12): a booked map is no longer frozen —
@@ -89,6 +124,7 @@ export default function HallMapSection({
           selectedSeatIds={selectedSeatId ? new Set([selectedSeatId]) : new Set()}
           onSeatClick={assignGuestId ? onSeatClick : undefined}
           viewOnly3D
+          pulseSeatIds={pulseSeatIds}
         />
       </div>
       {/* v1.5 (P0-2): the two hints below were bg-amber-50 — a light

@@ -493,27 +493,34 @@ describe.skipIf(!HAS_JSDOM)("M7-FIX D2 — CheckInPage intro + steps", () => {
     return container;
   }
 
-  it("seatless name-list: name-list intro + steps, no QR card, no table", async () => {
+  it("seatless name-list: name-list intro + one-liner, no QR card, no table", async () => {
     meta = { doorMode: "name-list", venueId: null, tables: [] };
     const el = await renderPage();
     const text = el.textContent ?? "";
     expect(text).toContain(dicts.en.doorCheckInWhatNameList);
-    expect(text).toContain(dicts.en.checkInStep1NameList);
-    expect(text).toContain(dicts.en.checkInStep2NameList);
-    expect(text).toContain(dicts.en.checkInStep3NoTable);
+    // Step 8 (P11): the 1-2-3 list collapsed into one line under the camera.
+    expect(text).toContain(dicts.en.checkInHowToNameList);
+    expect(el.querySelector("ol")).toBeNull();
+    expect(text).not.toContain(dicts.en.checkInStep1NameList);
+    expect(text).not.toContain(dicts.en.checkInStep2NameList);
+    expect(text).not.toContain(dicts.en.checkInStep3NoTable);
     expect(text).not.toContain(dicts.en.doorCheckInWhat);
     expect(text).not.toContain(dicts.en.checkInStep1);
     expect(text).not.toContain(dicts.en.checkInStep3);
   });
 
-  it("seated QR: QR intro + steps with the table, no name-list copy", async () => {
+  it("seated QR: QR intro + one-liner with the table, no name-list copy", async () => {
     meta = { doorMode: "qr", venueId: "grand-hall", tables: [{ id: "t1" }] };
     const el = await renderPage();
     const text = el.textContent ?? "";
     expect(text).toContain(dicts.en.doorCheckInWhat);
-    expect(text).toContain(dicts.en.checkInStep1);
-    expect(text).toContain(dicts.en.checkInStep2);
-    expect(text).toContain(dicts.en.checkInStep3);
+    // Step 8 (P11): the 1-2-3 list collapsed into one line under the camera.
+    expect(text).toContain(dicts.en.checkInHowTo);
+    expect(text).not.toContain(dicts.en.checkInHowToNameList);
+    expect(el.querySelector("ol")).toBeNull();
+    expect(text).not.toContain(dicts.en.checkInStep1);
+    expect(text).not.toContain(dicts.en.checkInStep2);
+    expect(text).not.toContain(dicts.en.checkInStep3);
     expect(text).not.toContain(dicts.en.doorCheckInWhatNameList);
     expect(text).not.toContain(dicts.en.checkInStep1NameList);
     expect(text).not.toContain(dicts.en.checkInStep3NoTable);

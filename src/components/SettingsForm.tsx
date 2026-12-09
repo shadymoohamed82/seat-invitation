@@ -35,6 +35,9 @@ function preloadVenueEditor(): void {
 }
 import HostGate from "@/components/dashboard/HostGate";
 import DoorModeSection from "@/components/settings/DoorModeSection";
+import IdentityOverridesSection from "@/components/settings/IdentityOverridesSection";
+import DeadlineDispositionForm from "@/components/DeadlineDispositionForm";
+import { SeatMap } from "@/components/SeatMap";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import { tablesToSpec } from "@/lib/custom-venue";
 import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
@@ -52,6 +55,63 @@ function toLocalInput(iso: string): string {
   if (Number.isNaN(d.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/**
+ * Step 8 (F P6): one theme as one mini twin map card (the StepLook
+ * pattern) — the host picks the invitation's look by seeing it, not
+ * by a coloured dot. The map is the event's own tables in that
+ * theme; a seatless event has no tables, so the card shows the
+ * theme's own colours as swatches instead. Selected = the StepLook
+ * gold border + ring, plus aria-pressed.
+ */
+function ThemeLookCard({
+  label,
+  theme,
+  tables,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  theme: VenueTheme;
+  tables: TableWithSeats[] | null;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      className="card-hover overflow-hidden rounded-2xl border text-start shadow-sm"
+      style={{
+        borderColor: selected ? theme.gold : `${theme.gold}44`,
+        background: theme.surface,
+        color: theme.ink,
+        boxShadow: selected
+          ? `0 0 0 2px ${theme.gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
+          : undefined,
+      }}
+    >
+      {tables && tables.length > 0 ? (
+        <div className="p-3" style={{ background: theme.bg }}>
+          <SeatMap tables={tables} theme={theme} compact showLegend={false} />
+        </div>
+      ) : (
+        <div className="flex gap-2 p-3" style={{ background: theme.bg }}>
+          <span
+            className="h-10 flex-1 rounded-lg border"
+            style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+          />
+          <span className="h-10 w-10 rounded-lg" style={{ background: theme.gold }} />
+          <span className="h-10 w-10 rounded-lg" style={{ background: theme.burgundy }} />
+        </div>
+      )}
+      <span className="block p-3">
+        <span className="block font-serif text-lg font-semibold">{label}</span>
+      </span>
+    </button>
+  );
 }
 
 export default function SettingsForm({
@@ -721,6 +781,49 @@ export default function SettingsForm({
           </Link>
         </p>
 
+        {/* Step 8 (F P6): sticky section nav — the page is long
+            enough that the host needs a way back to any section
+            without scrolling. One scrollable row of pills, in the
+            same order as the sections below. */}
+        <nav
+          className="sticky top-0 z-10 -mx-4 mt-4 overflow-x-auto px-4 py-3"
+          style={{ background: theme.bg }}
+          aria-label={dict.eventSettings}
+        >
+          <div className="flex gap-2 whitespace-nowrap">
+            {(
+              [
+                ["settings-name", dict.eventName],
+                ["settings-date", dict.eventDate],
+                ["settings-meals", dict.mealOptions],
+                ["settings-invite", dict.inviteText],
+                ["settings-questions", dict.customQuestions],
+                ["settings-theme", dict.eventTheme],
+                ["settings-identity", dict.identityTitle],
+                ["settings-deadline", dict.numbersDeadline],
+                ["settings-seating", dict.seatingTitle],
+                ["settings-venue", dict.venueChangeTitle],
+                ["settings-place", dict.thePlace],
+                ["settings-map", dict.editMap],
+                ["settings-pick", dict.dialTitle],
+                ["settings-pin", dict.doorPinLabel],
+                ["settings-door", dict.doorModeTitle],
+                ["settings-disposition", dict.deadlineDispositionTitle],
+                ["settings-delete", dict.deleteEvent],
+              ] as const
+            ).map(([href, label]) => (
+              <a
+                key={href}
+                href={`#${href}`}
+                className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                style={{ borderColor: `${theme.gold}66` }}
+              >
+                {label}
+              </a>
+            ))}
+          </div>
+        </nav>
+
         {notice && (
           <div className="mt-4">
             <ErrorNotice
@@ -749,11 +852,19 @@ export default function SettingsForm({
           </p>
         )}
 
+        {/* Step 8 (F P6): the Settings sections group under three
+            eyebrow dividers — "The evening", "The door", "After the
+            night". The evening is the event itself: name, date,
+            meals, invitation, questions, look, identity, numbers
+            deadline, seating, venue, place, map. */}
+        <p className="eyebrow mt-8" style={{ color: theme.gold }}>
+          {dict.settingsGroupEvening}
+        </p>
         {/* v1.5 (P0-2): the card and every field below use the venue's
             surface, not fixed white — ivory text on white was
             unreadable on Summit Hall. */}
-        <div className="mt-6 space-y-6 rounded-2xl border p-5" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
-          <label className="block">
+        <div className="mt-4 space-y-6 rounded-2xl border p-5" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
+          <label id="settings-name" className="block">
             <span className="eyebrow opacity-70">{dict.eventName}</span>
             <input
               value={name}
@@ -768,7 +879,7 @@ export default function SettingsForm({
             <span className="mt-1 block text-xs opacity-60">{dict.nameLimitHint}</span>
           </label>
 
-          <label className="block">
+          <label id="settings-date" className="block">
             <span className="eyebrow opacity-70">{dict.eventDate}</span>
             <input
               type="datetime-local"
@@ -785,7 +896,7 @@ export default function SettingsForm({
             )}
           </label>
 
-          <div className="block">
+          <div id="settings-meals" className="block">
             <span className="eyebrow opacity-70">{dict.mealOptions}</span>
             <div className="mt-2 space-y-2">
               {meals.map((meal, i) => (
@@ -896,7 +1007,7 @@ export default function SettingsForm({
             )}
           </div>
 
-          <label className="block">
+          <label id="settings-invite" className="block">
             <span className="eyebrow opacity-70">{dict.inviteText}</span>
             <input
               value={inviteText}
@@ -909,7 +1020,7 @@ export default function SettingsForm({
             <span className="mt-1 block text-xs opacity-60">{dict.inviteTextHint}</span>
           </label>
 
-          <div className="block">
+          <div id="settings-questions" className="block">
             <span className="eyebrow opacity-70">{dict.customQuestions}</span>
             <span className="mt-1 block text-xs opacity-60">{dict.customQuestionsHint}</span>
             <div className="mt-2 space-y-2">
@@ -950,22 +1061,17 @@ export default function SettingsForm({
             )}
           </div>
 
-          <div className="block">
+          <div id="settings-theme" className="block">
             <span className="eyebrow opacity-70">{dict.eventTheme}</span>
             <span className="mt-1 block text-xs opacity-60">{dict.themeHint}</span>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setThemeKey("venue")}
-                className="rounded-full border px-4 py-2 text-sm font-semibold"
-                style={{
-                  borderColor: themeKey === "venue" ? theme.gold : `${theme.gold}44`,
-                  background: themeKey === "venue" ? `${theme.gold}22` : undefined,
-                }}
-              >
-                {dict.themeVenueDefault}
-                {venue ? ` (${venueName(venue, lang)})` : ""}
-              </button>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              <ThemeLookCard
+                label={`${dict.themeVenueDefault}${venue ? ` (${venueName(venue, lang)})` : ""}`}
+                theme={previewTheme(venue?.theme ?? venues[0].theme)}
+                tables={tables}
+                selected={themeKey === "venue"}
+                onSelect={() => setThemeKey("venue")}
+              />
               {/* v2.23 (F22): retired venues' themes are not offered
                   as a look — a host must not pick a cinema/theatre
                   look. The event's own current theme stays visible
@@ -974,28 +1080,31 @@ export default function SettingsForm({
               {venues
                 .filter((v) => !RETIRED_VENUE_IDS.includes(v.id) || themeKey === v.id)
                 .map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => setThemeKey(v.id)}
-                  className="flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold"
-                  style={{
-                    borderColor: themeKey === v.id ? theme.gold : `${theme.gold}44`,
-                    background: themeKey === v.id ? `${theme.gold}22` : undefined,
-                  }}
-                >
-                  <span
-                    className="inline-block h-3 w-3 rounded-full border"
-                    style={{
-                      background: previewTheme(v.theme).bg,
-                      borderColor: previewTheme(v.theme).gold,
-                    }}
+                  <ThemeLookCard
+                    key={v.id}
+                    label={venueName(v, lang)}
+                    theme={previewTheme(v.theme)}
+                    tables={tables}
+                    selected={themeKey === v.id}
+                    onSelect={() => setThemeKey(v.id)}
                   />
-                  {venueName(v, lang)}
-                </button>
-              ))}
+                ))}
             </div>
           </div>
+        </div>
+
+        {/* Step 8 (F P6): the organizer identity + "What the guest
+            sees" preview sits directly under the Theme section —
+            the payoff next to the choice that drives it. It used to
+            live at the very bottom of the page (a sibling section
+            in page.tsx); it moves here, inside the form. */}
+        <div id="settings-identity">
+          <IdentityOverridesSection
+            eventId={eventId}
+            eventName={event?.name ?? name}
+            baseTheme={baseTheme}
+          />
+        </div>
 
           {/* v2.6 (P1-4): the venue-numbers deadline. After it, the
               product itself freezes meal options and guest seat/meal
@@ -1005,7 +1114,11 @@ export default function SettingsForm({
               exist — it gates meal numbers and seat-request
               disposition, vacuous without both. */}
           {(event.mealOptions.length > 0 || seatingNow) && (
-            <div className="block">
+            <section
+              id="settings-deadline"
+              className="mt-6 rounded-2xl border p-5"
+              style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+            >
               <span className="eyebrow opacity-70">{dict.numbersDeadline}</span>
               <span className="mt-1 block text-xs opacity-60">{dict.numbersDeadlineWhy}</span>
               <input
@@ -1020,9 +1133,299 @@ export default function SettingsForm({
                   {dict.deadlineAffected.replace("{names}", deadlineAffected.join(", "))}
                 </p>
               )}
-            </div>
+            </section>
           )}
 
+        {/* Phase 3 (M5): the seating on/off toggle (Shady's locked
+            decision 3). The host turns seating off later — full
+            freedom — and the server enforces the refusals: OFF while
+            seats are booked is refused (the button is disabled with
+            the count while that holds), ON with no hall is refused
+            (the button is not offered at all until a hall is added
+            below). Two taps, like the venue change. Turning seating
+            back on rebuilds the tables and seats from the hall. */}
+        <section
+          id="settings-seating"
+          className="mt-6 rounded-2xl border p-5"
+          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+        >
+          <h2 className="font-serif text-2xl font-semibold">{dict.seatingTitle}</h2>
+          <p className="mt-1 text-sm opacity-70">
+            {event.venueId === null
+              ? dict.seatingNoHall
+              : seatingNow
+                ? dict.seatingOnWhat
+                : dict.seatingOffWhat}
+          </p>
+          {event.venueId === null ? (
+            <p className="mt-3 text-sm font-semibold">{dict.seatingNeedsHall}</p>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={toggleSeating}
+                disabled={seatingBusy || (seatingNow && bookedSeatCount > 0)}
+                aria-busy={seatingBusy}
+                className={`mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold ${seatingBusy ? "btn-shimmer" : "disabled:opacity-40"}`}
+                style={{
+                  borderColor: seatingArmedFor === !seatingNow ? "#B3261E88" : `${theme.gold}88`,
+                  color: seatingArmedFor === !seatingNow ? "#B3261E" : undefined,
+                }}
+              >
+                {seatingBusy ? (
+                  <span className="inline-flex items-center gap-2">
+                    <PendingSpinner />
+                    {seatingNow ? dict.seatingTurnOff : dict.seatingTurnOn}
+                  </span>
+                ) : seatingArmedFor === !seatingNow ? (
+                  seatingNow ? dict.seatingTurnOffConfirm : dict.seatingTurnOnConfirm
+                ) : seatingNow ? (
+                  dict.seatingTurnOff
+                ) : (
+                  dict.seatingTurnOn
+                )}
+              </button>
+              {/* A disabled button must say why — while seats are
+                  booked, seating cannot turn off until the host
+                  removes them. */}
+              {seatingNow && bookedSeatCount > 0 && (
+                <p className="mt-2 text-sm opacity-70">
+                  {dict.seatingOffRefused
+                    .replace("{count}", String(bookedSeatCount))
+                    .replace("{seatWord}", seatNoun(bookedSeatCount, lang))}
+                </p>
+              )}
+            </>
+          )}
+        </section>
+
+        {/* v2.5 (A12): the venue CAN change after creation now —
+            Settings used to offer theme only. Booked guests keep
+            their seats when the new hall has them; the rest go back
+            to picking a seat, and the screen names them.
+            Phase 3 (M5): a no-hall event shows this section as ADD
+            A HALL instead — attaching a hall later is the same
+            changeEventVenue call, and hiding the section outright
+            would strand a no-hall event with no way to ever gain
+            one. The photo and map sections below still hide without
+            a venue (they belong to a venue that does not exist). */}
+        <section
+          id="settings-venue"
+          className="mt-6 rounded-2xl border p-5"
+          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+        >
+          <h2 className="font-serif text-2xl font-semibold">
+            {event.venueId === null ? dict.addHallTitle : dict.venueChangeTitle}
+          </h2>
+          <p className="mt-1 text-sm opacity-70">
+            {event.venueId === null ? dict.addHallWhat : dict.venueChangeWarning}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <select
+              value={newVenueId}
+              onChange={(e) => {
+                setNewVenueId(e.target.value);
+                setVenueChangeArmed(false);
+              }}
+              className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"
+              style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+            >
+              {event.venueId === null && (
+                <option value="">{dict.chooseOption}</option>
+              )}
+              {/* v2.23: retired halls (cinema rows, Theatre 300)
+                  are never offered as a NEW venue — but the event's
+                  own venue stays listed, so an existing cinema /
+                  theatre event keeps its venue and keeps working. */}
+              {venues
+                .filter(
+                  (v) =>
+                    v.id === event.venueId || !RETIRED_VENUE_IDS.includes(v.id),
+                )
+                .map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {venueName(v, lang)}
+                    {v.id === event.venueId ? ` (${dict.currentVenue})` : ""}
+                  </option>
+                ))}
+            </select>
+            <button
+              type="button"
+              onClick={changeVenue}
+              disabled={venueChanging || !newVenueId || newVenueId === event.venueId}
+              aria-busy={venueChanging}
+              className={`rounded-full border px-4 py-2.5 text-sm font-semibold ${venueChanging ? "btn-shimmer" : "disabled:opacity-40"}`}
+              style={{
+                borderColor: venueChangeArmed ? "#B3261E88" : `${theme.gold}88`,
+                color: venueChangeArmed ? "#B3261E" : undefined,
+              }}
+            >
+              {venueChanging ? (
+                <span className="inline-flex items-center gap-2">
+                  <PendingSpinner />
+                  {dict.pendingChangingVenue}
+                </span>
+              ) : venueChangeArmed ? (
+                event.venueId === null ? dict.addHallConfirm : dict.venueChangeConfirm
+              ) : (
+                event.venueId === null ? dict.addHallTitle : dict.venueChangeTitle
+              )}
+            </button>
+          </div>
+          {/* v2.23 (F7): a disabled button must say why — while the
+              current venue is still selected, the button is off
+              because there is nothing to change to yet. */}
+          {!venueChanging && newVenueId && newVenueId === event.venueId && (
+            <p className="mt-2 text-sm opacity-70">{dict.venueChangePickFirst}</p>
+          )}
+        </section>
+
+        {/* The place — the venue photo can be changed here (v2.3,
+            §5.2). Stored in the database, so it survives on hosted.
+            Phase 3 (M5): hidden without a venue — the photo belongs
+            to a venue, and a no-hall event has none. */}
+        {venue && (
+          <section
+            id="settings-place"
+            className="mt-6 rounded-2xl border p-5"
+            style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+          >
+          <h2 className="font-serif text-2xl font-semibold">{dict.thePlace}</h2>
+          <p className="mt-1 text-sm opacity-70">{dict.venuePhotoHint}</p>
+          {photo ? (
+            <div className="mt-3 flex items-center gap-3">
+              <Image
+                src={photo}
+                alt={venue?.name ?? ""}
+                width={192}
+                height={128}
+                loading="lazy"
+                unoptimized={isDataPhoto(photo)}
+                className="h-24 w-36 rounded-xl object-cover"
+              />
+              <button
+                type="button"
+                onClick={removePhoto}
+                className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                style={{ borderColor: `${theme.gold}88` }}
+              >
+                {dict.remove}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => photoFileRef.current?.click()}
+              disabled={uploadingPhoto}
+              aria-busy={uploadingPhoto}
+              className={`mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold ${uploadingPhoto ? "btn-shimmer" : "disabled:opacity-50"}`}
+              style={{ borderColor: `${theme.gold}88` }}
+            >
+              {uploadingPhoto ? (
+                <span className="inline-flex items-center gap-2">
+                  <PendingSpinner />
+                  {dict.pendingUploadingPhoto}
+                </span>
+              ) : (
+                dict.addVenuePhoto
+              )}
+            </button>
+          )}
+          <input
+            ref={photoFileRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={(e) => onPhoto(e.target.files?.[0])}
+          />
+          </section>
+        )}
+
+        {/* Custom hall map (v2.3, §3.3): editable here. v2.5 (A12):
+            a booked map is no longer frozen — editing takes a second
+            tap (the warning first), and booked guests keep their
+            seats when the new map has them. */}
+        {venue?.isCustom && tables && (
+          <section
+            id="settings-map"
+            className="mt-6 rounded-2xl border p-5"
+            style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+          >
+            <h2 className="font-serif text-2xl font-semibold">{dict.editMap}</h2>
+            {mapSaved && (
+              <p className="mt-2 text-sm font-semibold">✓ {dict.settingsSaved}</p>
+            )}
+            {layoutLocked && !editingMap && (
+              <p className="mt-2 text-sm opacity-70">{dict.mapLockedEdit}</p>
+            )}
+            {editingMap ? (
+              <CustomVenueEditor
+                initialTables={tables.map((t) => ({
+                  label: t.label,
+                  kind: t.kind,
+                  x: t.x,
+                  y: t.y,
+                  vip: t.vip,
+                  seats: t.seats.length,
+                }))}
+                spec={tablesToSpec(
+                  tables.map((t) => ({
+                    label: t.label,
+                    kind: t.kind,
+                    x: t.x,
+                    y: t.y,
+                    vip: t.vip,
+                    seats: t.seats.length,
+                  })),
+                )}
+                theme={theme}
+                onDone={(layout) => saveMap(layout)}
+                onCancel={() => setEditingMap(false)}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (layoutLocked && !mapEditArmed) {
+                    setMapEditArmed(true);
+                    return;
+                  }
+                  setMapEditArmed(false);
+                  setEditingMap(true);
+                }}
+                onMouseEnter={preloadVenueEditor}
+                onFocus={preloadVenueEditor}
+                onTouchStart={preloadVenueEditor}
+                disabled={mapSaving}
+                aria-busy={mapSaving}
+                className={`mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold ${mapSaving ? "btn-shimmer" : "disabled:opacity-50"}`}
+                style={{
+                  borderColor:
+                    layoutLocked && mapEditArmed ? "#B3261E88" : `${theme.gold}88`,
+                  color: layoutLocked && mapEditArmed ? "#B3261E" : undefined,
+                }}
+              >
+                {mapSaving ? (
+                  <span className="inline-flex items-center gap-2">
+                    <PendingSpinner />
+                    {dict.pendingSavingMap}
+                  </span>
+                ) : layoutLocked && !mapEditArmed ? (
+                  dict.editMap
+                ) : (
+                  dict.adjustMap
+                )}
+              </button>
+            )}
+          </section>
+        )}
+
+        {/* Step 8 (F P6): "The door" — how guests pick their
+            seats, the door PIN, the door rule. */}
+        <p className="eyebrow mt-8" style={{ color: theme.gold }}>
+          {dict.settingsGroupDoor}
+        </p>
+        <div className="mt-4 space-y-6 rounded-2xl border p-5" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
           {/* v2.8 Wave 2 (control dial, §c.1): one setting, two modes,
               named in plain words. Instant is the default and the
               product as it works today; Approval sends every pick to
@@ -1032,7 +1435,7 @@ export default function SettingsForm({
               pickMode survives untouched and applies again if seating
               turns back on. */}
           {seatingNow && (
-            <div className="block">
+            <div id="settings-pick" className="block">
               <span className="eyebrow opacity-70">{dict.dialTitle}</span>
             <div className="mt-2 space-y-2">
               <label className="flex items-start gap-2 rounded-xl border p-3" style={{ borderColor: `${theme.gold}44` }}>
@@ -1158,7 +1561,7 @@ export default function SettingsForm({
           {/* v2.5 (B): the door PIN — optional, off by default. When
               set, the door page asks for it before checking anyone
               in; the PIN itself is never shown back. */}
-          <div className="block">
+          <div id="settings-pin" className="block">
             <span className="eyebrow opacity-70">{dict.doorPinLabel}</span>
             <span className="mt-1 block text-xs opacity-60">{dict.doorPinHint}</span>
             <div className="mt-2 flex items-center gap-2">
@@ -1202,6 +1605,7 @@ export default function SettingsForm({
               the night. The section shows the current mode, the
               mid-night lock once the door has started, and the
               re-open notice before (and after) a switch. */}
+          <div id="settings-door">
           <DoorModeSection
             value={doorMode}
             savedValue={originalDoorMode}
@@ -1210,6 +1614,7 @@ export default function SettingsForm({
             theme={theme}
             onChange={setDoorMode}
           />
+          </div>
 
           {/* L-01: while saving the button keeps its colour, gains
               the sweep + spinner and names the verb; it is dimmed
@@ -1237,289 +1642,28 @@ export default function SettingsForm({
           )}
         </div>
 
-        {/* Phase 3 (M5): the seating on/off toggle (Shady's locked
-            decision 3). The host turns seating off later — full
-            freedom — and the server enforces the refusals: OFF while
-            seats are booked is refused (the button is disabled with
-            the count while that holds), ON with no hall is refused
-            (the button is not offered at all until a hall is added
-            below). Two taps, like the venue change. Turning seating
-            back on rebuilds the tables and seats from the hall. */}
-        <section
-          className="mt-6 rounded-2xl border p-5"
-          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
-        >
-          <h2 className="font-serif text-2xl font-semibold">{dict.seatingTitle}</h2>
-          <p className="mt-1 text-sm opacity-70">
-            {event.venueId === null
-              ? dict.seatingNoHall
-              : seatingNow
-                ? dict.seatingOnWhat
-                : dict.seatingOffWhat}
-          </p>
-          {event.venueId === null ? (
-            <p className="mt-3 text-sm font-semibold">{dict.seatingNeedsHall}</p>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={toggleSeating}
-                disabled={seatingBusy || (seatingNow && bookedSeatCount > 0)}
-                aria-busy={seatingBusy}
-                className={`mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold ${seatingBusy ? "btn-shimmer" : "disabled:opacity-40"}`}
-                style={{
-                  borderColor: seatingArmedFor === !seatingNow ? "#B3261E88" : `${theme.gold}88`,
-                  color: seatingArmedFor === !seatingNow ? "#B3261E" : undefined,
-                }}
-              >
-                {seatingBusy ? (
-                  <span className="inline-flex items-center gap-2">
-                    <PendingSpinner />
-                    {seatingNow ? dict.seatingTurnOff : dict.seatingTurnOn}
-                  </span>
-                ) : seatingArmedFor === !seatingNow ? (
-                  seatingNow ? dict.seatingTurnOffConfirm : dict.seatingTurnOnConfirm
-                ) : seatingNow ? (
-                  dict.seatingTurnOff
-                ) : (
-                  dict.seatingTurnOn
-                )}
-              </button>
-              {/* A disabled button must say why — while seats are
-                  booked, seating cannot turn off until the host
-                  removes them. */}
-              {seatingNow && bookedSeatCount > 0 && (
-                <p className="mt-2 text-sm opacity-70">
-                  {dict.seatingOffRefused
-                    .replace("{count}", String(bookedSeatCount))
-                    .replace("{seatWord}", seatNoun(bookedSeatCount, lang))}
-                </p>
-              )}
-            </>
-          )}
-        </section>
-
-        {/* v2.5 (A12): the venue CAN change after creation now —
-            Settings used to offer theme only. Booked guests keep
-            their seats when the new hall has them; the rest go back
-            to picking a seat, and the screen names them.
-            Phase 3 (M5): a no-hall event shows this section as ADD
-            A HALL instead — attaching a hall later is the same
-            changeEventVenue call, and hiding the section outright
-            would strand a no-hall event with no way to ever gain
-            one. The photo and map sections below still hide without
-            a venue (they belong to a venue that does not exist). */}
-        <section
-          className="mt-6 rounded-2xl border p-5"
-          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
-        >
-          <h2 className="font-serif text-2xl font-semibold">
-            {event.venueId === null ? dict.addHallTitle : dict.venueChangeTitle}
-          </h2>
-          <p className="mt-1 text-sm opacity-70">
-            {event.venueId === null ? dict.addHallWhat : dict.venueChangeWarning}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <select
-              value={newVenueId}
-              onChange={(e) => {
-                setNewVenueId(e.target.value);
-                setVenueChangeArmed(false);
-              }}
-              className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"
-              style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
-            >
-              {event.venueId === null && (
-                <option value="">{dict.chooseOption}</option>
-              )}
-              {/* v2.23: retired halls (cinema rows, Theatre 300)
-                  are never offered as a NEW venue — but the event's
-                  own venue stays listed, so an existing cinema /
-                  theatre event keeps its venue and keeps working. */}
-              {venues
-                .filter(
-                  (v) =>
-                    v.id === event.venueId || !RETIRED_VENUE_IDS.includes(v.id),
-                )
-                .map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {venueName(v, lang)}
-                    {v.id === event.venueId ? ` (${dict.currentVenue})` : ""}
-                  </option>
-                ))}
-            </select>
-            <button
-              type="button"
-              onClick={changeVenue}
-              disabled={venueChanging || !newVenueId || newVenueId === event.venueId}
-              aria-busy={venueChanging}
-              className={`rounded-full border px-4 py-2.5 text-sm font-semibold ${venueChanging ? "btn-shimmer" : "disabled:opacity-40"}`}
-              style={{
-                borderColor: venueChangeArmed ? "#B3261E88" : `${theme.gold}88`,
-                color: venueChangeArmed ? "#B3261E" : undefined,
-              }}
-            >
-              {venueChanging ? (
-                <span className="inline-flex items-center gap-2">
-                  <PendingSpinner />
-                  {dict.pendingChangingVenue}
-                </span>
-              ) : venueChangeArmed ? (
-                event.venueId === null ? dict.addHallConfirm : dict.venueChangeConfirm
-              ) : (
-                event.venueId === null ? dict.addHallTitle : dict.venueChangeTitle
-              )}
-            </button>
+        {/* Step 8 (F P6): "After the night" — what happens to
+            pending seat requests once the numbers deadline passes,
+            and the danger zone. The disposition form used to be a
+            sibling section in page.tsx; it moves here so the group
+            is whole. */}
+        <p className="eyebrow mt-8" style={{ color: theme.gold }}>
+          {dict.settingsGroupAfter}
+        </p>
+        {event && (
+          <div id="settings-disposition">
+            <DeadlineDispositionForm
+              eventId={eventId}
+              initialValue={event.deadlineDisposition ?? "decline"}
+              baseTheme={baseTheme}
+            />
           </div>
-          {/* v2.23 (F7): a disabled button must say why — while the
-              current venue is still selected, the button is off
-              because there is nothing to change to yet. */}
-          {!venueChanging && newVenueId && newVenueId === event.venueId && (
-            <p className="mt-2 text-sm opacity-70">{dict.venueChangePickFirst}</p>
-          )}
-        </section>
-
-        {/* The place — the venue photo can be changed here (v2.3,
-            §5.2). Stored in the database, so it survives on hosted.
-            Phase 3 (M5): hidden without a venue — the photo belongs
-            to a venue, and a no-hall event has none. */}
-        {venue && (
-          <section
-            className="mt-6 rounded-2xl border p-5"
-            style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
-          >
-          <h2 className="font-serif text-2xl font-semibold">{dict.thePlace}</h2>
-          <p className="mt-1 text-sm opacity-70">{dict.venuePhotoHint}</p>
-          {photo ? (
-            <div className="mt-3 flex items-center gap-3">
-              <Image
-                src={photo}
-                alt={venue?.name ?? ""}
-                width={192}
-                height={128}
-                loading="lazy"
-                unoptimized={isDataPhoto(photo)}
-                className="h-24 w-36 rounded-xl object-cover"
-              />
-              <button
-                type="button"
-                onClick={removePhoto}
-                className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                style={{ borderColor: `${theme.gold}88` }}
-              >
-                {dict.remove}
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => photoFileRef.current?.click()}
-              disabled={uploadingPhoto}
-              aria-busy={uploadingPhoto}
-              className={`mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold ${uploadingPhoto ? "btn-shimmer" : "disabled:opacity-50"}`}
-              style={{ borderColor: `${theme.gold}88` }}
-            >
-              {uploadingPhoto ? (
-                <span className="inline-flex items-center gap-2">
-                  <PendingSpinner />
-                  {dict.pendingUploadingPhoto}
-                </span>
-              ) : (
-                dict.addVenuePhoto
-              )}
-            </button>
-          )}
-          <input
-            ref={photoFileRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="hidden"
-            onChange={(e) => onPhoto(e.target.files?.[0])}
-          />
-          </section>
-        )}
-
-        {/* Custom hall map (v2.3, §3.3): editable here. v2.5 (A12):
-            a booked map is no longer frozen — editing takes a second
-            tap (the warning first), and booked guests keep their
-            seats when the new map has them. */}
-        {venue?.isCustom && tables && (
-          <section
-            className="mt-6 rounded-2xl border p-5"
-            style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
-          >
-            <h2 className="font-serif text-2xl font-semibold">{dict.editMap}</h2>
-            {mapSaved && (
-              <p className="mt-2 text-sm font-semibold">✓ {dict.settingsSaved}</p>
-            )}
-            {layoutLocked && !editingMap && (
-              <p className="mt-2 text-sm opacity-70">{dict.mapLockedEdit}</p>
-            )}
-            {editingMap ? (
-              <CustomVenueEditor
-                initialTables={tables.map((t) => ({
-                  label: t.label,
-                  kind: t.kind,
-                  x: t.x,
-                  y: t.y,
-                  vip: t.vip,
-                  seats: t.seats.length,
-                }))}
-                spec={tablesToSpec(
-                  tables.map((t) => ({
-                    label: t.label,
-                    kind: t.kind,
-                    x: t.x,
-                    y: t.y,
-                    vip: t.vip,
-                    seats: t.seats.length,
-                  })),
-                )}
-                theme={theme}
-                onDone={(layout) => saveMap(layout)}
-                onCancel={() => setEditingMap(false)}
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  if (layoutLocked && !mapEditArmed) {
-                    setMapEditArmed(true);
-                    return;
-                  }
-                  setMapEditArmed(false);
-                  setEditingMap(true);
-                }}
-                onMouseEnter={preloadVenueEditor}
-                onFocus={preloadVenueEditor}
-                onTouchStart={preloadVenueEditor}
-                disabled={mapSaving}
-                aria-busy={mapSaving}
-                className={`mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold ${mapSaving ? "btn-shimmer" : "disabled:opacity-50"}`}
-                style={{
-                  borderColor:
-                    layoutLocked && mapEditArmed ? "#B3261E88" : `${theme.gold}88`,
-                  color: layoutLocked && mapEditArmed ? "#B3261E" : undefined,
-                }}
-              >
-                {mapSaving ? (
-                  <span className="inline-flex items-center gap-2">
-                    <PendingSpinner />
-                    {dict.pendingSavingMap}
-                  </span>
-                ) : layoutLocked && !mapEditArmed ? (
-                  dict.editMap
-                ) : (
-                  dict.adjustMap
-                )}
-              </button>
-            )}
-          </section>
         )}
 
         {/* Delete event (v2.2): a separate danger zone below the form —
             the host must not tap it by accident while saving settings. */}
         <section
+          id="settings-delete"
           className="mt-6 rounded-2xl border p-5"
           style={{ background: theme.surface, borderColor: "#B3261E55" }}
         >

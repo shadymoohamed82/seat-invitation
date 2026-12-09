@@ -76,8 +76,7 @@ export default function NonResponders({
   return (
     <section
       id="non-responders"
-      className="mt-6 rounded-2xl border p-4"
-      style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+      className="card-admin mt-6 p-4"
     >
       {/* v2.4 (item 7): the count rides in a sans span — in the serif
           heading, "Still waiting (0)" read as "Still waiting (o)". */}
