@@ -520,6 +520,46 @@ export async function createCustomVenue(input: {
   return created;
 }
 
+/** Copy-on-write clone (Step 9 item 7 fix): copy a custom venue row
+ * under a fresh id, field for field — same name, city, capacity,
+ * photo (raw data URL), tagline, theme, layout, stored layout,
+ * features and hall type. The caller repoints ONE event at the clone
+ * and mutates the clone, so the other events on the original row
+ * never see the edit. Must be called inside the edit's transaction
+ * (getDb joins the ambient tx), together with the repoint and the
+ * layout update — a concurrent edit cannot interleave between the
+ * share-count and the clone. Only ever called for a custom row (the
+ * caller refuses built-in venues before it gets here); a non-custom
+ * id throws. */
+export async function cloneCustomVenue(id: string): Promise<Venue> {
+  const db = await getDb();
+  const current = row<Record<string, unknown>>(
+    await db.prepare(`SELECT * FROM venues WHERE id = ? AND is_custom = 1`).get(id),
+  );
+  if (!current) throw new Error("Venue not found");
+  const cloneId = `custom-${newId()}`;
+  await db.prepare(
+    `INSERT INTO venues (id, name, city, capacity, photo, tagline, theme, layout, layout_json, features_json, hall_type, is_custom)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    cloneId,
+    current.name as string,
+    current.city as string,
+    current.capacity as number,
+    current.photo as string,
+    current.tagline as string,
+    current.theme as string,
+    current.layout as string,
+    current.layout_json as string | null,
+    current.features_json as string | null,
+    current.hall_type as string | null,
+    1,
+  );
+  const created = await getVenue(cloneId);
+  if (!created) throw new Error("Venue clone failed");
+  return created;
+}
+
 /** Replace a custom venue's stored map (map edits, §3) + its capacity.
  * The stored feature list re-validates the edited layout (v2.24): a
  * map edit that moves a table onto the venue's screen or auction area

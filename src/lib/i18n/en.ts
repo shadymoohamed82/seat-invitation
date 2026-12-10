@@ -28,22 +28,16 @@ export const en = {
   homeGuideTitle: "How it works",
   homeGuideIntro:
     "Send each guest a beautiful invitation. They pick their seat in seconds. You watch the hall fill live.",
-  homeGuideStep1: "Create your event",
-  homeGuideStep2: "Import your guests",
-  homeGuideStep3: "Send the links",
-  homeGuideStep4: "Watch the hall fill",
-  homeGuideStep5: "Check guests in at the door",
   // Step 7 (integration round, F P1): the guest journey as 4
   // frames — invitation → hall → confirm → entry card — reusing
-  // the night-progress 4-segment motif. The host steps above
-  // stay in the dictionary (they are the old "How it works" list).
+  // the night-progress 4-segment motif. The old host steps
+  // (homeGuideStep1..5) were deleted in the Step 9 polish: the
+  // journey frames replaced the list, and nothing read them.
   homeJourneyInvite: "Invitation",
   homeJourneyHall: "The hall",
   homeJourneyConfirm: "Confirm",
   homeJourneyCard: "Entry card",
   exploreDemo: "Explore the demo as host",
-  exploreDemoWhat:
-    "Open the demo dinner's dashboard — no host link needed. Add guests, book seats, and try the door check-in.",
   createEvent: "Create event",
   eventName: "Event name",
   eventDate: "Date & time",
@@ -73,7 +67,13 @@ export const en = {
   invited: "Invited",
   confirmed: "Confirmed",
   declined: "Declined",
-  pending: "Waiting for a reply",
+  // R13b (Step 9 polish): "Waiting for a reply" (20 letterspaced
+  // caps ≈ 194px) broke mid-phrase in the 2-column stat grid
+  // (≈141px per card at 390px). "Awaiting reply" (14 chars ≈
+  // 135px) fits one line. The AR label was already the short
+  // "بانتظار الرد" — it stays. Regression: the 390px dashboard
+  // screenshots (browser pass) + the pin below.
+  pending: "Awaiting reply",
   attendance: "Attendance",
   hallMap: "Hall map",
   free: "Available",
@@ -235,8 +235,6 @@ export const en = {
   // happened, and WHAT TO DO NEXT, in plain language, next to the thing
   // that failed. No bare "something went wrong".
   thePlace: "The place",
-  viewPhoto: "Tap to see the place",
-  hidePhoto: "Hide the photo",
   seatTakenTitle: "That seat was just taken",
   seatTakenWhy: "Another guest confirmed it a moment before you.",
   seatTakenNext: "Pick another gold seat — your invitation is still open.",
@@ -287,9 +285,14 @@ export const en = {
   // invalid codes, camera errors, CSV, venue change, saved feedback.
   // v2.8 Wave 2 — door tool.
   doorTitle: "Door",
-  doorProgress: "Arrived {arrived} / Expected {expected} — {pct}%",
+  // R13c (Step 9 polish): doorProgress is GONE — one text-3xl
+  // paragraph ("Arrived 1 / Expected 9 — 11%") stranded "11%"
+  // alone on its own line at 390px. The percentage is now its
+  // own headline unit (doorProgressPct) with the counts as the
+  // caption line (doorProgressCount) — the % can never dangle.
+  doorProgressCount: "Arrived {arrived} of {expected}",
+  doorProgressPct: "{pct}%",
   doorStillOutsideCount: "Still outside: {count}",
-  doorScanQr: "Scan QR",
   doorTypeCode: "Type the entry code",
   doorGo: "Go",
   doorPinGateTitle: "Enter the door PIN",
@@ -1504,6 +1507,7 @@ export const en = {
   // wish: a hand edit that kept a setting shows the kept value.
   eventTypeSummaryHall: "Hall",
   eventTypeSummaryMeals: "{count} meals",
+  eventTypeSummaryMealsOne: "1 meal",
   eventTypeSummaryNoMeals: "No meals",
   noHall: "No hall",
   noHallLine: "Invitations and check-in only — no map, no seats.",

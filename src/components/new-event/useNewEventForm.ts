@@ -1036,6 +1036,10 @@ export function useNewEventForm(
     saveToAccount,
     setSaveToAccount,
     templateId,
+    // Step 9 (item 8): the seating-off flag a template fill carried
+    // — StepLook/StepReview hide the table map when it is set (the
+    // event is born with zero tables, so a map of tables is a lie).
+    seatingOff: templateCarried?.seatingOff === true,
     applyTemplate,
     clearTemplate,
   };

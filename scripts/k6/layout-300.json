@@ -1,0 +1,290 @@
+{
+  "tables": [
+    {
+      "label": "T-01",
+      "kind": "round",
+      "x": 11,
+      "y": 16.0478515625,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-02",
+      "kind": "round",
+      "x": 30.5,
+      "y": 16.0478515625,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-03",
+      "kind": "round",
+      "x": 50,
+      "y": 16.0478515625,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-04",
+      "kind": "round",
+      "x": 69.5,
+      "y": 16.0478515625,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-05",
+      "kind": "round",
+      "x": 89,
+      "y": 16.0478515625,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-06",
+      "kind": "round",
+      "x": 11,
+      "y": 30.1435546875,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-07",
+      "kind": "round",
+      "x": 30.5,
+      "y": 30.1435546875,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-08",
+      "kind": "round",
+      "x": 50,
+      "y": 30.1435546875,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-09",
+      "kind": "round",
+      "x": 69.5,
+      "y": 30.1435546875,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-10",
+      "kind": "round",
+      "x": 89,
+      "y": 30.1435546875,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-11",
+      "kind": "round",
+      "x": 11,
+      "y": 44.2392578125,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-12",
+      "kind": "round",
+      "x": 30.5,
+      "y": 44.2392578125,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-13",
+      "kind": "round",
+      "x": 50,
+      "y": 44.2392578125,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-14",
+      "kind": "round",
+      "x": 69.5,
+      "y": 44.2392578125,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-15",
+      "kind": "round",
+      "x": 89,
+      "y": 44.2392578125,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-16",
+      "kind": "round",
+      "x": 11,
+      "y": 58.33496093749999,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-17",
+      "kind": "round",
+      "x": 30.5,
+      "y": 58.33496093749999,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-18",
+      "kind": "round",
+      "x": 50,
+      "y": 58.33496093749999,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-19",
+      "kind": "round",
+      "x": 69.5,
+      "y": 58.33496093749999,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-20",
+      "kind": "round",
+      "x": 89,
+      "y": 58.33496093749999,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-21",
+      "kind": "round",
+      "x": 11,
+      "y": 72.4306640625,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-22",
+      "kind": "round",
+      "x": 30.5,
+      "y": 72.4306640625,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-23",
+      "kind": "round",
+      "x": 50,
+      "y": 72.4306640625,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-24",
+      "kind": "round",
+      "x": 69.5,
+      "y": 72.4306640625,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-25",
+      "kind": "round",
+      "x": 89,
+      "y": 72.4306640625,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-26",
+      "kind": "round",
+      "x": 11,
+      "y": 86.52636718749999,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-27",
+      "kind": "round",
+      "x": 30.5,
+      "y": 86.52636718749999,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-28",
+      "kind": "round",
+      "x": 50,
+      "y": 86.52636718749999,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-29",
+      "kind": "round",
+      "x": 69.5,
+      "y": 86.52636718749999,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    },
+    {
+      "label": "T-30",
+      "kind": "round",
+      "x": 89,
+      "y": 86.52636718749999,
+      "vip": false,
+      "seats": 10,
+      "scale": 0.7
+    }
+  ],
+  "features": [
+    {
+      "label": "STAGE",
+      "x0": 22,
+      "x1": 78,
+      "y0": 2,
+      "y1": 9
+    },
+    {
+      "label": "ENTRANCE",
+      "x0": 37,
+      "x1": 63,
+      "y0": 94.5,
+      "y1": 98.5
+    }
+  ]
+}

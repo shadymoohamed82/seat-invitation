@@ -29,6 +29,7 @@ import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice } from "@/components/ui";
 import { csrfHeaders, getHostSecret } from "@/lib/host-client";
+import { formatDeviceLabel } from "@/lib/device-label";
 import { formatEventDateTime } from "@/lib/i18n-client";
 import { noticeForCode } from "@/lib/error-ui";
 import type { Event, VenueTheme } from "@/lib/types";
@@ -523,14 +524,17 @@ export default function AccountPanel({
                     style={{ borderColor: `${theme.gold}44` }}
                   >
                     <span className="min-w-0 flex-1 break-all">
-                      {s.deviceLabel ?? s.id.slice(0, 8)}
+                      {/* R13a: the stored label is the raw user-agent
+                          string — parse it at display time ("Chrome on
+                          Linux"), never show the raw UA. */}
+                      {formatDeviceLabel(s.deviceLabel) || s.id.slice(0, 8)}
                       {s.current ? ` · ${dict.accountCurrentDevice}` : ""}
                       {/* Last seen is the only way to tell two sessions
-                          apart when their labels match (the default
-                          label is the browser's user-agent string, so
-                          two logins from one browser read identically).
-                          The date uses the same localised formatter as
-                          every event date in the product. */}
+                          apart when their labels match (the label is
+                          the parsed browser + OS — "Chrome on Linux" —
+                          so two logins from one browser read
+                          identically). The date uses the same localised
+                          formatter as every event date in the product. */}
                       <span className="block text-xs opacity-70">
                         {dict.accountLastSeen}{" "}
                         {formatEventDateTime(new Date(s.lastSeenAt), lang)}

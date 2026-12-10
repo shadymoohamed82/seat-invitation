@@ -125,6 +125,11 @@ export default function HallMapSection({
           onSeatClick={assignGuestId ? onSeatClick : undefined}
           viewOnly3D
           pulseSeatIds={pulseSeatIds}
+          // Premium round (Step 9, D-C4a): this map lives in the dark
+          // .card-live surface, so the chrome (3D pill, legend) uses
+          // the card's ivory ink, not the venue theme's ink — a light
+          // venue theme's dark ink is unreadable on the dark card.
+          chromeInk="#faf6ef"
         />
       </div>
       {/* v1.5 (P0-2): the two hints below were bg-amber-50 — a light

@@ -51,6 +51,13 @@ export default function CheckInPage() {
   // has no scope and works exactly as before.
   const [scopedEventId, setScopedEventId] = useState<string | null>(null);
   const [scopedEventName, setScopedEventName] = useState<string | null>(null);
+  // D-C3: the event's hall (null = no hall). The still-outside
+  // list needs it — see loadEventMeta. undefined = meta not
+  // loaded yet (fail safe: the list keeps its copy).
+  const [eventVenueId, setEventVenueId] = useState<string | null | undefined>(
+    undefined,
+  );
+  const hasSeating = eventVenueId !== null;
   // Full-team round, Phase 2, door mode — design §3: /checkin is the
   // scan surface, /door is the name surface, and the two must stay
   // consistent. In name-list mode this page keeps working (a guest
@@ -89,6 +96,17 @@ export default function CheckInPage() {
       if (!res.ok) return;
       const data = await res.json();
       if (data?.event?.name) setScopedEventName(data.event.name);
+      // D-C3: the event's hall (null = no hall — Phase 3: NULL *is*
+      // the no-hall flag). The still-outside list needs it: on a
+      // seatless event a guest has no seat BY DESIGN, so the row
+      // shows no seat span at all. undefined = meta not loaded yet
+      // — the list keeps today's copy then (fail safe). The meta
+      // and the list load in parallel, so the wrong line can flash
+      // for one poll on a slow connection; it corrects itself when
+      // the meta lands.
+      if (data?.event && "venueId" in data.event) {
+        setEventVenueId(data.event.venueId ?? null);
+      }
       if (data?.doorPinSet) setPinNeeded(true);
       if (data?.event?.doorMode) {
         setDoorMode(data.event.doorMode === "name-list" ? "name-list" : "qr");
@@ -529,71 +547,6 @@ export default function CheckInPage() {
           </a>
         </p>
       )}
-      {scopedEventId && stillOutside && (
-        <section className="mt-4 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }}>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-serif text-xl font-semibold">{dict.stillOutsideTitle}</h2>
-            <button
-              type="button"
-              onClick={() => setShowStillOutside((v) => !v)}
-              className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-              style={{ borderColor: "#C9A22788" }}
-            >
-              {showStillOutside ? dict.stillOutsideHide : dict.stillOutsideShow}
-            </button>
-          </div>
-          <p className="mt-1 text-sm opacity-70">
-            {dict.stillOutsideCount
-              .replace("{arrived}", String(stillOutside.arrived))
-              .replace("{expected}", String(stillOutside.expected))
-              // Step 3 (C#10-O3): people, not rows — the list holds
-              // one row per guest, each with its party size; the
-              // sentence reads in people-units like the door view.
-              .replace(
-                "{outside}",
-                String(stillOutside.list.reduce((sum, g) => sum + g.partySize, 0)),
-              )}
-          </p>
-          {showStillOutside &&
-            (stillOutside.list.length === 0 ? (
-              <p className="mt-2 text-sm opacity-70">{dict.stillOutsideEmpty}</p>
-            ) : (
-              <ul className="mt-2 space-y-1 text-sm">
-                {stillOutside.list.map((g) => (
-                  <li key={g.guestId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-2">
-                    <span>
-                      <strong>{g.guestName}</strong>
-                      {g.partySize > 1 && <span className="opacity-70"> · {g.partySize}</span>}
-                    </span>
-                    <span dir="ltr" className="opacity-80">
-                      {g.tableLabel ? `${g.tableLabel} · ${g.seatLabel ?? ""}` : dict.stillOutsideNoTable}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ))}
-          {/* C#10 — waiting for host approval: visible as pending,
-              never counted in arrived/expected. */}
-          {stillOutside.pendingApproval.length > 0 && (
-            <div className="mt-4 border-t pt-3" style={{ borderColor: "#C9A22744" }}>
-              <h3 className="font-serif text-lg font-semibold">{dict.waitingApproval}</h3>
-              <ul className="mt-2 space-y-1 text-sm">
-                {stillOutside.pendingApproval.map((g) => (
-                  <li key={g.guestId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-2">
-                    <span>
-                      <strong>{g.guestName}</strong>
-                      {g.partySize > 1 && <span className="opacity-70"> · {g.partySize}</span>}
-                    </span>
-                    <span className="rounded-full border px-2 py-0.5 text-xs font-semibold opacity-80">
-                      {dict.waitingApproval}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      )}
       {/* Step 8 (F P11): the camera is the hero — it sits above
           the event picker and the how-to line, so the door team
           opens the page on the scanner, not on instructions.
@@ -836,6 +789,88 @@ export default function CheckInPage() {
           </p>
         </section>
       )}
+      {/* D-C1 (Step 9 polish, extends item 9): the Still-outside
+          list sits BELOW the result card now, not above the camera.
+          Door-night probe (35 invited, 0 arrived, 390px): an
+          expanded list grew the page 921 -> 2,325 px and pushed
+          the scan button to top 1,904 — 1,060 px below the fold.
+          The scan is the door team's first job and the result is
+          what they wait for after every scan; the list is
+          reference. Order now: camera -> typed code -> result ->
+          this list -> picker (unscoped only, last). The guard is
+          unchanged: stillOutside is only ever set when scoped. */}
+      {stillOutside && (
+        <section className="mt-4 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }}>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-serif text-xl font-semibold">{dict.stillOutsideTitle}</h2>
+            <button
+              type="button"
+              onClick={() => setShowStillOutside((v) => !v)}
+              className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+              style={{ borderColor: "#C9A22788" }}
+            >
+              {showStillOutside ? dict.stillOutsideHide : dict.stillOutsideShow}
+            </button>
+          </div>
+          <p className="mt-1 text-sm opacity-70">
+            {dict.stillOutsideCount
+              .replace("{arrived}", String(stillOutside.arrived))
+              .replace("{expected}", String(stillOutside.expected))
+              // Step 3 (C#10-O3): people, not rows — the list holds
+              // one row per guest, each with its party size; the
+              // sentence reads in people-units like the door view.
+              .replace(
+                "{outside}",
+                String(stillOutside.list.reduce((sum, g) => sum + g.partySize, 0)),
+              )}
+          </p>
+          {showStillOutside &&
+            (stillOutside.list.length === 0 ? (
+              <p className="mt-2 text-sm opacity-70">{dict.stillOutsideEmpty}</p>
+            ) : (
+              <ul className="mt-2 space-y-1 text-sm">
+                {stillOutside.list.map((g) => (
+                  <li key={g.guestId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-2">
+                    <span>
+                      <strong>{g.guestName}</strong>
+                      {g.partySize > 1 && <span className="opacity-70"> · {g.partySize}</span>}
+                    </span>
+                    {/* D-C3: no seat span at all when the event has
+                        no seating — the row shows name + party
+                        size only. On a seated event the guest
+                        without a table keeps "No seat yet". */}
+                    {hasSeating && (
+                      <span dir="ltr" className="opacity-80">
+                        {g.tableLabel ? `${g.tableLabel} · ${g.seatLabel ?? ""}` : dict.stillOutsideNoTable}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ))}
+          {/* C#10 — waiting for host approval: visible as pending,
+              never counted in arrived/expected. */}
+          {stillOutside.pendingApproval.length > 0 && (
+            <div className="mt-4 border-t pt-3" style={{ borderColor: "#C9A22744" }}>
+              <h3 className="font-serif text-lg font-semibold">{dict.waitingApproval}</h3>
+              <ul className="mt-2 space-y-1 text-sm">
+                {stillOutside.pendingApproval.map((g) => (
+                  <li key={g.guestId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-2">
+                    <span>
+                      <strong>{g.guestName}</strong>
+                      {g.partySize > 1 && <span className="opacity-70"> · {g.partySize}</span>}
+                    </span>
+                    <span className="rounded-full border px-2 py-0.5 text-xs font-semibold opacity-80">
+                      {dict.waitingApproval}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
     </main>
   );
 }

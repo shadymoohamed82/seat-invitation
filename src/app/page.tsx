@@ -173,8 +173,8 @@ export default async function Home() {
           confirm → entry card) under the night-progress 4-segment
           motif, all four filled: the demo hero above IS the
           explanation, these frames name its beats. The old host
-          steps (homeGuideStep1..5) stay in the dictionary,
-          unused by this page. */}
+          steps (homeGuideStep1..5) were removed from the dictionary
+          in the premium round (Step 9 dict cleanup). */}
       <section
         className="mt-8 rounded-2xl border bg-white/60 p-5"
         style={{ borderColor: "#C9A22744" }}

@@ -159,8 +159,7 @@ export default function LinksPanel({
                         href={whatsAppHref(g)}
                         target="_blank"
                         rel="noreferrer"
-                        className="rounded-full px-3 py-1.5 text-xs font-bold"
-                        style={{ background: "#25D366", color: "#fff" }}
+                        className="bg-whatsapp-solid rounded-full px-3 py-1.5 text-xs font-bold"
                       >
                         {dict.sendWhatsApp}
                       </a>

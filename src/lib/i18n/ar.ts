@@ -31,11 +31,6 @@ export const ar: Dict = {
   homeGuideTitle: "إزاي بيشتغل",
   homeGuideIntro:
     "ابعت لكل ضيف دعوة جميلة. بيختار مقعده في ثوانٍ. وتتابع القاعة وهي بتمتلئ مباشرة.",
-  homeGuideStep1: "اعمل فعاليتك",
-  homeGuideStep2: "استورد ضيوفك",
-  homeGuideStep3: "ابعت الروابط",
-  homeGuideStep4: "تابع القاعة وهي بتمتلئ",
-  homeGuideStep5: "سجّل حضور الضيوف عند الباب",
   // Step 7 (integration round, F P1): the guest journey as 4
   // frames — invitation → hall → confirm → entry card.
   homeJourneyInvite: "الدعوة",
@@ -43,8 +38,6 @@ export const ar: Dict = {
   homeJourneyConfirm: "التأكيد",
   homeJourneyCard: "بطاقة الدخول",
   exploreDemo: "جرّب العرض كمضيف",
-  exploreDemoWhat:
-    "افتح لوحة عشاء العرض — مش محتاج رابط مضيف. ضيف ضيوف، واحجز مقاعد، وجرّب تسجيل الحضور عند الباب.",
   createEvent: "اعمل الفعالية",
   eventName: "اسم الفعالية",
   eventDate: "التاريخ والوقت",
@@ -212,8 +205,6 @@ export const ar: Dict = {
   dashboardLoading: "بنحمّل سهرتك…",
   error: "حصلت مشكلة. حاول تاني.",
   thePlace: "المكان",
-  viewPhoto: "اضغط عشان تشوف المكان",
-  hidePhoto: "اخفي الصورة",
   seatTakenTitle: "المقعد ده اتحجز دلوقتي",
   seatTakenWhy: "ضيف تاني أكّده قبلك بلحظات.",
   seatTakenNext: "اختار مقعد ذهبي تاني — دعوتك لسه مفتوحة.",
@@ -264,9 +255,12 @@ export const ar: Dict = {
   // للباب، أكواد غير صحيحة، أخطاء الكاميرا، CSV، تغيير القاعة، تأكيد الحفظ.
   // v2.8 Wave 2 — door tool.
   doorTitle: "الباب",
-  doorProgress: "وصل {arrived} من {expected} — {pct}٪",
+  // R13c (Step 9 polish): doorProgress is GONE — see en.ts. The
+  // percentage is its own headline unit (doorProgressPct) with the
+  // counts as the caption (doorProgressCount).
+  doorProgressCount: "وصل {arrived} من {expected}",
+  doorProgressPct: "{pct}٪",
   doorStillOutsideCount: "لسه برّه: {count}",
-  doorScanQr: "امسح الرمز",
   doorTypeCode: "اكتب كود الدخول",
   doorGo: "تم",
   doorPinGateTitle: "اكتب الرقم السري للباب",
@@ -1408,6 +1402,7 @@ export const ar: Dict = {
   // wish: a hand edit that kept a setting shows the kept value.
   eventTypeSummaryHall: "قاعة",
   eventTypeSummaryMeals: "{count} وجبات",
+  eventTypeSummaryMealsOne: "وجبة واحدة",
   eventTypeSummaryNoMeals: "من غير وجبات",
   noHall: "من غير قاعة",
   noHallLine: "دعوات وتسجيل حضور بس — من غير خريطة ولا مقاعد.",

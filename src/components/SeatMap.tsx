@@ -40,7 +40,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLang } from "./LanguageProvider";
 import Hall3DView from "./hall3d/Hall3DView";
 import { hasWebGL } from "@/lib/webgl";
-import { findMyTableLabel, zoomTransform2D } from "./hall3d/geometry";
+import { findMyTableLabel, ZOOM_2D_SCALE } from "./hall3d/geometry";
 import {
   ROW_AISLE_X0_PCT,
   ROW_AISLE_X1_PCT,
@@ -68,6 +68,7 @@ import {
   rowSeatDotPx,
   rowSeatHitPx,
   seatDotPx,
+  seatDotRenderPx,
   seatHitPx,
   squareSeatPos,
   squareSeatSpacingPx,
@@ -128,6 +129,19 @@ export interface SeatMapProps {
    * Hall3DView gets NO onSeatClick.
    */
   viewOnly3D?: boolean;
+  /**
+   * D-C4 (Step 9 polish): the ink for the map's CHROME — toolbar
+   * pills, zoomed-table readout, retry link, legend — i.e. the ink
+   * of the surface the map sits on, NOT the venue theme's ink. On
+   * the dashboard the map lives in .card-live (dark, #faf6ef text)
+   * while a light venue theme carries dark ink, so theme.ink goes
+   * dark-on-dark there. Defaults to theme.ink: every light-surface
+   * caller is unchanged. The map itself (tables, seats, labels)
+   * always keeps the venue theme — only the chrome follows the
+   * surface. The dashboard caller passes the card's ink
+   * (HallMapSection — recorded for the coordinator, not this file).
+   */
+  chromeInk?: string;
   /**
    * 3D Option 1 (full-team round, Phase 2): the hero control lives
    * in HallStep, above this map — it opens 3D by bumping this
@@ -210,6 +224,51 @@ export function goldenPathD(
 ): string {
   const my = (sy + ey) / 2;
   return `M ${sx} ${sy} C ${sx} ${my}, ${ex} ${my}, ${ex} ${ey}`;
+}
+
+/**
+ * D-C4b (Step 9 polish): the frame inset — the plan renders inset
+ * by this % on every side, so the outer seat dots clear the frame.
+ *
+ * MEASURED: at 390px the demo dashboard renders a 324px frame and
+ * the worst dots (T-09/T-10, the long tables at x 6.5/93.5) sit
+ * 2.4px inside the edge — inside, but a hair that reads as
+ * touching. 2.5% is one dot radius (~7.5px at 324px) + margin, so
+ * the worst dot clears by ~9px. The mapping is affine (plan-%
+ * -> frame-%), so overlap relationships are preserved exactly and
+ * the stored layout, the 3D view and the editor's coordinates are
+ * untouched. Row halls skip it (frameInsetPct = 0 below): their
+ * seats sit at map-% 8–92% inside a full-width box, so the box-%
+ * = map-% identity the row math relies on must not move.
+ */
+export const MAP_FRAME_INSET_PCT = 2.5;
+
+/**
+ * D-C4b: the zoom transform with the frame inset accounted for.
+ * The plan div sits inset inside the frame, so a table's rendered
+ * centre (frame px) is inset + (x/100) × plan size — and the
+ * transform's origin is the plan's top-left, so the inset enters
+ * the translate UNSCALED (tx = W/2 − insetX − s×pcx). Passing the
+ * rendered centre through zoomTransform2D would be wrong by
+ * (s−1)×inset. With inset 0 this is exactly zoomTransform2D.
+ */
+export function zoomTransform2DInset(
+  table: TableWithSeats | null,
+  mapWidthPx: number,
+  insetPct: number = MAP_FRAME_INSET_PCT,
+): string {
+  if (!table) return "none";
+  const s = ZOOM_2D_SCALE;
+  const mapHeightPx = mapWidthPx / HALL_ASPECT;
+  const insetX = (insetPct / 100) * mapWidthPx;
+  const insetY = (insetPct / 100) * mapHeightPx;
+  const planW = mapWidthPx * (1 - (2 * insetPct) / 100);
+  const planH = mapHeightPx * (1 - (2 * insetPct) / 100);
+  const pcx = (table.x / 100) * planW;
+  const pcy = (table.y / 100) * planH;
+  const tx = mapWidthPx / 2 - insetX - s * pcx;
+  const ty = mapHeightPx / 2 - insetY - s * pcy;
+  return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${s})`;
 }
 
 /**
@@ -552,6 +611,7 @@ export const SeatMap = memo(function SeatMap({
   showLegend = true,
   initialZoomTableLabel = null,
   viewOnly3D = false,
+  chromeInk: chromeInkProp,
   open3DSignal = 0,
   open3DFocusLabel = null,
   onThreeDStatus,
@@ -562,6 +622,20 @@ export const SeatMap = memo(function SeatMap({
   onTableDragEnd,
 }: SeatMapProps) {
   const { dict } = useLang();
+
+  // D-C4: the chrome ink — the surface's ink, defaulting to the
+  // venue theme's ink (every light-surface caller is unchanged).
+  const chromeInk = chromeInkProp ?? theme.ink;
+
+  // D-C4b: the frame inset for this map. Row halls skip it (their
+  // seats are map-% inside a full-width box — the box-% = map-%
+  // identity must not move); every other hall insets the plan so
+  // the outer dots clear the frame. planScale converts a pointer
+  // delta (frame-%) into plan-% for the drag handlers below.
+  const frameInsetPct = tables.some((t) => t.kind === "row")
+    ? 0
+    : MAP_FRAME_INSET_PCT;
+  const planScale = 1 - (2 * frameInsetPct) / 100;
 
   const guestMode = mySeatIds !== undefined;
   // Tap a table to zoom it (P1-7) — guest maps only, never the editor
@@ -727,9 +801,12 @@ export const SeatMap = memo(function SeatMap({
     const el = mapRef.current;
     if (!d || !el || e.pointerId !== d.pointerId) return;
     const rect = el.getBoundingClientRect();
-    const dxPct = ((e.clientX - d.startClientX) / rect.width) * 100;
+    // D-C4b: the pointer delta is frame-%; the ghost lives in
+    // plan-%, so divide by planScale — otherwise the table tracks
+    // 5% slower than the finger and lands inset-away from the drop.
+    const dxPct = ((e.clientX - d.startClientX) / rect.width) * 100 / planScale;
     const dyPct =
-      ((e.clientY - d.startClientY) / (rect.width / HALL_ASPECT)) * 100;
+      ((e.clientY - d.startClientY) / (rect.width / HALL_ASPECT)) * 100 / planScale;
     const movedPx = Math.hypot(
       e.clientX - d.startClientX,
       e.clientY - d.startClientY,
@@ -754,11 +831,12 @@ export const SeatMap = memo(function SeatMap({
     suppressClickRef.current = true;
     const el = mapRef.current;
     const rect = el?.getBoundingClientRect();
+    // D-C4b: plan-% delta, as in moveDrag above.
     const dxPct = rect
-      ? ((e.clientX - d.startClientX) / rect.width) * 100
+      ? ((e.clientX - d.startClientX) / rect.width) * 100 / planScale
       : 0;
     const dyPct = rect
-      ? ((e.clientY - d.startClientY) / (rect.width / HALL_ASPECT)) * 100
+      ? ((e.clientY - d.startClientY) / (rect.width / HALL_ASPECT)) * 100 / planScale
       : 0;
     const x = Math.min(100, Math.max(0, Math.round(d.origX + dxPct)));
     const y = Math.min(100, Math.max(0, Math.round(d.origY + dyPct)));
@@ -976,7 +1054,7 @@ export const SeatMap = memo(function SeatMap({
               type="button"
               onClick={() => setMode("3d")}
               className="rounded-full border px-4 py-2 text-sm font-bold"
-              style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
+              style={{ borderColor: `${theme.gold}88`, color: chromeInk }}
             >
               {dict.view3D}
             </button>
@@ -989,7 +1067,7 @@ export const SeatMap = memo(function SeatMap({
                 if (t) setZoomedTable(t);
               }}
               className="rounded-full border px-4 py-2 text-sm font-bold"
-              style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
+              style={{ borderColor: `${theme.gold}88`, color: chromeInk }}
             >
               {dict.findMyTable}
             </button>
@@ -999,7 +1077,7 @@ export const SeatMap = memo(function SeatMap({
               type="button"
               onClick={() => setZoomedTable(null)}
               className="rounded-full border px-4 py-2 text-sm font-bold"
-              style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
+              style={{ borderColor: `${theme.gold}88`, color: chromeInk }}
             >
               {dict.showWholeHall}
             </button>
@@ -1007,7 +1085,7 @@ export const SeatMap = memo(function SeatMap({
         </div>
       )}
       {threeDEnabled && mode === "2d" && zoomedTable && (
-        <p className="mb-3 text-center text-sm font-semibold" style={{ color: theme.ink }}>
+        <p className="mb-3 text-center text-sm font-semibold" style={{ color: chromeInk }}>
           {zoomedTable.displayName
             ? `${zoomedTable.displayName} · ${zoomedTable.label}`
             : zoomedTable.label}
@@ -1030,11 +1108,14 @@ export const SeatMap = memo(function SeatMap({
           {threeDFailed && (
             <>
               {" "}
+              {/* D-C4: the retry link wears the chrome ink like
+                  the pills — an explicit theme.ink went
+                  dark-on-dark on the dashboard's dark live card. */}
               <button
                 type="button"
                 onClick={() => setThreeDFailed(false)}
                 className="font-bold underline"
-                style={{ color: theme.ink }}
+                style={{ color: chromeInk }}
               >
                 {dict.tryAgain}
               </button>
@@ -1069,19 +1150,30 @@ export const SeatMap = memo(function SeatMap({
         style={{
           aspectRatio: "100 / 128",
           borderColor: `${theme.gold}55`,
-          background: `linear-gradient(180deg, ${theme.bg} 0%, ${theme.bg} 70%, ${theme.ink}18 100%)`,
+          // Step 9 (item 6): the bottom stop is the same 18% wash
+          // as an OPAQUE mix, not a translucent ink — the old
+          // `${theme.ink}18` let a dark parent (the dashboard's
+          // live card) bleed through and darken the map bottom,
+          // dimming ENTRANCE and the bottom tables. The vignette
+          // reads the same on every surface now.
+          background: `linear-gradient(180deg, ${theme.bg} 0%, ${theme.bg} 70%, ${mixHex(theme.bg, theme.ink, 0.18)} 100%)`,
         }}
       >
         {/* The plan itself — translated + scaled when the guest zooms
             to a table (P1-7). The frame above clips it, so a zoomed
             table fills the view; the stage/door labels scale with it
             and stay readable. transform-origin is the frame's top
-            left; the translate is computed by zoomTransform2D. */}
+            left; the translate is computed by zoomTransform2DInset.
+            D-C4b: the plan is inset by frameInsetPct on every side,
+            so the outer seat dots clear the frame (the % coordinates
+            inside are plan-%, the inset mapping is the plan's own
+            box — nothing inside changes). */}
         <div
-          className="seat-map-plan absolute inset-0"
+          className="seat-map-plan absolute"
           style={{
+            inset: `${frameInsetPct}%`,
             transform: zoomedTable
-              ? zoomTransform2D(zoomedTable, mapWidth)
+              ? zoomTransform2DInset(zoomedTable, mapWidth, frameInsetPct)
               : "none",
             transformOrigin: "0 0",
             transition: "transform 0.25s ease",
@@ -1477,22 +1569,6 @@ export const SeatMap = memo(function SeatMap({
                     : compact
                       ? 12
                       : seatDotPx(mapWidth);
-                const dot = (
-                  <SeatDot
-                    seat={seat}
-                    mine={mine}
-                    selected={selected}
-                    pending={pendingSeatId === seat.id}
-                    shake={shakenSeatId === seat.id}
-                    theme={theme}
-                    size={size}
-                    tableLabel={table.label}
-                    destPulse={
-                      (seat.id === pathSeatId || pulseSeatIds?.has(seat.id)) &&
-                      !reducedMotion
-                    }
-                  />
-                );
                 const key = seat.id;
                 // Tap target: forgiving, but always smaller than the seat
                 // spacing — it must never cover a neighbouring seat's
@@ -1503,9 +1579,14 @@ export const SeatMap = memo(function SeatMap({
                 // capSeatHitPx). A 30-table hall renders at 0.7 scale,
                 // where the old uncapped 25px box covered the
                 // neighbour's centre and a real tap on T-01,1 held
-                // T-01,2. The dot itself is unchanged (the render
-                // stays as it was); only the invisible hit box shrinks
-                // where the geometry demands it.
+                // T-01,2. The long tables had
+                // the same hole until the premium round: longSeatHitPx
+                // was uncapped dot+14 (28px) against ~17.5px of
+                // spacing on a phone map, so a tap 5px off-centre
+                // held the neighbour (T-09,2→T-09,3). It takes the
+                // table's OWN seat count and height, so a stored
+                // table whose hPct deviates from the generated
+                // height still gets its true spacing.
                 const hit = isRow
                   ? compact
                     ? 24
@@ -1513,7 +1594,7 @@ export const SeatMap = memo(function SeatMap({
                   : isLong
                     ? compact
                       ? 24
-                      : longSeatHitPx(mapWidth)
+                      : longSeatHitPx(mapWidth, seats.length, table.hPct)
                     : compact
                       ? 24
                       : isSquare
@@ -1527,6 +1608,36 @@ export const SeatMap = memo(function SeatMap({
                               ovalSeatSpacingPx(mapWidth, seats.length, scale),
                             )
                           : seatHitPx(mapWidth, seats.length, scale);
+                // D2 (premium round): the visible dot is clamped to
+                // its own hit box (layout.ts seatDotRenderPx). The
+                // hit box above shrinks where the geometry demands
+                // it, but the dot did not — at 0.7 scale the dot was
+                // 15px in an 11px button, and the button's flex
+                // layout squeezed the dot's width to 11px while its
+                // height stayed 15px, so the neighbour's dot painted
+                // over the bottom edge of the seat above's button and
+                // a real tap 4.5px below T-01,3's centre held seat 4.
+                // The clamp is a no-op wherever the dot already fits
+                // (scale 1, 10 seats: dot 15, hit 16; demo long
+                // tables: dot 14, hit 15); it only bites where the
+                // dot itself was the problem.
+                const dotSize = seatDotRenderPx(size, hit);
+                const dot = (
+                  <SeatDot
+                    seat={seat}
+                    mine={mine}
+                    selected={selected}
+                    pending={pendingSeatId === seat.id}
+                    shake={shakenSeatId === seat.id}
+                    theme={theme}
+                    size={dotSize}
+                    tableLabel={table.label}
+                    destPulse={
+                      (seat.id === pathSeatId || pulseSeatIds?.has(seat.id)) &&
+                      !reducedMotion
+                    }
+                  />
+                );
                 // v2.5 (B): EVERY seat is a button when the map is
                 // interactive — a seat booked by someone else is a
                 // DISABLED button, not a span, and its label says the
@@ -1765,7 +1876,13 @@ export const SeatMap = memo(function SeatMap({
       )}
 
       {showLegend && (
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs" style={{ color: theme.ink }}>
+        <div
+          className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs"
+          // D-C4: the legend wears the chrome ink — the surface's
+          // ink, not the venue theme's. On the dashboard's dark
+          // live card theme.ink went dark-on-dark.
+          style={{ color: chromeInk }}
+        >
           <span className="flex items-center gap-1.5">
             <span className="inline-block h-3 w-3 rounded-full border" style={{ backgroundColor: theme.gold, borderColor: deepGold(theme), boxShadow: `0 0 8px ${theme.gold}` }} />
             {dict.free}

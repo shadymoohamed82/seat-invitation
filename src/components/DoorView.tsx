@@ -113,6 +113,24 @@ export default function DoorView({ eventId }: { eventId: string }) {
   // Event meta (public payload — doorPinSet only, never the PIN value).
   const [eventName, setEventName] = useState<string | null>(null);
   const [eventDate, setEventDate] = useState<string | null>(null);
+  // Step 9 (item 4 + D-C3): the event's hall, or null for a
+  // no-hall event (Phase 3: NULL *is* the no-hall flag). A seatless
+  // event has no seat BY DESIGN, so "No seat yet" must not render
+  // anywhere — not the result card, not the search rows, not the
+  // guest list, not the queued detail. undefined = meta not loaded
+  // yet — the copy stays then (fail safe: a scan cannot happen
+  // before meta loads, since unlock waits for it).
+  const [eventVenueId, setEventVenueId] = useState<string | null | undefined>(
+    undefined,
+  );
+  // D-C3: the data-driven seat rule — no hall, no seat line at
+  // all (not even a dash). undefined counts as seating (fail
+  // safe, same as item 4); only an explicit null hides the line.
+  // NOT the seating-off case: a hall event with seating turned
+  // OFF also has no seat by design, but the meta payload carries
+  // no table count — that needs a hasSeating signal in the
+  // payload (API change, named future work).
+  const hasSeating = eventVenueId !== null;
   const [pinSet, setPinSet] = useState(false);
   // v2.28: the meal options ride with the same public payload — the
   // door used to render the guest's stored meal raw, so an Arabic
@@ -330,6 +348,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
       if (!data?.event?.name) throw new Error("No event");
       setEventName(data.event.name);
       setEventDate(data.event.date);
+      setEventVenueId(data.event.venueId as string | null | undefined);
       setMealOptions(Array.isArray(data.event.mealOptions) ? data.event.mealOptions : []);
       setMealOptionsAr(Array.isArray(data.event.mealOptionsAr) ? data.event.mealOptionsAr : []);
       // Door mode, BEFORE unlocked (see the state comment): the
@@ -1045,10 +1064,18 @@ export default function DoorView({ eventId }: { eventId: string }) {
   function tableSeat(g: {
     tableLabel: string | null;
     seatLabel: string | null;
-  }): string {
+  }): string | null {
+    // D-C3: no seating, no seat line at all — null, not "No seat
+    // yet". Callers render nothing for null (never a dash).
+    if (!hasSeating) return null;
     if (!g.tableLabel) return dict.stillOutsideNoTable;
     return g.seatLabel ? `${g.tableLabel} · ${g.seatLabel}` : g.tableLabel;
   }
+
+  // D-C3: the selected guest's seat line, computed once — the
+  // detail block below is a JSX constant, not a function, so the
+  // call sites share this instead of calling tableSeat twice.
+  const selectedSeat = selected ? tableSeat(selected) : null;
 
   const scanBlock = (
     <>
@@ -1065,7 +1092,10 @@ export default function DoorView({ eventId }: { eventId: string }) {
                 onClick={startCamera}
                 className="btn-gold w-full rounded-full px-6 py-4 text-base font-bold"
               >
-                {dict.doorScanQr}
+                {/* D-C2: one label for one action — the same
+                    "Scan with camera" as /checkin (dict.scanCamera).
+                    "Scan QR" was jargon for the same button. */}
+                {dict.scanCamera}
               </button>
             ) : (
               <>
@@ -1198,13 +1228,19 @@ export default function DoorView({ eventId }: { eventId: string }) {
               <p className="font-serif text-2xl font-semibold">
                 <SansDigits text={queuedGuest.guestName} />
               </p>
-              <p className="mt-2 text-lg" dir="ltr">
-                {queuedGuest.tableLabel
-                  ? queuedGuest.seatLabel
-                    ? `${queuedGuest.tableLabel} · ${queuedGuest.seatLabel}`
-                    : queuedGuest.tableLabel
-                  : dict.stillOutsideNoTable}
-              </p>
+              {/* D-C3: no seat line at all when the event has no
+                  seating — the queued card shows the name + the
+                  "Queued" line only. On a seated event the guest
+                  without a table keeps "No seat yet". */}
+              {hasSeating && (
+                <p className="mt-2 text-lg" dir="ltr">
+                  {queuedGuest.tableLabel
+                    ? queuedGuest.seatLabel
+                      ? `${queuedGuest.tableLabel} · ${queuedGuest.seatLabel}`
+                      : queuedGuest.tableLabel
+                    : dict.stillOutsideNoTable}
+                </p>
+              )}
               <p className="mt-2 text-sm font-semibold text-amber-800">
                 {dict.doorQueued}
               </p>
@@ -1267,7 +1303,14 @@ export default function DoorView({ eventId }: { eventId: string }) {
                     </span>
                   )}
                 </div>
-              ) : (
+              ) : // D-C3 (extends item 4): no hall, no seat line —
+              // hasSeating is the unified rule now (null venueId =
+              // no seats by design). A hall event whose guest has
+              // no table keeps the line: that guest really has no
+              // seat yet (host-assigned, never seated), and the door
+              // team must see it. Meta unknown (undefined) keeps
+              // the line too — fail safe, never silent.
+              !hasSeating ? null : (
                 <p className="mt-2 text-lg">{dict.stillOutsideNoTable}</p>
               )}
               {partyLine(result) && (
@@ -1365,7 +1408,16 @@ export default function DoorView({ eventId }: { eventId: string }) {
           )}
           {searchResults.length > 0 && (
             <ul className="mt-3 space-y-2">
-              {sortedResults.map((g) => (
+              {sortedResults.map((g) => {
+                // D-C3: the seat line — null when the event has no
+                // seating; the party size stands alone then, never
+                // after a dangling "·".
+                const seat = tableSeat(g);
+                const seatLine =
+                  seat && g.partySize > 1
+                    ? `${seat} · ${g.partySize}`
+                    : (seat ?? (g.partySize > 1 ? String(g.partySize) : null));
+                return (
                 <li key={g.guestId}>
                   <button
                     type="button"
@@ -1386,10 +1438,11 @@ export default function DoorView({ eventId }: { eventId: string }) {
                         </span>
                       )}
                     </span>
-                    <span className="mt-1 block text-sm opacity-70" dir="ltr">
-                      {tableSeat(g)}
-                      {g.partySize > 1 && ` · ${g.partySize}`}
-                    </span>
+                    {seatLine && (
+                      <span className="mt-1 block text-sm opacity-70" dir="ltr">
+                        {seatLine}
+                      </span>
+                    )}
                     <span className="mt-1 block text-sm font-semibold">
                       {g.status === "DECLINED"
                         ? dict.doorNotComing
@@ -1397,7 +1450,8 @@ export default function DoorView({ eventId }: { eventId: string }) {
                     </span>
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>
@@ -1448,9 +1502,14 @@ export default function DoorView({ eventId }: { eventId: string }) {
               </span>
             </p>
           )}
-          <p className="mt-2 text-lg" dir="ltr">
-            {tableSeat(selected)}
-          </p>
+          {/* D-C3: no seat line at all when the event has no
+              seating — selectedSeat is null then, never "No seat
+              yet". */}
+          {selectedSeat && (
+            <p className="mt-2 text-lg" dir="ltr">
+              {selectedSeat}
+            </p>
+          )}
           {partyLine(selected) && (
             <p className="mt-1 text-sm opacity-70">
               {partyLine(selected)}
@@ -1486,7 +1545,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
             selected.status !== "DECLINED" &&
             selected.tableLabel && (
               <p className="mt-2 text-sm font-semibold">
-                {dict.doorReadAloud.replace("{tableseat}", tableSeat(selected))}
+                {dict.doorReadAloud.replace("{tableseat}", selectedSeat ?? "")}
               </p>
             )}
           {/* Two-tap manual check-in (design §3.4): tap 1 arms the
@@ -1600,7 +1659,11 @@ export default function DoorView({ eventId }: { eventId: string }) {
               </p>
             ) : (
               <ul className="mt-2 space-y-1 text-sm">
-                {sortedOutside.map((g) => (
+                {sortedOutside.map((g) => {
+                  // D-C3: the seat line — null when the event has
+                  // no seating, and the row shows no seat span.
+                  const seat = tableSeat(g);
+                  return (
                   <li key={g.guestId}>
                     <button
                       type="button"
@@ -1618,12 +1681,15 @@ export default function DoorView({ eventId }: { eventId: string }) {
                           {guestStatusLabel(g.status, dict)}
                         </span>
                       </span>
-                      <span dir="ltr" className="opacity-80">
-                        {tableSeat(g)}
-                      </span>
+                      {seat && (
+                        <span dir="ltr" className="opacity-80">
+                          {seat}
+                        </span>
+                      )}
                     </button>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             ))}
           {/* C#10 — waiting for host approval: general-link guests
@@ -1771,11 +1837,19 @@ export default function DoorView({ eventId }: { eventId: string }) {
           translucent ivory so it reads on the dark surface. */}
       {unlocked && progress && (
         <section className="card-live mt-4 p-4" aria-label={dict.doorTitle}>
+          {/* R13c: the percentage is its own headline unit — the
+              old single line ("Arrived 1 / Expected 9 — 11%")
+              stranded "11%" alone at 390px. The counts ride as the
+              caption line under it, so the % can never dangle. */}
           <p className="font-serif text-3xl font-semibold">
-            {dict.doorProgress
+            <span dir="ltr">
+              {dict.doorProgressPct.replace("{pct}", String(pct))}
+            </span>
+          </p>
+          <p className="mt-1 text-sm opacity-70">
+            {dict.doorProgressCount
               .replace("{arrived}", String(arrivedParty))
-              .replace("{expected}", String(expected))
-              .replace("{pct}", String(pct))}
+              .replace("{expected}", String(expected))}
           </p>
           <div
             className="mt-3 h-3 w-full overflow-hidden rounded-full"

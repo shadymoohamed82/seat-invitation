@@ -20,6 +20,19 @@ export default defineConfig({
     // tests/checkin-events-privacy.test.ts). A test's own timeout is
     // still 30s; only the setup/teardown hooks get the longer budget.
     hookTimeout: 60_000,
+    // Premium round: Playwright visual specs live under tests/visual/
+    // and run via `npx playwright test`, never under vitest — vitest
+    // would try to collect money-screens.spec.ts and fail on
+    // Playwright's beforeAll/globalSetup. The defaults are repeated
+    // here because setting `exclude` replaces them.
+    exclude: [
+      "node_modules/**",
+      "dist/**",
+      ".idea/**",
+      ".git/**",
+      ".cache/**",
+      "tests/visual/**",
+    ],
     // v2.5.1: cap parallel test files at 2. The suite flaked on
     // ~1.5-CPU machines because every pg test file spawns its own
     // bridge worker thread on top of its vitest worker — with the

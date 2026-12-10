@@ -1,8 +1,14 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { withTransaction } from "@/lib/db";
+import { getDb, withTransaction } from "@/lib/db";
 import { createEventWithHostSecret, getEvent, listVisibleEvents, publicEvent, updateEventSettings } from "@/lib/events";
 import { createCustomVenue } from "@/lib/venues";
+import {
+  DANCE_FLOOR_FEATURE,
+  ENTRANCE_FEATURE,
+  STAGE_FEATURE,
+} from "@/lib/layout";
+import { tableOverlapsDanceFloor } from "@/lib/custom-venue";
 import { getOrganizerProfile } from "@/lib/organizer-profiles";
 import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { hostLink } from "@/lib/host-auth";
@@ -179,6 +185,89 @@ const createSchema = z.object({
   message: "Pick one venue — a saved hall, or describe your own, not both.",
 });
 
+// Step 9 (item 7) — custom-hall re-apply de-duplication. The client
+// fill files a custom venue on every template apply (Step 6 deleted
+// the server apply route, and with it the only dedupe), so applying
+// the same template twice stored two identical custom halls. A
+// re-apply now REUSES the existing row when the snapshot matches
+// exactly — name + layout + theme + photo + features. Anything
+// genuinely different (another table moved, another name, another
+// theme, another photo) still creates a new row: only a
+// byte-identical snapshot reuses. The venue row is the hall's
+// definition, not the event's — reusing it carries no bookings,
+// holds, check-ins, statuses, tokens, codes or host secret (the
+// never-carry rule: the new event is born empty, its own secret).
+// Runs inside the creation transaction (getDb joins the ambient
+// tx), so a concurrent double-apply serialises on the same
+// connection instead of racing two inserts.
+//
+// Shared rows are safe: updateVenueLayout (src/lib/events.ts) is
+// copy-on-write — a hall-map edit on a row shared by >1 event
+// clones the row, repoints only the editing event, then mutates the
+// clone; a sole-owner row is mutated in place as before. See
+// tests/polish-step9-custom-venue-cow.test.ts.
+
+/** JSON with object keys sorted, so key order never decides a match. */
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  const obj = value as Record<string, unknown>;
+  return `{${Object.keys(obj)
+    .sort()
+    .map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`)
+    .join(",")}}`;
+}
+
+/**
+ * The feature list createCustomVenue stores when the fill omits
+ * features — mirrored here so a fill without features matches the
+ * row it would have created (old snapshots carry no stored feature
+ * list). Same derivation, same order: stage + entrance, plus the
+ * dance floor unless a table covers it.
+ */
+function defaultCustomFeatures(layout: { x: number; y: number; kind: string; label: string }[]) {
+  return [
+    STAGE_FEATURE,
+    ENTRANCE_FEATURE,
+    ...(layout.some((t) => tableOverlapsDanceFloor(t)) ? [] : [DANCE_FLOOR_FEATURE]),
+  ];
+}
+
+type CustomVenueInput = NonNullable<z.infer<typeof createSchema>["customVenue"]>;
+
+async function findMatchingCustomVenue(
+  input: CustomVenueInput,
+): Promise<{ id: string } | null> {
+  const db = await getDb();
+  const rows = (await db
+    .prepare(
+      `SELECT id, name, layout_json, features_json, theme, photo FROM venues WHERE is_custom = 1`,
+    )
+    .all()) as Record<string, unknown>[];
+  const wantLayout = canonicalJson(input.layout);
+  const wantTheme = canonicalJson(input.theme);
+  const wantPhoto = input.photo ?? "";
+  const wantFeatures = canonicalJson(
+    input.features ?? defaultCustomFeatures(input.layout),
+  );
+  for (const row of rows) {
+    if (row.name !== input.name) continue;
+    if (((row.photo as string | null) ?? "") !== wantPhoto) continue;
+    if (canonicalJson(JSON.parse(String(row.theme))) !== wantTheme) continue;
+    const storedLayout = JSON.parse(String(row.layout_json)) as unknown[];
+    if (canonicalJson(storedLayout) !== wantLayout) continue;
+    const storedFeatures = row.features_json
+      ? (JSON.parse(String(row.features_json)) as unknown)
+      : null;
+    const haveFeatures = canonicalJson(
+      storedFeatures ?? defaultCustomFeatures(storedLayout as { x: number; y: number; kind: string; label: string }[]),
+    );
+    if (haveFeatures !== wantFeatures) continue;
+    return { id: String(row.id) };
+  }
+  return null;
+}
+
 export async function GET(req: NextRequest) {
   const limited = await checkRateLimit(req, "read", "events");
   if (limited) return limited;
@@ -288,13 +377,19 @@ export async function POST(req: NextRequest) {
     const createdEvent = await withTransaction(async (tx) => {
       let venueId = body.data.venueId;
       if (body.data.customVenue) {
-        const venue = await createCustomVenue({
-          name: body.data.customVenue.name,
-          layout: body.data.customVenue.layout,
-          theme: body.data.customVenue.theme,
-          photo: body.data.customVenue.photo ?? null,
-          features: body.data.customVenue.features,
-        });
+        // Step 9 (item 7): re-apply de-duplication — the same
+        // snapshot layout reuses its venue row; a fresh row is
+        // filed only when nothing matches.
+        const existing = await findMatchingCustomVenue(body.data.customVenue);
+        const venue =
+          existing ??
+          (await createCustomVenue({
+            name: body.data.customVenue.name,
+            layout: body.data.customVenue.layout,
+            theme: body.data.customVenue.theme,
+            photo: body.data.customVenue.photo ?? null,
+            features: body.data.customVenue.features,
+          }));
         venueId = venue.id;
       }
       // Phase 3 (M2): venueId is undefined here for a no-hall

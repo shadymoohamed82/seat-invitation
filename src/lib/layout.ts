@@ -370,8 +370,11 @@ export function ovalSeatSpacingPx(
  * (seatHitPx / capSeatHitPx, S-24 fix round) — so a tap can never
  * land on the wrong seat. The old uncapped dot+10 assumed scale 1
  * and 10 seats; at 0.7 scale it covered the neighbour's centre
- * (see seatHitPx). SeatMap measures its own width and uses these
- * same functions, so the test and the component can never drift apart.
+ * (see seatHitPx). The long tables had the same hole until the
+ * premium round: longSeatHitPx was uncapped dot+14 (28px) against
+ * ~17.5px of spacing on a phone map — see longSeatHitPx. SeatMap
+ * measures its own width and uses these same functions, so the test
+ * and the component can never drift apart.
  */
 /** Round-table seat dot: 18px on desktop, 15px on a phone map — the
  * v2.5 fix for "~10px dots": at 326px the seat spacing is ~17px, so
@@ -381,6 +384,29 @@ export function seatDotPx(mapWidthPx: number): number {
   if (mapWidthPx >= 376) return 18;
   if (mapWidthPx >= 300) return 15;
   return 12;
+}
+/**
+ * D2 (premium round) — the dot a guest SEES must never extend
+ * beyond the tap target it sits in. The S-24 caps shrink the hit
+ * box where the geometry demands it (a 30-table hall renders at
+ * 0.7 scale: hit 11px), but the dot size above does not shrink
+ * with it (15px) — and the dot is a flex child of the button, so
+ * the button squeezes the dot's WIDTH to the button's width while
+ * its HEIGHT stays 15px: the dot renders as an 11x15 ellipse that
+ * overflows its button by 2px top and bottom. The neighbour below
+ * (rendered later, so it paints above) then covers the bottom edge
+ * of the seat above's button, and the hit test rounds sub-pixel
+ * edges — a real tap 4.5px below T-01,3's centre held seat 4
+ * (edge probe 1170/1200 before this clamp). Clamping the rendered
+ * dot to the hit box makes what a guest sees what a guest taps,
+ * and restores round dots at compact scale. It is a no-op wherever
+ * the dot already fits (scale 1, 10 seats: dot 15, hit 16; demo
+ * long tables: dot 14, hit 15) — see
+ * tests/seat-dot-hit-overflow.test.ts, which proves the clamp
+ * across every width / seat count / scale / table kind.
+ */
+export function seatDotRenderPx(dotPx: number, hitPx: number): number {
+  return Math.min(dotPx, hitPx);
 }
 /**
  * S-24 fix round — the round-table hit area, capped by the TRUE
@@ -457,8 +483,32 @@ export function featureLabelFits(
 export function longSeatDotPx(mapWidthPx: number): number {
   return mapWidthPx >= 300 ? 14 : 10;
 }
-export function longSeatHitPx(mapWidthPx: number): number {
-  return longSeatDotPx(mapWidthPx) + 14; // 28 / 24
+/**
+ * S-24 fix round, long tables — the same cap the round tables got,
+ * which longSeatHitPx was left without. The old `longSeatDotPx +
+ * 14` (28 / 24) was proved only against the 20-seat demo height: a
+ * 20-seat long table spaces its seats ~17.5px apart on a 390px
+ * phone map (326px map), so the 28px box reached 14px from its
+ * centre while the neighbour's centre was 17.5px away — a real tap
+ * 5px off-centre toward the neighbour (12.5px from the neighbour's
+ * centre) sat inside BOTH boxes, and the neighbour, rendered later,
+ * won the DOM hit test: T-09,2→T-09,3 and T-10,2→T-10,3, proved
+ * live (button-box overlap ~274px²). The cap is
+ * `floor(spacing) − 2`, the same shape as seatHitPx's: the hit box
+ * can never cover a neighbouring seat's centre, at any seat count
+ * or table height. Defaults keep the demo value at desktop width
+ * (28px at 560px — the cap only bites where the old value was
+ * wrong) and the visible dot is unchanged.
+ */
+export function longSeatHitPx(
+  mapWidthPx: number,
+  seats = 20,
+  hPct = LONG_TABLE_H_PCT,
+): number {
+  return capSeatHitPx(
+    mapWidthPx,
+    longSeatSpacingPx(mapWidthPx, seats, hPct),
+  );
 }
 /** Distance between adjacent seat centres on a round table, in px.
  * S-24 fix round: `seatCount` (the ring's chord tightens as seats
@@ -475,9 +525,28 @@ export function roundSeatSpacingPx(
     (SEAT_ORBIT / 2) * (ROUND_TABLE_W_PCT / 100) * mapWidthPx * scale;
   return 2 * radiusPx * Math.sin(Math.PI / seatCount);
 }
-/** Distance between adjacent seat centres along a long table's side, in px. */
-export function longSeatSpacingPx(mapWidthPx: number): number {
-  return (LONG_TABLE_H_PCT / 10 / 100) * (mapWidthPx / HALL_ASPECT);
+/**
+ * Distance between adjacent seat centres along a long table's side,
+ * in px — from the table's OWN geometry, not the demo's: the box
+ * height is hPct % of the map height and each side holds
+ * ceil(seats / 2) seats, so the spacing is (hPct % of map height)
+ * / seats-per-side. The orientation does not change it: a
+ * horizontal table's box width is hPct / aspect % of the map width,
+ * which is the same length in px. Defaults (20 seats, the 42%
+ * demo height) keep every existing caller byte-identical — the
+ * spacing is seat-count-invariant while the height follows
+ * longTableHeightPct, which is why the old one-argument form was
+ * right for every generated hall and wrong only for a stored table
+ * whose hPct deviates from it.
+ */
+export function longSeatSpacingPx(
+  mapWidthPx: number,
+  seats = 20,
+  hPct = LONG_TABLE_H_PCT,
+): number {
+  const h = hPct && hPct > 0 ? hPct : LONG_TABLE_H_PCT;
+  const mapHeightPx = mapWidthPx / HALL_ASPECT;
+  return ((h / 100) * mapHeightPx) / Math.ceil(seats / 2);
 }
 /** Row seat dot: smaller than a round-table dot, because row seats sit closer together (5.1% apart vs ~6.3% on a round table's ring). */
 export function rowSeatDotPx(mapWidthPx: number): number {

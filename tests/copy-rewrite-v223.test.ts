@@ -180,7 +180,11 @@ describe("copy rewrite v2.23", () => {
   });
 
   it("Pending is the clearer Arabic, the link is a رابط everywhere (F14)", () => {
-    expect(en.pending).toBe("Waiting for a reply");
+    // R13b: "Waiting for a reply" wrapped mid-phrase in the
+    // 2-column stat grid at 390px (~194px vs ~141px of content
+    // width), so the EN label is the shorter "Awaiting reply"
+    // (~135px, one line). The AR label is unchanged.
+    expect(en.pending).toBe("Awaiting reply");
     for (const key of [
       "recoveryCodeWhy",
       "recoveryCodeWrong",

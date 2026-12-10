@@ -40,7 +40,7 @@
  *
  * WARNING — the --guest walk registers test guests, holds seats and
  * confirms bookings. Run it ONLY against a scratch server, e.g.:
- *   DATABASE_PATH=/tmp/scratch.db npm run start   # in one terminal
+ *   DATABASE_PATH=$TMPDIR/scratch.db npm run start   # in one terminal
  *   BASE_URL=http://localhost:3000 npm run verify:screens -- --guest
  * Never run --guest against the demo database.
  */

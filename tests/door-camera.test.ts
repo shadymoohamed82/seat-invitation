@@ -12,7 +12,9 @@
  * /checkin was fixed.
  *
  * WHAT THIS FILE PROVES (jsdom, mocked getUserMedia):
- * - after "Scan QR", the rendered <video> gets the granted stream
+ * - after "Scan with camera" (D-C2 unified the /door label with
+ *   /checkin — the button used to read "Scan QR"), the rendered
+ *   <video> gets the granted stream
  *   as srcObject and play() is called. This FAILS on the old code
  *   (srcObject stays unset, play never called) and PASSES after the
  *   fix, where the stream is attached by an effect that runs after
@@ -283,7 +285,7 @@ describe.skipIf(!HAS_JSDOM)("DoorView camera (v2.22)", () => {
   it("attaches the granted stream to the video after it mounts", async () => {
     const el = await renderPage();
     expect(videoEl(el)).toBeNull();
-    await clickButton("Scan QR");
+    await clickButton("Scan with camera");
     const video = videoEl(el);
     expect(video).not.toBeNull();
     // THE regression: on the old code the stream was attached in
@@ -302,7 +304,7 @@ describe.skipIf(!HAS_JSDOM)("DoorView camera (v2.22)", () => {
     vi.useFakeTimers();
     const setTimeoutSpy = vi.spyOn(window, "setTimeout");
     const el = await renderPage();
-    await clickButton("Scan QR");
+    await clickButton("Scan with camera");
     expect(videoEl(el)!.srcObject).toBe(stream);
     const callsAtStop = setTimeoutSpy.mock.calls.length;
     await clickButton("Stop camera");
@@ -319,7 +321,7 @@ describe.skipIf(!HAS_JSDOM)("DoorView camera (v2.22)", () => {
 
   it("unmounting while the camera is on stops every track", async () => {
     const el = await renderPage();
-    await clickButton("Scan QR");
+    await clickButton("Scan with camera");
     expect(videoEl(el)!.srcObject).toBe(stream);
     expect(track.stop).not.toHaveBeenCalled();
     await act(async () => {
@@ -334,7 +336,7 @@ describe.skipIf(!HAS_JSDOM)("DoorView camera (v2.22)", () => {
       new DOMException("Permission denied", "NotAllowedError"),
     );
     const el = await renderPage();
-    await clickButton("Scan QR");
+    await clickButton("Scan with camera");
     expect(videoEl(el)).toBeNull();
     expect(el.textContent).toContain("Camera blocked");
     expect(el.textContent).not.toContain("No camera found");
@@ -345,7 +347,7 @@ describe.skipIf(!HAS_JSDOM)("DoorView camera (v2.22)", () => {
       new DOMException("No camera", "NotFoundError"),
     );
     const el = await renderPage();
-    await clickButton("Scan QR");
+    await clickButton("Scan with camera");
     expect(videoEl(el)).toBeNull();
     expect(el.textContent).toContain("No camera found");
     expect(el.textContent).not.toContain("Camera blocked");
@@ -357,7 +359,7 @@ describe.skipIf(!HAS_JSDOM)("DoorView camera (v2.22)", () => {
       configurable: true,
     });
     const el = await renderPage();
-    await clickButton("Scan QR");
+    await clickButton("Scan with camera");
     expect(getUserMedia).not.toHaveBeenCalled();
     expect(videoEl(el)).toBeNull();
     expect(el.textContent).toContain("No camera found");
@@ -365,7 +367,7 @@ describe.skipIf(!HAS_JSDOM)("DoorView camera (v2.22)", () => {
 
   it("a second tap while getUserMedia is pending issues one call only", async () => {
     const el = await renderPage();
-    const start = findButton("Scan QR");
+    const start = findButton("Scan with camera");
     expect(start).toBeDefined();
     await act(async () => {
       start!.click();

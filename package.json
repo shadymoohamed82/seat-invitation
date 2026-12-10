@@ -23,6 +23,7 @@
   },
   "description": "Seat Invitation System — cinematic invitations where each guest picks their seat on a live twin of the real venue. Portfolio piece + Fiverr gig.",
   "devDependencies": {
+    "@playwright/test": "^1.49.1",
     "@types/node": "^22.13.0",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.5",

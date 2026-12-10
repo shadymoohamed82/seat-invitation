@@ -8,7 +8,12 @@
  */
 import { SeatMap, deepGold } from "@/components/SeatMap";
 import { SansDigits } from "@/components/ui";
-import { venueCity, venueName, venueTagline } from "@/lib/i18n-client";
+import {
+  formatNeedsCount,
+  venueCity,
+  venueName,
+  venueTagline,
+} from "@/lib/i18n-client";
 import type { TableWithSeats } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
 import { expandTablePreviews } from "./tablePreview";
@@ -33,7 +38,6 @@ export default function StepShape({
     lang,
     roundDefault,
     hallTypeVenues,
-    shape,
     customActive,
     venueId,
     previewTheme,
@@ -61,7 +65,14 @@ export default function StepShape({
   const typeSummary = [
     noHall ? dict.noHall : dict.eventTypeSummaryHall,
     meals.length > 0
-      ? dict.eventTypeSummaryMeals.replace("{count}", String(meals.length))
+      // Step 9 (O-3): "1 meals" / "1 وجبات" — the singular lives in
+      // the dictionary (formatNeedsCount, the Step 3 "1 guests"
+      // pattern); 0 keeps the NoMeals line, 2+ the plural template.
+      ? formatNeedsCount(
+          meals.length,
+          dict.eventTypeSummaryMealsOne,
+          dict.eventTypeSummaryMeals,
+        )
       : dict.eventTypeSummaryNoMeals,
     linkMode === "private" ? dict.privatePerGuest : dict.generalLink,
     doorMode === "qr" ? dict.doorModeQr : dict.doorModeNameList,
@@ -123,20 +134,31 @@ export default function StepShape({
             key="shape-round"
             type="button"
             onClick={() => {
+              // Step 9 (O-2): the card rings the PICKED HALL, not the
+              // shape — a garden-terrace pick (round layout, no hall
+              // type) left this card ringed as if grand-hall were
+              // picked, and a tap on the apparently-selected card
+              // switched halls under the host. When the picked hall
+              // already IS the round default there is nothing to
+              // pick — the tap only advances to the look step.
+              if (venueId === roundDefault.id && !customActive) {
+                setStep(2);
+                return;
+              }
               discardCustom();
               pickVenue(roundDefault);
               setStep(2);
             }}
             className="card-hover overflow-hidden rounded-2xl border text-start shadow-sm"
             style={{
-              borderColor: shape === "round" && !customActive ? roundTheme.gold : `${roundTheme.gold}44`,
+              borderColor: venueId === roundDefault.id && !customActive ? roundTheme.gold : `${roundTheme.gold}44`,
               background: roundTheme.surface,
               // F-A (v2.24): a themed surface needs its themed ink —
               // in light mode a Gala/Cabaret card is a dark surface
               // under dark body ink, so the name + city line vanish.
               color: roundTheme.ink,
               boxShadow:
-                shape === "round" && !customActive
+                venueId === roundDefault.id && !customActive
                   ? `0 0 0 2px ${roundTheme.gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
                   : undefined,
             }}

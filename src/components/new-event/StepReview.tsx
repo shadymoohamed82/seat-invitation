@@ -57,6 +57,10 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
     editingMap,
     setEditingMap,
     dark,
+    // Step 9 (item 8): a seating-off template fill — the review's
+    // twin map and seat/table counts show tables the event will
+    // not have.
+    seatingOff,
   } = form;
   // v2.23 tokens: panels + borders take the custom hall's preview
   // theme, never the hardcoded #C9A227.
@@ -107,19 +111,29 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
           </p>
         </div>
       )}
-      <div className="rounded-3xl shadow-xl">
-        {/* 3D Option 1: the host previews the same 3D the guest
-            will see (view-only — assigning stays 2D by design).
-            The dashboard already wires viewOnly3D (HallMapSection);
-            this is the review-screen half, so the host approves
-            the twin in 3D before the event exists. */}
-        <SeatMap tables={customPreview} theme={previewTheme(customTheme)} features={previewFeatures} viewOnly3D />
-      </div>
-      <p className="text-center text-sm font-semibold">
-        {formatSeatCount(customSeats, lang)}
-        {" · "}
-        {formatTableCount(customLayout?.length ?? 0, lang)}
-      </p>
+      {/* Step 9 (item 8): no twin while seating is off — the event
+          is born with zero tables. The map editor below stays: it
+          defines the hall seating-off preserves, for the day
+          seating is turned back on. */}
+      {!seatingOff && (
+        <div className="rounded-3xl shadow-xl">
+          {/* 3D Option 1: the host previews the same 3D the guest
+              will see (view-only — assigning stays 2D by design).
+              The dashboard already wires viewOnly3D (HallMapSection);
+              this is the review-screen half, so the host approves
+              the twin in 3D before the event exists. */}
+          <SeatMap tables={customPreview} theme={previewTheme(customTheme)} features={previewFeatures} viewOnly3D />
+        </div>
+      )}
+      {seatingOff ? (
+        <p className="text-center text-sm font-semibold">{dict.seatingOffWhat}</p>
+      ) : (
+        <p className="text-center text-sm font-semibold">
+          {formatSeatCount(customSeats, lang)}
+          {" · "}
+          {formatTableCount(customLayout?.length ?? 0, lang)}
+        </p>
+      )}
       {customNotes.map((note) => (
         <p key={note} className="text-center text-sm opacity-70">
           {translateKnownMessage(note, dict)}

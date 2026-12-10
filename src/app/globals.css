@@ -36,6 +36,15 @@
  * - Never pure black (#000) or pure white (#FFF) text — halation.
  *   Dark base is warm #171310; surfaces lift one step (#241D16).
  * - Gold stays the accent in both modes, lightened slightly for dark.
+ *
+ * DESIGN-TOKEN CONTRACT (premium round): the 12-step scales and the
+ * semantic colour pairs live in src/lib/design-tokens.ts (the single
+ * source); this file mirrors the scales as --gold-* / --neutral-* /
+ * --burgundy-* variables (:root = light, html.dark = dark) and
+ * exposes the pairs as utility classes at the end of the file.
+ * Tests/design-token-contrast.test.ts parses this file and fails CI
+ * if any variable drifts from the TS source or any pair drops under
+ * its WCAG bar. Never invent a colour in a component — pick a pair.
  */
 @import "@fontsource/cormorant-garamond/400.css";
 @import "@fontsource/cormorant-garamond/500.css";
@@ -75,10 +84,142 @@
   --brand-ink: #2a1d13;
   --brand-ivory: #f5eedd;
   --brand-paper: #faf6ef;
+  /* Design-token contract (premium round) — 12-step scales with a
+   * job per step, driven from ONE source: src/lib/design-tokens.ts.
+   * Light scale here; `html.dark` below re-defines the SAME names
+   * to the dark scale (dark is a re-drawn scale, never an inversion).
+   * Steps: 1–2 background, 3–5 surface + hover, 6–8 border, 9–10
+   * solid fills, 11–12 text. Components never pick a raw hex — they
+   * pick a semantic pair (see the pair utilities at the end of this
+   * file) or a step for its job. The contrast test
+   * (tests/design-token-contrast.test.ts) parses these variables
+   * and asserts every one equals the value in design-tokens.ts, so
+   * the two can never drift. */
+  --gold-1: #f7f0e1;
+  --gold-2: #f3ead3;
+  --gold-3: #eee2bf;
+  --gold-4: #e8d8a7;
+  --gold-5: #e2ce8f;
+  --gold-6: #ddc477;
+  --gold-7: #d5b759;
+  --gold-8: #c9a227;
+  --gold-9: #c9a227;
+  --gold-10: #b08d3c;
+  --gold-11: #8a6d1b;
+  --gold-12: #6e5613;
+  --neutral-1: #faf6ef;
+  --neutral-2: #f3ede0;
+  --neutral-3: #fffdf8;
+  --neutral-4: #f8f2e3;
+  --neutral-5: #efe6d2;
+  --neutral-6: #d8cbb2;
+  --neutral-7: #bfae8f;
+  --neutral-8: #8a7a5e;
+  --neutral-9: #2a1d13;
+  --neutral-10: #3d2c1c;
+  --neutral-11: #6b543f;
+  --neutral-12: #3b2a1e;
+  --burgundy-1: #fbf1f2;
+  --burgundy-2: #f6e3e6;
+  --burgundy-3: #efd2d7;
+  --burgundy-4: #e3b7bf;
+  --burgundy-5: #d29aa5;
+  --burgundy-6: #b97a87;
+  --burgundy-7: #9e5563;
+  --burgundy-8: #7e2a3a;
+  --burgundy-9: #6d1a2d;
+  --burgundy-10: #521220;
+  --burgundy-11: #631624;
+  --burgundy-12: #521220;
+  /* Semantic pair variables — the middle tier. A pair is a
+   * foreground + background that is already contrast-verified
+   * (design-tokens.ts SEMANTIC_PAIRS); these variables are how a
+   * component uses a pair without touching a hex. */
+  --gold-text: #8a6d1b;
+  --gold-deep: #b08d3c;
+  --ink-on-gold: #2a1d13;
+  --ivory-on-burgundy: #fff8ec;
+  --danger: #b3261e;
+  --danger-deep: #8a1a2d;
+  --danger-bg: #fdf0f0;
+  --amber-text: #92400e;
+  --amber-on-night: #fcd34d;
+  --ticket-bg: #ffffff;
+  --ticket-ink: #2a1d13;
+  /* WhatsApp invite pair — fixed anchors, the same in both themes
+   * (the brand green and its dark ink do not change on the night,
+   * like --gold-deep above): the button is the same green in light
+   * and dark mode, only the label is dark ink (8.25:1). */
+  --whatsapp-green: #25d366;
+  --ink-on-whatsapp: #2a1d13;
+  --night: #171310;
+  --night-surface: #241d16;
+  /* Gold hairline borders — the three alpha borders used across the
+   * product, in one place. Decorative, never a text pair (see
+   * design-tokens.ts: hairlines are ~1.2–2.3:1 on cream by design). */
+  --gold-hairline: #c9a22744;
+  --gold-hairline-strong: #c9a22766;
+  --gold-hairline-solid: #c9a22788;
+  /* Gold glow — the seat-dot halo, one value (was rgba(201, 162, 39,
+   * 0.7/0.8) repeated in five places). */
+  --gold-glow: rgba(201, 162, 39, 0.7);
+  --gold-glow-strong: rgba(201, 162, 39, 0.8);
   --font-serif: "Cormorant Garamond", "Times New Roman", serif;
   --font-script: "Great Vibes", cursive;
   --font-sans: "Montserrat", system-ui, sans-serif;
   --font-arabic: "Amiri", "Cairo", serif;
+}
+
+/* Design-token contract — dark scale. The SAME variable names as
+ * :root, re-drawn for the night. A component that uses var(--gold-9)
+ * or var(--neutral-3) gets the right value in both themes without
+ * knowing which theme it is in. */
+html.dark {
+  --gold-1: #171310;
+  --gold-2: #211a12;
+  --gold-3: #2b2216;
+  --gold-4: #372c1c;
+  --gold-5: #453723;
+  --gold-6: #57482c;
+  --gold-7: #6e5a35;
+  --gold-8: #8a703f;
+  --gold-9: #cfaf42;
+  --gold-10: #d9b84a;
+  --gold-11: #e7c873;
+  --gold-12: #f5e9c8;
+  --neutral-1: #171310;
+  --neutral-2: #1e1813;
+  --neutral-3: #241d16;
+  --neutral-4: #2e251b;
+  --neutral-5: #3a2f22;
+  --neutral-6: #4a3d2c;
+  --neutral-7: #5e4e38;
+  --neutral-8: #7a6748;
+  --neutral-9: #3d2c1c;
+  --neutral-10: #4d3a24;
+  --neutral-11: #b9a888;
+  --neutral-12: #f5eedd;
+  --burgundy-1: #1f1216;
+  --burgundy-2: #2a181d;
+  --burgundy-3: #371e24;
+  --burgundy-4: #45242c;
+  --burgundy-5: #542b35;
+  --burgundy-6: #6b3642;
+  --burgundy-7: #7e4350;
+  --burgundy-8: #8f525f;
+  --burgundy-9: #995f6c;
+  --burgundy-10: #b06674;
+  --burgundy-11: #d69aa6;
+  --burgundy-12: #efc3cb;
+  /* Semantic pairs, dark resolutions. --gold-text is the dark
+   * step-11; --danger is the dark danger text; --danger-bg is the
+   * dark danger tint (the same value the .bg-red-50 dark override
+   * already used). Fixed anchors (--gold-deep, --ink-on-gold,
+   * --ivory-on-burgundy, --ticket-*, --night-*) do not change. */
+  --gold-text: #e7c873;
+  --danger: #fca5a5;
+  --danger-bg: rgb(239 68 68 / 0.12);
+  --amber-text: #fcd34d;
 }
 
 html {
@@ -87,7 +228,7 @@ html {
 
 body {
   background: var(--theme-bg, var(--brand-paper));
-  color: var(--theme-ink, #3b2a1e);
+  color: var(--theme-ink, var(--neutral-12));
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -102,18 +243,18 @@ html.dark {
  * it — dark ink on a darkened card would make the entry code
  * invisible (caught by the v1.3 dark screenshots). */
 .entry-ticket {
-  background: #fff;
+  background: var(--ticket-bg);
 }
 
 /* Unthemed chrome in dark mode — pages with no venue theme (home,
  * check-in, guests, settings) and every white/amber/red utility card.
  * Venue-themed mains get their dark palette from toDarkTheme instead. */
 html.dark body {
-  background: #171310;
+  background: var(--neutral-1);
   color: var(--brand-ivory);
 }
 html.dark .bg-white {
-  background-color: #241d16;
+  background-color: var(--neutral-3);
 }
 html.dark .bg-white\/60 {
   background-color: rgb(255 255 255 / 0.06);
@@ -125,7 +266,7 @@ html.dark .bg-black\/5 {
   background-color: rgb(255 255 255 / 0.06);
 }
 html.dark .bg-\[\#FAF6EF\] {
-  background-color: #241d16;
+  background-color: var(--neutral-3);
 }
 html.dark .bg-amber-50 {
   background-color: rgb(251 191 36 / 0.1);
@@ -139,10 +280,10 @@ html.dark .bg-red-50 {
 html.dark .text-red-900,
 html.dark .text-red-900\/80,
 html.dark .text-red-800 {
-  color: #fca5a5;
+  color: var(--danger);
 }
 html.dark .text-amber-800 {
-  color: #fcd34d;
+  color: var(--amber-text);
 }
 html.dark .border-amber-300 {
   border-color: rgb(252 211 77 / 0.45);
@@ -247,7 +388,7 @@ html[dir="rtl"] .tracking-\[0\.25em\]:not([dir="ltr"]) {
   box-shadow: 0 2px 10px rgb(42 29 19 / 0.18);
 }
 .btn-gold:hover:not(:disabled) {
-  background: #3d2c1c;
+  background: var(--neutral-10);
   border-color: var(--brand-gold-light);
   box-shadow: 0 4px 16px rgb(42 29 19 / 0.24);
 }
@@ -317,22 +458,22 @@ html[dir="rtl"] .tracking-\[0\.25em\]:not([dir="ltr"]) {
 }
 
 html.dark .btn-gold {
-  background: #3d2c1c;
+  background: var(--neutral-9);
   box-shadow: 0 2px 10px rgb(0 0 0 / 0.4);
 }
 html.dark .btn-gold:hover:not(:disabled) {
-  background: #4d3a24;
+  background: var(--neutral-10);
 }
 
 /* Destructive action, armed state — the red must stay readable on
  * dark too, so it lives in CSS, not an inline style. */
 .btn-danger-armed {
-  border-color: #b3261e;
-  color: #b3261e;
+  border-color: var(--danger);
+  color: var(--danger);
 }
 html.dark .btn-danger-armed {
-  border-color: #fca5a5;
-  color: #fca5a5;
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 /* Every clickable element gets a visible hover + focus state (v1.3).
@@ -394,28 +535,28 @@ html.dark .card-hover:hover {
  * cream utility cards already use — a cream card on a dark page
  * would read as a hole, not paperwork. */
 .card-live {
-  background: #171310;
-  color: #faf6ef;
-  border: 1px solid #c9a22766;
+  background: var(--night);
+  color: var(--brand-paper);
+  border: 1px solid var(--gold-hairline-strong);
   border-radius: 1rem;
   box-shadow: 0 4px 18px rgb(0 0 0 / 0.28);
 }
 .card-admin {
-  background: #faf6ef;
-  color: #2a1d13;
-  border: 1px solid #c9a22744;
+  background: var(--brand-paper);
+  color: var(--brand-ink);
+  border: 1px solid var(--gold-hairline);
   border-radius: 1rem;
   box-shadow: 0 1px 3px rgb(42 29 19 / 0.08);
 }
 html.dark .card-admin {
-  background: #241d16;
+  background: var(--neutral-3);
   color: var(--brand-ivory);
 }
 /* Amber status text inside a dark live card: the light-mode amber
  * is unreadable on #171310, so it lifts to the light amber the
  * dark-mode overrides already use for the same utility. */
 .card-live .text-amber-800 {
-  color: #fcd34d;
+  color: var(--amber-on-night);
 }
 /* Step 8 (F P6): the Settings sticky nav covers ~4rem, so anchored
  * sections stop below it instead of under it. */
@@ -529,7 +670,7 @@ html.dark .skeleton {
    is the most expensive paint on the page. One hovered dot is cheap. */
 .seat-dot-available:hover {
   transform: scale(1.25);
-  box-shadow: 0 0 10px 1px rgba(201, 162, 39, 0.7);
+  box-shadow: 0 0 10px 1px var(--gold-glow);
 }
 /* L-05: a tap answers back in 150 ms — the :active treatment is the
  * hover treatment, applied while the finger is down (the dot is a
@@ -538,7 +679,7 @@ html.dark .skeleton {
  * as .seat-dot. */
 button:active .seat-dot-available {
   transform: scale(1.25);
-  box-shadow: 0 0 10px 1px rgba(201, 162, 39, 0.7);
+  box-shadow: 0 0 10px 1px var(--gold-glow);
 }
 /* L-05: the optimistic pending seat — the tapped seat glows gold
  * immediately, while the hold request is still in flight. It is
@@ -546,7 +687,7 @@ button:active .seat-dot-available {
  * the server answers. */
 .seat-dot-pending {
   transform: scale(1.25);
-  box-shadow: 0 0 10px 1px rgba(201, 162, 39, 0.7);
+  box-shadow: 0 0 10px 1px var(--gold-glow);
 }
 /* L-05: the lost race — the seat shakes once (4 px, 200 ms,
  * transform-only) when the hold fails because another guest took
@@ -573,7 +714,7 @@ button:active .seat-dot-available {
 }
 @keyframes stat-flash {
   0% {
-    color: #c9a227;
+    color: var(--gold-9);
   }
   100% {
     color: inherit;
@@ -591,7 +732,7 @@ button:active .seat-dot-available {
   box-shadow:
     0 0 0 3px var(--theme-bg, var(--brand-paper)),
     0 0 0 5px var(--theme-gold, var(--brand-gold)),
-    0 0 18px 2px rgba(201, 162, 39, 0.8);
+    0 0 18px 2px var(--gold-glow-strong);
 }
 /* A seat the host selected (VIP assign, swap) — the same ring language
  * as the guest's own seat, so "selected" always means the same thing. */
@@ -599,7 +740,7 @@ button:active .seat-dot-available {
   box-shadow:
     0 0 0 3px var(--theme-bg, var(--brand-paper)),
     0 0 0 5px var(--theme-gold, var(--brand-gold)),
-    0 0 18px 2px rgba(201, 162, 39, 0.8);
+    0 0 18px 2px var(--gold-glow-strong);
 }
 .seat-dot-held {
   animation: hold-pulse 1.6s ease-in-out infinite;
@@ -666,4 +807,70 @@ button:active .seat-dot-available {
   .seat-dot {
     transition: none;
   }
+}
+
+/* Design-token contract — semantic pair utilities (premium round).
+ * A pair is a foreground + background that is already
+ * contrast-verified (src/lib/design-tokens.ts SEMANTIC_PAIRS). Use
+ * THESE classes instead of an inline style with a hex: the class
+ * carries both halves of the pair, so a component can never pick
+ * the right gold and the wrong ink. They are theme-relative: the
+ * same class reads correctly in light and dark, because the
+ * variables swap scale under html.dark.
+ *
+ * - .text-gold-contrast: gold text that reads on a LIGHT background
+ *   in light mode and on the night in dark mode (step 11). This is
+ *   the ONLY gold-as-text class. Never use #C9A227 / var(--gold-9)
+ *   as a text colour on a light background (2.25:1 — see
+ *   KNOWN_CONTRAST_GAPS in design-tokens.ts).
+ * - .text-gold-contrast-strong: step 12, the safe choice for small
+ *   gold text.
+ * - .bg-gold-solid: a gold solid fill WITH its dark ink — the
+ *   ink-on-gold pair as one class.
+ * - .bg-burgundy-solid: a burgundy solid fill WITH its ivory label.
+ * - .bg-whatsapp-solid: the WhatsApp green solid WITH its dark ink
+ *   — the ink-on-whatsapp-green pair as one class. The brand green
+ *   stays; only the label darkened (white on this green was 1.98:1,
+ *   dark ink is 8.25:1 — Shady-approved, premium-round follow-up).
+ * - .border-gold-hairline / -strong: the decorative hairline
+ *   borders (decorative only — never a text pair).
+ * - .text-danger-contrast + .bg-danger-tint: the danger pair.
+ * - .text-amber-contrast: amber status text, theme-relative.
+ * No component uses these yet, except .bg-whatsapp-solid (the
+ * LinksPanel invite button, Shady-approved follow-up) — the
+ * migration round adopts the rest file by file (see the
+ * premium-round report's audit list). */
+.text-gold-contrast {
+  color: var(--gold-text);
+}
+.text-gold-contrast-strong {
+  color: var(--gold-12);
+}
+.bg-gold-solid {
+  background-color: var(--gold-9);
+  color: var(--ink-on-gold);
+}
+.bg-burgundy-solid {
+  background-color: var(--burgundy-9);
+  color: var(--ivory-on-burgundy);
+}
+.bg-whatsapp-solid {
+  background-color: var(--whatsapp-green);
+  color: var(--ink-on-whatsapp);
+}
+.border-gold-hairline {
+  border-color: var(--gold-hairline);
+}
+.border-gold-hairline-strong {
+  border-color: var(--gold-hairline-strong);
+}
+.text-danger-contrast {
+  color: var(--danger);
+}
+.bg-danger-tint {
+  background-color: var(--danger-bg);
+  color: var(--danger);
+}
+.text-amber-contrast {
+  color: var(--amber-text);
 }

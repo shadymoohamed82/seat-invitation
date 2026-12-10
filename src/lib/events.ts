@@ -11,7 +11,7 @@ import crypto from "node:crypto";
 import { getDb, row, rows, withTransaction, nowIso, type DbAdapter } from "./db";
 import { hasSeating } from "./types";
 import { newId } from "./tokens";
-import { getVenue, updateCustomVenueLayout } from "./venues";
+import { getVenue, cloneCustomVenue, updateCustomVenueLayout } from "./venues";
 import { provisionHostSecret, DEMO_EVENT_ID } from "./host-auth";
 import { provisionRecoveryCode } from "./host-recovery";
 import { DEMO_LAYOUT, LAYOUTS, LEGACY_CINEMA_LAYOUT, type LayoutKind, type StoredLayoutKind, type TableSpec } from "./layout";
@@ -1213,7 +1213,11 @@ export const VENUE_LAYOUT_LOCKED_MESSAGE =
  * checkLayout at every rendered width. The old tables + seats are
  * deleted and re-inserted fresh (all FREE) in one transaction, and the
  * venue row keeps the edited map so Duplicate and later events reuse
- * it. Throws on an invalid layout (400).
+ * it. Copy-on-write (Step 9 item 7 fix): when the venue row is shared
+ * by more than one event, the edit clones the row first and repoints
+ * only this event at the clone — the other events keep their stored
+ * hall; a sole-owned row is still mutated in place.
+ * Throws on an invalid layout (400).
  *
  * v2.5 (A12): the map is no longer hard-locked after the first
  * booking. Editing a locked map needs `confirmLocked: true` — the
@@ -1342,8 +1346,38 @@ export async function updateVenueLayout(
         ...(hasEventId ? [eventId] : []),
       );
     }
+    // Copy-on-write (Step 9 item 7 fix): the venue row may be SHARED
+    // — the dedupe reuse leaves two events on one row, and Duplicate
+    // carries the source event's venueId — so mutating it in place
+    // would reshape the other events' stored hall (their rebuilds
+    // read it: duplicate, seating OFF→ON). Count the events on this
+    // row INSIDE this transaction: SQLite serialises writers
+    // (BEGIN IMMEDIATE) and Postgres runs every statement here on
+    // the one tx client, so a concurrent edit cannot slip between
+    // the count and the clone + repoint + mutate below.
+    // Shared (>1): clone the row, repoint ONLY this event at the
+    // clone, mutate the clone. Sole owner (1): mutate in place, as
+    // today — no extra row, no behaviour change. Built-in venues
+    // never reach here: the isCustom guard above refuses them, and
+    // cloneCustomVenue itself throws for a non-custom row.
+    const refs = row<{ n: number }>(
+      await tx
+        .prepare(`SELECT COUNT(*) AS n FROM events WHERE venue_id = ?`)
+        .get(venue.id),
+    );
+    let venueId = venue.id;
+    if ((refs?.n ?? 0) > 1) {
+      const clone = await cloneCustomVenue(venue.id);
+      await tx
+        .prepare(`UPDATE events SET venue_id = ? WHERE id = ?`)
+        .run(clone.id, eventId);
+      venueId = clone.id;
+    }
+    // getDb() joins this transaction, so the layout update lands on
+    // the clone (or the sole-owned row) atomically with the rebuild
+    // above — the edit is all-or-nothing with the clone + repoint.
+    await updateCustomVenueLayout(venueId, layout);
   });
-  await updateCustomVenueLayout(venue.id, layout);
   const updated = await getEvent(eventId);
   if (!updated) throw new Error("Event update failed");
   return { event: updated, moved };
