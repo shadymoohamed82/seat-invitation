@@ -34,6 +34,7 @@ function preloadVenueEditor(): void {
   void import("@/components/CustomVenueEditor");
 }
 import HostGate from "@/components/dashboard/HostGate";
+import WriteWithAiSheet from "@/components/ai/WriteWithAiSheet";
 import DoorModeSection from "@/components/settings/DoorModeSection";
 import IdentityOverridesSection from "@/components/settings/IdentityOverridesSection";
 import DeadlineDispositionForm from "@/components/DeadlineDispositionForm";
@@ -129,6 +130,12 @@ export default function SettingsForm({
   const [date, setDate] = useState("");
   const [meals, setMeals] = useState<{ en: string; ar: string }[]>([]);
   const [inviteText, setInviteText] = useState("");
+  // Direction 3, stage 1: the host approved an AI draft into the
+  // invitation field (carried to the PATCH for the audit row), and
+  // whether this caller is the host (deputies never see the button).
+  const [aiApproved, setAiApproved] = useState(false);
+  const [callerRole, setCallerRole] = useState<"host" | "deputy" | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
   const [questions, setQuestions] = useState<string[]>([]);
   const [themeKey, setThemeKey] = useState<string>("venue");
   const [saving, setSaving] = useState(false);
@@ -245,6 +252,7 @@ export default function SettingsForm({
     const ev = data.event as Event;
     setEvent(ev);
     setHost(data.host === true);
+    setCallerRole((data as { callerRole?: "host" | "deputy" | null }).callerRole ?? null);
     setHasHostSecret(data.hasHostSecret === true);
     setTables((data.tables as TableWithSeats[]) ?? null);
     setLayoutLocked(data.layoutLocked === true);
@@ -417,6 +425,7 @@ export default function SettingsForm({
           mealOptions,
           mealOptionsAr: meals.map((m) => m.ar.trim()),
           inviteText: inviteText.trim() || null,
+          ...(aiApproved ? { aiApproved: true } : {}),
           customQuestions: questions.map((q) => q.trim()).filter(Boolean),
           themeOverride,
           // v2.5 (B): the door PIN — sent only when the host typed a
@@ -489,6 +498,10 @@ export default function SettingsForm({
         return;
       }
       setSaved(true);
+      // Direction 3, stage 1: the approval was consumed by this
+      // save — reset it, so a later settings save does not re-record
+      // ai_draft_created for the same one approval (audit spam).
+      setAiApproved(false);
       setDateChangedNote(data.dateChanged === true);
       // Door mode (design §7): the response names the switch the
       // save actually persisted — set AFTER load(), which resets
@@ -1018,7 +1031,41 @@ export default function SettingsForm({
               style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             />
             <span className="mt-1 block text-xs opacity-60">{dict.inviteTextHint}</span>
+            {callerRole === "host" && (
+              <span className="mt-2 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAiOpen(true)}
+                  className="rounded-full px-4 py-2 text-sm font-semibold"
+                  style={{ border: `1px solid ${theme.gold}88` }}
+                >
+                  {dict.aiWriteOpenButton}
+                </button>
+                <span className="text-xs opacity-60">{dict.aiWriteDisclosure}</span>
+              </span>
+            )}
           </label>
+          {event && callerRole === "host" && (
+            <WriteWithAiSheet
+              open={aiOpen}
+              onClose={() => setAiOpen(false)}
+              eventId={eventId}
+              facts={{
+                name: event.name,
+                date: event.date,
+                venueName: venues.find((v) => v.id === event.venueId)?.name ?? null,
+              }}
+              defaultKind="invitation"
+              onApproveText={(text) => {
+                // No slice here: the sheet disables "Use this text"
+                // over 200 chars (main + collapsed-variant approve),
+                // so an approved draft already fits invite_text.
+                // The server schema is the remaining backstop.
+                setInviteText(text);
+                setAiApproved(true);
+              }}
+            />
+          )}
 
           <div id="settings-questions" className="block">
             <span className="eyebrow opacity-70">{dict.customQuestions}</span>

@@ -548,6 +548,9 @@ export function buildCreateBody(
      * false = today's behaviour (the venue's full layout).
      */
     seatingOff?: boolean;
+    /** Direction 3, stage 1: the host approved an AI draft into the
+     * invitation field — the server records ai_draft_created. */
+    aiApproved?: boolean;
     venueId: string;
     signedIn: boolean;
     saveToAccount: boolean;
@@ -592,6 +595,7 @@ export function buildCreateBody(
   // plain true, never false (absent and false mean the same thing
   // to the server, and the body stays minimal).
   if (input.seatingOff) body.seatingOff = true;
+  if (input.aiApproved) body.aiApproved = true;
   if (input.customActive) {
     const hallName =
       input.customVenueName.trim() ||

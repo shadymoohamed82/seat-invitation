@@ -40,7 +40,11 @@ export type AuditAction =
   | "organizer_profile_changed"
   // O5: per-event identity overrides (created / updated / cleared)
   // — event-scoped, unlike the account-level profile change.
-  | "event_identity_overrides_changed";
+  | "event_identity_overrides_changed"
+  // Direction 3, stage 1: an approved AI draft ("Use this text").
+  // Detail carries the prompt version only ("write-v1") — never
+  // draft text, never the prompt, never guest/host data.
+  | "ai_draft_created";
 
 export interface AuditEntry {
   id: string;

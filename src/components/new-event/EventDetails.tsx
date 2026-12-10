@@ -6,7 +6,9 @@
  * save-to-account checkbox, and the Create button. Moved verbatim;
  * no copy, class, endpoint, or behaviour change.
  */
+import { useState } from "react";
 import { ErrorNotice, PendingSpinner } from "@/components/ui";
+import WriteWithAiSheet from "@/components/ai/WriteWithAiSheet";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import { DEFAULT_EVENT_THEME } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
@@ -28,6 +30,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
     setDoorMode,
     inviteText,
     setInviteText,
+    setAiApproved,
     error,
     setError,
     step,
@@ -54,6 +57,10 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
   const pageTheme = previewTheme(
     noHall ? DEFAULT_EVENT_THEME : (selected?.theme ?? roundDefault.theme),
   );
+  // Direction 3, stage 1: the writing-assistant sheet. No event row
+  // exists yet, so the sheet drafts from the host's own typed facts
+  // (preview scope) and the approved text fills this field.
+  const [aiOpen, setAiOpen] = useState(false);
   // F-A (v2.24): the white fields keep the page's ink, not the
   // venue's — a Gala surface is dark in light mode, so light venue
   // ink on a white field would vanish. Dark mode inherits (the
@@ -275,7 +282,33 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
         />
         <span className="mt-1 block text-xs opacity-60">{dict.inviteTextHint}</span>
+        <span className="mt-2 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setAiOpen(true)}
+            className="rounded-full px-4 py-2 text-sm font-semibold"
+            style={{ border: `1px solid ${pageTheme.gold}88`, color: pageTheme.ink }}
+          >
+            {dict.aiWriteOpenButton}
+          </button>
+          <span className="text-xs opacity-60">{dict.aiWriteDisclosure}</span>
+        </span>
       </label>
+      <WriteWithAiSheet
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        eventId={null}
+        facts={{ name, date, venueName: selected?.name ?? null }}
+        defaultKind="invitation"
+        onApproveText={(text) => {
+          // No slice here: the sheet disables "Use this text" over
+          // 200 chars (main + collapsed-variant approve), so an
+          // approved draft already fits invite_text. The server
+          // schema is the remaining backstop.
+          setInviteText(text);
+          setAiApproved(true);
+        }}
+      />
       {/* v2.28: this notice renders here ONLY when no step above
           renders it — StepDescribe always shows the error, and
           StepReview shows it for a failed draw (specError). Before,

@@ -21,6 +21,11 @@
  * - WhatsApp, entry codes, URLs and user-entered data — none of those
  *   live in the dictionaries (WhatsApp is transliterated to واتساب in
  *   the Arabic dictionary; codes and URLs are rendered, not copied).
+ * - The brand name "Google" in the AI disclosure (Direction 3, stage
+ *   1, D-AI1): the copy spec mandates "Google stays Google in AR
+ *   (brand name, allowed exception)" — the disclosure names the
+ *   provider, and transliterating it would hide who reviews the
+ *   drafts. Only this one brand, only in the AI disclosure keys.
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -58,20 +63,32 @@ const ENTRY_CODES = /\b[A-Z]{2}-[A-Z0-9]{4}-[A-Z0-9]{2}\b/g;
 // example, not words (Step 4: profileColourHex names the format
 // with the gold example in both languages).
 const HEX_COLOURS = /#[0-9A-Fa-f]{6}\b/g;
+// Brand name "Google" — the AI disclosure ONLY (see the header:
+// the copy spec mandates the Latin brand in AR). Nothing else in
+// the AR dictionary may carry Latin letters, and the key check in
+// stripAllowed enforces that — the exception is not a blanket
+// strip of the word from every value.
+const BRAND_GOOGLE = /\bGoogle\b/g;
+const GOOGLE_EXCEPTION_KEYS = new Set(["aiWriteDisclosure"]);
 
-function stripAllowed(value: string): string {
+function stripAllowed(value: string, key?: string): string {
   // Hex colours first: DIGITS below would eat the numerals inside
   // #C9A227 and leave "#CA", which the hex pattern can no longer match.
-  return value
+  const cleaned = value
     .replace(PLACEHOLDERS, "")
     .replace(HEX_COLOURS, "")
     .replace(DIGITS, "")
     .replace(FORMAT_CODES, "")
     .replace(ENTRY_CODES, "");
+  // "Google" is stripped only for the disclosure key. Any other AR
+  // value carrying it still fails the purity scan below.
+  return key !== undefined && GOOGLE_EXCEPTION_KEYS.has(key)
+    ? cleaned.replace(BRAND_GOOGLE, "")
+    : cleaned;
 }
 
 function assertPure(value: string, dict: Dict, key: string, lang: string): void {
-  const cleaned = stripAllowed(value);
+  const cleaned = stripAllowed(value, key);
   if (lang === "en") {
     expect(cleaned, `EN[${key}] mixes Arabic: ${JSON.stringify(value)}`).not.toMatch(ARABIC);
   } else {
@@ -90,6 +107,21 @@ describe("dictionary purity", () => {
     for (const [key, value] of Object.entries(dicts.ar)) {
       assertPure(value, dicts.ar, key, "ar");
     }
+  });
+
+  it("the Google exception is scoped to the AI disclosure key only", async () => {
+    // The disclosure itself passes with its Latin brand name …
+    expect(dicts.ar.aiWriteDisclosure).toContain("Google");
+    assertPure(dicts.ar.aiWriteDisclosure, dicts.ar, "aiWriteDisclosure", "ar");
+    // … but the same word under any other key is a purity failure —
+    // the exception is enforced by the key check, not by a blanket
+    // strip of the word from every value.
+    expect(() =>
+      assertPure("نص عربي من Google", dicts.ar, "someOtherKey", "ar"),
+    ).toThrow();
+    expect(() =>
+      assertPure("نص عربي من Google", dicts.ar, "aiWriteQuotaBody", "ar"),
+    ).toThrow();
   });
 
   it("both dictionaries carry exactly the same keys", async () => {

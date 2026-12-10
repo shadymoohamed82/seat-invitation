@@ -15,6 +15,7 @@
  */
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { randomBytes } from "node:crypto";
+import fs from "node:fs";
 import { logError, logInfo, logWarn, redactSecrets } from "@/lib/logger";
 
 /** A well-formed 43-char base64url token, same shape as a host secret. */
@@ -98,5 +99,47 @@ describe("log redaction (P2-12 follow-up)", () => {
     const msg = `plain words ${short42} ${long44} ${hash64} end`;
     expect(redactSecrets(msg)).toBe(msg);
     expect(redactSecrets("no secrets here")).toBe("no secrets here");
+  });
+});
+
+describe("log redaction: Direction 3 AI surfaces (stage 1)", () => {
+  // The AI route and feature code log NOTHING — no draft text, no
+  // prompt, no phone, no token ever reaches a log line, so there is
+  // nothing for the funnel to redact. This is a source guard: the
+  // moment a future change adds a log call to the AI surface, this
+  // test fails and the call gets reviewed before it can leak.
+  it("the AI route and feature code contain no logging calls", () => {
+    const files = [
+      "../src/app/api/ai/write/route.ts",
+      "../src/features/ai/index.ts",
+      "../src/features/ai/strip.ts",
+      "../src/features/ai/types.ts",
+    ];
+    for (const f of files) {
+      const src = fs.readFileSync(new URL(f, import.meta.url), "utf8");
+      expect(src, `${f} must not log`).not.toMatch(/\bconsole\.(log|warn|error|info|debug)\b/);
+      expect(src, `${f} must not log`).not.toMatch(/\blog(Error|Warn|Info|Event)\b/);
+    }
+  });
+
+  // Belt and braces: if a future change DOES log from the AI surface,
+  // the shared funnel still redacts credential shapes — a token in an
+  // AI-shaped error line is replaced, while the route, the refusal
+  // code and the (metadata-only) model facts stay readable.
+  it("the funnel redacts a token in an AI-shaped error line", () => {
+    const lines = captureError();
+    const token = fakeToken();
+    logError("api.error", {
+      route: "/api/ai/write",
+      // The refusal code rides in the message: LogEvent has no
+      // refusalCode field, and the test asserts the code stays
+      // readable in the line after redaction.
+      message: `draft failed (R-MODEL) for event abc scope ${token} end`,
+    });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).not.toContain(token);
+    expect(lines[0]).toContain("[REDACTED]");
+    expect(lines[0]).toContain("/api/ai/write");
+    expect(lines[0]).toContain("R-MODEL");
   });
 });

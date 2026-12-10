@@ -163,6 +163,7 @@ export default function Dashboard({
           busy={d.busy}
           onPatchSettings={d.patchSettings}
           hasSeating={d.seating}
+          canUseAi={d.data.callerRole === "host"}
         />
 
         {/* Phase 3 (M5): VIP assign is seat-bound — without seating
@@ -237,6 +238,7 @@ export default function Dashboard({
           onApprove={(id) => d.guestAction(id, "approve")}
           onRemind={(id) => d.guestAction(id, "remind")}
           theme={theme}
+          canUseAi={d.data.callerRole === "host"}
         />
 
         <AccessRequests guests={guests} theme={theme} />

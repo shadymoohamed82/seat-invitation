@@ -31,7 +31,7 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (21 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (22 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
  *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,
@@ -51,6 +51,12 @@
  *     identity. It references host_accounts, so it restores after
  *     it; a backup without it loses the host's brand, not their
  *     events.
+ *   - ai_requests (migration 021) — Direction 3, stage 1
+ *     telemetry: metadata only (scope hash, action, refusal code,
+ *     model, prompt version, char counts, latency) — no draft text,
+ *     no prompt text, no PII. No FK, so it restores anywhere in
+ *     the order; a backup without it loses the AI usage history,
+ *     not any event data.
  *   - rate_limit_counters (migrations 002+004) — the shared
  *     rate-limit windows. Restoring an old counter can briefly
  *     keep a key limited, but only until its window rolls over
@@ -149,6 +155,9 @@ export const BACKUP_TABLES = [
   "host_sessions",
   "rate_limit_counters",
   "audit_log",
+  // Direction 3, stage 1 (migration 021): AI telemetry, metadata
+  // only. No FK on event_id, so order here is only about grouping.
+  "ai_requests",
 ] as const;
 
 export interface BackupFile {

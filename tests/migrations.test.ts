@@ -305,7 +305,8 @@ describe("migrations: fresh install (SQLite)", () => {
     // idx_checkin_events_guest belongs to 012; the event_templates
     // table + its indexes belong to 015; the organizer_profiles
     // table belongs to 017; the event_identity_overrides table
-    // belongs to 019.)
+    // belongs to 019; the ai_requests table + its indexes belong
+    // to 021.)
     for (const key of actual.objects.keys()) {
       if (
         key === "table schema_migrations" ||
@@ -315,12 +316,15 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "table event_templates" ||
         key === "table organizer_profiles" ||
         key === "table event_identity_overrides" ||
+        key === "table ai_requests" ||
         key === "index idx_host_sessions_account" ||
         key === "index uq_guests_id_event" ||
         key === "index uq_tables_id_event" ||
         key === "index idx_checkin_events_guest" ||
         key === "index idx_event_templates_owner" ||
-        key === "index idx_event_templates_source"
+        key === "index idx_event_templates_source" ||
+        key === "index idx_ai_requests_scope" ||
+        key === "index idx_ai_requests_created"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -501,7 +505,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           // 017 adds the organizer_profiles table (no indexes).
           key === "table organizer_profiles" ||
           // 019 adds the event_identity_overrides table (no indexes).
-          key === "table event_identity_overrides"
+          key === "table event_identity_overrides" ||
+          // 021 adds the ai_requests table + its two indexes.
+          key === "table ai_requests" ||
+          key === "index idx_ai_requests_scope" ||
+          key === "index idx_ai_requests_created"
         ) {
           parsed.objects.delete(key);
         }
@@ -586,10 +594,15 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_event_templates_owner" ||
           name === "idx_event_templates_source" ||
           name.startsWith("sqlite_autoindex_event_templates") ||
+          // 021's PK autoindex (see the objects deletions above).
+          name.startsWith("sqlite_autoindex_ai_requests") ||
           // 017's PK autoindex (see the objects deletions above).
           name.startsWith("sqlite_autoindex_organizer_profiles") ||
           // 019's PK autoindex (see the objects deletions above).
-          name.startsWith("sqlite_autoindex_event_identity_overrides")
+          name.startsWith("sqlite_autoindex_event_identity_overrides") ||
+          // 021's indexes (see the objects deletions above).
+          name === "idx_ai_requests_scope" ||
+          name === "idx_ai_requests_created"
         ) {
           parsed.indexes.delete(name);
         }
@@ -606,6 +619,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("organizer_profiles");
       // 019 adds event_identity_overrides (see above).
       parsed.columns.delete("event_identity_overrides");
+      // 021 adds ai_requests (see above).
+      parsed.columns.delete("ai_requests");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both
@@ -796,6 +811,24 @@ describe("migrations: Postgres path (pg-mem)", () => {
         "created_at",
         "updated_at",
       ],
+      // 021 adds ai_requests (Direction 3, stage 1 telemetry —
+      // metadata only; the column list is the §6b allow-list).
+      ai_requests: [
+        "id",
+        "stage",
+        "scope_kind",
+        "scope_hash",
+        "event_id",
+        "action",
+        "refusal_code",
+        "model",
+        "prompt_version",
+        "input_chars",
+        "output_chars",
+        "sources_count",
+        "latency_ms",
+        "created_at",
+      ],
     };
     for (const [table, expected] of Object.entries(expectedColumns)) {
       const cols = rows<{ column_name: string }>(
@@ -858,6 +891,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("017");
     // 018 adds the O4 profile fields (Phase 4, step O4).
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("018");
+    // 021 adds the ai_requests telemetry table (Direction 3, stage 1).
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("021");
   });
 });
 

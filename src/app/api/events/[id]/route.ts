@@ -10,6 +10,7 @@ import { listGuests } from "@/lib/guests";
 import { getVenue } from "@/lib/venues";
 import { getHostSecretHash } from "@/lib/host-auth";
 import { auditActor, authorizeEvent, resolveEventCaller } from "@/lib/auth-middleware";
+import { recordAudit } from "@/lib/audit";
 import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { sweepExpiredHolds } from "@/lib/booking";
 
@@ -79,6 +80,10 @@ const settingsSchema = z.object({
   // v2.5 (A9): the host's explicit "yes, delete it anyway" for a meal
   // option guests already chose.
   confirmMealRemoval: z.boolean().optional(),
+  // Direction 3, stage 1: the host approved an AI draft into the
+  // invitation field — the server records ai_draft_created (prompt
+  // version only, never draft text). Stripped from the patch below.
+  aiApproved: z.boolean().optional(),
 });
 
 export async function GET(
@@ -105,7 +110,8 @@ export async function GET(
     // without a valid host credential they are never in the response.
     // "Host" is the unified caller (v2.11): the owning account, the
     // secret link, the deputy, or demo explore.
-    const host = (await resolveEventCaller(req, id)).role !== null;
+    const caller = await resolveEventCaller(req, id);
+    const host = caller.role !== null;
     return json({
       event: publicEvent(event),
       venue,
@@ -123,6 +129,9 @@ export async function GET(
       resends: host ? await listLinkResends(id) : [],
       deputy: host ? await getDeputy(id) : null,
       host,
+      // Direction 3, stage 1 (D-AI7): the UI hides the AI button
+      // from deputies; the /api/ai/write gate enforces it either way.
+      callerRole: caller.role,
       layoutLocked: await isVenueLayoutLocked(id),
       // v2.5 (B): the door page needs to know a PIN is set (never the
       // PIN itself) so it can ask for it before any code works.
@@ -205,11 +214,16 @@ export async function PATCH(
       body.data.doorMode !== undefined && body.data.doorMode !== current.doorMode
         ? { from: current.doorMode, to: body.data.doorMode }
         : null;
-    const { confirmMealRemoval: _confirm, numbersDeadline, ...patch } = body.data;
+    const { confirmMealRemoval: _confirm, numbersDeadline, aiApproved, ...patch } = body.data;
     // v2.7: the audit trail records WHO changed settings (host or
     // deputy), never the credential that proved it.
     const actor = auditActor(auth.caller);
     let event = await updateEventSettings(id, patch, actor);
+    // Direction 3, stage 1: an approved AI draft is the auditable
+    // act; generations that were discarded are telemetry only.
+    if (aiApproved && auth.caller.role === "host") {
+      await recordAudit(id, "ai_draft_created", "host", "write-v1");
+    }
     // v2.6 (P1-4): moving the deadline names the confirmed guests
     // it affects, so Settings can warn specifically.
     let affectedGuests: { guestId: string; guestName: string }[] | undefined;

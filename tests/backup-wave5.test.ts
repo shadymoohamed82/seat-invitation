@@ -55,12 +55,13 @@ describe("P1-5 backup inventory (SQLite)", () => {
     const actual = rows<{ name: string }>(
       await db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name`).all(),
     ).map((r) => r.name);
-    // The complete inventory, from every migration file (000–019):
+    // The complete inventory, from every migration file (000–021):
     // 15 baseline (000 minus rate_limit_hits, dropped by 006) +
     // host_accounts + host_sessions + rate_limit_counters +
     // schema_migrations + event_templates (015, template library) +
     // organizer_profiles (017, organizer identity) +
-    // event_identity_overrides (019, per-event identity overrides).
+    // event_identity_overrides (019, per-event identity overrides) +
+    // ai_requests (021, Direction 3 stage 1 telemetry).
     // The transient 004 intermediate
     // (rate_limit_counters_new) must NOT persist anywhere.
     // (event_templates comes back with migration 015, template library.)
@@ -78,7 +79,7 @@ describe("P1-5 backup inventory (SQLite)", () => {
     for (const table of BACKUP_TABLES) {
       expect(actual).toContain(table);
     }
-    expect(BACKUP_TABLES.length).toBe(21);
+    expect(BACKUP_TABLES.length).toBe(22);
   });
 
   it("round-trips an account, an owned event, a session and rate-limit state", async () => {

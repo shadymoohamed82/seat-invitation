@@ -51,6 +51,9 @@ export interface DashboardData {
   guests: GuestView[];
   /** True when this request carried a valid host secret. */
   host: boolean;
+  /** Direction 3, stage 1 (D-AI7): "host" | "deputy" | null — the
+   * dashboard hides the AI button unless this is "host". */
+  callerRole?: "host" | "deputy" | null;
   /** True when the event has a host link at all (legacy events may not). */
   hasHostSecret: boolean;
   /** True when the first guest has booked — a custom hall's map is

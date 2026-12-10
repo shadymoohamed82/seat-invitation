@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { suggestLayoutFromPhoto, VisionError, withVisionTimeout } from "@/lib/vision";
 import { defaultVisionProvider } from "@/lib/vision-gemini";
+import { countBudgetCall } from "@/features/ai";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const visionSchema = z.object({
@@ -36,6 +37,12 @@ export async function POST(req: NextRequest) {
         body.data.description,
       ),
     );
+    // Direction 3, stage 1 (brief §4c): vision calls share the
+    // per-project daily AI budget, so a successful suggestion counts
+    // once toward the 90% guard — the same counter the write route
+    // increments per draft. Best-effort (never fails the suggestion)
+    // and success-only, mirroring the write route.
+    await countBudgetCall();
     return json({ suggestion });
   } catch (err) {
     if (err instanceof VisionError && err.code === "NO_KEY") {

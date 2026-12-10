@@ -150,14 +150,30 @@ const CLAIM_SQL = `INSERT INTO rate_limit_counters (key, window_start, count) VA
 ON CONFLICT(key) DO UPDATE SET count = CASE WHEN rate_limit_counters.window_start < ? THEN 1 ELSE rate_limit_counters.count + 1 END, window_start = CASE WHEN rate_limit_counters.window_start < ? THEN ? ELSE rate_limit_counters.window_start END
 RETURNING rate_limit_counters.count, rate_limit_counters.window_start`;
 
-/** Stale rows are pruned opportunistically, at most once a minute per process — best effort, never affects the result. */
+/**
+ * Stale rows are pruned opportunistically, at most once a minute
+ * per process — best effort, never affects the result.
+ *
+ * The cutoff is the LONGEST window of any preset (today the 24 h
+ * daily cap), never the calling preset's own window. A 60 s check
+ * used to delete every row older than 60 s, which wiped the 24 h
+ * daily buckets, the 10 min injection-burst buckets and the
+ * day-keyed AI budget counter (window_start = UTC midnight) on
+ * nearly every request — so none of those guards could ever trip
+ * (caught by tests/ai/budget.test.ts: a vision call reset a
+ * 9-count budget row to 1). A row is only stale when it is older
+ * than every preset's window; the atomic claim already resets a
+ * stale window in-statement, so the prune is hygiene only and may
+ * lag by up to a day.
+ */
 let lastPruneAt = 0;
-async function pruneStaleCounters(db: DbAdapter, now: number, windowMs: number): Promise<void> {
+async function pruneStaleCounters(db: DbAdapter, now: number): Promise<void> {
   if (now - lastPruneAt < 60_000) return;
   lastPruneAt = now;
   try {
+    const longestWindowMs = Math.max(...Object.values(LIMITS).map((l) => l.windowMs));
     await db.prepare(`DELETE FROM rate_limit_counters WHERE window_start < ?`).run(
-      now - windowMs,
+      now - longestWindowMs,
     );
   } catch {
     // Best effort only — a failed prune must never fail a request.
@@ -184,7 +200,7 @@ async function checkShared(
     // Treat it as a store failure so the caller can fail closed.
     throw new Error("Rate-limit counter claim returned no row");
   }
-  await pruneStaleCounters(db, now, windowMs);
+  await pruneStaleCounters(db, now);
   const count = Number(claimed.count);
   const windowStart = Number(claimed.window_start);
   if (count > limit) {
@@ -330,6 +346,18 @@ export const LIMITS = {
    * second tier — the global authEvent pre-limit still gates the
    * lookup first, so one event's rush cannot starve another's. */
   resendEvent: { limit: 10, windowMs: 60_000, failClosed: true },
+  /** AI writing assistant (Direction 3, stage 1): 10 drafts per minute
+   * per scope. Fail-closed (abuse-sensitive: model cost + injection
+   * surface). Stage-2/3 presets (aiGuestQa 20/min per guest token,
+   * aiOrgQuery 30/min per account) are named here for the family but
+   * land with their stages — do not wire routes for them yet. */
+  aiWrite: { limit: 10, windowMs: 60_000, failClosed: true },
+  /** AI writing assistant daily cap: 100 drafts per day per scope.
+   * Fail-closed. Hitting it is R-QUOTA with "tomorrow" wording. */
+  aiWriteDaily: { limit: 100, windowMs: 86_400_000, failClosed: true },
+  /** AI injection burst: 3 R-INJ refusals per 10 min per scope, then
+   * R-QUOTA. Fail-closed. */
+  aiInjBurst: { limit: 3, windowMs: 600_000, failClosed: true },
 } as const;
 
 export type RateLimitPresetName = keyof typeof LIMITS;

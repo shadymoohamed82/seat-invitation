@@ -221,6 +221,9 @@ export function useNewEventForm(
     setDoorMode(next.doorMode);
   }
   const [inviteText, setInviteText] = useState("");
+  // Direction 3, stage 1: the host approved an AI draft into the
+  // invitation field — carried to the create body for the audit row.
+  const [aiApproved, setAiApproved] = useState(false);
   // v2.6 (P0-5): the picker applies segment-correct defaults — a
   // gala starts private, a banquet starts host-assigned. The host
   // can change the mode below; the picker only pre-fills it, never
@@ -714,6 +717,7 @@ export function useNewEventForm(
           doorMode,
           meals,
           inviteText,
+          aiApproved,
           customActive,
           customVenueName,
           customSeats,
@@ -969,6 +973,8 @@ export function useNewEventForm(
     setMeals: setMealsTouched,
     inviteText,
     setInviteText,
+    aiApproved,
+    setAiApproved,
     linkMode,
     setLinkMode: setLinkModeTouched,
     pickMode,

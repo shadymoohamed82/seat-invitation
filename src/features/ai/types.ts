@@ -1,0 +1,118 @@
+/**
+ * Direction 3 AI, stage 1 — shared types.
+ *
+ * Stage 1 is the writing assistant only: the host drafts invitations,
+ * reminders and thank-yous, edits, approves, and sends via WhatsApp.
+ * NEVER automatic sending. No per-guest bulk personalisation, no
+ * recipient choosing by the AI, no learning from past messages, no
+ * free-form chat box, no draft history/library.
+ */
+import crypto from "node:crypto";
+
+export const WRITE_PROMPT_VERSION = "write-v1" as const;
+
+/** 15 s bound on the text call (decided, PROPOSAL §2.1) — NOT the
+ * 30 s vision timeout. Three layers: provider abort, route race,
+ * client-side abort in the sheet. */
+export const AI_TEXT_TIMEOUT_MS = 15_000 as const;
+
+export type AiKind = "invitation" | "reminder" | "thank-you";
+export type AiTone = "warm" | "formal" | "joyful";
+export type AiLanguage = "en" | "ar";
+
+/** Word caps, counted after stripping the `[Guest Name]` placeholder
+ * token (brief §9e rule 3). Invitation drafts additionally fit the
+ * 200-char `events.invite_text` column (INVITATION_MAX_CHARS). */
+export const DRAFT_WORD_CAPS: Record<AiKind, number> = {
+  invitation: 120,
+  reminder: 50,
+  "thank-you": 40,
+};
+export const INVITATION_MAX_CHARS = 200 as const;
+
+/** Stage-1 content refusals (HTTP 200, never 403/404 — status codes
+ * are an oracle). R-QUOTA / R-MODEL are transport states, not content
+ * refusals, and ride on 429 / 400 instead. */
+export type AiRefusalCode = "R-1X" | "R-1G" | "R-EMPTY" | "R-INJ";
+
+/**
+ * The scope everything hangs on. Server-side only, resolved before
+ * any model call and before any retrieval; a missing scope fails
+ * closed (403 AI_SCOPE_MISSING, no model call). Scope narrows, never
+ * widens, down the call chain — it is a required, non-nullable first
+ * argument to the context builder, the prompt builder and the
+ * telemetry writer.
+ *
+ * `preview` is the one scope the brief did not name: event creation
+ * has no event row yet, so there is nothing to scope to — the sheet
+ * drafts from the host's own typed facts only (name/date/venue as
+ * typed in the form). A preview scope reads NO database row, carries
+ * NO tenant data, and is rate-limited per identity like every other
+ * scope. It exists only so the creation entry point (§1b) can draft
+ * before the event is saved; the moment the event exists, drafting
+ * uses the `event` scope. Recorded as a deviation in the build report.
+ */
+export type AiScope =
+  | {
+      kind: "event";
+      eventId: string;
+      accountId: string | null;
+      via: "account" | "secret";
+      scopeHash: string;
+    }
+  | {
+      kind: "demo";
+      eventId: string;
+      accountId: null;
+      via: "demo";
+      scopeHash: string;
+    }
+  | {
+      kind: "preview";
+      eventId: null;
+      accountId: string | null;
+      via: "preview";
+      scopeHash: string;
+    };
+
+export function scopeHashFor(kind: "event" | "demo" | "preview", id: string): string {
+  return crypto.createHash("sha256").update(`${kind}:${id}`, "utf8").digest("hex");
+}
+
+/** Error taxonomy (mirrors VisionError, text-shaped). Every message
+ * ends with the manual path — the draft box stays usable underneath. */
+export class AiError extends Error {
+  code: "NO_KEY" | "PROVIDER_ERROR" | "TIMEOUT" | "BAD_RESPONSE";
+  /** True when the provider refused on its daily (RPD) limit — the
+   * route answers 429 R-QUOTA, never a generic model error. */
+  quota?: boolean;
+  constructor(
+    code: AiError["code"],
+    message: string,
+    opts?: { quota?: boolean },
+  ) {
+    super(message);
+    this.name = "AiError";
+    this.code = code;
+    if (opts?.quota) this.quota = true;
+  }
+}
+
+/** The `[Guest Name]` / `[اسم الضيف]` placeholder is literal text,
+ * never replaced by the model with a guessed name. */
+export function guestPlaceholder(language: AiLanguage): string {
+  return language === "ar" ? "[اسم الضيف]" : "[Guest Name]";
+}
+
+/** The 90% budget guard: the configured per-project daily budget
+ * (AI_DAILY_BUDGET_RPD, default 500 until the AI Studio check lands)
+ * trips at 90% — 450 at the default. Stage 1 never sheds host
+ * drafting (D-AI2); the guard only marks the response degraded. */
+export function aiDailyBudgetRpd(): number {
+  const raw = Number(process.env.AI_DAILY_BUDGET_RPD);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 500;
+}
+
+export function aiBudgetGuardThreshold(): number {
+  return Math.floor(aiDailyBudgetRpd() * 0.9);
+}

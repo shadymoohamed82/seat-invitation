@@ -128,7 +128,8 @@ export type EventAction =
   | "deleteEvent"
   | "manageDeputy"
   | "regenerateSecret"
-  | "viewAudit";
+  | "viewAudit"
+  | "ai";
 
 export const EVENT_PERMISSIONS: Record<EventAction, EventRole[]> = {
   /** Read host data (dashboard payload, guests list, export). */
@@ -145,6 +146,9 @@ export const EVENT_PERMISSIONS: Record<EventAction, EventRole[]> = {
   regenerateSecret: ["host"],
   /** Reading the audit history — host only (deputy could do this before v2.11; the matrix forbids it). */
   viewAudit: ["host"],
+  /** AI writing assistant (Direction 3, stage 1, D-AI7): host only —
+      deputies never spend the host's AI budget. */
+  ai: ["host"],
 };
 
 export type Authorized = { ok: true; caller: EventCaller };

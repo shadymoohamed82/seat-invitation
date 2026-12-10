@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { getDb, withTransaction } from "@/lib/db";
 import { createEventWithHostSecret, getEvent, listVisibleEvents, publicEvent, updateEventSettings } from "@/lib/events";
+import { recordAudit } from "@/lib/audit";
 import { createCustomVenue } from "@/lib/venues";
 import {
   DANCE_FLOOR_FEATURE,
@@ -165,6 +166,9 @@ const createSchema = z.object({
     .optional(),
   // Short welcome text shown on the guest's invitation.
   inviteText: inviteTextSchema.optional(),
+  // Direction 3, stage 1: the host approved an AI draft into the
+  // invitation field — the server records ai_draft_created.
+  aiApproved: z.boolean().optional(),
   // Step 6 (integration round, D5): a template applied through
   // the picker may carry a hall with seating turned OFF — the new
   // event keeps the venue but is born with zero tables (see
@@ -476,6 +480,16 @@ export async function POST(req: NextRequest) {
     let event = createdEvent.event;
     if (body.data.autoApproveClean !== undefined || body.data.approvalExpectation !== undefined) {
       event = (await getEvent(event.id)) ?? event;
+    }
+    // Direction 3, stage 1: an approved AI draft is the auditable
+    // act. Outside the creation transaction (after it commits) and
+    // best-effort — an audit failure must never strand a creation.
+    if (body.data.aiApproved) {
+      try {
+        await recordAudit(event.id, "ai_draft_created", "host", "write-v1");
+      } catch {
+        // Best-effort only.
+      }
     }
     const { hostSecret, recoveryCode } = createdEvent;
     // v2.11: the account claim is deliberately OUTSIDE the creation
