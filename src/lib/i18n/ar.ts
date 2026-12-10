@@ -69,6 +69,12 @@ export const ar: Dict = {
   free: "متاح",
   booked: "محجوز",
   vipReserved: "محجوز لكبار الضيوف",
+  // Living Demo (D-LD2): the sample label + the two alive touches.
+  // {count} / {taken} are rendered from live data, never hardcoded.
+  sampleGuest: "ضيف تجريبي",
+  demoSampleCountsNote:
+    "منهم {count} ضيف تجريبي عشان تشوف القاعة وهي بتتملي — الديمو بيتجدد كل يوم.",
+  demoHallLegend: "الدهبي فاضي · النبيتي محجوز — {taken} محجوزين لحد دلوقتي.",
   stillWaiting: "لسه مستنيين",
   // v1.5 (P1-5): "ما زلنا بانتظار" تعرض أول ٢٠ فقط — نقول ذلك، ونترك
   // للمضيف رؤية الجميع.
@@ -412,9 +418,9 @@ export const ar: Dict = {
   // Demo reset (Phase 2): the hosted demo event only — never on a real event.
   demoReset: "إعادة تعيين العرض",
   demoResetWhat:
-    "بيمسح كل الضيوف والحجوزات وعمليات الدخول في الفعالية التجريبية وبيحرر كل المقاعد — والقاعة بترجع فاضية زي ما الزوار بيشوفوها أول مرة.",
+    "بيمسح كل الضيوف والحجوزات وعمليات الدخول في الفعالية التجريبية وبيحرر كل المقاعد — وبعدين بيرجع الـ 12 ضيف التجريبيين، عشان الزوار يشوفوا القاعة وهي بتتملي.",
   demoResetConfirm: "اضغط تاني — كل الضيوف والحجوزات في العرض هيتحذفوا",
-  demoResetDone: "العرض اتعاد تعيينه — القاعة فاضية تاني.",
+  demoResetDone: "العرض اتعاد تعيينه — الـ 12 ضيف التجريبيين رجعوا القاعة تاني.",
   // Demo explore (v2.2): the demo opens without a host link; taking one
   // is optional, and only unlocks the Reset demo button.
   demoExploreNote: "انت بتستكشف العرض — مش محتاج رابط مضيف.",

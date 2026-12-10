@@ -257,7 +257,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // the rebuilt children need; see the 016 header). Table
         // name double-quoted by the rename, as above.
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          `CREATE TABLE "guests" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  name TEXT NOT NULL,\n  party_size INTEGER NOT NULL DEFAULT 1,\n  token TEXT UNIQUE,\n  entry_code TEXT UNIQUE,\n  status TEXT NOT NULL DEFAULT 'INVITED',\n  meal TEXT,\n  note TEXT,\n  mode TEXT NOT NULL DEFAULT 'choose',\n  source TEXT NOT NULL DEFAULT 'private',\n  approved INTEGER NOT NULL DEFAULT 1,\n  reminder_sent_at TEXT,\n  checked_in_at TEXT,\n  phone TEXT,\n  group_name TEXT,\n  answers TEXT,\n  created_at TEXT NOT NULL,\n  access_request TEXT,\n  is_vip INTEGER NOT NULL DEFAULT 0,\n  UNIQUE (id, event_id)\n)`,
+          `CREATE TABLE "guests" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  name TEXT NOT NULL,\n  party_size INTEGER NOT NULL DEFAULT 1,\n  token TEXT UNIQUE,\n  entry_code TEXT UNIQUE,\n  status TEXT NOT NULL DEFAULT 'INVITED',\n  meal TEXT,\n  note TEXT,\n  mode TEXT NOT NULL DEFAULT 'choose',\n  source TEXT NOT NULL DEFAULT 'private',\n  approved INTEGER NOT NULL DEFAULT 1,\n  reminder_sent_at TEXT,\n  checked_in_at TEXT,\n  phone TEXT,\n  group_name TEXT,\n  answers TEXT,\n  created_at TEXT NOT NULL,\n  access_request TEXT,\n  is_vip INTEGER NOT NULL DEFAULT 0, is_sample INTEGER NOT NULL DEFAULT 0,\n  UNIQUE (id, event_id)\n)`,
         );
         continue;
       }
@@ -350,7 +350,7 @@ describe("migrations: fresh install (SQLite)", () => {
       }
       if (table === "guests") {
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
-          line + ' | is_vip INTEGER NOT NULL DEFAULT "0"',
+          line + ' | is_vip INTEGER NOT NULL DEFAULT "0" | is_sample INTEGER NOT NULL DEFAULT "0"',
         );
         continue;
       }
@@ -555,7 +555,9 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       if (guestsSql) {
         parsed.objects.set(
           "table guests",
-          guestsSql.replace(", is_vip INTEGER NOT NULL DEFAULT 0", ""),
+          guestsSql
+            .replace(", is_vip INTEGER NOT NULL DEFAULT 0", "")
+            .replace(", is_sample INTEGER NOT NULL DEFAULT 0", ""),
         );
       }
       for (const name of [...parsed.indexes.keys()]) {
@@ -627,10 +629,16 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       if (checkinLine) {
         parsed.columns.set("checkin_events", checkinLine.replace(" | method TEXT", ""));
       }
-      // 007 appends is_vip to the guests columns line.
+      // 007 appends is_vip to the guests columns line; 020 appends
+      // is_sample the same way.
       const guestsLine = parsed.columns.get("guests");
       if (guestsLine) {
-        parsed.columns.set("guests", guestsLine.replace(' | is_vip INTEGER NOT NULL DEFAULT "0"', ""));
+        parsed.columns.set(
+          "guests",
+          guestsLine
+            .replace(' | is_vip INTEGER NOT NULL DEFAULT "0"', "")
+            .replace(' | is_sample INTEGER NOT NULL DEFAULT "0"', ""),
+        );
       }
       // 010 appends event_id to the bookings columns line.
       const bookingsLine = parsed.columns.get("bookings");
@@ -737,8 +745,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
       // 013 appends door_mode to events; 014 appends
       // deadline_disposition (same list as POST_BASELINE_COLUMNS).
       events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type"],
-      // 007 appends is_vip to guests.
-      guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip"],
+      // 007 appends is_vip to guests; 020 appends is_sample.
+      guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample"],
       // 010 appends event_id to bookings.
       bookings: [...BASELINE_TABLE_COLUMNS.bookings, "event_id"],
       // 013 appends method to checkin_events.

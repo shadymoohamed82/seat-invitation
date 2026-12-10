@@ -1,0 +1,24 @@
+-- 020-demo-sample-guests.sql — a sample-guest flag on the guest
+-- (Living Demo, 2026-12-10).
+--
+-- ADDITIVE ONLY: one new column, default 0, no existing row is
+-- modified. The demo event (Meridian Labs Annual Dinner) shows 12
+-- clearly labelled sample guests so visitors see the hall filling;
+-- the flag is what marks them. A guest is a sample exactly when
+-- is_sample = 1 — set ONLY by the demo seed paths
+-- (src/features/demo-samples, called from the demo reset route and
+-- the fresh-demo seed). No API route accepts is_sample from client
+-- input, Duplicate never copies a sample, and no cross-event
+-- aggregation counts one (the organizer home drops the demo
+-- entirely; per-event demo counts include samples by design).
+--
+-- Semantics: is_sample = 1 exactly for the 12 deterministic demo
+-- guests (8 CONFIRMED with real booked seats, 4 INVITED awaiting
+-- reply, 0 checked in, 0 declined). Every other guest — including a
+-- visitor who joins the demo through the general link — reads 0.
+-- The daily demo reset wipes the samples with every other guest and
+-- reseeds them, so the flag never survives a reset on a real guest.
+--
+-- SQLite dialect; the runner translates `?` → `$n` for Postgres.
+-- ALTER TABLE ADD COLUMN is the same pattern as migration 007.
+ALTER TABLE guests ADD COLUMN is_sample INTEGER NOT NULL DEFAULT 0;

@@ -79,6 +79,15 @@ export const en = {
   free: "Available",
   booked: "Booked",
   vipReserved: "VIP reserved",
+  // Living Demo (D-LD2): the sample label + the two alive touches.
+  // The badge rides on every sample guest row; the counts note sits
+  // under the dashboard counts (never a footer or tooltip); the
+  // legend line sits under the demo hall map. {count} / {taken} are
+  // rendered from live data, never hardcoded.
+  sampleGuest: "Sample guest",
+  demoSampleCountsNote:
+    "Includes {count} sample guests so you can see the hall fill — demo resets daily.",
+  demoHallLegend: "Gold is free · Burgundy is taken — {taken} taken so far.",
   stillWaiting: "Still waiting",
   // v1.5 (P1-5): "Still waiting" shows only the first 20 — say so, and
   // let the host see them all.
@@ -453,9 +462,9 @@ export const en = {
   // Demo reset (Phase 2): the hosted demo event only — never on a real event.
   demoReset: "Reset demo",
   demoResetWhat:
-    "Wipes every guest, booking and check-in on the demo event and frees all seats — back to the empty hall visitors first see.",
+    "Wipes every guest, booking and check-in on the demo event and frees all seats — then brings back the 12 sample guests, so visitors see the hall filling up.",
   demoResetConfirm: "Click again — every guest and booking on the demo is deleted",
-  demoResetDone: "Demo reset — the hall is empty again.",
+  demoResetDone: "Demo reset — the 12 sample guests are back in the hall.",
   // Demo explore (v2.2): the demo opens without a host link; taking one
   // is optional, and only unlocks the Reset demo button.
   demoExploreNote: "You are exploring the demo — no host link needed.",

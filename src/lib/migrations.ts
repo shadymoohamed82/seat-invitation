@@ -330,7 +330,8 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
     // column NAMES, and the name is unchanged.
     "event_type",
   ],
-  guests: ["is_vip"],
+  // 007 adds is_vip; 020 adds is_sample (demo sample guests).
+  guests: ["is_vip", "is_sample"],
   // 010 adds bookings.event_id (nullable, backfilled from the seat).
   bookings: ["event_id"],
   // 013 adds checkin_events.method (how the guest entered).

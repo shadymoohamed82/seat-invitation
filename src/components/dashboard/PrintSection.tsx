@@ -25,6 +25,7 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { useLang } from "@/components/LanguageProvider";
+import SampleBadge from "@/components/SampleBadge";
 import { formatEventDateTime, mealDisplayName } from "@/lib/i18n-client";
 import { buildPlaceCards, type PlaceCard } from "@/lib/place-cards";
 import type { Event, GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
@@ -96,6 +97,7 @@ export function placeCardsPrintCss(): string {
           #print-cards .place-card { border: 1.5px solid #000; padding: 12px 14px; break-inside: avoid; page-break-inside: avoid; }
           #print-cards .place-card-event { font-size: 11px; color: #333 !important; }
           #print-cards .place-card-name { font-size: 20px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+          #print-cards .place-card-name span { border-color: #000 !important; font-size: 11px; }
           #print-cards .place-card-table { font-size: 14px; font-weight: 700; margin-top: 6px; }
           #print-cards .place-card-meal { font-size: 14px; margin-top: 2px; }
         }
@@ -269,6 +271,7 @@ export default function PrintSection({
             >
               <p className="font-serif break-words text-lg font-bold leading-tight">
                 {card.name}
+                {card.isSample && <SampleBadge />}
               </p>
               <p className="mt-1 text-sm font-semibold" dir="ltr">
                 {cardTableLine(card)}
@@ -315,7 +318,10 @@ export default function PrintSection({
                 {tables.map((t) => {
                   const names = guests
                     .filter((g) => g.seats.some((s) => s.tableLabel === t.label))
-                    .map((g) => g.name);
+                    // Living Demo (020): a sample guest is marked in
+                    // the printed name list too — the word, not a
+                    // colour, so it survives black-and-white print.
+                    .map((g) => (g.isSample ? `${g.name} (${dict.sampleGuest})` : g.name));
                   return (
                     <tr key={t.id}>
                       <td dir="ltr">{t.displayName ?? t.label}</td>
@@ -360,6 +366,7 @@ export default function PrintSection({
               {notes.map((g) => (
                 <li key={g.id}>
                   <strong>{g.name}</strong>
+                  {g.isSample ? ` (${dict.sampleGuest})` : ""}
                   {g.note ? `: ${g.note}` : ""}
                   {g.answers
                     ? Object.entries(g.answers)
@@ -390,7 +397,10 @@ export default function PrintSection({
               <p className="place-card-event">
                 {event.name} · {formatEventDateTime(new Date(event.date), lang)}
               </p>
-              <p className="place-card-name">{card.name}</p>
+              <p className="place-card-name">
+                {card.name}
+                {card.isSample && <SampleBadge className="" />}
+              </p>
               <p className="place-card-table" dir="ltr">
                 {cardTableLine(card)}
               </p>

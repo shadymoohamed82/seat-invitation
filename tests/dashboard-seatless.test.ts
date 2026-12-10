@@ -80,6 +80,8 @@ const BASE_STATS: DashboardStats = {
   attendancePct: 38,
   pendingApproval: 0,
   shortfalls: [],
+  // Living Demo (020): a real event has no samples.
+  sampleGuests: 0,
 };
 
 async function makeSeatlessEvent(name: string, mealOptions?: string[]) {

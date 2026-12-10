@@ -16,6 +16,10 @@
  *   print CSS and the cards print CSS never mix (one target's
  *   stylesheet is the one rendered), and the print button disables
  *   with a reason when there are no confirmed guests.
+ * - (living-demo fix 1) a sample guest's card carries isSample and
+ *   renders the "Sample guest" badge on the preview card, the
+ *   printed card and the seating-plan name list, in EN and AR —
+ *   and a real guest is marked nowhere.
  */
 import * as React from "react";
 import { createElement } from "react";
@@ -25,7 +29,11 @@ import { renderToString } from "react-dom/server";
 // React import (Next's compiler provides it at build time); under
 // vitest the global has to be provided here, before rendering.
 (globalThis as unknown as { React: typeof React }).React = React;
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: () => {} }),
+}));
 import { useTempDb, makeEvent } from "./setup";
 import { getVenue } from "@/lib/venues";
 import { effectiveTheme } from "@/lib/types";
@@ -37,11 +45,27 @@ import PrintSection, {
   planPrintCss,
   placeCardsPrintCss,
 } from "@/components/dashboard/PrintSection";
-import { dicts } from "@/lib/i18n";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import { dicts, getDict } from "@/lib/i18n";
 
 await useTempDb();
 
 const en = dicts.en;
+const ar = dicts.ar;
+
+/** Render inside the real provider so the AR dict is the one read. */
+function renderWithLang(
+  node: React.ReactNode,
+  lang: "en" | "ar" = "en",
+): string {
+  return renderToString(
+    createElement(
+      LanguageProvider,
+      { initialLang: lang, initialDict: getDict(lang) },
+      node,
+    ),
+  );
+}
 
 function guest(
   name: string,
@@ -151,6 +175,16 @@ describe("place cards — card list (feature #4)", () => {
     );
     expect(cards[0].tableLabel).toBe("T-01");
     expect(cards[0].tableDisplayName).toBe("Acme");
+  });
+
+  it("a sample guest's card carries isSample; a real guest's card does not (living-demo fix 1)", () => {
+    const guests: PlaceCardGuest[] = [
+      { ...guest("Sara Ahmed", "CONFIRMED", "T-01", ["S-1"]), isSample: true },
+      guest("Omar Khalil", "CONFIRMED", "T-01", ["S-2"]),
+    ];
+    const cards = buildPlaceCards(guests, new Map());
+    expect(cards.find((c) => c.name === "Sara Ahmed")?.isSample).toBe(true);
+    expect(cards.find((c) => c.name === "Omar Khalil")?.isSample).toBe(false);
   });
 });
 
@@ -264,5 +298,40 @@ describe("place cards — rendered dashboard section", () => {
     expect(html).toContain(en.placeCardsEmpty);
     expect(html).toContain("disabled");
     expect(html).not.toContain("place-card-name");
+  });
+
+  it("a sample guest is badged on the preview card, the printed card and the plan name list — and nowhere else (living-demo fix 1)", async () => {
+    const { event, guests, tables, theme } = await seedCardsEvent();
+    // Sara is the sample; Omar and Layla are real. The badge must
+    // mark Sara on every printed surface and mark nobody else.
+    const marked = guests.map((g) =>
+      g.name === "Sara Ahmed" ? { ...g, isSample: true } : g,
+    );
+    const htmlEn = renderWithLang(
+      createElement(PrintSection, { event, guests: marked, tables, theme }),
+      "en",
+    );
+    // One badge on the on-screen preview card, one on the printed
+    // card, one marker on the seating-plan name list.
+    expect(htmlEn.match(/Sample guest/g)?.length).toBe(3);
+    expect(htmlEn).toContain("Sara Ahmed (Sample guest)");
+    // The real guests carry no marker on any surface.
+    expect(htmlEn).not.toContain("Omar Khalil (Sample guest)");
+    expect(htmlEn).not.toContain("Layla Nasser (Sample guest)");
+    const htmlAr = renderWithLang(
+      createElement(PrintSection, { event, guests: marked, tables, theme }),
+      "ar",
+    );
+    expect(htmlAr.match(/ضيف تجريبي/g)?.length).toBe(3);
+    expect(htmlAr).toContain("Sara Ahmed (ضيف تجريبي)");
+  });
+
+  it("no sample guests → no badge anywhere on the printed surfaces", async () => {
+    const { event, guests, tables, theme } = await seedCardsEvent();
+    const html = renderToString(
+      createElement(PrintSection, { event, guests, tables, theme }),
+    );
+    expect(html).not.toContain("Sample guest");
+    expect(html).not.toContain("ضيف تجريبي");
   });
 });

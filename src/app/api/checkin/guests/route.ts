@@ -35,6 +35,13 @@ export interface DoorGuestRow {
   vip: boolean;
   checkedInAt: string | null;
   /**
+   * Living Demo (migration 020): one of the demo's labelled
+   * samples — the door badges the row, the search result and the
+   * detail, and the scan result card. Read off the guest row, so a
+   * pre-020 database reads false.
+   */
+  isSample: boolean;
+  /**
    * Group name, when the host set one (full-team round, Phase 2,
    * door mode — design §3). Two guests sharing a name are told
    * apart by table + seat + party size first; the group ("Sara
@@ -100,6 +107,7 @@ export async function GET(req: NextRequest) {
       vip: vipGuestIds.has(g.id),
       checkedInAt: g.checkedInAt,
       groupName: g.group ?? null,
+      isSample: g.isSample,
     }));
     const guestId = req.nextUrl.searchParams.get("guestId");
     const q = (req.nextUrl.searchParams.get("q") ?? "").trim();

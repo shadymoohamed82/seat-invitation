@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
+import SampleBadge from "@/components/SampleBadge";
 import { formatEventDate, formatEventTime, formatGuestCount } from "@/lib/i18n-client";
 import { noticeForCode } from "@/lib/error-ui";
 import { isEntryCodeFormat } from "@/lib/entry-code";
@@ -28,6 +29,10 @@ interface CheckInOutcome {
   enteredAt: string;
   alreadyEntered: boolean;
   queued?: boolean;
+  /** Living Demo (migration 020): one of the demo's labelled
+   * samples — the result card badges them. Optional so a stale
+   * cached response still renders (it reads as not-a-sample). */
+  isSample?: boolean;
 }
 
 export default function CheckInPage() {
@@ -157,7 +162,7 @@ export default function CheckInPage() {
   const [stillOutside, setStillOutside] = useState<{
     arrived: number;
     expected: number;
-    list: { guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; status: string; partySize: number }[];
+    list: { guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; status: string; partySize: number; /** Living Demo (migration 020): one of the demo's labelled samples. */ isSample: boolean }[];
     /** General-link guests waiting for the host's approval (C#10) —
      * visible as pending, never counted in arrived/expected. */
     pendingApproval: { guestId: string; guestName: string; partySize: number }[];
@@ -466,6 +471,7 @@ export default function CheckInPage() {
         seatLabel: data.seatLabel,
         enteredAt: data.enteredAt,
         alreadyEntered: data.alreadyEntered,
+        isSample: data.isSample === true,
       });
       // v2.5 (A8): a successful scan clears the camera error — the
       // old "Something went wrong" used to stay on screen forever.
@@ -774,6 +780,13 @@ export default function CheckInPage() {
           <p className="font-serif mt-2 text-3xl font-semibold">
             {dict.welcomeBack}, <SansDigits text={result.guestName} />
           </p>
+          {/* Living Demo (D-LD2): the badge travels with the guest
+              into the result card. */}
+          {result.isSample && (
+            <p className="mt-2">
+              <SampleBadge className="" />
+            </p>
+          )}
           {/* Phase 3 (M4): a seatless guest has no table or seat —
               the line hides instead of rendering "null · null" (the
               same null fallback DoorView's tableSeat() uses). */}
@@ -834,6 +847,9 @@ export default function CheckInPage() {
                     <span>
                       <strong>{g.guestName}</strong>
                       {g.partySize > 1 && <span className="opacity-70"> · {g.partySize}</span>}
+                      {/* Living Demo (D-LD2): every sample row in
+                          the still-outside list is labelled. */}
+                      {g.isSample && <SampleBadge />}
                     </span>
                     {/* D-C3: no seat span at all when the event has
                         no seating — the row shows name + party

@@ -97,6 +97,8 @@ describe("eventStats after check-in", () => {
       attendancePct: 0,
       pendingApproval: 0,
       shortfalls: [],
+      // Living Demo (020): a real event has no samples.
+      sampleGuests: 0,
     });
   });
 });

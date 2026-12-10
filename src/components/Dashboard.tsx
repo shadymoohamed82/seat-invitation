@@ -148,6 +148,7 @@ export default function Dashboard({
             selectedSeatId={d.selectedSeatId}
             onSeatClick={d.onSeatClick}
             layoutLocked={d.data.layoutLocked}
+            showSampleLegend={isDemo}
           />
         )}
 

@@ -27,7 +27,7 @@ import type { CheckInMethod } from "./types";
 export { ENTRY_CODE_RE, isEntryCodeFormat } from "./entry-code";
 
 export type CheckInResult =
-  | { ok: true; guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; enteredAt: string; alreadyEntered: boolean }
+  | { ok: true; guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; enteredAt: string; alreadyEntered: boolean; /** Living Demo (migration 020): the guest is one of the demo's labelled samples — the result card badges them. */ isSample: boolean }
   | { ok: false; error: "NOT_FOUND" | "CONFLICT" | "NOT_CONFIRMED" | "NOT_APPROVED"; message: string };
 
 /** Entry-code shape: two letters, four alphanumerics, two alphanumerics
@@ -97,6 +97,11 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
           )
           .get(prior.guest_id as string),
       );
+      // Living Demo: the replayed result carries the flag too — a
+      // second scan of a sample still says "Sample guest". Read
+      // through mapGuest (not a g.is_sample select) so a pre-020
+      // database still replays — the column simply reads false.
+      const priorGuest = await getGuestById(prior.guest_id as string);
       return {
         ok: true,
         guestId: prior.guest_id as string,
@@ -105,6 +110,7 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
         seatLabel: (seat?.seat_label as string | null) ?? null,
         enteredAt: prior.scanned_at as string,
         alreadyEntered: true,
+        isSample: priorGuest?.isSample ?? false,
       };
     }
 
@@ -227,6 +233,7 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
         seatLabel: (seat?.seat_label as string | null) ?? null,
         enteredAt: guest.checkedInAt,
         alreadyEntered: true,
+        isSample: guest.isSample,
       };
     }
 
@@ -264,6 +271,7 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
       seatLabel: (seat?.seat_label as string | null) ?? null,
       enteredAt: event.scannedAt,
       alreadyEntered: false,
+      isSample: guest.isSample,
     };
   });
 }
@@ -322,6 +330,13 @@ export interface StillOutsideGuest {
   seatLabel: string | null;
   status: string;
   partySize: number;
+  /**
+   * Living Demo (migration 020): one of the demo's labelled
+   * samples — the door and check-in lists badge the row. Read from
+   * g.is_sample on the SELECT g.* row (absent on a pre-020 database
+   * reads false, the is_vip precedent).
+   */
+  isSample: boolean;
   /**
    * DF-78: the door opens the guest detail from this row when
    * offline, so the row must carry everything the detail shows —
@@ -409,6 +424,7 @@ export async function stillOutside(eventId: string): Promise<{
           seatLabel: (g.seat_label as string | null) ?? null,
           status: g.status as string,
           partySize: g.party_size as number,
+          isSample: (g.is_sample as number | null) === 1,
           meal: (g.meal as string | null) ?? null,
           accessRequest: (g.access_request as "entrance" | "step-free" | null) ?? null,
           vip: vipGuestIds.has(id),

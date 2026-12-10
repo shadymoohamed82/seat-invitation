@@ -33,6 +33,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
+import SampleBadge from "@/components/SampleBadge";
 import { CrownIcon, PlateIcon } from "@/components/invite/icons";
 import {
   formatEventDate,
@@ -62,6 +63,8 @@ interface DoorGuest {
   accessRequest: "entrance" | "step-free" | null;
   vip: boolean;
   checkedInAt: string | null;
+  /** Living Demo (migration 020): one of the demo's labelled samples. */
+  isSample: boolean;
   /**
    * Group name, when the host set one (design §3): the second
    * distinguisher when two guests share a name ("Sara from
@@ -77,6 +80,8 @@ interface StillOutsideRow {
   seatLabel: string | null;
   status: string;
   partySize: number;
+  // Living Demo (migration 020): one of the demo's labelled samples.
+  isSample: boolean;
   // DF-78: the server carries these on the still-outside row (see
   // src/lib/checkin.ts) so the offline detail shows the same guest
   // the online refetch would — meal, VIP, group, access flag.
@@ -96,6 +101,8 @@ interface DoorScanResult {
   vip: boolean;
   enteredAt: string;
   alreadyEntered: boolean;
+  /** Living Demo (migration 020): one of the demo's labelled samples. */
+  isSample: boolean;
 }
 
 interface Notice {
@@ -208,6 +215,8 @@ export default function DoorView({ eventId }: { eventId: string }) {
     guestName: string;
     tableLabel: string | null;
     seatLabel: string | null;
+    /** Living Demo (migration 020): one of the demo's labelled samples. */
+    isSample: boolean;
   } | null>(null);
   // Finished-event history.
   const [arrivedList, setArrivedList] = useState<DoorGuest[]>([]);
@@ -604,6 +613,10 @@ export default function DoorView({ eventId }: { eventId: string }) {
       vip: false,
       enteredAt: base.enteredAt,
       alreadyEntered: base.alreadyEntered,
+      // Living Demo: the lookup failed, so the flag is unknown —
+      // false, never guessed. The still-outside row carries it when
+      // the lookup succeeds below.
+      isSample: false,
     };
     try {
       const qs = new URLSearchParams({
@@ -628,6 +641,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
         vip: g.vip,
         enteredAt: base.enteredAt,
         alreadyEntered: base.alreadyEntered,
+        isSample: g.isSample,
       };
     } catch {
       return fallback;
@@ -772,6 +786,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
       vip: row.vip,
       checkedInAt: null,
       groupName: row.groupName,
+      isSample: row.isSample,
     };
   }
 
@@ -989,6 +1004,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
         vip: guest.vip,
         enteredAt: data.enteredAt,
         alreadyEntered: data.alreadyEntered,
+        isSample: guest.isSample,
       });
       void refreshStillOutside();
     } catch {
@@ -1007,6 +1023,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
         guestName: guest.guestName,
         tableLabel: guest.tableLabel,
         seatLabel: guest.seatLabel,
+        isSample: guest.isSample,
       });
       setResult(null);
       void sync();
@@ -1228,6 +1245,13 @@ export default function DoorView({ eventId }: { eventId: string }) {
               <p className="font-serif text-2xl font-semibold">
                 <SansDigits text={queuedGuest.guestName} />
               </p>
+              {/* Living Demo (D-LD2): the badge travels with the
+                  guest — even onto the queued card. */}
+              {queuedGuest.isSample && (
+                <p className="mt-2">
+                  <SampleBadge className="" />
+                </p>
+              )}
               {/* D-C3: no seat line at all when the event has no
                   seating — the queued card shows the name + the
                   "Queued" line only. On a seated event the guest
@@ -1267,6 +1291,13 @@ export default function DoorView({ eventId }: { eventId: string }) {
                   )}
                 />
               </p>
+              {/* Living Demo (D-LD2): the badge travels with the
+                  guest into the result card. */}
+              {result.isSample && (
+                <p className="mt-2">
+                  <SampleBadge className="" />
+                </p>
+              )}
               {result.vip && (
                 <p
                   className="mt-2 flex items-center justify-center gap-1.5 text-sm font-bold"
@@ -1432,6 +1463,9 @@ export default function DoorView({ eventId }: { eventId: string }) {
                           ★ {dict.vip}
                         </span>
                       )}
+                      {/* Living Demo (D-LD2): a sample in the search
+                          results is labelled like every other row. */}
+                      {g.isSample && <SampleBadge />}
                       {g.groupName && (
                         <span className="ms-2 rounded-full border px-2 py-0.5 text-xs font-semibold" style={{ borderColor: "#C9A22766" }}>
                           {g.groupName}
@@ -1482,6 +1516,12 @@ export default function DoorView({ eventId }: { eventId: string }) {
               ✕
             </button>
           </div>
+          {/* Living Demo (D-LD2): the detail carries the badge too. */}
+          {selected.isSample && (
+            <p className="mt-2">
+              <SampleBadge className="" />
+            </p>
+          )}
           {selected.vip && (
             <p className="mt-2">
               <span
@@ -1680,6 +1720,9 @@ export default function DoorView({ eventId }: { eventId: string }) {
                         <span className="ms-2 rounded-full border px-2 py-0.5 text-xs font-semibold">
                           {guestStatusLabel(g.status, dict)}
                         </span>
+                        {/* Living Demo (D-LD2): every sample row in
+                            the still-outside list is labelled. */}
+                        {g.isSample && <SampleBadge />}
                       </span>
                       {seat && (
                         <span dir="ltr" className="opacity-80">
@@ -1962,6 +2005,9 @@ export default function DoorView({ eventId }: { eventId: string }) {
                   {g.partySize > 1 && (
                     <span className="opacity-70"> · {g.partySize}</span>
                   )}
+                  {/* Living Demo (D-LD2): the finished-event history
+                      labels a sample that checked in. */}
+                  {g.isSample && <SampleBadge />}
                 </span>
                 <span className="opacity-80">
                   {g.checkedInAt

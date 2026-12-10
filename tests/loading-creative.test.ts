@@ -303,6 +303,8 @@ describe("L-03 poll-change gold flash + stale line", () => {
       attendancePct: 0,
       pendingApproval: 0,
       shortfalls: [],
+      // Living Demo (020): a real event has no samples.
+      sampleGuests: 0,
     };
   }
 

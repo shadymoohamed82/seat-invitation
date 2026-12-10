@@ -453,6 +453,10 @@ export function mapGuest(r: Record<string, unknown>): Guest {
     // it, so false is the honest read there (same pattern as
     // ownerAccountId on the event).
     isVip: (r.is_vip as number | null) === 1,
+    // Living Demo (migration 020): a database migrated with only
+    // 019 or earlier has no such column — SELECT * simply omits
+    // it, so false is the honest read there (the is_vip precedent).
+    isSample: (r.is_sample as number | null) === 1,
     source: r.source as Guest["source"],
     approved: (r.approved as number) === 1,
     reminderSentAt: (r.reminder_sent_at as string | null) ?? null,

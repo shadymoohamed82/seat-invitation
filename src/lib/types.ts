@@ -455,6 +455,16 @@ export interface Guest {
    * so Duplicate carries it with the guest list.
    */
   isVip: boolean;
+  /**
+   * Living Demo (migration 020) — a SAMPLE guest, not a real one.
+   * True exactly for the 12 deterministic demo guests seeded by
+   * src/features/demo-samples (8 confirmed, 4 awaiting). A visitor
+   * who joins the demo through the general link reads false, and
+   * every real event reads false for every guest. The dashboard,
+   * door and check-in surfaces badge a sample guest; Duplicate
+   * never copies one. Old guests read false (migration default 0).
+   */
+  isSample: boolean;
   source: "private" | "general";
   approved: boolean;
   reminderSentAt: string | null;

@@ -809,6 +809,23 @@ button:active .seat-dot-available {
   }
 }
 
+/* Print: the entrance motion must not follow the page to paper.
+ * `.rise` is `animation: rise 0.5s ease both`, and the `both` fill
+ * leaves a permanent computed transform on the element — so the
+ * dashboard's `<main class="rise">` becomes the containing block
+ * for the absolutely positioned #print-cards / #print-plan, and
+ * the print collapse rule (height 0 + overflow hidden on <main>)
+ * clips the print target to nothing. In print media the animation
+ * is off, exactly as under prefers-reduced-motion above: the
+ * transform goes back to none, the print target is positioned
+ * against the page again, and the cards paint. Screen behaviour
+ * is untouched — the entrance still plays on screen. */
+@media print {
+  .rise {
+    animation: none;
+  }
+}
+
 /* Design-token contract — semantic pair utilities (premium round).
  * A pair is a foreground + background that is already
  * contrast-verified (src/lib/design-tokens.ts SEMANTIC_PAIRS). Use

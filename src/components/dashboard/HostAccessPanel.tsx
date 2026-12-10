@@ -173,10 +173,11 @@ export default function HostAccessPanel({
   }
 
   // Demo reset (Phase 2): restores the demo event to its pristine
-  // empty hall. The host secret rides in the POST body (never in the
+  // state — the 12 sample guests back in the hall (Living Demo).
+  // The host secret rides in the POST body (never in the
   // URL — the reset endpoint is not a host-API route, so withHost
   // does not apply). On success the page reloads so the host sees
-  // the empty hall immediately.
+  // the reseeded hall immediately.
   async function resetDemo() {
     if (!resetArming) {
       setResetArming(true);

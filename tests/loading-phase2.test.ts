@@ -543,6 +543,8 @@ function f3Guest(id: string, name: string, group: string): GuestView {
     note: null,
     mode: "choose",
     isVip: false,
+    // Living Demo (020): a plain fixture guest is not a sample.
+    isSample: false,
     source: "private",
     approved: true,
     reminderSentAt: null,

@@ -2,7 +2,7 @@
  * The hosted demo event (production only).
  *
  * The live demo is one event — Meridian Labs Annual Dinner, 120 seats,
- * empty hall — that every visitor sees. It has a FIXED id so its URL
+ * with its 12 sample guests — that every visitor sees. It has a FIXED id so its URL
  * never moves (`/events/demo-meridian-labs-annual-dinner`) and so the
  * daily reset always targets the same event.
  *
@@ -18,16 +18,18 @@
  *   (migrations round, 2026-12-03).
  * - `resetDemoEvent()` restores the demo to pristine: guests,
  *   bookings, check-ins, keep-apart rules and seat-hold requests
- *   gone, every seat FREE, and the seeded event settings back —
- *   name, date, meals, theme, door mode, door PIN, numbers
- *   deadline, pick mode and the general-link open count.
+ *   gone, every seat FREE, then the 12 sample guests reseeded
+ *   (Living Demo — the post-reset hall is filling, not empty),
+ *   and the seeded event settings back — name, date, meals, theme,
+ *   door mode, door PIN, numbers deadline, pick mode and the
+ *   general-link open count.
  *   Called by POST/GET /api/demo/reset (daily Vercel Cron + the
  *   manual "Reset demo" button on the demo dashboard).
  *
  * Local dev is unchanged: `npm run db:setup` (scripts/seed.ts) still
  * seeds with a random id, as it always did.
  */
-import { getDb, row, rows, withTransaction } from "./db";
+import { getDb, row, rows, withTransaction, type DbAdapter } from "./db";
 import { createEventWithHostSecret, deleteEvent, getEvent } from "./events";
 import { DEMO_EVENT_ID } from "./host-auth";
 import { ensureVenues } from "./venues";
@@ -37,20 +39,45 @@ import type { Event } from "./types";
 export { DEMO_EVENT_ID };
 
 /**
+ * The demo seeder — a function that writes the sample guests inside
+ * a transaction the caller owns. It lives in the demo-samples
+ * FEATURE (src/features/demo-samples), and shared code may not
+ * import a feature (feature boundaries, CI gate) — so the seeder
+ * arrives here as a callback from the app-level caller (the demo
+ * reset route, the db:seed-demo script), which imports the feature
+ * directly. The wipe + reseed below stays ONE transaction either
+ * way; without a seeder the demo resets to empty, exactly as before.
+ */
+export type DemoSeeder = (tx: DbAdapter) => Promise<void>;
+
+/**
  * Seed the demo event when it is missing. Returns the event and its
  * host secret ONCE (the caller must not log or store the secret — the
  * instrumentation caller discards it), or null when the demo already
  * exists.
+ *
+ * Living Demo (D-LD4): when the demo is created fresh, `seed`
+ * writes the 12 sample guests too (in their own transaction right
+ * after creation) — otherwise a fresh database shows an empty demo
+ * until the next cron run. Without a seeder the event is created
+ * empty, as before.
  *
  * Self-healing (v2.2): the demo is a fixture, not user data — in
  * explore mode any visitor can delete it, so the seed re-creates it
  * whenever it is missing, even when other events exist. It never
  * touches any other event: only the fixed demo id is ever inserted.
  */
-export async function ensureDemoSeeded(): Promise<{ event: Event; hostSecret: string } | null> {
+export async function ensureDemoSeeded(
+  seed?: DemoSeeder,
+): Promise<{ event: Event; hostSecret: string } | null> {
   const db = await getDb();
   if (await getEvent(DEMO_EVENT_ID)) return null;
   await ensureVenues();
+  // The race guard below must only swallow a creation failure: if
+  // THIS call created the event and the seed then throws, the event
+  // exists without samples — that error must reach the caller, not
+  // read as "another instance won".
+  let created = false;
   try {
     const { event, hostSecret } = await createEventWithHostSecret({
       id: DEMO_EVENT_ID,
@@ -67,11 +94,17 @@ export async function ensureDemoSeeded(): Promise<{ event: Event; hostSecret: st
       mealOptions: ["Meat dish", "Vegetarian dish"],
       mealOptionsAr: ["طبق لحم", "طبق نباتي"],
     });
+    created = true;
+    if (seed) {
+      await withTransaction(async (tx) => {
+        await seed(tx);
+      });
+    }
     return { event, hostSecret };
   } catch (err) {
     // Cold-start race: another instance seeded the same fixed id first.
     // If the demo event exists now, that instance won — nothing to do.
-    if (await getEvent(DEMO_EVENT_ID)) return null;
+    if (!created && (await getEvent(DEMO_EVENT_ID))) return null;
     throw err;
   }
 }
@@ -326,8 +359,15 @@ export async function cleanupLiveVerificationVenues(): Promise<number> {
  * on purpose: the mid-night lock in updateEventSettings would refuse
  * a mode change while check-ins exist — and the check-ins are deleted
  * first in this same transaction, so the lock cannot trip on a reset.
+ *
+ * Living Demo (D-LD4): `seed` writes the 12 sample guests at the
+ * end of this SAME transaction — the wipe and the reseed are atomic,
+ * so a reset can never leave an empty demo behind, and a failed
+ * seed rolls the wipe back too. Without a seeder the demo resets to
+ * empty, exactly as before (the manual "Reset demo" button and the
+ * daily cron both pass the seeder through the reset route).
  */
-export async function resetDemoEvent(): Promise<boolean> {
+export async function resetDemoEvent(seed?: DemoSeeder): Promise<boolean> {
   const event = await getEvent(DEMO_EVENT_ID);
   if (!event) return false;
   await withTransaction(async (tx) => {
@@ -375,6 +415,8 @@ export async function resetDemoEvent(): Promise<boolean> {
       JSON.stringify(["طبق لحم", "طبق نباتي"]),
       DEMO_EVENT_ID,
     );
+    // Living Demo: reseed the samples in this same transaction.
+    if (seed) await seed(tx);
   });
   return true;
 }

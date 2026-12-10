@@ -20,6 +20,7 @@
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton } from "@/components/ui";
+import SampleBadge from "@/components/SampleBadge";
 import { formatEventDate, formatEventTime } from "@/lib/i18n-client";
 import type { Event, GuestView, VenueTheme } from "@/lib/types";
 
@@ -149,21 +150,32 @@ export default function LinksPanel({
                   >
                     <span className="min-w-0">
                       <strong className="block truncate">{g.name}</strong>
-                      <code className="block truncate text-xs opacity-60" dir="ltr">
-                        {link}
-                      </code>
+                      {/* Living Demo (D-LD2/D-LD6): a sample row is
+                          labelled, and it surfaces NO invite link —
+                          no link text, no Copy, no WhatsApp send.
+                          Visitors join through the general link as
+                          themselves. */}
+                      {g.isSample ? (
+                        <SampleBadge />
+                      ) : (
+                        <code className="block truncate text-xs opacity-60" dir="ltr">
+                          {link}
+                        </code>
+                      )}
                     </span>
-                    <span className="flex shrink-0 gap-2">
-                      <CopyButton text={link} label={dict.copyLink} />
-                      <a
-                        href={whatsAppHref(g)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="bg-whatsapp-solid rounded-full px-3 py-1.5 text-xs font-bold"
-                      >
-                        {dict.sendWhatsApp}
-                      </a>
-                    </span>
+                    {!g.isSample && (
+                      <span className="flex shrink-0 gap-2">
+                        <CopyButton text={link} label={dict.copyLink} />
+                        <a
+                          href={whatsAppHref(g)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="bg-whatsapp-solid rounded-full px-3 py-1.5 text-xs font-bold"
+                        >
+                          {dict.sendWhatsApp}
+                        </a>
+                      </span>
+                    )}
                   </li>
                 );
               })}

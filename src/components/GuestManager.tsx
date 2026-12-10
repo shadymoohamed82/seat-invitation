@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
+import SampleBadge from "@/components/SampleBadge";
 import HostHeader from "@/components/HostHeader";
 import HostGate from "@/components/dashboard/HostGate";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
@@ -497,6 +498,9 @@ export default function GuestManager({ eventId }: { eventId: string }) {
                 <div className="flex items-center justify-between gap-2">
                   <span>
                     <strong>{g.name}</strong>
+                    {/* Living Demo (D-LD2): every sample row is
+                        labelled, on this list as on every other. */}
+                    {g.isSample && <SampleBadge />}
                     <span className="opacity-70"> · {countSeats(g.partySize, lang)}</span>
                     {g.group && (
                       <span className="ms-2 rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: "#C9A22766" }}>
@@ -581,7 +585,12 @@ export default function GuestManager({ eventId }: { eventId: string }) {
                   </label>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {g.token && (
+                  {/* Living Demo (D-LD6): a sample guest has no
+                      invite link to copy — visitors join through the
+                      general link as themselves. The entry code stays
+                      visible (it is what lets a visitor play with
+                      check-in as the sample). */}
+                  {g.token && !g.isSample && (
                     <CopyButton
                       text={`${origin}/invite/${g.token}`}
                       label={dict.copyLink}

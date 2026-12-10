@@ -16,6 +16,7 @@
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
+import SampleBadge from "@/components/SampleBadge";
 import { formatEventDate, formatEventTime } from "@/lib/i18n-client";
 import type { Event, GuestView, Venue, VenueTheme } from "@/lib/types";
 
@@ -99,6 +100,9 @@ export default function NonResponders({
             >
               <span>
                 <strong>{g.name}</strong>
+                {/* Living Demo (D-LD2): a sample awaiting a reply is
+                    still a sample row — labelled like every other. */}
+                {g.isSample && <SampleBadge />}
                 {/* v1.5 (P0-2): the chip below was bg-amber-100 — a light
                     amber chip with ivory text on the dark Summit theme. */}
                 {g.source === "general" && !g.approved && (

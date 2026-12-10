@@ -127,7 +127,10 @@ export async function duplicateEvent(
     throw err;
   }
   if (input.withGuests) {
-    const guests = await listGuests(sourceId);
+    // Living Demo (migration 020): sample guests are demo fixtures,
+    // not a guest list — they never carry to a copy. A duplicated
+    // demo starts with a real, empty guest list.
+    const guests = (await listGuests(sourceId)).filter((g) => !g.isSample);
     await saveGuests(
       event.id,
       guests.map((g) => ({

@@ -750,6 +750,16 @@ export interface EventStats {
     bookedSeats: number;
     missing: number;
   }[];
+  /**
+   * Living Demo (migration 020): how many of this event's guests
+   * are the demo's labelled samples. 12 on the demo, 0 everywhere
+   * else. The dashboard's counts note reads this — never a
+   * hardcoded 12 — so the note stays honest if the seed ever
+   * changes size. Per-event demo counts INCLUDE samples by design
+   * (that is the point); cross-event totals never see them, because
+   * the organizer home drops the demo entirely.
+   */
+  sampleGuests: number;
 }
 
 /**
@@ -914,6 +924,24 @@ export async function eventStats(eventId: string): Promise<EventStats> {
   const attendingBase = invited - declined;
   const attendancePct =
     attendingBase === 0 ? 0 : Math.round((arrived / attendingBase) * 100);
+  // Living Demo (migration 020): the sample count, read live — the
+  // dashboard note renders it, never a hardcoded number. A database
+  // migrated with only 019 or earlier has no is_sample column, so
+  // the query throws and the honest read is 0 (the same try/catch
+  // shape listGuests uses for the pre-013 method column).
+  let sampleGuests = 0;
+  try {
+    const sampleRow = row<{ n: number }>(
+      await db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM guests WHERE event_id = ? AND is_sample = 1`,
+        )
+        .get(eventId),
+    );
+    sampleGuests = sampleRow?.n ?? 0;
+  } catch {
+    sampleGuests = 0;
+  }
   return {
     invited,
     confirmed,
@@ -924,6 +952,7 @@ export async function eventStats(eventId: string): Promise<EventStats> {
     attendancePct,
     pendingApproval,
     shortfalls,
+    sampleGuests,
   };
 }
 

@@ -20,7 +20,8 @@
 import { NextRequest } from "next/server";
 import crypto from "node:crypto";
 import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
-import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/lib/demo";
+import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent, type DemoSeeder } from "@/lib/demo";
+import { seedDemoSamples } from "@/features/demo-samples";
 import { verifyHostSecret } from "@/lib/host-auth";
 import { recordAudit } from "@/lib/audit";
 
@@ -79,8 +80,14 @@ async function handleReset(req: NextRequest) {
   }
 
   try {
-    await ensureDemoSeeded();
-    const ok = await resetDemoEvent();
+    // Living Demo: the seeder rides in as a callback (feature
+    // boundaries — src/lib/demo may not import the feature). The
+    // fresh-create seed and the wipe + reseed both carry the 12
+    // sample guests; the manual "Reset demo" button shares this
+    // handler, so it reseeds too.
+    const seed: DemoSeeder = (tx) => seedDemoSamples(tx, DEMO_EVENT_ID);
+    await ensureDemoSeeded(seed);
+    const ok = await resetDemoEvent(seed);
     if (!ok) return errorResponse("Demo event not found", 404);
     // v2.7: demo resets are audited (actor "system" for the cron,
     // "host" for the dashboard button — the distinction is which

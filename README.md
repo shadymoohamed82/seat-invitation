@@ -19,8 +19,9 @@ rules, reminder text) are **configuration, not code changes**.
 
 The seeded event is **Meridian Labs Annual Dinner** — 120 seats, tables
 T-01…T-10 (8 round tables of 10 + 2 long tables of 20), 2 meals
-(Meat / Vegetarian) — with an **empty hall: no guests, no bookings**, as if
-the event was just created. The host perspective comes first.
+(Meat / Vegetarian) — with **12 sample guests** (8 confirmed with
+booked seats, 4 awaiting reply), so visitors see the hall filling.
+The host perspective comes first.
 
 ## Quick start
 

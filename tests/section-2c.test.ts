@@ -276,6 +276,8 @@ describe("F-2 — counting units named", () => {
     attendancePct: 0,
     pendingApproval: 0,
     shortfalls: [],
+    // Living Demo (020): a real event has no samples.
+    sampleGuests: 0,
   };
 
   it("stat cards count PEOPLE (EN + AR)", () => {

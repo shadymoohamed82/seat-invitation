@@ -16,6 +16,11 @@ export interface DashboardStats {
   attendancePct: number;
   /** Guests who asked in on the general link and wait for approval. */
   pendingApproval: number;
+  /** Living Demo (migration 020): how many guests are the demo's
+   * labelled samples — 12 on the demo, 0 everywhere else. The
+   * counts note under the cards renders this number, never a
+   * hardcoded 12. */
+  sampleGuests: number;
   /** Confirmed guests holding fewer seats than their party (v2.5, A2). */
   shortfalls: {
     guestId: string;
@@ -226,6 +231,16 @@ export default function StatsSection({
         <StatCard label={dict.declined} value={stats.declined} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("declined")} />
         <StatCard label={dict.pending} value={stats.pending} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("pending")} />
       </div>
+      {/* Living Demo (D-LD2): the counts note — directly under the
+          counts, never a footer or tooltip. The number is counted
+          from the is_sample rows, so the note stays honest if the
+          seed ever changes size. Real events carry 0 and show
+          nothing here. */}
+      {stats.sampleGuests > 0 && (
+        <p className="mt-2 text-center text-sm opacity-70">
+          {dict.demoSampleCountsNote.replace("{count}", String(stats.sampleGuests))}
+        </p>
+      )}
       {/* L-03: the quiet live line under the counts — "Updated just
           now" after a good poll, "Showing data from …" when the poll
           has failed since. role="status" so a screen reader hears

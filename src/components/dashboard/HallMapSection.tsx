@@ -45,6 +45,11 @@ export default function HallMapSection({
   selectedSeatId,
   onSeatClick,
   layoutLocked,
+  /** Living Demo (D-LD2): the demo dashboard only — the legend line
+   * under the map ("Gold is free · Burgundy is taken — N taken so
+   * far"), counted from the booked seats on this render. Real events
+   * show no such line. */
+  showSampleLegend = false,
 }: {
   eventId: string;
   venue: Venue;
@@ -57,6 +62,7 @@ export default function HallMapSection({
   /** True when the first guest has booked — a custom hall's map is
    * locked then (v2.3, §3.3) and the edit entry point hides. */
   layoutLocked: boolean;
+  showSampleLegend?: boolean;
 }) {
   const { dict, lang } = useLang();
   // Step 8 (F P2): the live map pulse — the diff between the
@@ -132,6 +138,20 @@ export default function HallMapSection({
           chromeInk="#faf6ef"
         />
       </div>
+      {/* Living Demo (D-LD2): the legend line under the map, demo
+          only — one line that turns the sparse map into a story of
+          filling. The count is the booked seats on this render, so
+          a visitor's own booking moves it too. No per-seat sample
+          tag, no special seat colour, no legend entry for samples:
+          booked burgundy is booked burgundy. */}
+      {showSampleLegend && (
+        <p className="mt-3 text-sm opacity-70">
+          {dict.demoHallLegend.replace(
+            "{taken}",
+            String(seats.filter((s) => s.status === "BOOKED").length),
+          )}
+        </p>
+      )}
       {/* v1.5 (P0-2): the two hints below were bg-amber-50 — a light
           amber box with ivory text on the dark Summit theme. They
           are gold-tinted now, so the text is always the theme's

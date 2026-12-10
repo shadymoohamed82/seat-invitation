@@ -46,6 +46,12 @@ export interface PlaceCardGuest {
   status: GuestStatus;
   meal: string | null;
   seats: { tableLabel: string; seatLabel: string }[];
+  /**
+   * Living Demo (020) — a SAMPLE guest, not a real one. Optional so
+   * callers that predate the flag keep compiling; absent reads as a
+   * real guest. GuestView carries it (required).
+   */
+  isSample?: boolean;
 }
 
 /** One printable card. */
@@ -55,6 +61,13 @@ export interface PlaceCard {
    * that cuts a name sends the guest to the wrong seat. Long names
    * wrap (overflow-wrap: anywhere in the card CSS). */
   name: string;
+  /**
+   * Living Demo (020) — true when the guest is a sample guest.
+   * The card renders the "Sample guest" badge for it (PrintSection,
+   * preview + printed card + plan name list), so a printed sample
+   * is never mistaken for a real guest.
+   */
+  isSample: boolean;
   /** Table label ("T-01") — the display name rides alongside when
    * the table has one ("Acme"), so the card reads like the plan. */
   tableLabel: string;
@@ -94,6 +107,7 @@ export function buildPlaceCards(
     cards.push({
       guestId: g.id,
       name: g.name,
+      isSample: g.isSample ?? false,
       tableLabel,
       tableDisplayName: tableDisplayNames.get(tableLabel) ?? null,
       seatLabels: seats.map((s) => s.seatLabel),
