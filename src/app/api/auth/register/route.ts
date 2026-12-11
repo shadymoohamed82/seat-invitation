@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { createAccount, createSession, setAuthCookies } from "@/lib/host-accounts";
 import { emailSchema, passwordSchema } from "@/lib/sanitize";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";

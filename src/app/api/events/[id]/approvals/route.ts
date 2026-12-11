@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { getEvent } from "@/lib/events";
 import { listGuests } from "@/lib/guests";
 import {

@@ -14,7 +14,7 @@
  * 403; NO_KEY is 503; quota is 429 + Retry-After.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { getDict } from "@/lib/i18n";
 import { LANG_COOKIE, formatEventDate, formatEventTime, parseLang } from "@/lib/i18n-core";

@@ -44,7 +44,7 @@
  * The detail carries no values (no names) — just created/updated/
  * cleared.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { getDb, nowIso, row } from "./db";
 import { recordAudit } from "./audit";
 import { isDemoEvent } from "./host-auth";

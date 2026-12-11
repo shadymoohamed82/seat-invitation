@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { duplicateEvent } from "@/lib/duplicate";
 import { publicEvent } from "@/lib/events";
 import { hostLink } from "@/lib/host-auth";

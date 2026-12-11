@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { addKeepApart, listKeepApart, removeKeepApart } from "@/lib/keep-apart";
 import { getEvent } from "@/lib/events";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";

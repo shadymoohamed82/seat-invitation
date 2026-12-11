@@ -8,7 +8,7 @@
  * - Length caps stop abuse (giant names, log spam).
  * - Control characters and markup are stripped, never stored.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 /**
  * Strip markup, scripts, styles and control characters, collapse

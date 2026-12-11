@@ -41,7 +41,7 @@
  * telemetry model "none", prompt version "create-v1".
  */
 import { NextRequest } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
 import { getDb, nowIso, withTransaction } from "@/lib/db";

@@ -22,7 +22,7 @@
     "three": "^0.187.0",
     "three-mesh-bvh": "^0.10.0",
     "xlsx": "^0.18.5",
-    "zod": "^3.24.2"
+    "zod": "^4.6.7"
   },
   "description": "Seat Invitation System — cinematic invitations where each guest picks their seat on a live twin of the real venue. Portfolio piece + Fiverr gig.",
   "devDependencies": {

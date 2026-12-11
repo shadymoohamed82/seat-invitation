@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { suggestLayoutFromPhoto, VisionError, withVisionTimeout } from "@/lib/vision";
 import { defaultVisionProvider } from "@/lib/vision-gemini";
 import { countBudgetCall } from "@/features/ai";

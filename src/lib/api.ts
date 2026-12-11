@@ -12,7 +12,7 @@
  * developer-facing text), but it is not user copy.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import {
   clientIdentity,
   isRateLimited,

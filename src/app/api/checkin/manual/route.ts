@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { checkIn, type CheckInEvent } from "@/lib/checkin";
 import { checkRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { idSchema, isRealDateTime } from "@/lib/sanitize";

@@ -19,7 +19,7 @@
  * no scope hash, secret, token or code in any frame.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { checkRateLimit, errorResponse, json, parseBody } from "@/lib/api";
 import { isRateLimited } from "@/lib/rate-limit";
 import { getDict } from "@/lib/i18n";

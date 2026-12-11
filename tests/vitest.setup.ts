@@ -17,6 +17,12 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+// Zod 4 migration: activate the v3 default-error-wording pin
+// (src/lib/zod.ts) in every test worker, so tests that parse schemas
+// directly — without importing a src module first — still see the
+// pinned messages. Production gets the same pin through the
+// `@/lib/zod` import chain; this is the test-side guarantee of it.
+import "../src/lib/zod";
 import { migrateDatabase } from "../src/lib/migrations";
 
 delete process.env.DATABASE_URL;

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { getEvent, publicEvent } from "@/lib/events";
 import { isDemoEvent, verifyHostSecret } from "@/lib/host-auth";
 import { verifyRecoveryCode } from "@/lib/host-recovery";

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { deleteEvent, getDeletedEvent, getEvent, hasDoorCheckins, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, setNumbersDeadline, eventStats, publicEvent } from "@/lib/events";
 import { listKeepApart } from "@/lib/keep-apart";

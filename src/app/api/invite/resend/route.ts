@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import crypto from "node:crypto";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { findGuestForResend, recordLinkResend } from "@/lib/guests";
 import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 

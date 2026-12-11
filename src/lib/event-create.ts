@@ -26,7 +26,7 @@
  * with the plain reason. The core trusts its callers — its only
  * callers are those two routes.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { getDb, withTransaction, type DbAdapter } from "./db";
 import {
   createEventWithHostSecret,

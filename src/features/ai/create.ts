@@ -29,7 +29,7 @@
  * re-exports this leaf's API.
  */
 import { randomUUID } from "node:crypto";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { streamObject, type LanguageModel } from "ai";
 import { getDb, nowIso } from "@/lib/db";
 import { getDict } from "@/lib/i18n";

@@ -66,7 +66,7 @@
  * the same library, under his account; nothing here sends anything,
  * and no template is ever visible to another host.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { getDb, row, rows, nowIso } from "./db";
 import { newId } from "./tokens";
 import { getEvent, listTablesWithSeats } from "./events";

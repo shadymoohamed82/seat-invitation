@@ -19,7 +19,7 @@ import {
   rateLimitResponse,
   validateTokenParam,
 } from "@/lib/api";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 async function body(res: Response): Promise<Record<string, unknown>> {
   return (await res.json()) as Record<string, unknown>;

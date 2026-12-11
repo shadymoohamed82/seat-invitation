@@ -105,7 +105,7 @@
  * that fails the gate reads as NULL, the same fail-soft rule as
  * corrupt JSON.
  */
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { getDb, nowIso, row } from "./db";
 import { recordAudit } from "./audit";
 import { getEventOwnerAccountId } from "./host-accounts";
