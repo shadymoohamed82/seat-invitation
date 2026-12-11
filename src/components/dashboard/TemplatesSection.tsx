@@ -7,7 +7,7 @@
  * 1. "Save this event as a template" — one tap + a name. Only the
  *    setup is saved (hall + meals + settings + rules-as-counts);
  *    guests, dates, secrets, PINs and deadlines never leave the
- *    event (see src/lib/templates.ts). Step 6 (E P7): the name
+ *    event (see src/features/templates/templates.ts). Step 6 (E P7): the name
  *    input is pre-filled with the event's name (editable) — the
  *    host no longer has to invent a name every time — and saving
  *    under a name the library already has warns, never blocks.
@@ -31,8 +31,9 @@ import { translateKnownMessage } from "@/lib/i18n-client";
 import { hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
 import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
-import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/template-display";
-import { TemplateListFilter, TemplateManageActions, TemplateRowContent } from "@/components/TemplateRow";
+import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/shared/template-display";
+import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
+import { TemplateManageActions } from "@/components/TemplateManageActions";
 import TemplatePreview from "@/components/TemplatePreview";
 import type { VenueTheme } from "@/lib/types";
 

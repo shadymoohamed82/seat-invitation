@@ -67,12 +67,12 @@ import {
   getTemplate,
   templateSummary,
   type TemplateSummary,
-} from "@/lib/templates";
+} from "@/features/templates";
 import { getHomeTemplates } from "@/app/home/organizer-home";
 import {
   filterTemplateSummaries,
   isDuplicateTemplateName,
-} from "@/lib/template-display";
+} from "@/lib/shared/template-display";
 import {
   buildCreateBody,
   templateSnapshotFill,
@@ -373,7 +373,7 @@ describe("E P8 — the server apply route is gone", () => {
     expect(
       existsSync(join(process.cwd(), "src/app/api/templates/[id]/apply/route.ts")),
     ).toBe(false);
-    const lib = readFileSync(join(process.cwd(), "src/lib/templates.ts"), "utf8");
+    const lib = readFileSync(join(process.cwd(), "src/features/templates/templates.ts"), "utf8");
     expect(lib).not.toContain("export function applyTemplate");
     expect(lib).not.toContain("export type ApplyTemplateInput");
     expect(lib).not.toContain("export async function applyTemplate");

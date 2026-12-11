@@ -74,6 +74,12 @@ const LEGACY_SHIMS = {
   // (profiles.ts) now imports the gates from shared, and the tests
   // import them from the feature index.
   "src/lib/organizer-profiles.ts": "organizer",
+  // Step 2 (feature boundaries): the templates move lands behind the
+  // feature index; the shim serves only the callers that cannot
+  // import the feature yet — shared lib/components (type-only, R5)
+  // and the AI feature (values, R3). Delete it once the last caller
+  // re-points (rows 3/5/7 own those callers).
+  "src/lib/templates.ts": "templates",
 };
 
 const SHARED_DIRS = ["src/lib", "src/components", "src/hooks"];

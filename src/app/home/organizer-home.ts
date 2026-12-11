@@ -37,7 +37,7 @@
 import { DEMO_EVENT_ID } from "@/lib/demo";
 import { eventStats, listVisibleEvents, type PublicEvent } from "@/lib/events";
 import { formatEventDate, formatNeedsCount, venueName, type Lang } from "@/lib/i18n";
-import { attachSourceEventNames, listTemplates, templateSummary, type TemplateSummary } from "@/lib/templates";
+import { attachSourceEventNames, listTemplates, templateSummary, type TemplateSummary } from "@/features/templates";
 import { listVenues } from "@/lib/venues";
 import type { HallFeature } from "@/lib/layout";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
@@ -332,7 +332,7 @@ export async function getOrganizerHome(
  * returns, through the same listTemplates (an account sees its own
  * rows only; another account's templates 404 elsewhere and never
  * appear here). The demo can never be templated
- * (createTemplateFromEvent refuses it), so no demo template can
+ * (the POST /api/templates route refuses it — step 2, 2e), so no demo template can
  * ever surface. A template saved from a secret host link (owner
  * NULL) is NOT in an account's list — the host sees it from the
  * source event's dashboard, as before; the home does not widen
@@ -354,4 +354,4 @@ export async function getHomeTemplates(
 // Step 6 (E P6): homeTemplateUseHref lives in the client-safe
 // template-display.ts now (see there) — re-exported here so the
 // existing server-side import path keeps working.
-export { homeTemplateUseHref } from "@/lib/template-display";
+export { homeTemplateUseHref } from "@/lib/shared/template-display";

@@ -11,8 +11,10 @@
  * exactly. The server apply path (POST /api/templates/[id]/apply +
  * lib applyTemplate) was deleted in Step 6 (E P8) — no UI or server
  * caller used it — so its tests went with it.
- * This file keeps: save (snapshot + rules-as-counts + demo refusal),
- * rename / delete / list scoping, and the template API routes.
+ * This file keeps: save (snapshot + rules-as-counts), rename / delete /
+ * list scoping, and the template API routes (including the demo refusal
+ * at POST, step 2 2e — the route refuses the demo, the snapshot builder
+ * no longer knows about it).
  */
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
@@ -41,7 +43,7 @@ import {
   listTemplates,
   renameTemplate,
   templateSummary,
-} from "@/lib/templates";
+} from "@/features/templates";
 import { GET as listGet, POST as createPost } from "@/app/api/templates/route";
 import {
   DELETE as oneDelete,
@@ -160,13 +162,6 @@ describe("createTemplateFromEvent", () => {
     expect(JSON.stringify(t.rules)).not.toContain(source.id);
   });
 
-  it("refuses the demo event", async () => {
-    await ensureDemoSeeded();
-    await expect(
-      createTemplateFromEvent(DEMO_EVENT_ID, "Demo copy", null),
-    ).rejects.toThrow("Templates cannot be saved from the demo event.");
-  });
-
   it("refuses an empty name", async () => {
     const source = await makeRichEvent(`Empty ${Date.now()}`);
     await expect(createTemplateFromEvent(source.id, "   ", null)).rejects.toThrow(
@@ -240,6 +235,32 @@ describe("template API routes", () => {
     expect(ok.status).toBe(201);
     const data = (await ok.json()) as { template: { id: string; name: string } };
     expect(data.template.name).toBe("Route tpl");
+  });
+
+  it("POST for the demo event is refused at the route (step 2, 2e) — nothing saved", async () => {
+    await ensureDemoSeeded();
+    const db = await getDb();
+    const before = row<{ n: number }>(
+      await db.prepare(`SELECT COUNT(*) AS n FROM event_templates`).get(),
+    )!.n;
+    // No host secret needed: demo callers short-circuit to the host
+    // role, so the refusal itself — not auth — is what answers.
+    const res = await createPost(
+      req("POST", "/api/templates", null, { eventId: DEMO_EVENT_ID, name: "Demo copy" }),
+    );
+    // The refusal throws TEMPLATE_DEMO_MESSAGE inside the route's try,
+    // and handleError maps that message to 500 INTERNAL_ERROR with the
+    // generic text (it is not in KNOWN_PLAIN_ERRORS) — the same
+    // response the route gave when the check lived in the snapshot
+    // builder. A future fix could answer 400 with the message; this
+    // migration only moves the gate, it does not change the answer.
+    expect(res.status).toBe(500);
+    const body = (await res.json()) as { code?: string };
+    expect(body.code).toBe("INTERNAL_ERROR");
+    const after = row<{ n: number }>(
+      await db.prepare(`SELECT COUNT(*) AS n FROM event_templates`).get(),
+    )!.n;
+    expect(after).toBe(before);
   });
 
   it("list is anonymous-401, host-200, and never shows another event's templates", async () => {

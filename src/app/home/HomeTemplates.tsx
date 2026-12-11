@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { homeTemplateUseHref } from "@/lib/template-display";
+import { homeTemplateUseHref } from "@/lib/shared/template-display";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import { csrfHeaders } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
-import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/template-display";
-import { TemplateListFilter, TemplateManageActions, TemplateRowContent } from "@/components/TemplateRow";
+import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/shared/template-display";
+import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
+import { TemplateManageActions } from "@/components/TemplateManageActions";
 import TemplatePreview from "@/components/TemplatePreview";
 import { SeatMap } from "@/components/SeatMap";
 import { expandTablePreviews } from "@/components/new-event/tablePreview";
 import type { HomeVenueMap } from "./organizer-home";
 import type { Dict, Lang } from "@/lib/i18n-client";
-import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
+import type { TemplateSnapshot, TemplateSummary } from "@/features/templates";
 
 /**
  * "My templates" on the Organizer Home (Phase 4, O3).

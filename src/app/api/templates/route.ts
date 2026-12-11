@@ -13,8 +13,10 @@ import {
   createTemplateFromEvent,
   listBuiltinTemplates,
   listTemplates,
+  TEMPLATE_DEMO_MESSAGE,
   templateSummary,
-} from "@/lib/templates";
+} from "@/features/templates";
+import { DEMO_EVENT_ID } from "@/lib/demo";
 import { idSchema, nameSchema } from "@/lib/sanitize";
 
 /**
@@ -98,6 +100,15 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.response;
   try {
     const session = await resolveAccountSession(req);
+    // Step 2 (feature boundaries, 2e): the demo refusal lives here, at
+    // the route — the demo is public and can never be the source of a
+    // private template. It used to live in createTemplateFromEvent; a
+    // demo concern does not belong in the snapshot builder, and this
+    // route is the only production caller of it. The throw keeps the
+    // exact response the route gave before (handleError maps this
+    // message to 500 INTERNAL_ERROR with the generic text — see the
+    // route test in tests/templates.test.ts).
+    if (body.data.eventId === DEMO_EVENT_ID) throw new Error(TEMPLATE_DEMO_MESSAGE);
     const template = await createTemplateFromEvent(
       body.data.eventId,
       body.data.name,

@@ -12,7 +12,7 @@ import {
   deleteTemplate,
   renameTemplate,
   templateSummary,
-} from "@/lib/templates";
+} from "@/features/templates";
 import { idSchema, nameSchema } from "@/lib/sanitize";
 import { loadVisibleTemplate } from "../access";
 

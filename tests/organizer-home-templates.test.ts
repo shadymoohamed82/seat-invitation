@@ -12,9 +12,9 @@
  *     in any account's home list — the host sees it from the source
  *     event's dashboard, as before; the home widens no scope.
  *   - the demo can never be a template source, so no demo row can
- *     ever surface (createTemplateFromEvent refuses it — pinned in
- *     templates.test.ts; here the home list of an account that only
- *     ever touched the demo is empty).
+ *     ever surface (the POST /api/templates route refuses it — step 2,
+ *     2e, pinned in templates.test.ts; here the home list of an account
+ *     that only ever touched the demo is empty).
  *   - the "Use template" landing is the EXISTING creation flow:
  *     homeTemplateUseHref pins /events/new?template=<id> — the
  *     TemplatePicker reads it on mount and the apply follows the
@@ -29,7 +29,7 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { createAccount } from "@/lib/host-accounts";
-import { createTemplateFromEvent } from "@/lib/templates";
+import { createTemplateFromEvent } from "@/features/templates";
 import {
   getHomeTemplates,
   homeTemplateUseHref,

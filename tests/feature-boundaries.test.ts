@@ -244,3 +244,135 @@ describe("step 1: src/features/organizer — full API", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("step 2 (2a): template display helpers live in shared", () => {
+  it("src/lib/template-display.ts is deleted — nothing imports the old path", () => {
+    // Step 2 (2a): template-display.ts moved to
+    // src/lib/shared/template-display.ts (1g pattern — the picker,
+    // the dashboard list and /home import these helpers by VALUE
+    // from client components, so they cannot live behind the
+    // templates feature's server barrel). The old path is gone and
+    // no source or test file may import it — a re-introduced import
+    // fails loudly here. This test file is excluded from the walk:
+    // it names the deleted path in this assertion only.
+    expect(fs.existsSync(path.join(REPO_ROOT, "src/lib/template-display.ts"))).toBe(false);
+    const deadSpecifiers = [
+      '"@/lib/template-display"',
+      '"./template-display"',
+    ];
+    const walkTs = (dir: string, out: string[] = []): string[] => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walkTs(p, out);
+        else if (/\.(ts|tsx)$/.test(e.name)) out.push(p);
+      }
+      return out;
+    };
+    const files = [
+      ...walkTs(path.join(REPO_ROOT, "src")),
+      ...walkTs(path.join(REPO_ROOT, "tests")),
+    ].filter((f) => f !== path.join(REPO_ROOT, "tests/feature-boundaries.test.ts"));
+    const offenders: string[] = [];
+    for (const f of files) {
+      const text = fs.readFileSync(f, "utf8");
+      for (const spec of deadSpecifiers) {
+        if (text.includes(spec)) offenders.push(`${path.relative(REPO_ROOT, f)} imports ${spec}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("the shared display helpers are the same functions the old module exported", async () => {
+    const mod = await import("@/lib/shared/template-display");
+    expect(typeof mod.templateHallLine).toBe("function");
+    expect(typeof mod.filterTemplateSummaries).toBe("function");
+    expect(typeof mod.isDuplicateTemplateName).toBe("function");
+    expect(typeof mod.homeTemplateUseHref).toBe("function");
+    expect(mod.homeTemplateUseHref("t-1")).toBe("/events/new?template=t-1");
+  });
+});
+
+describe("step 2 (2f): src/features/templates — full API", () => {
+  it("the public index exports the full templates API", async () => {
+    const mod = await import("@/features/templates");
+    // Snapshot shape + summary builders.
+    expect(typeof mod.templateSnapshotSchema).toBe("object");
+    expect(typeof mod.templateSummary).toBe("function");
+    expect(typeof mod.attachSourceEventNames).toBe("function");
+    // Starter templates (step 5, D3).
+    expect(mod.BUILTIN_TEMPLATE_KEYS).toEqual([
+      "annual-dinner",
+      "wedding",
+      "standing-reception",
+      "conference",
+    ]);
+    expect(typeof mod.builtinTemplateId).toBe("function");
+    expect(typeof mod.isBuiltinTemplateId).toBe("function");
+    expect(typeof mod.builtinTemplateKey).toBe("function");
+    expect(typeof mod.listBuiltinTemplates).toBe("function");
+    expect(typeof mod.getBuiltinTemplate).toBe("function");
+    // Reads + save / rename / delete.
+    expect(typeof mod.getTemplate).toBe("function");
+    expect(typeof mod.listTemplates).toBe("function");
+    expect(typeof mod.createTemplateFromEvent).toBe("function");
+    expect(typeof mod.renameTemplate).toBe("function");
+    expect(typeof mod.deleteTemplate).toBe("function");
+    // The demo-refusal message (the route throws it, 2e).
+    expect(mod.TEMPLATE_DEMO_MESSAGE).toBe(
+      "Templates cannot be saved from the demo event.",
+    );
+    // Display helpers re-exported from shared (2a).
+    expect(typeof mod.templateHallLine).toBe("function");
+    expect(typeof mod.filterTemplateSummaries).toBe("function");
+    expect(typeof mod.isDuplicateTemplateName).toBe("function");
+    expect(typeof mod.homeTemplateUseHref).toBe("function");
+  });
+
+  it("the legacy shim re-exports exactly the same symbols", async () => {
+    const feature = await import("@/features/templates");
+    const shim = await import("@/lib/templates");
+    // Same references: the shim is a pass-through, not a copy.
+    expect(shim.templateSnapshotSchema).toBe(feature.templateSnapshotSchema);
+    expect(shim.templateSummary).toBe(feature.templateSummary);
+    expect(shim.attachSourceEventNames).toBe(feature.attachSourceEventNames);
+    expect(shim.BUILTIN_TEMPLATE_KEYS).toBe(feature.BUILTIN_TEMPLATE_KEYS);
+    expect(shim.builtinTemplateId).toBe(feature.builtinTemplateId);
+    expect(shim.isBuiltinTemplateId).toBe(feature.isBuiltinTemplateId);
+    expect(shim.builtinTemplateKey).toBe(feature.builtinTemplateKey);
+    expect(shim.listBuiltinTemplates).toBe(feature.listBuiltinTemplates);
+    expect(shim.getBuiltinTemplate).toBe(feature.getBuiltinTemplate);
+    expect(shim.getTemplate).toBe(feature.getTemplate);
+    expect(shim.listTemplates).toBe(feature.listTemplates);
+    expect(shim.createTemplateFromEvent).toBe(feature.createTemplateFromEvent);
+    expect(shim.renameTemplate).toBe(feature.renameTemplate);
+    expect(shim.deleteTemplate).toBe(feature.deleteTemplate);
+    expect(shim.TEMPLATE_DEMO_MESSAGE).toBe(feature.TEMPLATE_DEMO_MESSAGE);
+  });
+
+  it("no shared file imports the feature except through the shim (R5 pin)", () => {
+    // The checker already gates this on the real tree; this test names
+    // the exact callers that must stay on the shim so a future
+    // re-pointing does not silently break the build: shared
+    // lib/components import only TYPES from @/lib/templates, and the
+    // AI feature imports values through it (R3). If a file below
+    // gains a value import from @/features/templates, the checker
+    // fails first — this list is the human-readable record.
+    const shimCallers = [
+      "src/components/TemplatePicker.tsx",
+      "src/components/TemplatePreview.tsx",
+      "src/components/TemplateRow.tsx",
+      "src/components/TemplateManageActions.tsx",
+      "src/components/TemplatePickerRow.tsx",
+      "src/components/dashboard/TemplatesSection.tsx",
+      "src/components/new-event/newEventDerived.ts",
+      "src/components/new-event/useNewEventForm.ts",
+      "src/lib/shared/template-display.ts",
+      "src/features/ai/create.ts",
+    ];
+    for (const rel of shimCallers) {
+      const text = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+      expect(text).toContain('"@/lib/templates"');
+      expect(text).not.toContain('"@/features/templates"');
+    }
+  });
+});

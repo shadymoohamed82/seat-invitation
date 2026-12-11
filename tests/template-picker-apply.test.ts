@@ -47,7 +47,7 @@ import type { Root } from "react-dom/client";
 // registers both languages at import). Test-only: production renders
 // always go through the provider in layout.tsx.
 import "@/lib/i18n";
-import type { TemplateSnapshot } from "@/lib/templates";
+import type { TemplateSnapshot } from "@/features/templates";
 
 // Vitest/esbuild compiles JSX with the classic runtime
 // (React.createElement) while Next uses the automatic one — the

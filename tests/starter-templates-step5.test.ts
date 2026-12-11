@@ -43,7 +43,7 @@ import {
   templateSnapshotSchema,
   templateSummary,
   type BuiltinTemplateKey,
-} from "@/lib/templates";
+} from "@/features/templates";
 import { getHomeTemplates } from "@/app/home/organizer-home";
 import {
   snapshotLayoutMatchesLiveVenue,

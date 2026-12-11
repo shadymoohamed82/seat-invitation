@@ -46,7 +46,7 @@ import {
   getTemplate,
   listTemplates,
   templateSnapshotSchema,
-} from "@/lib/templates";
+} from "@/features/templates";
 import { buildCreateBody, templateSnapshotFill } from "@/components/new-event/newEventDerived";
 import { claimEvent, createAccount } from "@/lib/host-accounts";
 import { registerGeneralGuest, saveGuests } from "@/lib/guests";

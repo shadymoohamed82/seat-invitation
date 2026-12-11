@@ -27,7 +27,7 @@
  */
 import { SeatMap } from "@/components/SeatMap";
 import { layoutTablesToPreview } from "@/lib/custom-venue";
-import { templateHallLine } from "@/lib/template-display";
+import { templateHallLine } from "@/lib/shared/template-display";
 import type {
   TemplateSnapshot,
   TemplateSummary,

@@ -53,15 +53,15 @@ import {
   templateSummary,
   type TemplateSnapshot,
   type TemplateSummary,
-} from "@/lib/templates";
-import { templateHallLine } from "@/lib/template-display";
+} from "@/features/templates";
+import { templateHallLine } from "@/lib/shared/template-display";
 import { duplicateEvent } from "@/lib/duplicate";
 import {
   buildCreateBody,
   templateSnapshotFill,
   type TemplateFormFill,
 } from "@/components/new-event/newEventDerived";
-import { TemplatePickerRow } from "@/components/TemplatePicker";
+import { TemplatePickerRow } from "@/components/TemplatePickerRow";
 import { POST as createTemplatePost } from "@/app/api/templates/route";
 import { POST as createEventPost } from "@/app/api/events/route";
 import { provisionHostSecret } from "@/lib/host-auth";
@@ -341,7 +341,7 @@ describe("templateHallLine + picker rows", () => {
     ]) {
       const src = fs.readFileSync(path.join(process.cwd(), file), "utf-8");
       expect(src).not.toMatch(/^import \{[^}]*\} from "@\/lib\/templates";/m);
-      expect(src).toContain('from "@/lib/template-display"');
+      expect(src).toContain('from "@/lib/shared/template-display"');
     }
   });
 

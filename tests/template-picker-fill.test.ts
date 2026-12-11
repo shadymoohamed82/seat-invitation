@@ -32,7 +32,7 @@ import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { getDict } from "@/lib/i18n";
-import type { TemplateSnapshot } from "@/lib/templates";
+import type { TemplateSnapshot } from "@/features/templates";
 import {
   buildCreateBody,
   templateSnapshotFill,

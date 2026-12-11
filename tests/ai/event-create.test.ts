@@ -30,7 +30,7 @@ import { getDb, row, rows } from "@/lib/db";
 import { __setChatModelForTests, scopeHashFor } from "@/features/ai";
 import { listVisibleEvents } from "@/lib/events";
 import { revokeAllSessions } from "@/lib/host-accounts";
-import { createTemplateFromEvent } from "@/lib/templates";
+import { createTemplateFromEvent } from "@/features/templates";
 import {
   mockChatModel,
   parseSse,

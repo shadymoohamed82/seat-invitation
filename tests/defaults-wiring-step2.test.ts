@@ -53,7 +53,7 @@ import {
   templateSnapshotFill,
   type OrganizerEventDefaults,
 } from "@/components/new-event/newEventDerived";
-import type { TemplateSnapshot } from "@/lib/templates";
+import type { TemplateSnapshot } from "@/features/templates";
 import type { Venue } from "@/lib/types";
 
 await useTempDb();

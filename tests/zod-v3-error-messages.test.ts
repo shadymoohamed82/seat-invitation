@@ -42,7 +42,7 @@ import {
   profileNameField,
 } from "@/features/organizer";
 
-import { templateSnapshotSchema } from "@/lib/templates";
+import { templateSnapshotSchema } from "@/features/templates";
 
 /** Messages of a failed parse, in order. Fails loudly on success. */
 function messages(schema: z.ZodType<unknown>, value: unknown): string[] {

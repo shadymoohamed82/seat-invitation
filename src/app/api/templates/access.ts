@@ -27,7 +27,7 @@ import {
   getTemplate,
   isBuiltinTemplateId,
   type EventTemplate,
-} from "@/lib/templates";
+} from "@/features/templates";
 
 export interface TemplateAccess {
   /** The signed-in account, when the caller has one. */
