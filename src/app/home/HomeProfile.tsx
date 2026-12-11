@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { Dict, Lang } from "@/lib/i18n";
-import type { OrganizerProfile } from "@/lib/organizer-profiles";
+import type { OrganizerProfile } from "@/features/organizer";
 import {
   organizerMonogram,
   resolveDisplayName,
   resolveOrganizationName,
-} from "@/lib/organizer-identity";
+} from "@/features/organizer";
 
 /**
  * "Your organizer profile" on the Organizer Home (Phase 4, O4).

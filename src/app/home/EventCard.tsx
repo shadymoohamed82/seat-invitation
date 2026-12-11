@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatEventTime, type Dict, type Lang } from "@/lib/i18n";
-import type { HomeEvent, HomeVenueMap } from "@/lib/organizer-home";
+import type { HomeEvent, HomeVenueMap } from "./organizer-home";
 import { SeatMap } from "@/components/SeatMap";
 import { SansDigits } from "@/components/ui";
 import { expandTablePreviews } from "@/components/new-event/tablePreview";

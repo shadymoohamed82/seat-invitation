@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { listOwnedEvents } from "@/lib/host-accounts";
 import { resolveAccountSession } from "@/lib/auth-middleware";
-import { checkRateLimit, handleError, json } from "@/lib/api";
+import { enforceRateLimit, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/auth/me — who is signed in, if anyone (v2.11).
@@ -13,7 +13,7 @@ import { checkRateLimit, handleError, json } from "@/lib/api";
  * where it applies, and the home page can point at "my events".
  */
 export async function GET(req: NextRequest) {
-  const limited = await checkRateLimit(req, "read", "auth-me");
+  const limited = await enforceRateLimit(req, "read", "auth-me");
   if (limited) return limited;
   try {
     const session = await resolveAccountSession(req);

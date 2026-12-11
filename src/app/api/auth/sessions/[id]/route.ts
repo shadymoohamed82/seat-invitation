@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { clearAuthCookies, revokeSession } from "@/lib/host-accounts";
 import { requireAccount } from "@/lib/auth-middleware";
-import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * DELETE /api/auth/sessions/[id] — revoke one session (v2.11).
@@ -15,7 +15,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "auth", "auth-session-revoke");
+  const limited = await enforceRateLimit(req, "auth", "auth-session-revoke");
   if (limited) return limited;
   try {
     if (!id || id.length > 100) return errorResponse("Session not found", 404, "SESSION_NOT_FOUND");

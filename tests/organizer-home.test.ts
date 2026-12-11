@@ -45,7 +45,7 @@ import {
   formatHomeNeed,
   getOrganizerHome,
   homeEventState,
-} from "@/lib/organizer-home";
+} from "@/app/home/organizer-home";
 import { getDict } from "@/lib/i18n";
 
 await useTempDb();

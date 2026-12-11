@@ -15,11 +15,11 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "@/lib/zod";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { getDict } from "@/lib/i18n";
 import { LANG_COOKIE, formatEventDate, formatEventTime, parseLang } from "@/lib/i18n-core";
 import { resolveAccountSession } from "@/lib/auth-middleware";
-import { GEMINI_MODEL } from "@/lib/vision-gemini";
+import { GEMINI_MODEL } from "@/lib/shared/vision-gemini";
 import {
   AiError,
   AI_TEXT_TIMEOUT_MS,
@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
   const scopeHash = data.eventId
     ? scopeHashFor("event", data.eventId)
     : scopeHashFor("preview", "anonymous");
-  const limited = await checkRateLimit(req, "aiWrite", `ai-write:${scopeHash}`);
+  const limited = await enforceRateLimit(req, "aiWrite", `ai-write:${scopeHash}`);
   if (limited) return quotaResponse(60, dict.aiErrorQuota);
 
   // 2. Scope resolution — server-side only, before any model call
@@ -119,7 +119,7 @@ export async function POST(req: NextRequest) {
   const dailyScope = scope.accountId
     ? `ai-write-daily:account:${scope.accountId}`
     : `ai-write-daily:event:${data.eventId ?? "preview"}`;
-  const dailyLimited = await checkRateLimit(req, "aiWriteDaily", dailyScope);
+  const dailyLimited = await enforceRateLimit(req, "aiWriteDaily", dailyScope);
   if (dailyLimited) return quotaResponse(86_400, dict.aiErrorQuota);
 
   const telemetryBase = {
@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
 
   // R-INJ burst guard: 3 R-INJ refusals / 10 min, then R-QUOTA.
   const injRefusal = async (): Promise<NextResponse> => {
-    const burst = await checkRateLimit(req, "aiInjBurst", `ai-inj:${scope.scopeHash}`);
+    const burst = await enforceRateLimit(req, "aiInjBurst", `ai-inj:${scope.scopeHash}`);
     if (burst) return quotaResponse(600, dict.aiErrorQuota);
     return refuse("R-INJ", dict.aiRefusalRInj);
   };

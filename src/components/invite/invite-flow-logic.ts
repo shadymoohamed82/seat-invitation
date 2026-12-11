@@ -10,7 +10,7 @@
  * here fetches, sets state, or touches the DOM.
  */
 import type { Event, Guest, SeatView, TableWithSeats, Venue } from "@/lib/types";
-import type { EffectiveOrganizerIdentity } from "@/lib/event-identity";
+import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 
 /** The guest journey, in order (see useInviteFlow for the map). */
 export type InviteStep =

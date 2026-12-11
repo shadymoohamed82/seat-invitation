@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getEvent, getDeletedEvent, publicEvent } from "@/lib/events";
 import { getVenue } from "@/lib/venues";
-import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 
 /** Public event info for the general link — no guest data, no seats. */
 export async function GET(
@@ -9,7 +9,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "read", `public:${id}`);
+  const limited = await enforceRateLimit(req, "read", `public:${id}`);
   if (limited) return limited;
   try {
     const event = await getEvent(id);

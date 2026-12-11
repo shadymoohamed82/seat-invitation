@@ -36,14 +36,15 @@ import { noticeForCode } from "@/lib/error-ui";
 import { csrfHeaders } from "@/lib/host-client";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import type { Dict } from "@/lib/i18n-client";
-import type { OrganizerProfile } from "@/lib/organizer-profiles";
+import type { OrganizerProfile } from "@/lib/shared/organizer-profile";
 import {
   draftFromProfile,
+  mealsEditAssertsDefault,
   profileDraftIsDirty,
   profileMealsSave,
   type ProfileDraft,
-} from "@/lib/profile-draft";
-import { mealsEditAssertsDefault } from "@/lib/profile-meals";
+} from "@/lib/shared/organizer-profile-draft";
+
 import {
   ACCENT_MIN_CONTRAST_ON_BLACK,
   accentContrastOnBlack,
@@ -51,11 +52,11 @@ import {
   containsArabicScript,
   containsLatinLetters,
   organizerMonogram,
-} from "@/lib/organizer-identity";
+} from "@/lib/shared/organizer-identity";
 import {
   processLogoFile,
   type LogoErrorCode,
-} from "@/lib/organizer-logo";
+} from "@/lib/shared/organizer-logo";
 import InviteHeaderPreview, { type PreviewDraft } from "./InviteHeaderPreview";
 
 export interface ProfileVenueOption {

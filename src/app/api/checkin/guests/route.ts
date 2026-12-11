@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { getDb, rows } from "@/lib/db";
 import { doorPinMatches, getEvent } from "@/lib/events";
 import { getGuestByEntryCode, listGuests } from "@/lib/guests";
-import { checkRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/checkin/guests?event=<id>[&pin=...][&q=...][&guestId=...]
@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
       400,
     );
   }
-  const limited = await checkRateLimit(req, "read", `checkin-guests:${eventId}`);
+  const limited = await enforceRateLimit(req, "read", `checkin-guests:${eventId}`);
   if (limited) return limited;
   try {
     const event = await getEvent(eventId);
@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
         // cannot be locked out by polling. A missing PIN counts
         // exactly like a wrong one: both are attempts to pass the
         // gate without the credential.
-        const pinLimited = await checkRateLimit(req, "doorPin", `door-pin:${eventId}`);
+        const pinLimited = await enforceRateLimit(req, "doorPin", `door-pin:${eventId}`);
         if (pinLimited) return pinLimited;
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }

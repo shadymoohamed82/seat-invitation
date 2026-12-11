@@ -25,7 +25,7 @@ import { closeDb } from "@/lib/db";
 import { useTempDb } from "./setup";
 import { createEventWithHostSecret } from "@/lib/events";
 import { claimEvent, createAccount } from "@/lib/host-accounts";
-import { getOrganizerHome } from "@/lib/organizer-home";
+import { getOrganizerHome } from "@/app/home/organizer-home";
 import {
   creationSegments,
   creationStepIndex,

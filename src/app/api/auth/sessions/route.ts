@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { listSessions, publicSession } from "@/lib/host-accounts";
 import { requireAccount } from "@/lib/auth-middleware";
-import { checkRateLimit, handleError, json } from "@/lib/api";
+import { enforceRateLimit, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/auth/sessions — the signed-in host's sessions (v2.11).
@@ -11,7 +11,7 @@ import { checkRateLimit, handleError, json } from "@/lib/api";
  * ever leave the server.
  */
 export async function GET(req: NextRequest) {
-  const limited = await checkRateLimit(req, "read", "auth-sessions");
+  const limited = await enforceRateLimit(req, "read", "auth-sessions");
   if (limited) return limited;
   try {
     const auth = await requireAccount(req);

@@ -36,8 +36,8 @@ import { getCachedDict, loadDict } from "@/lib/i18n-client";
 import type { Dict, Lang } from "@/lib/i18n-client";
 import {
   resolveDisplayName,
-} from "@/lib/organizer-identity";
-import type { EffectiveOrganizerIdentity } from "@/lib/event-identity";
+} from "@/lib/shared/organizer-identity";
+import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 import OrganizerMark from "@/components/invite/OrganizerMark";
 
 export default function IdentityPreview({

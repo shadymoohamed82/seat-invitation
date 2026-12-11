@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { changeEventVenue, getEvent, isVenueLayoutLocked, publicEvent, updateVenueLayout } from "@/lib/events";
 import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";
 
@@ -47,7 +47,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `venue-layout:${id}`);
+  const limited = await enforceRateLimit(req, "import", `venue-layout:${id}`);
   if (limited) return limited;
   if (!await getEvent(id)) return errorResponse("Event not found", 404);
   const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "This change needs the host link — open the dashboard from your host link and try again." });
@@ -81,7 +81,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `venue:${id}`);
+  const limited = await enforceRateLimit(req, "import", `venue:${id}`);
   if (limited) return limited;
   if (!await getEvent(id)) return errorResponse("Event not found", 404);
   const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "This change needs the host link — open the dashboard from your host link and try again." });

@@ -19,7 +19,7 @@
  */
 import type { Dict } from "./i18n";
 
-export interface ErrorNotice {
+export interface ErrorNoticePayload {
   title: string;
   reason?: string;
   action?: string;
@@ -29,7 +29,7 @@ export function noticeForCode(
   dict: Dict,
   code: string | undefined,
   status: number,
-): ErrorNotice {
+): ErrorNoticePayload {
   // The status is the backstop: a rate limit, a host gate, a missing
   // page or a deleted event must read correctly even when the body
   // carries no code (or a code this client does not know yet).

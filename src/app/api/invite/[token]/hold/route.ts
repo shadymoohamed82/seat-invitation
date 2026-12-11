@@ -5,7 +5,7 @@ import { getGuestByToken } from "@/lib/guests";
 import { getEvent, listSeats } from "@/lib/events";
 import { createHoldRequest } from "@/lib/hold-requests";
 import { loadInvitePayload, type InvitePayload } from "@/lib/invite-payload";
-import { checkRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
 import { idSchema } from "@/lib/sanitize";
 
 const holdSchema = z.object({ seatId: idSchema });
@@ -30,7 +30,7 @@ export async function POST(
   const { token } = await params;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
-  const limited = await checkRateLimit(req, "booking", `hold:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `hold:${token}`);
   if (limited) return limited;
   const body = await parseBody(req, holdSchema);
   if (!body.ok) return body.response;
@@ -71,7 +71,7 @@ export async function DELETE(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  const limited = await checkRateLimit(req, "booking", `hold:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `hold:${token}`);
   if (limited) return limited;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;

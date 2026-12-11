@@ -5,7 +5,7 @@ import { isDemoEvent, verifyHostSecret } from "@/lib/host-auth";
 import { verifyRecoveryCode } from "@/lib/host-recovery";
 import { claimEvent } from "@/lib/host-accounts";
 import { requireAccount } from "@/lib/auth-middleware";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 /**
  * POST /api/events/[id]/claim — claim an event into the signed-in
@@ -35,7 +35,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "auth", `claim:${id}`);
+  const limited = await enforceRateLimit(req, "auth", `claim:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, claimSchema);
   if (!body.ok) return body.response;

@@ -53,13 +53,13 @@ import {
   containsLatinLetters,
   organizerMonogram,
   resolveDisplayName,
-} from "@/lib/organizer-identity";
+} from "@/lib/shared/organizer-identity";
 import {
   resolveEffectiveIdentity,
   type EffectiveOrganizerIdentity,
   type EventIdentityOverride,
-} from "@/lib/event-identity";
-import type { PublicOrganizerProfile } from "@/lib/organizer-profiles";
+} from "@/lib/shared/organizer-identity-resolution";
+import type { PublicOrganizerProfile } from "@/lib/shared/organizer-profile";
 import IdentityPreview from "./IdentityPreview";
 
 interface IdentityState {

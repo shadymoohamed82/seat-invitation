@@ -37,8 +37,8 @@ import { useState } from "react";
 import {
   organizerMonogram,
   type ProfileLang,
-} from "@/lib/organizer-identity";
-import type { EffectiveOrganizerIdentity } from "@/lib/event-identity";
+} from "@/lib/shared/organizer-identity";
+import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 
 export default function OrganizerMark({
   organizer,

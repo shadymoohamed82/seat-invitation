@@ -29,7 +29,7 @@ import type {
 import type { DashboardStats } from "./StatsSection";
 import type { Suggestion } from "./SuggestionsSection";
 import type { Dict } from "@/lib/i18n-client";
-import { noticeForCode, type ErrorNotice } from "@/lib/error-ui";
+import { noticeForCode, type ErrorNoticePayload } from "@/lib/error-ui";
 import {
   deriveGuestLists,
   hostHref,
@@ -172,7 +172,7 @@ export interface ApplySeatAttempt {
 export function applySuggestionNotice(
   dict: Dict,
   attempts: ApplySeatAttempt[],
-): ErrorNotice | null {
+): ErrorNoticePayload | null {
   const failures = attempts.filter((a) => !a.ok);
   if (failures.length === 0) return null;
   const first = failures[0];

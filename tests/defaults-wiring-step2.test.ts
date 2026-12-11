@@ -35,13 +35,12 @@ import { getDb } from "@/lib/db";
 import { createAccount, createSession } from "@/lib/host-accounts";
 import {
   getOrganizerProfile,
-  upsertOrganizerProfile,
-} from "@/lib/organizer-profiles";
-import {
   mealsEditAssertsDefault,
   profileMealsDraft,
   profileMealsSave,
-} from "@/lib/profile-meals";
+  upsertOrganizerProfile,
+} from "@/features/organizer";
+
 import { createEvent, deleteEvent, getEvent } from "@/lib/events";
 import { duplicateEvent } from "@/lib/duplicate";
 import { ensureVenues, getVenue, listBuiltInVenues } from "@/lib/venues";

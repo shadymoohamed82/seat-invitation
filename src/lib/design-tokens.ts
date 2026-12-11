@@ -67,7 +67,7 @@
 import {
   accentContrastOnBlack,
   accentPassesContrast,
-} from "./organizer-identity";
+} from "./shared/organizer-identity";
 import { contrastRatio, relativeLuminance, type VenueTheme } from "./types";
 
 /** A 12-step scale: step number → #RRGGBB. Jobs per Radix: 1–2

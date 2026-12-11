@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { checkIn, type CheckInEvent } from "@/lib/checkin";
-import { checkRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/lib/events";
 import { getGuestById } from "@/lib/guests";
@@ -66,9 +66,9 @@ export async function POST(req: NextRequest) {
   const body = await parseBody(req, manualSchema);
   if (!body.ok) return body.response;
   const data = body.data;
-  const limited = await checkRateLimit(req, "checkinGlobal", "checkin");
+  const limited = await enforceRateLimit(req, "checkinGlobal", "checkin");
   if (limited) return limited;
-  const eventLimited = await checkRateLimit(req, "checkin", `event:${data.eventId}`);
+  const eventLimited = await enforceRateLimit(req, "checkin", `event:${data.eventId}`);
   if (eventLimited) return eventLimited;
   try {
     const event = await getEvent(data.eventId);
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
       // also checks the PIN before any guest lookup, so a failed PIN
       // spends the shared S-8 `doorPin` budget (10/min, same scope
       // `door-pin:<eventId>`). Only failures spend it.
-      const pinLimited = await checkRateLimit(req, "doorPin", `door-pin:${data.eventId}`);
+      const pinLimited = await enforceRateLimit(req, "doorPin", `door-pin:${data.eventId}`);
       if (pinLimited) return pinLimited;
       return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
     }

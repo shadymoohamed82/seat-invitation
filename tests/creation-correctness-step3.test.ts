@@ -53,7 +53,7 @@ import { registerGeneralGuest, saveGuests } from "@/lib/guests";
 import { declineInvitation } from "@/lib/booking";
 import { checkIn, stillOutside } from "@/lib/checkin";
 import { newOperationId } from "@/lib/tokens";
-import { formatHomeNeed } from "@/lib/organizer-home";
+import { formatHomeNeed } from "@/app/home/organizer-home";
 import { formatNeedsCount } from "@/lib/i18n-core";
 import { getDict } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";

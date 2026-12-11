@@ -26,65 +26,28 @@
  * The container's aspect ratio is 100/128, so a round table's box height
  * in % is width / 1.28 (that keeps it circular in pixels).
  */
-/** Geometry for the hall twin map — no runtime imports (pure data + math). */
-
-export interface TableSpec {
-  label: string;
-  kind: TableKind;
-  x: number;
-  y: number;
-  vip: boolean;
-  seats: number;
-  /**
-   * v2.5 (A1): visual scale for dense custom halls. A round table at
-   * scale 0.8 is 12% wide instead of 15% — the same table, drawn
-   * smaller, so 17–25 round tables fit the room. 1 (default) is the
-   * standard size every built-in hall uses; nothing existing changes.
-   */
-  scale?: number;
-  /**
-   * v2.5 (A1): long-table height, % of hall height. A long table's
-   * height is proportional to its seats (a 10-seat long table is half
-   * as tall as a 20-seat one), so two shorter long tables can stack on
-   * one side. Default: LONG_TABLE_H_PCT (the 20-seat height).
-   */
-  hPct?: number;
-  /**
-   * v2.5 (A1): long-table orientation. "v" (default) stands vertical
-   * on the far sides; "h" lies horizontal along the bottom of the
-   * hall — the only place a long table fits beside 9–16 round tables,
-   * whose side columns already cover the far sides.
-   */
-  orient?: "v" | "h";
-  /**
-   * v2.6 (P0-4): this table's seats are step-free / near the entrance.
-   */
-  accessible?: boolean;
-  /**
-   * v2.6 (P0-5): a display name for a named table — a sponsor table
-   * or the head table. Undefined = the label is the name.
-   */
-  displayName?: string;
-  /**
-   * v2.6 (P0-5): a STRAIGHT row, not a curved row.
-   * A straight row has no arc sag, so its footprint is only the
-   * seat dots tall — that is what lets 15 straight rows reach 300
-   * seats where 8 curved rows reach 128.
-   */
-  straight?: boolean;
-}
-
-/** The table shapes a hall can hold (v2.28). "round" and "long" are
- * the original two; "square" (seats around all four sides) and
- * "oval" (seats on an elliptical ring) were added when Shady pointed
- * out two shapes is not flexibility. Every kind renders in BOTH the
- * 2D SeatMap and the 3D view and is validated by checkLayout.
- * A U-shape was considered and NOT shipped: at phone widths the seat
- * dots (12px at a 256px map) cannot fit more than 2 seats on a U
- * arm, so a grid-sized U holds 6 seats at most, and a room-sized U
- * breaks the grid pitch and column rules — it needs a dedicated U
- * layout engine, not a shape flag. */
-export type TableKind = "round" | "long" | "row" | "square" | "oval";
+/**
+ * Hall layout geometry types — promoted to shared (step 0c).
+ * The six types below now live in src/lib/types.ts; this file
+ * re-exports them so existing import paths keep working. The
+ * re-exports die in row 3, when consumers import from shared.
+ */
+import type {
+  TableSpec,
+  TableKind,
+  LayoutKind,
+  StoredLayoutKind,
+  Footprint,
+  HallFeature,
+} from "./types";
+export type {
+  TableSpec,
+  TableKind,
+  LayoutKind,
+  StoredLayoutKind,
+  Footprint,
+  HallFeature,
+};
 
 /**
  * Seats per table, by kind — the SAME limits the editor enforces
@@ -127,18 +90,6 @@ export const TABLE_SEAT_LIMITS: Record<
 /** Rows (the retired theatre shape, still rendered for old halls). */
 export const ROW_SEAT_LIMITS = { min: 4, max: 20, step: 1 };
 
-/** The hall shape a NEW event can pick (v2.23: round tables only —
- * the cinema-rows shape was retired from the options). */
-export type LayoutKind = "round";
-/**
- * The layout stored on an existing venue row. "cinema" survives
- * ONLY for venues created before the cinema shape was retired
- * (v2.23): their events keep rendering from their stored tables,
- * and duplicating one rebuilds its rows from LEGACY_CINEMA_LAYOUT
- * below. It is never offered anywhere — no picker, no API option —
- * and no new venue row is ever stored with it.
- */
-export type StoredLayoutKind = "round" | "cinema";
 
 /** The demo hall layout every new round-tables event is created with. */
 export const DEMO_LAYOUT: TableSpec[] = [
@@ -572,13 +523,6 @@ export const STAGE = { x0: 22, x1: 78, y0: 2, y1: 9 };
 export const DANCE_FLOOR = { x0: 37, x1: 63, y0: 35, y1: 65 };
 export const ENTRANCE = { x0: 37, x1: 63, y0: 94.5, y1: 98.5 };
 
-export interface Footprint {
-  label: string;
-  x0: number;
-  x1: number;
-  y0: number;
-  y1: number;
-}
 
 /**
  * The full visual footprint of one table: the table box plus its seat
@@ -698,14 +642,6 @@ function overlap(a: Footprint, b: Footprint): { ox: number; oy: number } | null 
   return ox > 0 && oy > 0 ? { ox, oy } : null;
 }
 
-/** Fixed features of a hall, in % of the container (x0/x1/y0/y1). */
-export interface HallFeature {
-  label: string;
-  x0: number;
-  x1: number;
-  y0: number;
-  y1: number;
-}
 
 export const STAGE_FEATURE: HallFeature = { label: "STAGE", x0: 22, x1: 78, y0: 2, y1: 9 };
 export const DANCE_FLOOR_FEATURE: HallFeature = { label: "DANCE FLOOR", x0: 37, x1: 63, y0: 35, y1: 65 };

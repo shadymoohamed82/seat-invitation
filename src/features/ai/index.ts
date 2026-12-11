@@ -30,7 +30,7 @@ import { newId } from "@/lib/tokens";
 import { formatEventDate, formatEventTime } from "@/lib/i18n-core";
 import { resolveOrganizerProfileForEvent } from "@/lib/organizer-profiles";
 import { resolveEffectiveIdentityForEvent } from "@/lib/event-identity-overrides";
-import { GEMINI_MODEL, geminiApiKey } from "@/lib/vision-gemini";
+import { GEMINI_MODEL, geminiApiKey } from "@/lib/shared/vision-gemini";
 import {
   AiError,
   AI_TEXT_TIMEOUT_MS,
@@ -467,7 +467,7 @@ export function buildWritePrompt(
 
 /**
  * Gemini text provider (Direction 3, stage 1) — raw `fetch`, the
- * vision pattern (`src/lib/vision-gemini.ts`) reused verbatim where
+ * vision pattern (`src/lib/shared/vision-gemini.ts`) reused verbatim where
  * it fits: shared `geminiApiKey()` and `GEMINI_MODEL` (one model for
  * all text stages, D-AI3 — never a second model var), the `?key=`
  * call shape, strict-JSON `responseMimeType`, validate-in-code.

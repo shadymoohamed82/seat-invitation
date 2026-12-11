@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
-import { getOrganizerProfile } from "@/lib/organizer-profiles";
+import { getOrganizerProfile } from "@/features/organizer";
 import { listBuiltInVenues } from "@/lib/venues";
 import HostHeader from "@/components/HostHeader";
 import HomeSignInForm from "../HomeSignInForm";

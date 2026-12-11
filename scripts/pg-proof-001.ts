@@ -33,7 +33,7 @@ import {
   claimEvent,
   getEventOwnerAccountId,
 } from "../src/lib/host-accounts";
-import { checkRateLimit } from "../src/lib/api";
+import { enforceRateLimit } from "../src/lib/api";
 
 let pass = 0;
 function ok(name: string, cond: boolean, extra = ""): void {
@@ -144,16 +144,16 @@ async function main(): Promise<void> {
       });
     let allowed = 0;
     for (let i = 0; i < 10; i++) {
-      if ((await checkRateLimit(reqFor(token), "auth", "proof-reset-code")) === null) allowed++;
+      if ((await enforceRateLimit(reqFor(token), "auth", "proof-reset-code")) === null) allowed++;
     }
     ok("A fills the auth bucket 10x on real pg", allowed === 10, `allowed=${allowed}`);
     ok(
       "A's 11th call is rate-limited on real pg",
-      (await checkRateLimit(reqFor(token), "auth", "proof-reset-code")) !== null,
+      (await enforceRateLimit(reqFor(token), "auth", "proof-reset-code")) !== null,
     );
     ok(
       "B's first call from the same IP is allowed on real pg",
-      (await checkRateLimit(reqFor(bSession.token), "auth", "proof-reset-code")) === null,
+      (await enforceRateLimit(reqFor(bSession.token), "auth", "proof-reset-code")) === null,
     );
   } else {
     // ---- Upgrade: 000-only first, event + secret + recovery, then 001 ----

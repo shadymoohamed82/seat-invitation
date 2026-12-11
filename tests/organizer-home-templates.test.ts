@@ -33,7 +33,7 @@ import { createTemplateFromEvent } from "@/lib/templates";
 import {
   getHomeTemplates,
   homeTemplateUseHref,
-} from "@/lib/organizer-home";
+} from "@/app/home/organizer-home";
 import { getDict } from "@/lib/i18n";
 
 await useTempDb();

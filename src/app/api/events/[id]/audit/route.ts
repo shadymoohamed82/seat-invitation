@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { getEvent } from "@/lib/events";
 import { listAudit } from "@/lib/audit";
 import { authorizeEvent } from "@/lib/auth-middleware";
-import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/events/[id]/audit — the host-visible audit history (v2.7).
@@ -14,7 +14,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "read", `audit:${id}`);
+  const limited = await enforceRateLimit(req, "read", `audit:${id}`);
   if (limited) return limited;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);

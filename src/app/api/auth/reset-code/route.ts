@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { provisionResetCode } from "@/lib/host-accounts";
 import { requireAccount } from "@/lib/auth-middleware";
-import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * POST /api/auth/reset-code — mint a fresh reset code (v2.11).
@@ -10,7 +10,7 @@ import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
  * host must save the new one the same way they saved the first.
  */
 export async function POST(req: NextRequest) {
-  const limited = await checkRateLimit(req, "auth", "reset-code");
+  const limited = await enforceRateLimit(req, "auth", "reset-code");
   if (limited) return limited;
   try {
     const auth = await requireAccount(req, { mutating: true });

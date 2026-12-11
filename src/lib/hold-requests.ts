@@ -27,7 +27,8 @@ import { getDb, row, rows, nowIso } from "./db";
 import { newId } from "./tokens";
 import { getGuestById } from "./guests";
 import { getEvent, isNumbersFrozen, listTablesWithSeats } from "./events";
-import { BookingError, holdSeat } from "./booking";
+import { BookingError } from "./error-codes";
+import { holdSeat } from "./booking";
 import { tableViolatesKeepApart } from "./keep-apart";
 import { evaluateSeatingRules, listSeatingRules, mustSitWith } from "./seating-rules";
 

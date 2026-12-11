@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { checkIn, syncCheckIns, type CheckInEvent } from "@/lib/checkin";
-import { checkRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/lib/events";
 
@@ -46,10 +46,10 @@ export async function POST(req: NextRequest) {
   const body = await parseBody(req, eventSchema);
   if (!body.ok) return body.response;
   const data = body.data as CheckInEvent & { pin?: string };
-  const limited = await checkRateLimit(req, "checkinGlobal", "checkin");
+  const limited = await enforceRateLimit(req, "checkinGlobal", "checkin");
   if (limited) return limited;
   if (data.eventId) {
-    const eventLimited = await checkRateLimit(req, "checkin", `event:${data.eventId}`);
+    const eventLimited = await enforceRateLimit(req, "checkin", `event:${data.eventId}`);
     if (eventLimited) return eventLimited;
   }
   try {
@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
         // correct PIN never touches this bucket, so the door's 3 s
         // rhythm and a real team typing the right PIN are unaffected.
         // A missing PIN counts exactly like a wrong one.
-        const pinLimited = await checkRateLimit(req, "doorPin", `door-pin:${data.eventId}`);
+        const pinLimited = await enforceRateLimit(req, "doorPin", `door-pin:${data.eventId}`);
         if (pinLimited) return pinLimited;
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }

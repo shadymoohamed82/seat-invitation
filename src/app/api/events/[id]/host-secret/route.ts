@@ -11,7 +11,7 @@ import {
   verifyHostSecret,
 } from "@/lib/host-auth";
 import { authorizeEvent } from "@/lib/auth-middleware";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { extractHostSecret, hostSecretSchema } from "@/lib/sanitize";
 
 /**
@@ -35,7 +35,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "authEvent", `host-secret:${id}`);
+  const limited = await enforceRateLimit(req, "authEvent", `host-secret:${id}`);
   if (limited) return limited;
   try {
     const event = await getEvent(id);
@@ -61,7 +61,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "authEvent", `host-secret:${id}`);
+  const limited = await enforceRateLimit(req, "authEvent", `host-secret:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, regenerateSchema);
   if (!body.ok) return body.response;

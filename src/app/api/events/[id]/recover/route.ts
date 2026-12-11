@@ -3,7 +3,7 @@ import { z } from "@/lib/zod";
 import { recoverHostSecret } from "@/lib/host-recovery";
 import { hostLink } from "@/lib/host-auth";
 import { getEvent } from "@/lib/events";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const recoverSchema = z.object({
   recoveryCode: z.string().min(1).max(40),
@@ -21,7 +21,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "authEvent", `recover:${id}`);
+  const limited = await enforceRateLimit(req, "authEvent", `recover:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, recoverSchema);
   if (!body.ok) return body.response;

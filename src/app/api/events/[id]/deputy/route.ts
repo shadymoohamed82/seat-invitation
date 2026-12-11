@@ -3,7 +3,7 @@ import { z } from "@/lib/zod";
 import { getDeputy, provisionDeputy, revokeDeputy } from "@/lib/host-recovery";
 import { getEvent } from "@/lib/events";
 import { authorizeEvent } from "@/lib/auth-middleware";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const deputySchema = z.object({ name: z.string().min(1).max(120) });
 
@@ -20,7 +20,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "read", `deputy:${id}`);
+  const limited = await enforceRateLimit(req, "read", `deputy:${id}`);
   if (limited) return limited;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
@@ -37,7 +37,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "auth", `deputy:${id}`);
+  const limited = await enforceRateLimit(req, "auth", `deputy:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, deputySchema);
   if (!body.ok) return body.response;
@@ -59,7 +59,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "auth", `deputy:${id}`);
+  const limited = await enforceRateLimit(req, "auth", `deputy:${id}`);
   if (limited) return limited;
   const auth = await authorizeEvent(req, id, "manageDeputy", { mutating: true, forbiddenMessage: "Revoking a deputy needs the host link." });
   if (!auth.ok) return auth.response;

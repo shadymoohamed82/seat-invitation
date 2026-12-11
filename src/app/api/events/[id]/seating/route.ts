@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { assignSeatToGuest, swapGuestSeats, suggestSeating, unassignSeat } from "@/lib/booking";
 import { getEvent } from "@/lib/events";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";
 
@@ -11,7 +11,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "read", `seating:${id}`);
+  const limited = await enforceRateLimit(req, "read", `seating:${id}`);
   if (limited) return limited;
   try {
     const event = await getEvent(id);
@@ -35,7 +35,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `swap:${id}`);
+  const limited = await enforceRateLimit(req, "import", `swap:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, swapSchema);
   if (!body.ok) return body.response;

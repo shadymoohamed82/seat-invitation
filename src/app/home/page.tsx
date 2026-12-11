@@ -10,8 +10,8 @@ import {
   getOrganizerHome,
   type HomeNeed,
   type HomeVenueMap,
-} from "@/lib/organizer-home";
-import { getOrganizerProfile } from "@/lib/organizer-profiles";
+} from "./organizer-home";
+import { getOrganizerProfile } from "@/features/organizer";
 import { layoutTablesForVenue } from "@/lib/events";
 import { listVenues } from "@/lib/venues";
 import { toTablePreviews } from "@/components/new-event/tablePreview";

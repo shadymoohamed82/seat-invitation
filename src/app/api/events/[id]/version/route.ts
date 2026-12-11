@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { eventVersion, getEvent } from "@/lib/events";
-import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * Tiny change fingerprint for an event (~30 bytes). Clients poll this
@@ -13,7 +13,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "read", `version:${id}`);
+  const limited = await enforceRateLimit(req, "read", `version:${id}`);
   if (limited) return limited;
   try {
     const event = await getEvent(id);

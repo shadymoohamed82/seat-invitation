@@ -5,7 +5,7 @@ import { publicEvent } from "@/lib/events";
 import { hostLink } from "@/lib/host-auth";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { eventDateSchema, nameSchema } from "@/lib/sanitize";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 /**
  * Duplicate an event (v1.4). Host-only: no valid host secret, no copy.
@@ -27,7 +27,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `duplicate:${id}`);
+  const limited = await enforceRateLimit(req, "import", `duplicate:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, duplicateSchema);
   if (!body.ok) return body.response;

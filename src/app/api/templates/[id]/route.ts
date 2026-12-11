@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import {
-  checkRateLimit,
+  enforceRateLimit,
   errorResponse,
   handleError,
   json,
@@ -33,7 +33,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "read", `templates:${id}`);
+  const limited = await enforceRateLimit(req, "read", `templates:${id}`);
   if (limited) return limited;
   try {
     const eventId = req.nextUrl.searchParams.get("eventId");
@@ -57,7 +57,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `templates:${id}`);
+  const limited = await enforceRateLimit(req, "import", `templates:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, renameSchema);
   if (!body.ok) return body.response;
@@ -80,7 +80,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `templates:${id}`);
+  const limited = await enforceRateLimit(req, "import", `templates:${id}`);
   if (limited) return limited;
   try {
     const eventId = req.nextUrl.searchParams.get("eventId");

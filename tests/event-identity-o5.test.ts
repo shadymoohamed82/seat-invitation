@@ -91,25 +91,22 @@ import {
 import { saveGuests } from "@/lib/guests";
 import { claimEvent, createAccount, createSession } from "@/lib/host-accounts";
 import {
-  getOrganizerProfile,
-  upsertOrganizerProfile,
-  type PublicOrganizerProfile,
-} from "@/lib/organizer-profiles";
-import {
-  resolveEffectiveIdentity,
-  type EffectiveOrganizerIdentity,
-  type EventIdentityOverride,
-} from "@/lib/event-identity";
-import {
   eventIdentityOverrideInputSchema,
   getEventIdentityOverrides,
+  getOrganizerProfile,
+  resolveEffectiveIdentity,
   resolveEffectiveIdentityForEvent,
   upsertEventIdentityOverrides,
-} from "@/lib/event-identity-overrides";
+  upsertOrganizerProfile,
+  type EffectiveOrganizerIdentity,
+  type EventIdentityOverride,
+  type PublicOrganizerProfile,
+} from "@/features/organizer";
+
 import {
   accentPassesContrast,
   resolveDisplayName,
-} from "@/lib/organizer-identity";
+} from "@/features/organizer";
 import { DEFAULT_EVENT_THEME, effectiveTheme, mixHex, type VenueTheme } from "@/lib/types";
 import type { Event, Guest } from "@/lib/types";
 import { loadInvitePayload } from "@/lib/invite-payload";

@@ -8,7 +8,7 @@ import {
   setAuthCookies,
 } from "@/lib/host-accounts";
 import { emailSchema, passwordSchema } from "@/lib/sanitize";
-import { checkRateLimit, errorResponse, handleError, json, parseBody, rateLimitResponse } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody, rateLimitResponse } from "@/lib/api";
 import { isRateLimited } from "@/lib/rate-limit";
 
 /**
@@ -29,7 +29,7 @@ const loginSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const limited = await checkRateLimit(req, "auth", "login");
+  const limited = await enforceRateLimit(req, "auth", "login");
   if (limited) return limited;
   const body = await parseBody(req, loginSchema);
   if (!body.ok) return body.response;

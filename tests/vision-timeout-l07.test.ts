@@ -14,7 +14,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { suggestLayoutFromPhoto, VisionError, VISION_TIMEOUT_MS, withVisionTimeout, type VisionProvider } from "@/lib/vision";
-import { GeminiVisionProvider } from "@/lib/vision-gemini";
+import { GeminiVisionProvider } from "@/lib/shared/vision-gemini";
 
 const PHOTO = "data:image/jpeg;base64,/9j/4AAQ";
 

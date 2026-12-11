@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import crypto from "node:crypto";
 import { z } from "@/lib/zod";
 import { findGuestForResend, recordLinkResend } from "@/lib/guests";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const resendSchema = z
   .object({
@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
         .createHash("sha256")
         .update(body.data.phone!.trim(), "utf8")
         .digest("hex")}`;
-  const limited = await checkRateLimit(req, "authEvent", scope);
+  const limited = await enforceRateLimit(req, "authEvent", scope);
   if (limited) return limited;
   try {
     const guest = await findGuestForResend({
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
       );
     }
     // Tier 2 — per-event cap on successful resends (see above).
-    const eventLimited = await checkRateLimit(
+    const eventLimited = await enforceRateLimit(
       req,
       "resendEvent",
       `resend:event:${guest.eventId}`,

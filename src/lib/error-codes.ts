@@ -16,7 +16,35 @@
  * keyed by code.
  * - `status` is the HTTP status the code is answered with.
  */
-import { BookingError } from "./booking";
+
+/** The booking engine's typed error (moved here from booking.ts,
+ * step 0d — shared error vocabulary, so seating-rules, hold-requests
+ * and api.ts can use it without importing the booking engine, which
+ * is what made booking.ts <-> seating-rules.ts a value cycle).
+ * Same class, same codes, same handleError mapping. */
+export class BookingError extends Error {
+  constructor(
+    public code:
+      | "SEAT_UNAVAILABLE"
+      | "SEAT_HELD"
+      | "NO_VALID_HOLD"
+      | "PARTY_LIMIT"
+      | "PARTY_SHORTFALL"
+      | "GUEST_NOT_FOUND"
+      | "GUEST_DECLINED"
+      | "EVENT_NOT_FOUND"
+      | "NOT_APPROVED"
+      | "NOT_YOUR_SEAT"
+      | "FROZEN"
+      | "KEEP_APART"
+      | "RULE_CONFLICT"
+      | "ACCESSIBLE_HELD",
+    message: string,
+  ) {
+    super(message);
+    this.name = "BookingError";
+  }
+}
 
 export interface ErrorCodeDef {
   code: string;

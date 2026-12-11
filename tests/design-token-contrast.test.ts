@@ -59,7 +59,7 @@ import {
   venueThemePairs,
   type TwelveStepScale,
 } from "@/lib/design-tokens";
-import { accentPassesContrast } from "@/lib/organizer-identity";
+import { accentPassesContrast } from "@/features/organizer";
 import { contrastRatio, toDarkTheme } from "@/lib/types";
 import { DEFAULT_VENUES } from "@/lib/venues";
 

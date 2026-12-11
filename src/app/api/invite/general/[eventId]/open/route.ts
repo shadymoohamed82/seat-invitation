@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getEvent, recordGeneralLinkOpen } from "@/lib/events";
-import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * POST /api/invite/general/[eventId]/open — the general-link open
@@ -30,7 +30,7 @@ export async function POST(
   { params }: { params: Promise<{ eventId: string }> },
 ) {
   const { eventId } = await params;
-  const limited = await checkRateLimit(req, "read", `general-open:${eventId}`);
+  const limited = await enforceRateLimit(req, "read", `general-open:${eventId}`);
   if (limited) return limited;
   try {
     const event = await getEvent(eventId);

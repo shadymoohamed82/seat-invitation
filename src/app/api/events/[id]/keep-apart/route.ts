@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { addKeepApart, listKeepApart, removeKeepApart } from "@/lib/keep-apart";
 import { getEvent } from "@/lib/events";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";
 
@@ -16,7 +16,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "read", `keep-apart:${id}`);
+  const limited = await enforceRateLimit(req, "read", `keep-apart:${id}`);
   if (limited) return limited;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
@@ -33,7 +33,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `keep-apart:${id}`);
+  const limited = await enforceRateLimit(req, "import", `keep-apart:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, keepApartSchema);
   if (!body.ok) return body.response;
@@ -55,7 +55,7 @@ export async function DELETE(
   const { id } = await params;
   const ruleId = req.nextUrl.searchParams.get("ruleId");
   if (!ruleId) return errorResponse("A rule id is required.", 400);
-  const limited = await checkRateLimit(req, "import", `keep-apart:${id}`);
+  const limited = await enforceRateLimit(req, "import", `keep-apart:${id}`);
   if (limited) return limited;
   const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Keep-apart rules need the host link." });
   if (!auth.ok) return auth.response;

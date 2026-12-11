@@ -1,9 +1,9 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { suggestLayoutFromPhoto, VisionError, withVisionTimeout } from "@/lib/vision";
-import { defaultVisionProvider } from "@/lib/vision-gemini";
+import { defaultVisionProvider } from "@/lib/shared/vision-gemini";
 import { countBudgetCall } from "@/features/ai";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const visionSchema = z.object({
   // A data URL (the same upload pipeline as the venue photo: client
@@ -22,7 +22,7 @@ const visionSchema = z.object({
  * it costs per photo.
  */
 export async function POST(req: NextRequest) {
-  const limited = await checkRateLimit(req, "import", "vision");
+  const limited = await enforceRateLimit(req, "import", "vision");
   if (limited) return limited;
   const body = await parseBody(req, visionSchema);
   if (!body.ok) return body.response;

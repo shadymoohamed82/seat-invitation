@@ -44,18 +44,15 @@ import { migrateDatabase } from "@/lib/migrations";
 import { dicts, translateKnownMessage } from "@/lib/i18n";
 import { createAccount, createSession } from "@/lib/host-accounts";
 import {
+  LOGO_SERVER_MESSAGES,
+  draftFromProfile,
   getOrganizerProfile,
   organizerProfileInputSchema,
-  upsertOrganizerProfile,
-} from "@/lib/organizer-profiles";
-import {
-  LOGO_SERVER_MESSAGES,
-  validateLogoDataUrl,
-} from "@/lib/organizer-logo-server";
-import {
-  draftFromProfile,
   profileDraftIsDirty,
-} from "@/lib/profile-draft";
+  upsertOrganizerProfile,
+  validateLogoDataUrl,
+} from "@/features/organizer";
+
 import { PUT as putProfileRoute } from "@/app/api/organizer/profile/route";
 import { resolveChromePath } from "../scripts/verify-screens";
 

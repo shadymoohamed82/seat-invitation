@@ -29,7 +29,7 @@ import {
   organizerMonogram,
   resolveDisplayName,
   type OrganizerNameFields,
-} from "@/lib/organizer-identity";
+} from "@/lib/shared/organizer-identity";
 
 export interface PreviewDraft extends OrganizerNameFields {
   /** Data URL, or null (monogram fallback). */

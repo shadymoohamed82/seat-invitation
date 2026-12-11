@@ -9,7 +9,7 @@ import {
   listHoldRequests,
   sweepDeadlineRequests,
 } from "@/lib/hold-requests";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";
 
@@ -34,7 +34,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "read", `approvals:${id}`);
+  const limited = await enforceRateLimit(req, "read", `approvals:${id}`);
   if (limited) return limited;
   try {
     const event = await getEvent(id);
@@ -78,7 +78,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `approvals:${id}`);
+  const limited = await enforceRateLimit(req, "import", `approvals:${id}`);
   if (limited) return limited;
   let raw: unknown;
   try {

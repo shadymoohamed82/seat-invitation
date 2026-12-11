@@ -33,7 +33,7 @@ import { createGoogle } from "@ai-sdk/google";
 import { isStepCount, streamText, type LanguageModel } from "ai";
 import { authorizeEvent, requireAccount } from "@/lib/auth-middleware";
 import { getDb } from "@/lib/db";
-import { GEMINI_MODEL, geminiApiKey } from "@/lib/vision-gemini";
+import { GEMINI_MODEL, geminiApiKey } from "@/lib/shared/vision-gemini";
 import type {
   AiCreateChip,
   AiCreateProposal,

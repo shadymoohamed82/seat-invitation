@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { stillOutside } from "@/lib/checkin";
 import { doorPinMatches, getEvent } from "@/lib/events";
-import { checkRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/checkin/still-outside?event=<id>[&pin=...] — the door's
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   if (!eventId) {
     return errorResponse("Pick an event first — the door list needs to know which event it is for.", 400);
   }
-  const limited = await checkRateLimit(req, "read", `still-outside:${eventId}`);
+  const limited = await enforceRateLimit(req, "read", `still-outside:${eventId}`);
   if (limited) return limited;
   try {
     const event = await getEvent(eventId);
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
         // identity, one shared scope `door-pin:<eventId>`), counted
         // only on failure — see checkin/guests/route.ts for why the
         // correct-PIN 3 s poll never spends it.
-        const pinLimited = await checkRateLimit(req, "doorPin", `door-pin:${eventId}`);
+        const pinLimited = await enforceRateLimit(req, "doorPin", `door-pin:${eventId}`);
         if (pinLimited) return pinLimited;
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }

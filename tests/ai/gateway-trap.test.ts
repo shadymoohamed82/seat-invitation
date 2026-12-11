@@ -35,7 +35,7 @@
 import fs from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __setChatModelForTests, createChatModel } from "@/features/ai";
-import { GEMINI_MODEL } from "@/lib/vision-gemini";
+import { GEMINI_MODEL } from "@/lib/shared/vision-gemini";
 
 const createGoogleSpy = vi.hoisted(() => vi.fn());
 const providerFnSpy = vi.hoisted(() => vi.fn());

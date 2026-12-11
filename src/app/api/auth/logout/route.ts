@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { clearAuthCookies, revokeSession } from "@/lib/host-accounts";
 import { requireAccount } from "@/lib/auth-middleware";
-import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * POST /api/auth/logout — revoke THIS session and clear its cookies
@@ -10,7 +10,7 @@ import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
  * "sign out everywhere" is the session list's revoke-all path.
  */
 export async function POST(req: NextRequest) {
-  const limited = await checkRateLimit(req, "auth", "logout");
+  const limited = await enforceRateLimit(req, "auth", "logout");
   if (limited) return limited;
   try {
     const auth = await requireAccount(req, { mutating: true });

@@ -11,7 +11,7 @@ import {
   type VisionLayout,
   type VisionProvider,
 } from "@/lib/vision";
-import { parseVisionLayout } from "@/lib/vision-gemini";
+import { parseVisionLayout } from "@/lib/shared/vision-gemini";
 
 // Shady's photo, as Gemini would read it: eight long tables in two
 // columns × four rows, ~8 chairs each, stage + screen at the far end.

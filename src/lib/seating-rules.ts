@@ -27,7 +27,7 @@
  */
 import { getDb, row, rows, nowIso } from "./db";
 import { newId } from "./tokens";
-import { BookingError } from "./booking";
+import { BookingError } from "./error-codes";
 import { getGuestById } from "./guests";
 import { addKeepApart, removeKeepApart, keptApartFrom, listKeepApart } from "./keep-apart";
 import { listTablesWithSeats } from "./events";

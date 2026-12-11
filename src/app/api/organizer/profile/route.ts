@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
 import {
   getOrganizerProfile,
   organizerProfileInputSchema,
   upsertOrganizerProfile,
-} from "@/lib/organizer-profiles";
+} from "@/features/organizer";
 
 /**
  * Organizer profile (Phase 4, Direction 1+2, step O1 — migration 017).
@@ -22,7 +22,7 @@ import {
  * POST answers 405 with the unified JSON shape (S-25).
  */
 export async function GET(req: NextRequest) {
-  const limited = await checkRateLimit(req, "read", "organizer-profile:get");
+  const limited = await enforceRateLimit(req, "read", "organizer-profile:get");
   if (limited) return limited;
   try {
     const auth = await requireAccount(req);
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PUT(req: NextRequest) {
-  const limited = await checkRateLimit(req, "import", "organizer-profile:put");
+  const limited = await enforceRateLimit(req, "import", "organizer-profile:put");
   if (limited) return limited;
   try {
     const auth = await requireAccount(req, { mutating: true });

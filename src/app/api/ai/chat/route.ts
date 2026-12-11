@@ -20,11 +20,11 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "@/lib/zod";
-import { checkRateLimit, errorResponse, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, json, parseBody } from "@/lib/api";
 import { isRateLimited } from "@/lib/rate-limit";
 import { getDict } from "@/lib/i18n";
 import { LANG_COOKIE, formatEventDate, formatEventTime, parseLang } from "@/lib/i18n-core";
-import { GEMINI_MODEL, geminiApiKey } from "@/lib/vision-gemini";
+import { GEMINI_MODEL, geminiApiKey } from "@/lib/shared/vision-gemini";
 import {
   AiError,
   applyCreateChipValue,
@@ -818,7 +818,7 @@ export async function POST(req: NextRequest) {
 
   // 2. Per-minute claim on the RESOLVED scope hash (never the raw
   // body id — the body id is an authorization target, not a scope).
-  const limited = await checkRateLimit(req, "aiWrite", `ai-chat:${scope.scopeHash}`);
+  const limited = await enforceRateLimit(req, "aiWrite", `ai-chat:${scope.scopeHash}`);
   if (limited) return quotaResponse(60, dict.aiErrorQuota);
 
   // 3. Daily cap, scope-only (100/day per scope hash — the
@@ -892,7 +892,7 @@ export async function POST(req: NextRequest) {
       try {
         // -- R-INJ burst guard: 3 R-INJ refusals / 10 min, then R-QUOTA.
         const injRefusal = async (): Promise<void> => {
-          const burst = await checkRateLimit(req, "aiInjBurst", `ai-inj:${scope.scopeHash}`);
+          const burst = await enforceRateLimit(req, "aiInjBurst", `ai-inj:${scope.scopeHash}`);
           if (burst) {
             // The burst IS the quota state: the client shows the
             // resting screen (no Try again), not a silent close.

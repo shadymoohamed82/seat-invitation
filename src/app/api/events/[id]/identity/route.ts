@@ -1,16 +1,16 @@
 import { NextRequest } from "next/server";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { getEvent } from "@/lib/events";
 import { isDemoEvent } from "@/lib/host-auth";
-import { resolveOrganizerProfileForEvent } from "@/lib/organizer-profiles";
 import {
   eventIdentityOverrideInputSchema,
   getEventIdentityOverrides,
+  resolveEffectiveIdentity,
   resolveEffectiveIdentityForEvent,
+  resolveOrganizerProfileForEvent,
   upsertEventIdentityOverrides,
-} from "@/lib/event-identity-overrides";
-import { resolveEffectiveIdentity } from "@/lib/event-identity";
+} from "@/features/organizer";
 
 /**
  * Per-event organizer-identity overrides (Phase 4, Direction 1+2,
@@ -46,7 +46,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "read", `identity:${id}`);
+  const limited = await enforceRateLimit(req, "read", `identity:${id}`);
   if (limited) return limited;
   try {
     const auth = await authorizeEvent(req, id, "settings");
@@ -90,7 +90,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `identity:${id}`);
+  const limited = await enforceRateLimit(req, "import", `identity:${id}`);
   if (limited) return limited;
   try {
     const auth = await authorizeEvent(req, id, "settings", { mutating: true });

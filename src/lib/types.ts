@@ -3,8 +3,6 @@
  * repository functions in db.ts / services map SQLite rows onto them.
  */
 
-import type { StoredLayoutKind } from "./layout";
-
 export type LinkMode = "private" | "general";
 export type SeatStatus = "FREE" | "HELD" | "BOOKED";
 export type GuestStatus =
@@ -13,6 +11,104 @@ export type GuestStatus =
   | "DECLINED"
   | "PENDING_APPROVAL"
   | "ARRIVED";
+
+/**
+ * Hall layout geometry (promoted from src/lib/layout.ts, step 0c).
+ * These types are shared: the seating twin, the event/venue rows
+ * and the vision/generation paths all describe the same hall.
+ * src/lib/layout.ts re-exports them during the migration; the
+ * re-exports die in row 3.
+ */
+/** Geometry for the hall twin map — no runtime imports (pure data + math). */
+
+export interface TableSpec {
+  label: string;
+  kind: TableKind;
+  x: number;
+  y: number;
+  vip: boolean;
+  seats: number;
+  /**
+   * v2.5 (A1): visual scale for dense custom halls. A round table at
+   * scale 0.8 is 12% wide instead of 15% — the same table, drawn
+   * smaller, so 17–25 round tables fit the room. 1 (default) is the
+   * standard size every built-in hall uses; nothing existing changes.
+   */
+  scale?: number;
+  /**
+   * v2.5 (A1): long-table height, % of hall height. A long table's
+   * height is proportional to its seats (a 10-seat long table is half
+   * as tall as a 20-seat one), so two shorter long tables can stack on
+   * one side. Default: LONG_TABLE_H_PCT (the 20-seat height).
+   */
+  hPct?: number;
+  /**
+   * v2.5 (A1): long-table orientation. "v" (default) stands vertical
+   * on the far sides; "h" lies horizontal along the bottom of the
+   * hall — the only place a long table fits beside 9–16 round tables,
+   * whose side columns already cover the far sides.
+   */
+  orient?: "v" | "h";
+  /**
+   * v2.6 (P0-4): this table's seats are step-free / near the entrance.
+   */
+  accessible?: boolean;
+  /**
+   * v2.6 (P0-5): a display name for a named table — a sponsor table
+   * or the head table. Undefined = the label is the name.
+   */
+  displayName?: string;
+  /**
+   * v2.6 (P0-5): a STRAIGHT row, not a curved row.
+   * A straight row has no arc sag, so its footprint is only the
+   * seat dots tall — that is what lets 15 straight rows reach 300
+   * seats where 8 curved rows reach 128.
+   */
+  straight?: boolean;
+}
+
+/** The table shapes a hall can hold (v2.28). "round" and "long" are
+ * the original two; "square" (seats around all four sides) and
+ * "oval" (seats on an elliptical ring) were added when Shady pointed
+ * out two shapes is not flexibility. Every kind renders in BOTH the
+ * 2D SeatMap and the 3D view and is validated by checkLayout.
+ * A U-shape was considered and NOT shipped: at phone widths the seat
+ * dots (12px at a 256px map) cannot fit more than 2 seats on a U
+ * arm, so a grid-sized U holds 6 seats at most, and a room-sized U
+ * breaks the grid pitch and column rules — it needs a dedicated U
+ * layout engine, not a shape flag. */
+export type TableKind = "round" | "long" | "row" | "square" | "oval";
+
+/** The hall shape a NEW event can pick (v2.23: round tables only —
+ * the cinema-rows shape was retired from the options). */
+export type LayoutKind = "round";
+
+/**
+ * The layout stored on an existing venue row. "cinema" survives
+ * ONLY for venues created before the cinema shape was retired
+ * (v2.23): their events keep rendering from their stored tables,
+ * and duplicating one rebuilds its rows from LEGACY_CINEMA_LAYOUT
+ * in src/lib/layout.ts. It is never offered anywhere — no picker, no API option —
+ * and no new venue row is ever stored with it.
+ */
+export type StoredLayoutKind = "round" | "cinema";
+
+export interface Footprint {
+  label: string;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+/** Fixed features of a hall, in % of the container (x0/x1/y0/y1). */
+export interface HallFeature {
+  label: string;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
 
 export interface VenueTheme {
   /** Page background (60%). */
@@ -236,7 +332,7 @@ export interface Venue {
    * not labels. Null for the original shapes (their features live in
    * layout.ts constants).
    */
-  features: import("./layout").HallFeature[] | null;
+  features: HallFeature[] | null;
   /**
    * Optional photo of the venue, provided by the ORGANIZER (uploaded
    * when they set up the event). Local path under /public — never an
@@ -256,7 +352,7 @@ export interface Venue {
    * tables, not layouts, so booking, check-in and SeatMap work
    * unchanged.
    */
-  layoutJson: import("./layout").TableSpec[] | null;
+  layoutJson: TableSpec[] | null;
   /** 1 for host-created venues, 0 for built-ins. Saved halls are
    * visible to anyone on the deployment (no host accounts yet) —
    * labelled "Saved halls", never claimed private. */

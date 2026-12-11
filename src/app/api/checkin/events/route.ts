@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { getEvent, listVisibleEvents, publicEvent } from "@/lib/events";
 import { listGuests } from "@/lib/guests";
 import { resolveAccountSession } from "@/lib/auth-middleware";
-import { checkRateLimit, handleError, json } from "@/lib/api";
+import { enforceRateLimit, handleError, json } from "@/lib/api";
 
 /**
  * GET /api/checkin/events — the events a bare /checkin or /door page
@@ -50,7 +50,7 @@ import { checkRateLimit, handleError, json } from "@/lib/api";
  * scan endpoint keeps working offline exactly as before.
  */
 export async function GET(req: NextRequest) {
-  const limited = await checkRateLimit(req, "read", "checkin-events");
+  const limited = await enforceRateLimit(req, "read", "checkin-events");
   if (limited) return limited;
   try {
     const now = Date.now();

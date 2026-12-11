@@ -36,11 +36,12 @@ import {
   tokenSchema,
 } from "@/lib/sanitize";
 import {
+  eventIdentityOverrideInputSchema,
   organizerColoursSchema,
   organizerProfileInputSchema,
   profileNameField,
-} from "@/lib/organizer-profiles";
-import { eventIdentityOverrideInputSchema } from "@/lib/event-identity-overrides";
+} from "@/features/organizer";
+
 import { templateSnapshotSchema } from "@/lib/templates";
 
 /** Messages of a failed parse, in order. Fails loudly on success. */

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { declineInvitation } from "@/lib/booking";
 import { getGuestByToken } from "@/lib/guests";
-import { checkRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
 
 export async function POST(
   req: NextRequest,
@@ -10,7 +10,7 @@ export async function POST(
   const { token } = await params;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
-  const limited = await checkRateLimit(req, "booking", `decline:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `decline:${token}`);
   if (limited) return limited;
   try {
     const guest = await getGuestByToken(token);

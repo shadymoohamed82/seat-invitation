@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { confirmBooking } from "@/lib/booking";
 import { getGuestByToken } from "@/lib/guests";
-import { checkRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
 import { getEvent } from "@/lib/events";
 import { loadInvitePayload } from "@/lib/invite-payload";
 import { mealOptionSchema, noteSchema } from "@/lib/sanitize";
@@ -29,7 +29,7 @@ export async function POST(
   const { token } = await params;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
-  const limited = await checkRateLimit(req, "booking", `confirm:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `confirm:${token}`);
   if (limited) return limited;
   const body = await parseBody(req, confirmSchema);
   if (!body.ok) return body.response;

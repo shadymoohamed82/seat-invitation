@@ -44,7 +44,7 @@ import {
   templateSummary,
   type BuiltinTemplateKey,
 } from "@/lib/templates";
-import { getHomeTemplates } from "@/lib/organizer-home";
+import { getHomeTemplates } from "@/app/home/organizer-home";
 import {
   snapshotLayoutMatchesLiveVenue,
   templateSnapshotFill,

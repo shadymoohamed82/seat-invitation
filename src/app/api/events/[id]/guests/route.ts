@@ -3,7 +3,7 @@ import { z } from "@/lib/zod";
 import { saveGuests } from "@/lib/guests";
 import { cleanText, nameSchema, sanitizeText } from "@/lib/sanitize";
 import { getEvent } from "@/lib/events";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 
 // Rows arrive raw (the host may have pasted anything). Each row is
@@ -29,7 +29,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `guests:${id}`);
+  const limited = await enforceRateLimit(req, "import", `guests:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, importSchema);
   if (!body.ok) return body.response;

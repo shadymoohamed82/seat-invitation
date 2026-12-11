@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { listVisibleEvents, publicEvent } from "@/lib/events";
 import { hostLink } from "@/lib/host-auth";
 import { requireAccount, resolveAccountSession } from "@/lib/auth-middleware";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 // Direction 3, event creation (D-EC10): the create schema + the
 // transactional core live in the shared module — this route is the
 // thin HTTP shell (rate limit, body parse, 201 body). The AI
@@ -14,7 +14,7 @@ import {
 } from "@/lib/event-create";
 
 export async function GET(req: NextRequest) {
-  const limited = await checkRateLimit(req, "read", "events");
+  const limited = await enforceRateLimit(req, "read", "events");
   if (limited) return limited;
   try {
     // P0-1 (Wave 5): the list is SCOPED, never all events. The rule
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const limited = await checkRateLimit(req, "import", "events");
+  const limited = await enforceRateLimit(req, "import", "events");
   if (limited) return limited;
   const body = await parseBody(req, createSchema);
   if (!body.ok) return body.response;

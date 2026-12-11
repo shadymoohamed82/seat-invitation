@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { syncCheckIns } from "@/lib/checkin";
-import { checkRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/lib/events";
 
@@ -45,7 +45,7 @@ const syncSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const limited = await checkRateLimit(req, "checkin", "checkin-sync");
+  const limited = await enforceRateLimit(req, "checkin", "checkin-sync");
   if (limited) return limited;
   const body = await parseBody(req, syncSchema);
   if (!body.ok) return body.response;
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
       if (e.eventId) {
         const event = await getEvent(e.eventId);
         if (event?.doorPin && !doorPinMatches(event.doorPin, e.pin)) {
-          const pinLimited = await checkRateLimit(req, "doorPin", `door-pin:${e.eventId}`);
+          const pinLimited = await enforceRateLimit(req, "doorPin", `door-pin:${e.eventId}`);
           if (pinLimited) return pinLimited;
           return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
         }

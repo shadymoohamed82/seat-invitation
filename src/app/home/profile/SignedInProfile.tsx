@@ -16,7 +16,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
-import type { OrganizerProfile } from "@/lib/organizer-profiles";
+import type { OrganizerProfile } from "@/features/organizer";
 import ProfileEditor, { type ProfileVenueOption } from "./ProfileEditor";
 
 export default function SignedInProfile({

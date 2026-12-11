@@ -61,7 +61,7 @@ import {
   resolveOrganizerProfileForEvent,
   upsertOrganizerProfile,
   ORGANIZER_LOGO_MAX_CHARS,
-} from "@/lib/organizer-profiles";
+} from "@/features/organizer";
 import { GET as getProfileRoute, PUT as putProfileRoute, POST as postProfileRoute } from "@/app/api/organizer/profile/route";
 
 afterEach(async () => {

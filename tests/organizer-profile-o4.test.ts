@@ -22,7 +22,7 @@
  *   round-trip, 400 on a bad venue / low-contrast accent, tenant
  *   isolation for the new fields, legacy `contact` still round-trips.
  *
- * The logo processor (src/lib/organizer-logo.ts) needs a browser
+ * The logo processor (src/lib/shared/organizer-logo.ts) needs a browser
  * (createImageBitmap + canvas) and is proved by the browser checks
  * instead — upload a real PNG, watch the preview, save, reload —
  * not by a unit test that would have to fake the canvas.
@@ -65,7 +65,7 @@ import {
   organizerProfileInputSchema,
   publicOrganizerProfile,
   upsertOrganizerProfile,
-} from "@/lib/organizer-profiles";
+} from "@/features/organizer";
 import {
   ACCENT_MIN_CONTRAST_ON_BLACK,
   accentContrastOnBlack,
@@ -73,7 +73,7 @@ import {
   organizerMonogram,
   resolveDisplayName,
   resolveOrganizationName,
-} from "@/lib/organizer-identity";
+} from "@/features/organizer";
 import { GET as getProfileRoute, PUT as putProfileRoute } from "@/app/api/organizer/profile/route";
 
 afterEach(async () => {

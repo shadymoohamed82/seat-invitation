@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { buildGuestCsv, getEvent } from "@/lib/events";
-import { checkRateLimit, errorResponse, handleError } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 
 /**
@@ -14,7 +14,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "read", `export:${id}`);
+  const limited = await enforceRateLimit(req, "read", `export:${id}`);
   if (limited) return limited;
   try {
     const event = await getEvent(id);

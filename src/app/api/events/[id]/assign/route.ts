@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { assignSeatToGuest, unassignSeat } from "@/lib/booking";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";
 
@@ -23,7 +23,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "booking", `assign:${id}`);
+  const limited = await enforceRateLimit(req, "booking", `assign:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, assignSchema);
   if (!body.ok) return body.response;
@@ -45,7 +45,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "booking", `unassign:${id}`);
+  const limited = await enforceRateLimit(req, "booking", `unassign:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, unassignSchema);
   if (!body.ok) return body.response;

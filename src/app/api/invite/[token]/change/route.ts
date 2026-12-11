@@ -3,7 +3,7 @@ import { z } from "@/lib/zod";
 import { changeSeatAndMeal } from "@/lib/booking";
 import { getGuestByToken } from "@/lib/guests";
 import { getEvent } from "@/lib/events";
-import { checkRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
 import { idSchema, mealOptionSchema } from "@/lib/sanitize";
 
 const changeSchema = z.object({
@@ -24,7 +24,7 @@ export async function POST(
   const { token } = await params;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
-  const limited = await checkRateLimit(req, "booking", `change:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `change:${token}`);
   if (limited) return limited;
   const body = await parseBody(req, changeSchema);
   if (!body.ok) return body.response;

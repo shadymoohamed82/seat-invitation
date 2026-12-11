@@ -44,6 +44,7 @@
  * sorted guest-id order, so no deadlock between these functions.
  */
 import { getDb, row, rows, withTransaction, nowIso, type DbAdapter } from "./db";
+import { BookingError } from "./error-codes";
 import { newId } from "./tokens";
 import { getGuestById } from "./guests";
 import { getEvent, isNumbersFrozen } from "./events";
@@ -51,6 +52,13 @@ import { keptApartFrom, tableViolatesKeepApart } from "./keep-apart";
 import { mustSitWith } from "./seating-rules";
 import { getTableColumns } from "./migrations";
 import type { Guest, Seat } from "./types";
+
+// Migration re-export (step 0d): BookingError now lives in
+// src/lib/error-codes.ts as shared error vocabulary. booking.ts keeps
+// re-exporting it so existing `from "./booking"` / `@/lib/booking`
+// importers keep working; row 3 re-points them to shared and this
+// re-export is deleted there.
+export { BookingError };
 
 /**
  * S-10: whether this database has bookings.event_id (migration 010).
@@ -68,30 +76,6 @@ async function bookingsHasEventId(tx: DbAdapter): Promise<boolean> {
 }
 
 export const HOLD_MINUTES = Number(process.env.HOLD_MINUTES ?? 5);
-
-export class BookingError extends Error {
-  constructor(
-    public code:
-      | "SEAT_UNAVAILABLE"
-      | "SEAT_HELD"
-      | "NO_VALID_HOLD"
-      | "PARTY_LIMIT"
-      | "PARTY_SHORTFALL"
-      | "GUEST_NOT_FOUND"
-      | "GUEST_DECLINED"
-      | "EVENT_NOT_FOUND"
-      | "NOT_APPROVED"
-      | "NOT_YOUR_SEAT"
-      | "FROZEN"
-      | "KEEP_APART"
-      | "RULE_CONFLICT"
-      | "ACCESSIBLE_HELD",
-    message: string,
-  ) {
-    super(message);
-    this.name = "BookingError";
-  }
-}
 
 function holdExpiryIso(): string {
   return new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString();

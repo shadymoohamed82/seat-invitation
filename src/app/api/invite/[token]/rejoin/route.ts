@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getGuestByToken } from "@/lib/guests";
 import { getDb } from "@/lib/db";
-import { checkRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
 
 /** A guest who declined can change their mind — status back to INVITED. */
 export async function POST(
@@ -9,7 +9,7 @@ export async function POST(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  const limited = await checkRateLimit(req, "booking", `rejoin:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `rejoin:${token}`);
   if (limited) return limited;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;

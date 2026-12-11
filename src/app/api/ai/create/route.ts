@@ -42,7 +42,7 @@
  */
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
 import { getDb, nowIso, withTransaction } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
     if (!auth.ok) return auth.response;
     const account = auth.account;
 
-    const limited = await checkRateLimit(req, "import", `ai-create:${account.id}`);
+    const limited = await enforceRateLimit(req, "import", `ai-create:${account.id}`);
     if (limited) return limited;
 
     const body = await parseBody(req, createBodySchema);

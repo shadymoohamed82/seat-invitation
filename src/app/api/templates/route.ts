@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import {
-  checkRateLimit,
+  enforceRateLimit,
   errorResponse,
   handleError,
   json,
@@ -36,7 +36,7 @@ const createSchema = z.object({
 });
 
 export async function GET(req: NextRequest) {
-  const limited = await checkRateLimit(req, "read", "templates:list");
+  const limited = await enforceRateLimit(req, "read", "templates:list");
   if (limited) return limited;
   try {
     const session = await resolveAccountSession(req);
@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const limited = await checkRateLimit(req, "import", "templates:create");
+  const limited = await enforceRateLimit(req, "import", "templates:create");
   if (limited) return limited;
   const body = await parseBody(req, createSchema);
   if (!body.ok) return body.response;

@@ -61,8 +61,19 @@ import path from "node:path";
 // feature's public index.ts. Anything else in the file fails the check.
 // ---------------------------------------------------------------------------
 const LEGACY_SHIMS = {
-  "src/lib/organizer-identity.ts": "organizer",
-  "src/lib/organizer-logo.ts": "organizer",
+  // Step 1 (feature boundaries): the organizer-rest moves below land
+  // behind the feature index; each shim serves only the callers that
+  // cannot import the feature yet (shared lib/components, or another
+  // feature — R5/R3). Delete a shim once its last caller re-points.
+  // Step 1 (1f): the pilot shims (organizer-identity.ts,
+  // organizer-logo.ts) are DELETED — their 12 + 1 callers re-pointed
+  // to @/features/organizer (app/tests) or @/lib/shared (shared code).
+  "src/lib/event-identity.ts": "organizer",
+  "src/lib/event-identity-overrides.ts": "organizer",
+  // Step 1 (1c): the logo-server shim is gone — its last caller
+  // (profiles.ts) now imports the gates from shared, and the tests
+  // import them from the feature index.
+  "src/lib/organizer-profiles.ts": "organizer",
 };
 
 const SHARED_DIRS = ["src/lib", "src/components", "src/hooks"];

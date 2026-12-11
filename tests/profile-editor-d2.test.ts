@@ -42,7 +42,7 @@ import {
   getOrganizerProfile,
   upsertOrganizerProfile,
   type OrganizerProfile,
-} from "@/lib/organizer-profiles";
+} from "@/features/organizer";
 import { PUT as putProfileRoute } from "@/app/api/organizer/profile/route";
 
 // The editor reads useRouter (next/navigation) — mock it before any

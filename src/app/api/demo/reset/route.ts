@@ -19,7 +19,7 @@
  */
 import { NextRequest } from "next/server";
 import crypto from "node:crypto";
-import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent, type DemoSeeder } from "@/lib/demo";
 import { seedDemoSamples } from "@/features/demo-samples";
 import { pruneAiRequests } from "@/features/ai";
@@ -58,7 +58,7 @@ async function handleReset(req: NextRequest) {
   const cronOk = cronBearerMatches(auth, cronSecret);
 
   if (!cronOk) {
-    const limited = await checkRateLimit(req, "import", "demo-reset");
+    const limited = await enforceRateLimit(req, "import", "demo-reset");
     if (limited) return limited;
   }
 

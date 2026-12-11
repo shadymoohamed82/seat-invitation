@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { registerGeneralGuest } from "@/lib/guests";
 import { getEvent, getDeletedEvent } from "@/lib/events";
-import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { nameSchema } from "@/lib/sanitize";
 
 const registerSchema = z.object({ name: nameSchema });
@@ -12,7 +12,7 @@ export async function POST(
   { params }: { params: Promise<{ eventId: string }> },
 ) {
   const { eventId } = await params;
-  const limited = await checkRateLimit(req, "import", `general:${eventId}`);
+  const limited = await enforceRateLimit(req, "import", `general:${eventId}`);
   if (limited) return limited;
   const body = await parseBody(req, registerSchema);
   if (!body.ok) return body.response;

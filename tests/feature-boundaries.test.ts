@@ -12,8 +12,10 @@
  * of violation (fail-before proof), so a green suite means the gate
  * actually bites and not that it never runs.
  *
- * The last test proves the pilot migration (src/features/organizer):
- * the new public API and the legacy shims export the same symbols.
+ * The last tests prove the step-1 organizer migration
+ * (src/features/organizer): the new public API exports the full
+ * organizer surface, the remaining legacy shims export the same
+ * symbols, and the deleted pilot shims are imported by nothing.
  */
 import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
@@ -143,7 +145,7 @@ describe("feature-boundary gate (fail-before fixtures)", () => {
   });
 });
 
-describe("pilot migration: src/features/organizer", () => {
+describe("step 1: src/features/organizer — full API", () => {
   it("the public index exports the identity + logo API", async () => {
     const mod = await import("@/features/organizer");
     expect(typeof mod.resolveDisplayName).toBe("function");
@@ -156,16 +158,89 @@ describe("pilot migration: src/features/organizer", () => {
     expect(mod.LOGO_MIN_SHORT_SIDE_PX).toBe(256);
   });
 
-  it("the legacy shims re-export exactly the same symbols", async () => {
+  it("the public index exports the full organizer API (profiles, overrides, draft, resolution, components)", async () => {
+    const mod = await import("@/features/organizer");
+    // Profiles (1c).
+    expect(typeof mod.getOrganizerProfile).toBe("function");
+    expect(typeof mod.upsertOrganizerProfile).toBe("function");
+    expect(typeof mod.resolveOrganizerProfileForEvent).toBe("function");
+    expect(typeof mod.publicOrganizerProfile).toBe("function");
+    expect(typeof mod.organizerProfileSummary).toBe("function");
+    // Per-event overrides + effective-identity resolution (1b).
+    expect(typeof mod.getEventIdentityOverrides).toBe("function");
+    expect(typeof mod.upsertEventIdentityOverrides).toBe("function");
+    expect(typeof mod.eventIdentityOverrideInputSchema).toBe("object");
+    expect(typeof mod.resolveEffectiveIdentity).toBe("function");
+    expect(typeof mod.resolveEffectiveIdentityForEvent).toBe("function");
+    expect(typeof mod.createEffectiveIdentityResolver).toBe("function");
+    // Profile draft + meals (1a/1b).
+    expect(typeof mod.draftFromProfile).toBe("function");
+    expect(typeof mod.profileMealsDraft).toBe("function");
+    expect(typeof mod.profileMealsSave).toBe("function");
+    expect(typeof mod.profileDraftIsDirty).toBe("function");
+    expect(typeof mod.mealsEditAssertsDefault).toBe("function");
+    // Shared contracts re-exported through the index (1a/1c).
+    expect(typeof mod.organizerProfileInputSchema).toBe("object");
+    expect(typeof mod.organizerColoursSchema).toBe("object");
+    expect(typeof mod.profileNameField).toBe("function");
+    expect(typeof mod.validateLogoDataUrl).toBe("function");
+    expect(typeof mod.LOGO_SERVER_MESSAGES).toBe("object");
+  });
+
+  it("the remaining legacy shims re-export exactly the same symbols", async () => {
     const feature = await import("@/features/organizer");
-    const identityShim = await import("@/lib/organizer-identity");
-    const logoShim = await import("@/lib/organizer-logo");
-    // Same function references: the shim is a pass-through, not a copy.
-    expect(identityShim.resolveDisplayName).toBe(feature.resolveDisplayName);
-    expect(identityShim.organizerMonogram).toBe(feature.organizerMonogram);
-    expect(identityShim.accentPassesContrast).toBe(feature.accentPassesContrast);
-    expect(logoShim.validateLogoFile).toBe(feature.validateLogoFile);
-    expect(logoShim.processLogoFile).toBe(feature.processLogoFile);
-    expect(logoShim.ORGANIZER_LOGO_MAX_CHARS).toBe(feature.ORGANIZER_LOGO_MAX_CHARS);
+    const identityShim = await import("@/lib/event-identity");
+    const overridesShim = await import("@/lib/event-identity-overrides");
+    const profilesShim = await import("@/lib/organizer-profiles");
+    // Same references: each shim is a pass-through, not a copy.
+    expect(identityShim.resolveEffectiveIdentity).toBe(feature.resolveEffectiveIdentity);
+    expect(overridesShim.getEventIdentityOverrides).toBe(feature.getEventIdentityOverrides);
+    expect(overridesShim.upsertEventIdentityOverrides).toBe(feature.upsertEventIdentityOverrides);
+    expect(overridesShim.resolveEffectiveIdentityForEvent).toBe(feature.resolveEffectiveIdentityForEvent);
+    expect(overridesShim.eventIdentityOverrideInputSchema).toBe(feature.eventIdentityOverrideInputSchema);
+    expect(profilesShim.getOrganizerProfile).toBe(feature.getOrganizerProfile);
+    expect(profilesShim.upsertOrganizerProfile).toBe(feature.upsertOrganizerProfile);
+    expect(profilesShim.resolveOrganizerProfileForEvent).toBe(feature.resolveOrganizerProfileForEvent);
+    expect(profilesShim.publicOrganizerProfile).toBe(feature.publicOrganizerProfile);
+    expect(profilesShim.organizerProfileSummary).toBe(feature.organizerProfileSummary);
+    expect(profilesShim.organizerProfileInputSchema).toBe(feature.organizerProfileInputSchema);
+    expect(profilesShim.organizerColoursSchema).toBe(feature.organizerColoursSchema);
+    expect(profilesShim.profileNameField).toBe(feature.profileNameField);
+  });
+
+  it("step 1 (1f): the pilot shims are deleted — nothing imports them", () => {
+    // The files themselves are gone (push-time deletion already applied
+    // in this tree), and no source or test file may import the old
+    // paths — a re-introduced import fails loudly here, not silently
+    // at the next row's re-pointing. This test file is excluded from
+    // the walk: it names the deleted paths in this assertion only.
+    expect(fs.existsSync(path.join(REPO_ROOT, "src/lib/organizer-identity.ts"))).toBe(false);
+    expect(fs.existsSync(path.join(REPO_ROOT, "src/lib/organizer-logo.ts"))).toBe(false);
+    const deadSpecifiers = [
+      '"@/lib/organizer-identity"',
+      '"@/lib/organizer-logo"',
+      '"./organizer-identity"',
+      '"./organizer-logo"',
+    ];
+    const walkTs = (dir: string, out: string[] = []): string[] => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walkTs(p, out);
+        else if (/\.(ts|tsx)$/.test(e.name)) out.push(p);
+      }
+      return out;
+    };
+    const files = [
+      ...walkTs(path.join(REPO_ROOT, "src")),
+      ...walkTs(path.join(REPO_ROOT, "tests")),
+    ].filter((f) => f !== path.join(REPO_ROOT, "tests/feature-boundaries.test.ts"));
+    const offenders: string[] = [];
+    for (const f of files) {
+      const text = fs.readFileSync(f, "utf8");
+      for (const spec of deadSpecifiers) {
+        if (text.includes(spec)) offenders.push(`${path.relative(REPO_ROOT, f)} imports ${spec}`);
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 });

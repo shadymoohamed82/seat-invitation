@@ -19,8 +19,12 @@ import {
   type RateLimitPresetName,
 } from "@/lib/rate-limit";
 import { accountIdFromCookie } from "@/lib/host-accounts";
-import { BookingError } from "@/lib/booking";
-import { ERROR_CODES, bookingErrorDef, type ErrorCode } from "@/lib/error-codes";
+import {
+  BookingError,
+  ERROR_CODES,
+  bookingErrorDef,
+  type ErrorCode,
+} from "@/lib/error-codes";
 import { logError } from "@/lib/logger";
 import { tokenSchema } from "@/lib/sanitize";
 
@@ -102,7 +106,7 @@ export function rateLimitResponse(retryAfterSeconds: number): NextResponse {
  * exactly as before. Best-effort and cheap (one indexed SELECT, no
  * writes — see accountIdFromCookie); any failure falls back to IP.
  */
-export async function checkRateLimit(
+export async function enforceRateLimit(
   req: NextRequest,
   preset: RateLimitPresetName,
   scope: string,

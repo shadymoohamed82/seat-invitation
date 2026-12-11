@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { normalizeEmail, resetPasswordWithCode } from "@/lib/host-accounts";
 import { emailSchema, passwordSchema } from "@/lib/sanitize";
-import { checkRateLimit, errorResponse, handleError, json, parseBody, rateLimitResponse } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody, rateLimitResponse } from "@/lib/api";
 import { isRateLimited } from "@/lib/rate-limit";
 
 /**
@@ -22,7 +22,7 @@ const resetSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const limited = await checkRateLimit(req, "auth", "reset");
+  const limited = await enforceRateLimit(req, "auth", "reset");
   if (limited) return limited;
   const body = await parseBody(req, resetSchema);
   if (!body.ok) return body.response;

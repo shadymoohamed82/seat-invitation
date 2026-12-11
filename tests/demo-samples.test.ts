@@ -47,7 +47,7 @@ import {
 import { confirmBooking, holdSeat } from "@/lib/booking";
 import { checkIn, stillOutside } from "@/lib/checkin";
 import { duplicateEvent } from "@/lib/duplicate";
-import { assembleOrganizerHome } from "@/lib/organizer-home";
+import { assembleOrganizerHome } from "@/app/home/organizer-home";
 import { dicts } from "@/lib/i18n";
 
 await useTempDb();

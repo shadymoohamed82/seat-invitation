@@ -521,7 +521,7 @@ function translateKnown(text: string, dict: Dict): string | null {
       return dict.mealOptionArScript;
     case "Too many meal options (max 8)":
       return dict.mealOptionsTooMany;
-    // Step 4, server-side logo gates (src/lib/organizer-logo-server.ts):
+    // Step 4, server-side logo gates (src/lib/shared/organizer-logo-server.ts):
     // the dimension / type / unreadable refusals use the editor's
     // own dict sentences verbatim, so the same entries translate
     // them back in both languages.

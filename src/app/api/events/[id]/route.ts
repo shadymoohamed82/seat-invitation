@@ -11,7 +11,7 @@ import { getVenue } from "@/lib/venues";
 import { getHostSecretHash } from "@/lib/host-auth";
 import { auditActor, authorizeEvent, resolveEventCaller } from "@/lib/auth-middleware";
 import { recordAudit } from "@/lib/audit";
-import { checkRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { sweepExpiredHolds } from "@/lib/booking";
 
 const themeSchema = z
@@ -91,7 +91,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "read", `event:${id}`);
+  const limited = await enforceRateLimit(req, "read", `event:${id}`);
   if (limited) return limited;
   try {
     const event = await getEvent(id);
@@ -156,7 +156,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `event:${id}`);
+  const limited = await enforceRateLimit(req, "import", `event:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, settingsSchema);
   if (!body.ok) return body.response;
@@ -243,7 +243,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `event:${id}`);
+  const limited = await enforceRateLimit(req, "import", `event:${id}`);
   if (limited) return limited;
   // Existence first (the GET route already reveals it with a 404),
   // then the host gate: a missing event is 404, an existing event

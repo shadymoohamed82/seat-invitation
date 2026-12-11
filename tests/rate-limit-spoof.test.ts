@@ -32,7 +32,7 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb } from "./setup";
-import { checkRateLimit as apiCheckRateLimit } from "@/lib/api";
+import { enforceRateLimit as apiCheckRateLimit } from "@/lib/api";
 import { clientIdentity, isRateLimited } from "@/lib/rate-limit";
 
 await useTempDb();

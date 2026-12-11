@@ -13,7 +13,7 @@ import {
   type VisionLayout,
   type VisionProvider,
 } from "@/lib/vision";
-import { GEMINI_NO_KEY_MESSAGE, GeminiVisionProvider, parseVisionLayout } from "@/lib/vision-gemini";
+import { GEMINI_NO_KEY_MESSAGE, GeminiVisionProvider, parseVisionLayout } from "@/lib/shared/vision-gemini";
 
 const fakeLayout: VisionLayout = {
   tables: [

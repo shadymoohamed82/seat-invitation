@@ -9,7 +9,7 @@ import {
   restoreGuest,
   setGuestPhone,
 } from "@/lib/guests";
-import { checkRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";
 
@@ -35,7 +35,7 @@ export async function PATCH(
   if (!idSchema.safeParse(guestId).success) {
     return errorResponse("Invalid guest", 400);
   }
-  const limited = await checkRateLimit(req, "import", `guest:${id}`);
+  const limited = await enforceRateLimit(req, "import", `guest:${id}`);
   if (limited) return limited;
   const body = await parseBody(req, actionSchema);
   if (!body.ok) return body.response;

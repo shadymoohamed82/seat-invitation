@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { getStoredVenuePhoto, getVenue, photoVersionHash, SERVABLE_PHOTO_DATA_URL, setVenuePhoto } from "@/lib/venues";
 import { isLocalFilePhoto, photoDataUrl } from "@/lib/photo-storage";
-import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
  * Organizer-provided venue photo (optional — a venue works fully
@@ -25,7 +25,7 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `photo:${id}`);
+  const limited = await enforceRateLimit(req, "import", `photo:${id}`);
   if (limited) return limited;
   try {
     const venue = await getVenue(id);
@@ -55,7 +55,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id } = await params;
-  const limited = await checkRateLimit(req, "import", `photo:${id}`);
+  const limited = await enforceRateLimit(req, "import", `photo:${id}`);
   if (limited) return limited;
   try {
     const venue = await getVenue(id);

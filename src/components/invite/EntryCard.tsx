@@ -41,8 +41,8 @@ import {
   venueCity,
   venueName,
 } from "@/lib/i18n-client";
-import { resolveDisplayName } from "@/lib/organizer-identity";
-import type { EffectiveOrganizerIdentity } from "@/lib/event-identity";
+import { resolveDisplayName } from "@/lib/shared/organizer-identity";
+import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 import OrganizerMark from "@/components/invite/OrganizerMark";
 import { CrownIcon, PlateIcon } from "@/components/invite/icons";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
