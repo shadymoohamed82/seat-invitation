@@ -16,6 +16,7 @@ import { layoutTablesForVenue } from "@/lib/events";
 import { listVenues } from "@/lib/venues";
 import { toTablePreviews } from "@/components/new-event/tablePreview";
 import HostHeader from "@/components/HostHeader";
+import { AiAssistantRegistration } from "@/features/ai-assistant";
 import EventCard from "./EventCard";
 import HomeNeedsYou from "./HomeNeedsYou";
 import HomeProfile from "./HomeProfile";
@@ -186,6 +187,18 @@ async function SignedInHome({ accountId }: { accountId: string }) {
 
   return (
     <>
+      {/* The assistant registers on the signed-in home only: an
+          anonymous visitor gets the sign-in path above, never the
+          icon. The event list feeds the pickEvent cards. */}
+      <AiAssistantRegistration
+        pageKind="home"
+        pageName={dict.homeTitle}
+        events={[...home.upcoming, ...home.past].map((e) => ({
+          id: e.id,
+          name: e.name,
+          date: e.date,
+        }))}
+      />
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
           href="/events/new"

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { dirOf, getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { AiAssistant } from "@/features/ai-assistant";
 import "./globals.css";
 import "./night-unfolds.css";
 
@@ -33,7 +34,9 @@ export default async function RootLayout({
     <html lang={lang} dir={dirOf(lang)} suppressHydrationWarning>
       <body>
         <ThemeProvider>
-          <LanguageProvider initialLang={lang} initialDict={getDict(lang)}>{children}</LanguageProvider>
+          <LanguageProvider initialLang={lang} initialDict={getDict(lang)}>
+            <AiAssistant>{children}</AiAssistant>
+          </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

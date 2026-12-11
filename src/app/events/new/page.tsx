@@ -7,6 +7,7 @@ import { getOrganizerProfile } from "@/lib/organizer-profiles";
 import { listBuiltInVenues } from "@/lib/venues";
 import { layoutTablesForVenue } from "@/lib/events";
 import NewEventForm from "@/components/NewEventForm";
+import { AiAssistantRegistration } from "@/features/ai-assistant";
 import { toTablePreviews, type TablePreview } from "@/components/new-event/tablePreview";
 import type { OrganizerEventDefaults } from "@/components/new-event/newEventDerived";
 
@@ -54,6 +55,8 @@ export default async function NewEventPage() {
   // unaffected: the picker's ?template= pre-select fetches with the
   // event secret, not the account list.
   const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
   const session = await verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
   // Step 2 (integration round, W1 — server-side): the session is
   // already resolved here, so the signed-in organizer's saved
@@ -75,13 +78,16 @@ export default async function NewEventPage() {
     defaultDoorMode: profile?.defaultDoorMode ?? null,
   };
   return (
-    <NewEventForm
-      venues={venues}
-      layouts={layouts}
-      signedIn={session !== null}
-      defaults={defaults}
-      demoHref={`/events/${DEMO_EVENT_ID}`}
-      demoDuplicateHref={`/events/${DEMO_EVENT_ID}/duplicate`}
-    />
+    <>
+      <AiAssistantRegistration pageKind="new" pageName={dict.newEvent} />
+      <NewEventForm
+        venues={venues}
+        layouts={layouts}
+        signedIn={session !== null}
+        defaults={defaults}
+        demoHref={`/events/${DEMO_EVENT_ID}`}
+        demoDuplicateHref={`/events/${DEMO_EVENT_ID}/duplicate`}
+      />
+    </>
   );
 }

@@ -4,6 +4,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { getEvent } from "@/lib/events";
 import { getVenue, listBuiltInVenues } from "@/lib/venues";
 import SettingsForm from "@/components/SettingsForm";
+import { AiAssistantRegistration } from "@/features/ai-assistant";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,9 @@ export default async function SettingsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
   // Theme choices come from the venues (each venue has its own theme);
   // the host picks one or keeps the venue's own.
   // v2.5 (A12): built-ins + THIS event's own venue ONLY. The old code
@@ -51,6 +55,7 @@ export default async function SettingsPage({
   // page only passes the venues (built-ins + the event's own).
   return (
     <>
+      <AiAssistantRegistration pageKind="settings" pageName={dict.eventSettings} eventId={id} />
       <SettingsForm eventId={id} venues={venues} />
     </>
   );

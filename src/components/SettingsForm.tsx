@@ -34,12 +34,15 @@ function preloadVenueEditor(): void {
   void import("@/components/CustomVenueEditor");
 }
 import HostGate from "@/components/dashboard/HostGate";
-import WriteWithAiSheet from "@/components/ai/WriteWithAiSheet";
 import DoorModeSection from "@/components/settings/DoorModeSection";
 import IdentityOverridesSection from "@/components/settings/IdentityOverridesSection";
 import DeadlineDispositionForm from "@/components/DeadlineDispositionForm";
 import { SeatMap } from "@/components/SeatMap";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
+import {
+  registerAiPanelApproveHandler,
+  registerAiPanelViewHandler,
+} from "@/lib/ai-panel-bridge";
 import { tablesToSpec } from "@/lib/custom-venue";
 import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
@@ -135,7 +138,31 @@ export default function SettingsForm({
   // whether this caller is the host (deputies never see the button).
   const [aiApproved, setAiApproved] = useState(false);
   const [callerRole, setCallerRole] = useState<"host" | "deputy" | null>(null);
-  const [aiOpen, setAiOpen] = useState(false);
+
+  // AI assistant (Direction 3, shell): an approved invitation /
+  // thank-you draft lands in the invite field — the normal save
+  // flow carries it, with aiApproved for the audit row. A reminder
+  // has no field here; the panel's composer handles it.
+  useEffect(() => {
+    const unregisterApprove = registerAiPanelApproveHandler((kind, text) => {
+      if (kind !== "invitation" && kind !== "thank-you") return false;
+      setInviteText(text);
+      setAiApproved(true);
+      return true;
+    });
+    const unregisterView = registerAiPanelViewHandler((kind) => {
+      if (kind !== "invitation" && kind !== "thank-you") return false;
+      const el = document.querySelector<HTMLElement>("#settings-invite");
+      if (!el) return false;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.querySelector<HTMLInputElement>("input, textarea")?.focus({ preventScroll: true });
+      return true;
+    });
+    return () => {
+      unregisterApprove();
+      unregisterView();
+    };
+  }, []);
   const [questions, setQuestions] = useState<string[]>([]);
   const [themeKey, setThemeKey] = useState<string>("venue");
   const [saving, setSaving] = useState(false);
@@ -1031,41 +1058,7 @@ export default function SettingsForm({
               style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             />
             <span className="mt-1 block text-xs opacity-60">{dict.inviteTextHint}</span>
-            {callerRole === "host" && (
-              <span className="mt-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAiOpen(true)}
-                  className="rounded-full px-4 py-2 text-sm font-semibold"
-                  style={{ border: `1px solid ${theme.gold}88` }}
-                >
-                  {dict.aiWriteOpenButton}
-                </button>
-                <span className="text-xs opacity-60">{dict.aiWriteDisclosure}</span>
-              </span>
-            )}
           </label>
-          {event && callerRole === "host" && (
-            <WriteWithAiSheet
-              open={aiOpen}
-              onClose={() => setAiOpen(false)}
-              eventId={eventId}
-              facts={{
-                name: event.name,
-                date: event.date,
-                venueName: venues.find((v) => v.id === event.venueId)?.name ?? null,
-              }}
-              defaultKind="invitation"
-              onApproveText={(text) => {
-                // No slice here: the sheet disables "Use this text"
-                // over 200 chars (main + collapsed-variant approve),
-                // so an approved draft already fits invite_text.
-                // The server schema is the remaining backstop.
-                setInviteText(text);
-                setAiApproved(true);
-              }}
-            />
-          )}
 
           <div id="settings-questions" className="block">
             <span className="eyebrow opacity-70">{dict.customQuestions}</span>

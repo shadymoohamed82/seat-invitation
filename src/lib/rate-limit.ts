@@ -348,10 +348,23 @@ export const LIMITS = {
   resendEvent: { limit: 10, windowMs: 60_000, failClosed: true },
   /** AI writing assistant (Direction 3, stage 1): 10 drafts per minute
    * per scope. Fail-closed (abuse-sensitive: model cost + injection
-   * surface). Stage-2/3 presets (aiGuestQa 20/min per guest token,
-   * aiOrgQuery 30/min per account) are named here for the family but
-   * land with their stages — do not wire routes for them yet. */
+   * surface). The chat route (assistant panel, 2026-12-11) claims
+   * the same preset on its own scope string (`ai-chat:<scopeHash>`),
+   * so the panel and the kept-alive write route do not share a
+   * bucket. */
   aiWrite: { limit: 10, windowMs: 60_000, failClosed: true },
+  /** AI guest Q&A (Direction 3, stage 2): 20 questions per minute
+   * per guest token. Fail-closed. Wired by the chat route's shedding
+   * order (D-AI2) from the shell step; the stage-2 route lands later. */
+  aiGuestQa: { limit: 20, windowMs: 60_000, failClosed: true },
+  /** AI organizer data-query (Direction 3, stage 3): 30 queries per
+   * minute per account. Fail-closed. Wired by the chat route's
+   * shedding order (D-AI2) from the shell step; the stage-3 route
+   * lands later. */
+  aiOrgQuery: { limit: 30, windowMs: 60_000, failClosed: true },
+  /** AI guest Q&A daily cap (D-AI9): 20 questions per day per guest
+   * token. Fail-closed. */
+  aiGuestQaDaily: { limit: 20, windowMs: 86_400_000, failClosed: true },
   /** AI writing assistant daily cap: 100 drafts per day per scope.
    * Fail-closed. Hitting it is R-QUOTA with "tomorrow" wording. */
   aiWriteDaily: { limit: 100, windowMs: 86_400_000, failClosed: true },

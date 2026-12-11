@@ -7,6 +7,7 @@ import { getVenue } from "@/lib/venues";
 import { listGuests } from "@/lib/guests";
 import { DEMO_EVENT_ID } from "@/lib/demo";
 import DuplicateForm from "@/components/DuplicateForm";
+import { AiAssistantRegistration } from "@/features/ai-assistant";
 
 export const dynamic = "force-dynamic";
 
@@ -39,12 +40,21 @@ export default async function DuplicatePage({
   if (!event) notFound();
   const venue = await getVenue(event.venueId);
   const guests = await listGuests(id);
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
   return (
-    <DuplicateForm
-      event={publicEvent(event)}
-      venue={venue}
-      guestCount={guests.length}
-      isDemo={id === DEMO_EVENT_ID}
-    />
+    <>
+      {/* The assistant registers against the SOURCE event: the
+          invitation drafted here lands on the NEW event (the
+          duplicate POST carries it as the invite_text override). */}
+      <AiAssistantRegistration pageKind="duplicate" pageName={dict.duplicateEvent} eventId={id} />
+      <DuplicateForm
+        event={publicEvent(event)}
+        venue={venue}
+        guestCount={guests.length}
+        isDemo={id === DEMO_EVENT_ID}
+      />
+    </>
   );
 }

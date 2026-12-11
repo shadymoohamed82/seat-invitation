@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import GuestManager from "@/components/GuestManager";
 import { getEvent } from "@/lib/events";
+import { AiAssistantRegistration } from "@/features/ai-assistant";
 
 export const dynamic = "force-dynamic";
 
@@ -30,5 +31,13 @@ export default async function GuestsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <GuestManager eventId={id} />;
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  return (
+    <>
+      <AiAssistantRegistration pageKind="guests" pageName={dict.guests} eventId={id} />
+      <GuestManager eventId={id} />
+    </>
+  );
 }

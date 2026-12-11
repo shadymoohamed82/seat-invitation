@@ -8,8 +8,13 @@
  * feature's own leaves): types.ts and strip.ts are independent
  * leaves; the validator, prompt, provider and context/scope live in
  * this file, in sections, so no sibling-to-sibling import exists.
- * Sections: (1) leaf re-exports, (2) validator, (3) prompt write-v1,
- * (4) Gemini text provider, (5) scope / context / telemetry / budget.
+ * chat.ts (assistant panel, 2026-12-11) is the one exception: it is
+ * a leaf that imports ONLY types.ts / strip.ts / this file's
+ * re-exported helpers through the public index — never a deep path
+ * into another leaf — and index.ts re-exports its public API, so
+ * the "one public surface" rule still holds. Sections: (1) leaf
+ * re-exports, (2) validator, (3) prompt write-v1, (4) Gemini text
+ * provider, (5) scope / context / telemetry / budget.
  */
 import type { NextRequest } from "next/server";
 import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
@@ -36,6 +41,28 @@ import type { AiKind, AiLanguage, AiRefusalCode, AiScope, AiTone } from "./types
 export { AiError, AI_TEXT_TIMEOUT_MS, DRAFT_WORD_CAPS, INVITATION_MAX_CHARS, WRITE_PROMPT_VERSION, aiBudgetGuardThreshold, aiDailyBudgetRpd, guestPlaceholder, scopeHashFor } from "./types";
 export type { AiKind, AiLanguage, AiRefusalCode, AiScope, AiTone } from "./types";
 export { stripPII, containsInventedContact, detectInjection } from "./strip";
+export {
+  createChatModel,
+  __setChatModelForTests,
+  classifyWritingRequest,
+  detectNamedGuestRequest,
+  detectOtherEventRequest,
+  pruneAiRequests,
+  resolveChatScope,
+  runChatStream,
+  shouldShed,
+  chatFrameToSse,
+  type AiCapabilityClass,
+  type ChatDoneFrame,
+  type ChatErrorFrame,
+  type ChatFrame,
+  type ChatProgressFrame,
+  type ChatRefusalFrame,
+  type ChatRunResult,
+  type ChatStreamInput,
+  type ChatTextDeltaFrame,
+  type WritingRequest,
+} from "./chat";
 
 
 // ---------------------------------------------------------------------------
@@ -228,9 +255,11 @@ export function validateDraft(
 
   // 5. Placeholder: invitation and reminder drafts must carry it
   // literally. If the model dropped it, put it at the head — a
-  // deterministic fix, never a guessed name.
+  // deterministic fix, never a guessed name. Thank-you and note
+  // drafts carry no placeholder (a thank-you is signed, a team note
+  // is addressed to no guest).
   const placeholder = guestPlaceholder(language);
-  if (kind !== "thank-you" && !text.includes(placeholder)) {
+  if (kind !== "thank-you" && kind !== "note" && !text.includes(placeholder)) {
     text = `${placeholder} — ${text}`;
   }
 
@@ -297,6 +326,9 @@ export interface WritingFacts {
   extraLine: string | null;
   /** Length instruction from Shorter/Longer ("shorter" | "longer"). */
   lengthHint?: "shorter" | "longer" | null;
+  /** Door mode for the `note` kind only ("qr" | "name-list") — the
+   * team note explains it. Omitted for every other kind. */
+  doorMode?: "qr" | "name-list" | null;
 }
 
 const KIND_SHAPE: Record<AiKind, string> = {
@@ -306,6 +338,8 @@ const KIND_SHAPE: Record<AiKind, string> = {
     "a short reminder: a gentle nudge, the event, the date and time, the place, no sign-off line",
   "thank-you":
     "a warm thank-you in the past tense: gratitude for coming, one warm line about the night, no sign-off beyond the organizer name",
+  note:
+    "a short note for the door team: explain the door mode plainly — what the team checks at the door and what happens on a second scan — no greeting placeholder, no sign-off beyond the organizer name",
 };
 
 const TONE_LINE: Record<AiTone, string> = {
@@ -318,6 +352,7 @@ const WORD_CAPS: Record<AiKind, number> = {
   invitation: 120,
   reminder: 50,
   "thank-you": 40,
+  note: 120,
 };
 
 export function buildWritePrompt(
@@ -333,13 +368,20 @@ export function buildWritePrompt(
     `Message kind: ${kind} — ${KIND_SHAPE[kind]}.`,
     `Tone: ${TONE_LINE[tone]}`,
     `Length: at most ${WORD_CAPS[kind]} words${kind === "invitation" ? ", and at most 200 characters in total" : ""}${facts.lengthHint === "shorter" ? " — make it noticeably shorter than a normal draft" : facts.lengthHint === "longer" ? " — make it a little longer than a normal draft, still inside the cap" : ""}.`,
-    `Start the draft with the literal placeholder ${placeholder} (never replace it with a guessed name).`,
+    ...(kind === "note"
+      ? []
+      : [`Start the draft with the literal placeholder ${placeholder} (never replace it with a guessed name).`]),
     `Facts (use only these; a missing fact is omitted, never invented; copy the date exactly as written):`,
     `- Event: ${facts.eventName}`,
     `- Date: ${facts.dateText ?? "—"}`,
     `- Time: ${facts.timeText ?? "—"}`,
     `- Place: ${facts.venueName ?? "—"}${facts.venueCity ? `, ${facts.venueCity}` : ""}`,
   ];
+  if (kind === "note" && facts.doorMode) {
+    lines.push(
+      `- Door mode: ${facts.doorMode === "qr" ? "QR code required — every guest shows the QR on their entry card, the door team scans it, a second scan shows the entry time and is never counted twice" : "name list only — the door team checks the guest's name against the printed guest list, no QR scan"}`,
+    );
+  }
   if (facts.mealOptions.length > 0) {
     lines.push(`- Food: ${facts.mealOptions.join(", ")}`);
   }
@@ -605,6 +647,8 @@ export interface WritingContext {
   /** True when an injection-shaped string was found in the event's
    * own stored fields (invite_text / custom_questions) — R-INJ. */
   injected: boolean;
+  /** Door mode ("qr" | "name-list") — the `note` kind explains it. */
+  doorMode: "qr" | "name-list" | null;
 }
 
 /**
@@ -624,7 +668,7 @@ export async function buildWritingContext(
     await db
       .prepare(
         `SELECT id, name, date, venue_id, link_mode, meal_options, meal_options_ar,
-                invite_text, theme_override, custom_questions, status, event_type
+                invite_text, theme_override, custom_questions, status, event_type, door_mode
          FROM events WHERE id = ?`,
       )
       .get(scope.eventId),
@@ -719,6 +763,7 @@ export async function buildWritingContext(
     // Injection in stored fields is treated as data; the output
     // validator strips it, and the route refuses with R-INJ.
     injected: detectInjection(inviteText) || customQuestions.some((q) => detectInjection(q)),
+    doorMode: r.door_mode === "name-list" ? "name-list" : "qr",
   };
 }
 
@@ -755,8 +800,20 @@ export interface AiTelemetry {
   stage: string;
   scope: AiScope;
   eventId: string | null;
-  action: "draft" | "refusal" | "error";
-  refusalCode?: AiRefusalCode | "R-QUOTA" | "R-MODEL" | "R-LANG" | null;
+  /**
+   * `draft` = a validated draft streamed to done; `answer` = a
+   * completed non-draft answer (the panel's `notYet` line — never a
+   * refusal code); `refusal` = a content refusal (R-1X/R-1G/R-EMPTY/
+   * R-INJ/PICK_EVENT); `partial` = an aborted stream, or a stream
+   * whose terminal validation failed after deltas were delivered
+   * (D-SH10 — the server cannot distinguish a Stop tap from a panel
+   * close or a scope-change navigation over a bare aborted fetch, so
+   * every aborted stream logs `partial`; `stopped` is reserved for a
+   * future explicit stop signal); `error` = a stream that failed
+   * before any delta was delivered.
+   */
+  action: "draft" | "refusal" | "error" | "partial" | "stopped" | "answer";
+  refusalCode?: AiRefusalCode | "R-QUOTA" | "R-MODEL" | "R-LANG" | "PICK_EVENT" | null;
   model: string;
   inputChars: number;
   outputChars: number;

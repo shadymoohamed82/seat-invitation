@@ -57,6 +57,11 @@ export interface DuplicateEventInput {
   date: string;
   /** Copy the guest list too (names + party sizes only). */
   withGuests?: boolean;
+  /** An AI-approved invitation draft overrides the source's
+   * invite text for the copy only — the source event is untouched
+   * (Direction 3, shell: the duplicate page has no invite field,
+   * so the approved draft rides the duplicate POST instead). */
+  inviteText?: string;
 }
 
 export async function duplicateEvent(
@@ -104,7 +109,9 @@ export async function duplicateEvent(
     seatCap: source.seatCap,
     mealOptions: source.mealOptions,
     mealOptionsAr: source.mealOptionsAr,
-    inviteText: source.inviteText ?? undefined,
+    // An AI-approved draft (duplicate page) replaces the source's
+    // invitation text for the copy; otherwise the source's carries.
+    inviteText: input.inviteText?.trim() ? input.inviteText.trim() : source.inviteText ?? undefined,
     customQuestions: source.customQuestions,
     themeOverride: source.themeOverride,
   });

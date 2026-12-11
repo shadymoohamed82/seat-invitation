@@ -891,3 +891,176 @@ button:active .seat-dot-available {
 .text-amber-contrast {
   color: var(--amber-text);
 }
+
+/* ------------------------------------------------------------------ */
+/* AI assistant panel (Direction 3, shell step, 2026-12-11).        */
+/* Black panel in BOTH themes (the one deliberate exception); the   */
+/* draft card is paper-white via .entry-ticket. All colours from    */
+/* tokens — no hex in the components.                               */
+/* ------------------------------------------------------------------ */
+
+.ai-icon {
+  position: fixed;
+  z-index: 60;
+  inset-inline-end: 16px;
+  bottom: max(20px, env(safe-area-inset-bottom) + 12px);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--brand-ink);
+  border: 1px solid var(--brand-gold);
+  color: var(--brand-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.35);
+  padding: 0;
+}
+@media (min-width: 768px) {
+  .ai-icon {
+    inset-inline-end: 20px;
+    bottom: 20px;
+  }
+}
+@media (min-width: 1024px) {
+  .ai-icon {
+    inset-inline-end: 24px;
+    bottom: 24px;
+  }
+}
+/* 16 px above a fixed bottom bar, when the page has one. */
+.ai-icon[data-bottom-bar="true"] {
+  bottom: calc(max(20px, env(safe-area-inset-bottom) + 12px) + 56px);
+}
+@media (min-width: 768px) {
+  .ai-icon[data-bottom-bar="true"] {
+    bottom: 76px;
+  }
+}
+@media (min-width: 1024px) {
+  .ai-icon[data-bottom-bar="true"] {
+    bottom: 80px;
+  }
+}
+.ai-icon[data-state="open"] {
+  background: var(--brand-gold);
+  border-color: var(--brand-ink);
+  color: var(--brand-ink);
+}
+.ai-icon[data-state="error"] {
+  border-style: dashed;
+  border-color: var(--brand-gold-light);
+  opacity: 0.85;
+}
+.ai-icon[data-offline="true"] {
+  opacity: 0.6;
+}
+.ai-icon:focus-visible {
+  outline: 2px solid var(--brand-gold-light);
+  outline-offset: 3px;
+}
+.ai-icon-dot {
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-gold);
+}
+.ai-icon-arc {
+  position: absolute;
+  inset: -1px;
+  color: var(--brand-gold);
+  animation: ai-arc-spin 1.5s linear infinite;
+}
+.ai-icon-arc svg {
+  display: block;
+}
+@keyframes ai-arc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-icon-arc {
+    animation: none;
+  }
+}
+
+.ai-panel {
+  position: fixed;
+  z-index: 61;
+  background: var(--night);
+  color: var(--brand-ivory);
+  border: 1px solid var(--gold-hairline-strong);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.45);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* Phone: bottom sheet, full width, max-height 78 vh of the VISUAL
+ * viewport (100dvh), 20 px top corners, dimmed backdrop. */
+@media (max-width: 767px) {
+  .ai-panel {
+    inset-inline: 0;
+    bottom: 0;
+    max-height: 78dvh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: none;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+/* Tablet: 360 px card, 600 px max, 16 px above the icon's spot. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ai-panel {
+    inset-inline-end: 20px;
+    bottom: 88px;
+    width: 360px;
+    max-height: 600px;
+    border-radius: 16px;
+  }
+}
+/* Desktop: 380 px card, 640 px max, 16 px above the icon's spot. */
+@media (min-width: 1024px) {
+  .ai-panel {
+    inset-inline-end: 24px;
+    bottom: 92px;
+    width: 380px;
+    max-height: 640px;
+    border-radius: 16px;
+  }
+}
+.ai-panel-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgb(0 0 0 / 0.4);
+}
+@media (min-width: 768px) {
+  .ai-panel-backdrop {
+    display: none;
+  }
+}
+
+/* Answer gold rule — the logical inline-start side (UX-NOTES §8.4):
+ * left in EN, right in AR. */
+.ai-answer-rule {
+  border-inline-start: 2px solid var(--brand-gold);
+  padding-inline-start: 12px;
+}
+.ai-answer-rule-dashed {
+  border-inline-start: 2px dashed var(--brand-gold);
+  padding-inline-start: 12px;
+}
+
+/* Draft card: paper-white on the black panel, both themes. The
+ * .entry-ticket background is the paper token; the card keeps its
+ * own ink so the draft reads the same in both themes. */
+.ai-draft-card {
+  background: var(--ticket-bg);
+  color: var(--ticket-ink);
+  border-radius: 12px;
+}

@@ -14,7 +14,6 @@
  * says "Reminder ready", not "sent".
  */
 import { useState } from "react";
-import WriteWithAiSheet, { type AiSheetGuest } from "@/components/ai/WriteWithAiSheet";
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
 import SampleBadge from "@/components/SampleBadge";
@@ -30,8 +29,6 @@ export default function NonResponders({
   onApprove,
   onRemind,
   theme,
-  /** Direction 3, stage 1 (D-AI7): deputies never see the button. */
-  canUseAi = true,
 }: {
   event: Event;
   /** Kept in the props (the dashboard passes it) — the v2.5
@@ -46,7 +43,6 @@ export default function NonResponders({
   onApprove: (guestId: string) => void;
   onRemind: (guestId: string) => void;
   theme: VenueTheme;
-  canUseAi?: boolean;
 }) {
   const { dict, lang } = useLang();
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -54,9 +50,6 @@ export default function NonResponders({
   // v1.5 (P1-5): the list used to silently show only the first 20 —
   // the host now sees how many there are and can show them all.
   const [showAll, setShowAll] = useState(false);
-  // Direction 3, stage 1: per-guest remind composer (a NEW sheet —
-  // no typed reminder composer existed before this round).
-  const [aiGuest, setAiGuest] = useState<AiSheetGuest | null>(null);
   const shown = showAll ? nonResponders : nonResponders.slice(0, 20);
 
   function remindUrl(guest: GuestView): string {
@@ -130,16 +123,6 @@ export default function NonResponders({
                     {dict.approve}
                   </button>
                 )}
-                {canUseAi && g.token && (
-                  <button
-                    type="button"
-                    onClick={() => setAiGuest({ id: g.id, name: g.name, phone: g.phone ?? null, token: g.token ?? "" })}
-                    className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                    style={{ borderColor: `${theme.gold}88` }}
-                  >
-                    {dict.aiWriteOpenButton}
-                  </button>
-                )}
                 <a
                   href={remindUrl(g)}
                   target="_blank"
@@ -173,19 +156,6 @@ export default function NonResponders({
         )}
         </>
       )}
-      <WriteWithAiSheet
-        open={aiGuest !== null}
-        onClose={() => setAiGuest(null)}
-        eventId={event.id}
-        facts={{ name: event.name, date: event.date, venueName: venue?.name ?? null }}
-        defaultKind="reminder"
-        guest={aiGuest}
-        settingsHref={`/events/${event.id}/settings`}
-        onWhatsAppOpened={(guestId) => {
-          onRemind(guestId);
-          setAiGuest(null);
-        }}
-      />
     </section>
   );
 }

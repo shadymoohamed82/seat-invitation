@@ -17,6 +17,9 @@ const duplicateSchema = z.object({
   name: nameSchema,
   date: eventDateSchema,
   withGuests: z.boolean().optional(),
+  // An AI-approved invitation draft (max 200 chars, the invitation
+  // cap) — overrides the source's invite text for the copy only.
+  inviteText: z.string().max(200).optional(),
 });
 
 export async function POST(
@@ -35,6 +38,7 @@ export async function POST(
       name: body.data.name,
       date: body.data.date,
       withGuests: body.data.withGuests,
+      inviteText: body.data.inviteText,
     });
     // Like creation, the host secret is returned ONCE, with the event.
     return json(

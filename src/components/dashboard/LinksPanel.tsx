@@ -19,7 +19,6 @@
  */
 import Link from "next/link";
 import { useState } from "react";
-import WriteWithAiSheet, { type AiSheetGuest } from "@/components/ai/WriteWithAiSheet";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton } from "@/components/ui";
 import SampleBadge from "@/components/SampleBadge";
@@ -38,8 +37,6 @@ export default function LinksPanel({
       hides (there are no seats to cap). Defaults true so existing
       renderers keep the seated behaviour. */
   hasSeating = true,
-  /** Direction 3, stage 1 (D-AI7): deputies never see the button. */
-  canUseAi = true,
 }: {
   event: Event;
   guests: GuestView[];
@@ -51,13 +48,10 @@ export default function LinksPanel({
   busy: boolean;
   onPatchSettings: (patch: Partial<Event>) => void;
   hasSeating?: boolean;
-  canUseAi?: boolean;
 }) {
   const { dict, lang } = useLang();
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const generalLink = `${origin}/invite/general/${event.id}`;
-  // Direction 3, stage 1: per-guest invite composer (new sheet).
-  const [aiGuest, setAiGuest] = useState<AiSheetGuest | null>(null);
   const shown = guests.slice(0, 8);
 
   // v2.5 (A14): the invite text is in the guest's language AND
@@ -173,16 +167,6 @@ export default function LinksPanel({
                     {!g.isSample && (
                       <span className="flex shrink-0 gap-2">
                         <CopyButton text={link} label={dict.copyLink} />
-                        {canUseAi && g.token && (
-                          <button
-                            type="button"
-                            onClick={() => setAiGuest({ id: g.id, name: g.name, phone: g.phone ?? null, token: g.token ?? "" })}
-                            className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                            style={{ borderColor: `${theme.gold}88` }}
-                          >
-                            {dict.aiWriteOpenButton}
-                          </button>
-                        )}
                         <a
                           href={whatsAppHref(g)}
                           target="_blank"
@@ -262,16 +246,6 @@ export default function LinksPanel({
           </p>
         </div>
       )}
-      <WriteWithAiSheet
-        open={aiGuest !== null}
-        onClose={() => setAiGuest(null)}
-        eventId={event.id}
-        facts={{ name: event.name, date: event.date }}
-        defaultKind="invitation"
-        guest={aiGuest}
-        settingsHref={`/events/${event.id}/settings`}
-        onWhatsAppOpened={() => setAiGuest(null)}
-      />
     </section>
   );
 }

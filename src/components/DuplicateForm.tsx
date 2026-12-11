@@ -22,6 +22,10 @@ import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, CopyButton, ErrorNotice, PendingSpinner, SansDigits, startWaitTimeout, SAVE_TIMEOUT_MS } from "@/components/ui";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
+import {
+  registerAiPanelApproveHandler,
+  registerAiPanelViewHandler,
+} from "@/lib/ai-panel-bridge";
 import { formatEventDateTime, mealOptionsLine, venueLine } from "@/lib/i18n-client";
 import type { Venue } from "@/lib/types";
 import type { PublicEvent } from "@/lib/events";
@@ -48,6 +52,29 @@ export default function DuplicateForm({
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
   const [withGuests, setWithGuests] = useState(false);
+  // AI assistant (Direction 3, shell): an approved invitation draft
+  // has no invite field on this page, so it lands here — shown
+  // above the save button and carried in the duplicate POST as the
+  // new event's invite_text override. The source event is untouched.
+  const [aiInviteText, setAiInviteText] = useState<string | null>(null);
+  useEffect(() => {
+    const unregisterApprove = registerAiPanelApproveHandler((kind, text) => {
+      if (kind !== "invitation") return false;
+      setAiInviteText(text);
+      return true;
+    });
+    const unregisterView = registerAiPanelViewHandler((kind) => {
+      if (kind !== "invitation") return false;
+      const el = document.querySelector<HTMLElement>("#duplicate-ai-invite");
+      if (!el) return false;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      return true;
+    });
+    return () => {
+      unregisterApprove();
+      unregisterView();
+    };
+  }, []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<{
     title: string;
@@ -116,7 +143,7 @@ export default function DuplicateForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: wait.signal,
-        body: JSON.stringify({ name: name.trim(), date, withGuests }),
+        body: JSON.stringify({ name: name.trim(), date, withGuests, ...(aiInviteText ? { inviteText: aiInviteText } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -270,6 +297,17 @@ export default function DuplicateForm({
             </span>
           </span>
         </label>
+        {aiInviteText && (
+          <div id="duplicate-ai-invite" className="rounded-xl border bg-white px-4 py-3" style={{ borderColor: "#C9A227" }}>
+            <div className="flex items-start justify-between gap-2">
+              <span className="eyebrow opacity-70">{dict.inviteText}</span>
+              <button type="button" onClick={() => setAiInviteText(null)} className="text-xs underline opacity-70">
+                {dict.dismiss}
+              </button>
+            </div>
+            <p className="mt-1 font-serif text-base leading-relaxed">{aiInviteText}</p>
+          </div>
+        )}
         {error && (
           <ErrorNotice
             title={error.title}

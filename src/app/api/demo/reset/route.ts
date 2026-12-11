@@ -22,6 +22,7 @@ import crypto from "node:crypto";
 import { checkRateLimit, errorResponse, handleError, json } from "@/lib/api";
 import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent, type DemoSeeder } from "@/lib/demo";
 import { seedDemoSamples } from "@/features/demo-samples";
+import { pruneAiRequests } from "@/features/ai";
 import { verifyHostSecret } from "@/lib/host-auth";
 import { recordAudit } from "@/lib/audit";
 
@@ -89,6 +90,15 @@ async function handleReset(req: NextRequest) {
     await ensureDemoSeeded(seed);
     const ok = await resetDemoEvent(seed);
     if (!ok) return errorResponse("Demo event not found", 404);
+    // D-SH13: the 90-day ai_requests prune rides this daily cron
+    // (no second cron entry — the demo reset already runs daily
+    // with the right auth). Best-effort: a prune failure must never
+    // fail the reset.
+    try {
+      await pruneAiRequests();
+    } catch {
+      // Pruning is housekeeping, not the reset.
+    }
     // v2.7: demo resets are audited (actor "system" for the cron,
     // "host" for the dashboard button — the distinction is which
     // credential proved it).

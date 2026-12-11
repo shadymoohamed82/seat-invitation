@@ -1,5 +1,7 @@
 {
   "dependencies": {
+    "@ai-sdk/google": "4.0.138",
+    "@ai-sdk/react": "4.0.200",
     "@fontsource/amiri": "^5.2.5",
     "@fontsource/cairo": "^5.2.5",
     "@fontsource/cormorant-garamond": "^5.2.5",
@@ -7,6 +9,7 @@
     "@fontsource/montserrat": "^5.2.5",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "ai": "7.1.4",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.87.0",
     "next": "^15.3.0",

@@ -4,6 +4,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import Dashboard from "@/components/Dashboard";
 import { DEMO_EVENT_ID } from "@/lib/demo";
 import { getEvent } from "@/lib/events";
+import { AiAssistantRegistration } from "@/features/ai-assistant";
 
 export const dynamic = "force-dynamic";
 
@@ -33,5 +34,13 @@ export default async function EventPage({
   const { id } = await params;
   // Server-side check: the client bundle never imports the demo module
   // (it pulls in the database layer), so the flag crosses as a prop.
-  return <Dashboard eventId={id} isDemo={id === DEMO_EVENT_ID} />;
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  return (
+    <>
+      <AiAssistantRegistration pageKind="dashboard" pageName={dict.dashboard} eventId={id} />
+      <Dashboard eventId={id} isDemo={id === DEMO_EVENT_ID} />
+    </>
+  );
 }

@@ -24,6 +24,11 @@ import { toDarkTheme, type Venue, type VenueTheme } from "@/lib/types";
 import type { TableSpec } from "@/lib/layout";
 import type { TemplateSnapshot } from "@/lib/templates";
 import {
+  publishAiPanelPreviewFacts,
+  registerAiPanelApproveHandler,
+  registerAiPanelViewHandler,
+} from "@/lib/ai-panel-bridge";
+import {
   applyEventTypePreset,
   buildCreateBody,
   orderedVenues as orderVenues,
@@ -942,6 +947,42 @@ export function useNewEventForm(
 
   const stepTitle = stepTitleFor(step, dict);
   const stepEyebrow = stepEyebrowFor(step, dict);
+
+  // AI assistant (Direction 3, shell): the panel drafts against the
+  // form's live preview facts (name / date / venue / meals), and an
+  // approved invitation / thank-you draft lands in the invite field
+  // — the normal create flow carries it, with aiApproved for the
+  // audit row. A reminder has no field here; the panel's composer
+  // handles it after the event exists.
+  useEffect(() => {
+    publishAiPanelPreviewFacts({
+      name,
+      date,
+      venueName: selected?.name ?? (customVenueName || null),
+      mealOptions: meals.map((m) => m.en).filter(Boolean),
+    });
+  }, [name, date, selected, customVenueName, meals]);
+
+  useEffect(() => {
+    const unregisterApprove = registerAiPanelApproveHandler((kind, text) => {
+      if (kind !== "invitation" && kind !== "thank-you") return false;
+      setInviteText(text);
+      setAiApproved(true);
+      return true;
+    });
+    const unregisterView = registerAiPanelViewHandler((kind) => {
+      if (kind !== "invitation" && kind !== "thank-you") return false;
+      const el = document.querySelector<HTMLElement>("#new-invite");
+      if (!el) return false;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.querySelector<HTMLInputElement>("input, textarea")?.focus({ preventScroll: true });
+      return true;
+    });
+    return () => {
+      unregisterApprove();
+      unregisterView();
+    };
+  }, []);
 
   return {
     dict,

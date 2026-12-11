@@ -16,17 +16,21 @@ export const WRITE_PROMPT_VERSION = "write-v1" as const;
  * client-side abort in the sheet. */
 export const AI_TEXT_TIMEOUT_MS = 15_000 as const;
 
-export type AiKind = "invitation" | "reminder" | "thank-you";
+export type AiKind = "invitation" | "reminder" | "thank-you" | "note";
 export type AiTone = "warm" | "formal" | "joyful";
 export type AiLanguage = "en" | "ar";
 
 /** Word caps, counted after stripping the `[Guest Name]` placeholder
  * token (brief §9e rule 3). Invitation drafts additionally fit the
- * 200-char `events.invite_text` column (INVITATION_MAX_CHARS). */
+ * 200-char `events.invite_text` column (INVITATION_MAX_CHARS).
+ * `note` is the assistant-panel kind for the door-mode team note
+ * (2026-12-11): a short explanatory note, no placeholder, no
+ * 200-char cap — it lands via clipboard, never in a guest field. */
 export const DRAFT_WORD_CAPS: Record<AiKind, number> = {
   invitation: 120,
   reminder: 50,
   "thank-you": 40,
+  note: 120,
 };
 export const INVITATION_MAX_CHARS = 200 as const;
 
@@ -51,6 +55,17 @@ export type AiRefusalCode = "R-1X" | "R-1G" | "R-EMPTY" | "R-INJ";
  * scope. It exists only so the creation entry point (§1b) can draft
  * before the event is saved; the moment the event exists, drafting
  * uses the `event` scope. Recorded as a deviation in the build report.
+ *
+ * `account` is the assistant-panel scope for /home (2026-12-11):
+ * the signed-in organizer, across their own events. Writing with
+ * an account scope always names an event first (the panel asks
+ * which event — PICK_EVENT) and then narrows to that event's scope;
+ * the account scope itself never reaches the model.
+ *
+ * `guest` is the stage-2 scope (guest token, one guest row). The
+ * kind exists from the shell step so the union is complete; no code
+ * path resolves it yet, and the chat route refuses guest tokens
+ * with 403 (T-SH.1).
  */
 export type AiScope =
   | {
@@ -73,9 +88,23 @@ export type AiScope =
       accountId: string | null;
       via: "preview";
       scopeHash: string;
+    }
+  | {
+      kind: "account";
+      eventId: null;
+      accountId: string;
+      via: "account";
+      scopeHash: string;
+    }
+  | {
+      kind: "guest";
+      eventId: string;
+      accountId: null;
+      via: "guest";
+      scopeHash: string;
     };
 
-export function scopeHashFor(kind: "event" | "demo" | "preview", id: string): string {
+export function scopeHashFor(kind: "event" | "demo" | "preview" | "account" | "guest", id: string): string {
   return crypto.createHash("sha256").update(`${kind}:${id}`, "utf8").digest("hex");
 }
 
