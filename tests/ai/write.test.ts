@@ -524,7 +524,8 @@ describe("write route — draft lifecycle", () => {
     const files = [
       "src/features/ai/index.ts",
       "src/features/ai/types.ts",
-      "src/features/ai/strip.ts",
+      "src/lib/ai-strip.ts",
+      "src/features/ai/create.ts",
       "src/app/api/ai/write/route.ts",
     ];
     for (const f of files) {

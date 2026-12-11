@@ -19,6 +19,8 @@
 
 import { createContext, useContext, type RefObject } from "react";
 import type {
+  AiCreateChip,
+  AiCreateProposal,
   AiIconState,
   AiListItem,
   AiPanelContext,
@@ -58,6 +60,8 @@ export interface AiAssistantContextValue {
     opts?: { exchangeId?: string; append?: boolean; eventIdOverride?: string },
   ) => void;
   sendChip: (chipText: string) => void;
+  /** A creation-question chip tap (deterministic slot assignment). */
+  sendCreateChip: (id: string, chip: AiCreateChip) => void;
   stop: () => void;
   continueExchange: (id: string) => void;
   discardPartial: (id: string) => void;
@@ -76,6 +80,18 @@ export interface AiAssistantContextValue {
   dismissSuggestion: () => void;
   openComposer: (exchangeId: string) => void;
   closeComposer: () => void;
+  // -- Event creation (D-EC1–D-EC10). The card owns its row edits
+  // and hands the edited proposal back; only the gold tap creates
+  // (confirmCreate), and a chat "yes" never reaches here. --
+  confirmCreate: (id: string, proposal: AiCreateProposal) => void;
+  retryCreate: (id: string) => void;
+  /** Null while streaming (no complete proposal yet — the prior
+   * slots are kept by the provider). */
+  notYetCreate: (id: string, proposal: AiCreateProposal | null) => void;
+  startOverCreate: (id: string) => void;
+  createManually: (id: string, proposal: AiCreateProposal) => void;
+  dismissCreated: (id: string) => void;
+  draftInviteForCreated: (id: string) => void;
   setRegistration: (r: AiPanelRegistration | null) => void;
   setPanelContext: (c: AiPanelContext | null) => void;
   noteMovedTo: (page: string, event: string) => void;

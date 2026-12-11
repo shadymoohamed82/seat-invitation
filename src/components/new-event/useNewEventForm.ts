@@ -27,10 +27,12 @@ import {
   publishAiPanelPreviewFacts,
   registerAiPanelApproveHandler,
   registerAiPanelViewHandler,
+  takeAiPanelPrefill,
 } from "@/lib/ai-panel-bridge";
 import {
   applyEventTypePreset,
   buildCreateBody,
+  EVENT_TYPE_KEYS,
   orderedVenues as orderVenues,
   orderHallTypeVenues,
   resolveCreationDefaults,
@@ -947,6 +949,50 @@ export function useNewEventForm(
 
   const stepTitle = stepTitleFor(step, dict);
   const stepEyebrow = stepEyebrowFor(step, dict);
+
+  // AI assistant manual path (D-EC1 §5.8): [Create it yourself]
+  // publishes a one-shot prefill before navigating here. Applied
+  // once, on mount, as host-typed values (top precedence): the
+  // assistant's slots arrive as if the host typed them, so a later
+  // type re-pick does not overwrite them. The guest estimate is
+  // dropped — the form has no guest-count field (D-EC8). The slot
+  // is consumed exactly once; a form that never mounts drops it.
+  const prefillAppliedRef = useRef(false);
+  useEffect(() => {
+    if (prefillAppliedRef.current) return;
+    const prefill = takeAiPanelPrefill();
+    if (!prefill) return;
+    prefillAppliedRef.current = true;
+    if (prefill.name.trim()) setName(prefill.name.trim());
+    if (prefill.date) setDate(prefill.date.slice(0, 16));
+    if (prefill.noHall) {
+      markTouched("hall");
+      setNoHall(true);
+    } else if (prefill.venueId) {
+      const venue = venues.find((v) => v.id === prefill.venueId);
+      if (venue) {
+        markTouched("hall");
+        setNoHall(false);
+        setVenueId(venue.id);
+      }
+    }
+    if (prefill.mealOptions) {
+      setMealsTouched(
+        prefill.mealOptions.map((en, i) => ({
+          en,
+          ar: prefill.mealOptionsAr?.[i] ?? "",
+        })),
+      );
+    }
+    if (prefill.linkMode) setLinkModeTouched(prefill.linkMode);
+    if (prefill.doorMode) setDoorModeTouched(prefill.doorMode);
+    if (
+      prefill.eventType &&
+      (EVENT_TYPE_KEYS as string[]).includes(prefill.eventType)
+    ) {
+      setEventType(prefill.eventType as EventTypeKey);
+    }
+  }, [venues]);
 
   // AI assistant (Direction 3, shell): the panel drafts against the
   // form's live preview facts (name / date / venue / meals), and an

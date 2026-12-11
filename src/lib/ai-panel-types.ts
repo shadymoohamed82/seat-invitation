@@ -56,7 +56,140 @@ export type AiExchangeStatus =
   | "refusal"
   | "error"
   | "notYet"
-  | "pickEvent";
+  | "pickEvent"
+  | "created";
+
+// ---------------------------------------------------------------------------
+// Event creation (Direction 3, D-EC1–D-EC16). Client mirrors of
+// src/features/ai/create.ts — the server is the authority; these
+// types are duplicated here per the Stage 1 precedent (shared code
+// never imports a feature).
+// ---------------------------------------------------------------------------
+
+export type AiCreateEventType =
+  | "annual-dinner"
+  | "wedding"
+  | "standing-reception"
+  | "conference"
+  | "open-house"
+  | "custom";
+export type AiCreateMeals = "two" | "one" | "none";
+
+/** Accumulated slots, client-kept in-session (D-AI4), sent with
+ * every creation message as the prior. `undefined` = never given;
+ * `venueId: null` = explicitly no hall. */
+export interface AiCreateSlots {
+  name?: string;
+  nameAssumed?: boolean;
+  /** ISO day, "2027-03-20". */
+  date?: string;
+  /** "HH:mm", 24 h. */
+  time?: string;
+  timeAssumed?: boolean;
+  venueId?: string | null;
+  venueAssumed?: boolean;
+  guestCount?: number;
+  /** False = "~150" estimate; true = the host typed an exact number. */
+  countExact?: boolean;
+  meals?: AiCreateMeals;
+  mealNames?: string[];
+  mealNamesAr?: string[];
+  mealsAssumed?: boolean;
+  linkMode?: "private" | "general";
+  doorMode?: "qr" | "name-list";
+  eventType?: AiCreateEventType;
+  typeAssumed?: boolean;
+  templateId?: string;
+  templateName?: string;
+  foodAsked?: boolean;
+  seatingOff?: boolean;
+}
+
+/** A tappable answer under a creation question. The value is a
+ * slot assignment the server applies deterministically — a chip
+ * tap never calls the model. */
+export interface AiCreateChip {
+  label: string;
+  value: { slot: string; value: string | number | null };
+}
+
+/** The canonical proposal: complete, validated, ready for the one
+ * gold tap. `date` is the full ISO datetime (day + time). */
+export interface AiCreateProposal {
+  name: string;
+  nameAssumed: boolean;
+  date: string;
+  timeAssumed: boolean;
+  venueId: string | null;
+  venueName: string | null;
+  venueAssumed: boolean;
+  seating: "round" | "standing" | null;
+  guestCount: number;
+  countExact: boolean;
+  meals: AiCreateMeals;
+  mealNames: string[];
+  mealNamesAr: string[];
+  mealsAssumed: boolean;
+  linkMode: "private" | "general";
+  doorMode: "qr" | "name-list";
+  eventType: AiCreateEventType;
+  typeAssumed: boolean;
+  templateId: string | null;
+  seatingOff: boolean;
+  idempotencyKey: string;
+}
+
+/** Running-summary display strings ("—" for unset). */
+export interface AiCreateSummary {
+  event: string;
+  when: string;
+  where: string;
+  guests: string;
+  meals: string;
+}
+
+/** The created event, once the confirm succeeds — date/time/place
+ * copied from the created record, never from the proposal text. */
+export interface AiCreateCreatedEvent {
+  id: string;
+  name: string;
+  date: string;
+  time: string;
+  place: string | null;
+}
+
+/** Props of the proposal card (proposal §4.6). The panel receives
+ * the card component injected from the feature index (D-B7), so
+ * the contract lives here rather than in the card file. The card
+ * owns its row-edit state and reports the edited proposal on
+ * Confirm / Not yet / manual path — the provider never edits rows
+ * itself. */
+export interface AiProposalCardProps {
+  /** The validated proposal — null while streaming (the skeleton
+   * renders from `partial` instead). */
+  proposal: AiCreateProposal | null;
+  /** Rows still landing (skeleton for the rest) — set while streaming. */
+  partial?: Partial<AiCreateProposal> | null;
+  streaming: boolean;
+  /** The confirm request is running. */
+  creating: boolean;
+  /** The confirm failed (card stays, values intact). */
+  createError?: string | null;
+  /** Consecutive confirm failures (Try again once, then manual path). */
+  createFailures?: number;
+  /** Built-in halls for the Place row editor (server list, public names).
+   * `seating` is the hall's shape, so the display-only Seating row
+   * follows a hall change without a round-trip. */
+  venues: { id: string; name: string; seating: "round" | "standing" }[];
+  eventName: string;
+  onConfirm: (proposal: AiCreateProposal) => void;
+  /** Null while streaming (no complete proposal yet — the prior
+   * slots are kept server-side by the provider). */
+  onNotYet: (proposal: AiCreateProposal | null) => void;
+  onStartOver: () => void;
+  onCreateManually: (proposal: AiCreateProposal) => void;
+  onRetryCreate: () => void;
+}
 
 export interface AiDraftVariant {
   n: number;
@@ -107,6 +240,36 @@ export interface AiExchange {
   /** Shorter/Longer in flight — the waiting line names it. The
    * tone variation's line comes from the draft's tone instead. */
   waitingHint?: "shorter" | "longer" | null;
+  // -- Creation flow (exchange belongs to event creation when
+  // `creating` is true; the slots live on the exchange so a scope
+  // change / list clear drops them with the session, D-AI4). --
+  creating?: boolean;
+  /** Accumulated slots (the prior for the next message). */
+  createSlots?: AiCreateSlots | null;
+  /** The validated proposal card (complete) — Confirm renders
+   * only when status is "done" and this is set. */
+  proposal?: AiCreateProposal | null;
+  /** Rows landed so far while streaming (skeleton for the rest). */
+  proposalPartial?: Partial<AiCreateProposal> | null;
+  /** The last question asked (restored on Discard of a partial). */
+  createQuestion?: { text: string; slot: string } | null;
+  /** Tappable answers for the last question. */
+  createChips?: AiCreateChip[] | null;
+  /** Running summary, display strings. */
+  createSummary?: AiCreateSummary | null;
+  /** Built-in halls for the Place row editor. */
+  createVenues?: { id: string; name: string; seating: "round" | "standing" }[] | null;
+  /** The created event, once the confirm succeeds. */
+  createdEvent?: AiCreateCreatedEvent | null;
+  /** Success card dismissed → the collapsed "— created." line. */
+  createdDismissed?: boolean;
+  /** Consecutive confirm-request failures. */
+  createFailures?: number;
+  /** The confirm request is running (the card's gold button shows
+   * the creating line; the exchange is not streaming). */
+  confirming?: boolean;
+  /** The confirm failure's plain reason (card stays, values intact). */
+  createError?: string | null;
 }
 
 export type AiListNoticeKind = "movedTo" | "scopeChanged" | "historyLimit";

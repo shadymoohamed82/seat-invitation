@@ -44,7 +44,11 @@ export type AuditAction =
   // Direction 3, stage 1: an approved AI draft ("Use this text").
   // Detail carries the prompt version only ("write-v1") — never
   // draft text, never the prompt, never guest/host data.
-  | "ai_draft_created";
+  | "ai_draft_created"
+  // Direction 3, event creation: the assistant's confirm tap
+  // created an event (POST /api/ai/create). Detail carries the
+  // prompt version only ("create-v1") — never the proposal.
+  | "ai_event_created";
 
 export interface AuditEntry {
   id: string;

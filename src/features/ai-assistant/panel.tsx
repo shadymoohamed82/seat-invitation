@@ -30,19 +30,25 @@ import { subscribeAiPanelPreviewFacts, type AiPanelPreviewFacts } from "@/lib/ai
 import { useAiAssistant } from "@/lib/ai-panel-context";
 import { dispatchAiPanelView } from "@/lib/ai-panel-bridge";
 import type {
+  AiCreateProposal,
   AiDraftCardProps,
   AiExchange,
   AiPageKind,
+  AiProposalCardProps,
   AiReminderComposerProps,
 } from "@/lib/ai-panel-types";
 
 const CHIPS_BY_PAGE: Record<AiPageKind, string[]> = {
-  home: ["aiPanelChipHomeInvitation"],
-  dashboard: ["aiPanelChipDashReminder"],
-  new: ["aiPanelChipNewInvitation", "aiPanelChipNewVenue", "aiPanelChipNewDressCode"],
-  settings: ["aiPanelChipSettingsThankYou", "aiPanelChipSettingsDoorNote", "aiPanelChipSettingsInvitation"],
-  guests: ["aiPanelChipGuestsReminder"],
-  duplicate: ["aiPanelChipNewInvitation"],
+  // Creation first (C-CARD-8): [Create my event] + the page's
+  // SHIPPED writing chips only — never the HELD "How many
+  // confirmed" chip. On event pages the chip is "Create another
+  // event" (the host already has an event open).
+  home: ["aiCreateChipCreateEvent", "aiPanelChipHomeInvitation"],
+  dashboard: ["aiCreateChipCreateAnother", "aiPanelChipDashReminder"],
+  new: ["aiCreateChipCreateEvent", "aiPanelChipNewInvitation", "aiPanelChipNewVenue", "aiPanelChipNewDressCode"],
+  settings: ["aiCreateChipCreateAnother", "aiPanelChipSettingsThankYou", "aiPanelChipSettingsDoorNote", "aiPanelChipSettingsInvitation"],
+  guests: ["aiCreateChipCreateAnother", "aiPanelChipGuestsReminder"],
+  duplicate: ["aiCreateChipCreateAnother", "aiPanelChipNewInvitation"],
 };
 
 function waitingLine(
@@ -70,17 +76,27 @@ function waitingLine(
 }
 
 /**
- * The draft card and the reminder composer arrive as components
- * injected by the feature index (D-B7): this leaf cannot import
- * the draft-card / composer leaves (R2/R6), so the composition
- * root passes them in. Their prop contracts live in shared types
- * (`src/lib/ai-panel-types.ts`).
+ * The draft card, the proposal card, the success card and the
+ * reminder composer arrive as components injected by the feature
+ * index (D-B7): this leaf cannot import the draft-card / composer
+ * leaves (R2/R6), so the composition root passes them in. Their
+ * prop contracts live in shared types (`src/lib/ai-panel-types.ts`).
  */
 export function AiPanel({
   DraftCard,
+  ProposalCard,
+  SuccessCard,
   Composer,
 }: {
   DraftCard: ComponentType<AiDraftCardProps>;
+  ProposalCard: ComponentType<AiProposalCardProps>;
+  SuccessCard: ComponentType<{
+    created: import("@/lib/ai-panel-types").AiCreateCreatedEvent;
+    onViewDashboard: () => void;
+    onAddGuests: () => void;
+    onDraftInvite: () => void;
+    onDismiss: () => void;
+  }>;
   Composer: ComponentType<AiReminderComposerProps>;
 }) {
   const ai = useAiAssistant();
@@ -173,9 +189,40 @@ export function AiPanel({
           ? dict.aiPanelScopeDemo
           : dict.aiPanelScopeEvent;
 
-  const chips = (CHIPS_BY_PAGE[pageKind] ?? []).map(
-    (key) => dict[key as keyof typeof dict] as unknown as string,
+  // During creation (CARD-DESIGN §6): the header names the new
+  // event, and the scope line says nothing is created yet.
+  const activeCreation = [...ai.items]
+    .reverse()
+    .find(
+      (i) =>
+        i.type === "exchange" &&
+        i.exchange.creating &&
+        i.exchange.status !== "created",
+    ) as { type: "exchange"; exchange: AiExchange } | undefined;
+  const creationEyebrow = activeCreation ? dict.aiCreateEyebrowCreating : eyebrow;
+  const creationScopeLine = activeCreation ? dict.aiCreateScopeCreating : scopeLine;
+
+  // The proposal card is on screen while a creation exchange is
+  // streaming a proposal or holds a validated one (C-CARD-15):
+  // the panel input hides, the row editor is the typing surface.
+  const proposalOnScreen = ai.items.some(
+    (i) =>
+      i.type === "exchange" &&
+      i.exchange.creating &&
+      (i.exchange.proposal !== null ||
+        i.exchange.proposalPartial !== null) &&
+      i.exchange.status !== "created",
   );
+
+  const chips = (CHIPS_BY_PAGE[pageKind] ?? [])
+    // No creation from the demo in v1 (C-CARD-13): demo visitors
+    // get the D4 funnel to /events/new after sign-in.
+    .filter(
+      (key) =>
+        !isDemo ||
+        (key !== "aiCreateChipCreateEvent" && key !== "aiCreateChipCreateAnother"),
+    )
+    .map((key) => dict[key as keyof typeof dict] as unknown as string);
 
   const sendInput = (): void => {
     const value = ai.inputValue.trim();
@@ -300,8 +347,288 @@ export function AiPanel({
     );
   };
 
+  /**
+   * Event creation exchanges (D-EC1, CARD-DESIGN.md): the question
+   * (small caps) → the running summary receipt → the proposal
+   * card (paper) or the success card (black, gold left rule).
+   * The input hides while a proposal is on screen (C-CARD-15);
+   * the panel input area checks `proposalOnScreen` below.
+   */
+  const renderCreationExchange = (exchange: AiExchange, streaming: boolean): React.ReactNode => {
+    const summary = exchange.createSummary;
+    const summaryBlock = summary ? (
+      <div className="mt-2 space-y-0.5 text-sm opacity-80">
+        <p>
+          <span className="opacity-60">{dict.aiCreateSummaryEvent} — </span>
+          {summary.event}
+        </p>
+        <p>
+          <span className="opacity-60">{dict.aiCreateSummaryWhen} — </span>
+          {summary.when}
+        </p>
+        <p>
+          <span className="opacity-60">{dict.aiCreateSummaryWhere} — </span>
+          {summary.where}
+        </p>
+        <p>
+          <span className="opacity-60">{dict.aiCreateSummaryGuests} — </span>
+          {summary.guests}
+        </p>
+        <p>
+          <span className="opacity-60">{dict.aiCreateSummaryMeals} — </span>
+          {summary.meals}
+        </p>
+      </div>
+    ) : null;
+
+    const chipsBlock = exchange.createChips && exchange.createChips.length > 0 ? (
+      <div className="mt-2 flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+        {exchange.createChips.map((chip) => (
+          <button
+            key={chip.label}
+            type="button"
+            disabled={ai.sending}
+            onClick={() => ai.sendCreateChip(exchange.id, chip)}
+            className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+            style={{ borderColor: "var(--gold-hairline-strong)", color: "var(--brand-ivory)" }}
+          >
+            {chip.label}
+          </button>
+        ))}
+      </div>
+    ) : null;
+
+    const createManually = (): void => {
+      // The manual path needs a proposal to pre-fill from; with
+      // no card yet, the collected slots are the prefill instead.
+      if (exchange.proposal) {
+        ai.createManually(exchange.id, exchange.proposal);
+        return;
+      }
+      ai.closePanel();
+      router.push("/events/new");
+    };
+
+    // B4 — a scoped R-CF note from this turn: the refusal frame
+    // arrived before the question/proposal done frame, and the
+    // done handler keeps refusalCode/refusalAnswer. The note is
+    // shown under the card/question so the host sees what was
+    // refused AND what proceeds; it clears on the next send.
+    const refusalNote =
+      exchange.refusalCode === "R-CF" && exchange.refusalAnswer ? (
+        <p className="mt-2 text-xs opacity-70">{exchange.refusalAnswer}</p>
+      ) : null;
+
+    const renderCreationFallback = (): React.ReactNode => {
+      const code = exchange.errorCode;
+      if (code === "NO_KEY") {
+        return (
+          <div>
+            <p className="font-serif text-base leading-relaxed">{dict.aiCreateNoKeyBody}</p>
+            <button type="button" onClick={createManually} className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-strong)" }}>
+              {dict.aiCreateCreateManually}
+            </button>
+          </div>
+        );
+      }
+      if (code === "R-QUOTA") {
+        return (
+          <div>
+            <p className="font-serif text-lg">{dict.aiPanelQuotaTitle}</p>
+            <p className="mt-1 font-serif text-base leading-relaxed">{dict.aiCreateQuotaBody}</p>
+            <button type="button" onClick={createManually} className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-strong)" }}>
+              {dict.aiCreateCreateManually}
+            </button>
+          </div>
+        );
+      }
+      if (code === "SESSION") {
+        return (
+          <div>
+            <p className="font-serif text-base leading-relaxed">{dict.aiPanelSessionBody}</p>
+            <button type="button" onClick={ai.goSignIn} className="btn-gold mt-3 rounded-full px-4 py-2 text-sm font-semibold">
+              {dict.aiPanelSignIn}
+            </button>
+          </div>
+        );
+      }
+      if (code === "OFFLINE") {
+        return (
+          <div>
+            <p className="font-serif text-base leading-relaxed">{dict.aiPanelOfflineBody}</p>
+            <button type="button" onClick={createManually} className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-strong)" }}>
+              {dict.aiCreateCreateManually}
+            </button>
+          </div>
+        );
+      }
+      const body =
+        code === "BUSY"
+          ? dict.aiWriteBusyBody
+          : code === "TIMEOUT"
+            ? dict.aiCreateTimeoutBody
+            : dict.aiPanelModelBody;
+      return (
+        <div>
+          <p className="font-serif text-base leading-relaxed">{body}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            {exchange.retryable && (
+              <button type="button" onClick={() => ai.retryExchange(exchange.id)} className="text-sm font-semibold underline">
+                {dict.aiWriteTryAgain}
+              </button>
+            )}
+            <button type="button" onClick={createManually} className="text-sm underline opacity-70">
+              {dict.aiCreateCreateManually}
+            </button>
+          </div>
+        </div>
+      );
+    };
+
+    return (
+      <div className="py-3">
+        <p className="eyebrow opacity-60">{exchange.question}</p>
+        {exchange.status === "created" && exchange.createdEvent && (
+          <div className="ai-answer-rule mt-2">
+            {exchange.createdDismissed ? (
+              <p className="text-sm opacity-70">
+                {dict.aiCreateCreatedLine.replace("{name}", exchange.createdEvent.name)}
+              </p>
+            ) : (
+              <SuccessCard
+                created={exchange.createdEvent}
+                onViewDashboard={() => {
+                  ai.closePanel();
+                  router.push(`/events/${exchange.createdEvent?.id}`);
+                }}
+                onAddGuests={() => {
+                  ai.closePanel();
+                  router.push(`/events/${exchange.createdEvent?.id}/guests`);
+                }}
+                onDraftInvite={() => ai.draftInviteForCreated(exchange.id)}
+                onDismiss={() => ai.dismissCreated(exchange.id)}
+              />
+            )}
+          </div>
+        )}
+        {exchange.status === "streaming" && (
+          <div className="ai-answer-rule mt-2">
+            <ProposalCard
+              proposal={null}
+              partial={exchange.proposalPartial ?? null}
+              streaming={true}
+              creating={false}
+              venues={exchange.createVenues ?? []}
+              eventName={eventName}
+              onConfirm={() => undefined}
+              onNotYet={(p) => ai.notYetCreate(exchange.id, p)}
+              onStartOver={() => ai.startOverCreate(exchange.id)}
+              onCreateManually={(p) => ai.createManually(exchange.id, p)}
+              onRetryCreate={() => ai.retryCreate(exchange.id)}
+            />
+            <div className="mt-2">
+              <button
+                type="button"
+                onClick={ai.stop}
+                className="flex h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                style={{ borderColor: "var(--gold-hairline-strong)", color: "var(--brand-ivory)" }}
+              >
+                {dict.aiPanelStop}
+              </button>
+            </div>
+          </div>
+        )}
+        {exchange.status === "done" && exchange.proposal && (
+          <div className="ai-answer-rule mt-2">
+            <ProposalCard
+              proposal={exchange.proposal}
+              partial={null}
+              streaming={false}
+              creating={exchange.confirming ?? false}
+              createError={exchange.createError ?? null}
+              createFailures={exchange.createFailures ?? 0}
+              venues={exchange.createVenues ?? []}
+              eventName={eventName}
+              onConfirm={(p) => ai.confirmCreate(exchange.id, p)}
+              onNotYet={(p) => ai.notYetCreate(exchange.id, p)}
+              onStartOver={() => ai.startOverCreate(exchange.id)}
+              onCreateManually={(p) => ai.createManually(exchange.id, p)}
+              onRetryCreate={() => ai.retryCreate(exchange.id)}
+            />
+            {exchange.text && (
+              <p className="mt-2 text-xs opacity-70">{exchange.text}</p>
+            )}
+            {refusalNote}
+          </div>
+        )}
+        {exchange.status === "done" && !exchange.proposal && exchange.createQuestion && (
+          <div className="ai-answer-rule mt-2">
+            <p className="whitespace-pre-wrap font-serif text-base leading-relaxed">
+              {exchange.createQuestion.text}
+            </p>
+            {refusalNote}
+            {summaryBlock}
+            {chipsBlock}
+          </div>
+        )}
+        {exchange.status === "done" && !exchange.proposal && !exchange.createQuestion && exchange.text && (
+          <div className="ai-answer-rule mt-2">
+            <p className="whitespace-pre-wrap font-serif text-base leading-relaxed">{exchange.text}</p>
+            {summaryBlock}
+            {chipsBlock}
+          </div>
+        )}
+        {(exchange.status === "stopped" || exchange.status === "partial") && (
+          <div className="mt-2">
+            <div className="ai-answer-rule-dashed" style={{ opacity: 0.7 }}>
+              <ProposalCard
+                proposal={null}
+                partial={exchange.proposalPartial ?? null}
+                streaming={false}
+                creating={false}
+                venues={exchange.createVenues ?? []}
+                eventName={eventName}
+                onConfirm={() => undefined}
+                onNotYet={(p) => ai.notYetCreate(exchange.id, p)}
+                onStartOver={() => ai.startOverCreate(exchange.id)}
+                onCreateManually={(p) => ai.createManually(exchange.id, p)}
+                onRetryCreate={() => ai.retryCreate(exchange.id)}
+              />
+            </div>
+            <p className="mt-2 text-xs opacity-80">{dict.aiCreatePartialNote}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={() => ai.continueExchange(exchange.id)} className="btn-gold rounded-full px-4 py-2 text-sm font-semibold">
+                {dict.aiPanelContinue}
+              </button>
+              <button type="button" onClick={() => ai.discardPartial(exchange.id)} className="rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-strong)" }}>
+                {dict.aiPanelDiscardPartial}
+              </button>
+            </div>
+          </div>
+        )}
+        {exchange.status === "refusal" && (
+          <div className="ai-answer-rule mt-2">
+            <p className="whitespace-pre-wrap font-serif text-base leading-relaxed">{exchange.refusalAnswer ?? exchange.text}</p>
+            {(exchange.refusalCode === "R-GOTO-NEW" || exchange.refusalCode === "R-DEMO") && (
+              <button type="button" onClick={createManually} className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--gold-hairline-strong)" }}>
+                {dict.aiCreateCreateManually}
+              </button>
+            )}
+            {summaryBlock}
+          </div>
+        )}
+        {exchange.status === "error" && (
+          <div className="ai-answer-rule mt-2">{renderCreationFallback()}</div>
+        )}
+      </div>
+    );
+  };
+
   const renderExchange = (exchange: AiExchange): React.ReactNode => {
     const streaming = exchange.id === ai.streamingExchangeId;
+    if (exchange.creating) {
+      return renderCreationExchange(exchange, streaming);
+    }
     return (
       <div className="py-3">
         <p className="eyebrow opacity-60">{exchange.question}</p>
@@ -478,9 +805,9 @@ export function AiPanel({
         />
         <div className="flex items-start justify-between gap-3 px-4 pt-3">
           <div className="min-w-0">
-            <p className="eyebrow" style={{ color: "var(--brand-gold-light)" }}>{eyebrow}</p>
+            <p className="eyebrow" style={{ color: "var(--brand-gold-light)" }}>{creationEyebrow}</p>
             <h2 className="mt-1 font-serif text-xl leading-tight">{dict.aiPanelPanelTitle}</h2>
-            <p className="mt-0.5 text-xs opacity-60">{scopeLine}</p>
+            <p className="mt-0.5 text-xs opacity-60">{creationScopeLine}</p>
           </div>
           <button
             type="button"
@@ -531,7 +858,11 @@ export function AiPanel({
             ),
           )}
           {ai.items.length === 0 && !showSuggestion && (
-            <p className="py-6 text-center text-sm opacity-50">{scopeLine}</p>
+            <p className="py-6 text-center text-sm opacity-50">
+              {(pageKind === "home" || pageKind === "new") && !isDemo
+                ? dict.aiCreateIdleLine
+                : scopeLine}
+            </p>
           )}
         </div>
 
@@ -551,7 +882,7 @@ export function AiPanel({
         )}
 
         <div className="shrink-0 px-4 pb-3">
-          {chips.length > 0 && (
+          {!proposalOnScreen && chips.length > 0 && (
             <div className="flex gap-2 overflow-x-auto pb-2" style={{ scrollbarWidth: "none" }}>
               {chips.map((chip) => (
                 <button
@@ -567,46 +898,48 @@ export function AiPanel({
               ))}
             </div>
           )}
-          <div className="flex items-end gap-2">
-            <textarea
-              ref={inputRef}
-              value={ai.inputValue}
-              onChange={(e) => ai.setInputValue(e.target.value)}
-              onFocus={() => ai.setKeyboardOpen(true)}
-              onBlur={() => ai.setKeyboardOpen(false)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  sendInput();
-                }
-              }}
-              rows={1}
-              placeholder={pageKind === "home" ? dict.aiPanelInputHome : dict.aiPanelInputEvent}
-              aria-label={pageKind === "home" ? dict.aiPanelInputHome : dict.aiPanelInputEvent}
-              className="max-h-[4.5rem] min-h-[2.75rem] flex-1 resize-none overflow-y-auto rounded-xl border bg-transparent px-3 py-2 text-sm"
-              style={{ borderColor: "var(--gold-hairline-strong)", color: "var(--brand-ivory)" }}
-            />
-            {ai.sending ? (
-              <button
-                type="button"
-                onClick={ai.stop}
-                className="flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold"
+          {!proposalOnScreen && (
+            <div className="flex items-end gap-2">
+              <textarea
+                ref={inputRef}
+                value={ai.inputValue}
+                onChange={(e) => ai.setInputValue(e.target.value)}
+                onFocus={() => ai.setKeyboardOpen(true)}
+                onBlur={() => ai.setKeyboardOpen(false)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    sendInput();
+                  }
+                }}
+                rows={1}
+                placeholder={pageKind === "home" ? dict.aiPanelInputHome : dict.aiPanelInputEvent}
+                aria-label={pageKind === "home" ? dict.aiPanelInputHome : dict.aiPanelInputEvent}
+                className="max-h-[4.5rem] min-h-[2.75rem] flex-1 resize-none overflow-y-auto rounded-xl border bg-transparent px-3 py-2 text-sm"
                 style={{ borderColor: "var(--gold-hairline-strong)", color: "var(--brand-ivory)" }}
-              >
-                {dict.aiPanelStop}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={sendInput}
-                disabled={!ai.inputValue.trim()}
-                aria-label="Send"
-                className="btn-gold flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg disabled:opacity-40"
-              >
-                ↑
-              </button>
-            )}
-          </div>
+              />
+              {ai.sending ? (
+                <button
+                  type="button"
+                  onClick={ai.stop}
+                  className="flex h-11 shrink-0 items-center rounded-full border px-4 text-sm font-semibold"
+                  style={{ borderColor: "var(--gold-hairline-strong)", color: "var(--brand-ivory)" }}
+                >
+                  {dict.aiPanelStop}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={sendInput}
+                  disabled={!ai.inputValue.trim()}
+                  aria-label="Send"
+                  className="btn-gold flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg disabled:opacity-40"
+                >
+                  ↑
+                </button>
+              )}
+            </div>
+          )}
           <p className="mt-2 text-center text-[11px] leading-snug opacity-50">
             {dict.aiWriteDisclosure}
           </p>

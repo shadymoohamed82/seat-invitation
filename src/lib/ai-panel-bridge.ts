@@ -27,6 +27,43 @@ export interface AiPanelPreviewFacts {
   mealOptions?: string[];
 }
 
+/**
+ * Assistant → form prefill (the manual path, D-EC1 §5.8). When
+ * the AI cannot finish, [Create it yourself] closes the panel
+ * and opens /events/new with the collected slots pre-filled —
+ * the host never starts from zero. This is a SEPARATE one-shot
+ * slot from the live preview facts above: the form publishes
+ * its own facts as the host types, so a prefill must not be
+ * confused with them (a stale live fact would pre-fill a fresh
+ * form — v1.5 P1-1: name and date start empty). `take` consumes
+ * the slot exactly once; a form that never mounts drops it.
+ */
+export interface AiPanelPrefill {
+  name: string;
+  /** Full ISO datetime; the form slices it to its own shape. */
+  date: string;
+  venueId?: string | null;
+  venueName?: string | null;
+  noHall?: boolean;
+  mealOptions?: string[];
+  mealOptionsAr?: string[];
+  linkMode?: "private" | "general";
+  doorMode?: "qr" | "name-list";
+  eventType?: string;
+}
+
+let pendingPrefill: AiPanelPrefill | null = null;
+
+export function publishAiPanelPrefill(facts: AiPanelPrefill): void {
+  pendingPrefill = facts;
+}
+
+export function takeAiPanelPrefill(): AiPanelPrefill | null {
+  const facts = pendingPrefill;
+  pendingPrefill = null;
+  return facts;
+}
+
 export type AiPanelApproveKind = "invitation" | "reminder" | "thank-you" | "note";
 
 export type AiPanelApproveHandler = (kind: AiPanelApproveKind, text: string) => boolean;

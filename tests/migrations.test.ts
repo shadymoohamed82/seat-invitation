@@ -289,7 +289,7 @@ describe("migrations: fresh install (SQLite)", () => {
           ",\n  FOREIGN KEY (guest_id, event_id) REFERENCES guests (id, event_id) ON DELETE CASCADE\n)",
         "table seat_hold_requests":
           ",\n  FOREIGN KEY (guest_id, event_id) REFERENCES guests (id, event_id) ON DELETE CASCADE,\n  FOREIGN KEY (seat_id, event_id) REFERENCES seats (id, event_id) ON DELETE CASCADE\n)",
-      };
+    };
       if (key in rebuilt010) {
         expect(dequoteSql(actual.objects.get(key)), `stored SQL differs for ${key}`).toBe(
           sql.replace(/\n\)$/, rebuilt010[key]),
@@ -306,7 +306,7 @@ describe("migrations: fresh install (SQLite)", () => {
     // table + its indexes belong to 015; the organizer_profiles
     // table belongs to 017; the event_identity_overrides table
     // belongs to 019; the ai_requests table + its indexes belong
-    // to 021.)
+    // to 021; the ai_create_keys table + its index belong to 022.)
     for (const key of actual.objects.keys()) {
       if (
         key === "table schema_migrations" ||
@@ -317,6 +317,7 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "table organizer_profiles" ||
         key === "table event_identity_overrides" ||
         key === "table ai_requests" ||
+        key === "table ai_create_keys" ||
         key === "index idx_host_sessions_account" ||
         key === "index uq_guests_id_event" ||
         key === "index uq_tables_id_event" ||
@@ -324,7 +325,8 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_event_templates_owner" ||
         key === "index idx_event_templates_source" ||
         key === "index idx_ai_requests_scope" ||
-        key === "index idx_ai_requests_created"
+        key === "index idx_ai_requests_created" ||
+        key === "index idx_ai_create_keys_event"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -509,7 +511,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           // 021 adds the ai_requests table + its two indexes.
           key === "table ai_requests" ||
           key === "index idx_ai_requests_scope" ||
-          key === "index idx_ai_requests_created"
+          key === "index idx_ai_requests_created" ||
+          // 022 adds the ai_create_keys table + its index.
+          key === "table ai_create_keys" ||
+          key === "index idx_ai_create_keys_event"
         ) {
           parsed.objects.delete(key);
         }
@@ -602,7 +607,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name.startsWith("sqlite_autoindex_event_identity_overrides") ||
           // 021's indexes (see the objects deletions above).
           name === "idx_ai_requests_scope" ||
-          name === "idx_ai_requests_created"
+          name === "idx_ai_requests_created" ||
+          // 022's PK autoindex (see the objects deletions above).
+          name.startsWith("sqlite_autoindex_ai_create_keys") ||
+          // 022's index (see the objects deletions above).
+          name === "idx_ai_create_keys_event"
         ) {
           parsed.indexes.delete(name);
         }
@@ -621,6 +630,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("event_identity_overrides");
       // 021 adds ai_requests (see above).
       parsed.columns.delete("ai_requests");
+      // 022 adds ai_create_keys (see above).
+      parsed.columns.delete("ai_create_keys");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both
@@ -829,6 +840,10 @@ describe("migrations: Postgres path (pg-mem)", () => {
         "latency_ms",
         "created_at",
       ],
+      // 022 adds ai_create_keys (event-creation idempotency —
+      // account_id + idempotency_key PK, event_id stamped on
+      // create, created_at).
+      ai_create_keys: ["account_id", "idempotency_key", "event_id", "created_at"],
     };
     for (const [table, expected] of Object.entries(expectedColumns)) {
       const cols = rows<{ column_name: string }>(
@@ -893,6 +908,8 @@ describe("migrations: Postgres path (pg-mem)", () => {
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("018");
     // 021 adds the ai_requests telemetry table (Direction 3, stage 1).
     expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("021");
+    // 022 adds the ai_create_keys idempotency table (event creation).
+    expect(listMigrationFiles(MIGRATIONS_DIR).map((f) => f.version)).toContain("022");
   });
 });
 

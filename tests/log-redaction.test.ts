@@ -112,7 +112,8 @@ describe("log redaction: Direction 3 AI surfaces (stage 1)", () => {
     const files = [
       "../src/app/api/ai/write/route.ts",
       "../src/features/ai/index.ts",
-      "../src/features/ai/strip.ts",
+      "../src/lib/ai-strip.ts",
+      "../src/features/ai/create.ts",
       "../src/features/ai/types.ts",
     ];
     for (const f of files) {

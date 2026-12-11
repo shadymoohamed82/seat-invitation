@@ -43,10 +43,14 @@ import {
   dispatchAiPanelApprove,
   dispatchAiPanelView,
   getAiPanelPreviewFacts,
+  publishAiPanelPrefill,
 } from "@/lib/ai-panel-bridge";
 import { readChatFrames, type AiPanelFrame } from "@/lib/ai-chat-frames";
 import { AiAssistantContext, type AiAssistantContextValue } from "@/lib/ai-panel-context";
 import type {
+  AiCreateChip,
+  AiCreateProposal,
+  AiCreateSlots,
   AiDraftCardData,
   AiExchange,
   AiIconState,
@@ -90,6 +94,48 @@ function emptyDraft(kind: AiPanelKind, tone: AiPanelTone): AiDraftCardData {
     variantLimitShown: false,
     landed: null,
     dismissed: false,
+  };
+}
+
+// -- Event creation (D-EC1–D-EC16, client mirrors of
+// src/features/ai/create.ts — the server is the authority; these
+// small literals are duplicated per the Stage 1 precedent). ----
+
+/** A bare "yes" / "ok" / "أيوه" — a chat "yes" never creates
+ * (D-EC2): the panel answers with the tap-to-create line and the
+ * card stays on screen. */
+const BARE_AFFIRMATION =
+  /^(yes|yeah|yep|ok|okay|sure|please do|go ahead|create it|do it|تمام|أيوه|ايوه|اه|ماشي|يلا|اعملها|اعملها يلا)[.!]*$/i;
+
+function isBareAffirmation(message: string): boolean {
+  return BARE_AFFIRMATION.test(message.trim());
+}
+
+/** The proposal back to slots (Not yet keeps the session's
+ * collection, so "create it" later returns the card without
+ * re-asking — the card is the correction surface). */
+function proposalToSlots(proposal: AiCreateProposal): AiCreateSlots {
+  return {
+    name: proposal.name,
+    nameAssumed: proposal.nameAssumed,
+    date: proposal.date.slice(0, 10),
+    time: proposal.date.slice(11, 16),
+    timeAssumed: proposal.timeAssumed,
+    venueId: proposal.venueId,
+    venueAssumed: proposal.venueAssumed,
+    guestCount: proposal.guestCount,
+    countExact: proposal.countExact,
+    meals: proposal.meals,
+    mealNames: proposal.mealNames,
+    mealNamesAr: proposal.mealNamesAr,
+    mealsAssumed: proposal.mealsAssumed,
+    linkMode: proposal.linkMode,
+    doorMode: proposal.doorMode,
+    eventType: proposal.eventType,
+    typeAssumed: proposal.typeAssumed,
+    templateId: proposal.templateId ?? undefined,
+    foodAsked: true,
+    seatingOff: proposal.seatingOff,
   };
 }
 
@@ -346,7 +392,21 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
   );
 
   const send = useCallback(
-    (message: string, variation?: AiPanelVariation, opts?: { exchangeId?: string; append?: boolean; eventIdOverride?: string }) => {
+    (
+      message: string,
+      variation?: AiPanelVariation,
+      opts?: {
+        exchangeId?: string;
+        append?: boolean;
+        eventIdOverride?: string;
+        /** Creation continuation: the prior slots for this turn. */
+        createSlots?: AiCreateSlots;
+        /** Creation-question chip tap: applied deterministically. */
+        chipValue?: { slot: string; value: string | number | null };
+        /** The slot the last creation question asked. */
+        lastQuestion?: string;
+      },
+    ) => {
       const trimmed = message.trim();
       if (!trimmed || !registration) return;
       const eventId = opts?.eventIdOverride ?? registration.eventId ?? selectedEventId ?? null;
@@ -359,6 +419,66 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
           setPickEvent({ message: trimmed, variation });
           return;
         }
+      }
+
+      // -- Event creation entry (D-EC1). The "Create my event"
+      // chip starts a creation exchange in the panel (home / new);
+      // on an event page it funnels to /events/new instead — the
+      // server refuses creation from an event scope (R-GOTO-NEW),
+      // so the client never sends it there.
+      const isCreateChip =
+        trimmed === dict.aiCreateChipCreateEvent ||
+        trimmed === dict.aiCreateChipCreateAnother;
+      if (isCreateChip && !opts?.exchangeId && opts?.chipValue === undefined) {
+        if (
+          trimmed === dict.aiCreateChipCreateAnother &&
+          (pageKind === "dashboard" || pageKind === "guests" || pageKind === "settings" || pageKind === "duplicate")
+        ) {
+          closePanel();
+          router.push("/events/new");
+          return;
+        }
+      }
+      // A message continues a creation session when the latest
+      // exchange is one (slots ride as the prior) — unless it is
+      // a writing chip, which starts a writing exchange instead.
+      const lastExchange = [...itemsRef.current]
+        .reverse()
+        .find((i) => i.type === "exchange") as
+        | { type: "exchange"; exchange: AiExchange }
+        | undefined;
+      const isWritingChip = [
+        dict.aiPanelChipHomeInvitation,
+        dict.aiPanelChipDashReminder,
+        dict.aiPanelChipNewInvitation,
+        dict.aiPanelChipNewVenue,
+        dict.aiPanelChipNewDressCode,
+        dict.aiPanelChipSettingsThankYou,
+        dict.aiPanelChipSettingsDoorNote,
+        dict.aiPanelChipSettingsInvitation,
+        dict.aiPanelChipGuestsReminder,
+      ].includes(trimmed);
+      const continuesCreation =
+        !isWritingChip &&
+        (isCreateChip ||
+          opts?.chipValue !== undefined ||
+          (lastExchange?.exchange.creating === true &&
+            lastExchange.exchange.status !== "created"));
+      const priorSlots: AiCreateSlots | undefined = continuesCreation
+        ? (opts?.createSlots ?? lastExchange?.exchange.createSlots ?? {})
+        : undefined;
+      // A bare "yes" while a proposal is on screen never creates
+      // (D-EC2): answer with the tap-to-create line, card intact.
+      if (
+        continuesCreation &&
+        isBareAffirmation(trimmed) &&
+        lastExchange?.exchange.proposal &&
+        lastExchange.exchange.status === "done"
+      ) {
+        updateExchange(lastExchange.exchange.id, {
+          text: dict.aiCreateTapToCreate,
+        });
+        return;
       }
 
       const isVariation = Boolean(opts?.exchangeId);
@@ -379,6 +499,22 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
           retryable: false,
           failures: 0,
           streamStartedAt: Date.now(),
+          ...(continuesCreation
+            ? {
+                creating: true,
+                createSlots: priorSlots ?? {},
+                createQuestion: null,
+                createChips: null,
+                createSummary: null,
+                proposal: null,
+                proposalPartial: null,
+                createVenues: null,
+                createdEvent: null,
+                createdDismissed: false,
+                createFailures: 0,
+                createError: null,
+              }
+            : {}),
         };
         addExchange(exchange);
         exchangeId = exchange.id;
@@ -403,6 +539,8 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
             validated: false,
             streamStartedAt: Date.now(),
             waitingHint: variation?.lengthHint ?? null,
+            refusalCode: null,
+            refusalAnswer: null,
             draft: {
               ...emptyDraft(old.kind, variation?.tone ?? old.tone),
               variants: kept,
@@ -415,6 +553,10 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
             validated: false,
             streamStartedAt: Date.now(),
             waitingHint: variation?.lengthHint ?? null,
+            // B4 — a new turn starts fresh: an R-CF note from the
+            // previous turn must not linger on the next card.
+            refusalCode: null,
+            refusalAnswer: null,
           });
         }
       }
@@ -429,6 +571,13 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
         ...(eventId ? { eventId } : {}),
         ...(facts ? { facts: { name: facts.name, date: facts.date, venueName: facts.venueName ?? undefined, mealOptions: facts.mealOptions } } : {}),
         ...(variation ? { variation } : {}),
+        ...(continuesCreation
+          ? {
+              createSlots: priorSlots ?? {},
+              ...(opts?.chipValue !== undefined ? { chipValue: opts.chipValue } : {}),
+              ...(opts?.lastQuestion ? { lastQuestion: opts.lastQuestion } : {}),
+            }
+          : {}),
       };
 
       const controller = new AbortController();
@@ -464,6 +613,32 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
         const failures = (current?.exchange.failures ?? 0) + 1;
         const retryable =
           (code === "BUSY" || code === "TIMEOUT" || code === "R-MODEL") && failures < 2;
+        if (current?.exchange.creating) {
+          // Creation failure (CARD-DESIGN §5): the card/skeleton
+          // state is the panel's, not a draft card's. Rows that
+          // landed stay as a labelled partial (Continue/Discard);
+          // nothing landed is a plain error with the manual path.
+          // A safety failure never leaves a partial behind — the
+          // server replaced it with a refusal frame already.
+          if (current.exchange.proposalPartial) {
+            updateExchange(targetId, {
+              status: "partial",
+              errorCode: code,
+              errorAnswer: answer,
+              retryable,
+              failures,
+            });
+          } else {
+            updateExchange(targetId, {
+              status: "error",
+              errorCode: code,
+              errorAnswer: answer,
+              retryable,
+              failures,
+            });
+          }
+          return;
+        }
         if (partialText) {
           // A partial arrived: keep it, labelled, with Continue
           // (UX-NOTES §8.8) — except a safety failure, which the
@@ -538,6 +713,12 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
           await readChatFrames(res, controller.signal, (frame: AiPanelFrame) => {
             lastFrameAtRef.current = Date.now();
             if (frame.type === "progress") return;
+            if (frame.type === "proposal-row") {
+              // A validated row landed: the skeleton fills in
+              // top-to-bottom, never reflows (CARD-DESIGN §3).
+              updateExchange(targetId, { proposalPartial: frame.proposal });
+              return;
+            }
             if (frame.type === "text-delta") {
               setItems((prev) =>
                 prev.map((it) =>
@@ -561,6 +742,63 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
               return;
             }
             if (frame.type === "done") {
+              if (frame.answerKind === "create-question") {
+                // One question at a time, with the running summary
+                // and tappable answers (D-EC1). The slots ride on
+                // the exchange as the prior for the next turn.
+                updateExchange(targetId, {
+                  status: "done",
+                  text: frame.question?.text ?? "",
+                  validated: true,
+                  degraded: frame.degraded,
+                  creating: true,
+                  createSlots: frame.slots ?? null,
+                  createQuestion: frame.question ?? null,
+                  createChips: frame.chips ?? null,
+                  createSummary: frame.summary ?? null,
+                  createVenues: frame.venues ?? null,
+                  proposal: null,
+                  proposalPartial: null,
+                });
+                return;
+              }
+              if (frame.answerKind === "create-proposal") {
+                // The validated proposal card (D-EC1): Confirm
+                // renders only now, never while streaming.
+                updateExchange(targetId, {
+                  status: "done",
+                  text: "",
+                  validated: true,
+                  degraded: frame.degraded,
+                  creating: true,
+                  createSlots: frame.slots ?? null,
+                  createSummary: frame.summary ?? null,
+                  createVenues: frame.venues ?? null,
+                  proposal: frame.proposal ?? null,
+                  proposalPartial: null,
+                  createQuestion: null,
+                  createChips: null,
+                });
+                return;
+              }
+              if (frame.answerKind === "create-note") {
+                // A plain creation answer (e.g. no past lookup):
+                // slots kept, no card, no question.
+                updateExchange(targetId, {
+                  status: "done",
+                  text: frame.text ?? "",
+                  validated: true,
+                  degraded: frame.degraded,
+                  creating: true,
+                  createSlots: frame.slots ?? null,
+                  createSummary: frame.summary ?? null,
+                  proposal: null,
+                  proposalPartial: null,
+                  createQuestion: null,
+                  createChips: null,
+                });
+                return;
+              }
               if (frame.answerKind === "notYet") {
                 updateExchange(targetId, {
                   status: "notYet",
@@ -632,7 +870,7 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
         finishSending();
       })();
     },
-    [registration, selectedEventId, lang, dict, addExchange, updateExchange, kindForMessage],
+    [registration, selectedEventId, lang, dict, addExchange, updateExchange, kindForMessage, closePanel, router],
   );
 
   const sendChip = useCallback(
@@ -640,6 +878,227 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
       send(chipText);
     },
     [send],
+  );
+
+  // -- Event creation actions (D-EC1–D-EC10) ------------------------
+
+  /** A creation-question chip tap: the label is the question text,
+   * the value is the slot assignment the server applies
+   * deterministically (no model call). */
+  const sendCreateChip = useCallback(
+    (id: string, chip: AiCreateChip) => {
+      const current = itemsRef.current.find(
+        (i) => i.type === "exchange" && i.exchange.id === id,
+      ) as { type: "exchange"; exchange: AiExchange } | undefined;
+      if (!current) return;
+      updateExchange(id, { status: "streaming", text: "", streamStartedAt: Date.now() });
+      send(chip.label, undefined, {
+        exchangeId: id,
+        createSlots: current.exchange.createSlots ?? {},
+        chipValue: chip.value,
+        lastQuestion: current.exchange.createQuestion?.slot,
+      });
+    },
+    [send, updateExchange],
+  );
+
+  /** The ONE gold tap (D-EC2): POST /api/ai/create with the
+   * proposal's server-minted idempotency key. A double tap — or
+   * a retry after a dropped response — replays the SAME event
+   * (the route returns 200), never a second one. */
+  const confirmCreate = useCallback(
+    (id: string, proposal: AiCreateProposal) => {
+      const current = itemsRef.current.find(
+        (i) => i.type === "exchange" && i.exchange.id === id,
+      ) as { type: "exchange"; exchange: AiExchange } | undefined;
+      if (!current || current.exchange.confirming) return;
+      updateExchange(id, { confirming: true, createError: null });
+      void (async () => {
+        let res: Response;
+        try {
+          res = await fetch("/api/ai/create", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...csrfHeaders() },
+            body: JSON.stringify({ proposal, idempotencyKey: proposal.idempotencyKey }),
+          });
+        } catch {
+          const failures = (current.exchange.createFailures ?? 0) + 1;
+          updateExchange(id, {
+            confirming: false,
+            createFailures: failures,
+            createError: dict.aiCreateCreateFailed,
+          });
+          return;
+        }
+        if (!res.ok) {
+          // B5 (N19 / T-EC.7): a 401/403 at confirm means the
+          // session died between proposal and tap. The proposal
+          // is DISCARDED — never kept for "after you sign back
+          // in", never retryable under a possibly different
+          // account. The exchange shows the sign-in line (the
+          // SESSION fallback: aiPanelSessionBody + [Sign in]) and
+          // `retryCreate` is a no-op without a proposal.
+          if (res.status === 401 || res.status === 403) {
+            updateExchange(id, {
+              confirming: false,
+              status: "error",
+              errorCode: "SESSION",
+              errorAnswer: null,
+              retryable: false,
+              proposal: null,
+              proposalPartial: null,
+              createSlots: null,
+              createQuestion: null,
+              createChips: null,
+              createError: null,
+              createFailures: 0,
+            });
+            return;
+          }
+          const failures = (current.exchange.createFailures ?? 0) + 1;
+          updateExchange(id, {
+            confirming: false,
+            createFailures: failures,
+            createError: dict.aiCreateCreateFailed,
+          });
+          return;
+        }
+        const data = (await res.json()) as {
+          eventId: string;
+          eventName: string;
+          date: string;
+          time: string;
+          place: string | null;
+        };
+        updateExchange(id, {
+          confirming: false,
+          status: "created",
+          createdEvent: {
+            id: data.eventId,
+            name: data.eventName,
+            date: data.date,
+            time: data.time,
+            place: data.place,
+          },
+          createdDismissed: false,
+          createFailures: 0,
+          createError: null,
+        });
+      })();
+    },
+    [dict, updateExchange],
+  );
+
+  const retryCreate = useCallback(
+    (id: string) => {
+      const current = itemsRef.current.find(
+        (i) => i.type === "exchange" && i.exchange.id === id,
+      ) as { type: "exchange"; exchange: AiExchange } | undefined;
+      if (!current?.exchange.proposal) return;
+      // Same card values, same idempotency key — the route replays
+      // rather than creating twice.
+      confirmCreate(id, current.exchange.proposal);
+    },
+    [confirmCreate],
+  );
+
+  /** "Not yet": the card dismisses, a quiet record stays, the
+   * collected slots stay in-session (saying "create it" later
+   * returns the card without re-asking). Nothing is created,
+   * nothing is stored, no event id exists. */
+  const notYetCreate = useCallback(
+    (id: string, proposal: AiCreateProposal | null) => {
+      const current = itemsRef.current.find(
+        (i) => i.type === "exchange" && i.exchange.id === id,
+      ) as { type: "exchange"; exchange: AiExchange } | undefined;
+      if (!current) return;
+      if (current.exchange.status === "streaming") {
+        // Walking away mid-stream cancels it — and leaves no
+        // partial behind (the skeleton is not a proposal).
+        abortStream("stop");
+        setSending(false);
+        setStreamingExchangeId(null);
+      }
+      updateExchange(id, {
+        status: "done",
+        text: dict.aiCreateNotCreated,
+        proposal: null,
+        proposalPartial: null,
+        createQuestion: null,
+        createChips: null,
+        createSlots: proposal
+          ? proposalToSlots(proposal)
+          : (current.exchange.createSlots ?? {}),
+      });
+    },
+    [dict, abortStream, updateExchange],
+  );
+
+  /** Start over: all slots clear, back to "What are you
+   * planning?" — the first question, asked client-side with no
+   * server call (the question text is a dict key). */
+  const startOverCreate = useCallback(
+    (id: string) => {
+      updateExchange(id, {
+        status: "done",
+        text: "",
+        proposal: null,
+        proposalPartial: null,
+        createQuestion: { text: dict.aiCreateAskWhat, slot: "name" },
+        createChips: null,
+        createSummary: null,
+        createSlots: {},
+        createError: null,
+        createFailures: 0,
+      });
+    },
+    [dict, updateExchange],
+  );
+
+  /** The manual path (CARD-DESIGN §5.8): the collected slots are
+   * published as a one-shot prefill and the form opens with them
+   * — the host never starts from zero. The guest estimate is
+   * dropped at the handoff (the form has no guest-count field). */
+  const createManually = useCallback(
+    (id: string, proposal: AiCreateProposal) => {
+      publishAiPanelPrefill({
+        name: proposal.name,
+        date: proposal.date,
+        venueId: proposal.venueId,
+        venueName: proposal.venueName,
+        noHall: proposal.venueId === null,
+        mealOptions: proposal.meals === "none" ? [] : proposal.mealNames,
+        mealOptionsAr: proposal.meals === "none" ? [] : proposal.mealNamesAr,
+        linkMode: proposal.linkMode,
+        doorMode: proposal.doorMode,
+        eventType: proposal.eventType,
+      });
+      closePanel();
+      router.push("/events/new");
+    },
+    [closePanel, router],
+  );
+
+  const dismissCreated = useCallback(
+    (id: string) => {
+      updateExchange(id, { createdDismissed: true });
+    },
+    [updateExchange],
+  );
+
+  /** "Draft the invitation": stays in the panel, opens the
+   * writing flow for the event that now exists (the invitation
+   * chip, narrowed to the new event). */
+  const draftInviteForCreated = useCallback(
+    (id: string) => {
+      const current = itemsRef.current.find(
+        (i) => i.type === "exchange" && i.exchange.id === id,
+      ) as { type: "exchange"; exchange: AiExchange } | undefined;
+      const eventId = current?.exchange.createdEvent?.id;
+      if (!eventId) return;
+      send(dict.aiPanelChipHomeInvitation, undefined, { eventIdOverride: eventId });
+    },
+    [dict, send],
   );
 
   const stop = useCallback(() => {
@@ -670,6 +1129,17 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
         (i) => i.type === "exchange" && i.exchange.id === id,
       ) as { type: "exchange"; exchange: AiExchange } | undefined;
       if (!current) return;
+      if (current.exchange.creating) {
+        // A stopped creation partial continues with a NEW model
+        // call from the kept slots (D-SH3: new claim, new budget
+        // count). The landed rows stay on screen; new rows append.
+        send(current.exchange.question, undefined, {
+          exchangeId: id,
+          createSlots: current.exchange.createSlots ?? {},
+          lastQuestion: current.exchange.createQuestion?.slot,
+        });
+        return;
+      }
       const kind = current.exchange.draft?.kind ?? current.exchange.kind ?? "invitation";
       // Continue = a NEW model call from the kept partial (D-SH3:
       // new rate-limit claim, new budget count). The kept text stays
@@ -681,6 +1151,23 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
 
   const discardPartial = useCallback(
     (id: string) => {
+      const current = itemsRef.current.find(
+        (i) => i.type === "exchange" && i.exchange.id === id,
+      ) as { type: "exchange"; exchange: AiExchange } | undefined;
+      if (!current) return;
+      if (current.exchange.creating) {
+        // The half-rendered card goes; the last question returns
+        // with the summary intact — the collected slots are not
+        // lost, only the partial card.
+        updateExchange(id, {
+          status: "done",
+          text: "",
+          draft: null,
+          proposal: null,
+          proposalPartial: null,
+        });
+        return;
+      }
       updateExchange(id, { status: "done", text: "", draft: null });
     },
     [updateExchange],
@@ -948,6 +1435,7 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
     togglePanel,
     send,
     sendChip,
+    sendCreateChip,
     stop,
     continueExchange,
     discardPartial,
@@ -966,6 +1454,13 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
     dismissSuggestion,
     openComposer,
     closeComposer,
+    confirmCreate,
+    retryCreate,
+    notYetCreate,
+    startOverCreate,
+    createManually,
+    dismissCreated,
+    draftInviteForCreated,
     setRegistration,
     setPanelContext,
     noteMovedTo,

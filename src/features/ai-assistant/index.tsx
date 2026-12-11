@@ -29,11 +29,15 @@ import { AiAssistantRegistration } from "./registration";
 import { AiAssistantIcon } from "./icon";
 import { AiPanel } from "./panel";
 import { AiDraftCard } from "./draft-card";
+import { AiProposalCard, AiCreateSuccessCard } from "./proposal-card";
 import { AiReminderComposer } from "./composer";
 
 export { AiAssistantProvider, AiAssistantRegistration };
 export { useAiAssistant } from "@/lib/ai-panel-context";
 export type {
+  AiCreateCreatedEvent,
+  AiCreateProposal,
+  AiCreateSlots,
   AiDraftCardData,
   AiDraftCardProps,
   AiDraftVariant,
@@ -50,6 +54,7 @@ export type {
   AiPanelRegistration,
   AiPanelTone,
   AiPanelVariation,
+  AiProposalCardProps,
   AiReminderComposerProps,
 } from "@/lib/ai-panel-types";
 
@@ -89,7 +94,7 @@ export function AiAssistantShell() {
           onClick={ai.togglePanel}
         />
       )}
-      {ai.open && <AiPanel DraftCard={AiDraftCard} Composer={AiReminderComposer} />}
+      {ai.open && <AiPanel DraftCard={AiDraftCard} ProposalCard={AiProposalCard} SuccessCard={AiCreateSuccessCard} Composer={AiReminderComposer} />}
     </>
   );
 }

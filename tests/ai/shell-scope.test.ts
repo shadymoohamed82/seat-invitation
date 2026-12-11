@@ -296,8 +296,9 @@ describe("shell scope â€” capability, static guards, never-send (T-SH.6, T-SH.8â
     const files = [
       "src/features/ai/index.ts",
       "src/features/ai/types.ts",
-      "src/features/ai/strip.ts",
+      "src/lib/ai-strip.ts",
       "src/features/ai/chat.ts",
+      "src/features/ai/create.ts",
       "src/app/api/ai/chat/route.ts",
       "src/app/api/ai/panel-context/route.ts",
     ];

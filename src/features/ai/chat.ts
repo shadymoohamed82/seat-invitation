@@ -35,6 +35,9 @@ import { authorizeEvent, requireAccount } from "@/lib/auth-middleware";
 import { getDb } from "@/lib/db";
 import { GEMINI_MODEL, geminiApiKey } from "@/lib/vision-gemini";
 import type {
+  AiCreateChip,
+  AiCreateProposal,
+  AiCreateSlots,
   AiKind,
   AiLanguage,
   AiScope,
@@ -83,7 +86,7 @@ export function createChatModel(): LanguageModel {
 
 export interface ChatProgressFrame {
   type: "progress";
-  stage: "writing";
+  stage: "writing" | "creating";
 }
 
 export interface ChatTextDeltaFrame {
@@ -103,12 +106,16 @@ export interface ChatSourcesFrame {
 /** Terminal frame. `validated` is the gate: the client enables
  * Approve / "Use this text" / copy ONLY when `done` arrives with
  * `validated: true`. `answerKind` distinguishes a streamed draft
- * from the `notYet` line (answer-styled, never an error). */
+ * from the `notYet` line (answer-styled, never an error) and from
+ * the creation answers: `create-question` (one question + chips +
+ * running summary), `create-proposal` (the validated proposal
+ * card), `create-note` (a one-line creation answer — "like last
+ * year", "changed", a tap-to-create note — never an error). */
 export interface ChatDoneFrame {
   type: "done";
   validated: boolean;
   kind?: AiKind;
-  answerKind: "draft" | "notYet";
+  answerKind: "draft" | "notYet" | "create-question" | "create-proposal" | "create-note";
   /** The validated draft text (answerKind "draft" only). The
    * terminal stage can truncate at a sentence boundary or prepend
    * the placeholder, so the validated text can differ from the
@@ -119,11 +126,63 @@ export interface ChatDoneFrame {
   /** R-1G rides on the done frame, beside the draft (Stage 1 shape). */
   refusalCode?: "R-1G";
   refusalAnswer?: string;
+  // -- Creation answers (answerKind create-* only) --
+  /** The validated proposal (create-proposal only). Confirm
+   * renders only on this frame + validated:true. */
+  proposal?: AiCreateProposal;
+  /** The merged slots after this turn (question + proposal) — the
+   * client keeps them as the prior for the next message. */
+  slots?: AiCreateSlots;
+  /** Tappable answers for the question (create-question only). */
+  chips?: AiCreateChip[];
+  /** Running summary, display strings ("—" for unset). */
+  summary?: ChatCreateSummary;
+  /** The question line (create-question only). */
+  question?: { text: string; slot: string };
+  /** Past-date fix (create-question only): the given date + the
+   * suggested next-year date the chips offer. */
+  pastDate?: { given: string; suggested: string };
+  /** A one-line note above a creation question ("Changed — …"). */
+  note?: string;
+  /** Built-in halls for the proposal card's Place editor
+   * (create-proposal only — public names, no secrets). `seating`
+   * is the hall's shape, so the card's display-only Seating row
+   * follows a hall change without a round-trip. */
+  venues?: { id: string; name: string; seating: "round" | "standing" }[];
+}
+
+/** Running-summary display strings for a creation turn. */
+export interface ChatCreateSummary {
+  event: string;
+  when: string;
+  where: string;
+  guests: string;
+  meals: string;
+}
+
+/**
+ * Proposal-row frame (event creation): the partial proposal so
+ * far — only rows whose values fully validated server-side. The
+ * client renders landed rows from it and keeps the rest as
+ * skeleton lines; unlanded rows are never in this frame. The
+ * complete proposal arrives on the `done` frame.
+ */
+export interface ChatProposalRowFrame {
+  type: "proposal-row";
+  proposal: Partial<AiCreateProposal>;
 }
 
 export interface ChatRefusalFrame {
   type: "refusal";
-  refusalCode: "R-1X" | "R-EMPTY" | "R-INJ" | "PICK_EVENT";
+  refusalCode:
+    | "R-1X"
+    | "R-EMPTY"
+    | "R-INJ"
+    | "PICK_EVENT"
+    | "R-CF"
+    | "R-DEMO"
+    | "R-SIGNIN"
+    | "R-GOTO-NEW";
   answer: string;
 }
 
@@ -141,6 +200,7 @@ export type ChatFrame =
   | ChatProgressFrame
   | ChatTextDeltaFrame
   | ChatSourcesFrame
+  | ChatProposalRowFrame
   | ChatDoneFrame
   | ChatRefusalFrame
   | ChatErrorFrame;
@@ -151,6 +211,7 @@ export const CHAT_FRAME_TYPES = [
   "progress",
   "text-delta",
   "sources",
+  "proposal-row",
   "done",
   "refusal",
   "error",

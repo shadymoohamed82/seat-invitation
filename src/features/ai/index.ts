@@ -5,16 +5,23 @@
  * through a deep path (scripts/check-feature-boundaries.mjs).
  *
  * Structure (the boundary rule allows ONLY this file to import the
- * feature's own leaves): types.ts and strip.ts are independent
- * leaves; the validator, prompt, provider and context/scope live in
- * this file, in sections, so no sibling-to-sibling import exists.
- * chat.ts (assistant panel, 2026-12-11) is the one exception: it is
- * a leaf that imports ONLY types.ts / strip.ts / this file's
- * re-exported helpers through the public index — never a deep path
- * into another leaf — and index.ts re-exports its public API, so
- * the "one public surface" rule still holds. Sections: (1) leaf
- * re-exports, (2) validator, (3) prompt write-v1, (4) Gemini text
- * provider, (5) scope / context / telemetry / budget.
+ * feature's own leaves): types.ts is an independent leaf; the
+ * minimisation strip lives in shared `src/lib/ai-strip.ts`
+ * (promoted 2026-12-11 — pure, no feature imports — because a leaf
+ * may not import a sibling leaf, R2, and importing it through this
+ * index would be a value cycle, R6); the validator, prompt,
+ * provider and context/scope live in this file, in sections, so no
+ * sibling-to-sibling import exists. chat.ts (assistant panel,
+ * 2026-12-11) is a leaf that imports ONLY types through the public
+ * index — never a deep path into another leaf — and index.ts
+ * re-exports its public API, so the "one public surface" rule still
+ * holds. create.ts (event creation, 2026-12-11) follows the same
+ * rule: types only through this index, the strip from shared lib.
+ * Sections: (1) leaf re-exports, (2) validator, (3) prompt
+ * write-v1, (4) Gemini text provider, (5) scope / context /
+ * telemetry / budget, (6) event creation (create.ts — the
+ * conversation half; the write half is POST /api/ai/create →
+ * src/lib/event-create.ts).
  */
 import type { NextRequest } from "next/server";
 import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
@@ -35,12 +42,12 @@ import {
   guestPlaceholder,
   scopeHashFor,
 } from "./types";
-import { containsInventedContact, detectInjection, stripPII } from "./strip";
+import { containsInventedContact, detectInjection, stripPII } from "@/lib/ai-strip";
 import type { AiKind, AiLanguage, AiRefusalCode, AiScope, AiTone } from "./types";
 
 export { AiError, AI_TEXT_TIMEOUT_MS, DRAFT_WORD_CAPS, INVITATION_MAX_CHARS, WRITE_PROMPT_VERSION, aiBudgetGuardThreshold, aiDailyBudgetRpd, guestPlaceholder, scopeHashFor } from "./types";
 export type { AiKind, AiLanguage, AiRefusalCode, AiScope, AiTone } from "./types";
-export { stripPII, containsInventedContact, detectInjection } from "./strip";
+export { stripPII, containsInventedContact, detectInjection } from "@/lib/ai-strip";
 export {
   createChatModel,
   __setChatModelForTests,
@@ -53,16 +60,68 @@ export {
   shouldShed,
   chatFrameToSse,
   type AiCapabilityClass,
+  type ChatCreateSummary,
   type ChatDoneFrame,
   type ChatErrorFrame,
   type ChatFrame,
   type ChatProgressFrame,
+  type ChatProposalRowFrame,
   type ChatRefusalFrame,
   type ChatRunResult,
   type ChatStreamInput,
   type ChatTextDeltaFrame,
   type WritingRequest,
 } from "./chat";
+export {
+  applyCreateChipValue,
+  applyTemplateBase,
+  assembleCreateProposal,
+  assemblePartialProposal,
+  buildCreatePrompt,
+  classifyCreateIntent,
+  createExtractionSchema,
+  createProposalSchema,
+  createSlotsSchema,
+  detectBareAffirmation,
+  detectCreateAsOtherRequest,
+  detectForbiddenFieldRequest,
+  detectPastLookupRequest,
+  detectWantsProposal,
+  isBuiltInVenueId,
+  loadCreateContext,
+  loadOwnedTemplate,
+  matchVenueByName,
+  mergeCreateSlots,
+  missingCreateSlots,
+  proposalToCreateInput,
+  recordMintedCreateKey,
+  resolveCreateDate,
+  resolveCreateTime,
+  resolveOwnTemplateByName,
+  runCreateProposalStream,
+  saturdaysOfMonth,
+  seatingForVenue,
+  summarizeCreateSlots,
+  templateCreateFields,
+  validateCreateProposal,
+  CREATE_DEFAULT_MEALS,
+  CREATE_DEFAULT_MEAL_AR,
+  CREATE_DEFAULT_TIME,
+  CREATE_EVENT_TYPES,
+  CREATE_MEAL_CHOICES,
+  type AiCreateChip,
+  type AiCreateEventType,
+  type AiCreateExtraction,
+  type AiCreateMeals,
+  type AiCreateProposal,
+  type AiCreateRowKey,
+  type AiCreateSlots,
+  type AiCreateSummaryParts,
+  type CreateMergeResult,
+  type CreatePromptContext,
+  type CreateStreamInput,
+  type CreateStreamOutcome,
+} from "./create";
 
 
 // ---------------------------------------------------------------------------
@@ -810,11 +869,20 @@ export interface AiTelemetry {
    * close or a scope-change navigation over a bare aborted fetch, so
    * every aborted stream logs `partial`; `stopped` is reserved for a
    * future explicit stop signal); `error` = a stream that failed
-   * before any delta was delivered.
+   * before any delta was delivered; `proposal` = a validated
+   * creation proposal streamed to done (event creation); `create`
+   * = the confirm tap that created the event (POST /api/ai/create
+   * — not an AI call, but the telemetry row is the creation's
+   * receipt, event_id set). R-CF/R-DEMO/R-SIGNIN/R-GOTO-NEW are
+   * creation-branch refusals (the creation gate, not the writing
+   * classifier).
    */
-  action: "draft" | "refusal" | "error" | "partial" | "stopped" | "answer";
-  refusalCode?: AiRefusalCode | "R-QUOTA" | "R-MODEL" | "R-LANG" | "PICK_EVENT" | null;
+  action: "draft" | "refusal" | "error" | "partial" | "stopped" | "answer" | "proposal" | "create";
+  refusalCode?: AiRefusalCode | "R-QUOTA" | "R-MODEL" | "R-LANG" | "PICK_EVENT" | "R-CF" | "R-DEMO" | "R-SIGNIN" | "R-GOTO-NEW" | null;
   model: string;
+  /** Prompt version for the row — "write-v1" unless the caller
+   * says otherwise (the create row says "create-v1"). */
+  promptVersion?: string;
   inputChars: number;
   outputChars: number;
   sourcesCount: number;
@@ -838,7 +906,7 @@ export async function writeAiTelemetry(t: AiTelemetry): Promise<void> {
         t.action,
         t.refusalCode ?? null,
         t.model,
-        WRITE_PROMPT_VERSION,
+        t.promptVersion ?? WRITE_PROMPT_VERSION,
         t.inputChars,
         t.outputChars,
         t.sourcesCount,

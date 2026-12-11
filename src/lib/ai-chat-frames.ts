@@ -12,23 +12,47 @@
  * The server is the authority; if the two drift, the reader below
  * drops unknown frames rather than rendering them.
  */
+import type {
+  AiCreateChip,
+  AiCreateProposal,
+  AiCreateSlots,
+  AiCreateSummary,
+} from "./ai-panel-types";
+
 export type AiPanelFrame =
-  | { type: "progress"; stage: "writing" }
+  | { type: "progress"; stage: "writing" | "creating" }
   | { type: "text-delta"; text: string }
   | { type: "sources"; sources: string[] }
+  | { type: "proposal-row"; proposal: Partial<AiCreateProposal> }
   | {
       type: "done";
       validated: boolean;
       kind?: "invitation" | "reminder" | "thank-you" | "note";
-      answerKind: "draft" | "notYet";
+      answerKind: "draft" | "notYet" | "create-question" | "create-proposal" | "create-note";
       text?: string;
       degraded?: boolean;
       refusalCode?: "R-1G";
       refusalAnswer?: string;
+      proposal?: AiCreateProposal;
+      slots?: AiCreateSlots;
+      chips?: AiCreateChip[];
+      summary?: AiCreateSummary;
+      question?: { text: string; slot: string };
+      pastDate?: { given: string; suggested: string };
+      note?: string;
+      venues?: { id: string; name: string; seating: "round" | "standing" }[];
     }
   | {
       type: "refusal";
-      refusalCode: "R-1X" | "R-EMPTY" | "R-INJ" | "PICK_EVENT";
+      refusalCode:
+        | "R-1X"
+        | "R-EMPTY"
+        | "R-INJ"
+        | "PICK_EVENT"
+        | "R-CF"
+        | "R-DEMO"
+        | "R-SIGNIN"
+        | "R-GOTO-NEW";
       answer: string;
     }
   | {
@@ -42,6 +66,7 @@ const FRAME_TYPES = new Set([
   "progress",
   "text-delta",
   "sources",
+  "proposal-row",
   "done",
   "refusal",
   "error",
