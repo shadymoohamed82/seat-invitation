@@ -102,7 +102,10 @@ export default function GuestListSection({
                     {/* Living Demo (D-LD2): every sample row is
                         labelled, on this list as on every other. */}
                     {g.isSample && <SampleBadge />}
-                    <span className="opacity-70"> · {countSeats(g.partySize, lang)}</span>
+                    {/* Details Wave 1 (Wave 0 §4): "· 1 seat" broke
+                        across lines on every row at 390px — the
+                        phrase is unbreakable; the name wraps. */}
+                    <span className="whitespace-nowrap opacity-70"> · {countSeats(g.partySize, lang)}</span>
                     {g.group && (
                       <span className="ms-2 rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: "#C9A22766" }}>
                         {g.group}

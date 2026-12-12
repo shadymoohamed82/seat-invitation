@@ -105,7 +105,7 @@ export default function ResendLink({ eventId }: { eventId?: string }) {
         disabled={busy || !name.trim() || !code.trim()}
         className="btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold disabled:opacity-50"
       >
-        {busy ? dict.loading : dict.resendFindLink}
+        {busy ? dict.pendingFindingLink : dict.resendFindLink}
       </button>
       {/* F-3: a disabled button says why — the guest never has to
           guess what is missing. Shown only while the button is
@@ -134,7 +134,7 @@ export default function ResendLink({ eventId }: { eventId?: string }) {
             className="mt-3 w-full rounded-full border px-5 py-3 text-sm font-semibold disabled:opacity-50"
             style={{ borderColor: "#C9A22788" }}
           >
-            {busy ? dict.loading : dict.resendFindLink}
+            {busy ? dict.pendingFindingLink : dict.resendFindLink}
           </button>
           {/* F-3: same reason line as the name + code button, for the
               phone variant. */}

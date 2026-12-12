@@ -58,7 +58,7 @@ export default async function OrganizerHomePage() {
   );
 
   return (
-    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <HostHeader
         eyebrow={dict.brand}
         title={session ? dict.homeTitle : dict.homeSignedOutTitle}
@@ -83,8 +83,11 @@ export default async function OrganizerHomePage() {
               {dict.homeSignedOutCeremony}
             </p>
           </div>
-          <HomeSignInForm />
-          <div className="mt-8 flex flex-wrap gap-3">
+          {/* Details Wave 1 (Slice 4, Wave 0 §5.4): actions first —
+              a signed-out visitor can start an event or explore
+              the demo without scrolling past the sign-in form.
+              Sign-in stays one glance below for returning hosts. */}
+          <div className="mt-6 flex flex-wrap gap-3">
             <Link
               href="/events/new"
               className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
@@ -99,6 +102,7 @@ export default async function OrganizerHomePage() {
               {dict.exploreDemo}
             </Link>
           </div>
+          <HomeSignInForm />
           {/* Step 1 (integration round, defect (d)): templates had
               no entry point on the anonymous home — the list is
               private, but the path to it is discoverable now: sign
@@ -118,7 +122,7 @@ export default async function OrganizerHomePage() {
               href="#signin"
               className="mt-3 inline-block rounded-full border px-4 py-2 text-sm font-bold"
             >
-              {dict.accountSignIn}
+              {dict.homeTemplatesSignInAction}
             </a>
           </section>
         </>

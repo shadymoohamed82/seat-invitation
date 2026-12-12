@@ -87,7 +87,7 @@ export default function ChangeStep({
           disabled={busy || (step === "change-confirm" && changeSeats.length === 0 && !changeMeal) || (step === "change-meal" && !changeMeal)}
           className="btn-gold mt-6 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
         >
-          {busy ? dict.loading : dict.changeConfirm}
+          {busy ? dict.pendingSavingChange : dict.changeConfirm}
         </button>
         <button
           type="button"

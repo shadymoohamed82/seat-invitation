@@ -162,7 +162,7 @@ export default function HomeSignInForm() {
     >
       <h2 className="font-serif text-2xl font-semibold">
         {mode === "signin"
-          ? dict.accountSignIn
+          ? dict.homeSignInHeading
           : mode === "create"
             ? dict.accountCreate
             : dict.accountReset}

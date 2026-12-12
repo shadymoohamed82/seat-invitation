@@ -43,8 +43,10 @@ export const en = {
   eventDate: "Date & time",
   continue: "Continue",
   venueNote: "The invitation and seat map will take this venue's look.",
+  // Details Wave 1 (audit H12): benefit copy — what the guest
+  // gets, not how the upload is processed.
   venuePhotoHint:
-    "Optional — one photo of your venue. It is resized on your device first, then shown as a small thumbnail guests can tap.",
+    "Optional — one photo of your venue, so guests recognise the place before they arrive. It shows on their invitation.",
   addVenuePhoto: "Add a photo of the venue (optional)",
   // v1.5 (P2-1): was "Live dashboard" — the eyebrow already adds "· Live",
   // so it read "LIVE DASHBOARD · LIVE". The word now lives in one place.
@@ -111,7 +113,10 @@ export const en = {
   groupLabel: "Group",
   warning: "Needs attention",
   invitationLinks: "Invitation links",
-  privatePerGuest: "Private per guest",
+  // Details Wave 1 (audit H11): one term everywhere — the chip
+  // said "Private per guest" while the section said "Private
+  // links"; Arabic already read "private link per guest".
+  privatePerGuest: "Private link per guest",
   generalLink: "One general link",
   generalLinkOpen: "General link is open",
   generalLinkClosed: "General link is closed",
@@ -149,6 +154,8 @@ export const en = {
   getSuggestions: "Get suggestions",
   swapSeats: "Swap seats",
   swapSeatsHint: "Pick two guests who already have seats, then swap them.",
+  swapFirstGuest: "First guest to swap",
+  swapSecondGuest: "Second guest to swap",
   suggestions: "Seating suggestions",
   apply: "Apply",
   noSuggestions: "No suggestions right now.",
@@ -234,6 +241,9 @@ export const en = {
   viewGuests: "Guests & links",
   settings: "Settings",
   mealOptions: "Meal options",
+  // Details Wave 1 (audit H10): each meal pair is labelled, so the
+  // two English/Arabic name boxes are never an unlabelled repeat.
+  mealNumber: "Meal {n}",
   linkMode: "Link mode",
   yourReservedSeat: "Your seat is reserved",
   confirmMealOnly: "Just confirm and choose your meal.",
@@ -1117,6 +1127,7 @@ export const en = {
   queueFilterSoft: "Soft warning",
   queueFilterBlocked: "Blocked",
   queueFilterTable: "Table {table}",
+  queueFilterTableLabel: "Filter seat requests by table",
   queueRequested: "Requested {date}",
   queueFlagSoft: "Breaks a soft rule",
   queueFlagHard: "Must-apart — blocked",
@@ -1287,7 +1298,6 @@ export const en = {
   templatesDeleteConfirm: "Delete this template? Events already made from it are not affected.",
   templatesDeleteYes: "Delete template",
   templatesCancel: "Cancel",
-  templatesTablesSeats: "{tables} tables · {seats} seats",
   // Phase 3 (M6): the picker/dashboard row for a hall-less template.
   templatesNoHall: "No hall · no seats",
   templatesRulesLeft:
@@ -1316,6 +1326,10 @@ export const en = {
   templatesFromEvent: "From this event",
   templatesLoadError: "Templates could not be loaded — try again.",
   templatesSaveError: "That template could not be saved.",
+  // Wave 1 slice 3: the demo refusal — verbatim the server message
+  // (TEMPLATE_DEMO_MESSAGE), so translateKnownMessage maps it in both
+  // languages and the inline notice agrees with the API word for word.
+  templatesDemoRefusal: "Templates cannot be saved from the demo event.",
   templatesDeleteError: "That template could not be deleted.",
   // Step 6 (integration round, E P4–P7): the template preview, the
   // shared row meta, the list filter and the duplicate-name warn.
@@ -1342,6 +1356,9 @@ export const en = {
   templatesPreviewSeating: "Seating",
   templatesPreviewSeatingOn: "On — guests pick their seats",
   templatesPreviewSeatingOff: "Off — guests come in without picking a seat",
+  // Details Wave 1 (Wave 0 §4): a hall-less template has no seats
+  // at all — its preview must not claim seating is on.
+  templatesPreviewSeatingNoHall: "Off — no hall, so no seats to pick",
   templatesPreviewSeatingOffNote:
     "Seating is off — the map shows the hall's design; guests will not pick seats.",
   templatesPreviewNoGuests: "No guests, dates or host link come with it.",
@@ -1485,6 +1502,14 @@ export const en = {
   pendingCheckingIn: "Checking in…",
   pendingSearchingGuests: "Searching…",
   pendingHoldingSeat: "Holding your seat…",
+  // Details Wave 1 (audit S3): the remaining busy buttons name
+  // their verb instead of bare "Loading…".
+  pendingRegistering: "Opening your invitation…",
+  pendingFindingLink: "Finding your invitation…",
+  pendingSavingName: "Saving name…",
+  pendingDeletingTemplate: "Deleting template…",
+  pendingSavingChange: "Saving the change…",
+  pendingNamingDeputy: "Naming your deputy…",
   createEventSaving: "Creating your event…",
   visionPhotoReceived: "Photo received ✓",
   visionReadingTables: "Reading the tables…",
@@ -1577,6 +1602,12 @@ export const en = {
   // Step 7 (integration round, F P10): one line of ceremony
   // above the signed-out sign-in card, under the product seal.
   homeSignedOutCeremony: "Your evenings, in one place.",
+  // Details Wave 1 (Slice 4): the signed-out home said "Sign in"
+  // three times (heading, button, templates card). The button
+  // keeps the verb; the heading greets, the templates action
+  // names its destination.
+  homeSignInHeading: "Welcome back",
+  homeTemplatesSignInAction: "See my templates",
   homeResetSavedContinue: "I've saved it — show my events",
   // Phase 4, O3 — templates surfaced on the Organizer Home.
   homeTemplatesTitle: "My templates",

@@ -44,7 +44,7 @@ export const ar: Dict = {
   continue: "كمّل",
   venueNote: "الدعوة وخريطة المقاعد هياخدوا شكل المكان ده.",
   venuePhotoHint:
-    "اختياري — صورة واحدة لمكانك. بتتصغّر على جهازك الأول، وبعدين بتظهر كمصغّرة صغيرة الضيوف يقدروا يضغطوا عليها.",
+    "اختياري — صورة واحدة لمكانك، عشان الضيوف يعرفوا المكان قبل ما يوصلوا. بتظهر في دعوتهم.",
   addVenuePhoto: "ضيف صورة للمكان (اختياري)",
   // v1.5 (P2-1): كانت "لوحة المتابعة الحيّة" — والعنوان يضيف "· مباشر"
   // فتتكرر كلمة "حيّ". الكلمة الآن في مكان واحد.
@@ -127,6 +127,8 @@ export const ar: Dict = {
   getSuggestions: "هات الاقتراحات",
   swapSeats: "بدّل المقاعد",
   swapSeatsHint: "اختار ضيفين ليهم مقاعد خلاص، وبعدين بدّل بينهم.",
+  swapFirstGuest: "اختار الضيف الأول للتبديل",
+  swapSecondGuest: "اختار الضيف التاني للتبديل",
   suggestions: "اقتراحات الجلوس",
   apply: "طبّق",
   noSuggestions: "مفيش اقتراحات دلوقتي.",
@@ -204,6 +206,7 @@ export const ar: Dict = {
   viewGuests: "الضيوف والروابط",
   settings: "الإعدادات",
   mealOptions: "خيارات الوجبات",
+  mealNumber: "الوجبة {n}",
   linkMode: "نوع الرابط",
   yourReservedSeat: "مقعدك محجوز",
   confirmMealOnly: "أكّد بس واختار وجبتك.",
@@ -1023,6 +1026,7 @@ export const ar: Dict = {
   queueFilterSoft: "تحذير بسيط",
   queueFilterBlocked: "محظورة",
   queueFilterTable: "طاولة {table}",
+  queueFilterTableLabel: "صفّي طلبات المقاعد حسب الطاولة",
   queueRequested: "اتطلب {date}",
   queueFlagSoft: "بيكسر قاعدة بسيطة",
   queueFlagHard: "لازم يبعدوا — محظور",
@@ -1190,7 +1194,6 @@ export const ar: Dict = {
   templatesDeleteConfirm: "تحذف القالب ده؟ الفعاليات اللي اتعملت منه مش هتتأثر.",
   templatesDeleteYes: "احذف القالب",
   templatesCancel: "إلغاء",
-  templatesTablesSeats: "{tables} ترابيزات · {seats} مقعد",
   // Phase 3 (M6): the picker/dashboard row for a hall-less template.
   templatesNoHall: "من غير قاعة · من غير مقاعد",
   templatesRulesLeft: "{count} من قواعد الجلوس متنقلتش — كانت بتسمّي ضيوف من الفعالية القديمة.",
@@ -1217,6 +1220,7 @@ export const ar: Dict = {
   templatesFromEvent: "من الفعالية دي",
   templatesLoadError: "تعذّر تحميل القوالب — حاول تاني.",
   templatesSaveError: "تعذّر حفظ القالب ده.",
+  templatesDemoRefusal: "مش ممكن تحفظ قالب من الفعالية التجريبية.",
   templatesDeleteError: "تعذّر حذف القالب ده.",
   // الخطوة 6 (جولة التكامل، E P4–P7): معاينة القالب، وبيانات الصف
   // المشترك، وفلتر القايمة، وتحذير الاسم المكرر.
@@ -1241,6 +1245,7 @@ export const ar: Dict = {
   templatesPreviewSeating: "الجلوس",
   templatesPreviewSeatingOn: "شغّال — الضيوف بيختاروا مقاعدهم",
   templatesPreviewSeatingOff: "متوقف — الضيوف بيدخلوا من غير ما يختاروا مقعد",
+  templatesPreviewSeatingNoHall: "متوقف — مفيش قاعة، فمفيش مقاعد للاختيار",
   templatesPreviewSeatingOffNote:
     "الجلوس متوقف — الخريطة بتوضّح تصميم القاعة؛ الضيوف مش هيختاروا مقاعد.",
   templatesPreviewNoGuests: "مفيش ضيوف ولا تواريخ ولا رابط مضيف معاه.",
@@ -1377,6 +1382,12 @@ export const ar: Dict = {
   pendingCheckingIn: "جارٍ تسجيل الحضور…",
   pendingSearchingGuests: "جارٍ البحث…",
   pendingHoldingSeat: "جارٍ حجز مقعدك…",
+  pendingRegistering: "بنفتح دعوتك…",
+  pendingFindingLink: "بندوّر على دعوتك…",
+  pendingSavingName: "جارٍ حفظ الاسم…",
+  pendingDeletingTemplate: "جارٍ حذف القالب…",
+  pendingSavingChange: "جارٍ حفظ التغيير…",
+  pendingNamingDeputy: "جارٍ تسمية النائب…",
   createEventSaving: "جارٍ إنشاء الفعالية…",
   visionPhotoReceived: "تم استلام الصورة ✓",
   visionReadingTables: "بنقرأ الطاولات…",
@@ -1467,6 +1478,11 @@ export const ar: Dict = {
   // Step 7 (integration round, F P10): one line of ceremony
   // above the signed-out sign-in card, under the product seal.
   homeSignedOutCeremony: "كل أمسياتك، في مكان واحد.",
+  // Details Wave 1 (Slice 4): «تسجيل الدخول» كانت بتتقال 3 مرات
+  // (العنوان، الزرار، كارت القوالب). الزرار بيحتفظ بالفعل؛
+  // العنوان بيرحّب، وزرار القوالب بيقول رايح فين.
+  homeSignInHeading: "أهلاً بعودتك",
+  homeTemplatesSignInAction: "شوف قوالبي",
   homeResetSavedContinue: "حفظته — ورّيني فعالياتي",
   // Phase 4, O3 — القوالب على صفحة المضيف.
   homeTemplatesTitle: "قوالبي",

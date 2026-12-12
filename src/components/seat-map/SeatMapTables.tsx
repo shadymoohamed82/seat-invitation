@@ -230,6 +230,7 @@ export function SeatMapTables({
                   className="absolute left-[4.5%] top-1/2 -translate-y-1/2"
                   style={{ color: deepGold(theme) }}
                   title={dict.vipReserved}
+                  role="img"
                   aria-label={dict.vipReserved}
                 >
                   <CrownIcon className="h-4 w-4" />
@@ -239,6 +240,7 @@ export function SeatMapTables({
                   className="absolute -top-3 left-1/2 -translate-x-1/2"
                   style={{ color: deepGold(theme) }}
                   title={dict.vipReserved}
+                  role="img"
                   aria-label={dict.vipReserved}
                 >
                   <CrownIcon className="h-4 w-4" />

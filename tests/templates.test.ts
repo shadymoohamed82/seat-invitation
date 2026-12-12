@@ -248,15 +248,15 @@ describe("template API routes", () => {
     const res = await createPost(
       req("POST", "/api/templates", null, { eventId: DEMO_EVENT_ID, name: "Demo copy" }),
     );
-    // The refusal throws TEMPLATE_DEMO_MESSAGE inside the route's try,
-    // and handleError maps that message to 500 INTERNAL_ERROR with the
-    // generic text (it is not in KNOWN_PLAIN_ERRORS) — the same
-    // response the route gave when the check lived in the snapshot
-    // builder. A future fix could answer 400 with the message; this
-    // migration only moves the gate, it does not change the answer.
-    expect(res.status).toBe(500);
-    const body = (await res.json()) as { code?: string };
-    expect(body.code).toBe("INTERNAL_ERROR");
+    // Wave 1 slice 3: the refusal answers 400 with the existing
+    // { error, code } shape — it used to throw a plain Error that
+    // handleError mapped to 500 INTERNAL_ERROR with generic text.
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { error?: string; code?: string };
+    expect(body).toEqual({
+      error: "Templates cannot be saved from the demo event.",
+      code: "VALIDATION_FAILED",
+    });
     const after = row<{ n: number }>(
       await db.prepare(`SELECT COUNT(*) AS n FROM event_templates`).get(),
     )!.n;

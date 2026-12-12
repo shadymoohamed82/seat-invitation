@@ -321,7 +321,7 @@ export default function SettingsForm({
   if (!event) {
     // Skeleton, shaped like the settings form — no blank page.
     return (
-      <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
+      <main className="mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8" aria-busy="true">
         <Skeleton className="h-3 w-32 rounded-full" />
         <Skeleton className="mt-2 h-10 w-1/2 rounded-2xl" />
         <Skeleton className="mt-6 h-56 rounded-2xl" />
@@ -343,7 +343,7 @@ export default function SettingsForm({
 
   return (
     <main
-      className="min-h-screen px-4 pb-16 pt-6"
+      className="min-h-screen px-4 ai-icon-safe-area pt-6"
       style={{ background: theme.bg, color: theme.ink }}
     >
       <div className="mx-auto max-w-3xl">

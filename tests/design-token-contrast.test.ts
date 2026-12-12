@@ -187,6 +187,7 @@ describe("design-token contract — globals.css mirrors the token source", () =>
   it("semantic pair variables resolve to the token values", () => {
     const expectedLight: Record<string, string> = {
       "--gold-text": "#8a6d1b",
+      "--gold-eyebrow": "#6e5613",
       "--gold-deep": "#b08d3c",
       "--ink-on-gold": "#2a1d13",
       "--ivory-on-burgundy": "#fff8ec",
@@ -210,6 +211,7 @@ describe("design-token contract — globals.css mirrors the token source", () =>
     }
     const expectedDark: Record<string, string> = {
       "--gold-text": "#e7c873",
+      "--gold-eyebrow": "#e7c873",
       "--danger": "#fca5a5",
       "--amber-text": "#fcd34d",
     };

@@ -286,6 +286,8 @@ export const SEMANTIC_PAIRS: readonly SemanticPair[] = [
   { id: "ink-on-whatsapp-green", fg: "#2A1D13", bg: "#25D366", minRatio: 4.5, kind: "text", theme: "light", usage: "Dark ink on the WhatsApp green solid (invite button in LinksPanel) — the brand green stays, only the label darkens (Shady-approved, premium-round follow-up; measured 8.25:1)", css: ["--ink-on-whatsapp", "--whatsapp-green"] },
   { id: "gold-text-on-light", fg: "#8A6D1B", bg: "#FAF6EF", minRatio: 4.5, kind: "text", theme: "light", usage: "Gold text on a light background — ONLY step 11, never the solid gold (2.25:1)", css: ["--gold-text", "--neutral-1"] },
   { id: "gold-text-strong-on-light", fg: "#6E5613", bg: "#FAF6EF", minRatio: 4.5, kind: "text", theme: "light", usage: "Gold text on light, small sizes — the safe step-12 choice", css: ["--gold-12", "--neutral-1"] },
+  { id: "eyebrow-on-paper", fg: "#6E5613", bg: "#FAF6EF", minRatio: 4.5, kind: "text", theme: "light", usage: "Gold eyebrow label (11px) on the page paper — HostHeader (.eyebrow-gold); step 12 because step 11 fails ivory", css: ["--gold-eyebrow", "--neutral-1"] },
+  { id: "eyebrow-on-ivory", fg: "#6E5613", bg: "#F5EEDD", minRatio: 4.5, kind: "text", theme: "light", usage: "Gold eyebrow label on ivory (the background step-11 gold fails at 4.24:1)", css: ["--gold-eyebrow", "--brand-ivory"] },
   { id: "burgundy-on-paper", fg: "#6D1A2D", bg: "#FAF6EF", minRatio: 4.5, kind: "text", theme: "light", usage: "Burgundy text (errors, booked labels) on paper", css: ["--burgundy-9", "--neutral-1"] },
   { id: "ivory-on-burgundy", fg: "#FFF8EC", bg: "#6D1A2D", minRatio: 4.5, kind: "text", theme: "light", usage: "Ivory label on a burgundy solid (booked chip, danger button)", css: ["--ivory-on-burgundy", "--burgundy-9"] },
   { id: "danger-on-tint", fg: "#B3261E", bg: "#FDF0F0", minRatio: 4.5, kind: "text", theme: "light", usage: "Danger text on the danger tint (armed delete, form errors)", css: ["--danger", "--danger-bg"] },
@@ -299,6 +301,8 @@ export const SEMANTIC_PAIRS: readonly SemanticPair[] = [
   { id: "gold-on-night", fg: "#C9A227", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold eyebrow / seal text on the night (hero, invitation)", css: ["--brand-gold", "--neutral-1"] },
   { id: "gold-light-on-night", fg: "#D9B84A", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Lightened gold text on the night (focus ring, dark-mode gold)", css: ["--gold-10", "--neutral-1"] },
   { id: "gold-text-on-dark", fg: "#E7C873", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold text on dark, small sizes — the dark step-11", css: ["--gold-11", "--neutral-1"] },
+  { id: "eyebrow-on-night", fg: "#E7C873", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold eyebrow label (11px) on the night — HostHeader in dark mode (.eyebrow-gold)", css: ["--gold-eyebrow", "--neutral-1"] },
+  { id: "eyebrow-on-dark-surface", fg: "#E7C873", bg: "#241D16", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold eyebrow label on the dark card surface", css: ["--gold-eyebrow", "--night-surface"] },
   { id: "amber-on-night", fg: "#FCD34D", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Amber status text inside a dark live card", css: ["--amber-on-night", "--neutral-1"] },
   { id: "danger-light-on-night", fg: "#FCA5A5", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Danger text on the night (dark-mode armed delete)", css: ["--danger", "--neutral-1"] },
   { id: "gold-deep-on-night", fg: "#B08D3C", bg: "#171310", minRatio: 4.5, kind: "text", theme: "dark", usage: "Gold-deep text on the night — the ONLY theme where goldDeep may be text", css: ["--gold-deep", "--neutral-1"] },
@@ -423,7 +427,7 @@ export const KNOWN_CONTRAST_GAPS: readonly KnownContrastGap[] = [
     bg: "#FAF6EF",
     measuredRatio: 2.25,
     where:
-      "Gold #C9A227 used as TEXT on a light background (2.25:1, fails even the 3:1 large-text bar). Audit sites: not-found.tsx:16, HostGate.tsx:160, DuplicateForm.tsx:158, HostHeader.tsx:40, CheckInPage.tsx:478 + 817, DoorView.tsx:1222/1237/1292/1673/1959, EventCard.tsx:105 (day numeral), ProfileEditor.tsx:504 + HomeProfile.tsx:81 (monogram letter). All pass in dark mode (gold on #171310 is 7.63:1) — this is a light-mode-only failure.",
+      "Gold #C9A227 used as TEXT on a light background (2.25:1, fails even the 3:1 large-text bar). Audit sites: not-found.tsx:16, HostGate.tsx:160, DuplicateForm.tsx:158, CheckInPage.tsx:478 + 817, DoorView.tsx:1222/1237/1292/1673/1959, EventCard.tsx:105 (day numeral), ProfileEditor.tsx:504 + HomeProfile.tsx:81 (monogram letter). All pass in dark mode (gold on #171310 is 7.63:1) — this is a light-mode-only failure.",
     fix: "Migrate each site to the gold-text-on-light pair (step 11 #8A6D1B, 4.55:1 — or step 12 #6E5613, 6.49:1, for small text) via the .text-gold-contrast class in globals.css. Component migration round; not this round's files.",
   },
   {

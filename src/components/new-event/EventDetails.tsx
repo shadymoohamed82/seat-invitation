@@ -118,7 +118,13 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
             // breakpoint — side by side at 390 each box is ~140px
             // and "Vegetarian dish" truncates; stacked, each box
             // is full width and the whole name stays visible.
-            <div key={i} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+            <div key={i} className="flex flex-col flex-wrap gap-2 sm:flex-row sm:items-end">
+              {/* Details Wave 1 (audit H10): the pair is named —
+                  "Meal 1" / "الوجبة 1" — never two identical
+                  unlabelled English/Arabic repeats. */}
+              <span className="w-full text-sm font-bold">
+                {dict.mealNumber.replace("{n}", String(i + 1))}
+              </span>
               <label className="min-w-0 flex-1">
                 <span className="mb-1 block text-xs opacity-70">{dict.mealNameEn}</span>
                 <input
@@ -127,7 +133,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
                     setMeals(meals.map((m, j) => (j === i ? { ...m, en: e.target.value } : m)))
                   }
                   placeholder={dict.mealNameEn}
-                  aria-label={dict.mealNameEn}
+                  aria-label={`${dict.mealNumber.replace("{n}", String(i + 1))} — ${dict.mealNameEn}`}
                   className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
                   style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
                 />
@@ -140,7 +146,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
                     setMeals(meals.map((m, j) => (j === i ? { ...m, ar: e.target.value } : m)))
                   }
                   placeholder={dict.mealNameAr}
-                  aria-label={dict.mealNameAr}
+                  aria-label={`${dict.mealNumber.replace("{n}", String(i + 1))} — ${dict.mealNameAr}`}
                   dir="rtl"
                   className="w-full rounded-xl border bg-white px-3 py-2 text-sm"
                   style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}

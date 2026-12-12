@@ -19,47 +19,164 @@
  * module (one type import, no server code), so the bundle stays
  * client-safe.
  */
-import type { TemplateSummary } from "@/lib/templates";
-import { venueName, type Lang } from "../i18n-core";
+import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
+import {
+  formatSeatCount,
+  formatTableCount,
+  mealOptionsLine,
+  venueName,
+  type Dict,
+  type Lang,
+} from "../i18n-core";
 
 /**
  * Phase 3 (M6): the one-line hall summary a template list row
  * shows. A hall-less template has no venue name, no tables and no
  * seats — it renders the no-hall line instead of "undefined · 0
- * tables · 0 seats". The two strings come from the dictionary
- * (templatesNoHall / templatesTablesSeats) so both languages stay
- * pure; the helper itself is dict-free and unit-testable. The
- * picker and the dashboard list share it so the two rows can never
- * drift apart.
+ * tables · 0 seats". The picker and the dashboard list share it so
+ * the two rows can never drift apart.
  *
  * Step 5 (integration round, D4 follow-up): the venue name is
  * localized from the summary's venueId when it names a built-in
  * venue (VENUE_I18N carries the Arabic name); a custom venue has
- * no entry there and falls back to the stored name. The lang
- * defaults to "en" so older call sites keep rendering exactly
- * what they rendered before.
+ * no entry there and falls back to the stored name.
+ *
+ * Step 6 (integration round, D5): a hall saved with seating
+ * turned off has a venue but no seats — the row says so instead
+ * of a tables/seats count that would lie.
+ *
+ * Details Wave 1 (audit S2): the counts go through
+ * formatTableCount/formatSeatCount — the old "{tables} tables ·
+ * {seats} seats" template read "1 tables · 1 seats" and, in
+ * Arabic, "10 ترابيزات" against the product's طاولة elsewhere.
+ * One derivation, correct plurals, one word for a table.
  */
 export function templateHallLine(
   t: TemplateSummary,
-  noHall: string,
-  tablesSeats: string,
+  dict: Dict,
   lang: Lang = "en",
-  seatingOffText?: string,
 ): string {
-  if (t.venueName === null) return noHall;
+  if (t.venueName === null) return dict.templatesNoHall;
   const name =
     t.venueId !== null
       ? venueName({ id: t.venueId, name: t.venueName }, lang)
       : t.venueName;
-  // Step 6 (integration round, D5): a hall saved with seating
-  // turned off has a venue but no seats — the row says so instead
-  // of a tables/seats count that would lie. Without the text the
-  // caller falls back to the count (older call sites keep
-  // rendering what they rendered before).
-  if (t.seatingOff === true && seatingOffText) return `${name} · ${seatingOffText}`;
-  return `${name} · ${tablesSeats
-    .replace("{tables}", String(t.tables))
-    .replace("{seats}", String(t.seats))}`;
+  if (t.seatingOff === true) return `${name} · ${dict.templatesSeatingOff}`;
+  return `${name} · ${formatTableCount(t.tables, lang)} · ${formatSeatCount(t.seats, lang)}`;
+}
+
+function previewEventTypeLabel(
+  eventType: TemplateSnapshot["eventType"],
+  dict: Dict,
+): string {
+  switch (eventType) {
+    case "annual-dinner":
+      return dict.eventTypeAnnualDinner;
+    case "wedding":
+      return dict.eventTypeWedding;
+    case "standing-reception":
+      return dict.eventTypeStandingReception;
+    case "conference":
+      return dict.eventTypeConference;
+    case "open-house":
+      return dict.eventTypeOpenHouse;
+    default:
+      return dict.eventTypeCustom;
+  }
+}
+
+/**
+ * Details Wave 1 (Wave 0 §4): the preview's settings rows, derived
+ * from the snapshot itself — one true story. The wedding starter
+ * card said "No hall · no seats" while its preview claimed
+ * "Seating: On — guests pick their seats" and "Seat cap: No cap",
+ * because the rows were a fixed list and seatingOff only looked
+ * inside a hall that was not there. Now a row exists only when
+ * the setting it names can act:
+ * - seat picks + seat cap + auto-approve need seats being picked
+ *   (a hall with seating on); the cap additionally needs the
+ *   general link it caps;
+ * - general-link-open needs a general link;
+ * - the waiting-guests line needs someone who can wait (general
+ *   link or approval picks);
+ * - the seating row always answers, in the snapshot's own terms:
+ *   on, off in a hall, or off because there is no hall.
+ * Pure and dict-driven, so the truth table is unit-testable for
+ * every starter in both languages.
+ */
+export function templatePreviewRows(
+  snapshot: TemplateSnapshot,
+  dict: Dict,
+  lang: Lang = "en",
+): Array<[string, string]> {
+  const hall = snapshot.hall;
+  const seatingOn = hall !== null && hall.seatingOff !== true;
+  const rows: Array<[string, string]> = [
+    [dict.templatesPreviewEventType, previewEventTypeLabel(snapshot.eventType, dict)],
+    [
+      dict.templatesPreviewMeals,
+      snapshot.mealOptions.length > 0
+        ? mealOptionsLine(snapshot.mealOptions, snapshot.mealOptionsAr, lang)
+        : dict.eventTypeSummaryNoMeals,
+    ],
+    [
+      dict.templatesPreviewDoor,
+      snapshot.doorMode === "qr" ? dict.doorModeQr : dict.doorModeNameList,
+    ],
+    [
+      dict.templatesPreviewLink,
+      snapshot.linkMode === "private" ? dict.privatePerGuest : dict.generalLink,
+    ],
+  ];
+  if (seatingOn) {
+    rows.push([
+      dict.templatesPreviewPick,
+      snapshot.pickMode === "instant" ? dict.dialInstant : dict.dialApproval,
+    ]);
+    if (snapshot.linkMode === "general") {
+      rows.push([
+        dict.templatesPreviewSeatCap,
+        snapshot.seatCap === null
+          ? dict.templatesPreviewSeatCapNone
+          : String(snapshot.seatCap),
+      ]);
+    }
+  }
+  if (snapshot.linkMode === "general") {
+    rows.push([
+      dict.templatesPreviewGeneralOpen,
+      snapshot.generalOpen ? dict.templatesPreviewYes : dict.templatesPreviewNo,
+    ]);
+  }
+  if (seatingOn && snapshot.pickMode === "approval") {
+    rows.push([
+      dict.templatesPreviewAutoApprove,
+      snapshot.autoApproveClean ? dict.templatesPreviewYes : dict.templatesPreviewNo,
+    ]);
+  }
+  if (snapshot.linkMode === "general" || snapshot.pickMode === "approval") {
+    rows.push([
+      dict.templatesPreviewApproval,
+      snapshot.approvalExpectation ?? dict.templatesPreviewApprovalNone,
+    ]);
+  }
+  rows.push(
+    [
+      dict.templatesPreviewQuestions,
+      snapshot.customQuestions.length > 0
+        ? snapshot.customQuestions.join(" · ")
+        : dict.templatesPreviewQuestionsNone,
+    ],
+    [
+      dict.templatesPreviewSeating,
+      seatingOn
+        ? dict.templatesPreviewSeatingOn
+        : hall !== null
+          ? dict.templatesPreviewSeatingOff
+          : dict.templatesPreviewSeatingNoHall,
+    ],
+  );
+  return rows;
 }
 
 /**

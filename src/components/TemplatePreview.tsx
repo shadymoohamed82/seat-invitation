@@ -27,34 +27,16 @@
  */
 import { SeatMap } from "@/components/SeatMap";
 import { layoutTablesToPreview } from "@/lib/shared/layout-generation";
-import { templateHallLine } from "@/lib/shared/template-display";
+import {
+  templateHallLine,
+  templatePreviewRows,
+} from "@/lib/shared/template-display";
 import type {
   TemplateSnapshot,
   TemplateSummary,
 } from "@/lib/templates";
-import { mealOptionsLine } from "@/lib/i18n-client";
 import type { Dict, Lang } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
-
-function eventTypeLabel(
-  eventType: TemplateSnapshot["eventType"],
-  dict: Dict,
-): string {
-  switch (eventType) {
-    case "annual-dinner":
-      return dict.eventTypeAnnualDinner;
-    case "wedding":
-      return dict.eventTypeWedding;
-    case "standing-reception":
-      return dict.eventTypeStandingReception;
-    case "conference":
-      return dict.eventTypeConference;
-    case "open-house":
-      return dict.eventTypeOpenHouse;
-    default:
-      return dict.eventTypeCustom;
-  }
-}
 
 export default function TemplatePreview({
   snapshot,
@@ -88,60 +70,7 @@ export default function TemplatePreview({
   // over the hall's own theme; a hall-less template with no
   // override brings no look at all (the section hides).
   const look: VenueTheme | null = snapshot.themeOverride ?? hall?.theme ?? null;
-  const rows: Array<[string, string]> = [
-    [dict.templatesPreviewEventType, eventTypeLabel(snapshot.eventType, dict)],
-    [
-      dict.templatesPreviewMeals,
-      snapshot.mealOptions.length > 0
-        ? // D-1 fix (Step 6 fix): the AR names live in
-          // snapshot.mealOptionsAr — joining mealOptions raw
-          // leaked English into the Arabic preview. mealOptionsLine
-          // renders each meal in the UI language, falling back to
-          // the English name per item when no Arabic name exists.
-          mealOptionsLine(snapshot.mealOptions, snapshot.mealOptionsAr, lang)
-        : dict.eventTypeSummaryNoMeals,
-    ],
-    [
-      dict.templatesPreviewDoor,
-      snapshot.doorMode === "qr" ? dict.doorModeQr : dict.doorModeNameList,
-    ],
-    [
-      dict.templatesPreviewLink,
-      snapshot.linkMode === "private" ? dict.privatePerGuest : dict.generalLink,
-    ],
-    [
-      dict.templatesPreviewPick,
-      snapshot.pickMode === "instant" ? dict.dialInstant : dict.dialApproval,
-    ],
-    [
-      dict.templatesPreviewSeatCap,
-      snapshot.seatCap === null
-        ? dict.templatesPreviewSeatCapNone
-        : String(snapshot.seatCap),
-    ],
-    [
-      dict.templatesPreviewGeneralOpen,
-      snapshot.generalOpen ? dict.templatesPreviewYes : dict.templatesPreviewNo,
-    ],
-    [
-      dict.templatesPreviewAutoApprove,
-      snapshot.autoApproveClean ? dict.templatesPreviewYes : dict.templatesPreviewNo,
-    ],
-    [
-      dict.templatesPreviewApproval,
-      snapshot.approvalExpectation ?? dict.templatesPreviewApprovalNone,
-    ],
-    [
-      dict.templatesPreviewQuestions,
-      snapshot.customQuestions.length > 0
-        ? snapshot.customQuestions.join(" · ")
-        : dict.templatesPreviewQuestionsNone,
-    ],
-    [
-      dict.templatesPreviewSeating,
-      seatingOff ? dict.templatesPreviewSeatingOff : dict.templatesPreviewSeatingOn,
-    ],
-  ];
+  const rows = templatePreviewRows(snapshot, dict, lang);
   return (
     <div
       className="mt-3 rounded-xl border p-3"
@@ -155,13 +84,7 @@ export default function TemplatePreview({
         <div className="mt-3">
           <p className="text-sm font-bold">{dict.templatesPreviewHall}</p>
           <p className="mt-0.5 text-sm opacity-70">
-            {templateHallLine(
-              summary,
-              dict.templatesNoHall,
-              dict.templatesTablesSeats,
-              lang,
-              dict.templatesSeatingOff,
-            )}
+            {templateHallLine(summary, dict, lang)}
           </p>
           <div
             className="mt-2 overflow-hidden rounded-xl"
@@ -216,7 +139,11 @@ export default function TemplatePreview({
           ))}
         </dl>
       </div>
-      <p className="mt-3 text-sm opacity-70">{dict.templatesPreviewOwnLook}</p>
+      {/* Details Wave 1: only claim a saved look when the
+          template actually brings one (hall-less starters don't). */}
+      {look && (
+        <p className="mt-3 text-sm opacity-70">{dict.templatesPreviewOwnLook}</p>
+      )}
       <p className="mt-1 text-sm opacity-70">
         {dict.templatesPreviewNoGuests}{" "}
         {summary.rulesNotCarried > 0

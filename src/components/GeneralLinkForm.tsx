@@ -282,7 +282,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               disabled={busy || !name.trim()}
               className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
             >
-              {busy ? dict.loading : dict.registerButton}
+              {busy ? dict.pendingRegistering : dict.registerButton}
             </button>
             {/* A disabled button must say why (v1.2 — P1-4): the button
                 is grey until a name is typed, and the line says so. */}

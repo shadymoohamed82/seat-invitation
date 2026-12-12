@@ -147,7 +147,7 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
                 className="rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
                 style={{ borderColor: `${pageTheme.gold}88` }}
               >
-                {deputyBusy ? dict.loading : dict.deputySave}
+                {deputyBusy ? dict.pendingNamingDeputy : dict.deputySave}
               </button>
             </div>
           )}

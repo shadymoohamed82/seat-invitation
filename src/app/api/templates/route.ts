@@ -104,11 +104,15 @@ export async function POST(req: NextRequest) {
     // the route — the demo is public and can never be the source of a
     // private template. It used to live in createTemplateFromEvent; a
     // demo concern does not belong in the snapshot builder, and this
-    // route is the only production caller of it. The throw keeps the
-    // exact response the route gave before (handleError maps this
-    // message to 500 INTERNAL_ERROR with the generic text — see the
-    // route test in tests/templates.test.ts).
-    if (body.data.eventId === DEMO_EVENT_ID) throw new Error(TEMPLATE_DEMO_MESSAGE);
+    // route is the only production caller of it.
+    // Wave 1 slice 3: this is a refusal, not a server failure — answer
+    // 400 with the existing { error, code } shape instead of throwing
+    // a plain Error that handleError (fail-closed) mapped to 500
+    // INTERNAL_ERROR with generic text. The dashboard translates the
+    // message into its inline notice (templatesDemoRefusal).
+    if (body.data.eventId === DEMO_EVENT_ID) {
+      return errorResponse(TEMPLATE_DEMO_MESSAGE, 400, "VALIDATION_FAILED");
+    }
     const template = await createTemplateFromEvent(
       body.data.eventId,
       body.data.name,

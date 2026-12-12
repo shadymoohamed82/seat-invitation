@@ -27,7 +27,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { translateKnownMessage } from "@/lib/i18n-client";
+import { DEMO_EVENT_ID_UI, translateKnownMessage } from "@/lib/i18n-client";
 import { hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
 import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
@@ -52,6 +52,10 @@ export default function TemplatesSection({
   theme: VenueTheme;
 }) {
   const { dict, lang } = useLang();
+  // Wave 1 slice 3: the demo can never be the source of a private
+  // template (POST /api/templates refuses it with 400). Say so inline,
+  // before any tap, instead of inviting a save that always fails.
+  const isDemo = eventId === DEMO_EVENT_ID_UI;
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -236,6 +240,15 @@ export default function TemplatesSection({
 
       <h3 className="mt-4 text-sm font-bold">{dict.templatesSaveTitle}</h3>
       <p className="mt-1 text-sm opacity-70">{dict.templatesSaveHint}</p>
+      {isDemo && (
+        <p
+          id="template-demo-refusal"
+          className="mt-2 text-sm font-semibold"
+          style={{ color: theme.burgundy }}
+        >
+          {dict.templatesDemoRefusal}
+        </p>
+      )}
       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="template-name">
           {dict.templateNameLabel}
@@ -247,13 +260,16 @@ export default function TemplatesSection({
           onChange={(e) => setName(e.target.value)}
           placeholder={dict.templateNamePlaceholder}
           maxLength={120}
-          className="min-w-0 flex-1 rounded-full border px-4 py-2.5 text-sm"
+          disabled={isDemo}
+          aria-describedby={isDemo ? "template-demo-refusal" : undefined}
+          className="min-w-0 flex-1 rounded-full border px-4 py-2.5 text-sm disabled:opacity-50"
           style={{ borderColor: `${theme.gold}66`, background: "transparent", color: theme.ink }}
         />
         <button
           type="button"
           onClick={saveTemplate}
-          disabled={!name.trim() || saving}
+          disabled={isDemo || !name.trim() || saving}
+          aria-describedby={isDemo ? "template-demo-refusal" : undefined}
           className="rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
           style={{ background: theme.gold, color: "#2A1D13" }}
         >

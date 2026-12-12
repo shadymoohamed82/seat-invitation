@@ -269,6 +269,36 @@ export function contrastRatio(a: string, b: string): number {
 }
 
 /**
+ * The eyebrow gold for a venue theme (Wave 1 a11y): the venue's own
+ * gold, deepened (light background) or lightened (dark background)
+ * in small hue-preserving steps until it reads at AA (≥4.75:1, a
+ * margin over the 4.5 bar) on the theme's real background. The raw
+ * gold #C9A227 is 2.25:1 on paper — beautiful as a solid, unreadable
+ * as 11px text — while a fixed deep gold would vanish on the dark
+ * venues (Metropolitan #14100D) in light mode and would erase an
+ * organizer accent. Deriving from theme.gold keeps the venue/accent
+ * hue and passes on every background; on a dark venue the gold
+ * already passes and is returned untouched.
+ */
+export function eyebrowGold(theme: VenueTheme): string {
+  if (contrastRatio(theme.gold, theme.bg) >= 4.75) return theme.gold;
+  const toward =
+    relativeLuminance(theme.bg) > relativeLuminance(theme.gold)
+      ? "#000000"
+      : "#FFFFFF";
+  for (let t = 0.025; t <= 1; t += 0.025) {
+    const candidate = mixHex(theme.gold, toward, t);
+    if (contrastRatio(candidate, theme.bg) >= 4.75) return candidate;
+  }
+  // Mid-tone background where neither direction reaches the margin:
+  // the stronger of black/white is the honest maximum.
+  return contrastRatio("#000000", theme.bg) >=
+    contrastRatio("#FFFFFF", theme.bg)
+    ? "#000000"
+    : "#FFFFFF";
+}
+
+/**
  * Derive a venue's dark-mode palette from its light palette.
  *
  * Researched dark-mode rules (Material Design / WCAG 2.2):

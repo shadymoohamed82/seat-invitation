@@ -218,8 +218,11 @@ export function formatEventDate(date: Date, lang: Lang): string {
 }
 
 export function formatEventTime(date: Date, lang: Lang): string {
+  // Details Wave 1 (audit S4 / Wave 0 §4): hour "numeric", never
+  // "2-digit" — the invitation read "07:00 PM" on the homepage,
+  // dashboard and guest invitation. "7:00 PM" / "٧:٠٠ م".
   return date.toLocaleTimeString(lang === "ar" ? "ar-EG" : "en-US", {
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
   });
 }
@@ -256,9 +259,11 @@ export function formatShortDate(date: Date, lang: Lang): string {
  * "1 table" / "طاولة واحدة".
  */
 export function formatSeatCount(seats: number, lang: Lang): string {
-  const d = dicts[lang];
-  if (seats === 1) return d.capacitySeatOne;
-  return d.capacitySeats.replace("{seats}", String(seats));
+  // Details Wave 1 (audit S2): ONE seat-count derivation. This used
+  // to special-case only 1, so Arabic read "2 مقعد" / "5 مقعد" here
+  // while countSeats said "مقعدان" / "5 مقاعد" on the guest row —
+  // the same count, two stories. countSeats owns the forms now.
+  return countSeats(seats, lang);
 }
 
 /**
@@ -316,6 +321,15 @@ export function guestNoun(n: number, lang: Lang): string {
 export function formatTableCount(tables: number, lang: Lang): string {
   const d = dicts[lang];
   if (tables === 1) return d.capacityTableOne;
+  // Details Wave 1 (audit S2): Arabic table forms by count, same
+  // shape as countSeats — dual for 2, plural 3–10, singular 11+.
+  // The "{tables} طاولة" template alone read "10 طاولة".
+  if (lang === "ar") {
+    if (tables === 2) return "طاولتان";
+    if (tables >= 3 && tables <= 10) return `${tables} طاولات`;
+    if (tables === 0) return "0 طاولات";
+    return `${tables} طاولة`;
+  }
   return d.capacityTables.replace("{tables}", String(tables));
 }
 
@@ -352,6 +366,8 @@ export function countSeats(count: number, lang: Lang): string {
     if (count === 1) return "مقعد واحد";
     if (count === 2) return "مقعدان";
     if (count >= 3 && count <= 10) return `${count} ${d.seatMany}`;
+    // 0 takes the plural ("0 مقاعد"), 11+ the accusative singular.
+    if (count === 0) return `0 ${d.seatMany}`;
     return `${count} مقعداً`;
   }
   return `${count} ${count === 1 ? d.seatOne : d.seatMany}`;
@@ -535,6 +551,10 @@ function translateKnown(text: string, dict: Dict): string | null {
       return dict.profileLogoUnreadable;
     case "The name is empty or unreadable after removing markup — fix it on the review screen.":
       return dict.skippedNameReason;
+    // Demo template-save refusal (POST /api/templates, Wave 1 slice 3):
+    // the 400's message becomes the dashboard's inline notice.
+    case "Templates cannot be saved from the demo event.":
+      return dict.templatesDemoRefusal;
     // General-link registration (src/features/guests/guests.ts).
     case "General link is closed for this event":
       return dict.generalLinkClosedWhy;

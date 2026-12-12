@@ -107,7 +107,7 @@ export function TemplateManageActions({
               className={primaryClass}
               style={primaryStyle}
             >
-              {busy ? dict.loading : dict.templatesSaveName}
+              {busy ? dict.pendingSavingName : dict.templatesSaveName}
             </button>
             <button
               type="button"
@@ -145,7 +145,7 @@ export function TemplateManageActions({
             className="rounded-full px-4 py-2 text-sm font-bold disabled:opacity-50"
             style={dangerStyle}
           >
-            {busy ? dict.loading : dict.templatesDeleteYes}
+            {busy ? dict.pendingDeletingTemplate : dict.templatesDeleteYes}
           </button>
           <button
             type="button"

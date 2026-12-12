@@ -136,6 +136,13 @@
    * (design-tokens.ts SEMANTIC_PAIRS); these variables are how a
    * component uses a pair without touching a hex. */
   --gold-text: #8a6d1b;
+  /* Eyebrow gold (Wave 1 a11y, first site of the gold-text
+   * migration): the 11px letterspaced label. Light = gold step 12
+   * (6.49:1 on paper, 6.05:1 on ivory — step 11 fails ivory at
+   * 4.24:1, so the eyebrow never uses --gold-text). Dark = dark
+   * step 11 (11.35:1 on the night). Pairs: design-tokens.ts
+   * eyebrow-on-* — the contrast test gates them in CI. */
+  --gold-eyebrow: #6e5613;
   --gold-deep: #b08d3c;
   --ink-on-gold: #2a1d13;
   --ivory-on-burgundy: #fff8ec;
@@ -217,6 +224,7 @@ html.dark {
    * already used). Fixed anchors (--gold-deep, --ink-on-gold,
    * --ivory-on-burgundy, --ticket-*, --night-*) do not change. */
   --gold-text: #e7c873;
+  --gold-eyebrow: #e7c873;
   --danger: #fca5a5;
   --danger-bg: rgb(239 68 68 / 0.12);
   --amber-text: #fcd34d;
@@ -318,6 +326,17 @@ html[dir="rtl"] .font-script {
   font-weight: 600;
   letter-spacing: 0.28em;
   text-transform: uppercase;
+}
+
+/* Gold eyebrow — the eyebrow in the champagne-gold family at a
+ * contrast that passes AA on the real backgrounds it sits on
+ * (--gold-eyebrow pair, design-tokens.ts). Use this instead of an
+ * inline gold hex: #C9A227 as 11px text on paper is 2.25:1.
+ * Venue-themed eyebrows (dashboard) derive from the venue gold
+ * instead — eyebrowGold() in lib/types.ts — because a venue
+ * background can be dark in light mode. */
+.eyebrow-gold {
+  color: var(--gold-eyebrow);
 }
 
 /* S-5 (NIT-4): at phone widths the letterspaced eyebrow wraps —
@@ -899,13 +918,38 @@ button:active .seat-dot-available {
 /* tokens — no hex in the components.                               */
 /* ------------------------------------------------------------------ */
 
+/* Icon geometry, defined once: the icon consumes these tokens and
+ * host pages reserve --ai-icon-safe-area at their foot, so the last
+ * content always scrolls clear of the disc (Wave 0: pb-16 = 64px
+ * was less than the 76px the icon occupies). */
+:root {
+  --ai-icon-size: 56px;
+  --ai-icon-offset: max(20px, env(safe-area-inset-bottom) + 12px);
+  --ai-icon-safe-area: calc(var(--ai-icon-offset) + var(--ai-icon-size) + 16px);
+}
+@media (min-width: 768px) {
+  :root {
+    --ai-icon-offset: 20px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --ai-icon-offset: 24px;
+  }
+}
+/* Bottom padding for every host surface that registers the
+ * assistant — replaces the old pb-16 page ending there. */
+.ai-icon-safe-area {
+  padding-bottom: var(--ai-icon-safe-area);
+}
+
 .ai-icon {
   position: fixed;
   z-index: 60;
   inset-inline-end: 16px;
-  bottom: max(20px, env(safe-area-inset-bottom) + 12px);
-  width: 56px;
-  height: 56px;
+  bottom: var(--ai-icon-offset);
+  width: var(--ai-icon-size);
+  height: var(--ai-icon-size);
   border-radius: 50%;
   background: var(--brand-ink);
   border: 1px solid var(--brand-gold);
@@ -920,28 +964,17 @@ button:active .seat-dot-available {
 @media (min-width: 768px) {
   .ai-icon {
     inset-inline-end: 20px;
-    bottom: 20px;
   }
 }
 @media (min-width: 1024px) {
   .ai-icon {
     inset-inline-end: 24px;
-    bottom: 24px;
   }
 }
-/* 16 px above a fixed bottom bar, when the page has one. */
+/* One icon-height above its resting offset, when the page has a
+ * fixed bottom bar (76px tablet / 80px desktop, as before). */
 .ai-icon[data-bottom-bar="true"] {
-  bottom: calc(max(20px, env(safe-area-inset-bottom) + 12px) + 56px);
-}
-@media (min-width: 768px) {
-  .ai-icon[data-bottom-bar="true"] {
-    bottom: 76px;
-  }
-}
-@media (min-width: 1024px) {
-  .ai-icon[data-bottom-bar="true"] {
-    bottom: 80px;
-  }
+  bottom: calc(var(--ai-icon-offset) + var(--ai-icon-size));
 }
 .ai-icon[data-state="open"] {
   background: var(--brand-gold);

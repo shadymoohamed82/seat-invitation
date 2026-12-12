@@ -247,6 +247,7 @@ export function HallFeatureZones(props: {
               background: `linear-gradient(135deg, ${theme.ink}14, ${theme.ink}08)`,
             }}
             title={featureLabel(f.label, dict)}
+            role="img"
             aria-label={featureLabel(f.label, dict)}
           >
             {featureLabelFits(featureLabel(f.label, dict), f.x1 - f.x0, mapWidth)

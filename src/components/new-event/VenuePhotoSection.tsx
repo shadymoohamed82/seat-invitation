@@ -63,7 +63,7 @@ export default function VenuePhotoSection({ form }: { form: NewEventFormState })
           className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
           style={{ borderColor: `${pageTheme.gold}88` }}
         >
-          {uploading ? dict.loading : dict.addVenuePhoto}
+          {uploading ? dict.pendingUploadingPhoto : dict.addVenuePhoto}
         </button>
       )}
       <input

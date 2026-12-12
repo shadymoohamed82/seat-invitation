@@ -366,27 +366,30 @@ describe("templateHallLine + picker rows", () => {
       rulesCarried: 0,
       rulesNotCarried: 0,
     };
-    expect(templateHallLine(hallLess, en.templatesNoHall, en.templatesTablesSeats)).toBe(
+    expect(templateHallLine(hallLess, en)).toBe(
       "No hall · no seats",
     );
-    expect(templateHallLine(hallLess, ar.templatesNoHall, ar.templatesTablesSeats)).toBe(
+    expect(templateHallLine(hallLess, ar, "ar")).toBe(
       "من غير قاعة · من غير مقاعد",
     );
     const hall: TemplateSummary = { ...hallLess, venueName: "The Grand Hall", venueId: "grand-hall", tables: 10, seats: 120 };
-    expect(templateHallLine(hall, en.templatesNoHall, en.templatesTablesSeats)).toBe(
+    expect(templateHallLine(hall, en)).toBe(
       "The Grand Hall · 10 tables · 120 seats",
     );
     // Step 5 (D4 follow-up): the venue name localizes from the id —
     // the Arabic name lives in VENUE_I18N, so the AR row shows
     // القاعة الكبرى, never the English name.
-    expect(templateHallLine(hall, ar.templatesNoHall, ar.templatesTablesSeats, "ar")).toBe(
-      "القاعة الكبرى · 10 ترابيزات · 120 مقعد",
+    // Details Wave 1 (audit S2): counts derive through
+    // formatTableCount/formatSeatCount — one word for a table
+    // (طاولة, as everywhere else) and true Arabic plurals.
+    expect(templateHallLine(hall, ar, "ar")).toBe(
+      "القاعة الكبرى · 10 طاولات · 120 مقعداً",
     );
     // A venue id with no VENUE_I18N entry falls back to the stored
     // name (custom venues keep their own name in both languages).
     const custom: TemplateSummary = { ...hall, venueName: "My Garden Hall", venueId: "custom-1" };
-    expect(templateHallLine(custom, ar.templatesNoHall, ar.templatesTablesSeats, "ar")).toBe(
-      "My Garden Hall · 10 ترابيزات · 120 مقعد",
+    expect(templateHallLine(custom, ar, "ar")).toBe(
+      "My Garden Hall · 10 طاولات · 120 مقعداً",
     );
   });
 

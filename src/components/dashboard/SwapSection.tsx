@@ -62,6 +62,7 @@ export default function SwapSection({
       ) : (
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <select
+          aria-label={dict.swapFirstGuest}
           value={swapA}
           onChange={(e) => onPickA(e.target.value)}
           className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"
@@ -75,6 +76,7 @@ export default function SwapSection({
           ))}
         </select>
         <select
+          aria-label={dict.swapSecondGuest}
           value={swapB}
           onChange={(e) => onPickB(e.target.value)}
           className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"

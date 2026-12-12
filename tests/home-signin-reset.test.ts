@@ -246,7 +246,9 @@ describe.skipIf(!HAS_JSDOM)("HomeSignInForm reset mode (Step 4)", () => {
     expect(el.textContent).toContain(
       "Password changed — sign in with your new password.",
     );
-    expect(el.querySelector("h2")?.textContent).toBe("Sign in");
+    // Details Wave 1 (Slice 4): heading deduped — the button
+    // keeps "Sign in", the heading greets.
+    expect(el.querySelector("h2")?.textContent).toBe("Welcome back");
   });
 
   it("a wrong code shows the refusal, not the generic error", async () => {
@@ -273,7 +275,9 @@ describe.skipIf(!HAS_JSDOM)("HomeSignInForm reset mode (Step 4)", () => {
 
   it("sign-in mode is untouched: no reset fields, no forgot link in create mode", async () => {
     const el = await renderForm();
-    expect(el.querySelector("h2")?.textContent).toBe("Sign in");
+    // Details Wave 1 (Slice 4): heading deduped — the button
+    // keeps "Sign in", the heading greets.
+    expect(el.querySelector("h2")?.textContent).toBe("Welcome back");
     expect([...el.querySelectorAll("input")].map((i) => i.type)).toEqual([
       "email",
       "password",

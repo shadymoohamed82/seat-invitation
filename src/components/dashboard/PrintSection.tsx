@@ -232,6 +232,7 @@ export default function PrintSection({
         <label className="mt-2 block text-sm">
           <span className="text-xs opacity-70">{dict.placeCardsTableFilter}</span>
           <select
+            aria-label={dict.placeCardsTableFilter}
             value={cardTable}
             onChange={(e) => setCardTable(e.target.value)}
             className="mt-1 block w-full max-w-xs rounded-xl border px-3 py-2 text-sm"

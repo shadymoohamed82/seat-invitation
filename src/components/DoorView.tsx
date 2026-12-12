@@ -1175,7 +1175,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
               disabled={busy || !code.trim()}
               className="btn-gold mt-4 w-full rounded-full px-6 py-4 text-base font-bold disabled:opacity-50"
             >
-              {busy ? dict.loading : dict.doorGo}
+              {busy ? dict.pendingCheckingIn : dict.doorGo}
             </button>
             {!busy && !code.trim() && (
               <p className="mt-2 text-center text-sm opacity-70">
@@ -1613,7 +1613,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
                   className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
                 >
                   {manualBusy
-                    ? dict.loading
+                    ? dict.pendingCheckingIn
                     : manualArm?.guestId === selected.guestId && !manualArm.hostConfirmed
                       ? dict.doorCheckInConfirm.replace(
                           "{name}",
@@ -1645,7 +1645,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
                   style={{ borderColor: "#C9A22788" }}
                 >
                   {manualBusy
-                    ? dict.loading
+                    ? dict.pendingCheckingIn
                     : manualArm?.guestId === selected.guestId && manualArm.hostConfirmed
                       ? dict.doorHostConfirmedCheckIn.replace(
                           "{name}",
@@ -1869,7 +1869,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
             disabled={pinBusy || !pinInput.trim()}
             className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
           >
-            {pinBusy ? dict.loading : dict.doorGo}
+            {pinBusy ? dict.pendingCheckingIn : dict.doorGo}
           </button>
         </section>
       )}

@@ -62,6 +62,7 @@ export default function VipAssign({
               (htmlFor/id) so screen readers announce what it picks. */}
           <label htmlFor="vip-guest-select" className="mt-3 block text-sm font-semibold">{dict.vipPickGuest}</label>
           <select
+            aria-label={dict.vipPickGuest}
             id="vip-guest-select"
             value={assignGuestId}
             onChange={(e) => onPickGuest(e.target.value)}

@@ -154,7 +154,7 @@ export default function HostGate({
   }
 
   return (
-    <main className="mx-auto max-w-xl px-4 pb-16 pt-16">
+    <main className="mx-auto max-w-xl px-4 ai-icon-safe-area pt-16">
       <header className="flex items-start justify-between gap-4">
         <div>
           <p className="eyebrow" style={{ color: "#C9A227" }}>

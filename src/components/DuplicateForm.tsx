@@ -179,7 +179,7 @@ export default function DuplicateForm({
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <main className="mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <header className="flex items-start justify-between gap-4">
         <div>
           <p className="eyebrow" style={{ color: "#C9A227" }}>

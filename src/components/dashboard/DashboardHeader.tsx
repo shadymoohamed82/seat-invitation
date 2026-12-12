@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, SansDigits } from "@/components/ui";
 import { demoEventName, formatEventDateTime, venueLine } from "@/lib/i18n-client";
-import type { Event, Venue, VenueTheme } from "@/lib/types";
+import { eyebrowGold, type Event, type Venue, type VenueTheme } from "@/lib/types";
 
 export default function DashboardHeader({
   event,
@@ -43,7 +43,7 @@ export default function DashboardHeader({
             name stretches the whole page and break-words never gets
             a constrained line box to break in. */}
         <div className="min-w-0">
-          <p className="eyebrow" style={{ color: theme.gold }}>
+          <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
             {dict.dashboard} · {dict.live}
           </p>
           <h1 className="font-serif mt-1 break-words text-4xl font-semibold leading-tight [overflow-wrap:anywhere]">

@@ -259,7 +259,7 @@ export default function ApprovalQueue({
               onChange={(e) => setTableFilter(e.target.value)}
               className="rounded-full border px-3 py-1.5 text-xs font-semibold"
               style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
-              aria-label={dict.queueTitle}
+              aria-label={dict.queueFilterTableLabel}
             >
               <option value="all">{dict.queueFilterAll}</option>
               {tables.map((t) => (

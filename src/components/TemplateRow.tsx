@@ -71,13 +71,7 @@ export function TemplateRowContent({
     <>
       <span className="block font-bold">{displayName ?? t.name}</span>
       <span className="mt-0.5 block text-sm opacity-70">
-        {templateHallLine(
-          t,
-          dict.templatesNoHall,
-          dict.templatesTablesSeats,
-          lang,
-          dict.templatesSeatingOff,
-        )}
+        {templateHallLine(t, dict, lang)}
       </span>
       <span className="mt-0.5 block text-sm opacity-70">
         {displayDesc ??

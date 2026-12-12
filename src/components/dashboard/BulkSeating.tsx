@@ -371,6 +371,7 @@ export default function BulkSeating({
             <label className="block">
               <span className="text-sm font-semibold">{dict.bulkGroupLabel}</span>
               <select
+                aria-label={dict.bulkGroupLabel}
                 value={groupName}
                 onChange={(e) => {
                   setGroupName(e.target.value);
@@ -392,6 +393,7 @@ export default function BulkSeating({
             <label className="block">
               <span className="text-sm font-semibold">{dict.bulkTableLabel}</span>
               <select
+                aria-label={dict.bulkTableLabel}
                 value={tableLabel}
                 onChange={(e) => {
                   setTableLabel(e.target.value);

@@ -722,6 +722,7 @@ export default function SeatingRulesPanel({
             <label className="mt-3 block">
               <span className="text-sm font-semibold">{dict.rulesTypeLabel}</span>
               <select
+                aria-label={dict.rulesTypeLabel}
                 value={addType}
                 onChange={(e) => {
                   setAddType(e.target.value as SeatingRuleKind);
@@ -758,6 +759,7 @@ export default function SeatingRulesPanel({
               style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
             />
             <select
+              aria-label={dict.rulesPickGuests}
               value=""
               disabled={
                 addType === "vip_near_stage" && pickedIds.length >= 1

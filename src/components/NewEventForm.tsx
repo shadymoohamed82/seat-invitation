@@ -89,7 +89,7 @@ export default function NewEventForm({
   }
 
   return (
-    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <HostHeader eyebrow={stepEyebrow} title={stepTitle} subline={dict.venueNote} />
 
       {/* Step 7 (integration round, F P5): the visual stepper —

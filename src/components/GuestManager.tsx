@@ -225,7 +225,7 @@ export default function GuestManager({ eventId }: { eventId: string }) {
   }
 
   return (
-    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <HostHeader eyebrow={event?.name ?? dict.loading} title={dict.guests} />
 
       <p className="mt-4">

@@ -204,7 +204,11 @@ export default async function Home() {
             dict.homeJourneyCard,
           ].map((label, i) => (
             <li key={label} className="flex items-center gap-2 text-sm font-semibold">
+              {/* Details Wave 1 (audit S4): the badge numeral is
+                  decorative — the <ol> already numbers the step,
+                  so screen readers heard "1. 1 Invitation". */}
               <span
+                aria-hidden="true"
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
                 style={{ borderColor: "#C9A22788", color: "#8A6D1B" }}
               >

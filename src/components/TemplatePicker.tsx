@@ -53,6 +53,7 @@ import { filterTemplateSummaries } from "@/lib/shared/template-display";
 import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
 import TemplatePreview from "@/components/TemplatePreview";
 import { TemplatePickerRow } from "./TemplatePickerRow";
+import StarterRowsSkeleton from "@/components/StarterRowsSkeleton";
 import type { HallFeature } from "@/lib/types";
 import type { TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import type {
@@ -479,7 +480,9 @@ export default function TemplatePicker({
           the whole picker for them; the gallery replaces it, and the
           sign-in action moves below as the path to YOUR templates. */}
       {templates === null && builtins === null && !loadError ? (
-        <p className="mt-3 text-sm opacity-70">{dict.loading}</p>
+        // Details Wave 1 (Slice 4, audit H9): shaped starter
+        // skeleton in the initial HTML — never a bare "Loading…".
+        <StarterRowsSkeleton dict={dict} />
       ) : (
         <>
           {builtins !== null && builtins.length > 0 && (
