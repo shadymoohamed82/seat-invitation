@@ -4,6 +4,7 @@ import { dirOf, getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AiAssistant } from "@/features/ai-assistant";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import "./globals.css";
 import "./night-unfolds.css";
 
@@ -38,6 +39,7 @@ export default async function RootLayout({
             <AiAssistant>{children}</AiAssistant>
           </LanguageProvider>
         </ThemeProvider>
+        <SiteAnalytics />
       </body>
     </html>
   );
