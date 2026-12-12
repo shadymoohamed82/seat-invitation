@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { cookies } from "next/headers";
-import { getGuestByToken } from "@/lib/guests";
+import { getGuestByToken } from "@/features/guests";
 import { getEvent, getDeletedEventByToken } from "@/lib/events";
 import { getVenue } from "@/features/seating";
 import { buildIcs } from "@/lib/calendar";

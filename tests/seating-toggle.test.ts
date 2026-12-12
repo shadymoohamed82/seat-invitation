@@ -29,7 +29,7 @@ import {
   SEATING_NEEDS_HALL_MESSAGE,
 } from "@/lib/events";
 import { hasSeating } from "@/lib/types";
-import { saveGuests, getGuestById } from "@/lib/guests";
+import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { POST as postToggle } from "@/app/api/events/[id]/seating-toggle/route";

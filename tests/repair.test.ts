@@ -17,7 +17,7 @@ import { useTempDb, makeEvent } from "./setup";
 import { getDb, repairLegacyHallLayouts, rows } from "@/lib/db";
 import { DEMO_LAYOUT, LEGACY_DEMO_LAYOUT, isLegacyLayout } from "@/features/seating";
 import { listSeats, listTablesWithSeats } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 
 await useTempDb();

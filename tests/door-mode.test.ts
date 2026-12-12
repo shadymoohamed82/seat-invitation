@@ -46,7 +46,7 @@ import { listAudit } from "@/lib/audit";
 import { checkIn, checkinMethodBreakdown, checkinMethodsForEvent, syncCheckIns } from "@/lib/checkin";
 import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { duplicateEvent } from "@/lib/duplicate";
-import { listGuests, removeGuest, saveGuests } from "@/lib/guests";
+import { listGuests, removeGuest, saveGuests } from "@/features/guests";
 import { newOperationId } from "@/lib/tokens";
 import { POST as checkInRoute } from "@/app/api/checkin/route";
 import { POST as manualRoute } from "@/app/api/checkin/manual/route";

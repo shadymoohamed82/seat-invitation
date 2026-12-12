@@ -31,7 +31,7 @@ import {
 import { applyMigrations, migrateDatabase, MIGRATION_ADVISORY_LOCK_KEY } from "@/lib/migrations";
 import { createPgMemAdapter } from "./pgmem";
 import { useTempDb, makeEvent } from "./setup";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { listSeats } from "@/lib/events";
 import { holdSeat, confirmBooking } from "@/features/seating";
 

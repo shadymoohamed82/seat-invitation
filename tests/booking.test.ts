@@ -6,7 +6,7 @@ import {
   registerGeneralGuest,
   saveGuests,
   getGuestById,
-} from "@/lib/guests";
+} from "@/features/guests";
 import {
   assignSeatToGuest,
   confirmBooking,

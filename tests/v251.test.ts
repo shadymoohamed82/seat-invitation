@@ -29,7 +29,7 @@ import {
   updateEventSettings,
 } from "@/lib/events";
 import { cleanupLiveVerificationEvents, SCRATCH_CLEANUP_IDS } from "@/lib/demo";
-import { saveGuests, getGuestById } from "@/lib/guests";
+import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking, suggestSeating } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { declineInvitation } from "@/features/seating";

@@ -19,7 +19,7 @@ import { describe, expect, it, beforeEach } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { listSeats, eventStats } from "@/lib/events";
 import { getDb } from "@/lib/db";
-import { saveGuests, getGuestById } from "@/lib/guests";
+import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking, declineInvitation } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 

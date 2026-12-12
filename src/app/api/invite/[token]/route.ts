@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { loadInvitePayload } from "@/lib/invite-payload";
+import { loadInvitePayload } from "@/features/guests";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, guestRemovedResponse, handleError, json, validateTokenParam } from "@/lib/api";
 
 /** Guest view: event + venue + hall + the guest's own state. */
@@ -13,7 +13,7 @@ export async function GET(
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
   try {
-    // S-22: the payload assembly lives in lib/invite-payload (shared
+    // S-22: the payload assembly lives in features/guests/invite-payload (shared
     // with the hold/confirm actions, which attach it to their
     // responses so the client skips the follow-up GET). Behaviour
     // here is unchanged.

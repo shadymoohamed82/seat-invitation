@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { isEntryCodeFormat, syncCheckIns } from "@/lib/checkin";
 import { assignSeatToGuest, confirmBooking, holdSeat } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";

@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { getEvent, listSeats, recordGeneralLinkOpen, updateEventSettings } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import {assignSeatToGuest, holdSeat} from "@/features/seating";
 import { BookingError } from "@/lib/error-codes";
 import {
@@ -17,7 +17,7 @@ import {
   decideHoldRequest,
   getHoldRequest,
   listHoldRequests,
-} from "@/lib/hold-requests";
+} from "@/features/guests";
 
 await useTempDb();
 

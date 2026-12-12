@@ -37,7 +37,7 @@ import { useTempDb } from "./setup";
 import { createEventWithHostSecret, eventStats, listSeats, listVisibleEvents } from "@/lib/events";
 import { claimEvent, createAccount } from "@/lib/host-accounts";
 import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/lib/demo";
-import { getGuestById, registerGeneralGuest, saveGuests } from "@/lib/guests";
+import { getGuestById, registerGeneralGuest, saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import {

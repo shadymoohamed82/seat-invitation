@@ -20,7 +20,7 @@ import {
   getDeletedEvent,
   getDeletedEventByToken,
 } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { GET as inviteGET } from "@/app/api/invite/[token]/route";
 import { GET as icsGET } from "@/app/api/invite/[token]/ics/route";
 import { POST as generalPOST } from "@/app/api/invite/general/[eventId]/route";

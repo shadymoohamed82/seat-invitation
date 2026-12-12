@@ -28,7 +28,7 @@ import {
   listTables,
 } from "@/lib/events";
 import { hasSeating } from "@/lib/types";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { confirmBooking } from "@/features/seating";
 import { PATCH as patchEvent } from "@/app/api/events/[id]/route";
 
@@ -118,7 +118,7 @@ describe("Settings — attaching a hall to a no-hall event", () => {
     expect(hasSeating(updated, tables)).toBe(true);
     // The already-confirmed guest keeps their confirmation (they
     // pick a seat from their link — the entry card offers the change).
-    const { getGuestById } = await import("@/lib/guests");
+    const { getGuestById } = await import("@/features/guests");
     expect((await getGuestById(guest.id))?.status).toBe("CONFIRMED");
   });
 });

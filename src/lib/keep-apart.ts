@@ -9,8 +9,9 @@
  * RETAINED at step (l) as permanent intra-feature wiring
  * (coordinator ruling, row 3): booking.ts imports the rules engine
  * through this shim because R2 forbids a sibling value import and
- * importing the index would be an R6 cycle; hold-requests (lib, R5)
- * and templates (feature, R3) also cannot import the index. If the
+ * importing the index would be an R6 cycle; seat-pick-requests
+ * (guests feature, R3) and templates (feature, R3) also cannot
+ * import the index. If the
  * checker ever gains an internal-module concept, this shim and
  * seating-rules.ts are the first candidates to move inside.
  */

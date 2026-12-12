@@ -26,7 +26,7 @@ import { __setDbForTests, closeDb, getDb, nowIso, row } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
 import { ensureVenues } from "@/features/seating";
 import { createEvent, listSeats } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import {
   assignSeatToGuest,
   confirmBooking,

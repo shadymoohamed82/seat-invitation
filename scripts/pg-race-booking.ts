@@ -64,7 +64,7 @@ import { getDb, closeDb, nowIso, row } from "../src/lib/db";
 import { migrateDatabase } from "../src/lib/migrations";
 import { ensureVenues } from "@/features/seating";
 import { createEvent, listSeats } from "../src/lib/events";
-import { saveGuests, getGuestByToken } from "../src/lib/guests";
+import { saveGuests, getGuestByToken } from "../src/features/guests";
 import {
   holdSeat,
   confirmBooking,

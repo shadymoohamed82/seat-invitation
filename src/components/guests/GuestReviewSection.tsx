@@ -1,0 +1,161 @@
+"use client";
+
+/**
+ * Guest import review section (feature-boundaries row 4D): the parsed
+ * rows the host edits before saving, extracted verbatim from
+ * GuestManager. State stays in GuestManager; this section only renders
+ * and calls back.
+ */
+import { useLang } from "@/components/LanguageProvider";
+import { ErrorNotice, PendingSpinner } from "@/components/ui";
+import { translateKnownMessage } from "@/lib/i18n-client";
+import type { ParsedGuestRow } from "@/lib/shared/parse-guest-list";
+
+export default function GuestReviewSection({
+  rows,
+  onUpdateRow,
+  onRemoveRow,
+  error,
+  onDismissError,
+  onSave,
+  saving,
+  validCount,
+  skippedCount,
+}: {
+  rows: ParsedGuestRow[];
+  onUpdateRow: (i: number, patch: Partial<ParsedGuestRow>) => void;
+  onRemoveRow: (i: number) => void;
+  error: string | null;
+  onDismissError: () => void;
+  onSave: () => void;
+  saving: boolean;
+  validCount: number;
+  skippedCount: number;
+}) {
+  const { dict } = useLang();
+  const updateRow = onUpdateRow;
+
+  return (
+    <>
+      {/* Review */}
+      {rows.length > 0 && (
+        <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+          {/* v2.4 (item 7): counts ride in a sans span — in the serif
+              heading, "(0)" read as "(o)". */}
+          <h2 className="font-serif text-2xl font-semibold">
+            {dict.reviewTitle}{" "}
+            <span className="font-sans tabular-nums">({rows.length})</span>
+          </h2>
+          {/* v2.6 (P2-2): the summary line forces the eye to the
+              skipped rows before saving — no host saves a list
+              believing 120 imported when 8 were skipped. */}
+          <p className="mt-2 text-sm font-semibold">
+            {dict.importSummary
+              .replace("{total}", String(rows.length))
+              .replace("{saved}", String(validCount))
+              .replace("{skipped}", String(skippedCount))
+              .replace("{duplicates}", String(rows.filter((r) => (r.warning ?? "").includes("more than once")).length))}
+          </p>
+          {skippedCount > 0 && (
+            <p className="mt-1 text-sm">
+              <a href="#skipped-rows" className="font-semibold underline">
+                {dict.importSummaryAnchor}
+              </a>
+            </p>
+          )}
+          <ul className="mt-3 space-y-2">
+            {rows.map((row, i) => (
+              <li
+                key={i}
+                id={!row.name.trim() && i === rows.findIndex((r) => !r.name.trim()) ? "skipped-rows" : undefined}
+                className="rounded-xl bg-black/5 p-2"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={row.name}
+                    onChange={(e) => updateRow(i, { name: e.target.value })}
+                    dir="auto"
+                    className="min-w-0 flex-1 rounded-lg border bg-white px-2 py-1.5"
+                    style={{ borderColor: "#C9A22766" }}
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    max={20}
+                    value={row.partySize}
+                    onChange={(e) => updateRow(i, { partySize: Number(e.target.value) || 1 })}
+                    className="w-16 rounded-lg border bg-white px-2 py-1.5 text-center"
+                    style={{ borderColor: "#C9A22766" }}
+                    aria-label={dict.partySize}
+                  />
+                  {/* v2.5 (A13/B): phone + group are editable on the
+                      review screen, not silently dropped. */}
+                  <input
+                    value={row.phone ?? ""}
+                    onChange={(e) => updateRow(i, { phone: e.target.value || null })}
+                    placeholder={dict.phoneLabel}
+                    dir="ltr"
+                    className="w-32 rounded-lg border bg-white px-2 py-1.5"
+                    style={{ borderColor: "#C9A22766" }}
+                    aria-label={dict.phoneLabel}
+                  />
+                  <input
+                    value={row.group ?? ""}
+                    onChange={(e) => updateRow(i, { group: e.target.value || null })}
+                    placeholder={dict.groupLabel}
+                    dir="auto"
+                    className="w-24 rounded-lg border bg-white px-2 py-1.5"
+                    style={{ borderColor: "#C9A22766" }}
+                    aria-label={dict.groupLabel}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onRemoveRow(i)}
+                    className="rounded-full px-2 py-1 text-sm font-bold text-red-800"
+                    aria-label={dict.remove}
+                  >
+                    ✕
+                  </button>
+                </div>
+                {row.warning && (
+                  <p className="mt-1 text-xs text-amber-800">
+                    ⚠ {translateKnownMessage(row.warning, dict)} <span className="opacity-70">({row.source})</span>
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+          {error && (
+            <ErrorNotice
+              title={dict.errorTitle}
+              reason={error}
+              action={dict.errorNext}
+              onDismiss={onDismissError}
+            />
+          )}
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={saving || validCount === 0}
+            aria-busy={saving}
+            className={`btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold ${saving ? "btn-shimmer" : "disabled:opacity-50"}`}
+          >
+            {saving ? (
+              <span className="inline-flex items-center justify-center gap-2">
+                <PendingSpinner />
+                {dict.pendingSavingGuests} ({validCount})
+              </span>
+            ) : (
+              `${dict.saveGuests} (${validCount})`
+            )}
+          </button>
+          {skippedCount > 0 && (
+            <p className="mt-2 text-center text-xs text-amber-800">
+              {skippedCount} {skippedCount === 1 ? dict.lineSkippedOne : dict.linesSkipped}
+            </p>
+          )}
+        </section>
+      )}
+    </>
+  );
+}

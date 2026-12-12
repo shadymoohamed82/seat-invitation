@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { __setDbForTests, closeDb, getDb } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
 import { createEvent, getEvent, listSeats } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import { cleanupLiveVerificationEvents } from "@/lib/demo";
 

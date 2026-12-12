@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { confirmBooking } from "@/features/seating";
-import { getGuestByToken } from "@/lib/guests";
+import { getGuestByToken } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
 import { getEvent } from "@/lib/events";
-import { loadInvitePayload } from "@/lib/invite-payload";
+import { loadInvitePayload } from "@/features/guests";
 import { mealOptionSchema, noteSchema } from "@/lib/sanitize";
 
 const confirmSchema = z.object({

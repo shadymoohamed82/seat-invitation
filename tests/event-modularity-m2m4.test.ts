@@ -47,7 +47,7 @@ import {
   getEvent,
   listTablesWithSeats,
 } from "@/lib/events";
-import { getGuestById, saveGuests } from "@/lib/guests";
+import { getGuestById, saveGuests } from "@/features/guests";
 import {
   changeSeatAndMeal,
   confirmBooking,
@@ -57,7 +57,7 @@ import {
 import { checkIn, syncCheckIns } from "@/lib/checkin";
 import { listSeats } from "@/lib/events";
 import { newOperationId } from "@/lib/tokens";
-import { deriveStepFromPayload } from "@/components/invite/invite-flow-logic";
+import { deriveStepFromPayload } from "@/lib/shared/invite-flow-logic";
 import {
   applyEventTypePreset,
   buildCreateBody,

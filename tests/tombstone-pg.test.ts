@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { __setDbForTests, closeDb } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
 import { createEvent, deleteEvent, getDeletedEvent, getDeletedEventByToken, listSeats } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 
 const require = createRequire(import.meta.url);

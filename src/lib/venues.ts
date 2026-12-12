@@ -9,9 +9,12 @@
  * RETAINED at step (l) as a recorded exception (same mechanism as
  * the ruled keep-apart/seating-rules shims): the registry is
  * feature-resident and server-only, but lib callers (demo,
- * event-create, events, invite-payload — R5) and other features
- * (ai, organizer, templates — R3) cannot import the seating index.
- * Delete when those caller rows land or the checker gains an
+ * event-create, events — R5) and other features (ai, organizer,
+ * templates, guests — R3) cannot import the seating index. Row 4
+ * (guests) landed and this shim is still retained (D-4-3: the
+ * guests feature cannot import the seating index either; its
+ * invite-payload reads getVenue through here). Delete when the
+ * remaining caller rows land or the checker gains an
  * internal-module concept.
  */
 export {

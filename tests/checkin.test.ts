@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { checkIn, syncCheckIns } from "@/lib/checkin";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import { listSeats } from "@/lib/events";

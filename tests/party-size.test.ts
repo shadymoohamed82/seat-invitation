@@ -12,7 +12,7 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { listSeats } from "@/lib/events";
-import { saveGuests, getGuestById } from "@/lib/guests";
+import { saveGuests, getGuestById } from "@/features/guests";
 import {
   assignSeatToGuest,
   confirmBooking,

@@ -8,7 +8,7 @@ import {
   venueName,
 } from "@/lib/i18n";
 import { getEvent } from "@/lib/events";
-import { getGuestByToken } from "@/lib/guests";
+import { getGuestByToken } from "@/features/guests";
 import { getVenue } from "@/features/seating";
 import type { Event, Guest } from "@/lib/types";
 import InviteFlow from "@/components/InviteFlow";

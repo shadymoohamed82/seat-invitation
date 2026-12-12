@@ -43,7 +43,7 @@ import {
   listGuests,
   registerGeneralGuest,
   saveGuests,
-} from "@/lib/guests";
+} from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import { checkIn, stillOutside } from "@/lib/checkin";
 import { duplicateEvent } from "@/lib/duplicate";

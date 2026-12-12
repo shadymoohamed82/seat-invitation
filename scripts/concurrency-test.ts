@@ -39,7 +39,7 @@ import { closeDb } from "${path.join(ROOT, "src/lib/db")}";
 import { migrateDatabase } from "${path.join(ROOT, "src/lib/migrations")}";
 import { ensureVenues } from "${path.join(ROOT, "src/lib/venues")}";
 import { createEvent, listSeats } from "${path.join(ROOT, "src/lib/events")}";
-import { saveGuests } from "${path.join(ROOT, "src/lib/guests")}";
+import { saveGuests } from "${path.join(ROOT, "src/features/guests")}";
 async function main() {
   await migrateDatabase();
   await ensureVenues();
@@ -65,7 +65,7 @@ main();
     attemptScript,
     `
 import { closeDb } from "${path.join(ROOT, "src/lib/db")}";
-import { getGuestByToken } from "${path.join(ROOT, "src/lib/guests")}";
+import { getGuestByToken } from "${path.join(ROOT, "src/features/guests")}";
 import { holdSeat, confirmBooking } from "${path.join(ROOT, "src/lib/booking")}";
 async function main() {
   const token = process.argv[2];

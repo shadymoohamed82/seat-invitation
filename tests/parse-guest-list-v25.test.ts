@@ -8,7 +8,7 @@ import {
   parseGuestListText,
   parseGuestListExcel,
   PARTY_SIZE_CAP,
-} from "@/lib/parse-guest-list";
+} from "@/lib/shared/parse-guest-list";
 
 describe("guest import, v2.5 cases", () => {
   it("Arabic-Indic digit after the name is the party size, not the name", async () => {

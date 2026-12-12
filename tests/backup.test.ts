@@ -9,7 +9,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { useTempDb, makeEvent } from "./setup";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { closeDb } from "@/lib/db";
 import { dumpDatabase, readBackup, restoreDatabase, writeBackup } from "@/lib/backup";
 

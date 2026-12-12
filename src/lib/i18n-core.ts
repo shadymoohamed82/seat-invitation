@@ -464,7 +464,7 @@ export function featureLabel(label: string, dict: Dict): string {
  */
 function translateKnown(text: string, dict: Dict): string | null {
   switch (text) {
-    // Guest-list parser (src/lib/parse-guest-list.ts).
+    // Guest-list parser (src/lib/shared/parse-guest-list.ts).
     case "Could not read a name from this line.":
       return dict.warnNoName;
     case "This line is only a number — no name found.":
@@ -535,7 +535,7 @@ function translateKnown(text: string, dict: Dict): string | null {
       return dict.profileLogoUnreadable;
     case "The name is empty or unreadable after removing markup — fix it on the review screen.":
       return dict.skippedNameReason;
-    // General-link registration (src/lib/guests.ts).
+    // General-link registration (src/features/guests/guests.ts).
     case "General link is closed for this event":
       return dict.generalLinkClosedWhy;
     case "This event is full":

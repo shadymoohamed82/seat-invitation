@@ -75,7 +75,7 @@ import { describe, expect, it, afterEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { __setDbForTests, closeDb, getDb, rows } from "@/lib/db";
-import { saveGuests, getGuestById } from "@/lib/guests";
+import { saveGuests, getGuestById } from "@/features/guests";
 import { updateEventSettings } from "@/lib/events";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import { listSeats } from "@/lib/events";

@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { listSeats } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import {
   addSeatingRule,
   evaluateSeatingRules,

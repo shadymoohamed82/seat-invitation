@@ -17,7 +17,7 @@ import os from "node:os";
 import path from "node:path";
 import { __setDbForTests, closeDb, getDb, row, rows } from "@/lib/db";
 import { useTempDb, makeEvent } from "./setup";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 import { listSeats } from "@/lib/events";
 import { createAccount, createSession, verifySessionToken, claimEvent, listSessions } from "@/lib/host-accounts";

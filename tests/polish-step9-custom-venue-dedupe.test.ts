@@ -36,7 +36,7 @@ import { NextRequest } from "next/server";
 import { useTempDb } from "./setup";
 import { deleteEvent, getEvent } from "@/lib/events";
 import { getDb } from "@/lib/db";
-import { listGuests } from "@/lib/guests";
+import { listGuests } from "@/features/guests";
 import { generateLayout } from "@/features/seating";
 import { DANCE_FLOOR_FEATURE, ENTRANCE_FEATURE, STAGE_FEATURE } from "@/features/seating";
 import { POST as createRoute } from "@/app/api/events/route";

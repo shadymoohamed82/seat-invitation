@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { __setDbForTests, closeDb } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
-import { saveGuests, getGuestById } from "@/lib/guests";
+import { saveGuests, getGuestById } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import {
   changeEventVenue,

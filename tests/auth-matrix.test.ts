@@ -29,7 +29,7 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { createEventWithHostSecret, getEvent } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { provisionHostSecret, verifyHostSecret } from "@/lib/host-auth";
 import { provisionDeputy } from "@/lib/host-recovery";
 import { claimEvent, createSession } from "@/lib/host-accounts";

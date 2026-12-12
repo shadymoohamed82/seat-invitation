@@ -48,7 +48,7 @@ import {
   removeGuest,
   restoreGuest,
   saveGuests,
-} from "@/lib/guests";
+} from "@/features/guests";
 import { newId, newOperationId } from "@/lib/tokens";
 import { PATCH as guestRoute } from "@/app/api/events/[id]/guests/[guestId]/route";
 import { GET as inviteRoute } from "@/app/api/invite/[token]/route";

@@ -270,7 +270,11 @@ describe("L-02 / S-27 retry wiring", () => {
   });
 
   it("the invite hook exposes the pending + shaken seat state the map needs", () => {
-    const src = read("src/components/invite/useInviteFlow.ts");
+    // Row 4C: the hold queue (and its SEAT_UNAVAILABLE shake) moved to
+    // invite-hold-queue.ts; the pending/shaken state stays in the hook.
+    const src =
+      read("src/components/invite/useInviteFlow.ts") +
+      read("src/components/invite/invite-hold-queue.ts");
     expect(src).toContain("pendingSeatId");
     expect(src).toContain("shakenSeatId");
     expect(src).toContain('"SEAT_UNAVAILABLE"');
@@ -682,9 +686,12 @@ describe("L-08 step labels + L-09 door lines", () => {
     expect(read("src/components/DuplicateForm.tsx")).toContain(
       "dict.pendingDuplicating",
     );
-    expect(read("src/components/GuestManager.tsx")).toContain(
-      "dict.pendingSavingGuests",
-    );
+    // Row 4D: the save button renders from the extracted review
+    // section; the pin follows the code.
+    expect(
+      read("src/components/GuestManager.tsx") +
+        read("src/components/guests/GuestReviewSection.tsx"),
+    ).toContain("dict.pendingSavingGuests");
     expect(read("src/components/SettingsForm.tsx")).toContain(
       "dict.pendingSavingSettings",
     );

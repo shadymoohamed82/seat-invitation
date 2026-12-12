@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
-import { registerGeneralGuest } from "@/lib/guests";
+import { registerGeneralGuest } from "@/features/guests";
 import { getEvent, getDeletedEvent } from "@/lib/events";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { nameSchema } from "@/lib/sanitize";

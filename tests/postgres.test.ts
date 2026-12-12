@@ -55,7 +55,7 @@ import {
   listSeats,
   mealBookingCounts,
 } from "@/lib/events";
-import { getGuestById, listGuests, saveGuests } from "@/lib/guests";
+import { getGuestById, listGuests, saveGuests } from "@/features/guests";
 import {
   assignSeatToGuest,
   confirmBooking,

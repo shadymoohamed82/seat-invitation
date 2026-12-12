@@ -21,7 +21,7 @@ import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { getDb } from "@/lib/db";
 import { eventVersion } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 
 await useTempDb();
 

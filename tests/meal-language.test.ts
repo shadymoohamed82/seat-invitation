@@ -34,8 +34,8 @@ import {
   recordGeneralLinkOpen,
   updateEventSettings,
 } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
-import { createHoldRequest, listHoldRequests } from "@/lib/hold-requests";
+import { saveGuests } from "@/features/guests";
+import { createHoldRequest, listHoldRequests } from "@/features/guests";
 import { mealDisplayName, mealOptionsLine } from "@/lib/i18n";
 import {
   hasArabicScript,

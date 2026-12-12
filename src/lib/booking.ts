@@ -7,10 +7,12 @@
  *
  * RETAINED at step (l) as a recorded exception (same mechanism as
  * the ruled keep-apart/seating-rules shims): the booking engine is
- * feature-resident and server-only, but lib callers (hold-requests,
- * invite-payload — R5) cannot import the seating index. Delete when
- * the guests row (4) lands or the checker gains an internal-module
- * concept. BookingError is NOT re-exported here — it lives in
+ * feature-resident and server-only, and its guests-feature callers
+ * (seat-pick-requests, invite-payload — R3) cannot import the
+ * seating index. Row 4 (guests) landed and this shim is still
+ * retained (D-4-3 — the earlier "delete when the guests row lands"
+ * note was wrong). Delete when a checker internal-module concept
+ * exists. BookingError is NOT re-exported here — it lives in
  * shared error vocabulary (@/lib/error-codes).
  */
 export {

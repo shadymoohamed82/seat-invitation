@@ -20,7 +20,7 @@ import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { getEvent, listSeats, requestsVersion, updateEventSettings } from "@/lib/events";
 import type { SeatView } from "@/lib/types";
-import { saveGuests, getGuestById } from "@/lib/guests";
+import { saveGuests, getGuestById } from "@/features/guests";
 import {assignSeatToGuest, confirmBooking, declineInvitation} from "@/features/seating";
 import { BookingError } from "@/lib/error-codes";
 import { addKeepApart } from "@/features/seating";
@@ -35,7 +35,7 @@ import {
   listHoldRequests,
   listHoldRequestsForGuest,
   sweepDeadlineRequests,
-} from "@/lib/hold-requests";
+} from "@/features/guests";
 import { POST as holdRoute } from "@/app/api/invite/[token]/hold/route";
 import { GET as inviteGet } from "@/app/api/invite/[token]/route";
 import { GET as inviteVersionGet } from "@/app/api/invite/[token]/version/route";

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getDb, rows } from "@/lib/db";
 import { doorPinMatches, getEvent } from "@/lib/events";
-import { getGuestByEntryCode, listGuests } from "@/lib/guests";
+import { getGuestByEntryCode, listGuests } from "@/features/guests";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
 
 /**

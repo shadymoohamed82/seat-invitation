@@ -19,7 +19,7 @@ import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { __setDbForTests, closeDb } from "@/lib/db";
 import { listSeats, updateEventSettings } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { POST as holdRoute } from "@/app/api/invite/[token]/hold/route";
 import { POST as confirmRoute } from "@/app/api/invite/[token]/confirm/route";
 import { GET as inviteGet } from "@/app/api/invite/[token]/route";

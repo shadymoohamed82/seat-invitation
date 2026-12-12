@@ -4,19 +4,12 @@
  * One seat dot + its colour rules (row 3 (h); moved verbatim from
  * SeatMap.tsx). Client component, so it stays in src/components —
  * never behind the seating server barrel (D-3B1-2/3). SeatMap
- * re-exports deepGold/seatDotColors/tableKeyActivates.
+ * re-exports deepGold/seatDotColors/tableKeyActivates. The VIP
+ * CrownIcon lives in @/components/icons (row 4 dedupe).
  */
 import { memo } from "react";
 import { contrastRatio, mixHex } from "@/lib/types";
 import type { SeatView, VenueTheme } from "@/lib/types";
-
-export function CrownIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
-      <path d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-1.5 9h-15L3 8zm1.8 10h14.4v1.8H4.8V18z" />
-    </svg>
-  );
-}
 
 /**
  * v2.17.2 (P2, Wave 6) — a deeper gold for SMALL gold graphics on a

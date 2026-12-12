@@ -36,7 +36,8 @@ import {
 } from "@/lib/shared/seat-pixels";
 import { longTableRenderSize } from "@/lib/shared/layout-check";
 import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
-import { CrownIcon, SeatDot, deepGold, tableKeyActivates } from "./seat-dot";
+import { CrownIcon } from "@/components/icons";
+import { SeatDot, deepGold, tableKeyActivates } from "./seat-dot";
 import type { useLang } from "../LanguageProvider";
 
 export interface SeatMapTablesProps {

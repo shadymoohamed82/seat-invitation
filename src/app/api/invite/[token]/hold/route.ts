@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { holdSeat, releaseHold } from "@/features/seating";
-import { getGuestByToken } from "@/lib/guests";
+import { getGuestByToken } from "@/features/guests";
 import { getEvent, listSeats } from "@/lib/events";
-import { createHoldRequest } from "@/lib/hold-requests";
-import { loadInvitePayload, type InvitePayload } from "@/lib/invite-payload";
+import { createHoldRequest } from "@/features/guests";
+import { loadInvitePayload, type InvitePayload } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
 import { idSchema } from "@/lib/sanitize";
 

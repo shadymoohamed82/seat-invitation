@@ -14,7 +14,7 @@ import { createCustomVenue, getVenue, listVenues, photoVersionHash, setVenuePhot
 import { generateLayout } from "@/features/seating";
 import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import { duplicateEvent } from "@/lib/duplicate";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import { POST as createEventRoute } from "@/app/api/events/route";
 import { PATCH as updateLayoutRoute } from "@/app/api/events/[id]/venue-layout/route";

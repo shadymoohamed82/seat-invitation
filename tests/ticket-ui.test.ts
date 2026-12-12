@@ -27,7 +27,7 @@ import { useTempDb, makeEvent } from "./setup";
 import { listSeats, listTablesWithSeats } from "@/lib/events";
 import { getVenue } from "@/features/seating";
 import { effectiveTheme } from "@/lib/types";
-import { saveGuests, getGuestById, getGuestByToken } from "@/lib/guests";
+import { saveGuests, getGuestById, getGuestByToken } from "@/features/guests";
 import { holdSeat, confirmBooking, changeSeatAndMeal } from "@/features/seating";
 import { findMyTableLabel, zoomTransform2D } from "@/components/hall3d/geometry";
 import { dicts, formatEventDate, formatEventTime, type Lang } from "@/lib/i18n";

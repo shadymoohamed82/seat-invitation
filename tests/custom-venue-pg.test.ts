@@ -26,7 +26,7 @@ import { createCustomVenue, getVenue, listVenues, DEFAULT_VENUES } from "@/featu
 import { generateLayout } from "@/features/seating";
 import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import { duplicateEvent } from "@/lib/duplicate";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { newOperationId } from "@/lib/tokens";

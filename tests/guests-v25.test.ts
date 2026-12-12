@@ -12,7 +12,7 @@ import {
   removeGuest,
   restoreGuest,
   saveGuests,
-} from "@/lib/guests";
+} from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import { buildGuestCsv, listSeats } from "@/lib/events";
 import { GET as inviteRoute } from "@/app/api/invite/[token]/route";

@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { getVenue } from "@/features/seating";
 import { buildIcs, googleCalendarUrl } from "@/lib/calendar";
 import { getDict } from "@/lib/i18n";

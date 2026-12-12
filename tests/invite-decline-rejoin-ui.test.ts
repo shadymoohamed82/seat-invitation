@@ -42,10 +42,19 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 describe("useInviteFlow — decline / rejoin check their response (regression)", () => {
-  const hook = fs.readFileSync(
-    path.resolve("src/components/invite/useInviteFlow.ts"),
-    "utf8",
-  );
+  // Row 4C: decline/rejoin/submitChange moved verbatim to
+  // invite-actions.ts; the hook keeps the state and the return. The
+  // pin reads both as one source (hook first, for its return block),
+  // assertions unchanged.
+  const hook =
+    fs.readFileSync(
+      path.resolve("src/components/invite/useInviteFlow.ts"),
+      "utf8",
+    ) +
+    fs.readFileSync(
+      path.resolve("src/components/invite/invite-actions.ts"),
+      "utf8",
+    );
 
   /** The body of one hook function, from its declaration to the next. */
   function fnBody(startMarker: string, endMarker: string): string {
@@ -125,10 +134,19 @@ describe("useInviteFlow — decline / rejoin check their response (regression)",
 });
 
 describe("useInviteFlow — submitChange already checks its response (verification, not a redo)", () => {
-  const hook = fs.readFileSync(
-    path.resolve("src/components/invite/useInviteFlow.ts"),
-    "utf8",
-  );
+  // Row 4C: decline/rejoin/submitChange moved verbatim to
+  // invite-actions.ts; the hook keeps the state and the return. The
+  // pin reads both as one source (hook first, for its return block),
+  // assertions unchanged.
+  const hook =
+    fs.readFileSync(
+      path.resolve("src/components/invite/useInviteFlow.ts"),
+      "utf8",
+    ) +
+    fs.readFileSync(
+      path.resolve("src/components/invite/invite-actions.ts"),
+      "utf8",
+    );
 
   it("submitChange refuses on !res.ok with the shared notice and only reaches the card on success", () => {
     const start = hook.indexOf("async function submitChange()");

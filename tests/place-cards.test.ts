@@ -37,7 +37,7 @@ vi.mock("next/navigation", () => ({
 import { useTempDb, makeEvent } from "./setup";
 import { getVenue } from "@/features/seating";
 import { effectiveTheme } from "@/lib/types";
-import { listGuests, saveGuests } from "@/lib/guests";
+import { listGuests, saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking, declineInvitation } from "@/features/seating";
 import { listSeats, listTablesWithSeats } from "@/lib/events";
 import { buildPlaceCards, type PlaceCardGuest } from "@/features/seating";

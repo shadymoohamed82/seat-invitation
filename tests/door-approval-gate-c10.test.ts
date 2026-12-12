@@ -25,7 +25,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { createEvent, eventStats, updateEventSettings } from "@/lib/events";
-import { approveGuest, getGuestById, registerGeneralGuest, saveGuests } from "@/lib/guests";
+import { approveGuest, getGuestById, registerGeneralGuest, saveGuests } from "@/features/guests";
 import { checkIn, stillOutside, syncCheckIns } from "@/lib/checkin";
 import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { listSeats } from "@/lib/events";

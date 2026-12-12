@@ -4,9 +4,9 @@ import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOpt
 import { deleteEvent, getDeletedEvent, getEvent, hasDoorCheckins, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, setNumbersDeadline, eventStats, publicEvent } from "@/lib/events";
 import { listKeepApart } from "@/features/seating";
 import { evaluateSeatingRules, listSeatingRules } from "@/features/seating";
-import { listLinkResends } from "@/lib/guests";
+import { listLinkResends } from "@/features/guests";
 import { getDeputy } from "@/lib/host-recovery";
-import { listGuests } from "@/lib/guests";
+import { listGuests } from "@/features/guests";
 import { getVenue } from "@/features/seating";
 import { getHostSecretHash } from "@/lib/host-auth";
 import { auditActor, authorizeEvent, resolveEventCaller } from "@/lib/auth-middleware";

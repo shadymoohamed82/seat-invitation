@@ -12,14 +12,14 @@ import {
   listLinkResends,
   recordLinkResend,
   saveGuests,
-} from "@/lib/guests";
+} from "@/features/guests";
 import {
   changeSeatAndMeal,
   confirmBooking,
   holdSeat,
 } from "@/features/seating";
 import { BookingError } from "@/lib/error-codes";
-import { getGuestById } from "@/lib/guests";
+import { getGuestById } from "@/features/guests";
 
 await useTempDb();
 

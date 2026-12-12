@@ -55,7 +55,7 @@ import {
   updateEventSettings,
 } from "@/lib/events";
 import { getVenue } from "@/features/seating";
-import { listGuests, saveGuests } from "@/lib/guests";
+import { listGuests, saveGuests } from "@/features/guests";
 import { assignSeatToGuest, declineInvitation } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { addSeatingRule, listSeatingRules } from "@/features/seating";

@@ -26,7 +26,7 @@ import { describe, expect, it, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb } from "./setup";
 import { __setDbForTests, closeDb, getDb, type DbAdapter } from "@/lib/db";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { updateEventSettings } from "@/lib/events";
 import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/lib/demo";
 import { LIMITS, isRateLimited } from "@/lib/rate-limit";

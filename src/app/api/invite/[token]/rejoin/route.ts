@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getGuestByToken } from "@/lib/guests";
+import { getGuestByToken } from "@/features/guests";
 import { getDb } from "@/lib/db";
 import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
 

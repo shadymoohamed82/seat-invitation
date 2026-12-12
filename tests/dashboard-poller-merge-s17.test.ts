@@ -30,8 +30,8 @@ import {
   setNumbersDeadline,
   updateEventSettings,
 } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
-import { createHoldRequest, decideHoldRequest } from "@/lib/hold-requests";
+import { saveGuests } from "@/features/guests";
+import { createHoldRequest, decideHoldRequest } from "@/features/guests";
 
 await useTempDb();
 

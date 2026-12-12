@@ -376,3 +376,122 @@ describe("step 2 (2f): src/features/templates — full API", () => {
     }
   });
 });
+
+describe("row 4 (4E): src/features/guests — full API + retained shims", () => {
+  it("the public index exports the full guests API", async () => {
+    const mod = await import("@/features/guests");
+    // Guest hub (guests.ts).
+    for (const name of [
+      "approveGuest", "findGuestForResend", "getDeletedGuestByToken",
+      "getGuestByEntryCode", "getGuestById", "getGuestByToken",
+      "listGuests", "listLinkResends", "mapGuest", "markReminderSent",
+      "recordLinkResend", "regenerateToken", "registerGeneralGuest",
+      "removeGuest", "restoreGuest", "saveGuests", "setGuestPhone",
+      "updateGuestAnswers",
+      // Seat-pick requests (seat-pick-requests.ts, D-4-6 names kept).
+      "createHoldRequest", "decideBulk", "decideHoldRequest",
+      "flagHoldRequest", "getHoldRequest", "listHoldRequests",
+      "listHoldRequestsForGuest", "sweepDeadlineRequests",
+      // Invite payload assembly (invite-payload.ts, D-4-8).
+      "loadInvitePayload",
+      // Shared leaves re-exported for server/test callers (D-4-2).
+      "parseGuestListExcel", "parseGuestListText",
+      "countCoveredSeats", "deriveStepFromPayload",
+      "effectivePartyComing", "reconcileHoldRequests", "seatsOfGuest",
+    ] as const) {
+      expect(typeof mod[name], name).toBe("function");
+    }
+    expect(typeof mod.PARTY_SIZE_CAP).toBe("number");
+  });
+
+  it("the retained guests + seat-pick shims re-export exactly the same symbols", async () => {
+    const feature = await import("@/features/guests");
+    const guestsShim = await import("@/lib/guests");
+    const seatPickShim = await import("@/lib/seat-pick-requests");
+    // Same references: each shim is a pass-through, not a copy (D-4-3).
+    for (const name of [
+      "approveGuest", "findGuestForResend", "getDeletedGuestByToken",
+      "getGuestByEntryCode", "getGuestById", "getGuestByToken",
+      "listGuests", "listLinkResends", "mapGuest", "markReminderSent",
+      "recordLinkResend", "regenerateToken", "registerGeneralGuest",
+      "removeGuest", "restoreGuest", "saveGuests", "setGuestPhone",
+      "updateGuestAnswers",
+    ] as const) {
+      expect(guestsShim[name], name).toBe(feature[name]);
+    }
+    for (const name of [
+      "createHoldRequest", "decideBulk", "decideHoldRequest",
+      "flagHoldRequest", "getHoldRequest", "listHoldRequests",
+      "listHoldRequestsForGuest", "sweepDeadlineRequests",
+    ] as const) {
+      expect(seatPickShim[name], name).toBe(feature[name]);
+    }
+  });
+
+  it("row 4 deletions are gone — nothing imports the old paths, dead resends route deleted", () => {
+    // 4A/4B old paths + the 4E dead GET route (D-4-5; the live
+    // POST /api/invite/resend is a different route and stays).
+    for (const rel of [
+      "src/lib/hold-requests.ts",
+      "src/lib/invite-payload.ts",
+      "src/lib/parse-guest-list.ts",
+      "src/components/invite/icons.tsx",
+      "src/components/invite/invite-flow-logic.ts",
+      "src/app/api/events/[id]/resends/route.ts",
+    ]) {
+      expect(fs.existsSync(path.join(REPO_ROOT, rel)), rel).toBe(false);
+    }
+    expect(
+      fs.existsSync(path.join(REPO_ROOT, "src/app/api/invite/resend/route.ts")),
+    ).toBe(true);
+    const deadSpecifiers = [
+      '"@/lib/hold-requests"',
+      '"@/lib/invite-payload"',
+      '"@/lib/parse-guest-list"',
+      '"@/components/invite/icons"',
+      '"@/components/invite/invite-flow-logic"',
+      '"./hold-requests"',
+      '"./invite-payload"',
+      '"./parse-guest-list"',
+    ];
+    const walkTs = (dir: string, out: string[] = []): string[] => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walkTs(p, out);
+        else if (/\.(ts|tsx)$/.test(e.name)) out.push(p);
+      }
+      return out;
+    };
+    const files = [
+      ...walkTs(path.join(REPO_ROOT, "src")),
+      ...walkTs(path.join(REPO_ROOT, "tests")),
+      ...walkTs(path.join(REPO_ROOT, "scripts")),
+    ].filter((f) => f !== path.join(REPO_ROOT, "tests/feature-boundaries.test.ts"));
+    const offenders: string[] = [];
+    for (const f of files) {
+      const text = fs.readFileSync(f, "utf8");
+      for (const spec of deadSpecifiers) {
+        // The guests index's own sibling re-export of invite-payload
+        // is the feature's internal wiring, not a stale import.
+        if (spec === '"./invite-payload"' && f.endsWith("src/features/guests/index.ts")) continue;
+        if (text.includes(spec)) offenders.push(`${path.relative(REPO_ROOT, f)} imports ${spec}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("no client component imports the guests server barrel (1d pin)", () => {
+    const walkTsx = (dir: string, out: string[] = []): string[] => {
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) walkTsx(p, out);
+        else if (/\.tsx$/.test(e.name)) out.push(p);
+      }
+      return out;
+    };
+    const offenders = walkTsx(path.join(REPO_ROOT, "src/components")).filter((f) =>
+      fs.readFileSync(f, "utf8").includes('"@/features/guests"'),
+    );
+    expect(offenders).toEqual([]);
+  });
+});

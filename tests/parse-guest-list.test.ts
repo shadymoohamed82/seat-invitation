@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseGuestListText } from "@/lib/parse-guest-list";
+import { parseGuestListText } from "@/lib/shared/parse-guest-list";
 
 describe("parseGuestListText", () => {
   it("parses plain names, one per line", async () => {

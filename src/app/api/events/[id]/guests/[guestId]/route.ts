@@ -8,7 +8,7 @@ import {
   removeGuest,
   restoreGuest,
   setGuestPhone,
-} from "@/lib/guests";
+} from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";

@@ -88,7 +88,7 @@ import {
   getEvent,
   publicEvent,
 } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { claimEvent, createAccount, createSession } from "@/lib/host-accounts";
 import {
   eventIdentityOverrideInputSchema,
@@ -109,7 +109,7 @@ import {
 } from "@/features/organizer";
 import { DEFAULT_EVENT_THEME, effectiveTheme, mixHex, type VenueTheme } from "@/lib/types";
 import type { Event, Guest } from "@/lib/types";
-import { loadInvitePayload } from "@/lib/invite-payload";
+import { loadInvitePayload } from "@/features/guests";
 import {
   dumpDatabase,
   readBackup,

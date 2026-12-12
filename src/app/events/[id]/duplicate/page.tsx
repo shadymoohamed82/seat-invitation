@@ -4,7 +4,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { notFound } from "next/navigation";
 import { getEvent, publicEvent } from "@/lib/events";
 import { getVenue } from "@/features/seating";
-import { listGuests } from "@/lib/guests";
+import { listGuests } from "@/features/guests";
 import { DEMO_EVENT_ID } from "@/lib/demo";
 import DuplicateForm from "@/components/DuplicateForm";
 import { AiAssistantRegistration } from "@/features/ai-assistant";

@@ -25,7 +25,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { deleteEvent, listSeats, updateEventSettings } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { checkIn, stillOutside } from "@/lib/checkin";
 import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { newOperationId } from "@/lib/tokens";

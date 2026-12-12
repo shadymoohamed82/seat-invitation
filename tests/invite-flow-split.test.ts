@@ -3,7 +3,7 @@
  *
  * InviteFlow.tsx was split from one 941-line file into a thin shell
  * (InviteFlow.tsx) + a hook (invite/useInviteFlow.ts) + pure decision
- * logic (invite/invite-flow-logic.ts) + two extracted render pieces
+ * logic (lib/shared/invite-flow-logic.ts) + two extracted render pieces
  * (invite/ChangeStep.tsx, invite/InviteFlowStates.tsx), with NO
  * behaviour change. There was no component-level invite-flow test
  * before — coverage lived in the API tests + verify:screens' guest
@@ -45,7 +45,7 @@ import {
   reconcileHoldRequests,
   seatsOfGuest,
   type HoldRequestView,
-} from "@/components/invite/invite-flow-logic";
+} from "@/lib/shared/invite-flow-logic";
 import type { SeatView, Event, VenueTheme } from "@/lib/types";
 import InviteFlow from "@/components/InviteFlow";
 import ChangeStep from "@/components/invite/ChangeStep";

@@ -22,7 +22,7 @@ import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { getDb } from "@/lib/db";
 import { buildGuestCsv, listSeats } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 
 await useTempDb();

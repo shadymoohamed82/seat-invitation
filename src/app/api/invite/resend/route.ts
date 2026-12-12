@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import crypto from "node:crypto";
 import { z } from "@/lib/zod";
-import { findGuestForResend, recordLinkResend } from "@/lib/guests";
+import { findGuestForResend, recordLinkResend } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const resendSchema = z

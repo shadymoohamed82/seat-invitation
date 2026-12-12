@@ -70,7 +70,7 @@ import {
   listTablesWithSeats,
 } from "@/lib/events";
 import { getVenue } from "@/features/seating";
-import { saveGuests, getGuestById } from "@/lib/guests";
+import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { newOperationId } from "@/lib/tokens";

@@ -2,11 +2,10 @@
  * normaliseDigits — shared (row 3 (e), feature boundaries).
  *
  * Arabic-Indic digits (٠-٩) to Latin digits. Promoted here from
- * src/lib/parse-guest-list.ts: the guests parser and the seating
- * venue-description parser both need it, so it belongs in shared
- * with exactly one definition — not in either feature's file.
- * parse-guest-list.ts imports it from here and re-exports it, so
- * its old import path keeps working.
+ * the guest-list parser (now src/lib/shared/parse-guest-list.ts,
+ * row 4): that parser and the seating venue-description parser both
+ * need it, so it belongs in shared with exactly one definition —
+ * not in either feature's file.
  */
 const ARABIC_DIGITS: Record<string, string> = {
   "٠": "0",

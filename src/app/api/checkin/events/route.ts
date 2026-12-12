@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getEvent, listVisibleEvents, publicEvent } from "@/lib/events";
-import { listGuests } from "@/lib/guests";
+import { listGuests } from "@/features/guests";
 import { resolveAccountSession } from "@/lib/auth-middleware";
 import { enforceRateLimit, handleError, json } from "@/lib/api";
 

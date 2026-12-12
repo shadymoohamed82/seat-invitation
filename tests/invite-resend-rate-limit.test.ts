@@ -21,7 +21,7 @@ import { describe, expect, it, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { __setDbForTests, closeDb } from "@/lib/db";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { LIMITS } from "@/lib/rate-limit";
 import { POST as resendRoute } from "@/app/api/invite/resend/route";
 

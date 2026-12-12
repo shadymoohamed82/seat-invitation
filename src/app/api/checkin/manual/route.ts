@@ -4,7 +4,7 @@ import { checkIn, type CheckInEvent } from "@/lib/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/lib/events";
-import { getGuestById } from "@/lib/guests";
+import { getGuestById } from "@/features/guests";
 import { eventState } from "@/lib/types";
 
 /**

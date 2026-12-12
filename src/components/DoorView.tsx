@@ -34,7 +34,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
 import SampleBadge from "@/components/SampleBadge";
-import { CrownIcon, PlateIcon } from "@/components/invite/icons";
+import { CrownIcon, PlateIcon } from "@/components/icons";
 import {
   formatEventDate,
   formatEventTime,

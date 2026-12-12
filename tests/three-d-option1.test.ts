@@ -31,7 +31,7 @@ import { useTempDb, makeEvent } from "./setup";
 import { createEvent, listSeats, listTablesWithSeats } from "@/lib/events";
 import { getVenue } from "@/features/seating";
 import { effectiveTheme } from "@/lib/types";
-import { saveGuests, getGuestById } from "@/lib/guests";
+import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 import { dicts } from "@/lib/i18n";
 import { THREE_D_LOAD_TIMEOUT_MS } from "@/components/hall3d/Hall3DView";

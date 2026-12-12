@@ -16,10 +16,17 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(__dirname, "..");
-const src = fs.readFileSync(
-  path.join(root, "src/components/invite/useInviteFlow.ts"),
-  "utf8",
-);
+// Row 4C split useInviteFlow by concern (invite-load / invite-hold-queue /
+// invite-actions); the pin reads the hook and its extracted modules as one
+// source, assertions unchanged.
+const src = [
+  "src/components/invite/useInviteFlow.ts",
+  "src/components/invite/invite-load.ts",
+  "src/components/invite/invite-hold-queue.ts",
+  "src/components/invite/invite-actions.ts",
+]
+  .map((f) => fs.readFileSync(path.join(root, f), "utf8"))
+  .join("\n");
 
 describe("S-22 client wiring (useInviteFlow)", () => {
   it("hold and confirm apply the response payload instead of re-fetching", () => {

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { declineInvitation } from "@/features/seating";
-import { getGuestByToken } from "@/lib/guests";
+import { getGuestByToken } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
 
 export async function POST(

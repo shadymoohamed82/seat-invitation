@@ -14,7 +14,7 @@ import {
   listSeats,
   setNumbersDeadline,
 } from "@/lib/events";
-import { getGuestById, saveGuests } from "@/lib/guests";
+import { getGuestById, saveGuests } from "@/features/guests";
 import {
   confirmBooking,
   holdSeat,

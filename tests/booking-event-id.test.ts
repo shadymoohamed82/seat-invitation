@@ -34,7 +34,7 @@ import path from "node:path";
 import { closeDb, __setDbForTests, getDb, openDb } from "@/lib/db";
 import { applyMigrations, MIGRATIONS_DIR } from "@/lib/migrations";
 import { useTempDb, makeEvent } from "./setup";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { createEvent, changeEventVenue, listSeats, updateVenueLayout } from "@/lib/events";
 import { createCustomVenue, DEFAULT_VENUES } from "@/features/seating";
 import { generateLayout } from "@/features/seating";

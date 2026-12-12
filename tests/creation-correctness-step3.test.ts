@@ -49,7 +49,7 @@ import {
 } from "@/features/templates";
 import { buildCreateBody, templateSnapshotFill } from "@/components/new-event/newEventDerived";
 import { claimEvent, createAccount } from "@/lib/host-accounts";
-import { registerGeneralGuest, saveGuests } from "@/lib/guests";
+import { registerGeneralGuest, saveGuests } from "@/features/guests";
 import { declineInvitation } from "@/features/seating";
 import { checkIn, stillOutside } from "@/lib/checkin";
 import { newOperationId } from "@/lib/tokens";

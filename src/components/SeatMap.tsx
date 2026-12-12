@@ -54,7 +54,8 @@ import {
   goldenPathD,
   zoomTransform2DInset,
 } from "./seat-map/night-path";
-import { CrownIcon, deepGold } from "./seat-map/seat-dot";
+import { CrownIcon } from "@/components/icons";
+import { deepGold } from "./seat-map/seat-dot";
 import { SeatMapTables } from "./seat-map/SeatMapTables";
 import { HallFeatureZones, SeatMapLegend, SeatMapToolbar } from "./seat-map/SeatMapChrome";
 import { useTableDrag } from "./seat-map/use-table-drag";

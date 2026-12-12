@@ -91,16 +91,27 @@ const LEGACY_SHIMS = {
   //   and importing the index would be an R6 cycle. If the checker
   //   ever gains an internal-module concept, these move inside first.
   // - venues + booking: their implementations are feature-resident
-  //   and server-only, but lib callers (events, demo, event-create,
-  //   invite-payload, hold-requests — R5) and other features
-  //   (templates, ai, organizer — R3) cannot import the seating
-  //   index. They delete when those caller rows (4/5/7) land or a
-  //   checker internal-module concept exists — same mechanism as
-  //   the two ruled shims above.
+  //   and server-only, but lib callers (events, demo, event-create
+  //   — R5) and other features (templates, ai, organizer, guests —
+  //   R3) cannot import the seating index. Row 4 landed and they
+  //   are STILL retained (D-4-3: the guests feature cannot import
+  //   the seating index either); they delete when the remaining
+  //   caller rows (5/7) land or a checker internal-module concept
+  //   exists — same mechanism as the two ruled shims above.
   "src/lib/keep-apart.ts": "seating",
   "src/lib/seating-rules.ts": "seating",
   "src/lib/venues.ts": "seating",
   "src/lib/booking.ts": "seating",
+  // Row 4 (feature boundaries, 4B): the guests server modules land
+  // behind the feature index; two shims remain, each a recorded
+  // exception (D-4-3, row-3 permanent-wiring mechanism):
+  // - guests: seating feature callers (R3), shared lib callers
+  //   checkin/duplicate (R5, rows 6/5), and the guests feature's
+  //   own siblings seat-pick-requests/invite-payload (R2; importing
+  //   the index would be an R6 cycle).
+  // - seat-pick-requests: the sibling invite-payload only (R2).
+  "src/lib/guests.ts": "guests",
+  "src/lib/seat-pick-requests.ts": "guests",
 };
 
 const SHARED_DIRS = ["src/lib", "src/components", "src/hooks"];

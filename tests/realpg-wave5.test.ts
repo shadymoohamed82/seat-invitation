@@ -61,7 +61,7 @@ import { newId } from "@/lib/tokens";
 import { dumpDatabase } from "@/lib/backup";
 import { ensureVenues } from "@/features/seating";
 import { createEvent, listSeats } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 
 const MAINTENANCE_URL = process.env.SEAT_REAL_PG_URL ?? "";

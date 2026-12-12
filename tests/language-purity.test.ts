@@ -40,7 +40,7 @@ import {
   VENUE_I18N,
   type Dict,
 } from "@/lib/i18n";
-import { parseGuestListText } from "@/lib/parse-guest-list";
+import { parseGuestListText } from "@/lib/shared/parse-guest-list";
 import { useTempDb, makeEvent } from "./setup";
 
 await useTempDb();
@@ -158,13 +158,13 @@ describe("messages produced outside the dictionary", () => {
   // add it here AND to translateKnownMessage in src/lib/i18n.ts, or
   // the Arabic UI will show the English original again.
   const KNOWN_ENGLISH = [
-    // Guest-list parser (src/lib/parse-guest-list.ts).
+    // Guest-list parser (src/lib/shared/parse-guest-list.ts).
     "Could not read a name from this line.",
     "This line is only a number — no name found.",
     "Name looks too short — please check it.",
     // Guest import, skipped rows (src/app/api/events/[id]/guests/route.ts).
     "The name is empty or unreadable after removing markup — fix it on the review screen.",
-    // General-link registration (src/lib/guests.ts).
+    // General-link registration (src/features/guests/guests.ts).
     "General link is closed for this event",
     "This event is full",
     "Event not found",

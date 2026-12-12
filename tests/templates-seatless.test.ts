@@ -45,7 +45,7 @@ import {
   listTablesWithSeats,
   setEventSeating,
 } from "@/lib/events";
-import { listGuests, saveGuests } from "@/lib/guests";
+import { listGuests, saveGuests } from "@/features/guests";
 import { getDict } from "@/lib/i18n";
 import {
   createTemplateFromEvent,

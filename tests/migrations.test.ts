@@ -52,7 +52,7 @@ import { createPgMemAdapter } from "./pgmem";
 import { ensureDemoSeeded, DEMO_EVENT_ID, SCRATCH_CLEANUP_IDS } from "@/lib/demo";
 import { ensureVenues } from "@/features/seating";
 import { createEvent, createEventWithHostSecret, getEvent, listSeats } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 
 const require = createRequire(import.meta.url);

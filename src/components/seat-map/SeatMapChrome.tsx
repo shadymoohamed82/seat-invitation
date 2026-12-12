@@ -13,7 +13,8 @@ import {
 import { featureLabelFits } from "@/lib/shared/seat-pixels";
 import { featureLabel } from "@/lib/i18n-client";
 import type { HallFeature, TableWithSeats, VenueTheme } from "@/lib/types";
-import { CrownIcon, deepGold } from "./seat-dot";
+import { CrownIcon } from "@/components/icons";
+import { deepGold } from "./seat-dot";
 import type { useLang } from "../LanguageProvider";
 
 type Dict = ReturnType<typeof useLang>["dict"];

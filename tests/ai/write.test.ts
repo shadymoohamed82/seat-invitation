@@ -16,7 +16,7 @@ import { useTempDb } from "../setup";
 import { POST as postWrite, GET as getWrite } from "@/app/api/ai/write/route";
 import { POST as postRegister } from "@/app/api/auth/register/route";
 import { createEventWithHostSecret, getEvent } from "@/lib/events";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { provisionDeputy } from "@/lib/host-recovery";
 import { claimEvent } from "@/lib/host-accounts";
 import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/lib/demo";

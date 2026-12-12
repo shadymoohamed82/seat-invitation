@@ -22,7 +22,7 @@ import {
   updateEventSettings,
 } from "@/lib/events";
 import { getVenue } from "@/features/seating";
-import { saveGuests } from "@/lib/guests";
+import { saveGuests } from "@/features/guests";
 import { assignSeatToGuest, declineInvitation } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { addSeatingRule } from "@/features/seating";
