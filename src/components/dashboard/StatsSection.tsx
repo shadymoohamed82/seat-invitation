@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { countCheckins } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
+import { calendarDaysUntil } from "@/lib/shared/days-to-go";
 
 export interface DashboardStats {
   invited: number;
@@ -82,14 +83,11 @@ export function nightHeadline(input: {
   if (filling)
     return { key: input.hasSeating ? "hallFillingUp" : "nightHeadlineArriving" };
   if (input.arrived > 0) return null;
-  const startOfDay = (d: Date) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const days = Math.round(
-    (startOfDay(new Date(input.eventDate)).getTime() -
-      startOfDay(new Date(input.now ?? Date.now())).getTime()) /
-      86400000,
-  );
-  if (Number.isNaN(days) || days < 0) return null;
+  // The one shared calendar-day count (src/lib/shared/days-to-go.ts)
+  // — the assistant panel reads the same helper, so the two surfaces
+  // can never disagree again. Signed: a past date stays silent.
+  const days = calendarDaysUntil(input.eventDate, input.now ?? Date.now());
+  if (days === null || days < 0) return null;
   if (days === 0) return { key: "nightBeginsTonight" };
   if (days === 1) return { key: "nightBeginsTomorrow" };
   return { key: "nightBeginsIn", days };

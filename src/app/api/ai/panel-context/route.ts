@@ -15,7 +15,9 @@
  *   `{ visible: false }`.
  *
  * `awaiting` is the INVITED-people count from `eventStats` and
- * `daysToGo` is the ceiling of days to the event date — the
+ * `daysToGo` is the shared calendar-day count to the event date
+ * (src/lib/shared/days-to-go.ts — the same helper the dashboard
+ * headline reads, so panel and dashboard always agree) — the
  * suggestion line/dot derive from these two numbers, never from a
  * dedicated suggestion endpoint (UX-NOTES §8.10). This is the
  * visibility gate, not a dot-only fetch.
@@ -25,6 +27,7 @@ import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
 import { eventStats } from "@/features/events";
 import { getEvent } from "@/features/events";
 import { json } from "@/lib/api";
+import { daysToGo } from "@/lib/shared/days-to-go";
 
 export async function GET(req: NextRequest) {
   const eventId = req.nextUrl.searchParams.get("eventId");
@@ -38,10 +41,7 @@ export async function GET(req: NextRequest) {
       eventStats(eventId),
     ]);
     if (!event) return json({ visible: false });
-    const date = new Date(event.date);
-    const daysToGo = Number.isNaN(date.getTime())
-      ? null
-      : Math.max(0, Math.ceil((date.getTime() - Date.now()) / 86_400_000));
+    const daysToGoCount = daysToGo(event.date);
     return json({
       visible: true,
       scopeKind: isDemo ? "demo" : "event",
@@ -49,7 +49,7 @@ export async function GET(req: NextRequest) {
       eventDate: event.date,
       callerRole: "host",
       awaiting: stats.pending,
-      daysToGo,
+      daysToGo: daysToGoCount,
       isDemo,
     });
   }

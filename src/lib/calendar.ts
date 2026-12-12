@@ -14,6 +14,7 @@
  */
 import type { Event, Guest, Venue } from "./types";
 import { venueCity, venueName, type Dict, type Lang } from "./i18n-core";
+import { EVENT_TIME_ZONE } from "./shared/days-to-go";
 
 /**
  * The event's timezone. Event dates are entered by the host as LOCAL
@@ -25,7 +26,10 @@ import { venueCity, venueName, type Dict, type Lang } from "./i18n-core";
  * Shady saw it as correct because Google re-interprets template
  * links in the viewer's timezone; the file is now right on its own.
  */
-export const EVENT_TIME_ZONE = "Africa/Cairo";
+// Defined once in src/lib/shared/days-to-go.ts (the shared
+// calendar-day count reads the same venue zone); re-exported here
+// so existing calendar imports keep working.
+export { EVENT_TIME_ZONE };
 
 /**
  * Convert a wall-time ISO string (no offset) in `timeZone` to the UTC
