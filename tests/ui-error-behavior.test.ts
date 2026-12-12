@@ -58,7 +58,7 @@ import {
 import { listSeats } from "@/lib/events";
 import { createEventWithHostSecret } from "@/lib/events";
 import { getGuestById, saveGuests } from "@/lib/guests";
-import { confirmBooking, holdSeat } from "@/lib/booking";
+import { confirmBooking, holdSeat } from "@/features/seating";
 import { newToken } from "@/lib/tokens";
 import {
   POST as postAssign,

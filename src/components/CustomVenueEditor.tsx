@@ -16,16 +16,23 @@
  * The editor never creates the event by itself — creation happens
  * from the review screen only. It edits a draft list of TableSpecs
  * and hands it back on Done.
+ *
+ * HOME (row 3 (j), feature boundaries): stays in src/components —
+ * it is a client component (lazy-loaded by the host surfaces), so
+ * it cannot sit behind the seating server barrel (D-3B1-2/3, the
+ * TemplatePicker precedent). Its seating values come from shared
+ * (layout-generation, hall-geometry, venue-parsing).
  */
 import { useMemo, useState } from "react";
 import { SeatMap } from "@/components/SeatMap";
 import { ErrorNotice, SansDigits } from "@/components/ui";
 import { useLang } from "@/components/LanguageProvider";
 import { formatSeatCount, formatTableCount } from "@/lib/i18n-client";
-import { generateLayout, layoutTablesToPreview, nextFreeSlot, validateCustomLayout } from "@/lib/custom-venue";
-import { TABLE_SEAT_LIMITS, type TableKind } from "@/lib/layout";
-import type { HallSpec } from "@/lib/parse-venue";
-import type { TableSpec } from "@/lib/layout";
+import { generateLayout, layoutTablesToPreview, nextFreeSlot, validateCustomLayout } from "@/lib/shared/layout-generation";
+import { TABLE_SEAT_LIMITS } from "@/lib/shared/hall-geometry";
+import type { TableKind } from "@/lib/types";
+import type { HallSpec } from "@/lib/shared/venue-parsing";
+import type { TableSpec } from "@/lib/types";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
 
 // v2.28: the editor's strings live in the dictionary (i18n.ts) —
@@ -91,7 +98,7 @@ export default function CustomVenueEditor({
 
   function changeSeats(delta: number) {
     if (!selected) return;
-    // v2.28: the limits and the step come from layout.ts (the SAME
+    // v2.28: the limits and the step come from hall-geometry.ts (the SAME
     // limits the generator enforces) — long tables step by 2 (seats
     // run down both sides, so the sides stay balanced), the rest by
     // 1. A seat change that grows the table is validated like a move:

@@ -38,7 +38,7 @@ import { storySegments, storyStepIndex } from "@/components/InviteFlow";
 import InviteScreen from "@/components/invite/InviteScreen";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { getDict } from "@/lib/i18n";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 import type { Event, Guest, Venue } from "@/lib/types";
 
 const GRAND = DEFAULT_VENUES.find((v) => v.id === "grand-hall")!;

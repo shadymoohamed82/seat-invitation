@@ -15,8 +15,8 @@ import {
   releaseHold,
   suggestSeating,
   swapGuestSeats,
-  BookingError,
-} from "@/lib/booking";
+} from "@/features/seating";
+import { BookingError } from "@/lib/error-codes";
 import { getDb } from "@/lib/db";
 
 await useTempDb();

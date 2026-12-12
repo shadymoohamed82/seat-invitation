@@ -4,7 +4,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { DEMO_EVENT_ID } from "@/lib/demo";
 import { getOrganizerProfile } from "@/features/organizer";
-import { listBuiltInVenues } from "@/lib/venues";
+import { listBuiltInVenues } from "@/features/seating";
 import { layoutTablesForVenue } from "@/lib/events";
 import NewEventForm from "@/components/NewEventForm";
 import { AiAssistantRegistration } from "@/features/ai-assistant";

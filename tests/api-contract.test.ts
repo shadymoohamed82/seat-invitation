@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { ERROR_CODES, isKnownErrorCode, type ErrorCode } from "@/lib/error-codes";
-import { BookingError } from "@/lib/booking";
+import { BookingError } from "@/lib/error-codes";
 import {
   errorResponse,
   eventDeletedResponse,

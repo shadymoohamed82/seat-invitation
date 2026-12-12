@@ -58,7 +58,7 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import ConfirmStep from "@/components/invite/ConfirmStep";
 import Hall3DView from "@/components/hall3d/Hall3DView";
 import { dicts } from "@/lib/i18n";
-import { hasWebGL } from "@/lib/webgl";
+import { hasWebGL } from "@/features/seating";
 import type {
   Event,
   Guest,

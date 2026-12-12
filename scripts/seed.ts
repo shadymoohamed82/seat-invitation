@@ -10,7 +10,7 @@
  */
 import { getDb, closeDb } from "../src/lib/db";
 import { migrateDatabase } from "../src/lib/migrations";
-import { ensureVenues } from "../src/lib/venues";
+import { ensureVenues } from "@/features/seating";
 import { createEventWithHostSecret, listEvents } from "../src/lib/events";
 
 async function main(): Promise<void> {

@@ -2,17 +2,17 @@ import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 import { deleteEvent, getDeletedEvent, getEvent, hasDoorCheckins, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, setNumbersDeadline, eventStats, publicEvent } from "@/lib/events";
-import { listKeepApart } from "@/lib/keep-apart";
-import { evaluateSeatingRules, listSeatingRules } from "@/lib/seating-rules";
+import { listKeepApart } from "@/features/seating";
+import { evaluateSeatingRules, listSeatingRules } from "@/features/seating";
 import { listLinkResends } from "@/lib/guests";
 import { getDeputy } from "@/lib/host-recovery";
 import { listGuests } from "@/lib/guests";
-import { getVenue } from "@/lib/venues";
+import { getVenue } from "@/features/seating";
 import { getHostSecretHash } from "@/lib/host-auth";
 import { auditActor, authorizeEvent, resolveEventCaller } from "@/lib/auth-middleware";
 import { recordAudit } from "@/lib/audit";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
-import { sweepExpiredHolds } from "@/lib/booking";
+import { sweepExpiredHolds } from "@/features/seating";
 
 const themeSchema = z
   .object({

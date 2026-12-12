@@ -36,15 +36,15 @@ import { applyMigrations, MIGRATIONS_DIR } from "@/lib/migrations";
 import { useTempDb, makeEvent } from "./setup";
 import { saveGuests } from "@/lib/guests";
 import { createEvent, changeEventVenue, listSeats, updateVenueLayout } from "@/lib/events";
-import { createCustomVenue, DEFAULT_VENUES } from "@/lib/venues";
-import { generateLayout } from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+import { createCustomVenue, DEFAULT_VENUES } from "@/features/seating";
+import { generateLayout } from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import {
   assignSeatToGuest,
   changeSeatAndMeal,
   confirmBooking,
   holdSeat,
-} from "@/lib/booking";
+} from "@/features/seating";
 
 await useTempDb();
 

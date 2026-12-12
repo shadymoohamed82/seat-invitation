@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
-import { suggestLayoutFromPhoto, VisionError, withVisionTimeout } from "@/lib/vision";
+import { suggestLayoutFromPhoto, withVisionTimeout } from "@/features/seating";
+import { VisionError } from "@/lib/shared/vision-provider";
 import { defaultVisionProvider } from "@/lib/shared/vision-gemini";
 import { countBudgetCall } from "@/features/ai";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";

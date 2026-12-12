@@ -77,7 +77,7 @@ import { useTempDb, makeEvent } from "./setup";
 import { __setDbForTests, closeDb, getDb, rows } from "@/lib/db";
 import { saveGuests, getGuestById } from "@/lib/guests";
 import { updateEventSettings } from "@/lib/events";
-import { confirmBooking, holdSeat } from "@/lib/booking";
+import { confirmBooking, holdSeat } from "@/features/seating";
 import { listSeats } from "@/lib/events";
 import { newOperationId } from "@/lib/tokens";
 import { LIMITS } from "@/lib/rate-limit";

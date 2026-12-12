@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 import { SeatMap } from "@/components/SeatMap";
 import { expandTablePreviews } from "@/components/new-event/tablePreview";
 import { TemplateRowContent } from "@/components/TemplateRow";
-import type { HallFeature } from "@/lib/layout";
+import type { HallFeature } from "@/lib/types";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
 import type { TemplateSummary } from "@/lib/templates";
 import type { Dict, Lang } from "@/lib/i18n-client";

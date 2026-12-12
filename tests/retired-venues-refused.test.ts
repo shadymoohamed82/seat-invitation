@@ -28,8 +28,8 @@ import {
   listTablesWithSeats,
 } from "@/lib/events";
 import { duplicateEvent } from "@/lib/duplicate";
-import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
-import { generateRowsLayout } from "@/lib/custom-venue";
+import { RETIRED_VENUE_IDS } from "@/features/seating";
+import { generateRowsLayout } from "@/features/seating";
 import { POST as createRoute } from "@/app/api/events/route";
 import { POST as changeVenueRoute } from "@/app/api/events/[id]/venue-layout/route";
 import { POST as duplicateRoute } from "@/app/api/events/[id]/duplicate/route";

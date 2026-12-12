@@ -15,7 +15,7 @@ import { useTempDb, makeEvent } from "./setup";
 import { getDb, row } from "@/lib/db";
 import { deleteEvent, getEvent } from "@/lib/events";
 import { saveGuests } from "@/lib/guests";
-import { holdSeat, confirmBooking } from "@/lib/booking";
+import { holdSeat, confirmBooking } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { provisionHostSecret } from "@/lib/host-auth";
 import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/lib/demo";

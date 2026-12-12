@@ -13,7 +13,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, HoldTimer, PendingSpinner } from "@/components/ui";
 import Hall3DView from "../hall3d/Hall3DView";
 import { mealDisplayName } from "@/lib/i18n-client";
-import { hasWebGL } from "@/lib/webgl";
+import { hasWebGL } from "@/lib/shared/webgl";
 import { PlateIcon } from "@/components/invite/icons";
 import type { Event, Guest, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";

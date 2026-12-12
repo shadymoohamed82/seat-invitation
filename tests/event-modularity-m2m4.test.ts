@@ -53,7 +53,7 @@ import {
   confirmBooking,
   declineInvitation,
   holdSeat,
-} from "@/lib/booking";
+} from "@/features/seating";
 import { checkIn, syncCheckIns } from "@/lib/checkin";
 import { listSeats } from "@/lib/events";
 import { newOperationId } from "@/lib/tokens";

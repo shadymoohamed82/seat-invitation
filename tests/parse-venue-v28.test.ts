@@ -4,7 +4,7 @@
  * (a long-table hall gets no round tables, no dance floor, no VIPs).
  */
 import { describe, expect, it } from "vitest";
-import { parseVenueDescription } from "@/lib/parse-venue";
+import { parseVenueDescription } from "@/features/seating";
 
 describe("square and oval tables", () => {
   it("parses square tables with their seat count", () => {

@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { getStoredVenuePhoto, getVenue, photoVersionHash, SERVABLE_PHOTO_DATA_URL, setVenuePhoto } from "@/lib/venues";
+import { getStoredVenuePhoto, getVenue, photoVersionHash, SERVABLE_PHOTO_DATA_URL, setVenuePhoto } from "@/features/seating";
 import { isLocalFilePhoto, photoDataUrl } from "@/lib/photo-storage";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 

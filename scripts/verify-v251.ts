@@ -241,8 +241,8 @@ async function main() {
   // ---- Regression: big hall, 300 seats ----
   // Build the 30×10 layout with the repo's own generator (same code
   // the UI uses), then create it through the live API.
-  const { parseVenueDescription } = await import("../src/lib/parse-venue");
-  const { generateLayout } = await import("../src/lib/custom-venue");
+  const { parseVenueDescription } = await import("@/features/seating");
+  const { generateLayout } = await import("@/features/seating");
   const parsed = parseVenueDescription("30 round tables of 10 chairs");
   const bigLayout = generateLayout(parsed.spec);
   const big = await api(

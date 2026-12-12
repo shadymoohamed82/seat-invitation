@@ -10,8 +10,8 @@ import {
   capacityNoteFor,
   hallSpecSeatTotal,
   parseVenueDescription,
-} from "@/lib/parse-venue";
-import { generateLayout as gen } from "@/lib/custom-venue";
+} from "@/features/seating";
+import { generateLayout as gen } from "@/features/seating";
 
 describe("word numbers to twenty", () => {
   it("twelve tables of ten, in English", async () => {

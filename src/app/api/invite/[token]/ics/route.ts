@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { getGuestByToken } from "@/lib/guests";
 import { getEvent, getDeletedEventByToken } from "@/lib/events";
-import { getVenue } from "@/lib/venues";
+import { getVenue } from "@/features/seating";
 import { buildIcs } from "@/lib/calendar";
 import { LANG_COOKIE, getDict, parseLang } from "@/lib/i18n";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, validateTokenParam } from "@/lib/api";

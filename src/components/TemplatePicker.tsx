@@ -53,7 +53,7 @@ import { filterTemplateSummaries } from "@/lib/shared/template-display";
 import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
 import TemplatePreview from "@/components/TemplatePreview";
 import { TemplatePickerRow } from "./TemplatePickerRow";
-import type { HallFeature } from "@/lib/layout";
+import type { HallFeature } from "@/lib/types";
 import type { TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import type {
   BuiltinTemplateKey,

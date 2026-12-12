@@ -49,7 +49,7 @@ import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { getDb, row } from "@/lib/db";
 import { createEventWithHostSecret } from "@/lib/events";
-import { createCustomVenue, DEFAULT_VENUES } from "@/lib/venues";
+import { createCustomVenue, DEFAULT_VENUES } from "@/features/seating";
 import { verifyHostSecret } from "@/lib/host-auth";
 import { verifyRecoveryCode } from "@/lib/host-recovery";
 import {
@@ -58,8 +58,8 @@ import {
   createSession,
   getEventOwnerAccountId,
 } from "@/lib/host-accounts";
-import { generateLayout } from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+import { generateLayout } from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import { POST as createEventRoute } from "@/app/api/events/route";
 import { useTempDb } from "./setup";
 

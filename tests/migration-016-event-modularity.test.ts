@@ -42,7 +42,7 @@ import {
   migrateDatabase,
   verifyBaselineSchema,
 } from "@/lib/migrations";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 import {
   DEFAULT_EVENT_THEME,
   effectiveTheme,
@@ -57,11 +57,11 @@ import {
   mapEvent,
 } from "@/lib/events";
 import { saveGuests } from "@/lib/guests";
-import { holdSeat, confirmBooking } from "@/lib/booking";
+import { holdSeat, confirmBooking } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { newOperationId } from "@/lib/tokens";
 import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/lib/demo";
-import { ensureVenues } from "@/lib/venues";
+import { ensureVenues } from "@/features/seating";
 import { createPgMemAdapter } from "./pgmem";
 
 afterEach(async () => {

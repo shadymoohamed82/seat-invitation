@@ -35,8 +35,8 @@ import { renderToStaticMarkup } from "react-dom/server";import { dicts } from "@
 import { LanguageProvider } from "@/components/LanguageProvider";
 import StepLook from "@/components/new-event/StepLook";
 import StepReview from "@/components/new-event/StepReview";
-import { DEFAULT_VENUES } from "@/lib/venues";
-import { generateLayout } from "@/lib/custom-venue";
+import { DEFAULT_VENUES } from "@/features/seating";
+import { generateLayout } from "@/features/seating";
 import type { NewEventFormState } from "@/components/new-event/useNewEventForm";
 import type { TableWithSeats } from "@/lib/types";
 

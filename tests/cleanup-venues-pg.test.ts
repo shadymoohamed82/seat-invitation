@@ -22,13 +22,13 @@ import {
   getVenue,
   listVenues,
   DEFAULT_VENUES,
-} from "@/lib/venues";
+} from "@/features/seating";
 import {
   cleanupLiveVerificationVenues,
   SCRATCH_VENUE_NAMES,
 } from "@/lib/demo";
-import { generateLayout } from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+import { generateLayout } from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
 
 const require = createRequire(import.meta.url);
 

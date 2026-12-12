@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { getEvent, listSeats, recordGeneralLinkOpen, updateEventSettings } from "@/lib/events";
 import { saveGuests } from "@/lib/guests";
-import { BookingError, assignSeatToGuest, holdSeat } from "@/lib/booking";
+import {assignSeatToGuest, holdSeat} from "@/features/seating";
+import { BookingError } from "@/lib/error-codes";
 import {
   createHoldRequest,
   decideHoldRequest,

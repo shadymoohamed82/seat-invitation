@@ -1,0 +1,288 @@
+"use client";
+
+/**
+ * SeatMap chrome — toolbar, hall feature zones, legend (row 3 (h);
+ * moved verbatim from SeatMap.tsx). Client components in
+ * src/components, never behind the seating server barrel.
+ */
+import {
+  DANCE_FLOOR,
+  ROW_AISLE_X0_PCT,
+  ROW_AISLE_X1_PCT,
+} from "@/lib/shared/hall-geometry";
+import { featureLabelFits } from "@/lib/shared/seat-pixels";
+import { featureLabel } from "@/lib/i18n-client";
+import type { HallFeature, TableWithSeats, VenueTheme } from "@/lib/types";
+import { CrownIcon, deepGold } from "./seat-dot";
+import type { useLang } from "../LanguageProvider";
+
+type Dict = ReturnType<typeof useLang>["dict"];
+type Box = { x0: number; x1: number; y0: number; y1: number };
+
+export function SeatMapToolbar(props: {
+  dict: Dict; theme: VenueTheme; chromeInk: string;
+  threeDEnabled: boolean; mode: "2d" | "3d"; viewOnly3D: boolean;
+  noWebGL: boolean; threeDFailed: boolean;
+  setMode: (m: "2d" | "3d") => void;
+  setThreeDFailed: (v: boolean) => void;
+  zoomedTable: TableWithSeats | null;
+  setZoomedTable: (t: TableWithSeats | null) => void;
+  myTableLabel: string | null;
+  tables: TableWithSeats[];
+}) {
+  const { dict, theme, chromeInk, threeDEnabled, mode, viewOnly3D,
+    noWebGL, threeDFailed, setMode, setThreeDFailed, zoomedTable,
+    setZoomedTable, myTableLabel, tables } = props;
+  return (<>
+      {/* Guest-map toolbar (P1-7/P0-7): find-my-table and the
+          zoomed-table readout. The 2D map is the default — 3D
+          loads only when the guest taps it, and the map is one tap
+          back. Nothing here renders on the editor or the picker
+          thumbnails (see guestMode above).
+          3D Option 1: the small 3D pill is GONE from guest maps —
+          the hall step's hero button is the one way in. It stays
+          on view-only HOST maps (dashboard, new-event review),
+          where there is no hero button: removing it there would
+          leave the host preview with no entry at all. */}
+      {threeDEnabled && mode === "2d" && (
+        <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+          {viewOnly3D && !noWebGL && !threeDFailed && (
+            <button
+              type="button"
+              onClick={() => setMode("3d")}
+              className="rounded-full border px-4 py-2 text-sm font-bold"
+              style={{ borderColor: `${theme.gold}88`, color: chromeInk }}
+            >
+              {dict.view3D}
+            </button>
+          )}
+          {myTableLabel && (
+            <button
+              type="button"
+              onClick={() => {
+                const t = tables.find((tb) => tb.label === myTableLabel);
+                if (t) setZoomedTable(t);
+              }}
+              className="rounded-full border px-4 py-2 text-sm font-bold"
+              style={{ borderColor: `${theme.gold}88`, color: chromeInk }}
+            >
+              {dict.findMyTable}
+            </button>
+          )}
+          {zoomedTable && (
+            <button
+              type="button"
+              onClick={() => setZoomedTable(null)}
+              className="rounded-full border px-4 py-2 text-sm font-bold"
+              style={{ borderColor: `${theme.gold}88`, color: chromeInk }}
+            >
+              {dict.showWholeHall}
+            </button>
+          )}
+        </div>
+      )}
+      {threeDEnabled && mode === "2d" && zoomedTable && (
+        <p className="mb-3 text-center text-sm font-semibold" style={{ color: chromeInk }}>
+          {zoomedTable.displayName
+            ? `${zoomedTable.displayName} · ${zoomedTable.label}`
+            : zoomedTable.label}
+          {" · "}
+          {dict.capacitySeats.replace(
+            "{seats}",
+            String(zoomedTable.seats.filter((s) => s.status === "FREE").length),
+          )}
+          {" · "}
+          {dict.free}
+        </p>
+      )}
+      {(noWebGL || threeDFailed) && threeDEnabled && mode === "2d" && (
+        <p className="mb-3 text-center text-sm opacity-70">
+          {noWebGL ? dict.threeDUnavailable : dict.threeDLoadFailed}
+          {/* 3D Option 1: a failed load hides 3D for the session no
+              longer — Retry clears the flag and re-offers it. The
+              next open re-fetches the chunk (see Hall3DView), so a
+              retry is a real retry, not a replay of the failure. */}
+          {threeDFailed && (
+            <>
+              {" "}
+              {/* D-C4: the retry link wears the chrome ink like
+                  the pills — an explicit theme.ink went
+                  dark-on-dark on the dashboard's dark live card. */}
+              <button
+                type="button"
+                onClick={() => setThreeDFailed(false)}
+                className="font-bold underline"
+                style={{ color: chromeInk }}
+              >
+                {dict.tryAgain}
+              </button>
+            </>
+          )}
+        </p>
+      )}
+
+  </>);
+}
+
+export function HallFeatureZones(props: {
+  dict: Dict; theme: VenueTheme; mapWidth: number;
+  stageBox: Box | null; entranceBox: Box | null;
+  isRowHall: boolean; showDanceFloor: boolean;
+  rowTop: number; rowBottom: number;
+  extraFeatures: HallFeature[];
+}) {
+  const { dict, theme, mapWidth, stageBox, entranceBox, isRowHall,
+    showDanceFloor, rowTop, rowBottom, extraFeatures } = props;
+  return (<>
+        {/* Stage — top (position from hall-geometry.ts, the single source of truth).
+            In a row hall the stage carries the main screen too. A
+            venue whose own feature occupies the stage band has no
+            stage chip at all (see stageBox above). */}
+        {stageBox && (
+        <div
+          className={`absolute rounded-md border text-center font-semibold caps-wide uppercase flex items-center justify-center ${isRowHall ? "text-[9px]" : "text-[10px]"}`}
+          style={{
+            left: `${(stageBox.x0 + stageBox.x1) / 2}%`,
+            top: `${(stageBox.y0 + stageBox.y1) / 2}%`,
+            width: `${stageBox.x1 - stageBox.x0}%`,
+            height: `${stageBox.y1 - stageBox.y0}%`,
+            transform: "translate(-50%, -50%)",
+            borderColor: `${theme.gold}88`,
+            color: theme.gold,
+            background: `${theme.ink}14`,
+          }}
+        >
+          {isRowHall ? `${dict.stage} · ${dict.mainScreen}` : dict.stage}
+        </div>
+        )}
+
+        {/* Dance floor — the wooden floor in the middle of the hall.
+            A row hall has no dance floor; it has a centre aisle.
+            A custom hall whose tables cover the floor has none either
+            (see showDanceFloor above). */}
+        {showDanceFloor && (
+          <div
+            className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[10px] caps uppercase opacity-70"
+            style={{
+              left: `${(DANCE_FLOOR.x0 + DANCE_FLOOR.x1) / 2}%`,
+              top: `${(DANCE_FLOOR.y0 + DANCE_FLOOR.y1) / 2}%`,
+              width: `${DANCE_FLOOR.x1 - DANCE_FLOOR.x0}%`,
+              height: `${DANCE_FLOOR.y1 - DANCE_FLOOR.y0}%`,
+              transform: "translate(-50%, -50%)",
+              borderColor: `${theme.gold}66`,
+              color: theme.ink,
+              background: `linear-gradient(135deg, ${theme.ink}14, ${theme.ink}08)`,
+            }}
+          >
+            {dict.danceFloor}
+          </div>
+        )}
+
+        {/* Centre aisle — row halls only, between the stage and the entrance. */}
+        {isRowHall && (
+          <div
+            className="absolute border-x border-dashed"
+            style={{
+              left: `${ROW_AISLE_X0_PCT}%`,
+              top: `${rowTop}%`,
+              width: `${ROW_AISLE_X1_PCT - ROW_AISLE_X0_PCT}%`,
+              height: `${rowBottom - rowTop}%`,
+              borderColor: `${theme.gold}55`,
+            }}
+            aria-hidden
+          />
+        )}
+
+        {/* Entrance — bottom centre. A venue whose own feature
+            occupies the entrance band has no entrance chip (see
+            entranceBox above). */}
+        {entranceBox && (
+        <div
+          className="absolute rounded-t-md border-b-0 text-center text-[10px] caps-wide uppercase flex items-end justify-center pb-0.5 opacity-80"
+          style={{
+            left: `${(entranceBox.x0 + entranceBox.x1) / 2}%`,
+            top: `${(entranceBox.y0 + entranceBox.y1) / 2}%`,
+            width: `${entranceBox.x1 - entranceBox.x0}%`,
+            height: `${entranceBox.y1 - entranceBox.y0}%`,
+            transform: "translate(-50%, -50%)",
+            borderColor: `${theme.gold}88`,
+            color: theme.ink,
+          }}
+        >
+          {dict.entrance}
+        </div>
+        )}
+
+        {/* v2.23 Scope 3: the venue's extra features as dashed zones
+            (AUCTION, SCREEN, PERFORMANCE FLOOR, TREES, PATH, COVERED
+            AREA) — this is what makes a hall read as its own place.
+            The visible label renders through featureLabel() in the
+            current language (v2.24, F-A follow-up: the EN-only gate
+            left the AUCTION zone an empty dashed box in AR).
+            NIT-1 (§2c): the label renders only when it FITS its zone
+            at the rendered width (featureLabelFits, src/lib/shared/seat-pixels.ts
+            — measured mapWidth, not the viewport). The old gate
+            (zone >= 10% wide) let AUCTION through: its zone is 12%
+            wide, but at 390px the zone is ~43px and the label ~58px,
+            so it overflowed left onto the STAGE chip. A label that
+            cannot fit is hidden — the dashed zone itself stays, and
+            title/aria-label keep the meaning for hover + screen
+            readers in both languages. Narrow zones (TREES, 8% wide)
+            carry no text at any width — the zone itself is the
+            marker. */}
+        {extraFeatures.map((f) => (
+          <div
+            key={`${f.label}-${f.x0}-${f.y0}`}
+            data-feature={f.label}
+            className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[9px] leading-tight caps uppercase opacity-70"
+            style={{
+              left: `${(f.x0 + f.x1) / 2}%`,
+              top: `${(f.y0 + f.y1) / 2}%`,
+              width: `${f.x1 - f.x0}%`,
+              height: `${f.y1 - f.y0}%`,
+              transform: "translate(-50%, -50%)",
+              borderColor: `${theme.gold}66`,
+              color: theme.ink,
+              background: `linear-gradient(135deg, ${theme.ink}14, ${theme.ink}08)`,
+            }}
+            title={featureLabel(f.label, dict)}
+            aria-label={featureLabel(f.label, dict)}
+          >
+            {featureLabelFits(featureLabel(f.label, dict), f.x1 - f.x0, mapWidth)
+              ? featureLabel(f.label, dict)
+              : null}
+          </div>
+        ))}
+
+
+  </>);
+}
+
+export function SeatMapLegend(props: {
+  dict: Dict; theme: VenueTheme; chromeInk: string;
+}) {
+  const { dict, theme, chromeInk } = props;
+  return (
+        <div
+          className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs"
+          // D-C4: the legend wears the chrome ink — the surface's
+          // ink, not the venue theme's. On the dashboard's dark
+          // live card theme.ink went dark-on-dark.
+          style={{ color: chromeInk }}
+        >
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full border" style={{ backgroundColor: theme.gold, borderColor: deepGold(theme), boxShadow: `0 0 8px ${theme.gold}` }} />
+            {dict.free}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full" style={{ backgroundColor: theme.burgundy }} />
+            {dict.booked}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <CrownIcon className="h-3.5 w-3.5" />
+            {dict.vipReserved}
+          </span>
+        </div>
+
+  );
+}

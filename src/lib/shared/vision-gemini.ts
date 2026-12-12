@@ -27,7 +27,7 @@
 // Shared (step 0e): promoted from src/lib/vision-gemini.ts — the
 // Gemini vision client is used by the AI feature (4 importers)
 // as well as the vision route, so it lives in shared, not seating.
-import { VISION_PROMPT, VISION_TIMEOUT_MS, VisionError, type VisionLayout, type VisionProvider } from "../vision";
+import { VISION_PROMPT, VISION_TIMEOUT_MS, VisionError, type VisionLayout, type VisionProvider } from "./vision-provider";
 
 export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
 const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;

@@ -7,7 +7,7 @@
  * round-trip test in tests/custom-venue.test.ts).
  */
 import { describe, expect, it } from "vitest";
-import { photoVersionHash, venuePhotoUrl } from "@/lib/venues";
+import { photoVersionHash, venuePhotoUrl } from "@/features/seating";
 
 describe("S-15: venue photo URL", () => {
   const photo = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD";

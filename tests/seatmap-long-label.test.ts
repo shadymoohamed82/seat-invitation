@@ -21,7 +21,7 @@ import React from "react";
 import "@/lib/i18n";
 Object.assign(globalThis, { React });
 import { SeatMap } from "@/components/SeatMap";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 import type { SeatView, TableWithSeats } from "@/lib/types";
 
 const GRAND = DEFAULT_VENUES.find((v) => v.id === "grand-hall")!.theme;

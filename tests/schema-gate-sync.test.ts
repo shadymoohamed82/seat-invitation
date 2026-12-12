@@ -32,8 +32,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { validateCustomLayout } from "@/lib/custom-venue";
-import type { TableSpec } from "@/lib/layout";
+import { validateCustomLayout } from "@/features/seating";
+import type { TableSpec } from "@/lib/types";
 
 const CANDIDATE_KINDS = ["round", "long", "row", "square", "oval", "triangle"] as const;
 

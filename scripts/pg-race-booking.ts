@@ -62,7 +62,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getDb, closeDb, nowIso, row } from "../src/lib/db";
 import { migrateDatabase } from "../src/lib/migrations";
-import { ensureVenues } from "../src/lib/venues";
+import { ensureVenues } from "@/features/seating";
 import { createEvent, listSeats } from "../src/lib/events";
 import { saveGuests, getGuestByToken } from "../src/lib/guests";
 import {
@@ -72,8 +72,8 @@ import {
   assignSeatToGuest,
   changeSeatAndMeal,
   swapGuestSeats,
-  BookingError,
-} from "../src/lib/booking";
+} from "@/features/seating";
+import { BookingError } from "@/lib/error-codes";
 
 const HOLD_DECLINE_ROUNDS = 20;
 const CONFIRM_DECLINE_ROUNDS = 15;

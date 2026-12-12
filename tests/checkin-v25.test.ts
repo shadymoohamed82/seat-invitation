@@ -9,7 +9,7 @@ import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { saveGuests } from "@/lib/guests";
 import { isEntryCodeFormat, syncCheckIns } from "@/lib/checkin";
-import { assignSeatToGuest, confirmBooking, holdSeat } from "@/lib/booking";
+import { assignSeatToGuest, confirmBooking, holdSeat } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { listSeats, updateEventSettings } from "@/lib/events";
 import { newOperationId } from "@/lib/tokens";

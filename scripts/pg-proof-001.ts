@@ -20,7 +20,7 @@ import path from "node:path";
 import { NextRequest } from "next/server";
 import { getDb, closeDb, openDb, row } from "../src/lib/db";
 import { migrateDatabase, applyMigrations } from "../src/lib/migrations";
-import { ensureVenues } from "../src/lib/venues";
+import { ensureVenues } from "@/features/seating";
 import { createEvent } from "../src/lib/events";
 import { createEventWithHostSecret } from "../src/lib/events";
 import { verifyHostSecret } from "../src/lib/host-auth";

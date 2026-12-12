@@ -18,7 +18,7 @@
  *   detail goes only to the structured server log.
  */
 import { describe, expect, it } from "vitest";
-import { BookingError } from "@/lib/booking";
+import { BookingError } from "@/lib/error-codes";
 import { ERROR_CODES } from "@/lib/error-codes";
 import { handleError } from "@/lib/api";
 

@@ -13,7 +13,8 @@
  *   signal.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { suggestLayoutFromPhoto, VisionError, VISION_TIMEOUT_MS, withVisionTimeout, type VisionProvider } from "@/lib/vision";
+import { suggestLayoutFromPhoto, withVisionTimeout } from "@/features/seating";
+import { VISION_TIMEOUT_MS, VisionError, type VisionProvider } from "@/lib/shared/vision-provider";
 import { GeminiVisionProvider } from "@/lib/shared/vision-gemini";
 
 const PHOTO = "data:image/jpeg;base64,/9j/4AAQ";

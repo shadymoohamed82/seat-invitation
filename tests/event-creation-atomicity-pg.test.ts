@@ -32,9 +32,9 @@ import {
   getEventOwnerAccountId,
 } from "@/lib/host-accounts";
 import { listSeats } from "@/lib/events";
-import { DEFAULT_VENUES } from "@/lib/venues";
-import { generateLayout } from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+import { DEFAULT_VENUES } from "@/features/seating";
+import { generateLayout } from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import { POST as createEventRoute } from "@/app/api/events/route";
 
 const PASSWORD = "correct-horse-battery-staple";

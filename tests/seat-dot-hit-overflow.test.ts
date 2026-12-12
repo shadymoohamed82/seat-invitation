@@ -54,7 +54,7 @@ import {
   seatDotRenderPx,
   seatHitPx,
   squareSeatSpacingPx,
-} from "@/lib/layout";
+} from "@/features/seating";
 
 /** Rendered centre distance: layout.ts spacing x the plan inset. */
 const PLAN_SCALE = 0.95; // 1 - 2 x 2.5% (SeatMap MAP_FRAME_INSET_PCT)

@@ -13,9 +13,14 @@ import {
   listSeatingRules,
   mustSitWith,
   removeSeatingRule,
-} from "@/lib/seating-rules";
-import { keptApartFrom } from "@/lib/keep-apart";
-import { assignSeatToGuest as assign, BookingError, suggestSeating, unassignSeat } from "@/lib/booking";
+} from "@/features/seating";
+import { keptApartFrom } from "@/features/seating";
+import {
+  assignSeatToGuest as assign,
+  suggestSeating,
+  unassignSeat,
+} from "@/features/seating";
+import { BookingError } from "@/lib/error-codes";
 import { handleError } from "@/lib/api";
 
 await useTempDb();

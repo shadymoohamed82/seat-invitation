@@ -26,7 +26,7 @@ import {
   tableWorldSize,
   zoomTransform2D,
 } from "@/components/hall3d/geometry";
-import { DEMO_LAYOUT, LEGACY_CINEMA_LAYOUT } from "@/lib/layout";
+import { DEMO_LAYOUT, LEGACY_CINEMA_LAYOUT } from "@/features/seating";
 import type { SeatView, TableWithSeats } from "@/lib/types";
 
 function makeTables(): TableWithSeats[] {

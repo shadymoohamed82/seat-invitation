@@ -5,12 +5,8 @@
  * returning exactly the layout the photo shows.
  */
 import { describe, expect, it } from "vitest";
-import {
-  suggestLayoutFromPhoto,
-  visionToSpec,
-  type VisionLayout,
-  type VisionProvider,
-} from "@/lib/vision";
+import { suggestLayoutFromPhoto, visionToSpec } from "@/features/seating";
+import type { VisionLayout, VisionProvider } from "@/lib/shared/vision-provider";
 import { parseVisionLayout } from "@/lib/shared/vision-gemini";
 
 // Shady's photo, as Gemini would read it: eight long tables in two

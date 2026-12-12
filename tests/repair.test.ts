@@ -15,10 +15,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { getDb, repairLegacyHallLayouts, rows } from "@/lib/db";
-import { DEMO_LAYOUT, LEGACY_DEMO_LAYOUT } from "@/lib/layout";
+import { DEMO_LAYOUT, LEGACY_DEMO_LAYOUT, isLegacyLayout } from "@/features/seating";
 import { listSeats, listTablesWithSeats } from "@/lib/events";
 import { saveGuests } from "@/lib/guests";
-import { holdSeat, confirmBooking } from "@/lib/booking";
+import { holdSeat, confirmBooking } from "@/features/seating";
 
 await useTempDb();
 
@@ -49,7 +49,7 @@ describe("legacy hall layout repair", () => {
   });
 
   it("repairs v1 coordinates to the new layout and keeps the booking", async () => {
-    const repaired = await repairLegacyHallLayouts();
+    const repaired = await repairLegacyHallLayouts({ demoLayout: DEMO_LAYOUT, isLegacyLayout });
     expect(repaired).toContain(eventId);
 
     const tables = await listTablesWithSeats(eventId);
@@ -71,8 +71,8 @@ describe("legacy hall layout repair", () => {
   });
 
   it("is idempotent — a second run repairs nothing", async () => {
-    await repairLegacyHallLayouts();
-    expect(await repairLegacyHallLayouts()).toEqual([]);
+    await repairLegacyHallLayouts({ demoLayout: DEMO_LAYOUT, isLegacyLayout });
+    expect(await repairLegacyHallLayouts({ demoLayout: DEMO_LAYOUT, isLegacyLayout })).toEqual([]);
   });
 
   it("never touches an event with a custom layout", async () => {
@@ -80,7 +80,7 @@ describe("legacy hall layout repair", () => {
     // A host who moved one table himself: not the v1 signature.
     await (await getDb()).prepare("UPDATE tables SET x = ?, y = ? WHERE event_id = ? AND label = ?")
       .run(50, 50, custom.id, "T-01");
-    await repairLegacyHallLayouts();
+    await repairLegacyHallLayouts({ demoLayout: DEMO_LAYOUT, isLegacyLayout });
     const tables = await listTablesWithSeats(custom.id);
     expect(tables.find((t) => t.label === "T-01")!.x).toBe(50);
     expect(tables.find((t) => t.label === "T-01")!.y).toBe(50);

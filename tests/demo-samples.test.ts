@@ -31,7 +31,7 @@ import {
 import { createPgMemAdapter } from "./pgmem";
 import { useTempDb, makeEvent } from "./setup";
 import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/lib/demo";
-import { ensureVenues } from "@/lib/venues";
+import { ensureVenues } from "@/features/seating";
 import { SAMPLE_GUESTS, seedDemoSamples } from "@/features/demo-samples";
 import {
   eventStats,
@@ -44,7 +44,7 @@ import {
   registerGeneralGuest,
   saveGuests,
 } from "@/lib/guests";
-import { confirmBooking, holdSeat } from "@/lib/booking";
+import { confirmBooking, holdSeat } from "@/features/seating";
 import { checkIn, stillOutside } from "@/lib/checkin";
 import { duplicateEvent } from "@/lib/duplicate";
 import { assembleOrganizerHome } from "@/app/home/organizer-home";

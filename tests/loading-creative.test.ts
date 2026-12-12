@@ -75,7 +75,7 @@ import { InviteErrorScreen } from "@/components/invite/InviteFlowStates";
 import { LoadErrorView } from "@/components/dashboard/DashboardStates";
 import type { NewEventFormState } from "@/components/new-event/useNewEventForm";
 import type { Event, Guest, SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 
 const en = getDict("en");
 const ar = getDict("ar");

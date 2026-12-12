@@ -24,7 +24,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { __setDbForTests, closeDb, getDb, nowIso, row } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
-import { ensureVenues } from "@/lib/venues";
+import { ensureVenues } from "@/features/seating";
 import { createEvent, listSeats } from "@/lib/events";
 import { saveGuests } from "@/lib/guests";
 import {
@@ -32,7 +32,7 @@ import {
   confirmBooking,
   declineInvitation,
   holdSeat,
-} from "@/lib/booking";
+} from "@/features/seating";
 import type { Event } from "@/lib/types";
 
 beforeAll(async () => {

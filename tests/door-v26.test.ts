@@ -10,7 +10,7 @@ import { listSeats } from "@/lib/events";
 import { listGuests, saveGuests } from "@/lib/guests";
 import { checkIn } from "@/lib/checkin";
 import { stillOutside } from "@/lib/checkin";
-import { confirmBooking, declineInvitation, holdSeat } from "@/lib/booking";
+import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { newOperationId } from "@/lib/tokens";
 
 await useTempDb();

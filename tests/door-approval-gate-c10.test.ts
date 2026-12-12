@@ -27,7 +27,7 @@ import { useTempDb, makeEvent } from "./setup";
 import { createEvent, eventStats, updateEventSettings } from "@/lib/events";
 import { approveGuest, getGuestById, registerGeneralGuest, saveGuests } from "@/lib/guests";
 import { checkIn, stillOutside, syncCheckIns } from "@/lib/checkin";
-import { confirmBooking, declineInvitation, holdSeat } from "@/lib/booking";
+import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { listSeats } from "@/lib/events";
 import { newOperationId } from "@/lib/tokens";
 

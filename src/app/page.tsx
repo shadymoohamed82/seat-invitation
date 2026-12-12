@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { listEvents } from "@/lib/events";
 import { DEMO_EVENT_ID } from "@/lib/demo";
-import { listVenues } from "@/lib/venues";
+import { listVenues } from "@/features/seating";
 import { SansDigits } from "@/components/ui";
 import HostHeader from "@/components/HostHeader";
 import { cookies } from "next/headers";

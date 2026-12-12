@@ -18,8 +18,8 @@ import {
   translateKnownMessage,
   VENUE_I18N,
 } from "@/lib/i18n";
-import { HALL_TYPE_DEFAULTS, generateBanquetLayout, layoutTablesToPreview } from "@/lib/custom-venue";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { HALL_TYPE_DEFAULTS, generateBanquetLayout, layoutTablesToPreview } from "@/features/seating";
+import { DEFAULT_VENUES } from "@/features/seating";
 
 const BUILT_IN_IDS = [
   "grand-hall",

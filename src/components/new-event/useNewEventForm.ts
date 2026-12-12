@@ -17,11 +17,11 @@ import { useLang } from "@/components/LanguageProvider";
 import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { csrfHeaders } from "@/lib/host-client";
 import { DRAW_FAILED_NOTICE_EN, translateKnownMessage } from "@/lib/i18n-client";
-import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/parse-venue";
-import { VISION_TIMEOUT_MS } from "@/lib/vision";
-import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, OFFERED_HALL_TYPES, type GeneratedLayout, type HallType } from "@/lib/custom-venue";
+import { parseVenueDescription, DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/shared/venue-parsing";
+import { VISION_TIMEOUT_MS } from "@/lib/shared/vision-provider";
+import { generateLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS, OFFERED_HALL_TYPES, type GeneratedLayout, type HallType } from "@/lib/shared/layout-generation";
 import { toDarkTheme, type Venue, type VenueTheme } from "@/lib/types";
-import type { TableSpec } from "@/lib/layout";
+import type { TableSpec } from "@/lib/types";
 import type { TemplateSnapshot } from "@/lib/templates";
 import {
   publishAiPanelPreviewFacts,

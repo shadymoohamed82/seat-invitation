@@ -36,14 +36,10 @@ import {
 import type { Event } from "./types";
 import { recordAudit } from "./audit";
 import { createCustomVenue } from "./venues";
-import {
-  DANCE_FLOOR_FEATURE,
-  ENTRANCE_FEATURE,
-  STAGE_FEATURE,
-} from "./layout";
-import { tableOverlapsDanceFloor } from "./custom-venue";
+import { DANCE_FLOOR_FEATURE, ENTRANCE_FEATURE, STAGE_FEATURE } from "@/lib/shared/hall-geometry";
+import { tableOverlapsDanceFloor } from "./shared/layout-generation";
 import { getOrganizerProfile } from "./organizer-profiles";
-import { RETIRED_VENUE_IDS } from "./retired-venues";
+import { RETIRED_VENUE_IDS } from "./shared/retired-venues";
 import { claimEvent, getEventOwnerAccountId } from "./host-accounts";
 import {
   customQuestionsSchema,

@@ -22,9 +22,9 @@ const CustomVenueEditor = dynamic(
 function preloadVenueEditor(): void {
   void import("@/components/CustomVenueEditor");
 }
-import { featuresForLayout } from "@/lib/custom-venue";
+import { featuresForLayout } from "@/lib/shared/layout-generation";
 import { formatSeatCount, formatTableCount, guestNoun, seatNoun, translateKnownMessage } from "@/lib/i18n-client";
-import { type HallFeature } from "@/lib/layout";
+import type { HallFeature } from "@/lib/types";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { NewEventFormState } from "./useNewEventForm";
 import { SelectField, StepperField, UnderstoodRow } from "./formFields";

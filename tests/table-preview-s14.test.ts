@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { layoutTablesForVenue } from "@/lib/events";
-import { hallTypeLayout } from "@/lib/custom-venue";
+import { hallTypeLayout } from "@/features/seating";
 import { expandTablePreviews, toTablePreviews } from "@/components/new-event/tablePreview";
 
 describe("S-14: table-only previews", () => {

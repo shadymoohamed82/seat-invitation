@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getEvent, getDeletedEvent, publicEvent } from "@/lib/events";
-import { getVenue } from "@/lib/venues";
+import { getVenue } from "@/features/seating";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 
 /** Public event info for the general link — no guest data, no seats. */

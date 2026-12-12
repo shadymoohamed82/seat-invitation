@@ -43,15 +43,15 @@ import {
   registerAiPanelApproveHandler,
   registerAiPanelViewHandler,
 } from "@/lib/ai-panel-bridge";
-import { tablesToSpec } from "@/lib/custom-venue";
-import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
+import { tablesToSpec } from "@/lib/shared/layout-generation";
+import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
 import { resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { isDataPhoto } from "@/lib/photo-storage";
 import { hasSeating, toDarkTheme, type DoorMode, type Event, type TableWithSeats, type Venue, type VenueTheme } from "@/lib/types";
 import { translateKnownMessage, venueName, seatNoun, guestNoun } from "@/lib/i18n-client";
 import { noticeForCode } from "@/lib/error-ui";
 import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
-import type { TableSpec } from "@/lib/layout";
+import type { TableSpec } from "@/lib/types";
 
 /** ISO date-time → the "YYYY-MM-DDTHH:mm" a datetime-local input needs. */
 function toLocalInput(iso: string): string {

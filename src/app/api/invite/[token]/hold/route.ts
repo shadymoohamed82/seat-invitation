@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
-import { holdSeat, releaseHold } from "@/lib/booking";
+import { holdSeat, releaseHold } from "@/features/seating";
 import { getGuestByToken } from "@/lib/guests";
 import { getEvent, listSeats } from "@/lib/events";
 import { createHoldRequest } from "@/lib/hold-requests";

@@ -28,12 +28,11 @@ import { formatRulesCount } from "@/lib/i18n-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
 import { withHost, hostFetch } from "@/lib/host-client"
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
-
-export type SeatingRuleKind =
-  | "must_together"
-  | "prefer_near"
-  | "must_apart"
-  | "vip_near_stage";
+// Row 3 (c): SeatingRuleKind is defined once, in the seating
+// feature — this panel imports the type through the legacy shim
+// (shared components cannot import a feature index directly, R5;
+// the shim re-exports the seating public API).
+import type { SeatingRuleKind } from "@/lib/seating-rules";
 
 export interface SeatingRuleView {
   id: string;

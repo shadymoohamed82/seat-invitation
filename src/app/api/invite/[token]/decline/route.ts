@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { declineInvitation } from "@/lib/booking";
+import { declineInvitation } from "@/features/seating";
 import { getGuestByToken } from "@/lib/guests";
 import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
 

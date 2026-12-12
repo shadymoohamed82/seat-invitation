@@ -13,7 +13,7 @@ import {
 } from "./organizer-home";
 import { getOrganizerProfile } from "@/features/organizer";
 import { layoutTablesForVenue } from "@/lib/events";
-import { listVenues } from "@/lib/venues";
+import { listVenues } from "@/features/seating";
 import { toTablePreviews } from "@/components/new-event/tablePreview";
 import HostHeader from "@/components/HostHeader";
 import { AiAssistantRegistration } from "@/features/ai-assistant";

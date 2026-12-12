@@ -30,7 +30,7 @@ import {
 } from "@/lib/migrations";
 import { listSeats } from "@/lib/events";
 import { getGuestById, listGuests, saveGuests } from "@/lib/guests";
-import { assignSeatToGuest } from "@/lib/booking";
+import { assignSeatToGuest } from "@/features/seating";
 import { duplicateEvent } from "@/lib/duplicate";
 
 await useTempDb();

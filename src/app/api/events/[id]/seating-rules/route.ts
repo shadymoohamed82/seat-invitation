@@ -6,7 +6,7 @@ import {
   listSeatingRules,
   removeSeatingRule,
   type SeatingRuleKind,
-} from "@/lib/seating-rules";
+} from "@/features/seating";
 import { getEvent } from "@/lib/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";

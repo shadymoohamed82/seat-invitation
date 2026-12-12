@@ -11,8 +11,8 @@ import {
   rowYs,
   validateCustomLayout,
   validateHallSpec,
-} from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+} from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
 
 const WIDTHS = [560, 358, 326, 256];
 const spec = (o: Partial<typeof DEFAULT_HALL_SPEC>) => ({

@@ -37,8 +37,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { dicts } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
-import { DEFAULT_VENUES } from "@/lib/venues";
-import { generateLayout } from "@/lib/custom-venue";
+import { DEFAULT_VENUES } from "@/features/seating";
+import { generateLayout } from "@/features/seating";
 import { mixHex } from "@/lib/types";
 import type { TableWithSeats } from "@/lib/types";
 

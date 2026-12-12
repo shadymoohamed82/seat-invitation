@@ -14,11 +14,11 @@ import { newId } from "./tokens";
 import { getVenue, cloneCustomVenue, updateCustomVenueLayout } from "./venues";
 import { provisionHostSecret, DEMO_EVENT_ID } from "./host-auth";
 import { provisionRecoveryCode } from "./host-recovery";
-import { DEMO_LAYOUT, LAYOUTS, LEGACY_CINEMA_LAYOUT, type LayoutKind, type StoredLayoutKind, type TableSpec } from "./layout";
-import { validateCustomLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS } from "./custom-venue";
+import { DEMO_LAYOUT, LAYOUTS, LEGACY_CINEMA_LAYOUT } from "./shared/demo-layout";
+import { validateCustomLayout, layoutTablesToPreview, HALL_TYPE_DEFAULTS } from "./shared/layout-generation";
 import { recordAudit, type AuditEntry } from "./audit";
 import { getTableColumns } from "./migrations";
-import type { CheckInMethod, DoorMode, Event, HallTable, LinkMode, Seat, SeatView, TableWithSeats, VenueTheme } from "./types";
+import type { CheckInMethod, DoorMode, Event, HallTable, LayoutKind, LinkMode, Seat, SeatView, StoredLayoutKind, TableSpec, TableWithSeats, VenueTheme } from "./types";
 
 /**
  * The built-in meals carry their Arabic name (v1.3.1). Used at creation
@@ -545,7 +545,7 @@ export async function listTablesWithSeats(eventId: string): Promise<TableWithSea
  */
 export function layoutTablesForVenue(venue: {
   layout: StoredLayoutKind;
-  layoutJson?: import("./layout").TableSpec[] | null;
+  layoutJson?: import("./types").TableSpec[] | null;
 }): TableWithSeats[] {
   if (venue.layoutJson) {
     return layoutTablesToPreview(venue.layoutJson);

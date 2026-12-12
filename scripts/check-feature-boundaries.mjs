@@ -80,6 +80,27 @@ const LEGACY_SHIMS = {
   // and the AI feature (values, R3). Delete it once the last caller
   // re-points (rows 3/5/7 own those callers).
   "src/lib/templates.ts": "templates",
+  // Step 3 (feature boundaries, row 3): the seating moves land behind
+  // the feature index. At step (l) the webgl, place-cards, vision,
+  // retired-venues, demo-layout, custom-venue and parse-venue shims
+  // were DELETED (callers re-pointed to the index or to shared).
+  // Four shims remain, each a recorded exception:
+  // - keep-apart + seating-rules: PERMANENT intra-feature wiring
+  //   (coordinator ruling, row 3): booking.ts imports the rules
+  //   engine through them because R2 forbids a sibling value import
+  //   and importing the index would be an R6 cycle. If the checker
+  //   ever gains an internal-module concept, these move inside first.
+  // - venues + booking: their implementations are feature-resident
+  //   and server-only, but lib callers (events, demo, event-create,
+  //   invite-payload, hold-requests — R5) and other features
+  //   (templates, ai, organizer — R3) cannot import the seating
+  //   index. They delete when those caller rows (4/5/7) land or a
+  //   checker internal-module concept exists — same mechanism as
+  //   the two ruled shims above.
+  "src/lib/keep-apart.ts": "seating",
+  "src/lib/seating-rules.ts": "seating",
+  "src/lib/venues.ts": "seating",
+  "src/lib/booking.ts": "seating",
 };
 
 const SHARED_DIRS = ["src/lib", "src/components", "src/hooks"];

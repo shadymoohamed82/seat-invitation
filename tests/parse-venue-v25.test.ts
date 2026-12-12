@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   assumedFields,
   parseVenueDescription,
-} from "@/lib/parse-venue";
+} from "@/features/seating";
 
 describe("Arabic venue descriptions, v2.5", () => {
   it("'كل طاولة ٨ كراسي' is 8 seats per table — 'كل' is not unused", async () => {

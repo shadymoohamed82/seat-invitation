@@ -44,11 +44,11 @@ import StatsSection from "@/components/dashboard/StatsSection";
 import NeedsYou from "@/components/dashboard/NeedsYou";
 import StepReview from "@/components/new-event/StepReview";
 import DoorView from "@/components/DoorView";
-import { featureLabelFits } from "@/lib/layout";
-import { generateLayout, layoutTablesToPreview } from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+import { featureLabelFits } from "@/features/seating";
+import { generateLayout, layoutTablesToPreview } from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import { noticeForCode } from "@/lib/error-ui";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 import type { NewEventFormState } from "@/components/new-event/useNewEventForm";
 import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 

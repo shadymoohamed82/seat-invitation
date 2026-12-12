@@ -81,7 +81,7 @@ import {
 } from "@/lib/migrations";
 import { createPgMemAdapter } from "./pgmem";
 import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/lib/demo";
-import { ensureVenues, getVenue } from "@/lib/venues";
+import { ensureVenues, getVenue } from "@/features/seating";
 import {
   createEvent,
   createEventWithHostSecret,

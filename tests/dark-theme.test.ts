@@ -11,7 +11,7 @@ import {
   toDarkTheme,
   type VenueTheme,
 } from "@/lib/types";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 
 describe("toDarkTheme", () => {
   for (const venue of DEFAULT_VENUES) {

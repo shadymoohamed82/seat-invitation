@@ -36,7 +36,7 @@ import {
 } from "@/components/SeatMap";
 import { zoomTransform2D } from "@/components/hall3d/geometry";
 import { demoLayoutTables, layoutTablesForVenue } from "@/lib/events";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 import {
   longSeatDotPx,
   longSeatHitPx,
@@ -45,7 +45,7 @@ import {
   seatDotPx,
   seatHitPx,
   tableFootprint,
-} from "@/lib/layout";
+} from "@/features/seating";
 import type { TableWithSeats } from "@/lib/types";
 
 vi.mock("next/navigation", () => ({

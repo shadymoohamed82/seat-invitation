@@ -2,7 +2,7 @@
  * 3D hall geometry — the pure math behind the 3D twin (P0-7).
  *
  * The 3D scene is a rendering of the SAME layout the 2D map draws
- * (src/lib/layout.ts) — never a second layout that can drift from it.
+ * (src/lib/shared/hall-geometry.ts) — never a second layout that can drift from it.
  * The hall plan is 100 × 128 (stage at the top, entrance at the
  * bottom); the 3D world is 10 × 12.8 units, so 1 plan-% = 0.1 world
  * units, x centred, z = 0 at the middle of the hall. The stage is at
@@ -31,9 +31,9 @@ import {
   SQUARE_TABLE_H_PCT,
   SQUARE_TABLE_W_PCT,
   rowSeatMapPos,
-  longTableRenderSize,
   squareSeatPos,
-} from "@/lib/layout";
+} from "@/lib/shared/hall-geometry";
+import { longTableRenderSize } from "@/lib/shared/layout-check";
 import type { SeatView, TableWithSeats } from "@/lib/types";
 
 /** World units across the hall (plan 100%) and along it (plan 128%). */

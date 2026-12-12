@@ -61,7 +61,7 @@ import {
   validateInputs,
 } from "@/components/new-event/newEventDerived";
 import { getDict } from "@/lib/i18n";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 import { layoutTablesForVenue } from "@/lib/events";
 import type { Venue } from "@/lib/types";
 
@@ -340,8 +340,8 @@ describe("newEventDerived — pure derivations", () => {
   });
 
   it("create body: custom venue carries the features the live map will draw (v2.24)", async () => {
-    const { generateLayout } = await import("@/lib/custom-venue");
-    const { DEFAULT_HALL_SPEC } = await import("@/lib/parse-venue");
+    const { generateLayout } = await import("@/features/seating");
+    const { DEFAULT_HALL_SPEC } = await import("@/features/seating");
     const theme = venues[0].theme;
     const baseInput = {
       name: "Gala",

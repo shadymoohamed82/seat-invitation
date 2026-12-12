@@ -36,7 +36,7 @@ import type { Root } from "react-dom/client";
 
 import { dicts } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 import type { NewEventFormState } from "@/components/new-event/useNewEventForm";
 
 // LanguageProvider calls useRouter (m7 pattern — mock it; the

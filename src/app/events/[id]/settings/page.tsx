@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { getEvent } from "@/lib/events";
-import { getVenue, listBuiltInVenues } from "@/lib/venues";
+import { getVenue, listBuiltInVenues } from "@/features/seating";
 import SettingsForm from "@/components/SettingsForm";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 

@@ -26,7 +26,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { __setDbForTests, closeDb, getDb, nowIso, row } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
-import { ensureVenues } from "@/lib/venues";
+import { ensureVenues } from "@/features/seating";
 import { createEvent, listSeats } from "@/lib/events";
 import { saveGuests, getGuestById } from "@/lib/guests";
 import {
@@ -34,8 +34,8 @@ import {
   confirmBooking,
   declineInvitation,
   holdSeat,
-  BookingError,
-} from "@/lib/booking";
+} from "@/features/seating";
+import { BookingError } from "@/lib/error-codes";
 import type { Event } from "@/lib/types";
 
 beforeAll(async () => {

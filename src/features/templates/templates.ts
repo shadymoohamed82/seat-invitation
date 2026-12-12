@@ -73,16 +73,16 @@ import { getEvent, listTablesWithSeats } from "@/lib/events";
 import { DEFAULT_VENUES, getVenue } from "@/lib/venues";
 import { listSeatingRules } from "@/lib/seating-rules";
 import { listKeepApart } from "@/lib/keep-apart";
-import { validateCustomLayout } from "@/lib/custom-venue";
+import { validateCustomLayout } from "@/lib/shared/layout-generation";
 import { getEventOwnerAccountId } from "@/lib/host-accounts";
 import { cleanText } from "@/lib/sanitize";
 import type { DoorMode, Event, LinkMode, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
-import type { TableSpec } from "@/lib/layout";
+import type { TableSpec } from "@/lib/types";
 import {
   DEMO_LAYOUT,
   LAYOUTS,
   LEGACY_CINEMA_LAYOUT,
-} from "@/lib/layout";
+} from "@/lib/shared/demo-layout";
 
 /** The demo event is public — it can never be the source of a private template. */
 export const TEMPLATE_DEMO_MESSAGE = "Templates cannot be saved from the demo event.";

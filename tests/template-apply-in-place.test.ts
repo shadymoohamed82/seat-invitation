@@ -31,8 +31,8 @@ import {
   liveVenueLayout,
   snapshotLayoutMatchesLiveVenue,
 } from "@/components/new-event/newEventDerived";
-import { DEMO_LAYOUT, LEGACY_CINEMA_LAYOUT } from "@/lib/layout";
-import type { TableSpec } from "@/lib/layout";
+import { DEMO_LAYOUT, LEGACY_CINEMA_LAYOUT } from "@/features/seating";
+import type { TableSpec } from "@/lib/types";
 import type { Venue, VenueTheme } from "@/lib/types";
 
 const THEME: VenueTheme = {

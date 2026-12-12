@@ -29,7 +29,7 @@ import {
 } from "@/lib/events";
 import { hasSeating } from "@/lib/types";
 import { saveGuests } from "@/lib/guests";
-import { confirmBooking } from "@/lib/booking";
+import { confirmBooking } from "@/features/seating";
 import { PATCH as patchEvent } from "@/app/api/events/[id]/route";
 
 await useTempDb();

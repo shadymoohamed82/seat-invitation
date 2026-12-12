@@ -43,7 +43,7 @@ import "@/lib/i18n";
 Object.assign(globalThis, { React });
 import { SeatMap, deepGold, seatDotColors, tableKeyActivates } from "@/components/SeatMap";
 import { contrastRatio, mixHex, toDarkTheme, type SeatView, type TableWithSeats, type VenueTheme } from "@/lib/types";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 
 const GRAND = DEFAULT_VENUES.find((v) => v.id === "grand-hall")!.theme;
 

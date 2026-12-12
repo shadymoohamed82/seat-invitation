@@ -66,7 +66,7 @@ import GeneralLinkForm from "@/components/GeneralLinkForm";
 import SettingsForm from "@/components/SettingsForm";
 import Dashboard from "@/components/Dashboard";
 import InviteFlow from "@/components/InviteFlow";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 import type { Venue } from "@/lib/types";
 
 // DEFAULT_VENUES rows omit layoutJson/isCustom (the DB adds them) —

@@ -23,10 +23,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { getDb, closeDb } from "../src/lib/db";
 import { migrateDatabase } from "../src/lib/migrations";
-import { ensureVenues } from "../src/lib/venues";
+import { ensureVenues } from "@/features/seating";
 import { createEvent, listSeats } from "../src/lib/events";
 import { saveGuests, getGuestByToken } from "../src/lib/guests";
-import { holdSeat, confirmBooking } from "../src/lib/booking";
+import { holdSeat, confirmBooking } from "@/features/seating";
 
 const ATTEMPTS = 10;
 

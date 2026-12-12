@@ -16,8 +16,8 @@ import {
   STAGE_FEATURE,
   tableFootprint,
   TABLE_SEAT_LIMITS,
-  type TableSpec,
-} from "@/lib/layout";
+} from "@/features/seating";
+import type { TableSpec } from "@/lib/types";
 
 const WIDTHS = [560, 358, 326, 256];
 

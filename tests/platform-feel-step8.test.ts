@@ -41,7 +41,7 @@ import path from "node:path";
 import { nightHeadline } from "@/components/dashboard/StatsSection";
 import { newlyBookedSeatIds } from "@/components/dashboard/HallMapSection";
 import { getDict } from "@/lib/i18n";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 
 const SRC = path.resolve("src");
 

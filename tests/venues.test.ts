@@ -8,9 +8,9 @@
  * selectable card. The picker list must be built-ins only.
  */
 import { describe, expect, it } from "vitest";
-import { createCustomVenue, listBuiltInVenues, listVenues, DEFAULT_VENUES } from "@/lib/venues";
-import { generateLayout } from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+import { createCustomVenue, listBuiltInVenues, listVenues, DEFAULT_VENUES } from "@/features/seating";
+import { generateLayout } from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import { useTempDb } from "./setup";
 
 await useTempDb();

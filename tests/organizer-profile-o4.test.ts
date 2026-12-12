@@ -52,7 +52,7 @@ import {
 } from "@/lib/migrations";
 import { createPgMemAdapter } from "./pgmem";
 import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/lib/demo";
-import { ensureVenues } from "@/lib/venues";
+import { ensureVenues } from "@/features/seating";
 import {
   createEvent,
   createEventWithHostSecret,

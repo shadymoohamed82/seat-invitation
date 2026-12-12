@@ -103,7 +103,7 @@ import path from "node:path";
 // lambda entirely (the first live deploy, 2026-12-02, died this way
 // on the bridge worker). The import is genuinely used below.
 import pg from "pg";
-import { DEMO_LAYOUT, isLegacyLayout } from "./layout";
+import type { TableSpec } from "./types";
 // Circular by design: db.ts needs applyMigrations for the test-only
 // adapter injection below, and migrations.ts needs openDb /
 // withTransaction. Both modules use each other only inside functions,
@@ -617,18 +617,38 @@ export async function getDb(): Promise<DbAdapter> {
  *
  * SAFE BY DESIGN:
  * - Only events whose tables match the exact v1 signature are touched
- *   (`isLegacyLayout` in layout.ts: 10 tables, long T-09 at x=5 and
- *   long T-10 at x=95). Events with a custom layout are never changed.
+ *   (`isLegacyLayout` in the seating feature: 10 tables, long T-09 at
+ *   x=5 and long T-10 at x=95). Events with a custom layout are never
+ *   changed.
  * - Only the tables' x/y change. Seats, guests, bookings and check-ins
  *   are attached to table ids, so nothing is lost — a guest who already
  *   booked keeps their exact seat; only where the table is DRAWN moves.
  * - Idempotent: after the repair the signature no longer matches, so
  *   running it again changes nothing.
  *
+ * Row 3 (b) / D-FB10: the layout + signature test are PARAMETERS, not
+ * imports — the corrected layout lives in the seating feature
+ * (DEMO_LAYOUT / isLegacyLayout) and shared db.ts must never import
+ * seating. The callers (scripts/repair-layout.ts, tests/repair.test.ts)
+ * pass them from the seating public API. Same behaviour for the same
+ * inputs; only the source of the layout moved.
+ *
  * Returns the ids of the events that were repaired (empty = nothing to do).
  * The same function is exposed as `npm run db:repair` for a manual run.
  */
-export async function repairLegacyHallLayouts(): Promise<string[]> {
+export interface RepairLegacyHallLayoutsOptions {
+  /** The corrected layout to re-apply (the seating feature's DEMO_LAYOUT). */
+  demoLayout: TableSpec[];
+  /** The v1 signature test (the seating feature's isLegacyLayout). */
+  isLegacyLayout: (
+    tables: Array<{ label: string; kind: string; x: number; y: number }>,
+  ) => boolean;
+}
+
+export async function repairLegacyHallLayouts(
+  options: RepairLegacyHallLayoutsOptions,
+): Promise<string[]> {
+  const { demoLayout, isLegacyLayout } = options;
   const conn = await getDb();
   const eventIds = rows<{ id: string }>(
     await conn.prepare("SELECT id FROM events").all(),
@@ -645,7 +665,7 @@ export async function repairLegacyHallLayouts(): Promise<string[]> {
       const update = tx.prepare(
         "UPDATE tables SET x = ?, y = ? WHERE event_id = ? AND label = ?",
       );
-      for (const spec of DEMO_LAYOUT) {
+      for (const spec of demoLayout) {
         await update.run(spec.x, spec.y, eventId, spec.label);
       }
     });

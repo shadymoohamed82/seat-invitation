@@ -31,7 +31,7 @@ import {
   longSeatSpacingPx,
   longTableHeightPct,
   seatHitPx,
-} from "@/lib/layout";
+} from "@/features/seating";
 
 /**
  * Model of the DOM hit test along one side of a long table: two

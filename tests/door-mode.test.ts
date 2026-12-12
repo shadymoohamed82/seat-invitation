@@ -44,7 +44,7 @@ import {
 } from "@/lib/events";
 import { listAudit } from "@/lib/audit";
 import { checkIn, checkinMethodBreakdown, checkinMethodsForEvent, syncCheckIns } from "@/lib/checkin";
-import { confirmBooking, declineInvitation, holdSeat } from "@/lib/booking";
+import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { duplicateEvent } from "@/lib/duplicate";
 import { listGuests, removeGuest, saveGuests } from "@/lib/guests";
 import { newOperationId } from "@/lib/tokens";

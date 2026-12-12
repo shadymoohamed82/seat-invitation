@@ -21,12 +21,12 @@ import {
   setEventSeating,
   updateEventSettings,
 } from "@/lib/events";
-import { getVenue } from "@/lib/venues";
+import { getVenue } from "@/features/seating";
 import { saveGuests } from "@/lib/guests";
-import { assignSeatToGuest, declineInvitation } from "@/lib/booking";
+import { assignSeatToGuest, declineInvitation } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
-import { addSeatingRule } from "@/lib/seating-rules";
-import { addKeepApart } from "@/lib/keep-apart";
+import { addSeatingRule } from "@/features/seating";
+import { addKeepApart } from "@/features/seating";
 import { provisionHostSecret } from "@/lib/host-auth";
 import { provisionRecoveryCode } from "@/lib/host-recovery";
 import { newOperationId } from "@/lib/tokens";

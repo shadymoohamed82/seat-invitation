@@ -35,10 +35,10 @@ import { newId } from "@/lib/tokens";
 import { useTempDb, makeEvent } from "./setup";
 import { createPgMemAdapter } from "./pgmem";
 import { applyMigrations, migrateDatabase, MIGRATIONS_DIR } from "@/lib/migrations";
-import { ensureVenues } from "@/lib/venues";
+import { ensureVenues } from "@/features/seating";
 import { createEvent, deleteEvent, listSeats } from "@/lib/events";
 import { saveGuests, removeGuest } from "@/lib/guests";
-import { holdSeat, confirmBooking } from "@/lib/booking";
+import { holdSeat, confirmBooking } from "@/features/seating";
 import { resetDemoEvent, ensureDemoSeeded, DEMO_EVENT_ID } from "@/lib/demo";
 
 const mainFile = await useTempDb();

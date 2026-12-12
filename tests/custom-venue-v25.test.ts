@@ -13,9 +13,9 @@ import {
   longTablePlacement,
   validateHallSpec,
   validateCustomLayout,
-} from "@/lib/custom-venue";
-import { checkLayout, ENTRANCE_FEATURE, STAGE_FEATURE } from "@/lib/layout";
-import type { HallSpec } from "@/lib/parse-venue";
+} from "@/features/seating";
+import { checkLayout, ENTRANCE_FEATURE, STAGE_FEATURE } from "@/features/seating";
+import type { HallSpec } from "@/features/seating";
 import { POST } from "@/app/api/events/route";
 import { useTempDb } from "./setup";
 
@@ -254,8 +254,8 @@ describe("hall refusal reasons translate (v2.5, A1)", () => {
 
 describe("spec features as first-class geometry (v2.24)", () => {
   it("a screen draws a SCREEN zone above a lowered stage — and the hall still passes the gate", async () => {
-    const { featuresForLayout, specFeatures } = await import("@/lib/custom-venue");
-    const { checkLayout } = await import("@/lib/layout");
+    const { featuresForLayout, specFeatures } = await import("@/features/seating");
+    const { checkLayout } = await import("@/features/seating");
     const spec = base({ screen: true });
     const made = generateLayout(spec);
     const screen = made.features.find((f) => f.label === "SCREEN");
@@ -300,7 +300,7 @@ describe("spec features as first-class geometry (v2.24)", () => {
   });
 
   it("stage left / right and entrance left / right move their boxes", async () => {
-    const { stageFeatureFor, entranceFeatureFor } = await import("@/lib/custom-venue");
+    const { stageFeatureFor, entranceFeatureFor } = await import("@/features/seating");
     expect(stageFeatureFor(base({ stagePosition: "left" }))).toMatchObject({ x0: 2, x1: 58 });
     expect(stageFeatureFor(base({ stagePosition: "right" }))).toMatchObject({ x0: 42, x1: 98 });
     expect(stageFeatureFor(base({ stagePosition: "front" }))).toMatchObject({ x0: 22, x1: 78 });
@@ -320,7 +320,7 @@ describe("spec features as first-class geometry (v2.24)", () => {
     // mirrored — rows face the stage. This version draws one
     // orientation only, so the position falls back to the default
     // instead of drawing a stage the host did not ask for.
-    const { stageFeatureFor, entranceFeatureFor } = await import("@/lib/custom-venue");
+    const { stageFeatureFor, entranceFeatureFor } = await import("@/features/seating");
     expect(stageFeatureFor(base({ stagePosition: "back" }))).toMatchObject({ x0: 22, x1: 78 });
     expect(entranceFeatureFor(base({ entrancePosition: "back" }))).toMatchObject({ x0: 37, x1: 63 });
   });
@@ -334,7 +334,7 @@ describe("spec features as first-class geometry (v2.24)", () => {
   });
 
   it("featuresForLayout follows the finished tables — a table on the floor removes it", async () => {
-    const { featuresForLayout } = await import("@/lib/custom-venue");
+    const { featuresForLayout } = await import("@/features/seating");
     const spec = base({ danceFloor: true });
     const made = generateLayout(spec);
     expect(made.danceFloor).toBe(true);

@@ -39,7 +39,7 @@ import type { Venue } from "@/lib/types";
 import { getOrganizerProfile } from "@/lib/organizer-profiles";
 import { getTemplate, listTemplates, type TemplateSnapshot } from "@/lib/templates";
 import { isRetiredVenueId, type CreateEventBody } from "@/lib/event-create";
-import { RETIRED_VENUE_IDS } from "@/lib/retired-venues";
+import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
 import {
   cleanText,
   futureEventDateSchema,

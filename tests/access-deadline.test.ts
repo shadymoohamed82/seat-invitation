@@ -16,11 +16,11 @@ import {
 } from "@/lib/events";
 import { getGuestById, saveGuests } from "@/lib/guests";
 import {
-  BookingError,
   confirmBooking,
   holdSeat,
   suggestSeating,
-} from "@/lib/booking";
+} from "@/features/seating";
+import { BookingError } from "@/lib/error-codes";
 
 await useTempDb();
 

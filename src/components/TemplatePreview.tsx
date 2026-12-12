@@ -26,7 +26,7 @@
  * GUEST: nothing here reaches a guest. HOST: see before you apply.
  */
 import { SeatMap } from "@/components/SeatMap";
-import { layoutTablesToPreview } from "@/lib/custom-venue";
+import { layoutTablesToPreview } from "@/lib/shared/layout-generation";
 import { templateHallLine } from "@/lib/shared/template-display";
 import type {
   TemplateSnapshot,

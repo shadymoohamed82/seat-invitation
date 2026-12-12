@@ -27,7 +27,7 @@ import { flushSync } from "react-dom";
 import { useLang } from "@/components/LanguageProvider";
 import SampleBadge from "@/components/SampleBadge";
 import { formatEventDateTime, mealDisplayName } from "@/lib/i18n-client";
-import { buildPlaceCards, type PlaceCard } from "@/lib/place-cards";
+import { buildPlaceCards, type PlaceCard } from "@/lib/shared/place-cards";
 import type { Event, GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 
 /**

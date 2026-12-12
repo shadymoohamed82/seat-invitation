@@ -5,9 +5,9 @@
  * src/lib/error-codes.ts so seating-rules, hold-requests and api.ts
  * can use it without importing the booking engine — that import was
  * the booking.ts <-> seating-rules.ts value cycle (C1). This test
- * pins the move: the class is importable from shared, it is the SAME
- * class object booking.ts re-exports (so `instanceof` keeps working
- * on both paths), and the handleError mapping is unchanged.
+ * pins the move: the class is importable from shared and the
+ * handleError mapping is unchanged. (Row 3 step (l) deleted the
+ * booking-path re-export once its last importer re-pointed here.)
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -15,7 +15,6 @@ import {
   bookingErrorDef,
   ERROR_CODES,
 } from "@/lib/error-codes";
-import { BookingError as BookingErrorFromBooking } from "@/lib/booking";
 import { handleError } from "@/lib/api";
 
 describe("BookingError lives in shared (step 0d)", () => {
@@ -27,11 +26,6 @@ describe("BookingError lives in shared (step 0d)", () => {
     expect(err.message).toBe("That seat is not free");
   });
 
-  it("is the same class object booking.ts re-exports (one class, two paths)", () => {
-    expect(BookingErrorFromBooking).toBe(BookingError);
-    const err = new BookingErrorFromBooking("FROZEN", "frozen");
-    expect(err).toBeInstanceOf(BookingError);
-  });
 
   it("bookingErrorDef maps it through the registry, unchanged", () => {
     expect(bookingErrorDef(new BookingError("SEAT_UNAVAILABLE", "x"))).toBe(

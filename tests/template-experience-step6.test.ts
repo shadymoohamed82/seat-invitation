@@ -54,12 +54,12 @@ import {
   setEventSeating,
   updateEventSettings,
 } from "@/lib/events";
-import { getVenue } from "@/lib/venues";
+import { getVenue } from "@/features/seating";
 import { listGuests, saveGuests } from "@/lib/guests";
-import { assignSeatToGuest, declineInvitation } from "@/lib/booking";
+import { assignSeatToGuest, declineInvitation } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
-import { addSeatingRule, listSeatingRules } from "@/lib/seating-rules";
-import { addKeepApart, listKeepApart } from "@/lib/keep-apart";
+import { addSeatingRule, listSeatingRules } from "@/features/seating";
+import { addKeepApart, listKeepApart } from "@/features/seating";
 import { provisionHostSecret } from "@/lib/host-auth";
 import { provisionRecoveryCode } from "@/lib/host-recovery";
 import {

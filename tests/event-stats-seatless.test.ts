@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { createEvent, eventStats, mealBookingCounts } from "@/lib/events";
 import { saveGuests, getGuestById } from "@/lib/guests";
-import { confirmBooking, declineInvitation } from "@/lib/booking";
+import { confirmBooking, declineInvitation } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 
 await useTempDb();
@@ -113,7 +113,7 @@ describe("eventStats seatless — counts by guest status (M5)", () => {
     // And the seated event still counts per seat.
     const seated = await makeEvent(`Seated Counts ${Date.now()}`);
     const [g] = await saveGuests(seated.id, [{ name: "G", partySize: 1 }]);
-    const { holdSeat } = await import("@/lib/booking");
+    const { holdSeat } = await import("@/features/seating");
     const { listSeats } = await import("@/lib/events");
     await holdSeat(g.id, (await listSeats(seated.id))[0].id);
     await confirmBooking(g.id, "Meat", null);

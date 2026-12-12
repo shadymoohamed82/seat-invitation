@@ -47,7 +47,7 @@ import { requireAccount } from "@/lib/auth-middleware";
 import { getDb, nowIso, withTransaction } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
 import { getEvent } from "@/lib/events";
-import { getVenue } from "@/lib/venues";
+import { getVenue } from "@/features/seating";
 import {
   createEventInTransaction,
   finalizeEventCreation,

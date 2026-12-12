@@ -12,7 +12,7 @@ import React from "react";
 Object.assign(globalThis, { React });
 import HallStep from "@/components/invite/HallStep";
 import VenuePhotoSection from "@/components/new-event/VenuePhotoSection";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 import { getDict } from "@/lib/i18n";
 import type { Venue } from "@/lib/types";
 import type { NewEventFormState } from "@/components/new-event/useNewEventForm";

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
-import { assignSeatToGuest, unassignSeat } from "@/lib/booking";
+import { assignSeatToGuest, unassignSeat } from "@/features/seating";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";

@@ -10,7 +10,7 @@ import { useTempDb, makeEvent } from "./setup";
 import { __setDbForTests, closeDb } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
 import { saveGuests, getGuestById } from "@/lib/guests";
-import { confirmBooking, holdSeat } from "@/lib/booking";
+import { confirmBooking, holdSeat } from "@/features/seating";
 import {
   changeEventVenue,
   createEvent,
@@ -19,9 +19,9 @@ import {
   listTables,
   updateVenueLayout,
 } from "@/lib/events";
-import { createCustomVenue, DEFAULT_VENUES } from "@/lib/venues";
-import { generateLayout } from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+import { createCustomVenue, DEFAULT_VENUES } from "@/features/seating";
+import { generateLayout } from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
 
 await useTempDb();
 

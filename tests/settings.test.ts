@@ -20,7 +20,7 @@ import { useTempDb, makeEvent } from "./setup";
 import { getDb, closeDb } from "@/lib/db";
 import { migrateDatabase } from "@/lib/migrations";
 import { createEvent, getEvent, listTablesWithSeats, updateEventSettings } from "@/lib/events";
-import { listVenues } from "@/lib/venues";
+import { listVenues } from "@/features/seating";
 
 await useTempDb();
 

@@ -58,7 +58,7 @@ import {
   yourSeatTagHidden,
   type NightTagRect,
 } from "@/components/SeatMap";
-import { STAGE } from "@/lib/layout";
+import { STAGE } from "@/features/seating";
 
 // Phone map, as in tests/layout.test.ts.
 const MAP_W = 358;

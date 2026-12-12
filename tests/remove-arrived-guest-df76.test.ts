@@ -40,7 +40,7 @@ import {
   listSeats,
 } from "@/lib/events";
 import { checkIn } from "@/lib/checkin";
-import { confirmBooking, holdSeat } from "@/lib/booking";
+import { confirmBooking, holdSeat } from "@/features/seating";
 import {
   getDeletedGuestByToken,
   getGuestById,

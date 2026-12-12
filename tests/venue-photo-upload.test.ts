@@ -31,7 +31,7 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
-import { getVenue, setVenuePhoto } from "@/lib/venues";
+import { getVenue, setVenuePhoto } from "@/features/seating";
 import { POST as uploadPhotoRoute } from "@/app/api/venues/[id]/photo/route";
 import { useTempDb } from "./setup";
 

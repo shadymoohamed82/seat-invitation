@@ -43,8 +43,8 @@ import {
 
 import { createEvent, deleteEvent, getEvent } from "@/lib/events";
 import { duplicateEvent } from "@/lib/duplicate";
-import { ensureVenues, getVenue, listBuiltInVenues } from "@/lib/venues";
-import { LAYOUTS } from "@/lib/layout";
+import { ensureVenues, getVenue, listBuiltInVenues } from "@/features/seating";
+import { LAYOUTS } from "@/features/seating";
 import { POST as createRoute } from "@/app/api/events/route";
 import {
   applyEventTypePreset,

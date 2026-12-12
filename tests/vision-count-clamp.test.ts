@@ -22,10 +22,9 @@ import {
   suggestLayoutFromPhoto,
   visionCountClampWarning,
   visionToSpec,
-  type VisionLayout,
-  type VisionProvider,
-} from "@/lib/vision";
-import { validateCustomLayout } from "@/lib/custom-venue";
+} from "@/features/seating";
+import type { VisionLayout, VisionProvider } from "@/lib/shared/vision-provider";
+import { validateCustomLayout } from "@/features/seating";
 import { getDict, translateKnownMessage } from "@/lib/i18n";
 
 // Shady's photo, as Gemini read it in v2.28: eight long tables in

@@ -13,13 +13,13 @@ import {
   listKeepApart,
   removeKeepApart,
   tableViolatesKeepApart,
-} from "@/lib/keep-apart";
+} from "@/features/seating";
 import {
   assignSeatToGuest,
-  BookingError,
   holdSeat,
   suggestSeating,
-} from "@/lib/booking";
+} from "@/features/seating";
+import { BookingError } from "@/lib/error-codes";
 
 await useTempDb();
 

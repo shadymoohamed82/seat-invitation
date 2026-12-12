@@ -15,15 +15,15 @@ import { useTempDb } from "./setup";
 import { getDb } from "@/lib/db";
 import { createEvent, layoutTablesForVenue, listTablesWithSeats } from "@/lib/events";
 import { duplicateEvent } from "@/lib/duplicate";
-import { listBuiltInVenues, DEFAULT_VENUES, RETIRED_VENUE_IDS } from "@/lib/venues";
+import { listBuiltInVenues, DEFAULT_VENUES, RETIRED_VENUE_IDS } from "@/features/seating";
 import {
   hallTypeLayout,
   HALL_TYPE_DEFAULTS,
   HALL_TYPE_GENERATORS,
   type HallType,
-} from "@/lib/custom-venue";
+} from "@/features/seating";
+import { LEGACY_CINEMA_LAYOUT } from "@/features/seating";
 import {
-  LEGACY_CINEMA_LAYOUT,
   LEGACY_ROW_LABELS,
   ROW_AISLE_X0_PCT,
   ROW_AISLE_X1_PCT,
@@ -35,7 +35,7 @@ import {
   rowSeatHitPx,
   rowSeatMapPos,
   rowSeatSpacingPx,
-} from "@/lib/layout";
+} from "@/features/seating";
 
 await useTempDb();
 

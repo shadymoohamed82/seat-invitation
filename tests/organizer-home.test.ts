@@ -38,7 +38,7 @@ import { createEventWithHostSecret, eventStats, listSeats, listVisibleEvents } f
 import { claimEvent, createAccount } from "@/lib/host-accounts";
 import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/lib/demo";
 import { getGuestById, registerGeneralGuest, saveGuests } from "@/lib/guests";
-import { holdSeat, confirmBooking } from "@/lib/booking";
+import { holdSeat, confirmBooking } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import {
   assembleOrganizerHome,

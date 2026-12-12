@@ -15,7 +15,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { contrastRatio, relativeLuminance } from "@/lib/types";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 
 describe("native light themes", () => {
   for (const venue of DEFAULT_VENUES) {

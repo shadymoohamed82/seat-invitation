@@ -69,9 +69,9 @@ import {
   listSeats,
   listTablesWithSeats,
 } from "@/lib/events";
-import { getVenue } from "@/lib/venues";
+import { getVenue } from "@/features/seating";
 import { saveGuests, getGuestById } from "@/lib/guests";
-import { holdSeat, confirmBooking } from "@/lib/booking";
+import { holdSeat, confirmBooking } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { newOperationId } from "@/lib/tokens";
 import {

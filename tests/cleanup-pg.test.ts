@@ -15,7 +15,7 @@ import { __setDbForTests, closeDb, getDb } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
 import { createEvent, getEvent, listSeats } from "@/lib/events";
 import { saveGuests } from "@/lib/guests";
-import { confirmBooking, holdSeat } from "@/lib/booking";
+import { confirmBooking, holdSeat } from "@/features/seating";
 import { cleanupLiveVerificationEvents } from "@/lib/demo";
 
 const require = createRequire(import.meta.url);

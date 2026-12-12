@@ -33,14 +33,14 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import { OrbitControls, OrthographicCamera } from "@react-three/drei";
 import {
   MeshBVH,
   acceleratedRaycast,
 } from "three-mesh-bvh";
-import { DANCE_FLOOR, ENTRANCE, STAGE } from "@/lib/layout";
-import { tableOverlapsDanceFloor } from "@/lib/custom-venue";
+import { DANCE_FLOOR, ENTRANCE, STAGE } from "@/lib/shared/hall-geometry";
+import { tableOverlapsDanceFloor } from "@/lib/shared/layout-generation";
 import {
   CAMERA_POS,
   SEAT_HEIGHT,
@@ -51,7 +51,10 @@ import {
   seatWorldPositions,
   tableWorldSize,
 } from "./geometry";
-import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
+import type { TableWithSeats } from "@/lib/types";
+import { CameraRig, SeatScreenBridge } from "./CameraRig";
+import { FloorAndStage, TablesAndSeats } from "./SceneBuilders";
+import { seatColor, type FlatSeat, type Hall3DProps } from "./scene-shared";
 
 // three-mesh-bvh: BVH-accelerated raycasting for the table, floor and
 // stage meshes — a tap resolves against a bounding-volume hierarchy
@@ -77,179 +80,6 @@ function buildBVH(geometry: THREE.BufferGeometry): void {
   geometry.boundsTree = new MeshBVH(
     geometry,
   ) as unknown as NonNullable<THREE.BufferGeometry["boundsTree"]>;
-}
-
-interface Hall3DProps {
-  tables: TableWithSeats[];
-  theme: VenueTheme;
-  mySeatIds?: Set<string>;
-  selectedSeatIds?: Set<string>;
-  onSeatClick?: (seat: SeatView) => void;
-  /** The table the camera is zoomed to (null = the whole hall). */
-  focusedTableLabel: string | null;
-  onFocusTable: (label: string | null) => void;
-}
-
-interface FlatSeat {
-  seat: SeatView;
-  x: number;
-  z: number;
-  tableLabel: string;
-}
-
-/** Seat colour, by status — the same rule as SeatMap's seatFill. */
-function seatColor(seat: SeatView, mine: boolean, theme: VenueTheme): string {
-  if (seat.status === "BOOKED") return theme.burgundy;
-  if (seat.status === "HELD") return mine ? theme.gold : "#A08A5A";
-  return theme.gold;
-}
-
-/**
- * Camera rig: fits the whole hall on mount/resize, and animates to a
- * table (and back) when the focus changes. The animation runs inside
- * useFrame and keeps invalidating until it converges — with
- * frameloop="demand" the loop stops the moment the camera settles,
- * so an idle scene costs nothing. Outside an animation the rig does
- * nothing: the guest's own pan/zoom is never fought.
- */
-function CameraRig({
-  focus,
-  tables,
-}: {
-  focus: string | null;
-  tables: TableWithSeats[];
-}) {
-  const camera = useThree((s) => s.camera) as THREE.OrthographicCamera;
-  const controls = useThree((s) => s.controls) as unknown as {
-    target: THREE.Vector3;
-    minZoom: number;
-    maxZoom: number;
-    update: () => void;
-  } | null;
-  const size = useThree((s) => s.size);
-  const invalidate = useThree((s) => s.invalidate);
-  const desired = useRef({ target: new THREE.Vector3(0, 0, 0), zoom: 30 });
-  const animating = useRef(false);
-  // 3D Option 1: a guest who asked for reduced motion never gets
-  // the eased camera flight — the camera jumps straight to its
-  // target instead (the 0.18/frame lerp below is skipped). The
-  // scene content is identical; only the motion is removed. Read
-  // once per mount: the scene only ever mounts on the client, and
-  // a mid-session OS setting change is not a case to chase.
-  const prefersReducedMotion = useMemo(
-    () =>
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-    [],
-  );
-
-  // The zoom that fits the whole hall in the current canvas —
-  // derived from the camera in geometry.ts, not guessed (the first
-  // build used height/17.5 and cut the hall off on a phone).
-  const fitZoom = useMemo(
-    () => fitZoomForCanvas(size.width, size.height),
-    [size.width, size.height],
-  );
-  // A focused table fills the frame: ~3.2× the fit zoom.
-  const focusZoom = fitZoom * 3.2;
-
-  useEffect(() => {
-    if (controls) {
-      controls.minZoom = fitZoom * 0.7;
-      controls.maxZoom = fitZoom * 4.5;
-    }
-    // No focus: settle on the whole hall (mount + resize).
-    if (!focus) {
-      desired.current.target.set(0, 0, 0);
-      desired.current.zoom = fitZoom;
-      camera.zoom = fitZoom;
-      camera.updateProjectionMatrix();
-      if (controls) {
-        controls.target.set(0, 0, 0);
-        controls.update();
-      }
-      invalidate();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitZoom, size.width]);
-
-  // A new focus starts an animation toward that table.
-  useEffect(() => {
-    if (!focus) {
-      desired.current.target.set(0, 0, 0);
-      desired.current.zoom = fitZoom;
-      animating.current = true;
-      return;
-    }
-    const table = tables.find((t) => t.label === focus);
-    if (!table) return;
-    const w = planToWorld(table.x, table.y);
-    desired.current.target.set(w.x, 0, w.z);
-    desired.current.zoom = focusZoom;
-    animating.current = true;
-  }, [focus, tables, fitZoom, focusZoom, size.height]);
-
-  useFrame(() => {
-    if (!animating.current || !controls) return;
-    const d = desired.current;
-    // Reduced motion: jump, don't ease — one frame to the target,
-    // then the loop stops (see prefersReducedMotion above).
-    if (prefersReducedMotion) {
-      controls.target.copy(d.target);
-      camera.zoom = d.zoom;
-      camera.updateProjectionMatrix();
-      controls.update();
-      animating.current = false;
-      invalidate();
-      return;
-    }
-    controls.target.lerp(d.target, 0.18);
-    camera.zoom += (d.zoom - camera.zoom) * 0.18;
-    camera.updateProjectionMatrix();
-    controls.update();
-    const targetDone = controls.target.distanceTo(d.target) < 0.02;
-    const zoomDone = Math.abs(camera.zoom - d.zoom) < 0.05;
-    if (targetDone && zoomDone) {
-      controls.target.copy(d.target);
-      camera.zoom = d.zoom;
-      camera.updateProjectionMatrix();
-      controls.update();
-      animating.current = false;
-    }
-    invalidate();
-  });
-
-  return null;
-}
-
-/**
- * Test hook for the verify harness (and nothing else): after every
- * rendered frame, the screen position of every seat is published on
- * window.__hall3dSeats — opaque seat ids + CSS pixels relative to the
- * canvas + status. No names, no guest data. The harness uses it to tap
- * a real free seat in 3D and prove the hold works, the way it taps a
- * real button in 2D.
- */
-function SeatScreenBridge({ seats }: { seats: FlatSeat[] }) {
-  const camera = useThree((s) => s.camera);
-  const gl = useThree((s) => s.gl);
-  useFrame(() => {
-    const rect = gl.domElement.getBoundingClientRect();
-    const v = new THREE.Vector3();
-    const out = seats.map((s) => {
-      // Chairs stand on the floor; project their tops (SEAT_HEIGHT —
-      // the top is above the table, so it is the tappable point).
-      v.set(s.x, SEAT_HEIGHT, s.z).project(camera);
-      return {
-        id: s.seat.id,
-        x: (v.x * 0.5 + 0.5) * rect.width,
-        y: (-v.y * 0.5 + 0.5) * rect.height,
-        status: s.seat.status,
-      };
-    });
-    (window as unknown as { __hall3dSeats?: unknown }).__hall3dSeats = out;
-  });
-  return null;
 }
 
 function Scene({
@@ -512,241 +342,21 @@ function Scene({
           a warm dark, so the room reads deep instead of washed. */}
       <hemisphereLight args={[theme.bg, "#241c12", 0.4]} />
 
-      {/* Floor slab — tap it to zoom back out to the whole hall. */}
-      <mesh
-        geometry={geometries.floor}
-        position={[0, -0.16, 0]}
-        scale={[WORLD_W + 0.6, 0.32, WORLD_D + 0.6]}
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          onFocusTable(null);
-        }}
-      >
-        <meshStandardMaterial color={theme.surface} roughness={0.95} />
-      </mesh>
-
-      {/* Stage — far end, with a gold top plate. */}
-      <mesh
-        geometry={geometries.box}
-        position={[stage.x, 0.3, stage.z]}
-        scale={[stageW, 0.6, stageD]}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <meshStandardMaterial color={theme.ink} roughness={0.8} />
-      </mesh>
-      <mesh
-        geometry={geometries.box}
-        position={[stage.x, 0.62, stage.z]}
-        scale={[stageW, 0.05, stageD]}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <meshStandardMaterial color={theme.gold} roughness={0.5} />
-      </mesh>
-
-      {/* v2.28 stage dressing: a projection screen standing on the
-          stage (gold frame, dark face — the photo hall's big screen),
-          a podium to the left of it, and burgundy curtains framing
-          the stage. Decoration only — a tap here does nothing. */}
-      <mesh
-        geometry={geometries.box}
-        position={[stage.x, 1.45, stage.z - stageD / 2 - 0.06]}
-        scale={[stageW * 0.7, 1.7, 0.05]}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <meshStandardMaterial color={theme.gold} roughness={0.5} />
-      </mesh>
-      <mesh
-        geometry={geometries.box}
-        position={[stage.x, 1.42, stage.z - stageD / 2 - 0.02]}
-        scale={[stageW * 0.7 - 0.12, 1.6, 0.05]}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <meshStandardMaterial color={theme.ink} roughness={0.6} />
-      </mesh>
-      <mesh
-        geometry={geometries.box}
-        position={[stage.x - stageW / 2 - 0.55, 0.45, stage.z + 0.2]}
-        scale={[0.5, 0.9, 0.5]}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <meshStandardMaterial color={theme.ink} roughness={0.8} />
-      </mesh>
-      <mesh
-        geometry={geometries.box}
-        position={[stage.x - stageW / 2 - 0.55, 0.92, stage.z + 0.2]}
-        scale={[0.56, 0.05, 0.56]}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <meshStandardMaterial color={theme.gold} roughness={0.5} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <mesh
-          key={`curtain-${side}`}
-          geometry={geometries.box}
-          position={[stage.x + side * (stageW / 2 + 0.28), 0.9, stage.z - 0.1]}
-          scale={[0.5, 1.8, 0.3]}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <meshStandardMaterial color={theme.burgundy} roughness={0.95} />
-        </mesh>
-      ))}
-
-      {/* Dance floor — wooden centre, only when no table covers it. */}
-      {showDanceFloor && (
-        <mesh
-          geometry={geometries.box}
-          position={[dance.x, 0.03, dance.z]}
-          scale={[danceW, 0.06, danceD]}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <meshStandardMaterial color={theme.goldDeep} roughness={0.9} />
-        </mesh>
-      )}
-
-      {/* Entrance marker — the gold strip at the near end. */}
-      <mesh
-        geometry={geometries.box}
-        position={[entrance.x, 0.03, entrance.z]}
-        scale={[entranceW, 0.06, 0.6]}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <meshStandardMaterial color={theme.gold} roughness={0.6} />
-      </mesh>
-
-      {/* v2.28 entrance: double doors at the near end with a gold
-          lintel, and a burgundy carpet runner from the doors to the
-          dance floor — the room now has a way in, not just a strip. */}
-      {[-1, 1].map((side) => (
-        <mesh
-          key={`door-${side}`}
-          geometry={geometries.box}
-          position={[entrance.x + side * (entranceW / 4), 0.8, entrance.z + 0.35]}
-          scale={[entranceW / 2 - 0.12, 1.6, 0.15]}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <meshStandardMaterial color={theme.ink} roughness={0.8} />
-        </mesh>
-      ))}
-      <mesh
-        geometry={geometries.box}
-        position={[entrance.x, 1.68, entrance.z + 0.35]}
-        scale={[entranceW, 0.15, 0.2]}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <meshStandardMaterial color={theme.gold} roughness={0.5} />
-      </mesh>
-      {showDanceFloor && (
-        <mesh
-          geometry={geometries.box}
-          position={[
-            entrance.x,
-            0.02,
-            (entrance.z + (dance.z + danceD / 2)) / 2,
-          ]}
-          scale={[1.2, 0.04, entrance.z - (dance.z + danceD / 2)]}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <meshStandardMaterial color={theme.burgundy} roughness={0.95} />
-        </mesh>
-      )}
-
-      {/* Round tables — one instanced mesh. Tap a table to zoom to it. */}
-      <instancedMesh
-        key={`round-${cylinderTables.length}`}
-        ref={roundRef}
-        args={[undefined, undefined, Math.max(1, cylinderTables.length)]}
-        geometry={geometries.table}
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          if (e.instanceId == null) return;
-          const t = cylinderTables[e.instanceId];
-          if (t) onFocusTable(focusedTableLabel === t.label ? null : t.label);
-        }}
-      >
-        <meshStandardMaterial color="#ffffff" roughness={0.85} />
-      </instancedMesh>
-
-      {/* Long tables and row bands — few enough for plain meshes. */}
-      {otherTables.map((t) => {
-        const size = tableWorldSize(t);
-        const w = planToWorld(t.x, t.y);
-        const isRow = t.kind === "row";
-        return (
-          <mesh
-            key={t.id}
-            geometry={geometries.box}
-            position={[w.x, isRow ? 0.09 : 0.23, w.z]}
-            scale={[size.w, isRow ? 0.18 : 0.46, size.d]}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              onFocusTable(focusedTableLabel === t.label ? null : t.label);
-            }}
-          >
-            <meshStandardMaterial
-              color={t.vip ? theme.gold : theme.surface}
-              roughness={0.85}
-            />
-          </mesh>
-        );
-      })}
-
-      {/* VIP crowns — a small gold cone above each VIP table. */}
-      {tables
-        .filter((t) => t.vip)
-        .map((t) => {
-          const w = planToWorld(t.x, t.y);
-          return (
-            <mesh
-              key={`crown-${t.id}`}
-              geometry={geometries.crown}
-              position={[w.x, 0.85, w.z]}
-              rotation={[0, Math.PI / 4, 0]}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                onFocusTable(focusedTableLabel === t.label ? null : t.label);
-              }}
-            >
-              <meshStandardMaterial color={theme.gold} roughness={0.4} />
-            </mesh>
-          );
-        })}
-
-      {/* Seats — one instanced mesh for the whole hall. */}
-      <instancedMesh
-        key={`seats-${flatSeats.length}`}
-        ref={seatsRef}
-        args={[undefined, undefined, Math.max(1, flatSeats.length)]}
-        geometry={geometries.seat}
-        onPointerDown={tapSeat}
-      >
-        <meshStandardMaterial color="#ffffff" roughness={0.7} />
-      </instancedMesh>
-
-      {/* v2.28: chair backs — one thin box per seat, turned to face
-          its table. Decoration only (no raycast): a tap passes
-          through to the seat behind it. */}
-      <instancedMesh
-        key={`backs-${flatSeats.length}`}
-        ref={backsRef}
-        args={[undefined, undefined, Math.max(1, flatSeats.length)]}
-        geometry={geometries.chairBack}
-        raycast={() => null}
-      >
-        <meshStandardMaterial color={theme.ink} roughness={0.9} />
-      </instancedMesh>
-
-      {/* v2.28: centrepieces — a gold cylinder on every dressed
-          table. Decoration only (no raycast). */}
-      <instancedMesh
-        key={`centrepieces-${centrepieces.length}`}
-        ref={centrepieceRef}
-        args={[undefined, undefined, Math.max(1, centrepieces.length)]}
-        geometry={geometries.centrepiece}
-        raycast={() => null}
-      >
-        <meshStandardMaterial color={theme.gold} roughness={0.4} />
-      </instancedMesh>
-
+      <FloorAndStage
+        theme={theme} geometries={geometries} onFocusTable={onFocusTable}
+        stage={stage} stageW={stageW} stageD={stageD}
+        dance={dance} danceW={danceW} danceD={danceD}
+        entrance={entrance} entranceW={entranceW}
+        showDanceFloor={showDanceFloor} isRowHall={isRowHall}
+      />
+      <TablesAndSeats
+        theme={theme} geometries={geometries}
+        cylinderTables={cylinderTables} otherTables={otherTables}
+        tables={tables} flatSeats={flatSeats} centrepieces={centrepieces}
+        focusedTableLabel={focusedTableLabel} onFocusTable={onFocusTable}
+        tapSeat={tapSeat} roundRef={roundRef} seatsRef={seatsRef}
+        backsRef={backsRef} centrepieceRef={centrepieceRef}
+      />
       <CameraRig focus={focusedTableLabel} tables={tables} />
       <SeatScreenBridge seats={flatSeats} />
       <OrbitControls

@@ -12,8 +12,8 @@ import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { listSeats } from "@/lib/events";
 import { saveGuests } from "@/lib/guests";
-import { addSeatingRule, listSeatingRules } from "@/lib/seating-rules";
-import { assignSeatToGuest as assign, suggestSeating } from "@/lib/booking";
+import { addSeatingRule, listSeatingRules } from "@/features/seating";
+import { assignSeatToGuest as assign, suggestSeating } from "@/features/seating";
 
 await useTempDb();
 

@@ -17,8 +17,8 @@ import {
   assignSeatToGuest,
   confirmBooking,
   holdSeat,
-  BookingError,
-} from "@/lib/booking";
+} from "@/features/seating";
+import { BookingError } from "@/lib/error-codes";
 
 await useTempDb();
 

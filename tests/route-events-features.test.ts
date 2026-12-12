@@ -21,9 +21,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { featuresForLayout, generateLayout } from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
-import { DEFAULT_VENUES, getVenue } from "@/lib/venues";
+import { featuresForLayout, generateLayout } from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
+import { DEFAULT_VENUES, getVenue } from "@/features/seating";
 import { POST as createEventRoute } from "@/app/api/events/route";
 import { useTempDb } from "./setup";
 

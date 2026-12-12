@@ -39,11 +39,11 @@ vi.mock("next/navigation", () => ({
 }));
 import { useTempDb, makeEvent } from "./setup";
 import { createEvent, eventStats, listTablesWithSeats } from "@/lib/events";
-import { getVenue } from "@/lib/venues";
+import { getVenue } from "@/features/seating";
 import { effectiveTheme, type Event, type GuestView, type VenueTheme } from "@/lib/types";
 import { listGuests, saveGuests } from "@/lib/guests";
 import { getGuestById } from "@/lib/guests";
-import { confirmBooking, declineInvitation } from "@/lib/booking";
+import { confirmBooking, declineInvitation } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { dicts } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
@@ -53,7 +53,7 @@ import MealCounts from "@/components/dashboard/MealCounts";
 import NeedsYou from "@/components/dashboard/NeedsYou";
 import LinksPanel from "@/components/dashboard/LinksPanel";
 import PrintSection from "@/components/dashboard/PrintSection";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 
 await useTempDb();
 

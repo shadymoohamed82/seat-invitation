@@ -15,8 +15,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { demoLayoutTables } from "@/lib/events";
+import { LEGACY_DEMO_LAYOUT } from "@/features/seating";
 import {
-  LEGACY_DEMO_LAYOUT,
   capSeatHitPx,
   checkLayout,
   longSeatDotPx,
@@ -28,7 +28,7 @@ import {
   seatDotPx,
   seatHitPx,
   squareSeatSpacingPx,
-} from "@/lib/layout";
+} from "@/features/seating";
 
 describe("hall layout geometry", () => {
   const tables = demoLayoutTables();

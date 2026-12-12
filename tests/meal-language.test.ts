@@ -44,7 +44,7 @@ import {
   mealOptionsArSchema,
 } from "@/lib/sanitize";
 import { toDarkTheme } from "@/lib/types";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 import { useTempDb } from "./setup";
 
 await useTempDb();

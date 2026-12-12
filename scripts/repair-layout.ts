@@ -20,7 +20,7 @@ import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
 import { getDb, repairLegacyHallLayouts, rows } from "../src/lib/db";
 import { migrateDatabase } from "../src/lib/migrations";
-import { DEMO_LAYOUT, isLegacyLayout } from "../src/lib/layout";
+import { DEMO_LAYOUT, isLegacyLayout } from "../src/features/seating";
 
 const file = process.env.DATABASE_PATH
   ? path.resolve(process.env.DATABASE_PATH)
@@ -71,7 +71,7 @@ async function main(): Promise<void> {
   // does not fail fast here. On a migrated database this is a no-op.
   await migrateDatabase();
   await getDb();
-  await repairLegacyHallLayouts();
+  await repairLegacyHallLayouts({ demoLayout: DEMO_LAYOUT, isLegacyLayout });
 
   const after = await getDb();
   for (const event of events) {

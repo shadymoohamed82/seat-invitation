@@ -21,9 +21,10 @@ import { useTempDb, makeEvent } from "./setup";
 import { getEvent, listSeats, requestsVersion, updateEventSettings } from "@/lib/events";
 import type { SeatView } from "@/lib/types";
 import { saveGuests, getGuestById } from "@/lib/guests";
-import { BookingError, assignSeatToGuest, confirmBooking, declineInvitation } from "@/lib/booking";
-import { addKeepApart } from "@/lib/keep-apart";
-import { addSeatingRule } from "@/lib/seating-rules";
+import {assignSeatToGuest, confirmBooking, declineInvitation} from "@/features/seating";
+import { BookingError } from "@/lib/error-codes";
+import { addKeepApart } from "@/features/seating";
+import { addSeatingRule } from "@/features/seating";
 import { provisionHostSecret } from "@/lib/host-auth";
 import {
   createHoldRequest,

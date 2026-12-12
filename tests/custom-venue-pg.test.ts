@@ -22,12 +22,12 @@ import {
 } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
 import { createEvent, deleteEvent, getEvent, isVenueLayoutLocked, listSeats, listTables, updateVenueLayout } from "@/lib/events";
-import { createCustomVenue, getVenue, listVenues, DEFAULT_VENUES } from "@/lib/venues";
-import { generateLayout } from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+import { createCustomVenue, getVenue, listVenues, DEFAULT_VENUES } from "@/features/seating";
+import { generateLayout } from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import { duplicateEvent } from "@/lib/duplicate";
 import { saveGuests } from "@/lib/guests";
-import { confirmBooking, declineInvitation, holdSeat } from "@/lib/booking";
+import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { newOperationId } from "@/lib/tokens";
 import { POST as createEventRoute } from "@/app/api/events/route";

@@ -1,0 +1,150 @@
+"use client";
+
+/**
+ * One seat dot + its colour rules (row 3 (h); moved verbatim from
+ * SeatMap.tsx). Client component, so it stays in src/components —
+ * never behind the seating server barrel (D-3B1-2/3). SeatMap
+ * re-exports deepGold/seatDotColors/tableKeyActivates.
+ */
+import { memo } from "react";
+import { contrastRatio, mixHex } from "@/lib/types";
+import type { SeatView, VenueTheme } from "@/lib/types";
+
+export function CrownIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+      <path d="M3 8l4.5 3.5L12 5l4.5 6.5L21 8l-1.5 9h-15L3 8zm1.8 10h14.4v1.8H4.8V18z" />
+    </svg>
+  );
+}
+
+/**
+ * v2.17.2 (P2, Wave 6) — a deeper gold for SMALL gold graphics on a
+ * light hall: raw theme gold is 2.25:1 on the Grand Hall's cream, so
+ * a gold dot or crown reads only by hue, not by contrast. Mixing
+ * 30% toward the theme ink keeps it gold (70% gold) while clearing
+ * WCAG 3:1 for non-text graphics on every venue, light and dark
+ * (worst case 3.18:1, Garden Terrace — see
+ * tests/seatmap-accessibility.test.ts). On dark halls the ink is
+ * light, so the mix lightens instead — still gold, still ≥3:1.
+ */
+export function deepGold(theme: VenueTheme): string {
+  return mixHex(theme.gold, theme.ink, 0.3);
+}
+
+export interface SeatDotColors {
+  fill: string;
+  border: string;
+  /** Resting opacity — 1 for every state. A HELD-by-other seat still
+   * pulses (the .seat-dot-held animation), but its RESTING state
+   * must read: the old 0.55 opacity put it at ~1.76:1. */
+  opacity: number;
+}
+
+/**
+ * v2.17.2 (P2, Wave 6) — the fill + border of one seat dot, chosen
+ * so the state reads on the hall behind it (WCAG 1.4.11, ≥3:1 for
+ * the boundary or the fill, light AND dark palettes, every venue):
+ * - FREE keeps the locked gold fill; the BORDER carries the
+ *   contrast (deep gold — the old #fff8 border was 1.04:1 on cream).
+ * - BOOKED keeps the locked burgundy fill; on dark-bg venues the
+ *   raw burgundy is 2.2:1, so the border is burgundy lightened
+ *   toward the ink instead of the old #00000033.
+ * - HELD by someone else was #A08A5A at 0.55 opacity (~1.76:1):
+ *   it is now a deeper hold tone at full opacity (≥3.66:1).
+ * - HELD by me keeps the gold fill; the border is deep gold, the
+ *   gold ring (seat-dot-mine) is the extra cue, not the only one.
+ */
+export function seatDotColors(
+  seat: SeatView,
+  mine: boolean,
+  theme: VenueTheme,
+): SeatDotColors {
+  if (seat.status === "BOOKED") {
+    return {
+      fill: theme.burgundy,
+      border:
+        contrastRatio(theme.burgundy, theme.bg) >= 3
+          ? "#00000033"
+          : mixHex(theme.burgundy, theme.ink, 0.5),
+      opacity: 1,
+    };
+  }
+  if (seat.status === "HELD") {
+    if (mine) return { fill: theme.gold, border: deepGold(theme), opacity: 1 };
+    const held = mixHex("#A08A5A", theme.ink, 0.2);
+    return { fill: held, border: held, opacity: 1 };
+  }
+  return { fill: theme.gold, border: deepGold(theme), opacity: 1 };
+}
+
+/**
+ * v2.17.2 (P2, Wave 6) — the table keyboard rule, pure so the test
+ * can prove it without a DOM: Enter/Space activate a table, every
+ * other key does nothing, and a key pressed on a nested SEAT button
+ * belongs to the seat — the seat is a real <button> and handles its
+ * own keys, so the table must ignore it (target !== currentTarget).
+ */
+export function tableKeyActivates(
+  key: string,
+  target: EventTarget | null,
+  currentTarget: EventTarget | null,
+): boolean {
+  if (target !== currentTarget) return false;
+  return key === "Enter" || key === " ";
+}
+
+/** One seat dot — memoised so a map update only re-renders changed seats. */
+export const SeatDot = memo(function SeatDot({
+  seat,
+  mine,
+  selected,
+  pending,
+  shake,
+  theme,
+  size,
+  tableLabel,
+  destPulse,
+}: {
+  seat: SeatView;
+  mine: boolean;
+  /** Host-selected (VIP assign, swap) — the same gold ring as "mine",
+   * so "selected" always means the same thing (v1.3). */
+  selected: boolean;
+  /** L-05: the hold for this seat is in flight — optimistic gold glow. */
+  pending?: boolean;
+  /** L-05: this seat just lost the hold race — shake once. */
+  shake?: boolean;
+  theme: VenueTheme;
+  size: number;
+  tableLabel: string;
+  /** B-PATH: the destination seat pulses once when the path lands. */
+  destPulse?: boolean;
+}) {
+  // The dot's colours come from seatDotColors (contrast-proven per
+  // state — see the comment there), never from ad-hoc hex here.
+  const colors = seatDotColors(seat, mine, theme);
+  return (
+    <span
+      className={[
+        "seat-dot block rounded-full border",
+        seat.status === "FREE" ? "seat-dot-available" : "",
+        mine ? "seat-dot-mine" : "",
+        selected && !mine ? "seat-dot-selected" : "",
+        seat.status === "HELD" && !mine ? "seat-dot-held" : "",
+        destPulse ? "night-dest-pulse" : "",
+        pending ? "seat-dot-pending" : "",
+        shake ? "seat-dot-shake" : "",
+      ].join(" ")}
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: colors.fill,
+        borderColor: colors.border,
+        opacity: colors.opacity,
+      }}
+      title={`${tableLabel} · ${seat.label}`}
+    />
+  );
+});
+

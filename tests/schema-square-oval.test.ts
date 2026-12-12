@@ -21,11 +21,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { generateLayout } from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
-import { DEFAULT_VENUES, getVenue } from "@/lib/venues";
+import { generateLayout } from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
+import { DEFAULT_VENUES, getVenue } from "@/features/seating";
 import { createEventWithHostSecret, listTables, listTablesWithSeats } from "@/lib/events";
-import { createCustomVenue } from "@/lib/venues";
+import { createCustomVenue } from "@/features/seating";
 import { POST as createEventRoute } from "@/app/api/events/route";
 import { PATCH as updateLayoutRoute } from "@/app/api/events/[id]/venue-layout/route";
 import { useTempDb } from "./setup";

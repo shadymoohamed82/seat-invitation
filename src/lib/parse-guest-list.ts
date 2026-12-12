@@ -21,6 +21,13 @@
  *   "01012345678 Ahmed"              -> phone captured, name "Ahmed"
  * Arabic-Indic digits (٠-٩) are converted to Latin digits first.
  */
+import { normaliseDigits } from "./shared/normalise-digits";
+
+/** Re-exported from shared (row 3 (e)) — the definition lives in
+ * src/lib/shared/normalise-digits.ts, so the old import path keeps
+ * working for existing callers. */
+export { normaliseDigits };
+
 export interface ParsedGuestRow {
   name: string;
   partySize: number;
@@ -36,23 +43,6 @@ export interface ParsedGuestRow {
 /** The biggest party one invitation covers — above this the parser
  * caps and warns instead of silently inventing seats (v2.5, B). */
 export const PARTY_SIZE_CAP = 20;
-
-const ARABIC_DIGITS: Record<string, string> = {
-  "٠": "0",
-  "١": "1",
-  "٢": "2",
-  "٣": "3",
-  "٤": "4",
-  "٥": "5",
-  "٦": "6",
-  "٧": "7",
-  "٨": "8",
-  "٩": "9",
-};
-
-export function normaliseDigits(text: string): string {
-  return text.replace(/[٠-٩]/g, (d) => ARABIC_DIGITS[d] ?? d);
-}
 
 /** Words that can follow a seat count ("2 seats", "3 guests", "٤ أفراد"). */
 const COUNT_WORDS =

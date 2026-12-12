@@ -10,12 +10,12 @@ import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
 import { createEvent, deleteEvent, getEvent, isVenueLayoutLocked, listSeats, listTables, updateVenueLayout } from "@/lib/events";
-import { createCustomVenue, getVenue, listVenues, photoVersionHash, setVenuePhoto, DEFAULT_VENUES } from "@/lib/venues";
-import { generateLayout } from "@/lib/custom-venue";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+import { createCustomVenue, getVenue, listVenues, photoVersionHash, setVenuePhoto, DEFAULT_VENUES } from "@/features/seating";
+import { generateLayout } from "@/features/seating";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import { duplicateEvent } from "@/lib/duplicate";
 import { saveGuests } from "@/lib/guests";
-import { confirmBooking, holdSeat } from "@/lib/booking";
+import { confirmBooking, holdSeat } from "@/features/seating";
 import { POST as createEventRoute } from "@/app/api/events/route";
 import { PATCH as updateLayoutRoute } from "@/app/api/events/[id]/venue-layout/route";
 import { GET as photoGet, POST as uploadPhotoRoute } from "@/app/api/venues/[id]/photo/route";
@@ -114,7 +114,7 @@ describe("custom venue service", () => {
 
 describe("custom venue features persist (v2.24)", () => {
   it("a venue created with features stores them — a dance floor the host turned off stays off", async () => {
-    const { featuresForLayout } = await import("@/lib/custom-venue");
+    const { featuresForLayout } = await import("@/features/seating");
     const spec = { ...DEFAULT_HALL_SPEC, danceFloor: false };
     const layout = generateLayout(spec).tables;
     const venue = await createCustomVenue({
@@ -129,7 +129,7 @@ describe("custom venue features persist (v2.24)", () => {
   });
 
   it("a venue created with a screen + auction area stores both", async () => {
-    const { featuresForLayout } = await import("@/lib/custom-venue");
+    const { featuresForLayout } = await import("@/features/seating");
     const spec = { ...DEFAULT_HALL_SPEC, danceFloor: false, screen: true, auctionArea: true };
     const layout = generateLayout(spec).tables;
     const venue = await createCustomVenue({
@@ -156,7 +156,7 @@ describe("custom venue features persist (v2.24)", () => {
   });
 
   it("refuses features a table sits on — a stored screen is a gate, not a label", async () => {
-    const { featuresForLayout } = await import("@/lib/custom-venue");
+    const { featuresForLayout } = await import("@/features/seating");
     const spec = { ...DEFAULT_HALL_SPEC, danceFloor: false, auctionArea: true };
     const layout = generateLayout(spec).tables;
     const features = featuresForLayout(spec, layout);

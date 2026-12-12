@@ -12,11 +12,11 @@ import { describe, expect, it } from "vitest";
 import { useTempDb } from "./setup";
 import { getDb } from "@/lib/db";
 import { createEventWithHostSecret } from "@/lib/events";
-import { createCustomVenue, ensureVenues, getVenue } from "@/lib/venues";
-import { generateLayout, validateHallSpec } from "@/lib/custom-venue";
-import { parseVenueDescription, type HallSpec } from "@/lib/parse-venue";
-import { tableFootprint } from "@/lib/layout";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { createCustomVenue, ensureVenues, getVenue } from "@/features/seating";
+import { generateLayout, validateHallSpec } from "@/features/seating";
+import { parseVenueDescription, type HallSpec } from "@/features/seating";
+import { tableFootprint } from "@/features/seating";
+import { DEFAULT_VENUES } from "@/features/seating";
 
 await useTempDb();
 

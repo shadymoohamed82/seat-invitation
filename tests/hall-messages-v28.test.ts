@@ -19,10 +19,10 @@ import {
   generateBanquetLayout,
   validateCustomLayout,
   validateHallSpec,
-} from "@/lib/custom-venue";
+} from "@/features/seating";
 import { dicts, translateKnownMessage } from "@/lib/i18n";
-import type { TableSpec } from "@/lib/layout";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
+import type { TableSpec } from "@/lib/types";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
 
 const spec = (o: Partial<typeof DEFAULT_HALL_SPEC>) => ({
   ...DEFAULT_HALL_SPEC,

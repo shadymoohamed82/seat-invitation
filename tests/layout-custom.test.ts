@@ -5,14 +5,12 @@
  * everywhere, or refuses with a clean reason — never a broken map.
  */
 import { describe, expect, it } from "vitest";
-import {
-  checkLayout,
-  type TableSpec,
-} from "@/lib/layout";
+import { checkLayout } from "@/features/seating";
+import type { TableSpec } from "@/lib/types";
 import {
   DEFAULT_HALL_SPEC,
   type HallSpec,
-} from "@/lib/parse-venue";
+} from "@/features/seating";
 import {
   generateLayout,
   gridTableScale,
@@ -21,7 +19,7 @@ import {
   tablesToSpec,
   validateCustomLayout,
   validateHallSpec,
-} from "@/lib/custom-venue";
+} from "@/features/seating";
 
 const WIDTHS = [560, 358, 326, 256];
 

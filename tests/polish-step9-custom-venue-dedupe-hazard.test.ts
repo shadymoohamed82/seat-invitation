@@ -51,13 +51,9 @@ import {
   updateVenueLayout,
 } from "@/lib/events";
 import { duplicateEvent } from "@/lib/duplicate";
-import { getVenue } from "@/lib/venues";
-import { generateLayout } from "@/lib/custom-venue";
-import {
-  DANCE_FLOOR_FEATURE,
-  ENTRANCE_FEATURE,
-  STAGE_FEATURE,
-} from "@/lib/layout";
+import { getVenue } from "@/features/seating";
+import { generateLayout } from "@/features/seating";
+import { DANCE_FLOOR_FEATURE, ENTRANCE_FEATURE, STAGE_FEATURE } from "@/features/seating";
 import { POST as createRoute } from "@/app/api/events/route";
 
 await useTempDb();

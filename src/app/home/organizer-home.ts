@@ -38,8 +38,8 @@ import { DEMO_EVENT_ID } from "@/lib/demo";
 import { eventStats, listVisibleEvents, type PublicEvent } from "@/lib/events";
 import { formatEventDate, formatNeedsCount, venueName, type Lang } from "@/lib/i18n";
 import { attachSourceEventNames, listTemplates, templateSummary, type TemplateSummary } from "@/features/templates";
-import { listVenues } from "@/lib/venues";
-import type { HallFeature } from "@/lib/layout";
+import { listVenues } from "@/features/seating";
+import type { HallFeature } from "@/lib/types";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
 
 /** The chip a home card shows: "Tonight" is an upcoming event whose date is today. */

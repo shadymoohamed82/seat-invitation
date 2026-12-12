@@ -30,9 +30,9 @@ import {
 } from "@/lib/events";
 import { cleanupLiveVerificationEvents, SCRATCH_CLEANUP_IDS } from "@/lib/demo";
 import { saveGuests, getGuestById } from "@/lib/guests";
-import { holdSeat, confirmBooking, suggestSeating } from "@/lib/booking";
+import { holdSeat, confirmBooking, suggestSeating } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
-import { declineInvitation } from "@/lib/booking";
+import { declineInvitation } from "@/features/seating";
 import { nameSchema } from "@/lib/sanitize";
 import {
   formatSeatCount,
@@ -42,9 +42,9 @@ import {
   seatNoun,
   translateKnownMessage,
 } from "@/lib/i18n";
-import { parseVenueDescription } from "@/lib/parse-venue";
-import { generateLayout } from "@/lib/custom-venue";
-import { ensureVenues } from "@/lib/venues";
+import { parseVenueDescription } from "@/features/seating";
+import { generateLayout } from "@/features/seating";
+import { ensureVenues } from "@/features/seating";
 
 await useTempDb();
 

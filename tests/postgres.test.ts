@@ -58,13 +58,13 @@ import {
 import { getGuestById, listGuests, saveGuests } from "@/lib/guests";
 import {
   assignSeatToGuest,
-  BookingError,
   confirmBooking,
   declineInvitation,
   holdSeat,
-} from "@/lib/booking";
+} from "@/features/seating";
+import { BookingError } from "@/lib/error-codes";
 import { checkIn } from "@/lib/checkin";
-import { listVenues } from "@/lib/venues";
+import { listVenues } from "@/features/seating";
 import { newId, newOperationId } from "@/lib/tokens";
 import type { Event } from "@/lib/types";
 

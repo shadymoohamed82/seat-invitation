@@ -18,7 +18,7 @@ import path from "node:path";
 import { __setDbForTests, closeDb, getDb, row, rows } from "@/lib/db";
 import { useTempDb, makeEvent } from "./setup";
 import { saveGuests } from "@/lib/guests";
-import { holdSeat, confirmBooking } from "@/lib/booking";
+import { holdSeat, confirmBooking } from "@/features/seating";
 import { listSeats } from "@/lib/events";
 import { createAccount, createSession, verifySessionToken, claimEvent, listSessions } from "@/lib/host-accounts";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -31,7 +31,7 @@ import {
   type BackupFile,
 } from "@/lib/backup";
 import { createPgMemAdapter } from "./pgmem";
-import { ensureVenues } from "@/lib/venues";
+import { ensureVenues } from "@/features/seating";
 
 const mainFile = await useTempDb();
 

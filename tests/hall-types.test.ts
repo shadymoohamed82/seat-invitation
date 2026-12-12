@@ -6,7 +6,8 @@
  * generator stays as the generic row engine.)
  */
 import { describe, expect, it } from "vitest";
-import { checkLayout, type HallFeature } from "@/lib/layout";
+import { checkLayout } from "@/features/seating";
+import type { HallFeature } from "@/lib/types";
 import {
   CUSTOM_LAYOUT_WIDTHS,
   generateBanquetLayout,
@@ -18,8 +19,8 @@ import {
   HALL_TYPE_DEFAULTS,
   validateCustomLayout,
   type HallType,
-} from "@/lib/custom-venue";
-import type { TableSpec } from "@/lib/layout";
+} from "@/features/seating";
+import type { TableSpec } from "@/lib/types";
 
 function gateClean(tables: TableSpec[], features?: HallFeature[]): void {
   expect(validateCustomLayout(tables, features)).toEqual([]);

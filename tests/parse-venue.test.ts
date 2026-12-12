@@ -8,8 +8,8 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_HALL_SPEC,
   parseVenueDescription,
-} from "@/lib/parse-venue";
-import { validateHallSpec } from "@/lib/custom-venue";
+} from "@/features/seating";
+import { validateHallSpec } from "@/features/seating";
 
 describe("English patterns", () => {
   it("parses '10 round tables of 10'", async () => {

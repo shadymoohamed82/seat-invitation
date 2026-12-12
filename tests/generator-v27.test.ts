@@ -9,10 +9,11 @@ import {
   generateRowsLayout,
   validateCustomLayout,
   validateHallSpec,
-} from "@/lib/custom-venue";
-import { checkLayout, ENTRANCE_FEATURE, ROUND_HALL_FEATURES, type HallFeature } from "@/lib/layout";
-import { DEFAULT_HALL_SPEC } from "@/lib/parse-venue";
-import { createCustomVenue } from "@/lib/venues";
+} from "@/features/seating";
+import { checkLayout, ENTRANCE_FEATURE, ROUND_HALL_FEATURES } from "@/features/seating";
+import type { HallFeature } from "@/lib/types";
+import { DEFAULT_HALL_SPEC } from "@/features/seating";
+import { createCustomVenue } from "@/features/seating";
 import { createEventWithHostSecret, listTables } from "@/lib/events";
 
 await useTempDb();

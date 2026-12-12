@@ -61,7 +61,7 @@ import {
 } from "@/lib/design-tokens";
 import { accentPassesContrast } from "@/features/organizer";
 import { contrastRatio, toDarkTheme } from "@/lib/types";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 
 /* ---------------- globals.css parsing ---------------- */
 

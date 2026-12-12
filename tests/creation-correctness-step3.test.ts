@@ -40,7 +40,7 @@ import { useTempDb } from "./setup";
 import { NextRequest } from "next/server";
 import { POST as createRoute } from "@/app/api/events/route";
 import { createEvent, getEvent } from "@/lib/events";
-import { ensureVenues, DEFAULT_VENUES } from "@/lib/venues";
+import { ensureVenues, DEFAULT_VENUES } from "@/features/seating";
 import {
   createTemplateFromEvent,
   getTemplate,
@@ -50,7 +50,7 @@ import {
 import { buildCreateBody, templateSnapshotFill } from "@/components/new-event/newEventDerived";
 import { claimEvent, createAccount } from "@/lib/host-accounts";
 import { registerGeneralGuest, saveGuests } from "@/lib/guests";
-import { declineInvitation } from "@/lib/booking";
+import { declineInvitation } from "@/features/seating";
 import { checkIn, stillOutside } from "@/lib/checkin";
 import { newOperationId } from "@/lib/tokens";
 import { formatHomeNeed } from "@/app/home/organizer-home";

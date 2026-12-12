@@ -9,12 +9,12 @@
  * No behaviour change: same defaults, same order, same payload.
  */
 import { formatSeatCount, type Dict } from "@/lib/i18n-client";
-import type { HallFeature, TableSpec } from "@/lib/layout";
-import { LAYOUTS, LEGACY_CINEMA_LAYOUT } from "@/lib/layout";
+import type { HallFeature, TableSpec } from "@/lib/types";
+import { LAYOUTS, LEGACY_CINEMA_LAYOUT } from "@/lib/shared/demo-layout";
 import type { Venue, VenueTheme } from "@/lib/types";
 import type { TemplateSnapshot } from "@/lib/templates";
-import { OFFERED_HALL_TYPES, featuresForLayout } from "@/lib/custom-venue";
-import type { HallSpec } from "@/lib/parse-venue";
+import { OFFERED_HALL_TYPES, featuresForLayout } from "@/lib/shared/layout-generation";
+import type { HallSpec } from "@/lib/shared/venue-parsing";
 import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
 
 export type NewEventStep = 1 | "describe" | "review" | 2;

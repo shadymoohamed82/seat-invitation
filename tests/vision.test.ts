@@ -6,13 +6,8 @@
  * here fakes a real vision call.
  */
 import { describe, expect, it } from "vitest";
-import {
-  suggestLayoutFromPhoto,
-  visionToSpec,
-  VisionError,
-  type VisionLayout,
-  type VisionProvider,
-} from "@/lib/vision";
+import { suggestLayoutFromPhoto, visionToSpec } from "@/features/seating";
+import { VisionError, type VisionLayout, type VisionProvider } from "@/lib/shared/vision-provider";
 import { GEMINI_NO_KEY_MESSAGE, GeminiVisionProvider, parseVisionLayout } from "@/lib/shared/vision-gemini";
 
 const fakeLayout: VisionLayout = {

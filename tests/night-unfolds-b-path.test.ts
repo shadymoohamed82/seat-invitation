@@ -44,7 +44,7 @@ import { SeatMap, goldenPathD } from "@/components/SeatMap";
 import HallStep from "@/components/invite/HallStep";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { getDict } from "@/lib/i18n";
-import { DEFAULT_VENUES } from "@/lib/venues";
+import { DEFAULT_VENUES } from "@/features/seating";
 import type { SeatView, TableWithSeats } from "@/lib/types";
 
 function renderWithLang(el: React.ReactElement): string {

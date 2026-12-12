@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { closeDb } from "@/lib/db";
 import { migrateDatabase } from "@/lib/migrations";
-import { ensureVenues } from "@/lib/venues";
+import { ensureVenues } from "@/features/seating";
 import { createEvent } from "@/lib/events";
 import type { Event } from "@/lib/types";
 
