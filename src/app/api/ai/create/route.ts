@@ -46,12 +46,12 @@ import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@
 import { requireAccount } from "@/lib/auth-middleware";
 import { getDb, nowIso, withTransaction } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
-import { getEvent } from "@/lib/events";
+import { getEvent } from "@/features/events";
 import { getVenue } from "@/features/seating";
 import {
   createEventInTransaction,
   finalizeEventCreation,
-} from "@/lib/event-create";
+} from "@/features/events";
 import {
   createProposalSchema,
   loadOwnedTemplate,

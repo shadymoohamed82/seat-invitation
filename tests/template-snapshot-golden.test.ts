@@ -17,10 +17,12 @@ import { useTempDb } from "./setup";
 import {
   createEvent,
   getEvent,
+  updateEventSettings,
+} from "@/features/events";
+import {
   listTablesWithSeats,
   setEventSeating,
-  updateEventSettings,
-} from "@/lib/events";
+} from "@/features/seating";
 import { getVenue } from "@/features/seating";
 import { saveGuests } from "@/features/guests";
 import { assignSeatToGuest, declineInvitation } from "@/features/seating";

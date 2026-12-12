@@ -39,7 +39,7 @@ vi.mock("next/navigation", () => ({
 import { useTempDb } from "./setup";
 import { NextRequest } from "next/server";
 import { POST as createRoute } from "@/app/api/events/route";
-import { createEvent, getEvent } from "@/lib/events";
+import { createEvent, getEvent } from "@/features/events";
 import { ensureVenues, DEFAULT_VENUES } from "@/features/seating";
 import {
   createTemplateFromEvent,
@@ -47,7 +47,7 @@ import {
   listTemplates,
   templateSnapshotSchema,
 } from "@/features/templates";
-import { buildCreateBody, templateSnapshotFill } from "@/components/new-event/newEventDerived";
+import { buildCreateBody, templateSnapshotFill } from "@/lib/shared/new-event-derived";
 import { claimEvent, createAccount } from "@/lib/host-accounts";
 import { registerGeneralGuest, saveGuests } from "@/features/guests";
 import { declineInvitation } from "@/features/seating";
@@ -409,5 +409,52 @@ describe("C#5 — '1 guest' singular in EN and AR", () => {
     const htmlAr = render(createElement(NeedsYou, props), "ar");
     expect(htmlAr).toContain("3 ضيوف مستنيين الموافقة");
     expect(htmlAr).toContain("3 ضيوف لسه مردّوش");
+  });
+});
+
+describe("D4 meal sentinel (plan E10 pin, row 5 slice 5F)", () => {
+  it("explicit [] means no meals on the HALL branch; omitted means the default two", async () => {
+    await ensureVenues();
+    const none = await createEvent({
+      name: "D4 hall no meals",
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+      mealOptions: [],
+      mealOptionsAr: [],
+    });
+    expect((await getEvent(none.id))?.mealOptions).toEqual([]);
+    expect((await getEvent(none.id))?.mealOptionsAr).toEqual([]);
+    const omitted = await createEvent({
+      name: "D4 hall default meals",
+      date: "2027-03-12T19:00:00",
+      venueId: "grand-hall",
+    });
+    expect((await getEvent(omitted.id))?.mealOptions).toEqual([
+      "Meat dish",
+      "Vegetarian dish",
+    ]);
+    expect((await getEvent(omitted.id))?.mealOptionsAr).toEqual(["طبق لحم", "طبق نباتي"]);
+  });
+
+  it("explicit [] means no meals on the NO-HALL branch; omitted means the default two", async () => {
+    const none = await createEvent({
+      name: "D4 no-hall no meals",
+      date: "2027-03-12T19:00:00",
+      venueId: null,
+      mealOptions: [],
+      mealOptionsAr: [],
+    });
+    expect((await getEvent(none.id))?.mealOptions).toEqual([]);
+    expect((await getEvent(none.id))?.mealOptionsAr).toEqual([]);
+    const omitted = await createEvent({
+      name: "D4 no-hall default meals",
+      date: "2027-03-12T19:00:00",
+      venueId: null,
+    });
+    expect((await getEvent(omitted.id))?.mealOptions).toEqual([
+      "Meat dish",
+      "Vegetarian dish",
+    ]);
+    expect((await getEvent(omitted.id))?.mealOptionsAr).toEqual(["طبق لحم", "طبق نباتي"]);
   });
 });

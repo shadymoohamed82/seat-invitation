@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getEvent, recordGeneralLinkOpen } from "@/lib/events";
+import { getEvent, recordGeneralLinkOpen } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**

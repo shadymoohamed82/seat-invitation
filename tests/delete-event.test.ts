@@ -13,12 +13,12 @@ import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { getDb, row } from "@/lib/db";
-import { deleteEvent, getEvent } from "@/lib/events";
+import { deleteEvent, getEvent } from "@/features/events";
 import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { provisionHostSecret } from "@/lib/host-auth";
-import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/lib/demo";
+import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/features/events";
 import { DELETE, GET } from "@/app/api/events/[id]/route";
 import { PUT as putHostSecret } from "@/app/api/events/[id]/host-secret/route";
 
@@ -73,6 +73,50 @@ describe("deleteEvent (library)", () => {
         await db.prepare(`SELECT COUNT(*) AS n FROM seats WHERE event_id = ?`).get(event.id),
       )?.n,
     ).toBe(0);
+  });
+
+  it("a forced failure mid-delete rolls everything back — no half-deleted event", async () => {
+    // Plan E9 pin (row 5 slice 5E): tombstones, check-ins, seat
+    // release, guests and the event row are ONE transaction. A
+    // trigger aborts the guests delete (after the tombstone write
+    // and the seat release have run) — the event, its guest and
+    // NO tombstone must survive, and the delete must succeed once
+    // the failure is gone.
+    const event = await makeEvent(`Delete rollback ${Date.now()}-${Math.random()}`);
+    const saved = await saveGuests(event.id, [{ name: "Rollback Guest", partySize: 1 }]);
+    const db = await getDb();
+    await db.exec(
+      `CREATE TRIGGER e9_fail_guest_delete BEFORE DELETE ON guests
+       WHEN OLD.event_id = '${event.id}'
+       BEGIN SELECT RAISE(ABORT, 'injected delete failure'); END;`,
+    );
+    try {
+      await expect(deleteEvent(event.id)).rejects.toThrow();
+    } finally {
+      await db.exec(`DROP TRIGGER IF EXISTS e9_fail_guest_delete`);
+    }
+    expect(await getEvent(event.id)).toBeTruthy();
+    expect(
+      row<{ n: number }>(
+        await db.prepare(`SELECT COUNT(*) AS n FROM guests WHERE event_id = ?`).get(event.id),
+      )?.n,
+    ).toBe(1);
+    expect(
+      row<{ n: number }>(
+        await db.prepare(`SELECT COUNT(*) AS n FROM deleted_events WHERE event_id = ?`).get(event.id),
+      )?.n,
+    ).toBe(0);
+    expect(
+      row<{ n: number }>(
+        await db
+          .prepare(`SELECT COUNT(*) AS n FROM deleted_event_invites WHERE event_id = ?`)
+          .get(event.id),
+      )?.n,
+    ).toBe(0);
+    expect(saved[0].token).toBeTruthy();
+    // With the failure gone the same delete lands whole.
+    expect(await deleteEvent(event.id)).toBe(true);
+    expect(await getEvent(event.id)).toBeUndefined();
   });
 
   it("returns false for a missing event, and twice deletes only once", async () => {

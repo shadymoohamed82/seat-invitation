@@ -12,7 +12,7 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb } from "./setup";
 import { getDb } from "@/lib/db";
-import { createEvent, getEvent } from "@/lib/events";
+import { createEvent, getEvent } from "@/features/events";
 
 await useTempDb();
 

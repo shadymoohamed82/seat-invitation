@@ -80,14 +80,10 @@ import {
   MIGRATIONS_DIR,
 } from "@/lib/migrations";
 import { createPgMemAdapter } from "./pgmem";
-import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/lib/demo";
+import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/features/events";
 import { ensureVenues, getVenue } from "@/features/seating";
-import {
-  createEvent,
-  createEventWithHostSecret,
-  getEvent,
-  publicEvent,
-} from "@/lib/events";
+import { createEvent, createEventWithHostSecret, getEvent } from "@/features/events";
+import { publicEvent } from "@/lib/shared/event-row";
 import { saveGuests } from "@/features/guests";
 import { claimEvent, createAccount, createSession } from "@/lib/host-accounts";
 import {

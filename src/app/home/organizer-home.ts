@@ -34,8 +34,8 @@
  * dashboard section (#non-responders / #meals). Finished events
  * contribute nothing: nothing needs the host there.
  */
-import { DEMO_EVENT_ID } from "@/lib/demo";
-import { eventStats, listVisibleEvents, type PublicEvent } from "@/lib/events";
+import { DEMO_EVENT_ID } from "@/features/events";
+import { eventStats, listVisibleEvents, type PublicEvent } from "@/features/events";
 import { formatEventDate, formatNeedsCount, venueName, type Lang } from "@/lib/i18n";
 import { attachSourceEventNames, listTemplates, templateSummary, type TemplateSummary } from "@/features/templates";
 import { listVenues } from "@/features/seating";

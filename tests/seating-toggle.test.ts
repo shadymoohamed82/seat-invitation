@@ -21,13 +21,15 @@ import {
   createEvent,
   createEventWithHostSecret,
   getEvent,
+} from "@/features/events";
+import {
   listSeats,
   listTables,
   listTablesWithSeats,
   setEventSeating,
   SEATING_HAS_BOOKINGS_MESSAGE,
   SEATING_NEEDS_HALL_MESSAGE,
-} from "@/lib/events";
+} from "@/features/seating";
 import { hasSeating } from "@/lib/types";
 import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";

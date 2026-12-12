@@ -5,7 +5,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
-import { listSeats, setNumbersDeadline } from "@/lib/events";
+import { setNumbersDeadline } from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { POST as postResend } from "@/app/api/invite/resend/route";
 import {
   findGuestForResend,

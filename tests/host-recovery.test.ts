@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
-import { createEventWithHostSecret } from "@/lib/events";
+import { createEventWithHostSecret } from "@/features/events";
 import {
   getDeputy,
   hasRecoveryCode,

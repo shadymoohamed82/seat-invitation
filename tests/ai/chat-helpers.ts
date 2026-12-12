@@ -17,11 +17,11 @@ import { expect } from "vitest";
 import { NextRequest } from "next/server";
 import { MockLanguageModelV4 } from "ai/test";
 import { POST as postRegister } from "@/app/api/auth/register/route";
-import { createEventWithHostSecret } from "@/lib/events";
+import { createEventWithHostSecret } from "@/features/events";
 import { saveGuests } from "@/features/guests";
 import { provisionDeputy } from "@/lib/host-recovery";
 import { claimEvent } from "@/lib/host-accounts";
-import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/lib/demo";
+import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/features/events";
 import { getDb, row, rows } from "@/lib/db";
 import { __setChatModelForTests } from "@/features/ai";
 

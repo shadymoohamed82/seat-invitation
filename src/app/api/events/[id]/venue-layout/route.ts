@@ -1,6 +1,14 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
-import { changeEventVenue, getEvent, isVenueLayoutLocked, publicEvent, updateVenueLayout } from "@/lib/events";
+import {
+  getEvent,
+  publicEvent,
+} from "@/features/events";
+import {
+  changeEventVenue,
+  isVenueLayoutLocked,
+  updateVenueLayout,
+} from "@/features/seating";
 import { RETIRED_VENUE_IDS } from "@/features/seating";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";

@@ -11,7 +11,8 @@
 import { getDb, closeDb } from "../src/lib/db";
 import { migrateDatabase } from "../src/lib/migrations";
 import { ensureVenues } from "@/features/seating";
-import { createEventWithHostSecret, listEvents } from "../src/lib/events";
+import { createEventWithHostSecret } from "../src/lib/events";
+import { listEvents } from "../src/lib/shared/event-listing";
 
 async function main(): Promise<void> {
   // A fresh local database has no schema yet — migrate first.

@@ -10,7 +10,7 @@
  */
 import type { ReactNode } from "react";
 import { SeatMap } from "@/components/SeatMap";
-import { expandTablePreviews } from "@/components/new-event/tablePreview";
+import { expandTablePreviews } from "@/lib/shared/table-preview";
 import { TemplateRowContent } from "@/components/TemplateRow";
 import type { HallFeature } from "@/lib/types";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";

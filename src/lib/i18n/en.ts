@@ -1495,7 +1495,7 @@ export const en = {
   cameraOpening: "Opening camera…",
   // Phase 3 (M2): event-type presets + the no-hall choice. A preset
   // suggests defaults; it never imposes a feature (see
-  // EVENT_TYPE_PRESETS in new-event/newEventDerived.ts).
+  // EVENT_TYPE_PRESETS in lib/shared/new-event-presets.ts).
   eventTypeTitle: "What kind of event is this?",
   eventTypeAnnualDinner: "Annual dinner",
   eventTypeAnnualDinnerDesc: "A seated dinner in a hall — guests pick their seats.",

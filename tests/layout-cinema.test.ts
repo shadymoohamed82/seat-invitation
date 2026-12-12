@@ -13,8 +13,10 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb } from "./setup";
 import { getDb } from "@/lib/db";
-import { createEvent, layoutTablesForVenue, listTablesWithSeats } from "@/lib/events";
-import { duplicateEvent } from "@/lib/duplicate";
+import { createEvent } from "@/features/events";
+import { listTablesWithSeats } from "@/features/seating";
+import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
+import { duplicateEvent } from "@/features/events";
 import { listBuiltInVenues, DEFAULT_VENUES, RETIRED_VENUE_IDS } from "@/features/seating";
 import {
   hallTypeLayout,
@@ -173,6 +175,22 @@ describe("legacy cinema events keep working", () => {
     expect(tables).toHaveLength(8);
     expect(tables.every((t) => t.kind === "row")).toBe(true);
     expect(tables.reduce((n, t) => n + t.seats.length, 0)).toBe(128);
+  });
+
+  it("listTablesWithSeats returns [] seats for a table with none (row 5, E7)", async () => {
+    const event = await createEvent({
+      name: `Seatless Table ${Date.now()}`,
+      date: "2027-04-10T09:00:00",
+      venueId: "grand-hall",
+    });
+    const before = await listTablesWithSeats(event.id);
+    const emptied = before[0];
+    await (await getDb())
+      .prepare(`DELETE FROM seats WHERE table_id = ?`)
+      .run(emptied.id);
+    const after = await listTablesWithSeats(event.id);
+    expect(after.find((table) => table.id === emptied.id)?.seats).toEqual([]);
+    expect(after.filter((table) => table.id !== emptied.id).every((table) => table.seats.length > 0)).toBe(true);
   });
 
   it("duplicating a legacy cinema event keeps its rows", async () => {

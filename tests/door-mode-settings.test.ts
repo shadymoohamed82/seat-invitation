@@ -66,9 +66,11 @@ import {
   deleteEvent,
   getEvent,
   updateEventSettings,
+} from "@/features/events";
+import {
   listSeats,
   listTablesWithSeats,
-} from "@/lib/events";
+} from "@/features/seating";
 import { getVenue } from "@/features/seating";
 import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";

@@ -26,7 +26,8 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
-import { deleteEvent, getEvent, listEvents } from "@/lib/events";
+import { deleteEvent, getEvent } from "@/features/events";
+import { listEvents } from "@/lib/shared/event-listing";
 import { POST as createRoute } from "@/app/api/events/route";
 
 await useTempDb();

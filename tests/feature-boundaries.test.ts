@@ -364,8 +364,10 @@ describe("step 2 (2f): src/features/templates — full API", () => {
       "src/components/TemplateManageActions.tsx",
       "src/components/TemplatePickerRow.tsx",
       "src/components/dashboard/TemplatesSection.tsx",
-      "src/components/new-event/newEventDerived.ts",
-      "src/components/new-event/useNewEventForm.ts",
+      "src/lib/shared/new-event-derived.ts",
+      // Row 5 slice 5G: the TemplateSnapshot type import moved with
+      // applyTemplate into the template-actions factory.
+      "src/components/new-event/new-event-template-actions.ts",
       "src/lib/shared/template-display.ts",
       "src/features/ai/create.ts",
     ];
@@ -493,5 +495,94 @@ describe("row 4 (4E): src/features/guests — full API + retained shims", () => 
       fs.readFileSync(f, "utf8").includes('"@/features/guests"'),
     );
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("row 5 (5B/5D): src/features/events — full API + retained shim", () => {
+  it("the public index exports the full events API, listEvents omitted (D-FB4)", async () => {
+    const mod = await import("@/features/events");
+    for (const name of [
+      "createEvent", "createEventWithHostSecret", "getEvent",
+      "hashDoorPin", "doorPinMatches", "listVisibleEvents",
+      "eventVersion", "requestsVersion",
+      "eventStats", "updateEventSettings",
+      "hasDoorCheckins", "mealBookingCounts",
+      "deleteEvent", "getDeletedEvent", "getDeletedEventByToken",
+      "recordGeneralLinkOpen", "confirmedGuests",
+      "setNumbersDeadline",
+      // Row 5 slice 5E (E9/D-5-10): duplicate + the demo split
+      // (seeder + scratch cleanup) join the feature.
+      "duplicateEvent", "ensureDemoSeeded", "resetDemoEvent",
+      "cleanupLiveVerificationEvents", "cleanupLiveVerificationVenues",
+      // Row 5 slice 5F (E10/D-5-7): creation orchestration joins;
+      // the schema vocabulary is shared, NOT on this index.
+      "createEventInTransaction", "executeEventCreation",
+      "finalizeEventCreation",
+      // Shared event-row leaves re-exported (D-5-6).
+      "mapEvent", "publicEvent",
+    ] as const) {
+      expect(typeof mod[name], name).toBe("function");
+    }
+    expect(typeof mod.DEFAULT_MEAL_AR).toBe("object");
+    expect(typeof mod.DOOR_MODE_LOCKED_MESSAGE).toBe("string");
+    expect(typeof mod.DEMO_EVENT_ID).toBe("string");
+    expect(typeof mod.LIVE_VERIFICATION_CUTOFF).toBe("string");
+    expect(Array.isArray(mod.SCRATCH_CLEANUP_IDS)).toBe(true);
+    expect(Array.isArray(mod.SCRATCH_CLEANUP_RULES)).toBe(true);
+    expect(Array.isArray(mod.SCRATCH_VENUE_NAMES)).toBe(true);
+    // Row 5 slice 5D (E7/E8): hall reads + the seating engine are
+    // seating-owned now, preview builders are shared, and the dead
+    // getSeat / VENUE_LAYOUT_LOCKED_MESSAGE are deleted (D-FB5) —
+    // none of them is on the events index any more.
+    for (const name of [
+      "listTables", "listTablesWithSeats", "listSeats", "mapSeatView",
+      "isVenueLayoutLocked", "updateVenueLayout", "changeEventVenue",
+      "setEventSeating", "layoutTablesForVenue", "demoLayoutTables",
+      "getSeat", "SEATING_HAS_BOOKINGS_MESSAGE",
+      "SEATING_NEEDS_HALL_MESSAGE", "VENUE_LAYOUT_LOCKED_MESSAGE",
+    ]) {
+      expect(name in mod, name).toBe(false);
+    }
+    const seating = await import("@/features/seating");
+    for (const name of [
+      "listTables", "listTablesWithSeats", "listSeats", "mapSeatView",
+      "isVenueLayoutLocked", "updateVenueLayout", "changeEventVenue",
+      "setEventSeating",
+    ] as const) {
+      expect(typeof seating[name], name).toBe("function");
+    }
+    expect(typeof seating.SEATING_HAS_BOOKINGS_MESSAGE).toBe("string");
+    expect(typeof seating.SEATING_NEEDS_HALL_MESSAGE).toBe("string");
+    expect("getSeat" in seating).toBe(false);
+    expect("VENUE_LAYOUT_LOCKED_MESSAGE" in seating).toBe(false);
+    const venueLayout = await import("@/lib/shared/venue-layout");
+    expect(typeof venueLayout.layoutTablesForVenue).toBe("function");
+    expect(typeof venueLayout.demoLayoutTables).toBe("function");
+    expect(typeof venueLayout.specsToPreviewTables).toBe("function");
+    // D-FB4: the unscoped listing is NOT on the public index — it
+    // lives shared-internal only, so no route/OpenAPI surface can
+    // serve every event (P0-1). Same for the 5A extractions.
+    expect("listEvents" in mod).toBe(false);
+    expect("buildGuestCsv" in mod).toBe(false);
+    expect("isNumbersFrozen" in mod).toBe(false);
+    // D-5-7: schema vocabulary lives in shared, not on the index.
+    expect("createSchema" in mod).toBe(false);
+    expect("isRetiredVenueId" in mod).toBe(false);
+    const createSchemaLeaf = await import("@/lib/shared/event-create-schema");
+    expect(typeof createSchemaLeaf.isRetiredVenueId).toBe("function");
+    expect(typeof createSchemaLeaf.createSchema.parse).toBe("function");
+    const listing = await import("@/lib/shared/event-listing");
+    expect(typeof listing.listEvents).toBe("function");
+  });
+
+  it("the retained events shim re-exports exactly the same symbols (D-5-3)", async () => {
+    const feature = await import("@/features/events");
+    const shim = await import("@/lib/events");
+    // Same references: the shim is a pass-through, not a copy.
+    for (const name of Object.keys(feature) as (keyof typeof feature)[]) {
+      expect(shim[name], name).toBe(feature[name]);
+    }
+    expect(Object.keys(shim).sort()).toEqual(Object.keys(feature).sort());
+    expect("listEvents" in shim).toBe(false);
   });
 });

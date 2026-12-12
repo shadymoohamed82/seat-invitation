@@ -24,7 +24,11 @@ import { NextRequest } from "next/server";
 import { generateLayout } from "@/features/seating";
 import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import { DEFAULT_VENUES, getVenue } from "@/features/seating";
-import { createEventWithHostSecret, listTables, listTablesWithSeats } from "@/lib/events";
+import { createEventWithHostSecret } from "@/features/events";
+import {
+  listTables,
+  listTablesWithSeats,
+} from "@/features/seating";
 import { createCustomVenue } from "@/features/seating";
 import { POST as createEventRoute } from "@/app/api/events/route";
 import { PATCH as updateLayoutRoute } from "@/app/api/events/[id]/venue-layout/route";

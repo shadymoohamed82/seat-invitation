@@ -25,6 +25,9 @@
  *   old vocabulary; SeatPick* type aliases below carry the clear
  *   name). Sibling/seating inputs come through the retained shims
  *   (R2/R3 — row-3 permanent-wiring mechanism).
+ * - guest-csv.ts — guest list / attendance CSV export (row 5, 5A;
+ *   moved from lib/events.ts, plan E3; getEvent via the legacy
+ *   events path, R3).
  * - invite-payload.ts — guest-owned payload assembly (D-4-8),
  *   importing guests/seat-pick through their shims, events legacy,
  *   venues/booking + organizer identity through retained shims.
@@ -45,8 +48,8 @@
  *   from a server barrel only invites the 1d mistake.
  *
  * Retained shims (D-4-3, registered in LEGACY_SHIMS):
- * src/lib/guests.ts (seating R3; checkin/duplicate R5 until rows
- * 6/5; seat-pick + invite-payload siblings R2) and
+ * src/lib/guests.ts (seating + events-duplicate R3; checkin R5
+ * until row 6; seat-pick + invite-payload siblings R2) and
  * src/lib/seat-pick-requests.ts (invite-payload sibling R2).
  */
 export {
@@ -108,5 +111,6 @@ export type {
   HoldRequest as SeatPickRequest,
   RequestFlags as SeatPickRequestFlags,
 } from "./seat-pick-requests";
+export { buildGuestCsv } from "./guest-csv";
 export { loadInvitePayload } from "./invite-payload";
 export type { InvitePayload, InvitePayloadResult } from "./invite-payload";

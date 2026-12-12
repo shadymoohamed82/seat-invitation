@@ -11,7 +11,8 @@ import { saveGuests } from "@/features/guests";
 import { isEntryCodeFormat, syncCheckIns } from "@/lib/checkin";
 import { assignSeatToGuest, confirmBooking, holdSeat } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
-import { listSeats, updateEventSettings } from "@/lib/events";
+import { updateEventSettings } from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { newOperationId } from "@/lib/tokens";
 import { POST as checkInRoute } from "@/app/api/checkin/route";
 

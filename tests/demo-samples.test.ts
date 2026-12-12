@@ -30,14 +30,14 @@ import {
 } from "@/lib/migrations";
 import { createPgMemAdapter } from "./pgmem";
 import { useTempDb, makeEvent } from "./setup";
-import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/lib/demo";
+import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/features/events";
 import { ensureVenues } from "@/features/seating";
 import { SAMPLE_GUESTS, seedDemoSamples } from "@/features/demo-samples";
 import {
   eventStats,
   getEvent,
-  listEvents,
-} from "@/lib/events";
+} from "@/features/events";
+import { listEvents } from "@/lib/shared/event-listing";
 import {
   approveGuest,
   listGuests,
@@ -46,7 +46,7 @@ import {
 } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import { checkIn, stillOutside } from "@/lib/checkin";
-import { duplicateEvent } from "@/lib/duplicate";
+import { duplicateEvent } from "@/features/events";
 import { assembleOrganizerHome } from "@/app/home/organizer-home";
 import { dicts } from "@/lib/i18n";
 

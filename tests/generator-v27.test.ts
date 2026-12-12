@@ -14,7 +14,8 @@ import { checkLayout, ENTRANCE_FEATURE, ROUND_HALL_FEATURES } from "@/features/s
 import type { HallFeature } from "@/lib/types";
 import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import { createCustomVenue } from "@/features/seating";
-import { createEventWithHostSecret, listTables } from "@/lib/events";
+import { createEventWithHostSecret } from "@/features/events";
+import { listTables } from "@/features/seating";
 
 await useTempDb();
 

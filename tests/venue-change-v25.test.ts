@@ -12,13 +12,15 @@ import { createPgMemAdapter } from "./pgmem";
 import { saveGuests, getGuestById } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import {
-  changeEventVenue,
   createEvent,
   getEvent,
+} from "@/features/events";
+import {
+  changeEventVenue,
   listSeats,
   listTables,
   updateVenueLayout,
-} from "@/lib/events";
+} from "@/features/seating";
 import { createCustomVenue, DEFAULT_VENUES } from "@/features/seating";
 import { generateLayout } from "@/features/seating";
 import { DEFAULT_HALL_SPEC } from "@/features/seating";
@@ -67,7 +69,11 @@ describe("changeEventVenue", () => {
       confirmLocked: true,
     });
     expect(movedGuests).toEqual([{ guestId: guest.id, guestName: "Loser" }]);
-    expect((await getGuestById(guest.id))?.status).toBe("INVITED");
+    const released = await getGuestById(guest.id);
+    expect(released?.status).toBe("INVITED");
+    // The invitation link is intact (row 5, E8): same token, so the
+    // released guest picks again from the link they already hold.
+    expect(released?.token).toBe(guest.token);
     expect((await listSeats(event.id)).filter((s) => s.status === "BOOKED")).toHaveLength(0);
   });
 

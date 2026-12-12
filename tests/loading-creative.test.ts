@@ -668,7 +668,9 @@ describe("L-07 staged honest vision phases", () => {
   });
 
   it("a successful read no longer yanks the host to review (source pin)", () => {
-    const src = read("src/components/new-event/useNewEventForm.ts");
+    // Row 5 slice 5G: onReadPhoto lives in the photo-actions
+    // factory; the pin follows the code.
+    const src = read("src/components/new-event/new-event-photo-actions.ts");
     // The old setStep("review") right after setCustomLayout is gone;
     // the host taps "Check the map" in the result phase instead.
     expect(src).not.toContain('setCustomLayout(suggestion.tables);\n      setSpecError(false);\n      setStep("review");');
@@ -692,9 +694,12 @@ describe("L-08 step labels + L-09 door lines", () => {
       read("src/components/GuestManager.tsx") +
         read("src/components/guests/GuestReviewSection.tsx"),
     ).toContain("dict.pendingSavingGuests");
-    expect(read("src/components/SettingsForm.tsx")).toContain(
-      "dict.pendingSavingSettings",
-    );
+    // Row 5 slice 5G: the save button renders from the extracted
+    // door section; the pin follows the code.
+    expect(
+      read("src/components/SettingsForm.tsx") +
+        read("src/components/settings/SettingsDoorSection.tsx"),
+    ).toContain("dict.pendingSavingSettings");
   });
 
   it("the door search no-matches line names the first three letters (EN + AR)", () => {

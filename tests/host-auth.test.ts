@@ -22,8 +22,8 @@ import {
   regenerateHostSecret,
   verifyHostSecret,
 } from "@/lib/host-auth";
-import { DEMO_EVENT_ID as DEMO_ID_FROM_DEMO } from "@/lib/demo";
-import { createEventWithHostSecret } from "@/lib/events";
+import { DEMO_EVENT_ID as DEMO_ID_FROM_DEMO } from "@/features/events";
+import { createEventWithHostSecret } from "@/features/events";
 
 /** A minimal request shape — isHostRequest only reads ?host=. */
 function reqWithHost(secret: string | null) {

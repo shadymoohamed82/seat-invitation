@@ -11,7 +11,7 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb } from "./setup";
 import { getDb } from "@/lib/db";
-import { createEventWithHostSecret } from "@/lib/events";
+import { createEventWithHostSecret } from "@/features/events";
 import { createCustomVenue, ensureVenues, getVenue } from "@/features/seating";
 import { generateLayout, validateHallSpec } from "@/features/seating";
 import { parseVenueDescription, type HallSpec } from "@/features/seating";

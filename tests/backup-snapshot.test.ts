@@ -19,7 +19,7 @@ import { withTransaction } from "@/lib/db";
 import { newId } from "@/lib/tokens";
 import { useTempDb, makeEvent } from "./setup";
 import { dumpDatabase } from "@/lib/backup";
-import { listSeats } from "@/lib/events";
+import { listSeats } from "@/features/seating";
 
 await useTempDb();
 

@@ -7,7 +7,7 @@
  * as a formula when the host opens the export. The fix neutralises
  * formula-leading cells (OWASP CSV Injection cheat sheet: prefix the
  * cell with a single quote, which spreadsheets treat as a text marker
- * and hide) — see the comment on `esc` in src/lib/events.ts.
+ * and hide) — see the comment on `escapeCsvCell` in src/features/guests/guest-csv.ts.
  *
  * The malicious values here reach the database two ways: through the
  * normal write path (saveGuests / confirmBooking — sanitizeText does
@@ -21,8 +21,8 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { getDb } from "@/lib/db";
-import { buildGuestCsv, listSeats } from "@/lib/events";
-import { saveGuests } from "@/features/guests";
+import { listSeats } from "@/features/seating";
+import { buildGuestCsv, saveGuests } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 
 await useTempDb();
@@ -148,6 +148,24 @@ describe("CSV formula injection (P2-11)", () => {
     expect(csv).toContain(",+442071234567,");
     expect(csv).not.toContain("'-5");
     expect(csv).not.toContain("'+442071234567");
+  });
+
+  it("keeps spaced / parenthesised phones and signed decimals verbatim (E3)", async () => {
+    // Plan E3: the + / - exception covers the plain number / phone
+    // shapes a host actually exports — spaces, parens, dashes, dots.
+    const event = await makeEvent(`CSV phone shapes ${Date.now()}`);
+    await saveGuests(event.id, [
+      { name: "Spaced Phone", partySize: 1, phone: "+44 20 7123 4567" },
+      { name: "Paren Phone", partySize: 1, phone: "+1 (202) 555-0147" },
+      { name: "-5.5", partySize: 1 },
+    ]);
+    const csv = await buildGuestCsv(event.id);
+    expect(csv).toContain(",+44 20 7123 4567,");
+    expect(csv).toContain(",+1 (202) 555-0147,");
+    expect(csv).toContain("\r\n-5.5,1,INVITED");
+    expect(csv).not.toContain("'+44");
+    expect(csv).not.toContain("'+1");
+    expect(csv).not.toContain("'-5.5");
   });
 
   it("does not touch a trigger character in the middle of a cell", async () => {

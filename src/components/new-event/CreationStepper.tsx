@@ -13,7 +13,7 @@
  * (NewEventForm.tsx) stays thin — it holds no section copy, and
  * the stepper's JSX lives here, not in the composer. The segment
  * rule itself is the pure creationSegments helper in
- * newEventDerived.ts (same rule as the guest bar's
+ * shared/new-event-presets.ts (same rule as the guest bar's
  * storySegments).
  */
 import type { CSSProperties } from "react";
@@ -23,7 +23,7 @@ import {
   creationStepIndex,
   stepTitleFor,
   type NewEventStep,
-} from "./newEventDerived";
+} from "@/lib/shared/new-event-presets";
 
 export default function CreationStepper({
   step,

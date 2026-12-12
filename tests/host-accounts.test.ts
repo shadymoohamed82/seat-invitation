@@ -30,7 +30,7 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { getDb, row } from "@/lib/db";
-import { createEventWithHostSecret } from "@/lib/events";
+import { createEventWithHostSecret } from "@/features/events";
 import { verifyHostSecret } from "@/lib/host-auth";
 import { provisionDeputy, verifyDeputySecret, verifyRecoveryCode } from "@/lib/host-recovery";
 import {

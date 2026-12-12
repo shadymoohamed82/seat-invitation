@@ -10,7 +10,11 @@ import { useTempDb, makeEvent } from "./setup";
 import { saveGuests, getGuestById, registerGeneralGuest } from "@/features/guests";
 import {confirmBooking, declineInvitation, holdSeat, suggestSeating} from "@/features/seating";
 import { BookingError } from "@/lib/error-codes";
-import { createEvent, eventStats, listSeats } from "@/lib/events";
+import {
+  createEvent,
+  eventStats,
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { ensureVenues } from "@/features/seating";
 
 await useTempDb();

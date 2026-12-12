@@ -45,8 +45,8 @@ import {
   createEventWithHostSecret,
   deleteEvent,
   getEvent,
-  listTablesWithSeats,
-} from "@/lib/events";
+} from "@/features/events";
+import { listTablesWithSeats } from "@/features/seating";
 import { getGuestById, saveGuests } from "@/features/guests";
 import {
   changeSeatAndMeal,
@@ -55,16 +55,15 @@ import {
   holdSeat,
 } from "@/features/seating";
 import { checkIn, syncCheckIns } from "@/lib/checkin";
-import { listSeats } from "@/lib/events";
+import { listSeats } from "@/features/seating";
 import { newOperationId } from "@/lib/tokens";
 import { deriveStepFromPayload } from "@/lib/shared/invite-flow-logic";
 import {
   applyEventTypePreset,
-  buildCreateBody,
   DEFAULT_MEALS,
   EVENT_TYPE_PRESETS,
-  validateInputs,
-} from "@/components/new-event/newEventDerived";
+} from "@/lib/shared/new-event-presets";
+import { buildCreateBody, validateInputs } from "@/lib/shared/new-event-derived";
 import { POST as createRoute } from "@/app/api/events/route";
 import {
   GET as getEventRoute,
@@ -429,7 +428,7 @@ describe("M2 — creation: no-hall choice + presets + optional meals", () => {
       mealOptions: [],
       eventType: "standing-reception",
     });
-    const { duplicateEvent } = await import("@/lib/duplicate");
+    const { duplicateEvent } = await import("@/features/events");
     const copy = await duplicateEvent(source.id, {
       name: "Copy Reception",
       date: futureDate(),

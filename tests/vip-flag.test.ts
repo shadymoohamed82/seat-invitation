@@ -28,10 +28,10 @@ import {
   MIGRATIONS_DIR,
   migrateDatabase,
 } from "@/lib/migrations";
-import { listSeats } from "@/lib/events";
+import { listSeats } from "@/features/seating";
 import { getGuestById, listGuests, saveGuests } from "@/features/guests";
 import { assignSeatToGuest } from "@/features/seating";
-import { duplicateEvent } from "@/lib/duplicate";
+import { duplicateEvent } from "@/features/events";
 
 await useTempDb();
 

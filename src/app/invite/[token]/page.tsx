@@ -7,7 +7,7 @@ import {
   parseLang,
   venueName,
 } from "@/lib/i18n";
-import { getEvent } from "@/lib/events";
+import { getEvent } from "@/features/events";
 import { getGuestByToken } from "@/features/guests";
 import { getVenue } from "@/features/seating";
 import type { Event, Guest } from "@/lib/types";

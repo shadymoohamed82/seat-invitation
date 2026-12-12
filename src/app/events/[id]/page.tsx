@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import Dashboard from "@/components/Dashboard";
-import { DEMO_EVENT_ID } from "@/lib/demo";
-import { getEvent } from "@/lib/events";
+import { DEMO_EVENT_ID } from "@/features/events";
+import { getEvent } from "@/features/events";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 
 export const dynamic = "force-dynamic";

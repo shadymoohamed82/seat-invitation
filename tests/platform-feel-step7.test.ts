@@ -23,13 +23,10 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { closeDb } from "@/lib/db";
 import { useTempDb } from "./setup";
-import { createEventWithHostSecret } from "@/lib/events";
+import { createEventWithHostSecret } from "@/features/events";
 import { claimEvent, createAccount } from "@/lib/host-accounts";
 import { getOrganizerHome } from "@/app/home/organizer-home";
-import {
-  creationSegments,
-  creationStepIndex,
-} from "@/components/new-event/newEventDerived";
+import { creationSegments, creationStepIndex } from "@/lib/shared/new-event-presets";
 import { getDict } from "@/lib/i18n";
 
 await useTempDb();

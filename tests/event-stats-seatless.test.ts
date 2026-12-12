@@ -15,7 +15,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
-import { createEvent, eventStats, mealBookingCounts } from "@/lib/events";
+import { createEvent, eventStats, mealBookingCounts } from "@/features/events";
 import { saveGuests, getGuestById } from "@/features/guests";
 import { confirmBooking, declineInvitation } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
@@ -114,7 +114,7 @@ describe("eventStats seatless — counts by guest status (M5)", () => {
     const seated = await makeEvent(`Seated Counts ${Date.now()}`);
     const [g] = await saveGuests(seated.id, [{ name: "G", partySize: 1 }]);
     const { holdSeat } = await import("@/features/seating");
-    const { listSeats } = await import("@/lib/events");
+    const { listSeats } = await import("@/features/seating");
     await holdSeat(g.id, (await listSeats(seated.id))[0].id);
     await confirmBooking(g.id, "Meat", null);
     expect(await mealBookingCounts(seated.id)).toEqual({ Meat: 1 });

@@ -23,9 +23,9 @@ import { getDb, row } from "@/lib/db";
 import {
   createEvent,
   getEvent,
-  listTablesWithSeats,
   updateEventSettings,
-} from "@/lib/events";
+} from "@/features/events";
+import { listTablesWithSeats } from "@/features/seating";
 import { createCustomVenue, getVenue } from "@/features/seating";
 import { listGuests, saveGuests } from "@/features/guests";
 import { assignSeatToGuest, declineInvitation } from "@/features/seating";
@@ -34,7 +34,7 @@ import { addSeatingRule, listSeatingRules } from "@/features/seating";
 import { addKeepApart, listKeepApart } from "@/features/seating";
 import { getHostSecretHash, provisionHostSecret } from "@/lib/host-auth";
 import { provisionRecoveryCode } from "@/lib/host-recovery";
-import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/lib/demo";
+import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/features/events";
 import { newOperationId } from "@/lib/tokens";
 import {
   createTemplateFromEvent,

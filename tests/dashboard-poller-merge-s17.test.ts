@@ -25,11 +25,11 @@ import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import {
   eventVersion,
-  listSeats,
   requestsVersion,
   setNumbersDeadline,
   updateEventSettings,
-} from "@/lib/events";
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { saveGuests } from "@/features/guests";
 import { createHoldRequest, decideHoldRequest } from "@/features/guests";
 

@@ -11,15 +11,15 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { getDb, row } from "@/lib/db";
-import { deleteEvent, getEvent } from "@/lib/events";
+import { deleteEvent, getEvent } from "@/features/events";
 import {
   DEMO_EVENT_ID,
   LIVE_VERIFICATION_CUTOFF,
   cleanupLiveVerificationEvents,
   ensureDemoSeeded,
   resetDemoEvent,
-} from "@/lib/demo";
-import { updateEventSettings } from "@/lib/events";
+} from "@/features/events";
+import { updateEventSettings } from "@/features/events";
 
 await useTempDb();
 

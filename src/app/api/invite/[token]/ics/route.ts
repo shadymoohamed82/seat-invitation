@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { getGuestByToken } from "@/features/guests";
-import { getEvent, getDeletedEventByToken } from "@/lib/events";
+import { getEvent, getDeletedEventByToken } from "@/features/events";
 import { getVenue } from "@/features/seating";
 import { buildIcs } from "@/lib/calendar";
 import { LANG_COOKIE, getDict, parseLang } from "@/lib/i18n";

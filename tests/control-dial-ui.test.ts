@@ -18,7 +18,12 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
-import { getEvent, listSeats, requestsVersion, updateEventSettings } from "@/lib/events";
+import {
+  getEvent,
+  requestsVersion,
+  updateEventSettings,
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
 import type { SeatView } from "@/lib/types";
 import { saveGuests, getGuestById } from "@/features/guests";
 import {assignSeatToGuest, confirmBooking, declineInvitation} from "@/features/seating";

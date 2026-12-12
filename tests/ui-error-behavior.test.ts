@@ -55,8 +55,8 @@ import {
   applySuggestionNotice,
   type ApplySeatAttempt,
 } from "@/components/dashboard/useDashboard";
-import { listSeats } from "@/lib/events";
-import { createEventWithHostSecret } from "@/lib/events";
+import { listSeats } from "@/features/seating";
+import { createEventWithHostSecret } from "@/features/events";
 import { getGuestById, saveGuests } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import { newToken } from "@/lib/tokens";

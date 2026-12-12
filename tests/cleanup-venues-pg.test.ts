@@ -16,7 +16,7 @@ import { createRequire } from "node:module";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { __setDbForTests, closeDb } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
-import { createEvent } from "@/lib/events";
+import { createEvent } from "@/features/events";
 import {
   createCustomVenue,
   getVenue,
@@ -26,7 +26,7 @@ import {
 import {
   cleanupLiveVerificationVenues,
   SCRATCH_VENUE_NAMES,
-} from "@/lib/demo";
+} from "@/features/events";
 import { generateLayout } from "@/features/seating";
 import { DEFAULT_HALL_SPEC } from "@/features/seating";
 

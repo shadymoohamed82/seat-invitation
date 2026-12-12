@@ -3,7 +3,7 @@ import { formatEventTime, type Dict, type Lang } from "@/lib/i18n";
 import type { HomeEvent, HomeVenueMap } from "./organizer-home";
 import { SeatMap } from "@/components/SeatMap";
 import { SansDigits } from "@/components/ui";
-import { expandTablePreviews } from "@/components/new-event/tablePreview";
+import { expandTablePreviews } from "@/lib/shared/table-preview";
 
 /**
  * One Direction B event card (Phase 4, O2): name, date, venue,

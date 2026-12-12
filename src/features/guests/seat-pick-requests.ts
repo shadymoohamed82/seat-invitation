@@ -45,7 +45,10 @@
 import { getDb, row, rows, nowIso } from "@/lib/db";
 import { newId } from "@/lib/tokens";
 import { getGuestById } from "@/lib/guests";
-import { getEvent, isNumbersFrozen, listTablesWithSeats } from "@/lib/events";
+import { getEvent } from "@/lib/events";
+// Hall reads are seating-owned (row 5, 5D): via the venues shim (D-5-8, R3).
+import { listTablesWithSeats } from "@/lib/venues";
+import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
 import { BookingError } from "@/lib/error-codes";
 import { holdSeat } from "@/lib/booking";
 import { tableViolatesKeepApart } from "@/lib/keep-apart";
@@ -288,7 +291,7 @@ export async function listHoldRequestsForGuest(eventId: string, guestId: string)
   return [...pending, ...decided.slice(0, 1)];
 }
 
-// requestsVersion moved to src/lib/events.ts in S-17 (full-team round,
+// requestsVersion moved to the events hub in S-17 (full-team round,
 // Phase 2) — it folds into eventVersion there. Import it from events.
 
 /**

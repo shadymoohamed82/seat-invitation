@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { changeSeatAndMeal } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
-import { getEvent } from "@/lib/events";
+import { getEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
 import { idSchema, mealOptionSchema } from "@/lib/sanitize";
 

@@ -49,18 +49,17 @@ import {
   hasSeating,
   type VenueTheme,
 } from "@/lib/types";
+import { createEvent, getEvent } from "@/features/events";
+import { mapEvent } from "@/lib/shared/event-row";
 import {
-  createEvent,
-  getEvent,
   listSeats,
   listTablesWithSeats,
-  mapEvent,
-} from "@/lib/events";
+} from "@/features/seating";
 import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { newOperationId } from "@/lib/tokens";
-import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/lib/demo";
+import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/features/events";
 import { ensureVenues } from "@/features/seating";
 import { createPgMemAdapter } from "./pgmem";
 

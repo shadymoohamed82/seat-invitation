@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { notFound } from "next/navigation";
-import { getEvent, publicEvent } from "@/lib/events";
+import { getEvent, publicEvent } from "@/features/events";
 import { getVenue } from "@/features/seating";
 import { listGuests } from "@/features/guests";
-import { DEMO_EVENT_ID } from "@/lib/demo";
+import { DEMO_EVENT_ID } from "@/features/events";
 import DuplicateForm from "@/components/DuplicateForm";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 

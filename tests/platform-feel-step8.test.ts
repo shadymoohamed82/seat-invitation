@@ -259,7 +259,13 @@ describe("source-order pins (F P8 / F P9a / F P11)", () => {
   });
 
   it("settings: the theme picker shows a mini twin map per theme, and the identity section lives inside the form", () => {
-    const src = readSrc("components/SettingsForm.tsx");
+    // Row 5 slice 5G: SettingsForm split by section — the pin
+    // reads the form + its sections, assertions unchanged.
+    const src =
+      readSrc("components/SettingsForm.tsx") +
+      readSrc("components/settings/SettingsHeaderSection.tsx") +
+      readSrc("components/settings/SettingsDetailsSection.tsx") +
+      readSrc("components/settings/SettingsDoorSection.tsx");
     expect(src).toContain("IdentityOverridesSection");
     // One mini twin map card per theme (the StepLook pattern).
     expect(src).toContain("<SeatMap");

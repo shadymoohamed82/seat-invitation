@@ -25,9 +25,9 @@ import {
   createEvent,
   createEventWithHostSecret,
   getEvent,
-  listTablesWithSeats,
-} from "@/lib/events";
-import { duplicateEvent } from "@/lib/duplicate";
+} from "@/features/events";
+import { listTablesWithSeats } from "@/features/seating";
+import { duplicateEvent } from "@/features/events";
 import { RETIRED_VENUE_IDS } from "@/features/seating";
 import { generateRowsLayout } from "@/features/seating";
 import { POST as createRoute } from "@/app/api/events/route";

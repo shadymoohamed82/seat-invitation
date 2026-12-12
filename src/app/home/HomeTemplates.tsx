@@ -11,7 +11,7 @@ import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow
 import { TemplateManageActions } from "@/components/TemplateManageActions";
 import TemplatePreview from "@/components/TemplatePreview";
 import { SeatMap } from "@/components/SeatMap";
-import { expandTablePreviews } from "@/components/new-event/tablePreview";
+import { expandTablePreviews } from "@/lib/shared/table-preview";
 import type { HomeVenueMap } from "./organizer-home";
 import type { Dict, Lang } from "@/lib/i18n-client";
 import type { TemplateSnapshot, TemplateSummary } from "@/features/templates";

@@ -41,8 +41,8 @@ import {
   upsertOrganizerProfile,
 } from "@/features/organizer";
 
-import { createEvent, deleteEvent, getEvent } from "@/lib/events";
-import { duplicateEvent } from "@/lib/duplicate";
+import { createEvent, deleteEvent, getEvent } from "@/features/events";
+import { duplicateEvent } from "@/features/events";
 import { ensureVenues, getVenue, listBuiltInVenues } from "@/features/seating";
 import { LAYOUTS } from "@/features/seating";
 import { POST as createRoute } from "@/app/api/events/route";
@@ -50,9 +50,9 @@ import {
   applyEventTypePreset,
   DEFAULT_MEALS,
   resolveCreationDefaults,
-  templateSnapshotFill,
   type OrganizerEventDefaults,
-} from "@/components/new-event/newEventDerived";
+} from "@/lib/shared/new-event-presets";
+import { templateSnapshotFill } from "@/lib/shared/new-event-derived";
 import type { TemplateSnapshot } from "@/features/templates";
 import type { Venue } from "@/lib/types";
 

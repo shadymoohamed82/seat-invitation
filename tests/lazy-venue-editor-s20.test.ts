@@ -26,9 +26,11 @@ import path from "node:path";
 const root = path.resolve(__dirname, "..");
 const read = (p: string) => fs.readFileSync(path.join(root, p), "utf8");
 
-// Both static importers of CustomVenueEditor at db53bcb4.
+// Both static importers of CustomVenueEditor at db53bcb4. Row 5
+// slice 5G: the settings importer is now the hall section the
+// editor renders from (SettingsForm split by section).
 const IMPORTERS = [
-  "src/components/SettingsForm.tsx",
+  "src/components/settings/SettingsHallSection.tsx",
   "src/components/new-event/StepReview.tsx",
 ];
 

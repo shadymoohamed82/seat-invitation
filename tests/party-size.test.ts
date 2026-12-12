@@ -11,7 +11,7 @@
  */
 import { describe, expect, it, beforeEach } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
-import { listSeats } from "@/lib/events";
+import { listSeats } from "@/features/seating";
 import { saveGuests, getGuestById } from "@/features/guests";
 import {
   assignSeatToGuest,

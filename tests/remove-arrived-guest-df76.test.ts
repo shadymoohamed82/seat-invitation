@@ -37,8 +37,8 @@ import {
   deleteEvent,
   eventStats,
   hasDoorCheckins,
-  listSeats,
-} from "@/lib/events";
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import {

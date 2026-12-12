@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
-import { DEMO_EVENT_ID } from "@/lib/demo";
+import { DEMO_EVENT_ID } from "@/features/events";
 import {
   formatHomeNeed,
   getHomeTemplates,
@@ -12,9 +12,9 @@ import {
   type HomeVenueMap,
 } from "./organizer-home";
 import { getOrganizerProfile } from "@/features/organizer";
-import { layoutTablesForVenue } from "@/lib/events";
+import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 import { listVenues } from "@/features/seating";
-import { toTablePreviews } from "@/components/new-event/tablePreview";
+import { toTablePreviews } from "@/lib/shared/table-preview";
 import HostHeader from "@/components/HostHeader";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import EventCard from "./EventCard";

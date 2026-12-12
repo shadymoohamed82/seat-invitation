@@ -24,7 +24,10 @@ import { renderToString } from "react-dom/server";
 (globalThis as unknown as { React: typeof React }).React = React;
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
-import { listSeats, listTablesWithSeats } from "@/lib/events";
+import {
+  listSeats,
+  listTablesWithSeats,
+} from "@/features/seating";
 import { getVenue } from "@/features/seating";
 import { effectiveTheme } from "@/lib/types";
 import { saveGuests, getGuestById, getGuestByToken } from "@/features/guests";

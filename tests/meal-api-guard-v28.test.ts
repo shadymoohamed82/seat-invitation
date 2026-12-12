@@ -16,7 +16,7 @@ import { NextRequest } from "next/server";
 import { useTempDb } from "./setup";
 import { POST as createEvent } from "@/app/api/events/route";
 import { PATCH as patchEvent } from "@/app/api/events/[id]/route";
-import { createEventWithHostSecret } from "@/lib/events";
+import { createEventWithHostSecret } from "@/features/events";
 
 await useTempDb();
 

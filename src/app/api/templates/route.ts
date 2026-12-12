@@ -16,7 +16,7 @@ import {
   TEMPLATE_DEMO_MESSAGE,
   templateSummary,
 } from "@/features/templates";
-import { DEMO_EVENT_ID } from "@/lib/demo";
+import { DEMO_EVENT_ID } from "@/features/events";
 import { idSchema, nameSchema } from "@/lib/sanitize";
 
 /**

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
-import { getEvent } from "@/lib/events";
+import { getEvent } from "@/features/events";
 import { listGuests } from "@/features/guests";
 import {
   decideBulk,

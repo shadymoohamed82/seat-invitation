@@ -49,9 +49,14 @@ import {
 import { verifyHostSecret } from "@/lib/host-auth";
 import { verifyRecoveryCode } from "@/lib/host-recovery";
 import { createPgMemAdapter } from "./pgmem";
-import { ensureDemoSeeded, DEMO_EVENT_ID, SCRATCH_CLEANUP_IDS } from "@/lib/demo";
+import { ensureDemoSeeded, DEMO_EVENT_ID, SCRATCH_CLEANUP_IDS } from "@/features/events";
 import { ensureVenues } from "@/features/seating";
-import { createEvent, createEventWithHostSecret, getEvent, listSeats } from "@/lib/events";
+import {
+  createEvent,
+  createEventWithHostSecret,
+  getEvent,
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 

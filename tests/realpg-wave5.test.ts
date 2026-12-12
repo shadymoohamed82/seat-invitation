@@ -60,7 +60,8 @@ import { applyMigrations, migrateDatabase, MIGRATIONS_DIR } from "@/lib/migratio
 import { newId } from "@/lib/tokens";
 import { dumpDatabase } from "@/lib/backup";
 import { ensureVenues } from "@/features/seating";
-import { createEvent, listSeats } from "@/lib/events";
+import { createEvent } from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 

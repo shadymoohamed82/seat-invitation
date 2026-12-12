@@ -9,11 +9,21 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
-import { createEvent, deleteEvent, getEvent, isVenueLayoutLocked, listSeats, listTables, updateVenueLayout } from "@/lib/events";
+import {
+  createEvent,
+  deleteEvent,
+  getEvent,
+} from "@/features/events";
+import {
+  isVenueLayoutLocked,
+  listSeats,
+  listTables,
+  updateVenueLayout,
+} from "@/features/seating";
 import { createCustomVenue, getVenue, listVenues, photoVersionHash, setVenuePhoto, DEFAULT_VENUES } from "@/features/seating";
 import { generateLayout } from "@/features/seating";
 import { DEFAULT_HALL_SPEC } from "@/features/seating";
-import { duplicateEvent } from "@/lib/duplicate";
+import { duplicateEvent } from "@/features/events";
 import { saveGuests } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import { POST as createEventRoute } from "@/app/api/events/route";
@@ -307,7 +317,7 @@ describe("map edits and the booking lock", () => {
     expect(kept?.bookedByGuestId).toBe(guest.id);
     // Route-level: with the event's own host secret, a locked edit
     // without confirmLocked answers 409 (not a dead 403).
-    const { createEventWithHostSecret } = await import("@/lib/events");
+    const { createEventWithHostSecret } = await import("@/features/events");
     const { event: ev2, hostSecret: secret2 } = await createEventWithHostSecret({
       name: `Locked Patch ${Date.now()}`,
       date: "2027-03-12T19:00:00",
@@ -346,7 +356,7 @@ describe("map edits and the booking lock", () => {
 
   it("PATCH succeeds while unlocked (200) and replaces the tables", async () => {
     const venue = await makeCustomVenue();
-    const { createEventWithHostSecret } = await import("@/lib/events");
+    const { createEventWithHostSecret } = await import("@/features/events");
     const { event, hostSecret } = await createEventWithHostSecret({
       name: `Patchable ${Date.now()}`,
       date: "2027-03-12T19:00:00",

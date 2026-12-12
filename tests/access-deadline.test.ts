@@ -10,10 +10,10 @@ import { useTempDb, makeEvent } from "./setup";
 import { getDb } from "@/lib/db";
 import {
   getEvent,
-  isNumbersFrozen,
-  listSeats,
   setNumbersDeadline,
-} from "@/lib/events";
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
+import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
 import { getGuestById, saveGuests } from "@/features/guests";
 import {
   confirmBooking,
@@ -105,6 +105,24 @@ describe("numbers deadline", () => {
     const cleared = await setNumbersDeadline(event.id, null);
     expect(cleared.event.numbersDeadline).toBeNull();
     expect(isNumbersFrozen((await getEvent(event.id))!)).toBe(false);
+  });
+
+  it("isNumbersFrozen edges: null and invalid deadlines never freeze (E1)", () => {
+    // Plan E1 unit pin for the shared leaf: only a parseable,
+    // already-passed deadline freezes.
+    expect(isNumbersFrozen({ numbersDeadline: null })).toBe(false);
+    expect(isNumbersFrozen({ numbersDeadline: "not-a-date" })).toBe(false);
+    expect(isNumbersFrozen({ numbersDeadline: "" })).toBe(false);
+    expect(
+      isNumbersFrozen({
+        numbersDeadline: new Date(Date.now() + 3600_000).toISOString(),
+      }),
+    ).toBe(false);
+    expect(
+      isNumbersFrozen({
+        numbersDeadline: new Date(Date.now() - 1000).toISOString(),
+      }),
+    ).toBe(true);
   });
 
   it("a bad deadline is refused with a reason", async () => {

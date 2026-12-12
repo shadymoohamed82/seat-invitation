@@ -26,14 +26,14 @@
  */
 import { describe, expect, it } from "vitest";
 import { getDb } from "@/lib/db";
-import { ensureDemoSeeded, resetDemoEvent, DEMO_EVENT_ID } from "@/lib/demo";
+import { ensureDemoSeeded, resetDemoEvent, DEMO_EVENT_ID } from "@/features/events";
 import {
   createEvent,
   getEvent,
-  listSeats,
   recordGeneralLinkOpen,
   updateEventSettings,
-} from "@/lib/events";
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { saveGuests } from "@/features/guests";
 import { createHoldRequest, listHoldRequests } from "@/features/guests";
 import { mealDisplayName, mealOptionsLine } from "@/lib/i18n";

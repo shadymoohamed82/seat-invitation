@@ -35,7 +35,10 @@ import {
   zoomTransform2DInset,
 } from "@/components/SeatMap";
 import { zoomTransform2D } from "@/components/hall3d/geometry";
-import { demoLayoutTables, layoutTablesForVenue } from "@/lib/events";
+import {
+  demoLayoutTables,
+  layoutTablesForVenue,
+} from "@/lib/shared/venue-layout";
 import { DEFAULT_VENUES } from "@/features/seating";
 import {
   longSeatDotPx,

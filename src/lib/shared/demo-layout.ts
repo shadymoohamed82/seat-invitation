@@ -3,7 +3,7 @@
  *
  * Moved verbatim from src/lib/layout.ts. The layout DATA is
  * seating-owned, but it lives in SHARED, not behind the seating
- * barrel: a client module (new-event/newEventDerived.ts, used by the
+ * barrel: a client module (shared/new-event-derived.ts, used by the
  * client NewEventForm) needs the layouts by value, and a leaf a
  * client component needs lives in shared, never behind a server
  * barrel (1d lesson — the barrel also carries db code, which breaks

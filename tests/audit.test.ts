@@ -5,10 +5,10 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { auditCount, listAudit, recordAudit } from "@/lib/audit";
-import { updateEventSettings, deleteEvent } from "@/lib/events";
+import { updateEventSettings, deleteEvent } from "@/features/events";
 import { regenerateHostSecret, provisionHostSecret } from "@/lib/host-auth";
 import { recoverHostSecret, provisionDeputy, revokeDeputy } from "@/lib/host-recovery";
-import { createEventWithHostSecret } from "@/lib/events";
+import { createEventWithHostSecret } from "@/features/events";
 
 await useTempDb();
 
@@ -34,6 +34,19 @@ describe("audit trail", () => {
     const entries = await listAudit(event.id);
     expect(entries.some((e) => e.action === "settings_changed" && e.actor === "deputy")).toBe(true);
     expect(entries[0].detail).toContain("name");
+  });
+
+  it("settings audit rows name the fields, never a secret value (row 5, E6)", async () => {
+    const event = await makeEvent(`Audit PIN ${Date.now()}`);
+    await updateEventSettings(event.id, { doorPin: "97531" });
+    const entries = await listAudit(event.id);
+    const changed = entries.find((e) => e.action === "settings_changed");
+    expect(changed?.detail).toBe("Changed: doorPin");
+    const pin = entries.find((e) => e.action === "door_pin_changed");
+    expect(pin?.detail).toBe("PIN set");
+    for (const e of entries) {
+      expect(JSON.stringify(e)).not.toContain("97531");
+    }
   });
 
   it("host-secret regeneration, recovery use and deputy create/revoke are audited", async () => {

@@ -3,7 +3,7 @@ import { useTempDb, makeEvent } from "./setup";
 import { saveGuests } from "@/features/guests";
 import { checkIn, syncCheckIns } from "@/lib/checkin";
 import { confirmBooking, holdSeat } from "@/features/seating";
-import { listSeats } from "@/lib/events";
+import { listSeats } from "@/features/seating";
 import { newOperationId } from "@/lib/tokens";
 
 await useTempDb();

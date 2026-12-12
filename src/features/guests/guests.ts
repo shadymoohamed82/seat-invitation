@@ -304,8 +304,8 @@ export async function removeGuest(guestId: string): Promise<void> {
     // below hit the FK while the guest's check-in rows still existed.
     // Delete those rows here, inside this same transaction, BEFORE
     // the guest row goes — the same explicit-delete pattern
-    // deleteEvent (src/lib/events.ts) and resetDemoEvent
-    // (src/lib/demo.ts) already use for the whole event. No schema
+    // deleteEvent (src/features/events/delete.ts) and
+    // resetDemoEvent (src/features/events/demo.ts) already use for the whole event. No schema
     // change: adding ON DELETE CASCADE would need a table rebuild
     // migration on both SQLite and Postgres for a row the app can
     // already delete itself, and the explicit delete keeps the

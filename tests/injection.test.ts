@@ -15,7 +15,7 @@ import { useTempDb, makeEvent } from "./setup";
 import { getDb } from "@/lib/db";
 import { saveGuests, getGuestById, getGuestByToken, getGuestByEntryCode } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
-import { listSeats } from "@/lib/events";
+import { listSeats } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";
 import { nameSchema } from "@/lib/sanitize";
 

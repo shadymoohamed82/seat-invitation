@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { saveGuests } from "@/features/guests";
 import { cleanText, nameSchema, sanitizeText } from "@/lib/sanitize";
-import { getEvent } from "@/lib/events";
+import { getEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 

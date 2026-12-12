@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
-import { duplicateEvent } from "@/lib/duplicate";
-import { publicEvent } from "@/lib/events";
+import { duplicateEvent } from "@/features/events";
+import { publicEvent } from "@/features/events";
 import { hostLink } from "@/lib/host-auth";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { eventDateSchema, nameSchema } from "@/lib/sanitize";

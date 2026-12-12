@@ -12,7 +12,7 @@ import { SansDigits } from "@/components/ui";
 import { formatSeatCount, formatTableCount, venueCity, venueName, venueTagline } from "@/lib/i18n-client";
 import { DEFAULT_EVENT_THEME, type TableWithSeats } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
-import { expandTablePreviews } from "./tablePreview";
+import { expandTablePreviews } from "@/lib/shared/table-preview";
 
 export default function StepLook({
   form,

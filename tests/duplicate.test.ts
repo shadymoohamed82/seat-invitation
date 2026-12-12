@@ -11,8 +11,14 @@
  */
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
-import { createEvent, eventStats, getEvent, listSeats, updateEventSettings } from "@/lib/events";
-import { duplicateEvent } from "@/lib/duplicate";
+import {
+  createEvent,
+  eventStats,
+  getEvent,
+  updateEventSettings,
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
+import { duplicateEvent } from "@/features/events";
 import { getHostSecretHash, provisionHostSecret } from "@/lib/host-auth";
 import { getVenue } from "@/features/seating";
 import { listGuests, saveGuests } from "@/features/guests";

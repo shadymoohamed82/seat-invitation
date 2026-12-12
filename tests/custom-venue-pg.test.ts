@@ -21,11 +21,21 @@ import {
   row,
 } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
-import { createEvent, deleteEvent, getEvent, isVenueLayoutLocked, listSeats, listTables, updateVenueLayout } from "@/lib/events";
+import {
+  createEvent,
+  deleteEvent,
+  getEvent,
+} from "@/features/events";
+import {
+  isVenueLayoutLocked,
+  listSeats,
+  listTables,
+  updateVenueLayout,
+} from "@/features/seating";
 import { createCustomVenue, getVenue, listVenues, DEFAULT_VENUES } from "@/features/seating";
 import { generateLayout } from "@/features/seating";
 import { DEFAULT_HALL_SPEC } from "@/features/seating";
-import { duplicateEvent } from "@/lib/duplicate";
+import { duplicateEvent } from "@/features/events";
 import { saveGuests } from "@/features/guests";
 import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";

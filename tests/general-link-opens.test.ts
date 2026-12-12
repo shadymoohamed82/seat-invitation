@@ -13,7 +13,7 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
-import { getEvent, eventVersion } from "@/lib/events";
+import { getEvent, eventVersion } from "@/features/events";
 import { POST as openRoute } from "@/app/api/invite/general/[eventId]/open/route";
 
 await useTempDb();

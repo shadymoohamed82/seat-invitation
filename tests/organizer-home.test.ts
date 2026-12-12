@@ -34,9 +34,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDb } from "@/lib/db";
 import { useTempDb } from "./setup";
-import { createEventWithHostSecret, eventStats, listSeats, listVisibleEvents } from "@/lib/events";
+import {
+  createEventWithHostSecret,
+  eventStats,
+  listVisibleEvents,
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { claimEvent, createAccount } from "@/lib/host-accounts";
-import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/lib/demo";
+import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/features/events";
 import { getGuestById, registerGeneralGuest, saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";

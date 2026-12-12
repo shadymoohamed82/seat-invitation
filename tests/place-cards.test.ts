@@ -39,7 +39,10 @@ import { getVenue } from "@/features/seating";
 import { effectiveTheme } from "@/lib/types";
 import { listGuests, saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking, declineInvitation } from "@/features/seating";
-import { listSeats, listTablesWithSeats } from "@/lib/events";
+import {
+  listSeats,
+  listTablesWithSeats,
+} from "@/features/seating";
 import { buildPlaceCards, type PlaceCardGuest } from "@/features/seating";
 import PrintSection, {
   planPrintCss,

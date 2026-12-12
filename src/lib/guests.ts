@@ -10,7 +10,8 @@
  * row-3 keep-apart/seating-rules/venues/booking shims): its
  * remaining callers cannot import the guests index — the seating
  * feature (booking.ts, seating-rules.ts — R3), shared lib
- * (checkin.ts until row 6, duplicate.ts until row 5 — R5), and the
+ * (checkin.ts until row 6 — R5; the events feature's duplicate.ts
+ * since row 5 slice 5E — R3), and the
  * guests feature's own siblings (seat-pick-requests.ts,
  * invite-payload.ts — R2 forbids a sibling value import and
  * importing the index would be an R6 cycle). App routes/pages,

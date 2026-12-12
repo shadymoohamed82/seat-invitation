@@ -14,7 +14,7 @@
  * src/lib/layout.ts for the full story.
  */
 import { describe, expect, it } from "vitest";
-import { demoLayoutTables } from "@/lib/events";
+import { demoLayoutTables } from "@/lib/shared/venue-layout";
 import { LEGACY_DEMO_LAYOUT } from "@/features/seating";
 import {
   capSeatHitPx,

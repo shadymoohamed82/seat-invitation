@@ -17,18 +17,11 @@
  */
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
-import {
-  createEvent,
-  doorPinMatches,
-  eventStats,
-  getEvent,
-  hashDoorPin,
-  listEvents,
-  listSeats,
-  publicEvent,
-  updateEventSettings,
-} from "@/lib/events";
-import { cleanupLiveVerificationEvents, SCRATCH_CLEANUP_IDS } from "@/lib/demo";
+import { createEvent, doorPinMatches, eventStats, getEvent, hashDoorPin, updateEventSettings } from "@/features/events";
+import { publicEvent } from "@/lib/shared/event-row";
+import { listSeats } from "@/features/seating";
+import { listEvents } from "@/lib/shared/event-listing";
+import { cleanupLiveVerificationEvents, SCRATCH_CLEANUP_IDS } from "@/features/events";
 import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking, suggestSeating } from "@/features/seating";
 import { checkIn } from "@/lib/checkin";

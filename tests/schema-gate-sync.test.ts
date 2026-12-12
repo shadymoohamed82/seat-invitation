@@ -20,9 +20,9 @@
  *
  * The schemas are module-private consts in the venue-layout route
  * file and — since the AI event-creation build round (2026-12-11)
- * — in the shared server function `src/lib/event-create.ts` (the
- * create schema moved out of `src/app/api/events/route.ts` so the
- * form route and the confirm route share one schema), so the test
+ * — in the shared schema leaf `src/lib/shared/event-create-schema.ts`
+ * (the create schema moved out of `src/app/api/events/route.ts` so
+ * the form route and the confirm route share one schema), so the test
  * reads the kinds out of their source (the `kind: z.enum([...])`
  * in each tableSpecSchema) instead of importing them; the gate
  * kinds are probed by calling validateCustomLayout with one table
@@ -71,7 +71,7 @@ describe("S-26: tableSpecSchema kinds stay in sync with the layout gate", () => 
     // ruling): the gate still accepts it for old halls, new events
     // must not be created with it.
     const expected = gate.filter((k) => k !== "row");
-    const create = schemaKinds("src/lib/event-create.ts");
+    const create = schemaKinds("src/lib/shared/event-create-schema.ts");
     const layout = schemaKinds("src/app/api/events/[id]/venue-layout/route.ts");
     expect(create).toEqual(expected);
     expect(layout).toEqual(expected);

@@ -15,7 +15,7 @@
  */
 import { closeDb, getDb } from "../src/lib/db";
 import { migrateDatabase } from "../src/lib/migrations";
-import { DEMO_EVENT_ID, ensureDemoSeeded, type DemoSeeder } from "../src/lib/demo";
+import { DEMO_EVENT_ID, ensureDemoSeeded, type DemoSeeder } from "../src/features/events";
 import { SAMPLE_GUEST_COUNT, seedDemoSamples } from "../src/features/demo-samples";
 
 async function main(): Promise<void> {

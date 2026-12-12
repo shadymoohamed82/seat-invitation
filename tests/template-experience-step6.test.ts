@@ -50,10 +50,12 @@ import {
   createEvent,
   deleteEvent,
   getEvent,
+  updateEventSettings,
+} from "@/features/events";
+import {
   listTablesWithSeats,
   setEventSeating,
-  updateEventSettings,
-} from "@/lib/events";
+} from "@/features/seating";
 import { getVenue } from "@/features/seating";
 import { listGuests, saveGuests } from "@/features/guests";
 import { assignSeatToGuest, declineInvitation } from "@/features/seating";
@@ -77,7 +79,7 @@ import {
   buildCreateBody,
   templateSnapshotFill,
   type TemplateFormFill,
-} from "@/components/new-event/newEventDerived";
+} from "@/lib/shared/new-event-derived";
 import { POST as createRoute } from "@/app/api/events/route";
 import { GET as listGet } from "@/app/api/templates/route";
 import { DELETE as oneDelete, PATCH as onePatch } from "@/app/api/templates/[id]/route";

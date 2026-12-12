@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { getDeputy, provisionDeputy, revokeDeputy } from "@/lib/host-recovery";
-import { getEvent } from "@/lib/events";
+import { getEvent } from "@/features/events";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 

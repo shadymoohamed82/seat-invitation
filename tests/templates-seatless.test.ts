@@ -42,9 +42,11 @@ import { getDb, row } from "@/lib/db";
 import {
   createEvent,
   getEvent,
+} from "@/features/events";
+import {
   listTablesWithSeats,
   setEventSeating,
-} from "@/lib/events";
+} from "@/features/seating";
 import { listGuests, saveGuests } from "@/features/guests";
 import { getDict } from "@/lib/i18n";
 import {
@@ -55,12 +57,12 @@ import {
   type TemplateSummary,
 } from "@/features/templates";
 import { templateHallLine } from "@/lib/shared/template-display";
-import { duplicateEvent } from "@/lib/duplicate";
+import { duplicateEvent } from "@/features/events";
 import {
   buildCreateBody,
   templateSnapshotFill,
   type TemplateFormFill,
-} from "@/components/new-event/newEventDerived";
+} from "@/lib/shared/new-event-derived";
 import { TemplatePickerRow } from "@/components/TemplatePickerRow";
 import { POST as createTemplatePost } from "@/app/api/templates/route";
 import { POST as createEventPost } from "@/app/api/events/route";

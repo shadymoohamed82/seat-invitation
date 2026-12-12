@@ -91,8 +91,9 @@ const LEGACY_SHIMS = {
   //   and importing the index would be an R6 cycle. If the checker
   //   ever gains an internal-module concept, these move inside first.
   // - venues + booking: their implementations are feature-resident
-  //   and server-only, but lib callers (events, demo, event-create
-  //   — R5) and other features (templates, ai, organizer, guests —
+  //   and server-only, but feature callers (the events feature's
+  //   own modules since row 5 — R3/R2) and other
+  //   features (templates, ai, organizer, guests —
   //   R3) cannot import the seating index. Row 4 landed and they
   //   are STILL retained (D-4-3: the guests feature cannot import
   //   the seating index either); they delete when the remaining
@@ -106,12 +107,23 @@ const LEGACY_SHIMS = {
   // behind the feature index; two shims remain, each a recorded
   // exception (D-4-3, row-3 permanent-wiring mechanism):
   // - guests: seating feature callers (R3), shared lib callers
-  //   checkin/duplicate (R5, rows 6/5), and the guests feature's
+  //   checkin (R5, row 6) + events duplicate (R3, row 5), and the
+  //   guests feature's
   //   own siblings seat-pick-requests/invite-payload (R2; importing
   //   the index would be an R6 cycle).
   // - seat-pick-requests: the sibling invite-payload only (R2).
   "src/lib/guests.ts": "guests",
   "src/lib/seat-pick-requests.ts": "guests",
+  // Row 5 (feature boundaries, 5B): the events hub lands behind the
+  // feature index; the shim is PERMANENT wiring (D-5-3, row-3/4
+  // mechanism): seating/guests/templates feature callers (R3),
+  // the events feature's own siblings (R2), the client
+  // DuplicateForm type import (R5) cannot import the events index.
+  // Tests/scripts migrated in 5H (E11 as amended); the one remaining
+  // test import is the shim-equivalence pin. listEvents is
+  // deliberately NOT on the index or the shim (D-FB4 — unscoped
+  // listing, shared/event-listing.ts only).
+  "src/lib/events.ts": "events",
 };
 
 const SHARED_DIRS = ["src/lib", "src/components", "src/hooks"];

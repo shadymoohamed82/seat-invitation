@@ -47,9 +47,9 @@
  */
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { getDb, row } from "@/lib/db";
-import { createEventWithHostSecret } from "@/lib/events";
-import { createCustomVenue, DEFAULT_VENUES } from "@/features/seating";
+import { getDb, row, withTransaction, type DbAdapter } from "@/lib/db";
+import { createEventWithHostSecret } from "@/features/events";
+import { createCustomVenue, ensureVenues, DEFAULT_VENUES } from "@/features/seating";
 import { verifyHostSecret } from "@/lib/host-auth";
 import { verifyRecoveryCode } from "@/lib/host-recovery";
 import {
@@ -347,5 +347,29 @@ describe("createEventWithHostSecret — secret + recovery atomic with the event 
     ).rejects.toThrow();
     expect(await countRows(`SELECT COUNT(*) AS n FROM events WHERE name = ?`, eventName)).toBe(0);
     expect(await countRows(`SELECT COUNT(*) AS n FROM venues WHERE id = ?`, venue.id)).toBe(1);
+  });
+});
+
+describe("opts.tx ambient-transaction verification (plan E10 pin, row 5 slice 5F)", () => {
+  it("refuses a tx that is not the ambient one, writing nothing", async () => {
+    await ensureVenues();
+    // Inside a live withTransaction, pass a DIFFERENT tx (one that
+    // does not own this callback): the secret/recovery writes join
+    // through getDb(), which returns the ambient tx — not the
+    // passed one — so proceeding would silently split the
+    // atomicity. The verification must refuse loudly, before any
+    // write. (On SQLite the tx IS the shared adapter, so identity
+    // is the whole check; on Postgres the tx is its own client.)
+    const foreignTx = {} as DbAdapter;
+    const eventName = tag("ambient-refusal");
+    await withTransaction(async () => {
+      await expect(
+        createEventWithHostSecret(
+          { name: eventName, date: "2027-03-12T19:00:00", venueId: "grand-hall" },
+          { tx: foreignTx },
+        ),
+      ).rejects.toThrow(/not the active one/);
+    });
+    expect(await countRows(`SELECT COUNT(*) AS n FROM events WHERE name = ?`, eventName)).toBe(0);
   });
 });

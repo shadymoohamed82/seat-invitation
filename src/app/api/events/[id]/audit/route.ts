@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getEvent } from "@/lib/events";
+import { getEvent } from "@/features/events";
 import { listAudit } from "@/lib/audit";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";

@@ -50,7 +50,6 @@ import VenuePhotoSection from "@/components/new-event/VenuePhotoSection";
 import { SelectField, StepperField, UnderstoodRow } from "@/components/new-event/formFields";
 import type { NewEventFormState } from "@/components/new-event/useNewEventForm";
 import {
-  buildCreateBody,
   defaultPhoto,
   defaultVenueId,
   orderedVenues,
@@ -58,11 +57,11 @@ import {
   stepEyebrowFor,
   stepTitleFor,
   themeLineFor,
-  validateInputs,
-} from "@/components/new-event/newEventDerived";
+} from "@/lib/shared/new-event-presets";
+import { buildCreateBody, validateInputs } from "@/lib/shared/new-event-derived";
 import { getDict } from "@/lib/i18n";
 import { DEFAULT_VENUES } from "@/features/seating";
-import { layoutTablesForVenue } from "@/lib/events";
+import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 import type { Venue } from "@/lib/types";
 
 const dict = getDict("en");
@@ -641,7 +640,11 @@ describe("split shape — composer thin, hook owns state", () => {
     expect(src.split("\n").length).toBeLessThan(145);
   });
   it("hook owns the state and the creation POST", () => {
-    const src = read("new-event/useNewEventForm.ts");
+    // Row 5 slice 5G: the creation POST lives in the create-actions
+    // factory the hook wires; the pin reads both, assertions same.
+    const src =
+      read("new-event/useNewEventForm.ts") +
+      read("new-event/new-event-create-actions.ts");
     expect(src).toContain("useState");
     expect(src).toContain('fetch("/api/events"');
     expect(src).toContain("useLayoutEffect");

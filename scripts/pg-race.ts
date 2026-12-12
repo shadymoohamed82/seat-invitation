@@ -24,7 +24,8 @@ import { fileURLToPath } from "node:url";
 import { getDb, closeDb } from "../src/lib/db";
 import { migrateDatabase } from "../src/lib/migrations";
 import { ensureVenues } from "@/features/seating";
-import { createEvent, listSeats } from "../src/lib/events";
+import { createEvent } from "../src/lib/events";
+import { listSeats } from "@/features/seating";
 import { saveGuests, getGuestByToken } from "../src/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 

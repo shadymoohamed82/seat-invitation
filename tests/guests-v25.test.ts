@@ -14,7 +14,8 @@ import {
   saveGuests,
 } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
-import { buildGuestCsv, listSeats } from "@/lib/events";
+import { listSeats } from "@/features/seating";
+import { buildGuestCsv } from "@/features/guests";
 import { GET as inviteRoute } from "@/app/api/invite/[token]/route";
 
 await useTempDb();

@@ -20,7 +20,7 @@
 import { NextRequest } from "next/server";
 import crypto from "node:crypto";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
-import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent, type DemoSeeder } from "@/lib/demo";
+import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent, type DemoSeeder } from "@/features/events";
 import { seedDemoSamples } from "@/features/demo-samples";
 import { pruneAiRequests } from "@/features/ai";
 import { verifyHostSecret } from "@/lib/host-auth";
@@ -82,7 +82,8 @@ async function handleReset(req: NextRequest) {
 
   try {
     // Living Demo: the seeder rides in as a callback (feature
-    // boundaries — src/lib/demo may not import the feature). The
+    // boundaries — the events feature may not import the
+    // demo-samples feature, R3). The
     // fresh-create seed and the wipe + reseed both carry the 12
     // sample guests; the manual "Reset demo" button shares this
     // handler, so it reseeds too.

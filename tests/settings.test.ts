@@ -19,7 +19,12 @@ import { DatabaseSync } from "node:sqlite";
 import { useTempDb, makeEvent } from "./setup";
 import { getDb, closeDb } from "@/lib/db";
 import { migrateDatabase } from "@/lib/migrations";
-import { createEvent, getEvent, listTablesWithSeats, updateEventSettings } from "@/lib/events";
+import {
+  createEvent,
+  getEvent,
+  updateEventSettings,
+} from "@/features/events";
+import { listTablesWithSeats } from "@/features/seating";
 import { listVenues } from "@/features/seating";
 
 await useTempDb();

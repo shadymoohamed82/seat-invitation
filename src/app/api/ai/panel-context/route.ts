@@ -22,8 +22,8 @@
  */
 import { NextRequest } from "next/server";
 import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
-import { eventStats } from "@/lib/events";
-import { getEvent } from "@/lib/events";
+import { eventStats } from "@/features/events";
+import { getEvent } from "@/features/events";
 import { json } from "@/lib/api";
 
 export async function GET(req: NextRequest) {

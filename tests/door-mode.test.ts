@@ -31,21 +31,13 @@ import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { getDb, row } from "@/lib/db";
-import {
-  createEvent,
-  createEventWithHostSecret,
-  deleteEvent,
-  DOOR_MODE_LOCKED_MESSAGE,
-  getEvent,
-  hasDoorCheckins,
-  listSeats,
-  publicEvent,
-  updateEventSettings,
-} from "@/lib/events";
+import { createEvent, createEventWithHostSecret, deleteEvent, DOOR_MODE_LOCKED_MESSAGE, getEvent, hasDoorCheckins, updateEventSettings } from "@/features/events";
+import { publicEvent } from "@/lib/shared/event-row";
+import { listSeats } from "@/features/seating";
 import { listAudit } from "@/lib/audit";
 import { checkIn, checkinMethodBreakdown, checkinMethodsForEvent, syncCheckIns } from "@/lib/checkin";
 import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
-import { duplicateEvent } from "@/lib/duplicate";
+import { duplicateEvent } from "@/features/events";
 import { listGuests, removeGuest, saveGuests } from "@/features/guests";
 import { newOperationId } from "@/lib/tokens";
 import { POST as checkInRoute } from "@/app/api/checkin/route";

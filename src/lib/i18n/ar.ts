@@ -1387,7 +1387,7 @@ export const ar: Dict = {
   cameraOpening: "بنفتح الكاميرا…",
   // Phase 3 (M2): event-type presets + the no-hall choice. A preset
   // suggests defaults; it never imposes a feature (see
-  // EVENT_TYPE_PRESETS in new-event/newEventDerived.ts).
+  // EVENT_TYPE_PRESETS in lib/shared/new-event-presets.ts).
   eventTypeTitle: "نوع الفعالية إيه؟",
   eventTypeAnnualDinner: "عشاء سنوي",
   eventTypeAnnualDinnerDesc: "عشاء بمقاعد في قاعة — الضيوف يختاروا مقاعدهم.",

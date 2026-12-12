@@ -31,7 +31,7 @@ import {
   createSession,
   getEventOwnerAccountId,
 } from "@/lib/host-accounts";
-import { listSeats } from "@/lib/events";
+import { listSeats } from "@/features/seating";
 import { DEFAULT_VENUES } from "@/features/seating";
 import { generateLayout } from "@/features/seating";
 import { DEFAULT_HALL_SPEC } from "@/features/seating";

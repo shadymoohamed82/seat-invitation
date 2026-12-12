@@ -162,7 +162,7 @@ describe("panel refusals (T-RP.1–4)", () => {
     try {
       // (a) An existing other-tenant event name (B's second event,
       // created for this probe) vs (b) a non-existent one.
-      const { createEventWithHostSecret } = await import("@/lib/events");
+      const { createEventWithHostSecret } = await import("@/features/events");
       const gala = await createEventWithHostSecret({
         name: "Summer Gala",
         date: "2027-06-18T19:00:00",

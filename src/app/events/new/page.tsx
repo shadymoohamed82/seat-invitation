@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
-import { DEMO_EVENT_ID } from "@/lib/demo";
+import { DEMO_EVENT_ID } from "@/features/events";
 import { getOrganizerProfile } from "@/features/organizer";
 import { listBuiltInVenues } from "@/features/seating";
-import { layoutTablesForVenue } from "@/lib/events";
+import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 import NewEventForm from "@/components/NewEventForm";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
-import { toTablePreviews, type TablePreview } from "@/components/new-event/tablePreview";
-import type { OrganizerEventDefaults } from "@/components/new-event/newEventDerived";
+import { toTablePreviews, type TablePreview } from "@/lib/shared/table-preview";
+import type { OrganizerEventDefaults } from "@/lib/shared/new-event-presets";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +40,7 @@ export default async function NewEventPage() {
   // seat objects (458 kB HTML) the picker never renders (it draws
   // tables; dots come from index + seat count). Only the table shape
   // crosses the boundary now; StepShape/StepLook re-expand the FREE
-  // seats client-side (tablePreview.ts), pixel-identical.
+  // seats client-side (shared/table-preview.ts), pixel-identical.
   const layouts: Record<string, TablePreview[]> = {};
   for (const venue of venues) {
     layouts[venue.id] = toTablePreviews(layoutTablesForVenue(venue));

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getGuestByToken } from "@/features/guests";
-import { eventVersion, getDeletedEventByToken, requestsVersion } from "@/lib/events";
+import { eventVersion, getDeletedEventByToken, requestsVersion } from "@/features/events";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 import { tokenSchema } from "@/lib/sanitize";
 

@@ -1,7 +1,22 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
-import { deleteEvent, getDeletedEvent, getEvent, hasDoorCheckins, isVenueLayoutLocked, listSeats, listTablesWithSeats, mealBookingCounts, updateEventSettings, setNumbersDeadline, eventStats, publicEvent } from "@/lib/events";
+import {
+  deleteEvent,
+  getDeletedEvent,
+  getEvent,
+  hasDoorCheckins,
+  mealBookingCounts,
+  updateEventSettings,
+  setNumbersDeadline,
+  eventStats,
+  publicEvent,
+} from "@/features/events";
+import {
+  isVenueLayoutLocked,
+  listSeats,
+  listTablesWithSeats,
+} from "@/features/seating";
 import { listKeepApart } from "@/features/seating";
 import { evaluateSeatingRules, listSeatingRules } from "@/features/seating";
 import { listLinkResends } from "@/features/guests";

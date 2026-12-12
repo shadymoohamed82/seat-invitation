@@ -1,6 +1,10 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
-import { getEvent, publicEvent, setEventSeating } from "@/lib/events";
+import {
+  getEvent,
+  publicEvent,
+} from "@/features/events";
+import { setEventSeating } from "@/features/seating";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 

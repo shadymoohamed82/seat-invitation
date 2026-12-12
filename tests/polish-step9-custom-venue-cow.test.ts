@@ -24,11 +24,13 @@ import { getDb, row } from "@/lib/db";
 import {
   deleteEvent,
   getEvent,
+} from "@/features/events";
+import {
   listTables,
   setEventSeating,
   updateVenueLayout,
-} from "@/lib/events";
-import { duplicateEvent } from "@/lib/duplicate";
+} from "@/features/seating";
+import { duplicateEvent } from "@/features/events";
 import { getVenue } from "@/features/seating";
 import { generateLayout } from "@/features/seating";
 import { DANCE_FLOOR_FEATURE, ENTRANCE_FEATURE, STAGE_FEATURE } from "@/features/seating";

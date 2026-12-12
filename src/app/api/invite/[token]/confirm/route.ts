@@ -3,7 +3,7 @@ import { z } from "@/lib/zod";
 import { confirmBooking } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
-import { getEvent } from "@/lib/events";
+import { getEvent } from "@/features/events";
 import { loadInvitePayload } from "@/features/guests";
 import { mealOptionSchema, noteSchema } from "@/lib/sanitize";
 

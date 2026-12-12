@@ -26,7 +26,7 @@
  *
  * Wave 6 P2 split: this file owns ONLY composition. All state and
  * actions live in new-event/useNewEventForm.ts, the pure
- * derivations in new-event/newEventDerived.ts, and each step in its
+ * derivations in lib/shared/new-event-presets.ts + new-event-derived.ts, and each step in its
  * own file under new-event/ (StepShape, StepDescribe, StepReview,
  * StepLook, VenuePhotoSection, EventDetails, CreatedPanel,
  * CreationStepper, formFields). No copy, class, endpoint, or behaviour change.
@@ -42,7 +42,7 @@ import StepReview from "./new-event/StepReview";
 import StepShape from "./new-event/StepShape";
 import TemplatePicker from "./TemplatePicker";
 import { useNewEventForm } from "./new-event/useNewEventForm";
-import type { OrganizerEventDefaults } from "./new-event/newEventDerived";
+import type { OrganizerEventDefaults } from "@/lib/shared/new-event-presets";
 import HostHeader from "@/components/HostHeader";
 import VenuePhotoSection from "./new-event/VenuePhotoSection";
 

@@ -38,7 +38,11 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: () => {} }),
 }));
 import { useTempDb, makeEvent } from "./setup";
-import { createEvent, eventStats, listTablesWithSeats } from "@/lib/events";
+import {
+  createEvent,
+  eventStats,
+} from "@/features/events";
+import { listTablesWithSeats } from "@/features/seating";
 import { getVenue } from "@/features/seating";
 import { effectiveTheme, type Event, type GuestView, type VenueTheme } from "@/lib/types";
 import { listGuests, saveGuests } from "@/features/guests";

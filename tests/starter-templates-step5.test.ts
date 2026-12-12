@@ -27,8 +27,12 @@ import { useTempDb, makeEvent } from "./setup";
 import { getDb } from "@/lib/db";
 import { DEMO_LAYOUT } from "@/features/seating";
 import { getVenue } from "@/features/seating";
-import { getEvent, listTablesWithSeats, deleteEvent } from "@/lib/events";
-import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/lib/demo";
+import {
+  getEvent,
+  deleteEvent,
+} from "@/features/events";
+import { listTablesWithSeats } from "@/features/seating";
+import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/features/events";
 import { createAccount, createSession } from "@/lib/host-accounts";
 import {
   BUILTIN_TEMPLATE_KEYS,
@@ -45,10 +49,7 @@ import {
   type BuiltinTemplateKey,
 } from "@/features/templates";
 import { getHomeTemplates } from "@/app/home/organizer-home";
-import {
-  snapshotLayoutMatchesLiveVenue,
-  templateSnapshotFill,
-} from "@/components/new-event/newEventDerived";
+import { snapshotLayoutMatchesLiveVenue, templateSnapshotFill } from "@/lib/shared/new-event-derived";
 import {
   builtinKeyFromId,
   starterDescKey,

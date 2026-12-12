@@ -13,7 +13,7 @@
  * The demo's self-healing survives without startup work: the demo
  * reset route (GET/POST /api/demo/reset) re-seeds ONLY the fixed
  * demo id when it is missing (see ensureDemoSeeded in
- * src/lib/demo.ts) — one id, one insert, PK-guarded. That route is
+ * src/features/events/demo.ts) — one id, one insert, PK-guarded. That route is
  * the only DB write left in the request path that creates the demo.
  *
  * register() stays as a no-op so a future startup step has a home —

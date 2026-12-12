@@ -11,7 +11,8 @@
  *
  * What this leaf never does: write an event. The model produces a proposal
  * object; the SERVER executes the create after host confirmation
- * (`POST /api/ai/create` → `src/lib/event-create.ts`). The chat
+ * (`POST /api/ai/create` → the events feature's
+ * creation-orchestration.ts). The chat
  * route never writes an event (D-EC10). The one exception is the
  * idempotency mint record: `recordMintedCreateKey` writes one
  * `ai_create_keys` row when a proposal card is emitted (B1), so
@@ -33,12 +34,12 @@ import { z } from "@/lib/zod";
 import { streamObject, type LanguageModel } from "ai";
 import { getDb, nowIso } from "@/lib/db";
 import { getDict } from "@/lib/i18n";
-import { DEFAULT_MEAL_AR } from "@/lib/events";
+import { DEFAULT_MEAL_AR } from "@/lib/shared/event-row";
 import { getVenue, listBuiltInVenues } from "@/lib/venues";
 import type { Venue } from "@/lib/types";
 import { getOrganizerProfile } from "@/lib/organizer-profiles";
 import { getTemplate, listTemplates, type TemplateSnapshot } from "@/lib/templates";
-import { isRetiredVenueId, type CreateEventBody } from "@/lib/event-create";
+import { isRetiredVenueId, type CreateEventBody } from "@/lib/shared/event-create-schema";
 import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
 import {
   cleanText,

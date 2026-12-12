@@ -46,15 +46,15 @@ import {
 import { createPgPool } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/lib/demo";
+import { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "@/features/events";
 import {
   createEvent,
   deleteEvent,
   eventStats,
   getEvent,
-  listSeats,
   mealBookingCounts,
-} from "@/lib/events";
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { getGuestById, listGuests, saveGuests } from "@/features/guests";
 import {
   assignSeatToGuest,

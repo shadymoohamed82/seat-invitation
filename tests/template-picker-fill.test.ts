@@ -33,13 +33,10 @@ import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { getDict } from "@/lib/i18n";
 import type { TemplateSnapshot } from "@/features/templates";
-import {
-  buildCreateBody,
-  templateSnapshotFill,
-} from "@/components/new-event/newEventDerived";
+import { buildCreateBody, templateSnapshotFill } from "@/lib/shared/new-event-derived";
 import { POST as createRoute } from "@/app/api/events/route";
 import { POST as onePost } from "@/app/api/templates/[id]/route";
-import { deleteEvent, getEvent } from "@/lib/events";
+import { deleteEvent, getEvent } from "@/features/events";
 
 await useTempDb();
 

@@ -21,12 +21,14 @@ import path from "node:path";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import {
-  changeEventVenue,
   createEvent,
   createEventWithHostSecret,
   getEvent,
+} from "@/features/events";
+import {
+  changeEventVenue,
   listTables,
-} from "@/lib/events";
+} from "@/features/seating";
 import { hasSeating } from "@/lib/types";
 import { saveGuests } from "@/features/guests";
 import { confirmBooking } from "@/features/seating";
@@ -125,10 +127,18 @@ describe("Settings — attaching a hall to a no-hall event", () => {
 
 describe("SettingsForm — seatless render rules (structural pin)", () => {
   it("no min(1) meal refusal; deadline/dial/photo gated; toggle + add-hall present", () => {
-    const src = fs.readFileSync(
-      path.join(process.cwd(), "src/components/SettingsForm.tsx"),
-      "utf8",
-    );
+    // Row 5 slice 5G: SettingsForm split by section + actions —
+    // the pin reads the form and its extracted pieces together,
+    // assertions unchanged.
+    const src = [
+      "src/components/SettingsForm.tsx",
+      "src/components/settings/SettingsDetailsSection.tsx",
+      "src/components/settings/SettingsHallSection.tsx",
+      "src/components/settings/SettingsDoorSection.tsx",
+      "src/components/settings/settings-actions.ts",
+    ]
+      .map((f) => fs.readFileSync(path.join(process.cwd(), f), "utf8"))
+      .join("\n");
     // The min(1) refusal is gone: no mealRequired refusal in save(),
     // no disabled remove button holding the last meal.
     expect(src).not.toContain("mealOptions.length < 1");

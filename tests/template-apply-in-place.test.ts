@@ -27,10 +27,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  liveVenueLayout,
-  snapshotLayoutMatchesLiveVenue,
-} from "@/components/new-event/newEventDerived";
+import { liveVenueLayout, snapshotLayoutMatchesLiveVenue } from "@/lib/shared/new-event-derived";
 import { DEMO_LAYOUT, LEGACY_CINEMA_LAYOUT } from "@/features/seating";
 import type { TableSpec } from "@/lib/types";
 import type { Venue, VenueTheme } from "@/lib/types";
@@ -221,7 +218,12 @@ describe("TemplatePicker — select consults the sequence guard (source pin)", (
 describe("applyTemplate — no wizard jump (source pin)", () => {
   function applyTemplateSource(): string {
     const src = fs.readFileSync(
-      path.resolve(__dirname, "../src/components/new-event/useNewEventForm.ts"),
+      // Row 5 slice 5G: applyTemplate lives in the template-actions
+      // factory; the pin follows the code.
+      path.resolve(
+        __dirname,
+        "../src/components/new-event/new-event-template-actions.ts",
+      ),
       "utf8",
     );
     const start = src.indexOf("function applyTemplate(");

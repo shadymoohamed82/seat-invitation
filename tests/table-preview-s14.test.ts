@@ -8,9 +8,9 @@
  * pixel-identical with no SeatMap change.
  */
 import { describe, expect, it } from "vitest";
-import { layoutTablesForVenue } from "@/lib/events";
+import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 import { hallTypeLayout } from "@/features/seating";
-import { expandTablePreviews, toTablePreviews } from "@/components/new-event/tablePreview";
+import { expandTablePreviews, toTablePreviews } from "@/lib/shared/table-preview";
 
 describe("S-14: table-only previews", () => {
   it("strips every seat object but keeps the count + geometry", () => {

@@ -22,9 +22,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { __setDbForTests, closeDb } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
-import { createEventWithHostSecret } from "@/lib/events";
+import { createEventWithHostSecret } from "@/features/events";
 import { claimEvent, createAccount, createSession } from "@/lib/host-accounts";
-import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/lib/demo";
+import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/features/events";
 import { GET as listEventsRoute } from "@/app/api/events/route";
 
 const PASSWORD = "correct-horse-battery-staple";

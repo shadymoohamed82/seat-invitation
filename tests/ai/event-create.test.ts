@@ -28,7 +28,7 @@ import { POST as postChat } from "@/app/api/ai/chat/route";
 import { POST as postCreate } from "@/app/api/ai/create/route";
 import { getDb, row, rows } from "@/lib/db";
 import { __setChatModelForTests, scopeHashFor } from "@/features/ai";
-import { listVisibleEvents } from "@/lib/events";
+import { listVisibleEvents } from "@/features/events";
 import { revokeAllSessions } from "@/lib/host-accounts";
 import { createTemplateFromEvent } from "@/features/templates";
 import {
@@ -50,7 +50,7 @@ let seed: ChatSeed;
 
 beforeAll(async () => {
   seed = await seedChat();
-  await (await import("@/lib/demo")).ensureDemoSeeded();
+  await (await import("@/features/events")).ensureDemoSeeded();
 });
 
 afterEach(() => {
@@ -428,7 +428,7 @@ describe("chat creation branch — chips, refusals, lookups", () => {
   });
 
   it("creation from the demo is refused (R-DEMO, D-EC6)", async () => {
-    await (await import("@/lib/demo")).ensureDemoSeeded();
+    await (await import("@/features/events")).ensureDemoSeeded();
     const frames = await chatFrames(
       await postChatReq({
         message: "Create my event",
@@ -874,7 +874,7 @@ describe("isolation proof — T-EC.2 / T-EC.4 / T-EC.5 / T-EC.6", () => {
   });
 
   it("T-EC.6 demo cannot create — a signed-in host on the demo page gets the same funnel (R-DEMO)", async () => {
-    await (await import("@/lib/demo")).ensureDemoSeeded();
+    await (await import("@/features/events")).ensureDemoSeeded();
     const acct = await freshAccount();
     const frames = await chatFrames(
       await postChatReq({

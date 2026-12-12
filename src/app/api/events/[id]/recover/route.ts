@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { recoverHostSecret } from "@/lib/host-recovery";
 import { hostLink } from "@/lib/host-auth";
-import { getEvent } from "@/lib/events";
+import { getEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const recoverSchema = z.object({

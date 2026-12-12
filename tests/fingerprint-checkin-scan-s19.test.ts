@@ -20,13 +20,14 @@
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { getDb } from "@/lib/db";
-import { eventVersion } from "@/lib/events";
+import { eventVersion } from "@/features/events";
 import { saveGuests } from "@/features/guests";
 
 await useTempDb();
 
-// The check-ins COUNT exactly as written in eventVersion
-// (src/lib/events.ts) — the plan below is the plan of THAT query.
+// The check-ins COUNT exactly as written in countDoorCheckins
+// (src/lib/shared/door-checkins.ts, behind eventVersion) — the
+// plan below is the plan of THAT query.
 // If the query changes, update this copy to match it.
 const CHECKIN_COUNT_SQL = `SELECT COUNT(*) AS n FROM checkin_events ce
          JOIN guests g ON g.id = ce.guest_id WHERE g.event_id = ?`;

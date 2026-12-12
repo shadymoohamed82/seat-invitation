@@ -28,12 +28,12 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
-import { createEventWithHostSecret, getEvent } from "@/lib/events";
+import { createEventWithHostSecret, getEvent } from "@/features/events";
 import { saveGuests } from "@/features/guests";
 import { provisionHostSecret, verifyHostSecret } from "@/lib/host-auth";
 import { provisionDeputy } from "@/lib/host-recovery";
 import { claimEvent, createSession } from "@/lib/host-accounts";
-import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/lib/demo";
+import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/features/events";
 import { GET as getEventRoute, PATCH as patchEvent, DELETE as deleteEventRoute } from "@/app/api/events/[id]/route";
 import { GET as getAudit } from "@/app/api/events/[id]/audit/route";
 import { POST as postDeputy } from "@/app/api/events/[id]/deputy/route";

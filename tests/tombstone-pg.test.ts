@@ -13,7 +13,13 @@ import { createRequire } from "node:module";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { __setDbForTests, closeDb } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
-import { createEvent, deleteEvent, getDeletedEvent, getDeletedEventByToken, listSeats } from "@/lib/events";
+import {
+  createEvent,
+  deleteEvent,
+  getDeletedEvent,
+  getDeletedEventByToken,
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 

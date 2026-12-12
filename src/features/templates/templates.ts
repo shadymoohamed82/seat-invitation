@@ -69,8 +69,9 @@
 import { z } from "@/lib/zod";
 import { getDb, row, rows, nowIso } from "@/lib/db";
 import { newId } from "@/lib/tokens";
-import { getEvent, listTablesWithSeats } from "@/lib/events";
-import { DEFAULT_VENUES, getVenue } from "@/lib/venues";
+import { getEvent } from "@/lib/events";
+// Hall reads are seating-owned (row 5, 5D): via the venues shim (D-5-8, R3).
+import { DEFAULT_VENUES, getVenue, listTablesWithSeats } from "@/lib/venues";
 import { listSeatingRules } from "@/lib/seating-rules";
 import { listKeepApart } from "@/lib/keep-apart";
 import { validateCustomLayout } from "@/lib/shared/layout-generation";
@@ -126,7 +127,7 @@ const hallFeatureSchema = z.object({
 /**
  * Step 3 (integration round, E P1): the preset labels a snapshot
  * may carry. Mirrors EVENT_TYPE_KEYS in
- * src/components/new-event/newEventDerived.ts.
+ * src/lib/shared/new-event-derived.ts.
  */
 const EVENT_TYPE_VALUES = [
   "annual-dinner",
@@ -193,7 +194,7 @@ export const templateSnapshotSchema = z.object({
    * event was created as — a label only, never read by any behaviour
    * branch. Optional so snapshots saved before Step 3 still parse;
    * apply defaults a missing label to "custom". The values mirror
-   * EVENT_TYPE_KEYS in src/components/new-event/newEventDerived.ts
+   * EVENT_TYPE_KEYS in src/lib/shared/new-event-derived.ts
    * (this server lib does not import a component module).
    */
   eventType: z.enum(EVENT_TYPE_VALUES).optional(),
@@ -359,7 +360,7 @@ export async function attachSourceEventNames(
  * and these ids are never stored there.
  *
  * Each starter mirrors one EVENT_TYPE_PRESETS entry
- * (src/components/new-event/newEventDerived.ts) as a snapshot, so
+ * (src/lib/shared/new-event-derived.ts) as a snapshot, so
  * applying one fills exactly what picking that type would suggest
  * — hall, meals, link/pick/door modes — with the same carried
  * settings the presets leave unset (no seat cap, no questions, no

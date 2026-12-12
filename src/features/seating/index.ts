@@ -56,6 +56,13 @@
  * intra-feature wiring for booking.ts; R2/R6) and venues + booking
  * (lib/feature callers cannot import this index — R5/R3; same
  * mechanism). See scripts/check-feature-boundaries.mjs LEGACY_SHIMS.
+ *
+ * Row 5 slice 5D (events E7/E8): hall reads (hall-reads.ts) and
+ * the seating engine (seating-engine.ts) join from the events hub.
+ * App routes/tests import them from this index; feature/sibling
+ * callers route through the @/lib/venues shim re-export (D-5-8,
+ * no new shim). The pure preview builders are shared
+ * (shared/venue-layout.ts), never behind this server barrel.
  */
 export { hasWebGL } from "@/lib/shared/webgl";
 export { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
@@ -247,3 +254,18 @@ export {
   minTableGap,
   tableFootprint,
 } from "@/lib/shared/layout-check";
+export {
+  listTables,
+  listTablesWithSeats,
+  listSeats,
+  mapSeatView,
+} from "./hall-reads";
+export {
+  SEATING_HAS_BOOKINGS_MESSAGE,
+  SEATING_NEEDS_HALL_MESSAGE,
+  insertLayoutTables,
+  isVenueLayoutLocked,
+  updateVenueLayout,
+  changeEventVenue,
+  setEventSeating,
+} from "./seating-engine";

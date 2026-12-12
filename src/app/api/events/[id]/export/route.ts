@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { buildGuestCsv, getEvent } from "@/lib/events";
+import { getEvent } from "@/features/events";
+import { buildGuestCsv } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 

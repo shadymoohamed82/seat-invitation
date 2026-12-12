@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
-import { getEvent } from "@/lib/events";
+import { getEvent } from "@/features/events";
 import { isDemoEvent } from "@/lib/host-auth";
 import {
   eventIdentityOverrideInputSchema,

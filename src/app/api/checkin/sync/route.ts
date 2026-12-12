@@ -3,7 +3,7 @@ import { z } from "@/lib/zod";
 import { syncCheckIns } from "@/lib/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
-import { doorPinMatches, getEvent } from "@/lib/events";
+import { doorPinMatches, getEvent } from "@/features/events";
 
 const syncSchema = z.object({
   events: z

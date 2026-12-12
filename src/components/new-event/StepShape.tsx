@@ -16,12 +16,12 @@ import {
 } from "@/lib/i18n-client";
 import type { TableWithSeats } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
-import { expandTablePreviews } from "./tablePreview";
+import { expandTablePreviews } from "@/lib/shared/table-preview";
 import {
   EVENT_TYPE_KEYS,
   eventTypeDescKey,
   eventTypeNameKey,
-} from "./newEventDerived";
+} from "@/lib/shared/new-event-presets";
 
 export default function StepShape({
   form,

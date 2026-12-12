@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { getEvent, getDeletedEvent, publicEvent } from "@/lib/events";
+import { getEvent, getDeletedEvent, publicEvent } from "@/features/events";
 import { getVenue } from "@/features/seating";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 

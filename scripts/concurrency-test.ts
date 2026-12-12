@@ -38,7 +38,8 @@ async function main(): Promise<void> {
 import { closeDb } from "${path.join(ROOT, "src/lib/db")}";
 import { migrateDatabase } from "${path.join(ROOT, "src/lib/migrations")}";
 import { ensureVenues } from "${path.join(ROOT, "src/lib/venues")}";
-import { createEvent, listSeats } from "${path.join(ROOT, "src/lib/events")}";
+import { createEvent } from "${path.join(ROOT, "src/lib/events")}";
+import { listSeats } from "${path.join(ROOT, "src/features/seating")}";
 import { saveGuests } from "${path.join(ROOT, "src/features/guests")}";
 async function main() {
   await migrateDatabase();

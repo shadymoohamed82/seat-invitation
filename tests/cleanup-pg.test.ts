@@ -13,10 +13,14 @@ import { createRequire } from "node:module";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { __setDbForTests, closeDb, getDb } from "@/lib/db";
 import { createPgMemAdapter } from "./pgmem";
-import { createEvent, getEvent, listSeats } from "@/lib/events";
+import {
+  createEvent,
+  getEvent,
+} from "@/features/events";
+import { listSeats } from "@/features/seating";
 import { saveGuests } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
-import { cleanupLiveVerificationEvents } from "@/lib/demo";
+import { cleanupLiveVerificationEvents } from "@/features/events";
 
 const require = createRequire(import.meta.url);
 

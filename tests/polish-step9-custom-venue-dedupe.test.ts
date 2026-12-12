@@ -34,7 +34,7 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb } from "./setup";
-import { deleteEvent, getEvent } from "@/lib/events";
+import { deleteEvent, getEvent } from "@/features/events";
 import { getDb } from "@/lib/db";
 import { listGuests } from "@/features/guests";
 import { generateLayout } from "@/features/seating";

@@ -37,13 +37,14 @@
 // keep-apart engine is merged INTO this file (see NOTE below) —
 // feature internals cannot import each other (R2), so the two
 // engines share one module. The
-// events import (listTablesWithSeats) stays on the legacy lib path
-// until row 5 lands the events public API (B3).
+// Hall reads are a sibling module (hall-reads.ts, row 5 5D): R2
+// forbids the sibling import, so listTablesWithSeats routes
+// through the venues shim re-export (D-5-8).
 import { getDb, row, rows, withTransaction, nowIso } from "@/lib/db";
 import { newId } from "@/lib/tokens";
 import { BookingError } from "@/lib/error-codes";
 import { getGuestById } from "@/lib/guests";
-import { listTablesWithSeats } from "@/lib/events";
+import { listTablesWithSeats } from "@/lib/venues";
 
 /**
  * Keep-apart rules (v2.6, P1-3).

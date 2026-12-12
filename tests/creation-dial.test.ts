@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
-import { createEventWithHostSecret, getEvent } from "@/lib/events";
+import { createEventWithHostSecret, getEvent } from "@/features/events";
 import { POST as createRoute } from "@/app/api/events/route";
 
 await useTempDb();

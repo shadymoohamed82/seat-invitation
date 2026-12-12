@@ -55,7 +55,8 @@ import { getDb, row, rows, withTransaction, nowIso, type DbAdapter } from "@/lib
 import { BookingError } from "@/lib/error-codes";
 import { newId } from "@/lib/tokens";
 import { getGuestById } from "@/lib/guests";
-import { getEvent, isNumbersFrozen } from "@/lib/events";
+import { getEvent } from "@/lib/events";
+import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
 import { keptApartFrom, tableViolatesKeepApart } from "@/lib/keep-apart";
 import { mustSitWith } from "@/lib/seating-rules";
 import { getTableColumns } from "@/lib/migrations";

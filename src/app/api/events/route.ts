@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { listVisibleEvents, publicEvent } from "@/lib/events";
+import { listVisibleEvents, publicEvent } from "@/features/events";
 import { hostLink } from "@/lib/host-auth";
 import { requireAccount, resolveAccountSession } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
@@ -7,11 +7,8 @@ import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@
 // transactional core live in the shared module — this route is the
 // thin HTTP shell (rate limit, body parse, 201 body). The AI
 // confirm route calls the same functions; no second create path.
-import {
-  createSchema,
-  executeEventCreation,
-  isRetiredVenueId,
-} from "@/lib/event-create";
+import { executeEventCreation } from "@/features/events";
+import { createSchema, isRetiredVenueId } from "@/lib/shared/event-create-schema";
 
 export async function GET(req: NextRequest) {
   const limited = await enforceRateLimit(req, "read", "events");
@@ -64,7 +61,7 @@ export async function POST(req: NextRequest) {
     saveAccount = auth.account;
   }
   try {
-    // The one create path (src/lib/event-create.ts): one
+    // The one create path (features/events/creation-orchestration.ts): one
     // transaction (custom venue + event + tables/seats + host
     // secret + recovery code), then the post-commit finalisation
     // (best-effort ai_draft_created audit + optional account
