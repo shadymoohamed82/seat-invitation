@@ -86,6 +86,9 @@ export const ERROR_CODES = {
   // Door / check-in
   WRONG_PIN: def("WRONG_PIN", 403, "That door PIN is wrong — try again."),
   NOT_CONFIRMED: def("NOT_CONFIRMED", 409, "This guest hasn't confirmed yet — they can't check in."),
+  // Notes round 2: an operation id replayed with a DIFFERENT
+  // payload (another guest/method/event) — never the first result.
+  CONFLICT: def("CONFLICT", 409, "This operation id was already used for a different check-in."),
   EVENT_FINISHED: def("EVENT_FINISHED", 409, "This event is finished — check-in is closed."),
   UNKNOWN_ENTRY_CODE: def("UNKNOWN_ENTRY_CODE", 404, "Unknown entry code."),
   // Door mode (full-team round, Phase 2): the mode-change lock —

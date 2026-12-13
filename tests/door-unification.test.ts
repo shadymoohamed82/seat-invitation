@@ -72,7 +72,7 @@ describe("bare-door link/code entry parser", () => {
 describe("one door runtime (source contract)", () => {
   it("/checkin page redirects; it renders no second scanner", () => {
     const page = read("src/app/checkin/page.tsx");
-    expect(page).toContain("redirect(");
+    expect(page).toContain("permanentRedirect("); // R2-6: 308, issued links keep working
     expect(page).toContain("doorRedirectTarget");
     expect(page).not.toContain("CheckInPage");
   });

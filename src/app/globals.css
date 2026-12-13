@@ -175,6 +175,15 @@
   --font-script: "Great Vibes", cursive;
   --font-sans: "Montserrat", system-ui, sans-serif;
   --font-arabic: "Amiri", "Cairo", serif;
+  /* Chrome roles (R2-1): calm constant host chrome; see design-tokens CHROME_*. */
+  --chrome-bg: #faf9f7; --chrome-surface: #ffffff; --chrome-raised: #ffffff; --chrome-overlay: #ffffff;
+  --chrome-ink: #1c1917; --chrome-ink-2: #57534e; --chrome-ink-3: #78716c;
+  --chrome-line: #e7e2da; --chrome-line-strong: #d6cfc2;
+  --chrome-accent: #8a6d1b; --chrome-accent-strong: #6e5613; --chrome-accent-solid: #c9a227;
+  --chrome-on-accent: #2a1d13; --chrome-focus: #6e5613;
+  --chrome-danger: #b3261e; --chrome-danger-bg: #fdf0f0; --chrome-on-danger: #fff8ec;
+  --chrome-success: #1f6b4a; --chrome-success-bg: #eaf5ef;
+  --chrome-warning: #92400e; --chrome-warning-bg: #fff7e6;
 }
 
 /* Design-token contract — dark scale. The SAME variable names as
@@ -228,6 +237,14 @@ html.dark {
   --danger: #fca5a5;
   --danger-bg: rgb(239 68 68 / 0.12);
   --amber-text: #fcd34d;
+  --chrome-bg: #141210; --chrome-surface: #1d1a17; --chrome-raised: #26221e; --chrome-overlay: #2e2924;
+  --chrome-ink: #f5f0e8; --chrome-ink-2: #c9bfa9; --chrome-ink-3: #a89c86;
+  --chrome-line: #2e2924; --chrome-line-strong: #453d33;
+  --chrome-accent: #d9b84a; --chrome-accent-strong: #e7c873; --chrome-accent-solid: #c9a227;
+  --chrome-on-accent: #2a1d13; --chrome-focus: #d9b84a;
+  --chrome-danger: #fca5a5; --chrome-danger-bg: #2a1715; --chrome-on-danger: #2a1d13;
+  --chrome-success: #6ee7a8; --chrome-success-bg: #14261c;
+  --chrome-warning: #fcd34d; --chrome-warning-bg: #2a2110;
 }
 
 html {
@@ -235,8 +252,8 @@ html {
 }
 
 body {
-  background: var(--theme-bg, var(--brand-paper));
-  color: var(--theme-ink, var(--neutral-12));
+  background: var(--theme-bg, var(--chrome-bg));
+  color: var(--theme-ink, var(--chrome-ink));
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -258,8 +275,8 @@ html.dark {
  * check-in, guests, settings) and every white/amber/red utility card.
  * Venue-themed mains get their dark palette from toDarkTheme instead. */
 html.dark body {
-  background: var(--neutral-1);
-  color: var(--brand-ivory);
+  background: var(--theme-bg, var(--chrome-bg));
+  color: var(--theme-ink, var(--chrome-ink));
 }
 html.dark .bg-white {
   background-color: var(--neutral-3);
@@ -336,7 +353,7 @@ html[dir="rtl"] .font-script {
  * instead — eyebrowGold() in lib/types.ts — because a venue
  * background can be dark in light mode. */
 .eyebrow-gold {
-  color: var(--gold-eyebrow);
+  color: var(--chrome-accent-strong);
 }
 
 /* S-5 (NIT-4): at phone widths the letterspaced eyebrow wraps —
@@ -519,12 +536,9 @@ button:hover:not(:disabled) {
   filter: brightness(1.07);
 }
 :focus-visible {
-  outline: 2px solid var(--brand-gold);
+  outline: 2px solid var(--chrome-focus);
   outline-offset: 2px;
   border-radius: 4px;
-}
-html.dark :focus-visible {
-  outline-color: var(--brand-gold-light);
 }
 
 /* Venue / shape / theme cards — lift slightly on hover so a tap target
@@ -561,15 +575,11 @@ html.dark .card-hover:hover {
   box-shadow: 0 4px 18px rgb(0 0 0 / 0.28);
 }
 .card-admin {
-  background: var(--brand-paper);
-  color: var(--brand-ink);
-  border: 1px solid var(--gold-hairline);
+  background: var(--chrome-surface);
+  color: var(--chrome-ink);
+  border: 1px solid var(--chrome-line);
   border-radius: 1rem;
   box-shadow: 0 1px 3px rgb(42 29 19 / 0.08);
-}
-html.dark .card-admin {
-  background: var(--neutral-3);
-  color: var(--brand-ivory);
 }
 /* Amber status text inside a dark live card: the light-mode amber
  * is unreadable on #171310, so it lifts to the light amber the
@@ -624,39 +634,76 @@ html.dark .card-admin {
 }
 
 /**
- * Skeleton loading (v1.3, researched): a shimmer block shaped like the
- * content that is coming, so the page never jumps when data arrives.
- * Colours are translucent so they adapt to light AND dark; the sweep
- * is a background-position animation (compositor-friendly, no layout
- * work). role="status" is set on the component itself.
+ * Tier 2 skeleton (R2-5 "The night is being set"): shape-true warm
+ * blocks in chrome tokens (never grey), one slow champagne sweep
+ * (1.6 s) following the reading direction — RTL sweeps right-to-left.
+ * Static under prefers-reduced-motion (below).
  */
 .skeleton {
   background: linear-gradient(
     90deg,
-    rgb(0 0 0 / 0.06) 25%,
-    rgb(0 0 0 / 0.12) 50%,
-    rgb(0 0 0 / 0.06) 75%
+    color-mix(in srgb, var(--chrome-line) 70%, var(--chrome-surface)) 25%,
+    color-mix(in srgb, var(--chrome-accent-solid) 22%, var(--chrome-surface)) 50%,
+    color-mix(in srgb, var(--chrome-line) 70%, var(--chrome-surface)) 75%
   );
   background-size: 200% 100%;
-  animation: shimmer 1.4s infinite linear;
+  animation: skeleton-sweep 1.6s ease-in-out infinite;
 }
-html.dark .skeleton {
-  background: linear-gradient(
-    90deg,
-    rgb(255 255 255 / 0.06) 25%,
-    rgb(255 255 255 / 0.14) 50%,
-    rgb(255 255 255 / 0.06) 75%
-  );
-  background-size: 200% 100%;
+html[dir="rtl"] .skeleton {
+  animation-direction: reverse;
 }
-@keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
+@keyframes skeleton-sweep {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
 }
+
+/* Tier 1 pending hairline: gold line filling at the button's foot,
+ * reading direction, transform only. The label is kept; no spinner. */
+.pending-hairline {
+  position: absolute;
+  inset-inline: 1rem;
+  bottom: 0.375rem;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--chrome-accent-solid);
+  transform-origin: left center;
+  animation: pending-fill 1.2s ease-in-out infinite;
+  pointer-events: none;
+}
+html[dir="rtl"] .pending-hairline { transform-origin: right center; }
+@keyframes pending-fill {
+  0% { transform: scaleX(0); opacity: 0.4; }
+  55% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0.4; }
+}
+/* A busy button speaks with the hairline alone — the idle shimmer
+ * sweep stops so the two never compete. */
+.btn-shimmer[aria-busy="true"]::after { animation: none; opacity: 0; }
+
+/* Tier 2 constellation: table dots fade in as tables are set.
+ * Transform/opacity only, <=120 dots (component cap), no shadows. */
+.constellation { position: relative; min-height: 7rem; }
+.constellation-dot {
+  position: absolute;
+  width: 7px; height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 999px;
+  background: var(--chrome-accent-solid);
+  opacity: 0.25;
+  animation: constellation-set 1.6s ease-in-out infinite alternate;
+}
+@keyframes constellation-set {
+  from { opacity: 0.18; transform: scale(0.8); }
+  to { opacity: 0.9; transform: scale(1.15); }
+}
+
+/* Tier 3 night-progress segments: real milestones only. */
+.night-segment-done { background: var(--chrome-accent-solid); }
+.night-segment-current {
+  background: color-mix(in srgb, var(--chrome-accent-solid) 55%, var(--chrome-surface));
+  animation: constellation-set 1.6s ease-in-out infinite alternate;
+}
+.night-segment-todo { background: var(--chrome-line); }
 
 /* Thin gold hairline — the invitation divider. */
 .divider-diamond {
@@ -740,7 +787,7 @@ button:active .seat-dot-available {
   }
 }
 .seat-dot:focus-visible {
-  outline: 2px solid var(--brand-gold);
+  outline: 2px solid var(--chrome-focus);
   outline-offset: 2px;
 }
 /* The guest's own seat — a gold ring, not just a colour change, so a
@@ -779,9 +826,13 @@ button:active .seat-dot-available {
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .skeleton,
-  .seat-dot-held {
+  .seat-dot-held,
+  .constellation-dot,
+  .night-segment-current {
     animation: none;
   }
+  .constellation-dot { opacity: 0.6; }
+  .pending-hairline { animation: none; transform: scaleX(0.5); opacity: 0.7; }
   .seat-dot-available:hover,
   .card-hover:hover {
     transform: none;
@@ -910,6 +961,35 @@ button:active .seat-dot-available {
 .text-amber-contrast {
   color: var(--amber-text);
 }
+
+
+/* Chrome role classes (R2-1) — components pick a role, never a hex
+ * or opacity-as-colour. Radius restraint: card 16, input/button 12.
+ * Serif stays invitation/event-name/landing-promise only; host
+ * chrome headings use .chrome-title (Montserrat/Cairo via body). */
+.chrome-bg { background-color: var(--chrome-bg); color: var(--chrome-ink); }
+.chrome-surface { background-color: var(--chrome-surface); color: var(--chrome-ink); }
+.chrome-raised { background-color: var(--chrome-raised); color: var(--chrome-ink); box-shadow: 0 8px 24px rgb(28 25 23 / 0.08); }
+html.dark .chrome-raised { box-shadow: none; border: 1px solid var(--chrome-line); }
+.chrome-card { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: 16px; }
+.chrome-ink { color: var(--chrome-ink); }
+.chrome-ink-2 { color: var(--chrome-ink-2); }
+.chrome-ink-3 { color: var(--chrome-ink-3); }
+.chrome-accent-text { color: var(--chrome-accent); }
+.chrome-accent-strong { color: var(--chrome-accent-strong); }
+.chrome-accent-solid { background-color: var(--chrome-accent-solid); color: var(--chrome-on-accent); }
+.chrome-border { border-color: var(--chrome-line); }
+.chrome-border-strong { border-color: var(--chrome-line-strong); }
+.chrome-title { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.01em; }
+html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; letter-spacing: 0; }
+.chrome-input { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: 12px; }
+.chrome-btn-secondary { background-color: var(--chrome-surface); color: var(--chrome-ink); border: 1px solid var(--chrome-line-strong); border-radius: 12px; }
+.chrome-btn-secondary:hover:not(:disabled) { border-color: var(--chrome-accent); color: var(--chrome-accent-strong); }
+.chrome-danger { background-color: var(--chrome-danger-bg); color: var(--chrome-danger); border-color: var(--chrome-danger); }
+.chrome-danger-text { color: var(--chrome-danger); }
+.chrome-danger-solid { background-color: var(--chrome-danger); color: var(--chrome-on-danger); }
+.chrome-success { background-color: var(--chrome-success-bg); color: var(--chrome-success); }
+.chrome-warning { background-color: var(--chrome-warning-bg); color: var(--chrome-warning); }
 
 /* ------------------------------------------------------------------ */
 /* AI assistant panel (Direction 3, shell step, 2026-12-11).        */

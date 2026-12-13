@@ -4,46 +4,144 @@
  * When the venue Wi-Fi drops, scans are NOT lost: each scan is appended to
  * a FIFO outbox in localStorage with its own operation id, and the outbox
  * drains automatically when connectivity returns (on `online`, on an
- * interval, and on page focus). Each entry is deleted only after the
- * server confirms it. The queue is capped so a broken connection cannot
- * grow an unbounded backlog.
+ * interval, and on page focus).
+ *
+ * Notes round 2 (defect 2) — the outbox NEVER drops an unsynced entry:
+ * the old save sliced the queue to the last 200, silently deleting the
+ * oldest scans, and the sync schema caps one batch at 200 so a bigger
+ * queue could never drain at all. Now:
+ * - 200 is a WARNING threshold (operator-visible) and the drain batch
+ *   size, not a storage cap. Every queued scan persists until the
+ *   server acks it.
+ * - Each entry carries a state that survives reopen: `pending` (not
+ *   yet acked), `failed` (a sync attempt failed transiently — will
+ *   retry), `rejected` (the server refused it permanently, or the
+ *   code cannot be real — needs the operator/host, never auto-retried
+ *   and never deleted until the operator explicitly dismisses it).
+ *   `synced` entries are deleted, and only after the server ack.
+ * - Drain sends FIFO batches of at most 200 (the sync schema's cap);
+ *   a transient failure mid-drain keeps the rest queued, marked
+ *   `failed`, and stops — partial success is reported, never hidden.
+ * - If localStorage itself refuses the write (quota/private mode),
+ *   entries stay in an in-memory mirror for this session and
+ *   `outboxState().persistFailed` flags it so the door can warn
+ *   honestly instead of pretending the scan is safely stored.
  *
  * This is the client half of the pattern in src/lib/checkin.ts; the server
- * half (operation-id dedup + semantic idempotency) makes replay safe.
+ * half (operation-id dedup + payload comparison + semantic idempotency)
+ * makes replay safe.
  */
 import type { CheckInEvent } from "./checkin";
 import { isEntryCodeFormat } from "./entry-code";
 import { newOperationId } from "./operation-id";
 
 const STORAGE_KEY = "seat-invitation:checkin-outbox";
-const MAX_QUEUE = 200;
+/** Warning threshold + sync batch size. NOT a storage cap. */
+export const OUTBOX_WARN_AT = 200;
 
-export function loadOutbox(): CheckInEvent[] {
+export type OutboxEntryState = "pending" | "failed" | "rejected";
+
+export interface OutboxEntry extends CheckInEvent {
+  state: OutboxEntryState;
+  /** Sync attempts that failed transiently. */
+  attempts: number;
+  /** Last refusal/failure reason, for the operator. Never a secret. */
+  lastError?: string;
+}
+
+export interface OutboxState {
+  pending: number;
+  failed: number;
+  rejected: number;
+  total: number;
+  /** At/over the warning threshold — sync soon, nothing is dropped. */
+  overCapacity: boolean;
+  /** localStorage refused the last write; entries live in memory only. */
+  persistFailed: boolean;
+  rejectedEntries: OutboxEntry[];
+}
+
+// In-memory mirror, used only when persistence fails (quota). It is
+// also the reason a quota failure cannot silently eat a scan during
+// the night: the entry stays drainable until the page closes, and
+// the door banner says so.
+let memoryMirror: OutboxEntry[] | null = null;
+let persistFailed = false;
+
+function normalize(raw: unknown): OutboxEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as Partial<OutboxEntry>[]).map((e) => ({
+    ...(e as CheckInEvent),
+    state: e.state === "failed" || e.state === "rejected" ? e.state : "pending",
+    attempts: typeof e.attempts === "number" ? e.attempts : 0,
+    ...(e.lastError ? { lastError: e.lastError } : {}),
+  }));
+}
+
+export function loadOutbox(): OutboxEntry[] {
+  if (memoryMirror) return [...memoryMirror];
   if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as CheckInEvent[]) : [];
+    return normalize(JSON.parse(raw));
   } catch {
     return [];
   }
 }
 
-function saveOutbox(events: CheckInEvent[]): void {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(events.slice(-MAX_QUEUE)));
+/** Persist ALL entries. Returns false (and mirrors in memory) on quota. */
+function saveOutbox(entries: OutboxEntry[]): boolean {
+  if (typeof window === "undefined") {
+    memoryMirror = entries;
+    return false;
+  }
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    memoryMirror = null;
+    persistFailed = false;
+    return true;
+  } catch {
+    memoryMirror = entries;
+    persistFailed = true;
+    return false;
+  }
 }
 
-/** Append a scan to the outbox. Returns the queued event. */
+export function outboxState(): OutboxState {
+  const entries = loadOutbox();
+  const count = (state: OutboxEntryState) =>
+    entries.filter((e) => e.state === state).length;
+  const pending = count("pending");
+  const failed = count("failed");
+  return {
+    pending,
+    failed,
+    rejected: count("rejected"),
+    total: entries.length,
+    overCapacity: pending + failed >= OUTBOX_WARN_AT,
+    persistFailed,
+    rejectedEntries: entries.filter((e) => e.state === "rejected"),
+  };
+}
+
+function append(event: CheckInEvent): OutboxEntry {
+  const entry: OutboxEntry = { ...event, state: "pending", attempts: 0 };
+  const outbox = loadOutbox();
+  outbox.push(entry);
+  saveOutbox(outbox);
+  return entry;
+}
+
+/** Append a scan to the outbox. Returns the queued entry. */
 export function queueCheckIn(
   code: string,
   deviceLabel?: string,
   eventId?: string,
   pin?: string,
   method?: "qr" | "typed-code",
-): CheckInEvent {
-  const event: CheckInEvent = {
+): OutboxEntry {
+  return append({
     operationId: newOperationId(),
     code,
     scannedAt: new Date().toISOString(),
@@ -58,27 +156,18 @@ export function queueCheckIn(
     ...(eventId ? { eventId } : {}),
     // v2.5 (B): the door PIN rides with the queued scan too.
     ...(pin ? { pin } : {}),
-  };
-  const outbox = loadOutbox();
-  outbox.push(event);
-  saveOutbox(outbox);
-  return event;
+  });
 }
 
 /**
  * Append a MANUAL check-in to the outbox (full-team round, Phase 2,
- * door mode — design §4, offline note). BUILD-ORDER GATE: today
- * only scans queue; a manual check-in attempted offline fails and
- * the guest waits. In name-list mode the manual path IS the main
- * path, so it needs the same FIFO + operation-id idempotency as a
- * scan before name-list is sold.
- *
- * The entry carries the GUEST ID, never the entry code: the code is
- * the guest's credential and never travels to (or rests on) the
- * door device — the server resolves it from the id at sync time,
- * exactly like the online manual route. The method is
- * 'manual-name', or 'manual-host-confirmed' when the host already
- * confirmed this guest by phone (design §4 step 5).
+ * door mode — design §4, offline note). The entry carries the GUEST
+ * ID, never the entry code: the code is the guest's credential and
+ * never travels to (or rests on) the door device — the server
+ * resolves it from the id at sync time, exactly like the online
+ * manual route. The method is 'manual-name', or
+ * 'manual-host-confirmed' when the host already confirmed this guest
+ * by phone (design §4 step 5).
  */
 export function queueManualCheckIn(
   guestId: string,
@@ -88,8 +177,8 @@ export function queueManualCheckIn(
     pin?: string;
     hostConfirmed?: boolean;
   },
-): CheckInEvent {
-  const event: CheckInEvent = {
+): OutboxEntry {
+  return append({
     operationId: newOperationId(),
     guestId,
     method: opts?.hostConfirmed ? "manual-host-confirmed" : "manual-name",
@@ -97,86 +186,158 @@ export function queueManualCheckIn(
     deviceLabel: opts?.deviceLabel,
     ...(opts?.eventId ? { eventId: opts.eventId } : {}),
     ...(opts?.pin ? { pin: opts.pin } : {}),
-  };
-  const outbox = loadOutbox();
-  outbox.push(event);
-  saveOutbox(outbox);
-  return event;
+  });
 }
 
 export function queueWalkIn(
   name: string, partySize: number, eventId: string, pin?: string,
-): CheckInEvent {
-  const event: CheckInEvent = {
+): OutboxEntry {
+  return append({
     operationId: newOperationId(),
     walkin: { name, partySize },
     scannedAt: new Date().toISOString(),
     deviceLabel: "door",
     eventId,
     ...(pin ? { pin } : {}),
-  };
-  const outbox = loadOutbox();
-  outbox.push(event);
-  saveOutbox(outbox);
-  return event;
+  });
 }
 
+/** Delete after a server ack (or an explicit operator action). */
 export function removeFromOutbox(operationId: string): void {
   saveOutbox(loadOutbox().filter((e) => e.operationId !== operationId));
 }
 
 /**
- * Drain the outbox against /api/checkin/sync. Returns how many were
- * accepted/rejected. Accepted entries are removed; rejected ones stay
- * queued for the host to resolve (e.g. an unknown code typed by hand).
- *
- * v2.5 (A7): two fixes for the "Sync now doesn't clear it" lie.
- * - A code that cannot be a real entry code (strange characters) is
- *   dropped HERE, before the request — one invalid code used to make
- *   the whole sync request fail validation (400), so NOTHING drained
- *   and the queue never cleared.
- * - A permanently rejected scan (unknown code, a guest with no
- *   confirmed booking, or a guest the host has not approved yet —
- *   C#10) is removed too — retrying it can never succeed. Only
- *   transient failures stay queued.
+ * The ONLY way a rejected entry leaves the device: the operator
+ * looked at it and dismissed it (or all of them). Pending/failed
+ * entries are never touched by this.
  */
-export async function drainOutbox(): Promise<{
+export function dismissRejected(operationId?: string): void {
+  saveOutbox(
+    loadOutbox().filter(
+      (e) => e.state !== "rejected" || (operationId !== undefined && e.operationId !== operationId),
+    ),
+  );
+}
+
+function markEntries(
+  operationIds: Set<string>,
+  patch: (e: OutboxEntry) => OutboxEntry,
+): void {
+  saveOutbox(loadOutbox().map((e) => (operationIds.has(e.operationId) ? patch(e) : e)));
+}
+
+export interface DrainResult {
   accepted: number;
+  /** Permanently refused this drain — kept on device as `rejected`. */
   rejected: number;
+  /** Entries whose code cannot be real — kept as `rejected`, not dropped. */
+  invalidRejected: number;
+  /** @deprecated Always 0: nothing is dropped any more. */
   invalidDropped: number;
+  /** Transiently refused/failed this drain — kept, will retry. */
+  failed: number;
   /** Wave 4 Slice 4: reconciliation — duplicates named, never hidden. */
   duplicates: number;
   conflicts: { guestName: string; enteredAt: string }[];
-}> {
-  const outbox = loadOutbox();
-  if (outbox.length === 0) return { accepted: 0, rejected: 0, invalidDropped: 0, duplicates: 0, conflicts: [] };
-  // A manual entry carries a guestId and NO code — it is valid by
-  // construction (the id came from the door's own guest lookup), so
-  // the code-format filter below must never drop it. Only code
-  // entries are format-checked.
-  const valid = outbox.filter((e) => e.guestId || e.walkin || isEntryCodeFormat(e.code ?? ""));
-  const invalidDropped = outbox.length - valid.length;
-  if (invalidDropped > 0) {
-    saveOutbox(valid);
-  }
-  if (valid.length === 0) return { accepted: 0, rejected: 0, invalidDropped, duplicates: 0, conflicts: [] };
-  const res = await fetch("/api/checkin/sync", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ events: valid }),
-  });
-  if (!res.ok) throw new Error(`Sync failed: ${res.status}`);
-  const data = (await res.json()) as {
-    accepted: { operationId: string; result?: unknown }[];
-    rejected: { operationId: string; reason: string; permanent?: boolean }[];
+}
+
+/**
+ * Drain the outbox against /api/checkin/sync in FIFO batches the
+ * schema accepts. Accepted entries are deleted (the ack); permanent
+ * rejections become `rejected` and stay visible; transient failures
+ * become `failed` and stay queued. Throws on a transport/HTTP
+ * failure after marking the attempted batch `failed`, so callers
+ * keep their existing "still offline" handling.
+ */
+export async function drainOutbox(): Promise<DrainResult> {
+  const result: DrainResult = {
+    accepted: 0, rejected: 0, invalidRejected: 0, invalidDropped: 0,
+    failed: 0, duplicates: 0, conflicts: [],
   };
-  const { summarizeSync } = await import("./shared/door-rush");
-  const summary = summarizeSync(data);
-  for (const a of data.accepted) removeFromOutbox(a.operationId);
-  let rejected = 0;
-  for (const r of data.rejected) {
-    if (r.permanent) removeFromOutbox(r.operationId);
-    else rejected++;
+  // A code that cannot be a real entry code would fail the whole
+  // batch's validation (v2.5 A7) — but deleting it was silent loss.
+  // It becomes `rejected` with the reason on it instead. Manual and
+  // walk-in entries carry no code and are valid by construction.
+  const invalid = loadOutbox().filter(
+    (e) => e.state !== "rejected" && !e.guestId && !e.walkin && !isEntryCodeFormat(e.code ?? ""),
+  );
+  if (invalid.length > 0) {
+    markEntries(new Set(invalid.map((e) => e.operationId)), (e) => ({
+      ...e, state: "rejected", lastError: "INVALID_CODE",
+    }));
+    result.invalidRejected = invalid.length;
+    result.rejected += invalid.length;
   }
-  return { accepted: summary.accepted, rejected, invalidDropped, duplicates: summary.duplicates, conflicts: summary.conflicts };
+
+  const { summarizeSync } = await import("./shared/door-rush");
+  for (;;) {
+    const sendable = loadOutbox().filter((e) => e.state !== "rejected");
+    if (sendable.length === 0) return result;
+    const batch = sendable.slice(0, OUTBOX_WARN_AT);
+    let data: {
+      accepted: { operationId: string; result?: unknown }[];
+      rejected: { operationId: string; reason: string; error?: string; permanent?: boolean }[];
+    };
+    try {
+      const res = await fetch("/api/checkin/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // State/attempts are device bookkeeping — never sent.
+        body: JSON.stringify({
+          events: batch.map(({ state: _s, attempts: _a, lastError: _l, ...event }) => event),
+        }),
+      });
+      if (!res.ok) throw new Error(`Sync failed: ${res.status}`);
+      data = await res.json();
+    } catch (err) {
+      markEntries(new Set(batch.map((e) => e.operationId)), (e) => ({
+        ...e, state: "failed", attempts: e.attempts + 1,
+        lastError: err instanceof Error ? err.message : "Sync failed",
+      }));
+      throw err;
+    }
+    const summary = summarizeSync(data);
+    result.accepted += summary.accepted;
+    result.duplicates += summary.duplicates;
+    result.conflicts.push(...summary.conflicts);
+    const acked = new Set(data.accepted.map((a) => a.operationId));
+    const permanent = new Map(
+      data.rejected.filter((r) => r.permanent).map((r) => [r.operationId, r]),
+    );
+    const transient = new Map(
+      data.rejected.filter((r) => !r.permanent).map((r) => [r.operationId, r]),
+    );
+    result.rejected += permanent.size;
+    result.failed += transient.size;
+    saveOutbox(
+      loadOutbox()
+        .filter((e) => !acked.has(e.operationId))
+        .map((e) => {
+          const refusal = permanent.get(e.operationId);
+          if (refusal) {
+            return { ...e, state: "rejected" as const, lastError: refusal.error ?? refusal.reason };
+          }
+          const retry = transient.get(e.operationId);
+          if (retry) {
+            return {
+              ...e, state: "failed" as const, attempts: e.attempts + 1,
+              lastError: retry.error ?? retry.reason,
+            };
+          }
+          return e;
+        }),
+    );
+    // A batch the server neither acked nor refused would loop
+    // forever — treat unmentioned entries as failed and stop.
+    const mentioned = new Set([...acked, ...permanent.keys(), ...transient.keys()]);
+    if (batch.some((e) => !mentioned.has(e.operationId))) {
+      markEntries(
+        new Set(batch.filter((e) => !mentioned.has(e.operationId)).map((e) => e.operationId)),
+        (e) => ({ ...e, state: "failed", attempts: e.attempts + 1, lastError: "NO_ACK" }),
+      );
+      return result;
+    }
+    if (transient.size > 0) return result;
+  }
 }

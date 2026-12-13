@@ -42,6 +42,7 @@ const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
   ["events", "[id]", "settings"],
   ["events", "[id]", "open"], // slice 6 activation funnel (merge)
   ["operator"], // slice 4 operator surface (merge)
+  ["invite", "recover"], // R2-4 lost-link recovery (static wins over [token])
   ["invite", "[token]"],
   ["invite", "general", "[eventId]"],
 ];

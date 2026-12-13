@@ -258,7 +258,7 @@ export function useNewEventForm(
     ),
   );
   const orderedVenues = (list: Venue[]) => orderVenues(list);
-  const themeLine = (venue: Venue) => themeLineFor(venue, dict);
+  const themeLine = (venue: Venue) => themeLineFor(venue, dict, lang);
 
   // --- Custom venue draft (v2.3) ------------------------------------
   // Kept in form state only: picking a built-in shape discards it

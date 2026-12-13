@@ -10,6 +10,7 @@
  */
 
 import type { en } from "./i18n/en";
+import { HALL_IDENTITIES } from "./shared/hall-identity";
 
 export type Lang = "en" | "ar";
 
@@ -65,79 +66,26 @@ export function parseLang(value: string | null | undefined): Lang {
 
 /**
  * Venue names, cities and taglines in both languages (v1.2 — P1-3).
- * The venue is a product choice, not user input, so it has fixed
- * translations here. A venue id with no entry falls back to the stored
- * English text — never to a blank.
+ * R2-2: derived from the one hall-identity registry
+ * (src/lib/shared/hall-identity.ts) — this table can no longer
+ * drift from the seed row or the picker card. A venue id with no
+ * registry record (a custom hall) falls back to the stored text —
+ * never to a blank. Retired halls keep their entry so an existing
+ * event still renders under its own name.
  */
 export const VENUE_I18N: Record<
   string,
   { name: Record<Lang, string>; city: Record<Lang, string>; tagline: Record<Lang, string> }
-> = {
-  "grand-hall": {
-    name: { en: "The Grand Hall", ar: "القاعة الكبرى" },
-    city: { en: "Cairo", ar: "القاهرة" },
-    tagline: {
-      en: "Round tables · Wooden dance floor · White drapery",
-      ar: "طاولات مستديرة · حلبة رقص خشبية · ستائر بيضاء",
+> = Object.fromEntries(
+  HALL_IDENTITIES.map((h) => [
+    h.id,
+    {
+      name: { en: h.nameEN, ar: h.nameAR },
+      city: { en: h.cityEN, ar: h.cityAR },
+      tagline: { en: h.taglineEN, ar: h.taglineAR },
     },
-  },
-  "metropolitan-ballroom": {
-    name: { en: "Metropolitan Ballroom", ar: "قاعة متروبوليتان" },
-    city: { en: "Cairo", ar: "القاهرة" },
-    tagline: {
-      en: "Black & gold · Chandeliers · Gala",
-      ar: "أسود وذهبي · ثريات · حفل رسمي",
-    },
-  },
-  "garden-terrace": {
-    name: { en: "The Garden Terrace", ar: "شرفة الحديقة" },
-    city: { en: "Cairo", ar: "القاهرة" },
-    tagline: {
-      en: "Outdoor · Evening · String lights",
-      ar: "في الهواء الطلق · مساءً · أضواء معلّقة",
-    },
-  },
-  "gala-hall": {
-    name: { en: "Charity Gala", ar: "حفل خيري" },
-    city: { en: "Cairo", ar: "القاهرة" },
-    tagline: {
-      en: "Gala — sponsors at the front, auction at the side",
-      ar: "حفل خيري — الرعاة في الأمام، والمزاد على الجنب",
-    },
-  },
-  "cabaret-hall": {
-    name: { en: "Cabaret Hall", ar: "قاعة الكباريه" },
-    city: { en: "Cairo", ar: "القاهرة" },
-    tagline: {
-      en: "Cabaret — every table faces the stage",
-      ar: "كباريه — كل طاولة بتواجه المسرح",
-    },
-  },
-  "garden-hall": {
-    name: { en: "Garden Hall", ar: "قاعة الحديقة" },
-    city: { en: "Cairo", ar: "القاهرة" },
-    tagline: {
-      en: "Garden — clusters under the trees, paths between",
-      ar: "حديقة — مجموعات تحت الشجر، وممرات بينها",
-    },
-  },
-  "banquet-hall": {
-    name: { en: "Banquet Hall", ar: "قاعة الوليمة" },
-    city: { en: "Cairo", ar: "القاهرة" },
-    tagline: {
-      en: "Banquet — long tables, head table at the front",
-      ar: "وليمة — طاولات طويلة، وطاولة رئيسية في الأمام",
-    },
-  },
-  "summit-hall": {
-    name: { en: "The Summit Hall", ar: "قاعة القمة" },
-    city: { en: "Cairo", ar: "القاهرة" },
-    tagline: {
-      en: "Straight rows · Main screen · Keynotes",
-      ar: "صفوف مستقيمة · شاشة رئيسية · مؤتمرات",
-    },
-  },
-};
+  ]),
+);
 
 /**
  * The demo event's display name (v2.6 UI, P2-5): the demo is a product

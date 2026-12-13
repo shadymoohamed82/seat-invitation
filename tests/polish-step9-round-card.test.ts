@@ -195,7 +195,8 @@ function renderStepShape(form: NewEventFormState, lang: "en" | "ar" = "en") {
   return { container, root };
 }
 
-function roundCard(container: Element, label = dicts.en.layoutRound): HTMLButtonElement {
+// R2-2: the card carries the hall name, not the shape name.
+function roundCard(container: Element, label = "The Grand Hall"): HTMLButtonElement {
   const btn = [...container.querySelectorAll("button")].find(
     (b) => b.getAttribute("aria-label") === label,
   );

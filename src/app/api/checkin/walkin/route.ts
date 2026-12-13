@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { checkinWalkinBodySchema as walkinSchema } from "@/lib/shared/api-schemas/checkin";
-import { recordWalkIn } from "@/features/door-rush";
+import { recordWalkIn, OperationConflictError } from "@/features/door-rush";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess } from "@/features/access";
@@ -40,6 +40,9 @@ export async function POST(req: NextRequest) {
     if (accessGate) return accessGate;
     return json(await recordWalkIn(data.eventId, data));
   } catch (err) {
+    if (err instanceof OperationConflictError) {
+      return errorResponse(err.message, 409, "CONFLICT");
+    }
     return handleError(err);
   }
 }

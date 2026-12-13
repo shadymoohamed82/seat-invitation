@@ -24,163 +24,65 @@ import { createHash } from "node:crypto";
 import { getDb, row, rows } from "@/lib/db";
 import { newId } from "@/lib/tokens";
 import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
+import { hallRecord } from "@/lib/shared/hall-identity";
 import { validateCustomLayout, hallTypeLayout, tableOverlapsDanceFloor, type HallType } from "@/lib/shared/layout-generation";
 import type { HallFeature, StoredLayoutKind, TableSpec } from "@/lib/types";
 import { STAGE_FEATURE, ENTRANCE_FEATURE, DANCE_FLOOR_FEATURE } from "@/lib/shared/hall-geometry";
 import type { Venue, VenueTheme } from "@/lib/types";
 
+/**
+ * R2-2: name/city/tagline/theme derive from the one hall-identity
+ * registry (src/lib/shared/hall-identity.ts) — the seed row, the
+ * i18n table and every picker card now read the same record, so a
+ * hall cannot be renamed or recoloured on one surface only.
+ * Capacity/layout/hallType stay here: they are layout data, not
+ * identity. Ids unchanged; retired halls are not seeded.
+ */
+function seedVenue(
+  id: string,
+  capacity: number,
+  hallType: string | null,
+): Omit<Venue, "theme" | "layoutJson" | "isCustom"> & { theme: VenueTheme } {
+  const identity = hallRecord(id)!;
+  return {
+    id,
+    name: identity.nameEN,
+    city: identity.cityEN,
+    capacity,
+    layout: "round",
+    hallType,
+    features: null,
+    photo: null,
+    tagline: identity.taglineEN,
+    theme: identity.themeLight,
+  };
+}
+
 export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> & { theme: VenueTheme })[] = [
-  {
-    id: "grand-hall",
-    name: "The Grand Hall",
-    city: "Cairo",
-    capacity: 120,
-    layout: "round",
-    hallType: null,
-    features: null,
-    photo: null,
-    tagline: "Round tables · Wooden dance floor · White drapery",
-    theme: {
-      bg: "#FAF6EF",
-      surface: "#FFFDF8",
-      ink: "#3B2A1E",
-      muted: "#6B543F",
-      gold: "#C9A227",
-      goldDeep: "#B08D3C",
-      burgundy: "#6D1A2D",
-    },
-  },
-  {
-    id: "metropolitan-ballroom",
-    name: "Metropolitan Ballroom",
-    city: "Cairo",
-    // §2c (approved): the label said 200 but the hall draws 120
-    // seats (the round layout: 12 tables of 10) — a host counting
-    // heads for the caterer was promised 80 seats that do not exist.
-    capacity: 120,
-    layout: "round",
-    hallType: null,
-    features: null,
-    photo: null,
-    tagline: "Black & gold · Chandeliers · Gala",
-    theme: {
-      bg: "#14100D",
-      surface: "#1E1813",
-      ink: "#F5EEDD",
-      muted: "#B9A888",
-      gold: "#D4AF37",
-      goldDeep: "#B08D3C",
-      burgundy: "#8E2438",
-    },
-  },
-  {
-    id: "garden-terrace",
-    name: "The Garden Terrace",
-    city: "Cairo",
-    capacity: 80,
-    layout: "round",
-    hallType: null,
-    features: null,
-    photo: null,
-    tagline: "Outdoor · Evening · String lights",
-    theme: {
-      bg: "#EFF2E9",
-      surface: "#FBFCF7",
-      ink: "#2F4636",
-      muted: "#5C7263",
-      gold: "#C9A227",
-      goldDeep: "#A8852F",
-      burgundy: "#6D1A2D",
-    },
-  },
-  // v2.6 (P0-5 + P2-6): the four hall types as seeded venue
-  // rows — "Gala — 120" is one tap. Their maps are generated (see
-  // hall-types.ts) and stored as layout_json, so createEvent draws
-  // them exactly like a custom hall; the hall_type drives the
-  // segment-correct defaults at creation (see HALL_TYPE_DEFAULTS).
-  // v2.23: the Summit Hall (cinema rows) and the Theatre Hall
-  // (300 straight rows) were retired from the options — Shady does
-  // not target cinema or big-theatre people. Their rows stay in
-  // databases that already have them (see RETIRED_VENUE_IDS), and
-  // existing events on them keep working; they are only never
-  // seeded for a new database and never listed as pickable.
-  {
-    id: "gala-hall",
-    name: "Charity Gala",
-    city: "Cairo",
-    capacity: 120,
-    layout: "round",
-    hallType: "gala",
-    features: null,
-    photo: null,
-    tagline: "Gala — sponsors at the front, auction at the side",
-    theme: {
-      bg: "#14100D",
-      surface: "#1E1813",
-      ink: "#F5EEDD",
-      muted: "#B9A888",
-      gold: "#D4AF37",
-      goldDeep: "#B08D3C",
-      burgundy: "#8E2438",
-    },
-  },
-  {
-    id: "garden-hall",
-    name: "Garden Hall",
-    city: "Cairo",
-    capacity: 80,
-    layout: "round",
-    hallType: "garden",
-    features: null,
-    photo: null,
-    tagline: "Garden — clusters under the trees, paths between",
-    theme: {
-      // v2.23 Scope 3: deeper sage than the Garden Terrace (#EFF2E9)
-      // — this hall is its own place, not the Terrace's twin.
-      bg: "#E6EBDD",
-      surface: "#F2F5EC",
-      ink: "#24402E",
-      muted: "#54705C",
-      gold: "#C9A227",
-      goldDeep: "#A8852F",
-      burgundy: "#6D1A2D",
-    },
-  },
-  {
-    id: "banquet-hall",
-    name: "Banquet Hall",
-    city: "Cairo",
-    capacity: 76,
-    layout: "round",
-    hallType: "banquet",
-    features: null,
-    photo: null,
-    tagline: "Banquet — long tables, head table at the front",
-    theme: {
-      // v2.23 Scope 3: warm champagne-cream — the Grand Hall is a
-      // cooler ivory (#FAF6EF); the Banquet is visibly warmer.
-      bg: "#F3EAD6",
-      surface: "#FAF4E6",
-      ink: "#3B2A1E",
-      muted: "#6B543F",
-      gold: "#C9A227",
-      goldDeep: "#B08D3C",
-      burgundy: "#6D1A2D",
-    },
-  },
+  seedVenue("grand-hall", 120, null),
+  // §2c (approved): the Metropolitan label said 200 but the hall
+  // draws 120 seats (12 tables of 10).
+  seedVenue("metropolitan-ballroom", 120, null),
+  seedVenue("garden-terrace", 80, null),
+  // v2.6: the hall types as seeded venue rows — generated maps
+  // stored as layout_json (see ensureVenues). v2.23: Summit/Theatre
+  // retired from the options; cabaret retired 2026-12-13. Their
+  // rows stay in databases that already have them; existing events
+  // keep working, they are only never seeded or listed as pickable.
+  seedVenue("gala-hall", 120, "gala"),
+  seedVenue("garden-hall", 80, "garden"),
+  seedVenue("banquet-hall", 76, "banquet"),
 ];
 
-/** Canonical themes for the hall types (v2.23, Scope 3). The seed
- * inserts with INSERT OR IGNORE, so a database seeded before v2.23
- * still holds the old cloned themes for these rows (Gala ==
- * Metropolitan, Banquet == Grand Hall). mapVenue prefers this table
- * for hall-type rows, so existing databases get the distinct themes
- * without a data migration. Built-in non-hall venues and custom
- * venues (whose theme is user data) are never overridden. */
-const HALL_TYPE_THEMES: Record<string, VenueTheme> = Object.fromEntries(
-  DEFAULT_VENUES.filter((v) => v.hallType).map((v) => [v.id, v.theme]),
-);
-
+/** Canonical identity for built-in rows (R2-2, generalising the
+ * v2.23 hall-type rule): the seed inserts with INSERT OR IGNORE,
+ * so a database seeded earlier still holds old names/themes (Gala
+ * cloned from Metropolitan, Metropolitan black-and-gold, Garden
+ * Terrace pale sage). mapVenue prefers the registry record for
+ * every non-custom row, so existing databases get the distinct
+ * identities without a data migration and one rule everywhere
+ * (H3: hall-type rows canonical, other built-ins stored — gone).
+ * Custom venues are user data and are never overridden. */
 export async function ensureVenues(): Promise<void> {
   const db = await getDb();
   const insert = db.prepare(
@@ -359,16 +261,12 @@ function mapVenue(r: Record<string, unknown>): Venue {
       features = null;
     }
   }
-  // v2.23 Scope 3: hall-type rows take the canonical theme above,
-  // not the theme stored when they were seeded (see HALL_TYPE_THEMES).
-  const canonicalTheme =
-    (r.hall_type as string | null) != null
-      ? HALL_TYPE_THEMES[r.id as string]
-      : undefined;
+  const isCustom = (r.is_custom as number) === 1;
+  const identity = isCustom ? undefined : hallRecord(r.id as string);
   return {
     id: r.id as string,
-    name: r.name as string,
-    city: r.city as string,
+    name: identity?.nameEN ?? (r.name as string),
+    city: identity?.cityEN ?? (r.city as string),
     capacity: r.capacity as number,
     layout: ((r.layout as string) === "cinema" ? "cinema" : "round") as StoredLayoutKind,
     hallType: (r.hall_type as string | null) ?? null,
@@ -376,10 +274,10 @@ function mapVenue(r: Record<string, unknown>): Venue {
     // S-15: a stored data-URL photo is served as the photo-route URL
     // (see venuePhotoUrl) — the ~270 kB string never rides a payload.
     photo: venuePhotoUrl(r.id as string, (r.photo as string) || null),
-    tagline: r.tagline as string,
-    theme: canonicalTheme ?? (JSON.parse(r.theme as string) as VenueTheme),
+    tagline: identity?.taglineEN ?? (r.tagline as string),
+    theme: identity?.themeLight ?? (JSON.parse(r.theme as string) as VenueTheme),
     layoutJson,
-    isCustom: (r.is_custom as number) === 1,
+    isCustom,
   };
 }
 

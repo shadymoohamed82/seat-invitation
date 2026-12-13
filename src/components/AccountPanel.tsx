@@ -28,6 +28,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice } from "@/components/ui";
+import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 import { csrfHeaders, getHostSecret } from "@/lib/host-client";
 import { formatDeviceLabel } from "@/lib/device-label";
 import { formatEventDateTime } from "@/lib/i18n-client";
@@ -299,7 +300,7 @@ export default function AccountPanel({
       )}
 
       {me === null ? (
-        <p className="mt-3 text-sm opacity-70">{dict.loading}</p>
+        <DelayedLoading><SkeletonRows rows={2} label={dict.nightBeingSet} className="mt-3" /></DelayedLoading>
       ) : !me.signedIn ? (
         <div className="mt-3">
           {resetDone && (

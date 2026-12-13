@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { formatRulesCount } from "@/lib/i18n-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
+import { DelayedLoading, PendingHairline, SkeletonRows } from "@/components/shared/loading";
 import { withHost, hostFetch } from "@/lib/host-client"
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 // Row 3 (c): SeatingRuleKind is defined once, in the seating
@@ -587,7 +588,7 @@ export default function SeatingRulesPanel({
       )}
 
       {loading ? (
-        <p className="mt-3 text-sm opacity-70">{dict.loading}</p>
+        <DelayedLoading><SkeletonRows rows={2} label={dict.nightBeingSet} className="mt-3" /></DelayedLoading>
       ) : loadError ? (
         <p className="mt-3 text-sm font-semibold">
           {dict.rulesLoadFailed}{" "}
@@ -836,10 +837,12 @@ export default function SeatingRulesPanel({
               type="button"
               onClick={() => void addRule()}
               disabled={busy || pickedIds.length === 0}
-              className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
+              aria-busy={busy}
+              className="relative mt-3 overflow-hidden rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
               style={{ background: theme.gold, color: "#2A1D13" }}
             >
-              {busy ? dict.loading : dict.rulesAdd}
+              {dict.rulesAdd}
+              {busy && <PendingHairline />}
             </button>
             {/* v2.23 (F7): a disabled Add rule must say why — the rule
                 needs one guest (VIP near stage) or at least two. */}

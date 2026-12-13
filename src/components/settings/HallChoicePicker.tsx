@@ -62,14 +62,14 @@ export default function HallChoicePicker({
   }
 
   const inputCls = "mt-1 w-full rounded-xl border px-3 py-2 text-sm";
-  const inputStyle = { background: theme.surface, borderColor: `${theme.gold}66` };
+  const inputStyle = { background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" };
   const scrollToHall = () =>
     document.getElementById("settings-venue")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
     <div className="mt-5" role="radiogroup" aria-label={dict.choiceTitle}>
       <span className="text-sm font-semibold">{dict.choiceTitle}</span>
-      <span className="block text-xs opacity-60">{dict.choiceWhat}</span>
+      <span className="block text-xs chrome-ink-3">{dict.choiceWhat}</span>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {MODES.map(([mode, titleKey, whatKey]) => {
           const active = film.hallChoice === mode;
@@ -88,7 +88,7 @@ export default function HallChoicePicker({
               }}
             >
               <span className="block text-sm font-bold">{active ? "✓ " : ""}{dict[titleKey]}</span>
-              <span className="mt-1 block text-xs leading-relaxed opacity-70">{dict[whatKey]}</span>
+              <span className="mt-1 block text-xs leading-relaxed chrome-ink-2">{dict[whatKey]}</span>
             </button>
           );
         })}
@@ -103,7 +103,7 @@ export default function HallChoicePicker({
                 onChange={(e) => film.hallPhoto && set({ hallPhoto: { ...film.hallPhoto, captionEn: e.target.value } })} />
               <input value={film.hallPhoto.captionAr} placeholder={dict.filmCaptionAr} dir="auto" className={inputCls} style={inputStyle}
                 onChange={(e) => film.hallPhoto && set({ hallPhoto: { ...film.hallPhoto, captionAr: e.target.value } })} />
-              <button type="button" onClick={() => set({ hallPhoto: null })} className="mt-1 text-xs font-semibold underline opacity-70">
+              <button type="button" onClick={() => set({ hallPhoto: null })} className="mt-1 text-xs font-semibold underline chrome-ink-2">
                 {dict.choiceRemoveHallPhoto}
               </button>
             </div>
@@ -112,7 +112,7 @@ export default function HallChoicePicker({
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
                 onChange={(e) => onHallPhoto(e.target.files?.[0])} />
               <button type="button" onClick={() => fileRef.current?.click()}
-                className="rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: `${theme.gold}66` }}>
+                className="rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>
                 {dict.choiceAddHallPhoto}
               </button>
             </>
@@ -134,7 +134,7 @@ export default function HallChoicePicker({
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <a href="/halls/new" className="btn-gold rounded-full px-4 py-2 text-sm font-bold">{dict.choiceBuildHall}</a>
             <button type="button" onClick={scrollToHall}
-              className="rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: `${theme.gold}66` }}>
+              className="rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>
               {dict.choicePickReady}
             </button>
           </div>
@@ -182,13 +182,13 @@ export default function HallChoicePicker({
               onChange={(e) => set({ program: film.program.map((x, j) => j === i ? { ...x, labelAr: e.target.value } : x) })} />
             <button type="button" aria-label={dict.filmRemovePhoto}
               onClick={() => set({ program: film.program.filter((_, j) => j !== i) })}
-              className="px-2 text-sm font-bold opacity-70">×</button>
+              className="px-2 text-sm font-bold chrome-ink-2">×</button>
           </div>
         ))}
         {film.program.length < 6 && (
           <button type="button"
             onClick={() => set({ program: [...film.program, { time: "", labelEn: "", labelAr: "" }] })}
-            className="mt-2 rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: `${theme.gold}66` }}>
+            className="mt-2 rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>
             {dict.choiceProgramAdd} ({film.program.length}/6)
           </button>
         )}

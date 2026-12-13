@@ -43,11 +43,9 @@
  *   are decorative, not text: WCAG 1.4.11 exempts decorative
  *   boundaries, and the product's look is the hairline. Borders
  *   live in steps 6–8 and are never asserted as text pairs.
- * - It does not fix components. The audit found gold used as body
- *   text on light backgrounds (2.25:1 — see KNOWN_CONTRAST_GAPS
- *   and the coordinator's audit list); the fix is a component
- *   migration to the pair classes in globals.css, a separate round.
- *   This file only makes the correct pair exist and provable.
+ * - Chrome migration (R2-1) adopts the CHROME_* roles below on
+ *   owned chrome surfaces; unmigrated gold-as-text sites remain
+ *   pinned in KNOWN_CONTRAST_GAPS until their own slices.
  *
  * HOW A NEW SCREEN PASSES (the standard for future builds):
  * pick a semantic pair from SEMANTIC_PAIRS (or `accentPairs` for
@@ -448,6 +446,86 @@ export const KNOWN_CONTRAST_GAPS: readonly KnownContrastGap[] = [
       "White #fff on a gold solid fill (2.42:1). Audit site: DoorSetupChecklist.tsx:68 — the done-step ✓ is white on theme.gold. The correct pair is ink-on-gold (#2A1D13 on #C9A227, 6.76:1), which every other gold-fill button already uses.",
     fix: "Change the done-step glyph to the ink-on-gold pair (dark ✓ on gold). One-line component change; coordinator's migration round.",
   },
+];
+
+
+/* ------------------------------------------------------------------ */
+/* CHROME (Notes Round 2, R2-1) — product chrome is calm and         */
+/* constant; the event/hall carries the colour. Host tools use ONE   */
+/* warm-neutral system, re-drawn per mode (not inverted). Cinematic  */
+/* black+gold stays on invitation/entry/twin. Gold solid (#C9A227)   */
+/* is fills/borders only — never body text on light (2.30:1 on       */
+/* chrome bg); text gold is accent/accent-strong. Line/line-strong   */
+/* are decorative boundaries paired with a label, not text pairs.    */
+/* ------------------------------------------------------------------ */
+export interface ChromeTokens {
+  bg: string; surface: string; raised: string; overlay: string;
+  ink: string; ink2: string; ink3: string;
+  line: string; lineStrong: string;
+  accent: string; accentStrong: string; accentSolid: string;
+  onAccent: string; focus: string;
+  danger: string; dangerBg: string; onDanger: string;
+  success: string; successBg: string;
+  warning: string; warningBg: string;
+}
+export const CHROME_LIGHT: ChromeTokens = {
+  bg: "#FAF9F7", surface: "#FFFFFF", raised: "#FFFFFF", overlay: "#FFFFFF",
+  ink: "#1C1917", ink2: "#57534E", ink3: "#78716C",
+  line: "#E7E2DA", lineStrong: "#D6CFC2",
+  accent: "#8A6D1B", accentStrong: "#6E5613", accentSolid: "#C9A227",
+  onAccent: "#2A1D13", focus: "#6E5613",
+  danger: "#B3261E", dangerBg: "#FDF0F0", onDanger: "#FFF8EC",
+  success: "#1F6B4A", successBg: "#EAF5EF",
+  warning: "#92400E", warningBg: "#FFF7E6",
+};
+export const CHROME_DARK: ChromeTokens = {
+  bg: "#141210", surface: "#1D1A17", raised: "#26221E", overlay: "#2E2924",
+  ink: "#F5F0E8", ink2: "#C9BFA9", ink3: "#A89C86",
+  line: "#2E2924", lineStrong: "#453D33",
+  accent: "#D9B84A", accentStrong: "#E7C873", accentSolid: "#C9A227",
+  onAccent: "#2A1D13", focus: "#D9B84A",
+  danger: "#FCA5A5", dangerBg: "#2A1715", onDanger: "#2A1D13",
+  success: "#6EE7A8", successBg: "#14261C",
+  warning: "#FCD34D", warningBg: "#2A2110",
+};
+/** CSS variable name per chrome role (globals.css parity). */
+export const CHROME_CSS_VARS: Record<keyof ChromeTokens, string> = {
+  bg: "--chrome-bg", surface: "--chrome-surface", raised: "--chrome-raised",
+  overlay: "--chrome-overlay", ink: "--chrome-ink", ink2: "--chrome-ink-2",
+  ink3: "--chrome-ink-3", line: "--chrome-line", lineStrong: "--chrome-line-strong",
+  accent: "--chrome-accent", accentStrong: "--chrome-accent-strong",
+  accentSolid: "--chrome-accent-solid", onAccent: "--chrome-on-accent",
+  focus: "--chrome-focus", danger: "--chrome-danger", dangerBg: "--chrome-danger-bg",
+  onDanger: "--chrome-on-danger", success: "--chrome-success",
+  successBg: "--chrome-success-bg", warning: "--chrome-warning",
+  warningBg: "--chrome-warning-bg",
+};
+function chromePairsFor(theme: "light" | "dark", t: ChromeTokens): SemanticPair[] {
+  const surfaces = [["bg", t.bg], ["surface", t.surface], ["raised", t.raised], ["overlay", t.overlay]] as const;
+  const texts = [["ink", t.ink], ["ink-2", t.ink2], ["ink-3", t.ink3],
+    ["accent", t.accent], ["accent-strong", t.accentStrong],
+    ["danger", t.danger], ["success", t.success], ["warning", t.warning]] as const;
+  const pairs: SemanticPair[] = [];
+  for (const [tn, fg] of texts) for (const [sn, bg] of surfaces) {
+    pairs.push({ id: `chrome-${tn}-on-${sn}-${theme}`, fg, bg, minRatio: 4.5, kind: "text", theme,
+      usage: `Chrome ${tn} text on ${sn} (${theme})`,
+      css: [CHROME_CSS_VARS[tn === "ink-2" ? "ink2" : tn === "ink-3" ? "ink3" : tn === "accent-strong" ? "accentStrong" : tn as keyof ChromeTokens],
+            CHROME_CSS_VARS[sn]] });
+  }
+  pairs.push(
+    { id: `chrome-on-accent-${theme}`, fg: t.onAccent, bg: t.accentSolid, minRatio: 4.5, kind: "text", theme, usage: "Ink label on gold solid fill (fill only, never gold text on light)", css: ["--chrome-on-accent", "--chrome-accent-solid"] },
+    { id: `chrome-danger-on-danger-bg-${theme}`, fg: t.danger, bg: t.dangerBg, minRatio: 4.5, kind: "text", theme, usage: "Danger text on danger tint", css: ["--chrome-danger", "--chrome-danger-bg"] },
+    { id: `chrome-on-danger-${theme}`, fg: t.onDanger, bg: t.danger, minRatio: 4.5, kind: "text", theme, usage: "Label/glyph on danger solid", css: ["--chrome-on-danger", "--chrome-danger"] },
+    { id: `chrome-success-on-success-bg-${theme}`, fg: t.success, bg: t.successBg, minRatio: 4.5, kind: "text", theme, usage: "Success text on success tint", css: ["--chrome-success", "--chrome-success-bg"] },
+    { id: `chrome-warning-on-warning-bg-${theme}`, fg: t.warning, bg: t.warningBg, minRatio: 4.5, kind: "text", theme, usage: "Warning text on warning tint", css: ["--chrome-warning", "--chrome-warning-bg"] },
+    { id: `chrome-focus-on-bg-${theme}`, fg: t.focus, bg: t.bg, minRatio: 3, kind: "large", theme, usage: "Focus ring on chrome bg (UI, 3:1)", css: ["--chrome-focus", "--chrome-bg"] },
+    { id: `chrome-focus-on-surface-${theme}`, fg: t.focus, bg: t.surface, minRatio: 3, kind: "large", theme, usage: "Focus ring on chrome surface (UI, 3:1)", css: ["--chrome-focus", "--chrome-surface"] },
+  );
+  return pairs;
+}
+export const CHROME_PAIRS: readonly SemanticPair[] = [
+  ...chromePairsFor("light", CHROME_LIGHT),
+  ...chromePairsFor("dark", CHROME_DARK),
 ];
 
 /* ------------------------------------------------------------------ */

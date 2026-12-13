@@ -69,6 +69,7 @@
     "test": "vitest run",
     "pretest": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
     "test:concurrency": "tsx scripts/concurrency-test.ts",
+    "test:pg-race": "tsx scripts/pg-race-booking.ts all",
     "verify:screens": "tsx scripts/verify-screens.ts",
     "verify:v25": "tsx scripts/verify-v25.ts",
     "check:floating-promises": "tsx scripts/check-floating-promises.ts",

@@ -34,6 +34,7 @@ import { randomUUID } from "node:crypto";
 import { streamObject, type LanguageModel } from "ai";
 import { getDb, nowIso } from "@/lib/db";
 import { DEFAULT_MEAL_AR } from "@/lib/shared/event-row";
+import { EVENT_TYPE_PRESETS } from "@/lib/shared/new-event-presets";
 import { getVenue, listBuiltInVenues } from "@/lib/venues";
 import type { Venue } from "@/lib/types";
 import { getOrganizerProfile } from "@/lib/organizer-profiles";
@@ -109,9 +110,31 @@ export async function recordMintedCreateKey(accountId: string, key: string): Pro
 }
 
 /**
+ * R2-6 AI audit: proposal defaults follow the SAME event-type
+ * preset the manual form uses (EVENT_TYPE_PRESETS, R2-8) — a
+ * wedding is invitation + RSVP only, one general link, QR door,
+ * hall/seating/meals explicit opt-in, never forced. Explicit
+ * host choices (slots) always win over the preset. Annual-dinner
+ * and custom keep the documented defaults (hall required, two
+ * meals, private links, QR).
+ */
+export function createPresetFor(eventType: AiCreateEventType | undefined) {
+  return EVENT_TYPE_PRESETS[eventType ?? "annual-dinner"];
+}
+
+/** True when the type preset makes a slot opt-in, so the chat
+ * never asks it as required (wedding place/meals). */
+export function createPresetSkipsSlot(
+  eventType: AiCreateEventType | undefined,
+  slot: "place" | "meals",
+): boolean {
+  const preset = createPresetFor(eventType);
+  return slot === "place" ? preset.hall === false : preset.meals === false;
+}
+
+/**
  * Assemble the canonical proposal from slots. Optional slots
- * degrade to documented defaults (time 19:00, two meals,
- * private links, QR door, annual-dinner type) — all tagged
+ * degrade to the event-type preset defaults above — all tagged
  * assumed. Returns the failing row instead of a proposal when a
  * required slot is missing or invalid; the caller asks for it.
  */
@@ -132,14 +155,18 @@ export async function assembleCreateProposal(
   if (!futureEventDateSchema.safeParse(datetime).success) {
     return { ok: false, field: "date" };
   }
-  if (slots.venueId === undefined) return { ok: false, field: "place" };
+  const preset = createPresetFor(slots.eventType);
+  // Preset hall:false (wedding etc.) = no hall unless the host
+  // explicitly chose one — never a forced place question.
+  const venueId = slots.venueId === undefined && preset.hall === false ? null : slots.venueId;
+  if (venueId === undefined) return { ok: false, field: "place" };
   let venue: Venue | null = null;
-  if (slots.venueId !== null) {
-    if (!(await isBuiltInVenueId(slots.venueId))) return { ok: false, field: "place" };
-    venue = (await getVenue(slots.venueId)) ?? null;
+  if (venueId !== null) {
+    if (!(await isBuiltInVenueId(venueId))) return { ok: false, field: "place" };
+    venue = (await getVenue(venueId)) ?? null;
   }
   if (slots.guestCount === undefined) return { ok: false, field: "count" };
-  const meals: AiCreateMeals = slots.meals ?? "two";
+  const meals: AiCreateMeals = slots.meals ?? (preset.meals === false ? "none" : "two");
   let mealNames: string[];
   let mealNamesAr: string[];
   if (meals === "none") {
@@ -164,7 +191,7 @@ export async function assembleCreateProposal(
       slots.mealNamesAr?.[1] ?? DEFAULT_MEAL_AR[two[1]] ?? "",
     ];
   }
-  const seatingOff = slots.seatingOff ?? false;
+  const seatingOff = slots.seatingOff ?? preset.hall === false;
   return {
     ok: true,
     proposal: {
@@ -172,7 +199,7 @@ export async function assembleCreateProposal(
       nameAssumed: slots.nameAssumed ?? false,
       date: datetime,
       timeAssumed: slots.time === undefined ? true : (slots.timeAssumed ?? false),
-      venueId: slots.venueId,
+      venueId,
       venueName: venue ? venue.name : null,
       venueAssumed: slots.venueAssumed ?? false,
       seating: seatingOff ? null : seatingForVenue(venue),
@@ -182,8 +209,8 @@ export async function assembleCreateProposal(
       mealNames,
       mealNamesAr,
       mealsAssumed: slots.meals === undefined ? true : (slots.mealsAssumed ?? false),
-      linkMode: slots.linkMode ?? "private",
-      doorMode: slots.doorMode ?? "qr",
+      linkMode: slots.linkMode ?? preset.linkMode ?? "private",
+      doorMode: slots.doorMode ?? preset.doorMode ?? "qr",
       eventType: slots.eventType ?? "annual-dinner",
       typeAssumed: slots.eventType === undefined ? true : (slots.typeAssumed ?? false),
       templateId: slots.templateId ?? null,
@@ -250,9 +277,13 @@ export function missingCreateSlots(slots: AiCreateSlots): Array<"name" | "date" 
   const missing: Array<"name" | "date" | "place" | "count" | "meals"> = [];
   if (!slots.name?.trim()) missing.push("name");
   if (!slots.date) missing.push("date");
-  if (slots.venueId === undefined) missing.push("place");
+  if (slots.venueId === undefined && !createPresetSkipsSlot(slots.eventType, "place")) {
+    missing.push("place");
+  }
   if (slots.guestCount === undefined) missing.push("count");
-  if (slots.meals === undefined) missing.push("meals");
+  if (slots.meals === undefined && !createPresetSkipsSlot(slots.eventType, "meals")) {
+    missing.push("meals");
+  }
   return missing;
 }
 

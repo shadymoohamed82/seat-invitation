@@ -75,12 +75,12 @@ describe("persona front door (pure)", () => {
     expect(en.personaConferencesWhat.toLowerCase()).toContain("attendees");
     expect(ar.personaConferencesWhat).toContain("الحضور");
     // Wedding card promises Shady's one-link model:
-    // hall + one invitation link for all guests + QR door.
-    expect(en.personaWeddingsWhat.toLowerCase()).toContain("hall");
+    // R2-8: invitation+RSVP + one link for all guests + QR door.
+    expect(en.personaWeddingsWhat.toLowerCase()).toContain("rsvp");
     expect(en.personaWeddingsWhat.toLowerCase()).toContain("one invitation link for all your guests");
     expect(en.personaWeddingsWhat.toLowerCase()).not.toContain("private link");
     expect(en.personaWeddingsWhat).toContain("QR");
-    expect(ar.personaWeddingsWhat).toContain("قاعة");
+    expect(ar.personaWeddingsWhat).toContain("تأكيد الحضور");
     expect(ar.personaWeddingsWhat).toContain("رابط دعوة واحد لكل ضيوفكم");
     // Companies = the annual dinner; halls = my halls.
     expect(en.personaCompaniesWhat.toLowerCase()).toContain("annual dinner");
@@ -91,7 +91,10 @@ describe("persona front door (pure)", () => {
   it("homepage: personas first, demo proof below, /door not /checkin", () => {
     const page = read("src/app/page.tsx");
     const personasAt = page.indexOf("PersonaCards");
-    const demoAt = page.indexOf("night-curtain");
+    // R2-4: the demo is a labelled live-demo artefact below the
+    // persona doors (night-curtain hero retired from the landing).
+    const demoAt = page.indexOf("data-live-demo-artefact");
+    expect(page).toContain("landingLiveDemo");
     expect(personasAt).toBeGreaterThan(-1);
     expect(demoAt).toBeGreaterThan(personasAt);
     expect(page).toContain('href="/door"');

@@ -9,10 +9,11 @@
  */
 import Image from "next/image";
 import { isDataPhoto } from "@/lib/photo-storage";
+import { venueName } from "@/lib/i18n-client";
 import type { NewEventFormState } from "./useNewEventForm";
 
 export default function VenuePhotoSection({ form }: { form: NewEventFormState }) {
-  const { dict, selected, photo, uploading, fileRef, onPhoto, removePhoto, previewTheme, roundDefault } = form;
+  const { dict, lang, selected, photo, uploading, fileRef, onPhoto, removePhoto, previewTheme, roundDefault } = form;
   // v2.23 tokens: the selected venue's preview theme, never #C9A227.
   const pageTheme = previewTheme(selected?.theme ?? roundDefault.theme);
   return (
@@ -34,7 +35,7 @@ export default function VenuePhotoSection({ form }: { form: NewEventFormState })
           <div className="relative aspect-[16/10] overflow-hidden rounded-2xl">
             <Image
               src={photo}
-              alt={selected?.name ?? ""}
+              alt={selected ? venueName(selected, lang) : ""} // R2-2 H3: language-pure alt
               width={800}
               height={500}
               loading="lazy"

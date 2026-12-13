@@ -7,17 +7,15 @@
  * Event/Guests/Door/Access; the form owns all state and the save.
  */
 import DoorModeSection from "@/components/settings/DoorModeSection";
-import type { DoorMode, VenueTheme } from "@/lib/types";
+import type { DoorMode } from "@/lib/types";
 
 export default function SettingsDoorSection({
-  theme,
   doorMode,
   setDoorMode,
   originalDoorMode,
   doorStarted,
   doorModeChanged,
 }: {
-  theme: VenueTheme;
   doorMode: DoorMode;
   setDoorMode: (mode: DoorMode) => void;
   originalDoorMode: DoorMode;
@@ -28,7 +26,7 @@ export default function SettingsDoorSection({
   } | null;
 }) {
   return (
-        <div className="mt-4 space-y-6 rounded-2xl border p-5" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
+        <div className="chrome-card mt-4 space-y-6 p-5">
           {/* Full-team round, Phase 2, door mode (design §1.2): the
               door rule lives in Settings, under the Door heading
               (the PIN moved to Access) — same two radio
@@ -44,7 +42,6 @@ export default function SettingsDoorSection({
             savedValue={originalDoorMode}
             locked={doorStarted}
             justChanged={doorModeChanged}
-            theme={theme}
             onChange={setDoorMode}
           />
           </div>

@@ -46,14 +46,16 @@ function starterSnapshot(key: string): TemplateSnapshot {
 }
 
 describe("starter preview tells one true story (Wave 0 §4)", () => {
-  it("wedding starter: seating on with ONE general link + QR (Shady 2026-12-13)", () => {
+  it("wedding starter: RSVP-only, ONE general link + QR, no hall (R2-8)", () => {
     const rows = templatePreviewRows(starterSnapshot("wedding"), en, "en");
     const text = rows.map(([k, v]) => `${k}: ${v}`).join("\n");
-    // The hall is real now, so seating-on is the true story; the
-    // one general link means seat-cap + general-open rows show.
-    expect(text).toContain(en.templatesPreviewSeatingOn);
-    expect(rows.map(([k]) => k)).toContain(en.templatesPreviewPick);
-    expect(rows.map(([k]) => k)).toContain(en.templatesPreviewSeatCap);
+    // R2-8 (Shady 2026-12-13 19:24): wedding = cinematic invitation
+    // + RSVP, one link, seating optional — so the true story is
+    // seating off (no hall), no pick/seat-cap rows, general-open row.
+    expect(text).toContain(en.templatesPreviewSeatingNoHall);
+    expect(text).not.toContain(en.templatesPreviewSeatingOn);
+    expect(rows.map(([k]) => k)).not.toContain(en.templatesPreviewPick);
+    expect(rows.map(([k]) => k)).not.toContain(en.templatesPreviewSeatCap);
     expect(rows.map(([k]) => k)).toContain(en.templatesPreviewGeneralOpen);
     expect(text).toContain(en.doorModeQr);
     expect(text).toContain(en.generalLink);
@@ -108,7 +110,7 @@ describe("starter preview tells one true story (Wave 0 §4)", () => {
   it("Arabic wedding preview is Arabic-only in its seating row", () => {
     const rows = templatePreviewRows(starterSnapshot("wedding"), ar, "ar");
     const seating = rows.find(([k]) => k === ar.templatesPreviewSeating);
-    expect(seating?.[1]).toBe(ar.templatesPreviewSeatingOn);
+    expect(seating?.[1]).toBe(ar.templatesPreviewSeatingNoHall);
     expect(seating?.[1]).not.toMatch(/[A-Za-z]/);
   });
 });

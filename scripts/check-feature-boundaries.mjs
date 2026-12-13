@@ -1,5 +1,5 @@
 /**
- * Feature-boundary check — dependency-free, plain `node`.
+ * Feature-boundary check — AST-based (TypeScript compiler API).
  *
  * Usage:
  *   node scripts/check-feature-boundaries.mjs [--root <dir>] [--json]
@@ -25,40 +25,67 @@
  *     whole content is re-exports from one feature's public index,
  *     kept only so old import paths keep working while callers move.
  *     Each shim is named future work: delete it once its callers
- *     import @/features/<name> directly.
+ *     import @/features/<name> directly. A registered shim whose file
+ *     is gone is itself a violation (dead registry entry).
  *   - No value import cycle may exist wholly inside src/features/.
- *     (Type-only cycles are erased at compile time and are not flagged.)
+ *     (Type-only cycles are erased at compile time and are not flagged;
+ *     inline `import { type X }` counts as type-only when every named
+ *     binding is type-only and there is no default/namespace binding.)
+ *   - R7: inside src/, a dynamic import()/require() whose specifier is
+ *     not a string literal is a violation — its target cannot be
+ *     boundary-checked, so it must not exist there. (tests/ and
+ *     scripts/ are exempt: they load fixtures/jsdom by computed path;
+ *     that exemption is a named limit, see below.)
  *
- * The check is static and regex-based (the same parser shape as the
- * audit in docs/feature-boundary-audit.md). It deliberately has no
- * dependency: no ESLint, no plugin, no workflow-file change — the
- * vitest test tests/feature-boundaries.test.ts runs this script, so
- * CI fails on a violation through the existing suite.
+ * HOW IT PARSES: every .ts/.tsx file is parsed with the TypeScript
+ * compiler API (`typescript`, already a devDependency — ^5.8.2 in
+ * package.json, Apache-2.0; no new dependency, no external code
+ * copied). Import declarations, export-from declarations, dynamic
+ * import() with a literal specifier, require() with a literal
+ * specifier, and import-type nodes (`type X = import("...")`, counted
+ * type-only) are all read from the AST, so comments and string
+ * literals can neither hide a real import nor fake one — the two
+ * failure modes of the previous regex parser. A file that does not
+ * parse is a violation (R0), never silently skipped. If the
+ * `typescript` package is missing the checker fails to start
+ * (non-zero exit) rather than falling back to a weaker check: run
+ * `npm ci` first, as CI does.
  *
- * On ESLint: the guide's mechanism is an ESLint boundary rule. That
- * is the right long-term enforcement (richer messages, editor
- * feedback), but the repo has NO eslint config today and adding
- * eslint + a plugin is a new dependency, which needs the
- * coordinator's decision. This script is the CI gate either way; if
- * ESLint lands later it must enforce AT LEAST these rules.
+ * The vitest test tests/feature-boundaries.test.ts runs this script,
+ * so CI fails on a violation through the existing suite.
  *
  * Limitations (named, not hidden):
- *   - Static regex parsing, not a TS AST: a commented-out import is
- *     ignored (comments are masked first), but an import specifier
- *     built dynamically (e.g. `await import(variable)`) is invisible
- *     to this check. Dynamic imports of feature internals must not
- *     exist; grep for `import(` when in doubt.
+ *   - Specifier RESOLUTION is still path arithmetic (@/ -> src/,
+ *     relative -> file dir, .ts/.tsx/index probing), not the TS
+ *     module resolver: tsconfig `paths` aliases other than @/ are
+ *     invisible, and a specifier resolving to a non-TS asset
+ *     (css/json) is out of scope. An unresolved specifier that still
+ *     points INTO src/features/<name>/<deep> is flagged R2 (deep
+ *     intent) even when the target file is missing.
+ *   - R7 covers src/ only; computed dynamic imports in tests/ and
+ *     scripts/ are not boundary-checked.
+ *   - Re-export chains through a feature index are the public API by
+ *     definition; what the index chooses to expose is a review
+ *     decision, not something this checker judges.
  *   - Barrel re-exports (`export ... from`) count as imports, because
  *     they create the same dependency.
  */
 
 import fs from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 
 // ---------------------------------------------------------------------------
 // Legacy shims: old path -> the ONE feature it may re-export from.
 // A shim file must contain ONLY re-export statements from that
 // feature's public index.ts. Anything else in the file fails the check.
+// Inventory + owners/next step: docs/feature-boundary-audit.md is the
+// historical audit; the live inventory is this registry plus the
+// per-shim comments below (each names why it is retained and what
+// deletes it). Count at this revision: 11 shims — organizer x3
+// (event-identity, event-identity-overrides, organizer-profiles),
+// templates x1, seating x4 (keep-apart, seating-rules, venues,
+// booking), guests x2 (guests, seat-pick-requests), events x1.
 // ---------------------------------------------------------------------------
 const LEGACY_SHIMS = {
   // Step 1 (feature boundaries): the organizer-rest moves below land
@@ -145,38 +172,6 @@ function parseArgs(argv) {
   return out;
 }
 
-// Mask comments with spaces (newlines preserved) so match indices and
-// line numbers stay true to the original file.
-function maskComments(text) {
-  let out = "";
-  let i = 0;
-  const n = text.length;
-  while (i < n) {
-    if (text[i] === "/" && text[i + 1] === "*") {
-      let j = text.indexOf("*/", i + 2);
-      if (j < 0) j = n - 2;
-      for (let k = i; k <= j + 1 && k < n; k++) out += text[k] === "\n" ? "\n" : " ";
-      i = j + 2;
-    } else if (text[i] === "/" && text[i + 1] === "/") {
-      let j = text.indexOf("\n", i);
-      if (j < 0) j = n;
-      for (let k = i; k < j; k++) out += " ";
-      i = j;
-    } else {
-      out += text[i];
-      i++;
-    }
-  }
-  return out;
-}
-
-const IMPORT_RES = [
-  /import\s+(?:type\s+)?[\s\S]*?from\s*['"]([^'"]+)['"]/g,
-  /import\s*\(\s*['"]([^'"]+)['"]/g,
-  /export\s+(?:type\s+)?[\s\S]*?from\s*['"]([^'"]+)['"]/g,
-  /import\s*['"]([^'"]+)['"]/g,
-];
-
 function walk(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -191,6 +186,10 @@ function toPosix(p) {
   return p.split(path.sep).join("/");
 }
 
+// Resolve an internal specifier to a repo-relative .ts/.tsx path.
+// Returns { target } when a file exists, { unresolvedFeatureDeep }
+// when it points into a feature's internals but no file exists, or
+// {} for external packages and non-TS assets (out of scope).
 function resolveSpecifier(root, fromFile, spec) {
   const srcDir = path.join(root, "src");
   let base = null;
@@ -198,7 +197,7 @@ function resolveSpecifier(root, fromFile, spec) {
   else if (spec.startsWith("./") || spec.startsWith("../")) {
     base = path.resolve(path.dirname(fromFile), spec);
   } else {
-    return null; // external package / node builtin / next/* — out of scope
+    return {}; // external package / node builtin / next/* — out of scope
   }
   const candidates = [
     base,
@@ -209,12 +208,16 @@ function resolveSpecifier(root, fromFile, spec) {
   ];
   for (const c of candidates) {
     try {
-      if (fs.statSync(c).isFile()) return toPosix(path.relative(root, c));
+      if (fs.statSync(c).isFile()) return { target: toPosix(path.relative(root, c)) };
     } catch {
       // not this candidate
     }
   }
-  return null; // non-TS target (css, asset, json) — out of scope
+  const rel = toPosix(path.relative(root, base));
+  if (/^src\/features\/[^/]+\/.+/.test(rel) && !/^src\/features\/[^/]+\/index$/.test(rel)) {
+    return { unresolvedFeatureDeep: rel };
+  }
+  return {}; // non-TS target (css, asset, json) or tsc's problem
 }
 
 function featureOf(relPath) {
@@ -236,34 +239,107 @@ function kindOf(relPath) {
   return "other";
 }
 
-function isShimFile(relPath, root) {
-  const feature = LEGACY_SHIMS[relPath];
-  if (!feature) return { shim: false };
-  const text = maskComments(fs.readFileSync(path.join(root, relPath), "utf8"));
-  // Every import/export statement must target the registered feature's index.
-  const bad = [];
-  for (const re of IMPORT_RES) {
-    let m;
-    while ((m = re.exec(text))) {
-      const target = resolveSpecifier(root, path.join(root, relPath), m[1]);
-      if (target !== `src/features/${feature}/index.ts` && target !== `src/features/${feature}/index.tsx`) {
-        bad.push(m[1]);
+function parseFile(abs, rel) {
+  const text = fs.readFileSync(abs, "utf8");
+  const kind = rel.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  return ts.createSourceFile(rel, text, ts.ScriptTarget.Latest, true, kind);
+}
+
+function lineOf(sf, node) {
+  return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+}
+
+// True when an import clause binds only types: `import type ...`, or
+// every named binding is inline `type` and there is no default or
+// namespace (value) binding. Side-effect imports are value imports.
+function importIsTypeOnly(clause) {
+  if (!clause) return false;
+  if (clause.isTypeOnly) return true;
+  if (clause.name) return false;
+  const bindings = clause.namedBindings;
+  if (!bindings || !ts.isNamedImports(bindings)) return false;
+  return bindings.elements.length > 0 && bindings.elements.every((e) => e.isTypeOnly);
+}
+
+function literalSpecifier(node) {
+  if (ts.isStringLiteral(node)) return node.text;
+  if (ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
+  return null;
+}
+
+// Every module reference in one file, from the AST:
+// { spec, line, isType } for literal specifiers, plus
+// { computed: true, line } for import()/require() we cannot read.
+function moduleReferences(sf) {
+  const refs = [];
+  const visit = (node) => {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      refs.push({
+        spec: node.moduleSpecifier.text,
+        line: lineOf(sf, node),
+        isType: importIsTypeOnly(node.importClause),
+      });
+    } else if (
+      ts.isExportDeclaration(node) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      refs.push({
+        spec: node.moduleSpecifier.text,
+        line: lineOf(sf, node),
+        isType: node.isTypeOnly === true,
+      });
+    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+      const spec = literalSpecifier(node.argument.literal);
+      if (spec !== null) refs.push({ spec, line: lineOf(sf, node), isType: true });
+    } else if (ts.isCallExpression(node)) {
+      const isDynamicImport = node.expression.kind === ts.SyntaxKind.ImportKeyword;
+      const isRequire = ts.isIdentifier(node.expression) && node.expression.text === "require";
+      if (isDynamicImport || isRequire) {
+        const spec = node.arguments.length > 0 ? literalSpecifier(node.arguments[0]) : null;
+        if (spec !== null) refs.push({ spec, line: lineOf(sf, node), isType: false });
+        else refs.push({ computed: true, line: lineOf(sf, node), isType: false });
       }
     }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return refs;
+}
+
+// A registered shim is valid only when EVERY top-level statement is
+// an import/export-from of its one feature's public index.
+function shimVerdict(root, rel) {
+  const feature = LEGACY_SHIMS[rel];
+  if (!feature) return { shim: false };
+  const abs = path.join(root, rel);
+  if (!fs.existsSync(abs)) {
+    return { shim: false, reason: `registered legacy shim file is missing — remove the LEGACY_SHIMS entry` };
   }
-  if (bad.length > 0) {
-    return { shim: false, reason: `shim imports non-index target(s): ${bad.join(", ")}` };
+  const sf = parseFile(abs, rel);
+  let sawFeatureRef = false;
+  for (const stmt of sf.statements) {
+    const isRef =
+      (ts.isImportDeclaration(stmt) || ts.isExportDeclaration(stmt)) &&
+      stmt.moduleSpecifier &&
+      ts.isStringLiteral(stmt.moduleSpecifier);
+    if (!isRef) {
+      return { shim: false, reason: "shim contains code beyond re-export statements" };
+    }
+    const { target } = resolveSpecifier(root, abs, stmt.moduleSpecifier.text);
+    if (target !== `src/features/${feature}/index.ts` && target !== `src/features/${feature}/index.tsx`) {
+      return {
+        shim: false,
+        reason: `shim imports non-index target(s): ${stmt.moduleSpecifier.text}`,
+      };
+    }
+    sawFeatureRef = true;
   }
-  // Nothing but import/export statements may remain.
-  const stripped = text
-    .replace(/import\s+(?:type\s+)?[\s\S]*?from\s*['"][^'"]+['"]\s*;?/g, "")
-    .replace(/import\s*\(\s*['"][^'"]+['"]\s*\)\s*;?/g, "")
-    .replace(/export\s+(?:type\s+)?[\s\S]*?from\s*['"][^'"]+['"]\s*;?/g, "")
-    .replace(/import\s*['"][^'"]+['"]\s*;?/g, "")
-    .replace(/['"][^'"]*['"]/g, "")
-    .replace(/[{}(),;:\s]/g, "");
-  if (/[A-Za-z0-9_$]/.test(stripped)) {
-    return { shim: false, reason: "shim contains code beyond re-export statements" };
+  if (!sawFeatureRef) {
+    return {
+      shim: false,
+      reason: `registered legacy shim for feature '${feature}' no longer re-exports it — remove the LEGACY_SHIMS entry and the file`,
+    };
   }
   return { shim: true, feature };
 }
@@ -287,7 +363,24 @@ export function checkBoundaries(root) {
     }
   }
 
-  // Collect all TS/TSX files under src/, tests/ and scripts/.
+  // Dead registry entries fail even though no file is visited for
+  // them. The registry names files in THIS repo, so the dead-entry
+  // check runs only on a root that is this repo (package.json name);
+  // synthetic fixture roots exercise the rules without inheriting
+  // the registry. A shim file present in a fixture is still judged.
+  const isThisRepo = (() => {
+    try {
+      return JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8")).name === "seat-invitation";
+    } catch {
+      return false;
+    }
+  })();
+  for (const rel of isThisRepo ? Object.keys(LEGACY_SHIMS) : []) {
+    if (!fs.existsSync(path.join(root, rel))) {
+      add("R5", rel, 0, `invalid legacy shim for feature '${LEGACY_SHIMS[rel]}': registered legacy shim file is missing — remove the LEGACY_SHIMS entry`);
+    }
+  }
+
   const files = [
     ...walk(srcDir),
     ...walk(path.join(root, "tests")),
@@ -299,92 +392,83 @@ export function checkBoundaries(root) {
 
   for (const rel of files) {
     const abs = path.join(root, rel);
-    const text = maskComments(fs.readFileSync(abs, "utf8"));
+    const sf = parseFile(abs, rel);
+    if (sf.parseDiagnostics.length > 0) {
+      const d = sf.parseDiagnostics[0];
+      add("R0", rel, 0, `file does not parse (${ts.flattenDiagnosticMessageText(d.messageText, " ")}); the boundary check cannot verify it`);
+      continue;
+    }
     const importerFeature = featureOf(rel);
     const importerKind = kindOf(rel);
-    const shim = importerKind === "shared" ? isShimFile(rel, root) : { shim: false };
-
-    for (const re of IMPORT_RES) {
-      let m;
-      while ((m = re.exec(text))) {
-        const spec = m[1];
-        const line = text.slice(0, m.index).split("\n").length;
-        const isType = /^\s*(import|export)\s+type\b/.test(m[0]);
-        const target = resolveSpecifier(root, abs, spec);
-        if (!target) continue;
-
-        const targetFeature = featureOf(target);
-
-        // R2: no deep import into a feature — whoever the importer is.
-        // The one exemption is the feature's own index.ts: assembling
-        // the public API from its own internals is its job.
-        const ownIndex = importerFeature === targetFeature && isFeatureIndex(rel);
-        if (targetFeature && !isFeatureIndex(target) && !ownIndex) {
-          add(
-            "R2",
-            rel,
-            line,
-            `deep import into feature '${targetFeature}' (${spec} -> ${target}); import only the public API 'src/features/${targetFeature}/index.ts'`,
-          );
-        }
-
-        // R3: a feature never imports another feature, even via its index.
-        if (importerFeature && targetFeature && targetFeature !== importerFeature) {
-          add(
-            "R3",
-            rel,
-            line,
-            `feature '${importerFeature}' imports feature '${targetFeature}' (${spec}); features never import each other — compose at the app level or promote the shared piece to src/lib`,
-          );
-        }
-
-        // R4: a feature never imports the app layer.
-        if (importerFeature && target.startsWith("src/app/")) {
-          add("R4", rel, line, `feature '${importerFeature}' imports app code (${spec}); the dependency runs app -> feature, never the reverse`);
-        }
-
-        // R5: shared code never imports from features, except a registered shim.
-        if (importerKind === "shared" && targetFeature) {
-          if (shim.shim) {
-            // Validated below (once per file); the import itself is allowed.
-          } else if (shim.reason) {
-            add("R5", rel, line, `invalid legacy shim: ${shim.reason}`);
-          } else {
-            add(
-              "R5",
-              rel,
-              line,
-              `shared code imports feature '${targetFeature}' (${spec}); shared sits below features — move the shared piece into the feature, or register a legacy re-export shim in LEGACY_SHIMS`,
-            );
-          }
-        }
-
-        // R6 graph: value imports between files inside src/features.
-        if (importerFeature && targetFeature && !isType) {
-          if (!featureValueEdges.has(rel)) featureValueEdges.set(rel, new Set());
-          featureValueEdges.get(rel).add(target);
-        }
-      }
+    const shim = importerKind === "shared" ? shimVerdict(root, rel) : { shim: false };
+    if (LEGACY_SHIMS[rel] && shim.reason) {
+      add("R5", rel, 0, `invalid legacy shim for feature '${LEGACY_SHIMS[rel]}': ${shim.reason}`);
     }
 
-    // A registered shim that imports nothing from its feature is a dead shim.
-    if (shim.shim) {
-      const hasFeatureImport = (() => {
-        const t = maskComments(fs.readFileSync(abs, "utf8"));
-        for (const re of IMPORT_RES) {
-          let m;
-          while ((m = re.exec(t))) {
-            const target = resolveSpecifier(root, abs, m[1]);
-            if (target && featureOf(target)) return true;
-          }
+    for (const ref of moduleReferences(sf)) {
+      if (ref.computed) {
+        // R7: unverifiable dynamic load inside src/.
+        if (rel.startsWith("src/")) {
+          add("R7", rel, ref.line, "dynamic import()/require() with a non-literal specifier inside src/ cannot be boundary-checked — use a string literal");
         }
-        return false;
-      })();
-      if (!hasFeatureImport) {
-        add("R5", rel, 0, `registered legacy shim for feature '${shim.feature}' no longer re-exports it — remove the LEGACY_SHIMS entry and the file`);
+        continue;
       }
-    } else if (LEGACY_SHIMS[rel] && shim.reason) {
-      add("R5", rel, 0, `invalid legacy shim for feature '${LEGACY_SHIMS[rel]}': ${shim.reason}`);
+      const { target, unresolvedFeatureDeep } = resolveSpecifier(root, abs, ref.spec);
+      if (unresolvedFeatureDeep) {
+        const deepFeature = featureOf(unresolvedFeatureDeep + "/x");
+        const ownIndex = importerFeature === deepFeature && isFeatureIndex(rel);
+        if (!ownIndex) {
+          add("R2", rel, ref.line, `deep import into feature '${deepFeature}' (${ref.spec} -> ${unresolvedFeatureDeep}, unresolved); import only the public API 'src/features/${deepFeature}/index.ts'`);
+        }
+        continue;
+      }
+      if (!target) continue;
+
+      const targetFeature = featureOf(target);
+
+      // R2: no deep import into a feature — whoever the importer is.
+      // The one exemption is the feature's own index.ts: assembling
+      // the public API from its own internals is its job.
+      const ownIndex = importerFeature === targetFeature && isFeatureIndex(rel);
+      if (targetFeature && !isFeatureIndex(target) && !ownIndex) {
+        add(
+          "R2",
+          rel,
+          ref.line,
+          `deep import into feature '${targetFeature}' (${ref.spec} -> ${target}); import only the public API 'src/features/${targetFeature}/index.ts'`,
+        );
+      }
+
+      // R3: a feature never imports another feature, even via its index.
+      if (importerFeature && targetFeature && targetFeature !== importerFeature) {
+        add(
+          "R3",
+          rel,
+          ref.line,
+          `feature '${importerFeature}' imports feature '${targetFeature}' (${ref.spec}); features never import each other — compose at the app level or promote the shared piece to src/lib`,
+        );
+      }
+
+      // R4: a feature never imports the app layer.
+      if (importerFeature && target.startsWith("src/app/")) {
+        add("R4", rel, ref.line, `feature '${importerFeature}' imports app code (${ref.spec}); the dependency runs app -> feature, never the reverse`);
+      }
+
+      // R5: shared code never imports from features, except a registered shim.
+      if (importerKind === "shared" && targetFeature && !shim.shim && !shim.reason) {
+        add(
+          "R5",
+          rel,
+          ref.line,
+          `shared code imports feature '${targetFeature}' (${ref.spec}); shared sits below features — move the shared piece into the feature, or register a legacy re-export shim in LEGACY_SHIMS`,
+        );
+      }
+
+      // R6 graph: value imports between files inside src/features.
+      if (importerFeature && targetFeature && !ref.isType) {
+        if (!featureValueEdges.has(rel)) featureValueEdges.set(rel, new Set());
+        featureValueEdges.get(rel).add(target);
+      }
     }
   }
 

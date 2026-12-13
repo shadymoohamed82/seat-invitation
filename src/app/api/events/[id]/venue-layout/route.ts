@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { venueTableSpecSchema as tableSpecSchema, venueLayoutBodySchema as layoutSchema, venueSelectBodySchema as venueSchema } from "@/lib/shared/api-schemas/events";
 import {
+  DEMO_EVENT_ID,
   getEvent,
   publicEvent,
 } from "@/features/events";
@@ -39,6 +40,8 @@ export async function PATCH(
   if (!await getEvent(id)) return errorResponse("Event not found", 404);
   const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "This change needs the host link — open the dashboard from your host link and try again." });
   if (!auth.ok) return auth.response;
+  // R2-7 D1: the demo hall/layout is fixed so every visitor sees
+  // the same Grand Hall (preview stays allowed — it writes nothing).
   const body = await parseBody(req, layoutSchema);
   if (!body.ok) return body.response;
   if (body.data.preview) {
@@ -49,6 +52,7 @@ export async function PATCH(
       return handleError(err);
     }
   }
+  if (id === DEMO_EVENT_ID) return errorResponse("The hall stays as it is in the demo — create your own event to change halls.", 403, "FORBIDDEN");
   if (body.data.undoReleased) {
     try {
       const { restored } = await restoreVenueLayout(
@@ -97,6 +101,7 @@ export async function POST(
   if (!auth.ok) return auth.response;
   const body = await parseBody(req, venueSchema);
   if (!body.ok) return body.response;
+  if (id === DEMO_EVENT_ID) return errorResponse("The hall stays as it is in the demo — create your own event to change halls.", 403, "FORBIDDEN");
   // v2.23: the same refusal as creation — changing an event's venue
   // TO a retired hall is a new choice of that hall, not a legacy
   // event keeping its venue. Checked before the locked check: a

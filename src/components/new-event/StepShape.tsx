@@ -7,16 +7,10 @@ import { useState } from "react";
  * draw the map), plus the four hall-type cards. Moved verbatim; no
  * copy, class, or behaviour change.
  */
-import { SeatMap, deepGold } from "@/components/SeatMap";
-import { SansDigits } from "@/components/ui";
-import {
-  venueCity,
-  venueName,
-  venueTagline,
-} from "@/lib/i18n-client";
+import { deepGold } from "@/components/SeatMap";
+import HallIdentityCard from "@/components/HallIdentityCard";
 import type { TableWithSeats } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
-import { expandTablePreviews } from "@/lib/shared/table-preview";
 import {
   DEFAULT_MEALS,
   EVENT_TYPE_KEYS,
@@ -49,6 +43,7 @@ export default function StepShape({
     customActive,
     venueId,
     previewTheme,
+    dark,
     discardCustom,
     pickVenue,
     pickHall,
@@ -178,10 +173,18 @@ export default function StepShape({
       </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {roundDefault && (
-          <button
-            key="shape-round"
-            type="button"
-            onClick={() => {
+          // R2-2: the round card IS the Grand Hall card — one name,
+          // its own colours, same card as every picker (it used to
+          // be renamed "Round tables" while wearing Grand's twin).
+          <HallIdentityCard
+            venue={roundDefault}
+            lang={lang}
+            mode={dark ? "dark" : "light"}
+            guestsLabel={dict.guests}
+            tables={layouts[roundDefault.id] ?? []}
+            features={roundDefault.features}
+            selected={venueId === roundDefault.id && !customActive}
+            onSelect={() => {
               // Step 9 (O-2): the card rings the PICKED HALL, not the
               // shape — a garden-terrace pick (round layout, no hall
               // type) left this card ringed as if grand-hall were
@@ -197,49 +200,10 @@ export default function StepShape({
               pickVenue(roundDefault);
               setStep(2);
             }}
-            className="card-hover overflow-hidden rounded-2xl border text-start shadow-sm"
-            style={{
-              borderColor: venueId === roundDefault.id && !customActive ? roundTheme.gold : `${roundTheme.gold}44`,
-              background: roundTheme.surface,
-              // F-A (v2.24): a themed surface needs its themed ink —
-              // in light mode a Gala/Cabaret card is a dark surface
-              // under dark body ink, so the name + city line vanish.
-              color: roundTheme.ink,
-              boxShadow:
-                venueId === roundDefault.id && !customActive
-                  ? `0 0 0 2px ${roundTheme.gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
-                  : undefined,
-            }}
-            aria-label={dict.layoutRound}
-          >
-            <div className="p-3" style={{ background: previewTheme(roundDefault.theme).bg }}>
-              <SeatMap
-                tables={expandTablePreviews(layouts[roundDefault.id] ?? [])}
-                theme={previewTheme(roundDefault.theme)}
-                features={roundDefault.features}
-                compact
-                showLegend={false}
-              />
-            </div>
-            <span className="block p-4">
-              <span className="block font-serif text-2xl font-semibold">
-                {dict.layoutRound}
-              </span>
-              {/* F16: the round card showed no city/guest-count line
-                  while every hall-type card does — same line, same
-                  words (venueCity + capacity + dict.guests), from the
-                  round default's own venue. Rendering only. */}
-              <span className="block text-sm opacity-70">
-                {venueCity(roundDefault, lang)} · {roundDefault.capacity} {dict.guests}
-              </span>
-              <span
-                className="mt-1 block text-sm font-semibold"
-                style={{ color: deepGold(roundTheme) }}
-              >
-                {dict.shapeRound}
-              </span>
-            </span>
-          </button>
+            footer={
+              <span className="mt-1 block text-sm opacity-70">{dict.shapeRound}</span>
+            }
+          />
         )}
         {/* v2.6 (P0-5): the four hall types — each card shows
             its REAL map and one line saying WHO it is for, not
@@ -247,53 +211,20 @@ export default function StepShape({
             segment defaults (gala → private links, banquet →
             host-assigned). */}
         {visibleHallTypes.map((venue) => (
-          <button
+          <HallIdentityCard
             key={venue.id}
-            type="button"
-            onClick={() => {
+            venue={venue}
+            lang={lang}
+            mode={dark ? "dark" : "light"}
+            guestsLabel={dict.guests}
+            tables={layouts[venue.id] ?? []}
+            features={venue.features}
+            selected={venue.id === venueId && !customActive}
+            onSelect={() => {
               discardCustom();
               pickHall(venue);
             }}
-            className="card-hover overflow-hidden rounded-2xl border text-start shadow-sm"
-            style={{
-              borderColor:
-                venue.id === venueId && !customActive
-                  ? previewTheme(venue.theme).gold
-                  : `${previewTheme(venue.theme).gold}44`,
-              background: previewTheme(venue.theme).surface,
-              // F-A (v2.24): themed surface ⇒ themed ink (see above).
-              color: previewTheme(venue.theme).ink,
-              boxShadow:
-                venue.id === venueId && !customActive
-                  ? `0 0 0 2px ${previewTheme(venue.theme).gold}55, 0 12px 30px -12px rgba(59,42,30,.35)`
-                  : undefined,
-            }}
-            aria-label={venueName(venue, lang)}
-          >
-            <div className="p-3" style={{ background: previewTheme(venue.theme).bg }}>
-              <SeatMap
-                tables={expandTablePreviews(layouts[venue.id] ?? [])}
-                theme={previewTheme(venue.theme)}
-                features={venue.features}
-                compact
-                showLegend={false}
-              />
-            </div>
-            <span className="block p-4">
-              <span className="block font-serif text-2xl font-semibold">
-                <SansDigits text={venueName(venue, lang)} />
-              </span>
-              <span className="block text-sm opacity-70">
-                {venueCity(venue, lang)} · {venue.capacity} {dict.guests}
-              </span>
-              <span
-                className="mt-1 block text-sm font-semibold"
-                style={{ color: deepGold(previewTheme(venue.theme)) }}
-              >
-                {venueTagline(venue, lang)}
-              </span>
-            </span>
-          </button>
+          />
         ))}
         <button
           key="shape-custom"

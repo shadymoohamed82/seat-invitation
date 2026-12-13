@@ -30,6 +30,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { DEMO_EVENT_ID_UI, translateKnownMessage } from "@/lib/i18n-client";
 import { hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
+import { DelayedLoading, PendingHairline, SkeletonRows } from "@/components/shared/loading";
 import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
 import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/shared/template-display";
 import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
@@ -270,10 +271,12 @@ export default function TemplatesSection({
           onClick={saveTemplate}
           disabled={isDemo || !name.trim() || saving}
           aria-describedby={isDemo ? "template-demo-refusal" : undefined}
-          className="rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
+          aria-busy={saving}
+          className="relative overflow-hidden rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
           style={{ background: theme.gold, color: "#2A1D13" }}
         >
-          {saving ? dict.loading : dict.templatesSaveButton}
+          {dict.templatesSaveButton}
+          {saving && <PendingHairline />}
         </button>
       </div>
       {duplicateWarn && (
@@ -294,7 +297,7 @@ export default function TemplatesSection({
 
       <div className="mt-4">
         {loading ? (
-          <p className="text-sm opacity-70">{dict.loading}</p>
+          <DelayedLoading><SkeletonRows rows={3} label={dict.nightBeingSet} /></DelayedLoading>
         ) : loadError ? (
           <p role="alert" className="text-sm font-semibold" style={{ color: theme.burgundy }}>
             {loadError}{" "}
@@ -360,7 +363,7 @@ export default function TemplatesSection({
                           onClose={() => setExpandedId(null)}
                         />
                       ) : previewLoadingId === t.id ? (
-                        <p className="mt-2 text-sm opacity-70">{dict.loading}</p>
+                        <DelayedLoading><SkeletonRows rows={1} label={dict.nightBeingSet} className="mt-2" /></DelayedLoading>
                       ) : previewError ? (
                         <p role="alert" className="mt-2 text-sm font-semibold" style={{ color: theme.burgundy }}>
                           {previewError}

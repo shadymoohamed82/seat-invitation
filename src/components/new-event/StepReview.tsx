@@ -9,14 +9,24 @@
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { SeatMap } from "@/components/SeatMap";
-import { ErrorNotice, Skeleton } from "@/components/ui";
+import { ErrorNotice } from "@/components/ui";
+import { LoadingRegion, Skeleton } from "@/components/shared/loading";
+import { useLang } from "@/components/LanguageProvider";
 // S-20: same lazy boundary as SettingsForm — the editor is only
 // needed when the host taps "adjust map" on the review step. It
 // shared the settings first-load chunk (4050, ~2.9 kB gzip); lazy
 // here too, so neither route pays for it up front.
+function VenueEditorLoading() {
+  const { dict } = useLang();
+  return (
+    <LoadingRegion label={dict.nightBeingSet} className="mt-4">
+      <Skeleton className="h-64 w-full rounded-2xl" />
+    </LoadingRegion>
+  );
+}
 const CustomVenueEditor = dynamic(
   () => import("@/components/CustomVenueEditor"),
-  { loading: () => <Skeleton className="mt-4 h-64 w-full" /> },
+  { loading: VenueEditorLoading },
 );
 /** Warm the editor chunk before the tap (hover / focus / touch). */
 function preloadVenueEditor(): void {

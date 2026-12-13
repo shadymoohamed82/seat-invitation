@@ -33,6 +33,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
+import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 import SampleBadge from "@/components/SampleBadge";
 import { CrownIcon, PlateIcon } from "@/components/icons";
 import {
@@ -44,17 +45,20 @@ import {
 } from "@/lib/i18n-client";
 import { isEntryCodeFormat } from "@/lib/entry-code";
 import {
+  dismissRejected,
   drainOutbox,
-  loadOutbox,
+  outboxState,
   queueCheckIn,
   queueManualCheckIn,
   queueWalkIn,
+  type OutboxState,
 } from "@/lib/checkin-queue";
 import { RushHeader, SyncReportCard, WalkInLane, type SyncReport } from "@/components/door/DoorRush";
 import type { WalkinPolicy } from "@/lib/shared/door-rush";
 import { newOperationId } from "@/lib/operation-id";
 import { eventState } from "@/lib/types";
 import { parseDoorLinkInput } from "@/lib/shared/door-route";
+import { recoverHref } from "@/lib/shared/share-link";
 
 interface DoorGuest {
   guestId: string;
@@ -219,8 +223,10 @@ export default function DoorView({ eventId }: { eventId: string }) {
   // focuses it (design §3/§4): the escape hatch must be findable
   // in 2 seconds by a door person who has never seen the page.
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  // Offline outbox.
-  const [pending, setPending] = useState(0);
+  // Offline outbox — full state, never just a count: pending /
+  // failed / rejected are different nights for the operator.
+  const [outbox, setOutbox] = useState<OutboxState | null>(null);
+  const pending = (outbox?.pending ?? 0) + (outbox?.failed ?? 0);
   // A manual check-in queued offline (design §4, offline note):
   // the guest's name + table, shown on the result card as "Queued"
   // until the outbox drains. (Scans queue by code — queuedCode
@@ -259,7 +265,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
   });
 
   const refreshPending = useCallback(() => {
-    setPending(loadOutbox().length);
+    setOutbox(outboxState());
   }, []);
 
   const refreshStillOutside = useCallback(async () => {
@@ -291,11 +297,13 @@ export default function DoorView({ eventId }: { eventId: string }) {
         setSyncReport({ accepted: res.accepted, duplicates: res.duplicates, rejected: res.rejected, conflicts: res.conflicts });
       }
       if (res.accepted > 0 || res.rejected > 0 || res.duplicates > 0) {
-        refreshPending();
         void refreshStillOutside();
       }
     } catch {
-      // Still offline — the queue stays and drains on the next try.
+      // Still offline — the queue stays (marked failed) and drains
+      // on the next try. Nothing is deleted without a server ack.
+    } finally {
+      refreshPending();
     }
   }, [refreshPending, refreshStillOutside]);
 
@@ -738,6 +746,14 @@ export default function DoorView({ eventId }: { eventId: string }) {
           return;
         }
         if (res.status === 409) {
+          if (data.code === "CONFLICT") {
+            setNotice({
+              title: dict.conflictTitle,
+              reason: dict.conflictWhy,
+              action: dict.conflictNext,
+            });
+            return;
+          }
           // C#10: an unapproved general-link guest is refused with
           // their own message — "waiting for host approval", not
           // the no-booking message. The code rides in the unified
@@ -980,6 +996,14 @@ export default function DoorView({ eventId }: { eventId: string }) {
           });
           return;
         }
+        if (res.status === 409 && data.code === "CONFLICT") {
+          setNotice({
+            title: dict.conflictTitle,
+            reason: dict.conflictWhy,
+            action: dict.conflictNext,
+          });
+          return;
+        }
         if (res.status === 409 && data.code === "NOT_APPROVED") {
           // C#10: the manual name-list path refuses an unapproved
           // guest with the same "waiting for host approval" the
@@ -1141,6 +1165,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
           scannedAt: new Date().toISOString(), ...(pin ? { pin } : {}),
         }),
       });
+      if (res.status === 409) return dict.conflictWhy;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const w = await res.json();
       void refreshStillOutside();
@@ -1881,7 +1906,9 @@ export default function DoorView({ eventId }: { eventId: string }) {
       </header>
 
       {metaLoading && (
-        <p className="mt-4 text-sm font-semibold">{dict.loading}</p>
+        <DelayedLoading>
+          <SkeletonRows rows={2} label={dict.doorLoadingGuests} className="mt-4" />
+        </DelayedLoading>
       )}
       {metaError && (
         <div className="mt-4">
@@ -2001,19 +2028,70 @@ export default function DoorView({ eventId }: { eventId: string }) {
         </section>
       )}
 
-      {pending > 0 && (
-        <div className="mt-4 flex items-center justify-between rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm">
-          <span>
-            {dict.doorOfflineWaiting.replace("{n}", String(pending))}
-          </span>
-          <button
-            type="button"
-            onClick={sync}
-            className="rounded-full border px-3 py-1.5 text-xs font-bold"
-          >
-            {dict.syncNow}
-          </button>
-        </div>
+      {outbox && outbox.total > 0 && (
+        <section
+          className="mt-4 rounded-2xl border-2 p-4"
+          // Pinned colours: this is an operational warning and must
+          // stay readable in venue light AND dark mode — the theme
+          // layer overrides amber utilities in dark mode.
+          style={{ backgroundColor: "#FFFBEB", color: "#451A03", borderColor: "#D97706" }}
+          role={outbox.rejected > 0 || outbox.persistFailed ? "alert" : "status"}
+          aria-label={dict.doorSyncTitle}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-base font-bold">{dict.doorSyncTitle}</h2>
+            <button
+              type="button"
+              onClick={sync}
+              className="shrink-0 rounded-full border border-amber-500 px-4 py-2 text-sm font-bold"
+            >
+              {dict.syncNow}
+            </button>
+          </div>
+          <ul className="mt-2 space-y-1 text-sm font-semibold">
+            {outbox.pending > 0 && (
+              <li>{dict.doorSyncPending.replace("{n}", String(outbox.pending))}</li>
+            )}
+            {outbox.failed > 0 && (
+              <li>{dict.doorSyncFailed.replace("{n}", String(outbox.failed))}</li>
+            )}
+            {outbox.rejected > 0 && (
+              <li>{dict.doorSyncRejected.replace("{n}", String(outbox.rejected))}</li>
+            )}
+          </ul>
+          {outbox.overCapacity && (
+            <p className="mt-2 text-sm font-bold">{dict.doorSyncOverCapacity}</p>
+          )}
+          {outbox.persistFailed && (
+            <p className="mt-2 text-sm font-bold">{dict.doorSyncPersistFailed}</p>
+          )}
+          {outbox.rejectedEntries.length > 0 && (
+            <>
+              <ul className="mt-2 space-y-1 text-sm">
+                {outbox.rejectedEntries.map((entry) => (
+                  <li key={entry.operationId}>
+                    <span dir="ltr">
+                      {entry.walkin
+                        ? dict.doorSyncWalkInEntry.replace("{name}", entry.walkin.name)
+                        : (entry.code ?? dict.doorSyncManualEntry)}
+                    </span>
+                    {entry.lastError ? <> — <span dir="ltr">{entry.lastError}</span></> : null}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={() => {
+                  dismissRejected();
+                  refreshPending();
+                }}
+                className="mt-3 rounded-full border border-amber-500 px-4 py-2 text-sm font-bold"
+              >
+                {dict.doorSyncDismissRejected}
+              </button>
+            </>
+          )}
+        </section>
       )}
 
       {finished && unlocked && (
@@ -2111,6 +2189,13 @@ export default function DoorView({ eventId }: { eventId: string }) {
 
       <p className="mt-8 text-center text-sm opacity-70">
         {dict.doorNoManage}
+      </p>
+      {/* R2-6: a guest at the door who lost their link recovers it
+          with this event's phone context — quiet, below the work. */}
+      <p className="mt-2 text-center text-sm">
+        <a href={recoverHref(eventId)} className="font-semibold underline">
+          {dict.landingLostLink}
+        </a>
       </p>
     </main>
   );
@@ -2234,9 +2319,9 @@ export function DoorEventPicker() {
           {dict.doorBareOpen}
         </button>
         {eventsLoading && (
-          <p className="mt-4 text-sm font-semibold" role="status">
-            {dict.loading}
-          </p>
+          <DelayedLoading>
+            <SkeletonRows rows={3} label={dict.doorLoadingGuests} className="mt-4" />
+          </DelayedLoading>
         )}
         {eventsError && (
           <div className="mt-4">
@@ -2290,6 +2375,13 @@ export function DoorEventPicker() {
       </section>
       <p className="mt-8 text-center text-sm opacity-70">
         {dict.doorNoManage}
+      </p>
+      {/* R2-6: a guest at the door who lost their link recovers it
+          with this event's phone context — quiet, below the work. */}
+      <p className="mt-2 text-center text-sm">
+        <a href="/invite/recover" className="font-semibold underline">
+          {dict.landingLostLink}
+        </a>
       </p>
     </main>
   );

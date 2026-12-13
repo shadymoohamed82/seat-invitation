@@ -264,7 +264,7 @@ describe("source-order pins (F P8 / F P9a / F P11)", () => {
     expect(resultBlock).not.toContain("text-green-800");
   });
 
-  it("settings: the theme picker shows a mini twin map per theme, and the identity section lives inside the form", () => {
+  it("settings: the invitation-look picker shows a miniature per look, and the identity section lives inside the form", () => {
     // Row 5 slice 5G: SettingsForm split by section — the pin
     // reads the form + its sections, assertions unchanged.
     const src =
@@ -274,8 +274,10 @@ describe("source-order pins (F P8 / F P9a / F P11)", () => {
       readSrc("components/settings/SettingsDoorSection.tsx") +
       readSrc("components/settings/settingsGroups.ts");
     expect(src).toContain("IdentityOverridesSection");
-    // One mini twin map card per theme (the StepLook pattern).
-    expect(src).toContain("<SeatMap");
+    // R2-3 H1: one invitation miniature per named look — never
+    // a hall map under another hall's name.
+    expect(src).toContain("INVITATION_LOOKS");
+    expect(src).toContain("data-invitation-look");
     expect(src).toContain("settings-theme");
     // Sticky section nav at the top of Settings.
     expect(src).toContain("sticky");

@@ -16,6 +16,8 @@ import { formatEventDate, translateKnownMessage, venueName } from "@/lib/i18n-cl
 import type { Event, Venue } from "@/lib/types";
 import WeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
+import Link from "next/link";
+import { recoverHref } from "@/lib/shared/share-link";
 
 export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   const { lang, dict } = useLang();
@@ -222,6 +224,13 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                 reason={dict.generalLinkClosedWhy}
                 action={dict.generalLinkClosedNext}
               />
+              {/* R2-6: lost-link recovery with this event's phone
+                  context — the guest still has their phone. */}
+              <p className="mt-4 text-center text-sm">
+                <Link href={recoverHref(eventId)} className="font-semibold underline">
+                  {dict.landingLostLink}
+                </Link>
+              </p>
             </div>
           </section>
         </div>
@@ -328,6 +337,12 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             )}
           </div>
           )}
+          {/* R2-6: quiet recovery link with phone context. */}
+          <p className="mt-6 text-center text-sm">
+            <Link href={recoverHref(eventId)} className="font-semibold underline">
+              {dict.landingLostLink}
+            </Link>
+          </p>
         </section>
       </div>
     </main>

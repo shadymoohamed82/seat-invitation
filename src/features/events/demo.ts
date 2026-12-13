@@ -155,10 +155,12 @@ export async function ensureDemoSeeded(
  * requests, which listHoldRequests reads raw (no guest join), so a
  * stale request would surface in the host's approval queue and in
  * the requests fingerprint for guests who no longer exist.
- * Deliberately still NOT restored: venue_id / tables / seats
- * layout — restoring the venue alone would strand tables built
- * from another hall's layout, and a full layout re-seed is a bigger
- * change than this reset owns (named gap, not done here); audit_log
+ * R2-7 (D1 closed): venue change / seating toggle / layout edit
+ * are disabled for the demo (UI reason + server guard), so the
+ * layout can no longer drift; the reset also restores
+ * venue_id='grand-hall' to heal any pre-guard drift. Tables/seats
+ * layout itself is not re-seeded (it cannot change any more);
+ * audit_log
  * (the reset itself writes a demo_reset row after it runs) and
  * guest_link_resends (never deleted by the app by design — and
  * invisible after a reset anyway, since listLinkResends JOINs
@@ -214,6 +216,7 @@ export async function resetDemoEvent(seed?: DemoSeeder): Promise<boolean> {
          door_pin = NULL, pick_mode = 'instant',
          auto_approve_clean = 0, deadline_disposition = 'decline',
          approval_expectation = NULL, door_mode = 'qr',
+         venue_id = 'grand-hall',
          link_mode = 'general', general_open = 1,
          general_link_opens = 0
        WHERE id = ?`,

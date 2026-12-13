@@ -12,7 +12,11 @@
  */
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { CopyButton, ErrorNotice } from "@/components/ui";
+import { ErrorNotice } from "@/components/ui";
+import ShareLinkSheet from "./ShareLinkSheet";
+// R2-5 Tier 1: label kept + PendingHairline (lands with R2-5 merge).
+import { PendingHairline } from "@/components/shared/loading";
+import { buildShareLink } from "@/lib/shared/share-link";
 import { getHostSecret, saveHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import type { Event, VenueTheme } from "@/lib/types";
 
@@ -68,7 +72,7 @@ export default function HostAccessPanel({
         return;
       }
       setDeputySaved(data.deputyName);
-      setDeputyLink(`${origin}/events/${event.id}?host=${encodeURIComponent(data.deputySecret)}`);
+      setDeputyLink(buildShareLink("deputy", origin, { eventId: event.id, secret: data.deputySecret }));
       setDeputyInput("");
     } catch {
       setError(dict.errorWhy);
@@ -113,7 +117,7 @@ export default function HostAccessPanel({
   // a lie, so when there is no secret in this tab we say so instead.
   const secret = getHostSecret(event.id);
   const currentLink = secret
-    ? `${origin}/events/${event.id}?host=${secret}`
+    ? buildShareLink("host", origin, { eventId: event.id, secret })
     : null;
 
   // Demo explore (v2.2): take a host link for the demo. The server's
@@ -226,37 +230,24 @@ export default function HostAccessPanel({
       </p>
       {newLink ? (
         <div className="mt-3">
-          <p className="text-sm font-semibold">{dict.hostLinkRegenerated}</p>
-          {/* v1.5 (P0-2): was a fixed light-cream box (bg-[#FAF6EF])
-              with ivory text on the dark Summit theme. The page
-              background is the inset now. */}
-          <div className="mt-2 flex items-center gap-2 rounded-xl border px-3 py-2" style={{ background: theme.bg, borderColor: `${theme.gold}44` }}>
-            <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
-              {newLink}
-            </code>
-            <CopyButton text={newLink} label={dict.copyLink} />
-          </div>
+          <p className="mb-2 text-sm font-semibold">{dict.hostLinkRegenerated}</p>
+          <ShareLinkSheet role="host" url={newLink} theme={theme} />
         </div>
       ) : currentLink ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="text-sm opacity-70">{dict.hostLink}:</span>
-          <code className="break-all rounded-lg bg-black/5 p-2 text-xs" dir="ltr">
-            {currentLink}
-          </code>
-          <CopyButton text={currentLink} label={dict.copyLink} />
-          <button
-            type="button"
-            onClick={regenerate}
-            disabled={busy}
-            className={`rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${arming ? "btn-danger-armed" : ""}`}
-            style={arming ? undefined : { borderColor: `${theme.gold}88` }}
-          >
-            {busy
-              ? dict.loading
-              : arming
-                ? dict.hostLinkRegenerateConfirm
-                : dict.regenerateHostLink}
-          </button>
+        <div className="mt-3">
+          <ShareLinkSheet role="host" url={currentLink} theme={theme}>
+            <button
+              type="button"
+              onClick={regenerate}
+              disabled={busy}
+              aria-busy={busy}
+              className={`relative overflow-hidden rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${arming ? "btn-danger-armed" : ""}`}
+              style={arming ? undefined : { borderColor: `${theme.gold}88` }}
+            >
+              {arming ? dict.hostLinkRegenerateConfirm : dict.regenerateHostLink}
+              {busy && <PendingHairline />}
+            </button>
+          </ShareLinkSheet>
         </div>
       ) : (
         // v2.2: on the demo in explore mode, say so plainly instead of
@@ -280,27 +271,20 @@ export default function HostAccessPanel({
             </p>
             {deputyLink && (
               <div className="mt-2">
-                <p className="text-sm font-semibold">{dict.deputySet}</p>
-                <div className="mt-2 flex items-center gap-2 rounded-xl border px-3 py-2" style={{ background: theme.bg, borderColor: `${theme.gold}44` }}>
-                  <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
-                    {deputyLink}
-                  </code>
-                  <CopyButton text={deputyLink} label={dict.copyLink} />
-                </div>
+                <p className="mb-2 text-sm font-semibold">{dict.deputySet}</p>
+                <ShareLinkSheet role="deputy" url={deputyLink} theme={theme} />
               </div>
             )}
             <button
               type="button"
               onClick={revokeDeputy}
               disabled={deputyBusy}
-              className={`mt-3 rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${deputyArmed ? "btn-danger-armed" : ""}`}
+              aria-busy={deputyBusy}
+              className={`relative mt-3 overflow-hidden rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${deputyArmed ? "btn-danger-armed" : ""}`}
               style={deputyArmed ? undefined : { borderColor: `${theme.gold}88` }}
             >
-              {deputyBusy
-                ? dict.loading
-                : deputyArmed
-                  ? dict.deputyRevokeConfirm
-                  : dict.deputyRevoke}
+              {deputyArmed ? dict.deputyRevokeConfirm : dict.deputyRevoke}
+              {deputyBusy && <PendingHairline />}
             </button>
           </div>
         ) : (
@@ -319,10 +303,12 @@ export default function HostAccessPanel({
                 type="button"
                 onClick={nameDeputy}
                 disabled={deputyBusy || !deputyInput.trim()}
-                className="self-start rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50 sm:self-auto"
+                aria-busy={deputyBusy}
+                className="relative self-start overflow-hidden rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50 sm:self-auto"
                 style={{ borderColor: `${theme.gold}88` }}
               >
-                {deputyBusy ? dict.loading : dict.deputySave}
+                {dict.deputySave}
+                {deputyBusy && <PendingHairline />}
               </button>
             </div>
             {/* v2.23 (F7): a disabled Name deputy must say why. */}
@@ -346,10 +332,12 @@ export default function HostAccessPanel({
             type="button"
             onClick={claimDemoLink}
             disabled={claiming}
-            className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            aria-busy={claiming}
+            className="relative mt-3 overflow-hidden rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
             style={{ borderColor: `${theme.gold}88` }}
           >
-            {claiming ? dict.loading : dict.demoClaim}
+            {dict.demoClaim}
+            {claiming && <PendingHairline />}
           </button>
         </div>
       )}
@@ -366,14 +354,12 @@ export default function HostAccessPanel({
             type="button"
             onClick={resetDemo}
             disabled={busy}
-            className={`mt-3 rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${resetArming ? "btn-danger-armed" : ""}`}
+            aria-busy={busy}
+            className={`relative mt-3 overflow-hidden rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-50 ${resetArming ? "btn-danger-armed" : ""}`}
             style={resetArming ? undefined : { borderColor: `${theme.gold}88` }}
           >
-            {busy
-              ? dict.loading
-              : resetArming
-                ? dict.demoResetConfirm
-                : dict.demoReset}
+            {resetArming ? dict.demoResetConfirm : dict.demoReset}
+            {busy && <PendingHairline />}
           </button>
           {resetDone && (
             <p className="mt-2 text-sm font-semibold">{dict.demoResetDone}</p>

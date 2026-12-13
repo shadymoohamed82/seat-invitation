@@ -12,14 +12,12 @@
  * access requests, print, host access, account, door checklist.
  * A section never fetches: it receives data + callbacks as props.
  *
- * DIVISION (Details Wave 2 slice 3): the sections sit in five
- * host-journey groups — Tonight (always open) · Guests & replies ·
- * Seating · Share & print · Access & setup — gold headings, need
- * badges, calm groups collapsed, nothing urgent hidden. The group
- * facts live in dashboard/dashboardGroups.ts, rendering + open
- * state in dashboard/DashboardGroup.tsx. No section behaviour,
- * count or gate changed; only the order became the host's journey
- * (approval queue and links now sit with the guests they serve).
+ * DIVISION (Details Wave 2 slice 3): five host-journey groups —
+ * Tonight (always open) · Guests & replies · Seating · Share &
+ * print · Access & setup — gold headings, need badges, calm groups
+ * collapsed, nothing urgent hidden. Group facts live in
+ * dashboard/dashboardGroups.ts, rendering in DashboardGroup.tsx.
+ * No section behaviour, count or gate changed; only the order.
  *
  * HOST ACCESS (v1.2 — P0-3): the dashboard opens only through the
  * secret host link. Without a valid secret the API returns the public
@@ -54,15 +52,12 @@ import ApprovalQueue from "./dashboard/ApprovalQueue";
 import DoorSetupChecklist from "./dashboard/DoorSetupChecklist";
 import { useDashboard } from "./dashboard/useDashboard";
 import DashboardHeader from "./dashboard/DashboardHeader";
+import DemoBanner from "./DemoBanner";
 import HallMapSection from "./dashboard/HallMapSection";
 import DashboardGroup, { useDashboardGroups } from "./dashboard/DashboardGroup";
 import HostMenu from "./host-menu/HostMenu";
 import { groupNeedCounts } from "./dashboard/dashboardGroups";
-import {
-  DashboardSkeleton,
-  DeletedView,
-  LoadErrorView,
-} from "./dashboard/DashboardStates";
+import { AccessRoleBanner, DashboardSkeleton, DeletedView, LoadErrorView } from "./dashboard/DashboardStates";
 export default function Dashboard({
   eventId,
   isDemo = false,
@@ -137,6 +132,8 @@ export default function Dashboard({
       <div className="mx-auto max-w-3xl">
         <DashboardHeader event={event} venue={venue} theme={theme}
           settingsHref={d.settingsHref} duplicateHref={d.duplicateHref} isDemo={isDemo} />
+        {isDemo && <DemoBanner />}
+        <AccessRoleBanner callerRole={d.data.callerRole} isDemo={isDemo} />
 
         {d.notice && (
           <ErrorNotice title={d.notice.title} reason={d.notice.reason}
@@ -213,7 +210,7 @@ export default function Dashboard({
               <h2 className="font-serif text-2xl font-semibold">
                 {dict.vip} — {dict.assignSeat}
               </h2>
-              <p className="mt-1 text-sm opacity-70">{dict.vipNeedsSeating}</p>
+              <p className="chrome-ink-2 mt-1 text-sm">{dict.vipNeedsSeating}</p>
             </section>
           )}
 

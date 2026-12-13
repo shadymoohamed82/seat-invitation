@@ -33,6 +33,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
+import { DelayedLoading, LoadingRegion, Skeleton } from "@/components/shared/loading";
 import { googleCalendarUrl } from "@/lib/calendar";
 import {
   formatEventDate,
@@ -368,7 +369,11 @@ export default function EntryCard({
             {qrUrl ? (
               <img src={qrUrl} alt={dict.entryCode} className="mx-auto h-56 w-56" />
             ) : (
-              <p className="py-24 text-sm opacity-60">{dict.loading}</p>
+              <DelayedLoading>
+                <LoadingRegion label={dict.nightBeingSet} className="mx-auto h-56 w-56">
+                  <Skeleton className="h-56 w-56 rounded-2xl" />
+                </LoadingRegion>
+              </DelayedLoading>
             )}
             <p className="mt-4 font-mono text-2xl font-bold tracking-[0.2em]" dir="ltr">
               {guest.entryCode}

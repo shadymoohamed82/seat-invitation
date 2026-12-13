@@ -27,7 +27,8 @@ const STARTER_ROW_COUNT = 4;
 
 export default function StarterRowsSkeleton({ dict }: { dict: Dict }) {
   return (
-    <div className="mt-4" role="status" aria-label={dict.loading} aria-busy="true">
+    <div className="mt-4" role="status" aria-busy="true">
+      <span className="sr-only">{dict.nightBeingSet}</span>
       <h3 className="text-sm font-bold">{dict.templatesStartersTitle}</h3>
       <p className="mt-0.5 text-sm opacity-70">{dict.templatesStartersHint}</p>
       <ul className="mt-2 space-y-2" aria-hidden="true">
@@ -36,7 +37,7 @@ export default function StarterRowsSkeleton({ dict }: { dict: Dict }) {
             key={i}
             data-starter-skeleton-row="true"
             className="rounded-xl border p-3"
-            style={{ borderColor: "#C9A22744" }}
+            style={{ borderColor: "var(--chrome-line)" }}
           >
             <div className="skeleton h-5 w-2/5 rounded" />
             <div className="skeleton mt-2 h-4 w-3/4 rounded" />

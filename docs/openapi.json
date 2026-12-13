@@ -32,6 +32,7 @@
               "HOLD_PENDING",
               "WRONG_PIN",
               "NOT_CONFIRMED",
+              "CONFLICT",
               "EVENT_FINISHED",
               "UNKNOWN_ENTRY_CODE",
               "DOOR_MODE_LOCKED",

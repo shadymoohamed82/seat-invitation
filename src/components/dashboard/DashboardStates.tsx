@@ -6,7 +6,8 @@
  * shaped like the dashboard. Moved verbatim; no copy change.
  */
 import { useLang } from "@/components/LanguageProvider";
-import { Skeleton } from "@/components/ui";
+import { DelayedLoading, LoadingRegion, Skeleton, TableConstellation } from "@/components/shared/loading";
+import { accessRoleBanner } from "@/lib/shared/share-link";
 
 export function DeletedView({ eventName }: { eventName: string }) {
   const { dict } = useLang();
@@ -62,15 +63,18 @@ export function LoadErrorView({
 }
 
 export function DashboardSkeleton() {
-  // D15 (market readiness): a labelled wait — "Loading your
-  // evening…" — reads as intentional; a bare skeleton reads as
-  // broken. The label is the dictionary's, in the current language.
+  // R2-5 tier 0+2: nothing for 200 ms, then the shape-true skeleton
+  // with the table constellation; the wait is named for screen
+  // readers (dashboardLoading) and shown once, quietly.
   const { dict } = useLang();
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
-      <p className="text-center text-sm font-semibold opacity-70" role="status">
-        {dict.dashboardLoading}
+    <DelayedLoading>
+    <main className="mx-auto max-w-3xl px-4 pb-16 pt-8">
+      <LoadingRegion label={dict.dashboardLoading}>
+      <p className="chrome-ink-2 text-center text-sm font-semibold">
+        {dict.nightBeingSet}
       </p>
+      <TableConstellation className="mx-auto mt-2 max-w-md" />
       <div className="mt-4 flex items-start justify-between gap-4">
         <div className="flex-1">
           <Skeleton className="h-3 w-32 rounded-full" />
@@ -88,6 +92,30 @@ export function DashboardSkeleton() {
       <Skeleton className="mt-3 h-72 rounded-2xl" />
       <Skeleton className="mt-6 h-40 rounded-2xl" />
       <Skeleton className="mt-6 h-40 rounded-2xl" />
+      </LoadingRegion>
     </main>
+    </DelayedLoading>
   );
+}
+
+/**
+ * R2-6: deputy/host labelled on open — the deputy link looks like
+ * the host link, so the dashboard says which one was opened.
+ * Demo/public see neither (accessRoleBanner decides).
+ */
+export function AccessRoleBanner({ callerRole, isDemo }: { callerRole: "host" | "deputy" | null | undefined; isDemo: boolean }) {
+  const { dict } = useLang();
+  const role = accessRoleBanner(callerRole, isDemo);
+  if (role === "deputy") {
+    return (
+      <p className="card-admin mt-4 p-3 text-sm" role="status">
+        <span className="font-bold">{dict.accessBannerDeputy}</span>
+        <span className="chrome-ink-2"> — {dict.accessBannerDeputyWhat}</span>
+      </p>
+    );
+  }
+  if (role === "host") {
+    return <p className="mt-4 text-sm font-bold" role="status">{dict.accessBannerHost}</p>;
+  }
+  return null;
 }

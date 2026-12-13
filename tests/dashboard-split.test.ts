@@ -220,6 +220,9 @@ describe("dashboard split — structural pins", () => {
     expect(hallMap).toContain("dict.accessStepFreeTables");
     expect(hallMap).toContain("dict.editMap");
     expect(states).toContain("dict.eventDeletedTitle");
-    expect(states).toContain('aria-busy="true"');
+    // R2-5: aria-busy is owned once by LoadingRegion in the shared
+    // loading leaf; the states file consumes it with a named label.
+    expect(states).toContain("LoadingRegion");
+    expect(states).toContain("dict.dashboardLoading");
   });
 });

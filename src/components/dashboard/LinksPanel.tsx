@@ -20,7 +20,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { CopyButton } from "@/components/ui";
+import ShareLinkSheet from "./ShareLinkSheet";
+import { buildShareLink } from "@/lib/shared/share-link";
 import SampleBadge from "@/components/SampleBadge";
 import { formatEventDate, formatEventTime } from "@/lib/i18n-client";
 import type { Event, GuestView, VenueTheme } from "@/lib/types";
@@ -54,7 +55,7 @@ export default function LinksPanel({
 }) {
   const { dict, lang } = useLang();
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const generalLink = `${origin}/invite/general/${event.id}`;
+  const generalLink = buildShareLink("general", origin, { eventId: event.id });
   const shown = guests.slice(0, 8);
 
   // v2.5 (A14): the invite text is in the guest's language AND
@@ -67,7 +68,7 @@ export default function LinksPanel({
   // Manual send only: WhatsApp opens with the text prefilled and
   // the host edits + sends it from their own number.
   function inviteMessage(guest: GuestView): string {
-    const link = `${origin}/invite/${guest.token}`;
+    const link = buildShareLink("guest-private", origin, { token: guest.token ?? "" });
     const date = new Date(event.date);
     return dict.inviteMessage
       .replace("{name}", guest.name)
@@ -83,6 +84,16 @@ export default function LinksPanel({
     return digits
       ? `https://wa.me/${digits}?text=${text}`
       : `https://wa.me/?text=${text}`;
+  }
+
+  function generalWhatsAppHref(): string {
+    const date = new Date(event.date);
+    const text = dict.shareGeneralMessage
+      .replace("{event}", event.name)
+      .replace("{date}", formatEventDate(date, lang))
+      .replace("{time}", formatEventTime(date, lang))
+      .replace("{link}", generalLink);
+    return `https://wa.me/?text=${encodeURIComponent(text)}`;
   }
 
   const modeButton = (mode: "private" | "general", label: string) => (
@@ -146,41 +157,29 @@ export default function LinksPanel({
           ) : (
             <ul className="space-y-2">
               {shown.map((g) => {
-                const link = `${origin}/invite/${g.token}`;
-                return (
-                  <li
-                    key={g.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-3 text-sm"
-                  >
-                    <span className="min-w-0">
+                const link = buildShareLink("guest-private", origin, { token: g.token ?? "" });
+                // Living Demo (D-LD2/D-LD6): a sample row is
+                // labelled, and it surfaces NO invite link — no
+                // link text, no Copy, no WhatsApp send. Visitors
+                // join through the general link as themselves.
+                if (g.isSample) {
+                  return (
+                    <li key={g.id} className="rounded-xl bg-black/5 p-3 text-sm">
                       <strong className="block truncate">{g.name}</strong>
-                      {/* Living Demo (D-LD2/D-LD6): a sample row is
-                          labelled, and it surfaces NO invite link —
-                          no link text, no Copy, no WhatsApp send.
-                          Visitors join through the general link as
-                          themselves. */}
-                      {g.isSample ? (
-                        <SampleBadge />
-                      ) : (
-                        <code className="block truncate text-xs opacity-60" dir="ltr">
-                          {link}
-                        </code>
-                      )}
-                    </span>
-                    {!g.isSample && (
-                      <span className="flex shrink-0 gap-2">
-                        <CopyButton text={link} label={dict.copyLink} />
-                        <a
-                          href={whatsAppHref(g)}
-                          target="_blank"
-                          rel="noreferrer"
-                          onClick={() => onInviteSent?.(g.id)}
-                          className="bg-whatsapp-solid rounded-full px-3 py-1.5 text-xs font-bold"
-                        >
-                          {dict.sendWhatsApp}
-                        </a>
-                      </span>
-                    )}
+                      <SampleBadge />
+                    </li>
+                  );
+                }
+                return (
+                  <li key={g.id}>
+                    <ShareLinkSheet
+                      role="guest-private"
+                      url={link}
+                      theme={theme}
+                      whatsappHref={whatsAppHref(g)}
+                      onWhatsApp={() => onInviteSent?.(g.id)}
+                      heading={<strong className="mb-1 block truncate text-sm">{g.name}</strong>}
+                    />
                   </li>
                 );
               })}
@@ -196,12 +195,12 @@ export default function LinksPanel({
       ) : (
         <div className="mt-4 space-y-3">
           <p className="text-sm opacity-70">{dict.generalLinkWhat}</p>
-          <div className="flex items-center gap-2">
-            <code className="flex-1 break-all rounded-lg bg-black/5 p-2 text-xs" dir="ltr">
-              {generalLink}
-            </code>
-            <CopyButton text={generalLink} label={dict.copyLink} />
-          </div>
+          <ShareLinkSheet
+            role="general"
+            url={generalLink}
+            theme={theme}
+            whatsappHref={generalWhatsAppHref()}
+          />
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-sm">
               <input

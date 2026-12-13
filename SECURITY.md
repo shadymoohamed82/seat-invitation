@@ -1,6 +1,8 @@
 # Security
 
-**Current state:** Wave 3 live at head `b638e7ed` (CI #188). The control
+**Current state:** Wave 3 live at head `b638e7ed` (CI #188); the repo
+additionally carries Wave 4 + Track B staged, not live (migrations
+`000`–`034` in repo). The control
 table below was written for v2.28 + Phase 2 §1 (2026-12-05) and remains
 the record for those controls; where it names old surfaces (a separate
 check-in page — now only a redirect to the one door at `/door?event=<id>`),
@@ -41,7 +43,8 @@ Out of scope for this file: the hosting platform's own security
 | Rate limiting | Postgres atomic counters (`rate_limit_counters`, one `INSERT … ON CONFLICT … RETURNING` claim per check, v2.9; BIGINT `window_start` since v2.9.1); booking 20/min, check-in 60/min, import 10/min, read 120/min, auth 10/min, authEvent 5/min, doorPin 10/min (S-8), resendEvent 10/min per event (S-9, second tier after the per-credential authEvent pre-limit); 429 + `Retry-After`. Abuse-sensitive presets fail closed on DB outage; import/read fall back to in-memory. The dead `rate_limit_hits` table's drop (migration 006, S-11) is written and tested in the tree; its push waits on coordinator sequencing (shared files, see `ARCHITECTURE.md`). | `tests/rate-limit-v28.test.ts`, `tests/rate-limit-spoof.test.ts`, `tests/door-pin-rate-limit.test.ts`, `tests/invite-resend-rate-limit.test.ts` |
 | Demo-reset cron auth | `CRON_SECRET` Bearer <redacted> compared with `crypto.timingSafeEqual`, never `===` (S-12 / P2-6, Phase 2 §1); an unset secret never matches, and a cron-authenticated reset is never rate-limited. | `tests/demo-reset-auth.test.ts` |
 | Event-list privacy | Anonymous callers see the demo event only (v2.13); a signed-in account sees the demo + the events it owns; a dead session cookie is treated as anonymous, never an error. | `tests/event-list-privacy.test.ts` |
-| Booking race | Guest-row lock (`SELECT … FOR UPDATE` on Postgres, v2.15): party size + status are re-read inside the transaction, so a decline that just committed is never missed and a party count is never read stale. | `tests/booking-party-race.test.ts` |
+| Booking race | Guest-row lock (`SELECT … FOR UPDATE` on Postgres, v2.15): party size + status are re-read inside the transaction, so a decline that just committed is never missed and a party count is never read stale. Proven on real PostgreSQL (SQLite/pg-mem cannot prove row-lock races) by `npm run test:pg-race`, wired as the CI `pg-race` job; the script refuses any non-localhost `DATABASE_URL`. | `tests/booking-party-race.test.ts`, `scripts/pg-race-booking.ts` |
+| Better Auth (staged) | Better Auth 1.7.30 in the product's own DB (migration 034) behind `AUTH_BETTER_ENABLED`, **off** in production: handler/status answer 404 while off, legacy sign-in untouched, no auto-link by unverified email ever, operator passkey gate refuses below 2 enrolled passkeys. | `tests/auth-better.test.ts` |
 | Atomic event creation | Event + venue + seats + host secret + recovery code are created in one transaction (v2.16); a failed account claim answers 201 with the secret + `claimed: false` + warning, never a bare 500. | `tests/event-creation-atomicity.test.ts` |
 | CSV export | Formula-leading cells are neutralised OWASP-style (single-quote prefix; `+`/numbers/phones preserved, v2.16.2), so a guest name can never run as a formula when the host opens the export. | `tests/csv-injection.test.ts` |
 | Referrer-Policy | `no-referrer` on every response (v2.15.1): the dashboard URL itself is a credential (`?host=`), and no referrer may leak it to another origin. | `tests/host-secret-url-leak.test.ts` |

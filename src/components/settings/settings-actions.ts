@@ -14,6 +14,7 @@ import type { DoorMode, Event, TableSpec, Venue } from "@/lib/types";
 import { translateKnownMessage, seatNoun, guestNoun, type Dict, type Lang } from "@/lib/i18n-client";
 import { noticeForCode } from "@/lib/error-ui";
 import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
+import { INVITATION_LOOKS } from "@/lib/shared/hall-identity";
 
 type Notice = { title: string; reason?: string; action?: string } | null;
 
@@ -221,10 +222,18 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
     setDoorModeChanged(null);
     setNotice(null);
     try {
+      // R2-3 H1: themeKey is "venue" (hall's own), a named
+      // invitation-look id, or "custom" (an unknown stored
+      // override, preserved exactly). Legacy venue-id keys still
+      // resolve so no stored choice is silently cleared.
       const themeOverride =
         themeKey === "venue"
           ? null
-          : (venues.find((v) => v.id === themeKey)?.theme ?? null);
+          : themeKey === "custom"
+            ? (event?.themeOverride ?? null)
+            : (INVITATION_LOOKS.find((l) => l.id === themeKey)?.theme ??
+              venues.find((v) => v.id === themeKey)?.theme ??
+              null);
       const res = await hostFetch(`/api/events/${eventId}`, eventId, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },

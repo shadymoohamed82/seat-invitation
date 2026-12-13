@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { checkinSyncBodySchema as syncSchema } from "@/lib/shared/api-schemas/checkin";
 import { syncCheckIns } from "@/lib/checkin";
-import { recordWalkIn } from "@/features/door-rush";
+import { recordWalkIn, OperationConflictError } from "@/features/door-rush";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { getGuestByEntryCode, getGuestById } from "@/features/guests";
@@ -75,10 +75,19 @@ export async function POST(req: NextRequest) {
     const walkinAccepted = [];
     const walkinRejected = [];
     for (const e of walkinEntries) {
-      const w = await recordWalkIn(e.eventId!, {
-        name: e.walkin!.name, partySize: e.walkin!.partySize,
-        operationId: e.operationId, scannedAt: e.scannedAt,
-      });
+      let w;
+      try {
+        w = await recordWalkIn(e.eventId!, {
+          name: e.walkin!.name, partySize: e.walkin!.partySize,
+          operationId: e.operationId, scannedAt: e.scannedAt,
+        });
+      } catch (err) {
+        if (err instanceof OperationConflictError) {
+          walkinRejected.push({ operationId: e.operationId, reason: err.message, error: "CONFLICT", permanent: true });
+          continue;
+        }
+        throw err;
+      }
       if (w.outcome === "closed") {
         walkinRejected.push({ operationId: e.operationId, reason: "Walk-ins are closed for this event", error: "WALKIN_CLOSED", permanent: true });
       } else {

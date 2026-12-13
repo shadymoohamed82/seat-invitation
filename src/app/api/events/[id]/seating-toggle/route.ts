@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { seatingToggleBodySchema as seatingToggleSchema } from "@/lib/shared/api-schemas/events";
 import {
+  DEMO_EVENT_ID,
   getEvent,
   publicEvent,
 } from "@/features/events";
@@ -37,6 +38,8 @@ export async function POST(
   if (!auth.ok) return auth.response;
   const body = await parseBody(req, seatingToggleSchema);
   if (!body.ok) return body.response;
+  // R2-7 D1: demo seating is fixed with its hall (see venue-layout).
+  if (id === DEMO_EVENT_ID) return errorResponse("Seating stays as it is in the demo — create your own event to change it.", 403, "FORBIDDEN");
   try {
     const { event, seating, changed, unseated } = await setEventSeating(
       id,

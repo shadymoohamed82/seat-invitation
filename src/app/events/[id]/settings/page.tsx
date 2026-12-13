@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
-import { getEvent } from "@/features/events";
+import { DEMO_EVENT_ID, getEvent } from "@/features/events";
 import { getVenue, listBuiltInVenues } from "@/features/seating";
 import SettingsForm from "@/components/SettingsForm";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
@@ -56,7 +56,7 @@ export default async function SettingsPage({
   return (
     <>
       <AiAssistantRegistration pageKind="settings" pageName={dict.eventSettings} eventId={id} />
-      <SettingsForm eventId={id} venues={venues} />
+      <SettingsForm eventId={id} venues={venues} isDemo={id === DEMO_EVENT_ID} />
     </>
   );
 }

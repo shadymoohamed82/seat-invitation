@@ -137,10 +137,10 @@ describe("L-01 shared pending-button language", () => {
     expect(Object.keys(en).length).toBeGreaterThan(939);
   });
 
-  it("PendingSpinner is the 16 px ring, hidden from screen readers", () => {
+  it("PendingSpinner (retired name) is the tier-1 gold hairline (R2-5)", () => {
     const html = renderToStaticMarkup(React.createElement(PendingSpinner));
-    expect(html).toContain("animate-spin");
-    expect(html).toContain("h-4 w-4");
+    expect(html).toContain("pending-hairline");
+    expect(html).not.toContain("animate-spin");
     expect(html).toContain('aria-hidden="true"');
   });
 
@@ -217,7 +217,8 @@ describe("L-01 shared pending-button language", () => {
     );
     expect(html).toContain("Confirming your seat…");
     expect(html).toContain('aria-busy="true"');
-    expect(html).toContain("animate-spin");
+    expect(html).toContain("pending-hairline");
+    expect(html).not.toContain("animate-spin");
   });
 });
 
@@ -598,7 +599,7 @@ describe("L-07 staged honest vision phases", () => {
     expect(html).not.toContain("animate-spin");
   });
 
-  it("while vision reads: the phase-2 spinner shows beside the phase line", () => {
+  it("while vision reads: tier-3 segments show beside the phase line (R2-5)", () => {
     const html = renderDescribe(
       fakeForm({
         customPhoto: "data:image/png;base64,AAAA",
@@ -607,7 +608,8 @@ describe("L-07 staged honest vision phases", () => {
     );
     expect(html).toContain("Photo received ✓");
     expect(html).toContain("Reading the tables…");
-    expect(html).toContain("animate-spin");
+    expect(html).toContain("night-segment-current");
+    expect(html).not.toContain("animate-spin");
     expect(html).not.toContain("review below");
   });
 
@@ -694,12 +696,11 @@ describe("L-08 step labels + L-09 door lines", () => {
       read("src/components/GuestManager.tsx") +
         read("src/components/guests/GuestReviewSection.tsx"),
     ).toContain("dict.pendingSavingGuests");
-    // Row 5 slice 5G: the save button renders from an extracted
-    // section; Details Wave 2 slice 6 moved it to the Access
-    // section — the pin follows the code.
+    // R2-3: the save button lives in the sticky save bar — the
+    // pin follows the code.
     expect(
       read("src/components/SettingsForm.tsx") +
-        read("src/components/settings/SettingsAccessSection.tsx"),
+        read("src/components/settings/SettingsSaveBar.tsx"),
     ).toContain("dict.pendingSavingSettings");
   });
 

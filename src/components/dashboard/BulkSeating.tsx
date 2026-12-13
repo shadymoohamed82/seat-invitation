@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS } from "@/components/ui";
+import { PendingHairline } from "@/components/shared/loading";
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { Suggestion } from "./SuggestionsSection";
 
@@ -476,14 +477,14 @@ export default function BulkSeating({
               !fits ||
               chosenVerdict?.level === "blocked"
             }
-            className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
+            aria-busy={busy}
+            className="relative mt-3 overflow-hidden rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
             style={{ background: theme.gold, color: "#2A1D13" }}
           >
-            {busy
-              ? dict.loading
-              : softConfirm && chosenVerdict?.level === "soft"
-                ? dict.bulkSeatAnyway
-                : dict.bulkSeatGroup}
+            {softConfirm && chosenVerdict?.level === "soft"
+              ? dict.bulkSeatAnyway
+              : dict.bulkSeatGroup}
+            {busy && <PendingHairline />}
           </button>
           {seatDisabledReason && (
             <p className="mt-2 text-sm opacity-80">{seatDisabledReason}</p>

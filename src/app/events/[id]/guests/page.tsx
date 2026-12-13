@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import GuestManager from "@/components/GuestManager";
-import { getEvent } from "@/features/events";
+import { DEMO_EVENT_ID, getEvent } from "@/features/events";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +37,7 @@ export default async function GuestsPage({
   return (
     <>
       <AiAssistantRegistration pageKind="guests" pageName={dict.guests} eventId={id} />
-      <GuestManager eventId={id} />
+      <GuestManager eventId={id} isDemo={id === DEMO_EVENT_ID} />
     </>
   );
 }

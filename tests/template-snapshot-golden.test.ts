@@ -204,13 +204,13 @@ const GOLDEN_SEATED_SNAPSHOT = {
     "Any food allergies?"
   ],
   "themeOverride": {
-    "bg": "#14100D",
-    "surface": "#1E1813",
-    "ink": "#F5EEDD",
-    "muted": "#B9A888",
-    "gold": "#D4AF37",
-    "goldDeep": "#B08D3C",
-    "burgundy": "#8E2438"
+    "bg": "#26292D",
+    "surface": "#31363C",
+    "ink": "#F2EDE3",
+    "muted": "#C9C0AC",
+    "gold": "#D8C49A",
+    "goldDeep": "#B49B6B",
+    "burgundy": "#9C4453"
   },
   "approvalExpectation": "We approve invitations every evening.",
   "doorMode": "name-list"
@@ -352,13 +352,13 @@ const GOLDEN_OFF_SNAPSHOT = {
     "Any food allergies?"
   ],
   "themeOverride": {
-    "bg": "#14100D",
-    "surface": "#1E1813",
-    "ink": "#F5EEDD",
-    "muted": "#B9A888",
-    "gold": "#D4AF37",
-    "goldDeep": "#B08D3C",
-    "burgundy": "#8E2438"
+    "bg": "#26292D",
+    "surface": "#31363C",
+    "ink": "#F2EDE3",
+    "muted": "#C9C0AC",
+    "gold": "#D8C49A",
+    "goldDeep": "#B49B6B",
+    "burgundy": "#9C4453"
   },
   "approvalExpectation": "We approve invitations every evening.",
   "doorMode": "name-list"

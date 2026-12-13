@@ -17,7 +17,7 @@
  *   drains automatically when connectivity returns; each result is
  *   reported per event, never all-or-nothing.
  */
-import { getDb, row, rows, withTransaction, nowIso } from "./db";
+import { getDb, row, rows, withTransaction, nowIso, type DbAdapter } from "./db";
 import { newId } from "./tokens";
 import { getGuestByEntryCode, getGuestById } from "./guests";
 import type { CheckInMethod } from "./types";
@@ -72,6 +72,92 @@ export interface CheckInEvent {
   walkin?: { name: string; partySize: number };
 }
 
+const CONFLICT_RESULT: CheckInResult = {
+  ok: false,
+  error: "CONFLICT",
+  message: "This operation id was already used for a different check-in",
+};
+
+/**
+ * Layer 1 of idempotency: an operation id that already landed.
+ * Returns the stored result for a true replay (same payload), a
+ * CONFLICT for id reuse with different content, or null when the id
+ * is fresh. Payload identity is the resolved guest + method + event
+ * scope. scannedAt/deviceLabel are metadata (a retry stamped later
+ * is still the same operation — the walk-in precedent), and the PIN
+ * is a credential: never compared, never stored. An id minted for a
+ * walk-in cannot be replayed as a scan either (and vice versa in
+ * the door-rush store): operation ids are one namespace.
+ */
+async function replayOrConflict(
+  tx: DbAdapter,
+  event: CheckInEvent,
+  method: CheckInMethod,
+): Promise<CheckInResult | null> {
+  const prior = row<Record<string, unknown>>(
+    await tx
+      .prepare(
+        `SELECT ce.*, g.name AS guest_name FROM checkin_events ce
+         JOIN guests g ON g.id = ce.guest_id WHERE ce.operation_id = ?`,
+      )
+      .get(event.operationId),
+  );
+  if (!prior) {
+    // A pending walk-in has no checkin_events row yet — its id
+    // lives on the guest row. Reusing it for a scan is a conflict,
+    // not a fresh operation. Pre-032 databases have no such column:
+    // no walk-ins exist there, so the honest answer is "fresh".
+    try {
+      const walkin = row<{ id: string }>(
+        await tx
+          .prepare(`SELECT id FROM guests WHERE walkin_operation_id = ?`)
+          .get(event.operationId),
+      );
+      return walkin ? CONFLICT_RESULT : null;
+    } catch {
+      return null;
+    }
+  }
+  if (event.walkin) return CONFLICT_RESULT;
+  const payloadGuest = event.guestId
+    ? await getGuestById(event.guestId)
+    : event.code
+      ? await getGuestByEntryCode(event.code)
+      : undefined;
+  const priorGuest = await getGuestById(prior.guest_id as string);
+  const priorMethod = (prior.method as string | null) ?? null;
+  if (
+    !payloadGuest ||
+    payloadGuest.id !== (prior.guest_id as string) ||
+    (event.eventId !== undefined && event.eventId !== priorGuest?.eventId) ||
+    (priorMethod !== null && priorMethod !== method)
+  ) {
+    return CONFLICT_RESULT;
+  }
+  const seat = row<Record<string, unknown>>(
+    await tx
+      .prepare(
+        `SELECT t.label AS table_label, s.label AS seat_label
+         FROM bookings b JOIN seats s ON s.id = b.seat_id
+         JOIN tables t ON t.id = s.table_id WHERE b.guest_id = ? LIMIT 1`,
+      )
+      .get(prior.guest_id as string),
+  );
+  return {
+    ok: true,
+    guestId: prior.guest_id as string,
+    guestName: prior.guest_name as string,
+    tableLabel: (seat?.table_label as string | null) ?? null,
+    seatLabel: (seat?.seat_label as string | null) ?? null,
+    // The guest's first entry time is the truth; the row's
+    // scanned_at is this operation's stamp (a duplicate-scan row
+    // records when THAT scan happened).
+    enteredAt: priorGuest?.checkedInAt ?? (prior.scanned_at as string),
+    alreadyEntered: true,
+    isSample: priorGuest?.isSample ?? false,
+  };
+}
+
 export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
   return await withTransaction(async (tx) => {
     // The method rides with the entry (design §5) — every row
@@ -80,42 +166,12 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
     // own method (manual-name / manual-host-confirmed), never the
     // default.
     const method: CheckInMethod = event.method ?? "qr";
-    // Layer 1 — raw id dedup: replaying an operation id returns its
-    // original result without doing any work.
-    const prior = row<Record<string, unknown>>(
-      await tx
-        .prepare(
-          `SELECT ce.*, g.name AS guest_name FROM checkin_events ce
-           JOIN guests g ON g.id = ce.guest_id WHERE ce.operation_id = ?`,
-        )
-        .get(event.operationId),
-    );
-    if (prior) {
-      const seat = row<Record<string, unknown>>(
-        await tx
-          .prepare(
-            `SELECT t.label AS table_label, s.label AS seat_label
-             FROM bookings b JOIN seats s ON s.id = b.seat_id
-             JOIN tables t ON t.id = s.table_id WHERE b.guest_id = ? LIMIT 1`,
-          )
-          .get(prior.guest_id as string),
-      );
-      // Living Demo: the replayed result carries the flag too — a
-      // second scan of a sample still says "Sample guest". Read
-      // through mapGuest (not a g.is_sample select) so a pre-020
-      // database still replays — the column simply reads false.
-      const priorGuest = await getGuestById(prior.guest_id as string);
-      return {
-        ok: true,
-        guestId: prior.guest_id as string,
-        guestName: prior.guest_name as string,
-        tableLabel: (seat?.table_label as string | null) ?? null,
-        seatLabel: (seat?.seat_label as string | null) ?? null,
-        enteredAt: prior.scanned_at as string,
-        alreadyEntered: true,
-        isSample: priorGuest?.isSample ?? false,
-      };
-    }
+    // Layer 1 — raw id dedup, WITH payload comparison (notes round
+    // 2, defect 1): replaying an operation id with the SAME payload
+    // returns its original result; reusing the id for a DIFFERENT
+    // check-in is a CONFLICT (409), never the first guest's ok.
+    const replay = await replayOrConflict(tx, event, method);
+    if (replay) return replay;
 
     // The guest, by code (scan / typed) or by id (manual — the door
     // detail names the guest, and the server resolves their code
@@ -214,7 +270,7 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
         newId(),
         guest.id,
         event.operationId,
-        guest.checkedInAt,
+        event.scannedAt,
         nowIso(),
         event.deviceLabel ?? null,
         method,
@@ -304,7 +360,8 @@ export async function syncCheckIns(events: CheckInEvent[]): Promise<{
           permanent:
             result.error === "NOT_FOUND" ||
             result.error === "NOT_CONFIRMED" ||
-            result.error === "NOT_APPROVED",
+            result.error === "NOT_APPROVED" ||
+            result.error === "CONFLICT",
         });
     } catch (err) {
       rejected.push({

@@ -10,10 +10,8 @@
  */
 import type { Dispatch, SetStateAction } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import type { VenueTheme } from "@/lib/types";
 
 export default function SettingsGuestsSection({
-  theme,
   seatingNow,
   pickMode,
   setPickMode,
@@ -30,7 +28,6 @@ export default function SettingsGuestsSection({
   guestCount,
   confirmedCount,
 }: {
-  theme: VenueTheme;
   seatingNow: boolean;
   pickMode: "instant" | "approval";
   setPickMode: Dispatch<SetStateAction<"instant" | "approval">>;
@@ -52,7 +49,7 @@ export default function SettingsGuestsSection({
   const { dict } = useLang();
   if (!seatingNow) return null;
   return (
-        <div className="mt-4 space-y-6 rounded-2xl border p-5" style={{ background: theme.surface, borderColor: `${theme.gold}44` }}>
+        <div className="chrome-card mt-4 space-y-6 p-5">
           {/* v2.8 Wave 2 (control dial, §c.1): one setting, two modes,
               named in plain words. Instant is the default and the
               product as it works today; Approval sends every pick to
@@ -63,9 +60,9 @@ export default function SettingsGuestsSection({
               turns back on. */}
           {seatingNow && (
             <div id="settings-pick" className="block">
-              <span className="eyebrow opacity-70">{dict.dialTitle}</span>
+              <span className="eyebrow chrome-ink-2">{dict.dialTitle}</span>
             <div className="mt-2 space-y-2">
-              <label className="flex items-start gap-2 rounded-xl border p-3" style={{ borderColor: `${theme.gold}44` }}>
+              <label className="flex items-start gap-2 rounded-xl border p-3" style={{ borderColor: "var(--chrome-line)" }}>
                 <input
                   type="radio"
                   name="pick-mode"
@@ -80,10 +77,10 @@ export default function SettingsGuestsSection({
                 />
                 <span>
                   <span className="block font-semibold">{dict.dialInstant}</span>
-                  <span className="block text-sm opacity-70">{dict.dialInstantHelp}</span>
+                  <span className="block text-sm chrome-ink-2">{dict.dialInstantHelp}</span>
                 </span>
               </label>
-              <label className="flex items-start gap-2 rounded-xl border p-3" style={{ borderColor: `${theme.gold}44` }}>
+              <label className="flex items-start gap-2 rounded-xl border p-3" style={{ borderColor: "var(--chrome-line)" }}>
                 <input
                   type="radio"
                   name="pick-mode"
@@ -93,11 +90,11 @@ export default function SettingsGuestsSection({
                 />
                 <span>
                   <span className="block font-semibold">{dict.dialApproval}</span>
-                  <span className="block text-sm opacity-70">{dict.dialApprovalHelp}</span>
+                  <span className="block text-sm chrome-ink-2">{dict.dialApprovalHelp}</span>
                   {/* v2.23 (F12): at 0 guests the workload line is
                       silly ("expect up to 0 requests") — the zero
                       case gets its own line. */}
-                  <span className="mt-1 block text-sm opacity-70">
+                  <span className="mt-1 block text-sm chrome-ink-2">
                     {guestCount === 0
                       ? dict.dialWorkloadZero
                       : dict.dialWorkload
@@ -118,7 +115,7 @@ export default function SettingsGuestsSection({
                 pending queue — there is no silent choice, and the
                 queue is empty afterwards by construction. */}
             {pickMode !== originalPickMode && pickMode === "instant" && pendingRequests > 0 && (
-              <div className="mt-2 rounded-xl border p-3" style={{ borderColor: `${theme.gold}66` }}>
+              <div className="mt-2 rounded-xl border p-3" style={{ borderColor: "var(--chrome-line-strong)" }}>
                 <p className="text-sm font-semibold">
                   {dict.dialSwitchToInstant.replace("{count}", String(pendingRequests))}
                 </p>
@@ -144,29 +141,29 @@ export default function SettingsGuestsSection({
                 </div>
                 {(disposition === "approve-clean" || disposition === "decline-all") && (
                   <label className="mt-2 block">
-                    <span className="text-xs opacity-70">{dict.dialDispositionMessage}</span>
+                    <span className="text-xs chrome-ink-2">{dict.dialDispositionMessage}</span>
                     <input
                       value={dispositionMessage}
                       onChange={(e) => setDispositionMessage(e.target.value)}
                       placeholder={dict.dialDispositionMessagePlaceholder}
                       maxLength={200}
                       className="mt-1 w-full rounded-xl border px-3 py-2 text-sm"
-                      style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+                      style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}
                     />
                   </label>
                 )}
               </div>
             )}
             <label className="mt-3 block">
-              <span className="text-xs opacity-70">{dict.dialExpectation}</span>
-              <span className="mt-1 block text-xs opacity-60">{dict.dialExpectationHint}</span>
+              <span className="text-xs chrome-ink-2">{dict.dialExpectation}</span>
+              <span className="mt-1 block text-xs chrome-ink-3">{dict.dialExpectationHint}</span>
               <input
                 value={approvalExpectation}
                 onChange={(e) => setApprovalExpectation(e.target.value)}
                 placeholder={dict.dialExpectationPlaceholder}
                 maxLength={200}
                 className="mt-1 w-full rounded-xl border px-3 py-2 text-sm"
-                style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+                style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}
               />
             </label>
             <label className="mt-3 flex items-start gap-2 text-sm">
@@ -178,10 +175,10 @@ export default function SettingsGuestsSection({
               />
               <span>
                 <span className="block font-semibold">{dict.dialAutoClean}</span>
-                <span className="block text-sm opacity-70">{dict.dialAutoCleanHelp}</span>
+                <span className="block text-sm chrome-ink-2">{dict.dialAutoCleanHelp}</span>
               </span>
             </label>
-            <p className="mt-2 text-xs opacity-60">{dict.dialDeadlineRule}</p>
+            <p className="mt-2 text-xs chrome-ink-3">{dict.dialDeadlineRule}</p>
             </div>
           )}
         </div>

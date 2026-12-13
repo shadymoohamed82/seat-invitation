@@ -70,7 +70,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(next)}
       title={`${dict.themeMode}: ${label}`}
       aria-label={`${dict.themeMode}: ${label}`}
-      className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current opacity-80 transition hover:opacity-100 focus-visible:opacity-100"
+      className="chrome-ink-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current transition"
     >
       {/* L-12(b): the sun/moon icon cross-fades 200 ms (opacity only,
           the L-12 curve) instead of swapping. All three icons stay
@@ -180,40 +180,14 @@ export function startWaitTimeout(timeoutMs: number): {
 }
 
 /**
- * Skeleton loading block — the shimmer placeholder (researched: skeletons
- * beat spinners because they show the page's shape, so nothing jumps
- * when the real content arrives). Colours come from CSS vars so the
- * shimmer adapts to light AND dark; the animation stops entirely under
- * prefers-reduced-motion (see globals.css). role="status" so a screen
- * reader announces loading instead of silence.
+ * Loading tiers live in the shared leaf (R2-5): Skeleton +
+ * PendingHairline re-exported here so existing callers keep one
+ * import path. PendingSpinner is the retired name — it now renders
+ * the tier-1 gold hairline, never a spinner; new code should import
+ * PendingHairline from "@/components/shared/loading".
  */
-export function Skeleton({ className = "" }: { className?: string }) {
-  const { dict } = useLang();
-  return (
-    <div
-      role="status"
-      aria-label={dict.loading}
-      className={`skeleton ${className}`}
-    />
-  );
-}
-
-/**
- * L-01 (full-team round, Phase 2): the 16 px inline spinner shared
- * by every pending button in the product — Tailwind animate-spin, no
- * new CSS. Under prefers-reduced-motion it is a static ring
- * (motion-reduce:animate-none); the .btn-shimmer sweep is already
- * disabled there by globals.css. A pending button keeps its colour,
- * gains this spinner + the sweep, and names the specific verb.
- */
-export function PendingSpinner() {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
-    />
-  );
-}
+export { Skeleton, PendingHairline } from "./shared/loading";
+export { PendingHairline as PendingSpinner } from "./shared/loading";
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const { dict } = useLang();
@@ -235,7 +209,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
         setCopied(true);
         window.setTimeout(() => setCopied(false), 2000);
       }}
-      className="rounded-full border px-3 py-1.5 text-xs font-semibold transition hover:opacity-80"
+      className="chrome-btn-secondary px-3 py-1.5 text-xs font-semibold transition"
       aria-live="polite"
     >
       {copied ? dict.copied : label}
@@ -332,21 +306,21 @@ export function ErrorNotice({
   return (
     <div
       role="alert"
-      className="mt-4 flex items-start gap-3 rounded-2xl border border-red-300 bg-red-50 p-4 text-start"
+      className="chrome-danger mt-4 flex items-start gap-3 rounded-2xl border p-4 text-start"
     >
-      <span aria-hidden className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-700 text-sm font-bold text-white">
+      <span aria-hidden className="chrome-danger-solid mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-bold">
         !
       </span>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold text-red-900">{title}</p>
-        {reason && <p className="mt-1 text-sm text-red-900/80">{reason}</p>}
-        {action && <p className="mt-1 text-sm font-semibold text-red-900">{action}</p>}
+        <p className="font-semibold">{title}</p>
+        {reason && <p className="mt-1 text-sm">{reason}</p>}
+        {action && <p className="mt-1 text-sm font-semibold">{action}</p>}
         {onRetry && (
           <button
             type="button"
             onClick={onRetry}
             disabled={retryBusy}
-            className="mt-3 rounded-full border border-red-800 px-4 py-2 text-sm font-bold text-red-900 disabled:opacity-50"
+            className="chrome-danger mt-3 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-50"
           >
             {dict.tryAgain}
           </button>
@@ -357,7 +331,7 @@ export function ErrorNotice({
           type="button"
           onClick={onDismiss}
           aria-label={dict.dismiss}
-          className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-red-900"
+          className="shrink-0 rounded-full px-2 py-1 text-sm font-bold"
         >
           ✕
         </button>

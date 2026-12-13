@@ -41,6 +41,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   BURGUNDY_DARK,
+  CHROME_CSS_VARS,
+  CHROME_DARK,
+  CHROME_LIGHT,
+  CHROME_PAIRS,
   BURGUNDY_LIGHT,
   GOLD_DARK,
   GOLD_LIGHT,
@@ -416,5 +420,45 @@ describe("design-token contract — WhatsApp invite button", () => {
     expect(
       KNOWN_CONTRAST_GAPS.map((g) => g.id),
     ).not.toContain("white-on-whatsapp-green");
+  });
+});
+
+/* ---------------- chrome roles (R2-1) ---------------- */
+describe("chrome tokens — premium light/dark, contrast-gated", () => {
+  it.each(CHROME_PAIRS)("$id ≥ $minRatio:1 ($kind, $theme)", (pair) => {
+    expect(checkPair(pair).ratio, `${pair.id} ${pair.fg} on ${pair.bg}`).toBeGreaterThanOrEqual(pair.minRatio);
+    const vars = pair.theme === "light" ? rootVars : darkResolved;
+    expect(norm(vars[pair.css[0]])).toBe(norm(pair.fg));
+    expect(norm(vars[pair.css[1]])).toBe(norm(pair.bg));
+  });
+  it("globals.css mirrors every chrome var in both modes", () => {
+    for (const [role, name] of Object.entries(CHROME_CSS_VARS)) {
+      expect(rootVars[name], `${name} light`).toBe(norm(CHROME_LIGHT[role as keyof typeof CHROME_LIGHT]));
+      expect(darkVars[name], `${name} dark`).toBe(norm(CHROME_DARK[role as keyof typeof CHROME_DARK]));
+    }
+  });
+  it("gold solid is never body text on light chrome (fill/border only)", () => {
+    expect(contrastRatio(CHROME_LIGHT.accentSolid, CHROME_LIGHT.bg)).toBeLessThan(3);
+    expect(contrastRatio(CHROME_LIGHT.accent, CHROME_LIGHT.bg)).toBeGreaterThanOrEqual(4.5);
+    const solid = cssNoComments.match(/\.chrome-accent-solid\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(solid).toContain("background-color: var(--chrome-accent-solid)");
+    expect(solid).toContain("color: var(--chrome-on-accent)");
+  });
+  it("migrated chrome surfaces carry no opacity-as-text or raw gold hex", () => {
+    for (const f of ["src/components/HostHeader.tsx", "src/app/home/page.tsx"]) {
+      const code = fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+      expect(code, f).not.toMatch(/opacity-(60|70|75|80)\b/);
+      expect(code, f).not.toMatch(/#C9A227/i);
+    }
+    const ui = fs.readFileSync(path.join(__dirname, "..", "src/components/ui.tsx"), "utf8");
+    // disabled:opacity-50 (state) and opacity-0 (mount placeholder) are not text roles.
+    expect(ui).not.toMatch(/(?<!disabled:)opacity-(60|70|75|80)\b/);
+    expect(ui).not.toMatch(/bg-white|text-red-|bg-red-/);
+  });
+  it("card-admin is chrome-tokenised; its html.dark patch is deleted", () => {
+    expect(cssNoComments).not.toMatch(/html\.dark \.card-admin/);
+    const card = cssNoComments.match(/\.card-admin\s*\{([^}]*)\}/)?.[1] ?? "";
+    expect(card).toContain("var(--chrome-surface)");
+    expect(card).toContain("var(--chrome-ink)");
   });
 });

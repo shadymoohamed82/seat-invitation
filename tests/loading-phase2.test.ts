@@ -432,7 +432,7 @@ describe.skipIf(!HAS_JSDOM)("L-12(b)(c) toggles (jsdom)", () => {
         vi.advanceTimersByTime(9999);
       });
       expect(
-        container!.querySelector('main[aria-busy="true"]'),
+        container!.querySelector('[aria-busy="true"]'),
       ).not.toBeNull();
       expect(container!.querySelectorAll('[role="status"]').length).toBeGreaterThan(0);
     });
@@ -446,7 +446,7 @@ describe.skipIf(!HAS_JSDOM)("L-12(b)(c) toggles (jsdom)", () => {
       });
       expect(container!.textContent).toContain("This page didn't load");
       expect(
-        container!.querySelector('main[aria-busy="true"]'),
+        container!.querySelector('[aria-busy="true"]'),
       ).toBeNull();
       expect(container!.querySelector("button")).toBeNull();
     });
@@ -615,7 +615,7 @@ function f3Table(
 describe("F-3 disabled-button reason lines (static)", () => {
   it("ResendLink: empty inputs → main button disabled + reason line", () => {
     const html = renderToStaticMarkup(
-      React.createElement(LanguageProvider, providerProps("en", React.createElement(ResendLink, {}))),
+      React.createElement(LanguageProvider, providerProps("en", React.createElement(ResendLink, { initialPath: "code" }))),
     );
     expect(html).toContain("Enter your name and your entry code");
     expect(html).toContain("disabled");
@@ -625,7 +625,7 @@ describe("F-3 disabled-button reason lines (static)", () => {
     const html = renderToStaticMarkup(
       React.createElement(LanguageProvider, providerProps(
         "en",
-        React.createElement(ResendLink, { eventId: "evt-1" }),
+        React.createElement(ResendLink, { eventId: "evt-1", initialPath: "phone" }),
       )),
     );
     expect(html).toContain("Enter your name and your phone number");
@@ -633,7 +633,7 @@ describe("F-3 disabled-button reason lines (static)", () => {
 
   it("ResendLink: Arabic reason lines", () => {
     const html = renderToStaticMarkup(
-      React.createElement(LanguageProvider, providerProps("ar", React.createElement(ResendLink, {}))),
+      React.createElement(LanguageProvider, providerProps("ar", React.createElement(ResendLink, { initialPath: "code" }))),
     );
     expect(html).toContain("اكتب اسمك وكود الدخول عشان تلاقي دعوتك.");
   });
@@ -744,10 +744,10 @@ describe.skipIf(!HAS_JSDOM)("F-3 disabled-button reason lines (jsdom)", () => {
   }
 
   it("ResendLink: typing name + code clears the reason and enables the button", async () => {
-    const c = await mountF3(React.createElement(ResendLink, {}));
+    const c = await mountF3(React.createElement(ResendLink, { initialPath: "code" }));
     const inputs = [...c.querySelectorAll("input")];
     expect(inputs.length).toBe(2);
-    const button = c.querySelector("button")!;
+    const button = [...c.querySelectorAll("button")].find((b) => b.textContent?.includes("Find my invitation"))!;
     expect(button.disabled).toBe(true);
     expect(c.textContent).toContain("Enter your name and your entry code");
     await act(async () => {

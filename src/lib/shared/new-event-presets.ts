@@ -14,6 +14,7 @@
 import type { Dict } from "@/lib/i18n-client";
 import type { Venue } from "@/lib/types";
 import { OFFERED_HALL_TYPES } from "@/lib/shared/layout-generation";
+import { hallIdentity, type HallLang } from "@/lib/shared/hall-identity";
 
 export type NewEventStep = 1 | "describe" | "review" | 2;
 
@@ -99,17 +100,16 @@ export const EVENT_TYPE_PRESETS: Record<EventTypeKey, EventTypePreset> = {
     pickMode: "instant",
     doorMode: "qr",
   },
-  // Shady's correction 2026-12-13 (supersedes the Slice 2
-  // delegation default): the couple has ONE link they send to all
-  // guests — their invitation page with the location, their
-  // photos and their story (photos/music upload = Wave 4 film).
-  // Wedding = hall + round tables, meals, ONE general link, QR
-  // door. Private links / name-list / no hall stay available as
-  // the host's explicit choice (visible chips + dials), never
-  // forced. Seat picks instant by default, approval offered.
+  // Shady 2026-12-13 19:24 (Mithaq lesson, supersedes the earlier
+  // hall-by-default): wedding guests do NOT book seats by default.
+  // Wedding = cinematic invitation + RSVP only, ONE link for all
+  // guests, QR door. Hall/seating and meals are the couple's
+  // explicit opt-in (visible chips + dials), never forced; a
+  // hand-touched hall/meals choice is kept by applyEventTypePreset.
+  // Existing wedding events keep their settings — preset only.
   wedding: {
-    hall: true,
-    meals: true,
+    hall: false,
+    meals: false,
     linkMode: "general",
     pickMode: "instant",
     doorMode: "qr",
@@ -440,11 +440,11 @@ export function orderHallTypeVenues(list: Venue[]): Venue[] {
   return [...list].sort((a, b) => rank(a) - rank(b));
 }
 
-export function themeLineFor(venue: Venue, dict: Dict): string {
-  return venue.id === "metropolitan-ballroom"
-    ? dict.themeLineBlackGold
-    : venue.id === "garden-terrace"
-      ? dict.themeLineGarden
-      : dict.themeLineGrand;
+/** R2-2: the theme line IS the hall's identity line — one line,
+ * from the registry, in the reader's language. (It used to map
+ * three halls to generic dict lines and every other hall to the
+ * Grand line.) Dict kept in the signature for call-site stability. */
+export function themeLineFor(venue: Venue, _dict: Dict, lang: HallLang = "en"): string {
+  return hallIdentity(venue, lang).identityLine;
 }
 

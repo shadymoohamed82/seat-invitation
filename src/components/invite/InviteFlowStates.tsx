@@ -12,12 +12,14 @@
  */
 import { useEffect, useState } from "react";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
+import { INVITE_LOAD_TIMEOUT_MS, ThemeToggle } from "@/components/ui";
 import {
-  INVITE_LOAD_TIMEOUT_MS,
-  ThemeToggle,
+  DelayedLoading,
+  LoadingRegion,
   Skeleton,
-} from "@/components/ui";
-import ResendLink from "../ResendLink";
+  TableConstellation,
+} from "@/components/shared/loading";
+import Link from "next/link";
 
 function Toggles() {
   return (
@@ -63,9 +65,18 @@ export function InvalidLinkScreen() {
       </p>
       <p className="mt-4 text-sm opacity-80">{dict.invalidLinkWhy}</p>
       <p className="mt-2 text-sm opacity-80">{dict.invalidLinkNext}</p>
-      <div className="mx-auto mt-8 max-w-md text-start">
-        <ResendLink />
-      </div>
+      {/* R2-4: recovery lives at /invite/recover — one calm page,
+          reached from where the problem is. No event context is
+          known here (the token did not resolve), so no ?event=
+          is carried and the phone path stays un-probeable. */}
+      <p className="mt-8">
+        <Link
+          href="/invite/recover"
+          className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold"
+        >
+          {dict.landingLostLink}
+        </Link>
+      </p>
     </main>
   );
 }
@@ -129,6 +140,11 @@ export function InviteErrorScreen({
           {dict.tryAgain}
         </button>
       )}
+      <p className="mt-6 text-sm">
+        <Link href="/invite/recover" className="font-semibold underline">
+          {dict.landingLostLink}
+        </Link>
+      </p>
     </main>
   );
 }
@@ -166,18 +182,25 @@ export function InviteLoadingSkeleton({
     );
   }
   return (
-    <main className="mx-auto max-w-xl px-4 pb-16 pt-6" aria-busy="true">
+    <DelayedLoading>
+    <main className="mx-auto max-w-xl px-4 pb-16 pt-6">
+      <LoadingRegion label={dict.nightBeingSet}>
       <div className="flex justify-end gap-2">
         <Skeleton className="h-7 w-7 rounded-full" />
         <Skeleton className="h-7 w-20 rounded-full" />
       </div>
       <div className="mt-4 flex flex-col items-center">
-        <Skeleton className="mt-6 h-3 w-40 rounded-full" />
+        <Skeleton className="mt-6 h-16 w-16 rounded-full" />
+        <Skeleton className="mt-4 h-3 w-40 rounded-full" />
         <Skeleton className="mt-4 h-14 w-72 rounded-2xl" />
         <Skeleton className="mt-6 h-8 w-48 rounded-2xl" />
         <Skeleton className="mt-4 h-4 w-64 rounded-2xl" />
         <Skeleton className="mt-8 h-14 w-full rounded-full" />
+        <TableConstellation className="mt-8 w-full max-w-sm" />
+        <p className="chrome-ink-2 mt-4 text-sm font-semibold">{dict.nightBeingSet}</p>
       </div>
+      </LoadingRegion>
     </main>
+    </DelayedLoading>
   );
 }

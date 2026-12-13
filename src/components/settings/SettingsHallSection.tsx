@@ -41,6 +41,8 @@ import type {
 } from "@/lib/shared/layout-consequences";
 
 export default function SettingsHallSection({
+  part = "hall",
+  isDemo = false,
   theme,
   event,
   venues,
@@ -71,6 +73,10 @@ export default function SettingsHallSection({
   setMapEditArmed,
   saveMap,
 }: {
+  /** R2-3 §5.3 order: hall early, place/map after questions. */
+  part?: "hall" | "place-map";
+  /** R2-7: demo hall/seating/layout fixed, disabled with reason. */
+  isDemo?: boolean;
   theme: VenueTheme;
   event: Event;
   venues: Venue[];
@@ -154,6 +160,7 @@ export default function SettingsHallSection({
   }
   return (
     <>
+      {part === "hall" && (<>
         {/* Phase 3 (M5): the seating on/off toggle (Shady's locked
             decision 3). The host turns seating off later — full
             freedom — and the server enforces the refusals: OFF while
@@ -165,10 +172,10 @@ export default function SettingsHallSection({
         <section
           id="settings-seating"
           className="mt-6 rounded-2xl border p-5"
-          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+          style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
         >
-          <h2 className="font-serif text-2xl font-semibold">{dict.seatingTitle}</h2>
-          <p className="mt-1 text-sm opacity-70">
+          <h2 className="chrome-title text-xl">{dict.seatingTitle}</h2>
+          <p className="mt-1 text-sm chrome-ink-2">
             {event.venueId === null
               ? dict.seatingNoHall
               : seatingNow
@@ -182,12 +189,12 @@ export default function SettingsHallSection({
               <button
                 type="button"
                 onClick={toggleSeating}
-                disabled={seatingBusy || (seatingNow && bookedSeatCount > 0)}
+                disabled={isDemo || seatingBusy || (seatingNow && bookedSeatCount > 0)}
                 aria-busy={seatingBusy}
                 className={`mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold ${seatingBusy ? "btn-shimmer" : "disabled:opacity-40"}`}
                 style={{
-                  borderColor: seatingArmedFor === !seatingNow ? "#B3261E88" : `${theme.gold}88`,
-                  color: seatingArmedFor === !seatingNow ? "#B3261E" : undefined,
+                  borderColor: seatingArmedFor === !seatingNow ? "var(--chrome-danger)" : "var(--chrome-line-strong)",
+                  color: seatingArmedFor === !seatingNow ? "var(--chrome-danger)" : undefined,
                 }}
               >
                 {seatingBusy ? (
@@ -206,8 +213,9 @@ export default function SettingsHallSection({
               {/* A disabled button must say why — while seats are
                   booked, seating cannot turn off until the host
                   removes them. */}
+              {isDemo && <p className="mt-2 text-sm chrome-ink-2">{dict.demoVenueLocked}</p>}
               {seatingNow && bookedSeatCount > 0 && (
-                <p className="mt-2 text-sm opacity-70">
+                <p className="mt-2 text-sm chrome-ink-2">
                   {dict.seatingOffRefused
                     .replace("{count}", String(bookedSeatCount))
                     .replace("{seatWord}", seatNoun(bookedSeatCount, lang))}
@@ -230,23 +238,24 @@ export default function SettingsHallSection({
         <section
           id="settings-venue"
           className="mt-6 rounded-2xl border p-5"
-          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+          style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
         >
-          <h2 className="font-serif text-2xl font-semibold">
+          <h2 className="chrome-title text-xl">
             {event.venueId === null ? dict.addHallTitle : dict.venueChangeTitle}
           </h2>
-          <p className="mt-1 text-sm opacity-70">
+          <p className="mt-1 text-sm chrome-ink-2">
             {event.venueId === null ? dict.addHallWhat : dict.venueChangeWarning}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <select
+              disabled={isDemo}
               value={newVenueId}
               onChange={(e) => {
                 setNewVenueId(e.target.value);
                 setVenueChangeArmed(false);
               }}
               className="min-w-0 flex-1 rounded-xl border px-3 py-2.5"
-              style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+              style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" }}
             >
               {event.venueId === null && (
                 <option value="">{dict.chooseOption}</option>
@@ -270,12 +279,12 @@ export default function SettingsHallSection({
             <button
               type="button"
               onClick={changeVenue}
-              disabled={venueChanging || !newVenueId || newVenueId === event.venueId}
+              disabled={isDemo || venueChanging || !newVenueId || newVenueId === event.venueId}
               aria-busy={venueChanging}
               className={`rounded-full border px-4 py-2.5 text-sm font-semibold ${venueChanging ? "btn-shimmer" : "disabled:opacity-40"}`}
               style={{
-                borderColor: venueChangeArmed ? "#B3261E88" : `${theme.gold}88`,
-                color: venueChangeArmed ? "#B3261E" : undefined,
+                borderColor: venueChangeArmed ? "var(--chrome-danger)" : "var(--chrome-line-strong)",
+                color: venueChangeArmed ? "var(--chrome-danger)" : undefined,
               }}
             >
               {venueChanging ? (
@@ -293,11 +302,14 @@ export default function SettingsHallSection({
           {/* v2.23 (F7): a disabled button must say why — while the
               current venue is still selected, the button is off
               because there is nothing to change to yet. */}
-          {!venueChanging && newVenueId && newVenueId === event.venueId && (
-            <p className="mt-2 text-sm opacity-70">{dict.venueChangePickFirst}</p>
+          {isDemo && <p className="mt-2 text-sm chrome-ink-2">{dict.demoVenueLocked}</p>}
+          {!isDemo && !venueChanging && newVenueId && newVenueId === event.venueId && (
+            <p className="mt-2 text-sm chrome-ink-2">{dict.venueChangePickFirst}</p>
           )}
         </section>
 
+      </>)}
+      {part === "place-map" && (<>
         {/* The place — the venue photo can be changed here (v2.3,
             §5.2). Stored in the database, so it survives on hosted.
             Phase 3 (M5): hidden without a venue — the photo belongs
@@ -306,15 +318,15 @@ export default function SettingsHallSection({
           <section
             id="settings-place"
             className="mt-6 rounded-2xl border p-5"
-            style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+            style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
           >
-          <h2 className="font-serif text-2xl font-semibold">{dict.thePlace}</h2>
-          <p className="mt-1 text-sm opacity-70">{dict.venuePhotoHint}</p>
+          <h2 className="chrome-title text-xl">{dict.thePlace}</h2>
+          <p className="mt-1 text-sm chrome-ink-2">{dict.venuePhotoHint}</p>
           {photo ? (
             <div className="mt-3 flex items-center gap-3">
               <Image
                 src={photo}
-                alt={venue?.name ?? ""}
+                alt={venue ? venueName(venue, lang) : ""} // R2-2 H3: alt in the reader language, never raw stored name
                 width={192}
                 height={128}
                 loading="lazy"
@@ -325,7 +337,7 @@ export default function SettingsHallSection({
                 type="button"
                 onClick={removePhoto}
                 className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                style={{ borderColor: `${theme.gold}88` }}
+                style={{ borderColor: "var(--chrome-line-strong)" }}
               >
                 {dict.remove}
               </button>
@@ -337,7 +349,7 @@ export default function SettingsHallSection({
               disabled={uploadingPhoto}
               aria-busy={uploadingPhoto}
               className={`mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold ${uploadingPhoto ? "btn-shimmer" : "disabled:opacity-50"}`}
-              style={{ borderColor: `${theme.gold}88` }}
+              style={{ borderColor: "var(--chrome-line-strong)" }}
             >
               {uploadingPhoto ? (
                 <span className="inline-flex items-center gap-2">
@@ -367,14 +379,14 @@ export default function SettingsHallSection({
           <section
             id="settings-map"
             className="mt-6 rounded-2xl border p-5"
-            style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+            style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
           >
-            <h2 className="font-serif text-2xl font-semibold">{dict.editMap}</h2>
+            <h2 className="chrome-title text-xl">{dict.editMap}</h2>
             {mapSaved && (
               <p className="mt-2 text-sm font-semibold">✓ {dict.settingsSaved}</p>
             )}
             {layoutLocked && !editingMap && (
-              <p className="mt-2 text-sm opacity-70">{dict.mapLockedEdit}</p>
+              <p className="mt-2 text-sm chrome-ink-2">{dict.mapLockedEdit}</p>
             )}
             {editingMap ? (
               <CustomVenueEditor
@@ -419,8 +431,8 @@ export default function SettingsHallSection({
                 className={`mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold ${mapSaving ? "btn-shimmer" : "disabled:opacity-50"}`}
                 style={{
                   borderColor:
-                    layoutLocked && mapEditArmed ? "#B3261E88" : `${theme.gold}88`,
-                  color: layoutLocked && mapEditArmed ? "#B3261E" : undefined,
+                    layoutLocked && mapEditArmed ? "var(--chrome-danger)" : "var(--chrome-line-strong)",
+                  color: layoutLocked && mapEditArmed ? "var(--chrome-danger)" : undefined,
                 }}
               >
                 {mapSaving ? (
@@ -448,7 +460,7 @@ export default function SettingsHallSection({
                 type="button"
                 onClick={() => void undoEdit()}
                 className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold"
-                style={{ borderColor: `${theme.gold}88` }}
+                style={{ borderColor: "var(--chrome-line-strong)" }}
               >
                 {dict.consequenceUndo}
               </button>
@@ -460,6 +472,7 @@ export default function SettingsHallSection({
             )}
           </section>
         )}
+      </>)}
     </>
   );
 }

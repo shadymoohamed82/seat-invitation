@@ -81,16 +81,18 @@ describe("settings groups — the division", () => {
       SETTINGS_GROUPS.map((g) => [g.id, [...g.fields]]),
     );
     // Event: the event itself — details, identity, hall.
+    // R2-3 §5.3: name/date → hall → invitation look → identity
+    // → meals → questions → place/map.
     expect(byId.event).toEqual([
       "settings-name",
       "settings-date",
-      "settings-meals",
-      "settings-invite",
-      "settings-questions",
-      "settings-theme",
-      "settings-identity",
       "settings-seating",
       "settings-venue",
+      "settings-theme",
+      "settings-identity",
+      "settings-invite",
+      "settings-meals",
+      "settings-questions",
       "settings-place",
       "settings-map",
     ]);
@@ -125,9 +127,11 @@ describe("settings groups — the division", () => {
     };
     const order = [
       at('groupId="event"'),
-      at("<SettingsDetailsSection"),
-      at('id="settings-identity"'),
+      at("<SettingsNameDateSection"),
       at("<SettingsHallSection"),
+      at("<SettingsInvitationLookSection"),
+      at('id="settings-identity"'),
+      at("<SettingsMealsQuestionsSection"),
       at('groupId="guests"'),
       at('id="settings-deadline"'),
       at("<SettingsGuestsSection"),
@@ -141,15 +145,10 @@ describe("settings groups — the division", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it("the sticky nav lists the same anchors in the same order", () => {
+  it("the sticky nav is the four groups only (R2-3)", () => {
     const nav = read("src/components/settings/SettingsHeaderSection.tsx");
-    const listed = [...nav.matchAll(/\["(settings-[a-z-]+)",/g)].map(
-      (m) => m[1],
-    );
-    expect(listed).toEqual([
-      ...SETTINGS_GROUPS.flatMap((g) => [...g.fields]),
-      SETTINGS_DELETE_ANCHOR,
-    ]);
+    expect(nav).toContain("SETTINGS_GROUPS.map");
+    expect(nav).not.toContain('"settings-name"');
   });
 });
 
@@ -183,12 +182,14 @@ describe("settings groups — words", () => {
 });
 
 describe("settings groups — save paths unchanged", () => {
-  it("the one form save still saves the whole form from Access", () => {
+  it("the one form save lives in the sticky save bar (R2-3)", () => {
     const access = read("src/components/settings/SettingsAccessSection.tsx");
-    expect(access).toContain("onClick={save}");
-    expect(access).toContain("disabled={saving || !name.trim() || !date}");
-    expect(access).toContain("dict.saveSettings");
-    expect(access).toContain("dict.pendingSavingSettings");
+    const bar = read("src/components/settings/SettingsSaveBar.tsx");
+    expect(bar).toContain("onClick={save}");
+    expect(bar).toContain("disabled={saving||!canSave}");
+    expect(bar).toContain("dict.saveSettings");
+    expect(bar).toContain("dict.pendingSavingSettings");
+    expect(access).not.toContain("dict.saveSettings");
     // The PIN field it sits with is the same field, same rules.
     expect(access).toContain('id="settings-pin"');
     expect(access).toContain("slice(0, 8)");
@@ -201,7 +202,7 @@ describe("settings groups — save paths unchanged", () => {
     expect(src).toContain("dict.deleteEventConfirm");
     // Delete stands alone in burgundy, below every group.
     const deleteBlock = src.slice(src.indexOf('id="settings-delete"'));
-    expect(deleteBlock).toContain("theme.burgundy");
+    expect(deleteBlock).toContain("chrome-danger");
     expect(deleteBlock).not.toContain("SettingsGroup");
   });
 

@@ -40,11 +40,11 @@ export default function HostHeader({
         <p className="eyebrow eyebrow-gold">
           {eyebrow}
         </p>
-        <h1 className="font-serif mt-2 text-4xl font-semibold leading-tight">
+        <h1 className="chrome-title chrome-ink mt-2 text-4xl leading-tight">
           {title}
         </h1>
         {subline && (
-          <p className="mt-2 max-w-md text-sm leading-relaxed opacity-70">
+          <p className="chrome-ink-2 mt-2 max-w-md text-sm leading-relaxed">
             {subline}
           </p>
         )}

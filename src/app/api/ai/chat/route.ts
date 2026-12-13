@@ -39,6 +39,7 @@ import {
   classifyWritingRequest,
   countBudgetCall,
   createChatModel,
+  createPresetSkipsSlot,
   createSlotsSchema,
   detectCreateAsOtherRequest,
   detectForbiddenFieldRequest,
@@ -254,9 +255,11 @@ function nextCreateSlot(
     { slot: "name", optional: false, missing: !slots.name?.trim() },
     { slot: "date", optional: false, missing: !slots.date },
     { slot: "time", optional: true, missing: !slots.time },
-    { slot: "place", optional: false, missing: slots.venueId === undefined },
+    // R2-6: preset opt-in slots (wedding hall/meals) are never
+    // asked as required — they land as preset defaults on the card.
+    { slot: "place", optional: false, missing: slots.venueId === undefined && !createPresetSkipsSlot(slots.eventType, "place") },
     { slot: "count", optional: false, missing: slots.guestCount === undefined },
-    { slot: "meals", optional: true, missing: slots.meals === undefined },
+    { slot: "meals", optional: true, missing: slots.meals === undefined && !createPresetSkipsSlot(slots.eventType, "meals") },
   ];
   for (const cand of order) {
     if (!cand.missing) continue;
@@ -611,6 +614,7 @@ async function runCreationBranch(args: {
   if (assembled.ok) {
     if (
       slots.meals === undefined &&
+      !createPresetSkipsSlot(slots.eventType, "meals") &&
       !slots.foodAsked &&
       !allRequiredThisTurn &&
       !wantsProposal

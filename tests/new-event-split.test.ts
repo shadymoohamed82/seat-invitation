@@ -228,9 +228,10 @@ describe("newEventDerived — pure derivations", () => {
   });
   it("theme lines follow the venue", () => {
     const byId = (id: string) => venues.find((v) => v.id === id)!;
-    expect(themeLineFor(byId("metropolitan-ballroom"), dict)).toBe(dict.themeLineBlackGold);
-    expect(themeLineFor(byId("garden-terrace"), dict)).toBe(dict.themeLineGarden);
-    expect(themeLineFor(byId("grand-hall"), dict)).toBe(dict.themeLineGrand);
+    // R2-2: theme line = the hall's own identity line.
+    expect(themeLineFor(byId("metropolitan-ballroom"), dict)).toContain("Graphite");
+    expect(themeLineFor(byId("garden-terrace"), dict)).toContain("Dusk");
+    expect(themeLineFor(byId("grand-hall"), dict)).toContain("Ivory");
   });
   it("validation fails in order: name, date, past date, meal scripts, custom hall — and zero meals is valid", () => {
     const base = {
@@ -388,7 +389,10 @@ describe("split render pins — the moved JSX still renders its copy", () => {
     const html = renderToString(
       React.createElement(NewEventForm, { venues, layouts, signedIn: true }),
     );
-    expect(html).toContain(dict.layoutRound);
+    // R2-2: the round card is the Grand Hall identity card (one
+    // name), with the shape line as its footer.
+    expect(html).toContain("The Grand Hall");
+    expect(html).toContain(dict.shapeRound);
     // v2.23: the cinema shape is retired — no cinema card renders.
     expect(html).not.toContain(dict.layoutCinema);
     expect(html).toContain(dict.customVenueCard);
@@ -399,7 +403,7 @@ describe("split render pins — the moved JSX still renders its copy", () => {
     const html = renderToString(
       React.createElement(StepShape, { form: fakeForm(), layouts }),
     );
-    expect(html).toContain(dict.layoutRound);
+    expect(html).toContain("The Grand Hall");
     expect(html).not.toContain(dict.layoutCinema);
     expect(html).toContain(dict.customVenueCard);
     expect(html).toContain("Charity Gala");
@@ -647,7 +651,7 @@ describe("split shape — composer thin, hook owns state", () => {
     expect(src).toContain("useLayoutEffect");
   });
   it("each section's copy lives in its own file", () => {
-    expect(read("new-event/StepShape.tsx")).toContain("dict.layoutRound");
+    expect(read("new-event/StepShape.tsx")).toContain("HallIdentityCard"); // R2-2 identity card
     expect(read("new-event/StepDescribe.tsx")).toContain("dict.drawMyHall");
     expect(read("new-event/StepReview.tsx")).toContain("dict.looksRight");
     expect(read("new-event/StepLook.tsx")).toContain("dict.backToShape");

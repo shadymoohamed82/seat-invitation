@@ -13,6 +13,8 @@
  * Dashboard.tsx; this component is mounted, not mounted by itself.
  */
 import { useLang } from "@/components/LanguageProvider";
+import ShareLinkSheet from "./ShareLinkSheet";
+import { buildShareLink } from "@/lib/shared/share-link";
 import type { Event, VenueTheme } from "@/lib/types";
 
 export default function DoorSetupChecklist({
@@ -32,6 +34,11 @@ export default function DoorSetupChecklist({
     event.doorPin !== null;
   const settingsHref = `/events/${event.id}/settings`;
   const doorHref = `/door?event=${encodeURIComponent(event.id)}`;
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  const doorLink = buildShareLink("door", origin, { eventId: event.id });
+  const doorWhatsApp = `https://wa.me/?text=${encodeURIComponent(
+    dict.shareDoorMessage.replace("{event}", event.name).replace("{link}", doorLink),
+  )}`;
 
   const steps: { done: boolean; text: string; href?: string; linkText?: string }[] = [
     {
@@ -87,6 +94,12 @@ export default function DoorSetupChecklist({
           </li>
         ))}
       </ol>
+      {/* R2-6: the door link in the one share vocabulary — copy,
+          QR for the door phone, WhatsApp to the door team. The
+          PIN itself is never in the link or the message. */}
+      <div className="mt-4">
+        <ShareLinkSheet role="door" url={doorLink} theme={theme} whatsappHref={doorWhatsApp} />
+      </div>
     </section>
   );
 }

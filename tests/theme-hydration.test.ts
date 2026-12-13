@@ -104,19 +104,22 @@ describe("first paint: no theme-derived output while data loads", () => {
     expect(html).not.toContain('style="background:');
   });
 
-  it("Dashboard renders skeletons, no inline theme background", () => {
+  it("Dashboard renders nothing tier-0, no inline theme background", () => {
+    // R2-5 tier 0: DelayedLoading renders nothing for 200 ms, then
+    // the shape-true skeleton (pinned in loading-tiers). First
+    // paint therefore carries no theme-derived output at all.
     const html = renderWithLang(
       React.createElement(Dashboard, { eventId: "e1" }),
     );
-    expect(html).toContain("skeleton");
+    expect(html).toBe("");
     expect(html).not.toContain('style="background:');
   });
 
-  it("InviteFlow renders skeletons, no inline theme background", () => {
+  it("InviteFlow renders nothing tier-0, no inline theme background", () => {
     const html = renderWithLang(
       React.createElement(InviteFlow, { token: "t1" }),
     );
-    expect(html).toContain("skeleton");
+    expect(html).toBe("");
     expect(html).not.toContain('style="background:');
   });
 });

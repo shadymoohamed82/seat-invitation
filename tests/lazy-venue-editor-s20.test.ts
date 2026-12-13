@@ -42,8 +42,10 @@ describe("S-20 lazy venue editor", () => {
     expect(src).toContain("dynamic(");
     expect(src).toContain('() => import("@/components/CustomVenueEditor")');
     // A visible loading state must exist for a cold tap (the editor
-    // only renders after the host taps "adjust map").
-    expect(src).toContain("loading: () =>");
+    // only renders after the host taps "adjust map"). R2-5: the
+    // fallback may be a named skeleton component, not only inline.
+    expect(src).toMatch(/loading: (\(\) =>|VenueEditorLoading)/);
+    expect(src).toContain("Skeleton");
   });
 
   it("both importers warm the editor chunk before the tap", () => {

@@ -93,9 +93,13 @@ No paid services: the platform runs on free tiers and self-built pieces.
 ## Architecture
 
 Feature modules live behind `index.ts` boundaries — each feature is
-independent, imports go through the public surface, and a boundary checker
-(`scripts/check-feature-boundaries.mjs`, also covered by
-`tests/feature-boundaries.test.ts`) keeps it that way:
+independent, imports go through the public surface, and an AST-based
+boundary checker (`scripts/check-feature-boundaries.mjs`, TypeScript
+compiler API, also covered by `tests/feature-boundaries.test.ts`)
+keeps it that way. Eleven legacy re-export shims in `src/lib/` remain
+as recorded exceptions; the inventory, owners and deletion triggers
+live in the checker's `LEGACY_SHIMS` registry and
+`docs/feature-boundary-audit.md`:
 
 ```
 src/
@@ -105,15 +109,19 @@ src/
     access/         Access lock (flag OFF), publish pass, activation
     ai/             AI provider and prompts
     ai-assistant/   Floating host assistant
+    auth/           Better Auth, staged (flag OFF, migration 034)
     demo-samples/   Living-demo sample guests
+    door-rush/      Door rush recovery (walk-ins, offline queue, waitlist)
     events/         Event lifecycle, creation, settings
     guests/         Guest list, invitations, seat-pick requests, bulk edit
     halls/          My halls — versioned hall assets and setups
+    host-calm/      Exception inbox, catering freeze, print pack
     organizer/      Organizer home, identity, defaults
     seating/        Hall twin, seat map, booking engine
     templates/      Private template library
+    wedding-film/   Couple's one-link film and hall choice
   lib/          Shared infrastructure (db, auth, i18n, shared helpers)
-migrations/     Versioned SQL migrations (000–032), applied at deploy time
+migrations/     Versioned SQL migrations (000–034), applied at deploy time
 scripts/        Seed, migrate, backup/restore, concurrency and load proofs
 tests/          Vitest suite
 docs/           Design and decision records
@@ -133,6 +141,11 @@ when a route is neither documented nor excluded with a reason, or when
 a change breaks the contract.
 
 ## Demo state
+
+The public demo (Meridian Labs annual dinner, 120 seats) is reseeded
+daily by cron and carries clearly-badged sample guests; it is the only
+event anonymous visitors can see. Real events are never touched by the
+demo reset.
 
 ## Local setup
 
@@ -163,6 +176,7 @@ npm run start
 | `HOLD_MINUTES` | Seat-hold length (default 5). |
 | `NEXT_PUBLIC_SITE_URL` | Canonical site URL for links and previews. |
 | `ACCESS_LOCK_MODE` | Access-lock stage. **Off by default and off in production** — no lock or price walls. Do not set an enforcing stage until the grandfather backfill has run and the operator passkey gate verifies. |
+| `AUTH_BETTER_ENABLED` | Better Auth stage. **Off by default and off in production** — handler/status answer 404, legacy sign-in untouched. Provider names when flipped: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`. |
 
 Never commit real values; `.env.local` is git-ignored.
 
@@ -173,6 +187,7 @@ npm run dev               # development server (Turbopack)
 npm run build             # production build
 npm test                  # full Vitest suite
 npm run test:concurrency  # 24 parallel attempts on one seat → exactly 1 winner
+npm run test:pg-race      # booking races on REAL Postgres (localhost only; CI pg-race job)
 npm run verify:screens    # screenshot key screens (EN/AR, phone/desktop)
 npm run db:migrate        # apply migrations
 npm run db:seed-demo      # reseed the demo event
@@ -184,12 +199,20 @@ npm run access:backfill   # access-lock grandfather backfill plan (dry-run)
 
 ## Testing
 
-- **2,825 tests** in the suite at head `b638e7ed` (Wave 3, CI #188 green,
-  December 2026),
-  covering booking races, door modes, permissions, i18n purity, contrast,
-  migrations, and feature boundaries.
+- **3,075 tests** in 270 files in the staged repo tree (counted by a
+  full `npm test` run on the Notes Round 2 merged tree, 2026-12-13:
+  3,070 passed, 5 skipped), covering
+  booking races, door modes, permissions, i18n purity, contrast,
+  migrations, and feature boundaries. The live head `b638e7ed`
+  (Wave 3, CI #188) carried 2,825.
 - **Concurrency proof:** 24 simultaneous attempts to book one seat produce
   exactly one winner and one booking.
+- **Real-Postgres race proof:** `npm run test:pg-race` races
+  hold/confirm/decline/change/swap/assign against real PostgreSQL row
+  locks (the SQLite suite and pg-mem cannot prove these) and fails on
+  any inconsistent final state. CI runs it as the `pg-race` job on a
+  throwaway TLS cluster; the script refuses any non-localhost
+  `DATABASE_URL`.
 - **Screen verification:** Playwright screenshots of the money screens in
   English and Arabic, phone and desktop widths, light and dark.
 - **CI:** every push to `main` runs the suite on GitHub Actions before the
@@ -210,12 +233,15 @@ one-link default, My halls, unified door, five-group dashboard with host
 menu, guest filter/search/bulk, paste-and-organize, and the access lock
 built behind its flag (off — no walls).
 
-Wave 4 is **merged and staged, not live**: hall-twin fidelity, the
-wedding film with the couple's hall choice, host calm, door-rush
-recovery, the night producer, and the declutter round (persona worlds
-separated, monogram seal removed, cabaret hall retired) form one union
-package. Nothing in Wave 4 is part of the live product until it is
-pushed, CI-green, and verified live. No dates are promised.
+Wave 4 plus Track B are **merged in the repo and staged, not live**:
+hall-twin fidelity, the wedding film with the couple's hall choice,
+host calm, door-rush recovery, the night producer, the declutter
+round (persona worlds separated, monogram seal removed, cabaret hall
+retired), AI consolidation (row 7), the OpenAPI contract, host needs
+HN1/HN3 (migration 033), and Better Auth staged behind its flag
+(migration 034, off). Nothing staged is part of the live product
+until it is pushed, CI-green, and verified live. No dates are
+promised.
 
 ## Licence
 

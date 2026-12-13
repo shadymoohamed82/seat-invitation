@@ -12,21 +12,16 @@
  */
 import { useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { useTheme } from "next-themes";
 import { hostFetch } from "@/lib/host-client";
-import { toDarkTheme, type VenueTheme } from "@/lib/types";
 import type { WalkinPolicy } from "@/lib/shared/door-rush";
 
 export default function WalkinPolicyForm({
-  eventId, initialValue, baseTheme,
+  eventId, initialValue,
 }: {
   eventId: string;
   initialValue: WalkinPolicy;
-  baseTheme: VenueTheme;
 }) {
   const { dict } = useLang();
-  const { resolvedTheme } = useTheme();
-  const theme = resolvedTheme === "dark" ? toDarkTheme(baseTheme) : baseTheme;
   const [value, setValue] = useState<WalkinPolicy>(initialValue);
   const [savedValue, setSavedValue] = useState<WalkinPolicy>(initialValue);
   const [saving, setSaving] = useState(false);
@@ -72,10 +67,9 @@ export default function WalkinPolicyForm({
     ["closed", dict.rushPolicyClosed, dict.rushPolicyClosedWhy],
   ] as const;
   return (
-    <section className="mt-4 rounded-2xl border p-5"
-      style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+    <section className="chrome-card mt-4 p-5"
       aria-label={dict.rushPolicy}>
-      <span className="eyebrow opacity-70">{dict.rushPolicy}</span>
+      <span className="eyebrow chrome-ink-2">{dict.rushPolicy}</span>
       <div className="mt-3 space-y-2" role="radiogroup" aria-label={dict.rushPolicy}>
         {options.map(([key, label, what]) => (
           <label key={key} className="flex min-h-11 items-start gap-2 text-sm">
@@ -84,17 +78,16 @@ export default function WalkinPolicyForm({
               className="mt-1" />
             <span>
               <span className="block font-semibold">{label}</span>
-              <span className="block opacity-70">{what}</span>
+              <span className="block chrome-ink-2">{what}</span>
             </span>
           </label>
         ))}
       </div>
       <button type="button" onClick={save} disabled={!changed || saving} aria-busy={saving}
-        className="mt-4 min-h-11 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
-        style={{ background: theme.gold, color: "#2A1D13" }}>
+        className="chrome-accent-solid mt-4 min-h-11 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50">
         {dict.deadlineDispositionSave}
       </button>
-      {saved && <span className="ms-3 text-sm opacity-70">{dict.rushSaved}</span>}
+      {saved && <span className="ms-3 text-sm chrome-ink-2">{dict.rushSaved}</span>}
       {error && <span className="ms-3 text-sm">{dict.errorTitle}</span>}
     </section>
   );

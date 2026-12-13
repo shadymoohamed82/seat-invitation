@@ -60,7 +60,7 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import DoorModeSection from "@/components/settings/DoorModeSection";
 import EntryCard from "@/components/invite/EntryCard";
 import { dicts } from "@/lib/i18n";
-import { effectiveTheme, type DoorMode, type VenueTheme } from "@/lib/types";
+import { effectiveTheme, type DoorMode } from "@/lib/types";
 import {
   createEventWithHostSecret,
   deleteEvent,
@@ -82,16 +82,6 @@ import {
 } from "@/app/api/events/[id]/route";
 
 await useTempDb();
-
-const themeFixture: VenueTheme = {
-  bg: "#000000",
-  surface: "#111111",
-  ink: "#ffffff",
-  muted: "#999999",
-  gold: "#C9A227",
-  goldDeep: "#8a6d1b",
-  burgundy: "#6D1A2D",
-};
 
 function patchJson(url: string, body: Record<string, unknown>, hostSecret: string) {
   return patchEventRoute(
@@ -146,7 +136,6 @@ function renderSection(
           savedValue: props.savedValue,
           locked: props.locked,
           justChanged: props.justChanged ?? null,
-          theme: themeFixture,
           onChange: () => {},
         }),
       }),

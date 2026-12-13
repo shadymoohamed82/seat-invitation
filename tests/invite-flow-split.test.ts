@@ -26,6 +26,8 @@
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
 import React from "react";
+import fs from "node:fs";
+import path from "node:path";
 
 // S-16: this file renders invite components bare (no
 // <LanguageProvider>); useLang falls back to the REGISTERED English
@@ -212,9 +214,16 @@ describe("effectivePartyComing", () => {
 });
 
 describe("split render pins (no effects run, no fetch)", () => {
-  it("the thin shell still renders its loading skeleton", () => {
+  it("the thin shell is tier-0 empty, skeleton after the delay", () => {
+    // R2-5: DelayedLoading renders nothing for 200 ms; the skeleton
+    // + aria-busy status region follow (loading-tiers pins both).
     const html = renderToString(React.createElement(InviteFlow, { token: "tok" }));
-    expect(html).toContain("aria-busy");
+    expect(html).toBe("");
+    const states = fs.readFileSync(
+      path.resolve("src/components/invite/InviteFlowStates.tsx"), "utf8");
+    expect(states).toContain("DelayedLoading");
+    expect(states).toContain("LoadingRegion");
+    expect(states).toContain("dict.nightBeingSet");
   });
 
   it("the extracted state screens keep their copy", () => {
@@ -227,7 +236,8 @@ describe("split render pins (no effects run, no fetch)", () => {
     expect(renderToString(React.createElement(InvalidLinkScreen))).toContain(
       "This invitation link doesn",
     );
-    expect(renderToString(React.createElement(InviteLoadingSkeleton))).toContain("aria-busy");
+    // Tier-0: nothing renders until the 200 ms delay passes.
+    expect(renderToString(React.createElement(InviteLoadingSkeleton))).toBe("");
   });
 
   it("ChangeStep lists the meals and disables Save until there is something to save", () => {

@@ -40,14 +40,13 @@
  * job, never a silent product action.
  */
 import { useLang } from "@/components/LanguageProvider";
-import type { DoorMode, VenueTheme } from "@/lib/types";
+import type { DoorMode } from "@/lib/types";
 
 export default function DoorModeSection({
   value,
   savedValue,
   locked,
   justChanged,
-  theme,
   onChange,
 }: {
   /** The mode currently selected in the form (may be unsaved). */
@@ -58,7 +57,6 @@ export default function DoorModeSection({
   locked: boolean;
   /** The change the last save actually persisted, if any. */
   justChanged: { from: DoorMode; to: DoorMode } | null;
-  theme: VenueTheme;
   onChange: (mode: DoorMode) => void;
 }) {
   const { dict } = useLang();
@@ -81,7 +79,7 @@ export default function DoorModeSection({
   const card = (mode: DoorMode, label: string, help: string) => (
     <label
       className="flex items-start gap-2 rounded-xl border p-3"
-      style={{ borderColor: `${theme.gold}44` }}
+      style={{ borderColor: "var(--chrome-line)" }}
     >
       <input
         type="radio"
@@ -93,15 +91,15 @@ export default function DoorModeSection({
       />
       <span>
         <span className="block font-semibold">{label}</span>
-        <span className="block text-sm opacity-70">{help}</span>
+        <span className="block text-sm chrome-ink-2">{help}</span>
       </span>
     </label>
   );
 
   return (
     <div className="block">
-      <span className="eyebrow opacity-70">{dict.doorModeTitle}</span>
-      <span className="mt-1 block text-xs opacity-60">{dict.doorModeHelp}</span>
+      <span className="eyebrow chrome-ink-2">{dict.doorModeTitle}</span>
+      <span className="mt-1 block text-xs chrome-ink-3">{dict.doorModeHelp}</span>
       <div className="mt-2 space-y-2">
         {card("qr", dict.doorModeQr, dict.doorModeQrHelp)}
         {card("name-list", dict.doorModeNameList, dict.doorModeNameListHelp)}

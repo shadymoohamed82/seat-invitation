@@ -71,16 +71,22 @@ export async function POST(req: NextRequest) {
       // a real code, a refusal with a reason (409 NOT_APPROVED),
       // shown as "waiting for host approval".
       const status =
-        result.error === "NOT_CONFIRMED" || result.error === "NOT_APPROVED" ? 409 : 404;
-      // Unified shape (v2.7 contract): { error, code }. "CONFLICT" is
-      // in the result type but never produced by checkIn — it maps to
-      // NOT_FOUND here, the same 404 the legacy shape answered with.
+        result.error === "NOT_CONFIRMED" ||
+        result.error === "NOT_APPROVED" ||
+        result.error === "CONFLICT"
+          ? 409
+          : 404;
+      // Unified shape (v2.7 contract): { error, code }. CONFLICT
+      // (notes round 2) is operation-id reuse with a different
+      // payload — a real 409, never the first guest's result.
       const code =
         result.error === "NOT_CONFIRMED"
           ? "NOT_CONFIRMED"
           : result.error === "NOT_APPROVED"
             ? "NOT_APPROVED"
-            : "NOT_FOUND";
+            : result.error === "CONFLICT"
+              ? "CONFLICT"
+              : "NOT_FOUND";
       return errorResponse(result.message, status, code);
     }
     return json(result);

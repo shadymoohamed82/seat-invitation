@@ -42,16 +42,18 @@ export const SETTINGS_GROUPS: readonly SettingsGroupDef[] = [
     id: "event",
     anchor: "settings-group-event",
     titleKey: "settingsGroupEvent",
+    // R2-3 order: name/date → hall → invitation look → identity
+    // → meals → questions → place/map.
     fields: [
       "settings-name",
       "settings-date",
-      "settings-meals",
-      "settings-invite",
-      "settings-questions",
-      "settings-theme",
-      "settings-identity",
       "settings-seating",
       "settings-venue",
+      "settings-theme",
+      "settings-identity",
+      "settings-invite",
+      "settings-meals",
+      "settings-questions",
       "settings-place",
       "settings-map",
     ],

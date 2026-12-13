@@ -8,6 +8,7 @@
  */
 import Image from "next/image";
 import { ErrorNotice } from "@/components/ui";
+import { NightProgress } from "@/components/shared/loading";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { NewEventFormState } from "./useNewEventForm";
@@ -164,6 +165,22 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
             above stays editable while vision runs, and a failure
             shows the existing visionError below with the Read
             button as the retry. */}
+        {customPhoto && !visionError && (
+          <NightProgress
+            className="mt-3"
+            steps={[
+              { label: dict.visionPhotoReceived, state: "done" },
+              {
+                label: dict.visionReadingTables,
+                state: vision ? "done" : visionBusy ? "current" : "todo",
+              },
+              {
+                label: dict.settingYourTables,
+                state: vision && customLayout ? "current" : "todo",
+              },
+            ]}
+          />
+        )}
         {customPhoto && (
           <ol className="mt-3 space-y-1.5 text-sm" aria-live="polite">
             <li className="flex items-center gap-2">
@@ -184,11 +201,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
             {!visionError && (
               <li className="flex items-center gap-2">
                 {visionBusy ? (
-                  <span
-                    aria-hidden
-                    className="inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 motion-reduce:animate-none"
-                    style={{ borderColor: pageTheme.gold, borderTopColor: "transparent" }}
-                  />
+                  <span aria-hidden className="night-segment-current inline-block h-2.5 w-2.5 shrink-0 rounded-full" />
                 ) : vision ? (
                   <span aria-hidden className="font-bold" style={{ color: pageTheme.gold }}>
                     ✓

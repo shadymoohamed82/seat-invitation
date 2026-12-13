@@ -91,13 +91,19 @@ export async function POST(req: NextRequest) {
       // its own code, like NOT_CONFIRMED — the door shows "waiting
       // for host approval", never "unknown code".
       const status =
-        result.error === "NOT_CONFIRMED" || result.error === "NOT_APPROVED" ? 409 : 404;
+        result.error === "NOT_CONFIRMED" ||
+        result.error === "NOT_APPROVED" ||
+        result.error === "CONFLICT"
+          ? 409
+          : 404;
       const code =
         result.error === "NOT_CONFIRMED"
           ? "NOT_CONFIRMED"
           : result.error === "NOT_APPROVED"
             ? "NOT_APPROVED"
-            : "NOT_FOUND";
+            : result.error === "CONFLICT"
+              ? "CONFLICT"
+              : "NOT_FOUND";
       return errorResponse(result.message, status, code);
     }
     return json(result);

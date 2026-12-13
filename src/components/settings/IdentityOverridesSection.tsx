@@ -44,10 +44,8 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
-import { useTheme } from "next-themes";
 import { hostFetch } from "@/lib/host-client";
 import { getCachedDict, loadDict, type Dict } from "@/lib/i18n-client";
-import { toDarkTheme, type VenueTheme } from "@/lib/types";
 import {
   containsArabicScript,
   containsLatinLetters,
@@ -75,16 +73,14 @@ type MarkChoice = "default" | "monogram" | "none";
 export default function IdentityOverridesSection({
   eventId,
   eventName,
-  baseTheme,
+  hasLookOverride = false,
 }: {
   eventId: string;
   eventName: string;
-  baseTheme: VenueTheme;
+  /** R2-3 H4: a chosen invitation look wins over the accent. */
+  hasLookOverride?: boolean;
 }) {
   const { dict, lang } = useLang();
-  const { resolvedTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
-  const theme = dark ? toDarkTheme(baseTheme) : baseTheme;
 
   const [isHost, setIsHost] = useState<boolean | null>(null);
   const [state, setState] = useState<IdentityState | null>(null);
@@ -292,18 +288,19 @@ export default function IdentityOverridesSection({
   }
 
   const sectionStyle = {
-    background: theme.surface,
-    borderColor: `${theme.gold}44`,
+    background: "var(--chrome-surface)",
+    borderColor: "var(--chrome-line)",
+    color: "var(--chrome-ink)",
   } as React.CSSProperties;
 
   return (
     <section
-      className="mx-auto mt-6 max-w-3xl rounded-2xl border p-4"
+      className="mt-6 rounded-2xl border p-5"
       style={sectionStyle}
       aria-label={dict.identityTitle}
     >
-      <h2 className="font-serif text-2xl font-semibold">{dict.identityTitle}</h2>
-      <p className="mt-1 text-sm opacity-70">{dict.identityWhat}</p>
+      <h2 className="chrome-title text-xl">{dict.identityTitle}</h2>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.identityWhat}</p>
 
       {loadError ? (
         <div className="mt-3">
@@ -314,35 +311,35 @@ export default function IdentityOverridesSection({
             type="button"
             onClick={() => void load()}
             className="mt-2 rounded-full border px-4 py-2 text-sm font-semibold"
-            style={{ borderColor: `${theme.gold}88` }}
+            style={{ borderColor: "var(--chrome-line-strong)" }}
           >
             {dict.tryAgain}
           </button>
         </div>
       ) : state === null ? (
-        <p className="mt-3 text-sm opacity-70">{dict.identityLoading}</p>
+        <p className="mt-3 text-sm chrome-ink-2">{dict.identityLoading}</p>
       ) : state.isDemo ? (
         <>
           <p className="mt-3 text-sm font-semibold">{dict.identityDemoTitle}</p>
-          <p className="mt-1 text-sm opacity-70">{dict.identityDemoWhat}</p>
+          <p className="mt-1 text-sm chrome-ink-2">{dict.identityDemoWhat}</p>
         </>
       ) : !state.claimed ? (
         <>
           <p className="mt-3 text-sm font-semibold">{dict.identityUnclaimedTitle}</p>
-          <p className="mt-1 text-sm opacity-70">{dict.identityUnclaimedWhat}</p>
+          <p className="mt-1 text-sm chrome-ink-2">{dict.identityUnclaimedWhat}</p>
           <a
             href={`/events/${eventId}`}
             className="mt-3 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
-            style={{ borderColor: `${theme.gold}88` }}
+            style={{ borderColor: "var(--chrome-line-strong)" }}
           >
             {dict.identityUnclaimedOpen}
           </a>
         </>
       ) : (
         <>
-          <p className="mt-3 text-sm font-semibold opacity-80">{dict.identityScope}</p>
+          <p className="mt-3 text-sm font-semibold chrome-ink-2">{dict.identityScope}</p>
           {state.profile === null && (
-            <p className="mt-2 text-sm opacity-70">{dict.identityNoProfile}</p>
+            <p className="mt-2 text-sm chrome-ink-2">{dict.identityNoProfile}</p>
           )}
 
           {/* 1 — Host line on/off. */}
@@ -474,7 +471,7 @@ export default function IdentityOverridesSection({
                       setError(null);
                     }}
                     className="mt-1 w-full rounded-xl border px-3 py-2"
-                    style={{ borderColor: `${theme.gold}88`, background: theme.surface }}
+                    style={{ borderColor: "var(--chrome-line-strong)", background: "var(--chrome-surface)", color: "var(--chrome-ink)" }}
                   />
                 </label>
                 <label className="block text-sm">
@@ -489,12 +486,12 @@ export default function IdentityOverridesSection({
                       setError(null);
                     }}
                     className="mt-1 w-full rounded-xl border px-3 py-2"
-                    style={{ borderColor: `${theme.gold}88`, background: theme.surface }}
+                    style={{ borderColor: "var(--chrome-line-strong)", background: "var(--chrome-surface)", color: "var(--chrome-ink)" }}
                     dir="rtl"
                     lang="ar"
                   />
                 </label>
-                <p className="text-sm opacity-70">{dict.identityNameHint}</p>
+                <p className="text-sm chrome-ink-2">{dict.identityNameHint}</p>
               </div>
             )}
             <p className="mt-2 text-sm">
@@ -552,6 +549,14 @@ export default function IdentityOverridesSection({
             </p>
           </fieldset>
 
+          {/* R2-3 H4: say why colours differ when an organizer
+              accent applies (or why it does not, under a look). */}
+          {draftEffective?.accent && (
+            <p className="chrome-card mt-6 flex items-start gap-2 p-3 text-sm" role="note">
+              <span aria-hidden className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{background:draftEffective.accent}} />
+              <span>{hasLookOverride ? dict.accentOverriddenByLookNote : dict.accentAppliesNote}</span>
+            </p>
+          )}
           {/* "What the guest sees" — the effective values, live. */}
           <div className="mt-6">
             <IdentityPreview
@@ -567,8 +572,7 @@ export default function IdentityOverridesSection({
             onClick={() => void save()}
             disabled={!changed || saving}
             aria-busy={saving}
-            className="mt-4 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
-            style={{ background: theme.gold, color: "#2A1D13" }}
+            className="chrome-accent-solid mt-4 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
           >
             {saving ? dict.identitySaving : dict.identitySave}
           </button>

@@ -97,16 +97,16 @@ export default function WeddingFilmSettingsSection({
   }
 
   const inputCls = "mt-1 w-full rounded-xl border px-3 py-2 text-sm";
-  const inputStyle = { background: theme.surface, borderColor: `${theme.gold}66` };
+  const inputStyle = { background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" };
 
   return (
     <section
       id="settings-wedding-film"
       className="mt-6 rounded-2xl border p-5"
-      style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+      style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
     >
-      <span className="eyebrow opacity-70">{dict.filmSettingsTitle}</span>
-      <span className="mt-1 block text-xs opacity-60">{dict.filmSettingsWhat}</span>
+      <span className="eyebrow chrome-ink-2">{dict.filmSettingsTitle}</span>
+      <span className="mt-1 block text-xs chrome-ink-3">{dict.filmSettingsWhat}</span>
       <label className="mt-4 flex items-center gap-3 text-sm font-semibold">
         <input
           type="checkbox"
@@ -121,7 +121,7 @@ export default function WeddingFilmSettingsSection({
 
       <div className="mt-5">
         <span className="text-sm font-semibold">{dict.filmPhotos}</span>
-        <span className="block text-xs opacity-60">{dict.filmPhotosWhat}</span>
+        <span className="block text-xs chrome-ink-3">{dict.filmPhotosWhat}</span>
         <div className="mt-3 flex flex-wrap gap-3">
           {film.photos.map((photo, i) => (
             <div key={i} className="w-36">
@@ -143,7 +143,7 @@ export default function WeddingFilmSettingsSection({
               <button
                 type="button"
                 onClick={() => set({ photos: film.photos.filter((_, j) => j !== i) })}
-                className="mt-1 text-xs font-semibold underline opacity-70"
+                className="mt-1 text-xs font-semibold underline chrome-ink-2"
               >
                 {dict.filmRemovePhoto}
               </button>
@@ -163,7 +163,7 @@ export default function WeddingFilmSettingsSection({
               type="button"
               onClick={() => fileRef.current?.click()}
               className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
-              style={{ borderColor: `${theme.gold}66` }}
+              style={{ borderColor: "var(--chrome-line-strong)" }}
             >
               {dict.filmAddPhoto} ({film.photos.length}/{MAX_WEDDING_PHOTOS})
             </button>

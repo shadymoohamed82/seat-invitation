@@ -30,7 +30,16 @@ export interface WalkInResult {
 
 interface WalkInRow {
   id: string; name: string; party_size: number; status: string;
-  approved: number; checked_in_at: string | null;
+  approved: number; checked_in_at: string | null; event_id: string;
+}
+
+/** Operation-id reuse with different content (notes round 2). */
+export class OperationConflictError extends Error {
+  readonly code = "CONFLICT";
+  constructor() {
+    super("This operation id was already used for a different check-in");
+    this.name = "OperationConflictError";
+  }
 }
 
 function outcomeOf(g: WalkInRow): WalkinOutcome {
@@ -47,15 +56,26 @@ export async function recordWalkIn(
   const partySize = Math.max(1, Math.min(20, Math.floor(input.partySize) || 1));
   return withTransaction(async (tx) => {
     const prior = row<WalkInRow>(await tx.prepare(
-      `SELECT id, name, party_size, status, approved, checked_in_at
+      `SELECT id, name, party_size, status, approved, checked_in_at, event_id
        FROM guests WHERE walkin_operation_id = ?`,
     ).get(input.operationId));
     if (prior) {
+      // Same id, different walk-in = conflict, never the first
+      // party's result (notes round 2, defect 1 sibling copy).
+      if (prior.name !== name || prior.party_size !== partySize || prior.event_id !== eventId) {
+        throw new OperationConflictError();
+      }
       return {
         outcome: outcomeOf(prior), guestId: prior.id, guestName: prior.name,
         partySize: prior.party_size, enteredAt: prior.checked_in_at, replayed: true,
       };
     }
+    // One operation-id namespace: an id minted for a scan/manual
+    // check-in cannot be replayed as a walk-in.
+    const scanPrior = row<{ id: string }>(await tx.prepare(
+      `SELECT id FROM checkin_events WHERE operation_id = ?`,
+    ).get(input.operationId));
+    if (scanPrior) throw new OperationConflictError();
     const event = row<{ name: string; walkin_policy: string | null }>(
       await tx.prepare(`SELECT name, walkin_policy FROM events WHERE id = ?`).get(eventId),
     );
@@ -116,7 +136,7 @@ export async function recordWalkIn(
 async function loadWalkIn(eventId: string, guestId: string): Promise<WalkInRow> {
   const db = await getDb();
   const g = row<WalkInRow & { is_walkin: number }>(await db.prepare(
-    `SELECT id, name, party_size, status, approved, checked_in_at, is_walkin
+    `SELECT id, name, party_size, status, approved, checked_in_at, event_id, is_walkin
      FROM guests WHERE id = ? AND event_id = ?`,
   ).get(guestId, eventId));
   if (!g || g.is_walkin !== 1) throw new Error("Walk-in not found");

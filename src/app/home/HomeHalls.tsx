@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n";
-import { hallDisplayName, type HallSummary } from "@/lib/shared/hall-asset";
+import type { HallSummary } from "@/lib/shared/hall-asset";
+import { hallIdentity } from "@/lib/shared/hall-identity";
+import HallIdentityCard from "@/components/HallIdentityCard";
 import HallOneTap from "./HallOneTap";
 
 /**
@@ -43,48 +45,47 @@ export default function HomeHalls({
       ) : (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {halls.map((hall) => (
-            <article
+            // R2-2: my-halls cards are the same identity card as
+            // every picker — one name (language-matched), city,
+            // capacity, own photo/colours; setups/nights/one-tap
+            // ride in the footer.
+            <HallIdentityCard
               key={hall.id}
-              className="overflow-hidden rounded-2xl border"
-              style={{ borderColor: "#C9A22744" }}
-            >
-              {hall.photoUrl ? (
-                // Owner-scoped photo route (cookie auth); plain img so
-                // the private bytes never enter the image optimizer.
-                <img
-                  src={hall.photoUrl}
-                  alt={hallDisplayName(hall, lang)}
-                  className="h-36 w-full object-cover"
-                  loading="lazy"
-                />
-              ) : null}
-              <div className="p-4">
-                <h3 className="font-serif text-xl font-semibold">
-                  <bdi>{hallDisplayName(hall, lang)}</bdi>
-                </h3>
-                <p className="mt-1 text-sm opacity-80">
-                  {dict.homeHallSeats.replace("{count}", String(hall.capacity))}
-                  {" · "}
-                  {hall.setups.length === 1
-                    ? dict.homeHallSetupOne
-                    : dict.homeHallSetups.replace("{count}", String(hall.setups.length))}
-                  {" · "}
-                  {hall.pastNights === 1
-                    ? dict.homeHallPastNightOne
-                    : dict.homeHallPastNights.replace("{count}", String(hall.pastNights))}
-                </p>
-                <p className="mt-1 text-sm opacity-70">
-                  {hall.nextNight
-                    ? dict.homeHallNextNight
-                        .replace("{name}", hall.nextNight.name)
-                        .replace("{date}", hall.nextNight.date.slice(0, 10))
-                    : dict.homeHallNoNightsYet}
-                </p>
-                <div className="mt-3">
-                  <HallOneTap hall={hall} dict={dict} lang={lang} />
-                </div>
-              </div>
-            </article>
+              venue={{
+                id: hall.id,
+                name: hallIdentity(hall, lang).name,
+                nameAr: hall.nameAr,
+                city: hall.city,
+                capacity: hall.capacity,
+                isCustom: true,
+              }}
+              lang={lang}
+              guestsLabel={dict.guests}
+              photoUrl={hall.photoUrl}
+              footer={
+                <>
+                  <span className="mt-1 block text-sm opacity-80">
+                    {hall.setups.length === 1
+                      ? dict.homeHallSetupOne
+                      : dict.homeHallSetups.replace("{count}", String(hall.setups.length))}
+                    {" · "}
+                    {hall.pastNights === 1
+                      ? dict.homeHallPastNightOne
+                      : dict.homeHallPastNights.replace("{count}", String(hall.pastNights))}
+                  </span>
+                  <span className="mt-1 block text-sm opacity-70">
+                    {hall.nextNight
+                      ? dict.homeHallNextNight
+                          .replace("{name}", hall.nextNight.name)
+                          .replace("{date}", hall.nextNight.date.slice(0, 10))
+                      : dict.homeHallNoNightsYet}
+                  </span>
+                  <span className="mt-3 block">
+                    <HallOneTap hall={hall} dict={dict} lang={lang} />
+                  </span>
+                </>
+              }
+            />
           ))}
         </div>
       )}

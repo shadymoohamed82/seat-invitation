@@ -310,7 +310,8 @@ R6 gates only cycles inside `src/features/`).
 > without an `index.ts` fails CI, a deep import fails CI, a
 > feature-to-feature import fails CI, and a value cycle inside
 > `src/features/` fails CI. The check is
-> `node scripts/check-feature-boundaries.mjs` (dependency-free) and
+> `node scripts/check-feature-boundaries.mjs` (AST-based, TypeScript
+> compiler API) and
 > the suite gate is `tests/feature-boundaries.test.ts`. If a new
 > feature needs something from another feature, either promote the
 > shared piece to `src/lib` or compose the two at the app level —
@@ -319,3 +320,45 @@ R6 gates only cycles inside `src/features/`).
 > once its callers move. New features (`ai`, `team`, `billing`) start
 > inside `src/features/` from their first file — there is no legacy
 > to migrate if the rule is followed from the start.
+
+
+## Current checker + legacy-shim inventory (2026-12-13, supersedes the parser notes above)
+
+The checker is no longer regex-based. `scripts/check-feature-boundaries.mjs`
+parses every `.ts`/`.tsx` file with the TypeScript compiler API
+(`typescript` devDependency, Apache-2.0 — no new dependency) and reads
+import declarations, export-from declarations, literal dynamic
+`import()`/`require()`, and import-type nodes from the AST, so comments
+and string literals can neither hide nor fake an import. Rules R1–R6 are
+unchanged in meaning; R0 (unparseable file) and R7 (computed dynamic
+import inside `src/`, unverifiable) were added, inline `import { type X }`
+counts as type-only for the R6 cycle graph, an unresolved specifier
+pointing into a feature's internals fails R2, and a dead `LEGACY_SHIMS`
+registry entry fails R5. Named limits: specifier resolution is path
+arithmetic (`@/` → `src/`), not the TS module resolver; computed dynamic
+imports in `tests/`/`scripts/` are exempt from R7; what a feature index
+chooses to expose is a review decision. Behaviour fixtures live in
+`tests/feature-boundaries.test.ts` ("AST checker" block).
+
+Eleven legacy shims remain registered. Each is a pure re-export of one
+feature's public index, enforced by the checker. Owner for every row is
+the feature-boundaries program (coordinator); the deletion trigger is
+the next step that removes its last blocked caller class:
+
+| Shim (`src/lib/…`) | Feature | Why it is retained | Deletes when |
+|---|---|---|---|
+| `event-identity.ts` | organizer | Shared/other-feature callers cannot import the organizer index (R5/R3) | Those callers move to shared leaves or app composition |
+| `event-identity-overrides.ts` | organizer | Same as above | Same as above |
+| `organizer-profiles.ts` | organizer | Same as above | Same as above |
+| `templates.ts` | templates | Shared components (type-only) + AI feature (values) | Rows owning those callers land / shared leaf split |
+| `keep-apart.ts` | seating | Permanent intra-feature wiring (row-3 ruling): sibling value import is R2, index import is an R6 cycle | Checker gains an internal-module concept |
+| `seating-rules.ts` | seating | Permanent intra-feature wiring (row-3 ruling) | Checker gains an internal-module concept |
+| `venues.ts` | seating | Feature callers (events/templates/ai/organizer/guests) cannot import the seating index (R3) | Remaining caller rows land or internal-module concept exists |
+| `booking.ts` | seating | Same as `venues.ts` | Same as `venues.ts` |
+| `guests.ts` | guests | Seating callers (R3), shared checkin/events-duplicate, own siblings (R2) | Caller rows land or internal-module concept exists |
+| `seat-pick-requests.ts` | guests | Sibling `invite-payload` only (R2) | Internal-module concept exists |
+| `events.ts` | events | Permanent wiring (D-5-3): feature callers (R3), own siblings (R2), client type import (R5) | Internal-module concept exists |
+
+No shim may gain code: the checker fails R5 on any statement beyond
+re-exports of its one feature index, and on a registry entry whose file
+is gone.

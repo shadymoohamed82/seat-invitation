@@ -9,12 +9,11 @@
 import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, ErrorNotice } from "@/components/ui";
-import type { VenueTheme } from "@/lib/types";
+import { SETTINGS_GROUPS } from "./settingsGroups";
 
 export default function SettingsHeaderSection({
   eventId,
   eventName,
-  theme,
   notice,
   onDismissNotice,
   saved,
@@ -23,7 +22,6 @@ export default function SettingsHeaderSection({
 }: {
   eventId: string;
   eventName: string;
-  theme: VenueTheme;
   notice: { title: string; reason?: string; action?: string } | null;
   onDismissNotice: () => void;
   saved: boolean;
@@ -35,10 +33,10 @@ export default function SettingsHeaderSection({
     <>
         <header className="flex items-start justify-between gap-4">
           <div>
-            <p className="eyebrow" style={{ color: theme.gold }}>
+            <p className="eyebrow chrome-accent-text">
               {eventName}
             </p>
-            <h1 className="font-serif mt-1 text-4xl font-semibold">{dict.eventSettings}</h1>
+            <h1 className="chrome-title mt-1 text-3xl">{dict.eventSettings}</h1>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -57,41 +55,13 @@ export default function SettingsHeaderSection({
             without scrolling. One scrollable row of pills, in the
             same order as the sections below — Event, Guests,
             Door, Access, then delete alone (slice 6). */}
-        <nav
-          className="sticky top-0 z-10 -mx-4 mt-4 overflow-x-auto px-4 py-3"
-          style={{ background: theme.bg }}
-          aria-label={dict.eventSettings}
-        >
+        {/* R2-3: group nav only — Event · Guests · Door · Access.
+            Seventeen field pills were clutter; groups are the
+            host's mental model and each is one tap away. */}
+        <nav className="chrome-bg sticky top-0 z-10 -mx-4 mt-4 overflow-x-auto px-4 py-3" aria-label={dict.eventSettings}>
           <div className="flex gap-2 whitespace-nowrap">
-            {(
-              [
-                ["settings-name", dict.eventName],
-                ["settings-date", dict.eventDate],
-                ["settings-meals", dict.mealOptions],
-                ["settings-invite", dict.inviteText],
-                ["settings-questions", dict.customQuestions],
-                ["settings-theme", dict.eventTheme],
-                ["settings-identity", dict.identityTitle],
-                ["settings-seating", dict.seatingTitle],
-                ["settings-venue", dict.venueChangeTitle],
-                ["settings-place", dict.thePlace],
-                ["settings-map", dict.editMap],
-                ["settings-deadline", dict.numbersDeadline],
-                ["settings-pick", dict.dialTitle],
-                ["settings-disposition", dict.deadlineDispositionTitle],
-                ["settings-door", dict.doorModeTitle],
-                ["settings-pin", dict.doorPinLabel],
-                ["settings-delete", dict.deleteEvent],
-              ] as const
-            ).map(([href, label]) => (
-              <a
-                key={href}
-                href={`#${href}`}
-                className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                style={{ borderColor: `${theme.gold}66` }}
-              >
-                {label}
-              </a>
+            {SETTINGS_GROUPS.map((g)=>(
+              <a key={g.id} href={`#${g.anchor}`} className="chrome-btn-secondary rounded-full px-4 py-2 text-sm font-semibold">{dict[g.titleKey]}</a>
             ))}
           </div>
         </nav>
@@ -107,19 +77,19 @@ export default function SettingsHeaderSection({
           </div>
         )}
         {saved && (
-          <p className="mt-4 rounded-xl border p-3 text-sm font-semibold" style={{ background: theme.surface, borderColor: `${theme.gold}66` }}>
+          <p className="chrome-card mt-4 p-3 text-sm font-semibold" style={{borderColor:"var(--chrome-line)"}}>
             ✓ {dict.settingsSaved}
           </p>
         )}
         {/* v2.5 (A10): the time moved — say plainly that guests are
             NOT told automatically, so the host sends the new time. */}
         {saved && dateChangedNote && (
-          <p className="mt-2 rounded-xl border p-3 text-sm" style={{ background: theme.surface, borderColor: `${theme.gold}66` }}>
+          <p className="chrome-card mt-2 p-3 text-sm" style={{borderColor:"var(--chrome-line)"}}>
             {dict.timeChangeNotice}
           </p>
         )}
         {movedGuests.length > 0 && (
-          <p className="mt-2 rounded-xl border p-3 text-sm" style={{ background: theme.surface, borderColor: `${theme.gold}66` }}>
+          <p className="chrome-card mt-2 p-3 text-sm" style={{borderColor:"var(--chrome-line)"}}>
             {movedGuests.map((n) => dict.venueChangedMoved.replace("{name}", n)).join(" · ")}
           </p>
         )}

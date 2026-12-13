@@ -18,10 +18,10 @@ const en = dicts.en;
 const ar = dicts.ar;
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf-8");
 
-describe("wedding defaults: hall + ONE link for all guests + QR (Shady 2026-12-13)", () => {
-  it("wedding preset includes hall, meals, general one-link, QR; approval offered via pick dial", () => {
+describe("wedding defaults: invitation+RSVP only, ONE link, QR (Shady 2026-12-13 19:24)", () => {
+  it("wedding preset is seatless RSVP-only: no hall, no meals, general one-link, QR", () => {
     expect(EVENT_TYPE_PRESETS.wedding).toEqual({
-      hall: true, meals: true, linkMode: "general", pickMode: "instant", doorMode: "qr",
+      hall: false, meals: false, linkMode: "general", pickMode: "instant", doorMode: "qr",
     });
     // Companies/conferences stay instant + unchanged.
     expect(EVENT_TYPE_PRESETS["annual-dinner"].pickMode).toBe("instant");
@@ -30,11 +30,11 @@ describe("wedding defaults: hall + ONE link for all guests + QR (Shady 2026-12-1
     });
   });
 
-  it("picking wedding fills hall/one-link/QR; a hand-picked private link is never overwritten", () => {
+  it("picking wedding clears hall/meals to RSVP-only one-link/QR; hand-touched choices kept", () => {
     const current = { noHall: true, meals: [], linkMode: "private" as const, pickMode: "approval" as const, doorMode: "name-list" as const };
     const filled = applyEventTypePreset("wedding", new Set(), current);
-    expect(filled.noHall).toBe(false);
-    expect(filled.meals).toHaveLength(2);
+    expect(filled.noHall).toBe(true);
+    expect(filled.meals).toHaveLength(0);
     expect(filled.linkMode).toBe("general");
     expect(filled.doorMode).toBe("qr");
     const kept = applyEventTypePreset("wedding", new Set(["hall", "doorMode", "linkMode"]), current);
@@ -43,12 +43,10 @@ describe("wedding defaults: hall + ONE link for all guests + QR (Shady 2026-12-1
     expect(kept.linkMode).toBe("private"); // private links stay available
   });
 
-  it("wedding starter snapshot mirrors the preset with a real hall", () => {
+  it("wedding starter snapshot mirrors the seatless RSVP-only preset", () => {
     const s = getBuiltinTemplate("builtin-wedding")!.snapshot;
-    expect(s.hall).not.toBeNull();
-    expect(s.hall!.venueId).toBe("grand-hall");
-    expect(s.hall!.layout.length).toBeGreaterThan(0);
-    expect(s.mealOptions).toHaveLength(2);
+    expect(s.hall).toBeNull();
+    expect(s.mealOptions).toHaveLength(0);
     expect(s.linkMode).toBe("general");
     expect(s.generalOpen).toBe(true);
     expect(s.doorMode).toBe("qr");
@@ -86,7 +84,8 @@ describe("visible-default chips tell the whole setup, EN + AR", () => {
       { hall: sum.venueName !== null, seatingOff: sum.seatingOff, mealCount: sum.meals.length, linkMode: sum.linkMode, pickMode: sum.pickMode, doorMode: sum.doorMode, household: true },
       en,
     ).map((c) => c.label);
-    expect(chips).toContain(en.chipHallRound);
+    expect(chips).toContain(en.chipHallNone);
+    expect(chips).not.toContain(en.chipHallRound);
     expect(chips).toContain(en.chipLinksWeddingOne);
     expect(chips).toContain(en.chipDoorQr);
     expect(chips).not.toContain(en.chipDoorNameList);
@@ -94,17 +93,17 @@ describe("visible-default chips tell the whole setup, EN + AR", () => {
 });
 
 describe("card copy matches real defaults exactly", () => {
-  it("EN + AR wedding desc promise hall/one-link/QR, never private-per-family/name-list/no-seats", () => {
+  it("EN + AR wedding desc promise RSVP/one-link/QR, never private-per-family/name-list", () => {
     expect(en.starterWeddingDesc).toContain("one link for all your guests");
     expect(en.starterWeddingDesc).toContain("QR door");
     expect(en.starterWeddingDesc.toLowerCase()).not.toContain("private");
     expect(en.personaWeddingsWhat).toContain("one invitation link for all your guests");
     expect(en.personaWeddingsWhat.toLowerCase()).not.toContain("private link");
     expect(en.starterWeddingDesc.toLowerCase()).not.toContain("name-list");
-    expect(en.eventTypeWeddingDesc.toLowerCase()).not.toContain("no seats");
+    expect(en.eventTypeWeddingDesc.toLowerCase()).toContain("rsvp");
     expect(ar.starterWeddingDesc).toContain("رابط واحد لكل ضيوفكم");
     expect(ar.starterWeddingDesc).not.toContain("خاص لكل أسرة");
-    expect(ar.eventTypeWeddingDesc).not.toContain("من غير مقاعد");
+    expect(ar.eventTypeWeddingDesc).toContain("تأكيد الحضور");
     // Persona-true guide: no company-spread copy on the one-link default.
     expect(en.linkGeneralGuide).toContain("send it to all your guests");
     expect(en.linkGeneralGuide.toLowerCase()).not.toContain("company");

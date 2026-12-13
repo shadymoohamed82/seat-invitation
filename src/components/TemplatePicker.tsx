@@ -49,7 +49,9 @@ import { useLang } from "@/components/LanguageProvider";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import { csrfHeaders, hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS } from "@/components/ui";
+import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 import { filterTemplateSummaries } from "@/lib/shared/template-display";
+import { hallIdentity } from "@/lib/shared/hall-identity";
 import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
 import TemplatePreview from "@/components/TemplatePreview";
 import { TemplatePickerRow } from "./TemplatePickerRow";
@@ -441,7 +443,9 @@ export default function TemplatePicker({
     const venue = (venues ?? []).find((v) => v.id === t.venueId);
     const tables = layouts[t.venueId];
     if (!venue || !tables) return undefined;
-    return { tables, theme: venue.theme, features: venue.features };
+    // R2-2: the mini twin wears the hall's registry identity,
+    // never a stale stored theme.
+    return { tables, theme: hallIdentity(venue, lang).theme, features: venue.features };
   }
 
   // The expanded preview for one row: the cached snapshot when it
@@ -464,7 +468,7 @@ export default function TemplatePicker({
       );
     }
     if (previewLoadingId === t.id) {
-      return <p className="mt-2 text-sm opacity-70">{dict.loading}</p>;
+      return (<DelayedLoading><SkeletonRows rows={1} label={dict.nightBeingSet} className="mt-2" /></DelayedLoading>);
     }
     if (previewError) {
       return (
@@ -550,7 +554,7 @@ export default function TemplatePicker({
               {loadError}
             </p>
           ) : templates === null ? (
-            <p className="mt-3 text-sm opacity-70">{dict.loading}</p>
+            <DelayedLoading><SkeletonRows rows={3} label={dict.nightBeingSet} className="mt-3" /></DelayedLoading>
           ) : (
             <div className="mt-4">
               <h3 className="text-sm font-bold">{dict.templatesYourTitle}</h3>

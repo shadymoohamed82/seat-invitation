@@ -101,9 +101,11 @@ describe("/events/new starter row: shaped skeleton in initial HTML", () => {
     expect(html).toContain(en.templatesStartersHint);
     expect(html.split('data-starter-skeleton-row="true"').length - 1).toBe(4);
     expect(html).toContain("skeleton");
-    // No bare visible loading line; the word survives only as the
-    // screen-reader status label.
+    // No bare visible loading line (R2-5): the wait is named once
+    // for screen readers inside the aria-busy status region.
     expect(html).not.toContain(`>${en.loading}<`);
-    expect(html).toContain(`aria-label="${en.loading}"`);
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-busy="true"');
+    expect(html).toContain(en.nightBeingSet);
   });
 });

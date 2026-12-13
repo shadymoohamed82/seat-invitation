@@ -10,7 +10,7 @@ no second visual tool lives in this repo.
 
 | Screen | Page | Element screenshotted |
 | --- | --- | --- |
-| `home-hero` | `/` | `section.night-curtain` — the demo invitation card |
+| `home-hero` | `/` | `section[data-live-demo-artefact]` — the labelled live-demo artefact (R2-4; baselines regenerate on first run after merge) |
 | `invitation` | `/invite/[token]` | `section.night-curtain` — the guest invitation |
 | `hall-map` | `/events/[id]?host=…` | `section.card-live:has([data-table])` — live hall map, 3D pill, legend |
 | `door` | `/door?event=…` | `main` |

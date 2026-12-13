@@ -21,8 +21,14 @@
  *     future code bug cannot create two bookings for one seat.
  *  3. On SQLite, `BEGIN IMMEDIATE` (see db.withTransaction) serialises
  *     writers, so the whole hold/confirm sequence is atomic even across
- *     separate processes. On Postgres the same code maps to
- *     `prisma.$transaction` + conditional `updateMany`.
+ *     separate processes. On Postgres the same code runs through the
+ *     raw `pg` Pool (src/lib/db.ts — no ORM, no Prisma anywhere in
+ *     this codebase): one checked-out client per transaction, the
+ *     same conditional UPDATEs, and guest-row locks
+ *     (`SELECT ... FOR UPDATE`, lockGuestRow below). The races are
+ *     proven on real Postgres by scripts/pg-race-booking.ts
+ *     (`npm run test:pg-race`, CI `pg-race` job) — SQLite and pg-mem
+ *     cannot prove them.
  *
  * Rules enforced here (never in the client):
  * - A guest can hold/book at most their party size in seats.

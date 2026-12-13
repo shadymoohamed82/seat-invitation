@@ -93,8 +93,7 @@ export default async function OrganizerHomePage() {
             </Link>
             <Link
               href={`/events/${DEMO_EVENT_ID}`}
-              className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-              style={{ borderColor: "#C9A22788" }}
+              className="chrome-btn-secondary inline-block rounded-full px-5 py-3 text-sm font-semibold"
             >
               {dict.exploreDemo}
             </Link>
@@ -108,12 +107,12 @@ export default async function OrganizerHomePage() {
               whole card. One quiet line now; the gallery itself is
               the deliberate all-templates view. */}
           <section id="my-halls" className="mt-10 scroll-mt-8">
-            <h2 className="font-serif text-2xl font-semibold">{dict.homeHallsTitle}</h2>
-            <p className="mt-1 max-w-xl text-sm leading-relaxed opacity-80">
+            <h2 className="chrome-title text-2xl">{dict.homeHallsTitle}</h2>
+            <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">
               {dict.homeHallsSignedOut}
             </p>
           </section>
-          <p className="mt-8 text-sm leading-relaxed opacity-80">
+          <p className="mt-8 text-sm leading-relaxed chrome-ink-2">
             {dict.homeTemplatesSignInWhat}{" "}
             <a href="#signin" className="font-semibold underline">
               {dict.homeTemplatesSignInAction}
@@ -225,13 +224,12 @@ async function SignedInHome({ accountId }: { accountId: string }) {
       {home.upcoming.length === 0 && home.past.length === 0 ? (
         <>
           <section
-            className="mt-8 rounded-2xl border p-5"
-            style={{ borderColor: "#C9A22744" }}
+            className="chrome-card mt-8 p-5"
           >
-            <h2 className="font-serif text-2xl font-semibold">
+            <h2 className="chrome-title text-2xl">
               {dict.homeNoEvents}
             </h2>
-            <p className="mt-1 text-sm leading-relaxed opacity-70">
+            <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
               {dict.homeNoEventsWhat}
             </p>
           </section>
@@ -299,11 +297,10 @@ function HomeTemplatesSlot({
   // their named door from home, each linking its pre-loaded start.
   const ready = (
     <section
-      className="mt-10 rounded-2xl border p-5"
-      style={{ borderColor: "#C9A22744" }}
+      className="chrome-card mt-10 p-5"
       aria-label={dict.homeReadyTemplatesTitle}
     >
-      <h2 className="font-serif text-2xl font-semibold">
+      <h2 className="chrome-title text-2xl">
         {dict.homeReadyTemplatesTitle}
       </h2>
       <Link
@@ -326,14 +323,13 @@ function HomeTemplatesSlot({
     <>
     {ready}
     <section
-      className="mt-10 rounded-2xl border p-5"
-      style={{ borderColor: "#C9A22744" }}
+      className="chrome-card mt-10 p-5"
       aria-label={dict.homeTemplatesTitle}
     >
-      <h2 className="font-serif text-2xl font-semibold">
+      <h2 className="chrome-title text-2xl">
         {dict.homeTemplatesTitle}
       </h2>
-      <p className="mt-1 text-sm leading-relaxed opacity-70">
+      <p className="mt-1 text-sm leading-relaxed chrome-ink-2">
         {dict.homeTemplatesEmpty}
       </p>
     </section>

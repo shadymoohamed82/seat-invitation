@@ -6,6 +6,7 @@ import { homeTemplateUseHref } from "@/lib/shared/template-display";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import { csrfHeaders } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
+import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/shared/template-display";
 import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
 import { TemplateManageActions } from "@/components/TemplateManageActions";
@@ -243,7 +244,7 @@ export default function HomeTemplates({
                     onClose={() => setExpandedId(null)}
                   />
                 ) : previewLoadingId === t.id ? (
-                  <p className="mt-2 text-sm opacity-70">{dict.loading}</p>
+                  <DelayedLoading><SkeletonRows rows={1} label={dict.nightBeingSet} className="mt-2" /></DelayedLoading>
                 ) : previewError ? (
                   <p role="alert" className="mt-2 text-sm font-semibold">
                     {previewError}

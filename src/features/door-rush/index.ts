@@ -2,5 +2,5 @@
  * live in @/lib/shared/door-rush so client components use them
  * without importing this barrel (1d lesson). */
 export {
-  admitWalkIn, declineWalkIn, joinWaitlist, recordWalkIn, type WalkInResult,
+  admitWalkIn, declineWalkIn, joinWaitlist, recordWalkIn, OperationConflictError, type WalkInResult,
 } from "./store";

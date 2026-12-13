@@ -1,9 +1,11 @@
 # Architecture
 
-**Current state:** Wave 3 live at head `b638e7ed` (CI #188 green,
-2,825 tests). Live: https://seat-invitation.vercel.app (git auto-deploy ON).
+**Current state:** Wave 3 live at head `b638e7ed` (CI #188 green).
+The repo additionally carries Wave 4 + Track B staged (not live —
+see the staged bullet below); migrations in the repo run
+`000`–`034`. Live: https://seat-invitation.vercel.app (git auto-deploy ON).
 
-Current reality at that head:
+Current reality (live head, plus staged repo state where marked):
 
 - **Persona front door** — Weddings, Halls & Parties, Conferences, and
   Companies are separated worlds with their own vocabulary and templates
@@ -28,14 +30,27 @@ Current reality at that head:
   walls. Enforcing any stage is forbidden until the grandfather backfill
   has run and the operator passkey gate verifies.
 - **Feature modules** behind `index.ts` boundaries under `src/features/`
-  (access, ai, ai-assistant, demo-samples, events, guests, halls,
-  organizer, seating, templates, wedding-film, host-calm, door-rush);
-  migrations run `000`–`032`.
-- **Wave 4 is merged and staged, not live** (hall-twin fidelity,
-  wedding film + hall choice, host calm, door-rush recovery, night
-  producer, declutter with monogram-seal removal and cabaret
-  retirement). It becomes live only after push + final-head CI green +
-  live verification.
+  (access, ai, ai-assistant, auth, demo-samples, door-rush, events,
+  guests, halls, host-calm, organizer, seating, templates,
+  wedding-film); migrations run `000`–`034`. The boundary gate is
+  AST-based (`scripts/check-feature-boundaries.mjs`, TypeScript
+  compiler API; rules R0–R7 in its header) with 11 registered legacy
+  re-export shims as recorded exceptions — inventory and deletion
+  triggers in the checker's `LEGACY_SHIMS` registry and
+  `docs/feature-boundary-audit.md`.
+- **Booking races are proven on real Postgres**, not only SQLite:
+  `npm run test:pg-race` (`scripts/pg-race-booking.ts`, localhost
+  only) runs in CI as the `pg-race` job against a throwaway
+  PostgreSQL 16 TLS cluster; any inconsistent final state fails the
+  build. SQLite serialises writers and pg-mem has no row locking,
+  so neither can prove these races.
+- **Wave 4 + Track B are merged in the repo and staged, not live**
+  (hall-twin fidelity, wedding film + hall choice, host calm,
+  door-rush recovery, night producer, declutter with monogram-seal
+  removal and cabaret retirement; AI row 7, OpenAPI contract, host
+  needs HN1/HN3 migration 033, Better Auth staged migration 034
+  behind `AUTH_BETTER_ENABLED`, off). They become live only after
+  push + final-head CI green + live verification.
 
 > **Historical sections below.** The detailed sections that follow were
 > written for v2.28 + Phase 2 §1 (2026-12-05, head `dea41400`) and are
@@ -217,9 +232,9 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers above first (001–010 taken; 006 taken by the
-   `rate_limit_hits` drop; 011 reserved for SEC-A's S-10;
-   012–015 taken).
+   shipped numbers first: `000`–`034` are taken in the repo today
+   (the historical list above stops at 015); the next free number
+   is `035`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure

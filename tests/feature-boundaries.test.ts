@@ -2,8 +2,9 @@
  * Feature-boundary gate — tests/feature-boundaries.test.ts
  *
  * The CI gate for the boundary rule (GUIDE.md §4.1, bulletproof-react):
- * `scripts/check-feature-boundaries.mjs` is dependency-free and runs
- * under plain node; this file wires it into the vitest suite so a
+ * `scripts/check-feature-boundaries.mjs` parses with the TypeScript
+ * compiler API (already a devDependency) and runs under plain node;
+ * this file wires it into the vitest suite so a
  * boundary violation fails CI the same way a failing unit test does.
  *
  * The first test runs the checker against the REAL tree — that is the
@@ -586,5 +587,128 @@ describe("row 5 (5B/5D): src/features/events — full API + retained shim", () =
     }
     expect(Object.keys(shim).sort()).toEqual(Object.keys(feature).sort());
     expect("listEvents" in shim).toBe(false);
+  });
+});
+
+describe("AST checker (regex failure modes + shim detection)", () => {
+  it("an import spelled inside a string literal is not an import (no false positive)", () => {
+    const dir = fixture({
+      ...CLEAN_FEATURE,
+      "src/lib/doc.ts":
+        'export const DOC = "import { ALPHA } from \'@/features/alpha/internals\'";\n',
+    });
+    const { code, out } = runChecker(dir);
+    expect(out).toContain("PASS");
+    expect(code).toBe(0);
+  });
+
+  it("a deep import after a comment-like string still fails (no masking hole)", () => {
+    const dir = fixture({
+      ...CLEAN_FEATURE,
+      "src/app/page.tsx":
+        'const s = "/*";\nimport { ALPHA } from "@/features/alpha/internals";\nexport default function Page() { return ALPHA + s; }\n',
+    });
+    const { code, out } = runChecker(dir);
+    expect(code).toBe(1);
+    expect(out).toContain("[R2]");
+  });
+
+  it("an inline type-only cycle is not a value cycle (R6 stays honest)", () => {
+    // a -> own index is type-only, index -> a is the value edge:
+    // no value cycle. (Sibling-to-sibling internal imports are R2
+    // regardless of type, so the cycle must route via the index.)
+    const dir = fixture({
+      "src/features/alpha/index.ts": `export * from "./a";\n`,
+      "src/features/alpha/a.ts": `import { type A as Self } from "@/features/alpha";\n export type A = { self: Self };\n`,
+    });
+    const { code, out } = runChecker(dir);
+    expect(out).toContain("PASS");
+    expect(code).toBe(0);
+  });
+
+  it("a computed dynamic import inside src/ fails (R7)", () => {
+    const dir = fixture({
+      ...CLEAN_FEATURE,
+      "src/lib/loader.ts": `export async function load(name: string) { return import(name); }\n`,
+    });
+    const { code, out } = runChecker(dir);
+    expect(code).toBe(1);
+    expect(out).toContain("[R7]");
+  });
+
+  it("require() of feature internals fails (R2)", () => {
+    const dir = fixture({
+      ...CLEAN_FEATURE,
+      "src/app/page.tsx": `const m = require("@/features/alpha/internals");\n export default function Page() { return m.ALPHA; }\n`,
+    });
+    const { code, out } = runChecker(dir);
+    expect(code).toBe(1);
+    expect(out).toContain("[R2]");
+  });
+
+  it("import-type of feature internals fails (R2)", () => {
+    const dir = fixture({
+      ...CLEAN_FEATURE,
+      "src/app/page.tsx": `type T = import("@/features/alpha/internals").Alpha;\n export type U = T;\n`,
+    });
+    const { code, out } = runChecker(dir);
+    expect(code).toBe(1);
+    expect(out).toContain("[R2]");
+  });
+
+  it("an unresolved deep specifier into a feature fails (R2)", () => {
+    const dir = fixture({
+      ...CLEAN_FEATURE,
+      "src/app/page.tsx": `import { X } from "@/features/alpha/gone";\n export default function Page() { return X; }\n`,
+    });
+    const { code, out } = runChecker(dir);
+    expect(code).toBe(1);
+    expect(out).toContain("[R2]");
+    expect(out).toContain("unresolved");
+  });
+
+  it("a registered shim that only re-exports its feature index passes", () => {
+    const dir = fixture({
+      "src/features/events/index.ts": `export const EVENTS = 1;\n`,
+      "src/lib/events.ts": `export { EVENTS } from "@/features/events";\n`,
+      "src/lib/consumer.ts": `import { EVENTS } from "./events";\n export const C = EVENTS;\n`,
+    });
+    const { code, out } = runChecker(dir);
+    expect(out).toContain("PASS");
+    expect(code).toBe(0);
+  });
+
+  it("a registered shim carrying extra code fails (R5)", () => {
+    const dir = fixture({
+      "src/features/events/index.ts": `export const EVENTS = 1;\n`,
+      "src/lib/events.ts": `export { EVENTS } from "@/features/events";\nexport const EXTRA = 2;\n`,
+    });
+    const { code, out } = runChecker(dir);
+    expect(code).toBe(1);
+    expect(out).toContain("[R5]");
+    expect(out).toContain("beyond re-export");
+  });
+
+  it("a registered shim importing feature internals fails (R5)", () => {
+    const dir = fixture({
+      "src/features/events/index.ts": `export * from "./hub";\n`,
+      "src/features/events/hub.ts": `export const EVENTS = 1;\n`,
+      "src/lib/events.ts": `export { EVENTS } from "@/features/events/hub";\n`,
+    });
+    const { code, out } = runChecker(dir);
+    expect(code).toBe(1);
+    expect(out).toContain("[R5]");
+    expect(out).toContain("non-index");
+  });
+
+  it("a dead LEGACY_SHIMS registry entry fails on this repo's root shape (R5)", () => {
+    const dir = fixture({
+      "package.json": JSON.stringify({ name: "seat-invitation" }),
+      ...CLEAN_FEATURE,
+    });
+    const { code, out } = runChecker(dir);
+    expect(code).toBe(1);
+    expect(out).toContain("[R5]");
+    expect(out).toContain("missing");
   });
 });

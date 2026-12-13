@@ -229,10 +229,10 @@ describe("load-error screens retry affordance (S-27)", () => {
   });
 });
 
-describe("Skeleton ARIA (S-28 verification — already present)", () => {
-  it("the shared Skeleton keeps role=status", () => {
-    expect(
-      renderWithLang(React.createElement(Skeleton, {})),
-    ).toContain('role="status"');
+describe("Skeleton ARIA (R2-5: decorative block, region announces)", () => {
+  it("the shared Skeleton is aria-hidden; LoadingRegion owns status", () => {
+    const html = renderWithLang(React.createElement(Skeleton, {}));
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).toContain("skeleton");
   });
 });

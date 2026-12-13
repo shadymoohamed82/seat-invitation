@@ -12,6 +12,14 @@
  *   DATABASE_URL=postgres://postgres:<password>@localhost:5432/seat_invitation_pgrace_b \
  *     npx tsx scripts/pg-race-booking.ts party
  *   DATABASE_URL=... npx tsx scripts/pg-race-booking.ts all
+ *   npm run test:pg-race   (same, `all`; CI runs this against its
+ *                           Postgres service — see .github/workflows/ci.yml)
+ *
+ * SAFETY GATE: main() refuses to run unless DATABASE_URL is a
+ * postgres:// URL on localhost/127.0.0.1. Without DATABASE_URL the
+ * data layer would silently fall back to SQLite and the "proof"
+ * would prove nothing; against a remote host it could write race
+ * fixtures into a real database. Both are refused before any work.
  *
  * Scenarios (required outcomes are stated in the code and the report):
  * - party: ONE guest, partySize=1, 10 workers each hold a DIFFERENT
@@ -568,7 +576,28 @@ async function scenarioAssignDecline(): Promise<boolean> {
   return bad === 0;
 }
 
+function assertLocalPostgres(): void {
+  const url = process.env.DATABASE_URL;
+  let host = "";
+  try {
+    const parsed = new URL(url ?? "");
+    if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") throw new Error("protocol");
+    host = parsed.hostname;
+  } catch {
+    console.error(
+      "REFUSING: DATABASE_URL must be a postgres:// URL on localhost (scratch/CI Postgres only). " +
+        "Unset would fall back to SQLite and prove nothing; remote could be a real database.",
+    );
+    process.exit(2);
+  }
+  if (host !== "localhost" && host !== "127.0.0.1" && host !== "::1") {
+    console.error(`REFUSING: DATABASE_URL host '${host}' is not localhost — race fixtures never run against a remote database.`);
+    process.exit(2);
+  }
+}
+
 async function main(): Promise<void> {
+  assertLocalPostgres();
   const mode = process.argv[2];
   if (mode === "hold" || mode === "confirm" || mode === "decline") {
     if (mode === "hold") await workerHold(process.argv[3], process.argv[4]);

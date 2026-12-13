@@ -467,14 +467,14 @@ function builtinSnapshot(key: BuiltinTemplateKey): TemplateSnapshot {
     };
   }
   if (key === "wedding") {
-    // Shady 2026-12-13: hall + round tables, meals, ONE general
-    // link for all guests (open — the couple sends it to everyone),
-    // QR door — the preset's defaults as a snapshot. Private links
-    // / name-list / no hall remain explicit choices after applying.
+    // Shady 2026-12-13 19:24: invitation + RSVP only by default —
+    // no hall/seating, no meals, ONE general link for all guests
+    // (open — the couple sends it to everyone), QR door. Seating
+    // and meals remain explicit opt-ins after applying.
     return {
-      hall: grandHallSnapshot,
-      mealOptions: dinnerMeals,
-      mealOptionsAr: dinnerMealsAr,
+      hall: null,
+      mealOptions: [],
+      mealOptionsAr: [],
       linkMode: "general",
       generalOpen: true,
       doorMode: "qr",

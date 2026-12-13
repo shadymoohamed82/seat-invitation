@@ -37,6 +37,7 @@ import type {
 } from "@/lib/templates";
 import type { Dict, Lang } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
+import { hallIdentity } from "@/lib/shared/hall-identity";
 
 export default function TemplatePreview({
   snapshot,
@@ -65,6 +66,16 @@ export default function TemplatePreview({
   onClose?: () => void;
 }) {
   const hall = snapshot.hall;
+  // R2-2: a built-in hall in a template snapshot renders under its
+  // registry identity (name line + twin colours), not the theme
+  // cloned into the snapshot when it was saved. Custom halls keep
+  // their snapshot theme — that is their own identity.
+  const hallTheme = hall
+    ? hallIdentity(
+        { id: hall.venueId, name: hall.venueName, theme: hall.theme, isCustom: hall.isCustom },
+        lang,
+      ).theme
+    : null;
   const seatingOff = hall?.seatingOff === true;
   // The look the new event gets: an explicit theme override wins
   // over the hall's own theme; a hall-less template with no
@@ -88,11 +99,11 @@ export default function TemplatePreview({
           </p>
           <div
             className="mt-2 overflow-hidden rounded-xl"
-            style={{ background: hall.theme.bg }}
+            style={{ background: hallTheme!.bg }}
           >
             <SeatMap
               tables={layoutTablesToPreview(hall.layout)}
-              theme={hall.theme}
+              theme={hallTheme!}
               features={hall.features}
               compact
               showLegend={false}

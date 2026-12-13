@@ -287,10 +287,10 @@ describe("M2 — creation: no-hall choice + presets + optional meals", () => {
       pickMode: "instant",
       doorMode: "qr",
     });
-    // Shady 2026-12-13: wedding = hall + ONE general link + QR.
+    // Shady 2026-12-13 19:24: wedding = RSVP-only + ONE link + QR.
     expect(EVENT_TYPE_PRESETS.wedding).toEqual({
-      hall: true,
-      meals: true,
+      hall: false,
+      meals: false,
       linkMode: "general",
       pickMode: "instant",
       doorMode: "qr",
@@ -328,13 +328,13 @@ describe("M2 — creation: no-hall choice + presets + optional meals", () => {
       pickMode: "instant" as const,
       doorMode: "qr" as const,
     };
-    // Wedding, nothing touched (Shady 2026-12-13): hall on, meals
-    // refilled, ONE general link, door QR.
+    // Wedding, nothing touched (R2-8): no hall, no meals,
+    // ONE general link, door QR.
     const filled = applyEventTypePreset("wedding", new Set(), {
       ...current, noHall: true, linkMode: "private", doorMode: "name-list",
     });
-    expect(filled.noHall).toBe(false);
-    expect(filled.meals).toEqual(DEFAULT_MEALS);
+    expect(filled.noHall).toBe(true);
+    expect(filled.meals).toEqual([]);
     expect(filled.linkMode).toBe("general");
     expect(filled.doorMode).toBe("qr");
     // The host hand-picked a hall and a custom menu first: those

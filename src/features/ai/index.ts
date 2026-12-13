@@ -148,6 +148,8 @@ export {
 } from "@/lib/ai-create-merge";
 export {
   assembleCreateProposal,
+  createPresetFor,
+  createPresetSkipsSlot,
   assemblePartialProposal,
   missingCreateSlots,
   proposalToCreateInput,

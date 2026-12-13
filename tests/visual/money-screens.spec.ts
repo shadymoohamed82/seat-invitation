@@ -141,7 +141,7 @@ type ScreenDef = {
 };
 
 const SCREENS: ScreenDef[] = [
-  { screen: "home-hero", url: () => "/", locator: "section.night-curtain" },
+  { screen: "home-hero", url: () => "/", locator: "section[data-live-demo-artefact]" },
   {
     screen: "invitation",
     url: () => `/invite/${baseline().token}`,
