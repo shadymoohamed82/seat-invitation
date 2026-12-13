@@ -5,6 +5,7 @@ import { VisionError } from "@/lib/shared/vision-provider";
 import { defaultVisionProvider } from "@/lib/shared/vision-gemini";
 import { countBudgetCall } from "@/features/ai";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { authorizeVision } from "@/lib/venue-access";
 
 const visionSchema = z.object({
   // A data URL (the same upload pipeline as the venue photo: client
@@ -21,10 +22,17 @@ const visionSchema = z.object({
  * it on the review screen first. Without GEMINI_API_KEY this answers
  * 503 with the exact credential needed, where it is created, and what
  * it costs per photo.
+ *
+ * Ownership (ATLAS W2-05, D-OA2): host-gated — a signed-in account
+ * (creation flow) or the event's host (?eventId=&host=). Anonymous,
+ * demo and deputy callers get 403 VISION_HOST_REQUIRED and never
+ * spend the shared Gemini quota. See src/lib/venue-access.ts.
  */
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, "import", "vision");
   if (limited) return limited;
+  const gate = await authorizeVision(req);
+  if (!gate.ok) return gate.response;
   const body = await parseBody(req, visionSchema);
   if (!body.ok) return body.response;
   try {

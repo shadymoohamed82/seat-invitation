@@ -135,6 +135,9 @@ describe("SettingsForm — seatless render rules (structural pin)", () => {
       "src/components/settings/SettingsDetailsSection.tsx",
       "src/components/settings/SettingsHallSection.tsx",
       "src/components/settings/SettingsDoorSection.tsx",
+      // Details Wave 2 slice 6: the pick-mode dial moved to the
+      // Guests section — the pin reads it there.
+      "src/components/settings/SettingsGuestsSection.tsx",
       "src/components/settings/settings-actions.ts",
     ]
       .map((f) => fs.readFileSync(path.join(process.cwd(), f), "utf8"))

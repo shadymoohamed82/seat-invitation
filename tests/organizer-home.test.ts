@@ -65,13 +65,13 @@ describe("homeEventState", () => {
   it("an event tomorrow is upcoming, not tonight", () => {
     expect(homeEventState({ date: "2027-03-13T19:00:00" }, now)).toBe("upcoming");
   });
-  it("an event earlier today is finished — eventState's rule, not tonight", () => {
-    expect(homeEventState({ date: "2027-03-12T09:00:00" }, now)).toBe("finished");
+  it("an event earlier today is still tonight — the boundary is the venue date (Wave 2 Slice 4)", () => {
+    expect(homeEventState({ date: "2027-03-12T09:00:00" }, now)).toBe("tonight");
   });
   it("a past event is finished", () => {
     expect(homeEventState({ date: "2020-01-10T19:00:00" }, now)).toBe("finished");
   });
-  it("an unreadable date reads upcoming — eventState's rule", () => {
+  it("an unreadable date reads upcoming — never silently archived", () => {
     expect(homeEventState({ date: "not-a-date" }, now)).toBe("upcoming");
   });
 });

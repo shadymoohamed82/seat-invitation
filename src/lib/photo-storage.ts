@@ -43,3 +43,108 @@ export function isDataPhoto(photo: string | null | undefined): boolean {
 export function isLocalFilePhoto(photo: string | null | undefined): boolean {
   return !!photo && photo.startsWith("/venues/");
 }
+
+/**
+ * Upload byte hygiene (ATLAS W2-05): the declared MIME type is
+ * client-supplied and was trusted as-is, and the stored photo is
+ * served publicly on guest invitations — so (a) sniff the magic
+ * bytes and refuse anything that is not really the declared image
+ * type, and (b) strip EXIF/metadata segments (a phone photo's GPS
+ * must never ride a public asset). The normal client path already
+ * re-encodes through canvas (EXIF gone); this is the server-side
+ * defence for direct API uploads. Pure byte work, no dependency.
+ * Returns the cleaned bytes, or null when the bytes do not match
+ * the declared type.
+ */
+export function sanitizeVenuePhotoBytes(
+  bytes: Uint8Array,
+  mime: string,
+): Uint8Array | null {
+  if (mime === "image/jpeg") return stripJpegMetadata(bytes);
+  if (mime === "image/png") return stripPngMetadata(bytes);
+  if (mime === "image/webp") return stripWebpMetadata(bytes);
+  return null;
+}
+
+function stripJpegMetadata(bytes: Uint8Array): Uint8Array | null {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  const out: number[] = [0xff, 0xd8];
+  let i = 2;
+  while (i + 4 <= bytes.length) {
+    if (bytes[i] !== 0xff) return null;
+    const marker = bytes[i + 1];
+    // SOS: the scan data follows verbatim to EOI.
+    if (marker === 0xda) {
+      for (let j = i; j < bytes.length; j++) out.push(bytes[j]);
+      return new Uint8Array(out);
+    }
+    // Standalone markers carry no length (TEM, RSTn, SOI, EOI).
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) {
+      out.push(bytes[i], marker);
+      i += 2;
+      continue;
+    }
+    const len = (bytes[i + 2] << 8) | bytes[i + 3];
+    if (len < 2 || i + 2 + len > bytes.length) return null;
+    // Drop APP1 (EXIF/XMP) and COM (comment) segments; keep the rest
+    // (quantisation, Huffman, frame headers, JFIF APP0, ICC APP2).
+    if (marker !== 0xe1 && marker !== 0xfe) {
+      for (let j = i; j < i + 2 + len; j++) out.push(bytes[j]);
+    }
+    i += 2 + len;
+  }
+  return null;
+}
+
+function stripPngMetadata(bytes: Uint8Array): Uint8Array | null {
+  const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (bytes.length < 8 || sig.some((b, i) => bytes[i] !== b)) return null;
+  const drop = new Set(["eXIf", "tEXt", "zTXt", "iTXt", "tIME"]);
+  const out: number[] = [...sig];
+  let i = 8;
+  let sawIhdr = false;
+  while (i + 8 <= bytes.length) {
+    const len =
+      (bytes[i] << 24) | (bytes[i + 1] << 16) | (bytes[i + 2] << 8) | bytes[i + 3];
+    const type = String.fromCharCode(bytes[i + 4], bytes[i + 5], bytes[i + 6], bytes[i + 7]);
+    if (len < 0 || i + 12 + len > bytes.length) return null;
+    if (type === "IHDR") sawIhdr = true;
+    if (!drop.has(type)) {
+      for (let j = i; j < i + 12 + len; j++) out.push(bytes[j]);
+    }
+    i += 12 + len;
+    if (type === "IEND") return sawIhdr ? new Uint8Array(out) : null;
+  }
+  return null;
+}
+
+function stripWebpMetadata(bytes: Uint8Array): Uint8Array | null {
+  const riff = String.fromCharCode(...bytes.slice(0, 4));
+  const webp = String.fromCharCode(...bytes.slice(8, 12));
+  if (bytes.length < 12 || riff !== "RIFF" || webp !== "WEBP") return null;
+  const drop = new Set(["EXIF", "XMP "]);
+  const chunks: number[] = [];
+  let i = 12;
+  while (i + 8 <= bytes.length) {
+    const type = String.fromCharCode(bytes[i], bytes[i + 1], bytes[i + 2], bytes[i + 3]);
+    const len =
+      bytes[i + 4] | (bytes[i + 5] << 8) | (bytes[i + 6] << 16) | (bytes[i + 7] << 24);
+    const padded = len + (len % 2);
+    if (len < 0 || i + 8 + padded > bytes.length) return null;
+    if (!drop.has(type)) {
+      for (let j = i; j < i + 8 + padded; j++) chunks.push(bytes[j]);
+    }
+    i += 8 + padded;
+  }
+  if (chunks.length === 0) return null;
+  const total = 4 + chunks.length;
+  const out = new Uint8Array(8 + total);
+  out.set([0x52, 0x49, 0x46, 0x46], 0); // RIFF
+  out[4] = total & 0xff;
+  out[5] = (total >> 8) & 0xff;
+  out[6] = (total >> 16) & 0xff;
+  out[7] = (total >> 24) & 0xff;
+  out.set([0x57, 0x45, 0x42, 0x50], 8); // WEBP
+  out.set(chunks, 12);
+  return out;
+}

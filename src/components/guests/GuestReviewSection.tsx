@@ -9,7 +9,7 @@
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice, PendingSpinner } from "@/components/ui";
 import { translateKnownMessage } from "@/lib/i18n-client";
-import type { ParsedGuestRow } from "@/lib/shared/parse-guest-list";
+import type { OrganizedRow } from "@/lib/shared/paste-organize";
 
 export default function GuestReviewSection({
   rows,
@@ -21,9 +21,14 @@ export default function GuestReviewSection({
   saving,
   validCount,
   skippedCount,
+  mealOptions,
+  mealLabel,
+  onTidy,
+  tidyWorking,
+  tidyNotice,
 }: {
-  rows: ParsedGuestRow[];
-  onUpdateRow: (i: number, patch: Partial<ParsedGuestRow>) => void;
+  rows: OrganizedRow[];
+  onUpdateRow: (i: number, patch: Partial<OrganizedRow>) => void;
   onRemoveRow: (i: number) => void;
   error: string | null;
   onDismissError: () => void;
@@ -31,7 +36,13 @@ export default function GuestReviewSection({
   saving: boolean;
   validCount: number;
   skippedCount: number;
+  mealOptions: string[];
+  mealLabel: (meal: string) => string;
+  onTidy: () => void;
+  tidyWorking: boolean;
+  tidyNotice: string | null;
 }) {
+  const uncertainCount = rows.filter((r) => r.flags.includes("uncertain")).length;
   const { dict } = useLang();
   const updateRow = onUpdateRow;
 
@@ -63,6 +74,24 @@ export default function GuestReviewSection({
               </a>
             </p>
           )}
+          {uncertainCount > 0 && (
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={onTidy}
+                disabled={tidyWorking}
+                aria-busy={tidyWorking}
+                className="rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                style={{ borderColor: "#C9A22788" }}
+              >
+                {tidyWorking
+                  ? dict.pasteTidyWorking
+                  : dict.pasteTidy.replace("{n}", String(uncertainCount))}
+              </button>
+              <p className="mt-1 text-xs opacity-70">{dict.pasteTidyPrivacy}</p>
+            </div>
+          )}
+          {tidyNotice && <p className="mt-2 text-sm font-semibold">{tidyNotice}</p>}
           <ul className="mt-3 space-y-2">
             {rows.map((row, i) => (
               <li
@@ -108,6 +137,20 @@ export default function GuestReviewSection({
                     style={{ borderColor: "#C9A22766" }}
                     aria-label={dict.groupLabel}
                   />
+                  {mealOptions.length > 0 && (
+                    <select
+                      value={row.meal ?? ""}
+                      onChange={(e) => updateRow(i, { meal: e.target.value || null })}
+                      className="rounded-lg border bg-white px-2 py-1.5"
+                      style={{ borderColor: "#C9A22766" }}
+                      aria-label={dict.pasteMealNone}
+                    >
+                      <option value="">{dict.pasteMealNone}</option>
+                      {mealOptions.map((m) => (
+                        <option key={m} value={m}>{mealLabel(m)}</option>
+                      ))}
+                    </select>
+                  )}
                   <button
                     type="button"
                     onClick={() => onRemoveRow(i)}
@@ -117,6 +160,22 @@ export default function GuestReviewSection({
                     ✕
                   </button>
                 </div>
+                {row.flags.length > 0 && (
+                  <p className="mt-1 flex flex-wrap gap-1 text-xs font-semibold">
+                    {row.flags.includes("duplicate-in-list") && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">{dict.pasteFlagDuplicateList}</span>
+                    )}
+                    {row.flags.includes("duplicate-existing") && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">{dict.pasteFlagDuplicateExisting}</span>
+                    )}
+                    {row.flags.includes("uncertain") && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">{dict.pasteFlagUncertain}</span>
+                    )}
+                    {row.flags.includes("ai-assisted") && (
+                      <span className="rounded-full bg-black/10 px-2 py-0.5">{dict.pasteFlagAi}</span>
+                    )}
+                  </p>
+                )}
                 {row.warning && (
                   <p className="mt-1 text-xs text-amber-800">
                     ⚠ {translateKnownMessage(row.warning, dict)} <span className="opacity-70">({row.source})</span>

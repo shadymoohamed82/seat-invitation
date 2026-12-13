@@ -17,10 +17,10 @@
  */
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
-import { createEvent, doorPinMatches, eventStats, getEvent, hashDoorPin, updateEventSettings } from "@/features/events";
+import { createEvent, doorPinMatches, eventStats, getEvent, hashDoorPin, listVisibleEvents, updateEventSettings } from "@/features/events";
+import { claimEvent, createAccount } from "@/lib/host-accounts";
 import { publicEvent } from "@/lib/shared/event-row";
 import { listSeats } from "@/features/seating";
-import { listEvents } from "@/lib/shared/event-listing";
 import { cleanupLiveVerificationEvents, SCRATCH_CLEANUP_IDS } from "@/features/events";
 import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking, suggestSeating } from "@/features/seating";
@@ -60,10 +60,15 @@ describe("door PIN: never serialised, hashed at rest (P0)", () => {
     expect("doorPin" in cleared).toBe(false);
   });
 
-  it("listEvents — the public home-page list — carries no PIN", async () => {
+  it("the scoped listing carries no PIN (ATLAS W2-04: unscoped list deleted)", async () => {
     const event = await makeEvent(`PIN list ${Date.now()}`);
     await updateEventSettings(event.id, { doorPin: "1357" });
-    const listed = (await listEvents()).find((e) => e.id === event.id)!;
+    const { account } = await createAccount(
+      `pin-list-${Date.now()}@example.com`,
+      "correct-horse-battery-staple",
+    );
+    expect(await claimEvent(event.id, account.id)).toEqual({ outcome: "claimed" });
+    const listed = (await listVisibleEvents(account.id)).find((e) => e.id === event.id)!;
     expect("doorPin" in listed).toBe(false);
     expect(listed.doorPinSet).toBe(true);
     expect(JSON.stringify(listed)).not.toContain("1357");

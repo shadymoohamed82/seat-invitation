@@ -392,10 +392,18 @@ describe("photo round-trip (database storage, v2.3)", () => {
     ]);
     const form = new FormData();
     form.append("photo", new File([png], "hall.png", { type: "image/png" }));
-    const req = new NextRequest(`http://localhost/api/venues/${venue.id}/photo`, {
-      method: "POST",
-      body: form,
+    // W2-05: upload is host-gated — as the host of an event in this
+    // hall (sole event on a custom venue: writes in place).
+    const { createEventWithHostSecret } = await import("@/features/events");
+    const { event, hostSecret } = await createEventWithHostSecret({
+      name: "Photo host",
+      date: "2027-03-12T19:00:00",
+      venueId: venue.id,
     });
+    const req = new NextRequest(
+      `http://localhost/api/venues/${venue.id}/photo?eventId=${event.id}&host=${encodeURIComponent(hostSecret)}`,
+      { method: "POST", body: form },
+    );
     const res = await uploadPhotoRoute(req, { params: Promise.resolve({ id: venue.id }) });
     expect(res.status).toBe(201);
     const data = await res.json();

@@ -7,21 +7,51 @@
  * (/events/<id>?host=<secret>), the door event id and PIN in the
  * query (/door?event=<id>). Analytics must hold none of them.
  *
- * The rule is total, not a denylist of parameter names: rebuild the
- * reported URL from origin + redacted pathname only. Query string
- * and hash are dropped entirely; dynamic path segments become
- * their route placeholders, so reports aggregate per route.
- * Unparseable input returns null — the caller drops the event
- * (fail closed, never send the raw value).
+ * The rule is an allowlist, not a denylist (ATLAS W2-12): the
+ * reported path is one of the app's route templates below, or the
+ * single "/[other]" bucket. Query string and hash are dropped
+ * entirely, and no input segment survives verbatim unless it is a
+ * known static route word in its exact position — so encoded
+ * prefixes (/%69nvite/<token>), case tricks, matrix parameters
+ * (/door;pin=…), extra segments and unknown routes all collapse
+ * to "/[other]" instead of carrying a credential along. Reports
+ * aggregate per route template. Unparseable or non-http(s) input
+ * returns null — the caller drops the event (fail closed, never
+ * send the raw value).
+ *
+ * Adding a page route? Add its template here too — the drift-guard
+ * test in tests/analytics-url.test.ts enumerates src/app page
+ * routes and fails until the template exists.
  */
 
-/** Path prefixes whose next segment is a credential or an id. */
-const REDACTED_SEGMENT_AFTER: Record<string, string> = {
-  // /invite/<token> — but /invite/general/<eventId> keeps "general".
-  invite: "[token]",
-  // /events/<id>/... — but /events/new is a plain route.
-  events: "[id]",
-};
+/** Route templates: static words match exactly; "[…]" matches one segment. */
+const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
+  [],
+  ["checkin"],
+  ["door"],
+  ["home"],
+  ["home", "profile"],
+  ["events", "new"],
+  ["events", "[id]"],
+  ["events", "[id]", "duplicate"],
+  ["events", "[id]", "guests"],
+  ["events", "[id]", "settings"],
+  ["events", "[id]", "open"], // slice 6 activation funnel (merge)
+  ["operator"], // slice 4 operator surface (merge)
+  ["invite", "[token]"],
+  ["invite", "general", "[eventId]"],
+];
+
+function matchTemplate(segments: string[]): string | null {
+  for (const template of ROUTE_TEMPLATES) {
+    if (template.length !== segments.length) continue;
+    const matches = template.every(
+      (part, index) => part.startsWith("[") || part === segments[index],
+    );
+    if (matches) return `/${template.join("/")}`;
+  }
+  return null;
+}
 
 export function redactAnalyticsUrl(rawUrl: string): string | null {
   let url: URL;
@@ -30,18 +60,7 @@ export function redactAnalyticsUrl(rawUrl: string): string | null {
   } catch {
     return null;
   }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
   const segments = url.pathname.split("/").filter(Boolean);
-  const redacted = segments.map((segment, index) => {
-    const previous = segments[index - 1];
-    if (previous === "general" && segments[index - 2] === "invite") {
-      return "[eventId]";
-    }
-    if (segment === "general" && previous === "invite") return segment;
-    if (segment === "new" && previous === "events") return segment;
-    const placeholder = previous ? REDACTED_SEGMENT_AFTER[previous] : undefined;
-    // Only the segment directly after the prefix is dynamic; deeper
-    // segments are fixed route words (settings, guests, duplicate).
-    return placeholder && index <= 2 ? placeholder : segment;
-  });
-  return `${url.origin}/${redacted.join("/")}`;
+  return `${url.origin}${matchTemplate(segments) ?? "/[other]"}`;
 }

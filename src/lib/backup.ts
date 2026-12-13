@@ -31,7 +31,7 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (23 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (25 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
  *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,
@@ -62,6 +62,12 @@
  *     anywhere in the order; a backup without it loses the
  *     double-create guard — a replayed confirm after a restore
  *     would create a second event.
+ *   - event_passes + access_audit_log (migration 023,
+ *     access-control slice 0) — the entitlement rows and the
+ *     append-only money trail. event_passes references
+ *     host_accounts + events, so it restores after both; a
+ *     backup without it loses who paid for which night.
+ *     access_audit_log has no FK and restores anywhere.
  *   - rate_limit_counters (migrations 002+004) — the shared
  *     rate-limit windows. Restoring an old counter can briefly
  *     keep a key limited, but only until its window rolls over
@@ -132,6 +138,10 @@ export const BACKUP_TABLES = [
   // events (FK events(id) ON DELETE CASCADE), so it restores right
   // after its parent.
   "event_identity_overrides",
+  // Access control (migration 023): entitlement passes — child of
+  // host_accounts + events (FKs, no cascade), so it restores after
+  // both parents. A backup without passes loses who paid.
+  "event_passes",
   "tables",
   // S-10 (migration 011): guests is a PARENT of seats now — a
   // seat's booked_by / held_by must name a guest of the same
@@ -168,6 +178,16 @@ export const BACKUP_TABLES = [
   // backed up: without them, a restore would let a replayed
   // confirm tap create a second event.
   "ai_create_keys",
+  // Access control (migration 023): append-only money trail. No
+  // FK, so order here is only about grouping.
+  "access_audit_log",
+  // Access control (migration 027): manual-activation requests
+  // + one-time codes (hashes only). Children of host_accounts +
+  // events (+ event_passes for the redeemed pass), so they
+  // restore after every parent. Without them a restore loses
+  // who is awaiting confirmation and which codes are live.
+  "activation_requests",
+  "activation_codes",
 ] as const;
 
 export interface BackupFile {

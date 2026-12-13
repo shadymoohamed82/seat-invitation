@@ -27,7 +27,8 @@ import { formatSeatCount, formatTableCount, guestNoun, seatNoun, translateKnownM
 import type { HallFeature } from "@/lib/types";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { NewEventFormState } from "./useNewEventForm";
-import { SelectField, StepperField, UnderstoodRow } from "./formFields";
+import { SelectField, StepperField } from "./formFields";
+import AssumptionChips from "./AssumptionChips";
 
 export default function StepReview({ form }: { form: NewEventFormState }) {
   const {
@@ -35,6 +36,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
     lang,
     setStep,
     parsed,
+    setParsed,
     description,
     customPhoto,
     customVenueName,
@@ -83,7 +85,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
     ? featuresForLayout(spec, customLayout)
     : [];
   return (
-    <section className="mt-8 space-y-4">
+    <section className="mt-8 space-y-4" aria-label={dict.checkMapTitle}>
       <p>
         <button type="button" onClick={() => setStep("describe")} className="text-sm underline">
           ← {dict.customVenueTitle}
@@ -259,27 +261,21 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
       {parsed && (
         // F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
         <div className="rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
-          <h2 className="font-serif text-xl font-semibold">{dict.understoodTitle}</h2>
-          <ul className="mt-3 space-y-1 text-sm">
-            <UnderstoodRow label={dict.layoutRound} value={String(spec.roundTables)} understood={parsed.understood.roundTables} dict={dict} />
-            <UnderstoodRow label={dict.seatsPerRound} value={String(spec.seatsPerRound)} understood={parsed.understood.seatsPerRound} dict={dict} />
-            <UnderstoodRow label={dict.longTablesLabel} value={String(spec.longTables)} understood={parsed.understood.longTables} dict={dict} />
-            <UnderstoodRow label={dict.seatsPerLong} value={String(spec.seatsPerLong)} understood={parsed.understood.seatsPerLong} dict={dict} />
-            {(spec.squareTables ?? 0) > 0 && (
-              <UnderstoodRow label={dict.editorFormSquareTables} value={String(spec.squareTables)} understood={parsed.understood.squareTables} dict={dict} />
-            )}
-            {(spec.squareTables ?? 0) > 0 && (
-              <UnderstoodRow label={dict.editorFormSeatsPerSquare} value={String(spec.seatsPerSquare)} understood={parsed.understood.seatsPerSquare} dict={dict} />
-            )}
-            {(spec.ovalTables ?? 0) > 0 && (
-              <UnderstoodRow label={dict.editorFormOvalTables} value={String(spec.ovalTables)} understood={parsed.understood.ovalTables} dict={dict} />
-            )}
-            {(spec.ovalTables ?? 0) > 0 && (
-              <UnderstoodRow label={dict.editorFormSeatsPerOval} value={String(spec.seatsPerOval)} understood={parsed.understood.seatsPerOval} dict={dict} />
-            )}
-            <UnderstoodRow label={dict.vipTablesLabel} value={String(spec.vipTables)} understood={parsed.understood.vipTables} dict={dict} />
-            <UnderstoodRow label={dict.danceFloor} value={spec.danceFloor && gridTables <= 8 ? "✓" : "—"} understood={parsed.understood.danceFloor} dict={dict} />
-          </ul>
+          <AssumptionChips
+            parsed={parsed}
+            spec={spec}
+            dict={dict}
+            gold={pageTheme.gold}
+            dark={dark}
+            onPatch={(field, patch) => {
+              changeSpec(patch);
+              setParsed((prev) =>
+                prev
+                  ? { ...prev, understood: { ...prev.understood, [field]: true } }
+                  : prev,
+              );
+            }}
+          />
           {parsed.unparsed && (
             <p className="mt-3 text-sm opacity-70">
               {dict.notUsedPart} {parsed.unparsed}

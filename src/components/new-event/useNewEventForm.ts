@@ -410,7 +410,7 @@ export function useNewEventForm(
 
 
   const stepTitle = stepTitleFor(step, dict);
-  const stepEyebrow = stepEyebrowFor(step, dict);
+  const stepEyebrow = stepEyebrowFor(step, dict, customActive);
 
   // AI assistant manual path (D-EC1 §5.8): [Create it yourself]
   // publishes a one-shot prefill before navigating here. Applied

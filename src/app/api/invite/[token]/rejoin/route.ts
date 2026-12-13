@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { gateAccess, gateGuestCap } from "@/features/access";
 import { getGuestByToken } from "@/features/guests";
 import { getDb } from "@/lib/db";
 import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
@@ -16,9 +17,16 @@ export async function POST(
   try {
     const guest = await getGuestByToken(token);
     if (!guest) return errorResponse("Invitation not found", 404);
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
+    if (accessGate) return accessGate;
     if (guest.status !== "DECLINED") {
       return json({ guest });
     }
+    // Access slice 3: rejoining makes the party billable again —
+    // published overflow admits-and-reconciles (never strand a
+    // returning guest); cancelled was refused above, calmly.
+    const capGate = await gateGuestCap(guest.eventId, guest.partySize, "rejoin");
+    if (capGate) return capGate;
     await (await getDb()).prepare(`UPDATE guests SET status = 'INVITED' WHERE id = ?`)
       .run(guest.id);
     return json({ guest: { ...guest, status: "INVITED" as const } });

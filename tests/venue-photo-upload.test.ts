@@ -33,6 +33,7 @@ import { NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
 import { getVenue, setVenuePhoto } from "@/features/seating";
 import { POST as uploadPhotoRoute } from "@/app/api/venues/[id]/photo/route";
+import { createEventWithHostSecret } from "@/features/events";
 import { useTempDb } from "./setup";
 
 await useTempDb();
@@ -48,12 +49,20 @@ const PNG = new Uint8Array([
 ]);
 
 async function uploadPhoto(id: string) {
+  // W2-05: upload is host-gated and a built-in hall is copy-on-write
+  // cloned for the caller's event — upload as that event's host and
+  // read back through the returned venueId (the clone).
+  const { event, hostSecret } = await createEventWithHostSecret({
+    name: "Photo upload host",
+    date: "2027-03-12T19:00:00",
+    venueId: id,
+  });
   const form = new FormData();
   form.append("photo", new File([PNG], "hall.png", { type: "image/png" }));
-  const req = new NextRequest(`http://localhost/api/venues/${id}/photo`, {
-    method: "POST",
-    body: form,
-  });
+  const req = new NextRequest(
+    `http://localhost/api/venues/${id}/photo?eventId=${event.id}&host=${encodeURIComponent(hostSecret)}`,
+    { method: "POST", body: form },
+  );
   return uploadPhotoRoute(req, { params: Promise.resolve({ id }) });
 }
 
@@ -75,15 +84,18 @@ describe("venue-photo upload is not wiped by a read", () => {
       // The bug answered 201 with {photo:null} here.
       expect(typeof data.photo).toBe("string");
       expect((data.photo as string).length).toBeGreaterThan(0);
-      const stored = await storedPhoto(id);
+      // The write landed on the event's clone, never the shared row.
+      expect(data.venueId).toBeTruthy();
+      expect(data.venueId).not.toBe(id);
+      const stored = await storedPhoto(data.venueId);
       expect(stored).not.toBeNull();
       expect(stored!.length).toBeGreaterThan(0);
       // What getVenue() returns must be the uploaded photo — and a
       // second and third read must NOT clear it.
-      expect((await getVenue(id))?.photo).toBe(data.photo);
-      expect(await storedPhoto(id)).toBe(stored);
-      expect((await getVenue(id))?.photo).toBe(data.photo);
-      expect(await storedPhoto(id)).toBe(stored);
+      expect((await getVenue(data.venueId))?.photo).toBe(data.photo);
+      expect(await storedPhoto(data.venueId)).toBe(stored);
+      expect((await getVenue(data.venueId))?.photo).toBe(data.photo);
+      expect(await storedPhoto(data.venueId)).toBe(stored);
     },
   );
 

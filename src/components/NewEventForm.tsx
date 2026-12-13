@@ -95,7 +95,7 @@ export default function NewEventForm({
       {/* Step 7 (integration round, F P5): the visual stepper —
           its own file (CreationStepper), so the composer stays
           thin (see the line cap in tests/new-event-split.test.ts). */}
-      <CreationStepper step={step} stepTitle={stepTitle} dict={dict} />
+      <CreationStepper step={step} stepTitle={stepTitle} dict={dict} customActive={customActive} />
 
       {/* Template library (Variant 2): start from a saved setup —
           the hall, meals and settings fill in (one-time copy, see

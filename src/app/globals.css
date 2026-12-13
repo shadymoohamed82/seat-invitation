@@ -1097,3 +1097,62 @@ button:active .seat-dot-available {
   color: var(--ticket-ink);
   border-radius: 12px;
 }
+
+/* ------------------------------------------------------------------ */
+/* Host menu (Details Wave 2 slice 5, Screen M). One chrome token   */
+/* set: bar height + safe area drive the bar, page padding, scroll  */
+/* padding and the robot offset, so nothing hard-codes a bottom.    */
+/* Black + hairline gold in BOTH themes (like the AI panel).        */
+/* ------------------------------------------------------------------ */
+:root {
+  --host-bar-h: 56px;
+  --host-safe-b: env(safe-area-inset-bottom);
+}
+.host-menu-bar {
+  padding-bottom: var(--host-safe-b);
+}
+/* Dashboard foot: clear bar + robot below lg, robot only at rail. */
+.host-menu-safe-area {
+  padding-bottom: calc(var(--host-bar-h) + var(--host-safe-b) + var(--ai-icon-safe-area));
+}
+@media (min-width: 1024px) {
+  .host-menu-safe-area {
+    padding-bottom: var(--ai-icon-safe-area);
+  }
+  /* Rail width: no bottom bar, robot returns to its corner. */
+  .ai-icon[data-bottom-bar="true"] {
+    bottom: var(--ai-icon-offset);
+  }
+}
+@media (max-width: 1023px) {
+  html {
+    scroll-padding-bottom: calc(var(--host-bar-h) + var(--host-safe-b) + 16px);
+  }
+}
+/* More sheet: native <dialog> as a bottom sheet. Top layer puts it
+ * above the robot; Esc/backdrop close come from the platform. */
+.host-menu-sheet {
+  position: fixed;
+  inset-inline: 0;
+  /* UA modal dialog sets top+bottom 0 to centre; a sheet anchors low. */
+  top: auto;
+  bottom: 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  max-height: 85dvh;
+  padding: 0 0 var(--host-safe-b);
+  border: none;
+  border-top: 1px solid var(--gold-hairline-strong);
+  border-radius: 20px 20px 0 0;
+  background: var(--night);
+  color: var(--brand-ivory);
+}
+.host-menu-sheet::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

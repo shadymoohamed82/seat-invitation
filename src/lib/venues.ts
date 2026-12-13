@@ -34,6 +34,7 @@ export {
   RETIRED_VENUE_IDS,
   SERVABLE_PHOTO_DATA_URL,
   cloneCustomVenue,
+  cloneVenueRow,
   createCustomVenue,
   ensureVenues,
   getStoredVenuePhoto,

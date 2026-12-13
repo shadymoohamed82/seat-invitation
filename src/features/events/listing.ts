@@ -3,11 +3,11 @@
  * E5, Group C remainder) — extracted from the events hub
  * (events.ts) inside the feature, behind the public index.
  *
- * The unscoped core (listEvents + listEventsWhere) already lives
- * shared-internal in shared/event-listing.ts (5B, D-FB4: listEvents
- * is OMITTED from the events index — it returns every event, the
- * P0-1 leak). Only the scoped listVisibleEvents is public API;
- * this module is its home and calls listEventsWhere from shared.
+ * The scoped core (listEventsWhere) lives shared-internal in
+ * shared/event-listing.ts (5B, D-FB4). ATLAS W2-04 deleted the
+ * unscoped listing outright — it returned every event (the P0-1
+ * leak) — so this module's listVisibleEvents is the only event
+ * listing that exists, and the core refuses an empty scope.
  *
  * Server-only: the shared core imports the database — client
  * components must never import the feature index (1d lesson).
@@ -35,10 +35,9 @@ import type { PublicEvent } from "@/lib/shared/event-row";
  *     expanding this list — a forwarded secret must not become a
  *     way to enumerate other events.
  *
- * listEvents() (shared/event-listing.ts, D-FB4: omitted from the
- * public index) stays unscoped for trusted server-side callers
- * only (the home page, which renders just the demo out of it, and
- * the door picker) — the public route must never call it.
+ * There is no unscoped variant to fall back to (ATLAS W2-04):
+ * the public front door calls this with accountId null (demo
+ * only), the door picker and /home call it with the account id.
  */
 export async function listVisibleEvents(
   accountId: string | null,

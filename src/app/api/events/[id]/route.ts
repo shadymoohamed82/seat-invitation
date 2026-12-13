@@ -28,6 +28,7 @@ import { auditActor, authorizeEvent, resolveEventCaller } from "@/lib/auth-middl
 import { recordAudit } from "@/lib/audit";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { sweepExpiredHolds } from "@/features/seating";
+import { gateRedate } from "@/features/access";
 
 const themeSchema = z
   .object({
@@ -217,6 +218,13 @@ export async function PATCH(
     // Settings screen can show the time-change notice (who is told).
     const dateChanged =
       body.data.date !== undefined && body.data.date !== current.date;
+    // Access slice 3: re-dating rules — free before consumption
+    // inside the 12-month publish span; consumed/cancelled nights
+    // refuse by name. Off = no read, exactly as today.
+    if (dateChanged && body.data.date) {
+      const redateGate = await gateRedate(id, body.data.date);
+      if (redateGate) return redateGate;
+    }
     // Door mode (full-team round, Phase 2, design §7): the response
     // says whether the mode moved and from what to what, so the
     // Settings screen can show the right notice BEFORE the host

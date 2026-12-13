@@ -33,10 +33,11 @@
  *   venues/booking + organizer identity through retained shims.
  *
  * What deliberately does NOT live here, though it is guests-owned:
- * - The client-safe leaves parse-guest-list.ts and
- *   invite-flow-logic.ts live in src/lib/shared/ and are
- *   RE-EXPORTED here (seating precedent, D-4-2): GuestManager and
- *   useInviteFlow import them by value, and a leaf a client
+ * - The client-safe leaves parse-guest-list.ts,
+ *   invite-flow-logic.ts and guest-filter.ts (Details Wave 2 D-a:
+ *   filter/search logic for Screen F) live in src/lib/shared/ and
+ *   are RE-EXPORTED here (seating precedent, D-4-2): GuestManager
+ *   and useInviteFlow import them by value, and a leaf a client
  *   component needs lives in shared, never behind a server barrel.
  *   Server/test callers may use this index; client callers import
  *   the shared path directly.
@@ -73,6 +74,28 @@ export type {
   PendingRequest,
 } from "@/lib/shared/invite-flow-logic";
 export {
+  DEFAULT_GUEST_FILTER,
+  GUEST_STATUS_FILTERS,
+  decodeGuestFilterParams,
+  encodeGuestFilterParams,
+  filterGuests,
+  guestFilterOptions,
+  guestStatusBucket,
+  guestStatusCounts,
+  isGuestFilterActive,
+  normalizeSearchText,
+} from "@/lib/shared/guest-filter";
+export type {
+  FilterableGuest,
+  GuestFilter,
+  GuestFilterContext,
+  GuestFilterOption,
+  GuestFilterOptions,
+  GuestStatusBucket,
+  GuestStatusCounts,
+  GuestStatusFilter,
+} from "@/lib/shared/guest-filter";
+export {
   approveGuest,
   findGuestForResend,
   getDeletedGuestByToken,
@@ -85,6 +108,7 @@ export {
   markReminderSent,
   recordLinkResend,
   regenerateToken,
+  revokeGuestLink,
   registerGeneralGuest,
   removeGuest,
   restoreGuest,
@@ -93,6 +117,8 @@ export {
   updateGuestAnswers,
 } from "./guests";
 export type { GuestRowInput, LinkResendRecord, ResendRequest } from "./guests";
+export { bulkUpdateGuests, undoBulkGuests } from "./bulk";
+export type { BulkGuestAction, BulkAffectedGuest, BulkResult } from "./bulk";
 export {
   createHoldRequest,
   decideBulk,

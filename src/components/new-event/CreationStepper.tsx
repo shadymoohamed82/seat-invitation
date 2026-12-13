@@ -19,8 +19,8 @@
 import type { CSSProperties } from "react";
 import type { Dict } from "@/lib/i18n-client";
 import {
-  creationSegments,
-  creationStepIndex,
+  creationSegmentsFor,
+  creationStepsFor,
   stepTitleFor,
   type NewEventStep,
 } from "@/lib/shared/new-event-presets";
@@ -29,20 +29,25 @@ export default function CreationStepper({
   step,
   stepTitle,
   dict,
+  customActive = false,
 }: {
   step: NewEventStep;
   /** The current step's title — the progressbar's accessible name. */
   stepTitle: string;
   dict: Dict;
+  /** W2-09: only the steps on the host's path are shown — a ready
+   *  hall never visits describe/review. */
+  customActive?: boolean;
 }) {
+  const steps = creationStepsFor(customActive);
   return (
     <div className="mt-6">
       <div
         className="night-progress"
         role="progressbar"
-        aria-valuenow={creationStepIndex(step) + 1}
+        aria-valuenow={Math.max(0, steps.indexOf(step)) + 1}
         aria-valuemin={1}
-        aria-valuemax={4}
+        aria-valuemax={steps.length}
         aria-label={stepTitle}
         style={
           {
@@ -51,15 +56,15 @@ export default function CreationStepper({
           } as CSSProperties
         }
       >
-        {creationSegments(step).map((s, i) => (
+        {creationSegmentsFor(step, customActive).map((s, i) => (
           <i
             key={i}
             className={s === "filled" ? "on" : s === "half" ? "half" : ""}
           />
         ))}
       </div>
-      <ol className="mt-2 grid grid-cols-4 gap-2 text-center text-[11px] font-semibold leading-tight">
-        {([1, "describe", "review", 2] as NewEventStep[]).map((s) => {
+      <ol className="mt-2 grid gap-2 text-center text-[11px] font-semibold leading-tight" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+        {steps.map((s) => {
           const current = s === step;
           return (
             <li

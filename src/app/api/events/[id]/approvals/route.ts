@@ -12,6 +12,7 @@ import {
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { idSchema } from "@/lib/sanitize";
+import { gateGuestCap } from "@/features/access";
 
 /**
  * The approval queue (v2.7, control dial + door tool) — one place
@@ -96,6 +97,14 @@ export async function POST(
     // actually happened (approved / declined / blocked / left).
     const bulk = bulkSchema.safeParse(raw);
     if (bulk.success) {
+      // Access slice 3: bulk approval asserts the cap policy
+      // (delta 0 — seat picks of already-counted guests; admits in
+      // published overflow, refuses cancelled/finished by name).
+      // Declining is always allowed.
+      if (bulk.data.bulk !== "decline-all") {
+        const capGate = await gateGuestCap(id, 0, "bulk_approval");
+        if (capGate) return capGate;
+      }
       return json(await decideBulk(id, bulk.data.bulk, bulk.data.reason ?? null));
     }
     const single = decideSchema.safeParse(raw);
@@ -105,6 +114,10 @@ export async function POST(
         400,
         "VALIDATION_FAILED",
       );
+    }
+    if (single.data.approve) {
+      const capGate = await gateGuestCap(id, 0, "approval");
+      if (capGate) return capGate;
     }
     const result = await decideHoldRequest(
       id,

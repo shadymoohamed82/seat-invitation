@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Settings "The evening" details card (row 5, slice 5G): name, date,
+ * Settings "Event" details card (row 5, slice 5G; regrouped
+ * under the Event heading in Details Wave 2 slice 6): name, date,
  * meals, invitation text, extra questions, theme look cards.
  * Extracted verbatim from SettingsForm (ThemeLookCard moved with its
  * only caller); the form owns all state and the save.
@@ -122,14 +123,9 @@ export default function SettingsDetailsSection({
   const { dict, lang } = useLang();
   return (
     <>
-        {/* Step 8 (F P6): the Settings sections group under three
-            eyebrow dividers — "The evening", "The door", "After the
-            night". The evening is the event itself: name, date,
-            meals, invitation, questions, look, identity, numbers
-            deadline, seating, venue, place, map. */}
-        <p className="eyebrow mt-8" style={{ color: theme.gold }}>
-          {dict.settingsGroupEvening}
-        </p>
+        {/* Details Wave 2 slice 6: the Event group heading renders
+            in SettingsForm (SettingsGroup); this card is its first
+            section — name, date, meals, invitation, questions, look. */}
         {/* v1.5 (P0-2): the card and every field below use the venue's
             surface, not fixed white — ivory text on white was
             unreadable on Summit Hall. */}

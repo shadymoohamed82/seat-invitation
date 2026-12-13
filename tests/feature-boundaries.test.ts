@@ -499,7 +499,7 @@ describe("row 4 (4E): src/features/guests — full API + retained shims", () => 
 });
 
 describe("row 5 (5B/5D): src/features/events — full API + retained shim", () => {
-  it("the public index exports the full events API, listEvents omitted (D-FB4)", async () => {
+  it("the public index exports the full events API, unscoped listing deleted (D-FB4/W2-04)", async () => {
     const mod = await import("@/features/events");
     for (const name of [
       "createEvent", "createEventWithHostSecret", "getEvent",
@@ -559,9 +559,10 @@ describe("row 5 (5B/5D): src/features/events — full API + retained shim", () =
     expect(typeof venueLayout.layoutTablesForVenue).toBe("function");
     expect(typeof venueLayout.demoLayoutTables).toBe("function");
     expect(typeof venueLayout.specsToPreviewTables).toBe("function");
-    // D-FB4: the unscoped listing is NOT on the public index — it
-    // lives shared-internal only, so no route/OpenAPI surface can
-    // serve every event (P0-1). Same for the 5A extractions.
+    // D-FB4 kept the unscoped listing off the public index;
+    // ATLAS W2-04 deleted it outright — no route/OpenAPI surface
+    // can serve every event because no such function exists
+    // (P0-1). Same for the 5A extractions.
     expect("listEvents" in mod).toBe(false);
     expect("buildGuestCsv" in mod).toBe(false);
     expect("isNumbersFrozen" in mod).toBe(false);
@@ -572,7 +573,8 @@ describe("row 5 (5B/5D): src/features/events — full API + retained shim", () =
     expect(typeof createSchemaLeaf.isRetiredVenueId).toBe("function");
     expect(typeof createSchemaLeaf.createSchema.parse).toBe("function");
     const listing = await import("@/lib/shared/event-listing");
-    expect(typeof listing.listEvents).toBe("function");
+    expect("listEvents" in listing).toBe(false);
+    expect(typeof listing.listEventsWhere).toBe("function");
   });
 
   it("the retained events shim re-exports exactly the same symbols (D-5-3)", async () => {

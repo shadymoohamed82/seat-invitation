@@ -12,12 +12,22 @@
  * access requests, print, host access, account, door checklist.
  * A section never fetches: it receives data + callbacks as props.
  *
+ * DIVISION (Details Wave 2 slice 3): the sections sit in five
+ * host-journey groups — Tonight (always open) · Guests & replies ·
+ * Seating · Share & print · Access & setup — gold headings, need
+ * badges, calm groups collapsed, nothing urgent hidden. The group
+ * facts live in dashboard/dashboardGroups.ts, rendering + open
+ * state in dashboard/DashboardGroup.tsx. No section behaviour,
+ * count or gate changed; only the order became the host's journey
+ * (approval queue and links now sit with the guests they serve).
+ *
  * HOST ACCESS (v1.2 — P0-3): the dashboard opens only through the
  * secret host link. Without a valid secret the API returns the public
  * map but no guest names and no stats, and this shell renders the
  * HostGate instead of the dashboard. Every host action sends the
  * secret as ?host= (see lib/host-client.ts).
  */
+import { useMemo } from "react";
 import { getHostSecret } from "@/lib/host-client";
 import { useLang } from "./LanguageProvider";
 import { ErrorNotice } from "@/components/ui";
@@ -42,6 +52,9 @@ import DoorSetupChecklist from "./dashboard/DoorSetupChecklist";
 import { useDashboard } from "./dashboard/useDashboard";
 import DashboardHeader from "./dashboard/DashboardHeader";
 import HallMapSection from "./dashboard/HallMapSection";
+import DashboardGroup, { useDashboardGroups } from "./dashboard/DashboardGroup";
+import HostMenu from "./host-menu/HostMenu";
+import { groupNeedCounts } from "./dashboard/dashboardGroups";
 import {
   DashboardSkeleton,
   DeletedView,
@@ -59,6 +72,19 @@ export default function Dashboard({
   const d = useDashboard(eventId);
   // Phase 3 (M5): the VIP reason line below reads the dictionary.
   const { dict } = useLang();
+  // Division badges + auto-open, from the same signals NeedsYou
+  // lists (dashboardGroups.ts). Memoised so poll renders with
+  // unchanged counts do not touch the open state.
+  const groupNeeds = useMemo(
+    () =>
+      groupNeedCounts({
+        guests: d.data?.guests ?? [],
+        seatRequests: d.seatRequests,
+        hasSeating: d.seating,
+      }),
+    [d.data?.guests, d.seatRequests, d.seating],
+  );
+  const groups = useDashboardGroups(groupNeeds);
 
   if (d.deleted) return <DeletedView eventName={d.deleted.eventName} />;
   // L-02 / S-27: the retry re-runs the dashboard load — the error
@@ -74,13 +100,9 @@ export default function Dashboard({
   // (v2.5, B) instead of silently asking for the link again.
   if (!d.data.host) {
     return (
-      <HostGate
-        eventId={eventId}
-        hasHostSecret={d.data.hasHostSecret}
+      <HostGate eventId={eventId} hasHostSecret={d.data.hasHostSecret}
         invalidLink={getHostSecret(eventId) !== null}
-        eventName={d.data.event.name}
-        onUnlock={() => d.load()}
-      />
+        eventName={d.data.event.name} onUnlock={() => d.load()} />
     );
   }
 
@@ -91,166 +113,129 @@ export default function Dashboard({
   const { event, venue, tables, stats, guests } = d.data;
   // Phase 3 (M5): d.seating / d.hasMeals come from useDashboard —
   // seating ⟺ venue AND tables, so the composer stays thin.
+  const groupProps = (groupId: "tonight" | "guests" | "seating" | "share" | "access") => ({
+    groupId,
+    needCount: groupNeeds[groupId],
+    open: groups.open[groupId],
+    onToggle: groups.toggle,
+    theme,
+  });
 
   return (
+    <>
+    {/* Menu chrome lives OUTSIDE <main>: main's .rise transform would
+        become the containing block for its fixed bar/rail. */}
+    <HostMenu eventName={event.name} settingsHref={d.settingsHref}
+      duplicateHref={d.duplicateHref} guestsNeed={groupNeeds.guests} />
     <main
-      className="rise min-h-screen px-4 ai-icon-safe-area pt-6"
+      className="rise min-h-screen px-4 ai-icon-safe-area host-menu-safe-area pt-6 lg:ps-64"
       style={{ background: theme.bg, color: theme.ink }}
     >
       <div className="mx-auto max-w-3xl">
-        <DashboardHeader
-          event={event}
-          venue={venue}
-          theme={theme}
-          settingsHref={d.settingsHref}
-          duplicateHref={d.duplicateHref}
-          isDemo={isDemo}
-        />
+        <DashboardHeader event={event} venue={venue} theme={theme}
+          settingsHref={d.settingsHref} duplicateHref={d.duplicateHref} isDemo={isDemo} />
 
         {d.notice && (
-          <ErrorNotice
-            title={d.notice.title}
-            reason={d.notice.reason}
-            action={d.notice.action}
-            onDismiss={d.dismissNotice}
-          />
+          <ErrorNotice title={d.notice.title} reason={d.notice.reason}
+            action={d.notice.action} onDismiss={d.dismissNotice} />
         )}
 
-        {/* v2.6 (P1-6): what needs the host, first — approvals,
-            non-responders, the numbers deadline, unseated VIPs,
-            access requests. Each item links to its section. */}
-        {stats && (
-          <NeedsYou
-            pendingApproval={stats.pendingApproval}
-            nonResponders={d.nonResponders.length}
-            numbersDeadline={event.numbersDeadline}
-            vipUnseated={d.vipUnseated}
-            accessRequests={d.accessRequestCount}
-            seatRequests={d.seatRequests}
-            theme={theme}
-            hasMeals={d.hasMeals}
-            hasSeating={d.seating}
-          />
-        )}
+        <DashboardGroup {...groupProps("tonight")}>
+          {/* v2.6 (P1-6): what needs the host, first — approvals,
+              non-responders, the numbers deadline, unseated VIPs,
+              access requests. Each item links to its section, and
+              following a link opens that section's group. */}
+          {stats && (
+            <NeedsYou pendingApproval={stats.pendingApproval}
+              nonResponders={d.nonResponders.length} numbersDeadline={event.numbersDeadline}
+              vipUnseated={d.vipUnseated} accessRequests={d.accessRequestCount}
+              seatRequests={d.seatRequests} theme={theme}
+              hasMeals={d.hasMeals} hasSeating={d.seating} />
+          )}
 
-        {stats && <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale} hasSeating={d.seating} eventDate={event.date} />}
+          {stats && <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale} hasSeating={d.seating} eventDate={event.date} />}
 
-        {/* Phase 3 (M5): the hall map is a seating section — it hides
-            without seating; the invitation shows the venue instead. */}
-        {d.seating && venue && (
-          <HallMapSection
-            eventId={eventId}
-            venue={venue}
-            tables={tables}
-            seats={d.data.seats}
-            theme={theme}
-            assignGuestId={d.assignGuestId}
-            selectedSeatId={d.selectedSeatId}
-            onSeatClick={d.onSeatClick}
-            layoutLocked={d.data.layoutLocked}
-            showSampleLegend={isDemo}
-          />
-        )}
+          {/* Phase 3 (M5): the hall map is a seating section — it hides
+              without seating; the invitation shows the venue instead. */}
+          {d.seating && venue && (
+            <HallMapSection eventId={eventId} venue={venue} tables={tables}
+              seats={d.data.seats} theme={theme} assignGuestId={d.assignGuestId}
+              selectedSeatId={d.selectedSeatId} onSeatClick={d.onSeatClick}
+              layoutLocked={d.data.layoutLocked} showSampleLegend={isDemo} />
+          )}
 
-        {stats && <MealCounts event={event} stats={stats} theme={theme} />}
+          {stats && <MealCounts event={event} stats={stats} theme={theme} />}
+        </DashboardGroup>
 
-        <LinksPanel
-          event={event}
-          guests={guests}
-          waitingCount={d.waitingApprovalCount}
-          resends={d.data.resends ?? []}
-          theme={theme}
-          busy={d.busy}
-          onPatchSettings={d.patchSettings}
-          hasSeating={d.seating}
-        />
+        <DashboardGroup {...groupProps("guests")}>
+          {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} />}
 
-        {/* Phase 3 (M5): VIP assign is seat-bound — without seating
-            it hides with a reason line (R9), never silently absent. */}
-        {d.seating ? (
-          <VipAssign
-            unseatedGuests={d.unseatedGuests}
-            guestCount={guests.length}
-            assignGuestId={d.assignGuestId}
-            onPickGuest={d.pickAssignGuest}
-            selectedSeat={d.selectedSeat}
-            onConfirm={d.confirmVipAssign}
-            onCancel={d.cancelSeatSelection}
-            busy={d.busy}
-            theme={theme}
-          />
-        ) : (
-          <section className="card-admin mt-6 p-4">
-            <h2 className="font-serif text-2xl font-semibold">
-              {dict.vip} — {dict.assignSeat}
-            </h2>
-            <p className="mt-1 text-sm opacity-70">{dict.vipNeedsSeating}</p>
-          </section>
-        )}
+          <NonResponders event={event} venue={venue} nonResponders={d.nonResponders}
+            guestCount={guests.length} reminded={d.reminded}
+            onApprove={(id) => d.guestAction(id, "approve")}
+            onRemind={(id) => d.guestAction(id, "remind")} theme={theme} />
 
-        {/* Phase 3 (M5): the seating sections hide entirely without
-            seating — their empty states would read as broken. */}
-        {d.seating && (
-          <SuggestionsSection
-            suggestions={d.suggestions}
-            onRefresh={d.refreshSuggestions}
-            onApply={d.applySuggestion}
-            theme={theme}
-          />
-        )}
+          <AccessRequests guests={guests} theme={theme} />
 
-        {d.seating && <SeatingRulesPanel eventId={eventId} guests={guests} theme={theme} />}
+          <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount}
+            resends={d.data.resends ?? []} theme={theme} busy={d.busy}
+            onPatchSettings={d.patchSettings} hasSeating={d.seating} />
+        </DashboardGroup>
 
-        {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} />}
+        <DashboardGroup {...groupProps("seating")}>
+          {/* Phase 3 (M5): VIP assign is seat-bound — without seating
+              it hides with a reason line (R9), never silently absent. */}
+          {d.seating ? (
+            <VipAssign unseatedGuests={d.unseatedGuests} guestCount={guests.length}
+              assignGuestId={d.assignGuestId} onPickGuest={d.pickAssignGuest}
+              selectedSeat={d.selectedSeat} onConfirm={d.confirmVipAssign}
+              onCancel={d.cancelSeatSelection} busy={d.busy} theme={theme} />
+          ) : (
+            <section className="card-admin mt-6 p-4">
+              <h2 className="font-serif text-2xl font-semibold">
+                {dict.vip} — {dict.assignSeat}
+              </h2>
+              <p className="mt-1 text-sm opacity-70">{dict.vipNeedsSeating}</p>
+            </section>
+          )}
 
-        {d.seating && (
-          <BulkSeating
-            guests={guests}
-            tables={tables}
-            suggestions={d.suggestions}
-            onRefreshSuggestions={d.refreshSuggestions}
-            onApplySuggestion={d.applySuggestion}
-            onAssign={d.assignOne}
-            theme={theme}
-          />
-        )}
+          {/* Phase 3 (M5): the seating sections hide entirely without
+              seating — their empty states would read as broken. */}
+          {d.seating && (
+            <SuggestionsSection suggestions={d.suggestions}
+              onRefresh={d.refreshSuggestions} onApply={d.applySuggestion} theme={theme} />
+          )}
 
-        {d.seating && (
-          <SwapSection
-            seatedGuests={d.seatedGuests}
-            swapA={d.swapA}
-            swapB={d.swapB}
-            onPickA={d.setSwapA}
-            onPickB={d.setSwapB}
-            onSwap={d.doSwap}
-            busy={d.busy}
-            theme={theme}
-          />
-        )}
+          {d.seating && <SeatingRulesPanel eventId={eventId} guests={guests} theme={theme} />}
 
-        <NonResponders
-          event={event}
-          venue={venue}
-          nonResponders={d.nonResponders}
-          guestCount={guests.length}
-          reminded={d.reminded}
-          onApprove={(id) => d.guestAction(id, "approve")}
-          onRemind={(id) => d.guestAction(id, "remind")}
-          theme={theme}
-        />
+          {d.seating && (
+            <BulkSeating guests={guests} tables={tables} suggestions={d.suggestions}
+              onRefreshSuggestions={d.refreshSuggestions} onApplySuggestion={d.applySuggestion}
+              onAssign={d.assignOne} theme={theme} />
+          )}
 
-        <AccessRequests guests={guests} theme={theme} />
+          {d.seating && (
+            <SwapSection seatedGuests={d.seatedGuests} swapA={d.swapA} swapB={d.swapB}
+              onPickA={d.setSwapA} onPickB={d.setSwapB} onSwap={d.doSwap}
+              busy={d.busy} theme={theme} />
+          )}
+        </DashboardGroup>
 
-        <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={d.seating} />
+        <DashboardGroup {...groupProps("share")}>
+          <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={d.seating} />
 
-        <TemplatesSection eventId={eventId} eventName={event.name} theme={theme} />
+          <TemplatesSection eventId={eventId} eventName={event.name} theme={theme} />
+        </DashboardGroup>
 
-        <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={d.data.deputy?.name ?? null} />
+        <DashboardGroup {...groupProps("access")}>
+          <HostAccessPanel event={event} theme={theme} isDemo={isDemo} deputyName={d.data.deputy?.name ?? null} />
 
-        <AccountPanel event={event} theme={theme} isDemo={isDemo} />
+          <AccountPanel event={event} theme={theme} isDemo={isDemo} />
 
-        <DoorSetupChecklist event={event} theme={theme} />
+          <DoorSetupChecklist event={event} theme={theme} />
+        </DashboardGroup>
       </div>
     </main>
+    </>
   );
 }

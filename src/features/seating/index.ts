@@ -171,6 +171,7 @@ export {
   DEFAULT_VENUES,
   SERVABLE_PHOTO_DATA_URL,
   cloneCustomVenue,
+  cloneVenueRow,
   createCustomVenue,
   ensureVenues,
   getStoredVenuePhoto,

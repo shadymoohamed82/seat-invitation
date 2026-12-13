@@ -345,11 +345,31 @@ export async function finalizeEventCreation(
 }
 
 /** Convenience wrapper for callers that own no transaction: open
- * one, run the core, then finalise after it commits. */
+ * one, run the core, then finalise after it commits.
+ *
+ * `joinTransaction` (access slice 2): the caller already owns a
+ * transaction (the draft-slot assertion holds the account row
+ * lock inside it), so the core and the claim run inside that
+ * transaction instead of opening a nested one. The claim landing
+ * inside is what makes one-draft atomic: the next create waits
+ * on the account lock and then sees this draft owned. Finalise
+ * still never throws (best-effort audit + reconciled claim). */
 export async function executeEventCreation(
   input: CreateEventBody,
-  opts: { saveAccount: { id: string } | null },
+  opts: { saveAccount: { id: string } | null; joinTransaction?: boolean },
 ): Promise<CreatedEventCore & { claimed: boolean; warning?: string }> {
+  if (opts.joinTransaction) {
+    const tx = await getDb();
+    const created = await createEventInTransaction(input, {
+      saveAccount: opts.saveAccount,
+      tx,
+    });
+    const { claimed, warning } = await finalizeEventCreation(created.event, {
+      saveAccount: opts.saveAccount,
+      aiApproved: input.aiApproved,
+    });
+    return { ...created, claimed, warning };
+  }
   const created = await withTransaction(async (tx) =>
     createEventInTransaction(input, { saveAccount: opts.saveAccount, tx }),
   );

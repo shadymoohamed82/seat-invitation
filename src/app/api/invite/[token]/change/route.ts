@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { gateAccess } from "@/features/access";
 import { z } from "@/lib/zod";
 import { changeSeatAndMeal } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
@@ -31,6 +32,8 @@ export async function POST(
   try {
     const guest = await getGuestByToken(token);
     if (!guest) return errorResponse("Invitation not found", 404);
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
+    if (accessGate) return accessGate;
     const event = await getEvent(guest.eventId);
     if (!event) return errorResponse("Event not found", 404);
     if (body.data.meal !== null && !event.mealOptions.includes(body.data.meal)) {

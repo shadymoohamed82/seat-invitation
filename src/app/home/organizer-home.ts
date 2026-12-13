@@ -40,47 +40,34 @@ import { formatEventDate, formatNeedsCount, venueName, type Lang } from "@/lib/i
 import { attachSourceEventNames, listTemplates, templateSummary, type TemplateSummary } from "@/features/templates";
 import { listVenues } from "@/features/seating";
 import type { HallFeature } from "@/lib/types";
+import { calendarDaysUntil } from "@/lib/shared/days-to-go";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
 
 /** The chip a home card shows: "Tonight" is an upcoming event whose date is today. */
 export type HomeEventState = "upcoming" | "tonight" | "finished";
 
 /**
- * An event's home state, derived from its date with the existing
- * eventState() rule — never stored.
+ * An event's home state, derived from its date — never stored.
  *
- * The rule IS eventState's (src/lib/types.ts): an unreadable date
- * reads "upcoming"; a date at/after the instant reads "upcoming";
- * before it reads "finished". It is applied here against the given
- * `now` (default: the current instant) instead of delegating to
- * eventState() — eventState reads Date.now() internally, so a
- * delegated call could never pin the tonight boundary in a test.
- * In production the two agree exactly: one instant, one rule.
+ * Details Wave 2, Slice 4: the Upcoming | Finished boundary is
+ * the event DATE passed at the venue (Africa/Cairo — the shared
+ * calendarDaysUntil rule the dashboard headline and assistant
+ * panel already agree on), not the start instant. An event
+ * earlier today is still "tonight" all evening — the host is
+ * running it, not archiving it — and it moves to Finished only
+ * when the venue's calendar day turns. Finished therefore never
+ * appears in Upcoming, on any runtime timezone.
  *
- * "Tonight" refines "upcoming": the event is today (same calendar
- * day, server-local — the same local-time parsing eventState uses,
- * so the two can never disagree about which day "today" is). An
- * event whose start time has already passed today reads "finished",
- * exactly as the Duplicate gating already treats it: the card
- * moves to the past section once the night has begun.
+ * An unreadable date reads "upcoming" (the eventState precedent):
+ * a card the host can still open beats one silently archived.
  */
 export function homeEventState(
   event: { date: string },
   now = new Date(),
 ): HomeEventState {
-  const t = new Date(event.date).getTime();
-  if (Number.isNaN(t) || t >= now.getTime()) {
-    const d = new Date(event.date);
-    if (
-      d.getFullYear() === now.getFullYear() &&
-      d.getMonth() === now.getMonth() &&
-      d.getDate() === now.getDate()
-    ) {
-      return "tonight";
-    }
-    return "upcoming";
-  }
-  return "finished";
+  const days = calendarDaysUntil(event.date, now);
+  if (days === null || days > 0) return "upcoming";
+  return days === 0 ? "tonight" : "finished";
 }
 
 /** Freshly loaded counts for one card — null when they could not be loaded fresh. */

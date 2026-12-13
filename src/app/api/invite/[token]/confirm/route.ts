@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { gateAccess } from "@/features/access";
 import { z } from "@/lib/zod";
 import { confirmBooking } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
@@ -36,6 +37,8 @@ export async function POST(
   try {
     const guest = await getGuestByToken(token);
     if (!guest) return errorResponse("Invitation not found", 404);
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
+    if (accessGate) return accessGate;
     // The meal must be one of THIS event's options — an arbitrary meal
     // string is rejected, not stored. (The host defines the menu.)
     const event = await getEvent(guest.eventId);

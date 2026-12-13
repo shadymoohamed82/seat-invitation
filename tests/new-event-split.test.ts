@@ -416,7 +416,7 @@ describe("split render pins — the moved JSX still renders its copy", () => {
     expect(html).toContain(dict.visionTitle);
     expect(html).toContain(dict.drawMyHall);
   });
-  it("StepReview renders the map, the understood list and the structured form", () => {
+  it("StepReview renders the map, the assumption chips and the structured form", () => {
     const html = renderToString(
       React.createElement(StepReview, {
         form: fakeForm({
@@ -457,7 +457,7 @@ describe("split render pins — the moved JSX still renders its copy", () => {
         }),
       }),
     );
-    expect(html).toContain(dict.understoodTitle);
+    expect(html).toContain(dict.assumptionChipsTitle); // W2-09: chips replaced the read-only list
     expect(html).toContain(dict.looksRight);
     expect(html).toContain(dict.adjustMap);
     // v2.23 gap-close: the button is disabled with no map yet, and

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getEvent } from "@/features/events";
 import { buildGuestCsv } from "@/features/guests";
+import { gateAccess } from "@/features/access";
 import { enforceRateLimit, errorResponse, handleError } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 
@@ -22,6 +23,11 @@ export async function GET(
     if (!event) return errorResponse("Event not found", 404);
     const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "Exporting the guest list needs the host link — open the dashboard from your host link and try again." });
     if (!auth.ok) return auth.response;
+    // Access slice 1: the CSV is usable without us, so it is
+    // published + entitled only. A secret link authenticates the
+    // host; it never proves the event was paid for.
+    const accessGate = await gateAccess({ action: "export_event", accountId: auth.caller.accountId, eventId: id });
+    if (accessGate) return accessGate;
     const csv = await buildGuestCsv(id);
     const safeName = event.name.replace(/[^A-Za-z0-9-_]+/g, "-").slice(0, 60) || "guests";
     return new Response(csv, {

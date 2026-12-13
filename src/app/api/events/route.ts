@@ -9,6 +9,19 @@ import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@
 // confirm route calls the same functions; no second create path.
 import { executeEventCreation } from "@/features/events";
 import { createSchema, isRetiredVenueId } from "@/lib/shared/event-create-schema";
+// Access-control slice 2 (account-to-create) + slice 5 staged
+// flip: behind ACCESS_LOCK_MODE — off = env check only, zero
+// change; shadow AND enforce-publish = log would-blocks, create
+// exactly as today; enforce = anonymous creation refused
+// ACCOUNT_REQUIRED, second unpublished draft refused DRAFT_LIMIT.
+import {
+  accessLockMode,
+  assertDraftSlotInTransaction,
+  createGateEnforced,
+  DraftLimitError,
+  gateCreateEvent,
+} from "@/features/access";
+import { withTransaction } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
   const limited = await enforceRateLimit(req, "read", "events");
@@ -60,6 +73,42 @@ export async function POST(req: NextRequest) {
     if (!auth.ok) return auth.response;
     saveAccount = auth.account;
   }
+  const lockMode = accessLockMode();
+  if (lockMode !== "off") {
+    // The draft belongs to an account: under enforce, a signed-in
+    // host's create is claimed to their account even when the form
+    // did not ask to save it (an unowned draft would dodge the
+    // one-draft limit). Cookie-auth mutation, so CSRF applies.
+    let gateAccountId = saveAccount?.id ?? null;
+    if (!saveAccount) {
+      const session = await resolveAccountSession(req).catch(() => null);
+      if (session && createGateEnforced(lockMode)) {
+        const auth = await requireAccount(req, { mutating: true });
+        if (!auth.ok) return auth.response;
+        saveAccount = auth.account;
+        gateAccountId = saveAccount.id;
+      } else if (session) {
+        // Shadow / enforce-publish: name the account in the
+        // would-block log only — creation itself stays exactly
+        // as today (unclaimed).
+        gateAccountId = session.account.id;
+      }
+    }
+    // Shadow logs the would-block and returns null; enforce
+    // refuses anonymous / second-draft with the named code. The
+    // register wall (screens slice) preserves the form intent —
+    // this refusal creates nothing, so nothing is lost.
+    const gated = await gateCreateEvent(gateAccountId);
+    if (gated) return gated;
+    if (createGateEnforced(lockMode) && saveAccount) {
+      // Per-account draft-creation rate limit on top of the
+      // per-IP import preset (slice A §5.4).
+      const accountLimited = await enforceRateLimit(
+        req, "import", `events-create:${saveAccount.id}`,
+      );
+      if (accountLimited) return accountLimited;
+    }
+  }
   try {
     // The one create path (features/events/creation-orchestration.ts): one
     // transaction (custom venue + event + tables/seats + host
@@ -70,7 +119,20 @@ export async function POST(req: NextRequest) {
     // (see host-auth.ts). v2.6 (P0-1): the recovery code rides
     // with it, also shown once — it is the host's way back in
     // when the link is lost.
-    const created = await executeEventCreation(body.data, { saveAccount });
+    // Enforce: creation runs inside a transaction holding the
+    // account row lock, so the one-draft check and the ownership
+    // claim are atomic against a concurrent create (exactly one
+    // draft wins; the loser rolls back and answers DRAFT_LIMIT).
+    const created =
+      createGateEnforced(lockMode) && saveAccount
+        ? await withTransaction(async (tx) => {
+            await assertDraftSlotInTransaction(tx, saveAccount.id);
+            return executeEventCreation(body.data, {
+              saveAccount,
+              joinTransaction: true,
+            });
+          })
+        : await executeEventCreation(body.data, { saveAccount });
     const { event, hostSecret, recoveryCode, claimed, warning } = created;
     return json(
       {
@@ -84,6 +146,9 @@ export async function POST(req: NextRequest) {
       201,
     );
   } catch (err) {
+    if (err instanceof DraftLimitError) {
+      return errorResponse(err.message, 403, err.code);
+    }
     return handleError(err);
   }
 }

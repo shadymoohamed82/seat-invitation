@@ -37,7 +37,8 @@ import {
   eventStats,
   getEvent,
 } from "@/features/events";
-import { listEvents } from "@/lib/shared/event-listing";
+import { listVisibleEvents } from "@/features/events";
+import { claimEvent, createAccount } from "@/lib/host-accounts";
 import {
   approveGuest,
   listGuests,
@@ -314,7 +315,14 @@ describe("living demo: samples never leak (D-LD3, D-LD6)", () => {
       { name: "Real One", partySize: 1 },
       { name: "Real Two", partySize: 1 },
     ]);
-    const listed = await listEvents();
+    // ATLAS W2-04: the scoped listing (demo + this account's own
+    // event) replaces the deleted unscoped list.
+    const { account } = await createAccount(
+      `demo-samples-${Date.now()}@example.com`,
+      "correct-horse-battery-staple",
+    );
+    expect(await claimEvent(real.id, account.id)).toEqual({ outcome: "claimed" });
+    const listed = await listVisibleEvents(account.id);
     expect(listed.find((e) => e.id === real.id)?.guestCount).toBe(2);
     expect(listed.find((e) => e.id === DEMO_EVENT_ID)?.guestCount).toBe(12);
     const home = await assembleOrganizerHome(

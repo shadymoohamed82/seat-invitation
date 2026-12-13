@@ -214,12 +214,18 @@ export function AiPanel({
       i.exchange.status !== "created",
   );
 
+  const capabilities = panelContext?.capabilities;
+  const panelTitle =
+    capabilities && !capabilities.query
+      ? dict.aiPanelPanelTitleDemo
+      : dict.aiPanelPanelTitle;
   const chips = (CHIPS_BY_PAGE[pageKind] ?? [])
-    // No creation from the demo in v1 (C-CARD-13): demo visitors
+    // Creation chips follow the server capability (W2-10): no
+    // creation from the demo in v1 (C-CARD-13) — demo visitors
     // get the D4 funnel to /events/new after sign-in.
     .filter(
       (key) =>
-        !isDemo ||
+        (capabilities ? capabilities.create : !isDemo) ||
         (key !== "aiCreateChipCreateEvent" && key !== "aiCreateChipCreateAnother"),
     )
     .map((key) => dict[key as keyof typeof dict] as unknown as string);
@@ -787,7 +793,7 @@ export function AiPanel({
         ref={panelRef}
         className="ai-panel"
         role="dialog"
-        aria-label={dict.aiPanelPanelTitle}
+        aria-label={panelTitle}
         onKeyDown={onKeyDown}
       >
         {/* Phone drag handle (swipe-down closes). */}
@@ -806,7 +812,7 @@ export function AiPanel({
         <div className="flex items-start justify-between gap-3 px-4 pt-3">
           <div className="min-w-0">
             <p className="eyebrow" style={{ color: "var(--brand-gold-light)" }}>{creationEyebrow}</p>
-            <h2 className="mt-1 font-serif text-xl leading-tight">{dict.aiPanelPanelTitle}</h2>
+            <h2 className="mt-1 font-serif text-xl leading-tight">{panelTitle}</h2>
             <p className="mt-0.5 text-xs opacity-60">{creationScopeLine}</p>
           </div>
           <button
@@ -913,8 +919,20 @@ export function AiPanel({
                   }
                 }}
                 rows={1}
-                placeholder={pageKind === "home" ? dict.aiPanelInputHome : dict.aiPanelInputEvent}
-                aria-label={pageKind === "home" ? dict.aiPanelInputHome : dict.aiPanelInputEvent}
+                placeholder={
+                  capabilities && !capabilities.query
+                    ? dict.aiPanelInputDemo
+                    : pageKind === "home"
+                      ? dict.aiPanelInputHome
+                      : dict.aiPanelInputEvent
+                }
+                aria-label={
+                  capabilities && !capabilities.query
+                    ? dict.aiPanelInputDemo
+                    : pageKind === "home"
+                      ? dict.aiPanelInputHome
+                      : dict.aiPanelInputEvent
+                }
                 className="max-h-[4.5rem] min-h-[2.75rem] flex-1 resize-none overflow-y-auto rounded-xl border bg-transparent px-3 py-2 text-sm"
                 style={{ borderColor: "var(--gold-hairline-strong)", color: "var(--brand-ivory)" }}
               />

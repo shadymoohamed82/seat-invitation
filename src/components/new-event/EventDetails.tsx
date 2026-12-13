@@ -61,11 +61,13 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
   // .bg-white override darkens the field, light ink reads on it).
   const fieldInk = dark ? undefined : "#3B2A1E";
   return (
-    <div
+    <section
+      aria-label={dict.eventDetailsTitle}
       className="mt-6 space-y-4 rounded-2xl border p-5"
       // F-A (v2.24): themed surface ⇒ themed ink (see StepLook).
       style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}
     >
+      <h2 className="font-serif text-xl font-semibold">{dict.eventDetailsTitle}</h2>
       <label className="block">
         <span className="eyebrow opacity-70">{dict.eventName}</span>
         <input
@@ -341,6 +343,6 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           {dict.createNeedsDetails}
         </p>
       )}
-    </div>
+    </section>
   );
 }

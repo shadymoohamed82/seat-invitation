@@ -27,9 +27,20 @@ export interface AiPanelEventRef {
   date: string;
 }
 
+/** The exact capability set the icon/panel may promise (W2-10).
+ * Server-decided: demo = writing only; deputy/anonymous = none. */
+export interface AiPanelCapabilities {
+  writing: boolean;
+  query: boolean;
+  create: boolean;
+}
+
 export interface AiPanelContext {
   visible: boolean;
   scopeKind?: "event" | "demo" | "account";
+  /** Scope echo: the shell refuses a context for another event. */
+  eventId?: string | null;
+  capabilities?: AiPanelCapabilities;
   eventName?: string;
   eventDate?: string;
   callerRole?: "host";

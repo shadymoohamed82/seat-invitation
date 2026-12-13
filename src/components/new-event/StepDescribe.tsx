@@ -60,7 +60,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
   // .bg-white override darkens the field, light ink reads on it).
   const fieldInk = dark ? undefined : "#3B2A1E";
   return (
-    <section className="mt-8 space-y-4 rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
+    <section aria-label={dict.customVenueTitle} className="mt-8 space-y-4 rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
       <p>
         <button type="button" onClick={backToShape} className="text-sm underline">
           ← {dict.backToShape}

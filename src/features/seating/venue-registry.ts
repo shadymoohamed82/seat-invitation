@@ -535,13 +535,33 @@ export async function createCustomVenue(input: {
 export async function cloneCustomVenue(id: string): Promise<Venue> {
   const db = await getDb();
   const current = row<Record<string, unknown>>(
-    await db.prepare(`SELECT * FROM venues WHERE id = ? AND is_custom = 1`).get(id),
+    await db.prepare(`SELECT id FROM venues WHERE id = ? AND is_custom = 1`).get(id),
+  );
+  if (!current) throw new Error("Venue not found");
+  return cloneVenueRow(id);
+}
+
+/**
+ * Copy-on-write clone for a photo change (ATLAS W2-05): like
+ * cloneCustomVenue, but the source may be a BUILT-IN hall too.
+ * Built-ins are shared rows (the demo and every host who picked
+ * "grand-hall" read the same row), so a host's photo must never be
+ * written onto the shared row — the caller clones, repoints only
+ * their event at the clone, and writes the photo there. Field for
+ * field identical (name/city/capacity/photo/tagline/theme/layout/
+ * stored layout/features/hall type); the clone is always custom.
+ * Call inside the caller's transaction with the repoint.
+ */
+export async function cloneVenueRow(id: string): Promise<Venue> {
+  const db = await getDb();
+  const current = row<Record<string, unknown>>(
+    await db.prepare(`SELECT * FROM venues WHERE id = ?`).get(id),
   );
   if (!current) throw new Error("Venue not found");
   const cloneId = `custom-${newId()}`;
   await db.prepare(
     `INSERT INTO venues (id, name, city, capacity, photo, tagline, theme, layout, layout_json, features_json, hall_type, is_custom)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
   ).run(
     cloneId,
     current.name as string,
@@ -554,7 +574,6 @@ export async function cloneCustomVenue(id: string): Promise<Venue> {
     current.layout_json as string | null,
     current.features_json as string | null,
     current.hall_type as string | null,
-    1,
   );
   const created = await getVenue(cloneId);
   if (!created) throw new Error("Venue clone failed");

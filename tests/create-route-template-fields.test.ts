@@ -27,7 +27,7 @@ import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { useTempDb, makeEvent } from "./setup";
 import { deleteEvent, getEvent } from "@/features/events";
-import { listEvents } from "@/lib/shared/event-listing";
+import { getDb } from "@/lib/db";
 import { POST as createRoute } from "@/app/api/events/route";
 
 await useTempDb();
@@ -152,7 +152,12 @@ describe("create route — template-carried fields", () => {
       });
       expect(res.status).toBe(400);
     }
-    expect((await listEvents()).some((e) => e.name === "Bad Cap Dinner")).toBe(false);
+    // ATLAS W2-04: scoped count by exact name — the unscoped
+    // listing no longer exists to scan.
+    const badCap = (await (await getDb())
+      .prepare(`SELECT COUNT(*) AS c FROM events WHERE name = ?`)
+      .get("Bad Cap Dinner")) as { c: number };
+    expect(Number(badCap.c)).toBe(0);
   });
 
   it("refuses an approvalExpectation over 200 chars with 400 — the same cap as PATCH settings", async () => {

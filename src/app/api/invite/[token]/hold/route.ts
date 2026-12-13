@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { gateAccess } from "@/features/access";
 import { z } from "@/lib/zod";
 import { holdSeat, releaseHold } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
@@ -38,6 +39,8 @@ export async function POST(
   try {
     const guest = await getGuestByToken(token);
     if (!guest) return errorResponse("Invitation not found", 404);
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
+    if (accessGate) return accessGate;
     // v2.7 (control dial): in approval mode a tap does NOT take the
     // seat — it creates a request the host approves (202 + code
     // HOLD_PENDING). Instant mode is unchanged.

@@ -4,6 +4,7 @@ import { checkIn, type CheckInEvent } from "@/lib/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/features/events";
+import { gateAccess } from "@/features/access";
 import { getGuestById } from "@/features/guests";
 import { eventState } from "@/lib/types";
 
@@ -87,6 +88,8 @@ export async function POST(req: NextRequest) {
     if (eventState(event) === "finished") {
       return errorResponse(ERROR_CODES.EVENT_FINISHED.message, 409, "EVENT_FINISHED");
     }
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: data.eventId });
+    if (accessGate) return accessGate;
     const guest = await getGuestById(data.guestId);
     if (!guest || guest.eventId !== data.eventId || !guest.entryCode) {
       return errorResponse("Unknown entry code", 404, "NOT_FOUND");

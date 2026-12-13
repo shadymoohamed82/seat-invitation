@@ -173,7 +173,7 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
   const suggestion = useMemo(() => {
     const awaiting = panelContext?.awaiting ?? 0;
     const daysToGo = panelContext?.daysToGo;
-    if (!panelContext?.visible || awaiting <= 0 || daysToGo == null || daysToGo < 0) return null;
+    if (!panelContext?.visible || panelContext.capabilities?.query === false || awaiting <= 0 || daysToGo == null || daysToGo < 0) return null;
     return { awaiting, daysToGo };
   }, [panelContext]);
 
@@ -408,7 +408,9 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
       },
     ) => {
       const trimmed = message.trim();
-      if (!trimmed || !registration) return;
+      // Never send from a surface the server said has no AI
+      // capability (deputy/door/stale context — W2-10).
+      if (!trimmed || !registration || !panelContext?.visible) return;
       const eventId = opts?.eventIdOverride ?? registration.eventId ?? selectedEventId ?? null;
       const pageKind = registration.pageKind;
 
@@ -870,7 +872,7 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
         finishSending();
       })();
     },
-    [registration, selectedEventId, lang, dict, addExchange, updateExchange, kindForMessage, closePanel, router],
+    [registration, panelContext, selectedEventId, lang, dict, addExchange, updateExchange, kindForMessage, closePanel, router],
   );
 
   const sendChip = useCallback(

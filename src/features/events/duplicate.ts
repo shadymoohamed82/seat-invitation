@@ -151,21 +151,30 @@ export async function duplicateEvent(
     // not a guest list — they never carry to a copy. A duplicated
     // demo starts with a real, empty guest list.
     const guests = (await listGuests(sourceId)).filter((g) => !g.isSample);
-    await saveGuests(
-      event.id,
-      guests.map((g) => ({
-        name: g.name,
-        partySize: g.partySize,
-        // v2.5: phone + group carry over with the guest list — they
-        // are contact details, not bookings. Tokens, codes, statuses
-        // and seats never carry over (see the header comment).
-        phone: g.phone,
-        group: g.group,
-        // v2.12 (Wave 3, Worker C): the VIP flag carries with the
-        // guest row — a VIP stays a VIP on the copy.
-        isVip: g.isVip,
-      })),
-    );
+    try {
+      await saveGuests(
+        event.id,
+        guests.map((g) => ({
+          name: g.name,
+          partySize: g.partySize,
+          // v2.5: phone + group carry over with the guest list — they
+          // are contact details, not bookings. Tokens, codes, statuses
+          // and seats never carry over (see the header comment).
+          phone: g.phone,
+          group: g.group,
+          // v2.12 (Wave 3, Worker C): the VIP flag carries with the
+          // guest row — a VIP stays a VIP on the copy.
+          isVip: g.isVip,
+        })),
+      );
+    } catch (err) {
+      // Access slice 3: the copy is a new draft — a guest list
+      // crossing the draft hard cap refuses by name inside
+      // saveGuests, and the half-made copy is removed rather
+      // than left as an orphan draft (all-or-nothing, as above).
+      await deleteEvent(event.id);
+      throw err;
+    }
   }
   // The creation-time object predates the settings patch above, so
   // it still reads the defaults — re-read, like the template client

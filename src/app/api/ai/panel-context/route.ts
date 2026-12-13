@@ -6,13 +6,25 @@
  *
  * - `?eventId=` → authorizeEvent(req, eventId, "ai") (GET, not
  *   mutating). Host → `{ visible: true, scopeKind: "event" |
- *   "demo", eventName, eventDate, callerRole: "host", awaiting,
- *   daysToGo, isDemo }`. Deputy / anonymous / wrong event →
- *   `{ visible: false }`. The demo is visible to any visitor
- *   (writing on the demo is enabled, D-AI6).
+ *   "demo", eventId, eventName, eventDate, callerRole: "host",
+ *   capabilities, awaiting, daysToGo, isDemo }`. Deputy /
+ *   anonymous / wrong event → `{ visible: false, capabilities:
+ *   all false }` (no AI for deputies in v1, D-AI7). The demo is
+ *   visible to any visitor (writing on the demo is enabled,
+ *   D-AI6) with capabilities `{ writing: true, query: false,
+ *   create: false }` and NO awaiting/daysToGo: the suggestion
+ *   dot/line is a counts surface and organizer query is off on
+ *   the demo, so sample counts never feed it (W2-10 honesty).
  * - no eventId → the signed-in account (`/home`, `/events/new`):
- *   `{ visible: true, scopeKind: "account" }`, else
- *   `{ visible: false }`.
+ *   `{ visible: true, scopeKind: "account", capabilities: all
+ *   true }`, else `{ visible: false, capabilities: all false }`.
+ *
+ * `capabilities` is the exact set the icon/panel may promise:
+ * writing (drafts), query (ask about guests/counts), create
+ * (the creation flow may be offered — a secret-link host gets
+ * the sign-in funnel, the demo never gets the chip, D-EC6).
+ * `eventId` echoes the scope so the shell can refuse a stale
+ * context from another event (deputy/door navigation).
  *
  * `awaiting` is the INVITED-people count from `eventStats` and
  * `daysToGo` is the shared calendar-day count to the event date
@@ -29,31 +41,49 @@ import { getEvent } from "@/features/events";
 import { json } from "@/lib/api";
 import { daysToGo } from "@/lib/shared/days-to-go";
 
+const NO_CAPABILITIES = { writing: false, query: false, create: false };
+
 export async function GET(req: NextRequest) {
   const eventId = req.nextUrl.searchParams.get("eventId");
   if (eventId) {
     const auth = await authorizeEvent(req, eventId, "ai");
-    if (!auth.ok) return json({ visible: false });
+    if (!auth.ok) return json({ visible: false, capabilities: NO_CAPABILITIES });
     const caller = auth.caller;
     const isDemo = caller.via === "demo";
-    const [event, stats] = await Promise.all([
-      getEvent(eventId),
-      eventStats(eventId),
-    ]);
-    if (!event) return json({ visible: false });
-    const daysToGoCount = daysToGo(event.date);
+    const event = await getEvent(eventId);
+    if (!event) return json({ visible: false, capabilities: NO_CAPABILITIES });
+    if (isDemo) {
+      return json({
+        visible: true,
+        scopeKind: "demo",
+        eventId,
+        eventName: event.name,
+        eventDate: event.date,
+        callerRole: "host",
+        capabilities: { writing: true, query: false, create: false },
+        isDemo,
+      });
+    }
+    const stats = await eventStats(eventId);
     return json({
       visible: true,
-      scopeKind: isDemo ? "demo" : "event",
+      scopeKind: "event",
+      eventId,
       eventName: event.name,
       eventDate: event.date,
       callerRole: "host",
+      capabilities: { writing: true, query: true, create: true },
       awaiting: stats.pending,
-      daysToGo: daysToGoCount,
+      daysToGo: daysToGo(event.date),
       isDemo,
     });
   }
   const session = await resolveAccountSession(req);
-  if (!session) return json({ visible: false });
-  return json({ visible: true, scopeKind: "account" });
+  if (!session) return json({ visible: false, capabilities: NO_CAPABILITIES });
+  return json({
+    visible: true,
+    scopeKind: "account",
+    eventId: null,
+    capabilities: { writing: true, query: true, create: true },
+  });
 }

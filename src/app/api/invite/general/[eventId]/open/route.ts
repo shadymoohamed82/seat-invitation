@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { getEvent, recordGeneralLinkOpen } from "@/features/events";
+import { gateAccess } from "@/features/access";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
@@ -35,6 +36,8 @@ export async function POST(
   try {
     const event = await getEvent(eventId);
     if (!event) return errorResponse("Event not found", 404);
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId });
+    if (accessGate) return accessGate;
     const marker = `gl_seen_${eventId}`;
     if (req.cookies.get(marker)) {
       // This browser already counted — report the count, add nothing.

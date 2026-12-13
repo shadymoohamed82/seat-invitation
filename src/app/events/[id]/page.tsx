@@ -39,7 +39,7 @@ export default async function EventPage({
   const dict = getDict(lang);
   return (
     <>
-      <AiAssistantRegistration pageKind="dashboard" pageName={dict.dashboard} eventId={id} />
+      <AiAssistantRegistration pageKind="dashboard" pageName={dict.dashboard} eventId={id} hasBottomBar />
       <Dashboard eventId={id} isDemo={id === DEMO_EVENT_ID} />
     </>
   );

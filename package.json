@@ -69,7 +69,8 @@
     "verify:v25": "tsx scripts/verify-v25.ts",
     "check:floating-promises": "tsx scripts/check-floating-promises.ts",
     "prebuild": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
-    "predev": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts"
+    "predev": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
+    "access:backfill": "tsx scripts/access-backfill.ts"
   },
   "version": "1.0.1"
 }

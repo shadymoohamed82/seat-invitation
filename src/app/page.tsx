@@ -1,7 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { listEvents } from "@/lib/shared/event-listing";
-import { DEMO_EVENT_ID } from "@/features/events";
+import { DEMO_EVENT_ID, listVisibleEvents } from "@/features/events";
 import { listVenues } from "@/features/seating";
 import { SansDigits } from "@/components/ui";
 import HostHeader from "@/components/HostHeader";
@@ -15,7 +14,10 @@ export default async function Home() {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
-  const events = await listEvents();
+  // ATLAS W2-04: scoped anonymous list (demo only, enforced in
+  // SQL) — the front door never loads other hosts' events to
+  // render the demo. The unscoped listing no longer exists.
+  const events = await listVisibleEvents(null);
   const venues = new Map((await listVenues()).map((v) => [v.id, v]));
   // The demo is the front door (v2.2): the explore entry shows only
   // when the demo event actually exists.

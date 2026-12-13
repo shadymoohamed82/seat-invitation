@@ -32,10 +32,10 @@
  * not here.
  *
  * What deliberately does NOT live here, though it is events-owned:
- * - listEvents (unscoped) — D-FB4: OMITTED from this index,
- *   shared-internal only (shared/event-listing.ts). It returns
- *   every event; the scoped listVisibleEvents below is the only
- *   listing a public surface may serve (P0-1).
+ * - the unscoped listing — DELETED (ATLAS W2-04; D-FB4 had kept
+ *   it shared-internal). It returned every event; the scoped
+ *   listVisibleEvents below is the only listing that exists
+ *   (P0-1).
  * - buildGuestCsv — guests feature (5A, plan E3).
  * - isNumbersFrozen — shared/numbers-deadline.ts (5A, plan E1);
  *   feature callers import the leaf directly (R3).

@@ -328,14 +328,46 @@ export function stepTitleFor(step: NewEventStep, dict: Dict): string {
         : dict.chooseTheme;
 }
 
-export function stepEyebrowFor(step: NewEventStep, dict: Dict): string {
+export function stepEyebrowFor(
+  step: NewEventStep,
+  dict: Dict,
+  customActive = false,
+): string {
+  // W2-09: the eyebrow number must agree with the stepper position
+  // on the path the host is actually on — the look is step 2 on the
+  // ready-hall path and step 4 after describe + review, never "2"
+  // again after 2a/2b.
   return step === 1
     ? dict.pickerStepShape
     : step === "describe"
       ? dict.stepDescribe
       : step === "review"
         ? dict.stepReview
-        : dict.pickerStepTheme;
+        : customActive
+          ? dict.pickerStepThemeCustom
+          : dict.pickerStepTheme;
+}
+
+/** W2-09: the steps on the host's actual path. A ready hall never
+ *  visits describe/review, so its stepper must not show them as
+ *  completed; the custom hall visits all four. */
+export function creationStepsFor(customActive: boolean): NewEventStep[] {
+  return customActive ? [1, "describe", "review", 2] : [1, 2];
+}
+
+export function creationSegmentsFor(
+  step: NewEventStep,
+  customActive: boolean,
+): CreationSegment[] {
+  const steps = creationStepsFor(customActive);
+  const current = Math.max(0, steps.indexOf(step));
+  return steps.map((_, i) =>
+    i < current || (i === current && i === steps.length - 1)
+      ? "filled"
+      : i === current
+        ? "half"
+        : "empty",
+  );
 }
 
 /** One segment of the creation stepper: filled / half / empty. */

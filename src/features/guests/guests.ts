@@ -16,6 +16,8 @@ import { newEntryCode, newId, newToken } from "@/lib/tokens";
 import { sanitizeText } from "@/lib/sanitize";
 import type { Guest, GuestView } from "@/lib/types";
 import { getEvent } from "@/lib/events";
+import { recordAudit, type AuditEntry } from "@/lib/audit";
+import { assertGuestCapInTransaction } from "@/lib/shared/guest-cap";
 
 export interface GuestRowInput {
   name: string;
@@ -25,6 +27,9 @@ export interface GuestRowInput {
   /** v2.12 (Wave 3, Worker C): carry the VIP flag with the guest
    * (Duplicate only — fresh imports are never VIP). */
   isVip?: boolean;
+  /** W2-08: meal hint from the paste, already validated against the
+   * event's options by the import route. */
+  meal?: string | null;
 }
 
 export async function saveGuests(
@@ -35,6 +40,19 @@ export async function saveGuests(
   if (!event) throw new Error("Event not found");
   const created: Guest[] = [];
   await withTransaction(async (tx) => {
+    // Access slice 3: cap asserted INSIDE the import transaction
+    // (event row locked, billable seats counted) so racing imports
+    // cannot both pass the draft hard cap. Draft crossing = named
+    // refusal, whole import rolls back; published overflow =
+    // admitted with reconcile audit in this same transaction.
+    // Flag off = no-op, no read. Delta mirrors the clamp below.
+    const deltaSeats = inputRows.reduce(
+      (sum, r) => sum + (sanitizeText(r.name, 120)
+        ? Math.max(1, Math.min(20, Math.floor(r.partySize) || 1))
+        : 0),
+      0,
+    );
+    await assertGuestCapInTransaction(tx, eventId, deltaSeats, "guest_import");
     const insert = tx.prepare(
       `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, phone, group_name, created_at)
        VALUES (?, ?, ?, ?, ?, ?, 'INVITED', 'choose', 'private', 1, ?, ?, ?)`,
@@ -73,6 +91,9 @@ export async function saveGuests(
       if (r.isVip) {
         await tx.prepare(`UPDATE guests SET is_vip = 1 WHERE id = ?`).run(id);
       }
+      if (r.meal) {
+        await tx.prepare(`UPDATE guests SET meal = ? WHERE id = ?`).run(sanitizeText(r.meal, 60), id);
+      }
       const guest = await getGuestById(id);
       if (guest) created.push(guest);
     }
@@ -106,11 +127,17 @@ export async function registerGeneralGuest(
   const id = newId();
   const token = newToken();
   const entryCode = newEntryCode(event.name);
-  await (await getDb()).prepare(
+  await withTransaction(async (tx) => {
+    // Access slice 3: a general-link guest on a published night
+    // is admitted even past the pass cap (admit-and-reconcile,
+    // audited here); cancelled/consumed refusals were already
+    // answered calmly by the route gate.
+    await assertGuestCapInTransaction(tx, eventId, 1, "general_link");
+    await tx.prepare(
       `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, created_at)
        VALUES (?, ?, ?, 1, ?, ?, 'INVITED', 'choose', 'general', 0, ?)`,
-    )
-    .run(id, eventId, name, token, entryCode, nowIso());
+    ).run(id, eventId, name, token, entryCode, nowIso());
+  });
   const guest = await getGuestById(id);
   if (!guest) throw new Error("Registration failed");
   return guest;
@@ -348,6 +375,11 @@ export async function restoreGuest(guestId: string): Promise<boolean> {
   const event = await getEvent(snap.eventId as string);
   if (!event) return false;
   await withTransaction(async (tx) => {
+    // Access slice 3: undoing a removal is a guest increase —
+    // draft cap / cancelled / consumed refusals apply by name,
+    // published overflow admits with reconcile audit.
+    const restoreDelta = snap.status === "DECLINED" ? 0 : (snap.partySize as number);
+    await assertGuestCapInTransaction(tx, snap.eventId as string, restoreDelta, "restore");
     await tx.prepare(
       `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, phone, group_name, created_at)
        VALUES (?, ?, ?, ?, ?, ?, 'INVITED', ?, ?, ?, ?, ?, ?)`,
@@ -421,15 +453,80 @@ export async function markReminderSent(guestId: string): Promise<void> {
     .run(nowIso(), guestId);
 }
 
-export async function regenerateToken(guestId: string): Promise<Guest> {
-  const db = await getDb();
-  await db.prepare(`UPDATE guests SET token = ? WHERE id = ?`).run(
-    newToken(),
-    guestId,
-  );
+/**
+ * ATLAS W2-11 — revoke a forwarded guest link from the Guests row.
+ *
+ * One transaction rotates BOTH credentials the forwarded copy
+ * carries: the invitation token (the link itself) and the entry
+ * code (the QR a stranger could screenshot). The old link then
+ * answers the calm invalid-link state with no event data — every
+ * invite route gates on getGuestByToken — and the old code is
+ * unknown at the door and to resend-my-link. The guest keeps their
+ * status, meal, party size and booked seats; only an unconfirmed
+ * seat HOLD is released, because whoever placed it can no longer
+ * confirm it. The returned guest carries the fresh link/code: the
+ * host copies and sends it themselves — nothing is ever sent
+ * automatically. The audit row is written inside the same
+ * transaction (getDb() returns the tx adapter there), so a revoke
+ * can never land unaudited; its detail names the guest, never a
+ * credential. A demo sample guest has no link to revoke and is
+ * refused by the route before this is called.
+ */
+export async function revokeGuestLink(
+  guestId: string,
+  actor: AuditEntry["actor"],
+): Promise<Guest> {
+  let eventId = "";
+  await withTransaction(async (tx) => {
+    const guestRow = row<Record<string, unknown>>(
+      await tx.prepare(`SELECT * FROM guests WHERE id = ?`).get(guestId),
+    );
+    if (!guestRow) throw new Error("Guest not found");
+    eventId = guestRow.event_id as string;
+    const eventRow = row<{ name: string }>(
+      await tx.prepare(`SELECT name FROM events WHERE id = ?`).get(eventId),
+    );
+    // Entry codes must stay unique; regenerate on collision, the
+    // same loop saveGuests uses at import.
+    let entryCode = newEntryCode(eventRow?.name ?? "");
+    for (let tries = 0; tries < 5; tries++) {
+      const clash = await tx
+        .prepare(`SELECT 1 FROM guests WHERE entry_code = ? AND id != ?`)
+        .get(entryCode, guestId);
+      if (!clash) break;
+      entryCode = newEntryCode(eventRow?.name ?? "");
+    }
+    await tx
+      .prepare(`UPDATE guests SET token = ?, entry_code = ? WHERE id = ?`)
+      .run(newToken(), entryCode, guestId);
+    await tx
+      .prepare(
+        `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL
+         WHERE held_by_guest_id = ? AND status = 'HELD'`,
+      )
+      .run(guestId);
+    await recordAudit(
+      eventId,
+      "guest_link_revoked",
+      actor,
+      `Guest link revoked: ${guestRow.name as string}`,
+    );
+  });
   const guest = await getGuestById(guestId);
   if (!guest) throw new Error("Guest not found");
   return guest;
+}
+
+/**
+ * Legacy name for the same operation. Kept so no caller can rotate
+ * a token without the entry code and the audit row — there is no
+ * unaudited back door around revokeGuestLink.
+ */
+export async function regenerateToken(
+  guestId: string,
+  actor: AuditEntry["actor"] = "host",
+): Promise<Guest> {
+  return revokeGuestLink(guestId, actor);
 }
 
 export function mapGuest(r: Record<string, unknown>): Guest {

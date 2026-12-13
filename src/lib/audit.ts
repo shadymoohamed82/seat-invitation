@@ -8,7 +8,9 @@
  *
  * What is audited: host-secret regeneration, recovery use, deputy
  * create/revoke, event delete, settings changes, numbers-deadline
- * moves, door-PIN changes, demo reset, organizer-profile changes.
+ * moves, door-PIN changes, demo reset, organizer-profile changes,
+ * guest-link revocation (ATLAS W2-11; detail names the guest,
+ * never the old or new token/entry code).
  * What is NOT audited: guest reads, seat holds/confirms, check-in
  * scans (those are operational volume, not sensitive ops — the
  * check-in history already exists as checkin_events).
@@ -48,7 +50,16 @@ export type AuditAction =
   // Direction 3, event creation: the assistant's confirm tap
   // created an event (POST /api/ai/create). Detail carries the
   // prompt version only ("create-v1") — never the proposal.
-  | "ai_event_created";
+  | "ai_event_created"
+  // ATLAS W2-06: a bulk guest edit (group/meal/remove) and its undo.
+  // Detail is JSON: action, value, count, and per-guest id/name/
+  // previous group+meal — the host-visible record AND the server-side
+  // undo source. Never phones, tokens, or entry codes.
+  | "guests_bulk_updated"
+  | "guests_bulk_undone"
+  // ATLAS W2-11: the host/deputy revoked a guest's forwarded link
+  // from the Guests row (token + entry code rotated together).
+  | "guest_link_revoked";
 
 export interface AuditEntry {
   id: string;

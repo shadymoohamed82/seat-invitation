@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import crypto from "node:crypto";
 import { z } from "@/lib/zod";
 import { findGuestForResend, recordLinkResend } from "@/features/guests";
+import { gateAccess } from "@/features/access";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 const resendSchema = z
@@ -74,6 +75,10 @@ export async function POST(req: NextRequest) {
         404,
       );
     }
+    // Access slice 1: a draft's link does not resend — inert
+    // until publish, same neutral refusal as the link itself.
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
+    if (accessGate) return accessGate;
     // Tier 2 — per-event cap on successful resends (see above).
     const eventLimited = await enforceRateLimit(
       req,

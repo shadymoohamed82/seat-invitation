@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { gateAccess } from "@/features/access";
 import { declineInvitation } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
@@ -15,6 +16,8 @@ export async function POST(
   try {
     const guest = await getGuestByToken(token);
     if (!guest) return errorResponse("Invitation not found", 404);
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
+    if (accessGate) return accessGate;
     await declineInvitation(guest.id);
     return json({ declined: true });
   } catch (err) {

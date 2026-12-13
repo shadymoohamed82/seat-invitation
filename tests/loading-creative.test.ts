@@ -694,11 +694,12 @@ describe("L-08 step labels + L-09 door lines", () => {
       read("src/components/GuestManager.tsx") +
         read("src/components/guests/GuestReviewSection.tsx"),
     ).toContain("dict.pendingSavingGuests");
-    // Row 5 slice 5G: the save button renders from the extracted
-    // door section; the pin follows the code.
+    // Row 5 slice 5G: the save button renders from an extracted
+    // section; Details Wave 2 slice 6 moved it to the Access
+    // section — the pin follows the code.
     expect(
       read("src/components/SettingsForm.tsx") +
-        read("src/components/settings/SettingsDoorSection.tsx"),
+        read("src/components/settings/SettingsAccessSection.tsx"),
     ).toContain("dict.pendingSavingSettings");
   });
 

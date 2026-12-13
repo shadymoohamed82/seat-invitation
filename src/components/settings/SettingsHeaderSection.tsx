@@ -55,7 +55,8 @@ export default function SettingsHeaderSection({
         {/* Step 8 (F P6): sticky section nav — the page is long
             enough that the host needs a way back to any section
             without scrolling. One scrollable row of pills, in the
-            same order as the sections below. */}
+            same order as the sections below — Event, Guests,
+            Door, Access, then delete alone (slice 6). */}
         <nav
           className="sticky top-0 z-10 -mx-4 mt-4 overflow-x-auto px-4 py-3"
           style={{ background: theme.bg }}
@@ -71,15 +72,15 @@ export default function SettingsHeaderSection({
                 ["settings-questions", dict.customQuestions],
                 ["settings-theme", dict.eventTheme],
                 ["settings-identity", dict.identityTitle],
-                ["settings-deadline", dict.numbersDeadline],
                 ["settings-seating", dict.seatingTitle],
                 ["settings-venue", dict.venueChangeTitle],
                 ["settings-place", dict.thePlace],
                 ["settings-map", dict.editMap],
+                ["settings-deadline", dict.numbersDeadline],
                 ["settings-pick", dict.dialTitle],
-                ["settings-pin", dict.doorPinLabel],
-                ["settings-door", dict.doorModeTitle],
                 ["settings-disposition", dict.deadlineDispositionTitle],
+                ["settings-door", dict.doorModeTitle],
+                ["settings-pin", dict.doorPinLabel],
                 ["settings-delete", dict.deleteEvent],
               ] as const
             ).map(([href, label]) => (

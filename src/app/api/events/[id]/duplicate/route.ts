@@ -3,9 +3,18 @@ import { z } from "@/lib/zod";
 import { duplicateEvent } from "@/features/events";
 import { publicEvent } from "@/features/events";
 import { hostLink } from "@/lib/host-auth";
-import { authorizeEvent } from "@/lib/auth-middleware";
+import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
+import {
+  accessLockMode,
+  createGateEnforced,
+  gateCreateEvent,
+  listUnpublishedDrafts,
+} from "@/features/access";
+import { claimEvent } from "@/lib/host-accounts";
+import { deleteEvent } from "@/features/events";
 import { eventDateSchema, nameSchema } from "@/lib/sanitize";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { GuestCapError } from "@/lib/shared/guest-cap";
 
 /**
  * Duplicate an event (v1.4). Host-only: no valid host secret, no copy.
@@ -33,6 +42,19 @@ export async function POST(
   if (!body.ok) return body.response;
   const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Duplicating needs the host link — open the dashboard from your host link and try again." });
   if (!auth.ok) return auth.response;
+  // Access slice 2 + slice 5 staged flip: a duplicate is a NEW
+  // draft (own pass to publish later), so account-to-create +
+  // one-draft apply at full enforce; shadow and enforce-publish
+  // only log the would-block. A secret-only grandfathered host
+  // keeps their existing night untouched; the new event needs
+  // an account (slice A §3.2). Off = no session read, as today.
+  const lockMode = accessLockMode();
+  const session =
+    lockMode === "off" ? null : await resolveAccountSession(req).catch(() => null);
+  if (lockMode !== "off") {
+    const gated = await gateCreateEvent(session?.account.id ?? null);
+    if (gated) return gated;
+  }
   try {
     const { event, hostSecret, recoveryCode } = await duplicateEvent(id, {
       name: body.data.name,
@@ -40,12 +62,31 @@ export async function POST(
       withGuests: body.data.withGuests,
       inviteText: body.data.inviteText,
     });
+    if (createGateEnforced(lockMode) && session) {
+      // The copy is the account's draft: claim it, then re-check
+      // the slot. Duplicate creation is multi-step (no single
+      // transaction to hold the account lock), so a concurrent
+      // create could have taken the slot meanwhile — the oldest
+      // draft keeps it and this just-made copy is removed rather
+      // than leaving a second draft behind.
+      await claimEvent(event.id, session.account.id);
+      const drafts = await listUnpublishedDrafts(session.account.id);
+      if (drafts.length > 1 && drafts[0].eventId !== event.id) {
+        await deleteEvent(event.id);
+        return errorResponse(
+          "You already have a private draft — open it to your guests, or finish it, before starting another.",
+          403,
+          "DRAFT_LIMIT",
+        );
+      }
+    }
     // Like creation, the host secret is returned ONCE, with the event.
     return json(
       { event: publicEvent(event), hostSecret, recoveryCode, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
       201,
     );
   } catch (err) {
+    if (err instanceof GuestCapError) return errorResponse(err.message, 403, err.code);
     return handleError(err);
   }
 }

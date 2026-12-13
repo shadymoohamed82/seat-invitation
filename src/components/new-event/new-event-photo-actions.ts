@@ -9,6 +9,7 @@ import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import { translateKnownMessage, type Dict } from "@/lib/i18n-client";
 import type { HallSpec, ParsedVenueDescription } from "@/lib/shared/venue-parsing";
 import { VISION_TIMEOUT_MS } from "@/lib/shared/vision-provider";
+import { csrfHeaders } from "@/lib/host-client";
 import type { TableSpec, Venue } from "@/lib/types";
 import type { NewEventError } from "@/lib/shared/new-event-presets";
 import type { GeneratedLayout } from "@/lib/shared/layout-generation";
@@ -59,13 +60,17 @@ export function createNewEventPhotoActions(deps: NewEventPhotoActionsDeps) {
     try {
       const res = await fetch("/api/venues/vision", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        // W2-05: vision is host-gated; the account cookie rides
+        // ambiently, the CSRF header proves this page sent it.
+        headers: { "Content-Type": "application/json", ...csrfHeaders() },
         body: JSON.stringify({ photo: customPhoto, description: description.trim() || undefined }),
         signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (res.status === 503 && data.code === "NO_KEY") {
+        if (data.code === "VISION_HOST_REQUIRED") {
+          setVisionError(dict.errVisionHostNext);
+        } else if (res.status === 503 && data.code === "NO_KEY") {
           setVisionError(dict.visionNoKey);
         } else if (data.code === "TIMEOUT") {
           setVisionError(dict.visionTimeout);
@@ -159,10 +164,17 @@ export function createNewEventPhotoActions(deps: NewEventPhotoActionsDeps) {
       form.append("photo", resized);
       const res = await fetch(`/api/venues/${selected.id}/photo`, {
         method: "POST",
+        headers: { ...csrfHeaders() },
         body: form,
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? dict.error);
+      if (!res.ok) {
+        // W2-05: a shared ready hall takes the photo after creation,
+        // from the event's settings — say so in the host's language.
+        if (data.code === "VENUE_PHOTO_SHARED") throw new Error(dict.errVenuePhotoSharedNext);
+        if (data.code === "VENUE_PHOTO_HOST_REQUIRED") throw new Error(dict.errVenuePhotoHostNext);
+        throw new Error(data.error ?? dict.error);
+      }
       setPhoto(data.photo);
     } catch (err) {
       setError({
@@ -177,7 +189,10 @@ export function createNewEventPhotoActions(deps: NewEventPhotoActionsDeps) {
 
   async function removePhoto() {
     if (!selected) return;
-    await fetch(`/api/venues/${selected.id}/photo`, { method: "DELETE" });
+    await fetch(`/api/venues/${selected.id}/photo`, {
+      method: "DELETE",
+      headers: { ...csrfHeaders() },
+    });
     setPhoto(null);
   }
 

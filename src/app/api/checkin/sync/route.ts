@@ -4,6 +4,8 @@ import { syncCheckIns } from "@/lib/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/features/events";
+import { getGuestByEntryCode, getGuestById } from "@/features/guests";
+import { isAccessBlocked } from "@/features/access";
 
 const syncSchema = z.object({
   events: z
@@ -76,8 +78,40 @@ export async function POST(req: NextRequest) {
         }
       }
     }
-    const result = await syncCheckIns(body.data.events);
-    return json(result);
+    // Access slice 1: a draft has no door, so its queued entries
+    // can never succeed — reject them permanently (the outbox
+    // drops them instead of retrying forever) while published
+    // entries in the same batch sync exactly as today. Entries
+    // resolve their event by scope, else by code/guest lookup.
+    const syncable = [];
+    const draftRejected = [];
+    const blockedByEvent = new Map<string, boolean>();
+    for (const e of body.data.events) {
+      const gateEventId = e.eventId
+        ?? (e.code ? (await getGuestByEntryCode(e.code))?.eventId : undefined)
+        ?? (e.guestId ? (await getGuestById(e.guestId))?.eventId : undefined);
+      let blocked = false;
+      if (gateEventId) {
+        blocked = blockedByEvent.get(gateEventId)
+          ?? await isAccessBlocked({ action: "guest_or_door", accountId: null, eventId: gateEventId });
+        blockedByEvent.set(gateEventId, blocked);
+      }
+      if (blocked) {
+        draftRejected.push({
+          operationId: e.operationId,
+          reason: ERROR_CODES.EVENT_NOT_PUBLISHED.message,
+          error: "EVENT_NOT_PUBLISHED",
+          permanent: true,
+        });
+      } else {
+        syncable.push(e);
+      }
+    }
+    const result = await syncCheckIns(syncable);
+    return json({
+      accepted: result.accepted,
+      rejected: [...draftRejected, ...result.rejected],
+    });
   } catch (err) {
     return handleError(err);
   }

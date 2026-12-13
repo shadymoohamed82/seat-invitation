@@ -24,7 +24,10 @@ import IdentityOverridesSection from "@/components/settings/IdentityOverridesSec
 import SettingsHeaderSection from "@/components/settings/SettingsHeaderSection";
 import SettingsDetailsSection from "@/components/settings/SettingsDetailsSection";
 import SettingsHallSection from "@/components/settings/SettingsHallSection";
+import SettingsGroup from "@/components/settings/SettingsGroup";
+import SettingsGuestsSection from "@/components/settings/SettingsGuestsSection";
 import SettingsDoorSection from "@/components/settings/SettingsDoorSection";
+import SettingsAccessSection from "@/components/settings/SettingsAccessSection";
 import { createSettingsActions } from "@/components/settings/settings-actions";
 import DeadlineDispositionForm from "@/components/DeadlineDispositionForm";
 import { getHostSecret, hostFetch } from "@/lib/host-client";
@@ -357,6 +360,11 @@ export default function SettingsForm({
           dateChangedNote={dateChangedNote}
           movedGuests={movedGuests}
         />
+        {/* Details Wave 2 slice 6: settings groups under four
+            headings — Event · Guests · Door · Access — delete
+            alone at the bottom. Division only: every field, gate
+            and save path is the one it was before. */}
+        <SettingsGroup groupId="event" theme={theme}>
         <SettingsDetailsSection
           theme={theme}
           venue={venue}
@@ -396,36 +404,6 @@ export default function SettingsForm({
           />
         </div>
 
-          {/* v2.6 (P1-4): the venue-numbers deadline. After it, the
-              product itself freezes meal options and guest seat/meal
-              changes — the kitchen's number is the number the product
-              froze. Moving it names the confirmed guests it affects.
-              Phase 3 (M5): hidden when neither meals nor seating
-              exist — it gates meal numbers and seat-request
-              disposition, vacuous without both. */}
-          {(event.mealOptions.length > 0 || seatingNow) && (
-            <section
-              id="settings-deadline"
-              className="mt-6 rounded-2xl border p-5"
-              style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
-            >
-              <span className="eyebrow opacity-70">{dict.numbersDeadline}</span>
-              <span className="mt-1 block text-xs opacity-60">{dict.numbersDeadlineWhy}</span>
-              <input
-                type="datetime-local"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
-                className="mt-2 w-full rounded-xl border px-3 py-2 text-sm"
-                style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
-              />
-              {deadlineAffected.length > 0 && (
-                <p className="mt-2 text-sm font-semibold">
-                  {dict.deadlineAffected.replace("{names}", deadlineAffected.join(", "))}
-                </p>
-              )}
-            </section>
-          )}
-
         <SettingsHallSection
           theme={theme}
           event={event}
@@ -457,7 +435,40 @@ export default function SettingsForm({
           setMapEditArmed={setMapEditArmed}
           saveMap={saveMap}
         />
-        <SettingsDoorSection
+        </SettingsGroup>
+
+        <SettingsGroup groupId="guests" theme={theme}>
+          {/* v2.6 (P1-4): the venue-numbers deadline. After it, the
+              product itself freezes meal options and guest seat/meal
+              changes — the kitchen's number is the number the product
+              froze. Moving it names the confirmed guests it affects.
+              Phase 3 (M5): hidden when neither meals nor seating
+              exist — it gates meal numbers and seat-request
+              disposition, vacuous without both. */}
+          {(event.mealOptions.length > 0 || seatingNow) && (
+            <section
+              id="settings-deadline"
+              className="mt-6 rounded-2xl border p-5"
+              style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+            >
+              <span className="eyebrow opacity-70">{dict.numbersDeadline}</span>
+              <span className="mt-1 block text-xs opacity-60">{dict.numbersDeadlineWhy}</span>
+              <input
+                type="datetime-local"
+                value={deadline}
+                onChange={(e) => setDeadline(e.target.value)}
+                className="mt-2 w-full rounded-xl border px-3 py-2 text-sm"
+                style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+              />
+              {deadlineAffected.length > 0 && (
+                <p className="mt-2 text-sm font-semibold">
+                  {dict.deadlineAffected.replace("{names}", deadlineAffected.join(", "))}
+                </p>
+              )}
+            </section>
+          )}
+
+        <SettingsGuestsSection
           theme={theme}
           seatingNow={seatingNow}
           pickMode={pickMode}
@@ -474,30 +485,13 @@ export default function SettingsForm({
           setAutoApproveClean={setAutoApproveClean}
           guestCount={guestCount}
           confirmedCount={confirmedCount}
-          pinInput={pinInput}
-          setPinInput={setPinInput}
-          pinSet={pinSet}
-          clearPin={clearPin}
-          setClearPin={setClearPin}
-          doorMode={doorMode}
-          setDoorMode={setDoorMode}
-          originalDoorMode={originalDoorMode}
-          doorStarted={doorStarted}
-          doorModeChanged={doorModeChanged}
-          save={save}
-          saving={saving}
-          name={name}
-          date={date}
         />
 
-        {/* Step 8 (F P6): "After the night" — what happens to
-            pending seat requests once the numbers deadline passes,
-            and the danger zone. The disposition form used to be a
-            sibling section in page.tsx; it moves here so the group
-            is whole. */}
-        <p className="eyebrow mt-8" style={{ color: theme.gold }}>
-          {dict.settingsGroupAfter}
-        </p>
+        {/* What happens to pending seat requests once the numbers
+            deadline passes — a guest rule, so it sits with the
+            deadline and the dial under Guests (it used to sit
+            under "After the night" with the delete zone). Its own
+            save is unchanged. */}
         {event && (
           <div id="settings-disposition">
             <DeadlineDispositionForm
@@ -507,13 +501,41 @@ export default function SettingsForm({
             />
           </div>
         )}
+        </SettingsGroup>
 
-        {/* Delete event (v2.2): a separate danger zone below the form —
-            the host must not tap it by accident while saving settings. */}
+        <SettingsGroup groupId="door" theme={theme}>
+        <SettingsDoorSection
+          theme={theme}
+          doorMode={doorMode}
+          setDoorMode={setDoorMode}
+          originalDoorMode={originalDoorMode}
+          doorStarted={doorStarted}
+          doorModeChanged={doorModeChanged}
+        />
+        </SettingsGroup>
+
+        <SettingsGroup groupId="access" theme={theme}>
+        <SettingsAccessSection
+          theme={theme}
+          pinInput={pinInput}
+          setPinInput={setPinInput}
+          pinSet={pinSet}
+          clearPin={clearPin}
+          setClearPin={setClearPin}
+          save={save}
+          saving={saving}
+          name={name}
+          date={date}
+        />
+        </SettingsGroup>
+
+        {/* Delete event (v2.2): alone below every group, in
+            burgundy — the host must not tap it by accident while
+            saving settings. */}
         <section
           id="settings-delete"
-          className="mt-6 rounded-2xl border p-5"
-          style={{ background: theme.surface, borderColor: "#B3261E55" }}
+          className="mt-10 rounded-2xl border p-5"
+          style={{ background: theme.surface, borderColor: `${theme.burgundy}55` }}
         >
           <h2 className="font-serif text-2xl font-semibold">{dict.deleteEvent}</h2>
           <p className="mt-1 text-sm opacity-70">{dict.deleteEventWhat}</p>
@@ -523,7 +545,7 @@ export default function SettingsForm({
             disabled={deleting}
             aria-busy={deleting}
             className={`mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold ${deleting ? "btn-shimmer" : "disabled:opacity-50"} ${deleteArming ? "btn-danger-armed" : ""}`}
-            style={deleteArming ? undefined : { borderColor: "#B3261E88", color: "#B3261E" }}
+            style={deleteArming ? undefined : { borderColor: `${theme.burgundy}88`, color: theme.burgundy }}
           >
             {deleting ? (
               <span className="inline-flex items-center gap-2">

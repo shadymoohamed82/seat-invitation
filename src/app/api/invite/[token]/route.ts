@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { loadInvitePayload } from "@/features/guests";
+import { getGuestByToken, loadInvitePayload } from "@/features/guests";
+import { gateAccess } from "@/features/access";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, guestRemovedResponse, handleError, json, validateTokenParam } from "@/lib/api";
 
 /** Guest view: event + venue + hall + the guest's own state. */
@@ -13,6 +14,15 @@ export async function GET(
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
   try {
+    // Access slice 1: a draft's guest link is inert — no event
+    // details leave until the host publishes (flag-gated; off =
+    // exactly as today). Tombstones (guest row gone) fall through
+    // to the payload's deleted/removed answers below.
+    const guest = await getGuestByToken(token);
+    if (guest) {
+      const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
+      if (accessGate) return accessGate;
+    }
     // S-22: the payload assembly lives in features/guests/invite-payload (shared
     // with the hold/confirm actions, which attach it to their
     // responses so the client skips the follow-up GET). Behaviour

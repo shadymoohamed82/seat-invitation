@@ -22,6 +22,9 @@ import HomeNeedsYou from "./HomeNeedsYou";
 import HomeProfile from "./HomeProfile";
 import HomeSignInForm from "./HomeSignInForm";
 import HomeTemplates from "./HomeTemplates";
+import HomeDivision from "./HomeDivision";
+import HomeHalls from "./HomeHalls";
+import { homeEventSearchText } from "./home-division";
 
 export const dynamic = "force-dynamic";
 
@@ -216,58 +219,97 @@ async function SignedInHome({ accountId }: { accountId: string }) {
 
       <HomeProfile profile={profile} dict={dict} lang={lang} />
 
-      {/* D14 (market readiness): "My templates" sits ABOVE Past
-          events — templates are the reuse primitive and the home's
-          signature action, so they come before the archive. */}
-      <HomeTemplates templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
-
+      {/* Details Wave 2, Slice 4 — the /home division: search +
+          Upcoming | Finished segmented above the cards, My
+          templates and My halls between the panels (templates
+          above Finished, D14). Cards render here on the server
+          (fresh counts) and travel as nodes with search text. */}
       {home.upcoming.length === 0 && home.past.length === 0 ? (
-        <section
-          className="mt-8 rounded-2xl border p-5"
-          style={{ borderColor: "#C9A22744" }}
-        >
-          <h2 className="font-serif text-2xl font-semibold">
-            {dict.homeNoEvents}
-          </h2>
-          <p className="mt-1 text-sm leading-relaxed opacity-70">
-            {dict.homeNoEventsWhat}
-          </p>
-        </section>
-      ) : (
         <>
-          <section className="mt-8" aria-label={dict.homeUpcoming}>
+          <section
+            className="mt-8 rounded-2xl border p-5"
+            style={{ borderColor: "#C9A22744" }}
+          >
             <h2 className="font-serif text-2xl font-semibold">
-              {dict.homeUpcoming}
+              {dict.homeNoEvents}
             </h2>
-            {home.upcoming.length === 0 ? (
-              <p className="mt-2 text-sm opacity-70">
-                {dict.homeNoUpcoming}
-              </p>
-            ) : (
-              <div className="mt-4 space-y-4">
-                {home.upcoming.map((event) => (
-                  <EventCard key={event.id} event={event} dict={dict} lang={lang} venueMaps={venueMaps} />
-                ))}
-              </div>
-            )}
+            <p className="mt-1 text-sm leading-relaxed opacity-70">
+              {dict.homeNoEventsWhat}
+            </p>
           </section>
-
-          {/* Past events are the reuse source, not second-class
-              records — a heading, never a collapsed disclosure. */}
-          {home.past.length > 0 && (
-            <section className="mt-10" aria-label={dict.homePast}>
-              <h2 className="font-serif text-2xl font-semibold">
-                {dict.homePast}
-              </h2>
-              <div className="mt-4 space-y-4">
-                {home.past.map((event) => (
-                  <EventCard key={event.id} event={event} dict={dict} lang={lang} venueMaps={venueMaps} />
-                ))}
-              </div>
-            </section>
-          )}
+          <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
+          <HomeHalls dict={dict} />
         </>
+      ) : (
+        <HomeDivision
+          labels={{
+            upcoming: dict.homeUpcoming,
+            finished: dict.homeFinished,
+            searchLabel: dict.homeSearchLabel,
+            searchPlaceholder: dict.homeSearchPlaceholder,
+            clear: dict.homeSearchClear,
+            noUpcoming: dict.homeNoUpcoming,
+            noFinished: dict.homeNoFinished,
+            noResults: dict.homeNoSearchResults,
+          }}
+          upcoming={home.upcoming.map((event) => ({
+            id: event.id,
+            searchText: homeEventSearchText(event),
+            node: (
+              <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} />
+            ),
+          }))}
+          finished={home.past.map((event) => ({
+            id: event.id,
+            searchText: homeEventSearchText(event),
+            node: (
+              <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} />
+            ),
+          }))}
+          templates={
+            <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
+          }
+          halls={<HomeHalls dict={dict} />}
+        />
       )}
     </>
+  );
+}
+
+/**
+ * My templates in the division: the managed list when the
+ * account has templates, an honest teaching empty state when
+ * it has none — the section is part of the division either way,
+ * never silently missing (audit Screen S3 empty copy).
+ */
+function HomeTemplatesSlot({
+  templates,
+  dict,
+  lang,
+  venueMaps,
+}: {
+  templates: Awaited<ReturnType<typeof getHomeTemplates>>;
+  dict: ReturnType<typeof getDict>;
+  lang: ReturnType<typeof parseLang>;
+  venueMaps: Record<string, HomeVenueMap>;
+}) {
+  if (templates.length > 0) {
+    return (
+      <HomeTemplates templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
+    );
+  }
+  return (
+    <section
+      className="mt-10 rounded-2xl border p-5"
+      style={{ borderColor: "#C9A22744" }}
+      aria-label={dict.homeTemplatesTitle}
+    >
+      <h2 className="font-serif text-2xl font-semibold">
+        {dict.homeTemplatesTitle}
+      </h2>
+      <p className="mt-1 text-sm leading-relaxed opacity-70">
+        {dict.homeTemplatesEmpty}
+      </p>
+    </section>
   );
 }

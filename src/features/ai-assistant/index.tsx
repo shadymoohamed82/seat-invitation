@@ -51,6 +51,7 @@ export type {
   AiPanelContext,
   AiPanelEventRef,
   AiPanelKind,
+  AiPanelCapabilities,
   AiPanelRegistration,
   AiPanelTone,
   AiPanelVariation,
@@ -68,20 +69,36 @@ export function AiAssistantShell() {
   const { dict } = useLang();
   const { registration, panelContext } = ai;
 
+  // Icon AND panel render only where a host page registered AND
+  // the server context matches that registration's scope (W2-10):
+  // a stale context from another event, a deputy surface (server
+  // says invisible), or a page with no registration (door /
+  // check-in / guest) shows neither — an open panel must not
+  // survive navigation to a surface without the capability.
+  const contextMatches = Boolean(
+    registration &&
+      panelContext?.visible &&
+      (registration.eventId
+        ? panelContext.eventId === registration.eventId
+        : panelContext.scopeKind === "account"),
+  );
+
   const tooltip =
-    registration && panelContext?.visible
-      ? registration.pageKind === "home"
-        ? dict.aiPanelIconTipHome
-        : registration.pageKind === "guests"
-          ? dict.aiPanelIconTipGuests
-          : registration.pageKind === "new"
-            ? dict.aiPanelIconTipNew
-            : dict.aiPanelIconTipEvent
+    contextMatches && registration
+      ? panelContext?.isDemo
+        ? dict.aiPanelIconTipDemo
+        : registration.pageKind === "home"
+          ? dict.aiPanelIconTipHome
+          : registration.pageKind === "guests"
+            ? dict.aiPanelIconTipGuests
+            : registration.pageKind === "new"
+              ? dict.aiPanelIconTipNew
+              : dict.aiPanelIconTipEvent
       : null;
 
   return (
     <>
-      {panelContext?.visible && (
+      {contextMatches && (
         <AiAssistantIcon
           state={ai.iconState}
           hasSuggestion={ai.dotVisible}
@@ -94,7 +111,7 @@ export function AiAssistantShell() {
           onClick={ai.togglePanel}
         />
       )}
-      {ai.open && <AiPanel DraftCard={AiDraftCard} ProposalCard={AiProposalCard} SuccessCard={AiCreateSuccessCard} Composer={AiReminderComposer} />}
+      {contextMatches && ai.open && <AiPanel DraftCard={AiDraftCard} ProposalCard={AiProposalCard} SuccessCard={AiCreateSuccessCard} Composer={AiReminderComposer} />}
     </>
   );
 }

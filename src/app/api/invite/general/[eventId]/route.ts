@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { registerGeneralGuest } from "@/features/guests";
+import { gateAccess } from "@/features/access";
 import { getEvent, getDeletedEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { nameSchema } from "@/lib/sanitize";
@@ -27,6 +28,8 @@ export async function POST(
       if (tombstone) return eventDeletedResponse(tombstone.eventName);
       return errorResponse("Event not found", 404);
     }
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId });
+    if (accessGate) return accessGate;
     const guest = await registerGeneralGuest(eventId, body.data.name);
     return json({ guest, token: guest.token }, 201);
   } catch (err) {

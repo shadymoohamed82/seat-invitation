@@ -224,6 +224,16 @@ describe("v1.2 column migration", () => {
     ]) {
       raw.exec(`ALTER TABLE organizer_profiles DROP COLUMN ${col}`);
     }
+    // Access-control slice 0 (migration 023): same premise for
+    // host_accounts.is_operator — drop it so 023 re-adds it instead
+    // of failing "duplicate column name: is_operator". (events is
+    // recreated old-style above, so published_at is already absent;
+    // event_passes/access_audit_log are CREATE IF NOT EXISTS.)
+    raw.exec(`ALTER TABLE host_accounts DROP COLUMN is_operator`);
+    // Access-control slice 4 (migration 025): same premise for the
+    // operator step-up stamp on host_sessions.
+    raw.exec(`ALTER TABLE host_sessions DROP COLUMN step_up_at`);
+    raw.exec(`ALTER TABLE host_sessions DROP COLUMN step_up_method`);
     raw.close();
 
     // Migration step (not first open): 000's CREATEs are no-ops for

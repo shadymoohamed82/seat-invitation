@@ -120,9 +120,10 @@ const LEGACY_SHIMS = {
   // the events feature's own siblings (R2), the client
   // DuplicateForm type import (R5) cannot import the events index.
   // Tests/scripts migrated in 5H (E11 as amended); the one remaining
-  // test import is the shim-equivalence pin. listEvents is
-  // deliberately NOT on the index or the shim (D-FB4 — unscoped
-  // listing, shared/event-listing.ts only).
+  // test import is the shim-equivalence pin. The unscoped
+  // listing was deleted outright (ATLAS W2-04; D-FB4 had kept it
+  // off the index and the shim) — listVisibleEvents is the only
+  // listing that exists.
   "src/lib/events.ts": "events",
 };
 

@@ -23,6 +23,7 @@ import {
   countBudgetCall,
 } from "@/features/ai";
 import { POST as postVision } from "@/app/api/venues/vision/route";
+import { createAccount, createSession } from "@/lib/host-accounts";
 
 await useTempDb();
 
@@ -109,6 +110,12 @@ describe("vision calls count toward the shared budget", () => {
     );
     try {
       const before = await budgetCount();
+      // W2-05: vision is host-gated — call as a signed-in host.
+      const { account } = await createAccount(
+        "budget-vision@example.com",
+        "correct-horse-battery-staple",
+      );
+      const session = await createSession(account.id);
       const res = await postVision(
         new NextRequest(new URL("http://localhost/api/venues/vision"), {
           method: "POST",
@@ -116,6 +123,8 @@ describe("vision calls count toward the shared budget", () => {
             "Content-Type": "application/json",
             "x-vercel-forwarded-for": "203.0.113.201",
             "x-forwarded-for": "203.0.113.201",
+            Cookie: `si_session=${session.token}; si_csrf=${session.csrfToken}`,
+            "x-csrf-token": session.csrfToken,
           },
           body: JSON.stringify({ photo: "data:image/jpeg;base64,/9j/4AAQ" }),
         }),

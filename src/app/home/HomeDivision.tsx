@@ -1,0 +1,184 @@
+"use client";
+
+/**
+ * /home division (Details Wave 2, Slice 4 — audit Screen D):
+ * search above the cards, an Upcoming | Finished segmented
+ * control with honest counts, then — in division order — the
+ * Upcoming panel, My templates, My halls, and the Finished
+ * panel. Templates sit above Finished (the reuse primitive
+ * before the archive, D14); Finished is one tap away, never
+ * mixed into Upcoming.
+ *
+ * The cards themselves are rendered by the server page and
+ * handed in as nodes with their search text: counts stay
+ * server-fresh, this component only chooses what is visible.
+ * Search filters BOTH lists (tab counts become match counts),
+ * so a finished night is findable without guessing its tab.
+ * Nothing here sends anything; the query never leaves the page.
+ */
+import { useMemo, useState, type ReactNode } from "react";
+import { matchesSearchText } from "./home-division";
+
+export interface HomeDivisionItem {
+  id: string;
+  searchText: string;
+  node: ReactNode;
+}
+
+export interface HomeDivisionLabels {
+  upcoming: string;
+  finished: string;
+  searchLabel: string;
+  searchPlaceholder: string;
+  clear: string;
+  noUpcoming: string;
+  noFinished: string;
+  noResults: string;
+}
+
+type HomeTab = "upcoming" | "finished";
+
+function EventPanel({
+  tab,
+  items,
+  emptyLabel,
+  searching,
+  noResultsLabel,
+  active,
+}: {
+  tab: HomeTab;
+  items: HomeDivisionItem[];
+  emptyLabel: string;
+  searching: boolean;
+  noResultsLabel: string;
+  active: boolean;
+}) {
+  return (
+    <section
+      id={`home-panel-${tab}`}
+      role="tabpanel"
+      aria-labelledby={`home-tab-${tab}`}
+      hidden={!active}
+      className="mt-6"
+    >
+      {items.length === 0 ? (
+        <p className="text-sm opacity-70">
+          {searching ? noResultsLabel : emptyLabel}
+        </p>
+      ) : (
+        <div className="space-y-4">
+          {items.map((item) => (
+            <div key={item.id}>{item.node}</div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function HomeDivision({
+  labels,
+  upcoming,
+  finished,
+  templates,
+  halls,
+}: {
+  labels: HomeDivisionLabels;
+  upcoming: HomeDivisionItem[];
+  finished: HomeDivisionItem[];
+  /** My templates section (server-rendered slot). */
+  templates: ReactNode;
+  /** My halls division shell (server-rendered slot). */
+  halls: ReactNode;
+}) {
+  const [tab, setTab] = useState<HomeTab>("upcoming");
+  const [query, setQuery] = useState("");
+  const searching = query.trim().length > 0;
+  const shownUpcoming = useMemo(
+    () => upcoming.filter((i) => matchesSearchText(i.searchText, query)),
+    [upcoming, query],
+  );
+  const shownFinished = useMemo(
+    () => finished.filter((i) => matchesSearchText(i.searchText, query)),
+    [finished, query],
+  );
+
+  const tabButton = (value: HomeTab, label: string, count: number) => (
+    <button
+      type="button"
+      role="tab"
+      id={`home-tab-${value}`}
+      aria-selected={tab === value}
+      aria-controls={`home-panel-${value}`}
+      onClick={() => setTab(value)}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          setTab(value === "upcoming" ? "finished" : "upcoming");
+        }
+      }}
+      className={`min-h-11 flex-1 rounded-full px-4 py-2 text-sm font-bold tracking-wide ${
+        tab === value ? "btn-gold" : "opacity-70"
+      }`}
+    >
+      {label} · {count}
+    </button>
+  );
+
+  return (
+    <>
+      <div className="relative mt-8">
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={labels.searchPlaceholder}
+          aria-label={labels.searchLabel}
+          className="min-h-11 w-full rounded-full border px-4 py-2 pe-11 text-sm"
+          style={{ borderColor: "#C9A22766" }}
+        />
+        {searching && (
+          <button
+            type="button"
+            onClick={() => setQuery("")}
+            aria-label={labels.clear}
+            className="absolute end-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-base opacity-70"
+          >
+            ×
+          </button>
+        )}
+      </div>
+
+      <div
+        role="tablist"
+        aria-label={`${labels.upcoming} / ${labels.finished}`}
+        className="mt-4 flex gap-1 rounded-full border p-1"
+        style={{ borderColor: "#C9A22766" }}
+      >
+        {tabButton("upcoming", labels.upcoming, shownUpcoming.length)}
+        {tabButton("finished", labels.finished, shownFinished.length)}
+      </div>
+
+      <EventPanel
+        tab="upcoming"
+        items={shownUpcoming}
+        emptyLabel={labels.noUpcoming}
+        searching={searching}
+        noResultsLabel={labels.noResults}
+        active={tab === "upcoming"}
+      />
+
+      {templates}
+      {halls}
+
+      <EventPanel
+        tab="finished"
+        items={shownFinished}
+        emptyLabel={labels.noFinished}
+        searching={searching}
+        noResultsLabel={labels.noResults}
+        active={tab === "finished"}
+      />
+    </>
+  );
+}

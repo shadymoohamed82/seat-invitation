@@ -179,9 +179,12 @@ describe("Step 8 dictionary keys", () => {
       expect(dict.nightBeginsIn.length).toBeGreaterThan(0);
       expect(dict.nightBeginsTomorrow.length).toBeGreaterThan(0);
       expect(dict.nightBeginsTonight.length).toBeGreaterThan(0);
-      expect(dict.settingsGroupEvening.length).toBeGreaterThan(0);
+      // Details Wave 2 slice 6: four group headings replaced the
+      // three Step 8 dividers (Event/Guests/Door/Access).
+      expect(dict.settingsGroupEvent.length).toBeGreaterThan(0);
+      expect(dict.settingsGroupGuests.length).toBeGreaterThan(0);
       expect(dict.settingsGroupDoor.length).toBeGreaterThan(0);
-      expect(dict.settingsGroupAfter.length).toBeGreaterThan(0);
+      expect(dict.settingsGroupAccess.length).toBeGreaterThan(0);
       expect(dict.doorWelcome.length).toBeGreaterThan(0);
       expect(dict.checkInHowTo.length).toBeGreaterThan(0);
       expect(dict.checkInHowToNameList.length).toBeGreaterThan(0);
@@ -193,18 +196,20 @@ describe("Step 8 dictionary keys", () => {
     expect(getDict("en").nightBeginsIn).toBe("The night begins in {days} days");
     expect(getDict("en").nightBeginsTomorrow).toBe("The night begins tomorrow");
     expect(getDict("en").nightBeginsTonight).toBe("The night begins tonight");
-    expect(getDict("en").settingsGroupEvening).toBe("The evening");
-    expect(getDict("en").settingsGroupDoor).toBe("The door");
-    expect(getDict("en").settingsGroupAfter).toBe("After the night");
+    expect(getDict("en").settingsGroupEvent).toBe("Event");
+    expect(getDict("en").settingsGroupGuests).toBe("Guests");
+    expect(getDict("en").settingsGroupDoor).toBe("Door");
+    expect(getDict("en").settingsGroupAccess).toBe("Access");
     expect(getDict("en").doorWelcome).toBe("Welcome, {name}");
     expect(getDict("ar").nightHeadlineEveryone).toBe("الكل جوه");
     expect(getDict("ar").nightHeadlineArriving).toBe("الضيوف بيوصلوا");
     expect(getDict("ar").nightBeginsIn).toBe("الليلة بتبدأ بعد {days} يوم");
     expect(getDict("ar").nightBeginsTomorrow).toBe("الليلة بتبدأ بكرة");
     expect(getDict("ar").nightBeginsTonight).toBe("الليلة بتبدأ النهاردة");
-    expect(getDict("ar").settingsGroupEvening).toBe("المساء");
+    expect(getDict("ar").settingsGroupEvent).toBe("المناسبة");
+    expect(getDict("ar").settingsGroupGuests).toBe("الضيوف");
     expect(getDict("ar").settingsGroupDoor).toBe("الباب");
-    expect(getDict("ar").settingsGroupAfter).toBe("بعد الليلة");
+    expect(getDict("ar").settingsGroupAccess).toBe("الوصول");
     expect(getDict("ar").doorWelcome).toBe("أهلاً، {name}");
   });
 });
@@ -265,16 +270,18 @@ describe("source-order pins (F P8 / F P9a / F P11)", () => {
       readSrc("components/SettingsForm.tsx") +
       readSrc("components/settings/SettingsHeaderSection.tsx") +
       readSrc("components/settings/SettingsDetailsSection.tsx") +
-      readSrc("components/settings/SettingsDoorSection.tsx");
+      readSrc("components/settings/SettingsDoorSection.tsx") +
+      readSrc("components/settings/settingsGroups.ts");
     expect(src).toContain("IdentityOverridesSection");
     // One mini twin map card per theme (the StepLook pattern).
     expect(src).toContain("<SeatMap");
     expect(src).toContain("settings-theme");
     // Sticky section nav at the top of Settings.
     expect(src).toContain("sticky");
-    expect(src).toContain("settingsGroupEvening");
+    expect(src).toContain("settingsGroupEvent");
+    expect(src).toContain("settingsGroupGuests");
     expect(src).toContain("settingsGroupDoor");
-    expect(src).toContain("settingsGroupAfter");
+    expect(src).toContain("settingsGroupAccess");
   });
 
   it("globals: exactly the two new container treatments", () => {

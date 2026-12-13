@@ -11,9 +11,39 @@ import { CopyButton } from "@/components/ui";
 import SampleBadge from "@/components/SampleBadge";
 import { countSeats, guestStatusLabel, seatDisplayLabel } from "@/lib/i18n-client";
 import type { GuestView } from "@/lib/types";
+import GuestFilterBar from "@/components/guests/GuestFilterBar";
+import GuestBulkBar, { type BulkChange } from "@/components/guests/GuestBulkBar";
+import type { BulkHistoryEntry } from "@/components/guests/GuestBulkPreview";
+import type { BulkPreviewGuest } from "@/lib/shared/guest-bulk-preview";
+import type {
+  GuestFilter,
+  GuestFilterOptions,
+  GuestStatusCounts,
+} from "@/lib/shared/guest-filter";
 
 export default function GuestListSection({
   guests,
+  totalGuests,
+  filter,
+  onFilterChange,
+  statusCounts,
+  filterOptions,
+  mealOptions,
+  mealLabel,
+  selected,
+  bulkCount,
+  bulkPreviewGuests,
+  bulkHiddenSelected,
+  bulkWorking,
+  bulkNotice,
+  bulkUndoAuditId,
+  bulkUndoSecondsLeft,
+  bulkHistory,
+  onToggleSelected,
+  onSelectShown,
+  onClearSelection,
+  onBulk,
+  onBulkUndo,
   origin,
   onDownloadCsv,
   removedNotice,
@@ -22,8 +52,37 @@ export default function GuestListSection({
   removeArmed,
   onSetRemoveArmed,
   onRemoveGuest,
+  revokeArmed,
+  onSetRevokeArmed,
+  onRevokeGuest,
+  revokeWorking,
+  revokeNotice,
+  revokeFailed,
 }: {
+  /** The filtered guests to show; totalGuests is the full count. */
   guests: GuestView[];
+  totalGuests: number;
+  filter: GuestFilter;
+  onFilterChange: (filter: GuestFilter) => void;
+  statusCounts: GuestStatusCounts;
+  filterOptions: GuestFilterOptions;
+  mealOptions: string[];
+  mealLabel: (meal: string) => string;
+  selected: ReadonlySet<string>;
+  /** Selected ∩ shown — exactly what bulk would act on. */
+  bulkCount: number;
+  bulkPreviewGuests: BulkPreviewGuest[];
+  bulkHiddenSelected: number;
+  bulkWorking: boolean;
+  bulkNotice: string | null;
+  bulkUndoAuditId: string | null;
+  bulkUndoSecondsLeft: number;
+  bulkHistory: BulkHistoryEntry[];
+  onToggleSelected: (guestId: string) => void;
+  onSelectShown: () => void;
+  onClearSelection: () => void;
+  onBulk: (change: BulkChange) => void;
+  onBulkUndo: (auditId: string) => void;
   origin: string;
   onDownloadCsv: () => void;
   removedNotice: { id: string; name: string } | null;
@@ -32,6 +91,13 @@ export default function GuestListSection({
   removeArmed: string | null;
   onSetRemoveArmed: (guestId: string | null) => void;
   onRemoveGuest: (guestId: string, guestName: string) => void;
+  /** ATLAS W2-11: revoke a forwarded link from the row. */
+  revokeArmed: string | null;
+  onSetRevokeArmed: (guestId: string | null) => void;
+  onRevokeGuest: (guestId: string, guestName: string) => void;
+  revokeWorking: boolean;
+  revokeNotice: { id: string; name: string; token: string } | null;
+  revokeFailed: boolean;
 }) {
   const { dict, lang } = useLang();
 
@@ -42,19 +108,51 @@ export default function GuestListSection({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-serif text-2xl font-semibold">
             {dict.guests}{" "}
-            <span className="font-sans tabular-nums">({guests.length})</span>
+            <span className="font-sans tabular-nums">({totalGuests})</span>
           </h2>
           {/* v2.5 (A13): CSV export of the guest list / attendance. */}
           <button
             type="button"
             onClick={onDownloadCsv}
-            disabled={guests.length === 0}
+            disabled={totalGuests === 0}
             className="rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40"
             style={{ borderColor: "#C9A22788" }}
           >
             {dict.csvExport}
           </button>
         </div>
+        {/* Screen F: sticky filter bar under the guest header, then
+            the bulk bar. Both act on the shown (filtered) set only. */}
+        {totalGuests > 0 && (
+          <>
+            <GuestFilterBar
+              filter={filter}
+              onFilterChange={onFilterChange}
+              counts={statusCounts}
+              options={filterOptions}
+              shown={guests.length}
+              total={totalGuests}
+              mealLabel={mealLabel}
+            />
+            <GuestBulkBar
+              selectedCount={bulkCount}
+              shownCount={guests.length}
+              previewGuests={bulkPreviewGuests}
+              hiddenSelected={bulkHiddenSelected}
+              undoAuditId={bulkUndoAuditId}
+              undoSecondsLeft={bulkUndoSecondsLeft}
+              history={bulkHistory}
+              onUndo={onBulkUndo}
+              mealOptions={mealOptions}
+              mealLabel={mealLabel}
+              working={bulkWorking}
+              notice={bulkNotice}
+              onSelectShown={onSelectShown}
+              onClearSelection={onClearSelection}
+              onBulk={onBulk}
+            />
+          </>
+        )}
         {/* Door mode (design §5): how the night actually ran — one
             line, only the methods that happened (a night with 40
             host-confirmed entries tells the host the door team was
@@ -78,6 +176,20 @@ export default function GuestListSection({
           if (parts.length === 0) return null;
           return <p className="mt-2 text-sm opacity-80">{parts.join(" · ")}</p>;
         })()}
+        {revokeNotice && (
+          <p className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
+            <span>{dict.guestRevokeDone.replace("{name}", revokeNotice.name)}</span>
+            <CopyButton
+              text={`${origin}/invite/${revokeNotice.token}`}
+              label={dict.copyLink}
+            />
+          </p>
+        )}
+        {revokeFailed && (
+          <p className="mt-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm">
+            {dict.guestRevokeFailed}
+          </p>
+        )}
         {removedNotice && (
           <p className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
             <span>{dict.guestRemovedNotice.replace("{name}", removedNotice.name)}</span>
@@ -90,14 +202,27 @@ export default function GuestListSection({
             </button>
           </p>
         )}
-        {guests.length === 0 ? (
+        {totalGuests === 0 ? (
           <p className="mt-2 text-sm opacity-70">{dict.noGuestsYet}</p>
+        ) : guests.length === 0 ? (
+          <div className="mt-4 rounded-xl bg-black/5 p-4 text-sm">
+            <p className="font-semibold">{dict.guestFilterNoResults}</p>
+            <p className="mt-1 opacity-80">{dict.guestFilterNoResultsBody}</p>
+          </div>
         ) : (
           <ul className="mt-3 space-y-2">
             {guests.map((g) => (
               <li key={g.id} className="rounded-xl bg-black/5 p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
-                  <span>
+                  <span className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(g.id)}
+                      onChange={() => onToggleSelected(g.id)}
+                      aria-label={dict.guestSelectOne.replace("{name}", g.name)}
+                      className="mt-0.5 h-5 w-5 shrink-0"
+                    />
+                    <span>
                     <strong>{g.name}</strong>
                     {/* Living Demo (D-LD2): every sample row is
                         labelled, on this list as on every other. */}
@@ -116,6 +241,7 @@ export default function GuestListSection({
                         {g.accessRequest === "step-free" ? dict.accessStepFree : dict.accessEntrance}
                       </span>
                     )}
+                    </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold">
@@ -215,6 +341,18 @@ export default function GuestListSection({
                       {dict.approve}
                     </button>
                   )}
+                  {/* ATLAS W2-11: a forwarded link dies from the
+                      row. Sample guests have no link to revoke. */}
+                  {g.token && !g.isSample && revokeArmed !== g.id && (
+                    <button
+                      type="button"
+                      onClick={() => onSetRevokeArmed(g.id)}
+                      className="rounded-full border px-3 py-1.5 text-xs font-semibold"
+                      style={{ borderColor: "#C9A22788" }}
+                    >
+                      {dict.guestRevokeLink}
+                    </button>
+                  )}
                   {removeArmed === g.id ? (
                     <span className="flex items-center gap-2">
                       <span className="text-xs font-semibold text-red-800">
@@ -248,6 +386,33 @@ export default function GuestListSection({
                     </button>
                   )}
                 </div>
+                {revokeArmed === g.id && (
+                  <div className="mt-2 rounded-xl border border-amber-300 bg-amber-50 p-3">
+                    <p className="text-sm font-semibold">
+                      {dict.guestRevokeConfirm.replaceAll("{name}", g.name)}
+                    </p>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={revokeWorking}
+                        onClick={() => onRevokeGuest(g.id, g.name)}
+                        className="rounded-full border px-3 py-1.5 text-xs font-bold text-red-800 disabled:opacity-40"
+                        style={{ borderColor: "#B3261E88" }}
+                      >
+                        {revokeWorking ? dict.guestRevokeWorking : dict.guestRevokeDo}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={revokeWorking}
+                        onClick={() => onSetRevokeArmed(null)}
+                        className="rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                        style={{ borderColor: "#C9A22788" }}
+                      >
+                        {dict.cancel}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { getDb, rows } from "@/lib/db";
 import { doorPinMatches, getEvent } from "@/features/events";
+import { gateAccess } from "@/features/access";
 import { getGuestByEntryCode, listGuests } from "@/features/guests";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
 
@@ -79,6 +80,8 @@ export async function GET(req: NextRequest) {
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
     }
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId });
+    if (accessGate) return accessGate;
     // VIP = booked at a VIP table (the seat-colour language: a gold
     // crown marks VIP reserved). One query for the whole event.
     const db = await getDb();

@@ -1,0 +1,15 @@
+-- 024-access-cap-cancelled.sql — access-control slice 3 + atlas W2-03.
+--
+-- One additive column: events.cancelled_at (NULL = not cancelled).
+-- Cancellation is a host act with guest-facing calm semantics
+-- (guest link shows a calm closed page, door closed — enforced in
+-- src/features/access behind ACCESS_LOCK_MODE, slice A §2.3/§2.4);
+-- it is NOT a billing state and never auto-refunds a pass.
+-- Consumption needs no column: it is derived (first check-in OR
+-- event date + 48h, slice A §6.1) and materialised onto the pass
+-- row (status/consumed_at already exist from 023) the first time
+-- the access module observes it. Cap overflow needs no column
+-- either: overflow seats are derived (billable - pass cap) and each
+-- admit-and-reconcile admission is written to access_audit_log
+-- (023), so the reconcile debt can never drift from the guest list.
+ALTER TABLE events ADD COLUMN cancelled_at TEXT;

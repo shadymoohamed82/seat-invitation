@@ -2,7 +2,8 @@ import { NextRequest } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { getStoredVenuePhoto, getVenue, photoVersionHash, SERVABLE_PHOTO_DATA_URL, setVenuePhoto } from "@/features/seating";
-import { isLocalFilePhoto, photoDataUrl } from "@/lib/photo-storage";
+import { isLocalFilePhoto, photoDataUrl, sanitizeVenuePhotoBytes } from "@/lib/photo-storage";
+import { authorizeVenuePhotoWrite } from "@/lib/venue-access";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
@@ -16,6 +17,15 @@ import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
  * the lambda filesystem, which does not persist on Vercel, so a
  * live-uploaded photo could 404 the next day. Served through
  * next/image (unoptimized for data URLs, lazy).
+ *
+ * Ownership (ATLAS W2-05, D-OA2): upload/delete are host-gated
+ * (src/lib/venue-access.ts) — anonymous/demo/other-host callers get
+ * 403 VENUE_PHOTO_HOST_REQUIRED, and a shared/built-in hall is
+ * copy-on-write cloned for the caller's event so no host's photo
+ * ever lands on a row other events (or the demo) read. The
+ * response carries the write target's venueId. Bytes are sniffed
+ * against the declared type and EXIF-stripped before storage.
+ * GET stays public (guest invitation banner).
  */
 const MAX_BYTES = 2 * 1024 * 1024;
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -28,8 +38,8 @@ export async function POST(
   const limited = await enforceRateLimit(req, "import", `photo:${id}`);
   if (limited) return limited;
   try {
-    const venue = await getVenue(id);
-    if (!venue) return errorResponse("Venue not found", 404);
+    const gate = await authorizeVenuePhotoWrite(req, id);
+    if (!gate.ok) return gate.response;
     const form = await req.formData();
     const file = form.get("photo");
     if (!file || typeof file !== "object" || !("arrayBuffer" in file)) {
@@ -43,8 +53,12 @@ export async function POST(
     if (bytes.length === 0 || bytes.length > MAX_BYTES) {
       return errorResponse("That photo is too big (over 2 MB). Please choose a smaller one.", 400);
     }
-    const updated = await setVenuePhoto(id, photoDataUrl(bytes, f.type));
-    return json({ photo: updated?.photo ?? null }, 201);
+    const clean = sanitizeVenuePhotoBytes(bytes, f.type);
+    if (!clean) {
+      return errorResponse("That file is not a photo. Please upload a JPG, PNG or WebP image.", 400);
+    }
+    const updated = await setVenuePhoto(gate.venue.id, photoDataUrl(clean, f.type));
+    return json({ photo: updated?.photo ?? null, venueId: gate.venue.id }, 201);
   } catch (err) {
     return handleError(err);
   }
@@ -58,16 +72,17 @@ export async function DELETE(
   const limited = await enforceRateLimit(req, "import", `photo:${id}`);
   if (limited) return limited;
   try {
-    const venue = await getVenue(id);
-    if (!venue) return errorResponse("Venue not found", 404);
+    const gate = await authorizeVenuePhotoWrite(req, id);
+    if (!gate.ok) return gate.response;
+    const venue = gate.venue;
     // Legacy file photos (pre-v2.3) still live under /public/venues/ —
     // remove the file. Database photos die with the column value.
     if (venue.photo && isLocalFilePhoto(venue.photo)) {
       const file = path.join(process.cwd(), "public", venue.photo.replace(/^\//, ""));
       await fs.unlink(file).catch(() => undefined);
     }
-    await setVenuePhoto(id, null);
-    return json({ photo: null });
+    await setVenuePhoto(venue.id, null);
+    return json({ photo: null, venueId: venue.id });
   } catch (err) {
     return handleError(err);
   }
@@ -105,6 +120,9 @@ export async function GET(
     const headers = {
       "Cache-Control": "public, max-age=31536000, immutable",
       ETag: etag,
+      // Stored bytes are sniffed at upload; nosniff is the second
+      // lock so a browser never re-interprets them as HTML.
+      "X-Content-Type-Options": "nosniff",
     };
     if (req.headers.get("if-none-match") === etag) {
       return new Response(null, { status: 304, headers });

@@ -105,6 +105,12 @@ export const ERROR_CODES = {
   GUEST_REMOVED: def("GUEST_REMOVED", 410, "This guest was removed by the host."),
   // Vision (pluggable, honestly inert without a key)
   NO_KEY: def("NO_KEY", 503, "Photo reading is unavailable — no vision API key is configured."),
+  // Photo / Vision ownership (ATLAS W2-05, D-OA2): both routes were
+  // anonymous — anyone could spend the Gemini quota or overwrite a
+  // shared hall's photo. Named 403s, EN+AR copy in the dictionaries.
+  VISION_HOST_REQUIRED: def("VISION_HOST_REQUIRED", 403, "Photo reading needs the host — sign in, or open it from your host link, and try again."),
+  VENUE_PHOTO_HOST_REQUIRED: def("VENUE_PHOTO_HOST_REQUIRED", 403, "This hall photo needs the host — sign in, or open it from your host link, and try again."),
+  VENUE_PHOTO_SHARED: def("VENUE_PHOTO_SHARED", 403, "This is a shared hall — add your photo from your event's settings so it belongs to your event only."),
   // Auth / recovery / deputy
   WRONG_RECOVERY_CODE: def("WRONG_RECOVERY_CODE", 403, "That recovery code is wrong."),
   WRONG_SECRET: def("WRONG_SECRET", 403, "That host link is wrong."),
@@ -120,6 +126,46 @@ export const ERROR_CODES = {
   RULE_NOT_FOUND: def("RULE_NOT_FOUND", 404, "Seating rule not found."),
   // Hold requests (v2.7 control dial)
   HOLD_REQUEST_NOT_FOUND: def("HOLD_REQUEST_NOT_FOUND", 404, "Seat-pick request not found."),
+  // Bulk undo (ATLAS W2-06)
+  BULK_UNDO_UNAVAILABLE: def("BULK_UNDO_UNAVAILABLE", 409, "That bulk change can no longer be undone."),
+  // Access control (slice 1, publish boundary). EVENT_NOT_PUBLISHED
+  // is the ONLY code a guest or door surface may ever see from the
+  // lock: neutral, no price, no payment, no registration wording —
+  // guests never learn the host's billing state (slice A §2.4).
+  // The other three are host-surface codes (publish/export).
+  EVENT_NOT_PUBLISHED: def("EVENT_NOT_PUBLISHED", 403, "This invitation isn't open yet — please check with the host."),
+  ENTITLEMENT_REQUIRED: def("ENTITLEMENT_REQUIRED", 403, "This event needs a pass before it can open to guests."),
+  GUEST_CAP_EXCEEDED: def("GUEST_CAP_EXCEEDED", 403, "This event has more guests than the pass covers."),
+  OWNER_ACCOUNT_REQUIRED: def("OWNER_ACCOUNT_REQUIRED", 403, "Only the event owner's account can do this — sign in as the owner and try again."),
+  // Access control (slice 2, account-to-create). Host-surface
+  // codes: the register wall / draft state renders them; guests
+  // and the door never see either.
+  ACCOUNT_REQUIRED: def("ACCOUNT_REQUIRED", 403, "Create a free account to start your event — your draft stays private until you open it to guests."),
+  DRAFT_LIMIT: def("DRAFT_LIMIT", 403, "You already have a private draft — open it to your guests, or finish it, before starting another."),
+  // Access control (slice 3, cap + lifecycle). EVENT_CANCELLED is
+  // guest/door-visible and calm: no price, no payment, no blame.
+  // The other three are host-surface codes.
+  EVENT_CANCELLED: def("EVENT_CANCELLED", 403, "This event has been cancelled — please check with the host."),
+  DRAFT_GUEST_CAP_EXCEEDED: def("DRAFT_GUEST_CAP_EXCEEDED", 403, "A private draft holds up to 600 guests — open the event to your guests, or trim the list, before adding more."),
+  EVENT_CONSUMED: def("EVENT_CONSUMED", 403, "This night has already happened, so it cannot be moved or reopened — duplicate it to start the next one."),
+  EVENT_SPAN_LIMIT: def("EVENT_SPAN_LIMIT", 403, "This event was opened more than a year before its new date — ask us to extend it, free, before moving it that far."),
+  // Access control (slice 4, operator). Operator-surface codes only:
+  // guests, door and hosts never see these. OPERATOR_REQUIRED is
+  // the flat refusal for every non-operator, anonymous included.
+  OPERATOR_REQUIRED: def("OPERATOR_REQUIRED", 403, "This area is for the operator only."),
+  STEP_UP_REQUIRED: def("STEP_UP_REQUIRED", 403, "Confirm it is you again before this change — your confirmation has expired."),
+  OPERATOR_PASSKEY_REQUIRED: def("OPERATOR_PASSKEY_REQUIRED", 403, "This needs the operator passkey — password confirmation is not enough once the lock is live."),
+  REASON_REQUIRED: def("REASON_REQUIRED", 400, "Write the reason for this change — it goes in the audit log."),
+  PASS_NOT_FOUND: def("PASS_NOT_FOUND", 404, "That pass was not found."),
+  PASS_STATE_CONFLICT: def("PASS_STATE_CONFLICT", 409, "That pass cannot change that way in its current state."),
+  ACCOUNT_NOT_FOUND: def("ACCOUNT_NOT_FOUND", 404, "That account was not found."),
+  // Access control (slice 6, manual activation). Host/operator
+  // codes only — guests and the door never see them.
+  // ACTIVATION_CODE_INVALID is deliberately generic: unknown
+  // code, wrong account and wrong event are indistinguishable.
+  ACTIVATION_CODE_INVALID: def("ACTIVATION_CODE_INVALID", 403, "That activation code does not match this event."),
+  ACTIVATION_CODE_USED: def("ACTIVATION_CODE_USED", 409, "That activation code has already opened this event."),
+  ACTIVATION_CODE_EXPIRED: def("ACTIVATION_CODE_EXPIRED", 410, "That activation code has expired — ask us for a new one."),
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_CODES;

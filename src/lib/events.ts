@@ -7,8 +7,9 @@
  * (scripts/check-feature-boundaries.mjs enforces the shape, R5).
  * The surface below is the old src/lib/events.ts surface minus the
  * 5A/5B extractions (isNumbersFrozen -> shared/numbers-deadline,
- * buildGuestCsv -> guests feature, listEvents ->
- * shared/event-listing per D-FB4) and the 5D seating move (hall
+ * buildGuestCsv -> guests feature, the unscoped listing ->
+ * shared/event-listing per D-FB4, deleted outright by ATLAS
+ * W2-04) and the 5D seating move (hall
  * reads + seating engine -> @/features/seating, feature/sibling
  * callers via the @/lib/venues shim per D-5-8; preview builders
  * -> shared/venue-layout.ts; dead getSeat /

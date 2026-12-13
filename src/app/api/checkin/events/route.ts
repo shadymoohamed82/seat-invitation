@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getEvent, listVisibleEvents, publicEvent } from "@/features/events";
 import { listGuests } from "@/features/guests";
 import { resolveAccountSession } from "@/lib/auth-middleware";
+import { isAccessBlocked } from "@/features/access";
 import { enforceRateLimit, handleError, json } from "@/lib/api";
 
 /**
@@ -71,15 +72,24 @@ export async function GET(req: NextRequest) {
       if (!event || new Date(event.date).getTime() < now) {
         return json({ events: [] });
       }
+      // Access slice 1: a draft has no door to pick — answer the
+      // same empty list as an unknown id (never confirm or deny).
+      if (await isAccessBlocked({ action: "guest_or_door", accountId: null, eventId })) {
+        return json({ events: [] });
+      }
       const pub = publicEvent(event);
       return json({ events: [shape(pub, (await listGuests(event.id)).length)] });
     }
 
     // Bare request: the P0-1 scoped listing, upcoming only.
     const session = await resolveAccountSession(req);
-    const events = (await listVisibleEvents(session?.account.id ?? null))
-      .filter((e) => new Date(e.date).getTime() >= now)
-      .map((e) => shape(e, e.guestCount));
+    const visible = (await listVisibleEvents(session?.account.id ?? null))
+      .filter((e) => new Date(e.date).getTime() >= now);
+    const events = [];
+    for (const e of visible) {
+      if (await isAccessBlocked({ action: "guest_or_door", accountId: null, eventId: e.id })) continue;
+      events.push(shape(e, e.guestCount));
+    }
     return json({ events });
   } catch (err) {
     return handleError(err);

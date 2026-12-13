@@ -4,6 +4,8 @@ import { checkIn, syncCheckIns, type CheckInEvent } from "@/lib/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/features/events";
+import { getGuestByEntryCode } from "@/features/guests";
+import { gateAccess } from "@/features/access";
 
 const eventSchema = z.object({
   operationId: idSchema,
@@ -71,6 +73,16 @@ export async function POST(req: NextRequest) {
         if (pinLimited) return pinLimited;
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
+    }
+    // Access slice 1: a draft has no door. Scoped scans gate on
+    // their event; unscoped scans resolve the entry code's event
+    // first. A published night is never re-gated (guest
+    // protection), and flag-off this is one lookup at most.
+    const gateEventId = data.eventId
+      ?? (data.code ? (await getGuestByEntryCode(data.code))?.eventId : undefined);
+    if (gateEventId) {
+      const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: gateEventId });
+      if (accessGate) return accessGate;
     }
     const result = await checkIn(data as CheckInEvent);
     if (!result.ok) {

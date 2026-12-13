@@ -12,16 +12,19 @@ import { getDb, closeDb } from "../src/lib/db";
 import { migrateDatabase } from "../src/lib/migrations";
 import { ensureVenues } from "@/features/seating";
 import { createEventWithHostSecret } from "../src/lib/events";
-import { listEvents } from "../src/lib/shared/event-listing";
 
 async function main(): Promise<void> {
   // A fresh local database has no schema yet — migrate first.
   await migrateDatabase();
   await ensureVenues();
   const db = await getDb();
-  const existing = await listEvents();
-  if (existing.length > 0) {
-    console.log(`Seed skipped: ${existing.length} event(s) already exist.`);
+  // ATLAS W2-04: count only — no event rows leave the database,
+  // and the unscoped listing this used to call no longer exists.
+  const existing = (await db
+    .prepare(`SELECT COUNT(*) AS c FROM events`)
+    .get()) as { c: number };
+  if (Number(existing.c) > 0) {
+    console.log(`Seed skipped: ${existing.c} event(s) already exist.`);
     await closeDb();
     return;
   }

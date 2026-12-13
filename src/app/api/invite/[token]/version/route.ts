@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { getGuestByToken } from "@/features/guests";
+import { gateAccess } from "@/features/access";
 import { eventVersion, getDeletedEventByToken, requestsVersion } from "@/features/events";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 import { tokenSchema } from "@/lib/sanitize";
@@ -31,6 +32,8 @@ export async function GET(
       if (tombstone) return eventDeletedResponse(tombstone.eventName);
       return errorResponse("Invitation not found", 404);
     }
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
+    if (accessGate) return accessGate;
     return json({ version: await eventVersion(guest.eventId), guestStatus: guest.status, requestsVersion: await requestsVersion(guest.eventId) });
   } catch (err) {
     return handleError(err);

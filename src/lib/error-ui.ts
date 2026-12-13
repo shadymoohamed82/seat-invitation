@@ -72,6 +72,24 @@ export function noticeForCode(
         reason: dict.errForbiddenWhy,
         action: dict.errForbiddenNext,
       };
+    case "VISION_HOST_REQUIRED":
+      return {
+        title: dict.errVisionHostTitle,
+        reason: dict.errVisionHostWhy,
+        action: dict.errVisionHostNext,
+      };
+    case "VENUE_PHOTO_HOST_REQUIRED":
+      return {
+        title: dict.errVenuePhotoHostTitle,
+        reason: dict.errVenuePhotoHostWhy,
+        action: dict.errVenuePhotoHostNext,
+      };
+    case "VENUE_PHOTO_SHARED":
+      return {
+        title: dict.errVenuePhotoSharedTitle,
+        reason: dict.errVenuePhotoSharedWhy,
+        action: dict.errVenuePhotoSharedNext,
+      };
     case "UNAUTHORIZED":
       return {
         title: dict.errUnauthorizedTitle,
@@ -289,6 +307,86 @@ export function noticeForCode(
         reason: dict.errRuleNotFoundWhy,
         action: dict.errRuleNotFoundNext,
       };
+    case "EVENT_NOT_PUBLISHED":
+      return {
+        title: dict.errNotPublishedTitle,
+        reason: dict.errNotPublishedWhy,
+        action: dict.errNotPublishedNext,
+      };
+    case "ENTITLEMENT_REQUIRED":
+      return {
+        title: dict.errEntitlementTitle,
+        reason: dict.errEntitlementWhy,
+        action: dict.errEntitlementNext,
+      };
+    case "GUEST_CAP_EXCEEDED":
+      return {
+        title: dict.errGuestCapTitle,
+        reason: dict.errGuestCapWhy,
+        action: dict.errGuestCapNext,
+      };
+    case "OWNER_ACCOUNT_REQUIRED":
+      return {
+        title: dict.errOwnerAccountTitle,
+        reason: dict.errOwnerAccountWhy,
+        action: dict.errOwnerAccountNext,
+      };
+    case "ACCOUNT_REQUIRED":
+      return {
+        title: dict.errAccountRequiredTitle,
+        reason: dict.errAccountRequiredWhy,
+        action: dict.errAccountRequiredNext,
+      };
+    case "DRAFT_LIMIT":
+      return {
+        title: dict.errDraftLimitTitle,
+        reason: dict.errDraftLimitWhy,
+        action: dict.errDraftLimitNext,
+      };
+    case "EVENT_CANCELLED":
+      return {
+        title: dict.errEventCancelledTitle,
+        reason: dict.errEventCancelledWhy,
+        action: dict.errEventCancelledNext,
+      };
+    case "DRAFT_GUEST_CAP_EXCEEDED":
+      return {
+        title: dict.errDraftCapTitle,
+        reason: dict.errDraftCapWhy,
+        action: dict.errDraftCapNext,
+      };
+    case "EVENT_CONSUMED":
+      return {
+        title: dict.errEventConsumedTitle,
+        reason: dict.errEventConsumedWhy,
+        action: dict.errEventConsumedNext,
+      };
+    case "EVENT_SPAN_LIMIT":
+      return {
+        title: dict.errEventSpanTitle,
+        reason: dict.errEventSpanWhy,
+        action: dict.errEventSpanNext,
+      };
+    case "OPERATOR_REQUIRED":
+      return { title: dict.errOperatorTitle, reason: dict.errOperatorWhy, action: dict.errOperatorNext };
+    case "STEP_UP_REQUIRED":
+      return { title: dict.errStepUpTitle, reason: dict.errStepUpWhy, action: dict.errStepUpNext };
+    case "OPERATOR_PASSKEY_REQUIRED":
+      return { title: dict.errPasskeyTitle, reason: dict.errPasskeyWhy, action: dict.errPasskeyNext };
+    case "REASON_REQUIRED":
+      return { title: dict.errReasonTitle, reason: dict.errReasonWhy, action: dict.errReasonNext };
+    case "PASS_NOT_FOUND":
+      return { title: dict.errPassNotFoundTitle, reason: dict.errPassNotFoundWhy, action: dict.errPassNotFoundNext };
+    case "PASS_STATE_CONFLICT":
+      return { title: dict.errPassStateTitle, reason: dict.errPassStateWhy, action: dict.errPassStateNext };
+    case "ACCOUNT_NOT_FOUND":
+      return { title: dict.errAccountNotFoundTitle, reason: dict.errAccountNotFoundWhy, action: dict.errAccountNotFoundNext };
+    case "ACTIVATION_CODE_INVALID":
+      return { title: dict.errActivationInvalidTitle, reason: dict.errActivationInvalidWhy, action: dict.errActivationInvalidNext };
+    case "ACTIVATION_CODE_USED":
+      return { title: dict.errActivationUsedTitle, reason: dict.errActivationUsedWhy, action: dict.errActivationUsedNext };
+    case "ACTIVATION_CODE_EXPIRED":
+      return { title: dict.errActivationExpiredTitle, reason: dict.errActivationExpiredWhy, action: dict.errActivationExpiredNext };
     case "HOLD_REQUEST_NOT_FOUND":
       return {
         title: dict.errHoldRequestNotFoundTitle,

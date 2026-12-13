@@ -44,6 +44,11 @@ import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
+import {
+  assertDraftSlotInTransaction,
+  DraftLimitError,
+  gateCreateEvent,
+} from "@/features/access";
 import { getDb, nowIso, withTransaction } from "@/lib/db";
 import { recordAudit } from "@/lib/audit";
 import { getEvent } from "@/features/events";
@@ -109,6 +114,23 @@ export async function POST(req: NextRequest) {
       templateFields = templateCreateFields(snapshot);
     }
 
+    // Access slice 2: AI creation makes a draft, so the
+    // one-draft limit applies (account already required above).
+    // Shadow logs the would-block; the authoritative check runs
+    // inside the claim transaction below, on the non-replay path
+    // only — an idempotent replay answers its existing draft.
+    const gated = await gateCreateEvent(account.id);
+    if (gated) {
+      // A replay must not be refused for the draft it created:
+      // only refuse when this key has not already made an event.
+      const prior = (await (await getDb())
+        .prepare(
+          `SELECT event_id FROM ai_create_keys WHERE account_id = ? AND idempotency_key = ?`,
+        )
+        .get(account.id, idempotencyKey)) as { event_id: string | null } | undefined;
+      if (!prior?.event_id) return gated;
+    }
+
     const input = proposalToCreateInput(validProposal, templateFields);
 
     // B1 — the key must have been minted for THIS account at
@@ -156,6 +178,7 @@ export async function POST(req: NextRequest) {
         }
         return { event: existing, replay: true as const };
       }
+      await assertDraftSlotInTransaction(tx, account.id);
       const created = await createEventInTransaction(input, {
         saveAccount: account,
         tx,
@@ -224,6 +247,9 @@ export async function POST(req: NextRequest) {
 
     return json(payload, outcome.replay ? 200 : 201);
   } catch (err) {
+    if (err instanceof DraftLimitError) {
+      return errorResponse(err.message, 403, err.code);
+    }
     return handleError(err);
   }
 }

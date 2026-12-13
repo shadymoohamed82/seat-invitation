@@ -329,6 +329,12 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
     // nullable venue_id needs no entry at all: the check compares
     // column NAMES, and the name is unchanged.
     "event_type",
+    // 023 adds published_at (access-control slice 0; NULL = draft
+    // or not-yet-grandfathered — see migrations/023 header).
+    "published_at",
+    // 024 adds cancelled_at (access-control slice 3; NULL = not
+    // cancelled — see migrations/024 header).
+    "cancelled_at",
   ],
   // 007 adds is_vip; 020 adds is_sample (demo sample guests).
   guests: ["is_vip", "is_sample"],

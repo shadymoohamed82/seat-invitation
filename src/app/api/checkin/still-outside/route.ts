@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { stillOutside } from "@/lib/checkin";
 import { doorPinMatches, getEvent } from "@/features/events";
+import { gateAccess } from "@/features/access";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
 
 /**
@@ -34,6 +35,8 @@ export async function GET(req: NextRequest) {
         return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
     }
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId });
+    if (accessGate) return accessGate;
     return json({ eventName: event.name, ...(await stillOutside(eventId)) });
   } catch (err) {
     return handleError(err);
