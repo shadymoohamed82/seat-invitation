@@ -1,0 +1,251 @@
+/**
+ * Request-body schemas for the events API routes — the ONE schema
+ * object each route validates with at runtime AND the OpenAPI
+ * generator documents (scripts/openapi/). Extracted verbatim from
+ * the route files for the OpenAPI contract (dual-instance rule:
+ * spec schema = runtime validator, same object, no mixed tree).
+ * Response schemas are NOT here: they live in scripts/openapi/
+ * and are documentation-only (no transforms, never runtime-parsed).
+ */
+import { z } from "@/lib/zod";
+import { customQuestionsSchema, eventDateSchema, futureEventDateSchema, hostSecretSchema, idSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
+
+export const approvalDecideBodySchema = z.object({
+  requestId: idSchema,
+  approve: z.boolean(),
+  reason: z.string().max(200).optional().nullable(),
+});
+
+export const approvalBulkBodySchema = z.object({
+  bulk: z.enum(["approve-clean", "approve-all", "decline-all"]),
+  reason: z.string().max(200).optional().nullable(),
+});
+
+export const assignSeatBodySchema = z.object({
+  guestId: idSchema,
+  seatId: idSchema,
+  /** v2.12 (Wave 3, Worker C): only the dashboard's two-tap VIP
+   * assign sends true — it is what sets the guest's VIP flag
+   * (migration 007). Bulk seating / suggestions send nothing (false). */
+  vip: z.boolean().optional(),
+});
+
+export const unassignSeatBodySchema = z.object({
+  seatId: idSchema,
+});
+
+export const cancelEventBodySchema = z.object({
+  reason: z.string().max(200).optional().nullable(),
+});
+
+export const claimEventBodySchema = z.object({
+  secret: z.string().min(1).max(200).optional(),
+  recoveryCode: z.string().min(1).max(40).optional(),
+});
+
+export const clientLabelBodySchema = z.object({
+  label: z.string().max(200).nullable(),
+});
+
+export const deputyBodySchema = z.object({ name: z.string().min(1).max(120) });
+
+export const duplicateEventBodySchema = z.object({
+  name: nameSchema,
+  date: eventDateSchema,
+  withGuests: z.boolean().optional(),
+  // An AI-approved invitation draft (max 200 chars, the invitation
+  // cap) — overrides the source's invite text for the copy only.
+  inviteText: z.string().max(200).optional(),
+});
+
+export const regenerateHostSecretBodySchema = z.object({
+  hostSecret: hostSecretSchema.optional(),
+});
+
+export const keepApartBodySchema = z.object({
+  guestAId: idSchema,
+  guestBId: idSchema,
+});
+
+export const recoverEventBodySchema = z.object({
+  recoveryCode: z.string().min(1).max(40),
+});
+
+export const eventThemeSchema = z
+  .object({
+    bg: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    surface: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    ink: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    muted: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    gold: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    goldDeep: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    burgundy: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+  })
+  .nullable();
+
+export const eventSettingsBodySchema = z.object({
+  name: nameSchema.optional(),
+  // v2.5 (A10): Settings refuses a past date, exactly like creation.
+  date: futureEventDateSchema.optional(),
+  linkMode: z.enum(["private", "general"]).optional(),
+  generalOpen: z.boolean().optional(),
+  seatCap: z.number().int().min(0).max(1000).nullable().optional(),
+  // v2.28 (meal language): same guard as creation — the host-side
+  // meal NAME field, Arabic refused (see route.ts).
+  // Phase 3 (M2): an EXPLICIT [] means "no meals" — the Settings
+  // meal editor (M5) will allow clearing the last option; the API
+  // accepts it now so the setting is storable.
+  mealOptions: z.array(mealOptionEnSchema).max(8).optional(),
+  mealOptionsAr: mealOptionsArSchema.optional(),
+  customQuestions: customQuestionsSchema.optional(),
+  inviteText: inviteTextSchema.nullable().optional(),
+  themeOverride: eventThemeSchema.optional(),
+  // v2.5 (B): door PIN — 4–8 digits, or null to clear it.
+  doorPin: z
+    .string()
+    .regex(/^\d{4,8}$/, "A door PIN is 4 to 8 digits")
+    .nullable()
+    .optional(),
+  // v2.6 (P1-4): venue-numbers deadline (ISO date-time, null clears
+  // it). Moving it names the confirmed guests it affects.
+  numbersDeadline: z
+    .string()
+    .refine((v) => !Number.isNaN(new Date(v).getTime()), {
+      message: "That deadline is not a valid date and time.",
+    })
+    .nullable()
+    .optional(),
+  // v2.7 (control dial): how guests pick seats — instant (default)
+  // or approval (picks wait for the host).
+  pickMode: z.enum(["instant", "approval"]).optional(),
+  // Full-team round, Phase 2, door mode — design §1 + §7: how the
+  // door team lets guests in. The Settings screen sends this; the
+  // server enforces the mid-night lock (updateEventSettings throws
+  // DOOR_MODE_LOCKED once the first guest has entered).
+  doorMode: z.enum(["qr", "name-list"]).optional(),
+  // v2.7 (door tool): what the host tells a waiting guest to expect.
+  approvalExpectation: z.string().max(200).nullable().optional(),
+  // v2.8 Wave 2 (control dial): approve clean picks automatically
+  // as they arrive. NOTE — this field was missing from this schema
+  // in v2.28: SettingsForm sent it, zod stripped it as unknown,
+  // and the checkbox silently never persisted. It belongs here.
+  autoApproveClean: z.boolean().optional(),
+  // Full-team round, Phase 2, feature #3: what the numbers deadline
+  // does to still-waiting seat requests — "decline" (default) or
+  // "approve-clean". Anything else is a 400, never stored.
+  deadlineDisposition: z.enum(["decline", "approve-clean"]).optional(),
+  walkinPolicy: z.enum(["host-decides", "door-admits", "closed"]).optional(),
+  // v2.5 (A9): the host's explicit "yes, delete it anyway" for a meal
+  // option guests already chose.
+  confirmMealRemoval: z.boolean().optional(),
+  // Direction 3, stage 1: the host approved an AI draft into the
+  // invitation field — the server records ai_draft_created (prompt
+  // version only, never draft text). Stripped from the patch below.
+  aiApproved: z.boolean().optional(),
+});
+
+export const seatSwapBodySchema = z.object({
+  guestAId: idSchema,
+  guestBId: idSchema,
+});
+
+export const seatingRuleBodySchema = z.object({
+  kind: z.enum(["must_together", "prefer_near", "must_apart", "vip_near_stage"]),
+  guestAId: idSchema,
+  guestBId: idSchema.nullable().optional(),
+  note: z.string().max(200).optional(),
+});
+
+export const seatingToggleBodySchema = z.object({
+  seating: z.boolean(),
+});
+
+export const venueTableSpecSchema = z.object({
+  label: z.string().min(1).max(16),
+  kind: z.enum(["round", "long", "square", "oval"]),
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+  vip: z.boolean(),
+  seats: z.number().int().min(1).max(20),
+  scale: z.number().min(0.5).max(1).optional(),
+  hPct: z.number().min(5).max(50).optional(),
+  orient: z.enum(["v", "h"]).optional(),
+});
+
+const venueReleasedBookingSchema = z.object({
+  guestId: idSchema,
+  guestName: z.string().max(200),
+  tableLabel: z.string().min(1).max(16),
+  seatLabel: z.string().min(1).max(8),
+  meal: z.string().max(64).nullable(),
+});
+
+export const venueLayoutBodySchema = z.object({
+  // v2.5 (A1): at most 30 round + 4 long = 34 tables — same bound as
+  // creation. The old cap (30) would refuse a 30-round + long hall
+  // on edit even though creation allowed it.
+  layout: z.array(venueTableSpecSchema).min(1).max(34),
+  confirmLocked: z.boolean().optional(),
+  // Wave 4 W4-03: preview plans consequences read-only; undo
+  // restores the previous layout + released bookings (verified
+  // event-scoped server-side). Same route, same host gate.
+  preview: z.boolean().optional(),
+  undoReleased: z.array(venueReleasedBookingSchema).max(600).optional(),
+});
+
+export const venueSelectBodySchema = z.object({
+  venueId: idSchema,
+  confirmLocked: z.boolean().optional(),
+});
+
+export const hostCalmBodySchema = z.object({
+  action: z.enum(["freeze", "unfreeze", "print"]),
+  hasSeating: z.boolean().optional(),
+});
+
+export const walkinDecisionBodySchema = z.object({
+  action: z.enum(["admit", "decline"]),
+  guestId: idSchema,
+});
+
+const weddingFilmPhotoSchema = z.object({
+  dataUrl: z.string().max(400_000),
+  captionEn: z.string().max(140).optional(),
+  captionAr: z.string().max(140).optional(),
+});
+
+export const weddingFilmBodySchema = z.object({
+  enabled: z.boolean(),
+  hallChoice: z.enum(["photo", "shape", "ready", "none"]).nullable().optional(),
+  hallPhoto: weddingFilmPhotoSchema.nullable().optional(),
+  hallNoteEn: z.string().max(600).optional(),
+  hallNoteAr: z.string().max(600).optional(),
+  photos: z.array(weddingFilmPhotoSchema).max(7),
+  musicTrackId: z.string().max(60).nullable(),
+  familiesEn: z.string().max(200),
+  familiesAr: z.string().max(200),
+  storyEn: z.string().max(1200),
+  storyAr: z.string().max(1200),
+  doorsTime: z.string().max(40),
+  locationNoteEn: z.string().max(600),
+  locationNoteAr: z.string().max(600),
+  mapsUrl: z.string().max(500),
+  dressEn: z.string().max(600),
+  dressAr: z.string().max(600),
+  parkingEn: z.string().max(600),
+  parkingAr: z.string().max(600),
+  childrenEn: z.string().max(600),
+  childrenAr: z.string().max(600),
+  giftsEn: z.string().max(600),
+  giftsAr: z.string().max(600),
+  giftLinks: z
+    .array(z.object({ label: z.string().max(80), url: z.string().max(500) }))
+    .max(3),
+  phaseMode: z.enum(["auto", "save-the-date", "invitation", "thank-you"]),
+  saveTheDateUntil: z.string().max(40).nullable(),
+  thankYouEn: z.string().max(1200),
+  thankYouAr: z.string().max(1200),
+  program: z.array(z.object({ time: z.string().max(20), labelEn: z.string().max(120), labelAr: z.string().max(120) })).max(6).optional(),
+  showCountdown: z.boolean().optional(),
+  showMap: z.boolean().optional(),
+});

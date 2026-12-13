@@ -1,10 +1,9 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { seatSwapBodySchema as swapSchema } from "@/lib/shared/api-schemas/events";
 import { assignSeatToGuest, swapGuestSeats, suggestSeating, unassignSeat } from "@/features/seating";
 import { getEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
-import { idSchema } from "@/lib/sanitize";
 
 export async function GET(
   req: NextRequest,
@@ -25,10 +24,6 @@ export async function GET(
   }
 }
 
-const swapSchema = z.object({
-  guestAId: idSchema,
-  guestBId: idSchema,
-});
 
 export async function POST(
   req: NextRequest,

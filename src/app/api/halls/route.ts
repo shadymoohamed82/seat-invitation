@@ -4,7 +4,7 @@ import {
 } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
 import { createHall, listHalls } from "@/features/halls";
-import { createHallSchema } from "./schema";
+import { createHallSchema } from "@/lib/shared/api-schemas/halls";
 
 /**
  * My halls collection (Wave 3 Slice 3). Account-only: a hall is an

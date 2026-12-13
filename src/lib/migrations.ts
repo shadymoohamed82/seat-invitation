@@ -343,7 +343,7 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
     "walkin_policy",
   ],
   // 007 adds is_vip; 020 adds is_sample (demo sample guests).
-  guests: ["is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at"], // +032 walk-in/waitlist
+  guests: ["is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count"], // +032 walk-in/waitlist, +033 HN1 chase
   // 010 adds bookings.event_id (nullable, backfilled from the seat).
   bookings: ["event_id"],
   // 013 adds checkin_events.method (how the guest entered).

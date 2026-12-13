@@ -4,7 +4,7 @@ import {
 } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
 import { addSetupVersion } from "@/features/halls";
-import { hallLayoutSchema, hallNotFound } from "../../../../schema";
+import { hallLayoutSchema, hallNotFound } from "@/lib/shared/api-schemas/halls";
 
 /**
  * Edit a setup = append a new version (Wave 3 Slice 3). Events

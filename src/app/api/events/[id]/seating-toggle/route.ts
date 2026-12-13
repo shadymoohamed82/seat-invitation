@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { seatingToggleBodySchema as seatingToggleSchema } from "@/lib/shared/api-schemas/events";
 import {
   getEvent,
   publicEvent,
@@ -24,9 +24,6 @@ import { authorizeEvent } from "@/lib/auth-middleware";
  *   ARRIVED guests keep their status).
  * - A no-op (already in the requested state) succeeds unchanged.
  */
-const seatingToggleSchema = z.object({
-  seating: z.boolean(),
-});
 
 export async function POST(
   req: NextRequest,

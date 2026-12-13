@@ -40,6 +40,11 @@ const nextConfig: NextConfig = {
   // transpile; the scene itself is still lazy (next/dynamic ssr:false
   // in hall3d/Hall3DView), so this adds nothing to any first load.
   transpilePackages: ["three", "@react-three/fiber", "@react-three/drei"],
+  // The OpenAPI contract is read from disk by its route handler;
+  // trace the committed spec into that route's serverless bundle.
+  outputFileTracingIncludes: {
+    "/api/openapi.json": ["./docs/openapi.json"],
+  },
 };
 
 export default nextConfig;

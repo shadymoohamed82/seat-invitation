@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { gateAccess } from "@/features/access";
-import { z } from "@/lib/zod";
+import { inviteHoldBodySchema as holdSchema } from "@/lib/shared/api-schemas/invite";
 import { holdSeat, releaseHold } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
 import { getEvent } from "@/features/events";
@@ -8,9 +8,7 @@ import { listSeats } from "@/features/seating";
 import { createHoldRequest } from "@/features/guests";
 import { loadInvitePayload, type InvitePayload } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
-import { idSchema } from "@/lib/sanitize";
 
-const holdSchema = z.object({ seatId: idSchema });
 
 /**
  * S-22: the fresh invite payload, attached to the hold response so

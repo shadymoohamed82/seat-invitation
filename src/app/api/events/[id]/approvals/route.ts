@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { approvalDecideBodySchema as decideSchema, approvalBulkBodySchema as bulkSchema } from "@/lib/shared/api-schemas/events";
 import { getEvent } from "@/features/events";
 import { listGuests } from "@/features/guests";
 import {
@@ -11,7 +11,6 @@ import {
 } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
-import { idSchema } from "@/lib/sanitize";
 import { gateGuestCap } from "@/features/access";
 
 /**
@@ -63,16 +62,7 @@ export async function GET(
   }
 }
 
-const decideSchema = z.object({
-  requestId: idSchema,
-  approve: z.boolean(),
-  reason: z.string().max(200).optional().nullable(),
-});
 
-const bulkSchema = z.object({
-  bulk: z.enum(["approve-clean", "approve-all", "decline-all"]),
-  reason: z.string().max(200).optional().nullable(),
-});
 
 export async function POST(
   req: NextRequest,

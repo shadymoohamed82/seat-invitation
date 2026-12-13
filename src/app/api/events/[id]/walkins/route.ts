@@ -1,21 +1,15 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { walkinDecisionBodySchema as bodySchema } from "@/lib/shared/api-schemas/events";
 import { getEvent } from "@/features/events";
 import { admitWalkIn, declineWalkIn } from "@/features/door-rush";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { idSchema } from "@/lib/sanitize";
 
 /**
  * Host walk-in decisions (Wave 4 Slice 4) — manage-gated, from the
  * exception inbox. Admit counts the walk-in arrived+expected;
  * decline keeps the honest record, counted nowhere. Idempotent.
  */
-const bodySchema = z.object({
-  action: z.enum(["admit", "decline"]),
-  guestId: idSchema,
-});
-
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },

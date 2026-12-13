@@ -234,6 +234,18 @@ describe("v1.2 column migration", () => {
     // operator step-up stamp on host_sessions.
     raw.exec(`ALTER TABLE host_sessions DROP COLUMN step_up_at`);
     raw.exec(`ALTER TABLE host_sessions DROP COLUMN step_up_method`);
+    // Track B auth (migration 034): same premise for the Better Auth
+    // profile/verification columns on host_accounts.
+    for (const col of [
+      "display_name",
+      "image_url",
+      "email_verified",
+      "email_verified_at",
+      "email_verified_via",
+      "updated_at",
+    ]) {
+      raw.exec(`ALTER TABLE host_accounts DROP COLUMN ${col}`);
+    }
     raw.close();
 
     // Migration step (not first open): 000's CREATEs are no-ops for

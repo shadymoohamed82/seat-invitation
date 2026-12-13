@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": [
+    "node_modules"
+  ],
+  "include": [
+    "scripts/openapi/**/*.ts",
+    "scripts/generate-openapi.ts",
+    "next-env.d.ts"
+  ]
+}

@@ -1,20 +1,12 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { generalRegisterBodySchema as registerSchema } from "@/lib/shared/api-schemas/invite";
 import { registerGeneralGuest } from "@/features/guests";
 import { getWeddingFilm } from "@/features/wedding-film";
 import { resolveWeddingPhase } from "@/lib/shared/wedding-film";
 import { gateAccess } from "@/features/access";
 import { getEvent, getDeletedEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
-import { nameSchema } from "@/lib/sanitize";
 
-const registerSchema = z.object({
-  name: nameSchema,
-  // Wave 4 W4-04 family RSVP on the ONE link (optional; absent =
-  // the original single-guest registration).
-  partySize: z.number().int().min(1).max(20).optional(),
-  attending: z.boolean().optional(),
-});
 
 export async function POST(
   req: NextRequest,

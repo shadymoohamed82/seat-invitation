@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
 import { getHall, hallConflicts } from "@/features/halls";
-import { hallNotFound } from "../../schema";
+import { hallNotFound } from "@/lib/shared/api-schemas/halls";
 
 /**
  * Calendar check (Wave 3 Slice 3): same-day nights in this hall,

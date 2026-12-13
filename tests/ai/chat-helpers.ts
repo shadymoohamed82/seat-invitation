@@ -23,7 +23,7 @@ import { provisionDeputy } from "@/lib/host-recovery";
 import { claimEvent } from "@/lib/host-accounts";
 import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/features/events";
 import { getDb, row, rows } from "@/lib/db";
-import { __setChatModelForTests } from "@/features/ai";
+import { __setChatModelForTests } from "@/lib/ai-test-seam";
 
 const PASSWORD = "correct-horse-battery-staple";
 

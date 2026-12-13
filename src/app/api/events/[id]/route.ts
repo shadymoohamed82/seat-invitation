@@ -1,6 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
-import { customQuestionsSchema, futureEventDateSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
+import { eventThemeSchema as themeSchema, eventSettingsBodySchema as settingsSchema } from "@/lib/shared/api-schemas/events";
 import {
   deleteEvent,
   getDeletedEvent,
@@ -30,78 +29,7 @@ import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, jso
 import { sweepExpiredHolds } from "@/features/seating";
 import { gateRedate } from "@/features/access";
 
-const themeSchema = z
-  .object({
-    bg: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-    surface: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-    ink: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-    muted: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-    gold: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-    goldDeep: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-    burgundy: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
-  })
-  .nullable();
 
-const settingsSchema = z.object({
-  name: nameSchema.optional(),
-  // v2.5 (A10): Settings refuses a past date, exactly like creation.
-  date: futureEventDateSchema.optional(),
-  linkMode: z.enum(["private", "general"]).optional(),
-  generalOpen: z.boolean().optional(),
-  seatCap: z.number().int().min(0).max(1000).nullable().optional(),
-  // v2.28 (meal language): same guard as creation — the host-side
-  // meal NAME field, Arabic refused (see route.ts).
-  // Phase 3 (M2): an EXPLICIT [] means "no meals" — the Settings
-  // meal editor (M5) will allow clearing the last option; the API
-  // accepts it now so the setting is storable.
-  mealOptions: z.array(mealOptionEnSchema).max(8).optional(),
-  mealOptionsAr: mealOptionsArSchema.optional(),
-  customQuestions: customQuestionsSchema.optional(),
-  inviteText: inviteTextSchema.nullable().optional(),
-  themeOverride: themeSchema.optional(),
-  // v2.5 (B): door PIN — 4–8 digits, or null to clear it.
-  doorPin: z
-    .string()
-    .regex(/^\d{4,8}$/, "A door PIN is 4 to 8 digits")
-    .nullable()
-    .optional(),
-  // v2.6 (P1-4): venue-numbers deadline (ISO date-time, null clears
-  // it). Moving it names the confirmed guests it affects.
-  numbersDeadline: z
-    .string()
-    .refine((v) => !Number.isNaN(new Date(v).getTime()), {
-      message: "That deadline is not a valid date and time.",
-    })
-    .nullable()
-    .optional(),
-  // v2.7 (control dial): how guests pick seats — instant (default)
-  // or approval (picks wait for the host).
-  pickMode: z.enum(["instant", "approval"]).optional(),
-  // Full-team round, Phase 2, door mode — design §1 + §7: how the
-  // door team lets guests in. The Settings screen sends this; the
-  // server enforces the mid-night lock (updateEventSettings throws
-  // DOOR_MODE_LOCKED once the first guest has entered).
-  doorMode: z.enum(["qr", "name-list"]).optional(),
-  // v2.7 (door tool): what the host tells a waiting guest to expect.
-  approvalExpectation: z.string().max(200).nullable().optional(),
-  // v2.8 Wave 2 (control dial): approve clean picks automatically
-  // as they arrive. NOTE — this field was missing from this schema
-  // in v2.28: SettingsForm sent it, zod stripped it as unknown,
-  // and the checkbox silently never persisted. It belongs here.
-  autoApproveClean: z.boolean().optional(),
-  // Full-team round, Phase 2, feature #3: what the numbers deadline
-  // does to still-waiting seat requests — "decline" (default) or
-  // "approve-clean". Anything else is a 400, never stored.
-  deadlineDisposition: z.enum(["decline", "approve-clean"]).optional(),
-  walkinPolicy: z.enum(["host-decides", "door-admits", "closed"]).optional(),
-  // v2.5 (A9): the host's explicit "yes, delete it anyway" for a meal
-  // option guests already chose.
-  confirmMealRemoval: z.boolean().optional(),
-  // Direction 3, stage 1: the host approved an AI draft into the
-  // invitation field — the server records ai_draft_created (prompt
-  // version only, never draft text). Stripped from the patch below.
-  aiApproved: z.boolean().optional(),
-});
 
 export async function GET(
   req: NextRequest,
@@ -147,7 +75,7 @@ export async function GET(
       deputy: host ? await getDeputy(id) : null,
       host,
       // Direction 3, stage 1 (D-AI7): the UI hides the AI button
-      // from deputies; the /api/ai/write gate enforces it either way.
+      // from deputies; the AI routes' gates enforce it either way.
       callerRole: caller.role,
       layoutLocked: await isVenueLayoutLocked(id),
       // v2.5 (B): the door page needs to know a PIN is set (never the

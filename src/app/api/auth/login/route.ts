@@ -1,13 +1,12 @@
 import crypto from "node:crypto";
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { loginBodySchema as loginSchema } from "@/lib/shared/api-schemas/auth";
 import {
   authenticateAccount,
   createSession,
   normalizeEmail,
   setAuthCookies,
 } from "@/lib/host-accounts";
-import { emailSchema, passwordSchema } from "@/lib/sanitize";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, rateLimitResponse } from "@/lib/api";
 import { isRateLimited } from "@/lib/rate-limit";
 
@@ -22,11 +21,6 @@ import { isRateLimited } from "@/lib/rate-limit";
  * email and a wrong password answer the SAME generic 401, so the
  * route cannot be used to enumerate registered emails.
  */
-const loginSchema = z.object({
-  email: emailSchema,
-  password: passwordSchema,
-  deviceLabel: z.string().max(120).optional(),
-});
 
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, "auth", "login");

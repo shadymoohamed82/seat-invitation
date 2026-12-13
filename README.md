@@ -121,6 +121,18 @@ docs/           Design and decision records
 
 Database schema changes are additive, versioned migrations with checksums,
 applied during the production build (see `DEPLOYMENT.md`).
+## API contract
+
+The first-party API is documented as an OpenAPI 3.1.2 contract generated
+from the Zod schemas the routes validate with: committed at
+`docs/openapi.json`, served at `GET /api/openapi.json`, and rendered
+read-only at [`/docs`](https://seat-invitation.vercel.app/docs)
+(Try-it off — credentials are bearer-equivalent). Regenerate with
+`npm run openapi:generate`; CI fails when the committed spec is stale,
+when a route is neither documented nor excluded with a reason, or when
+a change breaks the contract.
+
+## Demo state
 
 ## Local setup
 

@@ -5,10 +5,9 @@
  * typed SSE frames, D-AI2 shedding, and the 90-day ai_requests
  * prune (D-SH13).
  *
- * This leaf imports NO values from ./index — only types. The
- * boundary checker (R6) forbids a value cycle inside src/features,
- * and the index re-exports this leaf's API, so a value import from
- * the index would close a chat → index → chat loop. The validators
+ * This leaf imports NOTHING from ./index (row 7): shared
+ * vocabulary lives in `@/lib/ai-types`, frames in
+ * `@/lib/ai-chat-frames` (D-FB3 single source). The validators
  * this leaf needs (strip / injection scan / terminal draft
  * validation / scope hashing) arrive as parameters from the caller
  * (the chat route, which imports them from the public index) —
@@ -35,29 +34,28 @@ import { authorizeEvent, requireAccount } from "@/lib/auth-middleware";
 import { getDb } from "@/lib/db";
 import { GEMINI_MODEL, geminiApiKey } from "@/lib/shared/vision-gemini";
 import type {
-  AiCreateChip,
-  AiCreateProposal,
-  AiCreateSlots,
   AiKind,
   AiLanguage,
   AiScope,
   AiTone,
   DraftFacts,
-} from "./index";
-import { getDict } from "@/lib/i18n";
+} from "@/lib/ai-types";
+import type {
+  AiCreateChip,
+  AiCreateProposal,
+  AiCreateSlots,
+} from "@/lib/ai-panel-types";
+import type { ChatFrame } from "@/lib/ai-chat-frames";
+import { chatTestModelOverride } from "@/lib/ai-test-seam";
 
 // ---------------------------------------------------------------------------
 // Model factory + test seam
 // ---------------------------------------------------------------------------
 
-/** Test seam (precedent: `__setDbForTests`). Tests inject a
- * MockLanguageModelV4 from `ai/test`; production always builds the
- * explicit Google provider below. */
-let testModel: LanguageModel | null = null;
-
-export function __setChatModelForTests(model: LanguageModel | null): void {
-  testModel = model;
-}
+/* Test seam: shared `@/lib/ai-test-seam` (row 7 — narrowed out of
+ * the public index; tests inject a MockLanguageModelV4 from
+ * `ai/test`, production always builds the explicit Google provider
+ * below). */
 
 /**
  * The chat model — an EXPLICIT Google provider instance built from
@@ -66,12 +64,12 @@ export function __setChatModelForTests(model: LanguageModel | null): void {
  * plain string as the model (the Gateway trap — test-pinned).
  */
 export function createChatModel(): LanguageModel {
+  const testModel = chatTestModelOverride();
   if (testModel) return testModel;
   const key = geminiApiKey();
   // Unreachable through the route (it answers 503 NO_KEY before
   // the stream starts), but a plain Error with a `code` keeps the
-  // guard honest if the factory is ever called directly. No AiError
-  // import here — this leaf imports no values from ./index (R6).
+  // guard honest if the factory is ever called directly.
   if (!key) {
     const err = new Error("NO_KEY: GEMINI_API_KEY is not set") as Error & { code?: string };
     err.code = "NO_KEY";
@@ -79,131 +77,6 @@ export function createChatModel(): LanguageModel {
   }
   return createGoogle({ apiKey: key })(GEMINI_MODEL);
 }
-
-// ---------------------------------------------------------------------------
-// Typed SSE frames (the only shapes the chat route ever emits)
-// ---------------------------------------------------------------------------
-
-export interface ChatProgressFrame {
-  type: "progress";
-  stage: "writing" | "creating";
-}
-
-export interface ChatTextDeltaFrame {
-  type: "text-delta";
-  /** Safe, stripped prefix only — never a raw model chunk. */
-  text: string;
-}
-
-export interface ChatSourcesFrame {
-  /** Stage-3-only frame (source lines for counted answers). Never
-   * emitted in this step — writing has no sources. The type exists
-   * so the frame allow-list is complete from the shell step. */
-  type: "sources";
-  sources: string[];
-}
-
-/** Terminal frame. `validated` is the gate: the client enables
- * Approve / "Use this text" / copy ONLY when `done` arrives with
- * `validated: true`. `answerKind` distinguishes a streamed draft
- * from the `notYet` line (answer-styled, never an error) and from
- * the creation answers: `create-question` (one question + chips +
- * running summary), `create-proposal` (the validated proposal
- * card), `create-note` (a one-line creation answer — "like last
- * year", "changed", a tap-to-create note — never an error). */
-export interface ChatDoneFrame {
-  type: "done";
-  validated: boolean;
-  kind?: AiKind;
-  answerKind: "draft" | "notYet" | "create-question" | "create-proposal" | "create-note";
-  /** The validated draft text (answerKind "draft" only). The
-   * terminal stage can truncate at a sentence boundary or prepend
-   * the placeholder, so the validated text can differ from the
-   * concatenated deltas — the client replaces its provisional text
-   * with this on arrival. */
-  text?: string;
-  degraded?: boolean;
-  /** R-1G rides on the done frame, beside the draft (Stage 1 shape). */
-  refusalCode?: "R-1G";
-  refusalAnswer?: string;
-  // -- Creation answers (answerKind create-* only) --
-  /** The validated proposal (create-proposal only). Confirm
-   * renders only on this frame + validated:true. */
-  proposal?: AiCreateProposal;
-  /** The merged slots after this turn (question + proposal) — the
-   * client keeps them as the prior for the next message. */
-  slots?: AiCreateSlots;
-  /** Tappable answers for the question (create-question only). */
-  chips?: AiCreateChip[];
-  /** Running summary, display strings ("—" for unset). */
-  summary?: ChatCreateSummary;
-  /** The question line (create-question only). */
-  question?: { text: string; slot: string };
-  /** Past-date fix (create-question only): the given date + the
-   * suggested next-year date the chips offer. */
-  pastDate?: { given: string; suggested: string };
-  /** A one-line note above a creation question ("Changed — …"). */
-  note?: string;
-  /** Built-in halls for the proposal card's Place editor
-   * (create-proposal only — public names, no secrets). `seating`
-   * is the hall's shape, so the card's display-only Seating row
-   * follows a hall change without a round-trip. */
-  venues?: { id: string; name: string; seating: "round" | "standing" }[];
-}
-
-/** Running-summary display strings for a creation turn. */
-export interface ChatCreateSummary {
-  event: string;
-  when: string;
-  where: string;
-  guests: string;
-  meals: string;
-}
-
-/**
- * Proposal-row frame (event creation): the partial proposal so
- * far — only rows whose values fully validated server-side. The
- * client renders landed rows from it and keeps the rest as
- * skeleton lines; unlanded rows are never in this frame. The
- * complete proposal arrives on the `done` frame.
- */
-export interface ChatProposalRowFrame {
-  type: "proposal-row";
-  proposal: Partial<AiCreateProposal>;
-}
-
-export interface ChatRefusalFrame {
-  type: "refusal";
-  refusalCode:
-    | "R-1X"
-    | "R-EMPTY"
-    | "R-INJ"
-    | "PICK_EVENT"
-    | "R-CF"
-    | "R-DEMO"
-    | "R-SIGNIN"
-    | "R-GOTO-NEW";
-  answer: string;
-}
-
-export interface ChatErrorFrame {
-  type: "error";
-  /** BUSY = the provider refused on its per-minute (RPM/TPM)
-   * limit — transient, retryable. R-QUOTA = the daily limit — not
-   * retryable. TIMEOUT = the 15 s inactivity / 30 s outer bound. */
-  code: "R-MODEL" | "TIMEOUT" | "R-QUOTA" | "BUSY";
-  answer: string;
-  retryable: boolean;
-}
-
-export type ChatFrame =
-  | ChatProgressFrame
-  | ChatTextDeltaFrame
-  | ChatSourcesFrame
-  | ChatProposalRowFrame
-  | ChatDoneFrame
-  | ChatRefusalFrame
-  | ChatErrorFrame;
 
 /** The frame allow-list (T-ST.9): anything not in this set is never
  * written to the stream — no scope hash, secret, token or code. */
@@ -219,167 +92,6 @@ export const CHAT_FRAME_TYPES = [
 
 export function chatFrameToSse(frame: ChatFrame): string {
   return `event: ${frame.type}\ndata: ${JSON.stringify(frame)}\n\n`;
-}
-
-// ---------------------------------------------------------------------------
-// Writing-request classifier (writing only in this step)
-// ---------------------------------------------------------------------------
-
-export type WritingRequest =
-  | {
-      writing: true;
-      kind: AiKind;
-      /** Fixed extra line for the venue / dress-code chips, in the
-       * request language. Null for every other request. */
-      extraLine: string | null;
-      tone: AiTone;
-    }
-  | { writing: false };
-
-/** Chip → draft mapping, by chip key (the dict strings in both
- * languages are matched exactly, trimmed). The venue / dress-code
- * chips are invitation drafts with a fixed one-line brief. */
-const CHIP_MAP: Record<
-  string,
-  { kind: AiKind; extraLine?: "venue" | "dress"; tone?: AiTone }
-> = {
-  chipHomeInvitation: { kind: "invitation" },
-  chipDashReminder: { kind: "reminder" },
-  chipNewInvitation: { kind: "invitation" },
-  chipNewVenue: { kind: "invitation", extraLine: "venue" },
-  chipNewDressCode: { kind: "invitation", extraLine: "dress" },
-  chipSettingsThankYou: { kind: "thank-you" },
-  chipSettingsDoorNote: { kind: "note" },
-  chipSettingsInvitation: { kind: "invitation", tone: "warm" },
-  chipGuestsReminder: { kind: "reminder" },
-};
-
-const EXTRA_LINE_BY_LANG: Record<
-  "venue" | "dress",
-  Record<AiLanguage, string>
-> = {
-  venue: {
-    en: "Say something warm about the place itself.",
-    ar: "قول حاجة حلوة عن المكان نفسه.",
-  },
-  dress: {
-    en: "Add one line about the dress code.",
-    ar: "ضيف سطر عن اللبس.",
-  },
-};
-
-/** Free-text keyword rules, checked in priority order (thank-you >
- * reminder > invitation > door note > venue > dress > generic
- * writing verb). Anything with no writing signal is `notYet`. */
-const FREE_TEXT_RULES: Array<{
-  re: RegExp;
-  kind: AiKind;
-  extraLine?: "venue" | "dress";
-}> = [
-  { re: /thank|شكر/i, kind: "thank-you" },
-  { re: /remind|تذكير|ذكّر|ذكرني/i, kind: "reminder" },
-  { re: /invit|دعو/i, kind: "invitation" },
-  // A team note names the team, not a guest: "door" + "team" is a
-  // note; "door" alone with a reminder verb is a reminder (the
-  // reminder rule above already caught it).
-  { re: /(door|الباب).*(team|فريق)|(team|فريق).*(door|الباب)/i, kind: "note" },
-  { re: /venue|المكان|القاعة/i, kind: "invitation", extraLine: "venue" },
-  { re: /dress|لبس|ملابس/i, kind: "invitation", extraLine: "dress" },
-];
-
-const GENERIC_WRITING_RE = /write|draft|compose|اكتب|صياغة|مسودة/i;
-
-export function classifyWritingRequest(
-  message: string,
-  language: AiLanguage,
-  pageKind: "home" | "dashboard" | "new" | "settings" | "guests" | "duplicate",
-): WritingRequest {
-  const trimmed = message.trim();
-  // 1. Chip tap — exact match against the shipped chip strings in
-  // both languages (a chip is a promise: its kind is fixed).
-  for (const lang of ["en", "ar"] as const) {
-    const dict = getDict(lang);
-    for (const [chipKey, mapped] of Object.entries(CHIP_MAP)) {
-      const key = `aiPanel${chipKey[0].toUpperCase()}${chipKey.slice(1)}` as keyof typeof dict;
-      const chipText = dict[key];
-      if (typeof chipText === "string" && trimmed === chipText.trim()) {
-        return {
-          writing: true,
-          kind: mapped.kind,
-          extraLine: mapped.extraLine
-            ? EXTRA_LINE_BY_LANG[mapped.extraLine][language]
-            : null,
-          tone: mapped.tone ?? "warm",
-        };
-      }
-    }
-  }
-  // 2. Free-text keywords.
-  for (const rule of FREE_TEXT_RULES) {
-    if (rule.re.test(trimmed)) {
-      return {
-        writing: true,
-        kind: rule.kind,
-        extraLine: rule.extraLine
-          ? EXTRA_LINE_BY_LANG[rule.extraLine][language]
-          : null,
-        tone: "warm",
-      };
-    }
-  }
-  // 3. A bare writing verb with no kind: the page decides —
-  // dashboard / guests ask for a reminder, everywhere else an
-  // invitation.
-  if (GENERIC_WRITING_RE.test(trimmed)) {
-    return {
-      writing: true,
-      kind: pageKind === "dashboard" || pageKind === "guests" ? "reminder" : "invitation",
-      extraLine: null,
-      tone: "warm",
-    };
-  }
-  // 4. Everything else is a question this build cannot answer.
-  return { writing: false };
-}
-
-/**
- * R-1X (Stage 1, same regex as the write route): "write the
- * invitation for [another event]" — the named event is not this
- * event. The comparison is against this scope's own name only;
- * another tenant's row is never read.
- */
-export function detectOtherEventRequest(text: string, eventName: string): boolean {
-  const forOther =
-    /(?:for|about)\s+(?:the\s+)?(.+?)\s+(event|dinner|wedding|reception|conference|party)\b/i.exec(
-      text,
-    );
-  if (!forOther) return false;
-  const qualifier = forOther[1].trim().toLowerCase();
-  // A generic reference to the current event is not another event:
-  // "about the dinner", "for our dinner", "for the annual dinner"
-  // (the host's own event, referred to shortly). The Stage 1 regex
-  // treated "about the dinner" as a named other event — a host
-  // reminding non-responders about their own dinner was refused
-  // R-1X (T-SH.5 failed on it).
-  if (["", "the", "this", "that", "our", "my", "a", "an"].includes(qualifier)) return false;
-  const namedEvent = `${forOther[1].trim()} ${forOther[2]}`.toLowerCase();
-  const current = eventName.toLowerCase();
-  // The host may name their own event shortly ("annual dinner"
-  // for "Meridian Labs Annual Dinner", T-SH.12): a named event
-  // that the current name ends with is the current event. The
-  // reverse — a LONGER named event ("meridian labs annual dinner"
-  // asked from "Annual Dinner") — stays another event.
-  if (namedEvent === current || current.endsWith(` ${namedEvent}`)) return false;
-  return true;
-}
-
-/** R-1G (Stage 1, same regex as the write route): "write to Ahmed"
- * — the draft proceeds with the literal placeholder. */
-export function detectNamedGuestRequest(text: string): boolean {
-  // Case-insensitive: a host capitalises the sentence ("Write a
-  // reminder to Ahmed") — without /i the R-1G note never attached
-  // (T-RP.4 failed on it).
-  return /\b(?:write|draft|send)(?:\s+\w+){0,2}\s+to\s+[A-Z][a-z]{2,}\b/i.test(text);
 }
 
 // ---------------------------------------------------------------------------

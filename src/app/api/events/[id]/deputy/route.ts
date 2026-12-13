@@ -1,11 +1,10 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { deputyBodySchema as deputySchema } from "@/lib/shared/api-schemas/events";
 import { getDeputy, provisionDeputy, revokeDeputy } from "@/lib/host-recovery";
 import { getEvent } from "@/features/events";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
-const deputySchema = z.object({ name: z.string().min(1).max(120) });
 
 /**
  * Deputy management — HOST only, never the deputy's own: a deputy

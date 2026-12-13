@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { clientLabelBodySchema as bodySchema } from "@/lib/shared/api-schemas/events";
 import {
   enforceRateLimit,
   errorResponse,
@@ -21,9 +21,6 @@ import { setClientLabel } from "@/features/organizer";
  * every guest/door surface. Another account's event answers 404
  * (no existence leak); the demo refuses 400.
  */
-const bodySchema = z.object({
-  label: z.string().max(200).nullable(),
-});
 
 export async function PUT(
   req: NextRequest,

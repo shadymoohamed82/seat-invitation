@@ -110,11 +110,11 @@ describe("log redaction: Direction 3 AI surfaces (stage 1)", () => {
   // test fails and the call gets reviewed before it can leak.
   it("the AI route and feature code contain no logging calls", () => {
     const files = [
-      "../src/app/api/ai/write/route.ts",
+      "../src/app/api/ai/create/route.ts",
       "../src/features/ai/index.ts",
       "../src/lib/ai-strip.ts",
       "../src/features/ai/create.ts",
-      "../src/features/ai/types.ts",
+      "../src/lib/ai-types.ts",
     ];
     for (const f of files) {
       const src = fs.readFileSync(new URL(f, import.meta.url), "utf8");
@@ -131,7 +131,7 @@ describe("log redaction: Direction 3 AI surfaces (stage 1)", () => {
     const lines = captureError();
     const token = fakeToken();
     logError("api.error", {
-      route: "/api/ai/write",
+      route: "/api/ai/chat",
       // The refusal code rides in the message: LogEvent has no
       // refusalCode field, and the test asserts the code stays
       // readable in the line after redaction.
@@ -140,7 +140,7 @@ describe("log redaction: Direction 3 AI surfaces (stage 1)", () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).not.toContain(token);
     expect(lines[0]).toContain("[REDACTED]");
-    expect(lines[0]).toContain("/api/ai/write");
+    expect(lines[0]).toContain("/api/ai/chat");
     expect(lines[0]).toContain("R-MODEL");
   });
 });

@@ -60,6 +60,7 @@ import {
   type HostSession,
 } from "./host-accounts";
 import { getEventOwnerAccountId } from "./host-accounts";
+import { resolveBetterSession } from "./shared/better-session";
 
 export type EventRole = "host" | "deputy";
 
@@ -81,6 +82,17 @@ export const ANONYMOUS_CALLER: EventCaller = {
 };
 
 /**
+ * Legacy session first, Better Auth session second (dual-read,
+ * flag-gated inside resolveBetterSession — off = null, no DB read,
+ * today's behaviour byte-for-byte).
+ */
+async function verifyAnySession(req: NextRequest) {
+  const legacy = await verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value);
+  if (legacy) return legacy;
+  return resolveBetterSession(req);
+}
+
+/**
  * Resolve the caller's role for one event. Reads the session cookie
  * first (an account owner never needs the secret link), then the
  * secret link, then the deputy secret. Demo explore short-circuits.
@@ -92,9 +104,8 @@ export async function resolveEventCaller(
   if (isDemoEvent(eventId)) {
     return { role: "host", via: "demo", accountId: null, accountEmail: null, sessionId: null };
   }
-  const token = req.cookies.get(SESSION_COOKIE)?.value;
-  if (token) {
-    const verified = await verifySessionToken(token);
+  {
+    const verified = await verifyAnySession(req);
     if (verified) {
       const owner = await getEventOwnerAccountId(eventId);
       if (owner !== null && owner === verified.account.id) {
@@ -163,6 +174,18 @@ export type NotAuthorized = { ok: false; response: NextResponse };
  */
 export async function checkCsrf(req: NextRequest, caller: EventCaller): Promise<boolean> {
   if (caller.via !== "account" || !caller.sessionId) return true;
+  if (caller.sessionId.startsWith("ba:")) {
+    // Better Auth session: no si_csrf pair exists, so mutations
+    // require a same-origin Origin header (Better Auth's own CSRF
+    // defence on its routes). Missing/foreign Origin refuses.
+    const origin = req.headers.get("origin");
+    if (!origin) return false;
+    try {
+      return new URL(origin).host === req.headers.get("host");
+    } catch {
+      return false;
+    }
+  }
   const cookieValue = req.cookies.get(CSRF_COOKIE)?.value ?? null;
   const headerValue = req.headers.get(CSRF_HEADER);
   if (!cookieValue || !headerValue || cookieValue !== headerValue) return false;
@@ -229,8 +252,7 @@ export async function requireAccount(
   req: NextRequest,
   opts?: { mutating?: boolean },
 ): Promise<AccountAuth> {
-  const token = req.cookies.get(SESSION_COOKIE)?.value;
-  const verified = await verifySessionToken(token);
+  const verified = await verifyAnySession(req);
   if (!verified) {
     return {
       ok: false,
@@ -267,6 +289,5 @@ export async function requireAccount(
 export async function resolveAccountSession(
   req: NextRequest,
 ): Promise<{ account: HostAccount; session: HostSession } | null> {
-  const token = req.cookies.get(SESSION_COOKIE)?.value;
-  return verifySessionToken(token);
+  return verifyAnySession(req);
 }

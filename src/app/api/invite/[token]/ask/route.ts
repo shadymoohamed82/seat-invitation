@@ -24,7 +24,7 @@
  * the guest copies and sends themselves.
  */
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { guestAskBodySchema as askSchema } from "@/lib/shared/api-schemas/invite";
 import {
   errorResponse, handleError, json, parseBody, rateLimitResponse,
   validateTokenParam,
@@ -48,17 +48,6 @@ import {
   detectInjection, guestQaProvider, scopeHashFor, shouldShed,
   stripPII, writeAiTelemetry, type AiScope,
 } from "@/features/ai";
-
-const askSchema = z.object({
-  chip: z.enum([
-    "where", "when", "seat", "meal", "entry",
-    "party", "approval", "dress", "parking", "children",
-  ]).optional(),
-  question: z.string().trim().min(1).max(300).optional(),
-  language: z.enum(["en", "ar"]).default("en"),
-}).refine((b) => Boolean(b.chip) !== Boolean(b.question), {
-  message: "Ask with a chip or a question, not both.",
-});
 
 const REFUSAL_KEY: Record<GuestRefusalCode, string> = {
   "R-2X": "askRefusalOther",

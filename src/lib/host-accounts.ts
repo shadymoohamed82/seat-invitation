@@ -245,6 +245,24 @@ export async function createAccount(
     }
     throw err;
   }
+  // Better Auth staged (migration 034): the credential identity row
+  // mirrors the migration backfill so a later flag flip finds every
+  // password account. Additive + invisible while the flag is off;
+  // host_accounts.password_hash stays the source of truth.
+  try {
+    await (await getDb())
+      .prepare(
+        `INSERT INTO account_identities (id, account_id, provider, provider_subject, password_hash, created_at, updated_at) VALUES (?, ?, 'credential', ?, ?, ?, ?)`,
+      )
+      .run(`cred-${account.id}`, account.id, account.id, passwordHash, account.createdAt, account.createdAt);
+  } catch (err) {
+    // Pre-034 database (deploy overlap / upgrade tests): the table
+    // does not exist yet and the migration backfill will add the row
+    // when 034 applies. Registration must never break over it.
+    if (!/no such table|relation .* does not exist/i.test(err instanceof Error ? err.message : "")) {
+      throw err;
+    }
+  }
   return { account, resetCode };
 }
 

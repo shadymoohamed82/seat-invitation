@@ -1,56 +1,12 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { checkinSyncBodySchema as syncSchema } from "@/lib/shared/api-schemas/checkin";
 import { syncCheckIns } from "@/lib/checkin";
 import { recordWalkIn } from "@/features/door-rush";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { getGuestByEntryCode, getGuestById } from "@/features/guests";
 import { isAccessBlocked } from "@/features/access";
 
-const syncSchema = z.object({
-  events: z
-    .array(
-      z
-        .object({
-          operationId: idSchema,
-          // A scan / typed-code entry carries the code; a manual
-          // entry (offline outbox, design §4) carries the guest id
-          // instead — the code never rests on the door device. The
-          // refine below enforces exactly one of the two.
-          code: entryCodeSchema.optional(),
-          guestId: idSchema.optional(),
-          // How the guest entered (design §5). Manual entries carry
-          // 'manual-name' / 'manual-host-confirmed'; scans 'qr';
-          // typed codes 'typed-code'.
-          method: z
-            .enum(["qr", "typed-code", "manual-name", "manual-host-confirmed"])
-            .optional(),
-          scannedAt: z.string().refine(isRealDateTime, {
-            message: "scannedAt must be a valid date-time",
-          }),
-          deviceLabel: z.string().max(80).optional(),
-          // The outbox carries the event scope with the scan (v1.4) —
-          // a queued scan from one event's door stays scoped to it.
-          eventId: idSchema.optional(),
-          // v2.5 (B): the door PIN rides with the queued scan.
-          pin: z.string().max(20).optional(),
-          // Wave 4 Slice 4: offline walk-in entry (name + party).
-          walkin: z.object({
-            name: z.string().trim().min(1).max(120),
-            partySize: z.number().int().min(1).max(20),
-          }).optional(),
-        })
-        .refine((v) => [v.code, v.guestId, v.walkin].filter(Boolean).length === 1, {
-          message: "An outbox entry needs exactly one of code, guestId or walkin",
-        })
-        .refine((v) => (!v.guestId && !v.walkin) || !!v.eventId, {
-          message: "A manual outbox entry needs its event scope",
-        }),
-    )
-    .min(1)
-    .max(200),
-});
 
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, "checkin", "checkin-sync");

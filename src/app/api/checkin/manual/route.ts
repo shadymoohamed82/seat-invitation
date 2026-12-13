@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { manualCheckinBodySchema as manualSchema } from "@/lib/shared/api-schemas/checkin";
 import { checkIn, type CheckInEvent } from "@/lib/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess } from "@/features/access";
 import { getGuestById } from "@/features/guests";
@@ -29,27 +28,6 @@ import { eventState } from "@/lib/types";
  * "unknown" answer as a wrong code — no cross-event leak), no
  * confirmed booking (409 NOT_CONFIRMED, like a scan).
  */
-const manualSchema = z.object({
-  operationId: idSchema,
-  eventId: idSchema,
-  guestId: idSchema,
-  scannedAt: z.string().refine(isRealDateTime, {
-    message: "scannedAt must be a valid date-time",
-  }),
-  deviceLabel: z.string().max(80).optional(),
-  pin: z.string().max(20).optional(),
-  /**
-   * Full-team round, Phase 2, door mode — design §4 step 5: the
-   * door could not verify this guest alone and called the host, who
-   * confirmed them by phone. Recorded as method
-   * 'manual-host-confirmed' (not 'manual-name'), so the host sees
-   * afterwards exactly which entries were their call. False /
-   * absent = the door verified the guest themselves ('manual-name').
-   * This flag is a record of what happened, not a bypass: the same
-   * booking + finished-event guards apply either way.
-   */
-  hostConfirmed: z.boolean().optional(),
-});
 
 export async function POST(req: NextRequest) {
   // X5 — the SAME two-tier shape as the scan route (condition 5).

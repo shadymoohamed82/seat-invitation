@@ -212,6 +212,15 @@ export const BACKUP_TABLES = [
   // runs — children of events, restore after parents.
   "event_catering_freeze",
   "event_print_runs",
+  // Better Auth staged (migration 034): credential identities +
+  // sessions + verifications + passkey public keys — children of
+  // host_accounts. A backup without them loses who can sign in how.
+  // Provider tokens are never stored, so nothing here leaks a
+  // Google/Microsoft session.
+  "account_identities",
+  "auth_sessions",
+  "auth_verifications",
+  "auth_passkeys",
 ] as const;
 
 export interface BackupFile {
@@ -362,9 +371,27 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
       (file.tables.host_accounts ?? []).map((r) => r.id as string),
     );
     let clearedOwners = 0;
+    let skippedAuthRows = 0;
+    // 034 degradation, same shape: auth identity/session/passkey
+    // rows whose account the file does not contain cannot restore
+    // (FK) and must not fail the whole restore — skip + note. The
+    // host re-links after re-claiming; no event data is lost.
+    const AUTH_ACCOUNT_TABLES = new Set([
+      "account_identities",
+      "auth_sessions",
+      "auth_passkeys",
+    ]);
     for (const table of BACKUP_TABLES) {
       const found = file.tables[table] ?? [];
       for (const r of found) {
+        if (
+          AUTH_ACCOUNT_TABLES.has(table) &&
+          r.account_id != null &&
+          !accountIds.has(r.account_id as string)
+        ) {
+          skippedAuthRows++;
+          continue;
+        }
         const cols = Object.keys(r);
         if (cols.length === 0) continue;
         // Column names come from the backup file: allow only plain
@@ -389,6 +416,11 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
           `INSERT INTO ${table} (${cols.join(", ")}) VALUES (${placeholders})`,
         ).run(...values);
       }
+    }
+    if (skippedAuthRows > 0) {
+      notes.push(
+        `${skippedAuthRows} sign-in identity/session row(s) belonged to accounts not in this backup file and were skipped — hosts re-link after re-claiming.`,
+      );
     }
     if (clearedOwners > 0) {
       notes.push(
@@ -420,7 +452,14 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
     return row;
   };
   for (const table of BACKUP_TABLES) {
-    const fileRows = file.tables[table];
+    const rawFileRows = file.tables[table];
+    const fileRows =
+      rawFileRows &&
+      (table === "account_identities" || table === "auth_sessions" || table === "auth_passkeys")
+        ? rawFileRows.filter(
+            (r) => r.account_id == null || fileAccountIds.has(r.account_id as string),
+          )
+        : rawFileRows;
     const afterRows = after.tables[table] ?? [];
     if (fileRows === undefined) {
       if (afterRows.length !== 0) {

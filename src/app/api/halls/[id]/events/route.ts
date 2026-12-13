@@ -1,12 +1,11 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { hallEventBodySchema as schema } from "@/lib/shared/api-schemas/halls";
 import {
   enforceRateLimit, errorResponse, handleError, json, parseBody,
 } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
 import { getDb, nowIso, row, withTransaction } from "@/lib/db";
 import { hostLink } from "@/lib/host-auth";
-import { futureEventDateSchema, nameSchema } from "@/lib/sanitize";
 import type { CreateEventBody } from "@/lib/shared/event-create-schema";
 import {
   createEventInTransaction, finalizeEventCreation, getEvent, publicEvent,
@@ -18,7 +17,7 @@ import {
   accessLockMode, assertDraftSlotInTransaction, createGateEnforced,
   DraftLimitError, gateCreateEvent,
 } from "@/features/access";
-import { hallNotFound } from "../../schema";
+import { hallNotFound } from "@/lib/shared/api-schemas/halls";
 import { setClientLabel } from "@/features/organizer";
 
 /**
@@ -40,16 +39,6 @@ import { setClientLabel } from "@/features/organizer";
  *   setClientLabel after creation; it never rides guest/door
  *   payloads (its own table, migration 029).
  */
-const schema = z.object({
-  name: nameSchema,
-  date: futureEventDateSchema,
-  setupId: z.string().min(1).max(128).optional(),
-  idempotencyKey: z.string().min(8).max(128),
-  linkMode: z.enum(["private", "general"]).optional(),
-  doorMode: z.enum(["qr", "name-list"]).optional(),
-  pickMode: z.enum(["instant", "approval"]).optional(),
-  clientLabel: z.string().trim().max(60).optional(),
-});
 
 async function replayEvent(key: string, ownerAccountId: string) {
   const db = await getDb();

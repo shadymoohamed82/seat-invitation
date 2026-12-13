@@ -1,8 +1,7 @@
 import crypto from "node:crypto";
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { resetPasswordBodySchema as resetSchema } from "@/lib/shared/api-schemas/auth";
 import { normalizeEmail, resetPasswordWithCode } from "@/lib/host-accounts";
-import { emailSchema, passwordSchema } from "@/lib/sanitize";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, rateLimitResponse } from "@/lib/api";
 import { isRateLimited } from "@/lib/rate-limit";
 
@@ -15,11 +14,6 @@ import { isRateLimited } from "@/lib/rate-limit";
  * — and the same generic refusal for an unknown email or a wrong
  * code, so the route cannot enumerate accounts.
  */
-const resetSchema = z.object({
-  email: emailSchema,
-  resetCode: z.string().min(1).max(40),
-  newPassword: passwordSchema,
-});
 
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, "auth", "reset");

@@ -547,7 +547,7 @@ function f3Guest(id: string, name: string, group: string): GuestView {
     isSample: false, isWalkin: false, waitlistAt: null,
     source: "private",
     approved: true,
-    reminderSentAt: null,
+    reminderSentAt: null, inviteSentAt: null, linkOpenedAt: null, linkOpenCount: 0, reminderCount: 0,
     checkedInAt: null,
     createdAt: "2026-12-01T00:00:00.000Z",
     phone: null,

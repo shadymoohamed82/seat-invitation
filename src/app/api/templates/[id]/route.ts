@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { templateRenameBodySchema as renameSchema } from "@/lib/shared/api-schemas/templates";
 import {
   enforceRateLimit,
   errorResponse,
@@ -13,7 +13,6 @@ import {
   renameTemplate,
   templateSummary,
 } from "@/features/templates";
-import { idSchema, nameSchema } from "@/lib/sanitize";
 import { loadVisibleTemplate } from "../access";
 
 /**
@@ -23,10 +22,6 @@ import { loadVisibleTemplate } from "../access";
  * private. ?eventId= (GET/DELETE) or body.eventId (PATCH) carries
  * the source event for secret-link hosts.
  */
-const renameSchema = z.object({
-  name: nameSchema,
-  eventId: idSchema.optional(),
-});
 
 export async function GET(
   req: NextRequest,

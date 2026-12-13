@@ -1,0 +1,57 @@
+/**
+ * Request-body schemas for the guests API routes — the ONE schema
+ * object each route validates with at runtime AND the OpenAPI
+ * generator documents (scripts/openapi/). Extracted verbatim from
+ * the route files for the OpenAPI contract (dual-instance rule:
+ * spec schema = runtime validator, same object, no mixed tree).
+ * Response schemas are NOT here: they live in scripts/openapi/
+ * and are documentation-only (no transforms, never runtime-parsed).
+ */
+import { z } from "@/lib/zod";
+import { idSchema } from "@/lib/sanitize";
+
+export const guestActionBodySchema = z.object({
+  action: z.enum([
+    "approve",
+    "remove",
+    "remind",
+    "invite-sent",
+    "regenerate-token",
+    // ATLAS W2-11: revoke a forwarded link from the Guests row.
+    "revoke-link",
+    // v2.5 (B): undo a removal. v2.5 (A13/A14): set a guest's phone.
+    "restore",
+    "set-phone",
+  ]),
+  // Phone for "set-phone" (empty string clears it).
+  phone: z.string().max(20).optional(),
+});
+
+export const guestBulkBodySchema = z.object({
+  guestIds: z.array(idSchema).min(1).max(600),
+  action: z.enum(["set-group", "set-meal", "remove"]),
+  // Group for "set-group" (empty/null clears it).
+  group: z.string().max(40).nullable().optional(),
+  // Meal for "set-meal" (null clears it); must be an event option.
+  meal: z.string().max(60).nullable().optional(),
+});
+
+export const guestBulkUndoBodySchema = z.object({ auditId: idSchema });
+
+export const guestImportBodySchema = z.object({
+  rows: z
+    .array(
+      z.object({
+        name: z.string().max(500),
+        partySize: z.number().int().min(1).max(20),
+        group: z.string().max(80).nullable().optional(),
+        // v2.5 (A13): the phone rides with the row now.
+        phone: z.string().max(20).nullable().optional(),
+        // W2-08: meal hint from the review card; validated below
+        // against the event's own options, never trusted as-is.
+        meal: z.string().max(60).nullable().optional(),
+      }),
+    )
+    .min(1)
+    .max(2000),
+});

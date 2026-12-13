@@ -1,20 +1,10 @@
 import { NextRequest } from "next/server";
 import crypto from "node:crypto";
-import { z } from "@/lib/zod";
+import { inviteResendBodySchema as resendSchema } from "@/lib/shared/api-schemas/invite";
 import { findGuestForResend, recordLinkResend } from "@/features/guests";
 import { gateAccess } from "@/features/access";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
-const resendSchema = z
-  .object({
-    name: z.string().min(1).max(120),
-    entryCode: z.string().min(1).max(20).optional(),
-    phone: z.string().min(1).max(20).optional(),
-    eventId: z.string().min(1).max(80).optional(),
-  })
-  .refine((v) => !!v.entryCode || (!!v.phone && !!v.eventId), {
-    message: "Give your name and entry code, or your name, phone and event.",
-  });
 
 /**
  * POST /api/invite/resend — "resend my link", guest-initiated.

@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { errorResponse, handleError } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
 import { getHallPhoto, hallPhotoHash } from "@/features/halls";
-import { hallNotFound } from "../../schema";
+import { hallNotFound } from "@/lib/shared/api-schemas/halls";
 
 /**
  * The hall's hero photo, served by hash reference (Wave 3 Slice 3).

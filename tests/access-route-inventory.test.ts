@@ -47,8 +47,9 @@ const INVENTORY: Record<string, AccessClass> = {
   "ai/create": "create", // account + one-draft (slice 2)
   "ai/panel-context": "host-preparation",
   "ai/organize-guests": "host-preparation", // W2-08 paste tidy, host manage-gated (merge)
-  "ai/write": "deferred",
   // Auth entry points are open by design; sessions are account.
+  "auth/better/[...all]": "open", // Better Auth staged, flag OFF (404 while off)
+  "auth/better/status": "open", // Better Auth staged probe, flag OFF
   "auth/login": "open",
   "auth/logout": "account",
   "auth/me": "open",
@@ -107,6 +108,7 @@ const INVENTORY: Record<string, AccessClass> = {
   "invite/[token]/decline": "guest-door",
   "invite/[token]/hold": "guest-door",
   "invite/[token]/ics": "guest-door",
+  "invite/[token]/opened": "guest-door", // HN1 link-opened beacon, token-gated
   "invite/[token]/rejoin": "guest-door",
   "invite/[token]/version": "guest-door",
   "invite/[token]/waitlist": "guest-door", // Wave 4 Slice 4: full-hall waitlist
@@ -142,6 +144,8 @@ const INVENTORY: Record<string, AccessClass> = {
   "halls/from-event": "account",
   "venues/[id]/photo": "deferred",
   "venues/vision": "deferred",
+  // OpenAPI contract: public by design (D-OA1), placeholders only.
+  "openapi.json": "open",
 };
 
 /** Slice 3: increase/lifecycle routes and the gate each must

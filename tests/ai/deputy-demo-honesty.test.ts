@@ -31,7 +31,7 @@ import { describe, expect, it, beforeAll } from "vitest";
 import fs from "node:fs";
 import { useTempDb } from "../setup";
 import { GET as getPanelContext } from "@/app/api/ai/panel-context/route";
-import { POST as postAiWrite } from "@/app/api/ai/write/route";
+import { POST as postAiChat } from "@/app/api/ai/chat/route";
 import { POST as postAiCreate } from "@/app/api/ai/create/route";
 import { DELETE as deleteEvent, PATCH as patchEvent } from "@/app/api/events/[id]/route";
 import { GET as getDeputy, POST as postDeputy, DELETE as deleteDeputy } from "@/app/api/events/[id]/deputy/route";
@@ -175,14 +175,17 @@ describe("W2-10 deputy refusal matrix (server-side)", () => {
     expect(res.status).toBe(403);
   });
 
-  it("AI: write 403, create 401 — no model spend for a deputy", async () => {
-    const write = await postAiWrite(
-      deputyReq("POST", "http://localhost/api/ai/write", {
+  it("AI: chat 403, create 401 — no model spend for a deputy", async () => {
+    const chat = await postAiChat(
+      deputyReq("POST", "http://localhost/api/ai/chat", {
         eventId: seed.evA.id,
-        kind: "invitation",
+        capability: "writing",
+        message: "Write an invitation",
+        pageKind: "dashboard",
+        language: "en",
       }),
     );
-    expect(write.status).toBe(403);
+    expect(chat.status).toBe(403);
     const create = await postAiCreate(deputyReq("POST", "http://localhost/api/ai/create", {}));
     expect(create.status).toBe(401);
   });

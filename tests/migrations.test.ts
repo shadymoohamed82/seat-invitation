@@ -262,7 +262,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // the rebuilt children need; see the 016 header). Table
         // name double-quoted by the rename, as above.
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          `CREATE TABLE "guests" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  name TEXT NOT NULL,\n  party_size INTEGER NOT NULL DEFAULT 1,\n  token TEXT UNIQUE,\n  entry_code TEXT UNIQUE,\n  status TEXT NOT NULL DEFAULT 'INVITED',\n  meal TEXT,\n  note TEXT,\n  mode TEXT NOT NULL DEFAULT 'choose',\n  source TEXT NOT NULL DEFAULT 'private',\n  approved INTEGER NOT NULL DEFAULT 1,\n  reminder_sent_at TEXT,\n  checked_in_at TEXT,\n  phone TEXT,\n  group_name TEXT,\n  answers TEXT,\n  created_at TEXT NOT NULL,\n  access_request TEXT,\n  is_vip INTEGER NOT NULL DEFAULT 0, is_sample INTEGER NOT NULL DEFAULT 0, is_walkin INTEGER NOT NULL DEFAULT 0, walkin_operation_id TEXT, waitlist_at TEXT,\n  UNIQUE (id, event_id)\n)`,
+          `CREATE TABLE "guests" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  name TEXT NOT NULL,\n  party_size INTEGER NOT NULL DEFAULT 1,\n  token TEXT UNIQUE,\n  entry_code TEXT UNIQUE,\n  status TEXT NOT NULL DEFAULT 'INVITED',\n  meal TEXT,\n  note TEXT,\n  mode TEXT NOT NULL DEFAULT 'choose',\n  source TEXT NOT NULL DEFAULT 'private',\n  approved INTEGER NOT NULL DEFAULT 1,\n  reminder_sent_at TEXT,\n  checked_in_at TEXT,\n  phone TEXT,\n  group_name TEXT,\n  answers TEXT,\n  created_at TEXT NOT NULL,\n  access_request TEXT,\n  is_vip INTEGER NOT NULL DEFAULT 0, is_sample INTEGER NOT NULL DEFAULT 0, is_walkin INTEGER NOT NULL DEFAULT 0, walkin_operation_id TEXT, waitlist_at TEXT, invite_sent_at TEXT, link_opened_at TEXT, link_last_opened_at TEXT, link_open_count INTEGER NOT NULL DEFAULT 0, reminder_count INTEGER NOT NULL DEFAULT 0,\n  UNIQUE (id, event_id)\n)`,
         );
         continue;
       }
@@ -342,6 +342,11 @@ describe("migrations: fresh install (SQLite)", () => {
           key === "table event_wedding_film" ||
         key === "table event_catering_freeze" ||
         key === "table event_print_runs" ||
+        // 034 adds Better Auth staged tables (Track B slice 4).
+        key === "table account_identities" ||
+        key === "table auth_sessions" ||
+        key === "table auth_verifications" ||
+        key === "table auth_passkeys" ||
         key === "index idx_host_sessions_account" ||
         key === "index uq_guests_id_event" ||
         key === "index uq_tables_id_event" ||
@@ -372,7 +377,12 @@ describe("migrations: fresh install (SQLite)", () => {
         // 029 client-label index (Wave 3 Slice 4).
         key === "index idx_event_client_labels_owner" ||
         key === "index idx_print_runs_event" ||
-        key === "index idx_guests_walkin_op"
+        key === "index idx_guests_walkin_op" ||
+        // 034 Better Auth indexes (Track B slice 4).
+        key === "index idx_account_identities_account" ||
+        key === "index idx_auth_sessions_account" ||
+        key === "index idx_auth_verifications_identifier" ||
+        key === "index idx_auth_passkeys_account"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -402,7 +412,7 @@ describe("migrations: fresh install (SQLite)", () => {
       }
       if (table === "guests") {
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
-          line + ' | is_vip INTEGER NOT NULL DEFAULT "0" | is_sample INTEGER NOT NULL DEFAULT "0" | is_walkin INTEGER NOT NULL DEFAULT "0" | walkin_operation_id TEXT | waitlist_at TEXT',
+          line + ' | is_vip INTEGER NOT NULL DEFAULT "0" | is_sample INTEGER NOT NULL DEFAULT "0" | is_walkin INTEGER NOT NULL DEFAULT "0" | walkin_operation_id TEXT | waitlist_at TEXT | invite_sent_at TEXT | link_opened_at TEXT | link_last_opened_at TEXT | link_open_count INTEGER NOT NULL DEFAULT "0" | reminder_count INTEGER NOT NULL DEFAULT "0"',
         );
         continue;
       }
@@ -597,7 +607,16 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
         key === "table event_print_runs" ||
           key === "index idx_event_client_labels_owner" ||
         key === "index idx_print_runs_event" ||
-        key === "index idx_guests_walkin_op"
+        key === "index idx_guests_walkin_op" ||
+          // 034 adds Better Auth staged tables + indexes.
+          key === "table account_identities" ||
+          key === "table auth_sessions" ||
+          key === "table auth_verifications" ||
+          key === "table auth_passkeys" ||
+          key === "index idx_account_identities_account" ||
+          key === "index idx_auth_sessions_account" ||
+          key === "index idx_auth_verifications_identifier" ||
+          key === "index idx_auth_passkeys_account"
         ) {
           parsed.objects.delete(key);
         }
@@ -656,7 +675,7 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           guestsSql
             .replace(", is_vip INTEGER NOT NULL DEFAULT 0", "")
             .replace(", is_sample INTEGER NOT NULL DEFAULT 0", "")
-            .replace(", is_walkin INTEGER NOT NULL DEFAULT 0, walkin_operation_id TEXT, waitlist_at TEXT", ""),
+            .replace(", is_walkin INTEGER NOT NULL DEFAULT 0, walkin_operation_id TEXT, waitlist_at TEXT, invite_sent_at TEXT, link_opened_at TEXT, link_last_opened_at TEXT, link_open_count INTEGER NOT NULL DEFAULT 0, reminder_count INTEGER NOT NULL DEFAULT 0", ""),
         );
       }
       for (const name of [...parsed.indexes.keys()]) {
@@ -732,7 +751,17 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name.startsWith("sqlite_autoindex_event_print_runs") ||
           name === "idx_print_runs_event" ||
           name === "idx_guests_walkin_op" ||
-          name === "idx_event_client_labels_owner"
+          name === "idx_event_client_labels_owner" ||
+          name === "idx_event_client_labels_owner" ||
+          // 034's Better Auth tables/indexes (Track B slice 4).
+          name.startsWith("sqlite_autoindex_account_identities") ||
+          name.startsWith("sqlite_autoindex_auth_sessions") ||
+          name.startsWith("sqlite_autoindex_auth_verifications") ||
+          name.startsWith("sqlite_autoindex_auth_passkeys") ||
+          name === "idx_account_identities_account" ||
+          name === "idx_auth_sessions_account" ||
+          name === "idx_auth_verifications_identifier" ||
+          name === "idx_auth_passkeys_account"
         ) {
           parsed.indexes.delete(name);
         }
@@ -772,6 +801,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       // 031 adds event_catering_freeze + event_print_runs (Wave 4 Slice 3).
       parsed.columns.delete("event_catering_freeze");
       parsed.columns.delete("event_print_runs");
+      // 034 adds Better Auth staged tables (Track B slice 4).
+      parsed.columns.delete("account_identities");
+      parsed.columns.delete("auth_sessions");
+      parsed.columns.delete("auth_verifications");
+      parsed.columns.delete("auth_passkeys");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both
@@ -806,7 +840,9 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           guestsLine
             .replace(' | is_vip INTEGER NOT NULL DEFAULT "0"', "")
             .replace(' | is_sample INTEGER NOT NULL DEFAULT "0"', "")
-            .replace(' | is_walkin INTEGER NOT NULL DEFAULT "0" | walkin_operation_id TEXT | waitlist_at TEXT', ""),
+            .replace(' | is_walkin INTEGER NOT NULL DEFAULT "0" | walkin_operation_id TEXT | waitlist_at TEXT', "")
+            // 033 appends the HN1 chase columns the same way.
+            .replace(" | invite_sent_at TEXT | link_opened_at TEXT | link_last_opened_at TEXT | link_open_count INTEGER NOT NULL DEFAULT \"0\" | reminder_count INTEGER NOT NULL DEFAULT \"0\"", ""),
         );
       }
       // 010 appends event_id to the bookings columns line.
@@ -915,12 +951,12 @@ describe("migrations: Postgres path (pg-mem)", () => {
       // deadline_disposition (same list as POST_BASELINE_COLUMNS).
       events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at", "hall_id", "hall_setup_version_id", "walkin_policy"],
       // 007 appends is_vip to guests; 020 appends is_sample.
-      guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at"],
+      guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count"],
       // 010 appends event_id to bookings.
       bookings: [...BASELINE_TABLE_COLUMNS.bookings, "event_id"],
       // 013 appends method to checkin_events.
       checkin_events: [...BASELINE_TABLE_COLUMNS.checkin_events, "method"],
-      host_accounts: ["id", "email", "password_hash", "reset_code_hash", "created_at", "is_operator"],
+      host_accounts: ["id", "email", "password_hash", "reset_code_hash", "created_at", "is_operator", "display_name", "image_url", "email_verified", "email_verified_at", "email_verified_via", "updated_at"],
       host_sessions: [
         "id",
         "account_id",
@@ -1036,6 +1072,25 @@ describe("migrations: Postgres path (pg-mem)", () => {
       // 029 adds event_client_labels (Wave 3 Slice 4).
       event_client_labels: [
         "event_id", "owner_account_id", "label", "updated_at",
+      ],
+      // 034 adds Better Auth staged tables (Track B slice 4).
+      account_identities: [
+        "id", "account_id", "provider", "provider_subject",
+        "email_at_link", "email_verified_at_link", "access_token",
+        "refresh_token", "id_token", "access_token_expires_at",
+        "refresh_token_expires_at", "scope", "password_hash",
+        "created_at", "updated_at", "last_used_at",
+      ],
+      auth_sessions: [
+        "id", "account_id", "token", "expires_at", "ip_address",
+        "user_agent", "created_at", "updated_at",
+      ],
+      auth_verifications: [
+        "id", "identifier", "value", "expires_at", "created_at", "updated_at",
+      ],
+      auth_passkeys: [
+        "id", "account_id", "credential_id", "public_key", "counter",
+        "transports", "device_label", "created_at", "last_used_at",
       ],
     };
     for (const [table, expected] of Object.entries(expectedColumns)) {
@@ -1327,6 +1382,13 @@ describe("migrations: 001 host accounts", () => {
       "reset_code_hash",
       "created_at",
       "is_operator",
+      // 034 appends Better Auth profile/verification columns.
+      "display_name",
+      "image_url",
+      "email_verified",
+      "email_verified_at",
+      "email_verified_via",
+      "updated_at",
     ]);
     expect(await getTableColumns(db, "host_sessions")).toEqual([
       "id",

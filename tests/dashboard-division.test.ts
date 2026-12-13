@@ -58,15 +58,15 @@ describe("dashboard groups — the five-group map", () => {
     ]);
   });
 
-  it("every existing section appears exactly once across the groups (19 sections)", () => {
+  it("every existing section appears exactly once across the groups (20 sections)", () => {
     const sections = DASHBOARD_GROUPS.flatMap((g) => g.sections);
-    expect(sections).toHaveLength(19);
-    expect(new Set(sections).size).toBe(19);
+    expect(sections).toHaveLength(20);
+    expect(new Set(sections).size).toBe(20);
     expect([...sections].sort()).toEqual(
       [
         "AccessRequests", "AccountPanel", "ApprovalQueue", "BulkSeating",
         "DoorSetupChecklist", "HallMapSection", "HostAccessPanel",
-        "CateringFreeze", "ExceptionInbox", "LinksPanel", "MealCounts", "NonResponders",
+        "CateringFreeze", "ExceptionInbox", "LinksPanel", "MealCounts", "NightReport", "SendQueue",
         "PrintSection", "SeatingRulesPanel", "StatsSection",
         "SuggestionsSection", "SwapSection", "TemplatesSection", "VipAssign",
       ].sort(),

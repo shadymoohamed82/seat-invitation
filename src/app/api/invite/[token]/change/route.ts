@@ -1,17 +1,11 @@
 import { NextRequest } from "next/server";
 import { gateAccess } from "@/features/access";
-import { z } from "@/lib/zod";
+import { inviteChangeBodySchema as changeSchema } from "@/lib/shared/api-schemas/invite";
 import { changeSeatAndMeal } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
 import { getEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
-import { idSchema, mealOptionSchema } from "@/lib/sanitize";
 
-const changeSchema = z.object({
-  // New seats (same count as the booking holds). Empty = meal-only change.
-  seatIds: z.array(idSchema).max(20).optional(),
-  meal: mealOptionSchema.nullable(),
-});
 
 /**
  * POST /api/invite/[token]/change — a confirmed guest changes their

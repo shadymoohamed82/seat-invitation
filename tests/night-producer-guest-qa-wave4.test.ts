@@ -18,7 +18,7 @@ import { createEvent } from "@/features/events";
 import { saveGuests } from "@/features/guests";
 import { getDb } from "@/lib/db";
 import { POST as postAsk } from "@/app/api/invite/[token]/ask/route";
-import { __setGuestQaProviderForTests } from "@/features/ai";
+import { __setGuestQaProviderForTests } from "@/lib/ai-test-seam";
 
 const G = (over: Record<string, unknown> = {}) => ({
   status: "INVITED", isVip: false, isWalkin: false,

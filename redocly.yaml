@@ -1,0 +1,22 @@
+# Redocly lint for docs/openapi.json (generated — never hand-edit the JSON;
+# change scripts/openapi/* and run npm run openapi:generate).
+extends:
+  - recommended
+rules:
+  operation-operationId: error
+  security-defined: error
+  operation-summary: error
+  info-license: error
+  # info.contact is deliberately omitted: no address is invented for the
+  # contract (Shady adds one he monitors when he chooses).
+  info-contact: off
+  # Next.js routing resolves static segments before dynamic ones
+  # (/api/invite/general/... beats /api/invite/{token}/...), so the
+  # ambiguous-path pairs are unambiguous at runtime. Kept as warning.
+  no-ambiguous-paths: warn
+  # Two operations answer 200 by design with no 4XX: ai/panel-context
+  # (always-200, leaks nothing) and openapi.json itself.
+  operation-4xx-response: warn
+apis:
+  main:
+    root: docs/openapi.json

@@ -18,7 +18,8 @@ import { useTempDb } from "../setup";
 import { POST as postChat, GET as getChat } from "@/app/api/ai/chat/route";
 import { GET as getPanelContext } from "@/app/api/ai/panel-context/route";
 import { getDb, row, rows } from "@/lib/db";
-import { scopeHashFor, __setChatModelForTests } from "@/features/ai";
+import { scopeHashFor } from "@/features/ai";
+import { __setChatModelForTests } from "@/lib/ai-test-seam";
 import {
   aiRequestsCount,
   demoSeeded,
@@ -295,10 +296,19 @@ describe("shell scope â€” capability, static guards, never-send (T-SH.6, T-SH.8â
     const mask = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     const files = [
       "src/features/ai/index.ts",
-      "src/features/ai/types.ts",
+      "src/lib/ai-types.ts",
       "src/lib/ai-strip.ts",
       "src/features/ai/chat.ts",
       "src/features/ai/create.ts",
+      "src/features/ai/validator.ts",
+      "src/features/ai/prompt.ts",
+      "src/features/ai/text-provider.ts",
+      "src/features/ai/scope-context.ts",
+      "src/features/ai/telemetry.ts",
+      "src/lib/ai-classify.ts",
+      "src/lib/ai-create-schema.ts",
+      "src/lib/ai-create-resolve.ts",
+      "src/lib/ai-create-merge.ts",
       "src/app/api/ai/chat/route.ts",
       "src/app/api/ai/panel-context/route.ts",
     ];

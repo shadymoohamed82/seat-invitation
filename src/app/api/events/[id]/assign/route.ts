@@ -1,22 +1,10 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { assignSeatBodySchema as assignSchema, unassignSeatBodySchema as unassignSchema } from "@/lib/shared/api-schemas/events";
 import { assignSeatToGuest, unassignSeat } from "@/features/seating";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
-import { idSchema } from "@/lib/sanitize";
 
-const assignSchema = z.object({
-  guestId: idSchema,
-  seatId: idSchema,
-  /** v2.12 (Wave 3, Worker C): only the dashboard's two-tap VIP
-   * assign sends true — it is what sets the guest's VIP flag
-   * (migration 007). Bulk seating / suggestions send nothing (false). */
-  vip: z.boolean().optional(),
-});
 
-const unassignSchema = z.object({
-  seatId: idSchema,
-});
 
 export async function POST(
   req: NextRequest,

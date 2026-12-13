@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { cancelEventBodySchema as cancelSchema } from "@/lib/shared/api-schemas/events";
 import { cancelEvent } from "@/features/access";
 import { getEvent } from "@/features/events";
 import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
@@ -15,9 +15,6 @@ import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseB
  * executed by the operator surface (slice 4). Nothing is sent to
  * guests automatically, ever; the host tells their guests.
  */
-const cancelSchema = z.object({
-  reason: z.string().max(200).optional().nullable(),
-});
 
 export async function POST(
   req: NextRequest,

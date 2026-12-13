@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { visionBodySchema as visionSchema } from "@/lib/shared/api-schemas/venues";
 import { suggestLayoutFromPhoto, withVisionTimeout } from "@/features/seating";
 import { VisionError } from "@/lib/shared/vision-provider";
 import { defaultVisionProvider } from "@/lib/shared/vision-gemini";
@@ -7,12 +7,6 @@ import { countBudgetCall } from "@/features/ai";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeVision } from "@/lib/venue-access";
 
-const visionSchema = z.object({
-  // A data URL (the same upload pipeline as the venue photo: client
-  // resize, 2 MB cap enforced again server-side in vision.ts).
-  photo: z.string().max(2_000_000),
-  description: z.string().max(500).optional(),
-});
 
 /**
  * POST /api/venues/vision — upload a hall photo, get a SUGGESTED

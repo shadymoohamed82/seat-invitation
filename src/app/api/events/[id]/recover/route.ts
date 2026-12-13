@@ -1,13 +1,10 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { recoverEventBodySchema as recoverSchema } from "@/lib/shared/api-schemas/events";
 import { recoverHostSecret } from "@/lib/host-recovery";
 import { hostLink } from "@/lib/host-auth";
 import { getEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
-const recoverSchema = z.object({
-  recoveryCode: z.string().min(1).max(40),
-});
 
 /**
  * POST /api/events/[id]/recover — the lost-host-link way back in.

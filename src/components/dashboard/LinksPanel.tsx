@@ -33,6 +33,7 @@ export default function LinksPanel({
   theme,
   busy,
   onPatchSettings,
+  onInviteSent,
   /** Phase 3 (M5): false for a seatless event — the seat-cap field
       hides (there are no seats to cap). Defaults true so existing
       renderers keep the seated behaviour. */
@@ -47,6 +48,8 @@ export default function LinksPanel({
   theme: VenueTheme;
   busy: boolean;
   onPatchSettings: (patch: Partial<Event>) => void;
+  /** HN1: record the host's WhatsApp tap (never sends anything). */
+  onInviteSent?: (guestId: string) => void;
   hasSeating?: boolean;
 }) {
   const { dict, lang } = useLang();
@@ -171,6 +174,7 @@ export default function LinksPanel({
                           href={whatsAppHref(g)}
                           target="_blank"
                           rel="noreferrer"
+                          onClick={() => onInviteSent?.(g.id)}
                           className="bg-whatsapp-solid rounded-full px-3 py-1.5 text-xs font-bold"
                         >
                           {dict.sendWhatsApp}

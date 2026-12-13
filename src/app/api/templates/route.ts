@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { templateCreateBodySchema as createSchema } from "@/lib/shared/api-schemas/templates";
 import {
   enforceRateLimit,
   errorResponse,
@@ -17,7 +17,6 @@ import {
   templateSummary,
 } from "@/features/templates";
 import { DEMO_EVENT_ID } from "@/features/events";
-import { idSchema, nameSchema } from "@/lib/sanitize";
 
 /**
  * Template library (Variant 2) — collection.
@@ -32,10 +31,6 @@ import { idSchema, nameSchema } from "@/lib/sanitize";
  * POST /api/templates — save an event as a template (host-only, same
  * gate as Duplicate). Body: { eventId, name }.
  */
-const createSchema = z.object({
-  eventId: idSchema,
-  name: nameSchema,
-});
 
 export async function GET(req: NextRequest) {
   const limited = await enforceRateLimit(req, "read", "templates:list");

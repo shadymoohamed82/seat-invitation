@@ -38,7 +38,7 @@ import LinksPanel from "./dashboard/LinksPanel";
 import VipAssign from "./dashboard/VipAssign";
 import SuggestionsSection from "./dashboard/SuggestionsSection";
 import SwapSection from "./dashboard/SwapSection";
-import NonResponders from "./dashboard/NonResponders";
+import SendQueue from "./dashboard/SendQueue"; import NightReport from "./dashboard/NightReport";
 import HostAccessPanel from "./dashboard/HostAccessPanel";
 import AccountPanel from "./AccountPanel";
 import ExceptionInbox from "./dashboard/ExceptionInbox";
@@ -63,7 +63,6 @@ import {
   DeletedView,
   LoadErrorView,
 } from "./dashboard/DashboardStates";
-
 export default function Dashboard({
   eventId,
   isDemo = false,
@@ -188,14 +187,15 @@ export default function Dashboard({
         <DashboardGroup {...groupProps("guests")}>
           {d.seating && <ApprovalQueue eventId={eventId} theme={theme} onCountChange={d.handleSeatRequests} refreshSignal={d.approvalRefresh} />}
 
-          <NonResponders event={event} venue={venue} nonResponders={d.nonResponders}
-            guestCount={guests.length} reminded={d.reminded}
+          <SendQueue event={event} guests={guests} reminded={d.reminded}
             onApprove={(id) => d.guestAction(id, "approve")}
-            onRemind={(id) => d.guestAction(id, "remind")} theme={theme} />
+            onRemind={(id) => d.guestAction(id, "remind")}
+            onInviteSent={(id) => d.guestAction(id, "invite-sent")} theme={theme} />
+          <NightReport event={event} guests={guests} theme={theme} />
 
           <AccessRequests guests={guests} theme={theme} />
 
-          <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount}
+          <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount} onInviteSent={(id) => d.guestAction(id, "invite-sent")}
             resends={d.data.resends ?? []} theme={theme} busy={d.busy}
             onPatchSettings={d.patchSettings} hasSeating={d.seating} />
         </DashboardGroup>

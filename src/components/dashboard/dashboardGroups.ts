@@ -61,7 +61,7 @@ export const DASHBOARD_GROUPS: readonly DashboardGroupDef[] = [
     anchor: "dashboard-guests",
     titleKey: "dashGroupGuests",
     alwaysOpen: false,
-    sections: ["ApprovalQueue", "NonResponders", "AccessRequests", "LinksPanel"],
+    sections: ["ApprovalQueue", "SendQueue", "NightReport", "AccessRequests", "LinksPanel"],
   },
   {
     id: "seating",
@@ -95,6 +95,7 @@ const ANCHOR_GROUP: Record<string, DashboardGroupId> = {
   meals: "tonight",
   "seat-requests": "guests",
   "non-responders": "guests",
+  "night-report": "guests",
   "access-requests": "guests",
   links: "guests",
   vip: "seating",

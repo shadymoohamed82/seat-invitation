@@ -1,8 +1,7 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { checkinWalkinBodySchema as walkinSchema } from "@/lib/shared/api-schemas/checkin";
 import { recordWalkIn } from "@/features/door-rush";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess } from "@/features/access";
 import { eventState } from "@/lib/types";
@@ -18,17 +17,6 @@ import { eventState } from "@/lib/types";
  * two-tier rate limit, PIN, finished event, access gate. The
  * operation id makes an offline replay idempotent.
  */
-const walkinSchema = z.object({
-  operationId: idSchema,
-  eventId: idSchema,
-  name: z.string().trim().min(1).max(120),
-  partySize: z.number().int().min(1).max(20),
-  scannedAt: z.string().refine(isRealDateTime, {
-    message: "scannedAt must be a valid date-time",
-  }),
-  pin: z.string().max(20).optional(),
-});
-
 export async function POST(req: NextRequest) {
   const body = await parseBody(req, walkinSchema);
   if (!body.ok) return body.response;

@@ -6,7 +6,7 @@
  * the response degraded — but the counter must see the WHOLE pool:
  * every Gemini call, draft or vision, increments it once. The
  * vision-route test below pins the vision half; the write route
- * counts in src/app/api/ai/write/route.ts (covered by the draft
+ * counts in the AI routes (covered by the draft
  * lifecycle tests in write.test.ts via ai_requests, and here
  * directly through countBudgetCall).
  *

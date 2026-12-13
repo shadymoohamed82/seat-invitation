@@ -41,7 +41,7 @@
  * telemetry model "none", prompt version "create-v1".
  */
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { aiCreateBodySchema as createBodySchema } from "@/features/ai";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
 import {
@@ -67,12 +67,6 @@ import {
   writeAiTelemetry,
 } from "@/features/ai";
 
-const createBodySchema = z
-  .object({
-    proposal: createProposalSchema,
-    idempotencyKey: z.string().uuid(),
-  })
-  .strict();
 
 export async function POST(req: NextRequest) {
   const started = Date.now();

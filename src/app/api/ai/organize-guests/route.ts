@@ -12,7 +12,7 @@
  * stays exactly as it was (fallback is the existing import).
  */
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { organizeGuestsBodySchema as schema, organizeSuggestionSchema as suggestionSchema } from "@/lib/shared/api-schemas/ai";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { getEvent } from "@/features/events";
@@ -26,25 +26,7 @@ import {
   stripPII,
 } from "@/features/ai";
 
-const schema = z.object({
-  eventId: z.string().min(1),
-  lines: z
-    .array(z.object({ index: z.number().int().min(0), text: z.string().max(300) }))
-    .min(1)
-    .max(60),
-});
 
-const suggestionSchema = z.object({
-  suggestions: z.array(
-    z.object({
-      index: z.number().int().min(0),
-      name: z.string().max(120).optional(),
-      partySize: z.number().int().min(1).max(20).optional(),
-      group: z.string().max(80).nullable().optional(),
-      meal: z.string().max(60).nullable().optional(),
-    }),
-  ).max(60),
-});
 
 export async function POST(req: NextRequest) {
   const body = await parseBody(req, schema);

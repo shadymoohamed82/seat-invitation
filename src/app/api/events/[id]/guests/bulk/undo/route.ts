@@ -1,9 +1,8 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { guestBulkUndoBodySchema as undoSchema } from "@/lib/shared/api-schemas/guests";
 import { undoBulkGuests } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { auditActor, authorizeEvent } from "@/lib/auth-middleware";
-import { idSchema } from "@/lib/sanitize";
 
 /**
  * Undo one bulk guest edit (ATLAS W2-06) from its audit record.
@@ -11,7 +10,6 @@ import { idSchema } from "@/lib/sanitize";
  * The client sends only the audit id — previous values come from
  * the server-side record, never from the request.
  */
-const undoSchema = z.object({ auditId: idSchema });
 
 export async function POST(
   req: NextRequest,

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { venueTableSpecSchema as tableSpecSchema, venueLayoutBodySchema as layoutSchema, venueSelectBodySchema as venueSchema } from "@/lib/shared/api-schemas/events";
 import {
   getEvent,
   publicEvent,
@@ -14,7 +14,6 @@ import {
 import { RETIRED_VENUE_IDS } from "@/features/seating";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
-import { idSchema } from "@/lib/sanitize";
 
 /**
  * Custom-venue map edits (v2.3, §3.3) — the correction editor's save.
@@ -27,42 +26,8 @@ import { idSchema } from "@/lib/sanitize";
  * layout is validated server-side with checkLayout — a failing map is
  * refused with 400 before any row changes.
  */
-const tableSpecSchema = z.object({
-  label: z.string().min(1).max(16),
-  kind: z.enum(["round", "long", "square", "oval"]),
-  x: z.number().min(0).max(100),
-  y: z.number().min(0).max(100),
-  vip: z.boolean(),
-  seats: z.number().int().min(1).max(20),
-  scale: z.number().min(0.5).max(1).optional(),
-  hPct: z.number().min(5).max(50).optional(),
-  orient: z.enum(["v", "h"]).optional(),
-});
 
-const releasedSchema = z.object({
-  guestId: idSchema,
-  guestName: z.string().max(200),
-  tableLabel: z.string().min(1).max(16),
-  seatLabel: z.string().min(1).max(8),
-  meal: z.string().max(64).nullable(),
-});
-const layoutSchema = z.object({
-  // v2.5 (A1): at most 30 round + 4 long = 34 tables — same bound as
-  // creation. The old cap (30) would refuse a 30-round + long hall
-  // on edit even though creation allowed it.
-  layout: z.array(tableSpecSchema).min(1).max(34),
-  confirmLocked: z.boolean().optional(),
-  // Wave 4 W4-03: preview plans consequences read-only; undo
-  // restores the previous layout + released bookings (verified
-  // event-scoped server-side). Same route, same host gate.
-  preview: z.boolean().optional(),
-  undoReleased: z.array(releasedSchema).max(600).optional(),
-});
 
-const venueSchema = z.object({
-  venueId: idSchema,
-  confirmLocked: z.boolean().optional(),
-});
 
 export async function PATCH(
   req: NextRequest,

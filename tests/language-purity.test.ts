@@ -69,7 +69,13 @@ const HEX_COLOURS = /#[0-9A-Fa-f]{6}\b/g;
 // stripAllowed enforces that — the exception is not a blanket
 // strip of the word from every value.
 const BRAND_GOOGLE = /\bGoogle\b/g;
-const GOOGLE_EXCEPTION_KEYS = new Set(["aiWriteDisclosure"]);
+const BRAND_MICROSOFT = /\bMicrosoft\b/g;
+// Track B auth: the social sign-in buttons name the providers —
+// "Continue with Google/Microsoft" keeps the Latin brand in AR for
+// the same reason as the AI disclosure (transliterating hides who
+// the account is with). Key-scoped, never a blanket strip.
+const GOOGLE_EXCEPTION_KEYS = new Set(["aiWriteDisclosure", "authBetterGoogle"]);
+const MICROSOFT_EXCEPTION_KEYS = new Set(["authBetterMicrosoft"]);
 
 function stripAllowed(value: string, key?: string): string {
   // Hex colours first: DIGITS below would eat the numerals inside
@@ -82,9 +88,10 @@ function stripAllowed(value: string, key?: string): string {
     .replace(ENTRY_CODES, "");
   // "Google" is stripped only for the disclosure key. Any other AR
   // value carrying it still fails the purity scan below.
-  return key !== undefined && GOOGLE_EXCEPTION_KEYS.has(key)
-    ? cleaned.replace(BRAND_GOOGLE, "")
-    : cleaned;
+  let out = cleaned;
+  if (key !== undefined && GOOGLE_EXCEPTION_KEYS.has(key)) out = out.replace(BRAND_GOOGLE, "");
+  if (key !== undefined && MICROSOFT_EXCEPTION_KEYS.has(key)) out = out.replace(BRAND_MICROSOFT, "");
+  return out;
 }
 
 function assertPure(value: string, dict: Dict, key: string, lang: string): void {

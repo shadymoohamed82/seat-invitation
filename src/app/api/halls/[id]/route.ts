@@ -4,7 +4,7 @@ import {
 } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
 import { getHall, updateHall } from "@/features/halls";
-import { hallNotFound, patchHallSchema } from "../schema";
+import { hallNotFound, patchHallSchema } from "@/lib/shared/api-schemas/halls";
 
 /**
  * One hall (Wave 3 Slice 3). Owner-scoped: another account's hall

@@ -1,27 +1,12 @@
 import { NextRequest } from "next/server";
 import { gateAccess } from "@/features/access";
-import { z } from "@/lib/zod";
+import { inviteConfirmBodySchema as confirmSchema } from "@/lib/shared/api-schemas/invite";
 import { confirmBooking } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
 import { getEvent } from "@/features/events";
 import { loadInvitePayload } from "@/features/guests";
-import { mealOptionSchema, noteSchema } from "@/lib/sanitize";
 
-const confirmSchema = z.object({
-  meal: mealOptionSchema.nullable(),
-  note: noteSchema.nullable().optional(),
-  // v2.5 (A4): the guest's answers to the host's custom questions.
-  answers: z
-    .record(z.string().max(100), z.string().max(200))
-    .optional(),
-  // v2.5 (A2): fewer people are coming than the invitation covers —
-  // the party size shrinks to this number, explicitly.
-  partyComing: z.number().int().min(1).max(20).optional(),
-  // v2.6 (P0-4): a structured access request — "entrance" (near the
-  // entrance) or "step-free" — stored as a flag, not a note.
-  accessRequest: z.enum(["entrance", "step-free"]).optional(),
-});
 
 export async function POST(
   req: NextRequest,

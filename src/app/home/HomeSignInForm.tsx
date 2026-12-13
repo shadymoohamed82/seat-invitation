@@ -27,6 +27,7 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton, ErrorNotice, SAVE_TIMEOUT_MS, startWaitTimeout } from "@/components/ui";
 import { noticeForCode } from "@/lib/error-ui";
+import SocialSignInButtons from "@/components/SocialSignInButtons";
 
 export default function HomeSignInForm() {
   const { dict } = useLang();
@@ -167,6 +168,7 @@ export default function HomeSignInForm() {
             ? dict.accountCreate
             : dict.accountReset}
       </h2>
+      {mode !== "reset" && <SocialSignInButtons />}
       {resetDone && (
         <p className="mt-3 text-sm font-semibold">{dict.accountResetDone}</p>
       )}

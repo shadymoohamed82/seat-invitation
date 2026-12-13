@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { duplicateEventBodySchema as duplicateSchema } from "@/lib/shared/api-schemas/events";
 import { duplicateEvent } from "@/features/events";
 import { publicEvent } from "@/features/events";
 import { hostLink } from "@/lib/host-auth";
@@ -12,7 +12,6 @@ import {
 } from "@/features/access";
 import { claimEvent } from "@/lib/host-accounts";
 import { deleteEvent } from "@/features/events";
-import { eventDateSchema, nameSchema } from "@/lib/sanitize";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { GuestCapError } from "@/lib/shared/guest-cap";
 
@@ -22,14 +21,6 @@ import { GuestCapError } from "@/lib/shared/guest-cap";
  * never go live with the old ones) and whether the guest list comes
  * along (names only, nobody booked).
  */
-const duplicateSchema = z.object({
-  name: nameSchema,
-  date: eventDateSchema,
-  withGuests: z.boolean().optional(),
-  // An AI-approved invitation draft (max 200 chars, the invitation
-  // cap) — overrides the source's invite text for the copy only.
-  inviteText: z.string().max(200).optional(),
-});
 
 export async function POST(
   req: NextRequest,

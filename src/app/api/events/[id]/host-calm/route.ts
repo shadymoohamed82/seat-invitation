@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { hostCalmBodySchema as bodySchema } from "@/lib/shared/api-schemas/events";
 import { getEvent } from "@/features/events";
 import {
   freezeCatering, getHostCalmState, recordPrintRun, unfreezeCatering,
@@ -32,11 +32,6 @@ export async function GET(
     return handleError(err);
   }
 }
-
-const bodySchema = z.object({
-  action: z.enum(["freeze", "unfreeze", "print"]),
-  hasSeating: z.boolean().optional(),
-});
 
 export async function POST(
   req: NextRequest,

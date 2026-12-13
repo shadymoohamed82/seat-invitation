@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { claimEventBodySchema as claimSchema } from "@/lib/shared/api-schemas/events";
 import { getEvent, publicEvent } from "@/features/events";
 import { isDemoEvent, verifyHostSecret } from "@/lib/host-auth";
 import { verifyRecoveryCode } from "@/lib/host-recovery";
@@ -25,10 +25,6 @@ import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@
  * from the dashboard gate first (POST /api/events/[id]/host-secret),
  * then claims with it.
  */
-const claimSchema = z.object({
-  secret: z.string().min(1).max(200).optional(),
-  recoveryCode: z.string().min(1).max(40).optional(),
-});
 
 export async function POST(
   req: NextRequest,

@@ -602,6 +602,12 @@ export interface Guest {
   waitlistAt: string | null;
   approved: boolean;
   reminderSentAt: string | null;
+  /** HN1 (migration 033): host tapped WhatsApp to send the invite. */
+  inviteSentAt: string | null;
+  /** HN1: guest's own link first opened — opened, never "read". Host-only. */
+  linkOpenedAt: string | null;
+  linkOpenCount: number;
+  reminderCount: number;
   checkedInAt: string | null;
   createdAt: string;
   /** Phone number (v2.5, A13/A14): from the Excel Phone column, from

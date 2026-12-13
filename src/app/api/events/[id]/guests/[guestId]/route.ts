@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { guestActionBodySchema as actionSchema } from "@/lib/shared/api-schemas/guests";
 import {
   approveGuest,
   getGuestById,
+  markInviteSent,
   markReminderSent,
   revokeGuestLink,
   removeGuest,
@@ -15,21 +16,6 @@ import { idSchema } from "@/lib/sanitize";
 import { gateGuestCap } from "@/features/access";
 import { GuestCapError } from "@/lib/shared/guest-cap";
 
-const actionSchema = z.object({
-  action: z.enum([
-    "approve",
-    "remove",
-    "remind",
-    "regenerate-token",
-    // ATLAS W2-11: revoke a forwarded link from the Guests row.
-    "revoke-link",
-    // v2.5 (B): undo a removal. v2.5 (A13/A14): set a guest's phone.
-    "restore",
-    "set-phone",
-  ]),
-  // Phone for "set-phone" (empty string clears it).
-  phone: z.string().max(20).optional(),
-});
 
 export async function PATCH(
   req: NextRequest,
@@ -77,6 +63,10 @@ export async function PATCH(
       case "remind":
         await markReminderSent(guestId);
         return json({ reminded: true });
+      case "invite-sent":
+        // HN1: records the host's WhatsApp tap. Nothing is sent here.
+        await markInviteSent(guestId);
+        return json({ inviteSent: true });
       case "regenerate-token":
       case "revoke-link": {
         // Demo honesty: a sample guest has no invite link to

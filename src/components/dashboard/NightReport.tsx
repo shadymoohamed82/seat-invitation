@@ -1,0 +1,79 @@
+"use client";
+/**
+ * HN3 night report — the morning after, one page: invited / confirmed
+ * / arrived / did-not-show (named) / declined / never replied, meals
+ * as served (arrived only), busiest arrival hour. Copyable summary
+ * for the boss; no-show follow-up is a wa.me link the host taps and
+ * sends themselves — nothing is ever sent automatically.
+ */
+import { useMemo, useState } from "react";
+import { useLang } from "@/components/LanguageProvider";
+import { nightReport } from "@/lib/shared/host-needs";
+import { eventPhase } from "@/lib/shared/host-calm";
+import type { Event, GuestView, VenueTheme } from "@/lib/types";
+
+export default function NightReport({ event, guests, theme }: {
+  event: Event; guests: GuestView[]; theme: VenueTheme;
+}) {
+  const { dict } = useLang();
+  const [copied, setCopied] = useState(false);
+  const r = useMemo(() => nightReport(guests), [guests]);
+  const after = eventPhase(event.date, new Date()) === "after";
+  if (!after && r.arrived === 0) return null;
+  const rows: [string, number][] = [
+    [dict.hnInvited, r.invited], [dict.hnConfirmed, r.confirmed],
+    [dict.hnArrived, r.arrived], [dict.hnNoShow, r.noShows.length],
+    [dict.hnDeclined, r.declined], [dict.hnNoReply, r.noReply],
+  ];
+  const summary = [
+    `${event.name} — ${dict.hnReportTitle}`,
+    ...rows.map(([k, v]) => `${k}: ${v}`),
+    ...(r.mealsServed.length ? [`${dict.hnMealsServed}: ${r.mealsServed.map((m) => `${m.meal} ×${m.count}`).join(", ")}`] : []),
+    ...(r.noShows.length ? [`${dict.hnNoShow}: ${r.noShows.map((g) => g.name).join(", ")}`] : []),
+  ].join("\n");
+  return (
+    <section id="night-report" className="card-admin mt-6 p-4">
+      <h2 className="font-serif text-2xl font-semibold">{dict.hnReportTitle}</h2>
+      <p className="mt-1 text-sm opacity-70">{dict.hnReportWhat}</p>
+      <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {rows.map(([k, v]) => (
+          <div key={k} className="rounded-xl bg-black/5 p-3">
+            <dt className="text-xs opacity-70">{k}</dt>
+            <dd className="font-sans text-2xl font-bold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {r.mealsServed.length > 0 && (
+        <p className="mt-3 text-sm"><strong>{dict.hnMealsServed}:</strong>{" "}
+          {r.mealsServed.map((m) => `${m.meal} ×${m.count}`).join(" · ")}</p>
+      )}
+      {r.peakHour !== null && (
+        <p className="mt-1 text-sm"><strong>{dict.hnPeakHour}:</strong>{" "}
+          <span className="font-sans tabular-nums">{String(r.peakHour).padStart(2, "0")}:00</span></p>
+      )}
+      <button type="button"
+        onClick={() => { void navigator.clipboard?.writeText(summary).then(() => setCopied(true)); }}
+        className="mt-4 rounded-full px-4 py-2 text-sm font-bold"
+        style={{ background: theme.gold, color: "#2A1D13" }}>
+        {copied ? dict.hnCopied : dict.hnCopyReport}
+      </button>
+      <h3 className="mt-5 font-serif text-lg font-semibold">{dict.hnNoShow} ({r.noShows.length})</h3>
+      {r.noShows.length === 0 ? <p className="mt-1 text-sm opacity-70">{dict.hnNoShowsNone}</p> : (
+        <ul className="mt-2 space-y-2">
+          {r.noShows.map((g) => {
+            const digits = (g.phone ?? "").replace(/\D/g, "");
+            const href = digits ? `https://wa.me/${digits}` : "https://wa.me/";
+            return (
+              <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3 text-sm">
+                <strong>{g.name}</strong>
+                <a href={href} target="_blank" rel="noreferrer"
+                  className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
+                  style={{ borderColor: `${theme.gold}88` }}>{dict.hnFollowUp}</a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

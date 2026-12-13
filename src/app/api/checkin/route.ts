@@ -1,33 +1,11 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { checkinBodySchema as eventSchema } from "@/lib/shared/api-schemas/checkin";
 import { checkIn, syncCheckIns, type CheckInEvent } from "@/lib/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { getGuestByEntryCode } from "@/features/guests";
 import { gateAccess } from "@/features/access";
 
-const eventSchema = z.object({
-  operationId: idSchema,
-  // Entry codes look like QW-XR95-PP. Anything else is rejected before
-  // it reaches the database — a mistyped or hostile code never queries.
-  code: entryCodeSchema,
-  scannedAt: z.string().refine(isRealDateTime, {
-    message: "scannedAt must be a valid date-time",
-  }),
-  deviceLabel: z.string().max(80).optional(),
-  // Optional event scope (v1.4, safe alternative to host-gating):
-  // a scoped scan only works for that event's codes.
-  eventId: idSchema.optional(),
-  // v2.5 (B): the door PIN, when the host set one for this event.
-  // Wrong or missing PIN → 403, before the code is even looked up.
-  pin: z.string().max(20).optional(),
-  // Full-team round, Phase 2, door mode — design §5: how the guest
-  // entered. The camera scan passes 'qr', the typed code passes
-  // 'typed-code'; the server records it on checkin_events.method.
-  // Absent (old door devices) reads as the historic 'qr'.
-  method: z.enum(["qr", "typed-code"]).optional(),
-});
 
 export async function POST(req: NextRequest) {
   // X5 — two-tier check-in limiting, same shape as S-9 resend: parse

@@ -1,10 +1,9 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { hallFromEventBodySchema as schema } from "@/lib/shared/api-schemas/halls";
 import {
   enforceRateLimit, errorResponse, handleError, json, parseBody,
 } from "@/lib/api";
 import { authorizeEvent, requireAccount } from "@/lib/auth-middleware";
-import { idSchema, nameSchema } from "@/lib/sanitize";
 import { DEMO_EVENT_ID } from "@/features/events";
 import { saveHallFromEvent } from "@/features/halls";
 
@@ -14,10 +13,6 @@ import { saveHallFromEvent } from "@/features/halls";
  * account (the asset's owner) and host access to the source event;
  * the demo can never be saved as a private hall.
  */
-const schema = z.object({
-  eventId: idSchema,
-  name: nameSchema.optional(),
-});
 
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, "import", "halls:from-event");

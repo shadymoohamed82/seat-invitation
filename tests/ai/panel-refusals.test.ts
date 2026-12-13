@@ -12,7 +12,7 @@
 import { describe, expect, it, beforeAll, afterEach } from "vitest";
 import { useTempDb } from "../setup";
 import { POST as postChat } from "@/app/api/ai/chat/route";
-import { __setChatModelForTests } from "@/features/ai";
+import { __setChatModelForTests } from "@/lib/ai-test-seam";
 import { getDb } from "@/lib/db";
 import { newId } from "@/lib/tokens";
 import { en } from "@/lib/i18n/en";

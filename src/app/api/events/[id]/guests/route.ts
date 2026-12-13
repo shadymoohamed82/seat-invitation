@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { guestImportBodySchema as importSchema } from "@/lib/shared/api-schemas/guests";
 import { saveGuests } from "@/features/guests";
 import { cleanText, nameSchema, sanitizeText } from "@/lib/sanitize";
 import { getEvent } from "@/features/events";
@@ -10,23 +10,6 @@ import { GuestCapError } from "@/lib/shared/guest-cap";
 // Rows arrive raw (the host may have pasted anything). Each row is
 // validated on its own: valid rows save, invalid rows are reported back
 // as `skipped` with a reason — never silently dropped, never half-saved.
-const importSchema = z.object({
-  rows: z
-    .array(
-      z.object({
-        name: z.string().max(500),
-        partySize: z.number().int().min(1).max(20),
-        group: z.string().max(80).nullable().optional(),
-        // v2.5 (A13): the phone rides with the row now.
-        phone: z.string().max(20).nullable().optional(),
-        // W2-08: meal hint from the review card; validated below
-        // against the event's own options, never trusted as-is.
-        meal: z.string().max(60).nullable().optional(),
-      }),
-    )
-    .min(1)
-    .max(2000),
-});
 
 export async function POST(
   req: NextRequest,

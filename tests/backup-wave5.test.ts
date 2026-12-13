@@ -79,7 +79,7 @@ describe("P1-5 backup inventory (SQLite)", () => {
     for (const table of BACKUP_TABLES) {
       expect(actual).toContain(table);
     }
-    expect(BACKUP_TABLES.length).toBe(36); // + 031 host calm (Wave 4 Slice 3)
+    expect(BACKUP_TABLES.length).toBe(40); // 36 (Wave 4) + 034 Better Auth staged (4) — Track B
   });
 
   it("round-trips an account, an owned event, a session and rate-limit state", async () => {

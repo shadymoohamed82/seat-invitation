@@ -12,13 +12,14 @@
  * in shared code and every leaf imports them from here. The
  * feature's public `index.ts` re-exports them.
  *
- * The kind/tone unions are duplicated from `src/features/ai/`
- * (Stage 1 precedent — the boundary forbids importing them across
- * features). The server is the authority on the values; the client
- * only ever sends values the server's zod schema accepts.
+ * The kind/tone unions alias the shared vocabulary in
+ * `@/lib/ai-types` (row 7 / D-FB3 — one source; the old duplicated
+ * unions are deleted). Type-only import, erased at compile time.
  */
-export type AiPanelKind = "invitation" | "reminder" | "thank-you" | "note";
-export type AiPanelTone = "warm" | "formal" | "joyful";
+import type { AiKind, AiTone } from "./ai-types";
+
+export type AiPanelKind = AiKind;
+export type AiPanelTone = AiTone;
 export type AiPageKind = "home" | "dashboard" | "new" | "settings" | "guests" | "duplicate";
 
 export interface AiPanelEventRef {

@@ -18,8 +18,9 @@
  * MINUS "row" — not exact equality. Do not change the widening
  * to match this test; the test matches the widening.
  *
- * The schemas are module-private consts in the venue-layout route
- * file and — since the AI event-creation build round (2026-12-11)
+ * The venue-layout schema lives in the shared api-schemas leaf
+ * (extracted verbatim from its route file for the OpenAPI contract,
+ * 2026-12-13) and — since the AI event-creation build round (2026-12-11)
  * — in the shared schema leaf `src/lib/shared/event-create-schema.ts`
  * (the create schema moved out of `src/app/api/events/route.ts` so
  * the form route and the confirm route share one schema), so the test
@@ -52,8 +53,10 @@ function gateKinds(): string[] {
   });
 }
 
-function schemaKinds(relativePath: string): string[] {
-  const src = fs.readFileSync(path.join(process.cwd(), relativePath), "utf8");
+function schemaKinds(relativePath: string, anchor?: string): string[] {
+  const whole = fs.readFileSync(path.join(process.cwd(), relativePath), "utf8");
+  const src = anchor ? whole.slice(whole.indexOf(anchor)) : whole;
+  expect(src.length, `${relativePath} must contain ${anchor}`).toBeGreaterThan(0);
   const match = src.match(/kind:\s*z\.enum\(\[([^\]]+)\]\)/);
   expect(match, `${relativePath} must declare kind as z.enum([...])`).not.toBeNull();
   return match![1]
@@ -72,7 +75,7 @@ describe("S-26: tableSpecSchema kinds stay in sync with the layout gate", () => 
     // must not be created with it.
     const expected = gate.filter((k) => k !== "row");
     const create = schemaKinds("src/lib/shared/event-create-schema.ts");
-    const layout = schemaKinds("src/app/api/events/[id]/venue-layout/route.ts");
+    const layout = schemaKinds("src/lib/shared/api-schemas/events.ts", "venueTableSpecSchema");
     expect(create).toEqual(expected);
     expect(layout).toEqual(expected);
     expect(create).toEqual(layout);

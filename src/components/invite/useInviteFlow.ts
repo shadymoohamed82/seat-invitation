@@ -119,6 +119,11 @@ export function useInviteFlow({ token }: { token: string }) {
   // it always holds the last rendered step, which is what the old
   // functional updater `setStep((s) => ...)` read.
   const stepRef = useRef<InviteStep>("invite");
+  // HN1: one link-opened beacon per mount (host-only "link opened",
+  // never "read"; server throttles repeats). Fire-and-forget.
+  useEffect(() => {
+    void fetch(`/api/invite/${token}/opened`, { method: "POST" }).catch(() => {});
+  }, [token]);
   useEffect(() => {
     stepRef.current = step;
   }, [step]);

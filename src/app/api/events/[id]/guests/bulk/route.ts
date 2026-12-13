@@ -1,10 +1,9 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { guestBulkBodySchema as bulkSchema } from "@/lib/shared/api-schemas/guests";
 import { bulkUpdateGuests } from "@/features/guests";
 import { getEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { auditActor, authorizeEvent } from "@/lib/auth-middleware";
-import { idSchema } from "@/lib/sanitize";
 
 /**
  * Bulk guest edit (Details Wave 2 slice 2, Screen F): set group,
@@ -16,14 +15,6 @@ import { idSchema } from "@/lib/sanitize";
  * Ids that do not belong to this event are ignored by
  * bulkUpdateGuests, never edited.
  */
-const bulkSchema = z.object({
-  guestIds: z.array(idSchema).min(1).max(600),
-  action: z.enum(["set-group", "set-meal", "remove"]),
-  // Group for "set-group" (empty/null clears it).
-  group: z.string().max(40).nullable().optional(),
-  // Meal for "set-meal" (null clears it); must be an event option.
-  meal: z.string().max(60).nullable().optional(),
-});
 
 export async function POST(
   req: NextRequest,

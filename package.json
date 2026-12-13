@@ -9,8 +9,10 @@
     "@fontsource/montserrat": "^5.2.5",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@scalar/api-reference-react": "0.9.104",
     "@vercel/analytics": "^2.0.1",
     "ai": "7.1.4",
+    "better-auth": "1.7.30",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.87.0",
     "next": "^15.3.0",
@@ -25,9 +27,10 @@
     "xlsx": "^0.18.5",
     "zod": "^4.6.7"
   },
-  "description": "Seat Invitation System — cinematic invitations where each guest picks their seat on a live twin of the real venue. Portfolio piece + Fiverr gig.",
+  "description": "Seat Invitation System \u2014 cinematic invitations where each guest picks their seat on a live twin of the real venue. Portfolio piece + Fiverr gig.",
   "devDependencies": {
     "@playwright/test": "^1.49.1",
+    "@redocly/cli": "2.91.0",
     "@types/node": "^22.13.0",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.5",
@@ -43,7 +46,8 @@
     "tailwindcss": "^3.4.17",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
-    "vitest": "^3.1.1"
+    "vitest": "^3.1.1",
+    "zod-openapi": "5.1.1"
   },
   "engines": {
     "node": ">=24"
@@ -70,7 +74,9 @@
     "check:floating-promises": "tsx scripts/check-floating-promises.ts",
     "prebuild": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
     "predev": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
-    "access:backfill": "tsx scripts/access-backfill.ts"
+    "access:backfill": "tsx scripts/access-backfill.ts",
+    "openapi:generate": "tsx scripts/generate-openapi.ts",
+    "openapi:check": "tsx scripts/generate-openapi.ts && git diff --exit-code docs/openapi.json"
   },
   "version": "1.0.1"
 }

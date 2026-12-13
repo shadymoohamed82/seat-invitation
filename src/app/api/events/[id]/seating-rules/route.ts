@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { seatingRuleBodySchema as ruleSchema } from "@/lib/shared/api-schemas/events";
 import {
   addSeatingRule,
   evaluateSeatingRules,
@@ -10,14 +10,7 @@ import {
 import { getEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
-import { idSchema } from "@/lib/sanitize";
 
-const ruleSchema = z.object({
-  kind: z.enum(["must_together", "prefer_near", "must_apart", "vip_near_stage"]),
-  guestAId: idSchema,
-  guestBId: idSchema.nullable().optional(),
-  note: z.string().max(200).optional(),
-});
 
 export async function GET(
   req: NextRequest,

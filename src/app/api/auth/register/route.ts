@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { registerBodySchema as registerSchema } from "@/lib/shared/api-schemas/auth";
 import { createAccount, createSession, setAuthCookies } from "@/lib/host-accounts";
-import { emailSchema, passwordSchema } from "@/lib/sanitize";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 
 /**
@@ -13,11 +12,6 @@ import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@
  * hash is stored. A session is created at once, so registration
  * signs the host in; the session + CSRF cookies are set here.
  */
-const registerSchema = z.object({
-  email: emailSchema,
-  password: passwordSchema,
-  deviceLabel: z.string().max(120).optional(),
-});
 
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, "auth", "register");

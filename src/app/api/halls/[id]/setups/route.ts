@@ -1,15 +1,13 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { hallSetupBodySchema as schema } from "@/lib/shared/api-schemas/halls";
 import {
   enforceRateLimit, errorResponse, handleError, json, parseBody,
 } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
-import { nameSchema } from "@/lib/sanitize";
 import { addHallSetup } from "@/features/halls";
-import { hallLayoutSchema, hallNotFound } from "../../schema";
+import { hallNotFound } from "@/lib/shared/api-schemas/halls";
 
 /** Add a named setup variant (Dinner 120 / Standing 250) to my hall. */
-const schema = hallLayoutSchema.extend({ name: nameSchema });
 
 export async function POST(
   req: NextRequest, { params }: { params: Promise<{ id: string }> },

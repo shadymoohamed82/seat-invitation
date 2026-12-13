@@ -19,7 +19,7 @@
  * no scope hash, secret, token or code in any frame.
  */
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "@/lib/zod";
+import { aiChatBodySchema as chatSchema } from "@/features/ai";
 import { enforceRateLimit, errorResponse, json, parseBody } from "@/lib/api";
 import { isRateLimited } from "@/lib/rate-limit";
 import { getDict } from "@/lib/i18n";
@@ -78,57 +78,6 @@ import {
 
 export const maxDuration = 30;
 
-const chatSchema = z
-  .object({
-    /** The one capability this step ships. Unknown values → 400. */
-    capability: z.enum(["writing"]),
-    message: z.string().min(1).max(2000),
-    pageKind: z.enum(["home", "dashboard", "new", "settings", "guests", "duplicate"]),
-    language: z.enum(["en", "ar"]),
-    /** Authorization target only, never the scope. */
-    eventId: z.string().min(1).optional(),
-    /** Creation-preview facts only (host-typed, no event row yet).
-     * Ignored entirely when eventId is set — the server reads the DB. */
-    facts: z
-      .object({
-        name: z.string().max(120).optional(),
-        date: z.string().max(40).optional(),
-        venueName: z.string().max(120).optional(),
-        mealOptions: z.array(z.string().max(60)).max(8).optional(),
-      })
-      .optional(),
-    /** Draft-card controls only (D-B1): kind/tone/length for a
-     * variation, a regeneration, or a Continue from a kept partial.
-     * Never capability, never scope. */
-    variation: z
-      .object({
-        kind: z.enum(["invitation", "reminder", "thank-you", "note"]).optional(),
-        tone: z.enum(["warm", "formal", "joyful"]).optional(),
-        lengthHint: z.enum(["shorter", "longer"]).optional(),
-        regenerate: z.boolean().optional(),
-        continueFrom: z.string().max(4000).optional(),
-        extraLine: z.string().max(140).optional(),
-      })
-      .optional(),
-    /** Event creation (D-EC1): the accumulated slots the client
-     * keeps in-session, sent back as the prior for this turn.
-     * Re-validated server-side on receipt; a tampered prior cannot
-     * create an invalid event (the confirm re-validates again). */
-    createSlots: createSlotsSchema.optional(),
-    /** A creation-question chip tap: the slot assignment the
-     * server applies deterministically (no model call). */
-    chipValue: z
-      .object({
-        slot: z.string().min(1).max(40),
-        value: z.string().max(128).nullable().or(z.number()),
-      })
-      .optional(),
-    /** The slot the last creation question asked (lets the server
-     * tell a first ask from a re-ask, and skip a dodged optional
-     * slot instead of looping on it). */
-    lastQuestion: z.string().max(40).optional(),
-  })
-  .strict();
 
 function quotaResponse(retryAfterSeconds: number, message: string): NextResponse {
   const res = NextResponse.json({ error: message, code: "R-QUOTA" }, { status: 429 });

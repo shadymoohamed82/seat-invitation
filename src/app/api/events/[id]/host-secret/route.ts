@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { z } from "@/lib/zod";
+import { regenerateHostSecretBodySchema as regenerateSchema } from "@/lib/shared/api-schemas/events";
 import { getEvent } from "@/features/events";
 import {
   hostLink,
@@ -12,7 +12,7 @@ import {
 } from "@/lib/host-auth";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
-import { extractHostSecret, hostSecretSchema } from "@/lib/sanitize";
+import { extractHostSecret } from "@/lib/sanitize";
 
 /**
  * Host secret — provision and regenerate (v1.2, secret-link auth).
@@ -26,9 +26,6 @@ import { extractHostSecret, hostSecretSchema } from "@/lib/sanitize";
  * (?host= or body.hostSecret) — regenerating is itself a host action,
  * and it ends the old link immediately.
  */
-const regenerateSchema = z.object({
-  hostSecret: hostSecretSchema.optional(),
-});
 
 export async function POST(
   req: NextRequest,
