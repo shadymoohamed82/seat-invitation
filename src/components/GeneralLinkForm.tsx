@@ -14,6 +14,8 @@ import { ThemeToggle, ErrorNotice, Skeleton, SansDigits } from "@/components/ui"
 import { effectiveTheme, toDarkTheme } from "@/lib/types";
 import { formatEventDate, translateKnownMessage, venueName } from "@/lib/i18n-client";
 import type { Event, Venue } from "@/lib/types";
+import WeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
+import type { WeddingPhase } from "@/lib/shared/wedding-film";
 
 export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   const { lang, dict } = useLang();
@@ -22,6 +24,11 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   const [event, setEvent] = useState<Event | null>(null);
   const [venue, setVenue] = useState<Venue | null>(null);
   const [name, setName] = useState("");
+  // Wave 4 W4-04 family RSVP + same-link phase.
+  const [partySize, setPartySize] = useState(1);
+  const [attending, setAttending] = useState(true);
+  const [filmPhase, setFilmPhase] = useState<WeddingPhase | null>(null);
+  const [declinedDone, setDeclinedDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{
     title: string;
@@ -89,7 +96,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
       const res = await fetch(`/api/invite/general/${eventId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim() }),
+        body: JSON.stringify({ name: name.trim(), partySize, attending }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -114,6 +121,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
         });
         return;
       }
+      if (!attending) { setDeclinedDone(true); return; }
       router.push(`/invite/${data.token}`);
     } catch {
       setError({
@@ -172,12 +180,14 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   // venue-only fallback matters too: the closed-link screen has no
   // event, and it must not flash light in dark mode.
   const dark = resolvedTheme === "dark";
-  const theme =
-    event && venue
-      ? effectiveTheme(event, venue, dark)
-      : venue
-        ? toDarkTheme(venue.theme)
-        : undefined;
+  // A no-hall wedding still gets its film: theme falls back to the
+  // event override / built-in palette, never undefined (the film
+  // mount below is theme-gated and used to vanish without a venue).
+  const theme = event
+    ? effectiveTheme(event, venue, dark)
+    : venue
+      ? toDarkTheme(venue.theme)
+      : undefined;
   const date = new Date(event.date);
   const dateStr = formatEventDate(date, lang);
 
@@ -253,6 +263,21 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           {/* v1.5 (P0-2): the card uses the venue's surface, not fixed
               white — ivory text on white was unreadable on the Summit
               Hall's dark background. */}
+          {theme && (
+            <WeddingFilmSection
+              eventId={eventId}
+              eventName={event.name}
+              eventDate={event.date}
+              venueLine={venue ? venueName(venue, lang) : ""}
+              theme={theme}
+              onPhase={setFilmPhase}
+              hasVenue={venue !== null}
+              venuePhoto={venue?.photo ?? null}
+            />
+          )}
+          {declinedDone ? (
+            <p className="mx-auto mt-8 max-w-sm font-serif text-2xl font-semibold">{dict.filmDeclinedThanks}</p>
+          ) : filmPhase === "save-the-date" || filmPhase === "thank-you" ? null : (
           <div className="mx-auto mt-8 max-w-sm rounded-2xl border p-5 text-start" style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
             <label className="block">
               <span className="font-serif text-xl font-semibold">{dict.registerName}</span>
@@ -268,6 +293,18 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                 style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}66` }}
               />
             </label>
+            <div className="mt-4">
+              <span className="text-sm font-semibold">{dict.filmHowMany}</span>
+              <div className="mt-2 flex items-center gap-3">
+                <button type="button" aria-label="-" onClick={() => setPartySize(Math.max(1, partySize - 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>−</button>
+                <span className="min-w-8 text-center font-serif text-2xl font-bold"><SansDigits text={String(partySize)} /></span>
+                <button type="button" aria-label="+" onClick={() => setPartySize(Math.min(20, partySize + 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>+</button>
+              </div>
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={() => setAttending(true)} aria-pressed={attending} className={attending ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={attending ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmComing}</button>
+                <button type="button" onClick={() => setAttending(false)} aria-pressed={!attending} className={!attending ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={!attending ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmCantCome}</button>
+              </div>
+            </div>
             {error && (
               <ErrorNotice
                 title={error.title}
@@ -282,7 +319,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               disabled={busy || !name.trim()}
               className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
             >
-              {busy ? dict.pendingRegistering : dict.registerButton}
+              {busy ? dict.pendingRegistering : filmPhase === "invitation" ? dict.filmReplyButton : dict.registerButton}
             </button>
             {/* A disabled button must say why (v1.2 — P1-4): the button
                 is grey until a name is typed, and the line says so. */}
@@ -290,6 +327,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               <p className="mt-2 text-center text-sm opacity-70">{dict.enterNameFirst}</p>
             )}
           </div>
+          )}
         </section>
       </div>
     </main>

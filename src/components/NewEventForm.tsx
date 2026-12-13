@@ -53,7 +53,13 @@ export default function NewEventForm({
   defaults,
   demoHref,
   demoDuplicateHref,
+  persona,
+  focusStarterKey,
 }: {
+  /** Declutter: the persona door this arrival came through, if
+   * any — focus survives the tap; null = deliberate all view. */
+  persona?: string | null;
+  focusStarterKey?: string | null;
   venues: Venue[];
   /** One layout preview per venue — the venue changes the SHAPE, so
    * each card shows its own map (v1.2). Custom venues draw their
@@ -101,6 +107,7 @@ export default function NewEventForm({
           the hall, meals and settings fill in (one-time copy, see
           templateSnapshotFill); the host still edits everything. */}
       <TemplatePicker
+        focusStarterKey={focusStarterKey ?? null}
         onSelect={form.applyTemplate}
         selectedId={form.templateId}
         onClear={form.clearTemplate}
@@ -109,12 +116,12 @@ export default function NewEventForm({
         venues={venues}
       />
 
-      {!signedIn && demoHref && demoDuplicateHref && (
+      {!persona && !signedIn && demoHref && demoDuplicateHref && (
         <DemoStartCard demoHref={demoHref} demoDuplicateHref={demoDuplicateHref} dict={dict} />
       )}
 
       {step === 1 ? (
-        <StepShape form={form} layouts={layouts} />
+        <StepShape form={form} layouts={layouts} focused={!!persona} />
       ) : step === "describe" ? (
         <StepDescribe form={form} />
       ) : step === "review" ? (

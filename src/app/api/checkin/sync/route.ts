@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { syncCheckIns } from "@/lib/checkin";
+import { recordWalkIn } from "@/features/door-rush";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { entryCodeSchema, idSchema, isRealDateTime } from "@/lib/sanitize";
 import { doorPinMatches, getEvent } from "@/features/events";
@@ -34,11 +35,16 @@ const syncSchema = z.object({
           eventId: idSchema.optional(),
           // v2.5 (B): the door PIN rides with the queued scan.
           pin: z.string().max(20).optional(),
+          // Wave 4 Slice 4: offline walk-in entry (name + party).
+          walkin: z.object({
+            name: z.string().trim().min(1).max(120),
+            partySize: z.number().int().min(1).max(20),
+          }).optional(),
         })
-        .refine((v) => !!v.code !== !!v.guestId, {
-          message: "An outbox entry needs exactly one of code or guestId",
+        .refine((v) => [v.code, v.guestId, v.walkin].filter(Boolean).length === 1, {
+          message: "An outbox entry needs exactly one of code, guestId or walkin",
         })
-        .refine((v) => !v.guestId || !!v.eventId, {
+        .refine((v) => (!v.guestId && !v.walkin) || !!v.eventId, {
           message: "A manual outbox entry needs its event scope",
         }),
     )
@@ -107,10 +113,30 @@ export async function POST(req: NextRequest) {
         syncable.push(e);
       }
     }
-    const result = await syncCheckIns(syncable);
+    const walkinEntries = syncable.filter((e) => e.walkin);
+    const scanEntries = syncable.filter((e) => !e.walkin);
+    const result = await syncCheckIns(scanEntries);
+    const walkinAccepted = [];
+    const walkinRejected = [];
+    for (const e of walkinEntries) {
+      const w = await recordWalkIn(e.eventId!, {
+        name: e.walkin!.name, partySize: e.walkin!.partySize,
+        operationId: e.operationId, scannedAt: e.scannedAt,
+      });
+      if (w.outcome === "closed") {
+        walkinRejected.push({ operationId: e.operationId, reason: "Walk-ins are closed for this event", error: "WALKIN_CLOSED", permanent: true });
+      } else {
+        walkinAccepted.push({ operationId: e.operationId, result: {
+          ok: true, guestId: w.guestId, guestName: w.guestName,
+          tableLabel: null, seatLabel: null,
+          enteredAt: w.enteredAt ?? e.scannedAt,
+          alreadyEntered: w.replayed, isSample: false, walkinOutcome: w.outcome,
+        } });
+      }
+    }
     return json({
-      accepted: result.accepted,
-      rejected: [...draftRejected, ...result.rejected],
+      accepted: [...result.accepted, ...walkinAccepted],
+      rejected: [...draftRejected, ...result.rejected, ...walkinRejected],
     });
   } catch (err) {
     return handleError(err);

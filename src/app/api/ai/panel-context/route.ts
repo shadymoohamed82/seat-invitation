@@ -40,8 +40,15 @@ import { eventStats } from "@/features/events";
 import { getEvent } from "@/features/events";
 import { json } from "@/lib/api";
 import { daysToGo } from "@/lib/shared/days-to-go";
+import { buildProducerCards } from "@/lib/shared/night-producer";
+import { eventPhase } from "@/lib/shared/host-calm";
+import { getDb, rows } from "@/lib/db";
 
-const NO_CAPABILITIES = { writing: false, query: false, create: false };
+// Icon honesty (Slice 5): `query` (organizer data-query, Stage 3)
+ // is NOT built, so it is false for everyone — the icon never
+ // promises it. `producer` is the deterministic night-producer
+ // cards (host event scope only; never the demo's sample counts).
+const NO_CAPABILITIES = { writing: false, query: false, create: false, producer: false };
 
 export async function GET(req: NextRequest) {
   const eventId = req.nextUrl.searchParams.get("eventId");
@@ -60,11 +67,36 @@ export async function GET(req: NextRequest) {
         eventName: event.name,
         eventDate: event.date,
         callerRole: "host",
-        capabilities: { writing: true, query: false, create: false },
+        capabilities: { writing: true, query: false, create: false, producer: false },
         isDemo,
       });
     }
     const stats = await eventStats(eventId);
+    // Night producer needs-you count: the same pure rules the
+    // dashboard cards render, from named columns only. The robot
+    // dot appears only while a real verb exists (Slice 5).
+    const db = await getDb();
+    const guestRows = rows<Record<string, unknown>>(
+      await db.prepare(
+        `SELECT status, is_vip, is_walkin, waitlist_at, checked_in_at, party_size
+         FROM guests WHERE event_id = ?`,
+      ).all(eventId),
+    );
+    const now = new Date();
+    const start = new Date(event.date).getTime();
+    const producerNeeds = buildProducerCards({
+      phase: eventPhase(event.date, now),
+      daysToGo: daysToGo(event.date),
+      minutesSinceStart: Number.isNaN(start) ? null : (now.getTime() - start) / 60_000,
+      guests: guestRows.map((r) => ({
+        status: String(r.status),
+        isVip: Boolean(r.is_vip), isWalkin: Boolean(r.is_walkin),
+        waitlistAt: (r.waitlist_at as string | null) ?? null,
+        checkedInAt: (r.checked_in_at as string | null) ?? null,
+        partySize: Number(r.party_size ?? 1),
+      })),
+      seatRequests: 0, cateringDiffRows: 0, cateringCoversDelta: 0, now,
+    }).length;
     return json({
       visible: true,
       scopeKind: "event",
@@ -72,9 +104,10 @@ export async function GET(req: NextRequest) {
       eventName: event.name,
       eventDate: event.date,
       callerRole: "host",
-      capabilities: { writing: true, query: true, create: true },
+      capabilities: { writing: true, query: false, create: true, producer: true },
       awaiting: stats.pending,
       daysToGo: daysToGo(event.date),
+      producerNeeds,
       isDemo,
     });
   }
@@ -84,6 +117,6 @@ export async function GET(req: NextRequest) {
     visible: true,
     scopeKind: "account",
     eventId: null,
-    capabilities: { writing: true, query: true, create: true },
+    capabilities: { writing: true, query: false, create: true, producer: false },
   });
 }

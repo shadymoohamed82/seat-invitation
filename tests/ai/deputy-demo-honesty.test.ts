@@ -51,7 +51,7 @@ beforeAll(async () => {
 });
 
 const params = (id: string) => ({ params: Promise.resolve({ id }) });
-const NO_CAPS = { writing: false, query: false, create: false };
+const NO_CAPS = { writing: false, query: false, create: false, producer: false };
 
 async function panelContext(opts: {
   eventId?: string;
@@ -89,7 +89,7 @@ describe("W2-10 panel-context capability honesty", () => {
     expect(anonAccount.capabilities).toEqual(NO_CAPS);
   });
 
-  it("host secret + owning account: writing and query on, context names its event", async () => {
+  it("host secret + owning account: writing + producer on, query honestly off (Stage 3 unbuilt)", async () => {
     for (const creds of [
       { hostSecret: seed.evA.secret },
       { session: seed.a.session },
@@ -98,7 +98,8 @@ describe("W2-10 panel-context capability honesty", () => {
       expect(ctx.visible).toBe(true);
       expect(ctx.eventId).toBe(seed.evA.id);
       expect(ctx.capabilities.writing).toBe(true);
-      expect(ctx.capabilities.query).toBe(true);
+      expect(ctx.capabilities.query).toBe(false);
+      expect(ctx.capabilities.producer).toBe(true);
       expect(ctx.isDemo).toBe(false);
     }
   });
@@ -107,7 +108,7 @@ describe("W2-10 panel-context capability honesty", () => {
     const ctx = await panelContext({ session: seed.a.session });
     expect(ctx.visible).toBe(true);
     expect(ctx.scopeKind).toBe("account");
-    expect(ctx.capabilities).toEqual({ writing: true, query: true, create: true });
+    expect(ctx.capabilities).toEqual({ writing: true, query: false, create: true, producer: false });
   });
 
   it("demo: writing only — query and create off, no suggestion counts sent", async () => {
@@ -115,7 +116,7 @@ describe("W2-10 panel-context capability honesty", () => {
     expect(ctx.visible).toBe(true);
     expect(ctx.isDemo).toBe(true);
     expect(ctx.eventId).toBe(DEMO_EVENT_ID);
-    expect(ctx.capabilities).toEqual({ writing: true, query: false, create: false });
+    expect(ctx.capabilities).toEqual({ writing: true, query: false, create: false, producer: false });
     // The suggestion dot/line is a counts surface; query is off on
     // the demo, so the server must not feed it sample counts.
     expect(ctx.awaiting).toBeUndefined();

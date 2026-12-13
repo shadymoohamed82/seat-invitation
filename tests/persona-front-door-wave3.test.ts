@@ -61,7 +61,7 @@ describe("persona front door (pure)", () => {
     expect(byId.conferences.href).toBe("/templates?persona=conferences");
     expect(byId.companies.href).toBe("/templates?persona=companies");
     // Hall owners enter through my-halls on the organizer home.
-    expect(byId.halls.href).toBe("/home#my-halls");
+    expect(byId.halls.href).toBe("/templates?persona=halls"); // declutter: guided door, not a dead anchor for anonymous
     expect(byId.weddings.starterKey).toBe("wedding");
     expect(byId.conferences.starterKey).toBe("conference");
     expect(byId.companies.starterKey).toBe("annual-dinner");
@@ -262,6 +262,7 @@ describe("count agreement + client label (scratch DB)", () => {
       (e) => e.id === event.id,
     );
     expect(card?.counts).toEqual({
+      invited: 5,
       confirmed: stats.confirmed,
       arrived: stats.arrived,
     });

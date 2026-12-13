@@ -90,7 +90,11 @@ export function createInviteHoldQueue(deps: InviteHoldQueueDeps) {
           if (shakeTimerRef.current !== null) window.clearTimeout(shakeTimerRef.current);
           shakeTimerRef.current = window.setTimeout(() => setShakenSeatId(null), 600);
         }
-        setNotice(noticeForCode(dict, d.code, res.status));
+        setNotice({
+          ...noticeForCode(dict, d.code, res.status),
+          code: d.code,
+          ...(d.code === "SEAT_UNAVAILABLE" ? { takenSeatId: seat.id } : {}),
+        });
         await loadData();
         return;
       }

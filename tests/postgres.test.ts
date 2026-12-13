@@ -396,11 +396,10 @@ describe("delete event on the Postgres path", () => {
 
 describe("venues + counts on the Postgres path", () => {
   it("INSERT OR IGNORE seeds the venues exactly once", async () => {
-    expect(await listVenues()).toHaveLength(7); // v2.23: 3 original + 4 hall types
-    expect(await listVenues()).toHaveLength(7); // v2.23: 3 original + 4 hall types
+    expect(await listVenues()).toHaveLength(6); // cabaret retired 2026-12-13
+    expect(await listVenues()).toHaveLength(6); // cabaret retired 2026-12-13
     expect((await listVenues()).map((v) => v.id).sort()).toEqual([
       "banquet-hall",
-      "cabaret-hall",
       "gala-hall",
       "garden-hall",
       "garden-terrace",

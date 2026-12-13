@@ -1,9 +1,18 @@
 # Security
 
-**Current state:** v2.28 + Phase 2 §1 (full-team round, 2026-12-05).
-This file states what is protected, how, and what is still open — it
-does not claim what it cannot prove. For the architecture decisions
-behind these controls, see `ARCHITECTURE.md`.
+**Current state:** Wave 3 live at head `b638e7ed` (CI #188). The control
+table below was written for v2.28 + Phase 2 §1 (2026-12-05) and remains
+the record for those controls; where it names old surfaces (a separate
+check-in page — now only a redirect to the one door at `/door?event=<id>`),
+current code wins. This file states what is protected, how, and what is
+still open — it does not claim what it cannot prove. For the architecture
+decisions behind these controls, see `ARCHITECTURE.md`.
+
+**Access lock:** built (registration, private draft, per-event publish
+pass, manual activation, operator step-up) behind `ACCESS_LOCK_MODE`,
+which is **off** in production — no price or lock walls are live.
+Enforcing it is forbidden until the grandfather backfill has run and the
+operator passkey gate verifies (`src/lib/shared/access-mode.ts`).
 
 ## Threat model (who we protect against)
 

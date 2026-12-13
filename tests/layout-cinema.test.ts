@@ -76,12 +76,14 @@ describe("cinema + theatre are retired from the options", () => {
     expect(DEFAULT_VENUES.map((v) => v.id)).not.toContain("summit-hall");
     expect(DEFAULT_VENUES.map((v) => v.id)).not.toContain("theatre-hall");
     expect(DEFAULT_VENUES.map((v) => v.hallType)).not.toContain("theatre");
-    expect(RETIRED_VENUE_IDS).toEqual(["summit-hall", "theatre-hall"]);
+    expect(RETIRED_VENUE_IDS).toEqual(["summit-hall", "theatre-hall", "cabaret-hall"]);
     const builtIn = await listBuiltInVenues();
     expect(builtIn.map((v) => v.id)).not.toContain("summit-hall");
     expect(builtIn.map((v) => v.id)).not.toContain("theatre-hall");
-    // Seven built-ins remain: 3 original round halls + 4 hall types.
-    expect(builtIn).toHaveLength(7);
+    expect(builtIn.map((v) => v.id)).not.toContain("cabaret-hall");
+    // Six built-ins remain: 3 original round halls + 3 hall types
+    // (cabaret retired in Wave 4 declutter).
+    expect(builtIn).toHaveLength(6);
   });
 
   it("the theatre hall type has no generator and no defaults", async () => {

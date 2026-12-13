@@ -16,6 +16,7 @@ import { SeatMap } from "@/components/SeatMap";
 import { ErrorNotice, HoldTimer, PendingSpinner } from "@/components/ui";
 import { venueName } from "@/lib/i18n-client";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
+import { freeSeatCount, nearestAlternatives } from "@/lib/shared/door-rush";
 
 /** Small 3D-cube mark for the hero button (inline SVG, currentColor — no new asset). */
 function CubeIcon({ className }: { className?: string }) {
@@ -39,6 +40,9 @@ export interface MapNotice {
   title: string;
   reason?: string;
   action?: string;
+  /** Wave 4 Slice 4: recovery context — which seat was just taken. */
+  code?: string;
+  takenSeatId?: string;
 }
 
 export default function HallStep({
@@ -62,6 +66,7 @@ export default function HallStep({
   pathSeatId,
   pendingSeatId = null,
   shakenSeatId = null,
+  recovery,
 }: {
   tables: TableWithSeats[];
   venue: Venue;
@@ -95,6 +100,12 @@ export default function HallStep({
    * to SeatMap, which owns the dot classes. */
   pendingSeatId?: string | null;
   shakenSeatId?: string | null;
+  /** Wave 4 Slice 4: full/taken recovery — waitlist state + actions. */
+  recovery?: {
+    waitlisted: boolean;
+    onJoinWaitlist: () => void;
+    onCheckAgain: () => void;
+  };
 }) {
   const { dict, lang } = useLang();
   // 3D Option 1: the hero button lives here, above the map; the
@@ -243,6 +254,50 @@ export default function HallStep({
           onDismiss={onDismissNotice}
         />
       )}
+      {recovery && (() => {
+        const free = freeSeatCount(tables);
+        const takenId = notice?.takenSeatId ?? null;
+        const alts = takenId ? nearestAlternatives(tables, takenId, seatsLeft) : [];
+        const full = seatsLeft > 0 && free < seatsLeft;
+        if (!full && alts.length === 0) return null;
+        const seatById = new Map(tables.flatMap((t) => t.seats.map((s) => [s.id, s])));
+        return (
+          <section className="card-live mt-4 p-4" aria-label={full ? dict.rushFullTitle : dict.rushRecoveryTitle}>
+            <h3 className="font-serif text-xl font-semibold">
+              {full ? dict.rushFullTitle : dict.rushRecoveryTitle}
+            </h3>
+            <p className="mt-1 text-sm opacity-80">
+              {full ? dict.rushFullWhy : dict.rushRecoveryNext}
+            </p>
+            {!full && alts.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {alts.map((a) => (
+                  <button key={a.seatId} type="button"
+                    onClick={() => { const s = seatById.get(a.seatId); if (s) onSeatClick(s); }}
+                    className="min-h-11 rounded-full border-2 px-4 py-2 text-sm font-bold">
+                    {a.sameTable ? `${dict.rushSameTable} · ` : ""}
+                    <span dir="ltr">{a.tableLabel} · {a.seatLabel}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {full && (recovery.waitlisted ? (
+              <p className="mt-3 text-sm font-semibold" role="status">{dict.rushWaitlisted}</p>
+            ) : (
+              <button type="button" onClick={recovery.onJoinWaitlist}
+                className="btn-gold mt-3 min-h-12 w-full rounded-full px-6 py-3 text-base font-bold">
+                {dict.rushJoinWaitlist}
+              </button>
+            ))}
+            {full && (
+              <button type="button" onClick={recovery.onCheckAgain}
+                className="mt-2 min-h-11 w-full rounded-full border px-6 py-2.5 text-sm font-bold">
+                {dict.rushCheckAgain}
+              </button>
+            )}
+          </section>
+        );
+      })()}
       {/* The map is the hero: one soft shadow lifts it off the page. */}
       <div className="mt-4 rounded-3xl shadow-xl">
         <SeatMap

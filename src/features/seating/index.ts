@@ -265,8 +265,13 @@ export {
   SEATING_HAS_BOOKINGS_MESSAGE,
   SEATING_NEEDS_HALL_MESSAGE,
   insertLayoutTables,
+  rebuildHallTables,
+  repointBookings,
+  snapshotBookings,
   isVenueLayoutLocked,
   updateVenueLayout,
   changeEventVenue,
   setEventSeating,
 } from "./seating-engine";
+export { previewVenueLayout, restoreVenueLayout } from "./layout-edit";
+export type { BookedSeatFact, LayoutConsequences } from "./layout-edit";

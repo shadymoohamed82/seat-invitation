@@ -80,33 +80,7 @@ export default async function Home() {
             } as CSSProperties
           }
         >
-          <div
-            className="night-seal-glow relative mx-auto flex h-16 w-16 items-center justify-center rounded-full font-serif text-3xl font-bold shadow-xl"
-            style={{ background: "#171310", color: "#C9A227" }}
-          >
-            <svg
-              className="absolute inset-0 h-full w-full"
-              viewBox="0 0 80 80"
-              aria-hidden
-            >
-              <circle
-                cx="40"
-                cy="40"
-                r="38.5"
-                fill="none"
-                stroke="#C9A227"
-                strokeWidth="2"
-                pathLength={100}
-                strokeDasharray={100}
-                strokeDashoffset={100}
-                className="night-seal-draw"
-              />
-            </svg>
-            <span className="night-seal-letter">
-              {demo.name.charAt(0).toUpperCase()}
-            </span>
-          </div>
-          <p className="eyebrow mt-6" style={{ color: "#C9A227" }}>
+          <p className="eyebrow" style={{ color: "#C9A227" }}>
             {dict.cordiallyInvited}
           </p>
           <p className="font-script mt-4 break-words text-5xl leading-tight [overflow-wrap:anywhere]">
@@ -144,36 +118,25 @@ export default async function Home() {
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <Link
               href={`/events/${demo.id}`}
-              className="night-cta-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+              className="inline-block rounded-full border px-5 py-3 text-sm font-bold tracking-wide"
             >
               {dict.heroTryDemo}
-            </Link>
-            <Link
-              href={`/events/${demo.id}/guests`}
-              className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
-              style={{ borderColor: "#C9A22788" }}
-            >
-              {dict.handoverGoGuests}
             </Link>
           </div>
         </section>
       )}
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link
-          href="/events/new"
-          className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
-        >
+      {/* Declutter: the doors above are the one primary; starting
+          blank or opening the door stay quiet deliberate links,
+          never a second gold competing with every door. */}
+      <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <Link href="/events/new" className="font-semibold underline">
           {dict.newEvent}
         </Link>
-        <Link
-          href="/door"
-          className="rounded-full border px-5 py-3 text-sm font-semibold"
-          style={{ borderColor: "#C9A22788" }}
-        >
+        <Link href="/door" className="font-semibold underline">
           {dict.checkIn}
         </Link>
-      </div>
+      </p>
 
       {/* Step 7 (F P1): the "How it works" numbered list is gone —
           the guest journey told as 4 frames (invitation → hall →

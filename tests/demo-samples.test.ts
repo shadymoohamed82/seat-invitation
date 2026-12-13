@@ -493,7 +493,7 @@ describe("020 demo sample guests: migration", () => {
     const db = await getDb();
     const cols = await getTableColumns(db, "guests");
     expect(cols).toContain("is_sample");
-    expect(cols[cols.length - 1]).toBe("is_sample");
+    expect(cols[cols.length - 1]).toBe("waitlist_at"); // 032 appends after 020
     await ensureVenues();
     const event = await makeEvent("Fresh Dinner");
     const [guest] = await saveGuests(event.id, [
@@ -554,6 +554,6 @@ describe("020 demo sample guests: migration", () => {
         .all(),
     ).map((r) => r.column_name);
     expect(cols).toContain("is_sample");
-    expect(cols[cols.length - 1]).toBe("is_sample");
+    expect(cols[cols.length - 1]).toBe("waitlist_at"); // 032 appends after 020
   });
 });

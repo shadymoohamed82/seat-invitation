@@ -107,19 +107,8 @@ export default function IdentityPreview({
         dir={previewLang === "ar" ? "rtl" : "ltr"}
         lang={previewLang}
       >
-        {/* The event seal, as the guest sees it: the event name's
-            initial in a gold ring. The organizer's mark is NOT the
-            seal — it renders small beside the host line below (see
-            the file header), at the same scale the guest sees. */}
-        <span
-          aria-hidden="true"
-          className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border font-serif text-3xl font-semibold"
-          style={{ borderColor: accent, color: accent }}
-        >
-          {eventName.charAt(0).toUpperCase() || "·"}
-        </span>
         <p
-          className="font-script mt-4 break-words text-4xl leading-tight"
+          className="font-script break-words text-4xl leading-tight"
           style={{ color: "#F5EFE0" }}
         >
           {eventName}

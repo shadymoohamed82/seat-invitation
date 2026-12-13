@@ -455,7 +455,7 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
           reason: res.status === 409 ? undefined : dict.errorWhy,
           action: dict.errorNext,
         });
-        return;
+        return null;
       }
       setMovedGuests(
         (data.moved as { guestName: string }[] | undefined)?.map((m) => m.guestName) ?? [],
@@ -463,8 +463,17 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
       setEditingMap(false);
       setMapSaved(true);
       await load();
+      // Wave 4 W4-03: undo facts for the consequence sheet.
+      return {
+        previousLayout: (data.previousLayout as TableSpec[] | undefined) ?? null,
+        released: (data.released as {
+          guestId: string; guestName: string; tableLabel: string;
+          seatLabel: string; meal: string | null;
+        }[] | undefined) ?? [],
+      };
     } catch {
       setNotice({ title: dict.errorTitle, reason: dict.errorWhy, action: dict.errorNext });
+      return null;
     } finally {
       setMapSaving(false);
     }

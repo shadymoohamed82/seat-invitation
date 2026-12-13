@@ -31,8 +31,12 @@ export interface AiPanelEventRef {
  * Server-decided: demo = writing only; deputy/anonymous = none. */
 export interface AiPanelCapabilities {
   writing: boolean;
+  /** Organizer data-query (Stage 3) — not built yet, always false
+   * until it ships (icon honesty, Slice 5). */
   query: boolean;
   create: boolean;
+  /** Night-producer cards exist for this scope (host event only). */
+  producer: boolean;
 }
 
 export interface AiPanelContext {
@@ -47,6 +51,8 @@ export interface AiPanelContext {
   /** INVITED-people count (eventStats.pending) — the suggestion. */
   awaiting?: number;
   daysToGo?: number | null;
+  /** Producer cards worth a verb right now — drives the robot dot. */
+  producerNeeds?: number;
   isDemo?: boolean;
 }
 

@@ -4,7 +4,9 @@
 // also carries server code (db) that would break the client build
 // (1d lesson). The seating index re-exports them for server callers.
 /**
- * Venue ids retired from the options (v2.23).
+ * Venue ids retired from the options (v2.23; cabaret-hall retired
+ * 2026-12-13 by Shady — "شيل قاعة الكباريه والحاجات اللي ملهاش
+ * لازمة": no persona door owns a cabaret world).
  *
  * This module is deliberately import-free: the ids are needed by
  * CLIENT components (SettingsForm filters both its venue-change
@@ -18,4 +20,4 @@
  * still lists the event's OWN venue — but no picker offers them,
  * and no fresh database seeds them.
  */
-export const RETIRED_VENUE_IDS = ["summit-hall", "theatre-hall"];
+export const RETIRED_VENUE_IDS = ["summit-hall", "theatre-hall", "cabaret-hall"];

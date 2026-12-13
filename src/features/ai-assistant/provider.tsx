@@ -173,7 +173,9 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
   const suggestion = useMemo(() => {
     const awaiting = panelContext?.awaiting ?? 0;
     const daysToGo = panelContext?.daysToGo;
-    if (!panelContext?.visible || panelContext.capabilities?.query === false || awaiting <= 0 || daysToGo == null || daysToGo < 0) return null;
+    // Slice 5: the dot is the producer's — only while a real verb
+    // exists (producerNeeds), never a generic counts nag.
+    if (!panelContext?.visible || !panelContext.capabilities?.producer || (panelContext.producerNeeds ?? 0) <= 0 || awaiting <= 0 || daysToGo == null) return null;
     return { awaiting, daysToGo };
   }, [panelContext]);
 

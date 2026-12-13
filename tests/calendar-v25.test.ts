@@ -37,7 +37,7 @@ const event = (date: string): Event => ({
   ownerAccountId: null,
   // Phase 3 (M1): the preset label — null, this fixture is an
   // unspecified (pre-modularity) event.
-  eventType: null,
+  eventType: null, walkinPolicy: "host-decides" as const,
 });
 
 const guest: Guest = {
@@ -53,7 +53,7 @@ const guest: Guest = {
   mode: "choose",
   isVip: false,
   // Living Demo (020): a plain fixture guest is not a sample.
-  isSample: false,
+  isSample: false, isWalkin: false, waitlistAt: null,
   source: "private",
   approved: true,
   reminderSentAt: null,

@@ -222,8 +222,7 @@ export default function EntryCard({
         className="entry-ticket mx-auto mt-6 max-w-sm rounded-3xl border-2 p-6 shadow-xl"
         style={{ borderColor: `${theme.gold}66`, color: "#2A1D13" }}
       >
-        {/* (1) Event identity — seal + name + date + time + venue. */}
-        <img src="/favicon.svg" alt="" className="mx-auto h-14 w-14" />
+        {/* (1) Event identity — name + date + time + venue (seal removed, Shady 2026-12-13). */}
         <p className="font-script mt-3 text-3xl leading-tight">
           <SansDigits text={event.name} />
         </p>

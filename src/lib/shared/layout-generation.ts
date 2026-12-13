@@ -1309,7 +1309,7 @@ export type HallType = "gala" | "cabaret" | "garden" | "banquet";
 
 /** The hall types a host can pick (v2.23). Any other stored
  * hall_type (a retired type on an old venue row) is never offered. */
-export const OFFERED_HALL_TYPES: HallType[] = ["gala", "cabaret", "garden", "banquet"];
+export const OFFERED_HALL_TYPES: HallType[] = ["gala", "garden", "banquet"];
 
 export interface HallTypeLayout {
   tables: TableSpec[];

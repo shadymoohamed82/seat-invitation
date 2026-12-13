@@ -172,7 +172,6 @@ export function InviteLoadingSkeleton({
         <Skeleton className="h-7 w-20 rounded-full" />
       </div>
       <div className="mt-4 flex flex-col items-center">
-        <Skeleton className="h-20 w-20 rounded-full" />
         <Skeleton className="mt-6 h-3 w-40 rounded-full" />
         <Skeleton className="mt-4 h-14 w-72 rounded-2xl" />
         <Skeleton className="mt-6 h-8 w-48 rounded-2xl" />

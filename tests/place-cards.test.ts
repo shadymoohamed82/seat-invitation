@@ -314,9 +314,9 @@ describe("place cards — rendered dashboard section", () => {
       createElement(PrintSection, { event, guests: marked, tables, theme }),
       "en",
     );
-    // One badge on the on-screen preview card, one on the printed
-    // card, one marker on the seating-plan name list.
-    expect(htmlEn.match(/Sample guest/g)?.length).toBe(3);
+    // Preview card + printed card + plan name list, plus the Wave 4
+    // Slice 3 print pack (pack card + pack guest list + pack chart).
+    expect(htmlEn.match(/Sample guest/g)?.length).toBe(6);
     expect(htmlEn).toContain("Sara Ahmed (Sample guest)");
     // The real guests carry no marker on any surface.
     expect(htmlEn).not.toContain("Omar Khalil (Sample guest)");
@@ -325,7 +325,7 @@ describe("place cards — rendered dashboard section", () => {
       createElement(PrintSection, { event, guests: marked, tables, theme }),
       "ar",
     );
-    expect(htmlAr.match(/ضيف تجريبي/g)?.length).toBe(3);
+    expect(htmlAr.match(/ضيف تجريبي/g)?.length).toBe(6);
     expect(htmlAr).toContain("Sara Ahmed (ضيف تجريبي)");
   });
 

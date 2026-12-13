@@ -38,7 +38,8 @@ import {
 } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { findMyTableLabel, freeSeatCount } from "./geometry";
-import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
+import type { HallFeature, SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
+import type { HallViewMode } from "./scene-shared";
 
 /** 3D load timeout (ms) — loading-report L-11: a stalled chunk
  *  never sits on the skeleton indefinitely. */
@@ -112,6 +113,7 @@ class Hall3DErrorBoundary extends Component<{
 
 export default function Hall3DView({
   tables,
+  features,
   theme,
   mySeatIds,
   selectedSeatIds,
@@ -122,6 +124,8 @@ export default function Hall3DView({
   onLoadFailed,
 }: {
   tables: TableWithSeats[];
+  /** The venue's feature list — same truth as the 2D map (A1). */
+  features?: HallFeature[] | null;
   theme: VenueTheme;
   mySeatIds?: Set<string>;
   selectedSeatIds?: Set<string>;
@@ -139,6 +143,22 @@ export default function Hall3DView({
   const [focusedLabel, setFocusedLabel] = useState<string | null>(
     initialFocusLabel ?? null,
   );
+  // Wave 4: enter with your eyes — the first frame stands at the
+  // door (D-HT3 recommended, reversible). A guest who arrived via
+  // "see my table" lands in their seat's view instead; a focused
+  // table without a seat lands on that table. Explicit tap only:
+  // this component only mounts after the guest asked for 3D.
+  const [viewMode, setViewMode] = useState<HallViewMode>(() => {
+    if (initialFocusLabel) {
+      const mine = findMyTableLabel(tables, mySeatIds ?? new Set());
+      return mine === initialFocusLabel ? "seat" : "table";
+    }
+    return "door";
+  });
+  function focusTable(label: string | null) {
+    setFocusedLabel(label);
+    setViewMode(label ? "table" : "hall");
+  }
   // 3D Option 1: the chunk loads with an explicit import() and a
   // 15 s timeout. onLoadFailed is an inline arrow in SeatMap, so it
   // is read through a ref — the effect runs once per mount, not once
@@ -188,12 +208,14 @@ export default function Hall3DView({
           {Scene ? (
             <Scene
               tables={tables}
+              features={features}
+              viewMode={viewMode}
               theme={theme}
               mySeatIds={mySeatIds}
               selectedSeatIds={selectedSeatIds}
               onSeatClick={onSeatClick}
               focusedTableLabel={focusedLabel}
-              onFocusTable={setFocusedLabel}
+              onFocusTable={focusTable}
             />
           ) : (
             <Hall3DSkeleton />
@@ -234,20 +256,30 @@ export default function Hall3DView({
       )}
 
       <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-        {myTableLabel && focusedLabel !== myTableLabel && (
+        {viewMode !== "door" && (
           <button
             type="button"
-            onClick={() => setFocusedLabel(myTableLabel)}
+            onClick={() => setViewMode("door")}
             className="rounded-full border px-4 py-2 text-sm font-bold"
             style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
           >
-            {dict.findMyTable}
+            {dict.viewFromDoor}
           </button>
         )}
-        {focusedLabel && (
+        {myTableLabel && viewMode !== "seat" && (
           <button
             type="button"
-            onClick={() => setFocusedLabel(null)}
+            onClick={() => { setFocusedLabel(myTableLabel); setViewMode("seat"); }}
+            className="rounded-full border px-4 py-2 text-sm font-bold"
+            style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
+          >
+            {dict.viewFromMySeat}
+          </button>
+        )}
+        {viewMode !== "hall" && (
+          <button
+            type="button"
+            onClick={() => { setFocusedLabel(null); setViewMode("hall"); }}
             className="rounded-full border px-4 py-2 text-sm font-bold"
             style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
           >

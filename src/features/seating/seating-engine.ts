@@ -144,7 +144,7 @@ interface BookedSeat {
  * the caller deletes bookings next (FK, no cascade — bookings
  * first, then seats, then tables: the v2.2.1 delete order).
  */
-async function snapshotBookings(tx: DbAdapter, eventId: string): Promise<BookedSeat[]> {
+export async function snapshotBookings(tx: DbAdapter, eventId: string): Promise<BookedSeat[]> {
   return rows<Record<string, unknown>>(
     await tx
       .prepare(
@@ -169,7 +169,7 @@ async function snapshotBookings(tx: DbAdapter, eventId: string): Promise<BookedS
  * code did (the remap writers); setEventSeating ON never deletes
  * bookings and still does not.
  */
-async function rebuildHallTables(
+export async function rebuildHallTables(
   tx: DbAdapter,
   eventId: string,
   layout: TableSpec[],
@@ -189,7 +189,7 @@ async function rebuildHallTables(
  * guests are returned as `moved`, in snapshot order, so the UI
  * can name them.
  */
-async function repointBookings(
+export async function repointBookings(
   tx: DbAdapter,
   eventId: string,
   seatIds: Map<string, string>,
@@ -307,7 +307,17 @@ export async function updateVenueLayout(
   eventId: string,
   layout: TableSpec[],
   opts?: { confirmLocked?: boolean },
-): Promise<{ event: Event; moved: { guestId: string; guestName: string }[] }> {
+): Promise<{
+  event: Event;
+  moved: { guestId: string; guestName: string }[];
+  /** Wave 4 W4-03 undo facts: the layout before this edit and the
+   * exact bookings it released (host-only response). */
+  previousLayout: TableSpec[];
+  released: {
+    guestId: string; guestName: string; tableLabel: string;
+    seatLabel: string; meal: string | null;
+  }[];
+}> {
   const event = await getEvent(eventId);
   if (!event) throw new Error("Event not found");
   const venue = await getVenue(event.venueId);
@@ -324,7 +334,12 @@ export async function updateVenueLayout(
   if (problems.length > 0) {
     throw new Error(`This hall cannot be drawn — ${problems[0]}`);
   }
+  const previousLayout = resolveVenueLayout(venue);
   let moved: { guestId: string; guestName: string }[] = [];
+  let released: {
+    guestId: string; guestName: string; tableLabel: string;
+    seatLabel: string; meal: string | null;
+  }[] = [];
   await withTransaction(async (tx) => {
     const booked = await snapshotBookings(tx, eventId);
     await tx.prepare(
@@ -332,11 +347,18 @@ export async function updateVenueLayout(
     ).run(eventId);
     const seatIds = await rebuildHallTables(tx, eventId, layout);
     moved = await repointBookings(tx, eventId, seatIds, booked);
+    const movedIds = new Set(moved.map((m) => m.guestId));
+    released = booked
+      .filter((b) => movedIds.has(b.guest_id))
+      .map((b) => ({
+        guestId: b.guest_id, guestName: b.guest_name,
+        tableLabel: b.table_label, seatLabel: b.seat_label, meal: b.meal,
+      }));
     await copyOnWriteVenueLayout(tx, eventId, venue, layout);
   });
   const updated = await getEvent(eventId);
   if (!updated) throw new Error("Event update failed");
-  return { event: updated, moved };
+  return { event: updated, moved, previousLayout, released };
 }
 
 /**

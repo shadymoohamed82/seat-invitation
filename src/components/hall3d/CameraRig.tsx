@@ -7,8 +7,12 @@
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
-import { SEAT_HEIGHT, WORLD_D, WORLD_W, fitZoomForCanvas, planToWorld } from "./geometry";
-import type { TableWithSeats } from "@/lib/types";
+import {
+  SEAT_HEIGHT, doorViewPose, fitZoomForCanvas, planToWorld,
+  seatViewPose, wholeHallPose, type CameraPose,
+} from "./geometry";
+import type { HallFeature, TableWithSeats } from "@/lib/types";
+import type { HallViewMode } from "./scene-shared";
 import type { FlatSeat } from "./scene-shared";
 
 /**
@@ -22,9 +26,17 @@ import type { FlatSeat } from "./scene-shared";
 export function CameraRig({
   focus,
   tables,
+  viewMode,
+  entrance,
+  stage,
+  mySeatPos,
 }: {
   focus: string | null;
   tables: TableWithSeats[];
+  viewMode: HallViewMode;
+  entrance: HallFeature | null;
+  stage: HallFeature | null;
+  mySeatPos: { x: number; z: number } | null;
 }) {
   const camera = useThree((s) => s.camera) as THREE.OrthographicCamera;
   const controls = useThree((s) => s.controls) as unknown as {
@@ -35,7 +47,12 @@ export function CameraRig({
   } | null;
   const size = useThree((s) => s.size);
   const invalidate = useThree((s) => s.invalidate);
-  const desired = useRef({ target: new THREE.Vector3(0, 0, 0), zoom: 30 });
+  const desired = useRef({
+    position: new THREE.Vector3(0, 1.7, 8.2),
+    target: new THREE.Vector3(0, 0.9, -6),
+    zoom: 30,
+  });
+  const placed = useRef(false);
   const animating = useRef(false);
   // 3D Option 1: a guest who asked for reduced motion never gets
   // the eased camera flight — the camera jumps straight to its
@@ -60,41 +77,66 @@ export function CameraRig({
   // A focused table fills the frame: ~3.2× the fit zoom.
   const focusZoom = fitZoom * 3.2;
 
+  // The pose for the current viewpoint. Table focus keeps the
+  // isometric overview direction (seat picking stays readable);
+  // door/seat are eye-level poses from geometry.ts.
+  const pose: CameraPose & { zoom: number } = (() => {
+    if (viewMode === "seat" && mySeatPos) {
+      return { ...seatViewPose(mySeatPos, stage), zoom: fitZoom * 2.1 };
+    }
+    if (viewMode === "door") {
+      return { ...doorViewPose(entrance, stage), zoom: fitZoom * 1.35 };
+    }
+    if (viewMode === "table" && focus) {
+      const table = tables.find((t) => t.label === focus);
+      if (table) {
+        const w = planToWorld(table.x, table.y);
+        const whole = wholeHallPose();
+        return {
+          position: [w.x + whole.position[0], whole.position[1], w.z + whole.position[2]],
+          target: [w.x, 0, w.z],
+          zoom: focusZoom,
+        };
+      }
+    }
+    return { ...wholeHallPose(), zoom: fitZoom };
+  })();
+  const poseKey = `${viewMode}|${focus ?? ""}|${pose.position.join(",")}|${pose.target.join(",")}|${pose.zoom.toFixed(2)}`;
+
   useEffect(() => {
+    // Canvas not measured yet: fitZoom would be 0 and placing the
+    // camera now would strand it at zoom 0 (empty first frame).
+    // Same for the R3F default camera / unmounted controls: the
+    // first effect can run before OrthographicCamera + OrbitControls
+    // register, and placing THAT camera leaves the real one at
+    // zoom 1 — an empty cream frame (caught in screenshots).
+    if (size.width === 0 || size.height === 0) return;
+    if (!controls || !(camera as THREE.OrthographicCamera).isOrthographicCamera) return;
     if (controls) {
       controls.minZoom = fitZoom * 0.7;
       controls.maxZoom = fitZoom * 4.5;
     }
-    // No focus: settle on the whole hall (mount + resize).
-    if (!focus) {
-      desired.current.target.set(0, 0, 0);
-      desired.current.zoom = fitZoom;
-      camera.zoom = fitZoom;
+    desired.current.position.set(...pose.position);
+    desired.current.target.set(...pose.target);
+    desired.current.zoom = pose.zoom;
+    if (!placed.current) {
+      // First frame IS the pose (door eye-level) — no flight from
+      // a doll's-house frame the guest never asked for.
+      placed.current = true;
+      camera.position.copy(desired.current.position);
+      camera.zoom = pose.zoom;
       camera.updateProjectionMatrix();
       if (controls) {
-        controls.target.set(0, 0, 0);
+        controls.target.copy(desired.current.target);
         controls.update();
       }
       invalidate();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fitZoom, size.width]);
-
-  // A new focus starts an animation toward that table.
-  useEffect(() => {
-    if (!focus) {
-      desired.current.target.set(0, 0, 0);
-      desired.current.zoom = fitZoom;
-      animating.current = true;
       return;
     }
-    const table = tables.find((t) => t.label === focus);
-    if (!table) return;
-    const w = planToWorld(table.x, table.y);
-    desired.current.target.set(w.x, 0, w.z);
-    desired.current.zoom = focusZoom;
     animating.current = true;
-  }, [focus, tables, fitZoom, focusZoom, size.height]);
+    invalidate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [poseKey, controls, camera]);
 
   useFrame(() => {
     if (!animating.current || !controls) return;
@@ -102,6 +144,7 @@ export function CameraRig({
     // Reduced motion: jump, don't ease — one frame to the target,
     // then the loop stops (see prefersReducedMotion above).
     if (prefersReducedMotion) {
+      camera.position.copy(d.position);
       controls.target.copy(d.target);
       camera.zoom = d.zoom;
       camera.updateProjectionMatrix();
@@ -110,13 +153,17 @@ export function CameraRig({
       invalidate();
       return;
     }
+    camera.position.lerp(d.position, 0.18);
     controls.target.lerp(d.target, 0.18);
     camera.zoom += (d.zoom - camera.zoom) * 0.18;
     camera.updateProjectionMatrix();
     controls.update();
-    const targetDone = controls.target.distanceTo(d.target) < 0.02;
+    const targetDone =
+      controls.target.distanceTo(d.target) < 0.02 &&
+      camera.position.distanceTo(d.position) < 0.05;
     const zoomDone = Math.abs(camera.zoom - d.zoom) < 0.05;
     if (targetDone && zoomDone) {
+      camera.position.copy(d.position);
       controls.target.copy(d.target);
       camera.zoom = d.zoom;
       camera.updateProjectionMatrix();

@@ -339,9 +339,11 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
     // from a saved hall — see migrations/028 header).
     "hall_id",
     "hall_setup_version_id",
+    // 032 adds walkin_policy (Wave 4 Slice 4).
+    "walkin_policy",
   ],
   // 007 adds is_vip; 020 adds is_sample (demo sample guests).
-  guests: ["is_vip", "is_sample"],
+  guests: ["is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at"], // +032 walk-in/waitlist
   // 010 adds bookings.event_id (nullable, backfilled from the seat).
   bookings: ["event_id"],
   // 013 adds checkin_events.method (how the guest entered).

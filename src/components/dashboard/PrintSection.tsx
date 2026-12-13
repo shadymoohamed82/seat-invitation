@@ -28,6 +28,10 @@ import { useLang } from "@/components/LanguageProvider";
 import SampleBadge from "@/components/SampleBadge";
 import { formatEventDateTime, mealDisplayName } from "@/lib/i18n-client";
 import { buildPlaceCards, type PlaceCard } from "@/lib/shared/place-cards";
+import {
+  buildCateringSheet, printPackDiff, printPackSnapshot,
+} from "@/lib/shared/host-calm";
+import type { HostCalmClientState } from "./useHostCalm";
 import type { Event, GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
 
 /**
@@ -48,7 +52,7 @@ import type { Event, GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
  * overflow clips it. The :not() exclusions mean the target's own
  * styles apply untouched; nothing here needs a re-enable rule.
  */
-function printCollapse(target: "#print-plan" | "#print-cards"): string {
+function printCollapse(target: "#print-plan" | "#print-cards" | "#print-pack"): string {
   return `
           body *:not(${target}):not(${target} *) {
             height: 0 !important;
@@ -104,6 +108,19 @@ export function placeCardsPrintCss(): string {
       `;
 }
 
+/** Print pack CSS (Wave 4 Slice 3): plan tables + card grid, one target. */
+export function packPrintCss(): string {
+  return planPrintCss().replaceAll("#print-plan", "#print-pack") + `
+        @media print {
+          #print-pack .place-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+          #print-pack .place-card { border: 1.5px solid #000; padding: 12px 14px; break-inside: avoid; }
+          #print-pack .place-card-name { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+          #print-pack h2 { page-break-before: always; }
+          #print-pack h2:first-of-type { page-break-before: auto; }
+        }
+      `;
+}
+
 /** Cards shown in the on-screen preview (the print run has them all). */
 const PREVIEW_CARDS = 12;
 
@@ -117,12 +134,17 @@ export default function PrintSection({
       meals exist. Defaults true so existing renderers keep the
       seated behaviour. */
   hasSeating = true,
+  lastPrint = null,
+  onPrintPack,
 }: {
   event: Event;
   guests: GuestView[];
   tables: TableWithSeats[];
   theme: VenueTheme;
   hasSeating?: boolean;
+  /** Wave 4 Slice 3: last recorded pack run + recorder (host tap). */
+  lastPrint?: HostCalmClientState["lastPrint"];
+  onPrintPack?: () => Promise<void>;
 }) {
   const { dict, lang } = useLang();
   // Phase 3 (M5): covers and meal counts count SEATS on a seated
@@ -162,7 +184,7 @@ export default function PrintSection({
     tables.filter((t) => t.displayName).map((t) => [t.label, t.displayName as string]),
   );
   const [cardTable, setCardTable] = useState<string>("all");
-  const [printTarget, setPrintTarget] = useState<"plan" | "cards">("plan");
+  const [printTarget, setPrintTarget] = useState<"plan" | "cards" | "pack">("plan");
   const cards = buildPlaceCards(
     guests,
     displayNames,
@@ -183,6 +205,18 @@ export default function PrintSection({
     return card.meal
       ? mealDisplayName(event.mealOptions, event.mealOptionsAr, card.meal, lang)
       : dict.placeCardsNoMeal;
+  }
+
+  const packSnapshot = printPackSnapshot(guests, displayNames);
+  const packDiff = printPackDiff(lastPrint?.snapshot ?? null, packSnapshot);
+  const packChanged = packDiff.added.length + packDiff.removed.length + packDiff.changed.length;
+  const cateringSheet = buildCateringSheet(guests);
+  const nextVersion = (lastPrint?.version ?? 0) + 1;
+
+  async function printPack() {
+    if (onPrintPack) await onPrintPack();
+    flushSync(() => setPrintTarget("pack"));
+    window.print();
   }
 
   function print(target: "plan" | "cards") {
@@ -290,11 +324,35 @@ export default function PrintSection({
         </>
       )}
 
+      {hasSeating && (
+        <>
+          <h3 className="font-serif mt-6 text-xl font-semibold">{dict.calmPrintPack}</h3>
+          <p className="mt-1 text-sm opacity-70">{dict.calmPrintPackWhat}</p>
+          <p className="mt-2 text-sm">
+            {lastPrint
+              ? <>{dict.calmPrintVersion} <bdi dir="ltr">{lastPrint.version}</bdi> · <bdi dir="ltr">{lastPrint.snapshot.hash}</bdi></>
+              : dict.calmPrintNever}
+          </p>
+          {lastPrint && (packChanged === 0
+            ? <p className="mt-1 text-sm opacity-70">{dict.calmReprintNone}</p>
+            : <ul className="mt-1 text-sm">
+                {packDiff.added.length > 0 && <li>{dict.calmReprintAdded}: {packDiff.added.join(", ")}</li>}
+                {packDiff.removed.length > 0 && <li>{dict.calmReprintRemoved}: {packDiff.removed.join(", ")}</li>}
+                {packDiff.changed.length > 0 && <li>{dict.calmReprintChanged}: {packDiff.changed.join(", ")}</li>}
+              </ul>)}
+          <button type="button" onClick={() => void printPack()}
+            className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold"
+            style={{ background: theme.gold, color: "#2A1D13" }}>
+            {dict.calmPrintPackButton} · {dict.calmPrintVersion} <span dir="ltr">{nextVersion}</span>
+          </button>
+        </>
+      )}
+
       {/* The print stylesheet lives here, next to the section it
           governs — no global CSS change, no new dependency. Only
           the active target's rules are rendered, so printing the
           plan never prints the cards and vice versa. */}
-      <style>{printTarget === "cards" ? placeCardsPrintCss() : planPrintCss()}</style>
+      <style>{printTarget === "cards" ? placeCardsPrintCss() : printTarget === "pack" ? packPrintCss() : planPrintCss()}</style>
 
       <div id="print-plan" className="hidden print:block" aria-hidden>
         <h1 style={{ fontSize: 22, fontWeight: 700 }}>{event.name}</h1>
@@ -409,6 +467,67 @@ export default function PrintSection({
             </div>
           ))}
         </div>
+        </div>
+      )}
+    
+      {hasSeating && (
+        <div id="print-pack" className="hidden print:block" aria-hidden>
+          <h1 style={{ fontSize: 22, fontWeight: 700 }}>{event.name}</h1>
+          <p style={{ fontSize: 13 }}>
+            {formatEventDateTime(new Date(event.date), lang)} · {dict.calmPrintPack} ·{" "}
+            {dict.calmPrintVersion} <span dir="ltr">{nextVersion}</span> ·{" "}
+            <span dir="ltr">{packSnapshot.hash}</span>
+          </p>
+          <h2 style={{ fontSize: 18, fontWeight: 700, marginTop: 16 }}>{dict.placeCardsTitle}</h2>
+          <div className="place-card-grid">
+            {buildPlaceCards(guests, displayNames, null).map((card) => (
+              <div key={card.guestId} className="place-card">
+                <p className="place-card-name">{card.name}{card.isSample && <SampleBadge className="" />}</p>
+                <p dir="ltr">{cardTableLine(card)}</p>
+                <p>{cardMeal(card)}</p>
+              </div>
+            ))}
+          </div>
+          <h2 style={{ fontSize: 18, fontWeight: 700, marginTop: 16 }}>{dict.guests}</h2>
+          <table><tbody>
+            {guests.filter((g) => g.status === "CONFIRMED" || g.status === "ARRIVED")
+              .slice().sort((a, b) => a.name.localeCompare(b.name))
+              .map((g) => (
+                <tr key={g.id}><td>{g.name}{g.isSample ? ` (${dict.sampleGuest})` : ""}</td>
+                <td dir="ltr">{g.seats.map((s) => `${displayNames.get(s.tableLabel) ?? s.tableLabel} · ${s.seatLabel}`).join(", ")}</td></tr>
+              ))}
+          </tbody></table>
+          <h2 style={{ fontSize: 18, fontWeight: 700, marginTop: 16 }}>{dict.printNamesPerTable}</h2>
+          <table><tbody>
+            {tables.map((t) => (
+              <tr key={t.id}><td dir="ltr">{t.displayName ?? t.label}</td>
+              <td>{guests.filter((g) => g.seats.some((s) => s.tableLabel === t.label))
+                .map((g) => g.isSample ? `${g.name} (${dict.sampleGuest})` : g.name).join(", ") || "—"}</td></tr>
+            ))}
+          </tbody></table>
+          <h2 style={{ fontSize: 18, fontWeight: 700, marginTop: 16 }}>{dict.calmCateringSheet}</h2>
+          {cateringSheet.map((t) => (
+            <div key={t.tableLabel}>
+              <p style={{ fontSize: 14, fontWeight: 700, marginTop: 10 }}>
+                {dict.table} <span dir="ltr">{displayNames.get(t.tableLabel) ?? t.tableLabel}</span>
+                {Object.entries(t.mealTotals).map(([m, n]) => (
+                  <span key={m}> · {mealDisplayName(event.mealOptions, event.mealOptionsAr, m, lang)} <span dir="ltr">{n}</span></span>
+                ))}
+              </p>
+              <table>
+                <thead><tr><th>{dict.calmSeat}</th><th>{dict.calmGuest}</th><th>{dict.calmMeal}</th><th>{dict.calmNote}</th></tr></thead>
+                <tbody>
+                  {t.rows.map((r) => (
+                    <tr key={`${r.guestId}-${r.seatLabel}`}>
+                      <td dir="ltr">{r.seatLabel}</td><td>{r.guestName}</td>
+                      <td>{r.meal ? mealDisplayName(event.mealOptions, event.mealOptionsAr, r.meal, lang) : "—"}</td>
+                      <td>{r.note ?? ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ))}
         </div>
       )}
     </section>

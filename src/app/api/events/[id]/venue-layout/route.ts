@@ -7,6 +7,8 @@ import {
 import {
   changeEventVenue,
   isVenueLayoutLocked,
+  previewVenueLayout,
+  restoreVenueLayout,
   updateVenueLayout,
 } from "@/features/seating";
 import { RETIRED_VENUE_IDS } from "@/features/seating";
@@ -37,12 +39,24 @@ const tableSpecSchema = z.object({
   orient: z.enum(["v", "h"]).optional(),
 });
 
+const releasedSchema = z.object({
+  guestId: idSchema,
+  guestName: z.string().max(200),
+  tableLabel: z.string().min(1).max(16),
+  seatLabel: z.string().min(1).max(8),
+  meal: z.string().max(64).nullable(),
+});
 const layoutSchema = z.object({
   // v2.5 (A1): at most 30 round + 4 long = 34 tables — same bound as
   // creation. The old cap (30) would refuse a 30-round + long hall
   // on edit even though creation allowed it.
   layout: z.array(tableSpecSchema).min(1).max(34),
   confirmLocked: z.boolean().optional(),
+  // Wave 4 W4-03: preview plans consequences read-only; undo
+  // restores the previous layout + released bookings (verified
+  // event-scoped server-side). Same route, same host gate.
+  preview: z.boolean().optional(),
+  undoReleased: z.array(releasedSchema).max(600).optional(),
 });
 
 const venueSchema = z.object({
@@ -62,6 +76,24 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
   const body = await parseBody(req, layoutSchema);
   if (!body.ok) return body.response;
+  if (body.data.preview) {
+    try {
+      const plan = await previewVenueLayout(id, body.data.layout);
+      return json({ preview: true, ...plan, locked: await isVenueLayoutLocked(id) });
+    } catch (err) {
+      return handleError(err);
+    }
+  }
+  if (body.data.undoReleased) {
+    try {
+      const { restored } = await restoreVenueLayout(
+        id, body.data.layout, body.data.undoReleased,
+      );
+      return json({ restored, locked: await isVenueLayoutLocked(id) });
+    } catch (err) {
+      return handleError(err);
+    }
+  }
   if (await isVenueLayoutLocked(id) && !body.data.confirmLocked) {
     return errorResponse(
       "Seats are already booked — confirm the change to move the map. Booked guests keep their seats where the new map still has them.",
@@ -69,10 +101,14 @@ export async function PATCH(
     );
   }
   try {
-    const { event, moved } = await updateVenueLayout(id, body.data.layout, {
-      confirmLocked: body.data.confirmLocked,
+    const { event, moved, previousLayout, released } =
+      await updateVenueLayout(id, body.data.layout, {
+        confirmLocked: body.data.confirmLocked,
+      });
+    return json({
+      event: publicEvent(event), moved, previousLayout, released,
+      locked: await isVenueLayoutLocked(id),
     });
-    return json({ event: publicEvent(event), moved, locked: await isVenueLayoutLocked(id) });
   } catch (err) {
     return handleError(err);
   }

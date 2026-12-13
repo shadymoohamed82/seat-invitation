@@ -1267,7 +1267,7 @@ describe("O5 amendment (decision (b)): the mark renders SMALL on guest surfaces"
     expect(overridden.payload.organizer?.logo).toBeNull();
   });
 
-  it("invitation: the logo renders SMALL beside the host line — a quarter of the seal", () => {
+  it("invitation: the logo renders SMALL beside the host line (seal removed 2026-12-13)", () => {
     const html = renderInvite(logoIdentity());
     expect(html).toContain("Hosted by");
     expect(html).toContain("Meridian Labs");
@@ -1278,7 +1278,7 @@ describe("O5 amendment (decision (b)): the mark renders SMALL on guest surfaces"
     // w-20, and it is still on the page, bigger, first).
     expect(tag).toContain("h-5 w-5");
     expect(tag).not.toContain("h-20");
-    expect(html).toContain("h-20 w-20");
+    expect(html).not.toContain("night-seal");
     expect(html).not.toContain('data-mark-kind="monogram"');
   });
 

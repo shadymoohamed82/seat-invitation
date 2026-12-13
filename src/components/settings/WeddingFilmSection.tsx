@@ -1,0 +1,274 @@
+"use client";
+
+/**
+ * Host settings for the wedding film (Wave 4, W4-04). Everything
+ * optional, nothing forced: enable toggle, up to 7 couple photos
+ * (resized on device to ~180 KB, EXIF stripped by re-encode),
+ * bundled royalty-free music only (no upload — that waits for
+ * object storage + rights), "the night" rows, display-only gifts,
+ * and the same-link phase. Saves through the host-gated PUT.
+ */
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useLang } from "@/components/LanguageProvider";
+import { hostFetch } from "@/lib/host-client";
+import { fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
+import {
+  MAX_WEDDING_PHOTOS,
+  MAX_WEDDING_PHOTO_BYTES,
+  WEDDING_TRACKS,
+  emptyWeddingFilm,
+  type WeddingFilm,
+} from "@/lib/shared/wedding-film";
+import type { VenueTheme } from "@/lib/types";
+import HallChoicePicker from "./HallChoicePicker";
+
+const TEXT_FIELDS = [
+  ["familiesEn", "filmFamiliesEn"], ["familiesAr", "filmFamiliesAr"],
+  ["storyEn", "filmStoryEn"], ["storyAr", "filmStoryAr"],
+  ["doorsTime", "filmDoorsTime"],
+  ["locationNoteEn", "filmLocationNoteEn"], ["locationNoteAr", "filmLocationNoteAr"],
+  ["mapsUrl", "filmMapsUrl"],
+  ["dressEn", "filmDressEn"], ["dressAr", "filmDressAr"],
+  ["parkingEn", "filmParkingEn"], ["parkingAr", "filmParkingAr"],
+  ["childrenEn", "filmChildrenEn"], ["childrenAr", "filmChildrenAr"],
+  ["giftsEn", "filmGiftsEn"], ["giftsAr", "filmGiftsAr"],
+  ["thankYouEn", "filmThankYouEn"], ["thankYouAr", "filmThankYouAr"],
+] as const;
+
+export default function WeddingFilmSettingsSection({
+  eventId,
+  theme,
+  hasVenue = false,
+  venuePhoto = null,
+}: {
+  eventId: string;
+  theme: VenueTheme;
+  hasVenue?: boolean;
+  venuePhoto?: string | null;
+}) {
+  const { dict } = useLang();
+  const [film, setFilm] = useState<WeddingFilm>(emptyWeddingFilm());
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    hostFetch(`/api/events/${eventId}/wedding-film`, eventId, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.film) setFilm({ ...emptyWeddingFilm(), ...d.film });
+      })
+      .catch(() => {});
+  }, [eventId]);
+
+  const set = (patch: Partial<WeddingFilm>) => setFilm((f) => ({ ...f, ...patch }));
+
+  async function onPhoto(file: File | undefined) {
+    if (!file || film.photos.length >= MAX_WEDDING_PHOTOS) return;
+    if (validatePhotoFile(file)) {
+      setNotice(dict.filmSaveFailed);
+      return;
+    }
+    try {
+      const resized = await resizePhotoToBudget(file, MAX_WEDDING_PHOTO_BYTES);
+      const dataUrl = await fileToDataUrl(resized);
+      set({ photos: [...film.photos, { dataUrl, captionEn: "", captionAr: "" }] });
+    } catch {
+      setNotice(dict.filmSaveFailed);
+    }
+  }
+
+  async function save() {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await hostFetch(`/api/events/${eventId}/wedding-film`, eventId, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(film),
+      });
+      setNotice(res.ok ? dict.filmSaved : dict.filmSaveFailed);
+    } catch {
+      setNotice(dict.filmSaveFailed);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const inputCls = "mt-1 w-full rounded-xl border px-3 py-2 text-sm";
+  const inputStyle = { background: theme.surface, borderColor: `${theme.gold}66` };
+
+  return (
+    <section
+      id="settings-wedding-film"
+      className="mt-6 rounded-2xl border p-5"
+      style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+    >
+      <span className="eyebrow opacity-70">{dict.filmSettingsTitle}</span>
+      <span className="mt-1 block text-xs opacity-60">{dict.filmSettingsWhat}</span>
+      <label className="mt-4 flex items-center gap-3 text-sm font-semibold">
+        <input
+          type="checkbox"
+          checked={film.enabled}
+          onChange={(e) => set({ enabled: e.target.checked })}
+          className="h-5 w-5"
+        />
+        {dict.filmEnabled}
+      </label>
+
+      <HallChoicePicker film={film} set={set} theme={theme} hasVenue={hasVenue} venuePhoto={venuePhoto} />
+
+      <div className="mt-5">
+        <span className="text-sm font-semibold">{dict.filmPhotos}</span>
+        <span className="block text-xs opacity-60">{dict.filmPhotosWhat}</span>
+        <div className="mt-3 flex flex-wrap gap-3">
+          {film.photos.map((photo, i) => (
+            <div key={i} className="w-36">
+              <Image src={photo.dataUrl} alt="" width={288} height={360} unoptimized className="aspect-[4/5] w-full rounded-xl object-cover" />
+              <input
+                value={photo.captionEn}
+                placeholder={dict.filmCaptionEn}
+                onChange={(e) => set({ photos: film.photos.map((p, j) => (j === i ? { ...p, captionEn: e.target.value } : p)) })}
+                className={inputCls}
+                style={inputStyle}
+              />
+              <input
+                value={photo.captionAr}
+                placeholder={dict.filmCaptionAr}
+                onChange={(e) => set({ photos: film.photos.map((p, j) => (j === i ? { ...p, captionAr: e.target.value } : p)) })}
+                className={inputCls}
+                style={inputStyle}
+              />
+              <button
+                type="button"
+                onClick={() => set({ photos: film.photos.filter((_, j) => j !== i) })}
+                className="mt-1 text-xs font-semibold underline opacity-70"
+              >
+                {dict.filmRemovePhoto}
+              </button>
+            </div>
+          ))}
+        </div>
+        {film.photos.length < MAX_WEDDING_PHOTOS && (
+          <>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => onPhoto(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
+              style={{ borderColor: `${theme.gold}66` }}
+            >
+              {dict.filmAddPhoto} ({film.photos.length}/{MAX_WEDDING_PHOTOS})
+            </button>
+          </>
+        )}
+      </div>
+
+      <label className="mt-5 block text-sm font-semibold">
+        {dict.filmMusicChoice}
+        <select
+          value={film.musicTrackId ?? ""}
+          onChange={(e) => set({ musicTrackId: e.target.value || null })}
+          className={inputCls}
+          style={inputStyle}
+        >
+          <option value="">{dict.filmMusicNone}</option>
+          {WEDDING_TRACKS.map((track) => (
+            <option key={track.id} value={track.id}>{dict[track.nameKey]}</option>
+          ))}
+        </select>
+      </label>
+
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        {TEXT_FIELDS.map(([field, labelKey]) => (
+          <label key={field} className="block text-sm font-semibold">
+            {dict[labelKey]}
+            <input
+              value={film[field]}
+              onChange={(e) => set({ [field]: e.target.value } as Partial<WeddingFilm>)}
+              className={inputCls}
+              style={inputStyle}
+              dir="auto"
+            />
+          </label>
+        ))}
+      </div>
+
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex gap-2">
+            <input
+              value={film.giftLinks[i]?.label ?? ""}
+              placeholder={dict.filmGiftLinkLabel}
+              onChange={(e) => {
+                const links = [...film.giftLinks];
+                links[i] = { label: e.target.value, url: links[i]?.url ?? "" };
+                set({ giftLinks: links.filter((l) => l.label || l.url) });
+              }}
+              className={inputCls}
+              style={inputStyle}
+            />
+            <input
+              value={film.giftLinks[i]?.url ?? ""}
+              placeholder={dict.filmGiftLinkUrl}
+              onChange={(e) => {
+                const links = [...film.giftLinks];
+                links[i] = { label: links[i]?.label ?? "", url: e.target.value };
+                set({ giftLinks: links.filter((l) => l.label || l.url) });
+              }}
+              className={inputCls}
+              style={inputStyle}
+              dir="ltr"
+            />
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <label className="block text-sm font-semibold">
+          {dict.filmPhase}
+          <select
+            value={film.phaseMode}
+            onChange={(e) => set({ phaseMode: e.target.value as WeddingFilm["phaseMode"] })}
+            className={inputCls}
+            style={inputStyle}
+          >
+            <option value="auto">{dict.filmPhaseAuto}</option>
+            <option value="save-the-date">{dict.filmPhaseSave}</option>
+            <option value="invitation">{dict.filmPhaseInvitation}</option>
+            <option value="thank-you">{dict.filmPhaseThanks}</option>
+          </select>
+        </label>
+        <label className="block text-sm font-semibold">
+          {dict.filmSaveUntil}
+          <input
+            type="datetime-local"
+            value={film.saveTheDateUntil?.slice(0, 16) ?? ""}
+            onChange={(e) =>
+              set({ saveTheDateUntil: e.target.value ? new Date(e.target.value).toISOString() : null })
+            }
+            className={inputCls}
+            style={inputStyle}
+          />
+        </label>
+      </div>
+
+      {notice && <p className="mt-4 text-sm font-semibold">{notice}</p>}
+      <button
+        type="button"
+        onClick={save}
+        disabled={busy}
+        className="btn-gold mt-4 rounded-full px-6 py-3 text-sm font-bold disabled:opacity-50"
+      >
+        {dict.filmSave}
+      </button>
+    </section>
+  );
+}

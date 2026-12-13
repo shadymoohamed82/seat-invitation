@@ -41,7 +41,7 @@ export interface FilterableGuest {
   group: string | null;
   meal: string | null;
   status: GuestStatus;
-  source: "private" | "general";
+  source: "private" | "general" | "walkin";
   approved: boolean;
   seats: readonly { tableLabel: string }[];
 }

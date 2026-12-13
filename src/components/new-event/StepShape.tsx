@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 
 /**
  * Step 1 — the SHAPE (Wave 6 P2 split of NewEventForm.tsx). Two
@@ -28,8 +29,13 @@ import type { DefaultChipKey } from "@/lib/shared/default-chips";
 export default function StepShape({
   form,
   layouts,
+  focused,
 }: {
   form: NewEventFormState;
+  /** Declutter: arrived through a persona door — only the chosen
+   * kind and the round hall show first; other kinds/halls (other
+   * worlds) sit behind quiet deliberate reveals. */
+  focused?: boolean;
   /** One layout preview per venue — the venue changes the SHAPE, so
    * each card shows its own map (v1.2). Custom venues draw their
    * stored generated map (v2.3). */
@@ -94,6 +100,14 @@ export default function StepShape({
   // Metropolitan gold is #D4AF37, and in dark mode the card must be
   // the venue's dark surface, not white/#FAF6EF.
   const roundTheme = previewTheme(roundDefault.theme);
+  const [showAllKinds, setShowAllKinds] = useState(false);
+  const [showOtherHalls, setShowOtherHalls] = useState(false);
+  const visibleKinds =
+    focused && !showAllKinds
+      ? EVENT_TYPE_KEYS.filter((k) => k === eventType)
+      : EVENT_TYPE_KEYS;
+  const visibleHallTypes =
+    focused && !showOtherHalls ? [] : hallTypeVenues;
   return (
     <>
       {/* Phase 3 (M2): the event type comes FIRST — six presets,
@@ -105,7 +119,7 @@ export default function StepShape({
           {dict.eventTypeTitle}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {EVENT_TYPE_KEYS.map((key) => {
+          {visibleKinds.map((key) => {
             const selected = eventType === key;
             return (
               <button
@@ -136,6 +150,15 @@ export default function StepShape({
             );
           })}
         </div>
+        {focused && !showAllKinds && (
+          <button
+            type="button"
+            onClick={() => setShowAllKinds(true)}
+            className="mt-3 text-sm font-semibold underline"
+          >
+            {dict.doorChangeKind}
+          </button>
+        )}
         <div aria-live="polite">
           <DefaultChips
             dict={dict}
@@ -223,7 +246,7 @@ export default function StepShape({
             only what it looks like. Picking one applies its
             segment defaults (gala → private links, banquet →
             host-assigned). */}
-        {hallTypeVenues.map((venue) => (
+        {visibleHallTypes.map((venue) => (
           <button
             key={venue.id}
             type="button"
@@ -385,6 +408,15 @@ export default function StepShape({
           </span>
         </button>
       </div>
+      {focused && !showOtherHalls && hallTypeVenues.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setShowOtherHalls(true)}
+          className="mt-4 text-sm font-semibold underline"
+        >
+          {dict.doorOtherHalls}
+        </button>
+      )}
       {/* v2.4 (item 4): custom halls are HIDDEN from this picker —
           a custom hall described before on this deployment must
           not appear here for anyone (Shady's call: the v2.3

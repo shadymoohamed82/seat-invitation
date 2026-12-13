@@ -586,6 +586,16 @@ export function defaultTextProvider(): TextProvider {
   return new GeminiTextProvider();
 }
 
+/** Guest Q&A provider seam (Stage 2): tests inject a mock so no
+ * live quota ever burns; production is the same Gemini provider. */
+let guestQaTestProvider: TextProvider | null = null;
+export function __setGuestQaProviderForTests(p: TextProvider | null): void {
+  guestQaTestProvider = p;
+}
+export function guestQaProvider(): TextProvider {
+  return guestQaTestProvider ?? defaultTextProvider();
+}
+
 
 
 // ---------------------------------------------------------------------------
@@ -878,7 +888,7 @@ export interface AiTelemetry {
    * classifier).
    */
   action: "draft" | "refusal" | "error" | "partial" | "stopped" | "answer" | "proposal" | "create";
-  refusalCode?: AiRefusalCode | "R-QUOTA" | "R-MODEL" | "R-LANG" | "PICK_EVENT" | "R-CF" | "R-DEMO" | "R-SIGNIN" | "R-GOTO-NEW" | null;
+  refusalCode?: AiRefusalCode | "R-2X" | "R-2H" | "R-2W" | "R-QUOTA" | "R-MODEL" | "R-LANG" | "PICK_EVENT" | "R-CF" | "R-DEMO" | "R-SIGNIN" | "R-GOTO-NEW" | null;
   model: string;
   /** Prompt version for the row — "write-v1" unless the caller
    * says otherwise (the create row says "create-v1"). */

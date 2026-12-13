@@ -5,8 +5,9 @@
  * layout the 2D map draws (src/components/hall3d/geometry.ts reuses
  * the layout.ts math, so the 3D scene can never drift from the 2D map).
  *
- * - Default camera is isometric (orthographic), slightly above and in
- *   front of the stage — the guest recognises the room in one glance.
+ * - First frame stands at the door, eye-level (Wave 4 D-HT3
+ *   recommended option, reversible): enter with your eyes, then
+ *   one tap to the whole hall or to your own seat's view.
  * - Tap a gold seat to pick it — the same onSeatClick as the 2D map,
  *   so confirming from 3D is the same confirm screen as from 2D.
  * - Tap a table to zoom to it; tap the floor (or "Whole hall") to zoom
@@ -39,10 +40,8 @@ import {
   MeshBVH,
   acceleratedRaycast,
 } from "three-mesh-bvh";
-import { DANCE_FLOOR, ENTRANCE, STAGE } from "@/lib/shared/hall-geometry";
-import { tableOverlapsDanceFloor } from "@/lib/shared/layout-generation";
+import { resolveTwinFeatures } from "@/lib/shared/twin-features";
 import {
-  CAMERA_POS,
   SEAT_HEIGHT,
   WORLD_D,
   WORLD_W,
@@ -90,6 +89,8 @@ function Scene({
   onSeatClick,
   focusedTableLabel,
   onFocusTable,
+  features,
+  viewMode,
 }: Hall3DProps) {
   const invalidate = useThree((s) => s.invalidate);
 
@@ -118,7 +119,6 @@ function Scene({
     () => tables.filter((t) => t.kind !== "round" && t.kind !== "oval"),
     [tables],
   );
-  const isRowHall = tables.some((t) => t.kind === "row");
 
   // A signature of every seat's state: when the 3s poll changes a
   // seat, the instance colours (and the frame) refresh. With
@@ -296,25 +296,19 @@ function Scene({
     invalidate();
   }, [flatSeats, mySeatIds, selectedSeatIds, theme, invalidate]);
 
-  const stage = planToWorld((STAGE.x0 + STAGE.x1) / 2, (STAGE.y0 + STAGE.y1) / 2);
-  const stageW = ((STAGE.x1 - STAGE.x0) / 100) * WORLD_W;
-  const stageD = ((STAGE.y1 - STAGE.y0) / 100) * WORLD_D;
-  const dance = planToWorld(
-    (DANCE_FLOOR.x0 + DANCE_FLOOR.x1) / 2,
-    (DANCE_FLOOR.y0 + DANCE_FLOOR.y1) / 2,
-  );
-  const danceW = ((DANCE_FLOOR.x1 - DANCE_FLOOR.x0) / 100) * WORLD_W;
-  const danceD = ((DANCE_FLOOR.y1 - DANCE_FLOOR.y0) / 100) * WORLD_D;
-  const entrance = planToWorld(
-    (ENTRANCE.x0 + ENTRANCE.x1) / 2,
-    (ENTRANCE.y0 + ENTRANCE.y1) / 2,
-  );
-  const entranceW = ((ENTRANCE.x1 - ENTRANCE.x0) / 100) * WORLD_W;
-
-  // The dance floor is drawn only when no table sits on it — the same
-  // rule as the 2D map (a 3–4 column custom hall covers it).
-  const showDanceFloor =
-    !isRowHall && !tables.some((t) => tableOverlapsDanceFloor(t));
+  // Wave 4 A1: the SAME feature truth the 2D map draws. An element
+  // the venue does not list does not exist here either.
+  const twin = resolveTwinFeatures(tables, features);
+  const toBox = (f: typeof twin.stage) =>
+    f
+      ? {
+          label: f.label,
+          box: planToWorld((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2),
+          w: ((f.x1 - f.x0) / 100) * WORLD_W,
+          d: ((f.y1 - f.y0) / 100) * WORLD_D,
+        }
+      : null;
+  const mySeatPos = flatSeats.find((fs) => mySeatIds?.has(fs.seat.id)) ?? null;
 
   function tapSeat(e: { instanceId?: number; stopPropagation: () => void }) {
     e.stopPropagation();
@@ -344,10 +338,9 @@ function Scene({
 
       <FloorAndStage
         theme={theme} geometries={geometries} onFocusTable={onFocusTable}
-        stage={stage} stageW={stageW} stageD={stageD}
-        dance={dance} danceW={danceW} danceD={danceD}
-        entrance={entrance} entranceW={entranceW}
-        showDanceFloor={showDanceFloor} isRowHall={isRowHall}
+        stage={toBox(twin.stage)} dance={toBox(twin.danceFloor)}
+        entrance={toBox(twin.entrance)}
+        extras={twin.extras.map((f) => toBox(f)!)}
       />
       <TablesAndSeats
         theme={theme} geometries={geometries}
@@ -357,13 +350,16 @@ function Scene({
         tapSeat={tapSeat} roundRef={roundRef} seatsRef={seatsRef}
         backsRef={backsRef} centrepieceRef={centrepieceRef}
       />
-      <CameraRig focus={focusedTableLabel} tables={tables} />
+      <CameraRig
+        focus={focusedTableLabel} tables={tables} viewMode={viewMode}
+        entrance={twin.entrance} stage={twin.stage} mySeatPos={mySeatPos}
+      />
       <SeatScreenBridge seats={flatSeats} />
       <OrbitControls
         makeDefault
         enableDamping={false}
         enablePan
-        maxPolarAngle={Math.PI / 2.15}
+        maxPolarAngle={Math.PI / 2 + 0.15}
         minPolarAngle={0.15}
       />
     </>
@@ -383,7 +379,7 @@ export default function Hall3D(props: Hall3DProps) {
       }}
       style={{ background: theme.bg, touchAction: "pan-y" }}
     >
-      <OrthographicCamera makeDefault position={CAMERA_POS} near={0.1} far={300} />
+      <OrthographicCamera makeDefault position={[0, 1.7, 8.2]} near={0.1} far={300} />
       <Scene {...props} />
     </Canvas>
   );

@@ -357,6 +357,9 @@ describe("Dashboard composer — seating gates (structural pin)", () => {
     // The attendance card, meal counts and print section all receive
     // the seating flag.
     expect(src).toContain("hasSeating={d.seating}");
-    expect(src).toContain("hasMeals={d.hasMeals}");
+    // Wave 4 Slice 3: NeedsYou became the exception inbox; the
+    // catering freeze self-gates on mealOptions (no meals, no card).
+    expect(src).toContain("<ExceptionInbox");
+    expect(src).toContain("<CateringFreeze");
   });
 });

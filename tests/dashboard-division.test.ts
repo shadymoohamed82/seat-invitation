@@ -58,24 +58,24 @@ describe("dashboard groups — the five-group map", () => {
     ]);
   });
 
-  it("every existing section appears exactly once across the groups (18 sections)", () => {
+  it("every existing section appears exactly once across the groups (19 sections)", () => {
     const sections = DASHBOARD_GROUPS.flatMap((g) => g.sections);
-    expect(sections).toHaveLength(18);
-    expect(new Set(sections).size).toBe(18);
+    expect(sections).toHaveLength(19);
+    expect(new Set(sections).size).toBe(19);
     expect([...sections].sort()).toEqual(
       [
         "AccessRequests", "AccountPanel", "ApprovalQueue", "BulkSeating",
         "DoorSetupChecklist", "HallMapSection", "HostAccessPanel",
-        "LinksPanel", "MealCounts", "NeedsYou", "NonResponders",
+        "CateringFreeze", "ExceptionInbox", "LinksPanel", "MealCounts", "NonResponders",
         "PrintSection", "SeatingRulesPanel", "StatsSection",
         "SuggestionsSection", "SwapSection", "TemplatesSection", "VipAssign",
       ].sort(),
     );
   });
 
-  it("Tonight holds NeedsYou, Stats, HallMap, MealCounts; only Tonight is always open", () => {
+  it("Tonight holds ExceptionInbox, Stats, HallMap, MealCounts, CateringFreeze; only Tonight is always open", () => {
     expect(DASHBOARD_GROUPS[0].sections).toEqual([
-      "NeedsYou", "StatsSection", "HallMapSection", "MealCounts",
+      "ExceptionInbox", "StatsSection", "HallMapSection", "MealCounts", "CateringFreeze",
     ]);
     expect(DASHBOARD_GROUPS.filter((g) => g.alwaysOpen).map((g) => g.id)).toEqual(["tonight"]);
   });

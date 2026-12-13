@@ -292,6 +292,7 @@ describe("door mode §5 — the method is recorded per path", () => {
       typedCode: 1,
       manualName: 1,
       manualHostConfirmed: 1,
+      walkIn: 0,
     });
   });
 
@@ -320,6 +321,7 @@ describe("door mode §5 — the method is recorded per path", () => {
       typedCode: 0,
       manualName: 0,
       manualHostConfirmed: 0,
+      walkIn: 0,
     });
   });
 });

@@ -61,3 +61,37 @@ export async function resizePhotoFile(file: File): Promise<File> {
     type: "image/jpeg",
   });
 }
+
+/**
+ * Resize + re-encode until the JPEG fits a byte budget (Wave 4
+ * wedding film: ~180 KB per couple photo). Steps quality down, then
+ * dimension, so a phone photo always lands inside the cap instead
+ * of being refused. Canvas re-encode also strips EXIF on device.
+ */
+export async function resizePhotoToBudget(
+  file: File,
+  maxBytes: number,
+): Promise<File> {
+  const bitmap = await createImageBitmap(file);
+  let dimension = 1600;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const scale = Math.min(1, dimension / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) break;
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const quality = Math.max(0.45, 0.85 - attempt * 0.08);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", quality),
+    );
+    if (blob && blob.size <= maxBytes) {
+      bitmap.close();
+      return new File([blob], "wedding-photo.jpg", { type: "image/jpeg" });
+    }
+    dimension = Math.round(dimension * 0.8);
+  }
+  bitmap.close();
+  throw new Error("Could not process this photo.");
+}

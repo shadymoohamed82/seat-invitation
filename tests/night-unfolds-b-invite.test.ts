@@ -157,14 +157,11 @@ describe("B-INVITE — story progress segments", () => {
 });
 
 describe("B-INVITE — invitation story chrome", () => {
-  it("carries the curtain, the self-drawing seal, the gold CTA and the chevron", () => {
+  it("carries the curtain, the gold CTA and the chevron — no seal (removed 2026-12-13)", () => {
     const html = renderInvite(GRAND as unknown as Venue);
     expect(html).toContain("night-curtain");
-    // The seal ring draws itself: an SVG circle with a dashoffset
-    // the CSS animation drives from 100 to 0 (600 ms, once).
-    expect(html).toContain("night-seal-draw");
-    expect(html).toContain("stroke-dashoffset");
-    expect(html).toContain("night-seal-glow");
+    // The monogram seal/stamp is gone (Shady 2026-12-13).
+    expect(html).not.toContain("night-seal");
     // The gold CTA is the one place gold fills a button.
     expect(html).toContain("night-cta-gold");
     // The chevron invites scroll, with an accessible label.

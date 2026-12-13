@@ -104,6 +104,23 @@ export function queueManualCheckIn(
   return event;
 }
 
+export function queueWalkIn(
+  name: string, partySize: number, eventId: string, pin?: string,
+): CheckInEvent {
+  const event: CheckInEvent = {
+    operationId: newOperationId(),
+    walkin: { name, partySize },
+    scannedAt: new Date().toISOString(),
+    deviceLabel: "door",
+    eventId,
+    ...(pin ? { pin } : {}),
+  };
+  const outbox = loadOutbox();
+  outbox.push(event);
+  saveOutbox(outbox);
+  return event;
+}
+
 export function removeFromOutbox(operationId: string): void {
   saveOutbox(loadOutbox().filter((e) => e.operationId !== operationId));
 }
@@ -127,19 +144,22 @@ export async function drainOutbox(): Promise<{
   accepted: number;
   rejected: number;
   invalidDropped: number;
+  /** Wave 4 Slice 4: reconciliation — duplicates named, never hidden. */
+  duplicates: number;
+  conflicts: { guestName: string; enteredAt: string }[];
 }> {
   const outbox = loadOutbox();
-  if (outbox.length === 0) return { accepted: 0, rejected: 0, invalidDropped: 0 };
+  if (outbox.length === 0) return { accepted: 0, rejected: 0, invalidDropped: 0, duplicates: 0, conflicts: [] };
   // A manual entry carries a guestId and NO code — it is valid by
   // construction (the id came from the door's own guest lookup), so
   // the code-format filter below must never drop it. Only code
   // entries are format-checked.
-  const valid = outbox.filter((e) => e.guestId || isEntryCodeFormat(e.code ?? ""));
+  const valid = outbox.filter((e) => e.guestId || e.walkin || isEntryCodeFormat(e.code ?? ""));
   const invalidDropped = outbox.length - valid.length;
   if (invalidDropped > 0) {
     saveOutbox(valid);
   }
-  if (valid.length === 0) return { accepted: 0, rejected: 0, invalidDropped };
+  if (valid.length === 0) return { accepted: 0, rejected: 0, invalidDropped, duplicates: 0, conflicts: [] };
   const res = await fetch("/api/checkin/sync", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -147,14 +167,16 @@ export async function drainOutbox(): Promise<{
   });
   if (!res.ok) throw new Error(`Sync failed: ${res.status}`);
   const data = (await res.json()) as {
-    accepted: { operationId: string }[];
+    accepted: { operationId: string; result?: unknown }[];
     rejected: { operationId: string; reason: string; permanent?: boolean }[];
   };
+  const { summarizeSync } = await import("./shared/door-rush");
+  const summary = summarizeSync(data);
   for (const a of data.accepted) removeFromOutbox(a.operationId);
   let rejected = 0;
   for (const r of data.rejected) {
     if (r.permanent) removeFromOutbox(r.operationId);
     else rejected++;
   }
-  return { accepted: data.accepted.length, rejected, invalidDropped };
+  return { accepted: summary.accepted, rejected, invalidDropped, duplicates: summary.duplicates, conflicts: summary.conflicts };
 }

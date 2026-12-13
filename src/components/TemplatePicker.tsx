@@ -131,6 +131,7 @@ export function createSelectSeq(): {
 }
 
 export default function TemplatePicker({
+  focusStarterKey,
   onSelect,
   selectedId,
   onClear,
@@ -138,6 +139,10 @@ export default function TemplatePicker({
   layouts,
   venues,
 }: {
+  /** Declutter: arriving through a persona door, only that
+   * door's starter shows first; the rest sit behind one quiet
+   * reveal. Null/absent = the deliberate all view. */
+  focusStarterKey?: string | null;
   /** Called with the full snapshot — the form fills from it. */
   onSelect: (snapshot: TemplateSnapshot, id: string) => void;
   selectedId: string | null;
@@ -197,6 +202,7 @@ export default function TemplatePicker({
   // Step 6 (integration round, E P7): the text filter, shown once
   // the owned list exceeds ~5 rows.
   const [filterQuery, setFilterQuery] = useState("");
+  const [showOtherSetups, setShowOtherSetups] = useState(false);
 
   const fetchOne = useCallback(
     async (
@@ -490,7 +496,10 @@ export default function TemplatePicker({
               <h3 className="text-sm font-bold">{dict.templatesStartersTitle}</h3>
               <p className="mt-0.5 text-sm opacity-70">{dict.templatesStartersHint}</p>
               <ul className="mt-2 space-y-2">
-                {builtins.map((t) => {
+                {(focusStarterKey && !showOtherSetups
+                  ? builtins.filter((t) => t.id === focusStarterKey)
+                  : builtins
+                ).map((t) => {
                   const key = builtinKeyFromId(t.id);
                   return (
                     <TemplatePickerRow
@@ -510,6 +519,15 @@ export default function TemplatePicker({
                   );
                 })}
               </ul>
+              {focusStarterKey && !showOtherSetups && builtins.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setShowOtherSetups(true)}
+                  className="mt-3 text-sm font-semibold underline"
+                >
+                  {dict.doorOtherSetups}
+                </button>
+              )}
             </div>
           )}
 

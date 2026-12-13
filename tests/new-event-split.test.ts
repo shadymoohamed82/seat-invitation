@@ -202,14 +202,13 @@ describe("newEventDerived — pure derivations", () => {
     ]);
     // v2.23 (F16): the hall-type venues follow in the approved
     // picker order, so step 2 agrees with step 1.
-    expect(orderedVenues(venues).map((v) => v.id).slice(3, 7)).toEqual([
+    expect(orderedVenues(venues).map((v) => v.id).slice(3, 6)).toEqual([
       "gala-hall",
-      "cabaret-hall",
       "garden-hall",
       "banquet-hall",
     ]);
   });
-  it("hall-type picker order is Gala, Cabaret, Garden, Banquet — not alphabetical", () => {
+  it("hall-type picker order is Gala, Garden, Banquet — not alphabetical (cabaret retired 2026-12-13)", () => {
     // The database returns venues ORDER BY name, so the raw filter
     // order is Banquet, Cabaret, Gala, Garden. The picker must show
     // the approved order instead.
@@ -218,13 +217,11 @@ describe("newEventDerived — pure derivations", () => {
     );
     expect(alphabetical.map((v) => v.id)).toEqual([
       "banquet-hall",
-      "cabaret-hall",
       "gala-hall",
       "garden-hall",
     ]);
     expect(orderHallTypeVenues(alphabetical).map((v) => v.id)).toEqual([
       "gala-hall",
-      "cabaret-hall",
       "garden-hall",
       "banquet-hall",
     ]);

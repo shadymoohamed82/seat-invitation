@@ -73,8 +73,22 @@ export function homeEventState(
 
 /** Freshly loaded counts for one card — null when they could not be loaded fresh. */
 export interface HomeEventCounts {
+  invited: number;
   confirmed: number;
   arrived: number;
+}
+
+/**
+ * Ordered-system readiness (Shady 2026-12-13), derived from real
+ * counts only — never a fake draft/live state while the lock
+ * flag is OFF: no guests yet (guided next step), invitations out
+ * (waiting), or guests confirming (taking shape).
+ */
+export type HomeReadiness = "add-guests" | "waiting" | "taking-shape";
+export function homeReadiness(counts: HomeEventCounts | null): HomeReadiness | null {
+  if (!counts) return null;
+  if (counts.invited === 0) return "add-guests";
+  return counts.confirmed === 0 ? "waiting" : "taking-shape";
 }
 
 export interface HomeEvent {
@@ -204,7 +218,7 @@ export async function assembleOrganizerHome(
         venueId: event.venueId ?? null,
         state: homeEventState(event),
         counts: stats
-          ? { confirmed: stats.confirmed, arrived: stats.arrived }
+          ? { invited: event.guestCount, confirmed: stats.confirmed, arrived: stats.arrived }
           : null,
       },
       stats,

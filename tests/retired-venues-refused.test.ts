@@ -115,8 +115,8 @@ async function postCreate(venueId: string): Promise<{ status: number; body: Reco
 }
 
 describe("retired venues are refused as a new choice", () => {
-  it("names exactly the two retired ids", () => {
-    expect(RETIRED_VENUE_IDS).toEqual(["summit-hall", "theatre-hall"]);
+  it("names exactly the retired ids (cabaret added 2026-12-13)", () => {
+    expect(RETIRED_VENUE_IDS).toEqual(["summit-hall", "theatre-hall", "cabaret-hall"]);
   });
 
   it("refuses summit-hall at creation even when no such row exists — 400, not 404", async () => {
@@ -171,7 +171,7 @@ describe("retired venues are refused as a new choice", () => {
       date: futureDate(),
       venueId: "grand-hall",
     });
-    for (const retiredId of ["summit-hall", "theatre-hall"]) {
+    for (const retiredId of ["summit-hall", "theatre-hall", "cabaret-hall"]) {
       const res = await changeVenueRoute(
         new NextRequest(
           `http://localhost/api/events/${event.id}/venue-layout?host=${hostSecret}`,

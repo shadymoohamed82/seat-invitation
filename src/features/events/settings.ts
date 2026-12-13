@@ -65,6 +65,8 @@ interface EventSettingsPatch {
    * here, never stored.
    */
   deadlineDisposition?: "decline" | "approve-clean";
+  /** Wave 4 Slice 4: walk-in policy (host choice, safe default). */
+  walkinPolicy?: "host-decides" | "door-admits" | "closed";
 }
 
 export async function updateEventSettings(
@@ -121,6 +123,11 @@ async function validateSettingsPatch(
   if (patch.deadlineDisposition !== undefined) {
     if (patch.deadlineDisposition !== "decline" && patch.deadlineDisposition !== "approve-clean") {
       throw new Error("deadlineDisposition must be decline or approve-clean.");
+    }
+  }
+  if (patch.walkinPolicy !== undefined) {
+    if (!["host-decides", "door-admits", "closed"].includes(patch.walkinPolicy)) {
+      throw new Error("walkinPolicy must be host-decides, door-admits or closed.");
     }
   }
 }
@@ -211,6 +218,10 @@ function buildSettingsUpdate(
   if (patch.deadlineDisposition !== undefined) {
     sets.push("deadline_disposition = ?");
     values.push(patch.deadlineDisposition);
+  }
+  if (patch.walkinPolicy !== undefined) {
+    sets.push("walkin_policy = ?");
+    values.push(patch.walkinPolicy);
   }
   return { sets, values };
 }

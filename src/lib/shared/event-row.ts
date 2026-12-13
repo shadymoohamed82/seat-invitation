@@ -96,6 +96,12 @@ export function mapEvent(r: Record<string, unknown>): Event {
     // there (same pattern as ownerAccountId above). 'qr' is also the
     // safe read for any unrecognised stored value.
     doorMode: (r.door_mode as string) === "name-list" ? "name-list" : "qr",
+    // Wave 4 Slice 4 (migration 032): absent column / unknown value
+    // reads 'host-decides' — the safe default, never door-admits.
+    walkinPolicy:
+      r.walkin_policy === "door-admits" || r.walkin_policy === "closed"
+        ? r.walkin_policy
+        : "host-decides",
     approvalExpectation: (r.approval_expectation as string | null) ?? null,
     generalLinkOpens: (r.general_link_opens as number | null) ?? 0,
     autoApproveClean: (r.auto_approve_clean as number | null) === 1,

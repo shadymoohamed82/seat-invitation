@@ -15,7 +15,7 @@ import Hall3DView from "../hall3d/Hall3DView";
 import { mealDisplayName } from "@/lib/i18n-client";
 import { hasWebGL } from "@/lib/shared/webgl";
 import { PlateIcon } from "@/components/icons";
-import type { Event, Guest, TableWithSeats, VenueTheme } from "@/lib/types";
+import type { Event, Guest, HallFeature, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 
 export default function ConfirmStep({
@@ -26,6 +26,7 @@ export default function ConfirmStep({
   holdExpiresAt,
   heldCount,
   tables,
+  features,
   myHeldIds,
   focusTableLabel,
   meal,
@@ -55,6 +56,8 @@ export default function ConfirmStep({
   heldCount: number;
   /** The hall's tables — the 3D view renders them (DF-77). */
   tables: TableWithSeats[];
+  /** Venue features — 3D draws the same truth as 2D (A1). */
+  features?: HallFeature[] | null;
   /** The guest's own held seats — 3D's "Find my table" focuses them. */
   myHeldIds: Set<string>;
   /** The held/reserved table 3D opens focused on (DF-77). */
@@ -174,6 +177,7 @@ export default function ConfirmStep({
           <div className="mt-4">
             <Hall3DView
               tables={tables}
+              features={features}
               theme={theme}
               mySeatIds={myHeldIds}
               initialFocusLabel={focusTableLabel}

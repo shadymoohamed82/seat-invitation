@@ -1,5 +1,7 @@
 # Feature-boundary audit — whole `src/` tree
 
+> **Historical record — superseded.** This document describes the tree at its stated basis commit, not the current live product: `src/features/` modules behind `index.ts` boundaries now exist (access, ai, ai-assistant, demo-samples, events, guests, halls, organizer, seating, templates) and the audit's cross-feature inventory has been worked through row by row (Wave 3, head `b638e7ed`). Read it as decision history; `README.md` and `ARCHITECTURE.md` describe current reality.
+
 **Head:** `c02df608` (CI #134 GREEN, suite 1970/4/0) + premium-round
 boundary work (this audit's own tree). **Method:** static import
 analysis, dependency-free Node (multi-line-aware regex parser that

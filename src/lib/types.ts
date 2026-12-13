@@ -405,7 +405,7 @@ export type DoorMode = "qr" | "name-list";
  *   their call.
  * NULL (old rows, pre-migration) = method unknown, never guessed.
  */
-export type CheckInMethod = "qr" | "typed-code" | "manual-name" | "manual-host-confirmed";
+export type CheckInMethod = "qr" | "typed-code" | "manual-name" | "manual-host-confirmed" | "walk-in";
 
 export interface Event {
   id: string;
@@ -511,6 +511,10 @@ export interface Event {
    * doorPin, which is never serialised). Existing events read 'qr'.
    */
   doorMode: DoorMode;
+  /** Wave 4 Slice 4: walk-in policy — host choice, safe default
+   * 'host-decides' (door records, host admits). Not sensitive; rides
+   * the public payload like doorMode so the door knows its lane. */
+  walkinPolicy: "host-decides" | "door-admits" | "closed";
   /**
    * v2.11 (Phase 3 — host accounts): the account that owns this
    * event, or null. NULL means "secret-link owned", never "public":
@@ -591,7 +595,11 @@ export interface Guest {
    * never copies one. Old guests read false (migration default 0).
    */
   isSample: boolean;
-  source: "private" | "general";
+  source: "private" | "general" | "walkin";
+  /** Wave 4 Slice 4: created at the door as a walk-in (migration 032). */
+  isWalkin: boolean;
+  /** Wave 4 Slice 4: guest asked to wait when the hall was full. */
+  waitlistAt: string | null;
   approved: boolean;
   reminderSentAt: string | null;
   checkedInAt: string | null;

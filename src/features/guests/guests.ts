@@ -104,7 +104,14 @@ export async function saveGuests(
 export async function registerGeneralGuest(
   eventId: string,
   rawName: string,
+  family?: { partySize?: number; attending?: boolean },
 ): Promise<Guest> {
+  // Wave 4 W4-04 family RSVP: on the ONE wedding link a household
+  // replies together — how many are coming, or a kind "can't make
+  // it" the couple sees as a declined family, not silence. Absent
+  // family fields = the original single-guest registration.
+  const partySize = Math.max(1, Math.min(20, Math.floor(family?.partySize ?? 1) || 1));
+  const attending = family?.attending !== false;
   const event = await getEvent(eventId);
   if (!event) throw new Error("Event not found");
   if (event.linkMode !== "general" || !event.generalOpen) {
@@ -135,8 +142,8 @@ export async function registerGeneralGuest(
     await assertGuestCapInTransaction(tx, eventId, 1, "general_link");
     await tx.prepare(
       `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, created_at)
-       VALUES (?, ?, ?, 1, ?, ?, 'INVITED', 'choose', 'general', 0, ?)`,
-    ).run(id, eventId, name, token, entryCode, nowIso());
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'choose', 'general', 0, ?)`,
+    ).run(id, eventId, name, partySize, token, entryCode, attending ? "INVITED" : "DECLINED", nowIso());
   });
   const guest = await getGuestById(id);
   if (!guest) throw new Error("Registration failed");
@@ -560,6 +567,8 @@ export function mapGuest(r: Record<string, unknown>): Guest {
     // it, so false is the honest read there (the is_vip precedent).
     isSample: (r.is_sample as number | null) === 1,
     source: r.source as Guest["source"],
+    isWalkin: (r.is_walkin as number | null) === 1,
+    waitlistAt: (r.waitlist_at as string | null) ?? null,
     approved: (r.approved as number) === 1,
     reminderSentAt: (r.reminder_sent_at as string | null) ?? null,
     checkedInAt: (r.checked_in_at as string | null) ?? null,

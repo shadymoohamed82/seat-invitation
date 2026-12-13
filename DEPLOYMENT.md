@@ -16,7 +16,7 @@ Production: **https://seat-invitation.vercel.app** (Vercel + Neon Postgres).
   if [ "$VERCEL_ENV" = "production" ]; then npm run db:migrate; fi && npm run build
   ```
 
-  Migrations are versioned SQL files in `migrations/` (000–022), additive
+  Migrations are versioned SQL files in `migrations/` (000–032), additive
   only, applied with checksums and an advisory lock. A code rollback never
   needs a data rollback.
 
@@ -33,6 +33,7 @@ them into chat or docs.
 | `GEMINI_MODEL` | Optional model override. |
 | `HOLD_MINUTES` | Optional; seat-hold length, default 5. |
 | `NEXT_PUBLIC_SITE_URL` | Optional; canonical URL for links/previews. |
+| `ACCESS_LOCK_MODE` | Access-lock stage. **Off in production** — the live product has no price or lock walls. Never set an enforcing stage before the grandfather backfill (`npm run access:backfill`) has run and the operator passkey gate verifies; flipping first locks the operator surface. |
 
 Local development needs none of these: without `DATABASE_URL` the app uses
 SQLite (`data/seat-invitation.db`, override with `DATABASE_PATH`).
@@ -55,11 +56,21 @@ the cron secret; unauthenticated calls are rejected.
 
 ## After every deploy — verify live
 
-1. Home page loads and the demo invitation renders.
-2. Demo dashboard shows the expected counts and day count.
-3. Event creation page shows the starter templates.
-4. Door check-in page loads for the demo event and shows no AI assistant.
-5. Confirm the deployed commit matches the pushed commit and CI is green.
+1. Home page loads with the four persona doors (Weddings, Halls & Parties,
+   Conferences, Companies) and the demo invitation below them.
+2. Demo dashboard shows the expected counts and day count, in its five
+   groups, with the host menu present.
+3. Event creation page shows the starter templates; the wedding template
+   defaults to one shared link for all guests.
+4. The door loads at `/door?event=<id>` for the demo event and shows no AI
+   assistant; the legacy `/checkin` URL redirects to `/door`.
+5. No price or lock wall appears anywhere (access lock flag is off).
+6. Confirm the deployed commit matches the pushed commit and CI is green.
+
+Wave 4 is merged as one union package and staged, not deployed: do not
+verify it against production until its push lands, CI is green on that
+head, and the deployment is READY. Migrations 030–032 apply additively
+at deploy; the access lock flag stays off.
 
 Never create test data on the live database; use a local scratch database
 for end-to-end checks.

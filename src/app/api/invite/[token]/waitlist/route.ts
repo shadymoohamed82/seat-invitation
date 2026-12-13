@@ -1,0 +1,35 @@
+import { NextRequest } from "next/server";
+import { gateAccess } from "@/features/access";
+import { joinWaitlist } from "@/features/door-rush";
+import { getGuestByToken } from "@/features/guests";
+import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
+
+/**
+ * Guest waitlist (Wave 4 Slice 4): the hall is full, the guest asks
+ * to wait instead of hitting a dead end. The host sees them in the
+ * exception inbox and messages them personally if a seat frees —
+ * nothing is ever sent automatically. Idempotent.
+ */
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ token: string }> },
+) {
+  const { token } = await params;
+  const valid = validateTokenParam(token);
+  if (!valid.ok) return valid.response;
+  const limited = await enforceRateLimit(req, "booking", `waitlist:${token}`);
+  if (limited) return limited;
+  try {
+    const guest = await getGuestByToken(token);
+    if (!guest) return errorResponse("Invitation not found", 404);
+    const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
+    if (accessGate) return accessGate;
+    return json(await joinWaitlist(guest.id));
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function GET() {
+  return errorResponse("Method not allowed", 405, "METHOD_NOT_ALLOWED");
+}

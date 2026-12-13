@@ -1,0 +1,107 @@
+/**
+ * Host calm store (Wave 4 Slice 3) — server-only.
+ *
+ * Freeze + print-run snapshots are computed HERE from the database
+ * (guests + bookings), never trusted from the client, so the
+ * frozen numbers, the live diff and the dashboard counts are the
+ * same numbers. One freeze row per event (re-freeze replaces,
+ * host's explicit tap); print runs are append-only versions.
+ */
+import { randomUUID } from "node:crypto";
+import { getDb, nowIso, row, rows } from "@/lib/db";
+import {
+  cateringSnapshot, printPackSnapshot,
+  type CalmGuest, type CateringSnapshot, type PrintPackSnapshot,
+} from "@/lib/shared/host-calm";
+import type { GuestStatus } from "@/lib/types";
+
+interface GuestRow {
+  id: string; name: string; status: GuestStatus; meal: string | null;
+  party_size: number; note: string | null;
+  access_request: "entrance" | "step-free" | null;
+}
+interface SeatRow { guest_id: string; table_label: string; seat_label: string; display_name: string | null }
+
+async function loadCalmGuests(eventId: string): Promise<{ guests: CalmGuest[]; displayNames: Map<string, string> }> {
+  const db = await getDb();
+  const guestRows = rows<GuestRow>(await db.prepare(
+    `SELECT id, name, status, meal, party_size, note, access_request
+     FROM guests WHERE event_id = ?`,
+  ).all(eventId));
+  const seatRows = rows<SeatRow>(await db.prepare(
+    `SELECT b.guest_id, t.label AS table_label, s.label AS seat_label, t.display_name
+     FROM bookings b JOIN seats s ON s.id = b.seat_id JOIN tables t ON t.id = s.table_id
+     WHERE s.event_id = ?`,
+  ).all(eventId));
+  const seatsByGuest = new Map<string, { tableLabel: string; seatLabel: string }[]>();
+  const displayNames = new Map<string, string>();
+  for (const s of seatRows) {
+    const list = seatsByGuest.get(s.guest_id) ?? [];
+    list.push({ tableLabel: s.table_label, seatLabel: s.seat_label });
+    seatsByGuest.set(s.guest_id, list);
+    if (s.display_name) displayNames.set(s.table_label, s.display_name);
+  }
+  return {
+    displayNames,
+    guests: guestRows.map((g) => ({
+      id: g.id, name: g.name, status: g.status, meal: g.meal,
+      partySize: g.party_size, note: g.note, accessRequest: g.access_request,
+      seats: seatsByGuest.get(g.id) ?? [],
+    })),
+  };
+}
+
+export interface HostCalmState {
+  freeze: { frozenAt: string; snapshot: CateringSnapshot } | null;
+  lastPrint: { version: number; createdAt: string; snapshot: PrintPackSnapshot } | null;
+}
+
+export async function getHostCalmState(eventId: string): Promise<HostCalmState> {
+  const db = await getDb();
+  const freeze = row<{ frozen_at: string; snapshot_json: string }>(await db.prepare(
+    `SELECT frozen_at, snapshot_json FROM event_catering_freeze WHERE event_id = ?`,
+  ).get(eventId));
+  const print = row<{ version: number; created_at: string; snapshot_json: string }>(await db.prepare(
+    `SELECT version, created_at, snapshot_json FROM event_print_runs
+     WHERE event_id = ? ORDER BY version DESC LIMIT 1`,
+  ).get(eventId));
+  return {
+    freeze: freeze ? { frozenAt: freeze.frozen_at, snapshot: JSON.parse(freeze.snapshot_json) } : null,
+    lastPrint: print
+      ? { version: print.version, createdAt: print.created_at, snapshot: JSON.parse(print.snapshot_json) }
+      : null,
+  };
+}
+
+export async function freezeCatering(eventId: string, hasSeating: boolean): Promise<HostCalmState["freeze"]> {
+  const { guests } = await loadCalmGuests(eventId);
+  const snapshot = cateringSnapshot(guests, hasSeating);
+  const frozenAt = nowIso();
+  const db = await getDb();
+  await db.prepare(
+    `INSERT INTO event_catering_freeze (event_id, frozen_at, snapshot_json) VALUES (?, ?, ?)
+     ON CONFLICT(event_id) DO UPDATE SET frozen_at = excluded.frozen_at, snapshot_json = excluded.snapshot_json`,
+  ).run(eventId, frozenAt, JSON.stringify(snapshot));
+  return { frozenAt, snapshot };
+}
+
+export async function unfreezeCatering(eventId: string): Promise<void> {
+  const db = await getDb();
+  await db.prepare(`DELETE FROM event_catering_freeze WHERE event_id = ?`).run(eventId);
+}
+
+export async function recordPrintRun(eventId: string): Promise<NonNullable<HostCalmState["lastPrint"]>> {
+  const { guests, displayNames } = await loadCalmGuests(eventId);
+  const snapshot = printPackSnapshot(guests, displayNames);
+  const db = await getDb();
+  const prev = row<{ v: number | null }>(await db.prepare(
+    `SELECT MAX(version) AS v FROM event_print_runs WHERE event_id = ?`,
+  ).get(eventId));
+  const version = (prev?.v ?? 0) + 1;
+  const createdAt = nowIso();
+  await db.prepare(
+    `INSERT INTO event_print_runs (id, event_id, version, hash, snapshot_json, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  ).run(randomUUID(), eventId, version, snapshot.hash, JSON.stringify(snapshot), createdAt);
+  return { version, createdAt, snapshot };
+}

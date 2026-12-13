@@ -1,12 +1,20 @@
 import { NextRequest } from "next/server";
 import { z } from "@/lib/zod";
 import { registerGeneralGuest } from "@/features/guests";
+import { getWeddingFilm } from "@/features/wedding-film";
+import { resolveWeddingPhase } from "@/lib/shared/wedding-film";
 import { gateAccess } from "@/features/access";
 import { getEvent, getDeletedEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { nameSchema } from "@/lib/sanitize";
 
-const registerSchema = z.object({ name: nameSchema });
+const registerSchema = z.object({
+  name: nameSchema,
+  // Wave 4 W4-04 family RSVP on the ONE link (optional; absent =
+  // the original single-guest registration).
+  partySize: z.number().int().min(1).max(20).optional(),
+  attending: z.boolean().optional(),
+});
 
 export async function POST(
   req: NextRequest,
@@ -30,7 +38,16 @@ export async function POST(
     }
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId });
     if (accessGate) return accessGate;
-    const guest = await registerGeneralGuest(eventId, body.data.name);
+    // Same-link phases: a save-the-date / thank-you link does not
+    // take replies — the guest lands on the right phase instead.
+    const film = await getWeddingFilm(eventId);
+    if (film?.enabled && resolveWeddingPhase(film, event.date, new Date()) !== "invitation") {
+      return errorResponse("Replies are not open on this link yet", 409);
+    }
+    const guest = await registerGeneralGuest(eventId, body.data.name, {
+      partySize: body.data.partySize,
+      attending: body.data.attending,
+    });
     return json({ guest, token: guest.token }, 201);
   } catch (err) {
     return handleError(err);

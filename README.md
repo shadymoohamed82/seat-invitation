@@ -11,16 +11,27 @@ the first interface is the invitation itself.
 
 ## The three journeys
 
-- **Guest** — opens a private WhatsApp link (no account, ever), sees the
+- **Guest** — opens an invitation link (no account, ever): a private
+  per-guest WhatsApp link, or — the wedding default — one shared link the
+  couple sends to all guests. Sees the
   cinematic invitation, explores a twin of the real hall in 2D or 3D, picks a
   seat, confirms with a meal choice, and receives a QR entry card. A
   "can't make it" path is one tap away.
-- **Host** — creates the event (by form, template, or by describing it to the
-  AI assistant), pastes or imports the guest list, sends private links, and
-  runs the night from a live dashboard: invited / confirmed / declined /
+- **Host** — enters through a persona door (Weddings, Halls & Parties,
+  Conferences, or Companies; each door is its own world, never mixed),
+  creates the event (by form, template, or by describing it to the AI
+  assistant), pastes or imports the guest list (paste-and-organize tidies a
+  pasted list into reviewable rows), sends the links, and runs the night
+  from a live dashboard divided into five groups (Tonight · Guests &
+  replies · Seating · Share & print · Access & setup) with a fixed host
+  menu, guest filter/search and bulk edit: invited / confirmed / declined /
   pending, the hall filling in real time, meal counts, and who still needs a
   reminder. Reminders are always manual — nothing is ever sent automatically.
-- **Door team** — scans QR entry codes at the door (works offline with an
+  Hall owners keep their halls in **My halls** — a hall remembers its photo,
+  twin, setups, and past nights.
+- **Door team** — one door runtime at `/door?event=<id>` (the legacy
+  `/checkin` URL only redirects there, so old printed codes keep working).
+  Scans QR entry codes at the door (works offline with an
   outbox that syncs when the connection returns), or checks guests in from a
   name list, per the host's chosen door mode. A second scan shows the
   original entry time instead of double-counting.
@@ -38,6 +49,20 @@ the first interface is the invitation itself.
   receptions, and custom events share one engine.
 - **Templates & organizer home** — private saved templates, starter
   templates, organizer identity and defaults that flow into new events.
+  The wedding template defaults to one shared link for all guests (private
+  per-guest links remain a host choice, never forced).
+- **Persona front door** — Weddings, Halls & Parties, Conferences, and
+  Companies each open into their own separated world with its own
+  vocabulary and templates.
+- **My halls** — a hall is a versioned, owner-scoped asset (photo, twin,
+  named setups, past nights), so a repeat night starts in one tap.
+- **Guest management** — filter/search, bulk edit with undo, and
+  paste-and-organize for guest lists.
+- **Access control (built, flag OFF)** — registration, one private draft,
+  and a per-event publish pass exist behind `ACCESS_LOCK_MODE`, which is
+  **off**: there are no price or lock walls in the live product today.
+  Enforcing it is forbidden until the grandfather backfill has run and the
+  operator passkey gate verifies.
 - **AI assistant** — a floating assistant on host pages that drafts wording
   in place (the host approves and sends; never automatic) and can create an
   event from a plain-language description with an editable proposal card.
@@ -74,19 +99,21 @@ independent, imports go through the public surface, and a boundary checker
 
 ```
 src/
-  app/          Routes: invitation, dashboard, door, check-in, API
+  app/          Routes: invitation, dashboard, door (/checkin redirects), halls, home, API
   components/   Shared UI components
   features/
+    access/         Access lock (flag OFF), publish pass, activation
     ai/             AI provider and prompts
     ai-assistant/   Floating host assistant
     demo-samples/   Living-demo sample guests
     events/         Event lifecycle, creation, settings
-    guests/         Guest list, invitations, seat-pick requests
+    guests/         Guest list, invitations, seat-pick requests, bulk edit
+    halls/          My halls — versioned hall assets and setups
     organizer/      Organizer home, identity, defaults
     seating/        Hall twin, seat map, booking engine
     templates/      Private template library
   lib/          Shared infrastructure (db, auth, i18n, shared helpers)
-migrations/     Versioned SQL migrations (000–022), applied at deploy time
+migrations/     Versioned SQL migrations (000–032), applied at deploy time
 scripts/        Seed, migrate, backup/restore, concurrency and load proofs
 tests/          Vitest suite
 docs/           Design and decision records
@@ -123,6 +150,7 @@ npm run start
 | `GEMINI_MODEL` | Optional model override. |
 | `HOLD_MINUTES` | Seat-hold length (default 5). |
 | `NEXT_PUBLIC_SITE_URL` | Canonical site URL for links and previews. |
+| `ACCESS_LOCK_MODE` | Access-lock stage. **Off by default and off in production** — no lock or price walls. Do not set an enforcing stage until the grandfather backfill has run and the operator passkey gate verifies. |
 
 Never commit real values; `.env.local` is git-ignored.
 
@@ -139,11 +167,13 @@ npm run db:seed-demo      # reseed the demo event
 npm run db:backup         # logical backup
 npm run db:restore        # restore from backup
 npm run load:test         # booking-path load check (local build only)
+npm run access:backfill   # access-lock grandfather backfill plan (dry-run)
 ```
 
 ## Testing
 
-- **2,508 tests passing / 5 skipped / 0 failing** (Vitest, December 2026),
+- **2,825 tests** in the suite at head `b638e7ed` (Wave 3, CI #188 green,
+  December 2026),
   covering booking races, door modes, permissions, i18n purity, contrast,
   migrations, and feature boundaries.
 - **Concurrency proof:** 24 simultaneous attempts to book one seat produce
@@ -163,11 +193,17 @@ Architecture decisions: [`ARCHITECTURE.md`](ARCHITECTURE.md). Security model:
 
 ## Roadmap
 
-In progress, in order: host-experience polish (guest filtering, dashboard
-division, fixed host menu), access control (registration + per-event pass),
-modern sign-in (OAuth), hall-twin fidelity, and deeper AI assistance.
-No dates are promised; each step ships only when pushed, CI-green, and
-verified live.
+Live at head `b638e7ed` (Wave 3, CI #188): persona front door, wedding
+one-link default, My halls, unified door, five-group dashboard with host
+menu, guest filter/search/bulk, paste-and-organize, and the access lock
+built behind its flag (off — no walls).
+
+Wave 4 is **merged and staged, not live**: hall-twin fidelity, the
+wedding film with the couple's hall choice, host calm, door-rush
+recovery, the night producer, and the declutter round (persona worlds
+separated, monogram seal removed, cabaret hall retired) form one union
+package. Nothing in Wave 4 is part of the live product until it is
+pushed, CI-green, and verified live. No dates are promised.
 
 ## Licence
 

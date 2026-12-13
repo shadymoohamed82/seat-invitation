@@ -1,24 +1,48 @@
 # Architecture
 
-**Current state:** v2.28 + Phase 2 §1 (full-team round, 2026-12-05) —
-GitHub head `dea41400` (remote head at verification time; the S-8 /
-S-9 / S-12 / S-13 pushes wait on the coordinator's go-ahead — the
-full suite is red only on other workers' in-flight files, see the
-SEC-B verify report). Tests: 1378 passed / 10 failed / 13 skipped,
-142 files (full-suite verification run 2026-12-05; the 10 failures
-are other workers' files + load flakes, none in SEC-B's scope).
-Live: https://seat-invitation.vercel.app (git auto-deploy ON).
+**Current state:** Wave 3 live at head `b638e7ed` (CI #188 green,
+2,825 tests). Live: https://seat-invitation.vercel.app (git auto-deploy ON).
 
-This file is the current architecture, not the history. The history lives
-in `REPORT.md` (§v1.1 → §v2.28) and `CHANGELOG.md` (through v2.28);
-the Phase 2 §1 (full-team round) changes are in the tree and their
-consolidated REPORT.md / CHANGELOG.md sections are the coordinator's
-final docs commit at the end of the round. The v2.13–v2.16.2 hardening
-changes are described in the sections below and in `SECURITY.md`.
-The four big architecture-round changes — async data layer, host
-accounts + auth, Postgres atomic-counter rate limiting, formal
-migrations — all SHIPPED (v2.9–v2.11) and are part of this file's
-"current" picture.
+Current reality at that head:
+
+- **Persona front door** — Weddings, Halls & Parties, Conferences, and
+  Companies are separated worlds with their own vocabulary and templates
+  (`src/components/PersonaCards.tsx`, `src/lib/shared/persona-front-door.ts`).
+- **Wedding default = one shared link** for all guests, with hall, meals,
+  and QR door; private per-guest links stay a host choice
+  (`src/lib/shared/new-event-presets.ts`, `src/features/templates/templates.ts`).
+- **My halls** — versioned, owner-scoped hall assets with setups and past
+  nights (`src/features/halls/`, migration `028-my-halls.sql`).
+- **One door runtime** at `/door?event=<id>` (`src/app/door/page.tsx`);
+  the legacy `/checkin` route only redirects there
+  (`src/app/checkin/page.tsx`). There is no separate check-in page.
+- **Dashboard division + host menu** — five groups (Tonight · Guests &
+  replies · Seating · Share & print · Access & setup,
+  `src/components/dashboard/dashboardGroups.ts`) and a fixed host menu
+  (`src/components/host-menu/HostMenu.tsx`).
+- **Guest filter/search/bulk + paste-and-organize**
+  (`src/features/guests/bulk.ts`, `src/lib/shared/guest-filter.ts`,
+  `src/lib/shared/paste-organize.ts`).
+- **Access lock built, flag OFF** — `ACCESS_LOCK_MODE` defaults off
+  (`src/lib/shared/access-mode.ts`); the live product has no price or lock
+  walls. Enforcing any stage is forbidden until the grandfather backfill
+  has run and the operator passkey gate verifies.
+- **Feature modules** behind `index.ts` boundaries under `src/features/`
+  (access, ai, ai-assistant, demo-samples, events, guests, halls,
+  organizer, seating, templates, wedding-film, host-calm, door-rush);
+  migrations run `000`–`032`.
+- **Wave 4 is merged and staged, not live** (hall-twin fidelity,
+  wedding film + hall choice, host calm, door-rush recovery, night
+  producer, declutter with monogram-seal removal and cabaret
+  retirement). It becomes live only after push + final-head CI green +
+  live verification.
+
+> **Historical sections below.** The detailed sections that follow were
+> written for v2.28 + Phase 2 §1 (2026-12-05, head `dea41400`) and are
+> kept as the record of those decisions. Where they describe old states
+> (a separate check-in page, pre-division dashboard, pre-module file
+> layout, old test tallies), the current-reality list above wins. The
+> full history lives in `REPORT.md` and `CHANGELOG.md`.
 
 ## The system in one paragraph
 

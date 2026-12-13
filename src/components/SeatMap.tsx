@@ -36,14 +36,13 @@
  * expensive paint on the page); the glow appears only on hover, on the
  * guest's own seats, and in the legend — one or two elements at a time.
  */
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLang } from "./LanguageProvider";
 import Hall3DView from "./hall3d/Hall3DView";
 import { hasWebGL } from "@/lib/shared/webgl";
 import { findMyTableLabel } from "./hall3d/geometry";
-import { ENTRANCE, STAGE } from "@/lib/shared/hall-geometry";
 import { mixHex, type HallFeature } from "@/lib/types";
-import { tableOverlapsDanceFloor } from "@/lib/shared/layout-generation";
+import { resolveTwinFeatures } from "@/lib/shared/twin-features";
 import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 
 import type { SeatMapProps } from "./seat-map/props";
@@ -215,41 +214,21 @@ export const SeatMap = memo(function SeatMap({
     "--theme-gold": theme.gold,
   } as React.CSSProperties;
 
-  // A hall is a row hall when it has rows — the map then shows the
-  // main screen on the stage, a centre aisle, and no dance floor.
-  const isRowHall = tables.some((t) => t.kind === "row");
-  // v2.23 Scope 3: a venue's own features replace the constants
-  // (row halls keep them — their stage carries the main screen and
-  // their aisle is bespoke). The Gala's stage is wider than the
-  // default, the Cabaret adds a screen + performance floor, the
-  // Garden adds trees + a path. The dance floor shows only when the
-  // venue lists one; without features the old rule (no table on it)
-  // stands.
-  const venueFeatures = !isRowHall && features ? features : null;
-  // The venue's own STAGE/ENTRANCE replace the constants — and the
-  // constants apply ONLY where the venue put nothing of its own. A
-  // feature zone that overlaps the stage band IS the top of the
-  // hall, not a stage: the Garden's COVERED AREA sits in the stage
-  // band (y 2–9), so a fallback stage chip would print on top of
-  // it. The Banquet keeps its stage: it lists no top feature, so
-  // the fallback stands (its head table sits below the stage bar
-  // by construction — see generateBanquetLayout).
-  const boxesOverlap = (
-    a: { x0: number; x1: number; y0: number; y1: number },
-    b: { x0: number; x1: number; y0: number; y1: number },
-  ) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-  const stageBox =
-    venueFeatures?.find((f) => f.label === "STAGE") ??
-    (venueFeatures?.some((f) => boxesOverlap(f, STAGE)) ? null : STAGE);
-  const entranceBox =
-    venueFeatures?.find((f) => f.label === "ENTRANCE") ??
-    (venueFeatures?.some((f) => boxesOverlap(f, ENTRANCE)) ? null : ENTRANCE);
-  const showDanceFloor = venueFeatures
-    ? venueFeatures.some((f) => f.label === "DANCE FLOOR")
-    : !isRowHall && !tables.some((t) => tableOverlapsDanceFloor(t));
-  const extraFeatures = (venueFeatures ?? []).filter(
-    (f) => f.label !== "STAGE" && f.label !== "ENTRANCE" && f.label !== "DANCE FLOOR",
+  // Wave 4 A1: ONE feature truth for 2D and 3D — the resolver
+  // decides stage/entrance/dance/extras from the venue's own list;
+  // neither renderer invents an element the other omits.
+  // Memoised: fallback stage/entrance boxes must keep identity
+  // across renders or useNightPath's effect loops (React #185).
+  const twin = useMemo(
+    () => resolveTwinFeatures(tables, features),
+    [tables, features],
   );
+  const isRowHall = twin.isRowHall;
+  const venueFeatures = !isRowHall && features ? features : null;
+  const stageBox = twin.stage;
+  const entranceBox = twin.entrance;
+  const showDanceFloor = twin.danceFloor !== null;
+  const extraFeatures = twin.extras;
 
   const { reducedMotion, pathSeatElRef, pathGeom, tagPlacement } =
     useNightPath({
@@ -284,6 +263,7 @@ export const SeatMap = memo(function SeatMap({
       {mode === "3d" && threeDEnabled ? (
         <Hall3DView
           tables={tables}
+          features={features}
           theme={theme}
           mySeatIds={mySeatIds}
           selectedSeatIds={selectedSeatIds}
@@ -339,7 +319,7 @@ export const SeatMap = memo(function SeatMap({
         <HallFeatureZones
           dict={dict} theme={theme} mapWidth={mapWidth}
           stageBox={stageBox} entranceBox={entranceBox}
-          isRowHall={isRowHall} showDanceFloor={showDanceFloor}
+          isRowHall={isRowHall} showDanceFloor={showDanceFloor} danceBox={twin.danceFloor}
           rowTop={rowTop} rowBottom={rowBottom}
           extraFeatures={extraFeatures}
         />

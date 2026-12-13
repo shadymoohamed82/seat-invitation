@@ -125,28 +125,6 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> &
     },
   },
   {
-    id: "cabaret-hall",
-    name: "Cabaret Hall",
-    city: "Cairo",
-    capacity: 100,
-    layout: "round",
-    hallType: "cabaret",
-    features: null,
-    photo: null,
-    tagline: "Cabaret — every table faces the stage",
-    theme: {
-      // v2.23 Scope 3: deep wine/plum dark — the Gala is black+gold,
-      // the Cabaret is plum. (Was #1A1210, a near-clone of the Gala.)
-      bg: "#231019",
-      surface: "#301724",
-      ink: "#F7EDE9",
-      muted: "#C9A99B",
-      gold: "#D4AF37",
-      goldDeep: "#B08D3C",
-      burgundy: "#8E2438",
-    },
-  },
-  {
     id: "garden-hall",
     name: "Garden Hall",
     city: "Cairo",

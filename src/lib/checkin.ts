@@ -27,7 +27,7 @@ import type { CheckInMethod } from "./types";
 export { ENTRY_CODE_RE, isEntryCodeFormat } from "./entry-code";
 
 export type CheckInResult =
-  | { ok: true; guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; enteredAt: string; alreadyEntered: boolean; /** Living Demo (migration 020): the guest is one of the demo's labelled samples — the result card badges them. */ isSample: boolean }
+  | { ok: true; guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; enteredAt: string; alreadyEntered: boolean; /** Wave 4 Slice 4: a DIFFERENT operation found the guest already inside (second device/scan) — a named duplicate at sync, earliest entry wins. Absent on replay of the same operation. */ duplicateScan?: boolean; /** Living Demo (migration 020): the guest is one of the demo's labelled samples — the result card badges them. */ isSample: boolean }
   | { ok: false; error: "NOT_FOUND" | "CONFLICT" | "NOT_CONFIRMED" | "NOT_APPROVED"; message: string };
 
 /** Entry-code shape: two letters, four alphanumerics, two alphanumerics
@@ -67,6 +67,9 @@ export interface CheckInEvent {
   eventId?: string;
   /** v2.5 (B): the door PIN, when the host set one for the scoped event. */
   pin?: string;
+  /** Wave 4 Slice 4: an offline walk-in — name + party size recorded
+   * at the door; sync creates the guest under the host's policy. */
+  walkin?: { name: string; partySize: number };
 }
 
 export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
@@ -233,6 +236,7 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
         seatLabel: (seat?.seat_label as string | null) ?? null,
         enteredAt: guest.checkedInAt,
         alreadyEntered: true,
+        duplicateScan: true,
         isSample: guest.isSample,
       };
     }
@@ -360,6 +364,8 @@ export async function stillOutside(eventId: string): Promise<{
   pendingApproval: StillOutsideGuest[];
   arrived: number;
   expected: number;
+  /** Wave 4 Slice 4: people who arrived in the last 10 minutes. */
+  arrivedRecent: number;
 }> {
   const db = await getDb();
   // VIP = booked at a VIP table — the same query as the guest lookup
@@ -455,7 +461,16 @@ export async function stillOutside(eventId: string): Promise<{
       .get(eventId),
   )?.n ?? 0;
   const arrived = Math.max(0, expected - outsidePeople);
-  return { eventId, stillOutside: list, pendingApproval, arrived, expected };
+  const recentFrom = new Date(Date.now() - 10 * 60_000).toISOString();
+  const arrivedRecent = row<{ n: number }>(
+    await db
+      .prepare(
+        `SELECT COALESCE(SUM(party_size), 0) AS n FROM guests
+         WHERE event_id = ? AND approved = 1 AND checked_in_at IS NOT NULL AND checked_in_at >= ?`,
+      )
+      .get(eventId, recentFrom),
+  )?.n ?? 0;
+  return { eventId, stillOutside: list, pendingApproval, arrived, expected, arrivedRecent };
 }
 
 /* ==================================================================
@@ -510,14 +525,16 @@ export async function checkinMethodBreakdown(eventId: string): Promise<{
   typedCode: number;
   manualName: number;
   manualHostConfirmed: number;
+  walkIn: number;
 }> {
   const methods = await checkinMethodsForEvent(eventId);
-  const out = { qr: 0, typedCode: 0, manualName: 0, manualHostConfirmed: 0 };
+  const out = { qr: 0, typedCode: 0, manualName: 0, manualHostConfirmed: 0, walkIn: 0 };
   for (const m of methods.values()) {
     if (m === "qr") out.qr++;
     else if (m === "typed-code") out.typedCode++;
     else if (m === "manual-name") out.manualName++;
     else if (m === "manual-host-confirmed") out.manualHostConfirmed++;
+    else if (m === "walk-in") out.walkIn++;
   }
   return out;
 }

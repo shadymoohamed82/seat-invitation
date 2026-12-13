@@ -26,13 +26,12 @@ const BUILT_IN_IDS = [
   "metropolitan-ballroom",
   "garden-terrace",
   "gala-hall",
-  "cabaret-hall",
   "garden-hall",
   "banquet-hall",
 ];
 
 describe("v2.6 UI — picker translations", () => {
-  it("every built-in venue (7) is seeded", async () => {
+  it("every built-in venue (6) is seeded — cabaret retired 2026-12-13", async () => {
     expect(DEFAULT_VENUES.map((v) => v.id).sort()).toEqual(
       [...BUILT_IN_IDS].sort(),
     );
@@ -52,10 +51,9 @@ describe("v2.6 UI — picker translations", () => {
     }
   });
 
-  it("the four hall types carry a hallType on the seeded row", async () => {
+  it("the offered hall types carry a hallType on the seeded row", async () => {
     for (const [id, type] of [
       ["gala-hall", "gala"],
-      ["cabaret-hall", "cabaret"],
       ["garden-hall", "garden"],
       ["banquet-hall", "banquet"],
     ] as const) {

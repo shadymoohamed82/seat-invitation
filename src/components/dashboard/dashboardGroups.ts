@@ -54,7 +54,7 @@ export const DASHBOARD_GROUPS: readonly DashboardGroupDef[] = [
     anchor: "dashboard-tonight",
     titleKey: "dashGroupTonight",
     alwaysOpen: true,
-    sections: ["NeedsYou", "StatsSection", "HallMapSection", "MealCounts"],
+    sections: ["ExceptionInbox", "StatsSection", "HallMapSection", "MealCounts", "CateringFreeze"],
   },
   {
     id: "guests",

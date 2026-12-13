@@ -233,3 +233,65 @@ export function freeSeatCount(table: TableWithSeats): number {
 export function isRowHallHall(tables: TableWithSeats[]): boolean {
   return tables.some((t) => t.kind === "row");
 }
+
+/** A camera pose: where the eye stands, what it looks at. */
+export interface CameraPose {
+  position: [number, number, number];
+  target: [number, number, number];
+}
+
+/** Whole hall from above — the isometric overview. Kept one tap
+ * away; D-HT3 (first frame) stays reversible for Shady's end review. */
+export function wholeHallPose(): CameraPose {
+  return { position: [...CAMERA_POS], target: [0, 0, 0] };
+}
+
+/**
+ * Enter with your eyes (Wave 4, D-HT3 recommended option): the
+ * first 3D frame stands at the hall's own entrance, eye-level,
+ * looking down the room to the stage — the photo's viewpoint, not
+ * a doll's house. Entrance/stage come from the resolved twin
+ * features, so a side entrance really is where the guest stands.
+ */
+export function doorViewPose(
+  entrance: { x0: number; x1: number; y0: number; y1: number } | null,
+  stage: { x0: number; x1: number; y0: number; y1: number } | null,
+): CameraPose {
+  const door = entrance
+    ? planToWorld((entrance.x0 + entrance.x1) / 2, entrance.y1)
+    : { x: 0, z: WORLD_D / 2 };
+  const far = stage
+    ? planToWorld((stage.x0 + stage.x1) / 2, (stage.y0 + stage.y1) / 2)
+    : { x: 0, z: -WORLD_D / 2 };
+  // Raised a step above eye level: pure eye-level in orthographic
+  // projection compresses the room into a band and the doors block
+  // it (screenshot-proven). Standing at the door, slightly above
+  // the threshold, the guest reads tables, aisle and stage at once.
+  // Three-quarter from the door corner: straight-on orthographic
+  // is a flat elevation (rows hide behind rows, doors block the
+  // centre — screenshot-proven twice). From the door's corner the
+  // guest still enters at the entrance, but depth reads.
+  return {
+    position: [door.x + 5.5, 6.5, door.z + 6.5],
+    target: [far.x * 0.4, 0.2, far.z * 0.45],
+  };
+}
+
+/**
+ * See it from your seat (the twin headline): the eye sits at the
+ * guest's own seat, seated eye height, looking toward the stage.
+ * The guest judges their real view — stage, aisle, neighbours —
+ * before the night, from the exact chair they picked.
+ */
+export function seatViewPose(
+  seat: { x: number; z: number },
+  stage: { x0: number; x1: number; y0: number; y1: number } | null,
+): CameraPose {
+  const far = stage
+    ? planToWorld((stage.x0 + stage.x1) / 2, (stage.y0 + stage.y1) / 2)
+    : { x: 0, z: -WORLD_D / 2 };
+  return {
+    position: [seat.x, 2.0, seat.z + 0.9],
+    target: [far.x, 0.9, far.z],
+  };
+}

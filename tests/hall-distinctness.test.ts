@@ -68,16 +68,15 @@ function tablesFor(type: HallType): TableWithSeats[] {
 }
 
 describe("hall themes are distinct", () => {
-  it("the four hall types have four different backgrounds", () => {
+  it("the offered hall types have different backgrounds (cabaret retired 2026-12-13)", () => {
     const halls = DEFAULT_VENUES.filter((v) => v.hallType);
     expect(halls.map((v) => v.hallType).sort()).toEqual([
       "banquet",
-      "cabaret",
       "gala",
       "garden",
     ]);
     const bgs = halls.map((v) => v.theme.bg);
-    expect(new Set(bgs).size).toBe(4);
+    expect(new Set(bgs).size).toBe(3);
     // No hall type clones a built-in venue's background either.
     const builtInBgs = DEFAULT_VENUES.filter((v) => !v.hallType).map((v) => v.theme.bg);
     for (const v of halls) {
@@ -95,13 +94,13 @@ describe("hall themes are distinct", () => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?, 0)`,
       )
       .run(
-        "cabaret-hall",
-        "Cabaret Hall",
+        "gala-hall",
+        "Charity Gala",
         "Cairo",
         100,
         "round",
         "",
-        "Cabaret — every table faces the stage",
+        "Gala — sponsors at the front, auction at the side",
         JSON.stringify({
           bg: "#1A1210",
           surface: "#241A16",
@@ -111,11 +110,10 @@ describe("hall themes are distinct", () => {
           goldDeep: "#B08D3C",
           burgundy: "#8E2438",
         }),
-        "cabaret",
+        "gala",
       );
-    const venue = await getVenue("cabaret-hall");
-    expect(venue?.theme.bg).toBe("#231019");
-    expect(venue?.theme.surface).toBe("#301724");
+    const venue = await getVenue("gala-hall");
+    expect(venue?.theme.bg).toBe("#14100D");
   });
 });
 
@@ -210,7 +208,7 @@ describe("SeatMap renders venue features", () => {
     const cabaretHtml = renderToString(
       React.createElement(SeatMap, {
         tables: tablesFor("cabaret"),
-        theme: DEFAULT_VENUES.find((v) => v.id === "cabaret-hall")!.theme,
+        theme: DEFAULT_VENUES.find((v) => v.id === "gala-hall")!.theme,
         features: cabaret.features,
         compact: true,
       }),
@@ -223,7 +221,7 @@ describe("SeatMap renders venue features", () => {
     const html = renderToString(
       React.createElement(SeatMap, {
         tables: tablesFor("cabaret"),
-        theme: DEFAULT_VENUES.find((v) => v.id === "cabaret-hall")!.theme,
+        theme: DEFAULT_VENUES.find((v) => v.id === "gala-hall")!.theme,
         features: cabaret.features,
         compact: true,
       }),

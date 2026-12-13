@@ -14,19 +14,22 @@ import type { FlatSeat, SceneGeometries } from "./scene-shared";
 
 type Box = { x: number; z: number };
 
+export interface FeatureBox { box: Box; w: number; d: number; label: string }
+
 export function FloorAndStage(props: {
   theme: VenueTheme;
   geometries: SceneGeometries;
   onFocusTable: (label: string | null) => void;
-  stage: Box; stageW: number; stageD: number;
-  dance: Box; danceW: number; danceD: number;
-  entrance: Box; entranceW: number;
-  showDanceFloor: boolean;
-  isRowHall: boolean;
+  /** Resolved twin features (Wave 4 A1): null = the hall has no
+   * such element — nothing is invented to fill the space. */
+  stage: FeatureBox | null;
+  dance: FeatureBox | null;
+  entrance: FeatureBox | null;
+  extras: FeatureBox[];
 }) {
-  const { theme, geometries, onFocusTable, stage, stageW, stageD,
-    dance, danceW, danceD, entrance, entranceW, showDanceFloor,
-    isRowHall } = props;
+  const { theme, geometries, onFocusTable, stage, dance, entrance,
+    extras } = props;
+  const screen = extras.find((f) => f.label === "SCREEN") ?? null;
   return (<>
       {/* Floor slab — tap it to zoom back out to the whole hall. */}
       <mesh
@@ -41,103 +44,93 @@ export function FloorAndStage(props: {
         <meshStandardMaterial color={theme.surface} roughness={0.95} />
       </mesh>
 
-      {/* Stage — far end, with a gold top plate. */}
+      {/* Stage — far end, with a gold top plate. Only when the
+          hall lists one (A1: never invented). */}
+      {stage && (<>
       <mesh
         geometry={geometries.box}
-        position={[stage.x, 0.3, stage.z]}
-        scale={[stageW, 0.6, stageD]}
+        position={[stage.box.x, 0.3, stage.box.z]}
+        scale={[stage.w, 0.6, stage.d]}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <meshStandardMaterial color={theme.ink} roughness={0.8} />
       </mesh>
       <mesh
         geometry={geometries.box}
-        position={[stage.x, 0.62, stage.z]}
-        scale={[stageW, 0.05, stageD]}
+        position={[stage.box.x, 0.62, stage.box.z]}
+        scale={[stage.w, 0.05, stage.d]}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <meshStandardMaterial color={theme.gold} roughness={0.5} />
       </mesh>
 
-      {/* v2.28 stage dressing: a projection screen standing on the
-          stage (gold frame, dark face — the photo hall's big screen),
-          a podium to the left of it, and burgundy curtains framing
-          the stage. Decoration only — a tap here does nothing. */}
+      </>)}
+      {/* Screen — only when the venue lists one (A1). The old
+          scene dressed every stage with a screen, podium and
+          curtains whether the hall had them or not. */}
+      {screen && (<>
       <mesh
         geometry={geometries.box}
-        position={[stage.x, 1.45, stage.z - stageD / 2 - 0.06]}
-        scale={[stageW * 0.7, 1.7, 0.05]}
+        position={[screen.box.x, 1.45, screen.box.z]}
+        scale={[screen.w, 1.7, 0.05]}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <meshStandardMaterial color={theme.gold} roughness={0.5} />
       </mesh>
       <mesh
         geometry={geometries.box}
-        position={[stage.x, 1.42, stage.z - stageD / 2 - 0.02]}
-        scale={[stageW * 0.7 - 0.12, 1.6, 0.05]}
+        position={[screen.box.x, 1.42, screen.box.z + 0.04]}
+        scale={[Math.max(0.1, screen.w - 0.12), 1.6, 0.05]}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <meshStandardMaterial color={theme.ink} roughness={0.6} />
       </mesh>
-      <mesh
-        geometry={geometries.box}
-        position={[stage.x - stageW / 2 - 0.55, 0.45, stage.z + 0.2]}
-        scale={[0.5, 0.9, 0.5]}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <meshStandardMaterial color={theme.ink} roughness={0.8} />
-      </mesh>
-      <mesh
-        geometry={geometries.box}
-        position={[stage.x - stageW / 2 - 0.55, 0.92, stage.z + 0.2]}
-        scale={[0.56, 0.05, 0.56]}
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        <meshStandardMaterial color={theme.gold} roughness={0.5} />
-      </mesh>
-      {[-1, 1].map((side) => (
+      </>)}
+      {/* Extra zones (auction, trees, path, covered area…) — flat
+          gold-edged zones at their listed geometry, same as 2D. */}
+      {extras.filter((f) => f.label !== "SCREEN").map((f, i) => (
         <mesh
-          key={`curtain-${side}`}
+          key={`extra-${f.label}-${i}`}
           geometry={geometries.box}
-          position={[stage.x + side * (stageW / 2 + 0.28), 0.9, stage.z - 0.1]}
-          scale={[0.5, 1.8, 0.3]}
+          position={[f.box.x, 0.025, f.box.z]}
+          scale={[f.w, 0.05, f.d]}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <meshStandardMaterial color={theme.burgundy} roughness={0.95} />
+          <meshStandardMaterial color={theme.goldDeep} roughness={0.9} />
         </mesh>
       ))}
 
-      {/* Dance floor — wooden centre, only when no table covers it. */}
-      {showDanceFloor && (
+      {/* Dance floor — only when the venue lists one (A1). */}
+      {dance && (
         <mesh
           geometry={geometries.box}
-          position={[dance.x, 0.03, dance.z]}
-          scale={[danceW, 0.06, danceD]}
+          position={[dance.box.x, 0.03, dance.box.z]}
+          scale={[dance.w, 0.06, dance.d]}
           onPointerDown={(e) => e.stopPropagation()}
         >
           <meshStandardMaterial color={theme.goldDeep} roughness={0.9} />
         </mesh>
       )}
 
+      {entrance && (<>
       {/* Entrance marker — the gold strip at the near end. */}
       <mesh
         geometry={geometries.box}
-        position={[entrance.x, 0.03, entrance.z]}
-        scale={[entranceW, 0.06, 0.6]}
+        position={[entrance.box.x, 0.03, entrance.box.z]}
+        scale={[entrance.w, 0.06, 0.6]}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <meshStandardMaterial color={theme.gold} roughness={0.6} />
       </mesh>
 
-      {/* v2.28 entrance: double doors at the near end with a gold
-          lintel, and a burgundy carpet runner from the doors to the
-          dance floor — the room now has a way in, not just a strip. */}
+      {/* Double doors at the listed entrance with a gold lintel.
+          No carpet runner: a PATH zone draws only when listed. */}
       {[-1, 1].map((side) => (
         <mesh
           key={`door-${side}`}
           geometry={geometries.box}
-          position={[entrance.x + side * (entranceW / 4), 0.8, entrance.z + 0.35]}
-          scale={[entranceW / 2 - 0.12, 1.6, 0.15]}
+          position={[entrance.box.x + side * (entrance.w / 4), 0.8, entrance.box.z + 0.35]}
+          scale={[entrance.w / 2 - 0.12, 1.6, 0.15]}
           onPointerDown={(e) => e.stopPropagation()}
         >
           <meshStandardMaterial color={theme.ink} roughness={0.8} />
@@ -145,26 +138,13 @@ export function FloorAndStage(props: {
       ))}
       <mesh
         geometry={geometries.box}
-        position={[entrance.x, 1.68, entrance.z + 0.35]}
-        scale={[entranceW, 0.15, 0.2]}
+        position={[entrance.box.x, 1.68, entrance.box.z + 0.35]}
+        scale={[entrance.w, 0.15, 0.2]}
         onPointerDown={(e) => e.stopPropagation()}
       >
         <meshStandardMaterial color={theme.gold} roughness={0.5} />
       </mesh>
-      {showDanceFloor && (
-        <mesh
-          geometry={geometries.box}
-          position={[
-            entrance.x,
-            0.02,
-            (entrance.z + (dance.z + danceD / 2)) / 2,
-          ]}
-          scale={[1.2, 0.04, entrance.z - (dance.z + danceD / 2)]}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <meshStandardMaterial color={theme.burgundy} roughness={0.95} />
-        </mesh>
-      )}
+      </>)}
 
   </>);
 }

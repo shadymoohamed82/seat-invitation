@@ -413,7 +413,6 @@ export const VENUE_ORDER = [
   "metropolitan-ballroom",
   "garden-terrace",
   "gala-hall",
-  "cabaret-hall",
   "garden-hall",
   "banquet-hall",
 ];

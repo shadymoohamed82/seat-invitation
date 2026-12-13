@@ -76,13 +76,6 @@ export default async function OrganizerHomePage() {
               monogram 'M') + one line. The sign-in form itself is
               untouched. */}
           <div className="mt-8 flex items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border font-serif text-xl font-bold"
-              style={{ borderColor: "#C9A227", color: "#C9A227", background: "#171310" }}
-            >
-              M
-            </span>
             <p className="font-serif text-xl font-semibold">
               {dict.homeSignedOutCeremony}
             </p>
@@ -111,24 +104,25 @@ export default async function OrganizerHomePage() {
               no entry point on the anonymous home — the list is
               private, but the path to it is discoverable now: sign
               in above, and the list appears. */}
-          <section
-            className="mt-8 rounded-2xl border p-5"
-            style={{ borderColor: "#C9A22744" }}
-            aria-label={dict.homeTemplatesTitle}
-          >
-            <h2 className="font-serif text-2xl font-semibold">
-              {dict.homeTemplatesTitle}
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed opacity-70">
-              {dict.homeTemplatesSignInWhat}
+          {/* Declutter: this duplicated the sign-in form above as a
+              whole card. One quiet line now; the gallery itself is
+              the deliberate all-templates view. */}
+          <section id="my-halls" className="mt-10 scroll-mt-8">
+            <h2 className="font-serif text-2xl font-semibold">{dict.homeHallsTitle}</h2>
+            <p className="mt-1 max-w-xl text-sm leading-relaxed opacity-80">
+              {dict.homeHallsSignedOut}
             </p>
-            <a
-              href="#signin"
-              className="mt-3 inline-block rounded-full border px-4 py-2 text-sm font-bold"
-            >
-              {dict.homeTemplatesSignInAction}
-            </a>
           </section>
+          <p className="mt-8 text-sm leading-relaxed opacity-80">
+            {dict.homeTemplatesSignInWhat}{" "}
+            <a href="#signin" className="font-semibold underline">
+              {dict.homeTemplatesSignInAction}
+            </a>{" "}
+            ·{" "}
+            <Link href="/templates" className="font-semibold underline">
+              {dict.doorSeeAllTemplates}
+            </Link>
+          </p>
         </>
       ) : (
         <SignedInHome accountId={session.account.id} />
@@ -312,23 +306,12 @@ function HomeTemplatesSlot({
       <h2 className="font-serif text-2xl font-semibold">
         {dict.homeReadyTemplatesTitle}
       </h2>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {([
-          ["builtin-annual-dinner", dict.starterAnnualDinnerName],
-          ["builtin-wedding", dict.starterWeddingName],
-          ["builtin-standing-reception", dict.starterStandingReceptionName],
-          ["builtin-conference", dict.starterConferenceName],
-        ] as const).map(([id, label]) => (
-          <Link
-            key={id}
-            href={`/events/new?template=${id}`}
-            className="rounded-full border px-4 py-2 text-sm font-semibold"
-            style={{ borderColor: "#C9A22788" }}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      <Link
+        href="/templates"
+        className="mt-3 inline-block text-sm font-semibold underline"
+      >
+        {dict.doorSeeAllTemplates}
+      </Link>
     </section>
   );
   if (templates.length > 0) {

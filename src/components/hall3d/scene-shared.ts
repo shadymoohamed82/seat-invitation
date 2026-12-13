@@ -5,7 +5,11 @@
  * (D-3B1-2/3); geometry.ts remains the 3D<->2D bridge.
  */
 import type * as THREE from "three";
-import type { SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
+import type { HallFeature, SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
+
+/** Camera viewpoint: door (enter with your eyes), seat (see it
+ * from your seat), hall (overview), table (focused table). */
+export type HallViewMode = "door" | "seat" | "hall" | "table";
 
 export interface Hall3DProps {
   tables: TableWithSeats[];
@@ -16,6 +20,9 @@ export interface Hall3DProps {
   /** The table the camera is zoomed to (null = the whole hall). */
   focusedTableLabel: string | null;
   onFocusTable: (label: string | null) => void;
+  /** The venue's own feature list — the same truth the 2D map draws. */
+  features?: HallFeature[] | null;
+  viewMode: HallViewMode;
 }
 
 export interface FlatSeat {

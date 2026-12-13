@@ -239,7 +239,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // double-quoted by the rename (the same artefact 010's
         // rebuilds leave behind).
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          `CREATE TABLE "events" (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  date TEXT NOT NULL,\n  venue_id TEXT REFERENCES venues(id),\n  link_mode TEXT NOT NULL DEFAULT 'private',\n  general_open INTEGER NOT NULL DEFAULT 1,\n  seat_cap INTEGER,\n  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',\n  meal_options_ar TEXT NOT NULL DEFAULT '[]',\n  invite_text TEXT,\n  theme_override TEXT,\n  host_secret_hash TEXT,\n  custom_questions TEXT NOT NULL DEFAULT '[]',\n  status TEXT NOT NULL DEFAULT 'active',\n  created_at TEXT NOT NULL,\n  door_pin TEXT,\n  recovery_hash TEXT,\n  deputy_name TEXT,\n  deputy_secret_hash TEXT,\n  numbers_deadline TEXT,\n  pick_mode TEXT NOT NULL DEFAULT 'instant',\n  approval_expectation TEXT,\n  general_link_opens INTEGER NOT NULL DEFAULT 0,\n  auto_approve_clean INTEGER NOT NULL DEFAULT 0,\n  owner_account_id TEXT REFERENCES host_accounts(id),\n  door_mode TEXT NOT NULL DEFAULT 'qr',\n  deadline_disposition TEXT NOT NULL DEFAULT 'decline',\n  event_type TEXT\n, published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT)`,
+          `CREATE TABLE "events" (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  date TEXT NOT NULL,\n  venue_id TEXT REFERENCES venues(id),\n  link_mode TEXT NOT NULL DEFAULT 'private',\n  general_open INTEGER NOT NULL DEFAULT 1,\n  seat_cap INTEGER,\n  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',\n  meal_options_ar TEXT NOT NULL DEFAULT '[]',\n  invite_text TEXT,\n  theme_override TEXT,\n  host_secret_hash TEXT,\n  custom_questions TEXT NOT NULL DEFAULT '[]',\n  status TEXT NOT NULL DEFAULT 'active',\n  created_at TEXT NOT NULL,\n  door_pin TEXT,\n  recovery_hash TEXT,\n  deputy_name TEXT,\n  deputy_secret_hash TEXT,\n  numbers_deadline TEXT,\n  pick_mode TEXT NOT NULL DEFAULT 'instant',\n  approval_expectation TEXT,\n  general_link_opens INTEGER NOT NULL DEFAULT 0,\n  auto_approve_clean INTEGER NOT NULL DEFAULT 0,\n  owner_account_id TEXT REFERENCES host_accounts(id),\n  door_mode TEXT NOT NULL DEFAULT 'qr',\n  deadline_disposition TEXT NOT NULL DEFAULT 'decline',\n  event_type TEXT\n, published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT, walkin_policy TEXT NOT NULL DEFAULT 'host-decides')`,
         );
         continue;
       }
@@ -262,7 +262,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // the rebuilt children need; see the 016 header). Table
         // name double-quoted by the rename, as above.
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          `CREATE TABLE "guests" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  name TEXT NOT NULL,\n  party_size INTEGER NOT NULL DEFAULT 1,\n  token TEXT UNIQUE,\n  entry_code TEXT UNIQUE,\n  status TEXT NOT NULL DEFAULT 'INVITED',\n  meal TEXT,\n  note TEXT,\n  mode TEXT NOT NULL DEFAULT 'choose',\n  source TEXT NOT NULL DEFAULT 'private',\n  approved INTEGER NOT NULL DEFAULT 1,\n  reminder_sent_at TEXT,\n  checked_in_at TEXT,\n  phone TEXT,\n  group_name TEXT,\n  answers TEXT,\n  created_at TEXT NOT NULL,\n  access_request TEXT,\n  is_vip INTEGER NOT NULL DEFAULT 0, is_sample INTEGER NOT NULL DEFAULT 0,\n  UNIQUE (id, event_id)\n)`,
+          `CREATE TABLE "guests" (\n  id TEXT PRIMARY KEY,\n  event_id TEXT NOT NULL REFERENCES "events"(id) ON DELETE CASCADE,\n  name TEXT NOT NULL,\n  party_size INTEGER NOT NULL DEFAULT 1,\n  token TEXT UNIQUE,\n  entry_code TEXT UNIQUE,\n  status TEXT NOT NULL DEFAULT 'INVITED',\n  meal TEXT,\n  note TEXT,\n  mode TEXT NOT NULL DEFAULT 'choose',\n  source TEXT NOT NULL DEFAULT 'private',\n  approved INTEGER NOT NULL DEFAULT 1,\n  reminder_sent_at TEXT,\n  checked_in_at TEXT,\n  phone TEXT,\n  group_name TEXT,\n  answers TEXT,\n  created_at TEXT NOT NULL,\n  access_request TEXT,\n  is_vip INTEGER NOT NULL DEFAULT 0, is_sample INTEGER NOT NULL DEFAULT 0, is_walkin INTEGER NOT NULL DEFAULT 0, walkin_operation_id TEXT, waitlist_at TEXT,\n  UNIQUE (id, event_id)\n)`,
         );
         continue;
       }
@@ -339,6 +339,9 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "table hall_event_keys" ||
         // 029 adds event_client_labels (Wave 3 Slice 4).
         key === "table event_client_labels" ||
+          key === "table event_wedding_film" ||
+        key === "table event_catering_freeze" ||
+        key === "table event_print_runs" ||
         key === "index idx_host_sessions_account" ||
         key === "index uq_guests_id_event" ||
         key === "index uq_tables_id_event" ||
@@ -367,7 +370,9 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_hall_setup_versions_setup" ||
         key === "index idx_events_hall_date" ||
         // 029 client-label index (Wave 3 Slice 4).
-        key === "index idx_event_client_labels_owner"
+        key === "index idx_event_client_labels_owner" ||
+        key === "index idx_print_runs_event" ||
+        key === "index idx_guests_walkin_op"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -385,7 +390,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // NOT NULL) and appends event_type last.
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
           line.replace("venue_id TEXT NOT NULL", "venue_id TEXT") +
-            " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\" | event_type TEXT | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT",
+            " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\" | event_type TEXT | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\"",
         );
         continue;
       }
@@ -397,7 +402,7 @@ describe("migrations: fresh install (SQLite)", () => {
       }
       if (table === "guests") {
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
-          line + ' | is_vip INTEGER NOT NULL DEFAULT "0" | is_sample INTEGER NOT NULL DEFAULT "0"',
+          line + ' | is_vip INTEGER NOT NULL DEFAULT "0" | is_sample INTEGER NOT NULL DEFAULT "0" | is_walkin INTEGER NOT NULL DEFAULT "0" | walkin_operation_id TEXT | waitlist_at TEXT',
         );
         continue;
       }
@@ -587,7 +592,12 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           key === "index idx_events_hall_date" ||
           // 029 adds event_client_labels + its index (Wave 3 Slice 4).
           key === "table event_client_labels" ||
-          key === "index idx_event_client_labels_owner"
+          key === "table event_wedding_film" ||
+        key === "table event_catering_freeze" ||
+        key === "table event_print_runs" ||
+          key === "index idx_event_client_labels_owner" ||
+        key === "index idx_print_runs_event" ||
+        key === "index idx_guests_walkin_op"
         ) {
           parsed.objects.delete(key);
         }
@@ -631,7 +641,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace(", owner_account_id TEXT REFERENCES host_accounts(id)", "")
             .replace(", door_mode TEXT NOT NULL DEFAULT 'qr'", "")
             .replace(", deadline_disposition TEXT NOT NULL DEFAULT 'decline'", "")
-            .replace(", published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT", ""),
+            .replace(", published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT", "")
+            .replace(", walkin_policy TEXT NOT NULL DEFAULT 'host-decides'", ""),
         );
       }
       const checkinSql = parsed.objects.get("table checkin_events");
@@ -644,7 +655,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           "table guests",
           guestsSql
             .replace(", is_vip INTEGER NOT NULL DEFAULT 0", "")
-            .replace(", is_sample INTEGER NOT NULL DEFAULT 0", ""),
+            .replace(", is_sample INTEGER NOT NULL DEFAULT 0", "")
+            .replace(", is_walkin INTEGER NOT NULL DEFAULT 0, walkin_operation_id TEXT, waitlist_at TEXT", ""),
         );
       }
       for (const name of [...parsed.indexes.keys()]) {
@@ -715,6 +727,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_events_hall_date" ||
           // 029's client-label table/index (Wave 3 Slice 4).
           name.startsWith("sqlite_autoindex_event_client_labels") ||
+          name.startsWith("sqlite_autoindex_event_wedding_film") ||
+          name.startsWith("sqlite_autoindex_event_catering_freeze") ||
+          name.startsWith("sqlite_autoindex_event_print_runs") ||
+          name === "idx_print_runs_event" ||
+          name === "idx_guests_walkin_op" ||
           name === "idx_event_client_labels_owner"
         ) {
           parsed.indexes.delete(name);
@@ -750,6 +767,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("hall_event_keys");
       // 029 adds event_client_labels (Wave 3 Slice 4).
       parsed.columns.delete("event_client_labels");
+      // 030 adds event_wedding_film (Wave 4 Slice 2).
+      parsed.columns.delete("event_wedding_film");
+      // 031 adds event_catering_freeze + event_print_runs (Wave 4 Slice 3).
+      parsed.columns.delete("event_catering_freeze");
+      parsed.columns.delete("event_print_runs");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both
@@ -766,7 +788,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace(" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\"", "")
             .replace("venue_id TEXT NOT NULL", "venue_id TEXT")
             .replace(" | event_type TEXT", "")
-            .replace(" | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT", ""),
+            .replace(" | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\"", "")
+            .replace(" | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\"", ""),
         );
       }
       // 013 appends method to the checkin_events columns line.
@@ -782,7 +805,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           "guests",
           guestsLine
             .replace(' | is_vip INTEGER NOT NULL DEFAULT "0"', "")
-            .replace(' | is_sample INTEGER NOT NULL DEFAULT "0"', ""),
+            .replace(' | is_sample INTEGER NOT NULL DEFAULT "0"', "")
+            .replace(' | is_walkin INTEGER NOT NULL DEFAULT "0" | walkin_operation_id TEXT | waitlist_at TEXT', ""),
         );
       }
       // 010 appends event_id to the bookings columns line.
@@ -889,9 +913,9 @@ describe("migrations: Postgres path (pg-mem)", () => {
       ...BASELINE_TABLE_COLUMNS,
       // 013 appends door_mode to events; 014 appends
       // deadline_disposition (same list as POST_BASELINE_COLUMNS).
-      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at", "hall_id", "hall_setup_version_id"],
+      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at", "hall_id", "hall_setup_version_id", "walkin_policy"],
       // 007 appends is_vip to guests; 020 appends is_sample.
-      guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample"],
+      guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at"],
       // 010 appends event_id to bookings.
       bookings: [...BASELINE_TABLE_COLUMNS.bookings, "event_id"],
       // 013 appends method to checkin_events.

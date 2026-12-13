@@ -64,6 +64,7 @@ const INVENTORY: Record<string, AccessClass> = {
   "checkin/manual": "guest-door",
   "checkin/still-outside": "guest-door",
   "checkin/sync": "guest-door",
+  "checkin/walkin": "guest-door", // Wave 4 Slice 4: walk-in lane, PIN-gated
   // Demo stays open (host-secret guarded reset, as today).
   "demo/reset": "open",
   // Host event surfaces: preparation allowed on drafts.
@@ -75,6 +76,9 @@ const INVENTORY: Record<string, AccessClass> = {
   "events/[id]/cancel": "host-preparation", // slice 3: host-only cancel, calm guest state
   "events/[id]/claim": "account",
   "events/[id]/client-label": "account", // Wave 3 Slice 4: owner session only
+  "events/[id]/wedding-film": "host-preparation", // Wave 4 Slice 2: guest read, host PUT
+  "events/[id]/host-calm": "host-preparation", // Wave 4 Slice 3: freeze/print, manage-gated
+  "events/[id]/walkins": "host-preparation", // Wave 4 Slice 4: host walk-in decisions, manage-gated
   "events/[id]/deputy": "host-preparation",
   "events/[id]/duplicate": "create", // a copy is a new draft (slice 2)
   "events/[id]/export": "export",
@@ -105,6 +109,8 @@ const INVENTORY: Record<string, AccessClass> = {
   "invite/[token]/ics": "guest-door",
   "invite/[token]/rejoin": "guest-door",
   "invite/[token]/version": "guest-door",
+  "invite/[token]/waitlist": "guest-door", // Wave 4 Slice 4: full-hall waitlist
+  "invite/[token]/ask": "guest-door", // Wave 4 Slice 5: guest Q&A, own record only
   "invite/general/[eventId]": "guest-door",
   "invite/general/[eventId]/open": "guest-door",
   "invite/resend": "guest-door",

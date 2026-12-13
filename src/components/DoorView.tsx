@@ -48,7 +48,10 @@ import {
   loadOutbox,
   queueCheckIn,
   queueManualCheckIn,
+  queueWalkIn,
 } from "@/lib/checkin-queue";
+import { RushHeader, SyncReportCard, WalkInLane, type SyncReport } from "@/components/door/DoorRush";
+import type { WalkinPolicy } from "@/lib/shared/door-rush";
 import { newOperationId } from "@/lib/operation-id";
 import { eventState } from "@/lib/types";
 import { parseDoorLinkInput } from "@/lib/shared/door-route";
@@ -155,6 +158,11 @@ export default function DoorView({ eventId }: { eventId: string }) {
   // link. The mode is set before `unlocked` in loadMeta, so the
   // sections below never flash the wrong order.
   const [doorMode, setDoorMode] = useState<"qr" | "name-list">("qr");
+  // Wave 4 Slice 4: walk-in policy + rush mode + sync reconciliation.
+  const [walkinPolicy, setWalkinPolicy] = useState<WalkinPolicy>("host-decides");
+  const [rush, setRush] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [syncReport, setSyncReport] = useState<SyncReport | null>(null);
   const isNameList = doorMode === "name-list";
   // Name-list mode: the scan lives behind a disclosure (design
   // §3.5) — a guest who shows a code still gets the fast lane.
@@ -176,6 +184,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
     /** General-link guests waiting for the host's approval (C#10) —
      * visible as pending, never counted in arrived/expected. */
     pendingApproval: StillOutsideRow[];
+    arrivedRecent?: number;
   } | null>(null);
   const [showStillOutside, setShowStillOutside] = useState(false);
   // Scan.
@@ -268,6 +277,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
         expected: data.expected,
         list: data.stillOutside ?? [],
         pendingApproval: data.pendingApproval ?? [],
+        arrivedRecent: data.arrivedRecent ?? 0,
       });
     } catch {
       // Offline — the numbers stay stale, the scan still works.
@@ -277,7 +287,10 @@ export default function DoorView({ eventId }: { eventId: string }) {
   const sync = useCallback(async () => {
     try {
       const res = await drainOutbox();
-      if (res.accepted > 0 || res.rejected > 0) {
+      if (res.accepted + res.duplicates + res.rejected > 0) {
+        setSyncReport({ accepted: res.accepted, duplicates: res.duplicates, rejected: res.rejected, conflicts: res.conflicts });
+      }
+      if (res.accepted > 0 || res.rejected > 0 || res.duplicates > 0) {
         refreshPending();
         void refreshStillOutside();
       }
@@ -371,6 +384,10 @@ export default function DoorView({ eventId }: { eventId: string }) {
       // QR mode opens with the scan primary, as today.
       const mode = data.event.doorMode === "name-list" ? "name-list" : "qr";
       setDoorMode(mode);
+      setWalkinPolicy(
+        data.event.walkinPolicy === "door-admits" || data.event.walkinPolicy === "closed"
+          ? data.event.walkinPolicy : "host-decides",
+      );
       setScanOpen(mode !== "name-list");
       setShowStillOutside(mode === "name-list");
       const needsPin = data.doorPinSet === true;
@@ -1102,6 +1119,50 @@ export default function DoorView({ eventId }: { eventId: string }) {
   // detail block below is a JSX constant, not a function, so the
   // call sites share this instead of calling tableSeat twice.
   const selectedSeat = selected ? tableSeat(selected) : null;
+
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    update();
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+
+  async function recordWalkInAtDoor(name: string, partySize: number): Promise<string> {
+    try {
+      const res = await fetch("/api/checkin/walkin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          operationId: newOperationId(), eventId, name, partySize,
+          scannedAt: new Date().toISOString(), ...(pin ? { pin } : {}),
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const w = await res.json();
+      void refreshStillOutside();
+      if (w.outcome === "admitted") return dict.rushWalkInAdmitted;
+      if (w.outcome === "closed") return dict.rushWalkInClosed;
+      return w.reason === "capacity" ? dict.rushWalkInCapacity : dict.rushWalkInPending;
+    } catch {
+      queueWalkIn(name, partySize, eventId, pin || undefined);
+      refreshPending();
+      return dict.rushWalkInQueued;
+    }
+  }
+
+  const rushBlock = unlocked && !finished ? (
+    <>
+      <RushHeader insideNow={arrivedParty} last10={progress?.arrivedRecent ?? 0}
+        queued={pending} online={online} rush={rush}
+        onToggleRush={() => setRush((r) => !r)} />
+      {syncReport && <SyncReportCard report={syncReport} />}
+      <WalkInLane policy={walkinPolicy} onRecord={recordWalkInAtDoor} />
+    </>
+  ) : null;
 
   const scanBlock = (
     <>
@@ -1969,6 +2030,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
           drift between them. Each block keeps its own guard
           (unlocked / finished / selected), so this composition only
           orders them; it never decides visibility. */}
+      {rushBlock}
       {isNameList ? (
         <>
           {searchBlock}

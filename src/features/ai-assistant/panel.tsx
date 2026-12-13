@@ -215,10 +215,11 @@ export function AiPanel({
   );
 
   const capabilities = panelContext?.capabilities;
-  const panelTitle =
-    capabilities && !capabilities.query
-      ? dict.aiPanelPanelTitleDemo
-      : dict.aiPanelPanelTitle;
+  // Slice 5 icon honesty: demo copy keys off the demo scope, not
+  // the (unbuilt, always-false) query capability.
+  const panelTitle = isDemo
+    ? dict.aiPanelPanelTitleDemo
+    : dict.aiPanelPanelTitle;
   const chips = (CHIPS_BY_PAGE[pageKind] ?? [])
     // Creation chips follow the server capability (W2-10): no
     // creation from the demo in v1 (C-CARD-13) — demo visitors
@@ -920,14 +921,14 @@ export function AiPanel({
                 }}
                 rows={1}
                 placeholder={
-                  capabilities && !capabilities.query
+                  isDemo
                     ? dict.aiPanelInputDemo
                     : pageKind === "home"
                       ? dict.aiPanelInputHome
                       : dict.aiPanelInputEvent
                 }
                 aria-label={
-                  capabilities && !capabilities.query
+                  isDemo
                     ? dict.aiPanelInputDemo
                     : pageKind === "home"
                       ? dict.aiPanelInputHome

@@ -7,7 +7,7 @@
  * reserved seat here and goes straight to confirmation; everyone else
  * goes to the hall map.
  */
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
@@ -16,6 +16,8 @@ import { formatEventTime, venueLine, venueName } from "@/lib/i18n-client";
 import { resolveDisplayName } from "@/lib/shared/organizer-identity";
 import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 import OrganizerMark from "@/components/invite/OrganizerMark";
+import WeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
+import type { WeddingPhase } from "@/lib/shared/wedding-film";
 import { mixHex } from "@/lib/types";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
@@ -99,6 +101,8 @@ export default function InviteScreen({
   // B-INVITE: the chevron scrolls the page to the CTA — it reads as
   // "scroll", never as "tap here" (the CTA itself opens the map).
   const ctaRef = useRef<HTMLButtonElement>(null);
+  const [filmPhase, setFilmPhase] = useState<WeddingPhase | null>(null);
+  const filmBlocksReply = filmPhase === "save-the-date" || filmPhase === "thank-you";
   const scrollToCta = () => {
     ctaRef.current?.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -120,40 +124,9 @@ export default function InviteScreen({
 
   return (
     <section className="night-curtain rise mt-4 text-center" style={curtainVars}>
-      {/* B-INVITE: the monogram seal draws itself (SVG
-          stroke-dashoffset, 600 ms, once) with a soft gold glow, and
-          the monogram fades in after the ring. Under reduced motion
-          the ring is simply there (see night-unfolds.css). */}
-      <div
-        className="night-seal-glow relative mx-auto flex h-20 w-20 items-center justify-center rounded-full font-serif text-4xl font-bold shadow-xl"
-        style={{
-          background: theme.bg,
-          color: theme.gold,
-        }}
-      >
-        <svg
-          className="absolute inset-0 h-full w-full"
-          viewBox="0 0 80 80"
-          aria-hidden
-        >
-          <circle
-            cx="40"
-            cy="40"
-            r="38.5"
-            fill="none"
-            stroke={theme.gold}
-            strokeWidth="2"
-            pathLength={100}
-            strokeDasharray={100}
-            strokeDashoffset={100}
-            className="night-seal-draw"
-          />
-        </svg>
-        <span className="night-seal-letter">
-          {event.name.charAt(0).toUpperCase()}
-        </span>
-      </div>
-      <p className="eyebrow mt-6" style={{ color: theme.gold }}>
+      {/* Declutter (Shady 2026-12-13): the monogram seal/stamp is
+          gone — the couple's/event's name IS the identity. */}
+      <p className="eyebrow" style={{ color: theme.gold }}>
         {dict.cordiallyInvited}
       </p>
       <h1 className="font-script mt-4 break-words text-6xl leading-tight [overflow-wrap:anywhere]" style={{ color: theme.ink }}>
@@ -246,6 +219,19 @@ export default function InviteScreen({
           </p>
         </div>
       ) : null}
+      {/* Wave 4 W4-04: the wedding film (seal, music, photos, the
+          night, gifts) — renders only when the host enabled it;
+          private links get the same film as the ONE link. */}
+      <WeddingFilmSection
+        eventId={event.id}
+        eventName={event.name}
+        eventDate={event.date}
+        venueLine={venue ? venueLine(venue, lang) : ""}
+        theme={theme}
+        onPhase={setFilmPhase}
+        hasVenue={venue !== null}
+        venuePhoto={venue?.photo ?? null}
+      />
       {/* B-INVITE: the venue photo is the backdrop the curtain opens
           onto — the REAL hall photo, in the same 16/10 frame + scrim
           + caption pattern as the map screen. Photo stays OPTIONAL:
@@ -271,6 +257,7 @@ export default function InviteScreen({
       {/* B-INVITE: the gold CTA — the ONE place gold fills a button,
           only on the guest invitation's primary action (echoes the
           existing .btn-shimmer exception on the confirm button). */}
+      {!filmBlocksReply && (
       <button
         type="button"
         ref={ctaRef}
@@ -285,6 +272,7 @@ export default function InviteScreen({
             ? dict.confirmYourSeat
             : dict.chooseYourSeat}
       </button>
+      )}
       {/* B-INVITE: a small bouncing chevron inviting scroll to the
           next frame. It scrolls the page to the CTA — it never opens
           the map itself, so it reads as "scroll", not "tap here".
@@ -312,7 +300,7 @@ export default function InviteScreen({
       {/* v2.5 (B): "Can't make it" asks first — the first tap arms the
           confirm ("Are you sure?"), the second declines. The armed
           button says so and offers a way back. */}
-      {declineArmed ? (
+      {filmBlocksReply ? null : declineArmed ? (
         <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: `${theme.gold}66`, background: theme.surface }}>
           <p className="text-sm font-semibold">{dict.declineConfirmTitle}</p>
           <p className="mt-1 text-xs opacity-70">{dict.declineConfirmBody}</p>

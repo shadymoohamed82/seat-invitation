@@ -24,12 +24,14 @@ import IdentityOverridesSection from "@/components/settings/IdentityOverridesSec
 import SettingsHeaderSection from "@/components/settings/SettingsHeaderSection";
 import SettingsDetailsSection from "@/components/settings/SettingsDetailsSection";
 import SettingsHallSection from "@/components/settings/SettingsHallSection";
+import WeddingFilmSettingsSection from "@/components/settings/WeddingFilmSection";
 import SettingsGroup from "@/components/settings/SettingsGroup";
 import SettingsGuestsSection from "@/components/settings/SettingsGuestsSection";
 import SettingsDoorSection from "@/components/settings/SettingsDoorSection";
 import SettingsAccessSection from "@/components/settings/SettingsAccessSection";
 import { createSettingsActions } from "@/components/settings/settings-actions";
 import DeadlineDispositionForm from "@/components/DeadlineDispositionForm";
+import WalkinPolicyForm from "@/components/settings/WalkinPolicyForm";
 import { getHostSecret, hostFetch } from "@/lib/host-client";
 import {
   registerAiPanelApproveHandler,
@@ -435,6 +437,9 @@ export default function SettingsForm({
           setMapEditArmed={setMapEditArmed}
           saveMap={saveMap}
         />
+        {/* Wave 4 W4-04: the wedding film — optional for every
+            event, the couple's one-link invitation content. */}
+        <WeddingFilmSettingsSection eventId={eventId} theme={theme} hasVenue={event.venueId !== null} venuePhoto={photo} />
         </SettingsGroup>
 
         <SettingsGroup groupId="guests" theme={theme}>
@@ -512,6 +517,8 @@ export default function SettingsForm({
           doorStarted={doorStarted}
           doorModeChanged={doorModeChanged}
         />
+        <WalkinPolicyForm eventId={eventId}
+          initialValue={event.walkinPolicy ?? "host-decides"} baseTheme={baseTheme} />
         </SettingsGroup>
 
         <SettingsGroup groupId="access" theme={theme}>

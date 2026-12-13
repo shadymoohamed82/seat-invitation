@@ -1,5 +1,7 @@
 # Creative-direction follow-up — decisions with own evidence
 
+> **Historical record — superseded.** This document describes the tree at its stated basis commit, not the current live product: its `/checkin` / `CheckInPage.tsx` surfaces no longer exist — the door is unified at `/door?event=<id>` and `/checkin` only redirects there (Wave 3, head `b638e7ed`). Read it as decision history; `README.md` and `ARCHITECTURE.md` describe current reality.
+
 **Basis:** `CREATIVE-DIRECTION.md` (Creativity Lead, 2026-12-10) + this
 worker's own checks in the `c02df608` tree. Every claim below was
 re-verified in code and/or in the Step 8 verification screenshots

@@ -29,6 +29,7 @@ import ConfirmStep from "./invite/ConfirmStep";
 import EntryCard from "./invite/EntryCard";
 import ChangeStep from "./invite/ChangeStep";
 import WaitingForApproval from "./invite/WaitingForApproval";
+import GuestAsk from "./invite/GuestAsk";
 import { DeclinedScreen, WaitingScreen } from "./invite/StatusScreens";
 import {
   DeletedInviteScreen,
@@ -360,6 +361,14 @@ export default function InviteFlow({ token }: { token: string }) {
                 }}
                 onHoldExpired={onHoldExpired}
                 onDismissNotice={() => setNotice(null)}
+                recovery={{
+                  waitlisted: Boolean(guest.waitlistAt),
+                  onJoinWaitlist: () => {
+                    void fetch(`/api/invite/${token}/waitlist`, { method: "POST" })
+                      .then(() => load());
+                  },
+                  onCheckAgain: () => { setNotice(null); void load(); },
+                }}
                 approvalMode={event.pickMode === "approval" && !findMyTableLabel}
                 initialZoomTableLabel={findMyTableLabel}
               />
@@ -375,6 +384,7 @@ export default function InviteFlow({ token }: { token: string }) {
             holdExpiresAt={holdExpiresAt}
             heldCount={myHeld.length + myBooked.length}
             tables={data.tables}
+            features={venue?.features}
             myHeldIds={myHeldIds}
             focusTableLabel={
               myHeld[0]?.tableLabel ?? myBooked[0]?.tableLabel ?? null
@@ -502,6 +512,13 @@ export default function InviteFlow({ token }: { token: string }) {
             theme={theme}
           />
         )}
+
+        {(step === "invite" || step === "card" || step === "waiting") && (
+          <GuestAsk token={token} status={guest.status}
+            hasSeat={hasSeats} hasMeal={event.mealOptions.length > 0}
+            theme={theme} />
+        )}
+
       </div>
     </main>
   );

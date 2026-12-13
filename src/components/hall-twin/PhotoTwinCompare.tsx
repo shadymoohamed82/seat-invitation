@@ -1,0 +1,101 @@
+"use client";
+
+/**
+ * Photo ↔ twin confirm (Wave 4 Slice 1, atlas W4-01): the host
+ * wipes between their hall photo and the twin map and confirms
+ * they match — or adjusts — before any guest sees it.
+ *
+ * Pattern: native range input + clip-path (accessible by
+ * construction: finger, mouse and arrow keys all work; no drag
+ * code, no library — study-never-copy from the image-compare
+ * pattern). The twin side is the REAL SeatMap the guest will
+ * see, rendered by the caller as children; the photo wipes over
+ * it. Reduced motion: no transition anywhere in this component.
+ */
+import { useState, type ReactNode } from "react";
+import { useLang } from "@/components/LanguageProvider";
+
+export default function PhotoTwinCompare({
+  photo,
+  photoAlt,
+  confirmed,
+  onConfirm,
+  onAdjust,
+  children,
+}: {
+  photo: string;
+  photoAlt: string;
+  confirmed: boolean;
+  onConfirm: () => void;
+  onAdjust: () => void;
+  /** The twin (SeatMap) exactly as guests will see it. */
+  children: ReactNode;
+}) {
+  const { dict } = useLang();
+  const [wipe, setWipe] = useState(50);
+  return (
+    <section aria-label={dict.twinCompareTitle} className="mt-4">
+      <h3 className="font-serif text-xl font-semibold">{dict.twinCompareTitle}</h3>
+      <p className="mt-1 text-sm opacity-80">{dict.twinCompareWhat}</p>
+      <div className="relative mx-auto mt-3 w-full max-w-[560px] overflow-hidden rounded-2xl">
+        <div aria-hidden={wipe > 95}>{children}</div>
+        {/* Photo layer, clipped by the wipe. inset-inline-start
+            keeps the wipe honest in RTL too. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{ clipPath: `inset(0 ${100 - wipe}% 0 0)` }}
+        >
+          {/* Host's own upload preview (data URL or stored photo). */}
+          <img src={photo} alt={photoAlt} className="h-full w-full object-cover" />
+        </div>
+        <span className="pointer-events-none absolute start-3 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-bold text-white">
+          {dict.twinPhotoLabel}
+        </span>
+        <span className="pointer-events-none absolute end-3 top-3 rounded-full bg-black/55 px-3 py-1 text-xs font-bold text-white">
+          {dict.twinMapLabel}
+        </span>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 w-0.5 bg-white/90 shadow"
+          style={{ insetInlineStart: `${wipe}%` }}
+        />
+      </div>
+      <label className="mx-auto mt-2 block w-full max-w-[560px]">
+        <span className="sr-only">{dict.twinCompareTitle}</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={wipe}
+          onChange={(e) => setWipe(Number(e.target.value))}
+          className="w-full accent-[#C9A227]"
+          aria-valuetext={`${wipe}%`}
+        />
+      </label>
+      {confirmed ? (
+        <p className="mt-2 text-center text-sm font-bold" role="status">
+          ✓ {dict.twinConfirmed}
+        </p>
+      ) : (
+        <div className="mt-3 flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold"
+          >
+            {dict.twinConfirmAction}
+          </button>
+          <button
+            type="button"
+            onClick={onAdjust}
+            className="rounded-full border px-5 py-2.5 text-sm font-semibold"
+            style={{ borderColor: "#C9A22788" }}
+          >
+            {dict.twinAdjustAction}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

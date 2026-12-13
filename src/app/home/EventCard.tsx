@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { formatEventTime, type Dict, type Lang } from "@/lib/i18n";
-import type { HomeEvent, HomeVenueMap } from "./organizer-home";
+import { homeReadiness, type HomeEvent, type HomeVenueMap } from "./organizer-home";
 import { SeatMap } from "@/components/SeatMap";
 import { SansDigits } from "@/components/ui";
 import { expandTablePreviews } from "@/lib/shared/table-preview";
@@ -124,6 +124,15 @@ export default function EventCard({
         initialLabel={event.clientLabel}
         dict={dict}
       />
+      {event.state !== "finished" && homeReadiness(event.counts) && (
+        <p className="mt-2 text-sm font-semibold">
+          {homeReadiness(event.counts) === "add-guests"
+            ? dict.homeReadyNoGuests
+            : homeReadiness(event.counts) === "waiting"
+              ? dict.homeReadyWaiting
+              : dict.homeReadySet}
+        </p>
+      )}
       {event.counts !== null && (
         <p className="mt-2 text-sm">
           {dict.homeConfirmed.replace("{count}", String(event.counts.confirmed))}

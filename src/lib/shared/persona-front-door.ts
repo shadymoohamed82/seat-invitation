@@ -46,7 +46,7 @@ export const PERSONAS: Persona[] = [
   },
   {
     id: "halls",
-    href: "/home#my-halls",
+    href: "/templates?persona=halls",
     starterKey: null,
     titleKey: "personaHallsTitle",
     whatKey: "personaHallsWhat",
@@ -70,6 +70,48 @@ export const PERSONAS: Persona[] = [
 export function isPersonaId(value: string | null | undefined): value is PersonaId {
   return PERSONAS.some((p) => p.id === value);
 }
+
+/**
+ * Declutter (Shady 2026-12-13): a persona door is its OWN world.
+ * The door shows only its starter — never the other personas'
+ * templates as soup (the wedding door showed the annual dinner,
+ * standing reception and conference; the conference door showed
+ * weddings). Other worlds stay reachable through the deliberate
+ * all-templates gallery (persona = null) and the quiet switch.
+ */
+export function personaStarterId(persona: PersonaId): string | null {
+  const found = PERSONAS.find((p) => p.id === persona);
+  return found?.starterKey ? `builtin-${found.starterKey}` : null;
+}
+
+export function filterStartersForPersona<T extends { id: string }>(
+  persona: PersonaId | null,
+  starters: readonly T[],
+): T[] {
+  if (persona === null) return [...starters];
+  const own = personaStarterId(persona);
+  return own ? starters.filter((t) => t.id === own) : [];
+}
+
+/** Which door a starter arrival belongs to (focus survives the tap). */
+export function personaForStarterId(id: string | null | undefined): PersonaId | null {
+  if (!id) return null;
+  if (id === "builtin-standing-reception") return "halls";
+  return PERSONAS.find((p) => personaStarterId(p.id) === id)?.id ?? null;
+}
+
+/**
+ * One controlled accent per world, from the existing black +
+ * champagne-gold system (burgundy is the locked booked-seat /
+ * wedding fabric colour) — identity without a second palette.
+ * Accents are hairlines/eyebrows only; gold stays the one action.
+ */
+export const PERSONA_ACCENT: Record<PersonaId, string> = {
+  weddings: "#6D1A2D",
+  halls: "#C9A227",
+  conferences: "#171310",
+  companies: "#C9A227",
+};
 
 /** The snapshot facts a starter card may claim — nothing else. */
 export interface StarterFacts {

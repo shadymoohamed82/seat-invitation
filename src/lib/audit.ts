@@ -59,7 +59,10 @@ export type AuditAction =
   | "guests_bulk_undone"
   // ATLAS W2-11: the host/deputy revoked a guest's forwarded link
   // from the Guests row (token + entry code rotated together).
-  | "guest_link_revoked";
+  | "guest_link_revoked"
+  // Wave 4 Slice 4: host walk-in decisions from the exception inbox.
+  | "walkin_admitted"
+  | "walkin_declined";
 
 export interface AuditEntry {
   id: string;

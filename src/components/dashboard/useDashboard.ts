@@ -117,6 +117,7 @@ export interface DashboardState extends DashboardGuestLists {
   refreshSuggestions: () => Promise<void>;
   patchSettings: (patch: Partial<Event>) => Promise<void>;
   guestAction: (guestId: string, action: string) => Promise<void>;
+  walkinAction: (guestId: string, action: "admit" | "decline") => Promise<void>;
   onSeatClick: (seat: SeatView) => void;
   confirmVipAssign: () => Promise<void>;
   assignOne: (guestId: string, seatId: string) => Promise<boolean>;
@@ -363,6 +364,24 @@ export function useDashboard(eventId: string): DashboardState {
     }
   }
 
+  async function walkinAction(guestId: string, action: "admit" | "decline") {
+    try {
+      const res = await hostFetch(`/api/events/${eventId}/walkins`, eventId, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, guestId }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setNotice(noticeForCode(dict, d.code, res.status));
+        return;
+      }
+      await load();
+    } catch {
+      setNotice(noticeForCode(dict, undefined, 0));
+    }
+  }
+
   function onSeatClick(seat: SeatView) {
     if (!assignGuestId) return;
     // Tap 1 — select. Tapping the same seat again deselects it;
@@ -569,6 +588,7 @@ export function useDashboard(eventId: string): DashboardState {
     refreshSuggestions,
     patchSettings,
     guestAction,
+    walkinAction,
     onSeatClick,
     confirmVipAssign,
     assignOne,

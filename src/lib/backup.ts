@@ -204,6 +204,14 @@ export const BACKUP_TABLES = [
   // Wave 3 Slice 4 (migration 029): private client labels —
   // children of host_accounts + events, restore after parents.
   "event_client_labels",
+  // Wave 4 Slice 2 (migration 030): wedding film content — child
+  // of events, restore after parents. A backup without it loses
+  // the couple's photos/story on the one link.
+  "event_wedding_film",
+  // Wave 4 Slice 3 (migration 031): catering freeze + print-pack
+  // runs — children of events, restore after parents.
+  "event_catering_freeze",
+  "event_print_runs",
 ] as const;
 
 export interface BackupFile {

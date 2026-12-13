@@ -12,6 +12,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { SeatMap } from "@/components/SeatMap";
+import PhotoTwinCompare from "@/components/hall-twin/PhotoTwinCompare";
 import { csrfHeaders } from "@/lib/host-client";
 import { fileToDataUrl, resizePhotoFile, validatePhotoFile } from "@/lib/photo";
 import {
@@ -45,12 +46,14 @@ export default function HallBuilder() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [twinConfirmed, setTwinConfirmed] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   function draw(fromSpec: HallSpec) {
     const made = generateLayout(fromSpec);
     setSpec(fromSpec);
     setLayout(made.tables);
+    setTwinConfirmed(false);
   }
   function onDraw() {
     setError(null);
@@ -87,6 +90,7 @@ export default function HallBuilder() {
       }
       setSpec(data.suggestion.spec);
       setLayout(data.suggestion.tables);
+      setTwinConfirmed(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : dict.error);
     } finally {
@@ -212,17 +216,37 @@ export default function HallBuilder() {
           {editing ? (
             <CustomVenueEditor
               initialTables={layout} spec={spec} theme={THEME}
-              onDone={(tables) => { setLayout(tables); setEditing(false); }}
+              onDone={(tables) => { setLayout(tables); setEditing(false); setTwinConfirmed(false); }}
               onCancel={() => setEditing(false)}
             />
           ) : (
             <>
-              <SeatMap
-                tables={layoutTablesToPreview(layout)}
-                theme={THEME}
-                features={featuresForLayout(spec, layout)}
-                viewOnly3D
-              />
+              {photo ? (
+                <PhotoTwinCompare
+                  photo={photo}
+                  photoAlt={name || dict.hallNewTitle}
+                  confirmed={twinConfirmed}
+                  onConfirm={() => setTwinConfirmed(true)}
+                  onAdjust={() => setEditing(true)}
+                >
+                  <SeatMap
+                    tables={layoutTablesToPreview(layout)}
+                    theme={THEME}
+                    features={featuresForLayout(spec, layout)}
+                    viewOnly3D
+                  />
+                </PhotoTwinCompare>
+              ) : (
+                <SeatMap
+                  tables={layoutTablesToPreview(layout)}
+                  theme={THEME}
+                  features={featuresForLayout(spec, layout)}
+                  viewOnly3D
+                />
+              )}
+              {photo && !twinConfirmed ? (
+                <p className="mt-2 text-center text-sm font-semibold">{dict.twinConfirmFirst}</p>
+              ) : null}
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   type="button" onClick={() => setEditing(true)}
@@ -231,7 +255,7 @@ export default function HallBuilder() {
                   {dict.hallEditMapAction}
                 </button>
                 <button
-                  type="button" disabled={busy || !name.trim()}
+                  type="button" disabled={busy || !name.trim() || (!!photo && !twinConfirmed)}
                   onClick={() => void onSave()}
                   className="btn-gold rounded-full px-5 py-2 text-sm font-bold disabled:opacity-50"
                 >

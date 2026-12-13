@@ -5,6 +5,8 @@ import { getDict, LANG_COOKIE, parseLang, type Dict } from "@/lib/i18n";
 import { listBuiltinTemplates } from "@/features/templates";
 import {
   PERSONAS,
+  PERSONA_ACCENT,
+  filterStartersForPersona,
   isPersonaId,
   starterChips,
   type PersonaId,
@@ -50,13 +52,14 @@ export default async function TemplatesGalleryPage({
   const persona: PersonaId | null = isPersonaId(rawPersona) ? rawPersona : null;
   const active = PERSONAS.find((p) => p.id === persona) ?? null;
 
+  // Declutter (Shady 2026-12-13): a persona door shows ONLY its
+  // own world — its one starter (or, for halls, the my-halls
+  // entry) and one gold next step. The other personas' templates
+  // used to render below as soup ("دخلت توهت"). They stay one
+  // deliberate tap away: the quiet switch at the bottom, or the
+  // all-templates gallery (no persona), which shows everything.
   const starters = listBuiltinTemplates();
-  const ordered = active?.starterKey
-    ? [
-        ...starters.filter((t) => t.id === `builtin-${active.starterKey}`),
-        ...starters.filter((t) => t.id !== `builtin-${active.starterKey}`),
-      ]
-    : starters;
+  const ordered = filterStartersForPersona(persona, starters);
 
   return (
     <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
@@ -66,6 +69,15 @@ export default async function TemplatesGalleryPage({
         subline={active ? dict[active.whatKey] : dict.galleryWhat}
       />
 
+      {active && (
+        <div
+          aria-hidden
+          className="mt-5 h-px w-24"
+          style={{ background: PERSONA_ACCENT[active.id] }}
+        />
+      )}
+
+      {persona === null && (
       <nav aria-label={dict.galleryTitle} className="mt-6 flex flex-wrap gap-2">
         <Link
           href="/templates"
@@ -91,6 +103,7 @@ export default async function TemplatesGalleryPage({
           </Link>
         ))}
       </nav>
+      )}
 
       {(persona === null || persona === "halls") && (
         <section
@@ -150,6 +163,26 @@ export default async function TemplatesGalleryPage({
           );
         })}
       </div>
+
+      {active && (
+        <nav
+          aria-label={dict.doorSwitchTitle}
+          className="mt-12 border-t pt-5 text-sm"
+          style={{ borderColor: "#C9A22733" }}
+        >
+          <p className="opacity-70">{dict.doorSwitchTitle}</p>
+          <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+            {PERSONAS.filter((p) => p.id !== active.id).map((p) => (
+              <Link key={p.id} href={p.href} className="font-semibold underline">
+                {dict[p.titleKey]}
+              </Link>
+            ))}
+            <Link href="/templates" className="font-semibold underline">
+              {dict.doorSeeAllTemplates}
+            </Link>
+          </p>
+        </nav>
+      )}
     </main>
   );
 }

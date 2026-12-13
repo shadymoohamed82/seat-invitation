@@ -28,6 +28,9 @@
  * Row 5 slice 5F: insertLayoutTables also re-exports here so
  * event creation (events feature) reuses the one layout -> rows
  * writer without importing the seating index (R3).
+ * Wave 4 W4-03: the rebuild seam (snapshot/rebuild/repoint) also
+ * re-exports here so layout-edit (preview/undo, same feature)
+ * composes it without a deep sibling import (R2).
  */
 export {
   DEFAULT_VENUES,
@@ -49,4 +52,7 @@ export {
   listTablesWithSeats,
   listSeats,
   insertLayoutTables,
+  rebuildHallTables,
+  repointBookings,
+  snapshotBookings,
 } from "@/features/seating";

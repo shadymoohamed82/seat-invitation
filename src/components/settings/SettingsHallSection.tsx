@@ -7,7 +7,7 @@
  * venue-editor boundary (dynamic import + preload on intent); the
  * form owns all state and the actions.
  */
-import type { Dispatch, RefObject, SetStateAction } from "react";
+import { useState, type Dispatch, type RefObject, type SetStateAction } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { PendingSpinner, Skeleton } from "@/components/ui";
@@ -34,6 +34,11 @@ import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { Event, TableSpec, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import { venueName, seatNoun } from "@/lib/i18n-client";
+import { hostFetch } from "@/lib/host-client";
+import LayoutConsequenceSheet from "@/components/hall-twin/LayoutConsequenceSheet";
+import type {
+  BookedSeatFact, LayoutConsequences,
+} from "@/lib/shared/layout-consequences";
 
 export default function SettingsHallSection({
   theme,
@@ -94,9 +99,59 @@ export default function SettingsHallSection({
   mapSaved: boolean;
   mapEditArmed: boolean;
   setMapEditArmed: Dispatch<SetStateAction<boolean>>;
-  saveMap: (layout: TableSpec[]) => void;
+  saveMap: (layout: TableSpec[]) => Promise<{
+    previousLayout: TableSpec[] | null;
+    released: BookedSeatFact[];
+  } | null>;
 }) {
   const { dict, lang } = useLang();
+  // Wave 4 W4-03: a locked edit previews its consequences first;
+  // apply keeps undo facts so one tap restores map + seats.
+  const [pendingLayout, setPendingLayout] = useState<TableSpec[] | null>(null);
+  const [plan, setPlan] = useState<LayoutConsequences | null>(null);
+  const [undoFacts, setUndoFacts] = useState<{
+    layout: TableSpec[]; released: BookedSeatFact[];
+  } | null>(null);
+  const [undone, setUndone] = useState(false);
+  async function onEditorDone(layout: TableSpec[]) {
+    if (!layoutLocked) { void saveMap(layout); return; }
+    try {
+      const res = await hostFetch(`/api/events/${event.id}/venue-layout`, event.id, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ layout, preview: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.consequences) {
+        setPendingLayout(layout);
+        setPlan(data.consequences as LayoutConsequences);
+        setEditingMap(false);
+        return;
+      }
+    } catch { /* fall through to the direct save below */ }
+    void saveMap(layout);
+  }
+  async function applyPending() {
+    if (!pendingLayout) return;
+    const result = await saveMap(pendingLayout);
+    setPendingLayout(null);
+    setPlan(null);
+    if (result?.previousLayout) {
+      setUndoFacts({ layout: result.previousLayout, released: result.released });
+      setUndone(false);
+    }
+  }
+  async function undoEdit() {
+    if (!undoFacts) return;
+    const res = await hostFetch(`/api/events/${event.id}/venue-layout`, event.id, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        layout: undoFacts.layout, undoReleased: undoFacts.released,
+      }),
+    });
+    if (res.ok) { setUndoFacts(null); setUndone(true); }
+  }
   return (
     <>
         {/* Phase 3 (M5): the seating on/off toggle (Shady's locked
@@ -342,7 +397,7 @@ export default function SettingsHallSection({
                   })),
                 )}
                 theme={theme}
-                onDone={(layout) => saveMap(layout)}
+                onDone={(layout) => void onEditorDone(layout)}
                 onCancel={() => setEditingMap(false)}
               />
             ) : (
@@ -379,6 +434,29 @@ export default function SettingsHallSection({
                   dict.adjustMap
                 )}
               </button>
+            )}
+            {plan && pendingLayout && (
+              <LayoutConsequenceSheet
+                plan={plan}
+                busy={mapSaving}
+                onApply={() => void applyPending()}
+                onCancel={() => { setPlan(null); setPendingLayout(null); }}
+              />
+            )}
+            {undoFacts && (
+              <button
+                type="button"
+                onClick={() => void undoEdit()}
+                className="mt-3 rounded-full border px-5 py-2.5 text-sm font-semibold"
+                style={{ borderColor: `${theme.gold}88` }}
+              >
+                {dict.consequenceUndo}
+              </button>
+            )}
+            {undone && (
+              <p className="mt-2 text-sm font-semibold" role="status">
+                ✓ {dict.consequenceUndone}
+              </p>
             )}
           </section>
         )}

@@ -10,6 +10,11 @@ import NewEventForm from "@/components/NewEventForm";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import { toTablePreviews, type TablePreview } from "@/lib/shared/table-preview";
 import type { OrganizerEventDefaults } from "@/lib/shared/new-event-presets";
+import {
+  isPersonaId,
+  personaForStarterId,
+  personaStarterId,
+} from "@/lib/shared/persona-front-door";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +26,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${dict.newEvent} — ${dict.brand}` };
 }
 
-export default async function NewEventPage() {
+export default async function NewEventPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ template?: string; persona?: string }>;
+}) {
   // v2.4.1 (item 4, root fix part 2): the picker must NEVER receive a
   // custom venue — not even as a prop. The v2.4 fix removed the
   // "Saved halls" section, but the full venues array was still passed
@@ -77,10 +86,19 @@ export default async function NewEventPage() {
     defaultMealOptionsAr: profile?.defaultMealOptionsAr ?? null,
     defaultDoorMode: profile?.defaultDoorMode ?? null,
   };
+  // Declutter: arriving through a persona door keeps that door's
+  // focus — the form shows only that world first (other setups,
+  // kinds and halls behind deliberate reveals; no demo bleed).
+  const { template, persona: rawPersona } = await searchParams;
+  const persona =
+    personaForStarterId(template) ??
+    (isPersonaId(rawPersona) ? rawPersona : null);
   return (
     <>
       <AiAssistantRegistration pageKind="new" pageName={dict.newEvent} />
       <NewEventForm
+        persona={persona}
+        focusStarterKey={persona ? personaStarterId(persona) : null}
         venues={venues}
         layouts={layouts}
         signedIn={session !== null}

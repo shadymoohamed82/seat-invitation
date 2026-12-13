@@ -29,6 +29,8 @@ import { isDataPhoto } from "@/lib/photo-storage";
 import type { NewEventFormState } from "./useNewEventForm";
 import { SelectField, StepperField } from "./formFields";
 import AssumptionChips from "./AssumptionChips";
+import { useState } from "react";
+import PhotoTwinCompare from "@/components/hall-twin/PhotoTwinCompare";
 
 export default function StepReview({ form }: { form: NewEventFormState }) {
   const {
@@ -81,6 +83,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
   // back to the defaults and showed a dance floor the host had
   // turned off — and a screen / auction area the host had asked for
   // never appeared at all.
+  const [twinConfirmed, setTwinConfirmed] = useState(false);
   const previewFeatures: HallFeature[] = customLayout
     ? featuresForLayout(spec, customLayout)
     : [];
@@ -124,7 +127,19 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
               The dashboard already wires viewOnly3D (HallMapSection);
               this is the review-screen half, so the host approves
               the twin in 3D before the event exists. */}
-          <SeatMap tables={customPreview} theme={previewTheme(customTheme)} features={previewFeatures} viewOnly3D />
+          {customPhoto ? (
+            <PhotoTwinCompare
+              photo={customPhoto}
+              photoAlt={customVenueName || dict.customVenueCard}
+              confirmed={twinConfirmed}
+              onConfirm={() => setTwinConfirmed(true)}
+              onAdjust={() => { setTwinConfirmed(false); setEditingMap(true); }}
+            >
+              <SeatMap tables={customPreview} theme={previewTheme(customTheme)} features={previewFeatures} viewOnly3D />
+            </PhotoTwinCompare>
+          ) : (
+            <SeatMap tables={customPreview} theme={previewTheme(customTheme)} features={previewFeatures} viewOnly3D />
+          )}
         </div>
       )}
       {seatingOff ? (

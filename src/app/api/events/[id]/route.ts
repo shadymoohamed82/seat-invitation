@@ -93,6 +93,7 @@ const settingsSchema = z.object({
   // does to still-waiting seat requests — "decline" (default) or
   // "approve-clean". Anything else is a 400, never stored.
   deadlineDisposition: z.enum(["decline", "approve-clean"]).optional(),
+  walkinPolicy: z.enum(["host-decides", "door-admits", "closed"]).optional(),
   // v2.5 (A9): the host's explicit "yes, delete it anyway" for a meal
   // option guests already chose.
   confirmMealRemoval: z.boolean().optional(),

@@ -128,12 +128,12 @@ export function SeatMapToolbar(props: {
 export function HallFeatureZones(props: {
   dict: Dict; theme: VenueTheme; mapWidth: number;
   stageBox: Box | null; entranceBox: Box | null;
-  isRowHall: boolean; showDanceFloor: boolean;
+  isRowHall: boolean; showDanceFloor: boolean; danceBox?: Box | null;
   rowTop: number; rowBottom: number;
   extraFeatures: HallFeature[];
 }) {
   const { dict, theme, mapWidth, stageBox, entranceBox, isRowHall,
-    showDanceFloor, rowTop, rowBottom, extraFeatures } = props;
+    showDanceFloor, danceBox, rowTop, rowBottom, extraFeatures } = props;
   return (<>
         {/* Stage — top (position from hall-geometry.ts, the single source of truth).
             In a row hall the stage carries the main screen too. A
@@ -165,10 +165,10 @@ export function HallFeatureZones(props: {
           <div
             className="absolute rounded-lg border border-dashed flex items-center justify-center text-center text-[10px] caps uppercase opacity-70"
             style={{
-              left: `${(DANCE_FLOOR.x0 + DANCE_FLOOR.x1) / 2}%`,
-              top: `${(DANCE_FLOOR.y0 + DANCE_FLOOR.y1) / 2}%`,
-              width: `${DANCE_FLOOR.x1 - DANCE_FLOOR.x0}%`,
-              height: `${DANCE_FLOOR.y1 - DANCE_FLOOR.y0}%`,
+              left: `${((danceBox ?? DANCE_FLOOR).x0 + (danceBox ?? DANCE_FLOOR).x1) / 2}%`,
+              top: `${((danceBox ?? DANCE_FLOOR).y0 + (danceBox ?? DANCE_FLOOR).y1) / 2}%`,
+              width: `${(danceBox ?? DANCE_FLOOR).x1 - (danceBox ?? DANCE_FLOOR).x0}%`,
+              height: `${(danceBox ?? DANCE_FLOOR).y1 - (danceBox ?? DANCE_FLOOR).y0}%`,
               transform: "translate(-50%, -50%)",
               borderColor: `${theme.gold}66`,
               color: theme.ink,

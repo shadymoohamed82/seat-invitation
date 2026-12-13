@@ -41,7 +41,10 @@ import SwapSection from "./dashboard/SwapSection";
 import NonResponders from "./dashboard/NonResponders";
 import HostAccessPanel from "./dashboard/HostAccessPanel";
 import AccountPanel from "./AccountPanel";
-import NeedsYou from "./dashboard/NeedsYou";
+import ExceptionInbox from "./dashboard/ExceptionInbox";
+import CateringFreeze from "./dashboard/CateringFreeze";
+import { useHostCalm } from "./dashboard/useHostCalm";
+import { eventPhase } from "@/lib/shared/host-calm";
 import AccessRequests from "./dashboard/AccessRequests";
 import BulkSeating from "./dashboard/BulkSeating";
 import PrintSection from "./dashboard/PrintSection";
@@ -85,6 +88,7 @@ export default function Dashboard({
     [d.data?.guests, d.seatRequests, d.seating],
   );
   const groups = useDashboardGroups(groupNeeds);
+  const calm = useHostCalm(eventId);
 
   if (d.deleted) return <DeletedView eventName={d.deleted.eventName} />;
   // L-02 / S-27: the retry re-runs the dashboard load — the error
@@ -145,15 +149,25 @@ export default function Dashboard({
               non-responders, the numbers deadline, unseated VIPs,
               access requests. Each item links to its section, and
               following a link opens that section's group. */}
-          {stats && (
-            <NeedsYou pendingApproval={stats.pendingApproval}
-              nonResponders={d.nonResponders.length} numbersDeadline={event.numbersDeadline}
-              vipUnseated={d.vipUnseated} accessRequests={d.accessRequestCount}
-              seatRequests={d.seatRequests} theme={theme}
-              hasMeals={d.hasMeals} hasSeating={d.seating} />
-          )}
-
-          {stats && <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale} hasSeating={d.seating} eventDate={event.date} />}
+          {/* Wave 4 Slice 3: phase-aware tonight — during the night
+              the numbers lead; before/after the exception inbox
+              leads. One inbox, actions in place, empty = calm. */}
+          <div className="flex flex-col">
+            <div className={eventPhase(event.date, new Date()) === "during" ? "order-2" : "order-1"}>
+              <ExceptionInbox guests={guests} seatRequests={d.seatRequests}
+                eventDate={event.date} theme={theme} eventId={eventId}
+                eventName={event.name} hasSeating={d.seating}
+                freezeSnapshot={calm.freeze?.snapshot ?? null}
+                onApprove={(id) => void d.guestAction(id, "approve")}
+                onRemind={(id) => void d.guestAction(id, "remind")}
+                onWalkin={(id, action) => void d.walkinAction(id, action)} />
+            </div>
+            {stats && (
+              <div className={eventPhase(event.date, new Date()) === "during" ? "order-1" : "order-2"}>
+                <StatsSection stats={stats} theme={theme} lastUpdatedAt={d.lastUpdatedAt} pollStale={d.pollStale} hasSeating={d.seating} eventDate={event.date} />
+              </div>
+            )}
+          </div>
 
           {/* Phase 3 (M5): the hall map is a seating section — it hides
               without seating; the invitation shows the venue instead. */}
@@ -165,6 +179,10 @@ export default function Dashboard({
           )}
 
           {stats && <MealCounts event={event} stats={stats} theme={theme} />}
+          <CateringFreeze event={event} guests={guests} theme={theme}
+            hasSeating={d.seating} freeze={calm.freeze} busy={calm.busy}
+            onFreeze={() => void calm.act("freeze", d.seating)}
+            onUnfreeze={() => void calm.act("unfreeze")} />
         </DashboardGroup>
 
         <DashboardGroup {...groupProps("guests")}>
@@ -222,7 +240,8 @@ export default function Dashboard({
         </DashboardGroup>
 
         <DashboardGroup {...groupProps("share")}>
-          <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={d.seating} />
+          <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={d.seating}
+            lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")} />
 
           <TemplatesSection eventId={eventId} eventName={event.name} theme={theme} />
         </DashboardGroup>
