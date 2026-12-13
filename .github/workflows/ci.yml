@@ -42,6 +42,62 @@ jobs:
           rm -f /tmp/ci-restored.db
           DATABASE_PATH=/tmp/ci-restored.db npm run db:restore -- /tmp/ci-backup.json
 
+  openapi:
+    # API-contract gate (OpenAPI 3.1.2, docs/openapi.json generated
+    # from the Zod schemas): a stale spec, a lint error, an unresolved
+    # bundle, a secret-looking value, or a breaking change vs the base
+    # spec fails the job. Route coverage + secret scan also run inside
+    # `npm test` (tests/openapi.test.ts); this job is the generator /
+    # linter / breaking-change half. No server, no browser.
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Generator typechecks (its own tsconfig; see document.ts)
+        run: npx tsc --noEmit -p tsconfig.openapi.json
+      - name: Spec is fresh and generation is deterministic
+        run: |
+          npm run openapi:generate
+          cp docs/openapi.json /tmp/openapi-first.json
+          npm run openapi:generate
+          cmp /tmp/openapi-first.json docs/openapi.json || { echo "generator is non-deterministic"; exit 1; }
+          git diff --exit-code docs/openapi.json || { echo "docs/openapi.json is stale — run npm run openapi:generate and commit the result"; git diff docs/openapi.json | head -n 20; exit 1; }
+      - name: Redocly lint + bundle (spec parses and resolves)
+        run: |
+          npx redocly lint docs/openapi.json
+          npx redocly bundle docs/openapi.json -o /tmp/openapi-bundle.json
+      - name: Secret scan on the public spec (placeholders only)
+        run: |
+          if grep -P '[?&]host=(?!HOST_SECRET)[A-Za-z0-9_-]{8,}' docs/openapi.json; then echo "real-looking host secret in spec"; exit 1; fi
+          if grep -E '\b[0-9a-f]{40,}\b' docs/openapi.json; then echo "secret-looking hex value in spec"; exit 1; fi
+      - name: Resolve base spec for the breaking-change check
+        id: base
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then BASE="origin/${{ github.base_ref }}"; else BASE="HEAD~1"; fi
+          if git cat-file -e "$BASE:docs/openapi.json" 2>/dev/null; then
+            echo "ref=$BASE" >> "$GITHUB_OUTPUT"
+          else
+            echo "No base spec at $BASE (first spec commit) — skipping oasdiff."
+            echo "ref=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Breaking changes vs base spec (oasdiff, ERR fails)
+        if: steps.base.outputs.ref != ''
+        uses: oasdiff/oasdiff-action/breaking@v0
+        with:
+          base: '${{ steps.base.outputs.ref }}:docs/openapi.json'
+          revision: 'HEAD:docs/openapi.json'
+          fail-on: ERR
+          review: false
+          github-token: ''
+
+
   screens:
     # PR-GATING DECISION: this job stays OFF the PR gate (schedule +
     # workflow_dispatch only, see the `if:` below). It is slow by
