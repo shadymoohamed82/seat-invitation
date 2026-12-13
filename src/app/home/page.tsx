@@ -24,6 +24,7 @@ import HomeSignInForm from "./HomeSignInForm";
 import HomeTemplates from "./HomeTemplates";
 import HomeDivision from "./HomeDivision";
 import HomeHalls from "./HomeHalls";
+import { listHalls } from "@/features/halls";
 import { homeEventSearchText } from "./home-division";
 
 export const dynamic = "force-dynamic";
@@ -150,6 +151,9 @@ async function SignedInHome({ accountId }: { accountId: string }) {
   // Phase 4 (O4): the account's own organizer profile — the
   // summary card above the events. Loaded fresh, like the counts.
   const profile = await getOrganizerProfile(accountId);
+  // Wave 3 Slice 3: the account's own halls for the My halls
+  // division (owner-scoped in SQL; another host's halls never ride).
+  const halls = await listHalls(accountId);
 
   // Step 7 (integration round, F P3): the mini twin maps for the
   // event cards and the template rows — the /events/new pattern
@@ -238,7 +242,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
             </p>
           </section>
           <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
-          <HomeHalls dict={dict} />
+          <HomeHalls dict={dict} lang={lang} halls={halls} />
         </>
       ) : (
         <HomeDivision
@@ -251,9 +255,11 @@ async function SignedInHome({ accountId }: { accountId: string }) {
             noUpcoming: dict.homeNoUpcoming,
             noFinished: dict.homeNoFinished,
             noResults: dict.homeNoSearchResults,
+            allClients: dict.homeClientLabelAll,
           }}
           upcoming={home.upcoming.map((event) => ({
             id: event.id,
+            clientLabel: event.clientLabel,
             searchText: homeEventSearchText(event),
             node: (
               <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} />
@@ -261,6 +267,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
           }))}
           finished={home.past.map((event) => ({
             id: event.id,
+            clientLabel: event.clientLabel,
             searchText: homeEventSearchText(event),
             node: (
               <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} />
@@ -269,7 +276,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
           templates={
             <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
           }
-          halls={<HomeHalls dict={dict} />}
+          halls={<HomeHalls dict={dict} lang={lang} halls={halls} />}
         />
       )}
     </>
@@ -293,12 +300,48 @@ function HomeTemplatesSlot({
   lang: ReturnType<typeof parseLang>;
   venueMaps: Record<string, HomeVenueMap>;
 }) {
+  // Screen S3 division: Ready templates / My templates / My halls.
+  // The ready starters live in the creation picker; this strip is
+  // their named door from home, each linking its pre-loaded start.
+  const ready = (
+    <section
+      className="mt-10 rounded-2xl border p-5"
+      style={{ borderColor: "#C9A22744" }}
+      aria-label={dict.homeReadyTemplatesTitle}
+    >
+      <h2 className="font-serif text-2xl font-semibold">
+        {dict.homeReadyTemplatesTitle}
+      </h2>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {([
+          ["builtin-annual-dinner", dict.starterAnnualDinnerName],
+          ["builtin-wedding", dict.starterWeddingName],
+          ["builtin-standing-reception", dict.starterStandingReceptionName],
+          ["builtin-conference", dict.starterConferenceName],
+        ] as const).map(([id, label]) => (
+          <Link
+            key={id}
+            href={`/events/new?template=${id}`}
+            className="rounded-full border px-4 py-2 text-sm font-semibold"
+            style={{ borderColor: "#C9A22788" }}
+          >
+            {label}
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
   if (templates.length > 0) {
     return (
-      <HomeTemplates templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
+      <>
+        {ready}
+        <HomeTemplates templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
+      </>
     );
   }
   return (
+    <>
+    {ready}
     <section
       className="mt-10 rounded-2xl border p-5"
       style={{ borderColor: "#C9A22744" }}
@@ -311,5 +354,6 @@ function HomeTemplatesSlot({
         {dict.homeTemplatesEmpty}
       </p>
     </section>
+    </>
   );
 }

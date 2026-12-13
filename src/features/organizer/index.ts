@@ -174,3 +174,9 @@ export {
   profileMealsSave,
 } from "@/lib/shared/organizer-profile-draft";
 export type { ProfileDraft, ProfileMealRow } from "@/lib/shared/organizer-profile-draft";
+
+// Wave 3 Slice 4: private client labels for the organizer
+// portfolio (migration 029) — owner-scoped, never in public
+// payloads. See client-labels.ts.
+export { getClientLabels, setClientLabel } from "./client-labels";
+export type { SetClientLabelResult } from "./client-labels";

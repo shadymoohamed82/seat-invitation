@@ -456,7 +456,8 @@ describe("routes: flag, step-up, session, rate limit shape", () => {
     const guestDoorFiles = [
       "src/components/InviteFlow.tsx",
       "src/components/DoorView.tsx",
-      "src/components/CheckInPage.tsx",
+      "src/app/checkin/page.tsx",
+      "src/app/door/page.tsx",
     ];
     for (const file of guestDoorFiles) {
       const source = fs.readFileSync(path.join(process.cwd(), file), "utf8");

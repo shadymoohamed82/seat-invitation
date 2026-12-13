@@ -74,6 +74,7 @@ const INVENTORY: Record<string, AccessClass> = {
   "events/[id]/audit": "host-preparation",
   "events/[id]/cancel": "host-preparation", // slice 3: host-only cancel, calm guest state
   "events/[id]/claim": "account",
+  "events/[id]/client-label": "account", // Wave 3 Slice 4: owner session only
   "events/[id]/deputy": "host-preparation",
   "events/[id]/duplicate": "create", // a copy is a new draft (slice 2)
   "events/[id]/export": "export",
@@ -123,6 +124,16 @@ const INVENTORY: Record<string, AccessClass> = {
   "templates/[id]": "host-preparation",
   // D-OA2 holes, owned by the OpenAPI/access follow-up: vision +
   // venue photo get account+entitlement checks there, not silently.
+  // My halls (Wave 3 Slice 3): owned asset = account; starting a
+  // night from a hall mints an event, so it carries the create gate.
+  "halls": "account",
+  "halls/[id]": "account",
+  "halls/[id]/conflicts": "account",
+  "halls/[id]/events": "create",
+  "halls/[id]/photo": "account",
+  "halls/[id]/setups": "account",
+  "halls/[id]/setups/[setupId]/versions": "account",
+  "halls/from-event": "account",
   "venues/[id]/photo": "deferred",
   "venues/vision": "deferred",
 };

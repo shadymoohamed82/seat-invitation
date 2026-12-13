@@ -718,7 +718,7 @@ describe("L-08 step labels + L-09 door lines", () => {
   it("the camera opening key exists in both languages", () => {
     expect(en.cameraOpening).toBe("Opening camera…");
     expect(ar.cameraOpening).toBe("بنفتح الكاميرا…");
-    expect(read("src/components/CheckInPage.tsx")).toContain(
+    expect(read("src/components/DoorView.tsx")).toContain(
       "dict.cameraOpening",
     );
   });
@@ -795,20 +795,20 @@ function installJsdomGlobals(win: JsdomWindow) {
 
 let jsdomWindow: JsdomWindow | null = null;
 let createRootFn: ((container: Element) => Root) | null = null;
-let CheckInPage: React.ComponentType | null = null;
+let DoorView: React.ComponentType<{ eventId: string }> | null = null;
 
 if (jsdomMod) {
   const dom = new jsdomMod.JSDOM(
     "<!DOCTYPE html><html><head></head><body></body></html>",
     {
-      url: "http://localhost:3000/checkin?event=evt-door-1",
+      url: "http://localhost:3000/door?event=evt-door-1",
       pretendToBeVisual: true,
     },
   );
   jsdomWindow = dom.window;
   installJsdomGlobals(dom.window);
   createRootFn = (await import("react-dom/client")).createRoot;
-  CheckInPage = (await import("@/components/CheckInPage")).default;
+  DoorView = (await import("@/components/DoorView")).default;
 }
 
 afterAll(() => {
@@ -927,7 +927,7 @@ describe.skipIf(!HAS_JSDOM)("L-06 count-up + L-02 retry click + L-09 camera open
   });
 
   it("tapping Scan with camera shows 'Opening camera…' while getUserMedia is pending", async () => {
-    if (!createRootFn || !CheckInPage) throw new Error("jsdom missing");
+    if (!createRootFn || !DoorView) throw new Error("jsdom missing");
     // getUserMedia never resolves: the opening state must show and
     // stay until the camera either mounts or fails.
     const getUserMedia = vi.fn(() => new Promise<MediaStream>(() => {}));
@@ -956,9 +956,9 @@ describe.skipIf(!HAS_JSDOM)("L-06 count-up + L-02 retry click + L-09 camera open
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRootFn(container);
-    const Page = CheckInPage;
+    const Page = DoorView;
     await act(async () => {
-      root!.render(React.createElement(Page));
+      root!.render(React.createElement(Page, { eventId: "evt-door-1" }));
     });
     await flushMicrotasks();
     const button = [...container.querySelectorAll("button")].find((b) =>

@@ -7,6 +7,7 @@ import HostHeader from "@/components/HostHeader";
 import { cookies } from "next/headers";
 import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import ResendLink from "@/components/ResendLink";
+import PersonaCards from "@/components/PersonaCards";
 
 export const dynamic = "force-dynamic";
 
@@ -47,6 +48,10 @@ export default async function Home() {
           for word — the headline alone ("The invitation that seats
           itself.") does not say what the product does. */}
       <HostHeader eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
+
+      {/* Wave 3 Slice 4 (audit T5): persona doors FIRST — the demo
+          invitation below is proof, not the whole front door. */}
+      <PersonaCards dict={dict} />
 
       {/* v2.6 (P1-8): the demo is the HERO — "try it yourself,
           book a seat" — not an entry in a list. A first-time buyer
@@ -162,7 +167,7 @@ export default async function Home() {
           {dict.newEvent}
         </Link>
         <Link
-          href="/checkin"
+          href="/door"
           className="rounded-full border px-5 py-3 text-sm font-semibold"
           style={{ borderColor: "#C9A22788" }}
         >

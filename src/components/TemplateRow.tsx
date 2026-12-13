@@ -24,6 +24,7 @@
 import { mealOptionsLine } from "@/lib/i18n-client";
 import { formatShortDate } from "@/lib/i18n-core";
 import { templateHallLine } from "@/lib/shared/template-display";
+import { defaultChipsFor } from "@/lib/shared/default-chips";
 import type { TemplateSummary } from "@/lib/templates";
 import type { Dict, Lang } from "@/lib/i18n-client";
 
@@ -83,6 +84,36 @@ export function TemplateRowContent({
               mealOptionsLine(t.meals, t.mealsAr ?? [], lang)
             : dict.eventTypeSummaryNoMeals)}
       </span>
+      {/* Wave 3 Slice 2 (W3-02): a starter's defaults as visible
+          chips on the card itself — hall, meals, links, picks,
+          door — derived from the summary, so the card can never
+          promise what the snapshot does not hold. Owned rows keep
+          their host words only. */}
+      {t.builtinKey && (
+        <span className="mt-2 flex flex-wrap gap-1.5">
+          {defaultChipsFor(
+            {
+              hall: t.venueName !== null,
+              seatingOff: t.seatingOff,
+              mealCount: t.meals.length,
+              linkMode: t.linkMode,
+              pickMode: t.pickMode,
+              doorMode: t.doorMode,
+              household: t.builtinKey === "wedding",
+            },
+            dict,
+          ).map((chip) => (
+            <span
+              key={chip.key}
+              data-chip={chip.key}
+              className="rounded-full border px-2.5 py-1 text-xs font-semibold"
+              style={{ borderColor: "#C9A22788" }}
+            >
+              {chip.label}
+            </span>
+          ))}
+        </span>
+      )}
       <span className="mt-0.5 block text-sm opacity-70">
         {t.rulesNotCarried > 0
           ? dict.templatesRulesLeft.replace("{count}", String(t.rulesNotCarried))

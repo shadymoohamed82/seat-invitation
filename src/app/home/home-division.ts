@@ -41,10 +41,11 @@ export function homeEventSearchText(event: {
   name: string;
   venueName: string | null;
   date: string;
+  clientLabel?: string | null;
 }): string {
   const day = event.date.slice(0, 10);
   return normalizeSearchText(
-    [event.name, event.venueName ?? "", day].join(" "),
+    [event.name, event.venueName ?? "", day, event.clientLabel ?? ""].join(" "),
   );
 }
 

@@ -1,0 +1,149 @@
+/**
+ * Persona front door + portfolio leaves — CLIENT-SAFE (pure).
+ *
+ * Wave 3 Slice 4 (atlas W3-05/W3-06/W3-11, audit T5): the homepage
+ * opens with four persona doors instead of the demo invitation
+ * pretending to be the whole platform. Each door leads to that
+ * persona's template gallery (/templates?persona=…) — hall owners
+ * enter through my-halls on the organizer home — and the demo
+ * stays below as proof, open as always.
+ *
+ * The gallery's starter chips are DERIVED from the starter
+ * snapshot itself (the templatePreviewRows precedent): a card can
+ * never promise a hall, link mode or door mode its starter does
+ * not actually carry. When Slice 2's wedding defaults land
+ * (hall + one link for all guests + QR, Shady 2026-12-13), the wedding card's chips become
+ * that truth with no copy edit here.
+ *
+ * countsReport is the ONE serializer behind the counts-only
+ * management report: it takes eventStats (the dashboard's own
+ * numbers — one counting source) and returns counts and meal
+ * counts ONLY. Shortfall rows (guest names) exist on EventStats
+ * and are dropped here by construction; there is no field a name,
+ * phone or entry code could ride in.
+ */
+import type { Dict } from "../i18n-core";
+
+export type PersonaId = "weddings" | "halls" | "conferences" | "companies";
+
+export interface Persona {
+  id: PersonaId;
+  /** Where the homepage door leads. */
+  href: string;
+  /** Builtin starter this persona's gallery leads with, if any. */
+  starterKey: "wedding" | "conference" | "annual-dinner" | null;
+  titleKey: "personaWeddingsTitle" | "personaHallsTitle" | "personaConferencesTitle" | "personaCompaniesTitle";
+  whatKey: "personaWeddingsWhat" | "personaHallsWhat" | "personaConferencesWhat" | "personaCompaniesWhat";
+}
+
+export const PERSONAS: Persona[] = [
+  {
+    id: "weddings",
+    href: "/templates?persona=weddings",
+    starterKey: "wedding",
+    titleKey: "personaWeddingsTitle",
+    whatKey: "personaWeddingsWhat",
+  },
+  {
+    id: "halls",
+    href: "/home#my-halls",
+    starterKey: null,
+    titleKey: "personaHallsTitle",
+    whatKey: "personaHallsWhat",
+  },
+  {
+    id: "conferences",
+    href: "/templates?persona=conferences",
+    starterKey: "conference",
+    titleKey: "personaConferencesTitle",
+    whatKey: "personaConferencesWhat",
+  },
+  {
+    id: "companies",
+    href: "/templates?persona=companies",
+    starterKey: "annual-dinner",
+    titleKey: "personaCompaniesTitle",
+    whatKey: "personaCompaniesWhat",
+  },
+];
+
+export function isPersonaId(value: string | null | undefined): value is PersonaId {
+  return PERSONAS.some((p) => p.id === value);
+}
+
+/** The snapshot facts a starter card may claim — nothing else. */
+export interface StarterFacts {
+  hall: unknown | null;
+  mealOptions: string[];
+  linkMode: "private" | "general";
+  doorMode: "qr" | "name-list";
+}
+
+/**
+ * Honest chips for a starter card, derived from its snapshot:
+ * hall or no hall, meals when present, link mode, door mode.
+ * Copy = real defaults, in the current language only.
+ */
+export function starterChips(facts: StarterFacts, dict: Dict): string[] {
+  const chips = [facts.hall ? dict.chipHallReady : dict.chipNoHall];
+  if (facts.mealOptions.length > 0) chips.push(dict.chipMealsReady);
+  chips.push(
+    facts.linkMode === "private" ? dict.chipPrivateLinks : dict.chipGeneralLink,
+  );
+  chips.push(facts.doorMode === "qr" ? dict.chipQrDoor : dict.chipNameListDoor);
+  return chips;
+}
+
+/** The stats shape countsReport reads (EventStats satisfies it). */
+export interface CountsInput {
+  invited: number;
+  confirmed: number;
+  declined: number;
+  pending: number;
+  arrived: number;
+  meals: Record<string, number>;
+  attendancePct: number;
+  pendingApproval: number;
+}
+
+/** Counts-only management report — no names, phones or codes. */
+export interface CountsReport {
+  invited: number;
+  confirmed: number;
+  declined: number;
+  awaiting: number;
+  checkedIn: number;
+  pendingApproval: number;
+  attendancePct: number;
+  meals: Record<string, number>;
+}
+
+export function countsReport(stats: CountsInput): CountsReport {
+  return {
+    invited: stats.invited,
+    confirmed: stats.confirmed,
+    declined: stats.declined,
+    awaiting: stats.pending,
+    checkedIn: stats.arrived,
+    pendingApproval: stats.pendingApproval,
+    attendancePct: stats.attendancePct,
+    meals: { ...stats.meals },
+  };
+}
+
+/** Client labels are short private tags, never sentences. */
+export const CLIENT_LABEL_MAX = 60;
+
+/**
+ * Normalise a client label: trimmed, empty clears (null), over
+ * the cap refuses (null is also the refusal — callers that must
+ * distinguish check length first; the API answers 400 there).
+ */
+export function normalizeClientLabel(
+  raw: string | null | undefined,
+): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (trimmed.length === 0 || trimmed.length > CLIENT_LABEL_MAX) return null;
+  return trimmed;
+}

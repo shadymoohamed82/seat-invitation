@@ -1,18 +1,17 @@
-import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
-import CheckInPage from "@/components/CheckInPage";
+import { redirect } from "next/navigation";
+import { doorRedirectTarget } from "@/lib/shared/door-route";
 
-export const dynamic = "force-dynamic";
-
-// v2.5 (B): every page has its own title, in the active language.
-export async function generateMetadata(): Promise<Metadata> {
-  const cookieStore = await cookies();
-  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
-  const dict = getDict(lang);
-  return { title: `${dict.doorCheckIn} — ${dict.brand}` };
-}
-
-export default function CheckInRoute() {
-  return <CheckInPage />;
+/**
+ * Legacy door URL (atlas W3-01): /door?event=<id> is the ONE door
+ * runtime. /checkin stays only so printed QR codes and old
+ * bookmarks keep working — it redirects, preserving the event scope
+ * and any other params, and renders no scanner of its own. Internal
+ * links must point at /door directly, never here.
+ */
+export default async function CheckInLegacyRedirect({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  redirect(doorRedirectTarget(await searchParams));
 }

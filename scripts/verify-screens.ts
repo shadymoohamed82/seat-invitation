@@ -290,7 +290,7 @@ async function main() {
     { name: "dashboard", url: hostUrl(`${BASE}/events/${eventId}`) },
     { name: "guests", url: hostUrl(`${BASE}/events/${eventId}/guests`) },
     { name: "settings", url: hostUrl(`${BASE}/events/${eventId}/settings`) },
-    { name: "checkin", url: `${BASE}/checkin` },
+    { name: "checkin", url: `${BASE}/door` },
     // The general-link page on a private-mode event shows the closed-link
     // message (correct behaviour) — screenshot it as proof.
     { name: "general-link", url: `${BASE}/invite/general/${eventId}` },
@@ -520,7 +520,7 @@ async function main() {
         { name: "new-event-ar", url: `${BASE}/events/new` },
         { name: "settings-ar", url: hostUrl(`${BASE}/events/${eventId}/settings`) },
         // v2.6 frontend (P0-2): the bare-/checkin picker in Arabic.
-        { name: "checkin-ar", url: `${BASE}/checkin` },
+        { name: "checkin-ar", url: `${BASE}/door` },
       ];
       if (guestToken) {
         // The guest already booked in the walk above, so this opens on
@@ -1040,15 +1040,11 @@ async function guestWalk3D(
   await ctx.close();
 }
 
-/** The bare-/checkin picker (v2.6 frontend, P0-2), updated for v2.13.5
- * scoping: the anonymous list holds ONLY the demo event (one event),
- * so the page auto-picks it — no picker, scanner shown directly with
- * the event name. The picker list itself only renders when 2+ events
- * are visible, which an anonymous caller can never see post-scoping
- * (only a signed-in account with 2 owned events would); that path is
- * therefore not exercised here. What IS pinned: a bare /checkin never
- * scans unscoped, the auto-picked event is named on the page, and
- * /checkin?event= still opens directly on the scanner. */
+/** Door unification (atlas W3-01): /door?event= is the one door;
+ * /checkin is a legacy redirect. Bare /checkin lands on the bare
+ * door — link/code entry, NO scanner, NO demo auto-pick, no event
+ * enumeration. A scoped legacy link (/checkin?event=, printed QR)
+ * lands on that event's door scanner directly. */
 async function checkinPickerCheck(
   browser: import("playwright-core").Browser,
   demoEventId: string,
@@ -1056,34 +1052,36 @@ async function checkinPickerCheck(
   const ctx = await newContext(browser, PHONE);
   const page = await ctx.newPage();
   await page.goto(`${BASE}/checkin`, { waitUntil: "networkidle" });
-  // One visible event (the demo): auto-picked, scanner shown directly.
+  if (!page.url().includes("/door")) {
+    failures.push(`door unification @390: bare /checkin did not redirect to /door (at ${page.url()})`);
+  }
   await page
+    .getByRole("button", { name: /open this door/i })
+    .waitFor({ timeout: 8000 })
+    .catch(() => {
+      failures.push("door unification @390: bare door link entry not shown");
+    });
+  const scannerVisible = await page
     .getByRole("button", { name: /scan with camera/i })
-    .waitFor({ timeout: 8000 })
-    .catch(() => {
-      failures.push(
-        "checkin picker @390: single-event auto-pick did not reveal the scanner",
-      );
-    });
-  // The door team must see WHICH event this door is for.
-  await page
-    .getByText(/Meridian Labs Annual Dinner/)
-    .first()
-    .waitFor({ timeout: 8000 })
-    .catch(() => {
-      failures.push("checkin picker @390: auto-picked event name not shown");
-    });
+    .isVisible()
+    .catch(() => false);
+  if (scannerVisible) {
+    failures.push("door unification @390: bare door must not show a scanner");
+  }
   await shot(page, "checkin-picker-390");
-  // Scoped link still works directly (no picker).
+  // Scoped legacy link still works directly (redirect -> scanner).
   await page.goto(`${BASE}/checkin?event=${demoEventId}`, {
     waitUntil: "networkidle",
   });
+  if (!page.url().includes(`/door?event=${demoEventId}`)) {
+    failures.push(`door unification @390: scoped /checkin did not redirect to the event door (at ${page.url()})`);
+  }
   await page
     .getByRole("button", { name: /scan with camera/i })
     .waitFor({ timeout: 8000 })
     .catch(() => {
       failures.push(
-        "checkin picker @390: /checkin?event= did not show the scanner directly",
+        "door unification @390: /checkin?event= did not show the scanner directly",
       );
     });
   await ctx.close();

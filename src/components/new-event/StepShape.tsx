@@ -9,7 +9,6 @@
 import { SeatMap, deepGold } from "@/components/SeatMap";
 import { SansDigits } from "@/components/ui";
 import {
-  formatNeedsCount,
   venueCity,
   venueName,
   venueTagline,
@@ -18,10 +17,13 @@ import type { TableWithSeats } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
 import { expandTablePreviews } from "@/lib/shared/table-preview";
 import {
+  DEFAULT_MEALS,
   EVENT_TYPE_KEYS,
   eventTypeDescKey,
   eventTypeNameKey,
 } from "@/lib/shared/new-event-presets";
+import DefaultChips from "./DefaultChips";
+import type { DefaultChipKey } from "@/lib/shared/default-chips";
 
 export default function StepShape({
   form,
@@ -52,8 +54,14 @@ export default function StepShape({
     noHall,
     pickNoHall,
     meals,
+    setMeals,
     linkMode,
+    setLinkMode,
+    pickMode,
+    setPickMode,
     doorMode,
+    setDoorMode,
+    seatingOff,
   } = form;
   // Step 1 (integration round): a preset tap must VISIBLY change
   // the form. The tap always moved the gold ring — but the settings
@@ -62,21 +70,25 @@ export default function StepShape({
   // the form holds right now, under the grid where the tap lands.
   // It reads live form state, not the preset's wish: a hand edit
   // that kept a setting (the touched guard) shows the kept value.
-  const typeSummary = [
-    noHall ? dict.noHall : dict.eventTypeSummaryHall,
-    meals.length > 0
-      // Step 9 (O-3): "1 meals" / "1 وجبات" — the singular lives in
-      // the dictionary (formatNeedsCount, the Step 3 "1 guests"
-      // pattern); 0 keeps the NoMeals line, 2+ the plural template.
-      ? formatNeedsCount(
-          meals.length,
-          dict.eventTypeSummaryMealsOne,
-          dict.eventTypeSummaryMeals,
-        )
-      : dict.eventTypeSummaryNoMeals,
-    linkMode === "private" ? dict.privatePerGuest : dict.generalLink,
-    doorMode === "qr" ? dict.doorModeQr : dict.doorModeNameList,
-  ].join(" · ");
+  // Wave 3 Slice 2 (W3-02): the summary is now visible-default
+  // CHIPS the host taps to flip — hall, meals, links, seat picks,
+  // door. A default seen and changeable before creating is never
+  // silent (the wedding inverse defaults hid here). Live form
+  // state, not the preset's wish: a kept hand edit shows as kept.
+  function toggleChip(key: DefaultChipKey) {
+    if (key === "hall") {
+      if (noHall) pickVenue(roundDefault);
+      else pickNoHall();
+    } else if (key === "meals") {
+      setMeals(meals.length > 0 ? [] : [...DEFAULT_MEALS]);
+    } else if (key === "link") {
+      setLinkMode(linkMode === "private" ? "general" : "private");
+    } else if (key === "pick") {
+      setPickMode(pickMode === "instant" ? "approval" : "instant");
+    } else {
+      setDoorMode(doorMode === "qr" ? "name-list" : "qr");
+    }
+  }
   // v2.23 tokens: the cards take their gold + surface from the
   // venue's own preview theme, never the hardcoded #C9A227 — the
   // Metropolitan gold is #D4AF37, and in dark mode the card must be
@@ -124,9 +136,22 @@ export default function StepShape({
             );
           })}
         </div>
-        <p className="mt-3 text-sm font-semibold" aria-live="polite">
-          {typeSummary}
-        </p>
+        <div aria-live="polite">
+          <DefaultChips
+            dict={dict}
+            gold={roundTheme.gold}
+            onToggle={toggleChip}
+            input={{
+              hall: !noHall,
+              seatingOff,
+              mealCount: meals.length,
+              linkMode,
+              pickMode,
+              doorMode,
+              household: eventType === "wedding",
+            }}
+          />
+        </div>
       </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {roundDefault && (

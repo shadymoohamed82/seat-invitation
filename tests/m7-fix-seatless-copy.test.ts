@@ -401,28 +401,28 @@ function installJsdomGlobals(win: JsdomWindow) {
 }
 
 let jsdomWindow: JsdomWindow | null = null;
-let CheckInPage: ComponentType | null = null;
+let DoorView: ComponentType<{ eventId: string }> | null = null;
 let createRootFn: ((container: Element) => Root) | null = null;
 
 if (jsdomMod) {
   const dom = new jsdomMod.JSDOM(
     "<!DOCTYPE html><html><head></head><body></body></html>",
     {
-      url: "http://localhost:3000/checkin?event=evt-m7",
+      url: "http://localhost:3000/door?event=evt-m7",
       pretendToBeVisual: true,
     },
   );
   jsdomWindow = dom.window;
   installJsdomGlobals(dom.window);
   createRootFn = (await import("react-dom/client")).createRoot;
-  CheckInPage = (await import("@/components/CheckInPage")).default;
+  DoorView = (await import("@/components/DoorView")).default;
 }
 
 afterAll(() => {
   jsdomWindow?.close();
 });
 
-describe.skipIf(!HAS_JSDOM)("M7-FIX D2 — CheckInPage intro + steps", () => {
+describe.skipIf(!HAS_JSDOM)("M7-FIX D2 — door intro + steps (W3-01: DoorView is the one runtime)", () => {
   let root: Root | null = null;
   let container: HTMLDivElement | null = null;
   // The event meta the mocked /api/events/[id] answers with — set
@@ -482,12 +482,12 @@ describe.skipIf(!HAS_JSDOM)("M7-FIX D2 — CheckInPage intro + steps", () => {
   }
 
   async function renderPage(): Promise<HTMLDivElement> {
-    if (!CheckInPage || !createRootFn) throw new Error("jsdom missing");
+    if (!DoorView || !createRootFn) throw new Error("jsdom missing");
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRootFn(container);
     await act(async () => {
-      root!.render(React.createElement(CheckInPage));
+      root!.render(React.createElement(DoorView, { eventId: "evt-m7" }));
     });
     await flushMicrotasks();
     return container;

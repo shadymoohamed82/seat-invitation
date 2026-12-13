@@ -437,24 +437,26 @@ function builtinSnapshot(key: BuiltinTemplateKey): TemplateSnapshot {
     themeOverride: null as VenueTheme | null,
     approvalExpectation: null as string | null,
   };
+  // The Grand Hall exactly as the catalogue defines it — theme
+  // from the DEFAULT_VENUES constant (no database read, so the
+  // starter exists on a fresh database too) and layout from
+  // DEMO_LAYOUT (the booking engine's own round layout). Shared by
+  // the annual-dinner and wedding starters (Wave 3 Slice 2).
+  const grandHall = DEFAULT_VENUES.find((v) => v.id === "grand-hall");
+  if (!grandHall) throw new Error("Grand Hall is missing from the venue catalogue");
+  const grandHallSnapshot = {
+    venueId: "grand-hall",
+    venueName: "The Grand Hall",
+    isCustom: false,
+    hallType: null,
+    layout: DEMO_LAYOUT.map((t) => ({ ...t })),
+    theme: grandHall.theme,
+    features: null,
+    photo: null,
+  };
   if (key === "annual-dinner") {
-    // The Grand Hall exactly as the catalogue defines it — theme
-    // from the DEFAULT_VENUES constant (no database read, so the
-    // starter exists on a fresh database too) and layout from
-    // DEMO_LAYOUT (the booking engine's own round layout).
-    const grandHall = DEFAULT_VENUES.find((v) => v.id === "grand-hall");
-    if (!grandHall) throw new Error("Grand Hall is missing from the venue catalogue");
     return {
-      hall: {
-        venueId: "grand-hall",
-        venueName: "The Grand Hall",
-        isCustom: false,
-        hallType: null,
-        layout: DEMO_LAYOUT.map((t) => ({ ...t })),
-        theme: grandHall.theme,
-        features: null,
-        photo: null,
-      },
+      hall: grandHallSnapshot,
       mealOptions: dinnerMeals,
       mealOptionsAr: dinnerMealsAr,
       linkMode: "private",
@@ -465,15 +467,17 @@ function builtinSnapshot(key: BuiltinTemplateKey): TemplateSnapshot {
     };
   }
   if (key === "wedding") {
+    // Shady 2026-12-13: hall + round tables, meals, ONE general
+    // link for all guests (open — the couple sends it to everyone),
+    // QR door — the preset's defaults as a snapshot. Private links
+    // / name-list / no hall remain explicit choices after applying.
     return {
-      hall: null,
+      hall: grandHallSnapshot,
       mealOptions: dinnerMeals,
       mealOptionsAr: dinnerMealsAr,
       linkMode: "general",
-      // F-1: a general link with unstated generalOpen opens; the
-      // starter states it — the wedding link spreads.
       generalOpen: true,
-      doorMode: "name-list",
+      doorMode: "qr",
       eventType: "wedding",
       ...shared,
     };

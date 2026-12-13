@@ -39,6 +39,7 @@ import { eventStats, listVisibleEvents, type PublicEvent } from "@/features/even
 import { formatEventDate, formatNeedsCount, venueName, type Lang } from "@/lib/i18n";
 import { attachSourceEventNames, listTemplates, templateSummary, type TemplateSummary } from "@/features/templates";
 import { listVenues } from "@/features/seating";
+import { getClientLabels } from "@/features/organizer";
 import type { HallFeature } from "@/lib/types";
 import { calendarDaysUntil } from "@/lib/shared/days-to-go";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
@@ -78,6 +79,8 @@ export interface HomeEventCounts {
 
 export interface HomeEvent {
   id: string;
+  /** Private client label (Wave 3 Slice 4) — owner-only, never public. */
+  clientLabel: string | null;
   name: string;
   date: string;
   /** Localised venue name, or null for a seatless (no-hall) event. */
@@ -155,6 +158,7 @@ export async function assembleOrganizerHome(
   visible: (PublicEvent & { guestCount: number })[],
   venueNames: Map<string, string>,
   loadStats: StatsLoader,
+  clientLabels: Map<string, string> = new Map(),
 ): Promise<OrganizerHome> {
   // The demo is the public front door, never organizer history.
   const owned = visible.filter((e) => e.id !== DEMO_EVENT_ID);
@@ -191,6 +195,7 @@ export async function assembleOrganizerHome(
     return {
       card: {
         id: event.id,
+        clientLabel: clientLabels.get(event.id) ?? null,
         name: event.name,
         date: event.date,
         venueName: event.venueId
@@ -270,6 +275,10 @@ export async function getOrganizerHome(
   const venueNames = new Map(
     (await listVenues()).map((v) => [v.id, venueName(v, lang)]),
   );
+  const clientLabels = await getClientLabels(
+    accountId,
+    visible.map((e) => e.id),
+  );
   return assembleOrganizerHome(visible, venueNames, async (eventId) => {
     const s = await eventStats(eventId);
     return {
@@ -278,7 +287,7 @@ export async function getOrganizerHome(
       pendingApproval: s.pendingApproval,
       pending: s.pending,
     };
-  });
+  }, clientLabels);
 }
 
 /**

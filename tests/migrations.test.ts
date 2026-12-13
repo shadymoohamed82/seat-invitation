@@ -239,7 +239,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // double-quoted by the rename (the same artefact 010's
         // rebuilds leave behind).
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          `CREATE TABLE "events" (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  date TEXT NOT NULL,\n  venue_id TEXT REFERENCES venues(id),\n  link_mode TEXT NOT NULL DEFAULT 'private',\n  general_open INTEGER NOT NULL DEFAULT 1,\n  seat_cap INTEGER,\n  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',\n  meal_options_ar TEXT NOT NULL DEFAULT '[]',\n  invite_text TEXT,\n  theme_override TEXT,\n  host_secret_hash TEXT,\n  custom_questions TEXT NOT NULL DEFAULT '[]',\n  status TEXT NOT NULL DEFAULT 'active',\n  created_at TEXT NOT NULL,\n  door_pin TEXT,\n  recovery_hash TEXT,\n  deputy_name TEXT,\n  deputy_secret_hash TEXT,\n  numbers_deadline TEXT,\n  pick_mode TEXT NOT NULL DEFAULT 'instant',\n  approval_expectation TEXT,\n  general_link_opens INTEGER NOT NULL DEFAULT 0,\n  auto_approve_clean INTEGER NOT NULL DEFAULT 0,\n  owner_account_id TEXT REFERENCES host_accounts(id),\n  door_mode TEXT NOT NULL DEFAULT 'qr',\n  deadline_disposition TEXT NOT NULL DEFAULT 'decline',\n  event_type TEXT\n, published_at TEXT, cancelled_at TEXT)`,
+          `CREATE TABLE "events" (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  date TEXT NOT NULL,\n  venue_id TEXT REFERENCES venues(id),\n  link_mode TEXT NOT NULL DEFAULT 'private',\n  general_open INTEGER NOT NULL DEFAULT 1,\n  seat_cap INTEGER,\n  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',\n  meal_options_ar TEXT NOT NULL DEFAULT '[]',\n  invite_text TEXT,\n  theme_override TEXT,\n  host_secret_hash TEXT,\n  custom_questions TEXT NOT NULL DEFAULT '[]',\n  status TEXT NOT NULL DEFAULT 'active',\n  created_at TEXT NOT NULL,\n  door_pin TEXT,\n  recovery_hash TEXT,\n  deputy_name TEXT,\n  deputy_secret_hash TEXT,\n  numbers_deadline TEXT,\n  pick_mode TEXT NOT NULL DEFAULT 'instant',\n  approval_expectation TEXT,\n  general_link_opens INTEGER NOT NULL DEFAULT 0,\n  auto_approve_clean INTEGER NOT NULL DEFAULT 0,\n  owner_account_id TEXT REFERENCES host_accounts(id),\n  door_mode TEXT NOT NULL DEFAULT 'qr',\n  deadline_disposition TEXT NOT NULL DEFAULT 'decline',\n  event_type TEXT\n, published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT)`,
         );
         continue;
       }
@@ -331,6 +331,14 @@ describe("migrations: fresh install (SQLite)", () => {
         // (access-control slice 6).
         key === "table activation_requests" ||
         key === "table activation_codes" ||
+        // 028 adds the my-halls asset tables (Wave 3 Slice 3).
+        key === "table hall_photos" ||
+        key === "table halls" ||
+        key === "table hall_setups" ||
+        key === "table hall_setup_versions" ||
+        key === "table hall_event_keys" ||
+        // 029 adds event_client_labels (Wave 3 Slice 4).
+        key === "table event_client_labels" ||
         key === "index idx_host_sessions_account" ||
         key === "index uq_guests_id_event" ||
         key === "index uq_tables_id_event" ||
@@ -352,7 +360,14 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_activation_requests_event" ||
         key === "index idx_activation_requests_status" ||
         key === "index idx_activation_codes_event" ||
-        key === "index idx_activation_codes_account"
+        key === "index idx_activation_codes_account" ||
+        // 028 my-halls indexes.
+        key === "index idx_halls_owner" ||
+        key === "index idx_hall_setups_hall" ||
+        key === "index idx_hall_setup_versions_setup" ||
+        key === "index idx_events_hall_date" ||
+        // 029 client-label index (Wave 3 Slice 4).
+        key === "index idx_event_client_labels_owner"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -370,7 +385,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // NOT NULL) and appends event_type last.
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
           line.replace("venue_id TEXT NOT NULL", "venue_id TEXT") +
-            " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\" | event_type TEXT | published_at TEXT | cancelled_at TEXT",
+            " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\" | event_type TEXT | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT",
         );
         continue;
       }
@@ -547,6 +562,12 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           // 027 adds activation_requests + activation_codes.
           key === "table activation_requests" ||
           key === "table activation_codes" ||
+          // 028 adds the my-halls asset tables (Wave 3 Slice 3).
+          key === "table hall_photos" ||
+          key === "table halls" ||
+          key === "table hall_setups" ||
+          key === "table hall_setup_versions" ||
+          key === "table hall_event_keys" ||
           key === "index idx_event_passes_account" ||
           key === "index idx_access_audit_created" ||
           key === "index idx_access_audit_event" ||
@@ -559,7 +580,14 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           key === "index idx_activation_requests_event" ||
           key === "index idx_activation_requests_status" ||
           key === "index idx_activation_codes_event" ||
-          key === "index idx_activation_codes_account"
+          key === "index idx_activation_codes_account" ||
+          key === "index idx_halls_owner" ||
+          key === "index idx_hall_setups_hall" ||
+          key === "index idx_hall_setup_versions_setup" ||
+          key === "index idx_events_hall_date" ||
+          // 029 adds event_client_labels + its index (Wave 3 Slice 4).
+          key === "table event_client_labels" ||
+          key === "index idx_event_client_labels_owner"
         ) {
           parsed.objects.delete(key);
         }
@@ -603,7 +631,7 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace(", owner_account_id TEXT REFERENCES host_accounts(id)", "")
             .replace(", door_mode TEXT NOT NULL DEFAULT 'qr'", "")
             .replace(", deadline_disposition TEXT NOT NULL DEFAULT 'decline'", "")
-            .replace(", published_at TEXT, cancelled_at TEXT", ""),
+            .replace(", published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT", ""),
         );
       }
       const checkinSql = parsed.objects.get("table checkin_events");
@@ -674,7 +702,20 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_activation_requests_event" ||
           name === "idx_activation_requests_status" ||
           name === "idx_activation_codes_event" ||
-          name === "idx_activation_codes_account"
+          name === "idx_activation_codes_account" ||
+          // 028's my-halls tables/indexes (Wave 3 Slice 3).
+          name.startsWith("sqlite_autoindex_hall_photos") ||
+          name.startsWith("sqlite_autoindex_halls") ||
+          name.startsWith("sqlite_autoindex_hall_setups") ||
+          name.startsWith("sqlite_autoindex_hall_setup_versions") ||
+          name.startsWith("sqlite_autoindex_hall_event_keys") ||
+          name === "idx_halls_owner" ||
+          name === "idx_hall_setups_hall" ||
+          name === "idx_hall_setup_versions_setup" ||
+          name === "idx_events_hall_date" ||
+          // 029's client-label table/index (Wave 3 Slice 4).
+          name.startsWith("sqlite_autoindex_event_client_labels") ||
+          name === "idx_event_client_labels_owner"
         ) {
           parsed.indexes.delete(name);
         }
@@ -701,6 +742,14 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       // 027 adds activation_requests + activation_codes.
       parsed.columns.delete("activation_requests");
       parsed.columns.delete("activation_codes");
+      // 028 adds the my-halls asset tables.
+      parsed.columns.delete("hall_photos");
+      parsed.columns.delete("halls");
+      parsed.columns.delete("hall_setups");
+      parsed.columns.delete("hall_setup_versions");
+      parsed.columns.delete("hall_event_keys");
+      // 029 adds event_client_labels (Wave 3 Slice 4).
+      parsed.columns.delete("event_client_labels");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both
@@ -717,7 +766,7 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace(" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\"", "")
             .replace("venue_id TEXT NOT NULL", "venue_id TEXT")
             .replace(" | event_type TEXT", "")
-            .replace(" | published_at TEXT | cancelled_at TEXT", ""),
+            .replace(" | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT", ""),
         );
       }
       // 013 appends method to the checkin_events columns line.
@@ -840,7 +889,7 @@ describe("migrations: Postgres path (pg-mem)", () => {
       ...BASELINE_TABLE_COLUMNS,
       // 013 appends door_mode to events; 014 appends
       // deadline_disposition (same list as POST_BASELINE_COLUMNS).
-      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at"],
+      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at", "hall_id", "hall_setup_version_id"],
       // 007 appends is_vip to guests; 020 appends is_sample.
       guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample"],
       // 010 appends event_id to bookings.
@@ -942,6 +991,27 @@ describe("migrations: Postgres path (pg-mem)", () => {
         "guest_cap", "channel", "price_minor", "currency", "status",
         "issued_by", "issued_at", "expires_at", "redeemed_at",
         "redeemed_pass_id",
+      ],
+      // 028 adds the my-halls asset (Wave 3 Slice 3): hall ->
+      // setups -> append-only versions, photo by hash, tap keys.
+      hall_photos: ["hash", "data_url", "created_at"],
+      halls: [
+        "id", "owner_account_id", "name", "name_ar", "city",
+        "photo_hash", "defaults_json", "group_label", "archived",
+        "created_at", "updated_at",
+      ],
+      hall_setups: ["id", "hall_id", "name", "is_default", "created_at"],
+      hall_setup_versions: [
+        "id", "setup_id", "version_no", "layout_json", "features_json",
+        "theme_json", "capacity", "created_at",
+      ],
+      hall_event_keys: [
+        "idempotency_key", "owner_account_id", "hall_id", "event_id",
+        "created_at",
+      ],
+      // 029 adds event_client_labels (Wave 3 Slice 4).
+      event_client_labels: [
+        "event_id", "owner_account_id", "label", "updated_at",
       ],
     };
     for (const [table, expected] of Object.entries(expectedColumns)) {

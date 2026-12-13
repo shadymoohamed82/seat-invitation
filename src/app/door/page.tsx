@@ -13,10 +13,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: `${dict.doorCheckIn} — ${dict.brand}` };
 }
 
-// /door?event=<id> renders the door view. A bare /door (no event)
-// asks "Which event is this door for?" first — the same picker guard
-// /checkin already has — so a wrong bookmark can never scan guests
-// into the wrong night.
+// /door?event=<id> renders the ONE door view (atlas W3-01;
+// /checkin redirects here). A bare /door asks for the host's door
+// link/code — or offers a signed-in host their own events — and
+// never enumerates or auto-selects an event.
 export default async function DoorRoute({
   searchParams,
 }: {

@@ -1,0 +1,162 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { cookies } from "next/headers";
+import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
+import { verifyHostSecret } from "@/lib/host-auth";
+import { verifyDeputySecret } from "@/lib/host-recovery";
+import { DEMO_EVENT_ID, eventStats, getEvent } from "@/features/events";
+import { countsReport } from "@/lib/shared/persona-front-door";
+import HostHeader from "@/components/HostHeader";
+import ReportPrintButton from "./ReportPrintButton";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  return { title: `${dict.reportTitle} — ${dict.brand}` };
+}
+
+/**
+ * Counts-only management report (Wave 3 Slice 4, wedding-host
+ * Idea 4): one page finance/management can read — invited,
+ * confirmed, declined, awaiting, checked in, meals — from
+ * eventStats, the dashboard's own counting source, through the
+ * countsReport serializer. No guest names, phones or entry
+ * codes exist in the payload by construction (test-pinned).
+ *
+ * Access: the owning account session, the host secret, or the
+ * deputy secret (read/report within grant). The demo report is
+ * open like the demo itself. Everyone else gets a plain private
+ * notice — counts are never public, and no price/lock copy ever
+ * appears here.
+ */
+export default async function EventReportPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ host?: string }>;
+}) {
+  const { id } = await params;
+  const { host } = await searchParams;
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  const event = await getEvent(id);
+
+  let allowed = id === DEMO_EVENT_ID;
+  if (!allowed && event) {
+    const session = await verifySessionToken(
+      cookieStore.get(SESSION_COOKIE)?.value,
+    );
+    allowed =
+      (session !== null && event.ownerAccountId === session.account.id) ||
+      (await verifyHostSecret(id, host)) ||
+      (await verifyDeputySecret(id, host));
+  }
+
+  if (!event || !allowed) {
+    return (
+      <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+        <HostHeader
+          eyebrow={dict.brand}
+          title={dict.reportNoAccessTitle}
+          subline={dict.reportNoAccessWhat}
+        />
+        <Link
+          href="/home"
+          className="btn-gold mt-8 inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+        >
+          {dict.homeTitle}
+        </Link>
+      </main>
+    );
+  }
+
+  const report = countsReport(await eventStats(id));
+  const mealName = (name: string): string => {
+    if (lang !== "ar") return name;
+    const index = event.mealOptions.indexOf(name);
+    return (index >= 0 && event.mealOptionsAr[index]) || name;
+  };
+  const rows: Array<[string, number]> = [
+    [dict.reportInvited, report.invited],
+    [dict.reportConfirmed, report.confirmed],
+    [dict.reportDeclined, report.declined],
+    [dict.reportAwaiting, report.awaiting],
+    [dict.reportCheckedIn, report.checkedIn],
+    [dict.reportPendingApproval, report.pendingApproval],
+  ];
+
+  return (
+    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+      <HostHeader
+        eyebrow={dict.brand}
+        title={dict.reportTitle}
+        subline={dict.reportWhat}
+      />
+      <p className="mt-6 font-serif text-2xl font-semibold">
+        <bdi>{event.name}</bdi>
+      </p>
+
+      <section
+        className="mt-4 rounded-3xl border p-5 shadow-sm"
+        style={{ borderColor: "#C9A22766" }}
+        aria-label={dict.reportTitle}
+      >
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+          {rows.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs font-bold uppercase tracking-wide opacity-70">
+                {label}
+              </dt>
+              <dd className="mt-1 text-4xl font-bold" style={{ color: "#8A6D1B" }}>
+                {value}
+              </dd>
+            </div>
+          ))}
+          <div>
+            <dt className="text-xs font-bold uppercase tracking-wide opacity-70">
+              {dict.reportAttendance}
+            </dt>
+            <dd className="mt-1 text-4xl font-bold" style={{ color: "#8A6D1B" }}>
+              {report.attendancePct}%
+            </dd>
+          </div>
+        </dl>
+
+        <h2 className="mt-6 font-serif text-xl font-semibold">
+          {dict.reportMeals}
+        </h2>
+        {Object.keys(report.meals).length === 0 ? (
+          <p className="mt-1 text-sm opacity-70">{dict.reportNoMeals}</p>
+        ) : (
+          <ul className="mt-2 space-y-1 text-sm">
+            {Object.entries(report.meals).map(([name, count]) => (
+              <li key={name} className="flex justify-between gap-4">
+                <span>
+                  <bdi>{mealName(name)}</bdi>
+                </span>
+                <span className="font-bold">{count}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        <ReportPrintButton label={dict.reportPrint} />
+        <Link
+          href={`/events/${id}`}
+          className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
+          style={{ borderColor: "#C9A22788" }}
+        >
+          {dict.reportBackToEvent}
+        </Link>
+      </div>
+    </main>
+  );
+}

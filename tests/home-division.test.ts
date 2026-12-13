@@ -165,7 +165,9 @@ describe("My halls shell + new copy, both languages", () => {
       );
       expect(html).toContain(dict.homeHallsTitle);
       expect(html).toContain(dict.homeHallsEmpty);
-      expect(html).toContain('href="/events/new"');
+      // Wave 3 Slice 3: the builder exists now — the empty state's
+      // one action is Add my hall, not start-an-event.
+      expect(html).toContain('href="/halls/new"');
     }
   });
 

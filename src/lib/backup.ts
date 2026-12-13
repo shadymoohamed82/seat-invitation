@@ -188,6 +188,22 @@ export const BACKUP_TABLES = [
   // who is awaiting confirmation and which codes are live.
   "activation_requests",
   "activation_codes",
+  // My halls (migration 028, Wave 3 Slice 3): the versioned hall
+  // asset. hall_photos is the content-addressed parent of
+  // halls.photo_hash; halls belong to host_accounts; setups and
+  // their append-only versions hang below halls. A backup without
+  // them loses the owner's halls, setups and past-night pins
+  // (events.hall_id itself rides the events rows above).
+  // hall_event_keys has no FK — without it a replayed one-tap
+  // after restore could mint a twin night.
+  "hall_photos",
+  "halls",
+  "hall_setups",
+  "hall_setup_versions",
+  "hall_event_keys",
+  // Wave 3 Slice 4 (migration 029): private client labels —
+  // children of host_accounts + events, restore after parents.
+  "event_client_labels",
 ] as const;
 
 export interface BackupFile {

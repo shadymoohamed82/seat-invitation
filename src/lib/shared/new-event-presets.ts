@@ -99,14 +99,20 @@ export const EVENT_TYPE_PRESETS: Record<EventTypeKey, EventTypePreset> = {
     pickMode: "instant",
     doorMode: "qr",
   },
-  // Shady's canonical groom case: no hall, no seats, meals on,
-  // the link spreads, name-list door.
+  // Shady's correction 2026-12-13 (supersedes the Slice 2
+  // delegation default): the couple has ONE link they send to all
+  // guests — their invitation page with the location, their
+  // photos and their story (photos/music upload = Wave 4 film).
+  // Wedding = hall + round tables, meals, ONE general link, QR
+  // door. Private links / name-list / no hall stay available as
+  // the host's explicit choice (visible chips + dials), never
+  // forced. Seat picks instant by default, approval offered.
   wedding: {
-    hall: false,
+    hall: true,
     meals: true,
     linkMode: "general",
     pickMode: "instant",
-    doorMode: "name-list",
+    doorMode: "qr",
   },
   // Invitations + door only: no hall, no meals, spreading link.
   "standing-reception": {

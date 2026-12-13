@@ -31,7 +31,10 @@ const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
   ["door"],
   ["home"],
   ["home", "profile"],
+  ["templates"], // Wave 3 Slice 4 persona gallery
+  ["events", "[id]", "report"], // Wave 3 Slice 4 counts report
   ["events", "new"],
+  ["halls", "new"], // Wave 3 Slice 3 standalone hall builder
   ["events", "[id]"],
   ["events", "[id]", "duplicate"],
   ["events", "[id]", "guests"],

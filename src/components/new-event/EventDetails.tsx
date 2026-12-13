@@ -11,6 +11,7 @@ import { ErrorNotice, PendingSpinner } from "@/components/ui";
 import { translateKnownMessage } from "@/lib/i18n-client";
 import { DEFAULT_EVENT_THEME } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
+import WeddingExtras from "./WeddingExtras";
 
 export default function EventDetails({ form }: { form: NewEventFormState }) {
   const {
@@ -45,6 +46,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
     // Phase 3 (M2): a no-hall event themes from the product default,
     // never from the (unpicked) default venue.
     noHall,
+    eventType,
   } = form;
   // v2.23 tokens: the panels + borders take the selected venue's
   // preview theme — never the hardcoded #C9A227 (the Metropolitan
@@ -273,6 +275,16 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           </p>
         </div>
       </div>
+      {/* Wave 3 Slice 2 (W3-02): wedding-only extras — approval
+          offered, name-list explained, family wording, and honest
+          coming-soon photos/music. Nothing forced, no dead button. */}
+      {eventType === "wedding" && (
+        <WeddingExtras
+          dict={dict}
+          gold={pageTheme.gold}
+          onUseFamilyWording={() => setInviteText(dict.weddingFamilyWording)}
+        />
+      )}
       <label id="new-invite" className="block">
         <span className="eyebrow opacity-70">{dict.inviteText}</span>
         <input

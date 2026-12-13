@@ -46,17 +46,19 @@ function starterSnapshot(key: string): TemplateSnapshot {
 }
 
 describe("starter preview tells one true story (Wave 0 §4)", () => {
-  it("wedding starter: no seating-on claim, no seat cap, no seat picks", () => {
+  it("wedding starter: seating on with ONE general link + QR (Shady 2026-12-13)", () => {
     const rows = templatePreviewRows(starterSnapshot("wedding"), en, "en");
     const text = rows.map(([k, v]) => `${k}: ${v}`).join("\n");
-    expect(text).not.toContain(en.templatesPreviewSeatingOn);
-    expect(text).not.toContain("guests pick their seats");
-    expect(rows.map(([k]) => k)).not.toContain(en.templatesPreviewSeatCap);
-    expect(rows.map(([k]) => k)).not.toContain(en.templatesPreviewPick);
-    // The true story is still told: meals, general link, name-list door.
-    expect(text).toContain(en.doorModeNameList);
+    // The hall is real now, so seating-on is the true story; the
+    // one general link means seat-cap + general-open rows show.
+    expect(text).toContain(en.templatesPreviewSeatingOn);
+    expect(rows.map(([k]) => k)).toContain(en.templatesPreviewPick);
+    expect(rows.map(([k]) => k)).toContain(en.templatesPreviewSeatCap);
+    expect(rows.map(([k]) => k)).toContain(en.templatesPreviewGeneralOpen);
+    expect(text).toContain(en.doorModeQr);
     expect(text).toContain(en.generalLink);
-    expect(text).toContain(en.templatesPreviewSeatingNoHall);
+    expect(text).not.toContain(en.doorModeNameList);
+    expect(text).not.toContain(en.privatePerGuest);
   });
 
   it("standing reception + conference starters: same hall-less truth", () => {
@@ -106,7 +108,7 @@ describe("starter preview tells one true story (Wave 0 §4)", () => {
   it("Arabic wedding preview is Arabic-only in its seating row", () => {
     const rows = templatePreviewRows(starterSnapshot("wedding"), ar, "ar");
     const seating = rows.find(([k]) => k === ar.templatesPreviewSeating);
-    expect(seating?.[1]).toBe(ar.templatesPreviewSeatingNoHall);
+    expect(seating?.[1]).toBe(ar.templatesPreviewSeatingOn);
     expect(seating?.[1]).not.toMatch(/[A-Za-z]/);
   });
 });

@@ -178,14 +178,15 @@ describe("starter templates — code constants, exact setups", () => {
 
   it("wedding / standing reception / conference mirror their presets", () => {
     const wedding = getBuiltinTemplate("builtin-wedding")!.snapshot;
+    // Wave 3 Slice 2 (W3-02): hall + private + QR by default.
     expect(wedding.eventType).toBe("wedding");
-    expect(wedding.hall).toBeNull();
+    expect(wedding.hall?.venueId).toBe("grand-hall");
     expect(wedding.mealOptions).toEqual(["Meat dish", "Vegetarian dish"]);
     expect(wedding.mealOptionsAr).toEqual(["طبق لحم", "طبق نباتي"]);
-    expect(wedding.linkMode).toBe("general");
+    expect(wedding.linkMode).toBe("general"); // Shady 2026-12-13: one link for all guests
     expect(wedding.generalOpen).toBe(true);
     expect(wedding.pickMode).toBe("instant");
-    expect(wedding.doorMode).toBe("name-list");
+    expect(wedding.doorMode).toBe("qr");
 
     const reception = getBuiltinTemplate("builtin-standing-reception")!.snapshot;
     expect(reception.eventType).toBe("standing-reception");
@@ -229,7 +230,10 @@ describe("starter templates — code constants, exact setups", () => {
   });
 
   it("client fill of the hall-less starters fills no hall", () => {
-    for (const id of ["builtin-wedding", "builtin-standing-reception", "builtin-conference"]) {
+    // Wave 3 Slice 2: wedding left this list — it fills the hall.
+    const weddingFill = templateSnapshotFill(getBuiltinTemplate("builtin-wedding")!.snapshot);
+    expect(weddingFill.hall?.kind).toBe("builtin");
+    for (const id of ["builtin-standing-reception", "builtin-conference"]) {
       const fill = templateSnapshotFill(getBuiltinTemplate(id)!.snapshot);
       expect(fill.hall).toBeNull();
     }
@@ -241,9 +245,10 @@ describe("starter templates — code constants, exact setups", () => {
     expect(summaries[0].venueName).toBe("The Grand Hall");
     expect(summaries[0].tables).toBe(10);
     expect(summaries[0].seats).toBe(120);
-    expect(summaries[1].venueName).toBeNull();
-    expect(summaries[1].tables).toBe(0);
-    expect(summaries[1].seats).toBe(0);
+    // Wave 3 Slice 2: the wedding summary carries its hall too.
+    expect(summaries[1].venueName).toBe("The Grand Hall");
+    expect(summaries[1].tables).toBe(10);
+    expect(summaries[1].seats).toBe(120);
 
     const { account } = await createAccount(
       `step5-list-${Date.now()}@example.com`,
@@ -290,7 +295,7 @@ describe("starter templates — API routes", () => {
     // hall-less starters carry null.
     expect(data.builtins?.[0].venueName).toBe("The Grand Hall");
     expect(data.builtins?.[0].venueId).toBe("grand-hall");
-    expect(data.builtins?.slice(1).map((b) => b.venueId)).toEqual([null, null, null]);
+    expect(data.builtins?.slice(1).map((b) => b.venueId)).toEqual(["grand-hall", null, null]);
     expect(JSON.stringify(data)).not.toContain("snapshot_json");
     expect(JSON.stringify(data)).not.toContain("host_secret");
   });

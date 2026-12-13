@@ -51,6 +51,7 @@ import {
 } from "@/lib/checkin-queue";
 import { newOperationId } from "@/lib/operation-id";
 import { eventState } from "@/lib/types";
+import { parseDoorLinkInput } from "@/lib/shared/door-route";
 
 interface DoorGuest {
   guestId: string;
@@ -185,6 +186,10 @@ export default function DoorView({ eventId }: { eventId: string }) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [cameraOn, setCameraOn] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
+  // L-09 (ported from the retired /checkin runtime, W3-01): between
+  // the tap and the live viewfinder the door shows "Opening
+  // camera…", never a blank frame; clears on mount or failure.
+  const [cameraOpening, setCameraOpening] = useState(false);
   // Search + guest detail.
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
@@ -483,6 +488,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
       streamRef.current = null;
     }
     setCameraOn(false);
+    setCameraOpening(false);
   }
 
   async function startCamera() {
@@ -490,7 +496,9 @@ export default function DoorView({ eventId }: { eventId: string }) {
     // resolves a second stream nobody attaches — ignore it.
     if (startingCameraRef.current) return;
     setCameraError(null);
+    setCameraOpening(true);
     if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraOpening(false);
       setCameraError(`${dict.noCameraTitle} — ${dict.noCameraWhy}`);
       return;
     }
@@ -518,6 +526,7 @@ export default function DoorView({ eventId }: { eventId: string }) {
       }
     } finally {
       startingCameraRef.current = false;
+      setCameraOpening(false);
     }
   }
 
@@ -1114,7 +1123,13 @@ export default function DoorView({ eventId }: { eventId: string }) {
                     "Scan QR" was jargon for the same button. */}
                 {dict.scanCamera}
               </button>
-            ) : (
+            ) : null}
+            {cameraOpening && !cameraOn && (
+              <p className="mt-3 text-sm font-semibold" role="status">
+                {dict.cameraOpening}
+              </p>
+            )}
+            {cameraOn && (
               <>
                 <video
                   ref={videoRef}
@@ -1823,6 +1838,18 @@ export default function DoorView({ eventId }: { eventId: string }) {
         </div>
       )}
 
+      {/* Mode-aware intro (audit D2/D3, ported from the retired
+          /checkin runtime): name-list doors are told to search by
+          name, QR doors to scan — never QR copy on a name-list
+          night. Only after meta resolves, so first paint stays
+          the honest loading state above. */}
+      {eventName && !metaLoading && (
+        <p className="mt-3 text-sm opacity-80">
+          {isNameList ? dict.doorCheckInWhatNameList : dict.doorCheckInWhat}{" "}
+          {isNameList ? dict.checkInHowToNameList : dict.checkInHowTo}
+        </p>
+      )}
+
       {eventName && pinSet && unlocked && (
         <p className="mt-2 inline-block rounded-full border px-3 py-1 text-xs font-semibold" style={{ borderColor: "#C9A22788" }}>
           {dict.doorPinSetMark}
@@ -2028,9 +2055,14 @@ export default function DoorView({ eventId }: { eventId: string }) {
 }
 
 /**
- * Bare-/door picker (P0-2 guard, same as /checkin): no event scope
- * yet, so no scan UI at all — pick the event first. With exactly one
- * upcoming event the choice is made for the door team.
+ * Bare /door (atlas W3-01): no event scope, so no scan UI and no
+ * public enumeration. The door team pastes the link the host sent
+ * (or its event code); a signed-in host/deputy may instead pick one
+ * of THEIR OWN events (`mine` from the scoped API — the demo is
+ * never listed and nothing is ever auto-selected, so a wrong
+ * bookmark can never scan guests into the wrong night). First paint
+ * is the honest loading state: eventsLoading starts true, so the
+ * page never flashes a false empty state before it has resolved.
  */
 export function DoorEventPicker() {
   const { dict, lang } = useLang();
@@ -2040,10 +2072,13 @@ export function DoorEventPicker() {
     date: string;
     doorPinSet: boolean;
     guestCount: number;
+    mine?: boolean;
   }
   const [events, setEvents] = useState<DoorEventChoice[]>([]);
-  const [eventsLoading, setEventsLoading] = useState(false);
+  const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsError, setEventsError] = useState(false);
+  const [linkInput, setLinkInput] = useState("");
+  const [linkInvalid, setLinkInvalid] = useState(false);
 
   const loadEvents = useCallback(async () => {
     setEventsLoading(true);
@@ -2055,12 +2090,10 @@ export function DoorEventPicker() {
       const list: DoorEventChoice[] = Array.isArray(data?.events)
         ? data.events
         : [];
-      setEvents(list);
-      if (list.length === 1) {
-        window.location.replace(
-          `/door?event=${encodeURIComponent(list[0].id)}`,
-        );
-      }
+      // Only the signed-in host's own events are offered. The demo
+      // rides the scoped list for other surfaces; the bare door
+      // never lists it and never auto-selects anything.
+      setEvents(list.filter((ev) => ev.mine === true));
     } catch {
       setEventsError(true);
     } finally {
@@ -2071,6 +2104,15 @@ export function DoorEventPicker() {
   useEffect(() => {
     void loadEvents();
   }, [loadEvents]);
+
+  function openPastedLink() {
+    const eventId = parseDoorLinkInput(linkInput);
+    if (!eventId) {
+      setLinkInvalid(true);
+      return;
+    }
+    window.location.assign(`/door?event=${encodeURIComponent(eventId)}`);
+  }
 
   return (
     <main className="mx-auto max-w-xl px-4 pb-16 pt-8">
@@ -2096,12 +2138,46 @@ export function DoorEventPicker() {
         <h2 className="font-serif text-xl font-semibold">
           {dict.checkinPickEvent}
         </h2>
-        <p className="mt-1 text-sm opacity-70">{dict.checkinPickEventWhy}</p>
+        <p className="mt-1 text-sm opacity-70">{dict.doorBareWhy}</p>
+        <label className="mt-4 block">
+          <span className="text-sm font-semibold">
+            {dict.doorBareLinkLabel}
+          </span>
+          <input
+            value={linkInput}
+            onChange={(e) => {
+              setLinkInput(e.target.value);
+              setLinkInvalid(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") openPastedLink();
+            }}
+            dir="ltr"
+            autoComplete="off"
+            className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
+            style={{ borderColor: "#C9A22766" }}
+          />
+        </label>
+        {linkInvalid && (
+          <p className="mt-2 text-sm font-semibold text-red-800" role="alert">
+            {dict.doorBareInvalid}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={openPastedLink}
+          disabled={!linkInput.trim()}
+          className="btn-gold mt-3 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+        >
+          {dict.doorBareOpen}
+        </button>
         {eventsLoading && (
-          <p className="mt-3 text-sm font-semibold">{dict.loading}</p>
+          <p className="mt-4 text-sm font-semibold" role="status">
+            {dict.loading}
+          </p>
         )}
         {eventsError && (
-          <div className="mt-3">
+          <div className="mt-4">
             <p className="text-sm font-semibold text-red-800">
               {dict.checkinEventsFailed}
             </p>
@@ -2115,30 +2191,39 @@ export function DoorEventPicker() {
             </button>
           </div>
         )}
-        {!eventsLoading && !eventsError && events.length === 0 && (
-          <p className="mt-3 text-sm font-semibold">{dict.checkinNoEvents}</p>
+        {!eventsLoading && !eventsError && events.length > 0 && (
+          <>
+            <h3 className="mt-5 font-serif text-lg font-semibold">
+              {dict.doorBareOwnEvents}
+            </h3>
+            <ul className="mt-2 space-y-2">
+              {events.map((ev) => (
+                <li key={ev.id}>
+                  <a
+                    href={`/door?event=${encodeURIComponent(ev.id)}`}
+                    className="block w-full rounded-2xl border bg-white p-4 shadow-sm"
+                    style={{ borderColor: "#C9A22766" }}
+                  >
+                    <span className="block font-serif text-lg font-semibold">
+                      <SansDigits text={ev.name} />
+                    </span>
+                    <span className="mt-1 block text-sm opacity-70">
+                      <bdi>{formatEventDate(new Date(ev.date), lang)}</bdi>
+                      {" · "}
+                      {formatGuestCount(ev.guestCount, lang)}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-        {!eventsLoading && !eventsError && events.length > 1 && (
-          <ul className="mt-3 space-y-2">
-            {events.map((ev) => (
-              <li key={ev.id}>
-                <a
-                  href={`/door?event=${encodeURIComponent(ev.id)}`}
-                  className="block w-full rounded-2xl border bg-white p-4 shadow-sm"
-                  style={{ borderColor: "#C9A22766" }}
-                >
-                  <span className="block font-serif text-lg font-semibold">
-                    <SansDigits text={ev.name} />
-                  </span>
-                  <span className="mt-1 block text-sm opacity-70">
-                    <bdi>{formatEventDate(new Date(ev.date), lang)}</bdi>
-                    {" · "}
-                    {formatGuestCount(ev.guestCount, lang)}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
+        {!eventsLoading && events.length === 0 && (
+          <p className="mt-4 text-sm">
+            <a href="/home" className="font-semibold underline">
+              {dict.doorBareSignIn}
+            </a>
+          </p>
         )}
       </section>
       <p className="mt-8 text-center text-sm opacity-70">

@@ -23,6 +23,8 @@ export interface HomeDivisionItem {
   id: string;
   searchText: string;
   node: ReactNode;
+  /** Private client label (Wave 3 Slice 4) — filter chip value. */
+  clientLabel?: string | null;
 }
 
 export interface HomeDivisionLabels {
@@ -34,6 +36,7 @@ export interface HomeDivisionLabels {
   noUpcoming: string;
   noFinished: string;
   noResults: string;
+  allClients?: string;
 }
 
 type HomeTab = "upcoming" | "finished";
@@ -93,14 +96,34 @@ export default function HomeDivision({
 }) {
   const [tab, setTab] = useState<HomeTab>("upcoming");
   const [query, setQuery] = useState("");
+  const [labelFilter, setLabelFilter] = useState<string | null>(null);
+  const clientLabels = useMemo(
+    () =>
+      [
+        ...new Set(
+          [...upcoming, ...finished]
+            .map((i) => i.clientLabel)
+            .filter((l): l is string => Boolean(l)),
+        ),
+      ].sort(),
+    [upcoming, finished],
+  );
+  const byLabel = (items: HomeDivisionItem[]) =>
+    labelFilter === null
+      ? items
+      : items.filter((i) => i.clientLabel === labelFilter);
   const searching = query.trim().length > 0;
   const shownUpcoming = useMemo(
-    () => upcoming.filter((i) => matchesSearchText(i.searchText, query)),
-    [upcoming, query],
+    () =>
+      byLabel(upcoming).filter((i) => matchesSearchText(i.searchText, query)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [upcoming, query, labelFilter],
   );
   const shownFinished = useMemo(
-    () => finished.filter((i) => matchesSearchText(i.searchText, query)),
-    [finished, query],
+    () =>
+      byLabel(finished).filter((i) => matchesSearchText(i.searchText, query)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [finished, query, labelFilter],
   );
 
   const tabButton = (value: HomeTab, label: string, count: number) => (
@@ -148,6 +171,25 @@ export default function HomeDivision({
           </button>
         )}
       </div>
+
+      {clientLabels.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {[null, ...clientLabels].map((label) => (
+            <button
+              key={label ?? "__all"}
+              type="button"
+              aria-pressed={labelFilter === label}
+              onClick={() => setLabelFilter(label)}
+              className={`min-h-11 rounded-full border px-4 py-2 text-sm font-bold ${
+                labelFilter === label ? "btn-gold" : "opacity-75"
+              }`}
+              style={{ borderColor: "#C9A22766" }}
+            >
+              {label === null ? (labels.allClients ?? "") : <bdi>{label}</bdi>}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div
         role="tablist"

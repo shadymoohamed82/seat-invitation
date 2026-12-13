@@ -4,6 +4,7 @@ import type { HomeEvent, HomeVenueMap } from "./organizer-home";
 import { SeatMap } from "@/components/SeatMap";
 import { SansDigits } from "@/components/ui";
 import { expandTablePreviews } from "@/lib/shared/table-preview";
+import ClientLabelEditor from "./ClientLabelEditor";
 
 /**
  * One Direction B event card (Phase 4, O2): name, date, venue,
@@ -118,6 +119,11 @@ export default function EventCard({
           </span>
         </span>
       </div>
+      <ClientLabelEditor
+        eventId={event.id}
+        initialLabel={event.clientLabel}
+        dict={dict}
+      />
       {event.counts !== null && (
         <p className="mt-2 text-sm">
           {dict.homeConfirmed.replace("{count}", String(event.counts.confirmed))}
@@ -137,7 +143,16 @@ export default function EventCard({
           className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
           style={{ borderColor: "#C9A22788" }}
         >
-          {dict.duplicateEvent}
+          {event.state === "finished"
+            ? dict.homeRepeatNextYear
+            : dict.duplicateEvent}
+        </Link>
+        <Link
+          href={`/events/${event.id}/report`}
+          className="inline-block rounded-full border px-5 py-3 text-sm font-semibold"
+          style={{ borderColor: "#C9A22788" }}
+        >
+          {dict.homeReport}
         </Link>
       </div>
     </article>

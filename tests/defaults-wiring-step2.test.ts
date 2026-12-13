@@ -373,8 +373,8 @@ describe("precedence — defaults vs preset vs template vs hand edit", () => {
     const list = await venues();
     const resolved = resolveCreationDefaults(list, FISH_DEFAULTS);
     const touched = new Set(resolved.touched);
-    // Tapping Wedding (no hall, 2 meals, general, name-list) must
-    // NOT overwrite any defaulted field.
+    // Tapping Wedding (hall, 2 meals, one link, QR — Shady
+    // Slice 2) must NOT overwrite any defaulted field.
     const next = applyEventTypePreset(
       "wedding",
       touched,
@@ -390,7 +390,7 @@ describe("precedence — defaults vs preset vs template vs hand edit", () => {
     expect(next.meals).toEqual([{ en: "Fish dish", ar: "طبق سمك" }]);
     expect(next.doorMode).toBe("name-list");
     // Untouched fields DO take the preset: linkMode was never
-    // defaulted, so Wedding's general link applies.
+    // defaulted, so Wedding's one link for all guests applies.
     expect(next.linkMode).toBe("general");
   });
 

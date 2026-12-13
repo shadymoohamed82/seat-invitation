@@ -4,6 +4,7 @@ import { listGuests } from "@/features/guests";
 import { resolveAccountSession } from "@/lib/auth-middleware";
 import { isAccessBlocked } from "@/features/access";
 import { enforceRateLimit, handleError, json } from "@/lib/api";
+import { DEMO_EVENT_ID } from "@/lib/host-auth";
 
 /**
  * GET /api/checkin/events — the events a bare /checkin or /door page
@@ -45,7 +46,7 @@ import { enforceRateLimit, handleError, json } from "@/lib/api";
  *
  * What the page gets per event is unchanged (id, name, date,
  * doorPinSet — a boolean, never the PIN — guestCount), so the
- * pickers in CheckInPage and DoorView work exactly as before; they
+ * door picker in DoorView works exactly as before; it
  * only ever see the scoped list now. The PIN flow is untouched: a
  * scan without an event scope is still refused by the page, and the
  * scan endpoint keeps working offline exactly as before.
@@ -55,12 +56,21 @@ export async function GET(req: NextRequest) {
   if (limited) return limited;
   try {
     const now = Date.now();
-    const shape = (e: { id: string; name: string; date: string; doorPinSet: boolean }, guestCount: number) => ({
+    const shape = (
+      e: { id: string; name: string; date: string; doorPinSet: boolean },
+      guestCount: number,
+      mine: boolean,
+    ) => ({
       id: e.id,
       name: e.name,
       date: e.date,
       doorPinSet: e.doorPinSet,
       guestCount,
+      // Atlas W3-01: the bare door offers only the signed-in host's
+      // OWN events. The scoped list is demo + own, so a non-demo row
+      // with a session is own by construction; the demo and every
+      // anonymous row are mine=false and never listed at the door.
+      mine,
     });
 
     // Event-scoped request: the host's door link. One id in, at most
@@ -78,7 +88,7 @@ export async function GET(req: NextRequest) {
         return json({ events: [] });
       }
       const pub = publicEvent(event);
-      return json({ events: [shape(pub, (await listGuests(event.id)).length)] });
+      return json({ events: [shape(pub, (await listGuests(event.id)).length, false)] });
     }
 
     // Bare request: the P0-1 scoped listing, upcoming only.
@@ -88,7 +98,7 @@ export async function GET(req: NextRequest) {
     const events = [];
     for (const e of visible) {
       if (await isAccessBlocked({ action: "guest_or_door", accountId: null, eventId: e.id })) continue;
-      events.push(shape(e, e.guestCount));
+      events.push(shape(e, e.guestCount, !!session && e.id !== DEMO_EVENT_ID));
     }
     return json({ events });
   } catch (err) {

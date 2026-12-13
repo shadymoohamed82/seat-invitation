@@ -146,7 +146,7 @@ function resolveMealOptions(input: CreateEventInput): {
  * look up, no hall-type defaults, an empty layout (so
  * insertEventRows fans out zero tables/seats). The link defaults
  * are the plain ones (private, open) — the creation FORM fills
- * preset defaults (wedding → general, name-list door); the
+ * preset defaults (wedding → hall, private links, QR door); the
  * service never guesses a type from a missing hall.
  */
 function resolveNoHallCreation(input: CreateEventInput): ResolvedEventCreation {

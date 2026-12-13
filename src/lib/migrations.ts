@@ -335,6 +335,10 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
     // 024 adds cancelled_at (access-control slice 3; NULL = not
     // cancelled — see migrations/024 header).
     "cancelled_at",
+    // 028 adds the hall pin (Wave 3 Slice 3; NULL = not created
+    // from a saved hall — see migrations/028 header).
+    "hall_id",
+    "hall_setup_version_id",
   ],
   // 007 adds is_vip; 020 adds is_sample (demo sample guests).
   guests: ["is_vip", "is_sample"],
