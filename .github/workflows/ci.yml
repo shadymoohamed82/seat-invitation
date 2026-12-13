@@ -42,6 +42,54 @@ jobs:
           rm -f /tmp/ci-restored.db
           DATABASE_PATH=/tmp/ci-restored.db npm run db:restore -- /tmp/ci-backup.json
 
+  pg-race:
+    # Real-Postgres booking-race gate. The vitest suite runs on
+    # SQLite (writers serialise) and pg-mem (no row locking), so it
+    # cannot prove the booking races; scripts/pg-race-booking.ts
+    # races hold/confirm/decline/change/swap/assign against REAL
+    # Postgres row locks and exits 1 on any inconsistent final
+    # state. This job is that proof on every push/PR.
+    #
+    # The database is a throwaway cluster initialised on the runner
+    # (trust auth, localhost only, no secrets, wiped with the
+    # runner) — never Neon/production. It serves TLS with a
+    # self-signed localhost certificate and NODE_EXTRA_CA_CERTS
+    # points Node at it, so createPgPool's verified-TLS default
+    # stays ON exactly as in production (no PG_SSL_VERIFY=0, no
+    # sslmode weakening). The script itself refuses a
+    # non-localhost DATABASE_URL before doing any work.
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Install PostgreSQL 16 and start a throwaway TLS cluster
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-16
+          PGBIN=/usr/lib/postgresql/16/bin
+          PGDATA="$RUNNER_TEMP/pg-race-data"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -keyout "$RUNNER_TEMP/pg-server.key" \
+            -out "$RUNNER_TEMP/pg-server.crt" \
+            -subj "/CN=localhost" \
+            -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+          chmod 600 "$RUNNER_TEMP/pg-server.key"
+          "$PGBIN/initdb" -D "$PGDATA" -U postgres --auth=trust
+          "$PGBIN/pg_ctl" -D "$PGDATA" -l "$RUNNER_TEMP/pg.log" -o \
+            "-p 55432 -k $RUNNER_TEMP -c listen_addresses=127.0.0.1 -c ssl=on -c ssl_cert_file=$RUNNER_TEMP/pg-server.crt -c ssl_key_file=$RUNNER_TEMP/pg-server.key" \
+            start
+          "$PGBIN/createdb" -h 127.0.0.1 -p 55432 -U postgres seat_race
+          echo "DATABASE_URL=postgres://postgres@localhost:55432/seat_race" >> "$GITHUB_ENV"
+          echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/pg-server.crt" >> "$GITHUB_ENV"
+      - name: Booking races on real Postgres (fail = race violation)
+        run: npm run test:pg-race
+
   openapi:
     # API-contract gate (OpenAPI 3.1.2, docs/openapi.json generated
     # from the Zod schemas): a stale spec, a lint error, an unresolved
