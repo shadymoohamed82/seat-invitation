@@ -168,7 +168,7 @@ describe("starter templates + live samples (gallery)", () => {
       expect(def, key).not.toBeNull();
       expect(def!.starterKey).toBe(key);
       const snap = getBuiltinTemplate(`builtin-${key}`)!.snapshot;
-      expect(sampleSteps(snap)).toEqual(["invitation", "rsvp", "entry-card"]);
+      expect(sampleSteps(snap)).toEqual(["invitation", "rsvp", "confirmation"]);
       expect(en[def!.nameKey].length).toBeGreaterThan(0);
       expect(ar[def!.nameKey]).not.toMatch(/[A-Za-z]{3,}/);
     }

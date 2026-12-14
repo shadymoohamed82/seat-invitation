@@ -37,6 +37,7 @@ const STEP_LABEL = {
   seat: "samplePreviewStepSeat",
   meal: "samplePreviewStepMeal",
   "entry-card": "samplePreviewStepCard",
+  confirmation: "samplePreviewStepConfirmation",
 } as const;
 
 /** Sample tables: a few seats already taken, the rest glowing. */
@@ -184,6 +185,17 @@ export default function SamplePreview({
                   </button>
                 ))}
               </div>
+            </>
+          )}
+          {step === "confirmation" && (
+            <>
+              <p className="font-script text-4xl leading-tight">{dict[def.nameKey]}</p>
+              <p className="mt-3 font-semibold">{dict[def.guestKey]}</p>
+              <p className="chrome-accent-strong mt-6 text-xs font-bold uppercase tracking-[0.2em]">{dict.samplePreviewBadge}</p>
+              <p className="chrome-ink-2 mt-3 text-sm leading-relaxed">
+                {attending ? dict.samplePreviewConfirmationWhat : dict.samplePreviewDeclinedWhat}
+              </p>
+              {attending && <p className="mt-3 text-sm font-semibold">{dict.samplePreviewParty} {party}</p>}
             </>
           )}
           {step === "entry-card" && (

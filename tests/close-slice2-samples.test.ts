@@ -81,10 +81,13 @@ describe("live sample per template/persona", () => {
     expect(dinner).toContain("seat");
     expect(dinner).toContain("meal");
     for (const key of BUILTIN_TEMPLATE_KEYS) {
-      const steps = sampleSteps(byKey.get(key)!);
+      const snap = byKey.get(key)!;
+      const steps = sampleSteps(snap);
       expect(steps[0]).toBe("invitation");
-      expect(steps[steps.length - 1]).toBe("entry-card");
+      // QR door ends on entry card; confirmation-only ends simple.
+      expect(steps[steps.length - 1]).toBe(snap.doorMode === "qr" ? "entry-card" : "confirmation");
     }
+    expect(wedding[wedding.length - 1]).toBe("confirmation");
   });
   it("sample definitions carry no event id / demo id (isolation by construction)", () => {
     for (const key of SAMPLE_KEYS) {

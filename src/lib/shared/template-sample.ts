@@ -47,7 +47,7 @@ export const SAMPLE_KEYS: SampleKey[] = [
   "halls",
 ];
 
-export type SampleStep = "invitation" | "rsvp" | "seat" | "meal" | "entry-card";
+export type SampleStep = "invitation" | "rsvp" | "seat" | "meal" | "entry-card" | "confirmation";
 
 /** Snapshot facts a sample may claim — nothing else. */
 export interface SampleFacts {
@@ -58,16 +58,18 @@ export interface SampleFacts {
 }
 
 /**
- * The guest journey a starter really gives: invitation first,
- * entry card last; seat only with a hall, meal only with meals,
- * RSVP when there is no seat to pick (the reply IS the journey).
+ * The guest journey a starter really gives: invitation first;
+ * entry card last ONLY when the door is QR — confirmation-only
+ * starters (name-list door) end on a simple confirmation card,
+ * no QR/entry-code promise. Seat only with a hall, meal only
+ * with meals, RSVP when there is no seat to pick.
  */
 export function sampleSteps(facts: SampleFacts): SampleStep[] {
   const steps: SampleStep[] = ["invitation"];
   if (facts.hall) steps.push("seat");
   else steps.push("rsvp");
   if (facts.mealOptions.length > 0) steps.push("meal");
-  steps.push("entry-card");
+  steps.push(facts.doorMode === "qr" ? "entry-card" : "confirmation");
   return steps;
 }
 
