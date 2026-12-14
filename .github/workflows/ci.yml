@@ -163,7 +163,7 @@ jobs:
           fi
       - name: Breaking changes vs base spec (oasdiff, ERR fails)
         if: steps.base.outputs.ref != ''
-        uses: oasdiff/oasdiff-action/breaking@v0.1.23 # exact release tag; resolve to full SHA before upload: gh api repos/oasdiff/oasdiff-action/commits/v0.1.23 --jq .sha
+        uses: oasdiff/oasdiff-action/breaking@v0.2.5 # exact release tag; resolve to full SHA before upload: gh api repos/oasdiff/oasdiff-action/commits/v0.1.23 --jq .sha
         with:
           base: '${{ steps.base.outputs.ref }}:docs/openapi.json'
           revision: 'HEAD:docs/openapi.json'
