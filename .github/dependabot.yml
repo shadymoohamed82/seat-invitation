@@ -1,0 +1,19 @@
+# Dependabot: keeps SHA-pinned actions and npm deps current via
+# reviewed PRs (a pin that never moves ages in silence). Upload to
+# .github/dependabot.yml. Also enable in repo Settings → Code
+# security: Dependabot alerts + security updates, secret scanning
+# + push protection (settings, not files — see UPLOAD-README.md).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
