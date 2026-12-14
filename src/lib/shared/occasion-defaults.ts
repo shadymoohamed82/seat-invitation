@@ -95,6 +95,21 @@ export const OCCASION_DEFAULTS: Record<OccasionKey, OccasionDefaults> = {
   },
 };
 
+/**
+ * Design-at-creation resolution: a hand-picked design always wins
+ * (switching occasion type never overrides it); untouched follows
+ * the occasion's persona-true suggestion; non-occasion types get
+ * no design at all (never forced on a dinner/conference).
+ */
+export function creationDesignId(
+  handPicked: WeddingDesignId | null,
+  eventType: string | null | undefined,
+): WeddingDesignId | null {
+  const occasion = occasionDefaults(eventType);
+  if (!occasion) return null;
+  return handPicked ?? occasion.designId;
+}
+
 export function occasionDefaults(
   eventType: string | null | undefined,
 ): OccasionDefaults | null {

@@ -393,6 +393,14 @@ export default function SettingsHallSection({
                   y: t.y,
                   vip: t.vip,
                   seats: t.seats.length,
+                  // Geometry identity must reach the editor + Reset:
+                  // stripping orient/displayName turned a head
+                  // table into an anonymous side table on Reset.
+                  scale: t.scale,
+                  hPct: t.hPct,
+                  orient: t.orient,
+                  accessible: t.accessible,
+                  displayName: t.displayName,
                 }))}
                 spec={tablesToSpec(
                   tables.map((t) => ({
@@ -402,7 +410,13 @@ export default function SettingsHallSection({
                     y: t.y,
                     vip: t.vip,
                     seats: t.seats.length,
+                    scale: t.scale,
+                    hPct: t.hPct,
+                    orient: t.orient,
+                    accessible: t.accessible,
+                    displayName: t.displayName,
                   })),
+                  venue?.features,
                 )}
                 theme={theme}
                 onDone={(layout) => void onEditorDone(layout)}

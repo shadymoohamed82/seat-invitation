@@ -1,0 +1,29 @@
+{
+  "comment": "First-load JS budgets (gzip kB, page chunks + root-layout entry chunk; matches `next build` First Load JS within ~1 kB). baselineKb = measured 2026-12-15 on the market3/perf tree production build; budgetKb = baseline + ~10% headroom rounded up to the nearest 5. Raise only deliberately, in the same commit, with the reason stated. See docs/perf-budget.md.",
+  "routes": [
+    {
+      "route": "/",
+      "manifestKey": "/page",
+      "baselineKb": 130,
+      "budgetKb": 145
+    },
+    {
+      "route": "/invite/[token]",
+      "manifestKey": "/invite/[token]/page",
+      "baselineKb": 173,
+      "budgetKb": 190
+    },
+    {
+      "route": "/door",
+      "manifestKey": "/door/page",
+      "baselineKb": 134,
+      "budgetKb": 150
+    },
+    {
+      "route": "/templates/sample/[key]",
+      "manifestKey": "/templates/sample/[key]/page",
+      "baselineKb": 135,
+      "budgetKb": 150
+    }
+  ]
+}

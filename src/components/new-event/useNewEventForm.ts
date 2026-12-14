@@ -39,6 +39,8 @@ import {
   type NewEventStep,
   type OrganizerEventDefaults,
 } from "@/lib/shared/new-event-presets";
+import { creationDesignId, occasionDefaults } from "@/lib/shared/occasion-defaults";
+import type { WeddingDesignId } from "@/lib/shared/wedding-design";
 import type {
   TemplateFormFill,
   VisionState,
@@ -171,6 +173,19 @@ export function useNewEventForm(
     setLinkMode(next.linkMode);
     setPickMode(next.pickMode);
     setDoorMode(next.doorMode);
+  }
+  // Design at creation (market gaps): the catalogue design for
+  // wedding/occasion types, chosen where the event is born — not
+  // only later in Settings. null = untouched: the occasion's
+  // persona-true suggestion shows selected and follows a type
+  // re-pick. A hand tap is never overridden by a type switch
+  // (creationDesignId), and non-occasion types carry no design.
+  const [handDesignId, setHandDesignId] = useState<WeddingDesignId | null>(null);
+  const designId = creationDesignId(handDesignId, eventType);
+  const designSuggestedId = occasionDefaults(eventType)?.designId ?? null;
+  function setDesignId(id: WeddingDesignId) {
+    markTouched("design");
+    setHandDesignId(id);
   }
   const [inviteText, setInviteText] = useState("");
   // Direction 3, stage 1: the host approved an AI draft into the
@@ -330,7 +345,7 @@ export function useNewEventForm(
     specError, setError, setSaving, linkMode, pickMode, doorMode,
     inviteText, aiApproved, customVenueName, customSeats, customPhoto,
     customTheme, spec, venueId, signedIn, saveToAccount, noHall,
-    eventType, templateCarried, setCreated, seatingOff,
+    eventType, templateCarried, setCreated, seatingOff, designId,
   });
   const { nameDeputy, openGuests, openDashboard } =
     createNewEventHandoverActions({
@@ -494,6 +509,11 @@ export function useNewEventForm(
     // Phase 3 (M2): the preset picker + the no-hall choice.
     eventType,
     pickEventType,
+    // Design at creation: effective design (null off-occasion),
+    // the suggestion for the badge, and the hand-pick setter.
+    designId,
+    designSuggestedId,
+    setDesignId,
     noHall,
     pickNoHall,
     photo,

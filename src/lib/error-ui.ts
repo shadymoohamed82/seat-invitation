@@ -383,6 +383,16 @@ export function noticeForCode(
       return { title: dict.errOperatorTitle, reason: dict.errOperatorWhy, action: dict.errOperatorNext };
     case "STEP_UP_REQUIRED":
       return { title: dict.errStepUpTitle, reason: dict.errStepUpWhy, action: dict.errStepUpNext };
+    case "PASSWORD_CONFIRM_FAILED":
+      return { title: dict.errPasswordConfirmTitle, reason: dict.errPasswordConfirmWhy, action: dict.errPasswordConfirmNext };
+    case "PASSWORD_CONFIRM_UNAVAILABLE":
+      return { title: dict.errPasswordUnavailableTitle, reason: dict.errPasswordUnavailableWhy, action: dict.errPasswordUnavailableNext };
+    case "ERASURE_ALREADY_REQUESTED":
+      return { title: dict.errErasureAlreadyTitle, reason: dict.errErasureAlreadyWhy, action: dict.errErasureAlreadyNext };
+    case "ERASURE_BLOCKED":
+      return { title: dict.errErasureBlockedTitle, reason: dict.errErasureBlockedWhy, action: dict.errErasureBlockedNext };
+    case "ERASURE_REQUEST_NOT_FOUND":
+      return { title: dict.errErasureNotFoundTitle, reason: dict.errErasureNotFoundWhy, action: dict.errErasureNotFoundNext };
     case "OPERATOR_PASSKEY_REQUIRED":
       return { title: dict.errPasskeyTitle, reason: dict.errPasskeyWhy, action: dict.errPasskeyNext };
     case "REASON_REQUIRED":

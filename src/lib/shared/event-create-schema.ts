@@ -183,6 +183,12 @@ export const createSchema = z.object({
   // resolveEventCreation). Only the template fill sends it; the
   // form never offers it, and absent keeps today's behaviour.
   seatingOff: z.boolean().optional(),
+  // Design at creation (market gaps): the catalogue design chosen
+  // in the creation flow for wedding/occasion types. Only the three
+  // catalogue ids; absent = no design choice (today's behaviour).
+  // The orchestration pairs it with an occasion type server-side —
+  // a design sent for a dinner/conference is ignored, never forced.
+  designId: z.enum(["arch-ivory", "garden-dusk", "quiet-line"]).optional(),
   // v2.6 (P1-4): venue-numbers deadline (ISO date-time).
   numbersDeadline: z
     .string()

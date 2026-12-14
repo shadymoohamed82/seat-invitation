@@ -1,0 +1,20 @@
+/**
+ * Account-data feature — owner data export + safe erasure path
+ * (market gap 9.10). Public surface only; see export.ts and
+ * erasure.ts for the isolation / no-credentials / no-auto-delete
+ * contracts, and docs/account-data-erasure.md for the decision.
+ */
+export { buildAccountExport, type AccountExport } from "./export";
+export {
+  cancelErasureRequest,
+  confirmAccountPassword,
+  erasurePreview,
+  listPendingErasureRequests,
+  pendingErasureRequest,
+  requestErasure,
+  type ErasureBlocker,
+  type ErasurePreview,
+  type ErasureRequest,
+  type ErasureRequestResult,
+  type PasswordConfirm,
+} from "./erasure";

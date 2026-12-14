@@ -139,10 +139,16 @@ export function clampVisionSeats(
   kind: VisionTable["kind"],
   seats: number,
 ): { seats: number; changedFrom: number | null } {
-  const raw = Math.max(1, Math.min(20, Math.floor(seats) || 10));
+  // `shown` is the count the model actually reported, kept for the
+  // warning: capping it to 20 first made a 22-chair long table
+  // clamp to 20 with changedFrom null — a silent change. A
+  // missing/non-positive count defaults to 10 and is reported as
+  // shown 0, never presented as a count the model made.
+  const shown = Number.isFinite(seats) ? Math.floor(seats) : 0;
+  const raw = shown > 0 ? shown : 10;
   const changed = (clamped: number) => ({
     seats: clamped,
-    changedFrom: clamped !== raw ? raw : null,
+    changedFrom: clamped !== shown ? shown : null,
   });
   if (kind === "long") {
     // Long tables seat both sides — an odd count rounds down, never

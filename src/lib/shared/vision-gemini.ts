@@ -138,25 +138,43 @@ export function parseVisionLayout(parsed: unknown): VisionLayout {
   for (const t of tablesRaw) {
     if (typeof t !== "object" || t === null) continue;
     const row = t as Record<string, unknown>;
-    const kind =
-      row.kind === "long" ||
-      row.kind === "row" ||
-      row.kind === "square" ||
-      row.kind === "oval"
-        ? row.kind
-        : "round";
-    const seats = typeof row.seats === "number" && Number.isFinite(row.seats) ? Math.floor(row.seats) : 10;
-    const position = typeof row.position === "string" && positions.has(row.position)
+    // Assumption honesty: a field the model did not validly report
+    // is an ASSUMPTION, never an upgrade. The old defaults turned
+    // a missing/invalid confidence into "clear" — the one value
+    // that suppresses the host's check-this warning. Any defaulted
+    // field downgrades the table to "guessed" (which warns) and
+    // the note says what was assumed.
+    const assumed: string[] = [];
+    const kindValid =
+      row.kind === "round" || row.kind === "long" ||
+      row.kind === "row" || row.kind === "square" || row.kind === "oval";
+    const kind = kindValid ? (row.kind as VisionLayout["tables"][number]["kind"]) : "round";
+    if (!kindValid) assumed.push("table shape assumed round");
+    const seatsValid = typeof row.seats === "number" && Number.isFinite(row.seats) && row.seats > 0;
+    const seats = seatsValid ? Math.floor(row.seats as number) : 10;
+    if (!seatsValid) assumed.push("seat count assumed 10");
+    const positionValid = typeof row.position === "string" && positions.has(row.position);
+    const position = positionValid
       ? (row.position as VisionLayout["tables"][number]["position"])
       : "middle-centre";
-    const confidence = row.confidence === "partial" || row.confidence === "guessed" ? row.confidence : "clear";
+    if (!positionValid) assumed.push("position assumed centre");
+    const confidenceValid =
+      row.confidence === "clear" || row.confidence === "partial" || row.confidence === "guessed";
+    const confidence =
+      assumed.length > 0 || !confidenceValid
+        ? "guessed"
+        : (row.confidence as VisionLayout["tables"][number]["confidence"]);
+    const modelNote = typeof row.note === "string" ? row.note.slice(0, 200) : undefined;
     tables.push({
       kind,
       seats,
       position,
       confidence,
       vip: row.vip === true,
-      note: typeof row.note === "string" ? row.note.slice(0, 200) : undefined,
+      note: assumed.length > 0
+        ? [modelNote, `Photo reading incomplete: ${assumed.join(", ")}.`]
+            .filter(Boolean).join(" ").slice(0, 200)
+        : modelNote,
       // v2.28: long-table orientation (vertical = front-to-back,
       // horizontal = side-to-side). Anything else stays vertical.
       ...(kind === "long" && row.orientation === "horizontal"

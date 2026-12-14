@@ -1,0 +1,111 @@
+# Account data export + erasure — decision (market gap 9.10)
+
+Status: export + erasure preview/request shipped flag-off (no flag
+gates them; they are privacy rights, not entitlement). Erasure
+**execution** is deliberately not automated yet. This file is the
+decision record and the execution design for when it is built.
+
+## What shipped
+
+- `POST /api/account/data-export` — the signed-in owner's own data
+  as one JSON file: account, organizer profile, owned events with
+  guests/tables/seats/bookings/check-ins/rules, owned halls and
+  templates, pass/activation history, sign-in identities and
+  sessions (names/dates only), workspace memberships, event audit
+  rows. Owner session + CSRF + fresh password confirmation.
+  No account-id parameter exists, so there is no IDOR surface.
+  Credentials never export: columns are allowlisted per table and
+  JSON blobs pass a recursive scrub (`features/account-data/`).
+  Audit-logged (`account_data_exported`, counts only, migration
+  038 `audit_log.account_id`).
+- `GET /api/account/erasure` — dry-run preview: counts, blockers
+  (upcoming event, active pass, workspace ownership, operator
+  account), what execution deletes vs retains anonymised, and any
+  pending request. Counts only; no guest is named.
+- `POST /api/account/erasure` — records a pending request
+  (password + explicit confirm). **Deletes nothing.**
+- `DELETE /api/account/erasure` — withdraws the pending request.
+- UI: "Your data" panel on `/home/profile`, EN + AR.
+- Both routes are excluded from the public OpenAPI document
+  (account-internal privacy surfaces, the account/passes
+  precedent) and declared `account` in the access route inventory
+  — explicitly not the `export` class, because a privacy export
+  must never be gated on publish/entitlement/lock mode.
+
+## Why execution is not automated yet
+
+1. **Live nights.** Erasing a host whose event is upcoming breaks
+   guests and the door team who rely on the links. Guest
+   protection is a constant; execution must wait for, cancel, or
+   hand over those nights — a human-shaped decision per case.
+2. **Entitlement/money records.** `event_passes`,
+   `activation_codes`, `access_audit_log` are the accounting and
+   refund-dispute trail. They must be retained, then unlinked —
+   which needs a retention window decision (below), not a delete.
+3. **Audit trail.** `audit_log` rows are never deleted by the app.
+   Some details carry guest names (bulk-edit undo). Anonymisation
+   must scrub details for the account's events and NULL
+   `account_id` — designed below, not yet proven against every
+   detail shape.
+4. **Workspace ownership.** A workspace creator leaving orphans
+   members. Ownership transfer does not exist yet.
+5. **Legacy secret-link events.** Events not owned by the account
+   are untouched by account erasure; their secret links keep
+   working. The preview counts owned events only — execution
+   copy must say this plainly so nobody believes a secret-link
+   night was erased when it was not.
+6. **Backups.** Live-DB erasure does not reach backups; they age
+   out on rotation. Promising instant total erasure would be a
+   lie until the backup retention cycle is named.
+7. **OAuth-only accounts** have no password to confirm with
+   (sentinel hash). Export/erasure-request refuse by name
+   (`PASSWORD_CONFIRM_UNAVAILABLE`) until a provider re-auth or
+   passkey confirmation exists. Preview still works.
+
+## Execution design (when built — operator process first)
+
+One transaction, in this order, after blockers clear:
+
+1. Revoke sessions (`host_sessions`, `auth_sessions`), delete
+   identities/passkeys/verifications (`account_identities`,
+   `auth_passkeys`, `auth_verifications`).
+2. Delete owned events through the existing `deleteEvent` path
+   (tombstones first, FK-safe order — never a raw cascade), then
+   halls/setups/versions, templates, organizer profile, client
+   labels, wedding film, catering freezes, print runs.
+3. Workspace memberships removed; owned workspaces transferred
+   or deleted only when memberless.
+4. Anonymise retained records: `audit_log.account_id = NULL` and
+   detail scrub for the account's event ids; `event_passes` /
+   `activation_*` / `access_audit_log` keep amounts/dates with
+   `account_id`/`target_account_id` replaced by a tombstone id
+   after the retention window; `erasure_requests` row resolved
+   with the account link removed last.
+5. Delete `host_accounts` row last (FKs point at it).
+6. Mark the request resolved; the resolution itself is audited
+   in the operator trail with counts only.
+
+Decisions still needed before execution ships (Shady/operator):
+
+- Retention window for entitlement records (e.g. 12 months after
+  the event) and for backups.
+- Whether upcoming-event erasure waits, cancels with guest
+  notice (manual sending only — never automatic), or transfers.
+- Workspace ownership transfer shape.
+- OAuth/passkey confirmation for step-up (with Better Auth flip).
+- Operator queue surface for pending requests
+  (`listPendingErasureRequests` exists; no UI yet).
+
+## Stranger-alone proof (gap 7.2)
+
+`tests/stranger-alone-journey.test.ts` runs the whole journey on
+a scratch DB through the real routes, flags OFF: register →
+create confirmation-only wedding saved to the account → edit →
+publish entry (refused by name, `ENTITLEMENT_REQUIRED` — a pass
+is bought/issued, never self-minted) → guest RSVP on the one
+general link → host sees the reply. It proves zero operator
+intervention (no pass, code, request or operator row exists) and
+that a second stranger sees/edits none of it. Remaining gap,
+named: under a future lock flip the stranger's last step is
+payment/manual activation by design; flag-off the guest journey
+already works, which is today's product.

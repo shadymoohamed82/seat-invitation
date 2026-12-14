@@ -69,16 +69,18 @@
     "test": "vitest run",
     "pretest": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
     "test:concurrency": "tsx scripts/concurrency-test.ts",
-    "test:pg-race": "tsx scripts/pg-race-booking.ts all",
+    "test:pg-race": "tsx scripts/pg-race-booking.ts all && cross-env PG_RACE_REQUIRED=1 tsx scripts/pg-race-door.ts all",
     "verify:screens": "tsx scripts/verify-screens.ts",
     "verify:v25": "tsx scripts/verify-v25.ts",
     "check:floating-promises": "tsx scripts/check-floating-promises.ts",
+    "check:bundle": "node scripts/check-bundle-budget.mjs",
     "prebuild": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
     "predev": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
     "access:backfill": "tsx scripts/access-backfill.ts",
     "flag-on:readiness": "tsx scripts/flag-on-readiness.ts",
     "openapi:generate": "tsx scripts/generate-openapi.ts",
-    "openapi:check": "tsx scripts/generate-openapi.ts && git diff --exit-code docs/openapi.json"
+    "openapi:check": "tsx scripts/generate-openapi.ts && git diff --exit-code docs/openapi.json",
+    "test:pg-race-door": "tsx scripts/pg-race-door.ts all"
   },
   "version": "1.0.1"
 }

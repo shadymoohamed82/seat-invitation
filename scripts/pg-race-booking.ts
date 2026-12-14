@@ -83,6 +83,7 @@ import {
   swapGuestSeats,
 } from "@/features/seating";
 import { BookingError } from "@/lib/error-codes";
+import { enforcePgRaceGate } from "./pg-race-gate";
 
 const HOLD_DECLINE_ROUNDS = 20;
 const CONFIRM_DECLINE_ROUNDS = 15;
@@ -576,28 +577,10 @@ async function scenarioAssignDecline(): Promise<boolean> {
   return bad === 0;
 }
 
-function assertLocalPostgres(): void {
-  const url = process.env.DATABASE_URL;
-  let host = "";
-  try {
-    const parsed = new URL(url ?? "");
-    if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") throw new Error("protocol");
-    host = parsed.hostname;
-  } catch {
-    console.error(
-      "REFUSING: DATABASE_URL must be a postgres:// URL on localhost (scratch/CI Postgres only). " +
-        "Unset would fall back to SQLite and prove nothing; remote could be a real database.",
-    );
-    process.exit(2);
-  }
-  if (host !== "localhost" && host !== "127.0.0.1" && host !== "::1") {
-    console.error(`REFUSING: DATABASE_URL host '${host}' is not localhost — race fixtures never run against a remote database.`);
-    process.exit(2);
-  }
-}
-
 async function main(): Promise<void> {
-  assertLocalPostgres();
+  // Booking proof is always required: no clean-skip path (the door
+  // script is the one that skips when DATABASE_URL is unset).
+  enforcePgRaceGate("PG BOOKING RACE", true);
   const mode = process.argv[2];
   if (mode === "hold" || mode === "confirm" || mode === "decline") {
     if (mode === "hold") await workerHold(process.argv[3], process.argv[4]);

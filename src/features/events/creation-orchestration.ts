@@ -37,7 +37,9 @@
  * through the retained @/lib/organizer-profiles shim (R3).
  * Server-only (1d lesson).
  */
-import { getDb, withTransaction, type DbAdapter } from "@/lib/db";
+import { getDb, nowIso, withTransaction, type DbAdapter } from "@/lib/db";
+import { occasionDefaults } from "@/lib/shared/occasion-defaults";
+import { emptyWeddingFilm } from "@/lib/shared/wedding-film";
 import {
   createEventWithHostSecret,
   getEvent,
@@ -282,6 +284,29 @@ export async function createEventInTransaction(
       },
       "host",
     );
+  }
+  // Design at creation (market gaps): the catalogue design chosen
+  // in the creation flow persists on the event's film record with
+  // the film ENABLED and only the design set — a stored design
+  // behind a disabled film would be invisible to guests and the
+  // picker would lie. No music/photos/story are forced; the host
+  // changes or turns it off anytime in Settings. Server-side
+  // pairing: only an occasion type may carry a design — a design
+  // sent for a dinner/conference is ignored. The row is written
+  // here, inside the creation transaction, because features never
+  // import each other (the wedding-film store is another feature);
+  // the upsert mirrors that store exactly, and validateWeddingFilm
+  // reads this shape back (emptyWeddingFilm is its own default).
+  if (input.designId && occasionDefaults(input.eventType)) {
+    const db = await getDb();
+    const film = { ...emptyWeddingFilm(), enabled: true, designId: input.designId };
+    await db
+      .prepare(
+        `INSERT INTO event_wedding_film (event_id, film_json, updated_at)
+         VALUES (?, ?, ?)
+         ON CONFLICT(event_id) DO UPDATE SET film_json = excluded.film_json, updated_at = excluded.updated_at`,
+      )
+      .run(created.event.id, JSON.stringify(film), nowIso());
   }
   // The caller must carry the patched settings, not the pre-patch
   // read from inside the transaction (same re-read the template

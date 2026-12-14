@@ -7,8 +7,9 @@
  * SEMANTICS (exactly one first entry, capacity/cap never crossed,
  * poison entries never block the batch). The Postgres row locks that
  * give the same semantics on the live store are pinned by source
- * assertions below and belong in the real-PG race proof
- * (scripts/pg-race-booking.ts pattern) — pg-mem does not enforce
+ * assertions below and proven on real Postgres by
+ * scripts/pg-race-door.ts (CI pg-race job; gate pinned in
+ * tests/pg-race-door-gate.test.ts) — pg-mem does not enforce
  * FOR UPDATE, so no test here claims it does.
  */
 import fs from "node:fs";

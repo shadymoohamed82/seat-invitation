@@ -82,6 +82,11 @@
               "ACTIVATION_CODE_EXPIRED",
               "LINK_CLOSED",
               "REPLIES_CLOSED",
+              "PASSWORD_CONFIRM_FAILED",
+              "PASSWORD_CONFIRM_UNAVAILABLE",
+              "ERASURE_ALREADY_REQUESTED",
+              "ERASURE_BLOCKED",
+              "ERASURE_REQUEST_NOT_FOUND",
               "R-QUOTA",
               "R-INJ",
               "R-MODEL",
@@ -3273,6 +3278,14 @@
                   },
                   "date": {
                     "minLength": 1,
+                    "type": "string"
+                  },
+                  "designId": {
+                    "enum": [
+                      "arch-ivory",
+                      "garden-dusk",
+                      "quiet-line"
+                    ],
                     "type": "string"
                   },
                   "doorMode": {

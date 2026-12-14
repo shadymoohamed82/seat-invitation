@@ -76,11 +76,19 @@ export type AuditAction =
   // view/reply or door attempt past its close. Detail is the
   // action only; deduped to once per event+action per day so a
   // stale link cannot flood the trail. Never tokens/codes.
-  | "link_lifetime_blocked";
+  | "link_lifetime_blocked"
+  // Market gaps 9.10: account-level data rights. Rows carry
+  // account_id (migration 038), event_id NULL, detail = counts
+  // only — never the email, never exported content.
+  | "account_data_exported"
+  | "account_erasure_requested"
+  | "account_erasure_cancelled";
 
 export interface AuditEntry {
   id: string;
   eventId: string | null;
+  /** Account the action belongs to (account-level rows, 038). */
+  accountId: string | null;
   action: AuditAction;
   actor: "host" | "deputy" | "system" | "team";
   detail: string | null;
@@ -92,20 +100,22 @@ export async function recordAudit(
   action: AuditAction,
   actor: AuditEntry["actor"],
   detail?: string,
+  accountId?: string | null,
 ): Promise<AuditEntry> {
   const entry: AuditEntry = {
     id: newId(),
     eventId,
+    accountId: accountId ?? null,
     action,
     actor,
     detail: detail ?? null,
     createdAt: nowIso(),
   };
   await (await getDb()).prepare(
-      `INSERT INTO audit_log (id, event_id, action, actor, detail, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO audit_log (id, event_id, account_id, action, actor, detail, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(entry.id, entry.eventId, entry.action, entry.actor, entry.detail, entry.createdAt);
+    .run(entry.id, entry.eventId, entry.accountId, entry.action, entry.actor, entry.detail, entry.createdAt);
   return entry;
 }
 
@@ -120,6 +130,7 @@ export async function listAudit(eventId: string, limit = 100): Promise<AuditEntr
   return found.map((r) => ({
     id: r.id as string,
     eventId: r.event_id as string | null,
+    accountId: (r.account_id as string | null) ?? null,
     action: r.action as AuditAction,
     actor: r.actor as AuditEntry["actor"],
     detail: (r.detail as string | null) ?? null,

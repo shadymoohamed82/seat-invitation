@@ -18,6 +18,7 @@ import type { TemplateSnapshot } from "@/lib/templates";
 import { featuresForLayout } from "@/lib/shared/layout-generation";
 import type { HallSpec } from "@/lib/shared/venue-parsing";
 import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
+import type { WeddingDesignId } from "@/lib/shared/wedding-design";
 import type {
   EventTypeKey,
   MealDraft,
@@ -179,6 +180,10 @@ export function buildCreateBody(
      * stored on the event row, never read by any behaviour branch.
      */
     eventType: EventTypeKey;
+    /** Design at creation: the effective catalogue design for an
+     *  occasion type (hand-picked, else the suggestion). Null /
+     *  absent (non-occasion) sends nothing — creation is unchanged. */
+    designId?: WeddingDesignId | null;
   },
   dict: Dict,
 ): Record<string, unknown> {
@@ -206,6 +211,7 @@ export function buildCreateBody(
   // plain true, never false (absent and false mean the same thing
   // to the server, and the body stays minimal).
   if (input.seatingOff) body.seatingOff = true;
+  if (input.designId) body.designId = input.designId;
   if (input.aiApproved) body.aiApproved = true;
   if (input.customActive) {
     const hallName =

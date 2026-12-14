@@ -11,6 +11,7 @@ import type { Dict, Lang } from "@/lib/i18n-client";
 import type { HallSpec } from "@/lib/shared/venue-parsing";
 import type { TableSpec, VenueTheme } from "@/lib/types";
 import type { EventTypeKey, MealDraft, NewEventError } from "@/lib/shared/new-event-presets";
+import type { WeddingDesignId } from "@/lib/shared/wedding-design";
 import {
   buildCreateBody,
   validateInputs,
@@ -48,6 +49,8 @@ export interface NewEventCreateActionsDeps {
   setCreated: Dispatch<SetStateAction<CreatedEvent | null>>;
   /** Persona-true seating dial (setup chip / template fill). */
   seatingOff: boolean;
+  /** Design at creation: effective catalogue design, null off-occasion. */
+  designId: WeddingDesignId | null;
 }
 
 export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
@@ -56,7 +59,7 @@ export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
     specError, setError, setSaving, linkMode, pickMode, doorMode,
     inviteText, aiApproved, customVenueName, customSeats, customPhoto,
     customTheme, spec, venueId, signedIn, saveToAccount, noHall,
-    eventType, templateCarried, setCreated, seatingOff,
+    eventType, templateCarried, setCreated, seatingOff, designId,
   } = deps;
 
   function validate(): boolean {
@@ -107,6 +110,9 @@ export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
           // guests look, pick nothing) when the host chose it in
           // setup — template fill or seating chip alike.
           seatingOff,
+          // Design at creation: occasion types carry their design
+          // (suggestion accepted or hand-picked); null sends nothing.
+          designId,
           // Template library (Variant 2): a template applied
           // through the picker carries its settings — absent (no
           // template) means creation defaults, as before.

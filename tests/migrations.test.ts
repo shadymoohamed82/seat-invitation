@@ -243,6 +243,13 @@ describe("migrations: fresh install (SQLite)", () => {
         );
         continue;
       }
+      if (key === "table audit_log") {
+        // 038 appends account_id (account-level audit rows).
+        expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
+          sql.replace(/\n\)$/, "\n, account_id TEXT)"),
+        );
+        continue;
+      }
       // 006 drops rate_limit_hits (SEC-A): the fixture still lists
       // the table + index, the migrated database no longer has them.
       if (key === "table rate_limit_hits" || key === "index idx_rate_limit_hits_key_ts") continue;
@@ -392,7 +399,12 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_workspace_members_account" ||
         key === "index idx_workspace_invites_workspace" ||
         key === "index idx_workspace_audit_workspace" ||
-        key === "index idx_events_workspace"
+        key === "index idx_events_workspace" ||
+        // 038 adds erasure_requests + audit account index (9.10).
+        key === "table erasure_requests" ||
+        key === "index idx_audit_log_account" ||
+        key === "index idx_erasure_one_pending" ||
+        key === "index idx_erasure_account"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -417,6 +429,13 @@ describe("migrations: fresh install (SQLite)", () => {
       if (table === "checkin_events") {
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
           line + " | method TEXT",
+        );
+        continue;
+      }
+      if (table === "audit_log") {
+        // 038 appends account_id (account-level audit rows).
+        expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
+          line + " | account_id TEXT",
         );
         continue;
       }
@@ -635,7 +654,12 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           key === "index idx_workspace_members_account" ||
           key === "index idx_workspace_invites_workspace" ||
           key === "index idx_workspace_audit_workspace" ||
-          key === "index idx_events_workspace"
+          key === "index idx_events_workspace" ||
+          // 038 adds erasure_requests + audit account index (9.10).
+          key === "table erasure_requests" ||
+          key === "index idx_audit_log_account" ||
+          key === "index idx_erasure_one_pending" ||
+          key === "index idx_erasure_account"
         ) {
           parsed.objects.delete(key);
         }
@@ -685,6 +709,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace(", door_credential_hash TEXT", "")
             .replace(", link_lifetime_grandfathered INTEGER NOT NULL DEFAULT 1", ""),
         );
+      }
+      const auditSql = parsed.objects.get("table audit_log");
+      if (auditSql) {
+        // 038's ALTER appends account_id to the stored CREATE text.
+        parsed.objects.set("table audit_log", auditSql.replace(", account_id TEXT", ""));
       }
       const checkinSql = parsed.objects.get("table checkin_events");
       if (checkinSql) {
@@ -792,7 +821,12 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_workspace_members_account" ||
           name === "idx_workspace_invites_workspace" ||
           name === "idx_workspace_audit_workspace" ||
-          name === "idx_events_workspace"
+          name === "idx_events_workspace" ||
+          // 038's erasure/audit indexes (9.10).
+          name.startsWith("sqlite_autoindex_erasure_requests") ||
+          name === "idx_audit_log_account" ||
+          name === "idx_erasure_one_pending" ||
+          name === "idx_erasure_account"
         ) {
           parsed.indexes.delete(name);
         }
@@ -842,6 +876,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("workspace_members");
       parsed.columns.delete("workspace_invites");
       parsed.columns.delete("workspace_audit_log");
+      // 038 adds erasure_requests (9.10).
+      parsed.columns.delete("erasure_requests");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both
@@ -881,6 +917,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             // 033 appends the HN1 chase columns the same way.
             .replace(" | invite_sent_at TEXT | link_opened_at TEXT | link_last_opened_at TEXT | link_open_count INTEGER NOT NULL DEFAULT \"0\" | reminder_count INTEGER NOT NULL DEFAULT \"0\"", ""),
         );
+      }
+      // 038 appends account_id to the audit_log columns line.
+      const auditLine = parsed.columns.get("audit_log");
+      if (auditLine) {
+        parsed.columns.set("audit_log", auditLine.replace(" | account_id TEXT", ""));
       }
       // 010 appends event_id to the bookings columns line.
       const bookingsLine = parsed.columns.get("bookings");
@@ -993,6 +1034,12 @@ describe("migrations: Postgres path (pg-mem)", () => {
       bookings: [...BASELINE_TABLE_COLUMNS.bookings, "event_id"],
       // 013 appends method to checkin_events.
       checkin_events: [...BASELINE_TABLE_COLUMNS.checkin_events, "method"],
+      // 038 appends account_id to audit_log + erasure_requests (9.10).
+      audit_log: [...BASELINE_TABLE_COLUMNS.audit_log, "account_id"],
+      erasure_requests: [
+        "id", "account_id", "status", "preview_json", "requested_at",
+        "cancelled_at", "resolved_at",
+      ],
       host_accounts: ["id", "email", "password_hash", "reset_code_hash", "created_at", "is_operator", "display_name", "image_url", "email_verified", "email_verified_at", "email_verified_via", "updated_at"],
       host_sessions: [
         "id",

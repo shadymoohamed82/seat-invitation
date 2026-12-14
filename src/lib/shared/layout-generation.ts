@@ -1143,15 +1143,47 @@ export function layoutTablesToPreview(layout: TableSpec[]): import("../types").T
   }));
 }
 
-/** Derive a HallSpec back from a table list (the Settings editor's
- * "Reset" needs a spec to re-generate from). Round-table seats come
- * from the first round table; VIP is the count of VIP round tables. */
-export function tablesToSpec(tables: TableSpec[]): import("./venue-parsing").HallSpec {
-  const rounds = tables.filter((t) => t.kind === "round");
+/**
+ * Derive a HallSpec back from a table list (the Settings editor's
+ * "Reset" needs a spec to re-generate from).
+ *
+ * Fidelity contract (twin/vision proof round): Reset must redraw
+ * the hall the host REQUESTED, not merely a hall that looks like
+ * the drawn one. So mixed round sizes come back as tableGroups
+ * (run-length, reading order — homogenising to the first size
+ * silently dropped seats), a head table comes back as a head
+ * table (not a side long table), and when the caller passes the
+ * venue's stored features, the dance floor / stage / screen /
+ * auction / entrance choices come from that record — a declined
+ * dance floor stays declined even though the centre is clear.
+ * Without features (legacy venues) the dance floor is inferred
+ * from the tables, as before. Known loss, by design of the spec
+ * shape: mixed long/square/oval sizes have no group field and
+ * redraw at the first size (pinned in tests/twin-vision-proof).
+ */
+export function tablesToSpec(
+  tables: TableSpec[],
+  features?: HallFeature[] | null,
+): import("./venue-parsing").HallSpec {
+  const byLabel = (a: TableSpec, b: TableSpec) =>
+    a.label.localeCompare(b.label, undefined, { numeric: true });
+  const rounds = tables.filter((t) => t.kind === "round").sort(byLabel);
   const squares = tables.filter((t) => t.kind === "square");
   const ovals = tables.filter((t) => t.kind === "oval");
-  const longs = tables.filter((t) => t.kind === "long");
-  const danceFloor = !tables.some((t) => tableOverlapsDanceFloor(t));
+  // The generator's head table is the one named long table lying
+  // across the front; a bottom horizontal long (9-16 rounds) sits
+  // at the back and is never mistaken for it.
+  const head = tables.find(
+    (t) =>
+      t.kind === "long" &&
+      t.displayName === "Head Table" &&
+      t.orient === "h" &&
+      t.x >= 40 && t.x <= 60 && t.y < 30,
+  );
+  const longs = tables.filter((t) => t.kind === "long" && t !== head);
+  const danceFloor = features
+    ? features.some((f) => f.label === "DANCE FLOOR")
+    : !tables.some((t) => tableOverlapsDanceFloor(t));
   // v2.28: the clearing inference runs on GRID tables (round +
   // square + oval — a square in the middle column covers the floor
   // just like a round one), and the probe uses the oval footprint
@@ -1216,9 +1248,23 @@ export function tablesToSpec(tables: TableSpec[]): import("./venue-parsing").Hal
       roundTables = rounds.length + cleared;
     }
   }
+  // Mixed round sizes -> tableGroups, run-length in reading order.
+  // One size -> no groups; the scalar summary carries it. With a
+  // clearing, the groups describe the DRAWN rounds (the cleared
+  // cells' sizes were never drawn) and roundTables restores the
+  // requested count — the redrawn map is identical either way.
+  const groups: Array<{ count: number; seats: number }> = [];
+  for (const t of rounds) {
+    const last = groups[groups.length - 1];
+    if (last && last.seats === t.seats) last.count++;
+    else groups.push({ count: 1, seats: t.seats });
+  }
+  const stage = features?.find((f) => f.label === "STAGE");
+  const entrance = features?.find((f) => f.label === "ENTRANCE");
   return {
     roundTables,
     seatsPerRound: rounds[0]?.seats ?? 10,
+    ...(groups.length > 1 ? { tableGroups: groups } : {}),
     squareTables: squares.length,
     seatsPerSquare: squares[0]?.seats ?? 8,
     ovalTables: ovals.length,
@@ -1228,6 +1274,31 @@ export function tablesToSpec(tables: TableSpec[]): import("./venue-parsing").Hal
     vipTables: rounds.filter((t) => t.vip).length,
     danceFloor,
     ...(danceFloorClearing ? { danceFloorClearing } : {}),
+    ...(head ? { headTable: true, headTableSeats: head.seats } : {}),
+    ...(features
+      ? {
+          ...(stage
+            ? {
+                stagePosition: (stage.x0 <= 5
+                  ? "left"
+                  : stage.x1 >= 95
+                    ? "right"
+                    : "front") as "left" | "right" | "front",
+              }
+            : {}),
+          screen: features.some((f) => f.label === "SCREEN"),
+          auctionArea: features.some((f) => f.label === "AUCTION"),
+          ...(entrance
+            ? {
+                entrancePosition: (entrance.x1 <= 30
+                  ? "left"
+                  : entrance.x0 >= 70
+                    ? "right"
+                    : "centre") as "left" | "right" | "centre",
+              }
+            : {}),
+        }
+      : {}),
   };
 }
 

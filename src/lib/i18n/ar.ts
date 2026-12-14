@@ -1050,6 +1050,21 @@ export const ar: Dict = {
   errStepUpTitle: "أكّد إنك إنت",
   errStepUpWhy: "التغييرات الحساسة محتاجة تأكيد جديد، وتأكيدك انتهى.",
   errStepUpNext: "أكّد تاني، وبعدين كرّر التغيير.",
+  errPasswordConfirmTitle: "كلمة السر دي غلط",
+  errPasswordConfirmWhy: "الخطوة دي محتاجة كلمة سرك الحالية كتأكيد جديد.",
+  errPasswordConfirmNext: "راجع كلمة السر وحاول تاني.",
+  errPasswordUnavailableTitle: "الحساب ده من غير كلمة سر",
+  errPasswordUnavailableWhy: "الحساب ده بيسجّل دخوله من غير كلمة سر، فالخطوة دي ما تتأكدش من هنا.",
+  errPasswordUnavailableNext: "كلّمنا وهنعملها معاك.",
+  errErasureAlreadyTitle: "الطلب مستني بالفعل",
+  errErasureAlreadyWhy: "عندك طلب حذف مستني بالفعل.",
+  errErasureAlreadyNext: "تقدر تلغيه تحت لو غيّرت رأيك.",
+  errErasureBlockedTitle: "ما ينفعش الحذف من هنا",
+  errErasureBlockedWhy: "الحساب ده ما ينفعش يتحذف من هنا.",
+  errErasureBlockedNext: "كلّمنا وهنبص عليه معاك.",
+  errErasureNotFoundTitle: "مفيش طلب مستني",
+  errErasureNotFoundWhy: "مفيش طلب حذف مستني.",
+  errErasureNotFoundNext: "مفيش حاجة تتلغي — حسابك زي ما هو.",
   errPasskeyTitle: "محتاج مفتاح المرور",
   errPasskeyWhy: "لما القفل يشتغل، منطقة المشغّل محتاجة مفتاح المرور — كلمة السر مش كفاية.",
   errPasskeyNext: "استخدم مفتاح مرور المشغّل عشان تكمّل.",
@@ -1263,6 +1278,8 @@ export const ar: Dict = {
   designQuietLineDesc: "أبيض ورقي وحبر، خط رفيع واحد، ومفيش حاجة تانية تزاحم.",
   designSuggested: "المقترح لمناسبتكم",
   designUseSuggestion: "استخدموا المقترح",
+  designSeeSample: "شوفوا عينة حية",
+  designAtCreationNote: "ضيوفكم هيفتحوا الدعوة بالتصميم ده. غيّروه أو اقفلوه في أي وقت من الإعدادات.",
   designPreviewTapHint: "دوسوا على الأسماء أو الصورة أو الحكاية أو الموسيقى في المعاينة عشان تعدّلوها.",
   designEditNames: "عدّلوا الأسماء",
   designEditPhoto: "عدّلوا صورة الافتتاح",
@@ -2104,6 +2121,46 @@ export const ar: Dict = {
   profilePageWhat:
     "هويتك الثابتة في كل فعالياتك — مين المنظّم، والضيوف يوصلوا لك إزاي، وإعداداتك المعتادة. مفيش حاجة هنا بتبعت أي رسالة؛ دي بس بتملا اللي الضيوف والفعاليات الجديدة بيشوفوه.",
   profileBackHome: "ارجع لفعالياتي",
+  accountDataTitle: "بياناتك",
+  accountDataWhat:
+    "نزّل كل اللي حسابك شايله، أو اطلب حذفه. الخطوتين بيطلبوا كلمة سرك تاني، ومفيش حاجة بتتبعت لأي مكان تلقائياً أبداً.",
+  accountDataExportTitle: "نزّل بياناتي",
+  accountDataExportWhat:
+    "ملف واحد فيه حسابك وفعالياتك وضيوفك وقاعاتك وقوالبك وسجلّك. كلمات السر والروابط السرية وأكواد دخول الضيوف عمرها ما بتكون في الملف.",
+  accountDataPassword: "كلمة سرك",
+  accountDataExportButton: "نزّل بياناتي",
+  accountDataExportDone: "الملف بينزل. احفظه في مكان خاص — فيه قائمة ضيوفك.",
+  accountDataErasureTitle: "احذف حسابي",
+  accountDataErasureWhat:
+    "شوف الأول بالظبط إيه اللي هيتحذف وإيه اللي لازم يفضل من غير اسمك. الطلب بيتسجّل وتقدر تلغيه؛ ومفيش حاجة بتتحذف لحظة ما تطلب.",
+  accountDataPreviewButton: "شوف الحذف معناه إيه",
+  accountDataPreviewEvents: "فعاليات",
+  accountDataPreviewGuests: "ضيوف",
+  accountDataPreviewHalls: "قاعات",
+  accountDataPreviewTemplates: "قوالب محفوظة",
+  accountDataBlockerUpcoming:
+    "عندك فعالية جاية. الحذف بيستنى لحد ما ضيوفها ما يبقوش معتمدين عليها، أو تلغي الفعالية الأول.",
+  accountDataBlockerPass:
+    "معاك تصريح لسه ما اتستخدمش أو شغّال. مصيره بيتفق عليه معاك قبل ما أي حاجة تتحذف.",
+  accountDataBlockerWorkspace:
+    "ناس تانية مشاركينك مساحة عمل إنت عملتها. الملكية بتتسلّم قبل الحذف عشان شغلهم ما يضيعش.",
+  accountDataBlockerOperator: "ده حساب المشغّل، فما ينفعش يتحذف من هنا.",
+  accountDataRetainedTitle: "بيفضل من غير اسمك",
+  accountDataRetainedAudit:
+    "سجل التدقيق بيفضل زي ما هو كسجل، ورابطه بحسابك بيتمسح.",
+  accountDataRetainedPass:
+    "سجلات التصاريح والدفع بتفضل للمحاسبة، وبتتفصل عن هويتك بعد مدة الاحتفاظ.",
+  accountDataRetainedTombstone:
+    "ملحوظة قصيرة بتفضل مكان الفعاليات المحذوفة عشان روابط الضيوف القديمة ترد بصدق.",
+  accountDataRetainedBackup:
+    "النسخ الاحتياطية بتخلص على دورتها؛ والحذف بيوصلها وهي بتلف.",
+  accountDataConfirmLabel: "أنا فاهم إن ده طلب لحذف حسابي وبياناته.",
+  accountDataRequestButton: "اطلب الحذف",
+  accountDataPending:
+    "طلب الحذف بتاعك مستني. لسه مفيش حاجة اتحذفت، وتقدر تلغيه في أي وقت قبل ما يتنفذ.",
+  accountDataCancelButton: "الغي طلبي",
+  accountDataCancelled: "الطلب اتلغى. حسابك زي ما كان بالظبط.",
+  accountDataRequested: "الطلب اتسجّل. هننفذه معاك — لسه مفيش حاجة اتحذفت.",
   profileIdentityTitle: "مين المنظّم",
   profileIdentityWhat:
     "الاسم اللي الضيوف بيشوفوه. اكتب كل لغة لوحدها — الاسم الإنجليزي بيظهر بالإنجليزي، والاسم العربي بيظهر بالعربي.",

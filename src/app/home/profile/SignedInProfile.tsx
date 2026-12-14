@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import type { OrganizerProfile } from "@/features/organizer";
 import ProfileEditor, { type ProfileVenueOption } from "./ProfileEditor";
+import AccountDataPanel from "./AccountDataPanel";
 
 export default function SignedInProfile({
   initial,
@@ -46,6 +47,7 @@ export default function SignedInProfile({
         </Link>
       </div>
       <ProfileEditor initial={initial} venues={venues} onDirtyChange={setDirty} />
+      <AccountDataPanel />
     </div>
   );
 }

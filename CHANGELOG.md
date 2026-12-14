@@ -4,6 +4,10 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
+## Perf budget gate — first-load JS per money route (2026-12-15, staged — not live)
+
+**Bundle budget (GAP 3.7):** `scripts/check-bundle-budget.mjs` (`npm run check:bundle`, wired into CI after `npm run build` — workflow file lands by browser upload) measures first-load JS (gzip, page chunks + root-layout entry chunk from the build manifest, matching the `next build` First Load column within ~1 kB) for `/`, `/invite/[token]`, `/door` and `/templates/sample/[key]` against recorded budgets in `scripts/bundle-budgets.json` (baselines 130/173/134/135 kB, ~10% headroom) and fails CI on regression or a renamed route. Fixture tests prove the gate bites on a lowered budget (`tests/bundle-budget.test.ts`). CSS reported, not gated; images/fonts/lazy 3D chunks out of scope; real mid-phone feel still Shady's phone pass. See `docs/perf-budget.md`.
+
 ## OpenAPI contract v1.1.0 — additive error codes (2026-12-15)
 
 **Additive, intentional:** link-lifetime enforcement added response error-code enum values `LINK_CLOSED` (410) and `REPLIES_CLOSED` (409). oasdiff classifies added response enum values as breaking (ERR) because exhaustive clients must handle them; this is recorded here rather than weakening the gate, and `info.version` moves 1.0.0 → 1.1.0 per the contract's SemVer rule (minor = additive). Clients switching on `code` should add both values; unknown codes must fall back to the generic error copy. **Sample honesty:** confirmation-only occasion samples (wedding included) now end on a simple confirmation card — no QR/entry-code step — matching the real no-QR journey; QR-door samples keep the entry card.

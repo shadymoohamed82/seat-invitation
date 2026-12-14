@@ -244,9 +244,9 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers first: `000`–`036` are taken in the repo today
-   (the historical list above stops at 015); the next free number
-   is `037`.
+   shipped numbers first: `000`–`038` are taken in the repo today
+   (the historical list above stops at 015; 038 = account-data
+   erasure, gap 9.10); the next free number is `039`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure

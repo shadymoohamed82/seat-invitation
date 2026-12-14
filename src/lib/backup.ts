@@ -34,7 +34,7 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (44 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (45 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
  *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,
@@ -233,6 +233,10 @@ export const BACKUP_TABLES = [
   "workspace_members",
   "workspace_invites",
   "workspace_audit_log",
+  // Account data rights (migration 038, gap 9.10): pending erasure
+  // requests — child of host_accounts. A backup without them loses
+  // who asked to be erased, which must never be silently dropped.
+  "erasure_requests",
 ] as const;
 
 export interface BackupFile {

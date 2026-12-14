@@ -139,6 +139,11 @@ const INVENTORY: Record<string, AccessClass> = {
   "operator/events/[id]/host-secret-recovery": "operator", // design2: legacy no-proof break-glass
   // Host's own pass history (slice 4): own data only.
   "account/passes": "account",
+  // Account data rights (9.10): owner session + password confirm.
+  // NOT the "export" class — a privacy export is never gated on
+  // publish/entitlement; classing it account keeps that honest.
+  "account/data-export": "account",
+  "account/erasure": "account",
   // Organizer + templates: registered, free (slice A §1.2).
   "organizer/profile": "account",
   "templates": "host-preparation",

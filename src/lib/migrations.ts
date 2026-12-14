@@ -354,6 +354,8 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
   bookings: ["event_id"],
   // 013 adds checkin_events.method (how the guest entered).
   checkin_events: ["method"],
+  // 038 adds audit_log.account_id (account-level audit rows, 9.10).
+  audit_log: ["account_id"],
 };
 
 /**

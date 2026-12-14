@@ -1154,6 +1154,21 @@ export const en = {
   errStepUpTitle: "Confirm it is you",
   errStepUpWhy: "Sensitive changes need a fresh confirmation, and yours has expired.",
   errStepUpNext: "Confirm again, then repeat the change.",
+  errPasswordConfirmTitle: "That password is wrong",
+  errPasswordConfirmWhy: "This step needs your current password as a fresh confirmation.",
+  errPasswordConfirmNext: "Check the password and try again.",
+  errPasswordUnavailableTitle: "No password on this account",
+  errPasswordUnavailableWhy: "This account signs in without a password, so this step cannot be confirmed here.",
+  errPasswordUnavailableNext: "Ask us and we will do it with you.",
+  errErasureAlreadyTitle: "Request already waiting",
+  errErasureAlreadyWhy: "You already have an erasure request waiting.",
+  errErasureAlreadyNext: "You can cancel it below if you changed your mind.",
+  errErasureBlockedTitle: "Cannot erase from here",
+  errErasureBlockedWhy: "This account cannot be erased from here.",
+  errErasureBlockedNext: "Ask us and we will look at it with you.",
+  errErasureNotFoundTitle: "No request waiting",
+  errErasureNotFoundWhy: "There is no erasure request waiting.",
+  errErasureNotFoundNext: "Nothing to cancel — your account stands as it is.",
   errPasskeyTitle: "Passkey needed",
   errPasskeyWhy: "Once the lock is live, the operator surface needs the passkey — a password is not enough.",
   errPasskeyNext: "Use the operator passkey to continue.",
@@ -1370,6 +1385,8 @@ export const en = {
   designQuietLineDesc: "Paper white and ink, one hairline, nothing else competing.",
   designSuggested: "Suggested for your occasion",
   designUseSuggestion: "Use the suggestion",
+  designSeeSample: "See a live sample",
+  designAtCreationNote: "Your guests open the invitation in this design. Change it, or turn it off, anytime in Settings.",
   designPreviewTapHint: "Tap the names, photo, story or music in the preview to edit them.",
   designEditNames: "Edit the names",
   designEditPhoto: "Edit the opening photo",
@@ -2239,6 +2256,48 @@ export const en = {
   profilePageWhat:
     "Your stable identity across all your events — who hosts, how guests reach you, and your usual setup. Nothing here sends anything; it only fills in what guests and new events see.",
   profileBackHome: "Back to my events",
+  // Account data rights (9.10): export + erasure request, on the
+  // profile page. Plain words, no price/lock, nothing auto-sent.
+  accountDataTitle: "Your data",
+  accountDataWhat:
+    "Download everything your account holds, or ask for it to be erased. Both steps ask for your password again, and nothing is ever sent anywhere automatically.",
+  accountDataExportTitle: "Download my data",
+  accountDataExportWhat:
+    "One file with your account, your events and guests, halls, templates and history. Passwords, secret links and guest entry codes are never in the file.",
+  accountDataPassword: "Your password",
+  accountDataExportButton: "Download my data",
+  accountDataExportDone: "Your file is downloading. Keep it somewhere private — it carries your guest list.",
+  accountDataErasureTitle: "Erase my account",
+  accountDataErasureWhat:
+    "First see exactly what would be deleted and what must be kept without your name. Asking records a request you can cancel; nothing is deleted the moment you ask.",
+  accountDataPreviewButton: "See what erasure means",
+  accountDataPreviewEvents: "events",
+  accountDataPreviewGuests: "guests",
+  accountDataPreviewHalls: "halls",
+  accountDataPreviewTemplates: "saved templates",
+  accountDataBlockerUpcoming:
+    "You have an upcoming event. Erasure waits until its guests no longer rely on it, or you cancel the event first.",
+  accountDataBlockerPass:
+    "You hold an unused or active pass. What happens to it is settled with you before anything is erased.",
+  accountDataBlockerWorkspace:
+    "Other people share a workspace you created. Ownership is handed over before erasure, so their work is not lost.",
+  accountDataBlockerOperator: "This is the operator account, so it cannot be erased from here.",
+  accountDataRetainedTitle: "Kept without your name",
+  accountDataRetainedAudit:
+    "The audit trail stays as the record, with your account link removed.",
+  accountDataRetainedPass:
+    "Pass and payment records stay for accounting, unlinked from your identity after the retention window.",
+  accountDataRetainedTombstone:
+    "A short note stays where deleted events were, so old guest links answer honestly.",
+  accountDataRetainedBackup:
+    "Backups age out on their own cycle; erasure reaches them as they rotate.",
+  accountDataConfirmLabel: "I understand this asks for my account and its data to be erased.",
+  accountDataRequestButton: "Ask for erasure",
+  accountDataPending:
+    "Your erasure request is waiting. Nothing has been deleted yet, and you can cancel it any time before it is carried out.",
+  accountDataCancelButton: "Cancel my request",
+  accountDataCancelled: "Request cancelled. Your account stands exactly as it was.",
+  accountDataRequested: "Request recorded. We will carry it out with you — nothing is deleted yet.",
   profileIdentityTitle: "Who hosts",
   profileIdentityWhat:
     "The name guests see. Enter each script separately — the English name shows in English, the Arabic name in Arabic.",

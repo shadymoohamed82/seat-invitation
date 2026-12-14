@@ -12,6 +12,8 @@ import { translateKnownMessage } from "@/lib/i18n-client";
 import { DEFAULT_EVENT_THEME } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
 import WeddingExtras from "./WeddingExtras";
+import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
+import { sampleForKey, sampleHref, type SampleKey } from "@/lib/shared/template-sample";
 import Link from "next/link";
 import { signInHref } from "@/lib/shared/self-serve-journey";
 
@@ -50,6 +52,9 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
     noHall,
     eventType,
     templateId,
+    designId,
+    designSuggestedId,
+    setDesignId,
   } = form;
   // v2.23 tokens: the panels + borders take the selected venue's
   // preview theme — never the hardcoded #C9A227 (the Metropolitan
@@ -111,6 +116,42 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           style={{ borderColor: `${pageTheme.gold}66`, color: fieldInk }}
         />
       </label>
+      {/* Design at creation (market gaps): wedding/occasion hosts
+          choose the invitation design where the event is born —
+          three catalogue looks, choice diet, each card a live
+          preview wearing the typed name (the sample name before
+          typing). The occasion suggestion is pre-selected; a hand
+          tap is never overridden by a type switch. Non-occasion
+          types never see this — no design is forced on a dinner.
+          The live sample opens in a new tab so the half-filled
+          form is never lost. */}
+      {designId && (
+        <div data-design-at-creation={eventType}>
+          <span className="eyebrow opacity-70">{dict.designCatalogueTitle}</span>
+          <p className="mb-3 mt-1 text-xs opacity-70">{dict.designCatalogueWhat}</p>
+          <WeddingDesignPicker
+            value={designId}
+            onChange={setDesignId}
+            suggestedId={designSuggestedId}
+            sampleName={
+              name.trim() ||
+              dict[sampleForKey(eventType)?.nameKey ?? "sampleNameWedding"]
+            }
+          />
+          <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs opacity-80">
+            <span>{dict.designAtCreationNote}</span>
+            {/* designId set implies an occasion type, which is a sample key */}
+            <Link
+              href={sampleHref(eventType as SampleKey)}
+              target="_blank"
+              rel="noreferrer"
+              className="font-semibold underline"
+            >
+              {dict.designSeeSample}
+            </Link>
+          </p>
+        </div>
+      )}
       {/* Meal options — English name + Arabic name each. The guest
           picks one at confirmation; the Arabic invitation shows the
           Arabic name (v1.2 — P1-3). */}

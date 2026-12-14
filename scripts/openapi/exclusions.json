@@ -94,5 +94,13 @@
   {
     "path": "/api/events/{id}/host-exchange",
     "reason": "Host-secret cookie exchange (credential endpoint): trades the per-event secret link for an HttpOnly cookie. Not a public client contract; documenting it would advertise the credential swap. Old secret links keep working through it."
+  },
+  {
+    "path": "/api/account/data-export",
+    "reason": "Account-internal privacy surface (owner data export, password-confirmed). Not a public client contract; documenting it would advertise the bulk-export endpoint."
+  },
+  {
+    "path": "/api/account/erasure",
+    "reason": "Account-internal privacy surface (erasure preview/request, password-confirmed). Not a public client contract."
   }
 ]

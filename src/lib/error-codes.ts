@@ -175,6 +175,15 @@ export const ERROR_CODES = {
   // no price, no payment, no registration wording, ever.
   LINK_CLOSED: def("LINK_CLOSED", 410, "This invitation link has closed — please check with the host."),
   REPLIES_CLOSED: def("REPLIES_CLOSED", 409, "Replies for this event have closed — please check with the host."),
+  // Account data rights (market gap 9.10). Host-surface codes only:
+  // guests and the door never see them. Export/erasure need a fresh
+  // password confirmation; an OAuth-only account has no password to
+  // confirm with and is told so by name, never silently passed.
+  PASSWORD_CONFIRM_FAILED: def("PASSWORD_CONFIRM_FAILED", 403, "That password is wrong — check it and try again."),
+  PASSWORD_CONFIRM_UNAVAILABLE: def("PASSWORD_CONFIRM_UNAVAILABLE", 403, "This account signs in without a password, so this step cannot be confirmed here — ask us and we will do it with you."),
+  ERASURE_ALREADY_REQUESTED: def("ERASURE_ALREADY_REQUESTED", 409, "You already have an erasure request waiting — you can cancel it below."),
+  ERASURE_BLOCKED: def("ERASURE_BLOCKED", 409, "This account cannot be erased from here."),
+  ERASURE_REQUEST_NOT_FOUND: def("ERASURE_REQUEST_NOT_FOUND", 404, "There is no erasure request waiting."),
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_CODES;
