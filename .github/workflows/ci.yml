@@ -70,7 +70,17 @@ jobs:
       - run: npm ci
       - name: Install PostgreSQL 16 and start a throwaway TLS cluster
         run: |
+          # ubuntu-latest's own archive carries only ONE PostgreSQL
+          # major per release (16 on 24.04, 18 on 26.04), so a bare
+          # `apt-get install postgresql-16` fails with "Unable to
+          # locate package" whenever the runner moves past 24.04
+          # (run #200). Add the official PGDG apt repository first
+          # (postgresql-common ships its setup script + signing key;
+          # -y skips its confirmation prompt), which publishes
+          # postgresql-16 for every supported Ubuntu codename.
           sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common ca-certificates
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq postgresql-16
           PGBIN=/usr/lib/postgresql/16/bin
           PGDATA="$RUNNER_TEMP/pg-race-data"
