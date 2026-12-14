@@ -68,6 +68,19 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
             {dict.claimNotSavedWarning}
           </p>
         )}
+        {/* Slice 6: account-born events have no host link to save —
+            the account is the door. Legacy creation keeps the
+            save-the-link handover exactly as before. */}
+        {!created.hostLink ? (
+          <div
+            data-testid="created-account-home"
+            className="rounded-2xl border-2 p-5 shadow-md"
+            style={{ borderColor: pageTheme.gold, background: pageTheme.surface, color: pageTheme.ink }}
+          >
+            <p className="text-sm font-bold">{dict.createdAccountTitle}</p>
+            <p className="mt-1 text-sm opacity-80">{dict.createdAccountWhat}</p>
+          </div>
+        ) : (
         <div
           data-testid="created-host-link"
           className="rounded-2xl border-2 p-5 shadow-md"
@@ -96,6 +109,7 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
             <CopyButton text={created.hostLink} label={dict.copyLink} />
           </div>
         </div>
+        )}
         {created.recoveryCode && (
           <div
             data-testid="created-recovery-code"
@@ -115,6 +129,7 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
             </div>
           </div>
         )}
+        {created.hostLink && (
         <div className="rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
           <p className="text-sm font-bold">
             <span dir="ltr">3.</span> {dict.handoverStepDeputy}
@@ -158,9 +173,10 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
             <p className="mt-2 rounded-xl border p-3 text-sm font-semibold" style={{ borderColor: "#8A1A2D", background: "#FDF0F0", color: "#8A1A2D" }}>{deputyError}</p>
           )}
         </div>
+        )}
         <div className="rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
           <p className="text-sm font-bold">
-            <span dir="ltr">4.</span> {dict.handoverStepTestGuest}
+            <span dir="ltr">{created.hostLink ? "4." : "2."}</span> {dict.handoverStepTestGuest}
           </p>
           <p className="mt-1 text-sm opacity-80">{dict.handoverTestGuestWhat}</p>
           <button

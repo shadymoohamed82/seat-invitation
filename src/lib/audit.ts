@@ -45,6 +45,9 @@ export type AuditAction =
   | "door_mode_changed"
   | "demo_reset"
   | "event_claimed"
+  // Slice 6: legacy secret/recovery/deputy retired at claim under
+  // account-authority mode. Detail carries no secret values.
+  | "host_secret_retired"
   | "organizer_profile_changed"
   // O5: per-event identity overrides (created / updated / cleared)
   // — event-scoped, unlike the account-level profile change.

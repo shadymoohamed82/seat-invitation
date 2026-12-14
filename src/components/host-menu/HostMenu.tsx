@@ -140,7 +140,7 @@ export default function HostMenu({
     const Icon = ICONS[d.id];
     const active = d.group !== null && current === currentDestinationForGroup(d.group)
       && (d.placements.includes("bar") || d.id === "templates" || d.id === "print");
-    const cls = `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold ${itemClass(active)}`;
+    const cls = `host-rail-item flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold ${active ? "host-rail-item-on" : ""} ${itemClass(active)}`;
     const inner = (
       <>
         <span className="relative shrink-0">
@@ -184,7 +184,7 @@ export default function HostMenu({
     <>
       {/* Desktop rail — inline-start, so RTL puts it on the right. */}
       <nav aria-label={dict.menuLabel}
-        className="fixed inset-y-0 start-0 z-50 hidden w-56 flex-col border-e border-[var(--gold-hairline-strong)] bg-[var(--night)] px-3 py-5 print:hidden lg:flex">
+        className="fixed inset-y-0 start-0 z-50 hidden w-64 flex-col border-e border-[var(--gold-hairline-strong)] bg-[var(--night)] px-3 py-5 print:hidden lg:flex">
         <p className="font-serif truncate px-3 text-lg font-semibold text-[var(--brand-ivory)]">
           {eventName}
         </p>

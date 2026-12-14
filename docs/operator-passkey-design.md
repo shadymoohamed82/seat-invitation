@@ -1,8 +1,13 @@
 # Operator Passkey Design — ≥2 keys before the lock goes live
 
-Status: design + readiness counting built (close-round slice 3);
-enrolment/verification ceremony NOT built — it waits for the custom
-domain. Flags stay OFF; nothing here fakes a passkey.
+Status: design + readiness counting built; enrolment/verification
+ceremony NOT built — it waits for the custom domain. Re-verified
+2026-12-14 at base `cf0ad62` (CI #220): scratch readiness honestly
+reads 0/2 with no operator account, and
+`npm run flag-on:readiness` surfaces the count + ceremony
+attestation beside every other flip gate. Flags stay OFF; nothing
+here fakes a passkey. Final gate list:
+`docs/flag-on-final-checklist.md`.
 
 ## Why, and the locked rule
 

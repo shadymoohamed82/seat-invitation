@@ -287,13 +287,14 @@ describe("M2 — creation: no-hall choice + presets + optional meals", () => {
       pickMode: "instant",
       doorMode: "qr",
     });
-    // Shady 2026-12-13 19:24: wedding = RSVP-only + ONE link + QR.
+    // Shady 2026-12-14 18:42: wedding = confirmation only + ONE
+    // link + NO QR (name-list data, simple confirmation message).
     expect(EVENT_TYPE_PRESETS.wedding).toEqual({
       hall: false,
       meals: false,
       linkMode: "general",
       pickMode: "instant",
-      doorMode: "qr",
+      doorMode: "name-list",
     });
     expect(EVENT_TYPE_PRESETS["standing-reception"]).toEqual({
       hall: false,
@@ -328,15 +329,15 @@ describe("M2 — creation: no-hall choice + presets + optional meals", () => {
       pickMode: "instant" as const,
       doorMode: "qr" as const,
     };
-    // Wedding, nothing touched (R2-8): no hall, no meals,
-    // ONE general link, door QR.
+    // Wedding, nothing touched: no hall, no meals, ONE general
+    // link, no QR (confirmation only).
     const filled = applyEventTypePreset("wedding", new Set(), {
-      ...current, noHall: true, linkMode: "private", doorMode: "name-list",
+      ...current, noHall: true, linkMode: "private", doorMode: "qr",
     });
     expect(filled.noHall).toBe(true);
     expect(filled.meals).toEqual([]);
     expect(filled.linkMode).toBe("general");
-    expect(filled.doorMode).toBe("qr");
+    expect(filled.doorMode).toBe("name-list");
     // The host hand-picked a hall and a custom menu first: those
     // stay exactly as left; the untouched modes still refill.
     const kept = applyEventTypePreset(
@@ -347,7 +348,7 @@ describe("M2 — creation: no-hall choice + presets + optional meals", () => {
     expect(kept.noHall).toBe(false);
     expect(kept.meals).toEqual([{ en: "Fish", ar: "" }]);
     expect(kept.linkMode).toBe("general"); // untouched: one-link default applies
-    expect(kept.doorMode).toBe("qr");
+    expect(kept.doorMode).toBe("name-list"); // untouched: no-QR default applies
     // Standing reception clears the meals of an untouched menu.
     const cleared = applyEventTypePreset("standing-reception", new Set(), {
       ...current,

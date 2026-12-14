@@ -14,6 +14,7 @@ import { ErrorNotice, HoldTimer, PendingSpinner } from "@/components/ui";
 import Hall3DView from "../hall3d/Hall3DView";
 import { mealDisplayName } from "@/lib/i18n-client";
 import { hasWebGL } from "@/lib/shared/webgl";
+import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { PlateIcon } from "@/components/icons";
 import type { Event, Guest, HallFeature, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
@@ -132,8 +133,17 @@ export default function ConfirmStep({
   // the field shows the safe line, never a blank. The line sits
   // above the button so the guest reads it before confirming, not
   // after.
-  const doorLine =
-    event.doorMode === "name-list"
+  // Persona-true (Shady 2026-12-14): confirmation-only wedding —
+  // the line promises a simple confirmation, no QR, nothing to
+  // show; every other shape keeps its door line exactly.
+  const doorLine = isSimpleConfirmation({
+    eventType: event.eventType,
+    doorMode: event.doorMode,
+    hasSeating,
+    mealCount: event.mealOptions.length,
+  })
+    ? dict.confirmSimple
+    : event.doorMode === "name-list"
       ? dict.confirmDoorNameList
       : dict.confirmDoorQr;
   // D13 (market readiness): the access options depend on seating —

@@ -46,7 +46,7 @@ function starterSnapshot(key: string): TemplateSnapshot {
 }
 
 describe("starter preview tells one true story (Wave 0 §4)", () => {
-  it("wedding starter: RSVP-only, ONE general link + QR, no hall (R2-8)", () => {
+  it("wedding starter: RSVP-only, ONE general link, name-list door, no hall (persona-true default, design3)", () => {
     const rows = templatePreviewRows(starterSnapshot("wedding"), en, "en");
     const text = rows.map(([k, v]) => `${k}: ${v}`).join("\n");
     // R2-8 (Shady 2026-12-13 19:24): wedding = cinematic invitation
@@ -57,9 +57,11 @@ describe("starter preview tells one true story (Wave 0 §4)", () => {
     expect(rows.map(([k]) => k)).not.toContain(en.templatesPreviewPick);
     expect(rows.map(([k]) => k)).not.toContain(en.templatesPreviewSeatCap);
     expect(rows.map(([k]) => k)).toContain(en.templatesPreviewGeneralOpen);
-    expect(text).toContain(en.doorModeQr);
+    // Persona-true default (design3): confirmation only, no QR —
+    // name-list door; QR stays an explicit opt-in chip.
+    expect(text).toContain(en.doorModeNameList);
     expect(text).toContain(en.generalLink);
-    expect(text).not.toContain(en.doorModeNameList);
+    expect(text).not.toContain(en.doorModeQr);
     expect(text).not.toContain(en.privatePerGuest);
   });
 

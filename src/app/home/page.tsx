@@ -27,6 +27,9 @@ import HomeHalls from "./HomeHalls";
 import { listHalls } from "@/features/halls";
 import { homeEventSearchText } from "./home-division";
 import { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
+import { listSharedWithMe } from "@/features/team";
+import ClaimLegacyEvent from "./ClaimLegacyEvent";
+import HomeShared from "./HomeShared";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +103,12 @@ export default async function OrganizerHomePage() {
             </Link>
           </div>
           <HomeSignInForm />
+          {/* Slice 6 (account-based entry): the host link is
+              legacy/recovery — sign in, bring the event in once,
+              then the account is the only door. */}
+          <p className="mt-6 max-w-xl text-sm leading-relaxed chrome-ink-2">
+            {dict.homeClaimSignedOut}
+          </p>
           {/* Step 1 (integration round, defect (d)): templates had
               no entry point on the anonymous home — the list is
               private, but the path to it is discoverable now: sign
@@ -148,6 +157,9 @@ async function SignedInHome({ accountId }: { accountId: string }) {
   // Wave 3 Slice 3: the account's own halls for the My halls
   // division (owner-scoped in SQL; another host's halls never ride).
   const halls = await listHalls(accountId);
+  // Slice 6: team events shared with this account (flag-gated;
+  // [] while off, so today's home is unchanged).
+  const shared = teamWorkspacesEnabled() ? await listSharedWithMe(accountId) : [];
 
   // Step 7 (integration round, F P3): the mini twin maps for the
   // event cards and the template rows — the /events/new pattern
@@ -223,6 +235,8 @@ async function SignedInHome({ accountId }: { accountId: string }) {
 
       <HomeNeedsYou items={needItems} dict={dict} />
 
+      <HomeShared shared={shared} dict={dict} />
+
       <HomeProfile profile={profile} dict={dict} lang={lang} />
 
       {/* Details Wave 2, Slice 4 — the /home division: search +
@@ -280,6 +294,9 @@ async function SignedInHome({ accountId }: { accountId: string }) {
           halls={<HomeHalls dict={dict} lang={lang} halls={halls} />}
         />
       )}
+
+      {/* Slice 6: legacy host-link migration into the account. */}
+      <ClaimLegacyEvent dict={dict} />
     </>
   );
 }

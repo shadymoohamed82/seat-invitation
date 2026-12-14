@@ -18,10 +18,10 @@ const en = dicts.en;
 const ar = dicts.ar;
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf-8");
 
-describe("wedding defaults: invitation+RSVP only, ONE link, QR (Shady 2026-12-13 19:24)", () => {
-  it("wedding preset is seatless RSVP-only: no hall, no meals, general one-link, QR", () => {
+describe("wedding defaults: confirmation only, ONE link, NO QR (Shady 2026-12-14 18:42)", () => {
+  it("wedding preset is confirmation-only: no hall, no meals, general one-link, no QR", () => {
     expect(EVENT_TYPE_PRESETS.wedding).toEqual({
-      hall: false, meals: false, linkMode: "general", pickMode: "instant", doorMode: "qr",
+      hall: false, meals: false, linkMode: "general", pickMode: "instant", doorMode: "name-list",
     });
     // Companies/conferences stay instant + unchanged.
     expect(EVENT_TYPE_PRESETS["annual-dinner"].pickMode).toBe("instant");
@@ -30,16 +30,16 @@ describe("wedding defaults: invitation+RSVP only, ONE link, QR (Shady 2026-12-13
     });
   });
 
-  it("picking wedding clears hall/meals to RSVP-only one-link/QR; hand-touched choices kept", () => {
-    const current = { noHall: true, meals: [], linkMode: "private" as const, pickMode: "approval" as const, doorMode: "name-list" as const };
+  it("picking wedding clears hall/meals to confirmation-only one-link/no-QR; hand-touched kept", () => {
+    const current = { noHall: true, meals: [], linkMode: "private" as const, pickMode: "approval" as const, doorMode: "qr" as const };
     const filled = applyEventTypePreset("wedding", new Set(), current);
     expect(filled.noHall).toBe(true);
     expect(filled.meals).toHaveLength(0);
     expect(filled.linkMode).toBe("general");
-    expect(filled.doorMode).toBe("qr");
+    expect(filled.doorMode).toBe("name-list"); // no QR by default
     const kept = applyEventTypePreset("wedding", new Set(["hall", "doorMode", "linkMode"]), current);
     expect(kept.noHall).toBe(true);
-    expect(kept.doorMode).toBe("name-list");
+    expect(kept.doorMode).toBe("qr"); // QR stays an explicit opt-in
     expect(kept.linkMode).toBe("private"); // private links stay available
   });
 
@@ -49,7 +49,7 @@ describe("wedding defaults: invitation+RSVP only, ONE link, QR (Shady 2026-12-13
     expect(s.mealOptions).toHaveLength(0);
     expect(s.linkMode).toBe("general");
     expect(s.generalOpen).toBe(true);
-    expect(s.doorMode).toBe("qr");
+    expect(s.doorMode).toBe("name-list");
     expect(s.eventType).toBe("wedding");
   });
 });
@@ -59,9 +59,9 @@ describe("visible-default chips tell the whole setup, EN + AR", () => {
 
   it("wedding chips name hall, meals, one link for all guests, seat picks, QR door", () => {
     const labels = defaultChipsFor(wedding, en).map((c) => c.label);
-    expect(labels).toEqual([en.chipHallRound, "2 meals", en.chipLinksWeddingOne, en.chipPickInstant, en.chipDoorQr]);
+    expect(labels).toEqual([en.chipHallRound, "2 meals", en.chipLinksWeddingOne, en.chipSeatingPick, en.chipPickInstant, en.chipDoorQr]);
     const arLabels = defaultChipsFor(wedding, ar).map((c) => c.label);
-    expect(arLabels).toEqual([ar.chipHallRound, "2 وجبات", ar.chipLinksWeddingOne, ar.chipPickInstant, ar.chipDoorQr]);
+    expect(arLabels).toEqual([ar.chipHallRound, "2 وجبات", ar.chipLinksWeddingOne, ar.chipSeatingPick, ar.chipPickInstant, ar.chipDoorQr]);
     for (const l of arLabels) expect(l).not.toMatch(/[A-Za-z]{3,}/);
   });
 
@@ -87,20 +87,23 @@ describe("visible-default chips tell the whole setup, EN + AR", () => {
     expect(chips).toContain(en.chipHallNone);
     expect(chips).not.toContain(en.chipHallRound);
     expect(chips).toContain(en.chipLinksWeddingOne);
-    expect(chips).toContain(en.chipDoorQr);
+    expect(chips).toContain(en.chipConfirmationOnly);
+    expect(chips).not.toContain(en.chipDoorQr);
     expect(chips).not.toContain(en.chipDoorNameList);
   });
 });
 
 describe("card copy matches real defaults exactly", () => {
-  it("EN + AR wedding desc promise RSVP/one-link/QR, never private-per-family/name-list", () => {
+  it("EN + AR wedding desc promise confirmation/one-link/no-QR, never private-per-family", () => {
     expect(en.starterWeddingDesc).toContain("one link for all your guests");
-    expect(en.starterWeddingDesc).toContain("QR door");
+    expect(en.starterWeddingDesc).toContain("no QR");
+    expect(en.starterWeddingDesc).not.toContain("QR door");
     expect(en.starterWeddingDesc.toLowerCase()).not.toContain("private");
-    expect(en.personaWeddingsWhat).toContain("one invitation link for all your guests");
+    expect(en.personaWeddingsWhat).toContain("one link for all your guests");
+    expect(en.personaWeddingsWhat).toContain("no QR");
     expect(en.personaWeddingsWhat.toLowerCase()).not.toContain("private link");
     expect(en.starterWeddingDesc.toLowerCase()).not.toContain("name-list");
-    expect(en.eventTypeWeddingDesc.toLowerCase()).toContain("rsvp");
+    expect(en.eventTypeWeddingDesc.toLowerCase()).toContain("confirmation");
     expect(ar.starterWeddingDesc).toContain("رابط واحد لكل ضيوفكم");
     expect(ar.starterWeddingDesc).not.toContain("خاص لكل أسرة");
     expect(ar.eventTypeWeddingDesc).toContain("تأكيد الحضور");

@@ -30,7 +30,8 @@ export function createNewEventHandoverActions(
   // v2.6 (P0-1): name a deputy right on the handover screen — the
   // deputy link is shown once, like the host link.
   async function nameDeputy() {
-    if (!created || !deputyName.trim() || deputyBusy) return;
+    // Slice 6: account-born events name no deputy secret (team instead).
+    if (!created?.hostSecret || !deputyName.trim() || deputyBusy) return;
     setDeputyBusy(true);
     setDeputyError(null);
     try {
@@ -55,13 +56,19 @@ export function createNewEventHandoverActions(
 
   // Handover navigation — the created panel calls these; the router
   // stays in the hook so the panel renders without next/navigation.
+  // Slice 6: account-born events navigate on the session alone —
+  // no secret in the URL. Legacy creation keeps today's link.
   function openGuests() {
     if (!created) return;
-    router.push(`/events/${created.eventId}/guests?host=${created.hostSecret}`);
+    router.push(created.hostSecret
+      ? `/events/${created.eventId}/guests?host=${created.hostSecret}`
+      : `/events/${created.eventId}/guests`);
   }
   function openDashboard() {
     if (!created) return;
-    router.push(`/events/${created.eventId}?host=${created.hostSecret}`);
+    router.push(created.hostSecret
+      ? `/events/${created.eventId}?host=${created.hostSecret}`
+      : `/events/${created.eventId}`);
   }
 
   return { nameDeputy, openGuests, openDashboard };

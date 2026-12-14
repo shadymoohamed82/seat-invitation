@@ -1,7 +1,7 @@
 /**
  * R2-6 AI audit — AI event creation wedding defaults must match
  * the R2-8 preset (new-event-presets.ts): invitation + RSVP only,
- * ONE general link for all guests, QR door, hall/seating/meals
+ * ONE general link for all guests, name-list door (confirmation only, no QR — persona-true default design3; QR opt-in), hall/seating/meals
  * explicit opt-in, never forced. Explicit host choices still win.
  * Gold-tap creation and secret-never-in-chat are unchanged (the
  * proposal carries no secret; assembly writes nothing).
@@ -31,12 +31,12 @@ const BASE = {
 };
 
 describe("AI wedding proposal defaults (R2-8 preset)", () => {
-  it("preset is the source: general link, no hall, no meals, QR", () => {
+  it("preset is the source: general link, no hall, no meals, name-list", () => {
     expect(EVENT_TYPE_PRESETS.wedding).toMatchObject({
       hall: false,
       meals: false,
       linkMode: "general",
-      doorMode: "qr",
+      doorMode: "name-list",
     });
   });
 
@@ -52,7 +52,7 @@ describe("AI wedding proposal defaults (R2-8 preset)", () => {
     expect(p.seatingOff).toBe(true);
     expect(p.meals).toBe("none"); // meals opt-in only
     expect(p.mealNames).toEqual([]);
-    expect(p.doorMode).toBe("qr");
+    expect(p.doorMode).toBe("name-list"); // confirmation only; QR is opt-in
     // Create input carries the same truth to the gold-tap route.
     const input = proposalToCreateInput(p);
     expect(input.linkMode).toBe("general");

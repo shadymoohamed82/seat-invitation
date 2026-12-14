@@ -14,6 +14,7 @@ import { claimEvent } from "@/lib/host-accounts";
 import { deleteEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { GuestCapError } from "@/lib/shared/guest-cap";
+import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
 
 /**
  * Duplicate an event (v1.4). Host-only: no valid host secret, no copy.
@@ -47,12 +48,20 @@ export async function POST(
     if (gated) return gated;
   }
   try {
-    const { event, hostSecret, recoveryCode } = await duplicateEvent(id, {
+    // Slice 6: an account caller's copy is born owned, no secret.
+    const accountCopy = accountAuthorityEnabled() && auth.caller.via === "account";
+    const dupInput = {
       name: body.data.name,
       date: body.data.date,
       withGuests: body.data.withGuests,
       inviteText: body.data.inviteText,
-    });
+    };
+    const { event, hostSecret, recoveryCode } = accountCopy
+      ? await duplicateEvent(id, dupInput, { issueHostSecret: false })
+      : await duplicateEvent(id, dupInput);
+    if (accountCopy && auth.caller.accountId) {
+      await claimEvent(event.id, auth.caller.accountId);
+    }
     if (createGateEnforced(lockMode) && session) {
       // The copy is the account's draft: claim it, then re-check
       // the slot. Duplicate creation is multi-step (no single
@@ -73,7 +82,7 @@ export async function POST(
     }
     // Like creation, the host secret is returned ONCE, with the event.
     return json(
-      { event: publicEvent(event), hostSecret, recoveryCode, hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret) },
+      { event: publicEvent(event), hostSecret, recoveryCode, hostLink: hostSecret ? hostLink(req.nextUrl.origin, event.id, hostSecret) : null },
       201,
     );
   } catch (err) {

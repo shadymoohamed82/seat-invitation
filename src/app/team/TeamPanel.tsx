@@ -139,7 +139,23 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
             <ul className="mt-3 space-y-2">
               {members.map((m) => (
                 <li key={m.accountId} className="flex items-center justify-between gap-3 text-sm">
-                  <span>{roleLabel(m.role)}</span>
+                  {/* Slice 6: per-member permissions — the owner
+                      sets each member's role; server enforces
+                      owner-only, never grants owner. */}
+                  {current.role === "owner" && m.role !== "owner" ? (
+                    <select value={m.role} disabled={busy}
+                      aria-label={dict.teamMembers}
+                      onChange={(e) => void run(() => api(
+                        `/api/team/workspaces/${current.id}/members/${m.accountId}`,
+                        { method: "PATCH", body: JSON.stringify({ role: e.target.value }) }))}
+                      className="chrome-input rounded-full px-4 py-2 text-sm">
+                      <option value="admin">{dict.teamRoleAdmin}</option>
+                      <option value="member">{dict.teamRoleMember}</option>
+                      <option value="viewer">{dict.teamRoleViewer}</option>
+                    </select>
+                  ) : (
+                    <span>{roleLabel(m.role)}</span>
+                  )}
                   {canInvite && m.role !== "owner" && (
                     <button type="button" disabled={busy}
                       className="font-semibold underline"

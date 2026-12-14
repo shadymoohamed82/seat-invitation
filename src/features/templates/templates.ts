@@ -467,17 +467,19 @@ function builtinSnapshot(key: BuiltinTemplateKey): TemplateSnapshot {
     };
   }
   if (key === "wedding") {
-    // Shady 2026-12-13 19:24: invitation + RSVP only by default —
-    // no hall/seating, no meals, ONE general link for all guests
-    // (open — the couple sends it to everyone), QR door. Seating
-    // and meals remain explicit opt-ins after applying.
+    // Shady 2026-12-13 19:24 + 2026-12-14 18:42 EET: invitation +
+    // confirmation only by default — no hall/seating, no meals, ONE
+    // general link for all guests (open — the couple sends it to
+    // everyone), NO QR: a simple confirmation message. Hall view
+    // (+3D), seating, meals and QR remain explicit opt-ins after
+    // applying, in any combination.
     return {
       hall: null,
       mealOptions: [],
       mealOptionsAr: [],
       linkMode: "general",
       generalOpen: true,
-      doorMode: "qr",
+      doorMode: "name-list",
       eventType: "wedding",
       ...shared,
     };

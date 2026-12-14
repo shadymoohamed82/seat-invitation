@@ -36,6 +36,7 @@ export default function InviteScreen({
   onDecline,
   onDismissNotice,
   hasSeating,
+  hallViewOnly = false,
   organizer,
   isDemo = false,
   demoDuplicateHref,
@@ -63,6 +64,9 @@ export default function InviteScreen({
   /** Phase 3 (M3): false for a seatless event — the CTA reads
    * "Confirm attendance" and goes straight to confirm. */
   hasSeating: boolean;
+  /** Persona-true hall view: hall set, seating off — the CTA
+   *  offers the look ("See the hall"), confirmation follows. */
+  hallViewOnly?: boolean;
   /** Step 5 (integration round, D4): true only on the demo
    * invitation — a discreet footer link lets a visitor who is
    * looking at the finished dinner start from its setup. Guests on
@@ -286,8 +290,10 @@ export default function InviteScreen({
       >
         {/* Phase 3 (M3): a seatless guest confirms attendance — there
             is no seat to choose. */}
-        {!hasSeating
-          ? dict.confirmAttendance
+        {hallViewOnly
+          ? dict.seeTheHall
+          : !hasSeating
+            ? dict.confirmAttendance
           : guest.mode === "assigned"
             ? dict.confirmYourSeat
             : dict.chooseYourSeat}

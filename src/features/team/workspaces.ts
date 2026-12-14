@@ -241,3 +241,82 @@ export async function listMyAssignableEvents(accountId: string): Promise<Assigna
     ).all(accountId));
   return found.map((r) => ({ id: r.id, name: r.name, date: r.date, workspaceId: r.workspace_id }));
 }
+
+export interface SharedEvent extends WorkspaceEvent {
+  workspaceId: string;
+  workspaceName: string;
+  role: WorkspaceRole;
+}
+
+/**
+ * Events shared WITH the caller through their workspaces — the
+ * account-home "Shared with you" list (design3 slice 6). Own events
+ * are excluded (they are the main list, never "shared"); the SQL
+ * joins through the caller's own membership rows, so an outsider's
+ * list is empty by construction, not by filtering. Flag off = [].
+ * An event in two of the caller's workspaces appears once, with the
+ * strongest role (deny-by-default matrix decides what it allows).
+ */
+export async function listSharedWithMe(accountId: string): Promise<SharedEvent[]> {
+  if (!teamWorkspacesEnabled()) return [];
+  const db = await getDb();
+  const found = rows<{ id: string; name: string; date: string;
+    workspace_id: string; workspace_name: string; role: string }>(
+    await db.prepare(
+      `SELECT e.id, e.name, e.date, w.id AS workspace_id,
+              w.name AS workspace_name, m.role
+         FROM workspace_members m
+         JOIN workspaces w ON w.id = m.workspace_id
+         JOIN events e ON e.workspace_id = w.id
+        WHERE m.account_id = ?
+          AND (e.owner_account_id IS NULL OR e.owner_account_id <> ?)
+        ORDER BY e.date`,
+    ).all(accountId, accountId));
+  const rank: Record<WorkspaceRole, number> = { viewer: 0, member: 1, admin: 2, owner: 3 };
+  const byId = new Map<string, SharedEvent>();
+  for (const r of found) {
+    if (!isWorkspaceRole(r.role)) continue;
+    const next: SharedEvent = {
+      id: r.id, name: r.name, date: r.date,
+      workspaceId: r.workspace_id, workspaceName: r.workspace_name, role: r.role,
+    };
+    const prev = byId.get(r.id);
+    if (!prev || rank[next.role] > rank[prev.role]) byId.set(r.id, next);
+  }
+  return [...byId.values()];
+}
+
+/**
+ * Change one member's role (per-member permissions, design3 slice
+ * 6). The matrix already said changeRole is owner-only — this is
+ * the missing write. Deny-by-default: non-owner actor, unknown
+ * target, granting "owner", or touching the owner row all refuse;
+ * ownership transfer stays its own future ceremony, never a role
+ * edit. The UPDATE is CAS on the role just read, so two concurrent
+ * edits cannot both land silently; the audit row rides the same
+ * transaction. Access follows the membership row on the next
+ * request — there is no cached claim to expire.
+ */
+export async function changeMemberRole(actorId: string, workspaceId: string,
+  targetId: string, role: WorkspaceRole): Promise<TeamResult<{ role: WorkspaceRole }>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  if (!isWorkspaceRole(role) || role === "owner") return forbidden;
+  const actorRole = await workspaceRole(actorId, workspaceId);
+  if (!actorRole) return notFound;
+  if (!canWorkspace(actorRole, "changeRole")) return forbidden;
+  const targetRole = await workspaceRole(targetId, workspaceId);
+  if (!targetRole) return notFound;
+  if (targetRole === "owner") return forbidden;
+  if (targetRole === role) return { ok: true, value: { role } };
+  let changed = false;
+  await withTransaction(async (tx) => {
+    const res = await tx.prepare(
+      `UPDATE workspace_members SET role = ?
+        WHERE workspace_id = ? AND account_id = ? AND role = ?`,
+    ).run(role, workspaceId, targetId, targetRole);
+    if (res.changes !== 1) return;
+    changed = true;
+    await audit(tx, workspaceId, actorId, "member_role_changed", targetId, null);
+  });
+  return changed ? { ok: true, value: { role } } : forbidden;
+}

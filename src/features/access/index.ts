@@ -188,3 +188,14 @@ export {
   type OperatorPasskeyReadiness,
   type OperatorPasskeyVerdict,
 } from "./operator-passkey";
+export {
+  buildFlagOnReport,
+  formatFlagOnReport,
+  passkeyGateSatisfied,
+  type BackfillShape,
+  type FlipVerdictShape,
+  type PasskeyReadinessShape,
+  type FlagOnReport,
+  type FlagOnReportInput,
+  type ProviderReadinessShape,
+} from "./flag-on-report";

@@ -4,6 +4,8 @@ import { getDeputy, provisionDeputy, revokeDeputy } from "@/lib/host-recovery";
 import { getEvent } from "@/features/events";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
+import { isDemoEvent } from "@/lib/host-auth";
 
 
 /**
@@ -42,6 +44,14 @@ export async function POST(
   if (!body.ok) return body.response;
   const auth = await authorizeEvent(req, id, "manageDeputy", { mutating: true, forbiddenMessage: "Naming a deputy needs the host link." });
   if (!auth.ok) return auth.response;
+  // Slice 6: no new deputy secret under account authority —
+  // helpers join with their own account and a team role.
+  if (accountAuthorityEnabled() && !isDemoEvent(id)) {
+    return errorResponse(
+      "Deputy links are retired — invite them to your team with their own account.",
+      403, "FORBIDDEN",
+    );
+  }
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
     // The deputy secret is returned ONCE — the host hands it to the

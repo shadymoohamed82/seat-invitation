@@ -16,7 +16,7 @@ describe("premium host interiors (slice 1)", () => {
     expect(read("src/components/dashboard/DashboardGroup.tsx")).toContain("host-index");
     expect(read("src/components/settings/SettingsGroup.tsx")).toContain("host-index");
   });
-  it("mastheads: quiet links, no pill row, no opacity secondary text", () => {
+  it("mastheads: no opacity secondary text (design3: SaaS action pills supersede quiet links)", () => {
     for (const f of [
       "src/components/dashboard/DashboardHeader.tsx",
       "src/components/settings/SettingsHeaderSection.tsx",
@@ -26,7 +26,7 @@ describe("premium host interiors (slice 1)", () => {
       expect(s, f).not.toContain("opacity-70");
       expect(s, f).not.toMatch(/#[0-9A-Fa-f]{6}/);
     }
-    expect(read("src/components/dashboard/DashboardHeader.tsx")).toContain("host-actions");
+    expect(read("src/components/dashboard/DashboardHeader.tsx")).toContain("host-action-pill");
   });
   it("stats are a ledger, not four boxes", () => {
     const s = read("src/components/dashboard/StatsSection.tsx");

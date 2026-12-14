@@ -286,3 +286,98 @@ describe("backfill dry-run verification (would-refuse honesty)", () => {
     expect(refused).toMatchObject({ ok: false, code: "LOCK_ALREADY_ENFORCING" });
   });
 });
+
+describe("flag-on final report (design3: one verdict, codes only)", () => {
+  async function reportFor(input: {
+    lockMode: "off" | "shadow";
+    authBetterEnabled: boolean;
+    teamWorkspacesEnabled: boolean;
+    providers: Record<string, string>;
+    attested: boolean;
+    recPatch?: Record<string, unknown>;
+  }) {
+    const {
+      buildFlagOnReport, evaluateFlipReadiness, passkeyGateSatisfied,
+      reconcileAccessState,
+    } = await import("@/features/access");
+    const { providerReadiness } = await import("@/features/auth");
+    const passkeys = await operatorPasskeyReadiness();
+    const reconciliation = {
+      ...(await reconcileAccessState({})),
+      ...(input.recPatch ?? {}),
+    };
+    const nextStage = input.lockMode === "off" ? "shadow" : "enforce-publish";
+    return buildFlagOnReport({
+      lockMode: input.lockMode,
+      authBetterEnabled: input.authBetterEnabled,
+      teamWorkspacesEnabled: input.teamWorkspacesEnabled,
+      providers: providerReadiness(input.providers),
+      passkeys,
+      passkeyCeremonyAttested: input.attested,
+      flip: evaluateFlipReadiness({
+        currentMode: input.lockMode,
+        target: nextStage,
+        passkeyVerified: passkeyGateSatisfied(passkeys, input.attested),
+        reconciliation,
+      }),
+      reconciliation,
+    });
+  }
+
+  it("today's shape: auth NOT READY named, passkeys 0/2, team manual, shadow ready", async () => {
+    const { formatFlagOnReport } = await import("@/features/access");
+    const report = await reportFor({
+      lockMode: "off", authBetterEnabled: false,
+      teamWorkspacesEnabled: false, providers: {}, attested: false,
+    });
+    expect(report.lock.nextStage).toBe("shadow");
+    // Shadow blocks nothing, so it is the one stage that is
+    // always flip-ready; enforcing stages are the gated ones.
+    expect(report.lock.ready).toBe(true);
+    expect(report.auth.ready).toBe(false);
+    expect(report.auth.blockers).toContain("NO_PROVIDER_CONFIGURED");
+    expect(report.passkeys.ready).toBe(false);
+    expect(report.team.automatedGate).toBe(false);
+    expect(report.anyFlipReady).toBe(true); // shadow only
+    const text = formatFlagOnReport(report);
+    expect(text).toMatch(/AUTH_BETTER_ENABLED: off — NOT READY/);
+    expect(text).toMatch(/operator passkeys: 0\/2/);
+    expect(text).toMatch(/TEAM_WORKSPACES: off — manual gate/);
+  });
+
+  it("ready shape: providers + >=2 passkeys + clean backfill flip green, no secret values", async () => {
+    const { formatFlagOnReport } = await import("@/features/access");
+    await operatorWithPasskeys(["phone", "laptop"]);
+    const secretValue = "scratch-secret-value-that-must-never-print-0123456789";
+    const report = await reportFor({
+      lockMode: "shadow", authBetterEnabled: false,
+      teamWorkspacesEnabled: false, attested: true,
+      providers: {
+        BETTER_AUTH_SECRET: secretValue,
+        BETTER_AUTH_URL: "https://seat-invitation.vercel.app",
+        GOOGLE_CLIENT_ID: "scratch-id",
+        GOOGLE_CLIENT_SECRET: secretValue,
+      },
+      recPatch: { preCutoffUncovered: 0, backfillAuditRows: 1, operatorAccounts: 1 },
+    });
+    expect(report.auth.ready).toBe(true);
+    expect(report.lock.nextStage).toBe("enforce-publish");
+    expect(report.lock.ready).toBe(true);
+    expect(report.anyFlipReady).toBe(true);
+    const text = formatFlagOnReport(report);
+    expect(text).toMatch(/ACCESS_LOCK_MODE: shadow -> enforce-publish — READY/);
+    expect(text).not.toContain(secretValue);
+    expect(text).not.toContain("scratch-id");
+  });
+
+  it("enforcing target without ceremony attestation stays NOT READY by name", async () => {
+    await operatorWithPasskeys(["phone", "laptop"]);
+    const report = await reportFor({
+      lockMode: "shadow", authBetterEnabled: true,
+      teamWorkspacesEnabled: true, providers: {}, attested: false,
+      recPatch: { preCutoffUncovered: 0, backfillAuditRows: 1, operatorAccounts: 1 },
+    });
+    expect(report.lock.ready).toBe(false);
+    expect(report.lock.blockers).toContain("OPERATOR_PASSKEY_NOT_VERIFIED");
+  });
+});

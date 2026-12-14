@@ -11,8 +11,9 @@ import { useEffect, useState } from "react";
 export interface CreatedEvent {
   eventId: string;
   eventName: string;
-  hostLink: string;
-  hostSecret: string;
+  // Slice 6 account authority: null = born owned, no secret issued.
+  hostLink: string | null;
+  hostSecret: string | null;
   recoveryCode: string;
   // P1-8 (Wave 5): the signed-in account's claim failed — the event
   // is still theirs through the host link, and the panel says so.

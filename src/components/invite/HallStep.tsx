@@ -67,6 +67,7 @@ export default function HallStep({
   pendingSeatId = null,
   shakenSeatId = null,
   recovery,
+  viewOnly = false,
 }: {
   tables: TableWithSeats[];
   venue: Venue;
@@ -106,6 +107,11 @@ export default function HallStep({
     onJoinWaitlist: () => void;
     onCheckAgain: () => void;
   };
+  /** Persona-true hall view (Shady 2026-12-14): the event has a
+   *  hall but seating is off — guests see the hall shape (twin +
+   *  3D on tap) and pick nothing. No legend, no hold copy, no
+   *  recovery; one continue to confirmation. */
+  viewOnly?: boolean;
 }) {
   const { dict, lang } = useLang();
   // 3D Option 1: the hero button lives here, above the map; the
@@ -155,11 +161,14 @@ export default function HallStep({
           a photo that was not there. When the organizer provides a
           venue photo, its thumbnail below already says "The place". */}
       <h2 className="font-serif mt-2 text-center text-3xl font-semibold">
-        {dict.pickYourSeat}
+        {viewOnly ? dict.hallViewTitle : dict.pickYourSeat}
       </h2>
       {/* One line saying what gold and burgundy mean — a first-time
-          guest must not have to learn the legend by trial and error. */}
-      <p className="mt-2 text-center text-sm opacity-70">{dict.mapHint}</p>
+          guest must not have to learn the legend by trial and error.
+          Hall view says the opposite truth: nothing to pick. */}
+      <p className="mt-2 text-center text-sm opacity-70">
+        {viewOnly ? dict.hallViewHint : dict.mapHint}
+      </p>
       {/* 3D Option 1: the hero control — the one way into 3D on
           the hall step. Full width (same 560 px as the map),
           48 px tall, gold-outlined, with the cube mark. 2D stays
@@ -167,7 +176,7 @@ export default function HallStep({
           itself. Shown only while 3D is available and the guest
           is on the 2D map; otherwise SeatMap's reason line shows
           in its place, above the map. */}
-      {threeDStatus.available && threeDStatus.mode === "2d" && (
+      {!viewOnly && threeDStatus.available && threeDStatus.mode === "2d" && (
         <button
           type="button"
           onClick={() => open3D(null)}
@@ -185,16 +194,18 @@ export default function HallStep({
       )}
       {/* v2.8 Wave 2 (§c.1): approval mode says so before the guest
           picks — "your seat pick goes to the host for approval". */}
-      {approvalMode && (
+      {!viewOnly && approvalMode && (
         <p className="mt-1 text-center text-sm font-semibold">{dict.approvalModeMapLine}</p>
       )}
       {/* v2.6 (P0-3): the hold, explained in plain words on the map
           screen itself — why five minutes, and what happens after. */}
-      <p className="mt-1 text-center text-xs opacity-60">{dict.holdExplainer}</p>
+      {!viewOnly && (
+        <p className="mt-1 text-center text-xs opacity-60">{dict.holdExplainer}</p>
+      )}
       {/* v2.6 (P0-4): step-free / near-entrance tables, named in
           words. (The SeatMap markers themselves are the Frontend
           agent's file — this line carries the same information.) */}
-      {tables.some((t) => t.accessible) && (
+      {!viewOnly && tables.some((t) => t.accessible) && (
         <p className="mt-1 text-center text-sm opacity-70">
           {dict.accessStepFreeTables}:{" "}
           <span dir="ltr">
@@ -204,7 +215,7 @@ export default function HallStep({
       )}
       {/* v2.4 (item 1): parties of 2+ see the running count, so the
           guest knows to keep tapping until every seat is held. */}
-      {partySize > 1 && (
+      {!viewOnly && partySize > 1 && (
         <p className="mt-2 text-center text-sm font-semibold">
           {dict.seatsHeldProgress
             .replace("{held}", String(heldTotal))
@@ -254,7 +265,7 @@ export default function HallStep({
           onDismiss={onDismissNotice}
         />
       )}
-      {recovery && (() => {
+      {!viewOnly && recovery && (() => {
         const free = freeSeatCount(tables);
         const takenId = notice?.takenSeatId ?? null;
         const alts = takenId ? nearestAlternatives(tables, takenId, seatsLeft) : [];
@@ -304,8 +315,10 @@ export default function HallStep({
           tables={tables}
           theme={theme}
           features={venue.features}
-          mySeatIds={myHeldIds}
-          onSeatClick={onSeatClick}
+          mySeatIds={viewOnly ? undefined : myHeldIds}
+          onSeatClick={viewOnly ? undefined : onSeatClick}
+          showLegend={!viewOnly}
+          viewOnly3D={viewOnly}
           pendingSeatId={pendingSeatId}
           shakenSeatId={shakenSeatId}
           initialZoomTableLabel={initialZoomTableLabel ?? null}
@@ -321,7 +334,7 @@ export default function HallStep({
           The bar never claims the seat: it says "Holding…", and the
           real confirm button only appears once the server has held
           a seat (myHeld above). */}
-      {pendingSeatId && myHeld.length === 0 && (
+      {!viewOnly && pendingSeatId && myHeld.length === 0 && (
         <div
           className="btn-shimmer mt-4 rounded-2xl border p-4 text-center shadow-sm"
           style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
@@ -333,7 +346,7 @@ export default function HallStep({
           </p>
         </div>
       )}
-      {myHeld.length > 0 && (
+      {!viewOnly && myHeld.length > 0 && (
         <div
           className="night-bar-rise mt-4 rounded-2xl border p-4 text-center shadow-sm"
           style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
@@ -377,6 +390,15 @@ export default function HallStep({
             )}
           </div>
         </div>
+      )}
+      {viewOnly && (
+        <button
+          type="button"
+          onClick={onConfirm}
+          className="btn-gold btn-shimmer mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold"
+        >
+          {dict.hallViewContinue}
+        </button>
       )}
       <button
         type="button"

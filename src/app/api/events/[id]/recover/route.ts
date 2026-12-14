@@ -4,6 +4,7 @@ import { recoverHostSecret } from "@/lib/host-recovery";
 import { hostLink } from "@/lib/host-auth";
 import { getEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
+import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
 
 
 /**
@@ -24,6 +25,15 @@ export async function POST(
   if (!body.ok) return body.response;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
+    // Slice 6: recovery no longer mints a secret under account
+    // authority — the recovery code proves ownership at claim
+    // (sign in, bring the event in), then it retires with the link.
+    if (accountAuthorityEnabled()) {
+      return errorResponse(
+        "Host links are retired — sign in and bring this event into your account with your recovery code.",
+        403, "FORBIDDEN",
+      );
+    }
     const hostSecret = await recoverHostSecret(id, body.data.recoveryCode);
     if (!hostSecret) {
       return errorResponse(

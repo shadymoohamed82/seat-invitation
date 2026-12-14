@@ -219,6 +219,11 @@ export function useNewEventForm(
   // stays editable; these carried settings ride into buildCreateBody
   // only. Clearing the template forgets the id + these settings —
   // the visible fill stays as the host sees it (a copy, not a link).
+  // Persona-true combinations (Shady 2026-12-14): seating is its
+  // own dial, choosable in setup — hall view only (guests see the
+  // hall + 3D, pick nothing) vs guests pick their seats. A template
+  // fill seeds it; the seating chip flips it; create carries it.
+  const [seatingOff, setSeatingOff] = useState(false);
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [templateCarried, setTemplateCarried] = useState<TemplateFormFill["carried"] | null>(null);
 
@@ -311,7 +316,7 @@ export function useNewEventForm(
     setLinkModeTouched, setPickModeTouched, setDoorModeTouched,
     setEventType, setTemplateCarried, setTemplateId, setNoHall,
     setCustomActive, setCustomLayout, pickVenue, setCustomVenueName,
-    setCustomTheme, setCustomPhoto, setParsed, setSpec,
+    setCustomTheme, setCustomPhoto, setParsed, setSpec, setSeatingOff,
   });
   const { onReadPhoto, onCustomPhoto, onPhoto, removePhoto } =
     createNewEventPhotoActions({
@@ -325,7 +330,7 @@ export function useNewEventForm(
     specError, setError, setSaving, linkMode, pickMode, doorMode,
     inviteText, aiApproved, customVenueName, customSeats, customPhoto,
     customTheme, spec, venueId, signedIn, saveToAccount, noHall,
-    eventType, templateCarried, setCreated,
+    eventType, templateCarried, setCreated, seatingOff,
   });
   const { nameDeputy, openGuests, openDashboard } =
     createNewEventHandoverActions({
@@ -547,10 +552,15 @@ export function useNewEventForm(
     saveToAccount,
     setSaveToAccount,
     templateId,
-    // Step 9 (item 8): the seating-off flag a template fill carried
-    // — StepLook/StepReview hide the table map when it is set (the
-    // event is born with zero tables, so a map of tables is a lie).
-    seatingOff: templateCarried?.seatingOff === true,
+    // Step 9 (item 8) + persona-true setup: seating-off (template
+    // fill or the host's seating chip) — StepLook/StepReview hide
+    // the pickable table map when it is set (the event is born with
+    // zero tables; guests get the hall view, not a seat map).
+    seatingOff,
+    setSeatingOff: (v: boolean) => {
+      markTouched("seating");
+      setSeatingOff(v);
+    },
     applyTemplate,
     clearTemplate,
   };

@@ -487,6 +487,12 @@ let testAdapter: DbAdapter | null = null;
  */
 const txStore = new AsyncLocalStorage<DbAdapter>();
 
+/** True inside a withTransaction callback (slice 6: claim joins an
+ * ambient creation transaction instead of nesting a refused one). */
+export function hasAmbientTransaction(): boolean {
+  return txStore.getStore() !== undefined;
+}
+
 export async function __setDbForTests(
   adapter: DbAdapter | null,
 ): Promise<void> {

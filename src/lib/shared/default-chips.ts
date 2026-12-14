@@ -14,7 +14,7 @@
  */
 import { formatNeedsCount, type Dict } from "@/lib/i18n-client";
 
-export type DefaultChipKey = "hall" | "meals" | "link" | "pick" | "door";
+export type DefaultChipKey = "hall" | "seating" | "meals" | "link" | "pick" | "door";
 
 export interface DefaultChip {
   key: DefaultChipKey;
@@ -68,6 +68,15 @@ export function defaultChipsFor(input: DefaultChipInput, dict: Dict): DefaultChi
             : dict.chipLinksPrivate,
     },
   ];
+  // Persona-true combinations (Shady 2026-12-14): hall view and
+  // seating are separate dials — a hall guests only LOOK at (twin +
+  // 3D, nothing to pick) is first-class, named on its own chip.
+  if (input.hall) {
+    chips.push({
+      key: "seating",
+      label: input.seatingOff ? dict.chipHallViewOnly : dict.chipSeatingPick,
+    });
+  }
   if (input.hall && !input.seatingOff) {
     chips.push({
       key: "pick",
@@ -76,7 +85,14 @@ export function defaultChipsFor(input: DefaultChipInput, dict: Dict): DefaultChi
   }
   chips.push({
     key: "door",
-    label: input.doorMode === "qr" ? dict.chipDoorQr : dict.chipDoorNameList,
+    // Wedding vocabulary: name-list data is the confirmation-only
+    // default — no QR, a simple confirmation (isSimpleConfirmation).
+    label:
+      input.doorMode === "qr"
+        ? dict.chipDoorQr
+        : input.household
+          ? dict.chipConfirmationOnly
+          : dict.chipDoorNameList,
   });
   return chips;
 }

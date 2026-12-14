@@ -82,3 +82,33 @@ Each door/gallery shows only its world + its photo. Guest surfaces get
 no Cmd+K, no viz, no price/lock/registration. EN English only, AR Arabic
 only (new keys in both dicts). No auto-send, no paid service, CRON_SECRET
 untouched, no test data on live (scratch DB only).
+
+## Design3 slice 1 — dashboard density (screens on paper, before code)
+
+Diagnosis at cf0ad62: the host interior is a 46rem single column even
+at 1280 (rail + narrow ribbon + empty paper), 44px serif title, groups
+56px apart, KPI cards centred with no share/context, donut + attendance
++ meals stacked as three full-width slabs. Dribbble-best SaaS pattern
+(study, never copy): wide canvas, 12-col grid, KPI cards with honest
+share bars, viz beside live state, compact group rhythm, imagery depth
+in the masthead, quiet chrome / loud numbers, motion as affordance.
+
+```
+1280: [rail 256][canvas <=1152, pad 32]
+  masthead card: title+meta+action pills | persona photo panel (arch,
+    gradient into surface, slow drift)  — imagery depth, host-only
+  Tonight: exception inbox (full, compact)
+  KPI row x4: label / 36px tabular number / share-of-invited bar + %
+    (derived from real stats only; invited=100% reference, no trend)
+  grid 7/5: NightViz donut+meals | attendance live card (dark, gold bar)
+  hall map full width; meals + catering freeze side by side (lg)
+  groups: 32px rhythm, 20px heading, need badge, chevron spring
+390: photo strip 112px over title 28px; action pills wrap; KPI 2x2;
+  viz/attendance stack; bottom bar unchanged; one clear next step.
+AR: RTL mirrors (rail right, bars grow from right, no tracking).
+Dark: same tokens re-derived; photo panel keeps shade; KPI share bar
+  gold on line track. Reduced-motion: drift/hover/bar-grow off.
+```
+Constants: no new data, no invented series/trend, guest/door untouched
+(never mount HostMenu/dashboard), EN/AR purity (new keys both dicts),
+wedding = invitation+RSVP one link, seating opt-in (unchanged).

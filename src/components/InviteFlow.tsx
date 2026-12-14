@@ -39,6 +39,8 @@ import {
   InviteLoadingSkeleton,
 } from "./invite/InviteFlowStates";
 import { useInviteFlow, type InviteStep } from "./invite/useInviteFlow";
+import { isHallViewOnly } from "@/lib/shared/persona-defaults";
+import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 
 /**
  * B-INVITE — the story progress bar: the four guest frames
@@ -177,6 +179,14 @@ export default function InviteFlow({ token }: { token: string }) {
   }
 
   const { guest, event, venue } = data;
+  // Persona-true hall view (Shady 2026-12-14): venue set, zero
+  // tables (seating off) — guests see the hall shape + 3D and pick
+  // nothing; confirmation follows the look. Data decides, never
+  // the type label.
+  const hallViewOnly = isHallViewOnly({
+    venueId: event.venueId,
+    tableCount: data.tables.length,
+  });
 
   return (
     <main
@@ -254,18 +264,22 @@ export default function InviteFlow({ token }: { token: string }) {
             onCancelDecline={() => setDeclineArmed(false)}
             onChooseSeat={() =>
               // Phase 3 (M3): a seatless event goes straight to
-              // confirmation — there is no map to pick from. (A VIP
-              // whose reserved seats cover the party still skips the
-              // map, as before.)
+              // confirmation — there is no map to pick from. Hall
+              // view is the exception: the look comes first, then
+              // confirmation. (A VIP whose reserved seats cover the
+              // party still skips the map, as before.)
               setStep(
-                !hasSeats ||
-                  (guest.mode === "assigned" &&
-                    myBooked.length >= guest.partySize)
-                  ? "confirm"
-                  : "map",
+                hallViewOnly
+                  ? "map"
+                  : !hasSeats ||
+                      (guest.mode === "assigned" &&
+                        myBooked.length >= guest.partySize)
+                    ? "confirm"
+                    : "map",
               )
             }
             hasSeating={hasSeats}
+            hallViewOnly={hallViewOnly}
             // Step 5 (D4): the demo invitation carries the "start
             // from this setup" footer. The canonical id is
             // DEMO_EVENT_ID in src/lib/host-auth.ts, but that module
@@ -330,7 +344,10 @@ export default function InviteFlow({ token }: { token: string }) {
                 </div>
               )}
               <HallStep
-                tables={data.tables}
+                tables={
+                  hallViewOnly ? layoutTablesForVenue(venue) : data.tables
+                }
+                viewOnly={hallViewOnly}
                 venue={venue}
                 theme={theme}
                 myHeld={myHeld}
@@ -361,8 +378,11 @@ export default function InviteFlow({ token }: { token: string }) {
                 }}
                 onHoldExpired={onHoldExpired}
                 onDismissNotice={() => setNotice(null)}
-                recovery={{
-                  waitlisted: Boolean(guest.waitlistAt),
+                recovery={
+                  hallViewOnly
+                    ? undefined
+                    : {
+                        waitlisted: Boolean(guest.waitlistAt),
                   onJoinWaitlist: () => {
                     void fetch(`/api/invite/${token}/waitlist`, { method: "POST" })
                       .then(() => load());

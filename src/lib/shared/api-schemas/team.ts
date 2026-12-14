@@ -20,3 +20,8 @@ export const acceptInviteBodySchema = z.strictObject({
 export const assignWorkspaceBodySchema = z.strictObject({
   workspaceId: z.string().min(1).max(100).nullable(),
 });
+export const changeMemberRoleBodySchema = z.strictObject({
+  // "owner" is deliberately absent: ownership is never granted by a
+  // role edit (transfer is its own ceremony).
+  role: z.enum(["admin", "member", "viewer"]),
+});

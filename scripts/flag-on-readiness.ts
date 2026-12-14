@@ -1,0 +1,79 @@
+/**
+ * npm run flag-on:readiness — one read-only verdict over the
+ * three staged flags (design3 slice 3, final prep).
+ *
+ * Reads DATABASE_URL (Postgres / Neon) or DATABASE_PATH (local
+ * SQLite), exactly like the server, plus the flag/provider env
+ * names. Writes NOTHING and flips NOTHING: it prints the lock
+ * next-stage verdict (backfill reconciliation + DB-counted
+ * operator passkeys), the Better Auth provider verdict (codes
+ * only, never values), and the team manual-gate line.
+ *
+ *   npm run flag-on:readiness
+ *       Report. Exit 0 always (it is a report, not a gate).
+ *   npm run flag-on:readiness -- --check
+ *       Exit 1 when no automated flip gate is ready.
+ *   --passkey-verified
+ *       Coordinator attestation that a real operator passkey
+ *       step-up ceremony verified end-to-end. Never pass it
+ *       before that is true; enrolment count alone refuses.
+ *
+ * The flips themselves stay Vercel env changes, one stage at
+ * a time, per docs/flag-on-final-checklist.md. Rollback of
+ * any stage = flag off.
+ */
+import { closeDb } from "../src/lib/db";
+import { accessLockMode } from "../src/lib/shared/access-mode";
+import { authBetterEnabled } from "../src/lib/shared/auth-better-mode";
+import { teamWorkspacesEnabled } from "../src/lib/shared/team-mode";
+import {
+  buildFlagOnReport,
+  evaluateFlipReadiness,
+  formatFlagOnReport,
+  operatorPasskeyReadiness,
+  passkeyGateSatisfied,
+  reconcileAccessState,
+  type AccessLockMode,
+} from "../src/features/access";
+import { providerReadiness } from "../src/features/auth";
+
+async function main(): Promise<number> {
+  try {
+    const lockMode = accessLockMode();
+    const passkeys = await operatorPasskeyReadiness();
+    const attested = process.argv.includes("--passkey-verified");
+    const reconciliation = await reconcileAccessState({});
+    const stages: AccessLockMode[] = ["off", "shadow", "enforce-publish", "enforce"];
+    const nextStage = stages[stages.indexOf(lockMode) + 1] ?? null;
+    const report = buildFlagOnReport({
+      lockMode,
+      authBetterEnabled: authBetterEnabled(),
+      teamWorkspacesEnabled: teamWorkspacesEnabled(),
+      providers: providerReadiness(),
+      passkeys,
+      passkeyCeremonyAttested: attested,
+      flip: nextStage
+        ? evaluateFlipReadiness({
+            currentMode: lockMode,
+            target: nextStage,
+            passkeyVerified: passkeyGateSatisfied(passkeys, attested),
+            reconciliation,
+          })
+        : null,
+      reconciliation,
+    });
+    console.log(formatFlagOnReport(report));
+    if (process.argv.includes("--check") && !report.anyFlipReady) return 1;
+    return 0;
+  } finally {
+    await closeDb().catch(() => undefined);
+  }
+}
+
+main().then(
+  (code) => process.exit(code),
+  (err) => {
+    console.error(err instanceof Error ? err.message : err);
+    process.exit(1);
+  },
+);

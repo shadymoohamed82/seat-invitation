@@ -76,6 +76,7 @@
     "prebuild": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
     "predev": "tsx scripts/write-og-seal.ts && tsx scripts/write-favicon-ico.ts",
     "access:backfill": "tsx scripts/access-backfill.ts",
+    "flag-on:readiness": "tsx scripts/flag-on-readiness.ts",
     "openapi:generate": "tsx scripts/generate-openapi.ts",
     "openapi:check": "tsx scripts/generate-openapi.ts && git diff --exit-code docs/openapi.json"
   },

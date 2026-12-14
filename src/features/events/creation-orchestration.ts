@@ -50,6 +50,7 @@ import { DANCE_FLOOR_FEATURE, ENTRANCE_FEATURE, STAGE_FEATURE } from "@/lib/shar
 import { tableOverlapsDanceFloor } from "@/lib/shared/layout-generation";
 import { getOrganizerProfile } from "@/lib/organizer-profiles";
 import { claimEvent, getEventOwnerAccountId } from "@/lib/host-accounts";
+import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
 import type { CreateEventBody } from "@/lib/shared/event-create-schema";
 
 // Step 9 (item 7) — custom-hall re-apply de-duplication. The client
@@ -137,8 +138,8 @@ async function findMatchingCustomVenue(
 
 export interface CreatedEventCore {
   event: Event;
-  hostSecret: string;
-  recoveryCode: string;
+  hostSecret: string | null;
+  recoveryCode: string | null;
 }
 
 /**
@@ -211,8 +212,7 @@ export async function createEventInTransaction(
   // event (neither a saved hall nor a custom one) — that is
   // the request, not an error. createEventWithHostSecret
   // stores it as NULL.
-  const created = await createEventWithHostSecret(
-    {
+  const creationInput = {
       name: input.name,
       date: input.date,
       venueId,
@@ -254,9 +254,12 @@ export async function createEventInTransaction(
       customQuestions: input.customQuestions,
       themeOverride: input.themeOverride,
       numbersDeadline: input.numbersDeadline ?? null,
-    },
-    { tx },
-  );
+  };
+  // Slice 6: signed-in creation under account authority issues
+  // no secret at all; anonymous/flag-off creation is unchanged.
+  const created = accountAuthorityEnabled() && saveAccount
+    ? await createEventWithHostSecret(creationInput, { tx, issueHostSecret: false })
+    : await createEventWithHostSecret(creationInput, { tx });
   // Template-carried settings (full-team round, Phase 2): the
   // template apply path (templates.ts) lands autoApproveClean +
   // approvalExpectation with updateEventSettings AFTER creation,
@@ -322,8 +325,9 @@ export async function finalizeEventCreation(
   let claimed = false;
   let warning: string | undefined;
   if (saveAccount) {
-    const claimWarning =
-      "The event was created but could not be saved to your account — it is still yours through the host link below.";
+    const claimWarning = accountAuthorityEnabled()
+      ? "The event was created but could not be saved to your account — contact support before sharing it."
+      : "The event was created but could not be saved to your account — it is still yours through the host link below.";
     try {
       const result = await claimEvent(event.id, saveAccount.id);
       claimed = result.outcome === "claimed" || result.outcome === "already_mine";

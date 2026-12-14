@@ -43,6 +43,7 @@ import {
   venueName,
 } from "@/lib/i18n-client";
 import { resolveDisplayName } from "@/lib/shared/organizer-identity";
+import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 import OrganizerMark from "@/components/invite/OrganizerMark";
 import { CrownIcon, PlateIcon } from "@/components/icons";
@@ -206,6 +207,16 @@ export default function EntryCard({
   // that pass no prop keep the old, true line for seated events.
   const hasSeating =
     hasSeatingProp ?? (venue != null && (heroTable !== "" || heroSeat !== ""));
+  // Persona-true (Shady 2026-12-14): a wedding in the
+  // confirmation-only shape (no seating, no meals, no QR) gets a
+  // simple confirmation message — no QR, no entry-code line, no
+  // door instruction. The guest has nothing to show.
+  const simpleConfirmation = isSimpleConfirmation({
+    eventType: event.eventType,
+    doorMode: event.doorMode,
+    hasSeating,
+    mealCount: event.mealOptions.length,
+  });
   const accessNote =
     guest.accessRequest === "step-free"
       ? dict.ticketAccessStepFree
@@ -357,7 +368,7 @@ export default function EntryCard({
             "loading" placeholder — and the code is one quiet line
             instead of the large type, the fallback proof (§6), not
             the hero. */}
-        {nameList ? (
+        {simpleConfirmation ? null : nameList ? (
           <p className="mt-4 text-sm opacity-80">
             {dict.ticketCodeIfAsked}{" "}
             <span className="whitespace-nowrap font-mono font-bold" dir="ltr">
@@ -393,11 +404,13 @@ export default function EntryCard({
           a seatless name-list guest gets the list line, never a
           table/seat that is not on their card. */}
       <p className="mt-4 text-sm opacity-70">
-        {nameList
-          ? hasSeating
-            ? dict.ticketTellName
-            : dict.ticketTellNameSeatless
-          : dict.showAtDoor}
+        {simpleConfirmation
+          ? dict.ticketConfirmedSimple
+          : nameList
+            ? hasSeating
+              ? dict.ticketTellName
+              : dict.ticketTellNameSeatless
+            : dict.showAtDoor}
       </p>
       {(onChangeSeat || onChangeMeal) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">

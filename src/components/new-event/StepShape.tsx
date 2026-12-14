@@ -63,6 +63,7 @@ export default function StepShape({
     doorMode,
     setDoorMode,
     seatingOff,
+    setSeatingOff,
   } = form;
   // Step 1 (integration round): a preset tap must VISIBLY change
   // the form. The tap always moved the gold ring — but the settings
@@ -80,6 +81,10 @@ export default function StepShape({
     if (key === "hall") {
       if (noHall) pickVenue(roundDefault);
       else pickNoHall();
+    } else if (key === "seating") {
+      // Persona-true: hall view only <-> guests pick their seats,
+      // independent of hall/meals/QR (Shady 2026-12-14).
+      setSeatingOff(!seatingOff);
     } else if (key === "meals") {
       setMeals(meals.length > 0 ? [] : [...DEFAULT_MEALS]);
     } else if (key === "link") {

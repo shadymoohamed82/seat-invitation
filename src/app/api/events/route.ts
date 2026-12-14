@@ -22,6 +22,7 @@ import {
   gateCreateEvent,
 } from "@/features/access";
 import { withTransaction } from "@/lib/db";
+import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
 
 export async function GET(req: NextRequest) {
   const limited = await enforceRateLimit(req, "read", "events");
@@ -71,6 +72,20 @@ export async function POST(req: NextRequest) {
   if (body.data.saveToAccount) {
     const auth = await requireAccount(req, { mutating: true });
     if (!auth.ok) return auth.response;
+    saveAccount = auth.account;
+  }
+  // Slice 6 account authority: the account is the front door.
+  // Flag on, a signed-in organizer's event is always born owned
+  // (no secret issued); anonymous creation is refused — there is
+  // no losable link to fall back on. Flag off: untouched.
+  if (accountAuthorityEnabled() && !saveAccount) {
+    const auth = await requireAccount(req, { mutating: true });
+    if (!auth.ok) {
+      return errorResponse(
+        "Sign in to create your event — your account holds all your events.",
+        403, "ACCOUNT_REQUIRED",
+      );
+    }
     saveAccount = auth.account;
   }
   const lockMode = accessLockMode();
@@ -139,7 +154,7 @@ export async function POST(req: NextRequest) {
         event: publicEvent(event),
         hostSecret,
         recoveryCode,
-        hostLink: hostLink(req.nextUrl.origin, event.id, hostSecret),
+        hostLink: hostSecret ? hostLink(req.nextUrl.origin, event.id, hostSecret) : null,
         claimed,
         ...(warning ? { warning } : {}),
       },

@@ -111,7 +111,8 @@ export async function ensureDemoSeeded(
         await seed(tx);
       });
     }
-    return { event, hostSecret };
+    // Demo seed always issues (named exception); null is impossible here.
+    return { event, hostSecret: hostSecret as string };
   } catch (err) {
     // Cold-start race: another instance seeded the same fixed id first.
     // If the demo event exists now, that instance won — nothing to do.

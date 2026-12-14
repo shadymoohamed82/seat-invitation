@@ -348,19 +348,34 @@ export async function createEvent(input: CreateEventInput): Promise<Event> {
  * opens its own transaction, exactly as before — every existing
  * caller (demo seed, duplicate, tests) keeps working unchanged.
  */
+export function createEventWithHostSecret(
+  input: CreateEventInput,
+  opts: { tx?: DbAdapter; issueHostSecret: false },
+): Promise<{ event: Event; hostSecret: null; recoveryCode: null }>;
+export function createEventWithHostSecret(
+  input: CreateEventInput,
+  opts?: { tx?: DbAdapter; issueHostSecret?: true },
+): Promise<{ event: Event; hostSecret: string; recoveryCode: string }>;
 export async function createEventWithHostSecret(
   input: CreateEventInput,
-  opts?: { tx?: DbAdapter },
+  opts?: { tx?: DbAdapter; issueHostSecret?: boolean },
 ): Promise<{
   event: Event;
-  hostSecret: string;
-  recoveryCode: string;
+  hostSecret: string | null;
+  recoveryCode: string | null;
 }> {
   // Fail before ANY write: a bad venue or layout refuses here, with
   // no row created at any stage.
   const resolved = await resolveEventCreation(input);
   const run = async (tx: DbAdapter) => {
     const event = await insertEventRows(tx, input, resolved);
+    // Slice 6 account authority: an account-born event gets NO
+    // host secret and NO recovery code — hashes stay NULL, the
+    // account is the only organizer authority. Default (flag off /
+    // legacy callers: demo seed, duplicate) issues exactly as before.
+    if (opts?.issueHostSecret === false) {
+      return { event, hostSecret: null, recoveryCode: null };
+    }
     const hostSecret = await provisionHostSecret(event.id);
     if (!hostSecret) throw new Error("Host secret could not be created");
     const recoveryCode = await provisionRecoveryCode(event.id);

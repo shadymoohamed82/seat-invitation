@@ -289,3 +289,100 @@ html[dir="rtl"] .night-viz-bar i { transform-origin: right; }
   .template-live-preview, .night-viz-seg { transition: none; }
   .template-live-preview:hover { transform: none; }
 }
+
+/* ---- Design3 slice 1: dashboard density + SaaS host interior.
+   Dribbble-best pattern studied, never copied: wide canvas,
+   KPI share bars, viz beside live state, compact rhythm,
+   imagery depth in the masthead, quiet chrome / loud numbers.
+   Transform/opacity motion only; reduced-motion stills it. ---- */
+.host-shell { max-width: 72rem; margin-inline: auto; width: 100%; }
+.host-interior .card-admin,
+.host-interior .chrome-card:not(.host-keep-card) {
+  padding: 1.25rem; margin-top: 1rem; border-radius: 18px;
+}
+@media (min-width: 640px) {
+  .host-interior .card-admin,
+  .host-interior .chrome-card:not(.host-keep-card) { padding: 1.5rem; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .host-interior .card-admin:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 2px 4px rgb(28 25 23 / 0.05), 0 20px 40px -20px rgb(28 25 23 / 0.22);
+  }
+}
+
+/* Masthead: surface card, photo panel with depth at inline-end;
+   on phones the photo becomes a strip over the title. */
+.host-masthead {
+  position: relative; overflow: hidden; display: grid;
+  background: var(--chrome-surface); border: 1px solid var(--chrome-line);
+  border-radius: 20px; box-shadow: var(--ds-shadow);
+}
+.host-masthead-body { padding: 1.25rem; min-width: 0; }
+.host-masthead-photo { position: relative; order: -1; height: 7rem; overflow: hidden; }
+.host-masthead-photo::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent 40%, rgb(22 17 12 / 0.32));
+}
+@media (min-width: 768px) {
+  .host-masthead { grid-template-columns: minmax(0, 1fr) 17rem; }
+  .host-masthead-body { padding: 1.75rem 2rem; }
+  .host-masthead-photo { order: 0; height: auto; min-height: 100%; }
+  .host-masthead-photo::after {
+    background: linear-gradient(90deg, var(--chrome-surface), transparent 20%);
+  }
+  html[dir="rtl"] .host-masthead-photo::after {
+    background: linear-gradient(-90deg, var(--chrome-surface), transparent 20%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .host-masthead-photo .ds-photo-img { animation: ds-photo-drift 24s ease-in-out infinite alternate; }
+}
+.host-action-pill {
+  display: inline-flex; align-items: center; min-height: 2.5rem;
+  padding: 0.45rem 0.95rem; border-radius: 999px; font-size: 0.875rem;
+  font-weight: 600; border: 1px solid var(--chrome-line-strong);
+  color: var(--chrome-ink); background: var(--chrome-surface);
+  transition: transform var(--ds-dur-fast) var(--ds-ease),
+    box-shadow var(--ds-dur-fast) var(--ds-ease);
+}
+.host-action-pill:hover, .host-action-pill:focus-visible {
+  transform: translateY(-1px); box-shadow: 0 8px 20px -10px rgb(28 25 23 / 0.35);
+}
+
+/* KPI cards: label top, loud tabular number, honest share bar. */
+.stat-ledger { gap: 0.75rem; }
+.stat-ledger > div { text-align: start; padding: 1rem 1.1rem 0.9rem; border-radius: 18px; }
+.stat-share { margin-top: 0.7rem; }
+.stat-share-track {
+  display: block; height: 0.4rem; border-radius: 999px;
+  background: var(--chrome-line); overflow: hidden;
+}
+.stat-share-track i {
+  display: block; height: 100%; border-radius: 999px;
+  background: var(--chrome-accent-solid); transform-origin: left;
+}
+html[dir="rtl"] .stat-share-track i { transform-origin: right; }
+@media (prefers-reduced-motion: no-preference) {
+  .stat-share-track i { animation: stat-grow 700ms var(--ds-ease) both; }
+  @keyframes stat-grow { from { transform: scaleX(0); } }
+}
+
+/* Tonight grid: viz beside live attendance; meals beside freeze. */
+.host-tonight-grid { display: grid; gap: 1rem; margin-top: 1rem; align-items: stretch; }
+.host-tonight-grid > * { margin-top: 0 !important; min-width: 0; }
+@media (min-width: 1024px) {
+  .host-tonight-grid { grid-template-columns: 7fr 5fr; }
+  .host-tonight-grid-even { grid-template-columns: 1fr 1fr; }
+}
+
+/* Rail: active destination is a pill, hover lifts quietly. */
+.host-rail-item { transition: background var(--ds-dur-fast) var(--ds-ease), opacity var(--ds-dur-fast) var(--ds-ease); }
+.host-rail-item:hover { background: rgb(245 238 221 / 0.08); opacity: 1; }
+.host-rail-item-on { background: rgb(201 162 39 / 0.16); box-shadow: inset 0 0 0 1px var(--gold-hairline); }
+
+@media (prefers-reduced-motion: reduce) {
+  .host-action-pill, .host-rail-item { transition: none; }
+  .host-action-pill:hover { transform: none; }
+  .host-interior .card-admin:hover { transform: none; }
+}

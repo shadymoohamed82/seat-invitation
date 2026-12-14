@@ -75,13 +75,15 @@ describe("persona front door (pure)", () => {
     expect(en.personaConferencesWhat.toLowerCase()).toContain("attendees");
     expect(ar.personaConferencesWhat).toContain("الحضور");
     // Wedding card promises Shady's one-link model:
-    // R2-8: invitation+RSVP + one link for all guests + QR door.
-    expect(en.personaWeddingsWhat.toLowerCase()).toContain("rsvp");
-    expect(en.personaWeddingsWhat.toLowerCase()).toContain("one invitation link for all your guests");
+    // Shady 2026-12-14: invitation + one link + simple confirmation,
+    // NO QR by default; hall/seating/meals opt-in.
+    expect(en.personaWeddingsWhat.toLowerCase()).toContain("confirmation");
+    expect(en.personaWeddingsWhat.toLowerCase()).toContain("one link for all your guests");
     expect(en.personaWeddingsWhat.toLowerCase()).not.toContain("private link");
-    expect(en.personaWeddingsWhat).toContain("QR");
-    expect(ar.personaWeddingsWhat).toContain("تأكيد الحضور");
-    expect(ar.personaWeddingsWhat).toContain("رابط دعوة واحد لكل ضيوفكم");
+    expect(en.personaWeddingsWhat).toContain("no QR");
+    expect(ar.personaWeddingsWhat).toContain("تأكيد حضور بسيط");
+    expect(ar.personaWeddingsWhat).toContain("رابط واحد لكل ضيوفكم");
+    expect(ar.personaWeddingsWhat).toContain("من غير رمز دخول");
     // Companies = the annual dinner; halls = my halls.
     expect(en.personaCompaniesWhat.toLowerCase()).toContain("annual dinner");
     expect(en.personaHallsTitle.toLowerCase()).toContain("hall");
@@ -145,7 +147,9 @@ describe("starter chips tell the snapshot's truth", () => {
         expect(joined).toContain(
           starter.snapshot.doorMode === "qr"
             ? dict.chipQrDoor
-            : dict.chipNameListDoor,
+            : starter.snapshot.eventType === "wedding"
+              ? dict.chipConfirmationOnly
+              : dict.chipNameListDoor,
         );
         if (starter.snapshot.mealOptions.length > 0) {
           expect(joined).toContain(dict.chipMealsReady);

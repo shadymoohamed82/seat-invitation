@@ -1,7 +1,12 @@
 # Activation Runbook — manual activation, end to end
 
-Status: machinery built and scratch-proven; flags ship **OFF**
-(`ACCESS_LOCK_MODE` unset = off). This runbook is what the
+Status: machinery built and scratch-proven, re-verified
+2026-12-14 at base `cf0ad62` (CI #220) — tiers/bands re-checked
+against `src/lib/shared/pricing.ts` (120/300/600,
+$49–79/$99–149/$199–299) and the 30-day code life against
+`ACTIVATION_CODE_TTL_MS`; flags ship **OFF**
+(`ACCESS_LOCK_MODE` unset = off). Final gate list:
+`docs/flag-on-final-checklist.md`. This runbook is what the
 operator (Shady alone) and the host do once the lock stages flip
 per `docs/flag-on-readiness.md`. It flips nothing by itself.
 Pricing model (subscription vs per-event) is still undecided —

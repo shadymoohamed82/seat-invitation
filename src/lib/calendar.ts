@@ -15,6 +15,7 @@
 import type { Event, Guest, Venue } from "./types";
 import { venueCity, venueName, type Dict, type Lang } from "./i18n-core";
 import { EVENT_TIME_ZONE } from "./shared/days-to-go";
+import { isSimpleConfirmation } from "./shared/persona-defaults";
 
 /**
  * The event's timezone. Event dates are entered by the host as LOCAL
@@ -109,6 +110,19 @@ function description(
   seats: string,
   dict: Dict,
 ): string {
+  // Persona-true (Shady 2026-12-14): confirmation-only wedding —
+  // the calendar entry is the simple confirmation too, with no
+  // entry code riding along where the guest would guard it.
+  if (
+    isSimpleConfirmation({
+      eventType: event.eventType,
+      doorMode: event.doorMode,
+      hasSeating: seats.trim() !== "",
+      mealCount: event.mealOptions.length,
+    })
+  ) {
+    return `${guest.name} — ${dict.ticketConfirmedSimple}`;
+  }
   return `${guest.name} — ${seats}. ${dict.entryCode}: ${guest.entryCode ?? ""}`;
 }
 

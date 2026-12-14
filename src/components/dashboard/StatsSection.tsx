@@ -94,6 +94,16 @@ export function nightHeadline(input: {
   return { key: "nightBeginsIn", days };
 }
 
+/**
+ * Design3 slice 1, pure: a KPI's share of invited people, for the
+ * share bar under the number. Derived from real stats only — no
+ * trend, no invented series. Clamped 0–100, zero-safe.
+ */
+export function statSharePct(value: number, invited: number): number {
+  if (invited <= 0 || value <= 0) return 0;
+  return Math.min(100, Math.round((value / invited) * 100));
+}
+
 function StatCard({
   label,
   value,
@@ -101,6 +111,8 @@ function StatCard({
   theme: _theme,
   unit,
   flash,
+  sharePct,
+  shareLabel,
 }: {
   label: string;
   value: number | string;
@@ -109,9 +121,12 @@ function StatCard({
   unit: string;
   /** L-03: this numeral changed on the last poll — flash gold once. */
   flash?: boolean;
+  /** Design3: share of invited (0–100) for the bar; label is copy. */
+  sharePct: number;
+  shareLabel: string;
 }) {
   return (
-    <div className="text-center">
+    <div>
       {/* Numbers are sans, never serif: Cormorant Garamond's 1 and 0
           read as I and O at a glance, and these four numbers are the
           first thing a host reads. Tabular figures keep them aligned. */}
@@ -130,6 +145,14 @@ function StatCard({
           "3 guests haven't replied" in Needs you is never read as
           the same 3 people counted twice. */}
       <p className="caps chrome-ink-3 mt-1 text-[10px]">{unit}</p>
+      <div className="stat-share">
+        <span className="stat-share-track" aria-hidden>
+          <i style={{ width: `${sharePct}%` }} />
+        </span>
+        <p className="chrome-ink-3 mt-1.5 text-[11px] font-semibold tabular-nums">
+          <span dir="ltr">{sharePct}%</span> {shareLabel}
+        </p>
+      </div>
     </div>
   );
 }
@@ -212,7 +235,7 @@ export default function StatsSection({
           when no headline state applies, nothing renders here and
           the attendance line below says what is true. */}
       {headlineText !== null && (
-        <h2 className="mt-10 font-serif text-[2rem] font-medium leading-tight">
+        <h2 className="mt-6 font-serif text-[1.65rem] font-medium leading-tight sm:text-3xl">
           <span
             className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle"
             style={{ background: theme.gold }}
@@ -221,11 +244,11 @@ export default function StatsSection({
           {headlineText}
         </h2>
       )}
-      <div className="stat-ledger mt-8 grid grid-cols-2 sm:grid-cols-4">
-        <StatCard label={dict.invited} value={stats.invited} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("invited")} />
-        <StatCard label={dict.confirmed} value={stats.confirmed} accent theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("confirmed")} />
-        <StatCard label={dict.declined} value={stats.declined} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("declined")} />
-        <StatCard label={dict.pending} value={stats.pending} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("pending")} />
+      <div className="stat-ledger mt-5 grid grid-cols-2 lg:grid-cols-4">
+        <StatCard label={dict.invited} value={stats.invited} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("invited")} sharePct={statSharePct(stats.invited, stats.invited)} shareLabel={dict.statShareOfInvited} />
+        <StatCard label={dict.confirmed} value={stats.confirmed} accent theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("confirmed")} sharePct={statSharePct(stats.confirmed, stats.invited)} shareLabel={dict.statShareOfInvited} />
+        <StatCard label={dict.declined} value={stats.declined} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("declined")} sharePct={statSharePct(stats.declined, stats.invited)} shareLabel={dict.statShareOfInvited} />
+        <StatCard label={dict.pending} value={stats.pending} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("pending")} sharePct={statSharePct(stats.pending, stats.invited)} shareLabel={dict.statShareOfInvited} />
       </div>
       {/* Living Demo (D-LD2): the counts note — directly under the
           counts, never a footer or tooltip. The number is counted
@@ -256,30 +279,15 @@ export default function StatsSection({
           seating-only — the server already returns [] without seats,
           and the block hides here too, so a stale payload can never
           show a seatless shortfall. */}
-      <NightViz stats={stats} />
-      {hasSeating && stats.shortfalls.length > 0 && (
-        <div className="chrome-border mt-6 border-t pt-4">
-          <p className="text-sm font-semibold">{dict.shortfallsTitle}</p>
-          <ul className="chrome-ink-2 mt-2 space-y-1 text-sm">
-            {stats.shortfalls.map((s) => (
-              <li key={s.guestId}>
-                {dict.shortfallLine
-                  .replace("{name}", s.guestName)
-                  .replace("{booked}", String(s.bookedSeats))
-                  .replace("{party}", String(s.partySize))
-                  .replace("{missing}", String(s.missing))}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <div className="host-tonight-grid">
+        <NightViz stats={stats} />
       {/* v1.5 (P0-2): the card uses the venue's surface, not fixed
           white — ivory text on white was unreadable on Summit Hall.
           Step 8 (F P4): the attendance card is a LIVE card — the
           dark night surface with a gold hairline, not the admin
           cream. The bar track is translucent ivory so it reads on
           the dark surface (the venue ink was near-invisible here). */}
-      <div className="card-live mt-8 p-4">
+      <div className="card-live p-5">
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold">{dict.attendance}</span>
           <span className="font-sans text-2xl font-bold tabular-nums" dir="ltr">
@@ -315,6 +323,23 @@ export default function StatsSection({
                 : `${dict.checkinsStarted} · ${countCheckins(stats.arrived, lang)}`}
         </p>
       </div>
+      </div>
+      {hasSeating && stats.shortfalls.length > 0 && (
+        <div className="chrome-border mt-6 border-t pt-4">
+          <p className="text-sm font-semibold">{dict.shortfallsTitle}</p>
+          <ul className="chrome-ink-2 mt-2 space-y-1 text-sm">
+            {stats.shortfalls.map((s) => (
+              <li key={s.guestId}>
+                {dict.shortfallLine
+                  .replace("{name}", s.guestName)
+                  .replace("{booked}", String(s.bookedSeats))
+                  .replace("{party}", String(s.partySize))
+                  .replace("{missing}", String(s.missing))}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </>
   );
 }

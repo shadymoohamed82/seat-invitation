@@ -100,19 +100,23 @@ export const EVENT_TYPE_PRESETS: Record<EventTypeKey, EventTypePreset> = {
     pickMode: "instant",
     doorMode: "qr",
   },
-  // Shady 2026-12-13 19:24 (Mithaq lesson, supersedes the earlier
-  // hall-by-default): wedding guests do NOT book seats by default.
-  // Wedding = cinematic invitation + RSVP only, ONE link for all
-  // guests, QR door. Hall/seating and meals are the couple's
-  // explicit opt-in (visible chips + dials), never forced; a
-  // hand-touched hall/meals choice is kept by applyEventTypePreset.
-  // Existing wedding events keep their settings — preset only.
+  // Shady 2026-12-13 19:24 + 2026-12-14 18:42 EET (supersedes the
+  // QR-door default): wedding guests do NOT book seats and do NOT
+  // show a QR by default. Wedding = cinematic invitation +
+  // confirmation only, ONE link for all guests, a simple
+  // confirmation message, NO QR (name-list data; the guest card is
+  // the confirmation, nothing to show — isSimpleConfirmation).
+  // Hall view (+3D), seating, meals and QR are the couple's
+  // explicit opt-ins (visible chips + dials), never forced, and
+  // combine independently (hall view without seating/QR is
+  // first-class); hand-touched choices are kept by
+  // applyEventTypePreset. Existing events keep their settings.
   wedding: {
     hall: false,
     meals: false,
     linkMode: "general",
     pickMode: "instant",
-    doorMode: "qr",
+    doorMode: "name-list",
   },
   // Invitations + door only: no hall, no meals, spreading link.
   "standing-reception": {

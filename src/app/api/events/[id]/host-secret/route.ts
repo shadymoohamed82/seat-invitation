@@ -17,6 +17,7 @@ import {
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { extractHostSecret } from "@/lib/sanitize";
+import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
 
 /**
  * Host secret — provision and regenerate (v1.2, secret-link auth).
@@ -54,6 +55,14 @@ export async function POST(
   try {
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
+    // Slice 6: no new host secret is issued under account
+    // authority — sign in; a legacy link claims, then retires.
+    if (accountAuthorityEnabled() && !isDemoEvent(id)) {
+      return errorResponse(
+        "Host links are retired — sign in to your account to manage this event.",
+        403, "FORBIDDEN",
+      );
+    }
     if (!isDemoEvent(id)) {
       const recoveryOk = body.data.recoveryCode
         ? await verifyRecoveryCode(id, body.data.recoveryCode)
@@ -106,6 +115,14 @@ export async function PUT(
   try {
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
+    // Slice 6: no new host secret is issued under account
+    // authority — sign in; a legacy link claims, then retires.
+    if (accountAuthorityEnabled() && !isDemoEvent(id)) {
+      return errorResponse(
+        "Host links are retired — sign in to your account to manage this event.",
+        403, "FORBIDDEN",
+      );
+    }
     // Demo explore (v2.2): the demo is open to every visitor, so its
     // host link can be taken without a current secret — the link grants
     // nothing explore mode doesn't already give; it only puts a real

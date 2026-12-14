@@ -77,10 +77,17 @@ export interface DuplicateEventInput {
   inviteText?: string;
 }
 
+export function duplicateEvent(
+  sourceId: string, input: DuplicateEventInput, opts: { issueHostSecret: false },
+): Promise<{ event: Event; hostSecret: null; recoveryCode: null }>;
+export function duplicateEvent(
+  sourceId: string, input: DuplicateEventInput, opts?: { issueHostSecret?: true },
+): Promise<{ event: Event; hostSecret: string; recoveryCode: string }>;
 export async function duplicateEvent(
   sourceId: string,
   input: DuplicateEventInput,
-): Promise<{ event: Event; hostSecret: string; recoveryCode: string }> {
+  opts?: { issueHostSecret?: boolean },
+): Promise<{ event: Event; hostSecret: string | null; recoveryCode: string | null }> {
   const source = await getEvent(sourceId);
   if (!source) throw new Error("Event not found");
   const name = cleanText(input.name);
@@ -98,7 +105,7 @@ export async function duplicateEvent(
   // The setup is copied field by field — never the whole row, so the
   // new event gets its own id, its own hall (fresh FREE seats) and its
   // own host secret, and nothing else can leak across.
-  const { event, hostSecret, recoveryCode } = await createEventWithHostSecret({
+  const copyInput = {
     name,
     date: input.date,
     venueId: source.venueId,
@@ -127,7 +134,10 @@ export async function duplicateEvent(
     inviteText: input.inviteText?.trim() ? input.inviteText.trim() : source.inviteText ?? undefined,
     customQuestions: source.customQuestions,
     themeOverride: source.themeOverride,
-  });
+  };
+  const { event, hostSecret, recoveryCode } = opts?.issueHostSecret === false
+    ? await createEventWithHostSecret(copyInput, { issueHostSecret: false })
+    : await createEventWithHostSecret(copyInput);
   // Phase 4 (O3, D6): autoApproveClean + approvalExpectation are
   // settings, not creation fields — the same split as the template
   // client fill, so the same all-or-nothing rule: they land

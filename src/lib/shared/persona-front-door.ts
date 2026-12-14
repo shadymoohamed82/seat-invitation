@@ -15,6 +15,11 @@
  * (hall + one link for all guests + QR, Shady 2026-12-13), the wedding card's chips become
  * that truth with no copy edit here.
  *
+ * Wedding truth (Shady 2026-12-14): the wedding starter is
+ * confirmation-only — no hall, no meals, one link, NO QR — so its
+ * door chip reads as the simple confirmation it is, never a door
+ * credential. Hall view/seating/meals/QR stay visible opt-ins.
+ *
  * countsReport is the ONE serializer behind the counts-only
  * management report: it takes eventStats (the dashboard's own
  * numbers — one counting source) and returns counts and meal
@@ -119,6 +124,8 @@ export interface StarterFacts {
   mealOptions: string[];
   linkMode: "private" | "general";
   doorMode: "qr" | "name-list";
+  /** Persona vocabulary for the door chip (wedding = confirmation). */
+  eventType?: string | null;
 }
 
 /**
@@ -132,7 +139,13 @@ export function starterChips(facts: StarterFacts, dict: Dict): string[] {
   chips.push(
     facts.linkMode === "private" ? dict.chipPrivateLinks : dict.chipGeneralLink,
   );
-  chips.push(facts.doorMode === "qr" ? dict.chipQrDoor : dict.chipNameListDoor);
+  chips.push(
+    facts.doorMode === "qr"
+      ? dict.chipQrDoor
+      : facts.eventType === "wedding"
+        ? dict.chipConfirmationOnly
+        : dict.chipNameListDoor,
+  );
   return chips;
 }
 

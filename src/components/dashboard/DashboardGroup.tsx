@@ -111,7 +111,7 @@ export default function DashboardGroup({
   const headingRow = (
     <>
       <span aria-hidden className="host-index">{String(index).padStart(2, "0")}</span>
-      <span className="chrome-title text-xl sm:text-2xl">
+      <span className="chrome-title text-lg sm:text-xl">
         {dict[def.titleKey]}
       </span>
       {needCount > 0 && (
@@ -137,7 +137,7 @@ export default function DashboardGroup({
     <section
       id={def.anchor}
       aria-labelledby={headingId}
-      className={`${def.alwaysOpen ? "mt-12" : "mt-14"} scroll-mt-6`}
+      className={`${def.alwaysOpen ? "mt-8" : "mt-10"} scroll-mt-6`}
     >
       <h2 id={headingId}>
         {def.alwaysOpen ? (

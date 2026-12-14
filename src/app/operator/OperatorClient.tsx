@@ -14,6 +14,7 @@ import { CopyButton, ErrorNotice } from "@/components/ui";
 import { noticeForCode } from "@/lib/error-ui";
 import { csrfHeaders } from "@/lib/host-client";
 import type { AuditEntryView, OperatorActivationRequest, OperatorPassView } from "@/features/access";
+import OperatorRecovery from "./OperatorRecovery";
 
 interface Notice { title: string; reason?: string; action?: string }
 
@@ -174,6 +175,8 @@ export default function OperatorClient({
         </div>
         {steppedUp ? <p className="mt-3 text-sm font-semibold">{dict.operatorStepUpDone}</p> : null}
       </section>
+
+      <OperatorRecovery />
 
       <section className={card} style={cardStyle} aria-label={dict.operatorGrantTitle}>
         <h2 className="font-serif text-2xl font-semibold">{dict.operatorGrantTitle}</h2>

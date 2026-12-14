@@ -69,6 +69,7 @@ import { teamWorkspacesEnabled } from "./shared/team-mode";
 import { canTeamEvent, type WorkspaceRole } from "./shared/team-permissions";
 import { resolveTeamEventRole } from "./shared/team-event-role";
 import { hostAccessCsrfOk, hostAccessFromRequest, type HostAccess } from "./host-access";
+import { accountAuthorityEnabled } from "./shared/account-authority-mode";
 
 export type EventRole = "host" | "deputy" | "team";
 
@@ -138,7 +139,13 @@ export async function resolveEventCaller(
       // events grants nothing here (tenant isolation).
     }
   }
-  const cookieAccess = await hostAccessFromRequest(req, eventId);
+  // Slice 6 account authority: once an event belongs to an
+  // account, secret/deputy/host-cookie stop being organizer
+  // authority — account + team roles only. Legacy UNOWNED events
+  // keep the secret path until claimed (safe transition).
+  const secretRetired = accountAuthorityEnabled()
+    && (await getEventOwnerAccountId(eventId)) !== null;
+  const cookieAccess = secretRetired ? null : await hostAccessFromRequest(req, eventId);
   if (cookieAccess) {
     return {
       role: cookieAccess.role, via: "host-cookie",
@@ -146,10 +153,10 @@ export async function resolveEventCaller(
       hostAccess: cookieAccess,
     };
   }
-  if (await verifyHostSecret(eventId, hostSecretFromRequest(req))) {
+  if (!secretRetired && await verifyHostSecret(eventId, hostSecretFromRequest(req))) {
     return { role: "host", via: "secret", accountId: null, accountEmail: null, sessionId: null, teamRole: null, hostAccess: null };
   }
-  if (await verifyDeputySecret(eventId, hostSecretFromRequest(req))) {
+  if (!secretRetired && await verifyDeputySecret(eventId, hostSecretFromRequest(req))) {
     return { role: "deputy", via: "deputy", accountId: null, accountEmail: null, sessionId: null, teamRole: null, hostAccess: null };
   }
   // Team workspace member (premium slice 3, flag OFF default):

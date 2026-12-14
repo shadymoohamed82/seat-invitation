@@ -187,7 +187,8 @@ describe("starter templates — code constants, exact setups", () => {
     expect(wedding.linkMode).toBe("general"); // Shady 2026-12-13: one link for all guests
     expect(wedding.generalOpen).toBe(true);
     expect(wedding.pickMode).toBe("instant");
-    expect(wedding.doorMode).toBe("qr");
+    // Shady 2026-12-14: confirmation only, no QR by default.
+    expect(wedding.doorMode).toBe("name-list");
 
     const reception = getBuiltinTemplate("builtin-standing-reception")!.snapshot;
     expect(reception.eventType).toBe("standing-reception");

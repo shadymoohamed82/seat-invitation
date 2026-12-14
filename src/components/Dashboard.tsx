@@ -126,9 +126,9 @@ export default function Dashboard({
     <HostMenu eventName={event.name} settingsHref={d.settingsHref}
       duplicateHref={d.duplicateHref} guestsNeed={groupNeeds.guests} />
     <main
-      className="host-interior chrome-bg rise min-h-screen px-5 ai-icon-safe-area host-menu-safe-area pt-10 sm:px-8 lg:ps-64 lg:pt-14"
+      className="host-interior chrome-bg rise min-h-screen px-4 ai-icon-safe-area host-menu-safe-area pt-5 sm:px-6 lg:ps-72 lg:pt-8"
     >
-      <div className="mx-auto max-w-[46rem]">
+      <div className="host-shell pb-16">
         <DashboardHeader event={event} venue={venue} theme={theme}
           settingsHref={d.settingsHref} duplicateHref={d.duplicateHref} isDemo={isDemo} />
         {isDemo && <DemoBanner />}
@@ -173,11 +173,13 @@ export default function Dashboard({
               layoutLocked={d.data.layoutLocked} showSampleLegend={isDemo} />
           )}
 
+          <div className="host-tonight-grid host-tonight-grid-even">
           {stats && <MealCounts event={event} stats={stats} theme={theme} />}
           <CateringFreeze event={event} guests={guests} theme={theme}
             hasSeating={d.seating} freeze={calm.freeze} busy={calm.busy}
             onFreeze={() => void calm.act("freeze", d.seating)}
             onUnfreeze={() => void calm.act("unfreeze")} />
+          </div>
         </DashboardGroup>
 
         <DashboardGroup {...groupProps("guests")}>

@@ -1,10 +1,14 @@
 # Provider Setup Checklist — for Shady (Google / Microsoft / Resend)
 
-Status at writing: `AUTH_BETTER_ENABLED` is **OFF** in shipped code, no
-provider is configured live, and nothing sends email. This checklist is
-the exact console work only Shady can do, in order. It changes no code
-and flips no flag — the coordinator flips flags only after the
-readiness gates in `docs/flag-on-readiness.md` pass.
+Status verified 2026-12-14 at base `cf0ad62` (CI #220):
+`AUTH_BETTER_ENABLED` is **OFF** in shipped code, no provider is
+configured live, and nothing sends email. This checklist is the
+exact console work only Shady can do, in order (the one-page gate
+list is `docs/flag-on-final-checklist.md`). It changes no code and
+flips no flag — the coordinator flips flags only after the
+readiness gates in `docs/flag-on-readiness.md` pass, and
+`npm run flag-on:readiness` prints the provider verdict (codes
+only) at any moment.
 
 ## The one rule for every secret below
 

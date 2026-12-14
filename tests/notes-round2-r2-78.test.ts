@@ -11,8 +11,8 @@ await useTempDb();
 const read=(p:string)=>fs.readFileSync(path.join(process.cwd(),p),"utf-8");
 
 describe("R2-8 wedding default = invitation + RSVP only, one link",()=>{
-  it("preset: no hall/seating, no meals, one general link, QR door",()=>{
-    expect(EVENT_TYPE_PRESETS.wedding).toEqual({hall:false,meals:false,linkMode:"general",pickMode:"instant",doorMode:"qr"});
+  it("preset: no hall/seating, no meals, one general link, no QR",()=>{
+    expect(EVENT_TYPE_PRESETS.wedding).toEqual({hall:false,meals:false,linkMode:"general",pickMode:"instant",doorMode:"name-list"}); // no QR (Shady 2026-12-14)
     // company/conference unchanged
     expect(EVENT_TYPE_PRESETS["annual-dinner"]).toEqual({hall:true,meals:true,linkMode:"private",pickMode:"instant",doorMode:"qr"});
     expect(EVENT_TYPE_PRESETS.conference.linkMode).toBe("private");
@@ -27,11 +27,11 @@ describe("R2-8 wedding default = invitation + RSVP only, one link",()=>{
   it("wedding starter snapshot is seatless RSVP-only one-link",()=>{
     const s=getBuiltinTemplate("builtin-wedding")!.snapshot;
     expect(s.hall).toBeNull(); expect(s.mealOptions).toEqual([]); expect(s.mealOptionsAr).toEqual([]);
-    expect(s.linkMode).toBe("general"); expect(s.generalOpen).toBe(true); expect(s.doorMode).toBe("qr"); expect(s.eventType).toBe("wedding");
+     expect(s.linkMode).toBe("general"); expect(s.generalOpen).toBe(true); expect(s.doorMode).toBe("name-list"); // Shady 2026-12-14: no QR expect(s.eventType).toBe("wedding");
   });
-  it("copy says invitation+RSVP, seating optional, EN+AR",()=>{
-    expect(dicts.en.eventTypeWeddingDesc.toLowerCase()).toContain("rsvp");
-    expect(dicts.en.starterWeddingDesc.toLowerCase()).toContain("rsvp");
+  it("copy says invitation+confirmation, no QR, seating optional, EN+AR",()=>{
+    expect(dicts.en.eventTypeWeddingDesc.toLowerCase()).toContain("confirmation");
+    expect(dicts.en.starterWeddingDesc.toLowerCase()).toContain("confirmation"); expect(dicts.en.starterWeddingDesc).toContain("no QR");
     expect(dicts.ar.eventTypeWeddingDesc).toContain("تأكيد الحضور");
     expect(dicts.ar.starterWeddingDesc).toContain("تأكيد الحضور");
   });

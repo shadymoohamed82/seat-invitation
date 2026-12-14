@@ -45,6 +45,8 @@ export interface NewEventCreateActionsDeps {
   eventType: EventTypeKey;
   templateCarried: TemplateFormFill["carried"] | null;
   setCreated: Dispatch<SetStateAction<CreatedEvent | null>>;
+  /** Persona-true seating dial (setup chip / template fill). */
+  seatingOff: boolean;
 }
 
 export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
@@ -53,7 +55,7 @@ export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
     specError, setError, setSaving, linkMode, pickMode, doorMode,
     inviteText, aiApproved, customVenueName, customSeats, customPhoto,
     customTheme, spec, venueId, signedIn, saveToAccount, noHall,
-    eventType, templateCarried, setCreated,
+    eventType, templateCarried, setCreated, seatingOff,
   } = deps;
 
   function validate(): boolean {
@@ -100,6 +102,10 @@ export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
           // nor customVenue when noHall, and always sends eventType.
           noHall,
           eventType,
+          // Persona-true seating dial: hall view only (zero tables,
+          // guests look, pick nothing) when the host chose it in
+          // setup — template fill or seating chip alike.
+          seatingOff,
           // Template library (Variant 2): a template applied
           // through the picker carries its settings — absent (no
           // template) means creation defaults, as before.
@@ -112,9 +118,11 @@ export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
                 customQuestions: templateCarried.customQuestions,
                 themeOverride: templateCarried.themeOverride,
                 customFeatures: templateCarried.customFeatures,
-                // Step 6 (D5): a seating-off template fill — the
-                // server keeps the venue and fans out zero tables.
-                seatingOff: templateCarried.seatingOff,
+                // Step 6 (D5): seating-off — the server keeps the
+                // venue and fans out zero tables. The form state's
+                // dial (above) already carries the host's choice;
+                // this keeps the template value from overriding it.
+                seatingOff,
               }
             : {}),
         },

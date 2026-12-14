@@ -136,7 +136,7 @@ export async function POST(
         event: publicEvent(created.event),
         hostSecret: created.hostSecret,
         recoveryCode: created.recoveryCode,
-        hostLink: hostLink(req.nextUrl.origin, created.event.id, created.hostSecret),
+        hostLink: created.hostSecret ? hostLink(req.nextUrl.origin, created.event.id, created.hostSecret) : null,
         claimed,
         warnings,
         hall: { id: hallId, setupVersion: pinned.versionNo },

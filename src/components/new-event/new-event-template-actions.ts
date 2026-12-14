@@ -35,6 +35,7 @@ export interface NewEventTemplateActionsDeps {
   setCustomPhoto: Dispatch<SetStateAction<string | null>>;
   setParsed: Dispatch<SetStateAction<ParsedVenueDescription | null>>;
   setSpec: Dispatch<SetStateAction<typeof DEFAULT_HALL_SPEC>>;
+  setSeatingOff: Dispatch<SetStateAction<boolean>>;
 }
 
 export function createNewEventTemplateActions(
@@ -45,7 +46,7 @@ export function createNewEventTemplateActions(
     setLinkModeTouched, setPickModeTouched, setDoorModeTouched,
     setEventType, setTemplateCarried, setTemplateId, setNoHall,
     setCustomActive, setCustomLayout, pickVenue, setCustomVenueName,
-    setCustomTheme, setCustomPhoto, setParsed, setSpec,
+    setCustomTheme, setCustomPhoto, setParsed, setSpec, setSeatingOff,
   } = deps;
 
   function applyTemplate(snapshot: TemplateSnapshot, id: string) {
@@ -67,6 +68,10 @@ export function createNewEventTemplateActions(
     setEventType(fill.eventType);
     setTemplateCarried(fill.carried);
     setTemplateId(id);
+    // Persona-true setup: the template's seating dial lands in
+    // visible form state (the seating chip), so the host sees and
+    // can flip hall-view-only vs seat picking before creating.
+    setSeatingOff(fill.carried.seatingOff === true);
     // Step 6 (integration round, D5): a seating-off template needs
     // NO branch here — the fill keeps the hall (the venue is picked
     // below exactly as a seated template's would be) and the

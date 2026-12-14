@@ -9,11 +9,12 @@ export {
   type TeamEventAction, type WorkspaceAction, type WorkspaceRole,
 } from "@/lib/shared/team-permissions";
 export {
-  acceptInvite, assignEventToWorkspace, createInvite, createWorkspace,
+  acceptInvite, assignEventToWorkspace, changeMemberRole, createInvite,
+  createWorkspace,
   INVITE_TTL_MS, listMembers, listMyAssignableEvents, listMyWorkspaces,
-  listWorkspaceEventIds, listWorkspaceEvents, removeMember,
+  listSharedWithMe, listWorkspaceEventIds, listWorkspaceEvents, removeMember,
   resolveTeamEventRole, revokeInvite, workspaceRole,
-  type AssignableEvent, type TeamResult, type WorkspaceEvent,
+  type AssignableEvent, type SharedEvent, type TeamResult, type WorkspaceEvent,
   type WorkspaceMember, type WorkspaceSummary,
 } from "./workspaces";
 export { teamWorkspacesEnabled } from "@/lib/shared/team-mode";

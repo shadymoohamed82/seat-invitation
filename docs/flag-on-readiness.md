@@ -1,4 +1,12 @@
-# Flag-On Readiness — lock / auth / team (close-round slice 3)
+# Flag-On Readiness — lock / auth / team
+
+Status re-verified 2026-12-14 at base `cf0ad62` (CI #220),
+design3 slice 3: scratch backfill dry-run → execute → idempotent
+re-run and the honest `--check-flip=enforce-publish` refusal
+re-proven; flag-on scratch guest/door screenshots (EN+AR, zero
+price/lock copy) re-taken; `npm run flag-on:readiness` added as
+the one read-only verdict over all three flags. The ordered
+final gate list is `docs/flag-on-final-checklist.md`.
 
 All three flags ship **OFF** and stay off until each gate below
 passes in order. Nothing in this document flips anything; flips are

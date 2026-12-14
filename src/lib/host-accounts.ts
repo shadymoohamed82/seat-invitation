@@ -57,7 +57,8 @@
 import crypto from "node:crypto";
 import { promisify } from "node:util";
 import type { NextResponse } from "next/server";
-import { getDb, row, rows, withTransaction, nowIso } from "./db";
+import { getDb, hasAmbientTransaction, row, rows, withTransaction, nowIso } from "./db";
+import { accountAuthorityEnabled } from "./shared/account-authority-mode";
 import { newId, newToken } from "./tokens";
 import { recordAudit } from "./audit";
 import { sanitizeText } from "./sanitize";
@@ -555,7 +556,11 @@ export type ClaimResult =
  * Claiming never touches the secret hash, recovery hash or deputy.
  */
 export async function claimEvent(eventId: string, accountId: string): Promise<ClaimResult> {
-  const db = await getDb();
+  // Slice 6 (account-based entry): CAS + template adoption + audit
+  // are ONE transaction — a claimed event with no audit row (or an
+  // audit row for a claim that rolled back) must be impossible.
+  // recordAudit rides the AsyncLocalStorage-bound tx adapter.
+  const run = async (db: Awaited<ReturnType<typeof getDb>>): Promise<ClaimResult> => {
   const changed = (
     await db
       .prepare(
@@ -576,6 +581,20 @@ export async function claimEvent(eventId: string, accountId: string): Promise<Cl
       )
       .run(accountId, eventId);
     await recordAudit(eventId, "event_claimed", "host", `Claimed by account ${accountId}`);
+    if (accountAuthorityEnabled()) {
+      // Claim-then-retire (slice 6): the legacy secret proved
+      // ownership once; from here the account + team roles are the
+      // only organizer authority. Nulling the hashes kills the
+      // secret link, recovery code, deputy secret and every
+      // host-access cookie (MAC key gone) in this same transaction.
+      await db.prepare(
+        `UPDATE events SET host_secret_hash = NULL, recovery_hash = NULL,
+                deputy_name = NULL, deputy_secret_hash = NULL
+          WHERE id = ? AND owner_account_id = ?`,
+      ).run(eventId, accountId);
+      await recordAudit(eventId, "host_secret_retired", "host",
+        "Legacy host secret retired at claim (account authority)");
+    }
     return { outcome: "claimed" };
   }
   const owner = await getEventOwnerAccountId(eventId);
@@ -587,7 +606,27 @@ export async function claimEvent(eventId: string, accountId: string): Promise<Cl
     );
     return exists ? { outcome: "owned_by_other" } : { outcome: "no_event" };
   }
+  if (owner === accountId && accountAuthorityEnabled()) {
+    // Claimed before the flag flipped: the owner's next claim tap
+    // retires the legacy secret (idempotent — only when a hash
+    // still exists, so the audit row is written once).
+    const res = await db.prepare(
+      `UPDATE events SET host_secret_hash = NULL, recovery_hash = NULL,
+              deputy_name = NULL, deputy_secret_hash = NULL
+        WHERE id = ? AND owner_account_id = ?
+          AND (host_secret_hash IS NOT NULL OR recovery_hash IS NOT NULL
+               OR deputy_secret_hash IS NOT NULL)`,
+    ).run(eventId, accountId);
+    if (res.changes === 1) {
+      await recordAudit(eventId, "host_secret_retired", "host",
+        "Legacy host secret retired at claim (account authority)");
+    }
+  }
   return owner === accountId ? { outcome: "already_mine" } : { outcome: "owned_by_other" };
+  };
+  // Inside creation's transaction the ambient tx IS the atomicity;
+  // standalone, open our own. Never nest (refused by design).
+  return hasAmbientTransaction() ? run(await getDb()) : withTransaction(run);
 }
 
 /* ------------------------------------------------------------------ */
