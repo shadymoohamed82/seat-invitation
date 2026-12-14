@@ -71,7 +71,12 @@ export type AuditAction =
   | "guest_link_revoked"
   // Wave 4 Slice 4: host walk-in decisions from the exception inbox.
   | "walkin_admitted"
-  | "walkin_declined";
+  | "walkin_declined"
+  // Market2 slice A: link-lifetime enforcement refused a guest
+  // view/reply or door attempt past its close. Detail is the
+  // action only; deduped to once per event+action per day so a
+  // stale link cannot flood the trail. Never tokens/codes.
+  | "link_lifetime_blocked";
 
 export interface AuditEntry {
   id: string;

@@ -73,6 +73,7 @@ export default function SelfServeJourney({
         <h3 className="text-sm font-bold">{dict.journeyLifetimeTitle}</h3>
         <ul className="chrome-ink-2 mt-2 list-disc space-y-1 ps-5 text-sm leading-relaxed">
           <li>{dict.journeyLifetimeKeepsake}</li>
+          <li>{dict.journeyLifetimeYear}</li>
           <li>{dict.journeyLifetimeCloses}</li>
           <li>{dict.journeyLifetimeEditNote}</li>
         </ul>

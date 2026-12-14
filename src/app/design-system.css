@@ -82,6 +82,32 @@ html[dir="rtl"] .display-promise { letter-spacing: 0; line-height: 1.25; }
 .ds-door .door-name { margin-top: 0.35rem; font-size: 1.85rem; font-family: var(--font-serif); font-weight: 500; line-height: 1.15; color: var(--chrome-ink); }
 .ds-door .door-what { max-width: none; }
 
+/* Homepage occasions door: quiet editorial index under the four
+   persona doors — group photo strip (imagery reused), hairline
+   rows, text actions. Gold stays ~10%: eyebrow + start arrow. */
+.ds-occasion-art {
+  position: relative; overflow: hidden; height: 8.5rem;
+  border-radius: 999px 999px var(--ds-radius) var(--ds-radius);
+  box-shadow: var(--ds-shadow);
+}
+.ds-occasion-art svg { width: 100%; height: 100%; display: block; }
+.ds-occasion-row { padding: 1.1rem 0 1.15rem; border-bottom: 1px solid var(--chrome-line); }
+.ds-occasion-name {
+  font-family: var(--font-serif); font-weight: 500; font-size: 1.45rem;
+  line-height: 1.2; color: var(--chrome-ink);
+}
+html[dir="rtl"] .ds-occasion-name { font-family: "Amiri", serif; line-height: 1.45; }
+.ds-occasion-what { margin-top: 0.3rem; font-size: 0.9375rem; line-height: 1.65; color: var(--chrome-ink-2); }
+.ds-occasion-start {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  font-weight: 700; color: var(--chrome-accent-strong);
+}
+.ds-occasion-start .door-arrow { transition: transform 0.2s ease; }
+.ds-occasion-start:hover .door-arrow { transform: translateX(4px); }
+html[dir="rtl"] .ds-occasion-start .door-arrow { transform: scaleX(-1); }
+html[dir="rtl"] .ds-occasion-start:hover .door-arrow { transform: scaleX(-1) translateX(4px); }
+@media (prefers-reduced-motion: reduce) { .ds-occasion-start .door-arrow { transition: none; } }
+
 /* Reveal: sections rise once when they enter. IO adds .ds-in;
    no JS / reduced motion = fully visible, never hidden content. */
 .ds-reveal { opacity: 1; }

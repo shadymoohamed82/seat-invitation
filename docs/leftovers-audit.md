@@ -1,11 +1,88 @@
-# Leftovers audit — whole program vs base cf0ad62 (CI #220)
+# Leftovers audit — whole program vs head c3c0301 (CI #226)
 
-Date: 2026-12-14. Slice 4, design3 round. Read-only audit; nothing pushed,
-nothing changed in the product. Classification: **DONE** (evidence at base),
-**OPEN** (named work remains), **DEFERRED** (parked by a recorded decision,
-with its trigger), **SHADY** (only Shady can do/decide it). No unproven bug
-claims: every OPEN below is either a doc's own NOT-done list, a flag that
-ships OFF, a recorded decision, or a stale-doc observation quoted verbatim.
+Date: 2026-12-14. Updated in market-readiness round 2, slice D
+(health endpoint + docs sync), on top of the design3-round audit at
+`cf0ad62` (CI #220) whose per-section evidence below still stands
+where not superseded here. Classification: **DONE**, **OPEN**,
+**DEFERRED** (parked by a recorded decision, with its trigger),
+**SHADY** (only Shady can do/decide it).
+
+## Launch essentials vs deferrable (the market-readiness split)
+
+**Launch essentials** — the product cannot charge or flip flags
+without these; everything else waits behind them:
+
+1. Pricing model decision (SHADY): subscription vs per-event.
+   Entitlement stays neutral for either; blocks lock messaging and
+   team pricing, not engineering.
+2. Custom domain (SHADY): passkey RP ID, magic link, Resend
+   SPF/DKIM, OAuth redirects move in one coordinated step.
+3. Operator passkey enrolment (SHADY + ceremony build): ≥2 keys
+   enrolled and verified before the lock enforces; counting gate
+   built, ceremony honestly absent, never faked.
+4. Provider console setup (SHADY): Google/Microsoft/Resend per
+   `docs/provider-setup-checklist.md`; secrets console→Vercel only.
+5. Grandfather backfill execution (coordinator word, scratch
+   rehearsal first), then staged flag flips in
+   `docs/flag-on-readiness.md` order — access lock, Better Auth,
+   team workspaces, account-based authority
+   (`ORGANIZER_ACCOUNT_AUTHORITY`, ordered AFTER auth and team —
+   `docs/flag-on-readiness.md` account-authority section; its
+   readiness-script verdict is a named deferrable gap, owner
+   devops) — each live-verified, rollback = flag OFF. OpenAPI for
+   `/api/team/*` lands in the team flip slice.
+6. Shady's phone pass + final visual review (D-HT3 first frame
+   included) — shapes wait for his eyes by standing order.
+7. Uptime monitor pointed at `GET /api/health` (free tier) —
+   owner: Shady (operator) receives alerts, devops engineer
+   maintains setup (`DEPLOYMENT.md` Monitoring). Endpoint exists
+   (slice D); monitor + alerting do not yet. Sentry deferred by
+   decision (no paid services; Shady DSN decision).
+8. First backup-restore drill + monthly cadence (owner: Shady as
+   operator, devops maintains procedure; `DEPLOYMENT.md`
+   Database). No drill claimed until its record exists.
+
+**Deferrable** — named, owned, not launch-blocking:
+
+- Subscription producer: `kind='subscription'` is named in the
+  entitlement shape with no producer; built only if the pricing
+  decision chooses subscription. Checkout providers (Paymob, then
+  Paddle), invoices/tax beyond the ledger, commercial register
+  (only if forced), fees exception (v1.5) ride with it.
+- Support break-glass beyond today's operator recovery: the
+  legacy no-proof recovery route exists (operator + step-up +
+  typed reason + audit); a general support-access-into-client-data
+  surface (D8) is deferred by decision, not silently absent.
+- Account suspension, self-serve data export, storage/usage
+  quotas: no producer today; operator overview counts are the
+  visibility that exists. Built when a real customer needs them.
+- Team flip residue: workspace rename/delete/transfer, member
+  role-change endpoint, admin-assign, member display names.
+- Magic link + host passkeys (after domain), Facebook login,
+  host music upload (file storage + rights), pgvector/RAG.
+- Real photography replacing generated persona imagery (licence
+  decision), 11 registered legacy shims (deletion triggers
+  recorded), DF-87 demo-door decision at the very end.
+
+## Superseded since cf0ad62
+
+- Docs-sync residue (§9 §12.4) + audit E stale-docs gap: CLOSED
+  by slice D, owner docs-engineer — README, ARCHITECTURE,
+  SECURITY, DEPLOYMENT, flag docs and this audit now describe
+  `c3c0301`/CI #226 platform + account-based reality (occasions
+  ×10, account authority flag OFF and in the flip order, operator
+  overview, health endpoint, monitoring/backup owners); no
+  `b638e7ed`-as-live or staged-not-live framing remains in
+  current-state docs. Historical sections keep their basis
+  commits and are labelled historical.
+- R13b label (§8): FIXED in tree — `pending: "Awaiting reply"`.
+- Check-in PIN oracle (§9): CLOSED — failed PIN on
+  `POST /api/checkin` spends the shared `doorPin` budget;
+  SECURITY.md updated to say so.
+- Market round merged (slices A+B+C → `c3c0301`): operator
+  overview, self-serve journey repairs, door/ops reliability.
+- Health endpoint: `GET /api/health` built in slice D (this
+  package; live only after push + CI-green + live verification).
 
 ## Method and its limit (honest)
 

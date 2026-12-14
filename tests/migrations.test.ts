@@ -239,7 +239,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // double-quoted by the rename (the same artefact 010's
         // rebuilds leave behind).
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          `CREATE TABLE "events" (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  date TEXT NOT NULL,\n  venue_id TEXT REFERENCES venues(id),\n  link_mode TEXT NOT NULL DEFAULT 'private',\n  general_open INTEGER NOT NULL DEFAULT 1,\n  seat_cap INTEGER,\n  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',\n  meal_options_ar TEXT NOT NULL DEFAULT '[]',\n  invite_text TEXT,\n  theme_override TEXT,\n  host_secret_hash TEXT,\n  custom_questions TEXT NOT NULL DEFAULT '[]',\n  status TEXT NOT NULL DEFAULT 'active',\n  created_at TEXT NOT NULL,\n  door_pin TEXT,\n  recovery_hash TEXT,\n  deputy_name TEXT,\n  deputy_secret_hash TEXT,\n  numbers_deadline TEXT,\n  pick_mode TEXT NOT NULL DEFAULT 'instant',\n  approval_expectation TEXT,\n  general_link_opens INTEGER NOT NULL DEFAULT 0,\n  auto_approve_clean INTEGER NOT NULL DEFAULT 0,\n  owner_account_id TEXT REFERENCES host_accounts(id),\n  door_mode TEXT NOT NULL DEFAULT 'qr',\n  deadline_disposition TEXT NOT NULL DEFAULT 'decline',\n  event_type TEXT\n, published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT, walkin_policy TEXT NOT NULL DEFAULT 'host-decides', workspace_id TEXT REFERENCES workspaces(id), door_credential_hash TEXT)`,
+          `CREATE TABLE "events" (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  date TEXT NOT NULL,\n  venue_id TEXT REFERENCES venues(id),\n  link_mode TEXT NOT NULL DEFAULT 'private',\n  general_open INTEGER NOT NULL DEFAULT 1,\n  seat_cap INTEGER,\n  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',\n  meal_options_ar TEXT NOT NULL DEFAULT '[]',\n  invite_text TEXT,\n  theme_override TEXT,\n  host_secret_hash TEXT,\n  custom_questions TEXT NOT NULL DEFAULT '[]',\n  status TEXT NOT NULL DEFAULT 'active',\n  created_at TEXT NOT NULL,\n  door_pin TEXT,\n  recovery_hash TEXT,\n  deputy_name TEXT,\n  deputy_secret_hash TEXT,\n  numbers_deadline TEXT,\n  pick_mode TEXT NOT NULL DEFAULT 'instant',\n  approval_expectation TEXT,\n  general_link_opens INTEGER NOT NULL DEFAULT 0,\n  auto_approve_clean INTEGER NOT NULL DEFAULT 0,\n  owner_account_id TEXT REFERENCES host_accounts(id),\n  door_mode TEXT NOT NULL DEFAULT 'qr',\n  deadline_disposition TEXT NOT NULL DEFAULT 'decline',\n  event_type TEXT\n, published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT, walkin_policy TEXT NOT NULL DEFAULT 'host-decides', workspace_id TEXT REFERENCES workspaces(id), door_credential_hash TEXT, link_lifetime_grandfathered INTEGER NOT NULL DEFAULT 1)`,
         );
         continue;
       }
@@ -410,7 +410,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // NOT NULL) and appends event_type last.
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
           line.replace("venue_id TEXT NOT NULL", "venue_id TEXT") +
-            " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\" | event_type TEXT | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\" | workspace_id TEXT | door_credential_hash TEXT",
+            " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\" | event_type TEXT | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\" | workspace_id TEXT | door_credential_hash TEXT | link_lifetime_grandfathered INTEGER NOT NULL DEFAULT \"1\"",
         );
         continue;
       }
@@ -682,7 +682,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace(", published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT", "")
             .replace(", walkin_policy TEXT NOT NULL DEFAULT 'host-decides'", "")
             .replace(", workspace_id TEXT REFERENCES workspaces(id)", "")
-            .replace(", door_credential_hash TEXT", ""),
+            .replace(", door_credential_hash TEXT", "")
+            .replace(", link_lifetime_grandfathered INTEGER NOT NULL DEFAULT 1", ""),
         );
       }
       const checkinSql = parsed.objects.get("table checkin_events");
@@ -859,7 +860,7 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace(" | event_type TEXT", "")
             .replace(" | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\"", "")
             .replace(" | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\"", "")
-            .replace(" | workspace_id TEXT | door_credential_hash TEXT", ""),
+            .replace(" | workspace_id TEXT | door_credential_hash TEXT | link_lifetime_grandfathered INTEGER NOT NULL DEFAULT \"1\"", ""),
         );
       }
       // 013 appends method to the checkin_events columns line.
@@ -985,7 +986,7 @@ describe("migrations: Postgres path (pg-mem)", () => {
       ...BASELINE_TABLE_COLUMNS,
       // 013 appends door_mode to events; 014 appends
       // deadline_disposition (same list as POST_BASELINE_COLUMNS).
-      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at", "hall_id", "hall_setup_version_id", "walkin_policy", "workspace_id", "door_credential_hash"],
+      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at", "hall_id", "hall_setup_version_id", "walkin_policy", "workspace_id", "door_credential_hash", "link_lifetime_grandfathered"],
       // 007 appends is_vip to guests; 020 appends is_sample.
       guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count"],
       // 010 appends event_id to bookings.

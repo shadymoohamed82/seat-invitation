@@ -14,6 +14,7 @@
  * proof in docs/music-licences.md). Host music upload waits for
  * object storage + rights confirmation — deliberately not built.
  */
+import { isWeddingDesignId, type WeddingDesignId } from "./wedding-design";
 
 export const MAX_WEDDING_PHOTOS = 7;
 export const MAX_WEDDING_PHOTO_BYTES = 180 * 1024;
@@ -61,6 +62,9 @@ export type HallChoiceMode = "photo" | "shape" | "ready" | "none";
 
 export interface WeddingFilm {
   enabled: boolean;
+  /** Catalogue design the couple chose; null = never chosen, the
+   *  pre-catalogue look stands (see wedding-design.ts). */
+  designId: WeddingDesignId | null;
   /** The couple's hall presentation choice; null = undecided. */
   hallChoice: HallChoiceMode | null;
   /** (a) Their own hall photo — works with no venue attached. */
@@ -106,6 +110,7 @@ export interface WeddingFilm {
 export function emptyWeddingFilm(): WeddingFilm {
   return {
     enabled: false,
+    designId: null,
     hallChoice: null,
     hallPhoto: null,
     hallNoteEn: "",
@@ -195,6 +200,9 @@ export function validateWeddingFilm(input: unknown): WeddingFilmValidation {
   const raw = input as Record<string, unknown>;
   const film = emptyWeddingFilm();
   film.enabled = raw.enabled === true;
+  if (raw.designId === undefined || raw.designId === null) film.designId = null;
+  else if (isWeddingDesignId(raw.designId)) film.designId = raw.designId;
+  else return { ok: false, reason: "design-unknown" };
 
   const photos = Array.isArray(raw.photos) ? raw.photos : [];
   if (photos.length > MAX_WEDDING_PHOTOS) return { ok: false, reason: "too-many-photos" };

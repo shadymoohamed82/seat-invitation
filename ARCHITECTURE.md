@@ -1,18 +1,23 @@
 # Architecture
 
-**Current state:** Wave 3 live at head `b638e7ed` (CI #188 green).
-The repo additionally carries Wave 4 + Track B staged (not live —
-see the staged bullet below); migrations in the repo run
-`000`–`036`. Live: https://seat-invitation.vercel.app (git auto-deploy ON).
+**Current state:** head `c3c0301` (CI #226 green), live at
+https://seat-invitation.vercel.app (git auto-deploy ON); migrations
+`000`–`036`. Market-readiness round merged: operator platform-admin
+overview, ten occasion starters, confirmation-only occasion defaults.
+All flags ship OFF (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`,
+`TEAM_WORKSPACES`, `ORGANIZER_ACCOUNT_AUTHORITY`).
 
-Current reality (live head, plus staged repo state where marked):
+Current reality (live head; flag-off surfaces marked):
 
 - **Persona front door** — Weddings, Halls & Parties, Conferences, and
   Companies are separated worlds with their own vocabulary and templates
   (`src/components/PersonaCards.tsx`, `src/lib/shared/persona-front-door.ts`).
-- **Wedding default = one shared link** for all guests, with hall, meals,
-  and QR door; private per-guest links stay a host choice
-  (`src/lib/shared/new-event-presets.ts`, `src/features/templates/templates.ts`).
+- **Occasion defaults are persona-true** — wedding/engagement/katb
+  kitab/henna/birthday/graduation/baby shower default to
+  confirmation-only (one shared link, no hall, no meals, no QR); hall
+  view + 3D, seating, meals, QR and private per-guest links are
+  independent opt-ins. Ten built-in starters in
+  `src/features/templates/templates.ts` (`BUILTIN_TEMPLATE_KEYS`).
 - **My halls** — versioned, owner-scoped hall assets with setups and past
   nights (`src/features/halls/`, migration `028-my-halls.sql`).
 - **One door runtime** at `/door?event=<id>` (`src/app/door/page.tsx`);
@@ -30,9 +35,9 @@ Current reality (live head, plus staged repo state where marked):
   walls. Enforcing any stage is forbidden until the grandfather backfill
   has run and the operator passkey gate verifies.
 - **Feature modules** behind `index.ts` boundaries under `src/features/`
-  (access, ai, ai-assistant, auth, demo-samples, door-rush, events,
-  guests, halls, host-calm, organizer, seating, templates,
-  wedding-film); migrations run `000`–`036`. The boundary gate is
+  (access, ai, ai-assistant, auth, checkin, demo-samples, door,
+  door-rush, events, guests, halls, host-calm, organizer, seating,
+  team, templates, wedding-film); migrations run `000`–`036`. The boundary gate is
   AST-based (`scripts/check-feature-boundaries.mjs`, TypeScript
   compiler API; rules R0–R7 in its header) with 11 registered legacy
   re-export shims as recorded exceptions — inventory and deletion
@@ -44,13 +49,20 @@ Current reality (live head, plus staged repo state where marked):
   PostgreSQL 16 TLS cluster; any inconsistent final state fails the
   build. SQLite serialises writers and pg-mem has no row locking,
   so neither can prove these races.
-- **Wave 4 + Track B are merged in the repo and staged, not live**
-  (hall-twin fidelity, wedding film + hall choice, host calm,
-  door-rush recovery, night producer, declutter with monogram-seal
-  removal and cabaret retirement; AI row 7, OpenAPI contract, host
-  needs HN1/HN3 migration 033, Better Auth staged migration 034
-  behind `AUTH_BETTER_ENABLED`, off). They become live only after
-  push + final-head CI green + live verification.
+- **Account-based organizer authority, flag OFF** —
+  `ORGANIZER_ACCOUNT_AUTHORITY` (`src/lib/shared/account-authority-mode.ts`):
+  off = today's product unchanged; on = organizer account + team roles
+  are the only organizer authority, no new host secret/recovery/deputy
+  secret is issued, legacy secrets retire at claim. Guest links and
+  the door credential are separate and stay. Identity layers and the
+  operator surface: `docs/account-model.md`.
+- **Operator platform admin** — aggregate-only overview
+  (`GET /api/operator/overview`, demo excluded, no guest data, view
+  audit-logged) beside passes/ledger/activation/search.
+- **Health** — `GET /api/health` (`src/lib/health.ts`): liveness + DB
+  reachability boolean, short deployed commit when well-formed,
+  200/503, no-store, memory-first rate limit so it answers during a
+  database outage. Documented in the OpenAPI contract.
 
 > **Historical sections below.** The detailed sections that follow were
 > written for v2.28 + Phase 2 §1 (2026-12-05, head `dea41400`) and are
@@ -114,7 +126,7 @@ tombstones (`EVENT_DELETED`, `GUEST_REMOVED`), generic
 (`VALIDATION_FAILED`, `NOT_FOUND`, `FORBIDDEN`, `RATE_LIMITED`,
 `INTERNAL_ERROR`). Contract tests: `tests/api-contract.test.ts`.
 
-## Auth model (current — secret links + optional accounts, v2.11)
+## Auth model (historical v2.11 record — see account-authority bullet above)
 
 - Host: per-event secret link (256-bit, hashed) OR an account that
   owns the event. Deputy: one named person, own revocable secret,

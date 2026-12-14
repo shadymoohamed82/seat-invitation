@@ -99,9 +99,9 @@ export function personaStarterId(persona: PersonaId): string | null {
  * door (they already mapped back to "weddings" on arrival).
  * Separation still holds: no company/conference/standing starter
  * ever enters the weddings world, and vice versa. Birthday,
- * graduation and baby shower keep no door of their own (that
- * homepage decision is Shady's, still open) — the all-occasions
- * gallery is their named entry.
+ * graduation and baby shower keep no persona door of their own —
+ * the homepage occasions index (occasions-door.ts) is their named
+ * entry beside the professionals (Shady 2026-12-14).
  */
 export function personaStarterIds(persona: PersonaId): string[] {
   if (persona === "weddings") {
@@ -135,7 +135,7 @@ export function personaForStarterId(id: string | null | undefined): PersonaId | 
   if (id === "builtin-standing-reception") return "halls";
   // Couple occasions arrive through the weddings world (focus kept);
   // birthday/graduation/baby-shower have no persona door — the
-  // deliberate all-gallery is their entry, unfocused.
+  // homepage occasions index is their entry, unfocused.
   if (
     id === "builtin-engagement" ||
     id === "builtin-katb-kitab" ||

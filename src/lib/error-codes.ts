@@ -171,6 +171,10 @@ export const ERROR_CODES = {
   ACTIVATION_CODE_INVALID: def("ACTIVATION_CODE_INVALID", 403, "That activation code does not match this event."),
   ACTIVATION_CODE_USED: def("ACTIVATION_CODE_USED", 409, "That activation code has already opened this event."),
   ACTIVATION_CODE_EXPIRED: def("ACTIVATION_CODE_EXPIRED", 410, "That activation code has expired — ask us for a new one."),
+  // Link lifetime (market2 slice A). Both guest-visible and calm:
+  // no price, no payment, no registration wording, ever.
+  LINK_CLOSED: def("LINK_CLOSED", 410, "This invitation link has closed — please check with the host."),
+  REPLIES_CLOSED: def("REPLIES_CLOSED", 409, "Replies for this event have closed — please check with the host."),
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_CODES;

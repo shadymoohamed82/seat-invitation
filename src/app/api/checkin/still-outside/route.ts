@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { stillOutside } from "@/features/checkin";
 import { doorPinMatches, getEvent } from "@/features/events";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
 import { requireDoorCredential } from "@/lib/door-credential";
 
@@ -42,6 +42,8 @@ export async function GET(req: NextRequest) {
     }
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: eventId, action: "door" });
+    if (lifetimeGate) return lifetimeGate;
     return json({ eventName: event.name, ...(await stillOutside(eventId)) });
   } catch (err) {
     return handleError(err);

@@ -29,7 +29,7 @@ import {
   errorResponse, handleError, json, parseBody, rateLimitResponse,
   validateTokenParam,
 } from "@/lib/api";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { getGuestByToken } from "@/features/guests";
 import { getEvent } from "@/features/events";
 import { getWeddingFilm } from "@/features/wedding-film";
@@ -121,6 +121,8 @@ export async function POST(
       action: "guest_or_door", accountId: null, eventId: guest.eventId,
     });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: guest.eventId, action: "guest_reply" });
+    if (lifetimeGate) return lifetimeGate;
 
     const parsed = await parseBody(req, askSchema);
     if (!parsed.ok) return parsed.response;

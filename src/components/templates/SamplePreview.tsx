@@ -14,11 +14,21 @@ import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import type { SampleDef, SampleStep } from "@/lib/shared/template-sample";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
+import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
+import {
+  designNameClass,
+  resolveWeddingDesign,
+  type WeddingDesignId,
+} from "@/lib/shared/wedding-design";
+import { occasionDefaults } from "@/lib/shared/occasion-defaults";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
 
 const PHOTO_FOR: Record<string, AtmospherePersona> = {
   wedding: "weddings", "annual-dinner": "companies",
   "standing-reception": "halls", conference: "conferences", halls: "halls",
+  // Occasions open on their own world — never the hero ballroom.
+  engagement: "engagement", "katb-kitab": "katb-kitab", henna: "henna",
+  birthday: "birthday", graduation: "graduation", "baby-shower": "baby-shower",
 };
 
 const STEP_LABEL = {
@@ -47,12 +57,19 @@ export default function SamplePreview({
   meals: string[];
   startHref: string;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [at, setAt] = useState(0);
   const [attending, setAttending] = useState(true);
   const [party, setParty] = useState(2);
   const [seat, setSeat] = useState<string | null>(null);
   const [meal, setMeal] = useState<string | null>(null);
+  // Catalogue preview: occasion samples start on their suggested
+  // design; switching restyles the invitation step in place.
+  const occasion = occasionDefaults(def.key);
+  const [designId, setDesignId] = useState<WeddingDesignId>(
+    occasion?.designId ?? "arch-ivory",
+  );
+  const design = resolveWeddingDesign(designId);
   const step = steps[at];
   const last = at === steps.length - 1;
   const canNext =
@@ -86,13 +103,21 @@ export default function SamplePreview({
         <p className="chrome-ink-2 mt-2 text-center text-xs font-semibold">{dict[STEP_LABEL[step]]}</p>
 
         <div className="min-h-[380px] px-6 py-6 text-center">
-          {step === "invitation" && (
+          {step === "invitation" && (occasion ? (
+            <div data-sample-design={design.id} className="-mx-2 rounded-2xl border px-4 py-8"
+              style={{ background: design.theme.bg, color: design.theme.ink, borderColor: `${design.theme.gold}66` }}>
+              <p className="eyebrow" style={{ color: design.theme.goldDeep }}>{dict.cordiallyInvited}</p>
+              <p className={`mt-5 break-words ${designNameClass(design, lang, "envelope")}`}>{dict[def.nameKey]}</p>
+              <p className="mt-8 text-sm" style={{ color: design.theme.muted }}>{dict[def.guestKey]}</p>
+              <p className="mt-4 text-xs font-bold" style={{ color: design.theme.goldDeep }}>{dict[design.nameKey]}</p>
+            </div>
+          ) : (
             <>
               <p className="eyebrow">{dict.cordiallyInvited}</p>
               <p className="font-script mt-5 break-words text-5xl leading-tight">{dict[def.nameKey]}</p>
               <p className="chrome-ink-2 mt-8 text-sm">{dict[def.guestKey]}</p>
             </>
-          )}
+          ))}
           {step === "rsvp" && (
             <>
               <p className="font-script text-4xl leading-tight">{dict[def.nameKey]}</p>
@@ -203,6 +228,13 @@ export default function SamplePreview({
           )}
         </div>
       </div>
+      {occasion && (
+        <div className="mt-6">
+          <p className="mb-3 text-center text-sm font-bold">{dict.designCatalogueTitle}</p>
+          <WeddingDesignPicker value={designId} onChange={setDesignId}
+            suggestedId={occasion.designId} sampleName={dict[def.nameKey]} />
+        </div>
+      )}
       <Link href={startHref} className="btn-gold mt-6 block rounded-full px-5 py-3 text-center text-sm font-bold">
         {dict.samplePreviewStartReal}
       </Link>

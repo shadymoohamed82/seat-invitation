@@ -3,7 +3,7 @@ import { manualCheckinBodySchema as manualSchema } from "@/lib/shared/api-schema
 import { checkIn, type CheckInEvent } from "@/features/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { doorPinMatches, getEvent } from "@/features/events";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { requireDoorCredential } from "@/lib/door-credential";
 import { getGuestById } from "@/features/guests";
 import { eventState } from "@/lib/types";
@@ -71,6 +71,8 @@ export async function POST(req: NextRequest) {
     }
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: data.eventId });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: data.eventId, action: "door" });
+    if (lifetimeGate) return lifetimeGate;
     const guest = await getGuestById(data.guestId);
     if (!guest || guest.eventId !== data.eventId || !guest.entryCode) {
       return errorResponse("Unknown entry code", 404, "NOT_FOUND");

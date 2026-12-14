@@ -1,8 +1,9 @@
 # Flag-On Final Checklist — the whole gate list on one page
 
-Status verified 2026-12-14 at base `cf0ad62` (CI #220): all three
+Status verified 2026-12-14 at base `cf0ad62` (CI #220): all three (flags remain OFF at head `c3c0301`, CI #226; flip order unchanged)
 flags ship **OFF** (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`,
-`TEAM_WORKSPACES`), nothing is configured live, and this document
+`TEAM_WORKSPACES`, `ORGANIZER_ACCOUNT_AUTHORITY`), nothing is
+configured live, and this document
 flips nothing. It is the ordered final gate list; the detail lives
 in `docs/provider-setup-checklist.md` (Shady's console work),
 `docs/flag-on-readiness.md` (backfill + flip sequence),
@@ -90,7 +91,14 @@ expiry shown"). Full click-by-click: `docs/provider-setup-checklist.md`.
 - [ ] 7. `TEAM_WORKSPACES=on` as its own step (manual gate):
       role matrix, cross-account IDOR denials, invite single-use,
       demo/personal isolation; team OpenAPI lands with the flip.
-- [ ] 8. At **every** stage: live-verify guest invite + door on
+- [ ] 8. `ORGANIZER_ACCOUNT_AUTHORITY=on` as its own step, AFTER
+      auth (item 6) and team (item 7): legacy-unowned count known
+      first, scratch rehearsal (born-owned secretless creation,
+      claim retires secret/recovery/deputy, guest + door
+      unchanged), then live-verify. Rollback = `off`; retired
+      secrets stay retired. Detail:
+      `docs/flag-on-readiness.md` account-authority section.
+- [ ] 9. At **every** stage: live-verify guest invite + door on
       the demo and one real published night, EN+AR — zero price,
       lock, or registration copy. Any doubt → flag off,
       investigate in shadow. Guest/door never see price/lock in
@@ -114,4 +122,5 @@ link (domain) · live backfill execution · every flag flip ·
 pricing model decision (subscription vs per-event — entitlement
 stays neutral) · Paymob/Paddle (manual activation v1,
 `docs/activation-runbook.md`) · Facebook sign-in (later) · team
-OpenAPI (at team flip). No flag flips on live in this slice.
+OpenAPI (at team flip) · account-authority flip (item 8) +
+readiness-script coverage for it. No flag flips on live here.

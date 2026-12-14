@@ -23,6 +23,8 @@ import {
 import type { VenueTheme } from "@/lib/types";
 import HallChoicePicker from "./HallChoicePicker";
 import GuestWeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
+import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
+import { occasionDefaults } from "@/lib/shared/occasion-defaults";
 import { resolveWeddingPhase } from "@/lib/shared/wedding-film";
 
 const TEXT_FIELDS = [
@@ -46,6 +48,7 @@ export default function WeddingFilmSettingsSection({
   eventName = "",
   eventDate = "",
   venueLine = "",
+  eventType = null,
 }: {
   eventId: string;
   theme: VenueTheme;
@@ -56,6 +59,8 @@ export default function WeddingFilmSettingsSection({
   eventName?: string;
   eventDate?: string;
   venueLine?: string;
+  /** Occasion label — only for the design/music suggestion. */
+  eventType?: string | null;
 }) {
   const { dict } = useLang();
   const [film, setFilm] = useState<WeddingFilm>(emptyWeddingFilm());
@@ -73,6 +78,15 @@ export default function WeddingFilmSettingsSection({
   }, [eventId]);
 
   const set = (patch: Partial<WeddingFilm>) => setFilm((f) => ({ ...f, ...patch }));
+  const suggestion = occasionDefaults(eventType);
+  // Edit-in-place: tapping the preview jumps to that field.
+  const previewTap = (part: "names" | "photo" | "story" | "music") => {
+    const id = { names: "settings-name", photo: "film-add-photo", story: "film-story-en", music: "film-music" }[part];
+    const el = document.getElementById(id);
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    const focusable = el?.querySelector<HTMLElement>("input, select, button") ?? el;
+    window.setTimeout(() => focusable?.focus(), 350);
+  };
 
   async function onPhoto(file: File | undefined) {
     if (!file || film.photos.length >= MAX_WEDDING_PHOTOS) return;
@@ -127,6 +141,25 @@ export default function WeddingFilmSettingsSection({
         {dict.filmEnabled}
       </label>
 
+      <div className="mt-5">
+        <span className="text-sm font-semibold">{dict.designCatalogueTitle}</span>
+        <span className="mb-3 block text-xs chrome-ink-3">{dict.designCatalogueWhat}</span>
+        <WeddingDesignPicker
+          value={film.designId}
+          onChange={(designId) => set({ designId })}
+          suggestedId={suggestion?.designId ?? null}
+          sampleName={eventName || dict.designArchIvory}
+        />
+        {suggestion && (film.designId !== suggestion.designId || film.musicTrackId !== suggestion.musicTrackId) && (
+          <button type="button"
+            onClick={() => set({ designId: suggestion.designId, musicTrackId: suggestion.musicTrackId })}
+            className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
+            style={{ borderColor: "var(--chrome-line-strong)" }}>
+            {dict.designUseSuggestion}
+          </button>
+        )}
+      </div>
+
       <HallChoicePicker film={film} set={set} theme={theme} hasVenue={hasVenue} venuePhoto={venuePhoto} />
 
       <div className="mt-5">
@@ -170,6 +203,7 @@ export default function WeddingFilmSettingsSection({
               onChange={(e) => onPhoto(e.target.files?.[0])}
             />
             <button
+              id="film-add-photo"
               type="button"
               onClick={() => fileRef.current?.click()}
               className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
@@ -184,6 +218,7 @@ export default function WeddingFilmSettingsSection({
       <label className="mt-5 block text-sm font-semibold">
         {dict.filmMusicChoice}
         <select
+          id="film-music"
           value={film.musicTrackId ?? ""}
           onChange={(e) => set({ musicTrackId: e.target.value || null })}
           className={inputCls}
@@ -201,6 +236,7 @@ export default function WeddingFilmSettingsSection({
           <label key={field} className="block text-sm font-semibold">
             {dict[labelKey]}
             <input
+              id={field === "storyEn" ? "film-story-en" : undefined}
               value={film[field]}
               onChange={(e) => set({ [field]: e.target.value } as Partial<WeddingFilm>)}
               className={inputCls}
@@ -275,6 +311,7 @@ export default function WeddingFilmSettingsSection({
           enabled, so a disabled film never previews as live. */}
       {film.enabled && eventName && eventDate && (
         <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
+          <p className="mt-2 text-center text-xs chrome-ink-3">{dict.designPreviewTapHint}</p>
           <GuestWeddingFilmSection
             eventId={eventId}
             eventName={eventName}
@@ -284,6 +321,7 @@ export default function WeddingFilmSettingsSection({
             hasVenue={hasVenue}
             venuePhoto={venuePhoto}
             filmOverride={film}
+            onPreviewTap={previewTap}
             phaseOverride={resolveWeddingPhase(film, eventDate, new Date())}
           />
         </div>

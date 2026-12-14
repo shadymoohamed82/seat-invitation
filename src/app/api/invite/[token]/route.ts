@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getGuestByToken, loadInvitePayload } from "@/features/guests";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, guestRemovedResponse, handleError, json, validateTokenParam } from "@/lib/api";
 
 /** Guest view: event + venue + hall + the guest's own state. */
@@ -22,6 +22,8 @@ export async function GET(
     if (guest) {
       const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
       if (accessGate) return accessGate;
+      const lifetimeGate = await gateLinkLifetime({ eventId: guest.eventId, action: "guest_view" });
+      if (lifetimeGate) return lifetimeGate;
     }
     // S-22: the payload assembly lives in features/guests/invite-payload (shared
     // with the hold/confirm actions, which attach it to their

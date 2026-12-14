@@ -334,6 +334,20 @@ export const guestHallPaths: ZodOpenApiPathsObject = {
       response: payload({ photo: z.null(), venueId: str() }),
     }),
   },
+  "/api/health": {
+    get: op("/api/health", {
+      id: "getHealth", tag: "API contract", security: "public",
+      summary: "Liveness and database reachability",
+      description: "200 { status: \"ok\", db: true } when the database answers a bounded SELECT 1; 503 { status: \"degraded\", db: false } when it does not (no error text is ever returned). `commit` is the short deployed head, present only when the platform reports a well-formed SHA. No counts or env values. Responses are Cache-Control: no-store; rate-limited on the read preset (120/min per identity, in-memory so it still limits during a database outage).",
+      response: payload({ status: str(), db: bool(), commit: str().optional() }),
+      alsoSuccess: [{
+        status: 503,
+        description: "Database unreachable or probe timed out: { status: \"degraded\", db: false }, commit when known. Not the unified error envelope — this is a health state, not a request error.",
+        response: payload({ status: str(), db: bool(), commit: str().optional() }),
+      }],
+      example: { status: "ok", db: true },
+    }),
+  },
   "/api/openapi.json": {
     get: op("/api/openapi.json", {
       id: "getOpenApiDocument", tag: "API contract", security: "public", rateLimited: false,

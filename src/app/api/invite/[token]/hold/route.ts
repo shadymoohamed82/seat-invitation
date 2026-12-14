@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { inviteHoldBodySchema as holdSchema } from "@/lib/shared/api-schemas/invite";
 import { holdSeat, releaseHold } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
@@ -39,6 +39,8 @@ export async function POST(
     if (!guest) return errorResponse("Invitation not found", 404);
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: guest.eventId, action: "guest_reply" });
+    if (lifetimeGate) return lifetimeGate;
     // v2.7 (control dial): in approval mode a tap does NOT take the
     // seat — it creates a request the host approves (202 + code
     // HOLD_PENDING). Instant mode is unchanged.

@@ -18,7 +18,10 @@ const PHOTO_FOR: Record<string, AtmospherePersona> = {
   "annual-dinner": "companies",
   "standing-reception": "halls",
   conference: "conferences",
+  engagement: "engagement", "katb-kitab": "katb-kitab", henna: "henna",
+  birthday: "birthday", graduation: "graduation", "baby-shower": "baby-shower",
 };
+const OCCASION_KEYS = ["wedding", "engagement", "katb-kitab", "henna", "birthday", "graduation", "baby-shower"];
 
 export default function TemplateLiveCard({
   starterId,
@@ -60,6 +63,11 @@ export default function TemplateLiveCard({
         <ul className="chrome-ink-2 mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm" aria-label={dict.galleryTitle}>
           {chips.map((chip) => <li key={chip}>{chip}</li>)}
         </ul>
+        {OCCASION_KEYS.includes(key) && (
+          <p className="chrome-ink-2 mt-2 text-sm">
+            {dict.galleryDesignsLine}: {dict.designArchIvory} · {dict.designGardenDusk} · {dict.designQuietLine}
+          </p>
+        )}
         <div className="mt-5 flex flex-wrap items-center gap-4">
           <Link
             href={`/events/new?template=${encodeURIComponent(starterId)}`}

@@ -237,6 +237,17 @@ async function applyMigrationTolerantColumns(
   // Phase 3 (M2): the preset label rides the same pattern as
   // doorMode (migration 016). A requested label on such a database
   // is refused loudly instead of silently becoming null.
+  // Link lifetime (migration 037): an event created by this code
+  // follows the stated lifetime policy (grandfathered = 0). The
+  // column default 1 grandfathers every pre-existing event and
+  // any writer that does not name the column. Absent column =
+  // pre-037 database, nothing to write.
+  {
+    const cols = await getTableColumns(tx, "events");
+    if (cols.includes("link_lifetime_grandfathered")) {
+      await tx.prepare(`UPDATE events SET link_lifetime_grandfathered = 0 WHERE id = ?`).run(eventId);
+    }
+  }
   if (input.eventType !== undefined && input.eventType !== null) {
     const cols = await getTableColumns(tx, "events");
     if (cols.includes("event_type")) {

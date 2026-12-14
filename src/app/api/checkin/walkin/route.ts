@@ -3,7 +3,7 @@ import { checkinWalkinBodySchema as walkinSchema } from "@/lib/shared/api-schema
 import { recordWalkIn, OperationConflictError } from "@/features/door-rush";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { doorPinMatches, getEvent } from "@/features/events";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { requireDoorCredential } from "@/lib/door-credential";
 import { eventState } from "@/lib/types";
 
@@ -41,6 +41,8 @@ export async function POST(req: NextRequest) {
     }
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: data.eventId });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: data.eventId, action: "door" });
+    if (lifetimeGate) return lifetimeGate;
     return json(await recordWalkIn(data.eventId, data));
   } catch (err) {
     if (err instanceof OperationConflictError) {

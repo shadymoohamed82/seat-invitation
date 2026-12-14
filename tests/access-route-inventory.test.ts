@@ -159,6 +159,8 @@ const INVENTORY: Record<string, AccessClass> = {
   "venues/vision": "deferred",
   // OpenAPI contract: public by design (D-OA1), placeholders only.
   "openapi.json": "open",
+  // Health: public liveness + DB boolean, no data (slice D).
+  "health": "open",
 };
 
 /** Slice 3: increase/lifecycle routes and the gate each must

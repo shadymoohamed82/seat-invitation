@@ -31,6 +31,11 @@ import {
   type WeddingPhase,
 } from "@/lib/shared/wedding-film";
 import { eyebrowGold, type VenueTheme } from "@/lib/types";
+import {
+  designNameClass,
+  designThemeFor,
+  resolveWeddingDesign,
+} from "@/lib/shared/wedding-design";
 import { countdownParts, filmSections, sealInitials } from "./film-sections";
 import styles from "./wedding-film.module.css";
 
@@ -119,12 +124,13 @@ export default function WeddingFilmSection({
   eventName,
   eventDate,
   venueLine,
-  theme,
+  theme: themeProp,
   onPhase,
   onKnown,
   onOpened,
   filmOverride,
   phaseOverride,
+  onPreviewTap,
   hasVenue = false,
   venuePhoto = null,
 }: {
@@ -143,6 +149,9 @@ export default function WeddingFilmSection({
   /** Edit-in-place preview: render this film, fetch nothing. */
   filmOverride?: WeddingFilm;
   phaseOverride?: WeddingPhase;
+  /** Host preview only: tapping names/photo/story/music in the
+   *  preview jumps to that field. Guests never receive this. */
+  onPreviewTap?: (part: "names" | "photo" | "story" | "music") => void;
 }) {
   const { lang, dict } = useLang();
   const fetched = useWeddingFilm(filmOverride ? "" : eventId);
@@ -166,6 +175,10 @@ export default function WeddingFilmSection({
   }, []);
 
   if (!film || !phase) return null;
+  // Catalogue: an explicit design brings its palette/ornament/name
+  // setting; no choice keeps the incoming theme exactly as before.
+  const design = resolveWeddingDesign(film.designId);
+  const theme = designThemeFor(film.designId, themeProp);
   const track = weddingTrack(film.musicTrackId);
   const hero = film.photos[0];
   const storyPhotos = film.photos.slice(1);
@@ -238,14 +251,14 @@ export default function WeddingFilmSection({
     phase === "save-the-date" ? dict.filmSaveTheDate : phase === "thank-you" ? dict.filmThankYou : null;
 
   return (
-    <section className="mx-auto mt-10 w-full max-w-md pb-16 text-center" aria-label={dict.filmTheNight}>
+    <section data-wedding-design={design.id} className="mx-auto mt-10 w-full max-w-md pb-16 text-center" aria-label={dict.filmTheNight}>
       {track && <audio ref={audioRef} src={track.src} preload="none" loop />}
       {state !== "open" ? (
         <button
           type="button"
           onClick={openInvitation}
           aria-label={dict.filmTapToOpen}
-          className={`${styles.envelope} ${state === "opening" ? styles.opening : ""} mx-auto flex w-full max-w-sm flex-col items-center rounded-md border px-6 pb-10 pt-44 shadow-sm`}
+          className={`${styles.envelope} ${design.ornament === "line" ? styles.designLine : design.ornament === "botanical" ? styles.designBotanical : ""} ${state === "opening" ? styles.opening : ""} mx-auto flex w-full max-w-sm flex-col items-center rounded-md border px-6 pb-10 pt-44 shadow-sm`}
           style={
             {
               borderColor: `${theme.gold}59`,
@@ -279,7 +292,7 @@ export default function WeddingFilmSection({
           <span aria-hidden className={styles.flap} />
           <span
             aria-hidden
-            className={`${styles.seal} absolute top-[40%] z-10 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full font-serif text-base font-bold shadow-md`}
+            className={`${styles.seal} absolute top-[40%] z-10 flex h-14 w-14 -translate-y-1/2 items-center justify-center ${design.seal === "square" ? "rounded-md" : "rounded-full"} font-serif text-base font-bold shadow-md`}
             style={{ background: theme.gold, color: theme.bg }}
           >
             {sealInitials(eventName)}
@@ -287,7 +300,8 @@ export default function WeddingFilmSection({
           {phaseEyebrow && (
             <span className="relative z-10 eyebrow" style={{ color: eyebrowGold(theme) }}>{phaseEyebrow}</span>
           )}
-          <span className="relative z-10 font-script mt-3 break-words text-5xl leading-tight">
+          {design.ornament === "botanical" && <BotanicalSprigs colour={theme.gold} />}
+          <span className={`relative z-10 mt-3 break-words ${designNameClass(design, lang, "envelope")}`}>
             <SansDigits text={eventName} />
           </span>
           <span className="relative z-10 mt-3 font-serif text-base" style={{ color: theme.muted }}>
@@ -307,14 +321,22 @@ export default function WeddingFilmSection({
           )}
           {/* The couple's names belong to the film itself — the
               page masthead no longer repeats them above it. */}
-          <p className="font-script mt-4 break-words text-6xl leading-tight [overflow-wrap:anywhere]" style={{ color: theme.ink }}>
-            <SansDigits text={eventName} />
-          </p>
+          {onPreviewTap ? (
+            <button type="button" onClick={() => onPreviewTap("names")} aria-label={dict.designEditNames}
+              className={`mt-4 block w-full break-words [overflow-wrap:anywhere] ${designNameClass(design, lang, "opened")}`} style={{ color: theme.ink }}>
+              <SansDigits text={eventName} />
+            </button>
+          ) : (
+            <p className={`mt-4 break-words [overflow-wrap:anywhere] ${designNameClass(design, lang, "opened")}`} style={{ color: theme.ink }}>
+              <SansDigits text={eventName} />
+            </p>
+          )}
+          {design.ornament === "botanical" && <BotanicalSprigs colour={theme.gold} />}
           <div className="divider-diamond mx-auto mt-5 max-w-[180px]" aria-hidden>
             <span className="text-xs" style={{ color: theme.gold }}>◆</span>
           </div>
           {hero ? (
-            <figure className="mx-auto mt-6">
+            <figure className="mx-auto mt-6" {...(onPreviewTap ? { onClick: () => onPreviewTap("photo"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditPhoto } : {})}>
               <span className="block overflow-hidden rounded-md">
                 <Image
                   src={hero.dataUrl}
@@ -405,9 +427,12 @@ export default function WeddingFilmSection({
           {show.story && (story || storyPhotos.length > 0) && (
             <div className="mt-14">
               <Eyebrow theme={theme}>{dict.filmOurStory}</Eyebrow>
-              {story && (
+              {story && (onPreviewTap ? (
+                <button type="button" onClick={() => onPreviewTap("story")} aria-label={dict.designEditStory}
+                  className="mx-auto mt-5 block max-w-sm font-serif text-lg leading-relaxed">{story}</button>
+              ) : (
                 <p className="mx-auto mt-5 max-w-sm font-serif text-lg leading-relaxed">{story}</p>
-              )}
+              ))}
               {storyPhotos.length > 0 && (
                 <div className="mt-7 flex snap-x gap-4 overflow-x-auto pb-2">
                   {storyPhotos.map((photo, i) => (
@@ -495,8 +520,8 @@ export default function WeddingFilmSection({
           {track && (
             <button
               type="button"
-              onClick={toggleMusic}
-              aria-label={`${playing ? dict.filmMusicPause : dict.filmMusicPlay} — ${dict[track.nameKey]}`}
+              onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
+              aria-label={onPreviewTap ? dict.designEditMusic : `${playing ? dict.filmMusicPause : dict.filmMusicPlay} — ${dict[track.nameKey]}`}
               aria-pressed={playing}
               className="fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
               style={{
@@ -515,6 +540,22 @@ export default function WeddingFilmSection({
         </div>
       )}
     </section>
+  );
+}
+
+/** Garden Dusk sprigs: two own-SVG leaf stems. */
+function BotanicalSprigs({ colour }: { colour: string }) {
+  return (
+    <svg aria-hidden viewBox="0 0 220 28" className="relative z-10 mx-auto mt-2 h-7 w-52" fill="none" stroke={colour} strokeWidth="1.4">
+      <path d="M8 24 Q60 6 104 20 M212 24 Q160 6 116 20" opacity="0.8" />
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i}>
+          <path d={`M${30 + i * 20} ${19 - i * 2} q-4 -11 -13 -13 q2 10 13 13`} />
+          <path d={`M${190 - i * 20} ${19 - i * 2} q4 -11 13 -13 q-2 10 -13 13`} />
+        </g>
+      ))}
+      <circle cx="110" cy="20" r="2.4" fill={colour} stroke="none" />
+    </svg>
   );
 }
 

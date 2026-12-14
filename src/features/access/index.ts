@@ -50,6 +50,12 @@ export {
   type UnpublishedDraft,
 } from "./access";
 export {
+  evaluateLinkLifetime,
+  gateLinkLifetime,
+  type LinkLifetimeAction,
+  type LinkLifetimeDecision,
+} from "./link-lifetime";
+export {
   DRAFT_GUEST_HARD_CAP,
   getDraftHooks,
   PASS_GUEST_CAPS,

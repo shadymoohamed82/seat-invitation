@@ -3,7 +3,7 @@ import { generalRegisterBodySchema as registerSchema } from "@/lib/shared/api-sc
 import { registerGeneralGuest } from "@/features/guests";
 import { getWeddingFilm } from "@/features/wedding-film";
 import { resolveWeddingPhase } from "@/lib/shared/wedding-film";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { getEvent, getDeletedEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 
@@ -30,6 +30,8 @@ export async function POST(
     }
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: eventId, action: "guest_reply" });
+    if (lifetimeGate) return lifetimeGate;
     // Same-link phases: a save-the-date / thank-you link does not
     // take replies — the guest lands on the right phase instead.
     const film = await getWeddingFilm(eventId);

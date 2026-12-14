@@ -35,6 +35,7 @@ them into chat or docs.
 | `NEXT_PUBLIC_SITE_URL` | Optional; canonical URL for links/previews. |
 | `ACCESS_LOCK_MODE` | Access-lock stage. **Off in production** — the live product has no price or lock walls. Never set an enforcing stage before the grandfather backfill (`npm run access:backfill`) has run and the operator passkey gate verifies; flipping first locks the operator surface. |
 | `AUTH_BETTER_ENABLED` | Better Auth stage (migration 034). **Off by default and off in production** — while off, the handler/status answer 404 and legacy sign-in is untouched. Flipping needs provider setup first (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, names only). |
+| `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **Off by default and off in production** — while off, today's product is unchanged. Flip only in the readiness order (`docs/flag-on-readiness.md`); legacy secrets retire at claim when on. |
 | `TEAM_WORKSPACES` | Team workspaces (migration 035). **Off by default and off in production** — while off, team routes answer 404 and nothing changes. Invite accept requires a verified email when on. |
 
 Local development needs none of these: without `DATABASE_URL` the app uses
@@ -53,6 +54,14 @@ the cron secret; unauthenticated calls are rejected.
   layer serves both.
 - No point-in-time recovery on the free tier: backups are logical —
   `npm run db:backup` / `npm run db:restore`.
+- **Backup drill cadence (owner: Shady as operator, devops engineer
+  maintains the procedure):** monthly, and before any flag flip or
+  migration-heavy deploy — take a backup, restore it into a scratch
+  database (never live), verify event/guest counts and that the
+  demo + one real event read correctly, and record date + result.
+  A backup that has never been restored is a hope, not a backup.
+  First drill is owed and named in `docs/leftovers-audit.md`; no
+  drill is claimed done until its record exists.
 - Venue photos are stored as data URLs on the venue row; a storage switch
   point exists in the codebase if file storage is adopted later.
 
@@ -68,19 +77,35 @@ the cron secret; unauthenticated calls are rejected.
    assistant; the legacy `/checkin` URL redirects to `/door`.
 5. No price or lock wall appears anywhere (access lock flag is off).
 6. Confirm the deployed commit matches the pushed commit and CI is green.
+7. `GET /api/health` answers `200 {"status":"ok","db":true}` (with the
+   short deployed `commit` when the platform reports it); a `503`
+   `degraded` answer means the database is unreachable — check Neon
+   before anything else. Point any uptime monitor here.
 
-Wave 4 plus Track B (AI row 7, OpenAPI contract, host needs HN1/HN3,
-Better Auth staged) are merged in the repo and staged, not deployed:
-do not verify them against production until the push lands, CI is
-green on that head, and the deployment is READY. Migrations 030–036
-apply additively at deploy; the access lock flag and
-`AUTH_BETTER_ENABLED` both stay off. CI also runs a `pg-race` job
+Current head `c3c0301` (CI #226) is the market-readiness merge;
+migrations apply additively at deploy and every flag
+(`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
+`ORGANIZER_ACCOUNT_AUTHORITY`) stays off until its readiness chain
+verifies. CI also runs a `pg-race` job
 (real PostgreSQL 16 on the runner, throwaway TLS cluster) proving
 the booking races the SQLite suite cannot; the workflow file lands
 by browser upload (agents lack the Workflows permission).
 
 Never create test data on the live database; use a local scratch database
 for end-to-end checks.
+
+## Monitoring & alerting
+
+Owner: **Shady (operator)** receives alerts; the **devops engineer**
+maintains this setup. Point a free-tier uptime monitor at
+`GET /api/health` (5-minute interval, alert on non-200): it answers
+liveness + database reachability with the short deployed commit, so
+an alert says whether the app or the database is down and which
+build is live. Structured logs remain the diagnostic record.
+Sentry/error-tracking is **deferred by decision** (no paid services;
+adopting one needs Shady's account/DSN decision) — the health
+monitor + logs are the launch-essential minimum, named as such in
+`docs/leftovers-audit.md`.
 
 ## Rollback
 

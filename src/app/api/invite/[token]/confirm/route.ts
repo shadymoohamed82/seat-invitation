@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { inviteConfirmBodySchema as confirmSchema } from "@/lib/shared/api-schemas/invite";
 import { confirmBooking } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
@@ -24,6 +24,8 @@ export async function POST(
     if (!guest) return errorResponse("Invitation not found", 404);
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: guest.eventId, action: "guest_reply" });
+    if (lifetimeGate) return lifetimeGate;
     // The meal must be one of THIS event's options — an arbitrary meal
     // string is rejected, not stored. (The host defines the menu.)
     const event = await getEvent(guest.eventId);

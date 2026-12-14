@@ -1,8 +1,8 @@
 # Security
 
-**Current state:** Wave 3 live at head `b638e7ed` (CI #188); the repo
-additionally carries Wave 4 + Track B staged, not live (migrations
-`000`–`036` in repo). The control
+**Current state:** head `c3c0301` (CI #226 green), migrations
+`000`–`036`; all flags OFF (access lock, Better Auth, team
+workspaces, account-based organizer authority). The control
 table below was written for v2.28 + Phase 2 §1 (2026-12-05) and remains
 the record for those controls; where it names old surfaces (a separate
 check-in page — now only a redirect to the one door at `/door?event=<id>`),
@@ -58,22 +58,25 @@ Out of scope for this file: the hosting platform's own security
 | Password reset single-use | Conditional UPDATE on `reset_code_hash` (`changes = 1` wins): concurrent double-resets land exactly one password, and only the winner revokes sessions. | `tests/close-secB.test.ts` |
 | Team invite verified email | Flag-on (`TEAM_WORKSPACES`, off shipped): invite accept requires a verified email, so a leaked token cannot be claimed by an unverified account that registered the bound address first; the invite is not consumed by the refusal. | `tests/close-secB.test.ts` |
 | Upload body bounds | Photo upload and JSON bodies are size-capped BEFORE buffering: Content-Length over cap rejects without reading, chunked bodies are cut off mid-stream; photo magic bytes must match the declared MIME and EXIF is stripped. | `tests/close-secB.test.ts`, `tests/venue-photo-upload.test.ts` |
-| CI supply chain | Workflows declare `permissions: contents: read` (top-level + per job), actions pinned to full commit SHAs, checkout `persist-credentials: false`; CodeQL + Dependabot workflows ship in the upload package; secret scanning/push protection are repo settings (see package UPLOAD-README). | upload package `ci.yml-upload/` |
+| CI supply chain | Workflows declare `permissions: contents: read` (top-level + per job), actions pinned to full commit SHAs (oasdiff included), checkout `persist-credentials: false`; CodeQL + Dependabot files are in the repo. Private-repo CodeQL results need GitHub Advanced Security; secret scanning/push protection are repo settings, checked by the operator. | `.github/workflows/` |
+| Account authority (flag OFF) | `ORGANIZER_ACCOUNT_AUTHORITY` off shipped = today's product unchanged. On: organizer account + team roles are the only organizer authority; no new host secret/recovery/deputy secret issued; legacy secret's one job is proving ownership at claim, then secret + recovery + deputy retire in one transaction; unowned legacy events keep their secret until claimed (nobody locked out mid-migration). Guest links and door credential untouched. | `tests/account-based-entry.test.ts` |
+| Health endpoint | `GET /api/health` is public and data-free: status word, DB boolean, short deployed commit only when the platform reports a well-formed SHA. Probe errors are discarded (never serialised — they can carry connection details); no-store; memory-first rate limit. | `tests/health.test.ts` |
 | Structured logging | JSON logs with request id, route, code, latency — no secrets, passwords, tokens or PINs are ever logged. | `tests/api-contract.test.ts` |
 
 ## What is NOT yet protected (open, by decision)
 
-- **Secret links still forward authority.** Host accounts shipped
-  (v2.11, optional and additive), but an unclaimed event is still
-  managed by its per-event secret link: anyone who HAS the link can
-  manage that event, and a forwarded link forwards the authority.
-  The dashboard says so in plain language. The mitigations are:
-  recovery code, deputy, audit trail, and secret regeneration.
-  Claiming the event to an account moves management behind the
-  session cookie.
-- **CSRF protection covers cookie-auth mutations only** (double-submit,
-  v2.11). Secret-link auth travels in the URL query string, so there
-  is nothing to forge against there — and nothing to protect either.
+- **Secret links still forward authority while the flag is off.**
+  Account-based authority is built (`ORGANIZER_ACCOUNT_AUTHORITY`)
+  but ships OFF, so today an unclaimed event is still managed by its
+  per-event secret link: anyone who HAS the link can manage that
+  event. Mitigations today: secret exchanged out of the URL into an
+  HttpOnly cookie (below), recovery code, deputy, audit trail, secret
+  regeneration. The flip retires the secret at claim; until then this
+  stays named, not hidden.
+- **CSRF protection covers cookie-auth mutations** (double-submit):
+  account session and the host-access cookie both require it. The
+  legacy `?host=` exchange/fallback for old links is the remaining
+  URL-credential path.
 - **Rate-limit residuals (audited 2026-12-03, fixed v2.9):** the auth
   + authEvent presets now exist, GET routes are limited by the read
   preset (120/min), and the check is a single atomic statement — the
@@ -83,22 +86,22 @@ Out of scope for this file: the hosting platform's own security
   per-IP exactness cannot be proven from this VM (the egress
   rotates source IPs) — event/account-scoped buckets are the
   live-provable ones.
-- **Check-in PIN oracle (found in the X2/X4/X5 security review,
-  2026-12-05 — not yet built).** `POST /api/checkin` checks the door
-  PIN *before* the entry-code lookup, so it is a third PIN-guessing
-  oracle at the 60/min check-in budget — 6× faster than the 10/min
-  `doorPin` budget on the read endpoints. Approved fix (an X5
-  condition): spend the `doorPin` budget on a failed PIN there too,
-  so all three oracles share one 10/min budget. Tracked with X5;
-  the 6-digit PIN recommendation stands with it (Shady's action).
-- **No monitoring/alerting vendor.** Structured logs only; Sentry is
-  not wired (no account/DSN — see `ARCHITECTURE.md`).
-- **Secrets in URLs.** The host secret travels in `?host=` — it can
-  leak in referrers, logs and screenshots. This is the known cost of
-  the capability-link model; accounts (v2.11) move it into an
-  `httpOnly` cookie, and `Referrer-Policy: no-referrer` (v2.15.1)
-  plus log redaction (v2.15.2) are the backstops for links that
-  still carry it.
+- **Check-in PIN oracle — closed.** A failed door PIN on
+  `POST /api/checkin` spends the same fail-closed `doorPin` budget
+  (10/min per event + identity, shared scope with the PIN-gated read
+  endpoints), so all PIN oracles share one budget; the door
+  credential is additionally mandatory on door APIs for real events.
+- **No alerting vendor yet.** Structured logs + `GET /api/health`
+  (liveness/DB boolean + short commit). Owner named: Shady
+  (operator) receives alerts, devops engineer maintains the setup
+  (`DEPLOYMENT.md` Monitoring). Free-tier uptime monitor on
+  `/api/health` is launch-essential and owed; Sentry is deferred
+  by decision (no paid services; needs Shady's DSN decision).
+- **Secrets in URLs (residual).** Old `?host=` links still exchange
+  once for the HttpOnly host-access cookie and the client scrubs the
+  URL; `Referrer-Policy: no-referrer` and log redaction are the
+  backstops. The account-authority flip removes new secret links
+  entirely.
 
 ## Rules for anyone changing this code
 

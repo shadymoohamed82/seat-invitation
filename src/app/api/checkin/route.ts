@@ -4,7 +4,7 @@ import { checkIn, syncCheckIns, type CheckInEvent } from "@/features/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { getGuestByEntryCode } from "@/features/guests";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 
 
 export async function POST(req: NextRequest) {
@@ -61,6 +61,8 @@ export async function POST(req: NextRequest) {
     if (gateEventId) {
       const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: gateEventId });
       if (accessGate) return accessGate;
+      const lifetimeGate = await gateLinkLifetime({ eventId: gateEventId, action: "door" });
+      if (lifetimeGate) return lifetimeGate;
     }
     const result = await checkIn(data as CheckInEvent);
     if (!result.ok) {

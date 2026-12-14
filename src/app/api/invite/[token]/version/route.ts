@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getGuestByToken } from "@/features/guests";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { eventVersion, getDeletedEventByToken, requestsVersion } from "@/features/events";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 import { tokenSchema } from "@/lib/sanitize";
@@ -34,6 +34,8 @@ export async function GET(
     }
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: guest.eventId, action: "guest_view" });
+    if (lifetimeGate) return lifetimeGate;
     return json({ version: await eventVersion(guest.eventId), guestStatus: guest.status, requestsVersion: await requestsVersion(guest.eventId) });
   } catch (err) {
     return handleError(err);

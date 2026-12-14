@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getGuestByToken, recordLinkOpened } from "@/features/guests";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
 
 /**
@@ -20,6 +20,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     if (!guest) return errorResponse("Invitation not found", 404);
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: guest.eventId, action: "guest_view" });
+    if (lifetimeGate) return lifetimeGate;
     if (!guest.isSample) await recordLinkOpened(guest.id);
     return json({ opened: true });
   } catch (err) { return handleError(err); }

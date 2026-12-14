@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { getGuestByToken } from "@/features/guests";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { getEvent, getDeletedEventByToken } from "@/features/events";
 import { getVenue } from "@/features/seating";
 import { buildIcs } from "@/lib/calendar";
@@ -29,6 +29,8 @@ export async function GET(
     }
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: guest.eventId, action: "guest_view" });
+    if (lifetimeGate) return lifetimeGate;
     const event = await getEvent(guest.eventId);
     if (!event) return errorResponse("Event not found", 404);
     const venue = await getVenue(event.venueId);

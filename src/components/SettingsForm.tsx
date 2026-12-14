@@ -416,7 +416,7 @@ export default function SettingsForm({
           <SettingsHallSection {...hallProps} part="place-map" />
           <WeddingFilmSettingsSection eventId={eventId} theme={theme} hasVenue={event.venueId !== null} venuePhoto={photo}
             eventName={name} eventDate={date ? new Date(date).toISOString() : event.date}
-            venueLine={venue ? venueName(venue, lang) : ""} />
+            venueLine={venue ? venueName(venue, lang) : ""} eventType={event.eventType} />
         </SettingsGroup>
 
         <SettingsGroup groupId="guests">

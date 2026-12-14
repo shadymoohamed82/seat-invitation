@@ -80,6 +80,8 @@
               "ACTIVATION_CODE_INVALID",
               "ACTIVATION_CODE_USED",
               "ACTIVATION_CODE_EXPIRED",
+              "LINK_CLOSED",
+              "REPLIES_CLOSED",
               "R-QUOTA",
               "R-INJ",
               "R-MODEL",
@@ -9962,6 +9964,21 @@
                     "maxLength": 600,
                     "type": "string"
                   },
+                  "designId": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "arch-ivory",
+                          "garden-dusk",
+                          "quiet-line"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "doorsTime": {
                     "maxLength": 40,
                     "type": "string"
@@ -12331,6 +12348,97 @@
         "summary": "Edit a setup by appending a new version",
         "tags": [
           "Halls"
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "description": "200 { status: \"ok\", db: true } when the database answers a bounded SELECT 1; 503 { status: \"degraded\", db: false } when it does not (no error text is ever returned). `commit` is the short deployed head, present only when the platform reports a well-formed SHA. No counts or env values. Responses are Cache-Control: no-store; rate-limited on the read preset (120/min per identity, in-memory so it still limits during a database outage). Public: no credential required.",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "db": true,
+                  "status": "ok"
+                },
+                "schema": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "db": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "db"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limited (RATE_LIMITED); honour the Retry-After header.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "commit": {
+                      "type": "string"
+                    },
+                    "db": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "db"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Database unreachable or probe timed out: { status: \"degraded\", db: false }, commit when known. Not the unified error envelope — this is a health state, not a request error."
+          }
+        },
+        "security": [],
+        "summary": "Liveness and database reachability",
+        "tags": [
+          "API contract"
         ]
       }
     },

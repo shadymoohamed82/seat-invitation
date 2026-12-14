@@ -12,7 +12,15 @@ export type AtmospherePersona =
   | "halls"
   | "conferences"
   | "companies"
-  | "hero";
+  | "hero"
+  // Occasion worlds (market2 slice B): each occasion its own
+  // palette + motif, so a baby shower never opens on a ballroom.
+  | "engagement"
+  | "katb-kitab"
+  | "henna"
+  | "birthday"
+  | "graduation"
+  | "baby-shower";
 
 const PALETTES: Record<
   AtmospherePersona,
@@ -38,7 +46,55 @@ const PALETTES: Record<
     sky: ["#f1ead9", "#e2d3ac"], disc: "#c9a227",
     dune: ["#cbb37e", "#9a7f45", "#4d3d1e"], arch: "#6e5613",
   },
+  engagement: {
+    sky: ["#f6e8e4", "#eed3c8"], disc: "#c08a6d",
+    dune: ["#dfb49c", "#b97f5f", "#7a4a33"], arch: "#7a4a33",
+  },
+  "katb-kitab": {
+    sky: ["#f3ecd9", "#e7d9b8"], disc: "#b08d3c",
+    dune: ["#d3bd8a", "#a8894f", "#5f4a24"], arch: "#5f4a24",
+  },
+  henna: {
+    sky: ["#f7e6d4", "#f0cfa8"], disc: "#b45f2e",
+    dune: ["#dfa06b", "#b96a35", "#6d3517"], arch: "#6d3517",
+  },
+  birthday: {
+    sky: ["#fdeeda", "#fbd9ae"], disc: "#e08a3c",
+    dune: ["#f2b879", "#dd8a4a", "#8a4f24"], arch: "#8a4f24",
+  },
+  graduation: {
+    sky: ["#e8ebf0", "#ccd4e0"], disc: "#8a6d3b",
+    dune: ["#a8b4c6", "#6d7f99", "#2e3d55"], arch: "#2e3d55",
+  },
+  "baby-shower": {
+    sky: ["#f7ecec", "#f0dcd8"], disc: "#c99a94",
+    dune: ["#e3c2bc", "#c4938c", "#7d554e"], arch: "#7d554e",
+  },
 };
+
+/** One quiet motif per occasion, drawn in the arch's own geometry:
+ *  twin rings (engagement), an open book line (katb kitab),
+ *  paisley dots (henna), bunting arcs (birthday), rising steps
+ *  (graduation), soft moons (baby). Abstract, never clip-art. */
+function OccasionMotif({ persona, colour }: { persona: AtmospherePersona; colour: string }) {
+  const common = { fill: "none", stroke: colour, strokeWidth: 2, opacity: 0.7 } as const;
+  switch (persona) {
+    case "engagement":
+      return (<g {...common}><circle cx="372" cy="215" r="46" /><circle cx="428" cy="215" r="46" /></g>);
+    case "katb-kitab":
+      return (<path {...common} d="M310 255 Q355 232 400 255 Q445 232 490 255 V300 Q445 277 400 300 Q355 277 310 300 Z M400 255 V300" />);
+    case "henna":
+      return (<g fill={colour} opacity="0.65">{[0,1,2,3,4].map((i)=>(<circle key={i} cx={320+i*40} cy={215+((i%2)*22-11)} r={i===2?9:6} />))}</g>);
+    case "birthday":
+      return (<g {...common}><path d="M280 150 Q400 215 520 150" />{[0,1,2,3,4].map((i)=>(<path key={i} d={`M${312+i*44} ${168+Math.sin(i/4*Math.PI)*16} l11 26 l11 -26`} />))}</g>);
+    case "graduation":
+      return (<path {...common} d="M290 300 H350 V262 H410 V224 H470 V186 H530" />);
+    case "baby-shower":
+      return (<g {...common}><path d="M425 160 A62 62 0 1 0 425 272 A48 48 0 1 1 425 160" /><circle cx="478" cy="182" r="4" fill={colour} /></g>);
+    default:
+      return null;
+  }
+}
 
 export default function Atmosphere({
   persona = "hero",
@@ -97,6 +153,7 @@ export default function Atmosphere({
         <circle cx="400" cy="215" r="72" fill={p.disc} opacity="0.9" />
         <circle cx="400" cy="215" r="96" fill="none" stroke={p.disc} strokeWidth="1" opacity="0.45" />
       </g>
+      <OccasionMotif persona={persona} colour={p.arch} />
       {/* Dunes / hall floor curves. */}
       <path d="M0 360 Q200 310 420 355 T800 340 V500 H0 Z" fill={p.dune[0]} opacity="0.85" />
       <path d="M0 405 Q240 360 480 400 T800 390 V500 H0 Z" fill={p.dune[1]} opacity="0.9" />

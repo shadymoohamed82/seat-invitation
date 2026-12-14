@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { joinWaitlist } from "@/features/door-rush";
 import { getGuestByToken } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
@@ -24,6 +24,8 @@ export async function POST(
     if (!guest) return errorResponse("Invitation not found", 404);
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: guest.eventId });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: guest.eventId, action: "guest_reply" });
+    if (lifetimeGate) return lifetimeGate;
     return json(await joinWaitlist(guest.id));
   } catch (err) {
     return handleError(err);

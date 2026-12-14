@@ -2,10 +2,18 @@
 
 **The invitation that seats itself.**
 
-A cinematic, bilingual (English / Arabic) event-invitation platform where every
-guest picks their own seat in seconds — and the host watches the hall fill
-live. One booking engine for anything reserved on a map (seat, table, room);
-the first interface is the invitation itself.
+An Event Management & Operations Platform — cinematic, bilingual
+(English / Arabic) — linking organizer, guest, venue and operations team.
+Every guest can pick their own seat in seconds and the host watches the
+hall fill live, but seating is one optional module: a wedding may be
+confirmation-only on one shared link with no hall and no QR, while a
+company dinner runs the full flagship. One engine, every capability an
+independent opt-in, defaults true to each persona.
+
+**Current state:** head `c3c0301`, CI #226 green, live at the demo URL
+below (market-readiness round merged). All feature flags ship OFF (see
+Environment variables); launch essentials vs deferrable work are separated
+in [`docs/leftovers-audit.md`](docs/leftovers-audit.md).
 
 **Live demo:** https://seat-invitation.vercel.app
 
@@ -47,10 +55,14 @@ the first interface is the invitation itself.
 - **Modular events** — hall, seating, and meals are each optional, decided by
   data, not by event type. Annual dinners, weddings, conferences, standing
   receptions, and custom events share one engine.
-- **Templates & organizer home** — private saved templates, starter
-  templates, organizer identity and defaults that flow into new events.
-  The wedding template defaults to one shared link for all guests (private
-  per-guest links remain a host choice, never forced).
+- **Templates & organizer home** — private saved templates plus **ten
+  built-in occasion starters** (annual dinner, wedding, engagement, katb
+  kitab, henna, birthday, graduation, baby shower, standing reception,
+  conference), organizer identity and defaults that flow into new events.
+  Occasion starters (wedding/engagement/katb kitab/henna/birthday/
+  graduation/baby shower) default to confirmation-only: one shared link
+  for all guests, no hall, no meals, no QR — each remains an explicit
+  opt-in, and private per-guest links stay a host choice, never forced.
 - **Persona front door** — Weddings, Halls & Parties, Conferences, and
   Companies each open into their own separated world with its own
   vocabulary and templates.
@@ -70,8 +82,20 @@ the first interface is the invitation itself.
   or entry codes.
 - **Bilingual, properly** — English and Arabic are both first-class, with
   full RTL layout and language purity in the UI.
-- **Roles & isolation** — host accounts, one deputy per event, a shared door
-  PIN, per-event secret links, and strict per-account isolation.
+- **Roles & isolation** — account-based organizer authority is built
+  behind `ORGANIZER_ACCOUNT_AUTHORITY` (**off** shipped: today's product
+  unchanged; when on, the organizer account + team roles are the only
+  organizer authority and no host secret is issued — guest links and the
+  door credential are separate and stay). Strict per-account isolation;
+  team workspaces behind `TEAM_WORKSPACES` (off). See
+  [`docs/account-model.md`](docs/account-model.md).
+- **Platform admin** — operator-only aggregate overview (accounts/events/
+  usage counts, demo excluded, no guest data), entitlement ledger and
+  activation queue; every view and change audit-logged.
+- **Health** — `GET /api/health` answers liveness + database reachability
+  (`200 {status:"ok",db:true}` / `503 {status:"degraded",db:false}`,
+  short deployed commit when the platform reports one, no other data,
+  `Cache-Control: no-store`, rate-limited).
 - **Visitor analytics** — privacy-respecting, cookieless, with guest codes
   and host secrets stripped from URLs before anything leaves the browser.
 
@@ -106,10 +130,12 @@ src/
   app/          Routes: invitation, dashboard, door (/checkin redirects), halls, home, API
   components/   Shared UI components
   features/
-    access/         Access lock (flag OFF), publish pass, activation
+    access/         Access lock (flag OFF), publish pass, activation, operator
     ai/             AI provider and prompts
     ai-assistant/   Floating host assistant
     auth/           Better Auth, staged (flag OFF, migration 034)
+    checkin/        QR/manual check-in engine
+    door/           Door runtime (credential, PIN, offline outbox)
     demo-samples/   Living-demo sample guests
     door-rush/      Door rush recovery (walk-ins, offline queue, waitlist)
     events/         Event lifecycle, creation, settings
@@ -118,7 +144,8 @@ src/
     host-calm/      Exception inbox, catering freeze, print pack
     organizer/      Organizer home, identity, defaults
     seating/        Hall twin, seat map, booking engine
-    templates/      Private template library
+    team/           Team workspaces (flag OFF, migration 035)
+    templates/      Private template library + 10 occasion starters
     wedding-film/   Couple's one-link film and hall choice
   lib/          Shared infrastructure (db, auth, i18n, shared helpers)
 migrations/     Versioned SQL migrations (000–036), applied at deploy time
@@ -176,6 +203,9 @@ npm run start
 | `HOLD_MINUTES` | Seat-hold length (default 5). |
 | `NEXT_PUBLIC_SITE_URL` | Canonical site URL for links and previews. |
 | `ACCESS_LOCK_MODE` | Access-lock stage. **Off by default and off in production** — no lock or price walls. Do not set an enforcing stage until the grandfather backfill has run and the operator passkey gate verifies. |
+| `LINK_LIFETIME_MODE` | Link-lifetime stage (`off`/`shadow`/`enforce`). **Off by default and off in production** — guest view/reply/door close dates are stated but not enforced. Existing events are grandfathered (migration 037) and never refused; flip to `shadow` first and read would-block logs before `enforce`. |
+| `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **Off by default and off in production** — while off, today's secret-link product is byte-for-byte unchanged. When on, account + team roles are the only organizer authority; legacy secrets retire at claim. |
+| `TEAM_WORKSPACES` | Team workspaces (migration 035). **Off by default and off in production** — team routes answer 404 while off. |
 | `AUTH_BETTER_ENABLED` | Better Auth stage. **Off by default and off in production** — handler/status answer 404, legacy sign-in untouched. Provider names when flipped: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`. |
 
 Never commit real values; `.env.local` is git-ignored.
@@ -199,12 +229,11 @@ npm run access:backfill   # access-lock grandfather backfill plan (dry-run)
 
 ## Testing
 
-- **3,196 tests** in 285 files in the staged repo tree (counted by a
-  full `npm test` run on the close-round merged tree, 2026-12-14:
-  3,191 passed, 5 skipped), covering
-  booking races, door modes, permissions, i18n purity, contrast,
-  migrations, and feature boundaries. The live head `b638e7ed`
-  (Wave 3, CI #188) carried 2,825.
+- **Full Vitest suite in CI** on every push (head `c3c0301`, CI #226
+  green), covering booking races, door modes, permissions, i18n purity,
+  contrast, migrations, feature boundaries, the OpenAPI contract, the
+  access route inventory, and `/api/health` (including the DB-down path).
+  Suite tallies live in the CI run, not copied here where they go stale.
 - **Concurrency proof:** 24 simultaneous attempts to book one seat produce
   exactly one winner and one booking.
 - **Real-Postgres race proof:** `npm run test:pg-race` races
@@ -226,23 +255,26 @@ variables, verification steps, and rollback: [`DEPLOYMENT.md`](DEPLOYMENT.md).
 Architecture decisions: [`ARCHITECTURE.md`](ARCHITECTURE.md). Security model:
 [`SECURITY.md`](SECURITY.md).
 
-## Roadmap
+## Current state & what remains
 
-Live at head `b638e7ed` (Wave 3, CI #188): persona front door, wedding
-one-link default, My halls, unified door, five-group dashboard with host
-menu, guest filter/search/bulk, paste-and-organize, and the access lock
-built behind its flag (off — no walls).
+Live at head `c3c0301` (CI #226): persona front door with separated
+worlds, ten occasion starters, confirmation-only occasion defaults,
+My halls, unified door with mandatory door credential, five-group
+dashboard, guest filter/search/bulk + paste-and-organize, host needs
+HN1–HN5, hall twin 2D/3D, wedding film, host calm, door-rush recovery,
+night producer, OpenAPI contract, operator platform-admin overview,
+and the access lock / Better Auth / team workspaces / account-based
+authority all built behind flags that ship **OFF** (no price, lock or
+registration walls for guests or door team).
 
-Wave 4 plus Track B are **merged in the repo and staged, not live**:
-hall-twin fidelity, the wedding film with the couple's hall choice,
-host calm, door-rush recovery, the night producer, the declutter
-round (persona worlds separated, monogram seal removed, cabaret hall
-retired), AI consolidation (row 7), the OpenAPI contract, host needs
-HN1/HN3 (migration 033), and Better Auth staged behind its flag
-(migration 034, off), and team workspaces staged behind
-their flag (migration 035, off). Nothing staged is part of the live product
-until it is pushed, CI-green, and verified live. No dates are
-promised.
+What remains is separated in
+[`docs/leftovers-audit.md`](docs/leftovers-audit.md): **launch
+essentials** (the flag-flip chain and its Shady decisions — pricing
+model, custom domain, operator passkey enrolment, provider console
+setup) vs **deferrable** (subscription producer, support break-glass
+beyond today's operator recovery, account suspension / data export /
+storage quotas, checkout providers). No dates are promised; nothing
+flips itself.
 
 ## Licence
 

@@ -206,6 +206,18 @@ export function noticeForCode(
         reason: dict.unknownCodeWhy,
         action: dict.unknownCodeNext,
       };
+    case "LINK_CLOSED":
+      return {
+        title: dict.errLinkClosedTitle,
+        reason: dict.errLinkClosedWhy,
+        action: dict.errLinkClosedNext,
+      };
+    case "REPLIES_CLOSED":
+      return {
+        title: dict.errRepliesClosedTitle,
+        reason: dict.errRepliesClosedWhy,
+        action: dict.errRepliesClosedNext,
+      };
     case "GENERAL_CLOSED":
       return {
         title: dict.errGeneralClosedTitle,

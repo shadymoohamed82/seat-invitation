@@ -7,6 +7,7 @@ import HostHeader from "@/components/HostHeader";
 import { cookies } from "next/headers";
 import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import PersonaCards from "@/components/PersonaCards";
+import OccasionsDoor from "@/components/OccasionsDoor";
 import SelfServeJourney from "@/components/SelfServeJourney";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
@@ -59,6 +60,12 @@ export default async function Home() {
       {/* Wave 3 Slice 4 (audit T5): persona doors FIRST — the demo
           invitation below is proof, not the whole front door. */}
       <PersonaCards dict={dict} />
+
+      {/* Market-readiness (Shady 2026-12-14): personal occasions
+          beside the professionals — one calm index under the four
+          doors, each occasion with its live sample and start.
+          The four worlds above stay untouched and unmixed. */}
+      <OccasionsDoor dict={dict} />
 
       {/* Slice B: self-serve clarity — start free as a draft,
           choose, edit yourself, open when ready, edit anytime

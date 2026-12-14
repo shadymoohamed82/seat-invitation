@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getEvent, getDeletedEvent, publicEvent } from "@/features/events";
-import { gateAccess } from "@/features/access";
+import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { getVenue } from "@/features/seating";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
 
@@ -24,6 +24,8 @@ export async function GET(
     }
     const accessGate = await gateAccess({ action: "guest_or_door", accountId: null, eventId: id });
     if (accessGate) return accessGate;
+    const lifetimeGate = await gateLinkLifetime({ eventId: id, action: "guest_view" });
+    if (lifetimeGate) return lifetimeGate;
     return json({ event: publicEvent(event), venue: await getVenue(event.venueId) });
   } catch (err) {
     return handleError(err);

@@ -1,14 +1,16 @@
-# Flag-On Readiness — lock / auth / team
+# Flag-On Readiness — lock / auth / team / account authority
 
-Status re-verified 2026-12-14 at base `cf0ad62` (CI #220),
+Status re-verified 2026-12-14 at base `cf0ad62` (CI #220), (flags remain OFF at head `c3c0301`, CI #226; flip order unchanged)
 design3 slice 3: scratch backfill dry-run → execute → idempotent
 re-run and the honest `--check-flip=enforce-publish` refusal
 re-proven; flag-on scratch guest/door screenshots (EN+AR, zero
 price/lock copy) re-taken; `npm run flag-on:readiness` added as
-the one read-only verdict over all three flags. The ordered
+the one read-only verdict over the lock/auth/team flags
+(`ORGANIZER_ACCOUNT_AUTHORITY` joined the order in round 2;
+its verdict is manual until the script covers it — named below). The ordered
 final gate list is `docs/flag-on-final-checklist.md`.
 
-All three flags ship **OFF** and stay off until each gate below
+All four flags ship **OFF** and stay off until each gate below
 passes in order. Nothing in this document flips anything; flips are
 Vercel env changes by the coordinator, one stage at a time, each
 preceded by its readiness check and followed by live verification.
@@ -21,6 +23,7 @@ this slice (EN+AR) and re-proven at every flip.
 | `ACCESS_LOCK_MODE` | unset/`off` = today's product, no gate DB reads | `shadow` → `enforce-publish` → `enforce`, one stage at a time | set `off` (any stage, instant) |
 | `AUTH_BETTER_ENABLED` | existing email+password/secret/deputy/PIN only | Google/Microsoft + Better Auth sessions | set `off` |
 | `TEAM_WORKSPACES` | team routes + `/team` 404, no home entry | workspace roles wired, deny-by-default | set `off` |
+| `ORGANIZER_ACCOUNT_AUTHORITY` | today's product byte-for-byte: secret issued at creation, claim additive | account + team roles are the ONLY organizer authority; no new host secret/recovery/deputy secret; legacy secret retires at claim | set `off` (retired secrets stay retired — rollback never resurrects a credential) |
 
 Only exact strings engage (`on`, `shadow`, `enforce-publish`,
 `enforce`); unset/typo/wrong-case = off — a mis-set env fails toward
@@ -127,9 +130,38 @@ guest/door unchanged → rollback = flag off (tables dormant, no
 data loss). OpenAPI documentation of `/api/team/*` lands with the
 flip, not before.
 
+## Account-authority flip (after auth, after team if team is used)
+
+Order matters: accounts become the only organizer authority, so
+this flip goes **after** `AUTH_BETTER_ENABLED` (the sessions people
+will actually sign in with) and after `TEAM_WORKSPACES` when team
+roles are in use — never before either. It is independent of the
+lock stages, but flip it before support/runbooks start assuming
+account-only management.
+
+1. Inventory first: count legacy unowned events (operator overview
+   owned vs legacy-unowned). Unowned events keep their secret
+   until claimed — nobody is locked out — but the count is the
+   migration tail and must be known before flipping.
+2. Scratch rehearsal: signed-in creation is born owned with NO
+   secret/recovery/deputy issued; legacy claim retires secret +
+   recovery + deputy in one transaction and the old link then
+   refuses; guest invite links and door credential work unchanged;
+   demo explore unchanged; deputy/host-secret/recover routes
+   refuse new issuance.
+3. `ORGANIZER_ACCOUNT_AUTHORITY=on` → live-verify the same five
+   behaviours on the demo + one real owned night, EN+AR, zero
+   price/lock copy. Rollback = `off`: account ownership keeps
+   working, events born secretless stay secretless, retired
+   secrets stay retired.
+4. Named gap: `npm run flag-on:readiness` does not yet verdict
+   this flag (manual checklist above until extended; owner:
+   devops engineer, deferrable — the flip is gated by this
+   section either way).
+
 ## Flag-off zero-change proof
 
-Defaults/typos = off for all three flags
+Defaults/typos = off for all four flags
 (`tests/flag-on-readiness.test.ts`); team 404s + no home entry
 (`tests/team-wiring.test.ts`); Better Auth routes refuse while off
 (`tests/auth-better.test.ts`); lock gates do no DB read while off
@@ -147,4 +179,5 @@ Custom domain (passkey RP ID + Resend + magic link), passkey
 enrolment/verification ceremony, provider console setup (Shady),
 live backfill execution, pricing model decision (subscription vs
 per-event — entitlement design stays neutral), OpenAPI for team
-routes at flip time. No flag flips on live in this slice.
+routes at flip time, account-authority flip (order above) and its
+readiness-script coverage. No flag flips on live in this slice.
