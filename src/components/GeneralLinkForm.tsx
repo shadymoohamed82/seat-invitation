@@ -30,6 +30,11 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   const [partySize, setPartySize] = useState(1);
   const [attending, setAttending] = useState(true);
   const [filmPhase, setFilmPhase] = useState<WeddingPhase | null>(null);
+  // Premium merge wiring: while the sealed envelope is closed it is
+  // the whole invitation — masthead + RSVP wait for onOpened. No film
+  // (phase null: disabled/loading/none) never gates anything.
+  const [filmOpened, setFilmOpened] = useState(false);
+  const envelopeClosed = filmPhase !== null && !filmOpened;
   const [declinedDone, setDeclinedDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{
@@ -251,6 +256,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           </div>
         </div>
         <section className="rise mt-6 text-center">
+          {!envelopeClosed && (<>
           {venue?.photo && (
             <div className="mx-auto flex max-w-sm items-center gap-3 rounded-2xl border p-2 text-start" style={{ borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
               <Image
@@ -269,6 +275,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           <p className="mt-2 text-sm opacity-80">
             <bdi>{dateStr}</bdi> · {venue ? venueName(venue, lang) : ""}
           </p>
+          </>)}
           {/* v1.5 (P0-2): the card uses the venue's surface, not fixed
               white — ivory text on white was unreadable on the Summit
               Hall's dark background. */}
@@ -280,11 +287,12 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               venueLine={venue ? venueName(venue, lang) : ""}
               theme={theme}
               onPhase={setFilmPhase}
+              onOpened={() => setFilmOpened(true)}
               hasVenue={venue !== null}
               venuePhoto={venue?.photo ?? null}
             />
           )}
-          {declinedDone ? (
+          {envelopeClosed ? null : declinedDone ? (
             <p className="mx-auto mt-8 max-w-sm font-serif text-2xl font-semibold">{dict.filmDeclinedThanks}</p>
           ) : filmPhase === "save-the-date" || filmPhase === "thank-you" ? null : (
           <div className="mx-auto mt-8 max-w-sm rounded-2xl border p-5 text-start" style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}44` }}>

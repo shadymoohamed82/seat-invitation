@@ -1,16 +1,23 @@
 "use client";
 
 /**
- * Wedding film on the ONE link (Wave 4, W4-04).
+ * Wedding film on the ONE link — envelope first (premium slice 2).
  *
- * Tap the seal -> the film opens and the music honestly starts
- * (the tap is the browser's required gesture; play() is called
- * synchronously inside the tap handler, preload="none", and a
- * rejection shows the quiet music button instead of an error).
- * Then: hero photo (or a typographic hero when the couple added
- * none — never a grey placeholder), "The night" practical rows
- * before the story, story filmstrip, display-only gifts.
- * Same link, three phases: save-the-date / invitation / thank-you.
+ * Closed, the film is a sealed envelope: flap hairlines, the couple's
+ * initials on the seal, their names, the date, one quiet line. The tap
+ * lifts the flap and starts the music synchronously inside the gesture
+ * (Safari's law; preload="none"; a rejection is honest silence with the
+ * music pill left visible — never a fake autoplay claim).
+ *
+ * Open, restraint rules: one column, hairlines instead of cards, gold
+ * only as eyebrow/hairline/seal. Phase law lives in film-sections.ts —
+ * save-the-date is names + date + countdown, thank-you is memory.
+ * Same link, three phases; seating stays the couple's opt-in elsewhere.
+ *
+ * Edit-in-place: pass `filmOverride` (+ `phaseOverride`) and the exact
+ * guest film renders from live form state with no fetch, so the couple
+ * watches it change as they type. `onOpened` lets a parent gate its
+ * RSVP/CTA until the envelope opens.
  */
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -23,12 +30,15 @@ import {
   type WeddingFilm,
   type WeddingPhase,
 } from "@/lib/shared/wedding-film";
-import type { VenueTheme } from "@/lib/types";
+import { eyebrowGold, type VenueTheme } from "@/lib/types";
+import { countdownParts, filmSections, sealInitials } from "./film-sections";
+import styles from "./wedding-film.module.css";
 
 export function useWeddingFilm(eventId: string) {
   const [film, setFilm] = useState<WeddingFilm | null>(null);
   const [phase, setPhase] = useState<WeddingPhase | null>(null);
   useEffect(() => {
+    if (!eventId) return;
     let live = true;
     fetch(`/api/events/${eventId}/wedding-film`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -45,12 +55,52 @@ export function useWeddingFilm(eventId: string) {
   return { film, phase };
 }
 
+function Eyebrow({ children, theme }: { children: React.ReactNode; theme: VenueTheme }) {
+  return (
+    <h2 className="eyebrow" style={{ color: eyebrowGold(theme) }}>
+      {children}
+    </h2>
+  );
+}
+
 function NightRow({ label, value, theme }: { label: string; value: string; theme: VenueTheme }) {
   if (!value) return null;
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2 text-start">
-      <span className="eyebrow shrink-0" style={{ color: theme.gold }}>{label}</span>
+    <div
+      className="flex items-baseline justify-between gap-6 border-t py-3.5 text-start first:border-t-0"
+      style={{ borderColor: `${theme.gold}2e` }}
+    >
+      <span className="eyebrow shrink-0" style={{ color: eyebrowGold(theme) }}>{label}</span>
       <span className="text-sm leading-relaxed">{value}</span>
+    </div>
+  );
+}
+
+function Countdown({ eventDate, theme }: { eventDate: string; theme: VenueTheme }) {
+  const { dict } = useLang();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const parts = countdownParts(eventDate, now);
+  if (!parts) return null;
+  const units = [
+    { value: parts.days, label: dict.filmCountdownDays },
+    { value: parts.hours, label: dict.filmCountdownHours },
+    { value: parts.minutes, label: dict.filmCountdownMinutes },
+    { value: parts.seconds, label: dict.filmCountdownSeconds },
+  ];
+  return (
+    <div className="mt-10 flex items-start justify-center gap-7" role="timer" aria-label={dict.filmDaysToGo.replace("{days}", String(parts.days))}>
+      {units.map((u) => (
+        <span key={u.label} className="flex min-w-12 flex-col items-center">
+          <span className="text-4xl font-light tabular-nums leading-none">
+            <SansDigits text={String(u.value).padStart(2, "0")} />
+          </span>
+          <span className="eyebrow mt-2" style={{ color: eyebrowGold(theme) }}>{u.label}</span>
+        </span>
+      ))}
     </div>
   );
 }
@@ -62,6 +112,9 @@ export default function WeddingFilmSection({
   venueLine,
   theme,
   onPhase,
+  onOpened,
+  filmOverride,
+  phaseOverride,
   hasVenue = false,
   venuePhoto = null,
 }: {
@@ -73,44 +126,90 @@ export default function WeddingFilmSection({
   hasVenue?: boolean;
   venuePhoto?: string | null;
   onPhase?: (phase: WeddingPhase | null) => void;
+  /** Fires once when the guest opens the envelope. */
+  onOpened?: () => void;
+  /** Edit-in-place preview: render this film, fetch nothing. */
+  filmOverride?: WeddingFilm;
+  phaseOverride?: WeddingPhase;
 }) {
   const { lang, dict } = useLang();
-  const { film, phase } = useWeddingFilm(eventId);
-  const [opened, setOpened] = useState(false);
+  const fetched = useWeddingFilm(filmOverride ? "" : eventId);
+  const film = filmOverride ?? fetched.film;
+  const phase = phaseOverride ?? fetched.phase;
+  const [state, setState] = useState<"closed" | "opening" | "open">("closed");
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fadeRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     onPhase?.(phase);
   }, [phase, onPhase]);
+  useEffect(() => () => {
+    if (fadeRef.current) clearInterval(fadeRef.current);
+  }, []);
 
   if (!film || !phase) return null;
   const track = weddingTrack(film.musicTrackId);
   const hero = film.photos[0];
   const storyPhotos = film.photos.slice(1);
-  const days = Math.ceil((new Date(eventDate).getTime() - Date.now()) / 86_400_000);
+  const show = filmSections(phase);
+  const dateLine = new Date(eventDate).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  const fadeVolume = (to: number, done?: () => void) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (fadeRef.current) clearInterval(fadeRef.current);
+    const from = audio.volume;
+    const started = Date.now();
+    fadeRef.current = setInterval(() => {
+      const t = Math.min(1, (Date.now() - started) / 1600);
+      audio.volume = from + (to - from) * t;
+      if (t >= 1) {
+        if (fadeRef.current) clearInterval(fadeRef.current);
+        done?.();
+      }
+    }, 80);
+  };
 
   const openInvitation = () => {
-    setOpened(true);
+    if (state !== "closed") return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setState(reduced ? "open" : "opening");
+    if (!reduced) setTimeout(() => setState("open"), 720);
+    onOpened?.();
     if (track && audioRef.current) {
-      audioRef.current.volume = 0.55;
+      audioRef.current.volume = 0;
       // Synchronous inside the tap: Safari treats a delayed play()
-      // as not user-initiated. A rejection is honest silence with a
-      // visible play button — never a fake autoplay claim.
+      // as not user-initiated. Fade-in only shapes the volume after.
       audioRef.current
         .play()
-        .then(() => setPlaying(true))
+        .then(() => {
+          setPlaying(true);
+          fadeVolume(0.55);
+        })
         .catch(() => setPlaying(false));
     }
   };
+
   const toggleMusic = () => {
     const audio = audioRef.current;
     if (!audio) return;
     if (playing) {
-      audio.pause();
       setPlaying(false);
+      fadeVolume(0, () => audio.pause());
     } else {
-      audio.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+      audio.volume = 0;
+      audio
+        .play()
+        .then(() => {
+          setPlaying(true);
+          fadeVolume(0.55);
+        })
+        .catch(() => setPlaying(false));
     }
   };
 
@@ -118,115 +217,157 @@ export default function WeddingFilmSection({
   const story = filmText(film.storyEn, film.storyAr, lang);
   const gifts = filmText(film.giftsEn, film.giftsAr, lang);
   const thanks = filmText(film.thankYouEn, film.thankYouAr, lang);
+  const phaseEyebrow =
+    phase === "save-the-date" ? dict.filmSaveTheDate : phase === "thank-you" ? dict.filmThankYou : null;
 
   return (
-    <section className="mx-auto mt-8 w-full max-w-xl text-center" aria-label={dict.filmTheNight}>
+    <section className="mx-auto mt-10 w-full max-w-md pb-16 text-center" aria-label={dict.filmTheNight}>
       {track && <audio ref={audioRef} src={track.src} preload="none" loop />}
-      {!opened ? (
+      {state !== "open" ? (
         <button
           type="button"
           onClick={openInvitation}
-          className="mx-auto flex min-h-44 w-full max-w-sm flex-col items-center justify-center gap-3 rounded-3xl border px-6 py-8"
-          style={{ borderColor: `${theme.gold}66`, background: theme.surface, color: theme.ink }}
+          aria-label={dict.filmTapToOpen}
+          className={`${styles.envelope} ${state === "opening" ? styles.opening : ""} mx-auto flex w-full max-w-sm flex-col items-center rounded-md border px-6 pb-10 pt-44 shadow-sm`}
+          style={
+            {
+              borderColor: `${theme.gold}59`,
+              background: theme.surface,
+              color: theme.ink,
+              "--film-gold": theme.gold,
+              "--film-line": `${theme.gold}73`,
+            } as React.CSSProperties
+          }
         >
+          <span aria-hidden className={styles.flap} />
           <span
             aria-hidden
-            className="flex h-16 w-16 items-center justify-center rounded-full text-2xl shadow-xl"
+            className={`${styles.seal} absolute top-[40%] flex h-16 w-16 -translate-y-1/2 items-center justify-center rounded-full font-serif text-base font-bold shadow-md`}
             style={{ background: theme.gold, color: theme.bg }}
           >
-            ▶
+            {sealInitials(eventName)}
           </span>
-          <span className="font-serif text-2xl font-semibold">{dict.filmPlayInvitation}</span>
-          <span className="font-serif text-xl font-semibold">{dict.filmTapToOpen}</span>
-          {phase === "save-the-date" && <span className="eyebrow" style={{ color: theme.gold }}>{dict.filmSaveTheDate}</span>}
-          {phase === "thank-you" && <span className="eyebrow" style={{ color: theme.gold }}>{dict.filmThankYou}</span>}
+          {phaseEyebrow && (
+            <span className="eyebrow" style={{ color: eyebrowGold(theme) }}>{phaseEyebrow}</span>
+          )}
+          <span className="font-script mt-3 break-words text-5xl leading-tight">
+            <SansDigits text={eventName} />
+          </span>
+          <span className="mt-3 font-serif text-base" style={{ color: theme.muted }}>
+            <bdi>{dateLine}</bdi>
+          </span>
+          <span className="eyebrow mt-8" style={{ color: eyebrowGold(theme) }}>
+            {dict.filmTapToOpen}
+          </span>
         </button>
       ) : (
-        <div className="rise">
-          {families && <p className="eyebrow" style={{ color: theme.gold }}>{families}</p>}
+        <div className={styles.filmIn}>
+          {families && (
+            <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>{families}</p>
+          )}
           {hero ? (
-            <figure className="mx-auto mt-4 max-w-md">
-              <Image
-                src={hero.dataUrl}
-                alt={filmText(hero.captionEn, hero.captionAr, lang) || eventName}
-                width={720}
-                height={900}
-                unoptimized
-                className="aspect-[4/5] w-full rounded-3xl object-cover shadow-xl"
-              />
+            <figure className="mx-auto mt-6">
+              <span className="block overflow-hidden rounded-md">
+                <Image
+                  src={hero.dataUrl}
+                  alt={filmText(hero.captionEn, hero.captionAr, lang) || eventName}
+                  width={720}
+                  height={900}
+                  unoptimized
+                  className={`${styles.kenburns} aspect-[4/5] w-full object-cover`}
+                />
+              </span>
               {filmText(hero.captionEn, hero.captionAr, lang) && (
-                <figcaption className="mt-2 text-sm opacity-80">
+                <figcaption className="mt-3 font-serif text-sm italic" style={{ color: theme.muted }}>
                   {filmText(hero.captionEn, hero.captionAr, lang)}
                 </figcaption>
               )}
             </figure>
           ) : (
-            <p className="font-script mt-4 break-words text-6xl leading-tight" style={{ color: theme.ink }}>
+            <p className="font-script mt-6 break-words text-6xl leading-tight" style={{ color: theme.ink }}>
               <SansDigits text={eventName} />
             </p>
           )}
+          <p className="mt-6 font-serif text-lg" style={{ color: theme.muted }}>
+            <bdi>{dateLine}</bdi>
+            {venueLine && phase === "invitation" ? <> · <bdi>{venueLine}</bdi></> : null}
+          </p>
+
           {phase === "save-the-date" && (
-            <div className="mt-5">
+            <div className="mt-4">
               <p className="font-serif text-2xl font-semibold">{dict.filmSaveTheDate}</p>
-              {days > 0 && <p className="mt-1 text-sm opacity-80">{dict.filmDaysToGo.replace("{days}", String(days))}</p>}
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed opacity-80">{dict.filmInvitationToFollow}</p>
+              {film.showCountdown && <Countdown eventDate={eventDate} theme={theme} />}
+              <p className="mx-auto mt-8 max-w-sm text-sm leading-relaxed" style={{ color: theme.muted }}>
+                {dict.filmInvitationToFollow}
+              </p>
             </div>
           )}
           {phase === "thank-you" && (
-            <div className="mt-5">
+            <div className="mt-4">
               <p className="font-serif text-2xl font-semibold">{dict.filmThankYou}</p>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed opacity-90">{thanks || dict.filmThankYouDefault}</p>
+              <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed" style={{ color: theme.muted }}>
+                {thanks || dict.filmThankYouDefault}
+              </p>
             </div>
           )}
-          {phase !== "thank-you" && (
-            <div
-              className="mx-auto mt-6 max-w-md rounded-3xl border px-5 py-3"
-              style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
-            >
-              <h2 className="eyebrow pt-2 text-start" style={{ color: theme.gold }}>{dict.filmTheNight}</h2>
-              <NightRow label={dict.filmDoors} value={film.doorsTime} theme={theme} />
-              <NightRow label={dict.filmWhere} value={[venueLine, filmText(film.locationNoteEn, film.locationNoteAr, lang)].filter(Boolean).join(" · ")} theme={theme} />
-              <NightRow label={dict.filmDress} value={filmText(film.dressEn, film.dressAr, lang)} theme={theme} />
-              <NightRow label={dict.filmParking} value={filmText(film.parkingEn, film.parkingAr, lang)} theme={theme} />
-              <NightRow label={dict.filmChildren} value={filmText(film.childrenEn, film.childrenAr, lang)} theme={theme} />
+          {phase === "invitation" && film.showCountdown && (
+            <Countdown eventDate={eventDate} theme={theme} />
+          )}
+
+          {show.night && (
+            <div className="mt-14 text-start">
+              <div className="text-center"><Eyebrow theme={theme}>{dict.filmTheNight}</Eyebrow></div>
+              <div className="mt-4">
+                <NightRow label={dict.filmDoors} value={film.doorsTime} theme={theme} />
+                <NightRow label={dict.filmWhere} value={[venueLine, filmText(film.locationNoteEn, film.locationNoteAr, lang)].filter(Boolean).join(" · ")} theme={theme} />
+                <NightRow label={dict.filmDress} value={filmText(film.dressEn, film.dressAr, lang)} theme={theme} />
+                <NightRow label={dict.filmParking} value={filmText(film.parkingEn, film.parkingAr, lang)} theme={theme} />
+                <NightRow label={dict.filmChildren} value={filmText(film.childrenEn, film.childrenAr, lang)} theme={theme} />
+              </div>
               {film.showMap && film.mapsUrl && (
-                <a
-                  href={film.mapsUrl}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="btn-gold mb-3 mt-2 inline-block rounded-full px-5 py-2.5 text-sm font-bold"
-                >
-                  {dict.filmDirections}
-                </a>
+                <p className="mt-5 text-center">
+                  <a
+                    href={film.mapsUrl}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="text-sm font-semibold underline underline-offset-4"
+                    style={{ color: eyebrowGold(theme) }}
+                  >
+                    {dict.filmDirections}
+                  </a>
+                </p>
               )}
             </div>
           )}
-          {phase === "invitation" && film.showCountdown && days > 0 && (
-            <p className="mt-5 font-serif text-xl font-semibold">
-              {dict.filmDaysToGo.replace("{days}", String(days))}
-            </p>
-          )}
-          {phase !== "thank-you" && film.program.length > 0 && (
-            <div className="mx-auto mt-8 max-w-md">
-              <h2 className="eyebrow" style={{ color: theme.gold }}>{dict.choiceProgram}</h2>
-              <ol className="mt-3 space-y-0 text-start">
+
+          {show.programme && film.program.length > 0 && (
+            <div className="mt-14">
+              <Eyebrow theme={theme}>{dict.choiceProgram}</Eyebrow>
+              <ol className="relative mx-auto mt-8 max-w-xs">
+                <span aria-hidden className="absolute inset-y-1 start-1/2 w-px -translate-x-1/2" style={{ background: `${theme.gold}40` }} />
                 {film.program.map((item, i) => (
-                  <li key={i} className="flex items-baseline gap-4 border-s py-2 ps-4" style={{ borderColor: `${theme.gold}55` }}>
-                    <span className="shrink-0 font-serif font-bold" style={{ color: theme.gold }}><SansDigits text={item.time} /></span>
-                    <span className="text-sm">{filmText(item.labelEn, item.labelAr, lang)}</span>
+                  <li key={i} className="relative py-3.5">
+                    <span aria-hidden className="absolute start-1/2 top-0 -translate-x-1/2 text-[8px]" style={{ color: theme.gold }}>◆</span>
+                    <span className="block text-xs font-bold tracking-wide" style={{ color: eyebrowGold(theme) }}>
+                      <SansDigits text={item.time} />
+                    </span>
+                    <span className="mt-1 block font-serif text-lg">{filmText(item.labelEn, item.labelAr, lang)}</span>
                   </li>
                 ))}
               </ol>
             </div>
           )}
-          {(story || storyPhotos.length > 0) && phase !== "save-the-date" && (
-            <div className="mx-auto mt-8 max-w-md">
-              <h2 className="eyebrow" style={{ color: theme.gold }}>{dict.filmOurStory}</h2>
-              {story && <p className="mt-3 text-sm leading-relaxed opacity-90">{story}</p>}
+
+          {show.story && (story || storyPhotos.length > 0) && (
+            <div className="mt-14">
+              <Eyebrow theme={theme}>{dict.filmOurStory}</Eyebrow>
+              {story && (
+                <p className="mx-auto mt-5 max-w-sm font-serif text-lg leading-relaxed">{story}</p>
+              )}
               {storyPhotos.length > 0 && (
-                <div className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2">
+                <div className="mt-7 flex snap-x gap-4 overflow-x-auto pb-2">
                   {storyPhotos.map((photo, i) => (
-                    <figure key={i} className="w-56 shrink-0 snap-center">
+                    <figure key={i} className="w-52 shrink-0 snap-center">
                       <Image
                         src={photo.dataUrl}
                         alt={filmText(photo.captionEn, photo.captionAr, lang) || eventName}
@@ -234,10 +375,10 @@ export default function WeddingFilmSection({
                         height={560}
                         unoptimized
                         loading="lazy"
-                        className="aspect-[4/5] w-full rounded-2xl object-cover"
+                        className="aspect-[4/5] w-full rounded-md object-cover"
                       />
                       {filmText(photo.captionEn, photo.captionAr, lang) && (
-                        <figcaption className="mt-1 text-xs opacity-80">
+                        <figcaption className="mt-2 font-serif text-sm italic" style={{ color: theme.muted }}>
                           {filmText(photo.captionEn, photo.captionAr, lang)}
                         </figcaption>
                       )}
@@ -247,17 +388,20 @@ export default function WeddingFilmSection({
               )}
             </div>
           )}
-          {phase === "invitation" && (gifts || film.giftLinks.length > 0) && (
-            <div className="mx-auto mt-8 max-w-md">
-              <h2 className="eyebrow" style={{ color: theme.gold }}>{dict.filmGifts}</h2>
-              <p className="mt-3 text-sm leading-relaxed opacity-90">{gifts || dict.filmGiftsDefault}</p>
+
+          {show.gifts && (gifts || film.giftLinks.length > 0) && (
+            <div className="mt-14">
+              <Eyebrow theme={theme}>{dict.filmGifts}</Eyebrow>
+              <p className="mx-auto mt-5 max-w-sm font-serif text-lg leading-relaxed">
+                {gifts || dict.filmGiftsDefault}
+              </p>
               {film.giftLinks.map((link) => (
                 <a
                   key={link.url}
                   href={link.url}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="mx-1 mt-3 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
+                  className="mx-1 mt-4 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
                   style={{ borderColor: `${theme.gold}66`, color: theme.ink }}
                 >
                   {link.label}
@@ -265,46 +409,63 @@ export default function WeddingFilmSection({
               ))}
             </div>
           )}
-          {phase !== "save-the-date" && (() => {
+
+          {show.hall && (() => {
             const hall = resolveHallPresentation(film, { hasVenue, venuePhoto });
             if (hall === "typographic" || hall === "pending") return null;
             const note = filmText(film.hallNoteEn, film.hallNoteAr, lang);
             return (
-              <div className="mx-auto mt-8 max-w-md">
-                <h2 className="eyebrow" style={{ color: theme.gold }}>{dict.choiceGuestHall}</h2>
+              <div className="mt-14">
+                <Eyebrow theme={theme}>{dict.choiceGuestHall}</Eyebrow>
                 {hall === "uploaded-photo" && film.hallPhoto ? (
-                  <figure className="mt-3">
+                  <figure className="mt-6">
                     <Image src={film.hallPhoto.dataUrl}
                       alt={filmText(film.hallPhoto.captionEn, film.hallPhoto.captionAr, lang) || venueLine}
                       width={720} height={450} unoptimized loading="lazy"
-                      className="aspect-[16/10] w-full rounded-3xl object-cover shadow-xl" />
-                    <figcaption className="mt-2 text-sm opacity-80">
+                      className="aspect-[16/10] w-full rounded-md object-cover" />
+                    <figcaption className="mt-3 font-serif text-sm italic" style={{ color: theme.muted }}>
                       {filmText(film.hallPhoto.captionEn, film.hallPhoto.captionAr, lang) || venueLine}
                     </figcaption>
                   </figure>
                 ) : hall === "venue-photo" && venuePhoto ? (
-                  <figure className="mt-3">
+                  <figure className="mt-6">
                     <Image src={venuePhoto} alt={venueLine} width={720} height={450}
                       unoptimized={venuePhoto.startsWith("data:")} loading="lazy"
-                      className="aspect-[16/10] w-full rounded-3xl object-cover shadow-xl" />
-                    {venueLine && <figcaption className="mt-2 text-sm opacity-80">{venueLine}</figcaption>}
+                      className="aspect-[16/10] w-full rounded-md object-cover" />
+                    {venueLine && (
+                      <figcaption className="mt-3 font-serif text-sm italic" style={{ color: theme.muted }}>{venueLine}</figcaption>
+                    )}
                   </figure>
                 ) : (
-                  <p className="mt-3 text-sm leading-relaxed opacity-90">{note || dict.choiceGuestTwin}</p>
+                  <p className="mx-auto mt-5 max-w-sm text-sm leading-relaxed" style={{ color: theme.muted }}>
+                    {note || dict.choiceGuestTwin}
+                  </p>
                 )}
-                {hall !== "twin" && note && <p className="mt-2 text-sm opacity-80">{note}</p>}
+                {hall !== "twin" && note && (
+                  <p className="mt-3 text-sm" style={{ color: theme.muted }}>{note}</p>
+                )}
               </div>
             );
           })()}
+
           {track && (
             <button
               type="button"
               onClick={toggleMusic}
-              aria-label={playing ? dict.filmMusicPause : dict.filmMusicPlay}
-              className="mt-8 rounded-full border px-4 py-2 text-sm font-semibold"
-              style={{ borderColor: `${theme.gold}66`, color: theme.ink, background: theme.surface }}
+              aria-label={`${playing ? dict.filmMusicPause : dict.filmMusicPlay} — ${dict[track.nameKey]}`}
+              aria-pressed={playing}
+              className="fixed bottom-5 end-5 z-40 flex items-center gap-2.5 rounded-full border px-4 py-2.5 text-sm font-semibold shadow-md"
+              style={{
+                borderColor: `${theme.gold}66`,
+                color: theme.ink,
+                background: theme.surface,
+                marginBottom: "env(safe-area-inset-bottom)",
+              }}
             >
-              {playing ? "❚❚" : "▶"} {dict.filmMusic}
+              <span aria-hidden className={`${styles.eq} ${playing ? styles.eqPlaying : ""}`}>
+                <span /><span /><span />
+              </span>
+              {dict.filmMusic}
             </button>
           )}
         </div>

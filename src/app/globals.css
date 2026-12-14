@@ -1282,3 +1282,75 @@ html[dir="rtl"] .persona-door:hover .door-arrow { transform: scaleX(-1) translat
 /* Paper artefact: double hairline frame (outer border + inset outline),
    small radius — paper, not an app card. Venue colours set inline. */
 .invitation-paper { border-radius: 4px; outline: 1px solid color-mix(in srgb, currentColor 32%, transparent); outline-offset: -10px; }
+
+/* ------------------------------------------------------------------ */
+/* Host interiors grammar (premium slice 1, 2026-12-14). Dashboard +  */
+/* settings share one editorial system: numbered chapters, hairline   */
+/* rules, whitespace instead of boxes, formal 6px radius for actions. */
+/* Colours are existing chrome/token pairs only — no new hex. The     */
+/* dashboard page is calm chrome like settings (R2-3 precedent); the  */
+/* event's colours live in artefacts (hall map, guest preview, night  */
+/* cards), never as the working surface.                              */
+/* ------------------------------------------------------------------ */
+.host-interior { font-feature-settings: "tnum" 0; }
+.host-interior ::selection { background: var(--chrome-accent-solid); color: var(--chrome-on-accent); }
+/* De-card: admin sections are chapters on the page, ruled not boxed. */
+.host-interior .card-admin,
+.host-interior .chrome-card:not(.host-keep-card) {
+  background: transparent; color: var(--chrome-ink);
+  border: none; border-top: 1px solid var(--chrome-line);
+  border-radius: 0; box-shadow: none;
+  padding-inline: 0; padding-top: 1.5rem; padding-bottom: 0.5rem;
+  margin-top: 2.5rem;
+}
+/* First chapter under a group heading needs no second rule. */
+.host-interior .host-group-body > .card-admin:first-child,
+.host-interior .host-group-body > .chrome-card:first-child,
+.host-interior .host-group-body > div:first-child .card-admin:first-child {
+  border-top: none; margin-top: 1rem; padding-top: 0.5rem;
+}
+/* Nested rows: hairline ledger rows, not grey pills of content. */
+.host-interior .bg-black\/5 {
+  background: transparent; border-top: 1px solid var(--chrome-line);
+  border-radius: 0; padding-inline: 0;
+}
+html.dark .host-interior .bg-black\/5 { background: transparent; }
+/* Night artefacts stay dark, framed like paper (inset hairline). */
+.host-interior .card-live {
+  border-radius: 6px; padding: 1.5rem;
+  outline: 1px solid color-mix(in srgb, var(--brand-gold) 28%, transparent);
+  outline-offset: -8px;
+}
+/* Formal radius for actions/fields; labels (badges/chips) stay round. */
+.host-interior button.rounded-full,
+.host-interior a.rounded-full,
+.host-interior input.rounded-xl,
+.host-interior select.rounded-xl,
+.host-interior textarea.rounded-xl { border-radius: 6px; }
+.host-interior input, .host-interior select, .host-interior textarea {
+  background-color: var(--chrome-surface); color: var(--chrome-ink);
+}
+/* Section headings inside chapters: one size, calm weight. */
+.host-interior .card-admin > h2, .host-interior .chrome-card > h2 {
+  font-size: 1.25rem; line-height: 1.3;
+}
+/* Editorial index number beside a group title. */
+.host-index {
+  font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.28em;
+  color: var(--chrome-accent-strong);
+}
+html[dir="rtl"] .host-index { letter-spacing: 0; }
+/* Masthead action row: quiet text links, one primary. */
+.host-actions a { min-height: 2.75rem; display: inline-flex; align-items: center; }
+/* Stat ledger: numerals in columns over one rule, no boxes. */
+.stat-ledger { border-top: 1px solid var(--chrome-line-strong); }
+.stat-ledger > div { padding: 1.25rem 0.75rem 0.25rem; }
+.stat-ledger > div + div { border-inline-start: 1px solid var(--chrome-line); }
+@media (max-width: 639px) {
+  .stat-ledger > div:nth-child(3) { border-inline-start: none; }
+  .stat-ledger > div:nth-child(n+3) { border-top: 1px solid var(--chrome-line); }
+}
+/* Amiri display needs air: serif headings in host chapters never clip. */
+.host-interior .font-serif { line-height: 1.35; }
+.host-interior h1.font-serif { line-height: 1.15; }
+html[dir="rtl"] .host-interior h1.font-serif { line-height: 1.3; }

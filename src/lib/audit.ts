@@ -68,7 +68,7 @@ export interface AuditEntry {
   id: string;
   eventId: string | null;
   action: AuditAction;
-  actor: "host" | "deputy" | "system";
+  actor: "host" | "deputy" | "system" | "team";
   detail: string | null;
   createdAt: string;
 }

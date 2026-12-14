@@ -9,7 +9,7 @@ import {
   type TextProvider,
 } from "@/lib/ai-types";
 import { GEMINI_MODEL, geminiApiKey } from "@/lib/shared/vision-gemini";
-import { guestQaTestProvider } from "@/lib/ai-test-seam";
+import { guestQaTestProvider, orgQueryTestProvider } from "@/lib/ai-test-seam";
 
 // ---------------------------------------------------------------------------
 // (4) Gemini text provider — raw fetch, the vision pattern
@@ -135,4 +135,17 @@ export function defaultTextProvider(): TextProvider {
  * Gemini provider (Stage 2 — no live quota burns in tests). */
 export function guestQaProvider(): TextProvider {
   return guestQaTestProvider() ?? defaultTextProvider();
+}
+
+/** Organizer-query phrasing provider: test seam when set; in
+ * production only behind AI_ORG_QUERY_PHRASING=on (default OFF —
+ * staged rollout, zero behaviour/quota change until flipped) with
+ * a key present. Otherwise null and the query answers from the
+ * deterministic template (numbers still cited). Same free-tier
+ * model (D-AI3). */
+export function orgQueryPhrasingProvider(): TextProvider | null {
+  const test = orgQueryTestProvider();
+  if (test) return test;
+  if (process.env.AI_ORG_QUERY_PHRASING !== "on") return null;
+  return geminiApiKey() ? defaultTextProvider() : null;
 }

@@ -1,7 +1,8 @@
 /**
  * Team feature — public API (slice 3 thin slice, flag OFF).
- * Only import surface (feature-boundaries rule). Not wired into
- * routes/authorizeEvent yet; see docs/team-workspaces-design.md §8/§9.
+ * Only import surface (feature-boundaries rule). Wired into
+ * routes/authorizeEvent/UI behind the flag (premium slice 3);
+ * flag off = every function refuses, routes 404, no UI entry.
  */
 export {
   canInviteRole, canRemoveMember, canTeamEvent, canWorkspace, isWorkspaceRole,
@@ -9,8 +10,11 @@ export {
 } from "@/lib/shared/team-permissions";
 export {
   acceptInvite, assignEventToWorkspace, createInvite, createWorkspace,
-  INVITE_TTL_MS, listMembers, listMyWorkspaces, listWorkspaceEventIds,
-  removeMember, resolveTeamEventRole, revokeInvite, workspaceRole,
-  type TeamResult, type WorkspaceMember, type WorkspaceSummary,
+  INVITE_TTL_MS, listMembers, listMyAssignableEvents, listMyWorkspaces,
+  listWorkspaceEventIds, listWorkspaceEvents, removeMember,
+  resolveTeamEventRole, revokeInvite, workspaceRole,
+  type AssignableEvent, type TeamResult, type WorkspaceEvent,
+  type WorkspaceMember, type WorkspaceSummary,
 } from "./workspaces";
 export { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
+export { teamDisabledResponse, teamErrorResponse } from "./http";

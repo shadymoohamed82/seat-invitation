@@ -102,6 +102,11 @@ export default function InviteScreen({
   // "scroll", never as "tap here" (the CTA itself opens the map).
   const ctaRef = useRef<HTMLButtonElement>(null);
   const [filmPhase, setFilmPhase] = useState<WeddingPhase | null>(null);
+  // Premium merge wiring: while the sealed envelope is closed it is
+  // the whole invitation — masthead, CTA and decline wait for
+  // onOpened. No film (phase null) never gates anything.
+  const [filmOpened, setFilmOpened] = useState(false);
+  const envelopeClosed = filmPhase !== null && !filmOpened;
   const filmBlocksReply = filmPhase === "save-the-date" || filmPhase === "thank-you";
   const scrollToCta = () => {
     ctaRef.current?.scrollIntoView({
@@ -124,6 +129,7 @@ export default function InviteScreen({
 
   return (
     <section className="night-curtain rise mt-4 text-center" style={curtainVars}>
+      {!envelopeClosed && (<>
       {/* Declutter (Shady 2026-12-13): the monogram seal/stamp is
           gone — the couple's/event's name IS the identity. */}
       <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
@@ -219,6 +225,7 @@ export default function InviteScreen({
           </p>
         </div>
       ) : null}
+      </>)}
       {/* Wave 4 W4-04: the wedding film (seal, music, photos, the
           night, gifts) — renders only when the host enabled it;
           private links get the same film as the ONE link. */}
@@ -229,9 +236,11 @@ export default function InviteScreen({
         venueLine={venue ? venueLine(venue, lang) : ""}
         theme={theme}
         onPhase={setFilmPhase}
+        onOpened={() => setFilmOpened(true)}
         hasVenue={venue !== null}
         venuePhoto={venue?.photo ?? null}
       />
+      {!envelopeClosed && (<>
       {/* B-INVITE: the venue photo is the backdrop the curtain opens
           onto — the REAL hall photo, in the same 16/10 frame + scrim
           + caption pattern as the map screen. Photo stays OPTIONAL:
@@ -346,6 +355,7 @@ export default function InviteScreen({
           </Link>
         </p>
       )}
+      </>)}
     </section>
   );
 }

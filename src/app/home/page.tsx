@@ -26,6 +26,7 @@ import HomeDivision from "./HomeDivision";
 import HomeHalls from "./HomeHalls";
 import { listHalls } from "@/features/halls";
 import { homeEventSearchText } from "./home-division";
+import { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -210,6 +211,14 @@ async function SignedInHome({ accountId }: { accountId: string }) {
         >
           {dict.newEvent}
         </Link>
+        {teamWorkspacesEnabled() && (
+          <Link
+            href="/team"
+            className="chrome-btn-secondary inline-block rounded-full px-5 py-3 text-sm font-semibold"
+          >
+            {dict.teamHomeEntry}
+          </Link>
+        )}
       </div>
 
       <HomeNeedsYou items={needItems} dict={dict} />

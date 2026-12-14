@@ -171,8 +171,7 @@ export default function SettingsHallSection({
             back on rebuilds the tables and seats from the hall. */}
         <section
           id="settings-seating"
-          className="mt-6 rounded-2xl border p-5"
-          style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
+          className="chrome-border mt-10 border-t pt-6"
         >
           <h2 className="chrome-title text-xl">{dict.seatingTitle}</h2>
           <p className="mt-1 text-sm chrome-ink-2">
@@ -237,8 +236,7 @@ export default function SettingsHallSection({
             a venue (they belong to a venue that does not exist). */}
         <section
           id="settings-venue"
-          className="mt-6 rounded-2xl border p-5"
-          style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
+          className="chrome-border mt-10 border-t pt-6"
         >
           <h2 className="chrome-title text-xl">
             {event.venueId === null ? dict.addHallTitle : dict.venueChangeTitle}
@@ -317,8 +315,7 @@ export default function SettingsHallSection({
         {venue && (
           <section
             id="settings-place"
-            className="mt-6 rounded-2xl border p-5"
-            style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
+            className="chrome-border mt-10 border-t pt-6"
           >
           <h2 className="chrome-title text-xl">{dict.thePlace}</h2>
           <p className="mt-1 text-sm chrome-ink-2">{dict.venuePhotoHint}</p>
@@ -378,8 +375,7 @@ export default function SettingsHallSection({
         {venue?.isCustom && tables && (
           <section
             id="settings-map"
-            className="mt-6 rounded-2xl border p-5"
-            style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
+            className="chrome-border mt-10 border-t pt-6"
           >
             <h2 className="chrome-title text-xl">{dict.editMap}</h2>
             {mapSaved && (

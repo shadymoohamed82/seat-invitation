@@ -28,3 +28,13 @@ export function __setGuestQaProviderForTests(p: TextProvider | null): void {
 export function guestQaTestProvider(): TextProvider | null {
   return guestQaProvider;
 }
+
+let orgQueryProvider: TextProvider | null = null;
+
+export function __setOrgQueryProviderForTests(p: TextProvider | null): void {
+  orgQueryProvider = p;
+}
+
+export function orgQueryTestProvider(): TextProvider | null {
+  return orgQueryProvider;
+}

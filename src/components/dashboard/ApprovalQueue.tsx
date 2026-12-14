@@ -311,7 +311,7 @@ export default function ApprovalQueue({
                         )}
                       </p>
                       {r.flags.soft && !blocked && (
-                        <p className="mt-1 text-xs font-semibold" style={{ color: theme.gold }}>
+                        <p className="mt-1 text-xs font-semibold" style={{ color: "var(--chrome-accent-strong)" }}>
                           {dict.queueFlagSoft}
                         </p>
                       )}

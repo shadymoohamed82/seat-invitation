@@ -462,7 +462,7 @@ export default function AccountPanel({
               <p className="mt-1 text-sm opacity-70">{dict.accountResetCodeWhat}</p>
               <div
                 className="mt-2 flex items-center gap-2 rounded-xl border px-3 py-2"
-                style={{ background: theme.bg, borderColor: `${theme.gold}44` }}
+                style={{ background: "var(--chrome-surface)", borderColor: `${theme.gold}44` }}
               >
                 <code className="min-w-0 flex-1 break-all text-sm" dir="ltr">
                   {freshResetCode}

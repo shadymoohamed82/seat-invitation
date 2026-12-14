@@ -104,7 +104,7 @@ export default function LinksPanel({
       className="rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-50"
       style={{
         background: event.linkMode === mode ? theme.gold : "transparent",
-        color: event.linkMode === mode ? "#2A1D13" : theme.ink,
+        color: event.linkMode === mode ? "#2A1D13" : "var(--chrome-ink)",
         border: `1px solid ${theme.gold}88`,
       }}
     >

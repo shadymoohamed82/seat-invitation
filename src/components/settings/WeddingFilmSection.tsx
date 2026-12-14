@@ -22,6 +22,8 @@ import {
 } from "@/lib/shared/wedding-film";
 import type { VenueTheme } from "@/lib/types";
 import HallChoicePicker from "./HallChoicePicker";
+import GuestWeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
+import { resolveWeddingPhase } from "@/lib/shared/wedding-film";
 
 const TEXT_FIELDS = [
   ["familiesEn", "filmFamiliesEn"], ["familiesAr", "filmFamiliesAr"],
@@ -41,11 +43,19 @@ export default function WeddingFilmSettingsSection({
   theme,
   hasVenue = false,
   venuePhoto = null,
+  eventName = "",
+  eventDate = "",
+  venueLine = "",
 }: {
   eventId: string;
   theme: VenueTheme;
   hasVenue?: boolean;
   venuePhoto?: string | null;
+  /** Premium merge wiring: live form state for the edit-in-place
+   *  guest-film preview (filmOverride, no fetch). */
+  eventName?: string;
+  eventDate?: string;
+  venueLine?: string;
 }) {
   const { dict } = useLang();
   const [film, setFilm] = useState<WeddingFilm>(emptyWeddingFilm());
@@ -260,6 +270,24 @@ export default function WeddingFilmSettingsSection({
         </label>
       </div>
 
+      {/* Edit-in-place: the exact guest film from live form state —
+          typing above changes it here, envelope included. Only when
+          enabled, so a disabled film never previews as live. */}
+      {film.enabled && eventName && eventDate && (
+        <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
+          <GuestWeddingFilmSection
+            eventId={eventId}
+            eventName={eventName}
+            eventDate={eventDate}
+            venueLine={venueLine}
+            theme={theme}
+            hasVenue={hasVenue}
+            venuePhoto={venuePhoto}
+            filmOverride={film}
+            phaseOverride={resolveWeddingPhase(film, eventDate, new Date())}
+          />
+        </div>
+      )}
       {notice && <p className="mt-4 text-sm font-semibold">{notice}</p>}
       <button
         type="button"

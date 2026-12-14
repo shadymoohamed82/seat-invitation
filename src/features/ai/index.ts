@@ -16,6 +16,8 @@
  * - chat.ts — assistant-panel streaming backend
  * - query.ts — Stage 3 organizer data-query (allowlisted tools,
  *   deterministic cited answers, no model in the number path)
+ * - query-phrasing.ts — model rewording of the deterministic body,
+ *   validated (numbers/names exact) with template fallback
  * - create.ts — event-creation conversation (never writes; the
  *   write half is POST /api/ai/create after one host tap)
  *
@@ -72,6 +74,7 @@ export {
   GeminiTextProvider,
   defaultTextProvider,
   guestQaProvider,
+  orgQueryPhrasingProvider,
 } from "./text-provider";
 export {
   aiScopeMissingResponse,
@@ -101,6 +104,13 @@ export {
   type ChatRunResult,
   type ChatStreamInput,
 } from "./chat";
+export {
+  ORG_QUERY_PROMPT_VERSION,
+  phraseOrganizerAnswer,
+  validatePhrasing,
+  type PhrasableAnswer,
+  type PhrasedAnswer,
+} from "./query-phrasing";
 export {
   classifyOrganizerQuery,
   isCrossEventIntent,

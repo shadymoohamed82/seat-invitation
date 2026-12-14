@@ -110,7 +110,9 @@ export async function PATCH(
   if (!auth.ok) return auth.response;
   // The door PIN is host-only inside settings (v2.11 matrix): a
   // deputy may change settings, but never the PIN that guards the door.
-  if (body.data.doorPin !== undefined && auth.caller.role === "deputy") {
+  if (body.data.doorPin !== undefined &&
+      (auth.caller.role === "deputy" ||
+        (auth.caller.role === "team" && auth.caller.teamRole !== "owner"))) {
     return errorResponse("Only the host can change the door PIN.", 403);
   }
   try {

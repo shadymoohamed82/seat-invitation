@@ -227,7 +227,7 @@ export default function TemplatesSection({
     danger: { background: theme.burgundy, color: "#FFF6E8" },
     outline: {
       borderColor: `${theme.gold}66`,
-      color: theme.ink,
+      color: "var(--chrome-ink)",
       background: "transparent",
     },
   };
@@ -264,7 +264,7 @@ export default function TemplatesSection({
           disabled={isDemo}
           aria-describedby={isDemo ? "template-demo-refusal" : undefined}
           className="min-w-0 flex-1 rounded-full border px-4 py-2.5 text-sm disabled:opacity-50"
-          style={{ borderColor: `${theme.gold}66`, background: "transparent", color: theme.ink }}
+          style={{ borderColor: `${theme.gold}66`, background: "transparent", color: "var(--chrome-ink)" }}
         />
         <button
           type="button"
@@ -290,7 +290,7 @@ export default function TemplatesSection({
         </p>
       )}
       {savedNote && !saveError && (
-        <p className="mt-2 text-sm font-semibold" style={{ color: theme.goldDeep }}>
+        <p className="mt-2 text-sm font-semibold" style={{ color: "var(--chrome-accent-strong)" }}>
           {dict.templatesSaved}
         </p>
       )}

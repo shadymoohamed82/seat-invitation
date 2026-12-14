@@ -54,5 +54,33 @@
   {
     "path": "/api/auth/better/status",
     "reason": "Better Auth staged provider-status probe behind AUTH_BETTER_ENABLED (404 while off); documented with the handler when the flag flips."
+  },
+  {
+    "path": "/api/team/workspaces",
+    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+  },
+  {
+    "path": "/api/team/workspaces/{id}",
+    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+  },
+  {
+    "path": "/api/team/workspaces/{id}/invites",
+    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+  },
+  {
+    "path": "/api/team/workspaces/{id}/invites/{inviteId}",
+    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+  },
+  {
+    "path": "/api/team/workspaces/{id}/members/{accountId}",
+    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+  },
+  {
+    "path": "/api/team/invites/accept",
+    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+  },
+  {
+    "path": "/api/team/events/{eventId}/workspace",
+    "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
   }
 ]

@@ -107,12 +107,11 @@ export default function DeadlineDispositionForm({
 
   return (
     <section
-      className="mt-6 rounded-2xl border p-4"
-      style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
+      className="chrome-border mt-10 border-t pt-6"
       aria-label={dict.deadlineDispositionTitle}
     >
-      <h2 className="font-serif text-2xl font-semibold">{dict.deadlineDispositionTitle}</h2>
-      <p className="mt-1 text-sm opacity-70">{dict.deadlineDispositionWhat}</p>
+      <h2 className="chrome-title text-xl">{dict.deadlineDispositionTitle}</h2>
+      <p className="chrome-ink-2 mt-1 text-sm">{dict.deadlineDispositionWhat}</p>
       <div className="mt-3 space-y-2" role="radiogroup" aria-label={dict.deadlineDispositionTitle}>
         {(
           [

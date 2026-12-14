@@ -109,7 +109,9 @@ describe("gold eyebrow — AA on every real background", () => {
     expect(host).toContain('className="eyebrow eyebrow-gold"');
     expect(host).not.toContain("#C9A227");
     const dash = read("src/components/dashboard/DashboardHeader.tsx");
-    expect(dash).toContain("eyebrowGold(theme)");
+    // Premium slice 1: dashboard masthead sits on calm chrome (not the
+    // venue bg), so it uses the same contrast-proven token class.
+    expect(dash).toContain('className="eyebrow eyebrow-gold"');
     expect(dash).not.toContain("color: theme.gold");
   });
 });

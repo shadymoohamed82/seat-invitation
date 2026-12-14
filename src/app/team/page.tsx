@@ -1,0 +1,50 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
+import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
+import { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
+import HostHeader from "@/components/HostHeader";
+import TeamPanel from "./TeamPanel";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cookieStore = await cookies();
+  const dict = getDict(parseLang(cookieStore.get(LANG_COOKIE)?.value));
+  return { title: `${dict.teamTitle} — ${dict.brand}` };
+}
+
+/**
+ * Team workspaces (premium slice 3). Flag OFF = the page does not
+ * exist (404), exactly today's product. Flag on: signed-in hosts
+ * manage their teams; an invite link (?invite=) lands here and
+ * joins only on an explicit tap — nothing is sent automatically,
+ * and guests/door never see this surface.
+ */
+export default async function TeamPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ invite?: string }>;
+}) {
+  if (!teamWorkspacesEnabled()) notFound();
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  const session = await verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
+  const { invite } = await searchParams;
+  return (
+    <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
+      <HostHeader eyebrow={dict.brand} title={dict.teamTitle} subline={dict.teamWhat} />
+      {!session ? (
+        <p className="mt-8 text-sm leading-relaxed chrome-ink-2">
+          {dict.teamSignIn}{" "}
+          <Link href="/home" className="font-semibold underline">{dict.homeTitle}</Link>
+        </p>
+      ) : (
+        <TeamPanel dict={dict} inviteToken={invite ?? null} />
+      )}
+    </main>
+  );
+}

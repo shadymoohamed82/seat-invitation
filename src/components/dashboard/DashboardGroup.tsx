@@ -16,7 +16,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
 import { formatNeedsCount } from "@/lib/i18n-client";
-import { eyebrowGold, type VenueTheme } from "@/lib/types";
+import type { VenueTheme } from "@/lib/types";
 import {
   DASHBOARD_GROUPS,
   groupForHash,
@@ -91,7 +91,7 @@ export default function DashboardGroup({
   needCount,
   open,
   onToggle,
-  theme,
+  theme: _theme,
   children,
 }: {
   groupId: DashboardGroupId;
@@ -106,11 +106,12 @@ export default function DashboardGroup({
   const def = DASHBOARD_GROUPS.find((g) => g.id === groupId)!;
   const headingId = `${def.anchor}-heading`;
   const bodyId = `${def.anchor}-body`;
-  const gold = eyebrowGold(theme);
+  const index = DASHBOARD_GROUPS.findIndex((g) => g.id === groupId) + 1;
 
   const headingRow = (
     <>
-      <span className="eyebrow text-base" style={{ color: gold }}>
+      <span aria-hidden className="host-index">{String(index).padStart(2, "0")}</span>
+      <span className="chrome-title text-xl sm:text-2xl">
         {dict[def.titleKey]}
       </span>
       {needCount > 0 && (
@@ -121,13 +122,12 @@ export default function DashboardGroup({
           </span>
         </span>
       )}
-      <span aria-hidden className="flex-1 border-t opacity-50" style={{ borderColor: gold }} />
+      <span aria-hidden className="chrome-border flex-1 border-t" />
       {!def.alwaysOpen && (
         <ChevronDown
           aria-hidden
           size={20}
-          className={`shrink-0 transition-transform ${open ? "" : "-rotate-90 rtl:rotate-90"}`}
-          style={{ color: gold }}
+          className={`chrome-ink-2 shrink-0 transition-transform ${open ? "" : "-rotate-90 rtl:rotate-90"}`}
         />
       )}
     </>
@@ -137,25 +137,24 @@ export default function DashboardGroup({
     <section
       id={def.anchor}
       aria-labelledby={headingId}
-      className={`${def.alwaysOpen ? "mt-6" : "mt-10"} scroll-mt-6`}
+      className={`${def.alwaysOpen ? "mt-12" : "mt-14"} scroll-mt-6`}
     >
       <h2 id={headingId}>
         {def.alwaysOpen ? (
-          <span className="flex min-h-11 items-center gap-3">{headingRow}</span>
+          <span className="flex min-h-11 items-center gap-4">{headingRow}</span>
         ) : (
           <button
             type="button"
             aria-expanded={open}
             aria-controls={bodyId}
             onClick={() => onToggle(groupId)}
-            className="flex min-h-11 w-full items-center gap-3 text-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
-            style={{ outlineColor: gold }}
+            className="flex min-h-11 w-full items-center gap-4 text-start"
           >
             {headingRow}
           </button>
         )}
       </h2>
-      <div id={bodyId} hidden={!open} className={open ? undefined : "print:block"}>
+      <div id={bodyId} hidden={!open} className={`host-group-body ${open ? "" : "print:block"}`}>
         {children}
       </div>
     </section>

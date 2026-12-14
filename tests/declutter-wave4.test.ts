@@ -122,8 +122,10 @@ describe("door surfaces stay decluttered (structural)", () => {
     }
     expect(read("public/favicon.svg")).not.toContain(">M<");
     // Wedding music starts from a labelled control, not a stamp.
+    // Premium slice 2: the sealed envelope itself is that control,
+    // aria-labelled filmTapToOpen (was filmPlayInvitation).
     expect(read("src/components/wedding-film/WeddingFilmSection.tsx")).toContain(
-      "filmPlayInvitation",
+      "filmTapToOpen",
     );
   });
 

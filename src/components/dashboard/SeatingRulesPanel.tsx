@@ -222,7 +222,7 @@ export default function SeatingRulesPanel({
       : kind === "prefer_near"
         ? {
             background: "transparent",
-            color: theme.ink,
+            color: "var(--chrome-ink)",
             border: `1px solid ${theme.gold}`,
           }
         : { background: theme.gold, color: "#2A1D13" };
@@ -809,7 +809,7 @@ export default function SeatingRulesPanel({
               </div>
             )}
             {overlap && (
-              <p className="mt-2 text-sm font-semibold" style={{ color: theme.goldDeep }}>
+              <p className="mt-2 text-sm font-semibold" style={{ color: "var(--chrome-accent-strong)" }}>
                 {dict.rulesOverlapWarning
                   .replace("{a}", overlap.a)
                   .replace("{c}", overlap.c)

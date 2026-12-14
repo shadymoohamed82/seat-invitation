@@ -15,7 +15,11 @@
  *    "host", via "secret". Unchanged from v1.2.
  * 4. deputy — a valid per-event deputy secret; role "deputy", via
  *    "deputy". Unchanged from v2.6.
- * 5. nobody — role null. The route answers 403.
+ * 5. team member — flag TEAM_WORKSPACES=on only: signed-in account
+ *    in the event's workspace; role "team" + teamRole, gated by
+ *    the deny-by-default team matrix (design §4). Flag off: never
+ *    resolved, today's behaviour byte-for-byte.
+ * 6. nobody — role null. The route answers 403.
  *
  * THE RBAC MATRIX (proposal 2, v1) — who may do what on an event:
  * - host (owner account, secret link, or demo explore): everything.
@@ -61,12 +65,17 @@ import {
 } from "./host-accounts";
 import { getEventOwnerAccountId } from "./host-accounts";
 import { resolveBetterSession } from "./shared/better-session";
+import { teamWorkspacesEnabled } from "./shared/team-mode";
+import { canTeamEvent, type WorkspaceRole } from "./shared/team-permissions";
+import { resolveTeamEventRole } from "./shared/team-event-role";
 
-export type EventRole = "host" | "deputy";
+export type EventRole = "host" | "deputy" | "team";
 
 export interface EventCaller {
   role: EventRole | null;
-  via: "account" | "secret" | "deputy" | "demo" | null;
+  via: "account" | "secret" | "deputy" | "demo" | "team" | null;
+  /** Workspace role when role === "team" (flag on only), else null. */
+  teamRole: WorkspaceRole | null;
   accountId: string | null;
   accountEmail: string | null;
   /** The session id when via === "account" — needed for the CSRF check. */
@@ -79,6 +88,7 @@ export const ANONYMOUS_CALLER: EventCaller = {
   accountId: null,
   accountEmail: null,
   sessionId: null,
+  teamRole: null,
 };
 
 /**
@@ -102,10 +112,10 @@ export async function resolveEventCaller(
   eventId: string,
 ): Promise<EventCaller> {
   if (isDemoEvent(eventId)) {
-    return { role: "host", via: "demo", accountId: null, accountEmail: null, sessionId: null };
+    return { role: "host", via: "demo", accountId: null, accountEmail: null, sessionId: null, teamRole: null };
   }
+  const verified = await verifyAnySession(req);
   {
-    const verified = await verifyAnySession(req);
     if (verified) {
       const owner = await getEventOwnerAccountId(eventId);
       if (owner !== null && owner === verified.account.id) {
@@ -115,6 +125,7 @@ export async function resolveEventCaller(
           accountId: verified.account.id,
           accountEmail: verified.account.email,
           sessionId: verified.session.id,
+          teamRole: null,
         };
       }
       // A signed-in account that does NOT own this event falls
@@ -123,10 +134,26 @@ export async function resolveEventCaller(
     }
   }
   if (await verifyHostSecret(eventId, hostSecretFromRequest(req))) {
-    return { role: "host", via: "secret", accountId: null, accountEmail: null, sessionId: null };
+    return { role: "host", via: "secret", accountId: null, accountEmail: null, sessionId: null, teamRole: null };
   }
   if (await verifyDeputySecret(eventId, hostSecretFromRequest(req))) {
-    return { role: "deputy", via: "deputy", accountId: null, accountEmail: null, sessionId: null };
+    return { role: "deputy", via: "deputy", accountId: null, accountEmail: null, sessionId: null, teamRole: null };
+  }
+  // Team workspace member (premium slice 3, flag OFF default):
+  // a signed-in account in the event's workspace. Last in
+  // precedence — owner/secret/deputy keep today's meaning, and
+  // flag-off this branch never runs (no DB read, zero change).
+  if (verified && teamWorkspacesEnabled()) {
+    const teamRole = await resolveTeamEventRole(verified.account.id, eventId);
+    if (teamRole) {
+      return {
+        role: "team", via: "team",
+        accountId: verified.account.id,
+        accountEmail: verified.account.email,
+        sessionId: verified.session.id,
+        teamRole,
+      };
+    }
   }
   return ANONYMOUS_CALLER;
 }
@@ -142,7 +169,7 @@ export type EventAction =
   | "viewAudit"
   | "ai";
 
-export const EVENT_PERMISSIONS: Record<EventAction, EventRole[]> = {
+export const EVENT_PERMISSIONS: Record<EventAction, ("host" | "deputy")[]> = {
   /** Read host data (dashboard payload, guests list, export). */
   view: ["host", "deputy"],
   /** Day-to-day host work: guests, assign, seating, rules, keep-apart, venue layout, duplicate, resends. */
@@ -173,7 +200,7 @@ export type NotAuthorized = { ok: false; response: NextResponse };
  * decides that, this only checks the cookie case.
  */
 export async function checkCsrf(req: NextRequest, caller: EventCaller): Promise<boolean> {
-  if (caller.via !== "account" || !caller.sessionId) return true;
+  if ((caller.via !== "account" && caller.via !== "team") || !caller.sessionId) return true;
   if (caller.sessionId.startsWith("ba:")) {
     // Better Auth session: no si_csrf pair exists, so mutations
     // require a same-origin Origin header (Better Auth's own CSRF
@@ -206,7 +233,10 @@ export async function authorizeEvent(
   opts?: { mutating?: boolean; forbiddenMessage?: string },
 ): Promise<Authorized | NotAuthorized> {
   const caller = await resolveEventCaller(req, eventId);
-  if (!caller.role || !EVENT_PERMISSIONS[action].includes(caller.role)) {
+  const allowed = caller.role === "team"
+    ? canTeamEvent(caller.teamRole, action)
+    : caller.role !== null && EVENT_PERMISSIONS[action].includes(caller.role);
+  if (!allowed) {
     return {
       ok: false,
       response: errorResponse(
@@ -230,9 +260,10 @@ export async function authorizeEvent(
   return { ok: true, caller };
 }
 
-/** The audit actor for a resolved caller ("host" / "deputy"). */
-export function auditActor(caller: EventCaller): "host" | "deputy" {
-  return caller.role === "deputy" ? "deputy" : "host";
+/** The audit actor for a resolved caller (never a credential). */
+export function auditActor(caller: EventCaller): "host" | "deputy" | "team" {
+  if (caller.role === "deputy") return "deputy";
+  return caller.role === "team" ? "team" : "host";
 }
 
 /* ------------------------------------------------------------------ */
@@ -266,6 +297,7 @@ export async function requireAccount(
       accountId: verified.account.id,
       accountEmail: verified.account.email,
       sessionId: verified.session.id,
+      teamRole: null,
     };
     if (!(await checkCsrf(req, caller))) {
       return {

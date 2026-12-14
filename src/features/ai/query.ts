@@ -1,5 +1,6 @@
 /**
- * AI Stage 3 — organizer data-query (slice 4, 2026-12-14).
+ * AI Stage 3 — organizer data-query (slice 4, 2026-12-14;
+ * expanded intents + phrasing contract same slice, premium round).
  *
  * Deterministic computation, no model in the number path (DESIGN.md
  * in the slice package): intent is classified by EN/AR keyword rules
@@ -12,10 +13,12 @@
  * assistant can never disagree with the dashboard.
  *
  * Minimisation: named columns only; phones, tokens and entry codes
- * are never selected; guest NAMES appear only in the pending-names
- * tool (names/event details are the allowed boundary). Sample
- * guests (`is_sample = 1`, demo only) are excluded from name lists,
- * and demo scope never reaches here (route refuses first).
+ * are never selected; guest NAMES appear only in name-list tools
+ * (names/event details are the allowed boundary). Sample guests
+ * are excluded from name lists; demo scope never reaches here.
+ * `body` + `protectedTerms` feed query-phrasing.ts: the model may
+ * reword the body under exact-number/name validation, sources are
+ * appended deterministically, template is the fallback.
  */
 import { getDb, rows } from "@/lib/db";
 import { eventStats } from "@/lib/events";
@@ -26,7 +29,14 @@ export type OrgQueryIntent =
   | "meals"
   | "pending-names"
   | "my-events"
-  | "attendance";
+  | "attendance"
+  | "approvals"
+  | "declined-names"
+  | "arrived-names"
+  | "confirmed-names"
+  | "response-rate"
+  | "upcoming"
+  | "shortfalls";
 
 /** Server-resolved scope only — never body-supplied authority. */
 export interface OrgQueryScope {
@@ -38,7 +48,12 @@ export interface OrgQueryScope {
 
 export interface OrgQueryAnswer {
   text: string;
+  /** Deterministic body without source lines — the ONLY text the
+   * phrasing model may see or rewrite (query-phrasing.ts). */
+  body: string;
   sources: string[];
+  /** Event/guest/meal names that must survive phrasing verbatim. */
+  protectedTerms: string[];
 }
 
 const MAX_EVENTS = 50;
@@ -52,6 +67,34 @@ const INTENT_RULES: Array<{ intent: OrgQueryIntent; re: RegExp }> = [
   {
     intent: "pending-names",
     re: /who (hasn'?t|has not|didn'?t) (replied|responded|answered)|still (haven'?t|hasn'?t) replied|مين (لسه )?(مرد|ما رد)|لم يرد|لسه مردوش/i,
+  },
+  {
+    intent: "approvals",
+    re: /waiting for (my |your )?approval|pending approval|approval requests?|مستني(ين)? (ال)?موافقة|بانتظار الموافقة|طلبات الموافقة/i,
+  },
+  {
+    intent: "declined-names",
+    re: /who (has )?declined|who said no|مين اعتذر|المعتذرين مين/i,
+  },
+  {
+    intent: "arrived-names",
+    re: /who (has )?(arrived|checked in|came)|مين (وصل|حضر|جه)/i,
+  },
+  {
+    intent: "confirmed-names",
+    re: /who (has )?confirmed|مين أكّ?د/i,
+  },
+  {
+    intent: "shortfalls",
+    re: /short of seats|still needs? (more )?seats|seat shortfalls?|ناقص(ه|هم) (كراسي|مقاعد)|محتاج(ين)? كراسي/i,
+  },
+  {
+    intent: "response-rate",
+    re: /response rate|reply rate|نسبة الرد/i,
+  },
+  {
+    intent: "upcoming",
+    re: /upcoming events?|next event|أقرب فعالية|الفعاليات (الجاية|القادمة)|المناسبات الجاية/i,
   },
   {
     intent: "attendance",
@@ -96,7 +139,7 @@ export function queryBeatsWriting(message: string, writingClassified: boolean): 
 /** Cross-event intents need an account; a secret-link host gets the
  * sign-in line instead of data (route-enforced, pinned here). */
 export function isCrossEventIntent(intent: OrgQueryIntent): boolean {
-  return intent === "my-events";
+  return intent === "my-events" || intent === "upcoming";
 }
 
 // ---------------------------------------------------------------------------
@@ -110,7 +153,7 @@ interface OwnEvent {
   date: string;
 }
 
-async function ownEvents(scope: OrgQueryScope): Promise<OwnEvent[]> {
+async function ownEvents(scope: OrgQueryScope, order: "ASC" | "DESC" = "DESC"): Promise<OwnEvent[]> {
   const db = await getDb();
   const clauses: string[] = [];
   const params: string[] = [];
@@ -127,7 +170,7 @@ async function ownEvents(scope: OrgQueryScope): Promise<OwnEvent[]> {
     await db
       .prepare(
         `SELECT id, name, date FROM events WHERE ${clauses.join(" AND ")}
-         ORDER BY date DESC LIMIT ${MAX_EVENTS}`,
+         ORDER BY date ${order} LIMIT ${MAX_EVENTS}`,
       )
       .all(...params),
   );
@@ -145,8 +188,13 @@ function sourceLine(lang: AiLanguage, tool: string, ev: OwnEvent): string {
     : `Source: ${tool} · ${ev.name} · ${day}`;
 }
 
-function withSources(lang: AiLanguage, body: string, sources: string[]): OrgQueryAnswer {
-  return { text: `${body}\n${sources.join("\n")}`, sources };
+function withSources(
+  body: string,
+  sources: string[],
+  protectedTerms: string[] = [],
+): OrgQueryAnswer {
+  const text = sources.length > 0 ? `${body}\n${sources.join("\n")}` : body;
+  return { text, body, sources, protectedTerms: [...new Set(protectedTerms.filter(Boolean))] };
 }
 
 // ---------------------------------------------------------------------------
@@ -164,7 +212,7 @@ async function countsAnswer(
       lang === "ar"
         ? `في «${ev.name}»: المدعوون ${s.invited}، المؤكدون ${s.confirmed}، لسه مردّوش ${s.pending}، المعتذرون ${s.declined}، واللي وصلوا ${s.arrived}.`
         : `For ${ev.name}: ${s.invited} invited, ${s.confirmed} confirmed, ${s.pending} still to reply, ${s.declined} declined, ${s.arrived} arrived.`;
-    return withSources(lang, body, [sourceLine(lang, lang === "ar" ? "أعداد الفعالية" : "event counts", ev)]);
+    return withSources(body, [sourceLine(lang, lang === "ar" ? "أعداد الفعالية" : "event counts", ev)], [ev.name]);
   }
   return myEventsAnswer(events, lang);
 }
@@ -194,7 +242,7 @@ async function myEventsAnswer(
     lang === "ar"
       ? `عندك ${events.length} فعالية: إجمالي المدعوين ${invited}، المؤكدين ${confirmed}، واللي لسه مردّوش ${pending}.`
       : `You have ${events.length} events: ${invited} invited in total, ${confirmed} confirmed, ${pending} still to reply.`;
-  return withSources(lang, [head, ...lines].join("\n"), sources);
+  return withSources([head, ...lines].join("\n"), sources, events.map((e) => e.name));
 }
 
 async function mealsAnswer(ev: OwnEvent, lang: AiLanguage): Promise<OrgQueryAnswer> {
@@ -208,10 +256,75 @@ async function mealsAnswer(ev: OwnEvent, lang: AiLanguage): Promise<OrgQueryAnsw
       : lang === "ar"
         ? `وجبات «${ev.name}»: ${entries.map(([m, n]) => `${m} × ${n}`).join("، ")}.`
         : `Meals for ${ev.name}: ${entries.map(([m, n]) => `${m} × ${n}`).join(", ")}.`;
-  return withSources(lang, body, [sourceLine(lang, lang === "ar" ? "أعداد الوجبات" : "meal counts", ev)]);
+  return withSources(body, [sourceLine(lang, lang === "ar" ? "أعداد الوجبات" : "meal counts", ev)], [ev.name, ...entries.map(([m]) => m)]);
 }
 
-async function pendingNamesAnswer(
+type NamesIntent =
+  | "pending-names"
+  | "approvals"
+  | "declined-names"
+  | "arrived-names"
+  | "confirmed-names";
+
+/** Allowlisted status predicates — literals chosen by intent in
+ * code, never from the user or a model. Approvals mirrors the
+ * dashboard pendingApproval filter exactly (stats.ts). */
+const NAMES_PREDICATE: Record<NamesIntent, string> = {
+  "pending-names": "g.status = 'INVITED' AND g.approved = 1",
+  approvals: "g.status IN ('INVITED', 'CONFIRMED') AND g.approved = 0",
+  "declined-names": "g.status = 'DECLINED' AND g.approved = 1",
+  "arrived-names": "g.status = 'ARRIVED' AND g.approved = 1",
+  // Dashboard rule: confirmed includes arrived.
+  "confirmed-names": "g.status IN ('CONFIRMED', 'ARRIVED') AND g.approved = 1",
+};
+
+function namesBody(
+  intent: NamesIntent,
+  ev: OwnEvent,
+  names: string[],
+  more: boolean,
+  people: number,
+  lang: AiLanguage,
+): string {
+  const list = names.join(lang === "ar" ? "، " : ", ") + (more ? (lang === "ar" ? "، وغيرهم" : ", and more") : "");
+  if (lang === "ar") {
+    if (names.length === 0) {
+      return {
+        "pending-names": `كل المدعوين في «${ev.name}» ردّوا خلاص.`,
+        approvals: `مفيش حد مستني موافقتك في «${ev.name}».`,
+        "declined-names": `لسه محدش اعتذر عن «${ev.name}».`,
+        "arrived-names": `لسه محدش وصل «${ev.name}».`,
+        "confirmed-names": `لسه محدش أكّد حضور «${ev.name}».`,
+      }[intent];
+    }
+    return {
+      "pending-names": `اللي لسه مردّوش في «${ev.name}»: ${list}.`,
+      approvals: `المستنيين موافقتك في «${ev.name}»: ${list} (${people} شخص).`,
+      "declined-names": `المعتذرون عن «${ev.name}»: ${list}.`,
+      "arrived-names": `اللي وصلوا «${ev.name}»: ${list}.`,
+      "confirmed-names": `المؤكدون في «${ev.name}»: ${list}.`,
+    }[intent];
+  }
+  if (names.length === 0) {
+    return {
+      "pending-names": `Everyone invited to ${ev.name} has replied.`,
+      approvals: `No one is waiting for your approval for ${ev.name}.`,
+      "declined-names": `No one has declined ${ev.name} yet.`,
+      "arrived-names": `No one has arrived at ${ev.name} yet.`,
+      "confirmed-names": `No one has confirmed ${ev.name} yet.`,
+    }[intent];
+  }
+  return {
+    "pending-names": `Still to reply for ${ev.name}: ${list}.`,
+    approvals: `Waiting for your approval for ${ev.name}: ${list} (${people} people).`,
+    "declined-names": `Declined for ${ev.name}: ${list}.`,
+    "arrived-names": `Arrived at ${ev.name}: ${list}.`,
+    "confirmed-names": `Confirmed for ${ev.name}: ${list}.`,
+  }[intent];
+}
+
+async function namesAnswer(
+  intent: NamesIntent,
   scope: OrgQueryScope,
   ev: OwnEvent,
   lang: AiLanguage,
@@ -226,22 +339,90 @@ async function pendingNamesAnswer(
         `SELECT g.name AS name FROM guests g
          JOIN events e ON e.id = g.event_id
          WHERE g.event_id = ? ${ownerClause}
-           AND g.status = 'INVITED' AND g.approved = 1 AND g.is_sample = 0
+           AND ${NAMES_PREDICATE[intent]} AND g.is_sample = 0
          ORDER BY g.name ASC LIMIT ${MAX_NAMES + 1}`,
       )
       .all(...params),
   );
   const names = found.slice(0, MAX_NAMES).map((r) => String(r.name));
-  const more = found.length > MAX_NAMES;
+  const people =
+    intent === "approvals" ? (await eventStats(ev.id)).pendingApproval : 0;
+  const body = namesBody(intent, ev, names, found.length > MAX_NAMES, people, lang);
+  return withSources(
+    body,
+    [sourceLine(lang, lang === "ar" ? "قائمة الضيوف" : "guest list", ev)],
+    [ev.name, ...names],
+  );
+}
+
+async function responseRateAnswer(ev: OwnEvent, lang: AiLanguage): Promise<OrgQueryAnswer> {
+  const s = await eventStats(ev.id);
+  const replied = s.invited - s.pending;
+  const pct = s.invited === 0 ? 0 : Math.round((replied / s.invited) * 100);
   const body =
-    names.length === 0
+    lang === "ar"
+      ? `«${ev.name}»: ردّ ${replied} من ${s.invited} (${pct}٪)، ولسه ${s.pending} مردّوش.`
+      : `${ev.name}: ${replied} of ${s.invited} replied (${pct}%), ${s.pending} still to reply.`;
+  return withSources(
+    body,
+    [sourceLine(lang, lang === "ar" ? "أعداد الفعالية" : "event counts", ev)],
+    [ev.name],
+  );
+}
+
+async function shortfallsAnswer(ev: OwnEvent, lang: AiLanguage): Promise<OrgQueryAnswer> {
+  const s = await eventStats(ev.id);
+  const body =
+    s.shortfalls.length === 0
       ? lang === "ar"
-        ? `كل المدعوين في «${ev.name}» ردّوا خلاص.`
-        : `Everyone invited to ${ev.name} has replied.`
+        ? `مفيش حد ناقصه كراسي في «${ev.name}».`
+        : `No one is short of seats for ${ev.name}.`
       : lang === "ar"
-        ? `اللي لسه مردّوش في «${ev.name}»: ${names.join("، ")}${more ? "، وغيرهم" : ""}.`
-        : `Still to reply for ${ev.name}: ${names.join(", ")}${more ? ", and more" : ""}.`;
-  return withSources(lang, body, [sourceLine(lang, lang === "ar" ? "قائمة الضيوف" : "guest list", ev)]);
+        ? `الناقصهم كراسي في «${ev.name}»: ${s.shortfalls.map((x) => `${x.guestName} ناقصه ${x.missing}`).join("، ")}.`
+        : `Short of seats for ${ev.name}: ${s.shortfalls.map((x) => `${x.guestName} needs ${x.missing} more`).join(", ")}.`;
+  return withSources(
+    body,
+    [sourceLine(lang, lang === "ar" ? "أعداد الكراسي" : "seat counts", ev)],
+    [ev.name, ...s.shortfalls.map((x) => x.guestName)],
+  );
+}
+
+async function upcomingAnswer(
+  scope: OrgQueryScope,
+  lang: AiLanguage,
+): Promise<OrgQueryAnswer> {
+  const all = await ownEvents(scope, "ASC");
+  const now = Date.now();
+  const upcoming = all
+    .filter((ev) => {
+      const t = new Date(ev.date).getTime();
+      return !Number.isNaN(t) && t >= now;
+    })
+    .slice(0, 10);
+  if (upcoming.length === 0) {
+    // No numbers, nothing to cite — honest empty, never invented.
+    return withSources(
+      lang === "ar" ? "مفيش فعاليات جاية عندك." : "You have no upcoming events.",
+      [],
+      [],
+    );
+  }
+  const lines: string[] = [];
+  const sources: string[] = [];
+  for (const ev of upcoming) {
+    const s = await eventStats(ev.id);
+    lines.push(
+      lang === "ar"
+        ? `«${ev.name}» (${ev.date.slice(0, 10)}): مدعوون ${s.invited}، مؤكدون ${s.confirmed}، لسه مردّوش ${s.pending}.`
+        : `${ev.name} (${ev.date.slice(0, 10)}): ${s.invited} invited, ${s.confirmed} confirmed, ${s.pending} still to reply.`,
+    );
+    sources.push(sourceLine(lang, lang === "ar" ? "أعداد الفعالية" : "event counts", ev));
+  }
+  const head =
+    lang === "ar"
+      ? `أقرب فعالية جاية: «${upcoming[0].name}» يوم ${upcoming[0].date.slice(0, 10)}.`
+      : `Your next event is ${upcoming[0].name} on ${upcoming[0].date.slice(0, 10)}.`;
+  return withSources([head, ...lines].join("\n"), sources, upcoming.map((e) => e.name));
 }
 
 async function attendanceAnswer(
@@ -267,7 +448,7 @@ async function attendanceAnswer(
     );
     sources.push(sourceLine(lang, lang === "ar" ? "أعداد الحضور" : "attendance counts", ev));
   }
-  return withSources(lang, lines.join("\n"), sources);
+  return withSources(lines.join("\n"), sources, past.map((e) => e.name));
 }
 
 // ---------------------------------------------------------------------------
@@ -301,13 +482,26 @@ export async function runOrganizerQuery(
       const answer = await attendanceAnswer(events, language);
       return answer ? { kind: "answer", answer } : { kind: "none" };
     }
+    case "upcoming":
+      return { kind: "answer", answer: await upcomingAnswer(scope, language) };
     case "meals":
-    case "pending-names": {
+    case "pending-names":
+    case "approvals":
+    case "declined-names":
+    case "arrived-names":
+    case "confirmed-names":
+    case "response-rate":
+    case "shortfalls": {
       if (events.length !== 1) return { kind: "pick-event" };
+      const ev = events[0];
       const answer =
         intent === "meals"
-          ? await mealsAnswer(events[0], language)
-          : await pendingNamesAnswer(scope, events[0], language);
+          ? await mealsAnswer(ev, language)
+          : intent === "response-rate"
+            ? await responseRateAnswer(ev, language)
+            : intent === "shortfalls"
+              ? await shortfallsAnswer(ev, language)
+              : await namesAnswer(intent, scope, ev, language);
       return { kind: "answer", answer };
     }
   }

@@ -9,12 +9,13 @@ export default function SettingsGroup({groupId,children}:{groupId:SettingsGroupI
   const def=SETTINGS_GROUPS.find((g)=>g.id===groupId)!;
   const headingId=`${def.anchor}-heading`;
   return (
-    <section id={def.anchor} aria-labelledby={headingId} className="mt-8 scroll-mt-24">
-      <h2 id={headingId} className="chrome-title flex min-h-11 items-center gap-3 text-lg">
+    <section id={def.anchor} aria-labelledby={headingId} className="mt-14 scroll-mt-24">
+      <h2 id={headingId} className="chrome-title flex min-h-11 items-center gap-4 text-xl sm:text-2xl">
+        <span aria-hidden className="host-index">{String(SETTINGS_GROUPS.findIndex((g)=>g.id===groupId)+1).padStart(2,"0")}</span>
         <span>{dict[def.titleKey]}</span>
         <span aria-hidden className="chrome-border flex-1 border-t" />
       </h2>
-      {children}
+      <div className="host-group-body">{children}</div>
     </section>
   );
 }

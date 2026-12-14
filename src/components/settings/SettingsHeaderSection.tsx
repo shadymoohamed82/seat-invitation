@@ -33,10 +33,10 @@ export default function SettingsHeaderSection({
     <>
         <header className="flex items-start justify-between gap-4">
           <div>
-            <p className="eyebrow chrome-accent-text">
+            <p className="eyebrow eyebrow-gold">
               {eventName}
             </p>
-            <h1 className="chrome-title mt-1 text-3xl">{dict.eventSettings}</h1>
+            <h1 className="chrome-title mt-3 text-4xl sm:text-[2.75rem] sm:leading-[1.1]">{dict.eventSettings}</h1>
           </div>
           <div className="flex items-center gap-2">
             <ThemeToggle />
@@ -44,8 +44,8 @@ export default function SettingsHeaderSection({
           </div>
         </header>
 
-        <p className="mt-4">
-          <Link href={`/events/${eventId}`} className="text-sm underline">
+        <p className="mt-5">
+          <Link href={`/events/${eventId}`} className="quiet-link text-sm font-semibold">
             ← {dict.backToDashboard}
           </Link>
         </p>
@@ -58,10 +58,10 @@ export default function SettingsHeaderSection({
         {/* R2-3: group nav only — Event · Guests · Door · Access.
             Seventeen field pills were clutter; groups are the
             host's mental model and each is one tap away. */}
-        <nav className="chrome-bg sticky top-0 z-10 -mx-4 mt-4 overflow-x-auto px-4 py-3" aria-label={dict.eventSettings}>
-          <div className="flex gap-2 whitespace-nowrap">
+        <nav className="chrome-bg chrome-border sticky top-0 z-10 -mx-5 mt-8 overflow-x-auto border-b px-5 py-2 sm:-mx-8 sm:px-8" aria-label={dict.eventSettings}>
+          <div className="host-actions flex gap-x-6 whitespace-nowrap">
             {SETTINGS_GROUPS.map((g)=>(
-              <a key={g.id} href={`#${g.anchor}`} className="chrome-btn-secondary rounded-full px-4 py-2 text-sm font-semibold">{dict[g.titleKey]}</a>
+              <a key={g.id} href={`#${g.anchor}`} className="quiet-link text-sm font-semibold">{dict[g.titleKey]}</a>
             ))}
           </div>
         </nav>
@@ -77,7 +77,7 @@ export default function SettingsHeaderSection({
           </div>
         )}
         {saved && (
-          <p className="chrome-card mt-4 p-3 text-sm font-semibold" style={{borderColor:"var(--chrome-line)"}}>
+          <p className="chrome-success mt-6 rounded-md px-4 py-3 text-sm font-semibold">
             ✓ {dict.settingsSaved}
           </p>
         )}

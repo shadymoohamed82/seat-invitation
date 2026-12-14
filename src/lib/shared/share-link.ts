@@ -109,9 +109,9 @@ export function recoverHref(eventId: string): string {
  * has its own banner).
  */
 export function accessRoleBanner(
-  callerRole: "host" | "deputy" | null | undefined,
+  callerRole: "host" | "deputy" | "team" | null | undefined,
   isDemo: boolean,
 ): "host" | "deputy" | null {
-  if (isDemo || !callerRole) return null;
+  if (isDemo || !callerRole || callerRole === "team") return null;
   return callerRole;
 }

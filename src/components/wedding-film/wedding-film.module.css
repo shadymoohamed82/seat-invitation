@@ -1,0 +1,92 @@
+/* Wedding film — envelope ceremony + quiet motion (premium slice 2).
+   Colours arrive as CSS variables from the venue theme (component sets
+   --film-gold / --film-surface / --film-ink); no raw palette here. */
+
+.envelope {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.envelope:focus-visible {
+  outline: 2px solid var(--film-gold);
+  outline-offset: 3px;
+}
+/* Flap: two diagonal hairlines meeting at the seal, drawn with
+   gradients so RTL needs no mirrored asset. */
+.flap {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 46%;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom right, transparent calc(50% - 1px), var(--film-line) 50%, transparent calc(50% + 1px)),
+    linear-gradient(to bottom left, transparent calc(50% - 1px), var(--film-line) 50%, transparent calc(50% + 1px));
+  background-size: 50% 100%, 50% 100%;
+  background-position: left top, right top;
+  background-repeat: no-repeat;
+  transform-origin: top center;
+  transition: transform 0.7s ease, opacity 0.7s ease;
+}
+.opening .flap {
+  transform: rotateX(72deg);
+  opacity: 0.25;
+}
+.opening {
+  opacity: 0;
+  transform: translateY(14px) scale(0.99);
+  pointer-events: none;
+}
+.seal {
+  transition: transform 0.5s ease, opacity 0.5s ease;
+}
+.opening .seal {
+  transform: scale(1.25);
+  opacity: 0;
+}
+
+/* Opened film rises once, gently; sections do not stagger-soup. */
+.filmIn {
+  animation: filmIn 0.9s ease both;
+}
+@keyframes filmIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Hero photo: a slow, barely-there drift. */
+.kenburns {
+  animation: kenburns 24s ease-in-out infinite alternate;
+}
+@keyframes kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+/* Music pill equaliser — three bars, only while playing. */
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.eq span {
+  width: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  height: 4px;
+}
+.eqPlaying span {
+  animation: eq 0.9s ease-in-out infinite alternate;
+}
+.eqPlaying span:nth-child(2) { animation-delay: 0.25s; }
+.eqPlaying span:nth-child(3) { animation-delay: 0.5s; }
+@keyframes eq {
+  from { height: 4px; }
+  to { height: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .envelope, .flap, .seal { transition: none; }
+  .filmIn, .kenburns, .eqPlaying span { animation: none; }
+}

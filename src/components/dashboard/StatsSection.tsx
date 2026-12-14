@@ -97,7 +97,7 @@ function StatCard({
   label,
   value,
   accent,
-  theme,
+  theme: _theme,
   unit,
   flash,
 }: {
@@ -110,10 +110,7 @@ function StatCard({
   flash?: boolean;
 }) {
   return (
-    <div
-      className="rounded-2xl border p-4 text-center shadow-sm"
-      style={{ background: theme.surface, borderColor: accent ? "#C9A227" : "#C9A22733" }}
-    >
+    <div className="text-center">
       {/* Numbers are sans, never serif: Cormorant Garamond's 1 and 0
           read as I and O at a glance, and these four numbers are the
           first thing a host reads. Tabular figures keep them aligned. */}
@@ -126,12 +123,12 @@ function StatCard({
       >
         {value}
       </p>
-      <p className="eyebrow mt-2 opacity-70">{label}</p>
+      <p className={`eyebrow mt-2 ${accent ? "eyebrow-gold" : "chrome-ink-2"}`}>{label}</p>
       {/* F-2 (§2c): the stat cards count PEOPLE, not guest rows —
           the unit sits under the label, so "4 invited" next to
           "3 guests haven't replied" in Needs you is never read as
           the same 3 people counted twice. */}
-      <p className="caps mt-1 text-[10px] opacity-50">{unit}</p>
+      <p className="caps chrome-ink-3 mt-1 text-[10px]">{unit}</p>
     </div>
   );
 }
@@ -214,7 +211,7 @@ export default function StatsSection({
           when no headline state applies, nothing renders here and
           the attendance line below says what is true. */}
       {headlineText !== null && (
-        <h2 className="mt-6 font-serif text-3xl font-semibold leading-tight">
+        <h2 className="mt-10 font-serif text-[2rem] font-medium leading-tight">
           <span
             className="mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle"
             style={{ background: theme.gold }}
@@ -223,7 +220,7 @@ export default function StatsSection({
           {headlineText}
         </h2>
       )}
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="stat-ledger mt-8 grid grid-cols-2 sm:grid-cols-4">
         <StatCard label={dict.invited} value={stats.invited} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("invited")} />
         <StatCard label={dict.confirmed} value={stats.confirmed} accent theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("confirmed")} />
         <StatCard label={dict.declined} value={stats.declined} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("declined")} />
@@ -235,7 +232,7 @@ export default function StatsSection({
           seed ever changes size. Real events carry 0 and show
           nothing here. */}
       {stats.sampleGuests > 0 && (
-        <p className="mt-2 text-center text-sm opacity-70">
+        <p className="chrome-ink-2 mt-4 text-center text-sm">
           {dict.demoSampleCountsNote.replace("{count}", String(stats.sampleGuests))}
         </p>
       )}
@@ -244,7 +241,7 @@ export default function StatsSection({
           has failed since. role="status" so a screen reader hears
           the change; never a spinner, never a banner. */}
       {(staleTime !== null || pollStale) && (
-        <p className="mt-2 text-center text-xs opacity-60" role="status">
+        <p className="chrome-ink-3 mt-1 text-center text-xs" role="status">
           {pollStale && staleTime !== null
             ? dict.dashboardStale.replace("{time}", staleTime)
             : dict.dashboardUpdatedJustNow}
@@ -259,12 +256,9 @@ export default function StatsSection({
           and the block hides here too, so a stale payload can never
           show a seatless shortfall. */}
       {hasSeating && stats.shortfalls.length > 0 && (
-        <div
-          className="mt-3 rounded-2xl border p-4"
-          style={{ background: theme.surface, borderColor: `${theme.gold}44` }}
-        >
+        <div className="chrome-border mt-6 border-t pt-4">
           <p className="text-sm font-semibold">{dict.shortfallsTitle}</p>
-          <ul className="mt-2 space-y-1 text-sm opacity-80">
+          <ul className="chrome-ink-2 mt-2 space-y-1 text-sm">
             {stats.shortfalls.map((s) => (
               <li key={s.guestId}>
                 {dict.shortfallLine
@@ -283,7 +277,7 @@ export default function StatsSection({
           dark night surface with a gold hairline, not the admin
           cream. The bar track is translucent ivory so it reads on
           the dark surface (the venue ink was near-invisible here). */}
-      <div className="card-live mt-3 p-4">
+      <div className="card-live mt-8 p-4">
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold">{dict.attendance}</span>
           <span className="font-sans text-2xl font-bold tabular-nums" dir="ltr">
@@ -307,7 +301,7 @@ export default function StatsSection({
             Phase 3 (M5): without seating this is an ATTENDANCE card —
             "arrived / invited", no "hall" wording. The "hall is
             filling up" line never renders for a seatless event. */}
-        <p className="mt-2 text-sm opacity-70">
+        <p className="mt-2 text-sm" style={{ color: "var(--neutral-11)" }}>
           {stats.arrived === 0
             ? dict.noCheckInsYet
             : !hasSeating

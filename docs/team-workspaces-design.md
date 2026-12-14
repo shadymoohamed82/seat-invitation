@@ -1,8 +1,8 @@
 # Team / Companies Foundation — Design on Paper (Slice 3, next round)
 
 Base: live head f6d5436 (tree c01499e), CI #201 green. Migrations 000–034 gapless; this slice adds 035.
-Status: DESIGN + THIN SLICE, feature-flagged OFF (`TEAM_WORKSPACES=on` engages; anything else = off).
-Live behaviour unchanged: no route calls the new module yet; `authorizeEvent` untouched.
+Status: DESIGN + THIN SLICE + WIRING (premium slice 3), feature-flagged OFF (`TEAM_WORKSPACES=on` engages; anything else = off).
+Flag off = zero behaviour change, proven by tests/team-wiring.test.ts: team routes and /team answer 404, no home entry, `authorizeEvent` never resolves a team caller. Flag on: routes/UI wired, team caller last in precedence behind owner/secret/deputy, deny-by-default matrix, cookie-auth CSRF, door-PIN stays owner-only inside settings.
 
 ## 1. What exists today (verified in tree)
 - Identity: `host_accounts` (email+password, per-device sessions); Better Auth staged, flag OFF, mapped onto our tables (034). `host_accounts.id` is identity forever.
@@ -65,8 +65,8 @@ Workspace actions: create (any signed-in account), rename/delete/transfer (owner
 - Migration 035 (additive): `workspaces`, `workspace_members`, `workspace_invites`, `workspace_audit_log`, `events.workspace_id` nullable FK + indexes. Rollback = flag off; tables dormant; no down-migration drops data.
 - `src/lib/shared/team-mode.ts`: flag leaf (access-mode precedent; lib can read it later without importing a feature).
 - `src/features/team/`: pure deny-by-default matrix (`permissions.ts`), scoped store + invite lifecycle + event assignment + `resolveTeamEventRole(accountId, eventId)` (`workspaces.ts`), public `index.ts` only.
-- NOT wired into `authorizeEvent`/routes/UI — integration is the next slice (resolver must move/compose via shared leaf or app composition; lib never imports a feature). Until then flag-on alone changes nothing user-visible; flag-off refuses every team function.
+- Wiring (premium slice 3): resolver moved to shared leaf `src/lib/shared/team-event-role.ts` (lib never imports a feature); `authorizeEvent` resolves role "team" + teamRole last in precedence; `/api/team/*` routes (account + CSRF, 404 while off, OpenAPI-excluded until the flag flips — Better Auth precedent); `/team` UI + minimal signed-in home entry (both absent while off).
 - Tests: matrix deny-by-default, flag-off refusal, cross-account IDOR (read/list/assign/invite-accept/remove), invite single-use/expiry/revoke/role-cap, demo/personal-event isolation, migration gapless on scratch (suite setup migrates every test DB).
 
 ## 9. NOT done / next slices
-Route+UI wiring into authorizeEvent; member removal/role-change endpoints (store supports remove; UI later); workspace transfer; admin-assign; Better Auth organization-plugin adoption decision (auth round); operator D8 completion (§7); EN/AR copy for team screens (no UI this slice, so no copy); pricing per seat/workspace (pricing model still reopened — design stays neutral).
+Workspace rename/delete/transfer endpoints; member role-change endpoint (removal is wired); admin-assign; Better Auth organization-plugin adoption decision (auth round); operator D8 completion (§7); OpenAPI documentation of /api/team/* when the flag flips; pricing per seat/workspace (pricing model still reopened — design stays neutral). Member display names: members list shows role only until an account-name surface is designed (emails are not exposed to teammates).

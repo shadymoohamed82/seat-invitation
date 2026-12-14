@@ -77,6 +77,15 @@ const INVENTORY: Record<string, AccessClass> = {
   "events/[id]/cancel": "host-preparation", // slice 3: host-only cancel, calm guest state
   "events/[id]/claim": "account",
   "events/[id]/client-label": "account", // Wave 3 Slice 4: owner session only
+  // Team workspaces (premium slice 3): account session + CSRF,
+  // TEAM_WORKSPACES flag OFF = 404; membership scopes every query.
+  "team/workspaces": "account",
+  "team/workspaces/[id]": "account",
+  "team/workspaces/[id]/invites": "account",
+  "team/workspaces/[id]/invites/[inviteId]": "account",
+  "team/workspaces/[id]/members/[accountId]": "account",
+  "team/invites/accept": "account",
+  "team/events/[eventId]/workspace": "account",
   "events/[id]/wedding-film": "host-preparation", // Wave 4 Slice 2: guest read, host PUT
   "events/[id]/host-calm": "host-preparation", // Wave 4 Slice 3: freeze/print, manage-gated
   "events/[id]/walkins": "host-preparation", // Wave 4 Slice 4: host walk-in decisions, manage-gated

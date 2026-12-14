@@ -287,16 +287,9 @@ export default function IdentityOverridesSection({
     return d.identityMarkEffectiveNone;
   }
 
-  const sectionStyle = {
-    background: "var(--chrome-surface)",
-    borderColor: "var(--chrome-line)",
-    color: "var(--chrome-ink)",
-  } as React.CSSProperties;
-
   return (
     <section
-      className="mt-6 rounded-2xl border p-5"
-      style={sectionStyle}
+      className="chrome-border mt-10 border-t pt-6"
       aria-label={dict.identityTitle}
     >
       <h2 className="chrome-title text-xl">{dict.identityTitle}</h2>

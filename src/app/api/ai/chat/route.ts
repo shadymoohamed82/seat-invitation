@@ -49,6 +49,9 @@ import {
   detectOtherEventRequest,
   detectPastLookupRequest,
   isCrossEventIntent,
+  orgQueryPhrasingProvider,
+  ORG_QUERY_PROMPT_VERSION,
+  phraseOrganizerAnswer,
   queryBeatsWriting,
   detectWantsProposal,
   loadCreateContext,
@@ -839,6 +842,7 @@ export async function POST(req: NextRequest) {
     outputChars: number;
     sourcesCount: number;
     latencyMs: number;
+    promptVersion?: string;
   } | null = null;
 
   const stream = new ReadableStream<Uint8Array>({
@@ -934,12 +938,13 @@ export async function POST(req: NextRequest) {
         }
 
         // -- Stage 3 organizer query (slice 4). Deterministic tools,
-        // cited numbers, no model call, no budget count. Writing
+        // cited numbers; the model may only reword the body under
+        // exact-number validation (template fallback). Writing
         // intent already won above (isQueryTurn); R-INJ ran before
         // classification, so injection never reaches a tool.
         if (isQueryTurn && queryIntent) {
           const startedAt = Date.now();
-          const answerLine = (text: string, sources: string[] = []): void => {
+          const answerLine = (text: string, sources: string[] = [], promptVersion?: string): void => {
             if (sources.length > 0) write({ type: "sources", sources });
             write({ type: "text-delta", text });
             write({ type: "done", validated: true, answerKind: "query", text });
@@ -951,6 +956,7 @@ export async function POST(req: NextRequest) {
               outputChars: text.length,
               sourcesCount: sources.length,
               latencyMs: Date.now() - startedAt,
+              ...(promptVersion ? { promptVersion } : {}),
             };
           };
           if (scope.kind === "demo" || scope.kind === "preview") {
@@ -986,7 +992,26 @@ export async function POST(req: NextRequest) {
               language,
             );
             if (result.kind === "answer") {
-              answerLine(result.answer.text, result.answer.sources);
+              // Model phrasing over the deterministic cited body
+              // (slice 4): numbers/names validated exact, sources
+              // appended deterministically; budget-guard shed, no
+              // key, provider failure or invalid rewrite all fall
+              // back to the template answer. Demo/preview/deputy
+              // never reach here (refused above / in scope).
+              const provider = shouldShed("org-query", degraded)
+                ? null
+                : orgQueryPhrasingProvider();
+              if (provider) await countBudgetCall();
+              const phrased = await phraseOrganizerAnswer(
+                result.answer,
+                language,
+                provider,
+              );
+              answerLine(
+                phrased.text,
+                result.answer.sources,
+                phrased.phrased ? ORG_QUERY_PROMPT_VERSION : undefined,
+              );
             } else if (result.kind === "pick-event") {
               write({ type: "refusal", refusalCode: "PICK_EVENT", answer: dict.aiPanelPickEvent });
               telemetry = {

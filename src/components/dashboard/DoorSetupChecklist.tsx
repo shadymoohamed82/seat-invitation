@@ -85,7 +85,7 @@ export default function DoorSetupChecklist({
                 <a
                   href={step.href}
                   className="ms-2 font-semibold underline"
-                  style={{ color: theme.goldDeep }}
+                  style={{ color: "var(--chrome-accent-strong)" }}
                 >
                   {step.linkText}
                 </a>

@@ -387,7 +387,7 @@ export default function SettingsForm({
     setMapEditArmed, saveMap,
   };
   return (
-    <main className="chrome-bg min-h-screen px-4 ai-icon-safe-area pt-6 pb-10">
+    <main className="host-interior chrome-bg min-h-screen px-5 ai-icon-safe-area pt-10 pb-10 sm:px-8 lg:pt-14">
       <div className="mx-auto max-w-6xl">
         <SettingsHeaderSection
           eventId={eventId} eventName={event.name} notice={notice}
@@ -395,7 +395,7 @@ export default function SettingsForm({
           dateChangedNote={dateChangedNote} movedGuests={movedGuests}
         />
         {isDemo && <DemoBanner />}
-        <div className="mt-2 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="mt-2 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
           <div className="min-w-0">
         {/* R2-3 §5.3 order: name/date → hall → invitation look →
             identity → meals → questions → place/map. */}
@@ -414,7 +414,9 @@ export default function SettingsForm({
             seatingNow={seatingNow} inviteText={inviteText} setInviteText={setInviteText}
             questions={questions} setQuestions={setQuestions} />
           <SettingsHallSection {...hallProps} part="place-map" />
-          <WeddingFilmSettingsSection eventId={eventId} theme={theme} hasVenue={event.venueId !== null} venuePhoto={photo} />
+          <WeddingFilmSettingsSection eventId={eventId} theme={theme} hasVenue={event.venueId !== null} venuePhoto={photo}
+            eventName={name} eventDate={date ? new Date(date).toISOString() : event.date}
+            venueLine={venue ? venueName(venue, lang) : ""} />
         </SettingsGroup>
 
         <SettingsGroup groupId="guests">
@@ -462,10 +464,10 @@ export default function SettingsForm({
         </SettingsGroup>
 
         {/* Danger zone last, alone, after every group. */}
-        <section id="settings-delete" className="chrome-danger mt-10 scroll-mt-24 rounded-2xl border p-5">
-          <p className="eyebrow">{dict.dangerZone}</p>
+        <section id="settings-delete" className="chrome-border mt-16 scroll-mt-24 border-t pt-8">
+          <p className="eyebrow chrome-danger-text">{dict.dangerZone}</p>
           <h2 className="chrome-title mt-1 text-xl">{dict.deleteEvent}</h2>
-          <p className="mt-1 text-sm">{dict.deleteEventWhat}</p>
+          <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{dict.deleteEventWhat}</p>
           <button type="button" onClick={deleteThisEvent} disabled={deleting} aria-busy={deleting}
             className={`mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold ${deleting ? "btn-shimmer" : "disabled:opacity-50"} ${deleteArming ? "btn-danger-armed" : ""}`}
             style={deleteArming ? undefined : { borderColor: "var(--chrome-danger)", color: "var(--chrome-danger)" }}>

@@ -7,9 +7,9 @@ import { useLang } from "@/components/LanguageProvider";
 export default function DemoBanner() {
   const { dict } = useLang();
   return (
-    <div role="note" data-demo-banner className="mt-4 rounded-2xl border border-[#C9A22766] bg-[#C9A22714] px-4 py-3">
+    <div role="note" data-demo-banner className="mt-8 border-s-2 py-1 ps-4" style={{ borderColor: "var(--chrome-accent-solid)" }}>
       <p className="text-sm font-semibold">{dict.demoBanner}</p>
-      <p className="mt-0.5 text-sm opacity-70">{dict.demoBannerBody}</p>
+      <p className="chrome-ink-2 mt-0.5 text-sm">{dict.demoBannerBody}</p>
     </div>
   );
 }

@@ -126,10 +126,9 @@ export default function Dashboard({
     <HostMenu eventName={event.name} settingsHref={d.settingsHref}
       duplicateHref={d.duplicateHref} guestsNeed={groupNeeds.guests} />
     <main
-      className="rise min-h-screen px-4 ai-icon-safe-area host-menu-safe-area pt-6 lg:ps-64"
-      style={{ background: theme.bg, color: theme.ink }}
+      className="host-interior chrome-bg rise min-h-screen px-5 ai-icon-safe-area host-menu-safe-area pt-10 sm:px-8 lg:ps-64 lg:pt-14"
     >
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-[46rem]">
         <DashboardHeader event={event} venue={venue} theme={theme}
           settingsHref={d.settingsHref} duplicateHref={d.duplicateHref} isDemo={isDemo} />
         {isDemo && <DemoBanner />}

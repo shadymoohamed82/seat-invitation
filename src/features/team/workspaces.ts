@@ -190,22 +190,8 @@ export async function assignEventToWorkspace(accountId: string, eventId: string,
   return { ok: true, value: null };
 }
 
-/**
- * The caller's team role for an event: membership in the event's
- * workspace, else null. Personal/demo/unassigned events and
- * non-members all resolve null — deny-by-default for the future
- * authorizeEvent integration slice.
- */
-export async function resolveTeamEventRole(accountId: string | null, eventId: string): Promise<WorkspaceRole | null> {
-  if (!teamWorkspacesEnabled() || !accountId || eventId === DEMO_EVENT_ID) return null;
-  const db = await getDb();
-  const found = row<{ role: string }>(await db.prepare(
-    `SELECT m.role FROM events e
-     JOIN workspace_members m ON m.workspace_id = e.workspace_id AND m.account_id = ?
-     WHERE e.id = ? AND e.workspace_id IS NOT NULL`,
-  ).get(accountId, eventId));
-  return found && isWorkspaceRole(found.role) ? found.role : null;
-}
+/** Team role for an event — shared leaf (authorizeEvent uses it too). */
+export { resolveTeamEventRole } from "@/lib/shared/team-event-role";
 
 /** Event ids assigned to a workspace — members only. */
 export async function listWorkspaceEventIds(accountId: string, workspaceId: string): Promise<TeamResult<string[]>> {
@@ -215,4 +201,28 @@ export async function listWorkspaceEventIds(accountId: string, workspaceId: stri
   const found = rows<{ id: string }>(await db.prepare(
     "SELECT id FROM events WHERE workspace_id = ? ORDER BY created_at").all(workspaceId));
   return { ok: true, value: found.map((r) => r.id) };
+}
+
+export interface WorkspaceEvent { id: string; name: string; date: string }
+export interface AssignableEvent extends WorkspaceEvent { workspaceId: string | null }
+
+/** Events assigned to a workspace, with names — members only. */
+export async function listWorkspaceEvents(accountId: string, workspaceId: string): Promise<TeamResult<WorkspaceEvent[]>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  if (!(await workspaceRole(accountId, workspaceId))) return notFound;
+  const db = await getDb();
+  const found = rows<{ id: string; name: string; date: string }>(await db.prepare(
+    "SELECT id, name, date FROM events WHERE workspace_id = ? ORDER BY date").all(workspaceId));
+  return { ok: true, value: found };
+}
+
+/** The caller's OWN events (assignable by them) — nobody else's. */
+export async function listMyAssignableEvents(accountId: string): Promise<AssignableEvent[]> {
+  if (!teamWorkspacesEnabled()) return [];
+  const db = await getDb();
+  const found = rows<{ id: string; name: string; date: string; workspace_id: string | null }>(
+    await db.prepare(
+      "SELECT id, name, date, workspace_id FROM events WHERE owner_account_id = ? ORDER BY date",
+    ).all(accountId));
+  return found.map((r) => ({ id: r.id, name: r.name, date: r.date, workspaceId: r.workspace_id }));
 }

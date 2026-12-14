@@ -10,12 +10,12 @@ import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, SansDigits } from "@/components/ui";
 import { demoEventName, formatEventDateTime, venueLine } from "@/lib/i18n-client";
-import { eyebrowGold, type Event, type Venue, type VenueTheme } from "@/lib/types";
+import type { Event, Venue, VenueTheme } from "@/lib/types";
 
 export default function DashboardHeader({
   event,
   venue,
-  theme,
+  theme: _theme,
   settingsHref,
   duplicateHref,
   isDemo = false,
@@ -38,18 +38,14 @@ export default function DashboardHeader({
   return (
     <>
       <header className="flex items-start justify-between gap-4">
-        {/* v2.5 (A11): min-w-0 — without it this flex item refuses
-            to shrink below its longest word, so a 120-char spaceless
-            name stretches the whole page and break-words never gets
-            a constrained line box to break in. */}
         <div className="min-w-0">
-          <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
+          <p className="eyebrow eyebrow-gold">
             {dict.dashboard} · {dict.live}
           </p>
-          <h1 className="font-serif mt-1 break-words text-4xl font-semibold leading-tight [overflow-wrap:anywhere]">
+          <h1 className="font-serif mt-3 break-words text-[2.75rem] font-medium leading-[1.08] [overflow-wrap:anywhere] sm:text-5xl">
             <SansDigits text={demoEventName(event.id, event.name, lang)} />
           </h1>
-          <p className="mt-1 break-words text-sm opacity-70">
+          <p className="chrome-ink-2 mt-3 break-words text-[0.9375rem] leading-relaxed">
             {venue ? (
               <>
                 {venueLine(venue, lang)} ·{" "}
@@ -58,53 +54,36 @@ export default function DashboardHeader({
             <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 pt-1">
           <ThemeToggle />
           <LanguageToggle />
         </div>
       </header>
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Link
-          href={`/events/${event.id}/guests`}
-          className="rounded-full border px-4 py-2 text-sm font-semibold"
-          style={{ borderColor: `${theme.gold}88` }}
-        >
+      {/* Masthead actions: quiet text links under one hairline; the
+          demo funnel is the single primary. Tonight, below, is the
+          host's one clear next step — these are doors, not alarms. */}
+      <nav className="host-actions chrome-border mt-8 flex flex-wrap items-center gap-x-6 gap-y-1 border-t pt-2" aria-label={dict.dashboard}>
+        <Link href={`/events/${event.id}/guests`} className="quiet-link text-sm font-semibold">
           {dict.viewGuests}
         </Link>
-        <Link
-          href={`/door?event=${event.id}`}
-          className="rounded-full border px-4 py-2 text-sm font-semibold"
-          style={{ borderColor: `${theme.gold}88` }}
-        >
+        <Link href={`/door?event=${event.id}`} className="quiet-link text-sm font-semibold">
           {dict.doorCheckIn}
         </Link>
-        <Link
-          id="settings-link"
-          href={settingsHref}
-          className="rounded-full border px-4 py-2 text-sm font-semibold"
-          style={{ borderColor: `${theme.gold}88` }}
-        >
+        <Link id="settings-link" href={settingsHref} className="quiet-link text-sm font-semibold">
           {dict.eventSettings}
         </Link>
-        <Link
-          href={duplicateHref}
-          className={
-            isDemo
-              ? "btn-gold inline-block rounded-full px-4 py-2 text-sm font-bold"
-              : "rounded-full border px-4 py-2 text-sm font-semibold"
-          }
-          style={isDemo ? undefined : { borderColor: `${theme.gold}88` }}
-        >
-          {isDemo ? dict.demoUseSetup : dict.duplicateEvent}
-        </Link>
-      </div>
-      {/* One line that says what door check-in IS — a first-time host
-          must not have to guess what the button does. (v1.1)
-          M7-FIX (D2): in name-list mode there is no QR card, so the
-          line says guests give their name and the door finds them
-          on the list. */}
-      <p className="mt-2 text-sm opacity-70">
+        {isDemo ? (
+          <Link href={duplicateHref} className="btn-gold ms-auto rounded-md px-4 py-2.5 text-sm font-bold">
+            {dict.demoUseSetup}
+          </Link>
+        ) : (
+          <Link href={duplicateHref} className="quiet-link ms-auto text-sm font-semibold">
+            {dict.duplicateEvent}
+          </Link>
+        )}
+      </nav>
+      <p className="chrome-ink-2 mt-3 max-w-xl text-sm leading-relaxed">
         {event.doorMode === "name-list"
           ? dict.doorCheckInWhatNameList
           : dict.doorCheckInWhat}
