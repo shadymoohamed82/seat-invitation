@@ -14,6 +14,8 @@
  * - scope-context.ts — AiScope resolution + writing context
  * - telemetry.ts — ai_requests telemetry + daily budget guard
  * - chat.ts — assistant-panel streaming backend
+ * - query.ts — Stage 3 organizer data-query (allowlisted tools,
+ *   deterministic cited answers, no model in the number path)
  * - create.ts — event-creation conversation (never writes; the
  *   write half is POST /api/ai/create after one host tap)
  *
@@ -99,6 +101,16 @@ export {
   type ChatRunResult,
   type ChatStreamInput,
 } from "./chat";
+export {
+  classifyOrganizerQuery,
+  isCrossEventIntent,
+  queryBeatsWriting,
+  runOrganizerQuery,
+  type OrgQueryAnswer,
+  type OrgQueryIntent,
+  type OrgQueryResult,
+  type OrgQueryScope,
+} from "./query";
 export {
   aiChatBodySchema,
   aiCreateBodySchema,

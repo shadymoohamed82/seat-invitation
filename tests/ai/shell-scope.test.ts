@@ -392,7 +392,7 @@ describe("shell scope — capability, static guards, never-send (T-SH.6, T-SH.8�
 });
 
 describe("shell scope — demo + daily cap (T-SH.12–13)", () => {
-  it("T-SH.12 shell.demoWritingOnly: demo writing works for any visitor; demo count questions get notYet, never a model call", async () => {
+  it("T-SH.12 shell.demoWritingOnly: demo writing works for any visitor; demo count questions get the query-off line, never sample counts or a model call", async () => {
     const mock = mockChatModel([
       "Dear [Guest Name], join us for the Meridian Labs Annual Dinner on Friday, March 12, 2027 at 7:00 PM at The Grand Hall. Your seat is waiting.",
     ]);
@@ -408,11 +408,14 @@ describe("shell scope — demo + daily cap (T-SH.12–13)", () => {
       expect(String(done?.text ?? "")).toContain("Meridian");
       expect(mock.model.doStreamCalls.length).toBe(1);
       expect(modelPromptText(mock)).not.toContain("Garden");
-      // A count question on the demo: notYet, no model call.
+      // A count question on the demo: Stage 3 query-off line, no
+      // sample numbers, no model call.
       const callsBefore = mock.model.doStreamCalls.length;
       const res2 = await postChatReq({ message: "How many guests have confirmed?", eventId: DEMO_EVENT_ID });
       const frames2 = await streamFrames(res2);
-      expect(frames2.find((f) => f.type === "done")?.answerKind).toBe("notYet");
+      const demoDone = frames2.find((f) => f.type === "done");
+      expect(demoDone?.answerKind).toBe("query");
+      expect(String(demoDone?.text ?? "")).not.toMatch(/\d/);
       expect(mock.model.doStreamCalls.length).toBe(callsBefore);
     } finally {
       restore();

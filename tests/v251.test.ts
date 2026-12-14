@@ -24,7 +24,7 @@ import { listSeats } from "@/features/seating";
 import { cleanupLiveVerificationEvents, SCRATCH_CLEANUP_IDS } from "@/features/events";
 import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking, suggestSeating } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { declineInvitation } from "@/features/seating";
 import { nameSchema } from "@/lib/sanitize";
 import {

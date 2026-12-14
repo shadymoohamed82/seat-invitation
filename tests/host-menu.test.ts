@@ -84,7 +84,9 @@ describe("host menu — surfaces", () => {
       "app/door/page.tsx",
       "app/checkin/page.tsx",
       "components/InviteFlow.tsx",
-      "components/DoorView.tsx",
+      "features/door/door-view.tsx",
+      "features/door/door-picker.tsx",
+      "components/door/door-shell.tsx",
     ]) {
       expect(read(p), p).not.toContain("HostMenu");
       expect(read(p), p).not.toContain("host-menu");

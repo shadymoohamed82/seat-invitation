@@ -35,7 +35,7 @@ import { createEvent, createEventWithHostSecret, deleteEvent, DOOR_MODE_LOCKED_M
 import { publicEvent } from "@/lib/shared/event-row";
 import { listSeats } from "@/features/seating";
 import { listAudit } from "@/lib/audit";
-import { checkIn, checkinMethodBreakdown, checkinMethodsForEvent, syncCheckIns } from "@/lib/checkin";
+import { checkIn, checkinMethodBreakdown, checkinMethodsForEvent, syncCheckIns } from "@/features/checkin";
 import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { duplicateEvent } from "@/features/events";
 import { listGuests, removeGuest, saveGuests } from "@/features/guests";

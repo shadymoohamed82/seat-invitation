@@ -2346,7 +2346,8 @@ export const en = {
   aiPanelScopeChanged: "New event — starting fresh. I can only see this event now.",
   aiPanelNewBelow: "New answer below ↓",
   aiPanelNotYet:
-    "I can't answer that yet — right now I can only help you write: invitations, reminders, and thank-yous. Ask me to write one and I'll draft it here.",
+    "I can't answer that yet — I can help you write invitations, reminders, and thank-yous, and I can count your guests, meals, and attendance. Ask me how many confirmed, or ask me to write one.",
+  aiQuerySignIn: "Sign in to ask across all your events — from this link I can only see this event.",
   aiPanelPickEvent: "Which event is this for?",
   aiPanelQuotaTitle: "The assistant is resting",
   aiPanelQuotaBody:
@@ -2768,6 +2769,12 @@ export const en = {
   homeReadyWaiting: "Invitations are out — waiting for replies.",
   hnQueueTitle: "Send queue",
   hnQueueWhat: "Only guests still waiting to reply. You tap WhatsApp and send it yourself — nothing is ever sent automatically.",
+  // Send-queue honesty (2026-12-14): sample guests awaiting a reply
+  // are counted in the demo stats but never chased — say so where
+  // the queue would otherwise contradict the awaiting count.
+  hnQueueSamplesOnly: "No real guests to chase — the {n} still awaiting a reply are sample guests in this demo, so no message is needed.",
+  hnQueueSamplesNote: "Also awaiting a reply: {n} sample guests in this demo — not in this queue, and no message is needed.",
+  hnQueueFilterEmpty: "No one in this view — try All waiting.",
   hnNotSent: "Not sent yet",
   hnSent: "Invite sent",
   hnOpened: "Link opened",

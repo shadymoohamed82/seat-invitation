@@ -48,7 +48,7 @@ import { effectiveTheme, type Event, type GuestView, type VenueTheme } from "@/l
 import { listGuests, saveGuests } from "@/features/guests";
 import { getGuestById } from "@/features/guests";
 import { confirmBooking, declineInvitation } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { dicts } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { getDict } from "@/lib/i18n";

@@ -30,7 +30,7 @@ import {
 } from "@/features/events";
 import { listSeats } from "@/features/seating";
 import { saveGuests } from "@/features/guests";
-import { checkIn, stillOutside } from "@/lib/checkin";
+import { checkIn, stillOutside } from "@/features/checkin";
 import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { newOperationId } from "@/lib/tokens";
 import { POST as checkInRoute } from "@/app/api/checkin/route";

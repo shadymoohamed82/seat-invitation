@@ -114,7 +114,7 @@ export function groupForHash(hash: string): DashboardGroupId | null {
 }
 
 export interface GroupNeedInput {
-  guests: Pick<GuestView, "status" | "source" | "approved" | "accessRequest" | "mode" | "seats">[];
+  guests: (Pick<GuestView, "status" | "source" | "approved" | "accessRequest" | "mode" | "seats"> & { isSample?: boolean })[];
   /** Seat-pick requests waiting in the approval queue. */
   seatRequests: number;
   hasSeating: boolean;
@@ -126,10 +126,11 @@ export type GroupNeedCounts = Record<DashboardGroupId, number>;
  * The badge count per group — people/requests waiting on the host,
  * from the same signals NeedsYou lists, each guest counted once:
  *
- * - Guests & replies: guests who haven't replied (INVITED — which
- *   already includes general-link guests waiting for approval),
+ * - Guests & replies: real guests who haven't replied (INVITED —
+ *   chaseable or waiting approval, the send queue's two lists),
  *   plus guests with an access request, plus seat requests waiting
  *   in the queue. A guest in two of those is still one person.
+ *   Sample guests never badge: they need no host verb (2026-12-14).
  * - Seating: VIP (assigned-mode) guests without a seat.
  * - Tonight / Share & print / Access & setup have no waiting-on-host
  *   signal of their own, so they never carry a badge — inventing
@@ -138,12 +139,13 @@ export type GroupNeedCounts = Record<DashboardGroupId, number>;
 export function groupNeedCounts(input: GroupNeedInput): GroupNeedCounts {
   const guestsNeedingHost = input.guests.filter(
     (g) =>
-      g.status === "INVITED" ||
-      (g.source === "general" && !g.approved) ||
-      Boolean(g.accessRequest),
+      !g.isSample &&
+      (g.status === "INVITED" ||
+        (g.source === "general" && !g.approved) ||
+        Boolean(g.accessRequest)),
   ).length;
   const vipUnseated = input.hasSeating
-    ? input.guests.filter((g) => g.mode === "assigned" && g.seats.length === 0).length
+    ? input.guests.filter((g) => !g.isSample && g.mode === "assigned" && g.seats.length === 0).length
     : 0;
   return {
     tonight: 0,

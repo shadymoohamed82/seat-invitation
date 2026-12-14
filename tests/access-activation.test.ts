@@ -455,7 +455,11 @@ describe("routes: flag, step-up, session, rate limit shape", () => {
   it("guest and door surfaces carry no price or activation copy", () => {
     const guestDoorFiles = [
       "src/components/InviteFlow.tsx",
-      "src/components/DoorView.tsx",
+      "src/features/door/door-view.tsx",
+      "src/features/door/door-picker.tsx",
+      "src/components/door/door-shell.tsx",
+      "src/components/door/door-scan-sections.tsx",
+      "src/components/door/door-guest-sections.tsx",
       "src/app/checkin/page.tsx",
       "src/app/door/page.tsx",
     ];

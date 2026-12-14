@@ -229,7 +229,10 @@ describe("P9(b) content check — built-in venue photos", () => {
 describe("source-order pins (F P8 / F P9a / F P11)", () => {
   it("check-in: the camera block sits above the event picker, and the numbered how-to is one line under the camera", () => {
     // W3-01: DoorView is the one door runtime; /checkin redirects.
-    const src = readSrc("components/DoorView.tsx");
+    const src =
+      readSrc("components/door/door-scan-sections.tsx") +
+      readSrc("features/door/door-picker.tsx") +
+      readSrc("components/door/door-shell.tsx");
     const camera = src.indexOf("dict.scanCamera");
     const cameraBlock = src.indexOf("const scanBlock");
     const picker = src.indexOf("checkinPickEvent");
@@ -255,7 +258,7 @@ describe("source-order pins (F P8 / F P9a / F P11)", () => {
   });
 
   it("door success: the live card, the welcome headline, gold — never generic green", () => {
-    const src = readSrc("components/DoorView.tsx");
+    const src = readSrc("components/door/door-scan-sections.tsx");
     const resultAt = src.indexOf("Last-scan result");
     expect(resultAt).toBeGreaterThan(-1);
     const resultBlock = src.slice(resultAt, resultAt + 8000);

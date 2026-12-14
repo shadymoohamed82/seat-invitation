@@ -571,15 +571,15 @@ html.dark .card-hover:hover {
   background: var(--night);
   color: var(--brand-paper);
   border: 1px solid var(--gold-hairline-strong);
-  border-radius: 1rem;
-  box-shadow: 0 4px 18px rgb(0 0 0 / 0.28);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.18);
 }
 .card-admin {
   background: var(--chrome-surface);
   color: var(--chrome-ink);
   border: 1px solid var(--chrome-line);
-  border-radius: 1rem;
-  box-shadow: 0 1px 3px rgb(42 29 19 / 0.08);
+  border-radius: 14px;
+  box-shadow: none;
 }
 /* Amber status text inside a dark live card: the light-mode amber
  * is unreadable on #171310, so it lifts to the light amber the
@@ -1236,3 +1236,49 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
     scroll-behavior: auto;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Premium restraint layer (2026-12-14 design round). Mithaq lesson:  */
+/* whitespace + one display element + hairlines, not card soup. All   */
+/* colours from existing chrome/token pairs — no new hex, no opacity- */
+/* as-colour on these surfaces. Serif = promise/artefact only; host   */
+/* chrome stays sans (chrome-title). RTL: Amiri display, no tracking. */
+/* ------------------------------------------------------------------ */
+::selection { background: var(--chrome-accent-solid); color: var(--chrome-on-accent); }
+.display-promise {
+  font-family: var(--font-serif); font-weight: 500;
+  font-size: clamp(2.9rem, 8vw, 4.6rem); line-height: 1.04;
+  letter-spacing: -0.01em; color: var(--chrome-ink); text-wrap: balance;
+}
+html[dir="rtl"] .display-promise { font-family: "Amiri", serif; letter-spacing: 0; line-height: 1.25; }
+.section-title {
+  font-family: var(--font-serif); font-weight: 500;
+  font-size: clamp(1.9rem, 4.5vw, 2.6rem); line-height: 1.12;
+  color: var(--chrome-ink); text-wrap: balance;
+}
+html[dir="rtl"] .section-title { font-family: "Amiri", serif; line-height: 1.35; }
+.lede { font-size: 1.0625rem; line-height: 1.7; color: var(--chrome-ink-2); }
+.quiet-link { color: var(--chrome-ink-2); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--chrome-line-strong); }
+.quiet-link:hover { color: var(--chrome-accent-strong); opacity: 1; }
+.hairline-rule { border-top: 1px solid var(--chrome-line); }
+/* Persona door = editorial index entry, not a box: number, serif name,
+   one line, arrow. The rule above it is the whole decoration. */
+.persona-door { display: block; padding: 1.75rem 0 1.5rem; border-top: 1px solid var(--chrome-line-strong); }
+.persona-door:hover { opacity: 1; border-top-color: var(--chrome-accent); }
+.persona-door .door-num { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.28em; color: var(--chrome-accent-strong); }
+html[dir="rtl"] .persona-door .door-num { letter-spacing: 0; }
+.persona-door .door-name {
+  font-family: var(--font-serif); font-weight: 500; font-size: 1.9rem;
+  line-height: 1.15; color: var(--chrome-ink); margin-top: 0.5rem;
+}
+html[dir="rtl"] .persona-door .door-name { font-family: "Amiri", serif; line-height: 1.4; }
+.persona-door .door-what { margin-top: 0.5rem; font-size: 0.9375rem; line-height: 1.65; color: var(--chrome-ink-2); max-width: 26rem; }
+.persona-door .door-open { margin-top: 1rem; display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--chrome-accent-strong); }
+.persona-door .door-arrow { transition: transform 0.2s ease; }
+.persona-door:hover .door-arrow { transform: translateX(4px); }
+html[dir="rtl"] .persona-door .door-arrow { transform: scaleX(-1); }
+html[dir="rtl"] .persona-door:hover .door-arrow { transform: scaleX(-1) translateX(4px); }
+@media (prefers-reduced-motion: reduce) { .persona-door .door-arrow { transition: none; } }
+/* Paper artefact: double hairline frame (outer border + inset outline),
+   small radius — paper, not an app card. Venue colours set inline. */
+.invitation-paper { border-radius: 4px; outline: 1px solid color-mix(in srgb, currentColor 32%, transparent); outline-offset: -10px; }

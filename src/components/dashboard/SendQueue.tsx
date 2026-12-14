@@ -11,7 +11,7 @@ import { useMemo, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import SampleBadge from "@/components/SampleBadge";
 import { formatEventDate, formatEventTime } from "@/lib/i18n-client";
-import { chaseState, sendQueue, type ChaseState } from "@/lib/shared/host-needs";
+import { awaitingReply, chaseState, queueEmptyReason, type ChaseState } from "@/lib/shared/host-needs";
 import type { Event, GuestView, VenueTheme } from "@/lib/types";
 
 export default function SendQueue({ event, guests, reminded, onApprove, onRemind, onInviteSent, theme }: {
@@ -23,11 +23,21 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const [filter, setFilter] = useState<ChaseState | "all">("all");
   const [showAll, setShowAll] = useState(false);
-  const queue = useMemo(() => sendQueue(guests), [guests]);
-  const waitingApproval = guests.filter((g) => g.status === "INVITED" && !g.approved && !g.isSample);
+  // One awaiting truth: queue + waiting-approval + sample-awaiting
+  // partition every INVITED guest, so this section can never claim
+  // "everyone has replied" beside a non-zero awaiting count.
+  const awaiting = useMemo(() => awaitingReply(guests), [guests]);
+  const queue = awaiting.chaseable;
+  const waitingApproval = awaiting.waitingApproval;
+  const sampleAwaiting = awaiting.sampleAwaiting.length;
   const filtered = filter === "all" ? queue : queue.filter((g) => chaseState(g) === filter);
   const shown = showAll ? filtered : filtered.slice(0, 20);
   const dateText = formatEventDate(new Date(event.date), lang);
+  const emptyReason = queueEmptyReason({ totalGuests: guests.length, queue: queue.length, filtered: filtered.length, sampleAwaiting, waitingApproval: waitingApproval.length });
+  const emptyText = emptyReason === "no-guests" ? dict.noGuestsWaiting
+    : emptyReason === "samples-only" ? dict.hnQueueSamplesOnly.replace("{n}", String(sampleAwaiting))
+    : emptyReason === "filter-empty" ? dict.hnQueueFilterEmpty
+    : dict.allReplied;
 
   function waUrl(g: GuestView, invite: boolean): string {
     const msg = (invite ? dict.inviteMessage : dict.reminderMessage)
@@ -56,6 +66,9 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
       <h2 className="font-serif text-2xl font-semibold">{dict.hnQueueTitle}{" "}
         <span className="font-sans tabular-nums">({queue.length})</span></h2>
       <p className="mt-1 text-sm opacity-70">{dict.hnQueueWhat} {dict.hnOpenedNote}</p>
+      {sampleAwaiting > 0 && queue.length > 0 && (
+        <p className="mt-1 text-sm opacity-70">{dict.hnQueueSamplesNote.replace("{n}", String(sampleAwaiting))}</p>
+      )}
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={dict.hnQueueTitle}>
         {filters.map((f) => (
           <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
@@ -64,9 +77,14 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
               : { borderColor: `${theme.gold}88` }}>{f.label.trim()}</button>
         ))}
       </div>
-      {filtered.length === 0 && waitingApproval.length === 0 ? (
-        <p className="mt-3 text-sm opacity-70">{guests.length === 0 ? dict.noGuestsWaiting : dict.allReplied}</p>
-      ) : (
+      {emptyReason && waitingApproval.length === 0 && (
+        <p className="mt-3 text-sm opacity-70">{emptyText}</p>
+      )}
+      {(filtered.length > 0 || waitingApproval.length > 0) && (
+        <>
+        {filtered.length === 0 && queue.length > 0 && (
+          <p className="mt-3 text-sm opacity-70">{dict.hnQueueFilterEmpty}</p>
+        )}
         <ul className="mt-3 space-y-2">
           {waitingApproval.map((g) => (
             <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3 text-sm">
@@ -93,6 +111,7 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
             );
           })}
         </ul>
+        </>
       )}
       {filtered.length > 20 && (
         <div className="mt-3 flex items-center justify-between gap-3 text-sm">

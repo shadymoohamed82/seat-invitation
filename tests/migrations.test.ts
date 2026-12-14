@@ -239,7 +239,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // double-quoted by the rename (the same artefact 010's
         // rebuilds leave behind).
         expect(actual.objects.get(key), `stored SQL differs for ${key}`).toBe(
-          `CREATE TABLE "events" (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  date TEXT NOT NULL,\n  venue_id TEXT REFERENCES venues(id),\n  link_mode TEXT NOT NULL DEFAULT 'private',\n  general_open INTEGER NOT NULL DEFAULT 1,\n  seat_cap INTEGER,\n  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',\n  meal_options_ar TEXT NOT NULL DEFAULT '[]',\n  invite_text TEXT,\n  theme_override TEXT,\n  host_secret_hash TEXT,\n  custom_questions TEXT NOT NULL DEFAULT '[]',\n  status TEXT NOT NULL DEFAULT 'active',\n  created_at TEXT NOT NULL,\n  door_pin TEXT,\n  recovery_hash TEXT,\n  deputy_name TEXT,\n  deputy_secret_hash TEXT,\n  numbers_deadline TEXT,\n  pick_mode TEXT NOT NULL DEFAULT 'instant',\n  approval_expectation TEXT,\n  general_link_opens INTEGER NOT NULL DEFAULT 0,\n  auto_approve_clean INTEGER NOT NULL DEFAULT 0,\n  owner_account_id TEXT REFERENCES host_accounts(id),\n  door_mode TEXT NOT NULL DEFAULT 'qr',\n  deadline_disposition TEXT NOT NULL DEFAULT 'decline',\n  event_type TEXT\n, published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT, walkin_policy TEXT NOT NULL DEFAULT 'host-decides')`,
+          `CREATE TABLE "events" (\n  id TEXT PRIMARY KEY,\n  name TEXT NOT NULL,\n  date TEXT NOT NULL,\n  venue_id TEXT REFERENCES venues(id),\n  link_mode TEXT NOT NULL DEFAULT 'private',\n  general_open INTEGER NOT NULL DEFAULT 1,\n  seat_cap INTEGER,\n  meal_options TEXT NOT NULL DEFAULT '["Meat","Vegetarian"]',\n  meal_options_ar TEXT NOT NULL DEFAULT '[]',\n  invite_text TEXT,\n  theme_override TEXT,\n  host_secret_hash TEXT,\n  custom_questions TEXT NOT NULL DEFAULT '[]',\n  status TEXT NOT NULL DEFAULT 'active',\n  created_at TEXT NOT NULL,\n  door_pin TEXT,\n  recovery_hash TEXT,\n  deputy_name TEXT,\n  deputy_secret_hash TEXT,\n  numbers_deadline TEXT,\n  pick_mode TEXT NOT NULL DEFAULT 'instant',\n  approval_expectation TEXT,\n  general_link_opens INTEGER NOT NULL DEFAULT 0,\n  auto_approve_clean INTEGER NOT NULL DEFAULT 0,\n  owner_account_id TEXT REFERENCES host_accounts(id),\n  door_mode TEXT NOT NULL DEFAULT 'qr',\n  deadline_disposition TEXT NOT NULL DEFAULT 'decline',\n  event_type TEXT\n, published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT, walkin_policy TEXT NOT NULL DEFAULT 'host-decides', workspace_id TEXT REFERENCES workspaces(id))`,
         );
         continue;
       }
@@ -347,6 +347,11 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "table auth_sessions" ||
         key === "table auth_verifications" ||
         key === "table auth_passkeys" ||
+        // 035 adds team workspace tables (slice 3).
+        key === "table workspaces" ||
+        key === "table workspace_members" ||
+        key === "table workspace_invites" ||
+        key === "table workspace_audit_log" ||
         key === "index idx_host_sessions_account" ||
         key === "index uq_guests_id_event" ||
         key === "index uq_tables_id_event" ||
@@ -382,7 +387,12 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_account_identities_account" ||
         key === "index idx_auth_sessions_account" ||
         key === "index idx_auth_verifications_identifier" ||
-        key === "index idx_auth_passkeys_account"
+        key === "index idx_auth_passkeys_account" ||
+        // 035 team workspace indexes.
+        key === "index idx_workspace_members_account" ||
+        key === "index idx_workspace_invites_workspace" ||
+        key === "index idx_workspace_audit_workspace" ||
+        key === "index idx_events_workspace"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -400,7 +410,7 @@ describe("migrations: fresh install (SQLite)", () => {
         // NOT NULL) and appends event_type last.
         expect(actual.columns.get(table), `columns differ for ${table}`).toBe(
           line.replace("venue_id TEXT NOT NULL", "venue_id TEXT") +
-            " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\" | event_type TEXT | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\"",
+            " | owner_account_id TEXT | door_mode TEXT NOT NULL DEFAULT \"'qr'\" | deadline_disposition TEXT NOT NULL DEFAULT \"'decline'\" | event_type TEXT | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\" | workspace_id TEXT",
         );
         continue;
       }
@@ -616,7 +626,16 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           key === "index idx_account_identities_account" ||
           key === "index idx_auth_sessions_account" ||
           key === "index idx_auth_verifications_identifier" ||
-          key === "index idx_auth_passkeys_account"
+          key === "index idx_auth_passkeys_account" ||
+          // 035 adds team workspace tables + indexes (slice 3).
+          key === "table workspaces" ||
+          key === "table workspace_members" ||
+          key === "table workspace_invites" ||
+          key === "table workspace_audit_log" ||
+          key === "index idx_workspace_members_account" ||
+          key === "index idx_workspace_invites_workspace" ||
+          key === "index idx_workspace_audit_workspace" ||
+          key === "index idx_events_workspace"
         ) {
           parsed.objects.delete(key);
         }
@@ -661,7 +680,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace(", door_mode TEXT NOT NULL DEFAULT 'qr'", "")
             .replace(", deadline_disposition TEXT NOT NULL DEFAULT 'decline'", "")
             .replace(", published_at TEXT, cancelled_at TEXT, hall_id TEXT, hall_setup_version_id TEXT", "")
-            .replace(", walkin_policy TEXT NOT NULL DEFAULT 'host-decides'", ""),
+            .replace(", walkin_policy TEXT NOT NULL DEFAULT 'host-decides'", "")
+            .replace(", workspace_id TEXT REFERENCES workspaces(id)", ""),
         );
       }
       const checkinSql = parsed.objects.get("table checkin_events");
@@ -761,7 +781,16 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_account_identities_account" ||
           name === "idx_auth_sessions_account" ||
           name === "idx_auth_verifications_identifier" ||
-          name === "idx_auth_passkeys_account"
+          name === "idx_auth_passkeys_account" ||
+          // 035's team workspace tables/indexes (slice 3).
+          name.startsWith("sqlite_autoindex_workspaces") ||
+          name.startsWith("sqlite_autoindex_workspace_members") ||
+          name.startsWith("sqlite_autoindex_workspace_invites") ||
+          name.startsWith("sqlite_autoindex_workspace_audit_log") ||
+          name === "idx_workspace_members_account" ||
+          name === "idx_workspace_invites_workspace" ||
+          name === "idx_workspace_audit_workspace" ||
+          name === "idx_events_workspace"
         ) {
           parsed.indexes.delete(name);
         }
@@ -806,6 +835,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("auth_sessions");
       parsed.columns.delete("auth_verifications");
       parsed.columns.delete("auth_passkeys");
+      // 035 adds team workspace tables (slice 3).
+      parsed.columns.delete("workspaces");
+      parsed.columns.delete("workspace_members");
+      parsed.columns.delete("workspace_invites");
+      parsed.columns.delete("workspace_audit_log");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both
@@ -823,7 +857,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
             .replace("venue_id TEXT NOT NULL", "venue_id TEXT")
             .replace(" | event_type TEXT", "")
             .replace(" | published_at TEXT | cancelled_at TEXT | hall_id TEXT | hall_setup_version_id TEXT | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\"", "")
-            .replace(" | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\"", ""),
+            .replace(" | walkin_policy TEXT NOT NULL DEFAULT \"'host-decides'\"", "")
+            .replace(" | workspace_id TEXT", ""),
         );
       }
       // 013 appends method to the checkin_events columns line.
@@ -949,7 +984,7 @@ describe("migrations: Postgres path (pg-mem)", () => {
       ...BASELINE_TABLE_COLUMNS,
       // 013 appends door_mode to events; 014 appends
       // deadline_disposition (same list as POST_BASELINE_COLUMNS).
-      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at", "hall_id", "hall_setup_version_id", "walkin_policy"],
+      events: [...BASELINE_TABLE_COLUMNS.events, "owner_account_id", "door_mode", "deadline_disposition", "event_type", "published_at", "cancelled_at", "hall_id", "hall_setup_version_id", "walkin_policy", "workspace_id"],
       // 007 appends is_vip to guests; 020 appends is_sample.
       guests: [...BASELINE_TABLE_COLUMNS.guests, "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count"],
       // 010 appends event_id to bookings.

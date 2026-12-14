@@ -3,46 +3,31 @@ import type { Dict } from "@/lib/i18n-core";
 import { PERSONAS } from "@/lib/shared/persona-front-door";
 
 /**
- * Persona front door (Wave 3 Slice 4, audit T5 / atlas W3-05):
- * four doors FIRST on the homepage — Weddings, Halls & Parties,
- * Conferences, Companies — each leading to its template gallery
- * (hall owners to my-halls) with its own vocabulary. The demo
- * invitation follows below as proof; it is no longer the whole
- * front door. No price, lock or registration copy here: the demo
- * stays open and the gallery is readable before sign-in.
- *
- * Visual: the existing card grammar (hairline gold border, one
- * soft shadow, serif title) — recommended shape, reversible,
- * queued for Shady's end review.
+ * Persona front door: four doors FIRST — Weddings, Halls & Parties,
+ * Conferences, Companies — each its own world; demo below as proof.
+ * No price/lock/registration copy.
+ * Premium round (2026-12-14): editorial index, not card soup —
+ * numbered hairline entries, serif door name, one line, quiet arrow.
+ * Token pairs only (globals .persona-door); no hex, no opacity text.
  */
 export default function PersonaCards({ dict }: { dict: Dict }) {
   return (
-    <section aria-label={dict.personaFrontDoorTitle} className="mt-8">
-      <h2 className="font-serif text-3xl font-semibold">
-        {dict.personaFrontDoorTitle}
-      </h2>
-      <p className="mt-1 max-w-xl text-sm leading-relaxed opacity-70">
-        {dict.personaFrontDoorWhat}
-      </p>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        {PERSONAS.map((persona) => (
-          <Link
-            key={persona.id}
-            href={persona.href}
-            className="group rounded-3xl border p-5 shadow-sm transition hover:shadow-md"
-            style={{ borderColor: "#C9A22766" }}
-          >
-            <h3 className="font-serif text-2xl font-semibold">
-              {dict[persona.titleKey]}
-            </h3>
-            <p className="mt-2 text-sm leading-relaxed opacity-75">
-              {dict[persona.whatKey]}
-            </p>
-            <span
-              className="mt-4 inline-block rounded-full border px-4 py-2 text-sm font-bold"
-              style={{ borderColor: "#C9A22788", color: "#8A6D1B" }}
-            >
+    <section aria-label={dict.personaFrontDoorTitle} className="mt-16 sm:mt-20">
+      <div className="text-center">
+        <h2 className="section-title">{dict.personaFrontDoorTitle}</h2>
+        <p className="lede mx-auto mt-3 max-w-xl">{dict.personaFrontDoorWhat}</p>
+      </div>
+      <div className="mt-10 grid gap-x-12 sm:grid-cols-2">
+        {PERSONAS.map((persona, i) => (
+          <Link key={persona.id} href={persona.href} className="persona-door group">
+            <span className="door-num" dir="ltr">
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            <h3 className="door-name">{dict[persona.titleKey]}</h3>
+            <p className="door-what">{dict[persona.whatKey]}</p>
+            <span className="door-open">
               {dict.personaDoorOpen}
+              <span className="door-arrow" aria-hidden="true">→</span>
             </span>
           </Link>
         ))}

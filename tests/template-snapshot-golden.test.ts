@@ -26,7 +26,7 @@ import {
 import { getVenue } from "@/features/seating";
 import { saveGuests } from "@/features/guests";
 import { assignSeatToGuest, declineInvitation } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { addSeatingRule } from "@/features/seating";
 import { addKeepApart } from "@/features/seating";
 import { provisionHostSecret } from "@/lib/host-auth";

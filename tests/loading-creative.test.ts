@@ -711,7 +711,7 @@ describe("L-08 step labels + L-09 door lines", () => {
     expect(ar.doorSearchNoResults).toBe("مفيش نتائج — جرّب أول تلات حروف.");
     // The line renders on the search surface (DoorView), where the
     // search actually lives — CheckInPage has no search input.
-    expect(read("src/components/DoorView.tsx")).toContain(
+    expect(read("src/components/door/door-guest-sections.tsx")).toContain(
       "dict.doorSearchNoResults",
     );
   });
@@ -719,7 +719,7 @@ describe("L-08 step labels + L-09 door lines", () => {
   it("the camera opening key exists in both languages", () => {
     expect(en.cameraOpening).toBe("Opening camera…");
     expect(ar.cameraOpening).toBe("بنفتح الكاميرا…");
-    expect(read("src/components/DoorView.tsx")).toContain(
+    expect(read("src/components/door/door-scan-sections.tsx")).toContain(
       "dict.cameraOpening",
     );
   });
@@ -809,7 +809,7 @@ if (jsdomMod) {
   jsdomWindow = dom.window;
   installJsdomGlobals(dom.window);
   createRootFn = (await import("react-dom/client")).createRoot;
-  DoorView = (await import("@/components/DoorView")).default;
+  DoorView = (await import("@/features/door")).default;
 }
 
 afterAll(() => {

@@ -33,7 +33,7 @@ import {
 import { hasSeating } from "@/lib/types";
 import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { POST as postToggle } from "@/app/api/events/[id]/seating-toggle/route";
 
 await useTempDb();

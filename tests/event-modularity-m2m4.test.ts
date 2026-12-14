@@ -54,7 +54,7 @@ import {
   declineInvitation,
   holdSeat,
 } from "@/features/seating";
-import { checkIn, syncCheckIns } from "@/lib/checkin";
+import { checkIn, syncCheckIns } from "@/features/checkin";
 import { listSeats } from "@/features/seating";
 import { newOperationId } from "@/lib/tokens";
 import { deriveStepFromPayload } from "@/lib/shared/invite-flow-logic";

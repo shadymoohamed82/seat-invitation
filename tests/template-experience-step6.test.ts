@@ -59,7 +59,7 @@ import {
 import { getVenue } from "@/features/seating";
 import { listGuests, saveGuests } from "@/features/guests";
 import { assignSeatToGuest, declineInvitation } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { addSeatingRule, listSeatingRules } from "@/features/seating";
 import { addKeepApart, listKeepApart } from "@/features/seating";
 import { provisionHostSecret } from "@/lib/host-auth";

@@ -9,9 +9,12 @@
  * No behaviour change: same predicates, same order, same results.
  */
 import type { GuestView, SeatView } from "@/lib/types";
+import { isChaseable } from "@/lib/shared/host-needs";
 
 export interface DashboardGuestLists {
-  /** Guests still INVITED — the non-responders to chase. */
+  /** Chaseable non-responders (host-needs isChaseable: INVITED +
+   *  approved + real) — the same guests the send queue shows.
+   *  Sample/unapproved INVITED guests are not chased. */
   nonResponders: GuestView[];
   /** Guests who may still be seated (not DECLINED, no seats yet). */
   unseatedGuests: GuestView[];
@@ -27,7 +30,7 @@ export interface DashboardGuestLists {
 
 export function deriveGuestLists(guests: GuestView[]): DashboardGuestLists {
   return {
-    nonResponders: guests.filter((g) => g.status === "INVITED"),
+    nonResponders: guests.filter(isChaseable),
     unseatedGuests: guests.filter(
       (g) => g.status !== "DECLINED" && g.seats.length === 0,
     ),

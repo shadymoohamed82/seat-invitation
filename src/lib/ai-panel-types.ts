@@ -32,8 +32,8 @@ export interface AiPanelEventRef {
  * Server-decided: demo = writing only; deputy/anonymous = none. */
 export interface AiPanelCapabilities {
   writing: boolean;
-  /** Organizer data-query (Stage 3) — not built yet, always false
-   * until it ships (icon honesty, Slice 5). */
+  /** Organizer data-query (Stage 3) — host event + account scopes;
+   * false on demo/deputy/anonymous (icon honesty). */
   query: boolean;
   create: boolean;
   /** Night-producer cards exist for this scope (host event only). */

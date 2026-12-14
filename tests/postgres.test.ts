@@ -63,7 +63,7 @@ import {
   holdSeat,
 } from "@/features/seating";
 import { BookingError } from "@/lib/error-codes";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { listVenues } from "@/features/seating";
 import { newId, newOperationId } from "@/lib/tokens";
 import type { Event } from "@/lib/types";

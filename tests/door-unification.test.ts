@@ -13,7 +13,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { saveGuests } from "@/features/guests";
-import { checkIn, stillOutside } from "@/lib/checkin";
+import { checkIn, stillOutside } from "@/features/checkin";
 import { newOperationId } from "@/lib/tokens";
 import {
   doorRedirectTarget,
@@ -82,8 +82,7 @@ describe("one door runtime (source contract)", () => {
     ).toBe(false);
   });
   it("bare door: loading first paint, no auto-select, no false empty", () => {
-    const door = read("src/components/DoorView.tsx");
-    const picker = door.slice(door.indexOf("export function DoorEventPicker"));
+    const picker = read("src/features/door/door-picker.tsx");
     expect(picker).toContain("useState(true)"); // eventsLoading starts true
     expect(picker).not.toContain("list.length === 1");
     expect(picker).not.toContain("checkinNoEvents");
@@ -94,14 +93,14 @@ describe("one door runtime (source contract)", () => {
     for (const p of [
       "src/app/door/page.tsx",
       "src/app/checkin/page.tsx",
-      "src/components/DoorView.tsx",
+      "src/features/door/door-view.tsx",
     ]) {
       const src = read(p);
       expect(src).not.toMatch(/ai-assistant|AiAssistant|AssistantIcon/);
     }
   });
   it("solo host: PIN remembered per event on this device (session)", () => {
-    const door = read("src/components/DoorView.tsx");
+    const door = read("src/components/door/use-door-meta.ts");
     expect(door).toContain("pinStorageKey(eventId)");
     expect(door).toContain("sessionStorage");
     expect(door).toContain("drainOutbox"); // offline outbox intact

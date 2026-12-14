@@ -51,7 +51,7 @@ import { buildCreateBody, templateSnapshotFill } from "@/lib/shared/new-event-de
 import { claimEvent, createAccount } from "@/lib/host-accounts";
 import { registerGeneralGuest, saveGuests } from "@/features/guests";
 import { declineInvitation } from "@/features/seating";
-import { checkIn, stillOutside } from "@/lib/checkin";
+import { checkIn, stillOutside } from "@/features/checkin";
 import { newOperationId } from "@/lib/tokens";
 import { formatHomeNeed } from "@/app/home/organizer-home";
 import { formatNeedsCount } from "@/lib/i18n-core";

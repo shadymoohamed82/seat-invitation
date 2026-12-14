@@ -1,0 +1,186 @@
+"use client";
+/** Bare /door event picker — asks which event this door is for, so a
+ * wrong bookmark can never scan guests into the wrong night. Moved
+ * verbatim from DoorView.tsx (row 6). */
+import { useCallback, useEffect, useState } from "react";
+import { useLang, LanguageToggle } from "@/components/LanguageProvider";
+import { ThemeToggle, SansDigits } from "@/components/ui";
+import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
+import { formatEventDate, formatGuestCount } from "@/lib/i18n-client";
+import { parseDoorLinkInput } from "@/lib/shared/door-route";
+
+export function DoorEventPicker() {
+const { dict, lang } = useLang();
+interface DoorEventChoice {
+  id: string;
+  name: string;
+  date: string;
+  doorPinSet: boolean;
+  guestCount: number;
+  mine?: boolean;
+}
+const [events, setEvents] = useState<DoorEventChoice[]>([]);
+const [eventsLoading, setEventsLoading] = useState(true);
+const [eventsError, setEventsError] = useState(false);
+const [linkInput, setLinkInput] = useState("");
+const [linkInvalid, setLinkInvalid] = useState(false);
+
+const loadEvents = useCallback(async () => {
+  setEventsLoading(true);
+  setEventsError(false);
+  try {
+    const res = await fetch("/api/checkin/events", { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const list: DoorEventChoice[] = Array.isArray(data?.events)
+      ? data.events
+      : [];
+    // Only the signed-in host's own events are offered. The demo
+    // rides the scoped list for other surfaces; the bare door
+    // never lists it and never auto-selects anything.
+    setEvents(list.filter((ev) => ev.mine === true));
+  } catch {
+    setEventsError(true);
+  } finally {
+    setEventsLoading(false);
+  }
+}, []);
+
+useEffect(() => {
+  void loadEvents();
+}, [loadEvents]);
+
+function openPastedLink() {
+  const eventId = parseDoorLinkInput(linkInput);
+  if (!eventId) {
+    setLinkInvalid(true);
+    return;
+  }
+  window.location.assign(`/door?event=${encodeURIComponent(eventId)}`);
+}
+
+return (
+  <main className="mx-auto max-w-xl px-4 pb-16 pt-8">
+    <header className="flex items-start justify-between gap-4">
+      <div>
+        <p className="eyebrow" style={{ color: "#C9A227" }}>
+          {dict.doorTitle}
+        </p>
+        <h1 className="font-serif mt-2 text-4xl font-semibold">
+          {dict.doorCheckIn}
+        </h1>
+      </div>
+      <div className="flex items-center gap-2">
+        <ThemeToggle />
+        <LanguageToggle />
+      </div>
+    </header>
+    <section
+      className="mt-4 rounded-2xl border bg-white/60 p-4"
+      style={{ borderColor: "#C9A22744" }}
+      aria-label={dict.checkinPickEvent}
+    >
+      <h2 className="font-serif text-xl font-semibold">
+        {dict.checkinPickEvent}
+      </h2>
+      <p className="mt-1 text-sm opacity-70">{dict.doorBareWhy}</p>
+      <label className="mt-4 block">
+        <span className="text-sm font-semibold">
+          {dict.doorBareLinkLabel}
+        </span>
+        <input
+          value={linkInput}
+          onChange={(e) => {
+            setLinkInput(e.target.value);
+            setLinkInvalid(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") openPastedLink();
+          }}
+          dir="ltr"
+          autoComplete="off"
+          className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
+          style={{ borderColor: "#C9A22766" }}
+        />
+      </label>
+      {linkInvalid && (
+        <p className="mt-2 text-sm font-semibold text-red-800" role="alert">
+          {dict.doorBareInvalid}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={openPastedLink}
+        disabled={!linkInput.trim()}
+        className="btn-gold mt-3 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
+      >
+        {dict.doorBareOpen}
+      </button>
+      {eventsLoading && (
+        <DelayedLoading>
+          <SkeletonRows rows={3} label={dict.doorLoadingGuests} className="mt-4" />
+        </DelayedLoading>
+      )}
+      {eventsError && (
+        <div className="mt-4">
+          <p className="text-sm font-semibold text-red-800">
+            {dict.checkinEventsFailed}
+          </p>
+          <button
+            type="button"
+            onClick={() => void loadEvents()}
+            className="mt-2 rounded-full border px-4 py-2 text-sm font-bold"
+            style={{ borderColor: "#C9A22788" }}
+          >
+            {dict.tryAgain}
+          </button>
+        </div>
+      )}
+      {!eventsLoading && !eventsError && events.length > 0 && (
+        <>
+          <h3 className="mt-5 font-serif text-lg font-semibold">
+            {dict.doorBareOwnEvents}
+          </h3>
+          <ul className="mt-2 space-y-2">
+            {events.map((ev) => (
+              <li key={ev.id}>
+                <a
+                  href={`/door?event=${encodeURIComponent(ev.id)}`}
+                  className="block w-full rounded-2xl border bg-white p-4 shadow-sm"
+                  style={{ borderColor: "#C9A22766" }}
+                >
+                  <span className="block font-serif text-lg font-semibold">
+                    <SansDigits text={ev.name} />
+                  </span>
+                  <span className="mt-1 block text-sm opacity-70">
+                    <bdi>{formatEventDate(new Date(ev.date), lang)}</bdi>
+                    {" · "}
+                    {formatGuestCount(ev.guestCount, lang)}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!eventsLoading && events.length === 0 && (
+        <p className="mt-4 text-sm">
+          <a href="/home" className="font-semibold underline">
+            {dict.doorBareSignIn}
+          </a>
+        </p>
+      )}
+    </section>
+    <p className="mt-8 text-center text-sm opacity-70">
+      {dict.doorNoManage}
+    </p>
+    {/* R2-6: a guest at the door who lost their link recovers it
+        with this event's phone context — quiet, below the work. */}
+    <p className="mt-2 text-center text-sm">
+      <a href="/invite/recover" className="font-semibold underline">
+        {dict.landingLostLink}
+      </a>
+    </p>
+  </main>
+);
+}

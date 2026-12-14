@@ -62,8 +62,9 @@ export default async function TemplatesGalleryPage({
   const ordered = filterStartersForPersona(persona, starters);
 
   return (
-    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <main className="rise mx-auto max-w-3xl px-5 pb-20 pt-6">
       <HostHeader
+        display
         eyebrow={dict.brand}
         title={active ? dict[active.titleKey] : dict.galleryTitle}
         subline={active ? dict[active.whatKey] : dict.galleryWhat}
@@ -72,20 +73,20 @@ export default async function TemplatesGalleryPage({
       {active && (
         <div
           aria-hidden
-          className="mt-5 h-px w-24"
+          className="mx-auto mt-8 h-px w-24"
           style={{ background: PERSONA_ACCENT[active.id] }}
         />
       )}
 
       {persona === null && (
-      <nav aria-label={dict.galleryTitle} className="mt-6 flex flex-wrap gap-2">
+      <nav aria-label={dict.galleryTitle} className="mt-10 flex flex-wrap justify-center gap-2">
         <Link
           href="/templates"
           aria-current={persona === null ? "page" : undefined}
           className={`rounded-full border px-4 py-2 text-sm font-bold ${
-            persona === null ? "btn-gold" : "opacity-75"
+            persona === null ? "btn-gold" : "chrome-ink-2"
           }`}
-          style={{ borderColor: "#C9A22766" }}
+          style={{ borderColor: "var(--chrome-line-strong)" }}
         >
           {dict.galleryAllPersonas}
         </Link>
@@ -95,9 +96,9 @@ export default async function TemplatesGalleryPage({
             href={`/templates?persona=${p.id}`}
             aria-current={persona === p.id ? "page" : undefined}
             className={`rounded-full border px-4 py-2 text-sm font-bold ${
-              persona === p.id ? "btn-gold" : "opacity-75"
+              persona === p.id ? "btn-gold" : "chrome-ink-2"
             }`}
-            style={{ borderColor: "#C9A22766" }}
+            style={{ borderColor: "var(--chrome-line-strong)" }}
           >
             {dict[p.titleKey]}
           </Link>
@@ -107,14 +108,13 @@ export default async function TemplatesGalleryPage({
 
       {(persona === null || persona === "halls") && (
         <section
-          className="mt-6 rounded-3xl border p-5 shadow-sm"
-          style={{ borderColor: "#C9A22766" }}
+          className="persona-door mt-10"
           aria-label={dict.personaHallsTitle}
         >
-          <h2 className="font-serif text-2xl font-semibold">
+          <h2 className="door-name">
             {dict.personaHallsTitle}
           </h2>
-          <p className="mt-2 text-sm leading-relaxed opacity-75">
+          <p className="door-what">
             {dict.galleryHallsWhat}
           </p>
           <Link
@@ -126,29 +126,19 @@ export default async function TemplatesGalleryPage({
         </section>
       )}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4">
         {ordered.map((starter) => {
           const key = starter.id.replace("builtin-", "");
           const nameKey = STARTER_NAME_KEYS[key];
           const isPersonaStarter = active?.starterKey === key;
           return (
-            <article
-              key={starter.id}
-              className="rounded-3xl border p-5 shadow-sm"
-              style={{
-                borderColor: isPersonaStarter ? "#C9A227" : "#C9A22744",
-              }}
-            >
-              <h2 className="font-serif text-2xl font-semibold">
+            <article key={starter.id} className="persona-door" data-persona-starter={isPersonaStarter || undefined}>
+              <h2 className="door-name">
                 {nameKey ? dict[nameKey] : starter.name}
               </h2>
-              <ul className="mt-3 flex flex-wrap gap-2" aria-label={dict.galleryTitle}>
+              <ul className="chrome-ink-2 mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm" aria-label={dict.galleryTitle}>
                 {starterChips(starter.snapshot, dict).map((chip) => (
-                  <li
-                    key={chip}
-                    className="rounded-full border px-3 py-1 text-xs font-bold"
-                    style={{ borderColor: "#C9A22788", color: "#8A6D1B" }}
-                  >
+                  <li key={chip}>
                     {chip}
                   </li>
                 ))}
@@ -167,17 +157,16 @@ export default async function TemplatesGalleryPage({
       {active && (
         <nav
           aria-label={dict.doorSwitchTitle}
-          className="mt-12 border-t pt-5 text-sm"
-          style={{ borderColor: "#C9A22733" }}
+          className="hairline-rule mt-14 pt-6 text-sm"
         >
-          <p className="opacity-70">{dict.doorSwitchTitle}</p>
+          <p className="chrome-ink-2">{dict.doorSwitchTitle}</p>
           <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
             {PERSONAS.filter((p) => p.id !== active.id).map((p) => (
-              <Link key={p.id} href={p.href} className="font-semibold underline">
+              <Link key={p.id} href={p.href} className="quiet-link font-semibold">
                 {dict[p.titleKey]}
               </Link>
             ))}
-            <Link href="/templates" className="font-semibold underline">
+            <Link href="/templates" className="quiet-link font-semibold">
               {dict.doorSeeAllTemplates}
             </Link>
           </p>

@@ -89,7 +89,7 @@ describe("W2-10 panel-context capability honesty", () => {
     expect(anonAccount.capabilities).toEqual(NO_CAPS);
   });
 
-  it("host secret + owning account: writing + producer on, query honestly off (Stage 3 unbuilt)", async () => {
+  it("host secret + owning account: writing + producer + query on (Stage 3 built)", async () => {
     for (const creds of [
       { hostSecret: seed.evA.secret },
       { session: seed.a.session },
@@ -98,7 +98,7 @@ describe("W2-10 panel-context capability honesty", () => {
       expect(ctx.visible).toBe(true);
       expect(ctx.eventId).toBe(seed.evA.id);
       expect(ctx.capabilities.writing).toBe(true);
-      expect(ctx.capabilities.query).toBe(false);
+      expect(ctx.capabilities.query).toBe(true);
       expect(ctx.capabilities.producer).toBe(true);
       expect(ctx.isDemo).toBe(false);
     }
@@ -108,7 +108,7 @@ describe("W2-10 panel-context capability honesty", () => {
     const ctx = await panelContext({ session: seed.a.session });
     expect(ctx.visible).toBe(true);
     expect(ctx.scopeKind).toBe("account");
-    expect(ctx.capabilities).toEqual({ writing: true, query: false, create: true, producer: false });
+    expect(ctx.capabilities).toEqual({ writing: true, query: true, create: true, producer: false });
   });
 
   it("demo: writing only — query and create off, no suggestion counts sent", async () => {

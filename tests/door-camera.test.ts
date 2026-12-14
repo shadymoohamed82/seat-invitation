@@ -172,7 +172,7 @@ if (jsdomMod) {
   // Imported only AFTER the globals exist (and only when jsdom
   // exists at all): the component touches document/window on render.
   createRootFn = (await import("react-dom/client")).createRoot;
-  DoorView = (await import("@/components/DoorView")).default;
+  DoorView = (await import("@/features/door")).default;
 }
 
 afterAll(() => {

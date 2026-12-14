@@ -16,7 +16,7 @@ import { getDb } from "@/lib/db";
 import { saveGuests, getGuestById, getGuestByToken, getGuestByEntryCode } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
 import { listSeats } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { nameSchema } from "@/lib/sanitize";
 
 await useTempDb();

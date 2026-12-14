@@ -22,7 +22,7 @@ import { listSeats } from "@/features/seating";
 import { getDb } from "@/lib/db";
 import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking, declineInvitation } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 
 await useTempDb();
 

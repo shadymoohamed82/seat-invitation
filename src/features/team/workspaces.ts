@@ -1,0 +1,218 @@
+/**
+ * Team workspace store (slice 3 thin slice; design §3/§5/§6).
+ * Flag OFF by default: every function refuses when
+ * TEAM_WORKSPACES is not exactly "on", and no route calls this
+ * module yet — live behaviour is unchanged. Isolation: the
+ * caller's account id (from the session, never a request body)
+ * scopes every query; non-members get not-found shapes. Invite
+ * tokens are 256-bit, stored hashed, shown once; the host sends
+ * the link themselves — nothing is ever sent automatically.
+ * Server-only: imports the database.
+ */
+import crypto from "node:crypto";
+import { getDb, row, rows, withTransaction, type DbAdapter } from "@/lib/db";
+import { newId, newToken } from "@/lib/tokens";
+import { DEMO_EVENT_ID } from "@/lib/host-auth";
+import { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
+import {
+  canInviteRole, canRemoveMember, canWorkspace, isWorkspaceRole,
+  type WorkspaceRole,
+} from "@/lib/shared/team-permissions";
+
+export type TeamResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; reason: "disabled" | "not-found" | "forbidden" | "invalid" | "demo" };
+const disabled = { ok: false, reason: "disabled" } as const;
+const notFound = { ok: false, reason: "not-found" } as const;
+const forbidden = { ok: false, reason: "forbidden" } as const;
+export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const now = () => new Date().toISOString();
+const hashToken = (t: string) => crypto.createHash("sha256").update(t, "utf8").digest("hex");
+
+export interface WorkspaceSummary { id: string; name: string; role: WorkspaceRole }
+export interface WorkspaceMember { accountId: string; role: WorkspaceRole; joinedAt: string }
+
+async function audit(db: DbAdapter, workspaceId: string, actor: string,
+  action: string, target: string | null, eventId: string | null): Promise<void> {
+  await db.prepare(
+    `INSERT INTO workspace_audit_log (id, workspace_id, actor_account_id, action, target_account_id, event_id, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(newId(), workspaceId, actor, action, target, eventId, now());
+}
+
+/** Caller's role in a workspace, or null (non-member = not-found). */
+export async function workspaceRole(accountId: string, workspaceId: string): Promise<WorkspaceRole | null> {
+  if (!teamWorkspacesEnabled()) return null;
+  const db = await getDb();
+  const found = row<{ role: string }>(await db.prepare(
+    "SELECT role FROM workspace_members WHERE workspace_id = ? AND account_id = ?",
+  ).get(workspaceId, accountId));
+  return found && isWorkspaceRole(found.role) ? found.role : null;
+}
+
+export async function createWorkspace(accountId: string, rawName: string): Promise<TeamResult<WorkspaceSummary>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  const name = typeof rawName === "string" ? rawName.trim() : "";
+  if (!name || name.length > 80) return { ok: false, reason: "invalid" };
+  const id = newId();
+  await withTransaction(async (tx) => {
+    await tx.prepare("INSERT INTO workspaces (id, name, created_by_account_id, created_at) VALUES (?, ?, ?, ?)")
+      .run(id, name, accountId, now());
+    await tx.prepare("INSERT INTO workspace_members (workspace_id, account_id, role, joined_at) VALUES (?, ?, 'owner', ?)")
+      .run(id, accountId, now());
+    await audit(tx, id, accountId, "workspace_created", null, null);
+  });
+  return { ok: true, value: { id, name, role: "owner" } };
+}
+
+/** Only workspaces the caller belongs to — never anyone else's. */
+export async function listMyWorkspaces(accountId: string): Promise<WorkspaceSummary[]> {
+  if (!teamWorkspacesEnabled()) return [];
+  const db = await getDb();
+  const found = rows<{ id: string; name: string; role: string }>(await db.prepare(
+    `SELECT w.id, w.name, m.role FROM workspaces w
+     JOIN workspace_members m ON m.workspace_id = w.id AND m.account_id = ?
+     ORDER BY w.created_at`,
+  ).all(accountId));
+  return found.filter((r) => isWorkspaceRole(r.role))
+    .map((r) => ({ id: r.id, name: r.name, role: r.role as WorkspaceRole }));
+}
+
+export async function listMembers(accountId: string, workspaceId: string): Promise<TeamResult<WorkspaceMember[]>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  if (!canWorkspace(await workspaceRole(accountId, workspaceId), "listMembers")) return notFound;
+  const db = await getDb();
+  const found = rows<{ account_id: string; role: string; joined_at: string }>(await db.prepare(
+    "SELECT account_id, role, joined_at FROM workspace_members WHERE workspace_id = ? ORDER BY joined_at",
+  ).all(workspaceId));
+  return { ok: true, value: found.filter((r) => isWorkspaceRole(r.role))
+    .map((r) => ({ accountId: r.account_id, role: r.role as WorkspaceRole, joinedAt: r.joined_at })) };
+}
+
+export async function removeMember(actorId: string, workspaceId: string, targetId: string): Promise<TeamResult<null>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  const actorRole = await workspaceRole(actorId, workspaceId);
+  if (!actorRole) return notFound;
+  const targetRole = await workspaceRole(targetId, workspaceId);
+  if (!canRemoveMember(actorRole, targetRole, actorId === targetId)) return forbidden;
+  await withTransaction(async (tx) => {
+    await tx.prepare("DELETE FROM workspace_members WHERE workspace_id = ? AND account_id = ?")
+      .run(workspaceId, targetId);
+    await audit(tx, workspaceId, actorId, "member_removed", targetId, null);
+  });
+  return { ok: true, value: null };
+}
+
+/** Create an invite; raw token returned ONCE for the host to send. */
+export async function createInvite(actorId: string, workspaceId: string,
+  role: WorkspaceRole, boundEmail: string | null): Promise<TeamResult<{ inviteId: string; token: string; expiresAt: string }>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  const actorRole = await workspaceRole(actorId, workspaceId);
+  if (!actorRole) return notFound;
+  if (!canWorkspace(actorRole, "invite") || !canInviteRole(actorRole, role)) return forbidden;
+  const token = newToken();
+  const inviteId = newId();
+  const expiresAt = new Date(Date.now() + INVITE_TTL_MS).toISOString();
+  const email = boundEmail?.trim().toLowerCase() || null;
+  await withTransaction(async (tx) => {
+    await tx.prepare(
+      `INSERT INTO workspace_invites (id, workspace_id, role, token_hash, bound_email, invited_by_account_id, created_at, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(inviteId, workspaceId, role, hashToken(token), email, actorId, now(), expiresAt);
+    await audit(tx, workspaceId, actorId, "invite_created", null, null);
+  });
+  return { ok: true, value: { inviteId, token, expiresAt } };
+}
+
+export async function revokeInvite(actorId: string, workspaceId: string, inviteId: string): Promise<TeamResult<null>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  const actorRole = await workspaceRole(actorId, workspaceId);
+  if (!actorRole) return notFound;
+  if (!canWorkspace(actorRole, "revokeInvite")) return forbidden;
+  const db = await getDb();
+  const res = await db.prepare(
+    `UPDATE workspace_invites SET revoked_at = ?
+     WHERE id = ? AND workspace_id = ? AND accepted_at IS NULL AND revoked_at IS NULL`,
+  ).run(now(), inviteId, workspaceId);
+  if (res.changes !== 1) return notFound;
+  await audit(db, workspaceId, actorId, "invite_revoked", null, null);
+  return { ok: true, value: null };
+}
+
+/** Accept an invite: single-use atomic claim, flat refusal otherwise. */
+export async function acceptInvite(accountId: string, accountEmail: string, token: string): Promise<TeamResult<{ workspaceId: string; role: WorkspaceRole }>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  if (typeof token !== "string" || !token) return notFound;
+  const db = await getDb();
+  const invite = row<{ id: string; workspace_id: string; role: string; bound_email: string | null }>(
+    await db.prepare("SELECT id, workspace_id, role, bound_email FROM workspace_invites WHERE token_hash = ?")
+      .get(hashToken(token)));
+  if (!invite || !isWorkspaceRole(invite.role)) return notFound;
+  if (invite.bound_email && invite.bound_email !== accountEmail.trim().toLowerCase()) return notFound;
+  if (await workspaceRole(accountId, invite.workspace_id)) return forbidden;
+  let claimed = false;
+  await withTransaction(async (tx) => {
+    const res = await tx.prepare(
+      `UPDATE workspace_invites SET accepted_at = ?, accepted_by_account_id = ?
+       WHERE id = ? AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > ?`,
+    ).run(now(), accountId, invite.id, now());
+    if (res.changes !== 1) return;
+    claimed = true;
+    await tx.prepare("INSERT INTO workspace_members (workspace_id, account_id, role, joined_at) VALUES (?, ?, ?, ?)")
+      .run(invite.workspace_id, accountId, invite.role, now());
+    await audit(tx, invite.workspace_id, accountId, "invite_accepted", accountId, null);
+  });
+  if (!claimed) return notFound;
+  return { ok: true, value: { workspaceId: invite.workspace_id, role: invite.role } };
+}
+
+/**
+ * Assign the caller's OWN event to a workspace they OWN (design §3:
+ * both sides required; nobody pulls another account's event in).
+ * Passing null unassigns (event owner only).
+ */
+export async function assignEventToWorkspace(accountId: string, eventId: string,
+  workspaceId: string | null): Promise<TeamResult<null>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  if (eventId === DEMO_EVENT_ID) return { ok: false, reason: "demo" };
+  const db = await getDb();
+  const event = row<{ owner_account_id: string | null }>(await db.prepare(
+    "SELECT owner_account_id FROM events WHERE id = ?").get(eventId));
+  if (!event || event.owner_account_id !== accountId) return notFound;
+  if (workspaceId !== null && !canWorkspace(await workspaceRole(accountId, workspaceId), "assignEvent")) {
+    return notFound;
+  }
+  await withTransaction(async (tx) => {
+    await tx.prepare("UPDATE events SET workspace_id = ? WHERE id = ? AND owner_account_id = ?")
+      .run(workspaceId, eventId, accountId);
+    if (workspaceId) await audit(tx, workspaceId, accountId, "event_assigned", null, eventId);
+  });
+  return { ok: true, value: null };
+}
+
+/**
+ * The caller's team role for an event: membership in the event's
+ * workspace, else null. Personal/demo/unassigned events and
+ * non-members all resolve null — deny-by-default for the future
+ * authorizeEvent integration slice.
+ */
+export async function resolveTeamEventRole(accountId: string | null, eventId: string): Promise<WorkspaceRole | null> {
+  if (!teamWorkspacesEnabled() || !accountId || eventId === DEMO_EVENT_ID) return null;
+  const db = await getDb();
+  const found = row<{ role: string }>(await db.prepare(
+    `SELECT m.role FROM events e
+     JOIN workspace_members m ON m.workspace_id = e.workspace_id AND m.account_id = ?
+     WHERE e.id = ? AND e.workspace_id IS NOT NULL`,
+  ).get(accountId, eventId));
+  return found && isWorkspaceRole(found.role) ? found.role : null;
+}
+
+/** Event ids assigned to a workspace — members only. */
+export async function listWorkspaceEventIds(accountId: string, workspaceId: string): Promise<TeamResult<string[]>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  if (!(await workspaceRole(accountId, workspaceId))) return notFound;
+  const db = await getDb();
+  const found = rows<{ id: string }>(await db.prepare(
+    "SELECT id FROM events WHERE workspace_id = ? ORDER BY created_at").all(workspaceId));
+  return { ok: true, value: found.map((r) => r.id) };
+}

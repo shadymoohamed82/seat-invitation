@@ -134,7 +134,7 @@ const LEGACY_SHIMS = {
   // behind the feature index; two shims remain, each a recorded
   // exception (D-4-3, row-3 permanent-wiring mechanism):
   // - guests: seating feature callers (R3), shared lib callers
-  //   checkin (R5, row 6) + events duplicate (R3, row 5), and the
+  //   checkin feature (R3, row 6 landed) + events duplicate (R3, row 5), and the
   //   guests feature's
   //   own siblings seat-pick-requests/invite-payload (R2; importing
   //   the index would be an R6 cycle).

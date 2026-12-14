@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
-import DoorView, { DoorEventPicker } from "@/components/DoorView";
+import DoorView, { DoorEventPicker } from "@/features/door";
 
 export const dynamic = "force-dynamic";
 

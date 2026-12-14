@@ -133,6 +133,10 @@ export const BACKUP_TABLES = [
   "venues",
   "host_accounts",
   "organizer_profiles",
+  // Team workspaces (migration 035): events.workspace_id FKs here,
+  // so workspaces restore before events; members/invites/audit at
+  // the end (children of workspaces + host_accounts).
+  "workspaces",
   "events",
   // O5 (migration 019): per-event identity overrides — a child of
   // events (FK events(id) ON DELETE CASCADE), so it restores right
@@ -221,6 +225,11 @@ export const BACKUP_TABLES = [
   "auth_sessions",
   "auth_verifications",
   "auth_passkeys",
+  // Team workspaces (migration 035): membership is the access
+  // truth, invites carry token hashes only, audit is append-only.
+  "workspace_members",
+  "workspace_invites",
+  "workspace_audit_log",
 ] as const;
 
 export interface BackupFile {

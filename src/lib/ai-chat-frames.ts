@@ -29,9 +29,9 @@ export interface ChatTextDeltaFrame {
 }
 
 export interface ChatSourcesFrame {
-  /** Stage-3-only frame (source lines for counted answers). Never
-   * emitted in this step — writing has no sources. The type exists
-   * so the frame allow-list is complete from the shell step. */
+  /** Stage-3 frame: source lines for a counted answer (tool ·
+   * event · date), emitted before the query done frame. Writing
+   * has no sources and never emits it. */
   type: "sources";
   sources: string[];
 }
@@ -48,7 +48,7 @@ export interface ChatDoneFrame {
   type: "done";
   validated: boolean;
   kind?: AiKind;
-  answerKind: "draft" | "notYet" | "create-question" | "create-proposal" | "create-note";
+  answerKind: "draft" | "notYet" | "query" | "create-question" | "create-proposal" | "create-note";
   /** The validated draft text (answerKind "draft" only). The
    * terminal stage can truncate at a sentence boundary or prepend
    * the placeholder, so the validated text can differ from the

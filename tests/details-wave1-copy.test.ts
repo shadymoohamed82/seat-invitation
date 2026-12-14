@@ -261,7 +261,11 @@ describe("copy items (audit H10/H11/H12)", () => {
 describe("busy buttons say their verb (audit S3)", () => {
   it("no bare dict.loading on the copy-owned buttons", () => {
     for (const file of [
-      "src/components/DoorView.tsx",
+      "src/features/door/door-view.tsx",
+      "src/features/door/door-picker.tsx",
+      "src/components/door/door-shell.tsx",
+      "src/components/door/door-scan-sections.tsx",
+      "src/components/door/door-guest-sections.tsx",
       "src/components/GeneralLinkForm.tsx",
       "src/components/ResendLink.tsx",
       "src/components/TemplateManageActions.tsx",

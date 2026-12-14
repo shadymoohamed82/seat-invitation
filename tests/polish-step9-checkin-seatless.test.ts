@@ -13,7 +13,9 @@ const readSrc = (rel: string) =>
 
 describe("Step 9 D-C3 — door still-outside list has no seat span on a seatless event", () => {
   it("hasSeating gates the seat line, fed by the public event payload", () => {
-    const src = readSrc("components/DoorView.tsx");
+    const src =
+      readSrc("features/door/door-view.tsx") +
+      readSrc("components/door/use-door-meta.ts");
     expect(src).toContain("const hasSeating = eventVenueId !== null;");
     expect(src).toContain("setEventVenueId(data.event.venueId");
     const gate = src.indexOf("if (!hasSeating) return null;");

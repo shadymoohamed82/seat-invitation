@@ -44,7 +44,7 @@ import { claimEvent, createAccount } from "@/lib/host-accounts";
 import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/features/events";
 import { getGuestById, registerGeneralGuest, saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import {
   assembleOrganizerHome,
   formatHomeNeed,

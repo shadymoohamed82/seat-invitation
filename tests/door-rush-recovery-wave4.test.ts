@@ -4,7 +4,7 @@ import {
 } from "@/lib/shared/door-rush";
 import { createEvent, updateEventSettings } from "@/features/events";
 import { admitWalkIn, declineWalkIn, joinWaitlist, recordWalkIn } from "@/features/door-rush";
-import { checkIn, stillOutside, syncCheckIns } from "@/lib/checkin";
+import { checkIn, stillOutside, syncCheckIns } from "@/features/checkin";
 import { getDb } from "@/lib/db";
 
 const seat = (id: string, status = "FREE") => ({ id, label: id, status }) as never;

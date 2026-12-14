@@ -27,11 +27,11 @@
  *   `outboxState().persistFailed` flags it so the door can warn
  *   honestly instead of pretending the scan is safely stored.
  *
- * This is the client half of the pattern in src/lib/checkin.ts; the server
+ * This is the client half of the pattern in src/features/checkin; the server
  * half (operation-id dedup + payload comparison + semantic idempotency)
  * makes replay safe.
  */
-import type { CheckInEvent } from "./checkin";
+import type { CheckInEvent } from "./shared/checkin-types";
 import { isEntryCodeFormat } from "./entry-code";
 import { newOperationId } from "./operation-id";
 

@@ -18,7 +18,7 @@ import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity
 import OrganizerMark from "@/components/invite/OrganizerMark";
 import WeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
-import { mixHex } from "@/lib/types";
+import { eyebrowGold } from "@/lib/types";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 
@@ -113,23 +113,23 @@ export default function InviteScreen({
     });
   };
 
-  // B-INVITE: burgundy curtain-edge strips flank the invitation.
+  // Premium round: paper hairline frame (curtain retired).
   // The burgundy is the locked booked-seat burgundy, reused as
   // fabric — the darker fold is the same burgundy mixed toward the
   // page ink, never a new colour.
   const curtainVars = {
-    "--night-curtain-a": theme.burgundy,
-    "--night-curtain-b": mixHex(theme.burgundy, "#171310", 0.35),
+    "--night-curtain-a": theme.gold,
+    "--night-curtain-b": theme.gold,
   } as React.CSSProperties;
 
   return (
     <section className="night-curtain rise mt-4 text-center" style={curtainVars}>
       {/* Declutter (Shady 2026-12-13): the monogram seal/stamp is
           gone — the couple's/event's name IS the identity. */}
-      <p className="eyebrow" style={{ color: theme.gold }}>
+      <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
         {dict.cordiallyInvited}
       </p>
-      <h1 className="font-script mt-4 break-words text-6xl leading-tight [overflow-wrap:anywhere]" style={{ color: theme.ink }}>
+      <h1 className="font-script mt-6 break-words text-6xl leading-tight [overflow-wrap:anywhere]" style={{ color: theme.ink }}>
         <SansDigits text={event.name} />
       </h1>
       <div className="divider-diamond mx-auto mt-6 max-w-xs">
@@ -139,11 +139,11 @@ export default function InviteScreen({
       </div>
       {/* v2.4 (item 7): the guest name is serif — "Guest 1" rendered
           as "Guest I". Digits ride in a sans span (see ui.tsx). */}
-      <p className="mt-6 break-words font-serif text-3xl font-bold">
+      <p className="mt-8 break-words font-serif text-3xl font-semibold">
         <SansDigits text={guest.name} />
       </p>
       {event.inviteText && (
-        <p className="mx-auto mt-4 max-w-sm break-words text-sm leading-relaxed opacity-80">
+        <p className="mx-auto mt-5 max-w-sm break-words text-[15px] leading-relaxed" style={{ color: theme.muted }}>
           {event.inviteText}
         </p>
       )}
@@ -152,7 +152,7 @@ export default function InviteScreen({
           bidi-isolated (v2.5 B) — in Arabic the weekday, date and
           time used to garble; the numeral itself is locale-shaped
           (١٢ in Arabic, 12 in English). */}
-      <div className="mt-6 flex items-center justify-center gap-3">
+      <div className="mt-8 flex items-center justify-center gap-4">
         {/* No font-serif here: the harness bans digits in serif
             (checkNoSerifDigits — v2.4 item 7, same rule as the guest
             name above). The numeral stays giant + gold + bold; only
@@ -160,7 +160,7 @@ export default function InviteScreen({
             not a serif figure. */}
         <span
           className="text-6xl font-bold leading-none"
-          style={{ color: theme.gold }}
+          style={{ color: eyebrowGold(theme) }}
         >
           {dayNumeral}
         </span>
@@ -196,7 +196,7 @@ export default function InviteScreen({
           const name = resolveDisplayName(organizer, lang);
           if (!name.value) return null;
           return (
-            <p className="mt-3 flex items-center justify-center gap-2 text-sm tracking-wide" style={{ color: theme.gold }}>
+            <p className="mt-4 flex items-center justify-center gap-2 text-sm tracking-wide" style={{ color: eyebrowGold(theme) }}>
               <OrganizerMark organizer={organizer} lang={lang} tone="accent" accent={theme.gold} />
               <span>
                 {dict.profileHostedBy}{" "}

@@ -27,7 +27,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { saveGuests } from "@/features/guests";
-import { checkIn, syncCheckIns } from "@/lib/checkin";
+import { checkIn, syncCheckIns } from "@/features/checkin";
 import { holdSeat, confirmBooking, listSeats } from "@/features/seating";
 import { newOperationId } from "@/lib/tokens";
 import { getDb, rows } from "@/lib/db";

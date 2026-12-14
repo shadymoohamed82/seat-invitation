@@ -35,7 +35,7 @@ describe("D-C2 — one label for one action", () => {
   });
 
   it("DoorView opens the camera with dict.scanCamera, not a second label", () => {
-    const src = readSrc("components/DoorView.tsx");
+    const src = readSrc("components/door/door-scan-sections.tsx");
     expect(src).toContain("dict.scanCamera");
     expect(src).not.toContain("dict.doorScanQr");
   });

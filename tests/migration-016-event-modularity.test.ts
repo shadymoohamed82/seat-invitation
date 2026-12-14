@@ -57,7 +57,7 @@ import {
 } from "@/features/seating";
 import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { newOperationId } from "@/lib/tokens";
 import { ensureDemoSeeded, DEMO_EVENT_ID } from "@/features/events";
 import { ensureVenues } from "@/features/seating";

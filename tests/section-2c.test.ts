@@ -43,7 +43,7 @@ import { SeatMap } from "@/components/SeatMap";
 import StatsSection from "@/components/dashboard/StatsSection";
 import NeedsYou from "@/components/dashboard/NeedsYou";
 import StepReview from "@/components/new-event/StepReview";
-import DoorView from "@/components/DoorView";
+import DoorView from "@/features/door";
 import { featureLabelFits } from "@/features/seating";
 import { generateLayout, layoutTablesToPreview } from "@/features/seating";
 import { DEFAULT_HALL_SPEC } from "@/features/seating";

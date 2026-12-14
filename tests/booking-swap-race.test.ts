@@ -31,7 +31,7 @@ import {
   swapGuestSeats,
   unassignSeat,
 } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { newId } from "@/lib/tokens";
 import type { Event } from "@/lib/types";
 

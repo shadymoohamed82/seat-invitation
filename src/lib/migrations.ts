@@ -341,6 +341,8 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
     "hall_setup_version_id",
     // 032 adds walkin_policy (Wave 4 Slice 4).
     "walkin_policy",
+    // 035 adds workspace_id (team foundation; NULL = personal).
+    "workspace_id",
   ],
   // 007 adds is_vip; 020 adds is_sample (demo sample guests).
   guests: ["is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count"], // +032 walk-in/waitlist, +033 HN1 chase

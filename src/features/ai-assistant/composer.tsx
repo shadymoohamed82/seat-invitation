@@ -54,7 +54,7 @@ export function AiReminderComposer({
           return;
         }
         const awaiting = ((data.guests ?? []) as GuestView[])
-          .filter((g) => g.status === "INVITED" && (g as { approved?: number | boolean }).approved !== 0 && (g as { approved?: number | boolean }).approved !== false)
+          .filter((g) => g.status === "INVITED" && !g.isSample && (g as { approved?: number | boolean }).approved !== 0 && (g as { approved?: number | boolean }).approved !== false)
           .map((g) => ({ id: g.id, name: g.name, phone: g.phone ?? null }));
         setGuests(awaiting);
         if (awaiting.length > 0) setSelectedId(awaiting[0].id);

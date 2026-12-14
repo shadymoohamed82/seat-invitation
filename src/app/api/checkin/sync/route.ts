@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { checkinSyncBodySchema as syncSchema } from "@/lib/shared/api-schemas/checkin";
-import { syncCheckIns } from "@/lib/checkin";
+import { syncCheckIns } from "@/features/checkin";
 import { recordWalkIn, OperationConflictError } from "@/features/door-rush";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { doorPinMatches, getEvent } from "@/features/events";

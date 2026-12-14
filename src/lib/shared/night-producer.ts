@@ -22,6 +22,9 @@ export type ProducerCardKind =
 
 export interface ProducerGuest {
   status: string;
+  /** Absent = approved/real (older callers); chase uses host-needs truth. */
+  approved?: boolean;
+  isSample?: boolean;
   isVip?: boolean;
   isWalkin?: boolean;
   waitlistAt?: string | null;
@@ -106,7 +109,7 @@ export function buildProducerCards(
   };
 
   push("walkin", count((x) => Boolean(x.isWalkin) && x.status === "PENDING_APPROVAL"));
-  push("unapproved", count((x) => !x.isWalkin && x.status === "PENDING_APPROVAL"));
+  push("unapproved", count((x) => !x.isWalkin && !x.isSample && (x.status === "PENDING_APPROVAL" || (x.status === "INVITED" && x.approved === false))));
   if (input.phase === "during") {
     const arrivals = arrivalsInWindow(g.map((x) => x.checkedInAt ?? null), input.now, 10);
     const outside = count((x) => x.status === "CONFIRMED");
@@ -126,7 +129,7 @@ export function buildProducerCards(
     input.daysToGo >= 0 &&
     input.daysToGo <= PRODUCER_CHASE_DAYS
   ) {
-    push("chase", count((x) => x.status === "INVITED"));
+    push("chase", count((x) => x.status === "INVITED" && x.approved !== false && !x.isSample));
   }
   if (
     input.phase === "during" &&

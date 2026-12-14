@@ -36,6 +36,7 @@ import {
   buildWritingContext,
   chatFrameToSse,
   classifyCreateIntent,
+  classifyOrganizerQuery,
   classifyWritingRequest,
   countBudgetCall,
   createChatModel,
@@ -47,6 +48,8 @@ import {
   detectNamedGuestRequest,
   detectOtherEventRequest,
   detectPastLookupRequest,
+  isCrossEventIntent,
+  queryBeatsWriting,
   detectWantsProposal,
   loadCreateContext,
   loadOwnedTemplate,
@@ -55,6 +58,7 @@ import {
   resolveChatScope,
   resolveCreateDate,
   resolveOwnTemplateByName,
+  runOrganizerQuery,
   runChatStream,
   runCreateProposalStream,
   saturdaysOfMonth,
@@ -788,7 +792,19 @@ export async function POST(req: NextRequest) {
   const degraded = guardTripped;
 
   // 5. NO_KEY check — before any model call, before any stream.
-  if (!geminiApiKey()) {
+  // Stage 3 query turns are deterministic (no provider call), so a
+  // data question is answered even with no key configured.
+  const queryIntent = classifyOrganizerQuery(data.message);
+  const isQueryTurn =
+    queryIntent !== null &&
+    queryBeatsWriting(
+      data.message,
+      classifyWritingRequest(data.message, language, data.pageKind).writing,
+    ) &&
+    data.chipValue === undefined &&
+    !data.variation &&
+    !(data.createSlots && Object.keys(data.createSlots).length > 0);
+  if (!geminiApiKey() && !isQueryTurn) {
     return json({ error: dict.aiErrorNoKey, code: "NO_KEY", needsKey: "GEMINI_API_KEY" }, 503);
   }
 
@@ -806,7 +822,7 @@ export async function POST(req: NextRequest) {
   let telemetry: {
     /** B3 — set by the creation branch ("event-create"); absent
      * for the writing path, which keeps telemetryBase "chat". */
-    stage?: "event-create";
+    stage?: "event-create" | "org-query";
     action: "draft" | "refusal" | "error" | "partial" | "answer" | "proposal" | "create";
     refusalCode?:
       | AiRefusalCode
@@ -914,6 +930,92 @@ export async function POST(req: NextRequest) {
             degraded,
             signal: req.signal,
           });
+          return;
+        }
+
+        // -- Stage 3 organizer query (slice 4). Deterministic tools,
+        // cited numbers, no model call, no budget count. Writing
+        // intent already won above (isQueryTurn); R-INJ ran before
+        // classification, so injection never reaches a tool.
+        if (isQueryTurn && queryIntent) {
+          const startedAt = Date.now();
+          const answerLine = (text: string, sources: string[] = []): void => {
+            if (sources.length > 0) write({ type: "sources", sources });
+            write({ type: "text-delta", text });
+            write({ type: "done", validated: true, answerKind: "query", text });
+            telemetry = {
+              stage: "org-query",
+              action: "answer",
+              refusalCode: null,
+              inputChars: message.length,
+              outputChars: text.length,
+              sourcesCount: sources.length,
+              latencyMs: Date.now() - startedAt,
+            };
+          };
+          if (scope.kind === "demo" || scope.kind === "preview") {
+            // Demo query OFF (D-AI6): sample counts never answer.
+            answerLine(dict.aiPanelDemoQueryBody);
+            return;
+          }
+          if (isCrossEventIntent(queryIntent) && !scope.accountId) {
+            answerLine(dict.aiQuerySignIn);
+            return;
+          }
+          const orgLimited = await isRateLimited(
+            `ai-org-query:${scope.accountId ?? scope.scopeHash}`,
+            "aiOrgQuery",
+          );
+          if (orgLimited.limited) {
+            write({ type: "error", code: "R-QUOTA", answer: dict.aiErrorQuota, retryable: false });
+            telemetry = {
+              stage: "org-query",
+              action: "refusal",
+              refusalCode: "R-QUOTA",
+              inputChars: 0,
+              outputChars: 0,
+              sourcesCount: 0,
+              latencyMs: Date.now() - startedAt,
+            };
+            return;
+          }
+          try {
+            const result = await runOrganizerQuery(
+              queryIntent,
+              { accountId: scope.accountId, eventId: scope.eventId },
+              language,
+            );
+            if (result.kind === "answer") {
+              answerLine(result.answer.text, result.answer.sources);
+            } else if (result.kind === "pick-event") {
+              write({ type: "refusal", refusalCode: "PICK_EVENT", answer: dict.aiPanelPickEvent });
+              telemetry = {
+                stage: "org-query",
+                action: "refusal",
+                refusalCode: "PICK_EVENT",
+                inputChars: 0,
+                outputChars: 0,
+                sourcesCount: 0,
+                latencyMs: Date.now() - startedAt,
+              };
+            } else {
+              // No own event matched (incl. cross-account ids):
+              // empty, never another tenant's numbers.
+              answerLine(dict.aiPanelNotYet);
+            }
+          } catch {
+            // DB failure: fail closed, never a partial number.
+            write({ type: "error", code: "R-QUOTA", answer: dict.aiErrorQuota, retryable: false });
+            telemetry = {
+              stage: "org-query",
+              action: "error",
+              refusalCode: "R-QUOTA",
+              inputChars: 0,
+              outputChars: 0,
+              sourcesCount: 0,
+              latencyMs: Date.now() - startedAt,
+            };
+          }
           return;
         }
 

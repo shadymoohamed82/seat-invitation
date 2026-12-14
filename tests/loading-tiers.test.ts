@@ -108,7 +108,11 @@ describe("tier 1 hairline, no spinner", () => {
       "src/components/dashboard/SeatingRulesPanel.tsx",
       "src/components/TemplatePicker.tsx",
       "src/app/home/HomeTemplates.tsx",
-      "src/components/DoorView.tsx",
+      "src/features/door/door-view.tsx",
+      "src/features/door/door-picker.tsx",
+      "src/components/door/door-shell.tsx",
+      "src/components/door/door-scan-sections.tsx",
+      "src/components/door/door-guest-sections.tsx",
       "src/components/StarterRowsSkeleton.tsx",
     ];
     for (const f of owned) {

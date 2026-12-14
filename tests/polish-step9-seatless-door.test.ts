@@ -132,7 +132,7 @@ if (jsdomMod) {
   jsdomWindow = dom.window;
   installJsdomGlobals(dom.window);
   createRootFn = (await import("react-dom/client")).createRoot;
-  DoorView = (await import("@/components/DoorView")).default;
+  DoorView = (await import("@/features/door")).default;
 }
 
 afterAll(() => {

@@ -8,8 +8,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { listSeats } from "@/features/seating";
 import { listGuests, saveGuests } from "@/features/guests";
-import { checkIn } from "@/lib/checkin";
-import { stillOutside } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
+import { stillOutside } from "@/features/checkin";
 import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
 import { newOperationId } from "@/lib/tokens";
 

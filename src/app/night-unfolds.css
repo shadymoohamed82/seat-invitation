@@ -12,36 +12,17 @@
  * same fonts, the same seat colours. No new font, no new dependency.
  */
 
-/* B-INVITE — burgundy curtain-edge strips flanking the invitation.
- * The burgundy is the locked booked-seat burgundy, reused as fabric:
- * the component sets --night-curtain-a/b from the venue theme. */
+/* Premium round (2026-12-14): curtain stripes retired — cabaret fabric
+ * fought the names. The invitation is paper: quiet hairline frame in
+ * the venue gold (component sets --night-curtain-a from theme.gold),
+ * generous side air. Class name kept (tests + callers unchanged). */
 .night-curtain {
   position: relative;
-  padding-left: 30px;
-  padding-right: 30px;
-}
-.night-curtain::before,
-.night-curtain::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 26px;
-  background: repeating-linear-gradient(
-    180deg,
-    var(--night-curtain-a, #6d1a2d) 0 14px,
-    var(--night-curtain-b, #571423) 14px 28px
-  );
-  opacity: 0.85;
-  pointer-events: none;
-}
-.night-curtain::before {
-  left: 0;
-  border-radius: 0 14px 14px 0;
-}
-.night-curtain::after {
-  right: 0;
-  border-radius: 14px 0 0 14px;
+  padding: 2.5rem 1.75rem 2rem;
+  border: 1px solid color-mix(in srgb, var(--night-curtain-a, #c9a227) 45%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--night-curtain-a, #c9a227) 28%, transparent);
+  outline-offset: -9px;
+  border-radius: 4px;
 }
 
 /* B-INVITE + B-TICKET — the seal draws itself (SVG stroke-dashoffset,
@@ -93,7 +74,7 @@
  * frame. It reads as "scroll", not "tap here": it is a scroll action
  * (it moves the page to the CTA) and it bounces vertically. */
 .night-chevron {
-  animation: night-bob 1.8s ease-in-out infinite;
+  /* premium round: static quiet hint, no bounce */
 }
 @keyframes night-bob {
   0%,

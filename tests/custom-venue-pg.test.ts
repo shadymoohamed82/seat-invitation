@@ -38,7 +38,7 @@ import { DEFAULT_HALL_SPEC } from "@/features/seating";
 import { duplicateEvent } from "@/features/events";
 import { saveGuests } from "@/features/guests";
 import { confirmBooking, declineInvitation, holdSeat } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { newOperationId } from "@/lib/tokens";
 import { POST as createEventRoute } from "@/app/api/events/route";
 import type { Event } from "@/lib/types";

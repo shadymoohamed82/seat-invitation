@@ -42,6 +42,8 @@ export interface CalmGuest extends PlaceCardGuest {
   waitlistAt?: string | null;
   accessRequest: "entrance" | "step-free" | null;
   note: string | null;
+  /** Absent = approved (older fixtures); GuestView carries it. */
+  approved?: boolean;
 }
 
 export type ExceptionKind = "walkin" | "unapproved" | "seat-request" | "access" | "waitlist" | "non-responder";
@@ -71,17 +73,18 @@ export function buildExceptionInbox(
   const items: (ExceptionItem | null)[] = [
     // Wave 4 Slice 4: a person standing at the door outranks paperwork.
     pick("walkin", guests.filter((g) => g.isWalkin && g.status === "PENDING_APPROVAL")),
-    pick("unapproved", guests.filter((g) => !g.isWalkin && g.status === "PENDING_APPROVAL")),
+    pick("unapproved", guests.filter((g) => !g.isWalkin && !g.isSample &&
+      (g.status === "PENDING_APPROVAL" || (g.status === "INVITED" && g.approved === false)))),
     opts.seatRequests > 0
       ? { kind: "seat-request", guestIds: [], guestNames: [], count: opts.seatRequests }
       : null,
-    pick("access", guests.filter((g) => g.accessRequest && g.status !== "DECLINED")),
+    pick("access", guests.filter((g) => g.accessRequest && g.status !== "DECLINED" && !g.isSample)),
     pick("waitlist", guests.filter((g) =>
       g.waitlistAt && !["CONFIRMED", "ARRIVED", "DECLINED"].includes(g.status))),
     // During the night a non-responder is a door question, not a
     // chase — chasing stops, calm wins.
     opts.phase === "before"
-      ? pick("non-responder", guests.filter((g) => g.status === "INVITED"))
+      ? pick("non-responder", guests.filter((g) => g.status === "INVITED" && g.approved !== false && !g.isSample))
       : null,
   ];
   return items.filter((i): i is ExceptionItem => i !== null);

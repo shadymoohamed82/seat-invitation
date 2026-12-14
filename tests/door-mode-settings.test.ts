@@ -74,7 +74,7 @@ import {
 import { getVenue } from "@/features/seating";
 import { saveGuests, getGuestById } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { newOperationId } from "@/lib/tokens";
 import {
   GET as getEventRoute,

@@ -31,11 +31,63 @@ export function chaseState(g: ChaseGuest): ChaseState {
   return "not-sent";
 }
 const RANK: Record<ChaseState, number> = { "not-sent": 0, opened: 1, sent: 2, reminded: 3 };
+
+/** The fields the awaiting partition reads. ChaseGuest/GuestView satisfy it;
+ *  approved/isSample may be absent on older fixtures (absent = approved, real). */
+export interface AwaitingGuest {
+  status: string; approved?: boolean; isSample?: boolean;
+}
+/** Chaseable = still INVITED, approved, and a real guest — the ONE
+ *  predicate behind the send queue, needs-you, badges and producer. */
+export function isChaseable(g: AwaitingGuest): boolean {
+  return g.status === "INVITED" && g.approved !== false && !g.isSample;
+}
+export interface AwaitingReply<T> {
+  /** Real approved guests still to chase (the send queue, ranked). */
+  chaseable: T[];
+  /** Demo sample guests still INVITED: counted in the demo's stats
+   *  (with their note) but never chased, approved or nagged about. */
+  sampleAwaiting: T[];
+  /** Real guests INVITED but not yet approved: the host's next verb
+   *  is approve, never remind. */
+  waitingApproval: T[];
+}
+/**
+ * The one awaiting truth (2026-12-14): every INVITED guest lands in
+ * exactly one bucket, so the awaiting count, needs-you and the send
+ * queue can never contradict each other. Before this, stats/badges/
+ * inbox counted sample + unapproved INVITED guests while the queue
+ * (correctly) excluded them — the demo showed 4 awaiting beside
+ * "Everyone has replied — nothing to chase" and Send queue (0).
+ */
+export function awaitingReply<T extends AwaitingGuest & Partial<ChaseGuest>>(guests: T[]): AwaitingReply<T> {
+  const invited = guests.filter((g) => g.status === "INVITED");
+  return {
+    chaseable: invited.filter(isChaseable)
+      .sort((a, b) => RANK[chaseState(a as ChaseGuest)] - RANK[chaseState(b as ChaseGuest)]
+        || (a.name ?? "").localeCompare(b.name ?? "")),
+    sampleAwaiting: invited.filter((g) => g.isSample),
+    waitingApproval: invited.filter((g) => !g.isSample && g.approved === false),
+  };
+}
 /** Pending-only queue: not-sent first, then opened (warmest), sent, reminded. */
 export function sendQueue<T extends ChaseGuest>(guests: T[]): T[] {
-  return guests
-    .filter((g) => g.status === "INVITED" && g.approved && !g.isSample)
-    .sort((a, b) => RANK[chaseState(a)] - RANK[chaseState(b)] || a.name.localeCompare(b.name));
+  return awaitingReply(guests).chaseable;
+}
+export type QueueEmptyReason = "no-guests" | "samples-only" | "all-replied" | "filter-empty";
+/** Why the queue list is empty, honestly — or null when it is not.
+ *  "Everyone has replied" is only true when no real guest awaits and
+ *  no sample awaits either; a filter that matches nobody is not a reply. */
+export function queueEmptyReason(input: {
+  totalGuests: number; queue: number; filtered: number;
+  sampleAwaiting: number; waitingApproval: number;
+}): QueueEmptyReason | null {
+  if (input.filtered > 0) return null;
+  if (input.queue > 0) return "filter-empty";
+  if (input.waitingApproval > 0) return null; // approval rows are the list
+  if (input.totalGuests === 0) return "no-guests";
+  if (input.sampleAwaiting > 0) return "samples-only";
+  return "all-replied";
 }
 export interface NightReport<T extends ChaseGuest> {
   invited: number; confirmed: number; arrived: number; arrivedHeads: number;

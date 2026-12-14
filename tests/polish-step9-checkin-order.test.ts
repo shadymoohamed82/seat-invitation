@@ -17,7 +17,11 @@ const readSrc = (rel: string) =>
 
 describe("Step 9 items 9 + D-C1 — scan first, result follows, list last", () => {
   it("scan block above typed code above result above search above list; picker separate", () => {
-    const src = readSrc("components/DoorView.tsx");
+    const src =
+      readSrc("components/door/door-scan-sections.tsx") +
+      readSrc("components/door/door-guest-sections.tsx") +
+      readSrc("features/door/door-picker.tsx") +
+      readSrc("components/door/door-shell.tsx");
     const scan = src.indexOf("const scanBlock");
     const typedCode = src.indexOf("const typeCodeBlock");
     const result = src.indexOf("const resultBlock");

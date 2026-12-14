@@ -130,7 +130,7 @@ describe("recovery phone-context links", () => {
   });
   it("general-link and door surfaces link there with event context", () => {
     const general = readFileSync(join(process.cwd(), "src/components/GeneralLinkForm.tsx"), "utf8");
-    const door = readFileSync(join(process.cwd(), "src/components/DoorView.tsx"), "utf8");
+    const door = readFileSync(join(process.cwd(), "src/components/door/door-shell.tsx"), "utf8");
     expect(general).toContain("recoverHref(eventId)");
     expect(door).toContain("recoverHref(eventId)");
   });

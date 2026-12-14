@@ -1,0 +1,306 @@
+"use client";
+/** Door guest search, detail, manual check-in and walk-in recording. Moved verbatim from DoorView.tsx (row 6); behaviour unchanged. */
+import { queueManualCheckIn, queueWalkIn } from "@/lib/checkin-queue";
+import { newOperationId } from "@/lib/operation-id";
+import type { DoorGuest, StillOutsideRow } from "@/lib/shared/door-types";
+import type { DoorCtx } from "./door-ctx";
+
+export function useDoorGuestActions(ctx: DoorCtx) {
+  const { eventId, dict, online, pin, setPin, setUnlocked, setPinError, progress, code,
+    setResult, notice, setNotice, query, setSearching, searched, setSearched,
+    searchResults, setSearchResults, setSelected, manualBusy, setManualBusy,
+    setManualArm, outbox, setQueuedGuest, arrivedList, finished, refreshPending,
+    refreshStillOutside, sync, outsideParty, expected } = ctx;
+function doorGuestFromRow(row: StillOutsideRow): DoorGuest {
+  return {
+    guestId: row.guestId,
+    guestName: row.guestName,
+    tableLabel: row.tableLabel,
+    seatLabel: row.seatLabel,
+    partySize: row.partySize,
+    status: row.status,
+    meal: row.meal,
+    accessRequest: row.accessRequest,
+    vip: row.vip,
+    checkedInAt: null,
+    groupName: row.groupName,
+    isSample: row.isSample,
+  };
+}
+
+/** Find a guest in state already on this device — no network. */
+function findLocalGuest(guestId: string): DoorGuest | null {
+  const row = (progress?.list ?? []).find((g) => g.guestId === guestId);
+  if (row) return doorGuestFromRow(row);
+  const searched = searchResults.find((g) => g.guestId === guestId);
+  if (searched) return searched;
+  return arrivedList.find((g) => g.guestId === guestId) ?? null;
+}
+
+/**
+ * DF-78 — offline search filters the already-fetched
+ * still-outside list by name, no network fetch. An entry code
+ * cannot match offline by design: codes never travel to (or rest
+ * on) the door device, so a code query finds nothing locally —
+ * the typed-code box is the offline route for codes.
+ */
+function searchLocal(q: string): DoorGuest[] {
+  const needle = q.trim().toLocaleLowerCase();
+  if (!needle) return [];
+  return (progress?.list ?? [])
+    .filter((g) => g.guestName.toLocaleLowerCase().includes(needle))
+    .map(doorGuestFromRow);
+}
+
+async function searchGuests() {
+  const q = query.trim();
+  if (!q) return;
+  setSearching(true);
+  setSearched(true);
+  setSelected(null);
+  // DF-78: offline, search the local list directly — no fetch to
+  // fail, the results appear as fast as typing them.
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    setSearchResults(searchLocal(q));
+    setSearching(false);
+    return;
+  }
+  try {
+    const qs = new URLSearchParams({ event: eventId, q });
+    if (pin) qs.set("pin", pin);
+    const res = await fetch(`/api/checkin/guests?${qs.toString()}`, {
+      cache: "no-store",
+    });
+    if (res.status === 403) {
+      setUnlocked(false);
+      setPin("");
+      setPinError(dict.doorPinGateWrong);
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    setSearchResults(Array.isArray(data?.guests) ? data.guests : []);
+  } catch {
+    // The network failed (flaky venue Wi-Fi, not just navigator
+    // offline): the local list may still answer the name. Only
+    // when it cannot do we show the offline notice, as today.
+    const local = searchLocal(q);
+    if (local.length > 0) {
+      setSearchResults(local);
+    } else {
+      setNotice({
+        title: dict.offlineTitle,
+        reason: dict.offlineWhy,
+        action: dict.offlineNext,
+      });
+    }
+  } finally {
+    setSearching(false);
+  }
+}
+
+async function openGuest(guestId: string) {
+  // A new guest disarms any two-tap confirm from the last one —
+  // the armed button names its guest, and must never survive a
+  // switch to a different "Sara".
+  setManualArm(null);
+  // DF-78: offline, the refetch below fails and "the detail stays
+  // closed" — and the manual check-in behind it is unreachable.
+  // The still-outside list already holds this guest, so open the
+  // detail from local state instead of refetching. Online the
+  // refetch still runs, exactly as today.
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    const local = findLocalGuest(guestId);
+    if (local) {
+      setSelected(local);
+      return;
+    }
+    // Not in any local list (e.g. an arrived guest): there is
+    // nothing to open offline — fall through to the fetch, which
+    // fails and leaves the detail closed, as today.
+  }
+  try {
+    const qs = new URLSearchParams({ event: eventId, guestId });
+    if (pin) qs.set("pin", pin);
+    const res = await fetch(`/api/checkin/guests?${qs.toString()}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    const g = (data?.guests as DoorGuest[] | undefined)?.[0];
+    if (g) setSelected(g);
+  } catch {
+    // The network failed after the online check (flaky Wi-Fi):
+    // fall back to the local row instead of leaving the detail
+    // closed. Without a local row there is nothing to open.
+    const local = findLocalGuest(guestId);
+    if (local) setSelected(local);
+  }
+}
+
+/**
+ * Manual check-in from guest detail — same idempotent endpoint
+ * semantics as a scan, so a double tap cannot double-count.
+ *
+ * Two-tap (design §3.4) is enforced by the button, not here: the
+ * caller arms first ("Check in Sara?") and only the armed tap
+ * reaches this function. hostConfirmed (design §4 step 5) records
+ * the entry as 'manual-host-confirmed': the door called the host,
+ * who confirmed the guest by phone.
+ *
+ * Offline (design §4, offline note — the build-order gate): a
+ * manual check-in attempted with no connection queues a guest-id
+ * entry in the outbox (never the code) and shows "Queued", exactly
+ * like a scan. A timeout is NOT offline — the request may have
+ * landed, so it gets the retry notice and is never queued.
+ */
+async function manualCheckIn(
+  guest: DoorGuest,
+  opts?: { hostConfirmed?: boolean },
+) {
+  if (manualBusy || finished) return;
+  const hostConfirmed = opts?.hostConfirmed ?? false;
+  setManualBusy(true);
+  setManualArm(null);
+  setNotice(null);
+  try {
+    const res = await fetch("/api/checkin/manual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        operationId: newOperationId(),
+        eventId,
+        guestId: guest.guestId,
+        scannedAt: new Date().toISOString(),
+        deviceLabel: "door",
+        ...(hostConfirmed ? { hostConfirmed: true } : {}),
+        ...(pin ? { pin } : {}),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      if (res.status === 403) {
+        setUnlocked(false);
+        setPin("");
+        setPinError(dict.doorPinGateWrong);
+        return;
+      }
+      if (res.status === 409 && data.code === "EVENT_FINISHED") {
+        setNotice({
+          title: dict.doorFinishedTitle,
+          reason: dict.doorFinishedWhy,
+        });
+        return;
+      }
+      if (res.status === 409 && data.code === "CONFLICT") {
+        setNotice({
+          title: dict.conflictTitle,
+          reason: dict.conflictWhy,
+          action: dict.conflictNext,
+        });
+        return;
+      }
+      if (res.status === 409 && data.code === "NOT_APPROVED") {
+        // C#10: the manual name-list path refuses an unapproved
+        // guest with the same "waiting for host approval" the
+        // scan path shows — the host called them by name, so the
+        // refusal must name the reason, not the booking.
+        setNotice({
+          title: dict.waitingApprovalTitle,
+          reason: dict.waitingApprovalWhy,
+          action: dict.waitingApprovalNext,
+        });
+        return;
+      }
+      if (res.status === 409) {
+        setNotice({
+          title: dict.notConfirmedTitle,
+          reason: dict.notConfirmedWhy,
+          action: dict.notConfirmedNext,
+        });
+        return;
+      }
+      if (res.status === 404) {
+        setNotice({
+          title: dict.unknownCodeTitle,
+          reason: dict.unknownCodeWhy,
+          action: dict.doorUnknownCodeNext,
+        });
+        return;
+      }
+      throw new Error(data.message ?? dict.unknownCode);
+    }
+    const updated: DoorGuest = {
+      ...guest,
+      status: "ARRIVED",
+      checkedInAt: data.enteredAt,
+    };
+    setSelected(updated);
+    setSearchResults((prev) =>
+      prev.map((g) => (g.guestId === guest.guestId ? updated : g)),
+    );
+    setQueuedGuest(null);
+    setResult({
+      guestName: guest.guestName,
+      tableLabel: guest.tableLabel,
+      seatLabel: guest.seatLabel,
+      partySize: guest.partySize,
+      meal: guest.meal,
+      accessRequest: guest.accessRequest,
+      vip: guest.vip,
+      enteredAt: data.enteredAt,
+      alreadyEntered: data.alreadyEntered,
+      isSample: guest.isSample,
+    });
+    void refreshStillOutside();
+  } catch {
+    // Offline or unreachable: queue the guest id (never the code)
+    // and show "Queued" for this guest — the outbox drains when
+    // connectivity returns, with the same operation-id idempotency
+    // as a scan, so a later retry cannot double-count.
+    queueManualCheckIn(guest.guestId, {
+      deviceLabel: "door",
+      eventId,
+      pin: pin || undefined,
+      hostConfirmed,
+    });
+    refreshPending();
+    setQueuedGuest({
+      guestName: guest.guestName,
+      tableLabel: guest.tableLabel,
+      seatLabel: guest.seatLabel,
+      isSample: guest.isSample,
+    });
+    setResult(null);
+    void sync();
+  } finally {
+    setManualBusy(false);
+  }
+}
+
+async function recordWalkInAtDoor(name: string, partySize: number): Promise<string> {
+  try {
+    const res = await fetch("/api/checkin/walkin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        operationId: newOperationId(), eventId, name, partySize,
+        scannedAt: new Date().toISOString(), ...(pin ? { pin } : {}),
+      }),
+    });
+    if (res.status === 409) return dict.conflictWhy;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const w = await res.json();
+    void refreshStillOutside();
+    if (w.outcome === "admitted") return dict.rushWalkInAdmitted;
+    if (w.outcome === "closed") return dict.rushWalkInClosed;
+    return w.reason === "capacity" ? dict.rushWalkInCapacity : dict.rushWalkInPending;
+  } catch {
+    queueWalkIn(name, partySize, eventId, pin || undefined);
+    refreshPending();
+    return dict.rushWalkInQueued;
+  }
+}
+
+  return { searchGuests, openGuest, manualCheckIn, recordWalkInAtDoor };
+}

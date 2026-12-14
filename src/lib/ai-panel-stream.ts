@@ -446,7 +446,17 @@ export function useAiPanelStream(deps: AiPanelDeps) {
                 });
                 return;
               }
-              if (frame.answerKind === "notYet") {
+              if (frame.answerKind === "query") {
+                // Stage 3 counted answer: plain text + source lines
+                // already in the deltas; no draft card, no approve.
+                updateExchange(targetId, {
+                  status: "done",
+                  ...(frame.text ? { text: frame.text } : {}),
+                  validated: true,
+                  degraded: frame.degraded,
+                  draft: null,
+                });
+              } else if (frame.answerKind === "notYet") {
                 updateExchange(targetId, {
                   status: "notYet",
                   validated: true,

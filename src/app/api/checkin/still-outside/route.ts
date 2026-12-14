@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { stillOutside } from "@/lib/checkin";
+import { stillOutside } from "@/features/checkin";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess } from "@/features/access";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";

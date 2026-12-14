@@ -23,7 +23,7 @@ import { getHostSecretHash, provisionHostSecret } from "@/lib/host-auth";
 import { getVenue } from "@/features/seating";
 import { listGuests, saveGuests } from "@/features/guests";
 import { assignSeatToGuest } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { newOperationId } from "@/lib/tokens";
 import { eventState } from "@/lib/types";
 

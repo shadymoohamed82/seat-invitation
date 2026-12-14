@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { manualCheckinBodySchema as manualSchema } from "@/lib/shared/api-schemas/checkin";
-import { checkIn, type CheckInEvent } from "@/lib/checkin";
+import { checkIn, type CheckInEvent } from "@/features/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess } from "@/features/access";

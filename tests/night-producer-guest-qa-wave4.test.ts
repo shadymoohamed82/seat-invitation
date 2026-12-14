@@ -299,7 +299,7 @@ describe("guest Q&A route", () => {
       "src/components/dashboard/ProducerCards.tsx", "utf8");
     expect(producer).toContain("const card = cards[0]");
     expect(producer).not.toContain("cards.map");
-    const door = fs.readFileSync("src/components/DoorView.tsx", "utf8");
+    const door = fs.readFileSync("src/features/door/door-view.tsx", "utf8");
     expect(door).not.toContain("GuestAsk");
     expect(door).not.toContain("ProducerCards");
   });

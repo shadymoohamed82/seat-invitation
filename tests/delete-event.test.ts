@@ -16,7 +16,7 @@ import { getDb, row } from "@/lib/db";
 import { deleteEvent, getEvent } from "@/features/events";
 import { saveGuests } from "@/features/guests";
 import { holdSeat, confirmBooking } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { provisionHostSecret } from "@/lib/host-auth";
 import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/features/events";
 import { DELETE, GET } from "@/app/api/events/[id]/route";

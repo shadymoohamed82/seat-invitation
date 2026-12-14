@@ -39,7 +39,7 @@ import {
   hasDoorCheckins,
 } from "@/features/events";
 import { listSeats } from "@/features/seating";
-import { checkIn } from "@/lib/checkin";
+import { checkIn } from "@/features/checkin";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import {
   getDeletedGuestByToken,

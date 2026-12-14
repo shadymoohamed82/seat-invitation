@@ -46,7 +46,7 @@ import {
   saveGuests,
 } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
-import { checkIn, stillOutside } from "@/lib/checkin";
+import { checkIn, stillOutside } from "@/features/checkin";
 import { duplicateEvent } from "@/features/events";
 import { assembleOrganizerHome } from "@/app/home/organizer-home";
 import { dicts } from "@/lib/i18n";

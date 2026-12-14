@@ -323,7 +323,7 @@ describe("carried — strip + language purity (T-STRIP, T0.6) re-asserted", () =
     }
   });
 
-  it("T0.6 refusal language purity: the AR notYet answer is Arabic only", async () => {
+  it("T0.6 language purity: the AR Stage 3 count answer is Arabic (host event name excepted)", async () => {
     const mock = mockChatModel([INVITE_DRAFT]);
     const restore = useMockChat(mock);
     try {
@@ -336,20 +336,21 @@ describe("carried — strip + language purity (T-STRIP, T0.6) re-asserted", () =
       });
       const frames = await streamFrames(res);
       const done = frames.find((f) => f.type === "done");
-      expect(done?.answerKind).toBe("notYet");
+      expect(done?.answerKind).toBe("query");
       const answer = frames
         .filter((f) => f.type === "text-delta")
         .map((f) => String(f.text))
         .join("");
-      expect(answer).toBe(ar.aiPanelNotYet);
-      expect(answer).not.toMatch(/[A-Za-z]/);
+      expect(answer).toContain("المصدر:");
+      // Host-typed event name is the purity exception.
+      expect(answer.split("Annual Dinner").join("")).not.toMatch(/[A-Za-z]/);
       expect(mock.model.doStreamCalls.length).toBe(0);
     } finally {
       restore();
     }
   });
 
-  it("notYet: a non-writing question is an answer, never an error — no Try again, no model call", async () => {
+  it("Stage 3: a count question is a cited answer, never an error — no model call", async () => {
     const mock = mockChatModel([INVITE_DRAFT]);
     const restore = useMockChat(mock);
     try {
@@ -361,13 +362,13 @@ describe("carried — strip + language purity (T-STRIP, T0.6) re-asserted", () =
       const frames = await streamFrames(res);
       expect(frames.some((f) => f.type === "error")).toBe(false);
       const done = frames.find((f) => f.type === "done");
-      expect(done?.answerKind).toBe("notYet");
+      expect(done?.answerKind).toBe("query");
       expect(done?.validated).toBe(true);
       const answer = frames
         .filter((f) => f.type === "text-delta")
         .map((f) => String(f.text))
         .join("");
-      expect(answer).toBe(en.aiPanelNotYet);
+      expect(answer).toContain("Source: event counts");
       expect(mock.model.doStreamCalls.length).toBe(0);
       // Exactly one telemetry row, action 'answer'.
       const rowsAfter = await aiRequestsRows();

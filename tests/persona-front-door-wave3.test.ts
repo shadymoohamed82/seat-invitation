@@ -40,7 +40,7 @@ import { getClientLabels, setClientLabel } from "@/features/organizer";
 import { claimEvent, createAccount } from "@/lib/host-accounts";
 import { listSeats, holdSeat, confirmBooking } from "@/features/seating";
 import { getGuestById, registerGeneralGuest, saveGuests } from "@/features/guests";
-import { checkIn, stillOutside } from "@/lib/checkin";
+import { checkIn, stillOutside } from "@/features/checkin";
 import { getOrganizerHome } from "@/app/home/organizer-home";
 
 await useTempDb();

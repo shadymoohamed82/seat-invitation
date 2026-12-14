@@ -1,0 +1,322 @@
+"use client";
+/** Door rush/scan/typed-code/notice/result blocks. Moved verbatim from DoorView.tsx (row 6); behaviour unchanged. */
+import { ErrorNotice, PendingSpinner, SansDigits } from "@/components/ui";
+import SampleBadge from "@/components/SampleBadge";
+import { CrownIcon, PlateIcon } from "@/components/icons";
+import { formatEventTime, formatGuestCount, mealDisplayName } from "@/lib/i18n-client";
+import { dismissRejected } from "@/lib/checkin-queue";
+import { RushHeader, SyncReportCard, WalkInLane } from "./DoorRush";
+import type { DoorCtx } from "./door-ctx";
+
+export function doorScanSections(ctx: DoorCtx) {
+  const { dict, lang, hasSeating, mealOptions, mealOptionsAr, walkinPolicy, rush,
+    setRush, online, syncReport, isNameList, unlocked, progress, code, setCode, busy,
+    result, queuedCode, notice, setNotice, cameraOn, cameraError, cameraOpening,
+    searchInputRef, pending, queuedGuest, finished, videoRef, canvasRef, stopCamera,
+    startCamera, submitCode, recordWalkInAtDoor, accessLabel, partyLine, arrivedParty } = ctx;
+const rushBlock = unlocked && !finished ? (
+  <>
+    <RushHeader insideNow={arrivedParty} last10={progress?.arrivedRecent ?? 0}
+      queued={pending} online={online} rush={rush}
+      onToggleRush={() => setRush((r) => !r)} />
+    {syncReport && <SyncReportCard report={syncReport} />}
+    <WalkInLane policy={walkinPolicy} onRecord={recordWalkInAtDoor} />
+  </>
+) : null;
+
+const scanBlock = (
+  <>
+    {/* Scan — the primary action, thumb-reachable. */}
+    {unlocked && !finished && (
+      <>
+        <section
+          className="mt-6 rounded-2xl border bg-white/60 p-4"
+          style={{ borderColor: "#C9A22744" }}
+        >
+          {!cameraOn ? (
+            <button
+              type="button"
+              onClick={startCamera}
+              className="btn-gold w-full rounded-full px-6 py-4 text-base font-bold"
+            >
+              {/* D-C2: one label for one action — the same
+                  "Scan with camera" as /checkin (dict.scanCamera).
+                  "Scan QR" was jargon for the same button. */}
+              {dict.scanCamera}
+            </button>
+          ) : null}
+          {cameraOpening && !cameraOn && (
+            <p className="mt-3 text-sm font-semibold" role="status">
+              {dict.cameraOpening}
+            </p>
+          )}
+          {cameraOn && (
+            <>
+              <video
+                ref={videoRef}
+                playsInline
+                muted
+                className="aspect-video w-full rounded-xl bg-black object-cover"
+              />
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="mt-3 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
+                style={{ borderColor: "#C9A22788" }}
+              >
+                {dict.stopCamera}
+              </button>
+            </>
+          )}
+          <canvas ref={canvasRef} className="hidden" />
+          {cameraError && (
+            <p className="mt-2 text-sm font-semibold text-red-800">
+              {cameraError}
+            </p>
+          )}
+        </section>
+      </>
+    )}
+  </>
+);
+
+const typeCodeBlock = (
+  <>
+    {unlocked && !finished && (
+        <section
+          className="mt-4 rounded-2xl border bg-white/60 p-4"
+          style={{ borderColor: "#C9A22744" }}
+        >
+          <label className="block">
+            <span className="text-sm font-semibold">
+              {dict.doorTypeCode}
+            </span>
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void submitCode(code);
+              }}
+              placeholder={dict.entryCodePlaceholder}
+              dir="ltr"
+              autoCapitalize="characters"
+              autoComplete="off"
+              className="mt-2 w-full rounded-xl border bg-white px-4 py-4 text-center font-mono text-xl tracking-[0.2em]"
+              style={{ borderColor: "#C9A22766" }}
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => void submitCode(code)}
+            disabled={busy || !code.trim()}
+            className="btn-gold mt-4 w-full rounded-full px-6 py-4 text-base font-bold disabled:opacity-50"
+          >
+            {busy ? dict.pendingCheckingIn : dict.doorGo}
+          </button>
+          {!busy && !code.trim() && (
+            <p className="mt-2 text-center text-sm opacity-70">
+              {dict.enterCodeFirst}
+            </p>
+          )}
+          {/* No-phone escape hatch (design §3/§4): in QR mode the
+              phoneless guest is the most likely night-of failure,
+              so the manual path is a visible link, not a buried
+              feature — one tap scrolls to the search box and
+              focuses it. In name-list mode the search IS the
+              primary path, so no link is needed. */}
+          {!isNameList && (
+            <button
+              type="button"
+              onClick={() => {
+                searchInputRef.current?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "center",
+                });
+                searchInputRef.current?.focus();
+              }}
+              className="mt-3 w-full text-center text-sm font-semibold underline"
+            >
+              {dict.doorNoPhone}
+            </button>
+          )}
+        </section>
+    )}
+  </>
+);
+
+const noticeBlock = (
+  <>
+    {notice && (
+      <ErrorNotice
+        title={notice.title}
+        reason={notice.reason}
+        action={notice.action}
+        onDismiss={() => setNotice(null)}
+      />
+    )}
+  </>
+);
+
+const resultBlock = (
+  <>
+    {/* Last-scan result — sticky under the scan. Also the home of
+        the queued cards: a queued scan (by code) or a queued
+        manual check-in (by guest name) both say "Queued", never a
+        silent success. Step 8 (F P8): the result is a LIVE card
+        (the dark night surface, gold hairline) — the door team
+        reads it at arm's length in a loud, dark hall. */}
+    {(result || queuedCode || queuedGuest) && (
+      <section className="card-live rise sticky top-2 z-10 mt-6 p-6 text-center">
+        {queuedCode ? (
+          <>
+            <p className="font-serif text-2xl font-semibold" dir="ltr">
+              {queuedCode}
+            </p>
+            <p className="mt-2 text-sm font-semibold text-amber-800">
+              {dict.doorQueued}
+            </p>
+          </>
+        ) : queuedGuest ? (
+          <>
+            <p className="font-serif text-2xl font-semibold">
+              <SansDigits text={queuedGuest.guestName} />
+            </p>
+            {/* Living Demo (D-LD2): the badge travels with the
+                guest — even onto the queued card. */}
+            {queuedGuest.isSample && (
+              <p className="mt-2">
+                <SampleBadge className="" />
+              </p>
+            )}
+            {/* D-C3: no seat line at all when the event has no
+                seating — the queued card shows the name + the
+                "Queued" line only. On a seated event the guest
+                without a table keeps "No seat yet". */}
+            {hasSeating && (
+              <p className="mt-2 text-lg" dir="ltr">
+                {queuedGuest.tableLabel
+                  ? queuedGuest.seatLabel
+                    ? `${queuedGuest.tableLabel} · ${queuedGuest.seatLabel}`
+                    : queuedGuest.tableLabel
+                  : dict.stillOutsideNoTable}
+              </p>
+            )}
+            <p className="mt-2 text-sm font-semibold text-amber-800">
+              {dict.doorQueued}
+            </p>
+          </>
+        ) : result ? (
+          <>
+            {/* Step 8 (F P8): the success moment, rebuilt on the
+                entry card's hierarchy — big serif welcome, TABLE +
+                SEAT as hero numbers, meal line, gold throughout
+                (VIP = crown + gold). Same data, same sticky
+                position, same offline/queued behaviour; the green
+                "success" line is gone — this product's success
+                colour is gold. */}
+            {result.alreadyEntered && (
+              <p className="eyebrow" style={{ color: "#C9A227" }}>
+                {dict.alreadyEntered}
+              </p>
+            )}
+            <p className="font-serif mt-2 text-4xl font-semibold leading-tight">
+              <SansDigits
+                text={dict.doorWelcome.replace(
+                  "{name}",
+                  result.guestName.split(" ")[0],
+                )}
+              />
+            </p>
+            {/* Living Demo (D-LD2): the badge travels with the
+                guest into the result card. */}
+            {result.isSample && (
+              <p className="mt-2">
+                <SampleBadge className="" />
+              </p>
+            )}
+            {result.vip && (
+              <p
+                className="mt-2 flex items-center justify-center gap-1.5 text-sm font-bold"
+                style={{ color: "#C9A227" }}
+              >
+                <CrownIcon className="h-5 w-5" />
+                {dict.vip}
+              </p>
+            )}
+            {result.tableLabel ? (
+              <div className="mt-4 flex items-end justify-center gap-8">
+                <span className="text-center">
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.25em] opacity-60">
+                    {dict.table}
+                  </span>
+                  <span
+                    className="block font-sans text-5xl font-bold leading-tight tabular-nums"
+                    dir="ltr"
+                  >
+                    {result.tableLabel}
+                  </span>
+                </span>
+                {result.seatLabel && (
+                  <span className="text-center">
+                    <span className="block text-[11px] font-bold uppercase tracking-[0.25em] opacity-60">
+                      {dict.seat}
+                    </span>
+                    <span
+                      className="block font-sans text-5xl font-bold leading-tight tabular-nums"
+                      dir="ltr"
+                    >
+                      {result.seatLabel}
+                    </span>
+                  </span>
+                )}
+              </div>
+            ) : // D-C3 (extends item 4): no hall, no seat line —
+            // hasSeating is the unified rule now (null venueId =
+            // no seats by design). A hall event whose guest has
+            // no table keeps the line: that guest really has no
+            // seat yet (host-assigned, never seated), and the door
+            // team must see it. Meta unknown (undefined) keeps
+            // the line too — fail safe, never silent.
+            !hasSeating ? null : (
+              <p className="mt-2 text-lg">{dict.stillOutsideNoTable}</p>
+            )}
+            {partyLine(result) && (
+              <p className="mt-2 text-sm opacity-70">{partyLine(result)}</p>
+            )}
+            {result.meal && (
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-sm">
+                <PlateIcon className="h-4 w-4" />
+                {dict.doorMeal.replace(
+                  "{meal}",
+                  mealDisplayName(mealOptions, mealOptionsAr, result.meal, lang),
+                )}
+              </p>
+            )}
+            {accessLabel(result) && (
+              <p className="mt-1 text-sm font-semibold">
+                {accessLabel(result)}
+              </p>
+            )}
+            <p
+              className="mt-3 text-lg font-bold"
+              style={{ color: "#C9A227" }}
+            >
+              {result.alreadyEntered
+                ? dict.doorAlreadyIn.replace(
+                    "{time}",
+                    formatEventTime(new Date(result.enteredAt), lang),
+                  )
+                : dict.doorIn.replace(
+                    "{time}",
+                    formatEventTime(new Date(result.enteredAt), lang),
+                  )}
+            </p>
+          </>
+        ) : null}
+      </section>
+    )}
+  </>
+);
+
+  return { rushBlock, scanBlock, typeCodeBlock, noticeBlock, resultBlock };
+}

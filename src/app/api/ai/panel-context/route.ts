@@ -44,9 +44,10 @@ import { buildProducerCards } from "@/lib/shared/night-producer";
 import { eventPhase } from "@/lib/shared/host-calm";
 import { getDb, rows } from "@/lib/db";
 
-// Icon honesty (Slice 5): `query` (organizer data-query, Stage 3)
- // is NOT built, so it is false for everyone — the icon never
- // promises it. `producer` is the deterministic night-producer
+// Icon honesty: `query` (organizer data-query, Stage 3, slice 4)
+ // is built for host event + account scopes; demo stays false
+ // (sample counts never feed it), deputy/anonymous get no panel.
+ // `producer` is the deterministic night-producer
  // cards (host event scope only; never the demo's sample counts).
 const NO_CAPABILITIES = { writing: false, query: false, create: false, producer: false };
 
@@ -78,7 +79,7 @@ export async function GET(req: NextRequest) {
     const db = await getDb();
     const guestRows = rows<Record<string, unknown>>(
       await db.prepare(
-        `SELECT status, is_vip, is_walkin, waitlist_at, checked_in_at, party_size
+        `SELECT status, approved, is_vip, is_walkin, waitlist_at, checked_in_at, party_size
          FROM guests WHERE event_id = ?`,
       ).all(eventId),
     );
@@ -90,6 +91,7 @@ export async function GET(req: NextRequest) {
       minutesSinceStart: Number.isNaN(start) ? null : (now.getTime() - start) / 60_000,
       guests: guestRows.map((r) => ({
         status: String(r.status),
+        approved: Boolean(r.approved), // samples exist only on the demo, where producer is off above
         isVip: Boolean(r.is_vip), isWalkin: Boolean(r.is_walkin),
         waitlistAt: (r.waitlist_at as string | null) ?? null,
         checkedInAt: (r.checked_in_at as string | null) ?? null,
@@ -104,7 +106,7 @@ export async function GET(req: NextRequest) {
       eventName: event.name,
       eventDate: event.date,
       callerRole: "host",
-      capabilities: { writing: true, query: false, create: true, producer: true },
+      capabilities: { writing: true, query: true, create: true, producer: true },
       awaiting: stats.pending,
       daysToGo: daysToGo(event.date),
       producerNeeds,
@@ -117,6 +119,6 @@ export async function GET(req: NextRequest) {
     visible: true,
     scopeKind: "account",
     eventId: null,
-    capabilities: { writing: true, query: false, create: true, producer: false },
+    capabilities: { writing: true, query: true, create: true, producer: false },
   });
 }

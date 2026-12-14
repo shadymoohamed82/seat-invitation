@@ -46,11 +46,11 @@ export default async function Home() {
     venues.get("grand-hall");
 
   return (
-    <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
+    <main className="rise mx-auto max-w-5xl px-5 pb-20 pt-6 sm:px-8">
       {/* v1.5 (P1-4): the subline is the decided positioning, word
           for word — the headline alone ("The invitation that seats
           itself.") does not say what the product does. */}
-      <HostHeader eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
+      <HostHeader display eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
 
       {/* Wave 3 Slice 4 (audit T5): persona doors FIRST — the demo
           invitation below is proof, not the whole front door. */}
@@ -63,13 +63,13 @@ export default async function Home() {
           impression = the product inside. The frame label says
           plainly that this is a live demo. */}
       {demo && demoDate && demoVenue && (
-        <section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="rise mt-10">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="rise mx-auto mt-20 max-w-2xl sm:mt-24">
+          <div className="text-center">
             <p className="eyebrow eyebrow-gold">{dict.landingLiveDemo}</p>
-            <p className="text-sm opacity-70">{dict.landingLiveDemoWhat}</p>
+            <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{dict.landingLiveDemoWhat}</p>
           </div>
           <div
-            className="mt-3 overflow-hidden rounded-3xl border py-6 text-center shadow-md"
+            className="invitation-paper mt-6 border px-5 py-14 text-center sm:px-12"
             style={{
               background: demoVenue.theme.bg,
               color: demoVenue.theme.ink,
@@ -79,13 +79,13 @@ export default async function Home() {
             <p className="eyebrow" style={{ color: demoVenue.theme.burgundy }}>
               {dict.cordiallyInvited}
             </p>
-            <p className="font-script mt-4 break-words px-4 text-5xl leading-tight [overflow-wrap:anywhere]">
+            <p className="font-script mt-6 break-words text-5xl leading-tight sm:text-6xl [overflow-wrap:anywhere]">
               <SansDigits text={demoEventName(demo.id, demo.name, lang)} />
             </p>
-            <div className="divider-diamond mx-auto mt-6 max-w-xs">
+            <div className="divider-diamond mx-auto mt-8 max-w-xs">
               <span className="text-xs" style={{ color: demoVenue.theme.goldDeep }}>◆</span>
             </div>
-            <div className="mt-6 flex items-center justify-center gap-3 px-4">
+            <div className="mt-8 flex items-center justify-center gap-4">
               <span className="text-5xl font-bold leading-none" style={{ color: demoVenue.theme.burgundy }}>
                 {dayNumeral}
               </span>
@@ -97,13 +97,13 @@ export default async function Home() {
                 <span className="block"><bdi>{venueName(demoVenue, lang)}</bdi></span>
               </span>
             </div>
-            <p className="mx-auto mt-6 max-w-sm px-4 text-sm leading-relaxed" style={{ color: demoVenue.theme.muted }}>
+            <p className="mx-auto mt-8 max-w-sm text-sm leading-relaxed" style={{ color: demoVenue.theme.muted }}>
               {dict.heroDemoWhat}
             </p>
-            <div className="mt-4 flex flex-wrap justify-center gap-3 px-4">
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
                 href={`/events/${demo.id}`}
-                className="inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+                className="inline-block rounded-full px-7 py-3.5 text-sm font-bold tracking-wide"
                 style={{ background: demoVenue.theme.ink, color: demoVenue.theme.bg }}
               >
                 {dict.heroTryDemo}
@@ -115,11 +115,10 @@ export default async function Home() {
 
       {/* R2-4: journey strip only — four beats, no how-it-works
           card prose competing with the doors and the demo. */}
-      <section aria-label={dict.homeGuideTitle} className="mt-10">
+      <section aria-label={dict.homeGuideTitle} className="hairline-rule mx-auto mt-20 max-w-3xl pt-8 sm:mt-24">
         <div
-          className="night-progress"
+          className="night-progress" style={{ "--night-gold": "var(--chrome-accent-solid)", "--night-track": "var(--chrome-line)" } as CSSProperties}
           aria-hidden="true"
-          style={{ "--night-gold": "#C9A227", "--night-track": "#C9A22744" } as CSSProperties}
         >
           <i className="on" /><i className="on" /><i className="on" /><i className="on" />
         </div>
@@ -129,7 +128,7 @@ export default async function Home() {
               <span
                 aria-hidden="true"
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
-                style={{ borderColor: "#C9A22788", color: "#8A6D1B" }}
+                style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-accent-strong)" }}
               >
                 {i + 1}
               </span>
@@ -143,15 +142,15 @@ export default async function Home() {
           the landing for /invite/recover; a lost guest, a host
           and the door team each get one calm door. No public
           events list, no price/lock copy. */}
-      <footer className="mt-12 border-t pt-6" style={{ borderColor: "#C9A22744" }}>
+      <footer className="hairline-rule mx-auto mt-16 max-w-3xl pt-8">
         <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <Link href="/invite/recover" className="font-semibold underline">
+          <Link href="/invite/recover" className="quiet-link font-semibold">
             {dict.landingLostLink}
           </Link>
-          <Link href="/home" className="font-semibold underline">
+          <Link href="/home" className="quiet-link font-semibold">
             {dict.landingHostSignIn}
           </Link>
-          <Link href="/door" className="font-semibold underline">
+          <Link href="/door" className="quiet-link font-semibold">
             {dict.landingDoorTeam}
           </Link>
         </nav>
