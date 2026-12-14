@@ -1,0 +1,324 @@
+# E2E CI — tests, types, build and concurrency on every push/PR.
+# verify:screens runs on a schedule and manually (it needs a browser
+# and a production build, so it stays out of the fast path).
+#
+# HOW TO INSTALL THIS FILE (agents cannot push workflow files: the
+# GitHub App lacks the Workflows permission, 403): upload it yourself
+# in the GitHub web UI to .github/workflows/ci.yml on main (Add file
+# -> Upload files, or edit the file in place and paste this whole
+# file). Do NOT paste it into chat — phone paste flattens YAML
+# indentation and the file will break.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly screens check (Sundays 03:00 UTC) + manual runs.
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run test:concurrency
+      - run: npm run build
+      # Perf budget gate (GAP 3.7): first-load JS per money route
+      # must stay within scripts/bundle-budgets.json. Reads the
+      # build output above; no server, no browser. See
+      # docs/perf-budget.md.
+      - name: Bundle budget (first-load JS per route)
+        run: npm run check:bundle
+      - name: Backup/restore smoke test
+        run: |
+          rm -f /tmp/ci-scratch.db /tmp/ci-backup.json
+          DATABASE_PATH=/tmp/ci-scratch.db npm run db:setup
+          DATABASE_PATH=/tmp/ci-scratch.db npm run db:backup -- /tmp/ci-backup.json
+          rm -f /tmp/ci-restored.db
+          DATABASE_PATH=/tmp/ci-restored.db npm run db:restore -- /tmp/ci-backup.json
+
+  pg-race:
+    # Real-Postgres race proofs (market gaps 5.8/6.5): booking races
+    # (scripts/pg-race-booking.ts) + door races
+    # (scripts/pg-race-door.ts — concurrent check-in of one guest,
+    # walk-in capacity, admit/decline first decision, general-link
+    # seat cap). SQLite serialises writers and pg-mem does not
+    # enforce FOR UPDATE, so neither can prove these; this job's
+    # Postgres is the proof. PG_RACE_REQUIRED=1 makes an unset
+    # DATABASE_URL a hard failure — the door script's clean local
+    # skip can never look green here. The gate in
+    # scripts/pg-race-gate.ts refuses any non-localhost DATABASE_URL,
+    # so race fixtures can only ever write to this scratch database.
+    #
+    # TLS: createPgPool always verifies TLS (src/lib/db.ts, Wave 5
+    # P1-4) — even to localhost — so a plain postgres service
+    # container (ssl=off) would be refused with "server does not
+    # support SSL connections". The job therefore starts Postgres
+    # itself with a throwaway CA + localhost server cert and hands
+    # the CA to Node via NODE_EXTRA_CA_CERTS: verified TLS, exactly
+    # the tests/pg-tls.test.ts shape, no verification weakened.
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/pgrace
+      PG_RACE_REQUIRED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Start scratch Postgres 16 with verified TLS
+        run: |
+          mkdir -p "$RUNNER_TEMP/pgcerts" && cd "$RUNNER_TEMP/pgcerts"
+          openssl req -x509 -newkey rsa:2048 -keyout ca.key -out ca.crt -days 2 -nodes -subj "/CN=PgRaceCA"
+          openssl req -newkey rsa:2048 -keyout server.key -out server.csr -nodes -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+          printf "subjectAltName=DNS:localhost,IP:127.0.0.1\n" > san.cnf
+          openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out server.crt -days 2 -extfile san.cnf
+          chmod 600 server.key
+          # The postgres image runs as uid 999; the key must be
+          # readable by it and by nobody else on the runner.
+          sudo chown 999:999 server.key server.crt
+          docker run -d --name pgrace -p 5432:5432 \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=pgrace \
+            -v "$RUNNER_TEMP/pgcerts/server.crt:/etc/postgresql/server.crt:ro" \
+            -v "$RUNNER_TEMP/pgcerts/server.key:/etc/postgresql/server.key:ro" \
+            postgres:16 -c ssl=on -c ssl_cert_file=/etc/postgresql/server.crt -c ssl_key_file=/etc/postgresql/server.key
+          for i in $(seq 1 30); do
+            if docker exec pgrace pg_isready -U postgres -d pgrace; then break; fi
+            sleep 2
+          done
+          docker exec pgrace pg_isready -U postgres -d pgrace
+          echo "NODE_EXTRA_CA_CERTS=$RUNNER_TEMP/pgcerts/ca.crt" >> "$GITHUB_ENV"
+      - run: npm run test:pg-race
+      - name: Postgres log (on failure)
+        if: failure()
+        run: docker logs pgrace || true
+
+  openapi:
+    # API-contract gate (OpenAPI 3.1.2, docs/openapi.json generated
+    # from the Zod schemas): a stale spec, a lint error, an unresolved
+    # bundle, a secret-looking value, or a breaking change vs the base
+    # spec fails the job. Route coverage + secret scan also run inside
+    # `npm test` (tests/openapi.test.ts); this job is the generator /
+    # linter / breaking-change half. No server, no browser.
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - name: Generator typechecks (its own tsconfig; see document.ts)
+        run: npx tsc --noEmit -p tsconfig.openapi.json
+      - name: Spec is fresh and generation is deterministic
+        run: |
+          npm run openapi:generate
+          cp docs/openapi.json /tmp/openapi-first.json
+          npm run openapi:generate
+          cmp /tmp/openapi-first.json docs/openapi.json || { echo "generator is non-deterministic"; exit 1; }
+          git diff --exit-code docs/openapi.json || { echo "docs/openapi.json is stale — run npm run openapi:generate and commit the result"; git diff docs/openapi.json | head -n 20; exit 1; }
+      - name: Redocly lint + bundle (spec parses and resolves)
+        run: |
+          npx redocly lint docs/openapi.json
+          npx redocly bundle docs/openapi.json -o /tmp/openapi-bundle.json
+      - name: Secret scan on the public spec (placeholders only)
+        run: |
+          if grep -P '[?&]host=(?!HOST_SECRET)[A-Za-z0-9_-]{8,}' docs/openapi.json; then echo "real-looking host secret in spec"; exit 1; fi
+          if grep -E '\b[0-9a-f]{40,}\b' docs/openapi.json; then echo "secret-looking hex value in spec"; exit 1; fi
+      - name: Resolve base spec for the breaking-change check
+        id: base
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then BASE="origin/${{ github.base_ref }}"; else BASE="HEAD~1"; fi
+          if git cat-file -e "$BASE:docs/openapi.json" 2>/dev/null; then
+            echo "ref=$BASE" >> "$GITHUB_OUTPUT"
+          else
+            echo "No base spec at $BASE (first spec commit) — skipping oasdiff."
+            echo "ref=" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Breaking changes vs base spec (oasdiff, ERR fails)
+        if: steps.base.outputs.ref != ''
+        uses: oasdiff/oasdiff-action/breaking@v0
+        with:
+          base: '${{ steps.base.outputs.ref }}:docs/openapi.json'
+          revision: 'HEAD:docs/openapi.json'
+          fail-on: ERR
+          review: false
+          github-token: ''
+
+
+  screens:
+    # PR-GATING DECISION: this job stays OFF the PR gate (schedule +
+    # workflow_dispatch only, see the `if:` below). It is slow by
+    # design — browser install + production build + a live server +
+    # the full screenshot / Arabic / guest-walk / 3D harness takes
+    # many minutes — and it is flakier than the unit suite (live
+    # server, real Chromium, SwiftShader WebGL). A slow, flaky gate
+    # blocks every merge; the weekly run plus manual runs (any PR
+    # author can trigger one from the Actions tab) catches visual
+    # regressions before release without taxing every PR. Revisit
+    # only if the job is proven fast (< ~5 min) and stable across
+    # many consecutive runs.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: screens
+      cancel-in-progress: false
+    env:
+      # BASE_URL is what scripts/verify-screens.ts talks to (it does
+      # NOT start its own server — it expects one already running at
+      # BASE_URL, default http://localhost:3000).
+      BASE_URL: http://localhost:3000
+      # Scratch database for the whole job. The --guest walk WRITES
+      # (registers test guests, holds seats, confirms bookings,
+      # creates events), so it must NEVER point at the demo or
+      # production database. DATABASE_URL is deliberately NOT set:
+      # with it unset the app uses a local SQLite file at
+      # DATABASE_PATH (src/lib/db.ts). $RUNNER_TEMP is wiped with
+      # the runner, so nothing persists.
+      # NOTE: do NOT write DATABASE_PATH here as runner.temp —
+      # the `runner` context is not available in job-level `env`
+      # (GitHub rejects the whole workflow file at parse time).
+      # It is set by the "Set scratch database path" step below
+      # via $GITHUB_ENV instead.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Set scratch database path
+        run: echo "DATABASE_PATH=$RUNNER_TEMP/ci-screens.db" >> "$GITHUB_ENV"
+      - run: npm ci
+
+      - name: Install Chromium for verify:screens
+        run: |
+          # --with-deps installs the OS libraries headless Chromium
+          # needs on the runner (libnss3, etc.).
+          npx playwright-core install --with-deps chromium
+          # CHROMIUM-REVISION TRAP (read before "fixing" this):
+          # scripts/verify-screens.ts defaults CHROME_PATH to
+          #   ~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome
+          # but the playwright-core pinned in package-lock.json
+          # (1.49.1) installs chromium-1148, NOT 1255 — `install
+          # chromium` follows the pinned version's browsers.json.
+          # The old job's `npx playwright-core --version || true`
+          # installed nothing, so the harness could never launch.
+          # Resolve the binary that was ACTUALLY installed instead
+          # of trusting the script's hardcoded default; this also
+          # keeps working when the lockfile bumps Playwright later.
+          CHROME_PATH="$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | head -n 1)"
+          if [ -z "$CHROME_PATH" ] || [ ! -x "$CHROME_PATH" ]; then
+            echo "ERROR: no Chromium binary found under ~/.cache/ms-playwright/chromium-*/chrome-linux*/chrome"
+            ls -R "$HOME/.cache/ms-playwright" || true
+            exit 1
+          fi
+          echo "Using Chromium: $CHROME_PATH"
+          echo "CHROME_PATH=$CHROME_PATH" >> "$GITHUB_ENV"
+
+      - name: Seed the scratch database (demo event + host secret)
+        run: |
+          # db:seed-demo migrates, ensures the built-in venues
+          # (grand-hall, summit-hall) and creates the FIXED-id demo
+          # event "Meridian Labs Annual Dinner" (120 seats, empty
+          # hall). The fixed id matters: anonymous /api/events lists
+          # ONLY the fixed demo id (v2.13 privacy scoping), so
+          # `db:setup` (scripts/seed.ts) is WRONG here — it seeds
+          # the same name with a random id, which the public list
+          # never shows, and the server-readiness check below then
+          # fails with "seeded demo event not served by /api/events"
+          # (run #46). The harness needs that event: it takes the
+          # OLDEST event from /api/events, and its check-in picker
+          # test clicks the demo event by name. It also needs the
+          # demo's HOST_SECRET — without it the host pages show the
+          # gate instead of the dashboard, the map-geometry checks
+          # are skipped, and the --guest walk fails (guest import is
+          # host-gated). The seed prints the secret ONCE in the host
+          # link; capture it, mask it in logs, and hand it to later
+          # steps via $GITHUB_ENV. Runs against the scratch
+          # DATABASE_PATH only.
+          rm -f "$DATABASE_PATH"
+          npm run db:seed-demo > seed.log 2>&1
+          cat seed.log
+          HOST_SECRET="$(grep -oP 'host=\K[^[:space:]]+' seed.log | head -n 1)"
+          if [ -z "$HOST_SECRET" ]; then
+            echo "ERROR: could not extract HOST_SECRET from the seed output"
+            exit 1
+          fi
+          echo "::add-mask::$HOST_SECRET"
+          echo "HOST_SECRET=$HOST_SECRET" >> "$GITHUB_ENV"
+
+      - run: npm run build
+
+      - name: Start the production server (scratch DB)
+        run: |
+          # `next start` needs the production build above and the
+          # SAME scratch DATABASE_PATH as the seed step (job env).
+          # Started in the background; the harness only speaks HTTP.
+          nohup npm run start -- -p 3000 > server.log 2>&1 &
+          echo $! > server.pid
+          # Wait for the server to answer (up to ~60s), then prove
+          # the seeded demo event is being served before the
+          # harness spends minutes screenshotting a broken server.
+          for i in $(seq 1 30); do
+            if curl -fsS "$BASE_URL/" > /dev/null 2>&1; then
+              echo "Server is up at $BASE_URL"
+              break
+            fi
+            sleep 2
+          done
+          curl -fsS "$BASE_URL/" > /dev/null || { echo "ERROR: server did not start"; tail -n 100 server.log; exit 1; }
+          curl -fsS "$BASE_URL/api/events" | grep -q "Meridian Labs" || { echo "ERROR: seeded demo event not served by /api/events"; tail -n 100 server.log; exit 1; }
+
+      - name: Run verify:screens -- --guest
+        run: npm run verify:screens -- --guest
+        # Env the harness reads (scripts/verify-screens.ts):
+        #   BASE_URL    — job env (http://localhost:3000)
+        #   HOST_SECRET — from the seed step, via $GITHUB_ENV
+        #   CHROME_PATH — from the install step, via $GITHUB_ENV
+        #   OUT_DIR     — default ./verify (screenshots + perf log)
+        # --guest walks the full guest flow (register, hold, meal,
+        # confirm, QR card) on both hall shapes plus the 3D walk —
+        # all writes land in the scratch DB, never in demo/prod.
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ github.run_number }}
+          path: verify/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload server log (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-server-log-${{ github.run_number }}
+          path: server.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Stop the server
+        if: always()
+        run: |
+          kill "$(cat server.pid)" 2>/dev/null || true
+          pkill -f "next start" 2>/dev/null || true
