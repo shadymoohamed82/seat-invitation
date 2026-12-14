@@ -558,8 +558,14 @@ describe("grandfathered night walk — scratch end to end", () => {
     const cutoff = new Date().toISOString();
     expect(await executeGrandfatherBackfill({ cutoff }))
       .toMatchObject({ ok: true, inserted: 1 });
+    // An operator must exist before enforce (NO_OPERATOR_ACCOUNT
+    // blocker): the passkey attestation below is about this account.
+    await (await getDb())
+      .prepare("UPDATE host_accounts SET is_operator = 1 WHERE id = ?")
+      .run(h.accountId);
     const rec = await reconcileAccessState({});
     expect(rec.preCutoffUncovered).toBe(0);
+    expect(rec.operatorAccounts).toBe(1);
     expect(evaluateFlipReadiness({
       currentMode: "shadow", target: "enforce-publish",
       passkeyVerified: true, reconciliation: rec,

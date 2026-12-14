@@ -159,6 +159,12 @@ export {
   type OperatorActivationRequest,
 } from "./activation";
 export {
+  recoverLockedLegacyEvent,
+  type OperatorRecoveryErrorCode,
+  type OperatorRecoveryResult,
+  type RecoverLockedLegacyEventInput,
+} from "./operator-recovery";
+export {
   hasFreshStepUp,
   operatorErrorResponse,
   operatorStepUpGate,

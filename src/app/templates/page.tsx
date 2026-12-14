@@ -7,12 +7,12 @@ import {
   PERSONAS,
   filterStartersForPersona,
   isPersonaId,
-  starterChips,
   type PersonaId,
 } from "@/lib/shared/persona-front-door";
 import HostHeader from "@/components/HostHeader";
 import PersonaWorld from "./PersonaWorld";
-import Atmosphere from "@/components/design/Atmosphere";
+import PersonaPhoto from "@/components/design/PersonaPhoto";
+import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
 import { sampleHref, type SampleKey } from "@/lib/shared/template-sample";
 
 export const dynamic = "force-dynamic";
@@ -74,7 +74,7 @@ export default async function TemplatesGalleryPage({
 
       {active && (
         <div className="ds-band ds-grain" aria-hidden="true">
-          <Atmosphere persona={active.id} />
+          <PersonaPhoto persona={active.id} priority sizes="(max-width: 768px) 100vw, 768px" />
         </div>
       )}
 
@@ -140,32 +140,14 @@ export default async function TemplatesGalleryPage({
         {ordered.map((starter) => {
           const key = starter.id.replace("builtin-", "");
           const nameKey = STARTER_NAME_KEYS[key];
-          const isPersonaStarter = active?.starterKey === key;
           return (
-            <article key={starter.id} className="persona-door" data-persona-starter={isPersonaStarter || undefined}>
-              <h2 className="door-name">
-                {nameKey ? dict[nameKey] : starter.name}
-              </h2>
-              <ul className="chrome-ink-2 mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm" aria-label={dict.galleryTitle}>
-                {starterChips(starter.snapshot, dict).map((chip) => (
-                  <li key={chip}>
-                    {chip}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href={`/events/new?template=${encodeURIComponent(starter.id)}`}
-                className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
-              >
-                {dict.galleryStartWith}
-              </Link>
-              <Link
-                href={sampleHref(key as SampleKey)}
-                className="quiet-link ms-4 inline-block text-sm font-semibold"
-              >
-                {dict.gallerySeeSample}
-              </Link>
-            </article>
+            <TemplateLiveCard
+              key={starter.id}
+              starterId={starter.id}
+              starterName={nameKey ? dict[nameKey] : starter.name}
+              snapshot={starter.snapshot}
+              dict={dict}
+            />
           );
         })}
       </div>

@@ -7,7 +7,7 @@ import HostHeader from "@/components/HostHeader";
 import { cookies } from "next/headers";
 import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import PersonaCards from "@/components/PersonaCards";
-import Atmosphere from "@/components/design/Atmosphere";
+import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +53,7 @@ export default async function Home() {
           for word — the headline alone ("The invitation that seats
           itself.") does not say what the product does. */}
       <HostHeader display eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
-      <div className="ds-hero-panel ds-grain" aria-hidden="true"><Atmosphere persona="hero" /></div>
+      <div className="ds-hero-panel ds-grain" aria-hidden="true"><PersonaPhoto persona="hero" priority sizes="(max-width: 1024px) 100vw, 1024px" /></div>
 
       {/* Wave 3 Slice 4 (audit T5): persona doors FIRST — the demo
           invitation below is proof, not the whole front door. */}

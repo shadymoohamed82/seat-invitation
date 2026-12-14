@@ -1,0 +1,84 @@
+# Design — Arch, Night & the Real Room (design-lead slice, base 71e86ed)
+
+Study, never copy: Mithaq (live sample before sign-in, Arabic-first luxury,
+one link), Dribbble SaaS class (guardrails §14: quiet chrome, loud data,
+Cmd+K, KPI cards), Paperless Post (envelope ceremony), Linear/Stripe
+(one accent, motion as affordance). Rejected: stock-photo soup, neon
+gradients, coloured icon per KPI, fake charts, sidebar cosplay on mobile,
+text sitting on busy photography.
+
+## Screens on paper (before code)
+
+### 1. Front door `/` — 390 / 1280, EN+AR, light+dark
+```
+brand · EN|عربي · theme            (existing masthead, unchanged words)
+The invitation that seats itself.   (display serif, existing)
+one positioning line                (existing)
+[ arch-topped PHOTO panel: grand hall at night, candlelight ]
+   no text on the photo; grain + slow scale drift only
+Choose your night                   (existing section title)
+[Weddings photo door] [Halls photo door]
+[Conferences photo]   [Companies photo]
+  each: photo (own world only) / name / one line / quiet arrow
+[live demo invitation artefact]     (existing, proof below doors)
+journey strip · quiet footer        (existing; no price/lock)
+```
+Photo doors replace flat SVG art; Atmosphere SVG stays as the
+zero-byte fallback painted UNDER the photo (broken image = art, not hole).
+
+### 2. Template gallery `/templates?persona=…` — live preview cards
+```
+persona title / one line
+[ persona photo band ]
+LIVE PREVIEW CARD (only this persona's starter; all-gallery = all four)
+  left/top: phone-ish invitation preview — photo header, script name
+            (sample name), sample badge, RSVP/seat/meal chips DERIVED
+            from the starter snapshot (starterChips, unchanged truth)
+  right/bottom: starter name, chips, [Start with this] [See live sample]
+quiet switch to other worlds (existing, foot only)
+```
+Wedding card truth: invitation + RSVP, one link; seating is opt-in and
+never appears as a wedding default chip/preview step.
+
+### 3. Host dashboard — SaaS interior (host only, never guest/door)
+```
+rail (lg) / bottom bar (<lg)  +  [ Search…  ⌘K ] in rail & More sheet
+Cmd+K palette: dialog, filter by typing (EN/AR labels), ↑↓ + Enter, Esc,
+  destinations = the host-menu model only (one nav truth), no new routes,
+  no guest data in the palette, focus returns to opener.
+Night viz card (real stats only, no invented series):
+  RSVP donut  confirmed / awaiting / declined  (centre = invited)
+  attendance ring-bar arrived vs expected      (existing honest line)
+  meal bars   only when meals exist            (counts from stats.meals)
+  sr-only table of the same numbers; colour never the only encoding
+  (labels + counts beside every segment).
+```
+
+### 4. Wedding envelope — physics, not a fade
+```
+sealed: photo/scrim (existing) + arch inset + wax seal at flap point
+tap → seal pops (scale+fade, 240ms spring) →
+      flap rotates open in 3D (rotateX, perspective, 620ms spring) →
+      inner card rises 18px as envelope settles, then film rises
+reduced-motion: instant open, no rotation (existing guarantee kept)
+guest sees: names, date, "tap to open" — never SaaS chrome/price/lock
+```
+
+### 5. Motion system (tokens, design-system.css)
+`--ds-ease` spring-ish cubic-bezier(.22,1,.36,1); durations 160/320/620ms;
+transform+opacity only; reveals ≤700ms once; photo drift 24s alternate
+scale 1→1.04; every animation off under prefers-reduced-motion.
+
+## Imagery: licence + performance budget
+Own generated imagery (see docs/imagery-licences.md for provenance,
+prompts, sha256): representative rooms, NOT a real venue, never captioned
+as one, never stored in the DB (static `public/imagery/`, next/image).
+Budget: ≤220 KB per file at 1600w, ≤800 KB total set; hero `priority`,
+doors/gallery lazy; `sizes` per slot; AVIF/WebP via next/image;
+Atmosphere SVG underlay = graceful failure. No external hotlinks.
+
+## Persona separation / constants
+Each door/gallery shows only its world + its photo. Guest surfaces get
+no Cmd+K, no viz, no price/lock/registration. EN English only, AR Arabic
+only (new keys in both dicts). No auto-send, no paid service, CRON_SECRET
+untouched, no test data on live (scratch DB only).

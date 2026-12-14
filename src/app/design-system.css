@@ -178,3 +178,114 @@ html.dark .host-interior .chrome-card:not(.host-keep-card) {
     transition: box-shadow 300ms var(--ds-ease), transform 300ms var(--ds-ease);
   }
 }
+
+/* ---- Design-lead slice 2: photography, live previews, Cmd+K,
+   data-viz, envelope physics. Tokens above; transform/opacity
+   motion only; everything still under reduced-motion. ---- */
+:root { --ds-dur-fast: 160ms; --ds-dur-med: 320ms; --ds-spring: cubic-bezier(0.34, 1.4, 0.4, 1); }
+
+/* Photo over Atmosphere underlay (fallback = the art itself). */
+.ds-photo { position: absolute; inset: 0; display: block; overflow: hidden; }
+.ds-photo > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ds-photo-img { object-fit: cover; }
+.ds-photo-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, transparent 55%, rgb(22 17 12 / 0.28));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-hero-panel .ds-photo-img { animation: ds-photo-drift 24s ease-in-out infinite alternate; }
+  @keyframes ds-photo-drift { from { transform: scale(1); } to { transform: scale(1.05); } }
+  .ds-door:hover .ds-photo-img { transform: scale(1.045); }
+  .ds-door .ds-photo-img { transition: transform 1200ms var(--ds-ease); }
+}
+.ds-door-art { height: 13rem; }
+
+/* Live template preview card. */
+.template-live {
+  display: grid; gap: 1.5rem; margin-top: 2.5rem; padding: 1.5rem;
+  border: 1px solid var(--chrome-line); border-radius: var(--ds-radius);
+  background: var(--chrome-surface); box-shadow: var(--ds-shadow);
+}
+@media (min-width: 640px) { .template-live { grid-template-columns: 340px 1fr; align-items: center; } }
+.template-live-preview {
+  display: block; overflow: hidden; border-radius: 18px;
+  border: 1px solid var(--chrome-line); background: var(--ds-paper);
+  transition: transform var(--ds-dur-med) var(--ds-ease), box-shadow var(--ds-dur-med) var(--ds-ease);
+}
+.template-live-preview:hover, .template-live-preview:focus-visible {
+  transform: translateY(-4px); box-shadow: var(--ds-shadow);
+}
+.template-live-photo { position: relative; display: block; height: 10rem; overflow: hidden; }
+.template-live-paper { display: block; padding: 1.25rem 1.25rem 1.5rem; text-align: center; color: var(--chrome-ink); }
+.template-live-name { display: block; margin-top: 0.5rem; font-size: 2.4rem; line-height: 1.15; overflow-wrap: anywhere; }
+.template-live-badge {
+  display: inline-block; margin-top: 0.75rem; padding: 0.2rem 0.7rem;
+  border: 1px solid var(--chrome-line-strong); border-radius: 999px;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em;
+}
+html[dir="rtl"] .template-live-badge { letter-spacing: 0; }
+.template-live-steps { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; margin-top: 1rem; }
+.template-live-steps i {
+  font-style: normal; font-size: 0.72rem; font-weight: 600;
+  padding: 0.25rem 0.6rem; border-radius: 999px;
+  background: var(--chrome-surface); border: 1px solid var(--chrome-line);
+}
+
+/* Cmd+K — host interior only. */
+.cmdk-opener {
+  display: flex; align-items: center; gap: 0.6rem; width: 100%;
+  min-height: 2.75rem; padding: 0.5rem 0.75rem; margin-bottom: 1rem;
+  border: 1px solid var(--gold-hairline); border-radius: 12px;
+  color: var(--brand-ivory); font-size: 0.875rem; font-weight: 600;
+  background: rgb(245 238 221 / 0.06);
+}
+.cmdk-kbd {
+  font-family: inherit; font-size: 0.68rem; padding: 0.15rem 0.45rem;
+  border: 1px solid var(--gold-hairline); border-radius: 6px; opacity: 0.8;
+}
+.cmdk { border: none; padding: 0; background: transparent; max-width: min(92vw, 34rem); width: 100%; }
+.cmdk::backdrop { background: rgb(10 8 5 / 0.55); backdrop-filter: blur(3px); }
+.cmdk-box {
+  background: var(--chrome-surface); color: var(--chrome-ink);
+  border: 1px solid var(--chrome-line); border-radius: 18px;
+  box-shadow: var(--ds-shadow); overflow: hidden;
+}
+.cmdk-box input {
+  width: 100%; padding: 1rem 1.25rem; font-size: 1rem;
+  background: transparent; color: inherit; border: none;
+  border-bottom: 1px solid var(--chrome-line); outline: none;
+}
+.cmdk-box ul { list-style: none; margin: 0; padding: 0.5rem; max-height: 55vh; overflow: auto; }
+.cmdk-row {
+  display: block; width: 100%; text-align: start; padding: 0.8rem 0.9rem;
+  border-radius: 12px; font-weight: 600; font-size: 0.95rem;
+}
+.cmdk-row-on { background: var(--chrome-raised); }
+.cmdk-empty { padding: 1rem; color: var(--chrome-ink-2); font-size: 0.9rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .cmdk[open] .cmdk-box { animation: cmdk-in var(--ds-dur-med) var(--ds-spring) both; }
+  @keyframes cmdk-in { from { opacity: 0; transform: translateY(-10px) scale(0.98); } to { opacity: 1; transform: none; } }
+}
+
+/* Night viz. */
+.night-viz-grid { display: grid; gap: 1.5rem; }
+@media (min-width: 640px) { .night-viz-grid { grid-template-columns: auto 1fr; align-items: center; } }
+.night-viz-donut { display: flex; align-items: center; gap: 1.25rem; }
+.night-viz-donut svg { width: 8rem; height: 8rem; flex: none; }
+.night-viz-seg { transition: stroke-dasharray var(--ds-dur) var(--ds-ease); }
+.night-viz-centre { font-size: 1.6rem; font-weight: 700; fill: var(--chrome-ink); font-variant-numeric: tabular-nums; }
+.night-viz-centre-label { font-size: 0.62rem; letter-spacing: 0.14em; fill: var(--chrome-ink-2); }
+.night-viz-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; font-size: 0.9rem; }
+.night-viz-legend li { display: flex; align-items: center; gap: 0.55rem; }
+.night-viz-legend strong { margin-inline-start: auto; padding-inline-start: 1rem; }
+.night-viz-dot { width: 0.65rem; height: 0.65rem; border-radius: 999px; flex: none; }
+.night-viz-meals ul { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.6rem; font-size: 0.9rem; }
+.night-viz-meals li { display: grid; grid-template-columns: minmax(6rem, 10rem) 1fr auto; align-items: center; gap: 0.75rem; }
+.night-viz-meal-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.night-viz-bar { height: 0.55rem; border-radius: 999px; background: var(--chrome-line); overflow: hidden; display: block; }
+.night-viz-bar i { display: block; height: 100%; border-radius: 999px; background: var(--chrome-accent-solid); transition: transform var(--ds-dur) var(--ds-ease); transform-origin: left; }
+html[dir="rtl"] .night-viz-bar i { transform-origin: right; }
+@media (prefers-reduced-motion: reduce) {
+  .template-live-preview, .night-viz-seg { transition: none; }
+  .template-live-preview:hover { transform: none; }
+}

@@ -19,8 +19,17 @@ re-enter it in Vercel — do not reuse it.
 Env var names the code already reads (exact spelling):
 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`,
 `MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`.
-A provider button appears only when **both** of its vars are present;
-half-configured = hidden, never broken. `RESEND_API_KEY` is named here
+A provider button appears only when it is **flag-on ready**
+(`providerReadiness()` in `src/features/auth/auth.ts`): both of its
+vars present **and** the core pair sound — `BETTER_AUTH_SECRET`
+≥32 chars and `BETTER_AUTH_URL` a valid HTTPS URL (http allowed
+only for localhost scratch runs). A pair without the core, a short
+secret, a wrong URL, or a half-configured pair (exactly one var
+set) hides every affected button instead of breaking sign-in
+mid-round-trip; blockers are named by code
+(`BETTER_AUTH_SECRET_MISSING_OR_SHORT`,
+`BETTER_AUTH_URL_MISSING_OR_INVALID`, `PROVIDER_HALF_CONFIGURED`,
+`NO_PROVIDER_CONFIGURED`), never by value. `RESEND_API_KEY` is named here
 for the future email step (§4) — no code reads it yet.
 
 ## 1. BETTER_AUTH_SECRET + BETTER_AUTH_URL (do first, 2 minutes)
@@ -94,14 +103,22 @@ the account now so the domain can warm up; do not expect any mail.
 ## 5. After Shady replies done (coordinator, not Shady)
 
 1. Redeploy (env changes need a deploy to take effect).
-2. Verify in scratch first, then live with flag still OFF: provider
-   buttons stay hidden while `AUTH_BETTER_ENABLED` is off.
+2. Verify in scratch first (scratch env pairs + localhost
+   `BETTER_AUTH_URL`): status offers exactly the configured
+   providers, a deliberately half-configured pair offers none,
+   and removing `BETTER_AUTH_SECRET` hides all buttons. Then
+   live with flag still OFF: provider buttons stay hidden while
+   `AUTH_BETTER_ENABLED` is off, and `/api/auth/better/status`
+   answers 404.
 3. Flip `AUTH_BETTER_ENABLED=on` only as its own step (independent
    of the access lock), verify Google + Microsoft sign-in, the
    email-match password challenge, and that guest/door pages show
    no sign-in, price, or lock copy. Rollback = flag off.
 4. Record secret expiry dates (Microsoft especially) with a renewal
-   reminder ≥2 weeks before expiry.
+   reminder ≥2 weeks before expiry. Rotation is console → Vercel
+   → redeploy → verify sign-in, flag untouched; rotating
+   `BETTER_AUTH_SECRET` signs out Better Auth sessions only,
+   legacy password/secret/deputy/PIN flows are unaffected.
 
 ## NOT done by this checklist
 

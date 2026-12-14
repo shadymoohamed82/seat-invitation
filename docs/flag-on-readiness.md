@@ -44,7 +44,12 @@ Runbook (scratch first, always; live only on coordinator word):
    inserts 0 (idempotent via `attached_event_id` UNIQUE +
    `(source, source_ref)`), reconciliation `preCutoffUncovered: 0`.
    Proven in `tests/access-backfill.test.ts` +
-   `tests/flag-on-readiness.test.ts` on scratch DBs.
+   `tests/flag-on-readiness.test.ts` on scratch DBs. A dry-run
+   also reports `wouldRefuse` — the exact refusal execution
+   would hit (enforcing stage on, or a cutoff later than the
+   first recorded backfill without the override) — so a green
+   dry-run means execution can actually proceed; the CLI prints
+   `EXECUTION WOULD REFUSE <code>` in that case.
 2. Live dry-run: same command against live env, read the plan
    counts with Shady/coordinator eyes. Nothing written.
 3. Live execute once, record the printed cutoff. A later-cutoff
@@ -83,6 +88,9 @@ Rollback, in order of preference:
 3. Operator passkey gate green (`docs/operator-passkey-design.md`:
    ≥2 keys DB-counted + real ceremony) — required before any
    enforcing stage, because password step-up is refused there.
+   Zero operator accounts is a flip **blocker**
+   (`NO_OPERATOR_ACCOUNT`), not a warning: an attestation with
+   nobody able to grant/revoke passes is a contradiction.
 4. `enforce-publish`: publish boundary enforces (guest/door/export
    refuse on drafts, cap/cancelled/consumed live); create still
    shadow-logs. `--check-flip=enforce-publish` must print READY.
@@ -120,6 +128,10 @@ Defaults/typos = off for all three flags
 (`tests/access-shadow.test.ts`, `access-backfill.test.ts`).
 Scratch flag-on screenshots (this slice, EN+AR): lock publish gate,
 auth sign-in, team roles, guest + door with no price/lock copy.
+
+Manual activation once stages flip: `docs/activation-runbook.md`
+(money arrives → operator issues bound one-time code → host
+redeems → publish; nothing automatic, guest/door never see it).
 
 ## NOT done / blockers before any flip
 

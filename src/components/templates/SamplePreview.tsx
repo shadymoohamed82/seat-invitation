@@ -13,6 +13,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import type { SampleDef, SampleStep } from "@/lib/shared/template-sample";
+import PersonaPhoto from "@/components/design/PersonaPhoto";
+import type { AtmospherePersona } from "@/components/design/Atmosphere";
+
+const PHOTO_FOR: Record<string, AtmospherePersona> = {
+  wedding: "weddings", "annual-dinner": "companies",
+  "standing-reception": "halls", conference: "conferences", halls: "halls",
+};
 
 const STEP_LABEL = {
   invitation: "samplePreviewStepInvitation",
@@ -62,6 +69,9 @@ export default function SamplePreview({
         className="chrome-surface overflow-hidden rounded-[2.5rem] border shadow-xl"
         style={{ borderColor: "var(--chrome-line-strong)" }}
       >
+        <div className="relative h-36 overflow-hidden" aria-hidden>
+          <PersonaPhoto persona={PHOTO_FOR[def.key] ?? "hero"} sizes="390px" />
+        </div>
         <div aria-hidden className="mx-auto mt-3 h-1.5 w-24 rounded-full" style={{ background: "var(--chrome-line-strong)" }} />
         <p className="chrome-accent-strong mt-4 text-center text-[11px] font-bold uppercase tracking-[0.2em]">
           {dict.samplePreviewBadge}

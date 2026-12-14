@@ -269,7 +269,7 @@ export const eventPaths: ZodOpenApiPathsObject = {
     post: op(`${E}/host-secret`, {
       id: "provisionHostSecret", tag: "Events", security: "eventHostOnly", stub405: true,
       summary: "Provision a host secret for an event that has none",
-      description: "Proof of ownership required: the owning account session, or the legacy recovery code in the body (demo explore excepted). Knowing the event id proves nothing. The raw secret is returned ONCE — only its hash is stored. Concurrent provisions: exactly one wins (CAS), losers get 409.",
+      description: "Proof of ownership required: the owning account session, or the legacy recovery code in the body (demo explore excepted). Knowing the event id proves nothing. A legacy event with no proof left is recovered only through the operator break-glass surface (not part of this public contract). The raw secret is returned ONCE — only its hash is stored. Concurrent provisions: exactly one wins (CAS), losers get 409.",
       body: provisionHostSecretBodySchema,
       response: payload({ hostSecret: str(), hostLink: str() }),
     }),

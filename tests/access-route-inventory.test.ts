@@ -135,6 +135,7 @@ const INVENTORY: Record<string, AccessClass> = {
   "operator/audit": "operator",
   "operator/search": "operator",
   "operator/activation-codes": "operator", // slice 6 code issue
+  "operator/events/[id]/host-secret-recovery": "operator", // design2: legacy no-proof break-glass
   // Host's own pass history (slice 4): own data only.
   "account/passes": "account",
   // Organizer + templates: registered, free (slice A §1.2).

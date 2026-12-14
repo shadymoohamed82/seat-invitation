@@ -6,6 +6,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { countCheckins } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
 import { calendarDaysUntil } from "@/lib/shared/days-to-go";
+import NightViz from "./NightViz";
 
 export interface DashboardStats {
   invited: number;
@@ -255,6 +256,7 @@ export default function StatsSection({
           seating-only — the server already returns [] without seats,
           and the block hides here too, so a stale payload can never
           show a seatless shortfall. */}
+      <NightViz stats={stats} />
       {hasSeating && stats.shortfalls.length > 0 && (
         <div className="chrome-border mt-6 border-t pt-4">
           <p className="text-sm font-semibold">{dict.shortfallsTitle}</p>

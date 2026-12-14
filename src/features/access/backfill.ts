@@ -73,6 +73,12 @@ export interface BackfillReport {
   demoPlanned: number;
   activePlanned: number;
   consumedPlanned: number;
+  /** Dry-run only: the refusal execution WOULD hit right now
+   *  (enforcing stage on, or cutoff after the first recorded
+   *  backfill without the override), so a dry-run can never
+   *  predict a success execution would refuse. Null when
+   *  execution would proceed, and on executed runs. */
+  wouldRefuse: { code: BackfillErrorCode; message: string } | null;
 }
 
 export type BackfillResult =
@@ -165,6 +171,7 @@ function planRun(events: SnapshotRow[], cutoff: string, now: Date): PlannedRun {
       demoPlanned: plan.passes.filter((p) => p.source === "demo").length,
       activePlanned: plan.passes.filter((p) => p.status === "active").length,
       consumedPlanned: plan.passes.filter((p) => p.status === "consumed").length,
+      wouldRefuse: null,
     },
   };
 }
@@ -289,9 +296,38 @@ export async function executeGrandfatherBackfill(
     };
   }
   if (input.dryRun) {
-    const planned = planRun(await snapshot(await getDb()), cutoff, now);
+    const db = await getDb();
+    const planned = planRun(await snapshot(db), cutoff, now);
+    // Surface the exact refusal execution would hit (same checks,
+    // same order as the execute path) without writing anything:
+    // a green dry-run must mean execution can proceed.
+    let wouldRefuse: BackfillReport["wouldRefuse"] = null;
+    if (publishGateEnforced()) {
+      wouldRefuse = {
+        code: "LOCK_ALREADY_ENFORCING",
+        message:
+          "The lock is already enforcing; backfill under enforce is refused. " +
+          "Roll back to shadow/off, run the backfill, then flip in stage order.",
+      };
+    } else {
+      const recorded = await recordedBackfillCutoff(db);
+      if (
+        recorded !== null &&
+        Date.parse(cutoff) > Date.parse(recorded) &&
+        input.allowLaterCutoff !== true
+      ) {
+        wouldRefuse = {
+          code: "CUTOFF_AFTER_FIRST_BACKFILL",
+          message:
+            `Cutoff ${cutoff} is later than the first recorded backfill cutoff ` +
+            `${recorded}. Re-run with the recorded cutoff, or pass the explicit ` +
+            `later-cutoff override as a coordinator decision.`,
+        };
+      }
+    }
     return {
-      ok: true, ...planned.report, dryRun: true, inserted: 0, stampedPublished: 0,
+      ok: true, ...planned.report, dryRun: true, inserted: 0,
+      stampedPublished: 0, wouldRefuse,
     };
   }
   if (publishGateEnforced()) {

@@ -30,6 +30,10 @@ import { newId } from "./tokens";
 export type AuditAction =
   | "host_secret_regenerated"
   | "host_recovered"
+  // Design2 security: operator break-glass recovery of a legacy
+  // no-proof event (detail is generic; the reason lives only in
+  // the operator trail, secrets/hashes in neither).
+  | "host_secret_operator_recovered"
   | "deputy_created"
   | "deputy_revoked"
   | "event_deleted"

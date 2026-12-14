@@ -45,7 +45,7 @@ export function newRecoveryCode(): string {
   return `${chars.slice(0, 4).join("")}-${chars.slice(4, 8).join("")}-${chars.slice(8, 12).join("")}`;
 }
 
-function hashRecoveryCode(code: string): string {
+export function hashRecoveryCode(code: string): string {
   const normalised = code.replace(/[\s-]/g, "").toUpperCase();
   return crypto.createHash("sha256").update(normalised, "utf8").digest("hex");
 }

@@ -7126,7 +7126,7 @@
     },
     "/api/events/{id}/host-secret": {
       "post": {
-        "description": "Proof of ownership required: the owning account session, or the legacy recovery code in the body (demo explore excepted). Knowing the event id proves nothing. The raw secret is returned ONCE — only its hash is stored. Concurrent provisions: exactly one wins (CAS), losers get 409. Event HOST only (a deputy is refused): per-event host secret in ?host=, or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode.",
+        "description": "Proof of ownership required: the owning account session, or the legacy recovery code in the body (demo explore excepted). Knowing the event id proves nothing. A legacy event with no proof left is recovered only through the operator break-glass surface (not part of this public contract). The raw secret is returned ONCE — only its hash is stored. Concurrent provisions: exactly one wins (CAS), losers get 409. Event HOST only (a deputy is refused): per-event host secret in ?host=, or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode.",
         "operationId": "provisionHostSecret",
         "parameters": [
           {

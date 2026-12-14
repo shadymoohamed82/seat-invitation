@@ -152,8 +152,66 @@ const PROVIDER_ENV: Record<AuthProvider, [string, string]> = {
 
 export function configuredProviders(env: AuthEnv = process.env): AuthProvider[] {
   return (Object.keys(PROVIDER_ENV) as AuthProvider[]).filter((p) =>
-    Boolean(env[PROVIDER_ENV[p][0]] && env[PROVIDER_ENV[p][1]]),
+    Boolean(env[PROVIDER_ENV[p][0]]?.trim() && env[PROVIDER_ENV[p][1]]?.trim()),
   );
+}
+
+export type ProviderBlockerCode =
+  | "BETTER_AUTH_SECRET_MISSING_OR_SHORT"
+  | "BETTER_AUTH_URL_MISSING_OR_INVALID"
+  | "PROVIDER_HALF_CONFIGURED"
+  | "NO_PROVIDER_CONFIGURED";
+
+export interface ProviderReadiness {
+  /** Core env sound AND at least one full provider pair present. */
+  ready: boolean;
+  /** BETTER_AUTH_SECRET/URL sound on their own (names only below). */
+  coreReady: boolean;
+  /** Providers safe to offer: full pair AND core ready. */
+  providers: AuthProvider[];
+  /** Providers with exactly one of their two vars set (names only). */
+  halfConfigured: AuthProvider[];
+  blockers: ProviderBlockerCode[];
+}
+
+/**
+ * Flag-on readiness for social sign-in (provider checklist gate).
+ * A provider pair alone is NOT enough: without a sound
+ * BETTER_AUTH_SECRET (>=32 chars, checklist §1) and a valid
+ * BETTER_AUTH_URL the button would render and then fail inside
+ * the provider round-trip. So the status route offers providers
+ * only when this verdict is core-ready — a half-finished console
+ * setup hides buttons instead of breaking sign-in. Pure, env
+ * names/codes only; no secret value ever leaves this function.
+ * HTTPS is required, except http on localhost for scratch runs.
+ */
+export function providerReadiness(env: AuthEnv = process.env): ProviderReadiness {
+  const blockers: ProviderBlockerCode[] = [];
+  const secretOk = (env.BETTER_AUTH_SECRET?.trim().length ?? 0) >= 32;
+  if (!secretOk) blockers.push("BETTER_AUTH_SECRET_MISSING_OR_SHORT");
+  let urlOk = false;
+  try {
+    const url = new URL(env.BETTER_AUTH_URL?.trim() ?? "");
+    urlOk = url.protocol === "https:" ||
+      (url.protocol === "http:" &&
+        ["localhost", "127.0.0.1"].includes(url.hostname));
+  } catch { urlOk = false; }
+  if (!urlOk) blockers.push("BETTER_AUTH_URL_MISSING_OR_INVALID");
+  const halfConfigured = (Object.keys(PROVIDER_ENV) as AuthProvider[]).filter((p) => {
+    const [id, secret] = PROVIDER_ENV[p];
+    return Boolean(env[id]?.trim()) !== Boolean(env[secret]?.trim());
+  });
+  if (halfConfigured.length) blockers.push("PROVIDER_HALF_CONFIGURED");
+  const configured = configuredProviders(env);
+  if (!configured.length) blockers.push("NO_PROVIDER_CONFIGURED");
+  const coreReady = secretOk && urlOk;
+  return {
+    ready: coreReady && configured.length > 0 && halfConfigured.length === 0,
+    coreReady,
+    providers: coreReady ? configured : [],
+    halfConfigured,
+    blockers,
+  };
 }
 
 /** Sentinel for OAuth-only accounts: verifyPassword refuses it (malformed). */

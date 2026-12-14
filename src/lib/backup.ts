@@ -25,7 +25,10 @@
  *   target; until host accounts exist, backups are an operator
  *   action, run from a machine that can reach the database).
  * - Secrets: the dump contains hashes (host secret, recovery code,
- *   door PIN, deputy secret) — never raw secrets. Treat a backup
+ *   door PIN, deputy secret, and the door credential hash on the
+ *   events row, migration 036) — never raw secrets. A pre-036
+ *   backup restores with no door credential (fail-closed until
+ *   the host creates a fresh door link). Treat a backup
  *   file like a database copy: do not post it anywhere.
  *
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):

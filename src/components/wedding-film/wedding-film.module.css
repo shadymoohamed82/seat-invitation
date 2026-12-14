@@ -1,4 +1,7 @@
-/* Wedding film — envelope ceremony + quiet motion (premium slice 2).
+/* Wedding film — envelope ceremony + physics (premium slice 2,
+   design-lead slice 2: seal pops, flap rotates open in 3D with a
+   spring, card rises as the envelope settles — 720ms total, the
+   component's existing opening window).
    Colours arrive as CSS variables from the venue theme (component sets
    --film-gold / --film-surface / --film-ink); no raw palette here. */
 
@@ -6,7 +9,8 @@
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  transition: opacity 0.7s ease, transform 0.7s ease;
+  perspective: 900px;
+  transition: opacity 0.45s ease 0.28s, transform 0.62s cubic-bezier(0.34, 1.25, 0.4, 1);
 }
 .envelope:focus-visible {
   outline: 2px solid var(--film-gold);
@@ -26,22 +30,28 @@
   background-position: left top, right top;
   background-repeat: no-repeat;
   transform-origin: top center;
-  transition: transform 0.7s ease, opacity 0.7s ease;
+  backface-visibility: hidden;
+  transition: transform 0.62s cubic-bezier(0.34, 1.25, 0.4, 1) 0.1s, opacity 0.5s ease 0.2s;
 }
 .opening .flap {
-  transform: rotateX(72deg);
-  opacity: 0.25;
+  transform: rotateX(158deg);
+  opacity: 0.15;
 }
 .opening {
   opacity: 0;
-  transform: translateY(14px) scale(0.99);
+  transform: translateY(10px) scale(0.995);
   pointer-events: none;
 }
+/* Inner card rises out as the flap opens. */
+.envelope > span:not(.flap):not(.seal) {
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.12s;
+}
+.opening > span:not(.flap):not(.seal) { transform: translateY(-14px); }
 .seal {
-  transition: transform 0.5s ease, opacity 0.5s ease;
+  transition: transform 0.34s cubic-bezier(0.34, 1.6, 0.4, 1), opacity 0.3s ease;
 }
 .opening .seal {
-  transform: scale(1.25);
+  transform: translateY(-50%) scale(1.35) rotate(-8deg);
   opacity: 0;
 }
 
@@ -87,7 +97,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .envelope, .flap, .seal { transition: none; }
+  .envelope, .flap, .seal, .envelope > span { transition: none; }
   .filmIn, .kenburns, .eqPlaying span { animation: none; }
 }
 

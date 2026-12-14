@@ -1492,6 +1492,12 @@ export const ar: Dict = {
   menuDuplicate: "تكرار المناسبة",
   menuMyEvents: "مناسباتي",
   menuClose: "إغلاق",
+  commandPaletteOpen: "دوّر في المناسبة دي",
+  commandPaletteTitle: "روح على",
+  commandPalettePlaceholder: "اكتب عشان تلاقي المكان…",
+  commandPaletteEmpty: "مفيش حاجة مطابقة. جرّب كلمة تانية.",
+  nightVizTitle: "الليلة بالأرقام",
+  nightVizMeals: "الوجبات المختارة",
   // v2.6 UI — home hero + links panel + import.
   heroTryDemo: "جرّبه بنفسك — احجز مقعد",
   heroDemoWhat:

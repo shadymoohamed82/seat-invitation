@@ -206,14 +206,14 @@ export type FlipBlockerCode =
   | "STAGE_SKIPPED"
   | "BACKFILL_INCOMPLETE"
   | "BACKFILL_NOT_RECORDED"
-  | "OPERATOR_PASSKEY_NOT_VERIFIED";
+  | "OPERATOR_PASSKEY_NOT_VERIFIED"
+  | "NO_OPERATOR_ACCOUNT";
 
 export type FlipWarningCode =
   | "SHADOW_NOISE_BEFORE_BACKFILL"
   | "PUBLISHED_UNENTITLED"
   | "EVENTS_OVER_CAP"
-  | "ACCOUNTS_OVER_DRAFT_LIMIT"
-  | "NO_OPERATOR_ACCOUNT";
+  | "ACCOUNTS_OVER_DRAFT_LIMIT";
 
 export interface FlipFinding<Code extends string> {
   code: Code;
@@ -291,7 +291,11 @@ export function evaluateFlipReadiness(input: {
       });
     }
     if (rec.operatorAccounts === 0) {
-      warnings.push({
+      // Blocker, not warning: passkeyVerified attests a ceremony on
+      // an operator account, so zero operators + attestation is a
+      // contradiction — and enforcing with nobody able to grant or
+      // revoke passes locks the money surface, not just slows it.
+      blockers.push({
         code: "NO_OPERATOR_ACCOUNT",
         detail:
           "No account carries is_operator: nobody can grant passes " +

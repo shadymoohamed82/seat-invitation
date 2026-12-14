@@ -28,6 +28,7 @@ import {
   LayoutTemplate, Printer, Settings, Users, X, type LucideIcon,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
+import CommandPalette from "./CommandPalette";
 import { formatNeedsCount } from "@/lib/i18n-client";
 import {
   badgeLabel, currentDestinationForGroup, destinationsFor,
@@ -187,7 +188,10 @@ export default function HostMenu({
         <p className="font-serif truncate px-3 text-lg font-semibold text-[var(--brand-ivory)]">
           {eventName}
         </p>
-        <div className="mt-6 flex flex-col gap-1">
+        <div className="mt-5 px-1">
+          <CommandPalette variant="rail" settingsHref={settingsHref} duplicateHref={duplicateHref} />
+        </div>
+        <div className="flex flex-col gap-1">
           {rail.slice(0, -1).map(railItem)}
         </div>
         <div className="mt-auto border-t border-[var(--gold-hairline)] pt-3">
@@ -216,6 +220,7 @@ export default function HostMenu({
             <X aria-hidden size={20} />
           </button>
         </div>
+        <CommandPalette variant="sheet" settingsHref={settingsHref} duplicateHref={duplicateHref} />
         <div className="pb-2">{destinationsFor("more").map(sheetRow)}</div>
       </dialog>
     </>

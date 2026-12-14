@@ -78,12 +78,30 @@ export async function operatorPasskeyReadiness(): Promise<OperatorPasskeyReadine
   }
   const verdicts = [...byAccount.values()].map(evaluateOperatorPasskeys);
   const best = verdicts.sort((a, b) => b.enrolled - a.enrolled)[0];
+  const warnings = [...(best?.warnings ?? [])];
+  if (operators.length === 0) {
+    warnings.push(
+      "No operator account exists (is_operator): enrolment has nowhere " +
+        "to land and nobody can grant passes under enforce.",
+    );
+  } else if (operators.length > 1) {
+    warnings.push(
+      `${operators.length} operator accounts exist; the locked design is ` +
+        "Shady alone — confirm every extra operator is intentional.",
+    );
+  }
+  if ((best?.enrolled ?? 0) < OPERATOR_PASSKEY_MINIMUM) {
+    warnings.push(
+      `Best operator account holds ${best?.enrolled ?? 0}/${OPERATOR_PASSKEY_MINIMUM} ` +
+        "passkeys: enrol two keys on two devices before any enforcing stage.",
+    );
+  }
   return {
     ready: best?.ready ?? false,
     operatorAccounts: operators.length,
     enrolledPasskeys: found.length,
     maxPasskeysPerOperator: best?.enrolled ?? 0,
     minimum: OPERATOR_PASSKEY_MINIMUM,
-    warnings: best?.warnings ?? [],
+    warnings,
   };
 }

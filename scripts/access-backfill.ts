@@ -101,6 +101,11 @@ async function main(): Promise<number> {
         console.error(`access:backfill FAILED ${plan.code}: ${plan.message}`);
         return 1;
       }
+      if (plan.wouldRefuse) {
+        console.log(
+          `EXECUTION WOULD REFUSE ${plan.wouldRefuse.code}: ${plan.wouldRefuse.message}`,
+        );
+      }
       console.log(
         `Dry-run plan (nothing written): cutoff=${plan.cutoff} planned=${plan.planned} ` +
           `skippedAttached=${plan.skippedAttached} ` +

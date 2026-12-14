@@ -28,6 +28,10 @@
     "reason": "Operator-only account/event search. Not a public client contract."
   },
   {
+    "path": "/api/operator/events/{id}/host-secret-recovery",
+    "reason": "Operator-only break-glass recovery of a legacy no-proof event (host secret + recovery code issued once). Not a public client contract; documenting it would advertise the recovery surface."
+  },
+  {
     "path": "/api/operator/step-up",
     "reason": "Operator-only re-authentication. Not a public client contract."
   },

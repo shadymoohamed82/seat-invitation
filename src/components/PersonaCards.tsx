@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n-core";
 import { PERSONAS } from "@/lib/shared/persona-front-door";
-import Atmosphere from "@/components/design/Atmosphere";
+import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
 
 /**
@@ -24,7 +24,7 @@ export default function PersonaCards({ dict }: { dict: Dict }) {
           <Reveal key={persona.id}>
             <Link href={persona.href} className="ds-door group">
               <span className="ds-door-art ds-grain block">
-                <Atmosphere persona={persona.id} />
+                <PersonaPhoto persona={persona.id} />
               </span>
               <span className="ds-door-body block">
                 <span className="door-num" dir="ltr">

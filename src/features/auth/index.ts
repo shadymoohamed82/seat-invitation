@@ -13,7 +13,7 @@
  * this index only when the flag is on, so better-auth is never
  * loaded in today's product.
  */
-export { betterAuthOptions, configuredProviders, OAUTH_ONLY_PASSWORD_HASH, type AuthEnv } from "./auth";
+export { betterAuthOptions, configuredProviders, providerReadiness, OAUTH_ONLY_PASSWORD_HASH, type AuthEnv, type ProviderBlockerCode, type ProviderReadiness } from "./auth";
 export {
   decideLink,
   stripProviderTokens,

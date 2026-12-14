@@ -1,0 +1,108 @@
+# Activation Runbook — manual activation, end to end
+
+Status: machinery built and scratch-proven; flags ship **OFF**
+(`ACCESS_LOCK_MODE` unset = off). This runbook is what the
+operator (Shady alone) and the host do once the lock stages flip
+per `docs/flag-on-readiness.md`. It flips nothing by itself.
+Pricing model (subscription vs per-event) is still undecided —
+nothing here promises either; a pass opens one event of a tier
+size today. Guest and door surfaces never show price, lock, or
+registration in any stage. Nothing is ever sent automatically:
+every message below is typed and sent by a human.
+
+## The shape (locked 2026-12-12)
+
+- Demo stays open. A real event needs a registered account and
+  starts as one private draft (no working guest links, door, or
+  print while draft).
+- Payment buys a pass with a guest cap — tiers 120 / 300 / 600
+  billable guests, bands $49–79 / $99–149 / $199–299, exact
+  amount confirmed with the host **before** money moves
+  (`src/lib/shared/pricing.ts` is the one source; a list that
+  outgrows 600 is said before payment, cap raised by hand).
+- The pass attaches to the **event**, not the person: deputy,
+  door team, and guests inherit it. A secret link never proves
+  paid; sign-in method never proves paid; team membership never
+  proves paid.
+- Channels v1: InstaPay / bank / Fiverr / PayPal, manual only
+  (Stripe unavailable in Egypt; Paymob, then Paddle, are the
+  recorded upgrades — not wired, do not promise them).
+- Activation is same-day once money has actually arrived.
+  Unused pass expires after 12 months; full refund before
+  publish; after publish a live night never breaks over money.
+
+## Step by step
+
+1. **Host prepares the draft.** Registered host creates the
+   event (one draft at full enforce), builds the guest list,
+   sees the fitting tier for their billable count. Draft links
+   refuse guests kindly; no price copy reaches a guest.
+2. **Host requests activation** from the event (funnel request;
+   nothing is sent anywhere — the request lands in the operator
+   queue). Or the host contacts Shady directly (Fiverr/WhatsApp);
+   either way the operator works from the queue/ledger, not
+   from screenshots.
+3. **Agree amount + channel in writing** (human to human):
+   tier cap, exact amount inside the band, channel, and what
+   the pass opens. If the guest count may grow past the tier,
+   say so now and pick the bigger tier or the hand-raised cap.
+4. **Money arrives first.** Operator confirms receipt in the
+   channel itself (bank/InstaPay/Fiverr/PayPal balance), never
+   from a host-sent screenshot alone. No arrival, no code —
+   no exceptions, no "send it now, pay tonight".
+5. **Operator issues the one-time code** (operator surface,
+   fresh step-up; passkey step-up once enforcing — see
+   `docs/operator-passkey-design.md`). The code is bound to
+   that account + event + tier cap, hashed at rest, shown once,
+   30-day life. Issuing a second live code for the same event
+   revokes the first. Record channel + amount actually paid
+   (non-USD recorded as paid, never silently converted).
+6. **Operator hands the code to the host by hand** (the same
+   human channel as payment). Never automatic sending, never
+   in a guest-visible place.
+7. **Host redeems** while signed in as the owning account:
+   code + event must match, billable count must fit the cap —
+   a refusal (wrong binding, expired, over cap) consumes
+   nothing and the code stays live. Success publishes the
+   event in the same step: guest links, door, print, and AI
+   go live together.
+8. **Verify together, same day:** host opens a guest link and
+   the door page; both show the night, no price/lock/
+   registration copy (EN+AR). Operator checks the ledger row
+   (who paid, cap, channel, date) and the audit trail.
+9. **Duplicate = new pass.** Duplicating a published event
+   creates a new draft; it never carries entitlement. Existing
+   pre-lock events are grandfathered by the backfill, never
+   charged retroactively.
+
+## Refunds, revocation, mistakes
+
+- **Before publish:** full refund on request; operator revokes
+  the code/pass (audited), draft stays private.
+- **After publish:** the night runs. Money disputes are settled
+  human-to-human after the event; revocation never strands
+  guests mid-night.
+- **Wrong cap issued:** revoke the live code, issue a corrected
+  one (step 5) — never edit a redeemed pass silently; the
+  ledger must read as what actually happened.
+- **Code leaked/shared:** it only redeems for the bound account
+  + event, so a leak alone opens nothing; still, revoke and
+  re-issue if the host reports it.
+- **Host never redeems:** code expires in 30 days; money held
+  is refunded or re-issued by agreement — recorded either way.
+
+## Incident rollback
+
+Any live problem at any stage: `ACCESS_LOCK_MODE=off` in Vercel
+env, redeploy, verify guest + door on the demo and one real
+night. Grandfather/paid rows sit harmless; today's product
+returns. Investigate in `shadow`, re-flip one stage at a time
+(`docs/flag-on-readiness.md`). Rollback is never a data edit
+under enforce.
+
+## NOT done / not promised
+
+Paymob/Paddle checkout, subscription billing, invoices/tax
+paperwork beyond the ledger, commercial register (only if
+forced), fees exception (v1.5), and every flag flip itself.
+Each is its own gated step; none is implied by this runbook.

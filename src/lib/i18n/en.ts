@@ -1599,6 +1599,12 @@ export const en = {
   menuDuplicate: "Duplicate event",
   menuMyEvents: "My events",
   menuClose: "Close",
+  commandPaletteOpen: "Search this event",
+  commandPaletteTitle: "Go to",
+  commandPalettePlaceholder: "Type to find a place…",
+  commandPaletteEmpty: "Nothing matches. Try another word.",
+  nightVizTitle: "The night in numbers",
+  nightVizMeals: "Meals chosen",
   // v2.6 UI — home hero + links panel + import.
   heroTryDemo: "Try it yourself — book a seat",
   heroDemoWhat:
