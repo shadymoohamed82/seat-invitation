@@ -25,6 +25,7 @@
  * "system"), never a raw secret, token, PIN or recovery code.
  */
 import { getDb, row, rows, nowIso } from "./db";
+import { getTableColumns } from "./migrations";
 import { newId } from "./tokens";
 
 export type AuditAction =
@@ -111,11 +112,24 @@ export async function recordAudit(
     detail: detail ?? null,
     createdAt: nowIso(),
   };
-  await (await getDb()).prepare(
-      `INSERT INTO audit_log (id, event_id, account_id, action, actor, detail, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(entry.id, entry.eventId, entry.accountId, entry.action, entry.actor, entry.detail, entry.createdAt);
+  const db = await getDb();
+  // Pre-038 databases have no account_id column yet (partial-migration
+  // states, live before db:migrate): audit must never break the
+  // operation it records, so write the legacy column set there.
+  const hasAccountId = (await getTableColumns(db, "audit_log")).includes("account_id");
+  if (hasAccountId) {
+    await db.prepare(
+        `INSERT INTO audit_log (id, event_id, account_id, action, actor, detail, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(entry.id, entry.eventId, entry.accountId, entry.action, entry.actor, entry.detail, entry.createdAt);
+  } else {
+    await db.prepare(
+        `INSERT INTO audit_log (id, event_id, action, actor, detail, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+      )
+      .run(entry.id, entry.eventId, entry.action, entry.actor, entry.detail, entry.createdAt);
+  }
   return entry;
 }
 

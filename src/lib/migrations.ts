@@ -493,7 +493,15 @@ export async function applyMigrations(
             return "skipped";
           }
         }
-        for (const stmt of splitSql(file.sql)) await tx.exec(stmt);
+        for (const stmt of splitSql(file.sql)) {
+          // Idempotent ADD COLUMN: a database where an earlier run
+          // added the column but died before recording the version
+          // (or the column arrived via a repair path) must re-run
+          // cleanly instead of failing on "duplicate column" forever.
+          const addCol = /^ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(\w+)/i.exec(stmt.trim());
+          if (addCol && (await getTableColumns(tx, addCol[1])).includes(addCol[2])) continue;
+          await tx.exec(stmt);
+        }
         if (file.version === "000") {
           await ensureBaselineColumns(tx);
           const check = await verifyBaselineSchema(tx);

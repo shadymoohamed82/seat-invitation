@@ -1006,6 +1006,21 @@ describe("migrations: failure modes", () => {
     expect((caught as MigrationError).version).toBe("003");
     expect((caught as Error).message).toMatch(/checksum mismatch/);
   });
+
+  it("038 re-runs idempotently when account_id already exists (partial apply)", async () => {
+    const dir000 = tempMigrationsDir(["000-baseline.sql"]);
+    const file = tempFile("partial038");
+    await switchDb(file);
+    await applyMigrations(await openDb(), { migrationsDir: dir000 });
+    // Simulate a run that added the column but died before recording 038.
+    await (await getDb()).exec(`ALTER TABLE audit_log ADD COLUMN account_id TEXT`);
+    const dir038 = tempMigrationsDir(["000-baseline.sql", "038-account-data-erasure.sql"]);
+    const report = await applyMigrations(await openDb(), { migrationsDir: dir038 });
+    expect(report.applied).toEqual(["038"]);
+    const cols = await getTableColumns(await getDb(), "audit_log");
+    expect(cols.filter((c) => c === "account_id")).toHaveLength(1);
+    expect(await getTableColumns(await getDb(), "erasure_requests")).toContain("account_id");
+  });
 });
 
 describe("migrations: Postgres path (pg-mem)", () => {
