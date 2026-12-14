@@ -67,6 +67,12 @@ export function defaultPhoto(venues: Venue[]): string | null {
 export type EventTypeKey =
   | "annual-dinner"
   | "wedding"
+  | "engagement"
+  | "katb-kitab"
+  | "henna"
+  | "birthday"
+  | "graduation"
+  | "baby-shower"
   | "standing-reception"
   | "conference"
   | "open-house"
@@ -83,6 +89,12 @@ export interface EventTypePreset {
 export const EVENT_TYPE_KEYS: EventTypeKey[] = [
   "annual-dinner",
   "wedding",
+  "engagement",
+  "katb-kitab",
+  "henna",
+  "birthday",
+  "graduation",
+  "baby-shower",
   "standing-reception",
   "conference",
   "open-house",
@@ -117,6 +129,35 @@ export const EVENT_TYPE_PRESETS: Record<EventTypeKey, EventTypePreset> = {
     linkMode: "general",
     pickMode: "instant",
     doorMode: "name-list",
+  },
+  // Occasion doors (engagement, katb kitab, henna, birthday,
+  // graduation, baby shower): the wedding's confirmation-only
+  // shape, persona-true for each — invitation + RSVP on ONE link,
+  // no hall/seating/meals/QR forced; hall view (+3D), seating,
+  // meals and QR are explicit opt-ins in any combination.
+  engagement: {
+    hall: false, meals: false, linkMode: "general",
+    pickMode: "instant", doorMode: "name-list",
+  },
+  "katb-kitab": {
+    hall: false, meals: false, linkMode: "general",
+    pickMode: "instant", doorMode: "name-list",
+  },
+  henna: {
+    hall: false, meals: false, linkMode: "general",
+    pickMode: "instant", doorMode: "name-list",
+  },
+  birthday: {
+    hall: false, meals: false, linkMode: "general",
+    pickMode: "instant", doorMode: "name-list",
+  },
+  graduation: {
+    hall: false, meals: false, linkMode: "general",
+    pickMode: "instant", doorMode: "name-list",
+  },
+  "baby-shower": {
+    hall: false, meals: false, linkMode: "general",
+    pickMode: "instant", doorMode: "name-list",
   },
   // Invitations + door only: no hall, no meals, spreading link.
   "standing-reception": {
@@ -265,6 +306,12 @@ const EVENT_TYPE_DICT_KEYS: Record<
     desc: "eventTypeAnnualDinnerDesc",
   },
   wedding: { name: "eventTypeWedding", desc: "eventTypeWeddingDesc" },
+  engagement: { name: "eventTypeEngagement", desc: "eventTypeEngagementDesc" },
+  "katb-kitab": { name: "eventTypeKatbKitab", desc: "eventTypeKatbKitabDesc" },
+  henna: { name: "eventTypeHenna", desc: "eventTypeHennaDesc" },
+  birthday: { name: "eventTypeBirthday", desc: "eventTypeBirthdayDesc" },
+  graduation: { name: "eventTypeGraduation", desc: "eventTypeGraduationDesc" },
+  "baby-shower": { name: "eventTypeBabyShower", desc: "eventTypeBabyShowerDesc" },
   "standing-reception": {
     name: "eventTypeStandingReception",
     desc: "eventTypeStandingReceptionDesc",

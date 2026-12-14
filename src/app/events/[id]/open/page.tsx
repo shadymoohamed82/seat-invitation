@@ -64,6 +64,7 @@ export default async function OpenEventPage({
         billableGuests={activation?.billableGuests ?? 0}
         fittingCap={activation?.fittingCap ?? null}
         demoHref={`/events/${DEMO_EVENT_ID}`}
+        eventType={event.eventType}
       />
     </main>
   );

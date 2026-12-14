@@ -304,6 +304,12 @@ describe("step 2 (2f): src/features/templates — full API", () => {
     expect(mod.BUILTIN_TEMPLATE_KEYS).toEqual([
       "annual-dinner",
       "wedding",
+      "engagement",
+      "katb-kitab",
+      "henna",
+      "birthday",
+      "graduation",
+      "baby-shower",
       "standing-reception",
       "conference",
     ]);

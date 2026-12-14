@@ -74,6 +74,18 @@ function previewEventTypeLabel(
       return dict.eventTypeAnnualDinner;
     case "wedding":
       return dict.eventTypeWedding;
+    case "engagement":
+      return dict.eventTypeEngagement;
+    case "katb-kitab":
+      return dict.eventTypeKatbKitab;
+    case "henna":
+      return dict.eventTypeHenna;
+    case "birthday":
+      return dict.eventTypeBirthday;
+    case "graduation":
+      return dict.eventTypeGraduation;
+    case "baby-shower":
+      return dict.eventTypeBabyShower;
     case "standing-reception":
       return dict.eventTypeStandingReception;
     case "conference":

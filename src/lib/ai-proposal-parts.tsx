@@ -21,6 +21,12 @@ import type {
 export const EVENT_TYPES: AiCreateEventType[] = [
   "annual-dinner",
   "wedding",
+  "engagement",
+  "katb-kitab",
+  "henna",
+  "birthday",
+  "graduation",
+  "baby-shower",
   "standing-reception",
   "conference",
   "open-house",
@@ -35,6 +41,18 @@ export function typeLabel(type: AiCreateEventType, dict: Record<string, string>)
       return dict.eventTypeAnnualDinner;
     case "wedding":
       return dict.eventTypeWedding;
+    case "engagement":
+      return dict.eventTypeEngagement;
+    case "katb-kitab":
+      return dict.eventTypeKatbKitab;
+    case "henna":
+      return dict.eventTypeHenna;
+    case "birthday":
+      return dict.eventTypeBirthday;
+    case "graduation":
+      return dict.eventTypeGraduation;
+    case "baby-shower":
+      return dict.eventTypeBabyShower;
     case "standing-reception":
       return dict.eventTypeStandingReception;
     case "conference":

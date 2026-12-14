@@ -34,9 +34,29 @@ export interface SimpleConfirmationInput {
  * unchanged); the guest simply has nothing to show. Any opt-in the
  * couple turns on (seating, meals, QR) leaves this shape at once.
  */
+/** Occasions whose real-world shape is invitation + confirmation:
+ * guests reply, nothing to show at a door. Vocabulary/presentation
+ * branch on this label; capability still branches on the data —
+ * any opt-in (seating, meals, QR) leaves the simple shape at once. */
+export const CONFIRMATION_OCCASIONS: readonly string[] = [
+  "wedding",
+  "engagement",
+  "katb-kitab",
+  "henna",
+  "birthday",
+  "graduation",
+  "baby-shower",
+];
+
+export function isConfirmationOccasion(
+  eventType: string | null | undefined,
+): boolean {
+  return eventType != null && CONFIRMATION_OCCASIONS.includes(eventType);
+}
+
 export function isSimpleConfirmation(input: SimpleConfirmationInput): boolean {
   return (
-    input.eventType === "wedding" &&
+    isConfirmationOccasion(input.eventType) &&
     input.doorMode === "name-list" &&
     !input.hasSeating &&
     input.mealCount === 0
@@ -88,4 +108,12 @@ export const PERSONA_COMBINATIONS: PersonaCombination[] = [
   { key: "qr-no-seating", persona: "conference", hallView: false, seating: false, meals: false, qr: true, linkMode: "private" },
   { key: "private-link-wedding", persona: "wedding", hallView: false, seating: false, meals: false, qr: false, linkMode: "private" },
   { key: "open-house", persona: "open-house", hallView: false, seating: false, meals: false, qr: false, linkMode: "general" },
+  // Occasion doors: same confirmation-only default as the wedding,
+  // each its own named starting point (opt-ins stay independent).
+  { key: "engagement-confirmation", persona: "engagement", hallView: false, seating: false, meals: false, qr: false, linkMode: "general" },
+  { key: "katb-kitab-confirmation", persona: "katb-kitab", hallView: false, seating: false, meals: false, qr: false, linkMode: "general" },
+  { key: "henna-confirmation", persona: "henna", hallView: false, seating: false, meals: false, qr: false, linkMode: "general" },
+  { key: "birthday-confirmation", persona: "birthday", hallView: false, seating: false, meals: false, qr: false, linkMode: "general" },
+  { key: "graduation-confirmation", persona: "graduation", hallView: false, seating: false, meals: false, qr: false, linkMode: "general" },
+  { key: "baby-shower-confirmation", persona: "baby-shower", hallView: false, seating: false, meals: false, qr: false, linkMode: "general" },
 ];

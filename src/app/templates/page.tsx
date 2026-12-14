@@ -27,6 +27,12 @@ export async function generateMetadata(): Promise<Metadata> {
 const STARTER_NAME_KEYS: Record<string, keyof Dict> = {
   "annual-dinner": "starterAnnualDinnerName",
   wedding: "starterWeddingName",
+  engagement: "starterEngagementName",
+  "katb-kitab": "starterKatbKitabName",
+  henna: "starterHennaName",
+  birthday: "starterBirthdayName",
+  graduation: "starterGraduationName",
+  "baby-shower": "starterBabyShowerName",
   "standing-reception": "starterStandingReceptionName",
   conference: "starterConferenceName",
 };

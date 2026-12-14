@@ -18,6 +18,7 @@ import {
   eventTypeNameKey,
 } from "@/lib/shared/new-event-presets";
 import DefaultChips from "./DefaultChips";
+import { isConfirmationOccasion } from "@/lib/shared/persona-defaults";
 import type { DefaultChipKey } from "@/lib/shared/default-chips";
 
 export default function StepShape({
@@ -172,6 +173,7 @@ export default function StepShape({
               pickMode,
               doorMode,
               household: eventType === "wedding",
+              confirmationOnly: isConfirmationOccasion(eventType),
             }}
           />
         </div>

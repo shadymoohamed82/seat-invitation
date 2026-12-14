@@ -160,6 +160,12 @@ export const createSchema = z.object({
     .enum([
       "annual-dinner",
       "wedding",
+      "engagement",
+      "katb-kitab",
+      "henna",
+      "birthday",
+      "graduation",
+      "baby-shower",
       "standing-reception",
       "conference",
       "open-house",

@@ -30,6 +30,7 @@ import { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
 import { listSharedWithMe } from "@/features/team";
 import ClaimLegacyEvent from "./ClaimLegacyEvent";
 import HomeShared from "./HomeShared";
+import SelfServeJourney from "@/components/SelfServeJourney";
 
 export const dynamic = "force-dynamic";
 
@@ -109,6 +110,9 @@ export default async function OrganizerHomePage() {
           <p className="mt-6 max-w-xl text-sm leading-relaxed chrome-ink-2">
             {dict.homeClaimSignedOut}
           </p>
+          {/* Slice B: the self-serve journey + organizer value,
+              before a visitor commits to an account. */}
+          <SelfServeJourney dict={dict} />
           {/* Step 1 (integration round, defect (d)): templates had
               no entry point on the anonymous home — the list is
               private, but the path to it is discoverable now: sign

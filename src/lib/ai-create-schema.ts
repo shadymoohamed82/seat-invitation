@@ -17,6 +17,12 @@ import { z } from "@/lib/zod";
 export const CREATE_EVENT_TYPES = [
   "annual-dinner",
   "wedding",
+  "engagement",
+  "katb-kitab",
+  "henna",
+  "birthday",
+  "graduation",
+  "baby-shower",
   "standing-reception",
   "conference",
   "open-house",

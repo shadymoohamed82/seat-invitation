@@ -25,6 +25,7 @@ import { mealOptionsLine } from "@/lib/i18n-client";
 import { formatShortDate } from "@/lib/i18n-core";
 import { templateHallLine } from "@/lib/shared/template-display";
 import { defaultChipsFor } from "@/lib/shared/default-chips";
+import { isConfirmationOccasion } from "@/lib/shared/persona-defaults";
 import type { TemplateSummary } from "@/lib/templates";
 import type { Dict, Lang } from "@/lib/i18n-client";
 
@@ -100,6 +101,7 @@ export function TemplateRowContent({
               pickMode: t.pickMode,
               doorMode: t.doorMode,
               household: t.builtinKey === "wedding",
+              confirmationOnly: isConfirmationOccasion(t.builtinKey),
             },
             dict,
           ).map((chip) => (

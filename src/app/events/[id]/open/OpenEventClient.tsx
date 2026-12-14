@@ -18,6 +18,7 @@ import { CopyButton, ErrorNotice } from "@/components/ui";
 import { noticeForCode } from "@/lib/error-ui";
 import { csrfHeaders } from "@/lib/host-client";
 import { PRICING_TIERS } from "@/lib/shared/pricing";
+import { EditAnytimeNote } from "@/components/SelfServeJourney";
 
 interface Notice { title: string; reason?: string; action?: string }
 
@@ -31,6 +32,7 @@ export interface OpenEventProps {
   billableGuests: number;
   fittingCap: number | null;
   demoHref: string;
+  eventType?: string | null;
 }
 
 const CHANNELS = ["instapay", "bank", "fiverr", "paypal"] as const;
@@ -150,6 +152,7 @@ export default function OpenEventClient(props: OpenEventProps) {
         <section className={card} style={cardStyle}>
           <h2 className="font-serif text-2xl font-semibold">{dict.openEventDoneTitle}</h2>
           <p className="mt-2 text-base">{dict.openEventDoneBody}</p>
+          <EditAnytimeNote dict={dict} eventType={props.eventType} />
           <Link href={`/events/${props.eventId}`} className={`${goldBtn} mt-5`}>
             {dict.openEventDashboard}
           </Link>
@@ -243,6 +246,7 @@ export default function OpenEventClient(props: OpenEventProps) {
           <li>{dict.openEventLineSend}</li>
           <li>{dict.openEventLineDoor}</li>
         </ul>
+        <EditAnytimeNote dict={dict} eventType={props.eventType} />
       </section>
 
       <section className={card} style={cardStyle} aria-label={dict.pricePreviewTitle}>

@@ -23,6 +23,12 @@ import type { PersonaId } from "./persona-front-door";
 export type SampleKey =
   | "annual-dinner"
   | "wedding"
+  | "engagement"
+  | "katb-kitab"
+  | "henna"
+  | "birthday"
+  | "graduation"
+  | "baby-shower"
   | "standing-reception"
   | "conference"
   | "halls";
@@ -30,6 +36,12 @@ export type SampleKey =
 export const SAMPLE_KEYS: SampleKey[] = [
   "annual-dinner",
   "wedding",
+  "engagement",
+  "katb-kitab",
+  "henna",
+  "birthday",
+  "graduation",
+  "baby-shower",
   "standing-reception",
   "conference",
   "halls",
@@ -64,12 +76,18 @@ export interface SampleDef {
   /** Starter whose snapshot drives the steps. */
   starterKey: Exclude<SampleKey, "halls">;
   /** Dict keys for the sample's own (fictional, labelled) names. */
-  nameKey: "sampleNameWedding" | "sampleNameDinner" | "sampleNameReception" | "sampleNameConference" | "sampleNameHalls";
+  nameKey: "sampleNameWedding" | "sampleNameEngagement" | "sampleNameKatbKitab" | "sampleNameHenna" | "sampleNameBirthday" | "sampleNameGraduation" | "sampleNameBabyShower" | "sampleNameDinner" | "sampleNameReception" | "sampleNameConference" | "sampleNameHalls";
   guestKey: "samplePreviewGuest";
 }
 
 const SAMPLES: Record<SampleKey, SampleDef> = {
   wedding: { key: "wedding", starterKey: "wedding", nameKey: "sampleNameWedding", guestKey: "samplePreviewGuest" },
+  engagement: { key: "engagement", starterKey: "engagement", nameKey: "sampleNameEngagement", guestKey: "samplePreviewGuest" },
+  "katb-kitab": { key: "katb-kitab", starterKey: "katb-kitab", nameKey: "sampleNameKatbKitab", guestKey: "samplePreviewGuest" },
+  henna: { key: "henna", starterKey: "henna", nameKey: "sampleNameHenna", guestKey: "samplePreviewGuest" },
+  birthday: { key: "birthday", starterKey: "birthday", nameKey: "sampleNameBirthday", guestKey: "samplePreviewGuest" },
+  graduation: { key: "graduation", starterKey: "graduation", nameKey: "sampleNameGraduation", guestKey: "samplePreviewGuest" },
+  "baby-shower": { key: "baby-shower", starterKey: "baby-shower", nameKey: "sampleNameBabyShower", guestKey: "samplePreviewGuest" },
   "annual-dinner": { key: "annual-dinner", starterKey: "annual-dinner", nameKey: "sampleNameDinner", guestKey: "samplePreviewGuest" },
   "standing-reception": { key: "standing-reception", starterKey: "standing-reception", nameKey: "sampleNameReception", guestKey: "samplePreviewGuest" },
   conference: { key: "conference", starterKey: "conference", nameKey: "sampleNameConference", guestKey: "samplePreviewGuest" },

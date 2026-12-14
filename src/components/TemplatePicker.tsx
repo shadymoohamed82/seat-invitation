@@ -77,30 +77,50 @@ export function builtinKeyFromId(id: string): BuiltinTemplateKey | null {
   const key = id.slice("builtin-".length);
   return key === "annual-dinner" ||
     key === "wedding" ||
+    key === "engagement" ||
+    key === "katb-kitab" ||
+    key === "henna" ||
+    key === "birthday" ||
+    key === "graduation" ||
+    key === "baby-shower" ||
     key === "standing-reception" ||
     key === "conference"
     ? key
     : null;
 }
 
+const STARTER_NAME_KEYS: Record<BuiltinTemplateKey, keyof Dict> = {
+  "annual-dinner": "starterAnnualDinnerName",
+  wedding: "starterWeddingName",
+  engagement: "starterEngagementName",
+  "katb-kitab": "starterKatbKitabName",
+  henna: "starterHennaName",
+  birthday: "starterBirthdayName",
+  graduation: "starterGraduationName",
+  "baby-shower": "starterBabyShowerName",
+  "standing-reception": "starterStandingReceptionName",
+  conference: "starterConferenceName",
+};
+
+const STARTER_DESC_KEYS: Record<BuiltinTemplateKey, keyof Dict> = {
+  "annual-dinner": "starterAnnualDinnerDesc",
+  wedding: "starterWeddingDesc",
+  engagement: "starterEngagementDesc",
+  "katb-kitab": "starterKatbKitabDesc",
+  henna: "starterHennaDesc",
+  birthday: "starterBirthdayDesc",
+  graduation: "starterGraduationDesc",
+  "baby-shower": "starterBabyShowerDesc",
+  "standing-reception": "starterStandingReceptionDesc",
+  conference: "starterConferenceDesc",
+};
+
 export function starterNameKey(key: BuiltinTemplateKey): keyof Dict {
-  return key === "annual-dinner"
-    ? "starterAnnualDinnerName"
-    : key === "wedding"
-      ? "starterWeddingName"
-      : key === "standing-reception"
-        ? "starterStandingReceptionName"
-        : "starterConferenceName";
+  return STARTER_NAME_KEYS[key];
 }
 
 export function starterDescKey(key: BuiltinTemplateKey): keyof Dict {
-  return key === "annual-dinner"
-    ? "starterAnnualDinnerDesc"
-    : key === "wedding"
-      ? "starterWeddingDesc"
-      : key === "standing-reception"
-        ? "starterStandingReceptionDesc"
-        : "starterConferenceDesc";
+  return STARTER_DESC_KEYS[key];
 }
 
 /**

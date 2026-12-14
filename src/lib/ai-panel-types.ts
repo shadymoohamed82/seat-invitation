@@ -87,6 +87,12 @@ export type AiExchangeStatus =
 export type AiCreateEventType =
   | "annual-dinner"
   | "wedding"
+  | "engagement"
+  | "katb-kitab"
+  | "henna"
+  | "birthday"
+  | "graduation"
+  | "baby-shower"
   | "standing-reception"
   | "conference"
   | "open-house"

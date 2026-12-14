@@ -132,6 +132,12 @@ const hallFeatureSchema = z.object({
 const EVENT_TYPE_VALUES = [
   "annual-dinner",
   "wedding",
+  "engagement",
+  "katb-kitab",
+  "henna",
+  "birthday",
+  "graduation",
+  "baby-shower",
   "standing-reception",
   "conference",
   "open-house",
@@ -350,7 +356,7 @@ export async function attachSourceEventNames(
 /* ------------------------------------------------------------------ */
 
 /**
- * The four read-only starter templates anyone can start from,
+ * The read-only starter templates anyone can start from,
  * visible even before signing in. They are CODE CONSTANTS, not
  * database rows (the cleaner of the two shapes the proposal
  * allowed): no migration, no seed step, nothing to deploy per
@@ -377,12 +383,24 @@ export async function attachSourceEventNames(
 export type BuiltinTemplateKey =
   | "annual-dinner"
   | "wedding"
+  | "engagement"
+  | "katb-kitab"
+  | "henna"
+  | "birthday"
+  | "graduation"
+  | "baby-shower"
   | "standing-reception"
   | "conference";
 
 export const BUILTIN_TEMPLATE_KEYS: BuiltinTemplateKey[] = [
   "annual-dinner",
   "wedding",
+  "engagement",
+  "katb-kitab",
+  "henna",
+  "birthday",
+  "graduation",
+  "baby-shower",
   "standing-reception",
   "conference",
 ];
@@ -411,6 +429,12 @@ export function builtinTemplateKey(id: string): BuiltinTemplateKey | null {
 const BUILTIN_TEMPLATE_NAMES: Record<BuiltinTemplateKey, string> = {
   "annual-dinner": "Annual dinner for 120",
   wedding: "Wedding",
+  engagement: "Engagement",
+  "katb-kitab": "Katb kitab",
+  henna: "Henna night",
+  birthday: "Birthday",
+  graduation: "Graduation",
+  "baby-shower": "Baby shower",
   "standing-reception": "Standing reception",
   conference: "Conference",
 };
@@ -466,13 +490,22 @@ function builtinSnapshot(key: BuiltinTemplateKey): TemplateSnapshot {
       ...shared,
     };
   }
-  if (key === "wedding") {
+  if (
+    key === "wedding" ||
+    key === "engagement" ||
+    key === "katb-kitab" ||
+    key === "henna" ||
+    key === "birthday" ||
+    key === "graduation" ||
+    key === "baby-shower"
+  ) {
     // Shady 2026-12-13 19:24 + 2026-12-14 18:42 EET: invitation +
     // confirmation only by default — no hall/seating, no meals, ONE
-    // general link for all guests (open — the couple sends it to
+    // general link for all guests (open — the host sends it to
     // everyone), NO QR: a simple confirmation message. Hall view
     // (+3D), seating, meals and QR remain explicit opt-ins after
-    // applying, in any combination.
+    // applying, in any combination. The occasion doors share this
+    // shape; only the label differs.
     return {
       hall: null,
       mealOptions: [],
@@ -480,7 +513,7 @@ function builtinSnapshot(key: BuiltinTemplateKey): TemplateSnapshot {
       linkMode: "general",
       generalOpen: true,
       doorMode: "name-list",
-      eventType: "wedding",
+      eventType: key,
       ...shared,
     };
   }
@@ -509,7 +542,7 @@ function builtinSnapshot(key: BuiltinTemplateKey): TemplateSnapshot {
 }
 
 /**
- * The four starters, built once. Every snapshot is validated
+ * The starters, built once. Every snapshot is validated
  * against templateSnapshotSchema here, so a bad starter fails at
  * import time — never as a broken hall in the picker.
  */
@@ -524,7 +557,7 @@ const BUILTIN_TEMPLATES: EventTemplate[] = BUILTIN_TEMPLATE_KEYS.map((key) => ({
   updatedAt: BUILTIN_TEMPLATE_CREATED_AT,
 }));
 
-/** All four starters, in display order. A copy — callers never mutate the constants. */
+/** All starters, in display order. A copy — callers never mutate the constants. */
 export function listBuiltinTemplates(): EventTemplate[] {
   return [...BUILTIN_TEMPLATES];
 }

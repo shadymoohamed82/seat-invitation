@@ -28,6 +28,7 @@
  * phone or entry code could ride in.
  */
 import type { Dict } from "../i18n-core";
+import { isConfirmationOccasion } from "./persona-defaults";
 
 export type PersonaId = "weddings" | "halls" | "conferences" | "companies";
 
@@ -102,6 +103,15 @@ export function filterStartersForPersona<T extends { id: string }>(
 export function personaForStarterId(id: string | null | undefined): PersonaId | null {
   if (!id) return null;
   if (id === "builtin-standing-reception") return "halls";
+  // Couple occasions arrive through the weddings world (focus kept);
+  // birthday/graduation/baby-shower have no persona door — the
+  // deliberate all-gallery is their entry, unfocused.
+  if (
+    id === "builtin-engagement" ||
+    id === "builtin-katb-kitab" ||
+    id === "builtin-henna"
+  )
+    return "weddings";
   return PERSONAS.find((p) => personaStarterId(p.id) === id)?.id ?? null;
 }
 
@@ -142,7 +152,7 @@ export function starterChips(facts: StarterFacts, dict: Dict): string[] {
   chips.push(
     facts.doorMode === "qr"
       ? dict.chipQrDoor
-      : facts.eventType === "wedding"
+      : isConfirmationOccasion(facts.eventType)
         ? dict.chipConfirmationOnly
         : dict.chipNameListDoor,
   );

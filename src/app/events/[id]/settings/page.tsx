@@ -4,6 +4,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { DEMO_EVENT_ID, getEvent } from "@/features/events";
 import { getVenue, listBuiltInVenues } from "@/features/seating";
 import SettingsForm from "@/components/SettingsForm";
+import { EditAnytimeNote } from "@/components/SelfServeJourney";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +57,11 @@ export default async function SettingsPage({
   return (
     <>
       <AiAssistantRegistration pageKind="settings" pageName={dict.eventSettings} eventId={id} />
+      {/* Slice B: editing after opening updates the same guest
+          link; link lifetime stated by occasion. */}
+      <section className="chrome-card mx-auto mt-8 max-w-3xl p-5" aria-label={dict.journeyStepAnytime}>
+        <EditAnytimeNote dict={dict} eventType={event?.eventType} />
+      </section>
       <SettingsForm eventId={id} venues={venues} isDemo={id === DEMO_EVENT_ID} />
     </>
   );

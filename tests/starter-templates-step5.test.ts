@@ -2,7 +2,7 @@
  * Integration Step 5 — starter templates + demo funnel (D3, D4).
  *
  * What this file proves:
- * - The four starters exist as code constants (no database rows):
+ * - The starters exist as code constants (no database rows):
  *   ids, snapshots, and the exact setups from the proposal — the
  *   annual dinner is the demo setup minus its guests (Grand Hall,
  *   2 meals, private links, QR door), wedding / standing reception /
@@ -87,10 +87,16 @@ function req(
 }
 
 describe("starter templates — code constants, exact setups", () => {
-  it("ships exactly the four starters, in display order", async () => {
+  it("ships exactly the starters, in display order", async () => {
     expect(BUILTIN_TEMPLATE_KEYS).toEqual([
       "annual-dinner",
       "wedding",
+      "engagement",
+      "katb-kitab",
+      "henna",
+      "birthday",
+      "graduation",
+      "baby-shower",
       "standing-reception",
       "conference",
     ]);
@@ -98,6 +104,12 @@ describe("starter templates — code constants, exact setups", () => {
     expect(starters.map((t) => t.id)).toEqual([
       "builtin-annual-dinner",
       "builtin-wedding",
+      "builtin-engagement",
+      "builtin-katb-kitab",
+      "builtin-henna",
+      "builtin-birthday",
+      "builtin-graduation",
+      "builtin-baby-shower",
       "builtin-standing-reception",
       "builtin-conference",
     ]);
@@ -269,7 +281,7 @@ describe("starter templates — code constants, exact setups", () => {
 });
 
 describe("starter templates — API routes", () => {
-  it("anonymous GET ?builtins=1 returns the four starters, no private list, no snapshot leak", async () => {
+  it("anonymous GET ?builtins=1 returns the starters, no private list, no snapshot leak", async () => {
     const res = await listGet(req("GET", "/api/templates?builtins=1"));
     expect(res.status).toBe(200);
     const data = (await res.json()) as {
@@ -285,6 +297,12 @@ describe("starter templates — API routes", () => {
     expect(data.builtins?.map((b) => b.id)).toEqual([
       "builtin-annual-dinner",
       "builtin-wedding",
+      "builtin-engagement",
+      "builtin-katb-kitab",
+      "builtin-henna",
+      "builtin-birthday",
+      "builtin-graduation",
+      "builtin-baby-shower",
       "builtin-standing-reception",
       "builtin-conference",
     ]);
@@ -294,7 +312,7 @@ describe("starter templates — API routes", () => {
     // hall-less starters carry null.
     expect(data.builtins?.[0].venueName).toBe("The Grand Hall");
     expect(data.builtins?.[0].venueId).toBe("grand-hall");
-    expect(data.builtins?.slice(1).map((b) => b.venueId)).toEqual([null, null, null]);
+    expect(data.builtins?.slice(1).map((b) => b.venueId)).toEqual(Array(9).fill(null));
     expect(JSON.stringify(data)).not.toContain("snapshot_json");
     expect(JSON.stringify(data)).not.toContain("host_secret");
   });
@@ -321,7 +339,7 @@ describe("starter templates — API routes", () => {
     };
     expect(data.templates?.map((t) => t.id)).toEqual([saved.id]);
     expect(data.templates?.[0].builtinKey).toBeUndefined();
-    expect(data.builtins?.map((b) => b.id)).toHaveLength(4);
+    expect(data.builtins?.map((b) => b.id)).toHaveLength(10);
 
     // Without the flag, the signed-in list is exactly today's shape.
     const plain = await listGet(req("GET", "/api/templates", { sessionToken: token }));
@@ -383,7 +401,7 @@ describe("starter templates — API routes", () => {
     // is applied through the picker's client fill, never through an
     // apply endpoint — so there is no apply-404 to pin here anymore.
     // The starters are still all there afterwards.
-    expect(listBuiltinTemplates()).toHaveLength(4);
+    expect(listBuiltinTemplates()).toHaveLength(10);
     expect(getBuiltinTemplate("builtin-wedding")!.name).toBe("Wedding");
   });
 });

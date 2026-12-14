@@ -31,6 +31,9 @@ export interface DefaultChipInput {
   /** Wedding vocabulary (Shady 2026-12-13): one link for all guests;
    *  a private link the host chooses instead reads per household. */
   household?: boolean;
+  /** Occasion vocabulary: name-list data is a simple confirmation,
+   *  nothing to show — without wedding household link wording. */
+  confirmationOnly?: boolean;
 }
 
 export function defaultChipsFor(input: DefaultChipInput, dict: Dict): DefaultChip[] {
@@ -90,7 +93,7 @@ export function defaultChipsFor(input: DefaultChipInput, dict: Dict): DefaultChi
     label:
       input.doorMode === "qr"
         ? dict.chipDoorQr
-        : input.household
+        : input.household || input.confirmationOnly
           ? dict.chipConfirmationOnly
           : dict.chipDoorNameList,
   });

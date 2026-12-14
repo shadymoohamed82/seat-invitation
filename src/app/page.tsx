@@ -7,6 +7,7 @@ import HostHeader from "@/components/HostHeader";
 import { cookies } from "next/headers";
 import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import PersonaCards from "@/components/PersonaCards";
+import SelfServeJourney from "@/components/SelfServeJourney";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
 
@@ -58,6 +59,12 @@ export default async function Home() {
       {/* Wave 3 Slice 4 (audit T5): persona doors FIRST — the demo
           invitation below is proof, not the whole front door. */}
       <PersonaCards dict={dict} />
+
+      {/* Slice B: self-serve clarity — start free as a draft,
+          choose, edit yourself, open when ready, edit anytime
+          on the same link; link lifetime + organizer value.
+          No price/lock copy on this public door. */}
+      <SelfServeJourney dict={dict} />
 
       {/* R2-4 (H5 fix): the demo is a labelled live-demo artefact
           in the demo hall's OWN identity — colours read from the
