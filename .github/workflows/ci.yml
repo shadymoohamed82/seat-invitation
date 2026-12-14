@@ -163,7 +163,7 @@ jobs:
           fi
       - name: Breaking changes vs base spec (oasdiff, ERR fails)
         if: steps.base.outputs.ref != ''
-        uses: oasdiff/oasdiff-action/breaking@8a211b41745fcecdfa4a86531ffbf08934fb14f6 # v0.1.23
+        uses: oasdiff/oasdiff-action/breaking@4fc02a4f34e165ff69cb89d6f3e3794f6afeeb7a # v0.2.5
         with:
           base: '${{ steps.base.outputs.ref }}:docs/openapi.json'
           revision: 'HEAD:docs/openapi.json'
