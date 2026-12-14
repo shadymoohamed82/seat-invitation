@@ -238,7 +238,7 @@ export default function PrintSection({
       <h2 className="font-serif text-2xl font-semibold">
         {hasSeating ? dict.printTitle : dict.printCatererTitle}
       </h2>
-      <p className="mt-1 text-sm opacity-70">
+      <p className="mt-1 text-sm chrome-ink-2">
         {hasSeating ? dict.printWhat : dict.printCatererWhat}
       </p>
       <button
@@ -258,13 +258,13 @@ export default function PrintSection({
       {hasSeating && (
         <>
           <h3 className="font-serif mt-6 text-xl font-semibold">{dict.placeCardsTitle}</h3>
-      <p className="mt-1 text-sm opacity-70">{dict.placeCardsWhat}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.placeCardsWhat}</p>
       <p className="mt-2 text-sm font-semibold">
         {dict.placeCardsCount.replace("{count}", String(cards.length))}
       </p>
       {cards.length > 0 && (
         <label className="mt-2 block text-sm">
-          <span className="text-xs opacity-70">{dict.placeCardsTableFilter}</span>
+          <span className="text-xs chrome-ink-2">{dict.placeCardsTableFilter}</span>
           <select
             aria-label={dict.placeCardsTableFilter}
             value={cardTable}
@@ -291,7 +291,7 @@ export default function PrintSection({
         {dict.placeCardsButton}
       </button>
       {cards.length === 0 && (
-        <p className="mt-2 text-sm opacity-70">{dict.placeCardsEmpty}</p>
+        <p className="mt-2 text-sm chrome-ink-2">{dict.placeCardsEmpty}</p>
       )}
       {previewCards.length > 0 && (
         <div
@@ -311,13 +311,13 @@ export default function PrintSection({
               <p className="mt-1 text-sm font-semibold" dir="ltr">
                 {cardTableLine(card)}
               </p>
-              <p className="text-sm opacity-80">{cardMeal(card)}</p>
+              <p className="text-sm chrome-ink-2">{cardMeal(card)}</p>
             </div>
           ))}
         </div>
       )}
       {cards.length > PREVIEW_CARDS && (
-        <p className="mt-2 text-sm opacity-70">
+        <p className="mt-2 text-sm chrome-ink-2">
           {dict.placeCardsMore.replace("{count}", String(cards.length - PREVIEW_CARDS))}
         </p>
       )}
@@ -327,14 +327,14 @@ export default function PrintSection({
       {hasSeating && (
         <>
           <h3 className="font-serif mt-6 text-xl font-semibold">{dict.calmPrintPack}</h3>
-          <p className="mt-1 text-sm opacity-70">{dict.calmPrintPackWhat}</p>
+          <p className="mt-1 text-sm chrome-ink-2">{dict.calmPrintPackWhat}</p>
           <p className="mt-2 text-sm">
             {lastPrint
               ? <>{dict.calmPrintVersion} <bdi dir="ltr">{lastPrint.version}</bdi> · <bdi dir="ltr">{lastPrint.snapshot.hash}</bdi></>
               : dict.calmPrintNever}
           </p>
           {lastPrint && (packChanged === 0
-            ? <p className="mt-1 text-sm opacity-70">{dict.calmReprintNone}</p>
+            ? <p className="mt-1 text-sm chrome-ink-2">{dict.calmReprintNone}</p>
             : <ul className="mt-1 text-sm">
                 {packDiff.added.length > 0 && <li>{dict.calmReprintAdded}: {packDiff.added.join(", ")}</li>}
                 {packDiff.removed.length > 0 && <li>{dict.calmReprintRemoved}: {packDiff.removed.join(", ")}</li>}

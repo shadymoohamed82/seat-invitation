@@ -55,7 +55,7 @@ export default function LinksPanel({
 }) {
   const { dict, lang } = useLang();
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const generalLink = buildShareLink("general", origin, { eventId: event.id });
+  const generalLink = buildShareLink("general", origin, { eventId: event.id, eventName: event.name });
   const shown = guests.slice(0, 8);
 
   // v2.5 (A14): the invite text is in the guest's language AND
@@ -135,7 +135,7 @@ export default function LinksPanel({
       {resends.length > 0 && (
         <div className="mt-3">
           <p className="text-sm font-semibold">{dict.resendsTitle}</p>
-          <ul className="mt-1 space-y-1 text-sm opacity-80">
+          <ul className="mt-1 space-y-1 text-sm chrome-ink-2">
             {resends.slice(0, 5).map((r) => (
               <li key={`${r.guestId}-${r.requestedAt}`}>
                 {r.guestName} · <span dir="ltr">{r.method}</span>
@@ -151,9 +151,9 @@ export default function LinksPanel({
 
       {event.linkMode === "private" ? (
         <div className="mt-4 space-y-3">
-          <p className="text-sm opacity-70">{dict.privateLinksWhat}</p>
+          <p className="text-sm chrome-ink-2">{dict.privateLinksWhat}</p>
           {guests.length === 0 ? (
-            <p className="text-sm opacity-70">{dict.noGuestsLinks}</p>
+            <p className="text-sm chrome-ink-2">{dict.noGuestsLinks}</p>
           ) : (
             <ul className="space-y-2">
               {shown.map((g) => {
@@ -194,7 +194,7 @@ export default function LinksPanel({
         </div>
       ) : (
         <div className="mt-4 space-y-3">
-          <p className="text-sm opacity-70">{dict.generalLinkWhat}</p>
+          <p className="text-sm chrome-ink-2">{dict.generalLinkWhat}</p>
           <ShareLinkSheet
             role="general"
             url={generalLink}
@@ -245,7 +245,7 @@ export default function LinksPanel({
             <span className="font-semibold">
               {dict.generalLinkOpens.replace("{n}", String(event.generalLinkOpens))}
             </span>
-            <span className="opacity-70"> — {dict.generalLinkOpensWhat}</span>
+            <span className="chrome-ink-2"> — {dict.generalLinkOpensWhat}</span>
           </p>
         </div>
       )}

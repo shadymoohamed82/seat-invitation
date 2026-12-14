@@ -38,6 +38,7 @@ import {
   evaluateFlipReadiness,
   executeGrandfatherBackfill,
   formatReconciliationReport,
+  operatorPasskeyReadiness,
   reconcileAccessState,
   type AccessLockMode,
 } from "../src/features/access";
@@ -110,11 +111,20 @@ async function main(): Promise<number> {
     }
 
     const reconciliation = await reconcileAccessState({ cutoff });
+    // Passkey gate is DB-counted (≥2 on one operator account) AND
+    // ceremony-attested: the flag alone can no longer claim ready.
+    const passkeys = await operatorPasskeyReadiness();
+    console.log(
+      `operator passkeys: ${passkeys.maxPasskeysPerOperator}/${passkeys.minimum} ` +
+        `on the best operator account (${passkeys.operatorAccounts} operator account(s), ` +
+        `${passkeys.enrolledPasskeys} enrolled) — ${passkeys.ready ? "enrolment ready" : "NOT ready"}`,
+    );
+    for (const warning of passkeys.warnings) console.log(`  warning ${warning}`);
     const readiness = checkFlip
       ? evaluateFlipReadiness({
           currentMode: accessLockMode(),
           target: checkFlip as AccessLockMode,
-          passkeyVerified: flag("passkey-verified"),
+          passkeyVerified: flag("passkey-verified") && passkeys.ready,
           reconciliation,
         })
       : undefined;

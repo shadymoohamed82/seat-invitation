@@ -29,7 +29,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { useTempDb, makeEvent } from "./setup";
+import { useTempDb, makeEvent, doorCredHeaders, withDoorCreds } from "./setup";
 import { getDb, row } from "@/lib/db";
 import { createEvent, createEventWithHostSecret, deleteEvent, DOOR_MODE_LOCKED_MESSAGE, getEvent, hasDoorCheckins, updateEventSettings } from "@/features/events";
 import { publicEvent } from "@/lib/shared/event-row";
@@ -50,10 +50,12 @@ import { PATCH as patchEventRoute } from "@/app/api/events/[id]/route";
 await useTempDb();
 
 function postJson(route: (req: NextRequest) => Promise<Response>, url: string, body: Record<string, unknown>) {
+  // Security A: door calls carry the setup-issued credential.
+  if (Array.isArray(body.events)) withDoorCreds(body as { events: Record<string, unknown>[] });
   return route(
     new NextRequest(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...doorCredHeaders(body.eventId as string) },
       body: JSON.stringify(body),
     }),
   );
@@ -456,6 +458,7 @@ describe("door mode — edge cases (execution bar)", () => {
     const res = await doorGuestsRoute(
       new NextRequest(
         `http://localhost/api/checkin/guests?event=${event.id}&q=${encodeURIComponent("Sara Ahmed")}`,
+        { headers: doorCredHeaders(event.id) },
       ),
     );
     expect(res.status).toBe(200);

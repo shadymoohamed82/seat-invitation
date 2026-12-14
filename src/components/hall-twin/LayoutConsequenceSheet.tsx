@@ -27,10 +27,10 @@ export default function LayoutConsequenceSheet({
     <section
       aria-label={dict.consequenceTitle}
       className="mt-4 rounded-2xl border-2 p-5"
-      style={{ borderColor: "#B3261E88" }}
+      style={{ borderColor: "var(--chrome-danger)" }}
     >
       <h3 className="font-serif text-xl font-semibold">{dict.consequenceTitle}</h3>
-      <p className="mt-1 text-sm opacity-80">{dict.consequenceWhat}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.consequenceWhat}</p>
       <ul className="mt-3 space-y-2 text-sm">
         <li>{dict.consequenceKept.replace("{count}", String(plan.kept.length))}</li>
         <li>
@@ -68,7 +68,7 @@ export default function LayoutConsequenceSheet({
       ) : (
         <p className="mt-3 text-sm font-semibold">{dict.consequenceNoneReleased}</p>
       )}
-      <p className="mt-3 text-sm opacity-70">{dict.consequenceVersion}</p>
+      <p className="mt-3 text-sm chrome-ink-2">{dict.consequenceVersion}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"
@@ -83,7 +83,7 @@ export default function LayoutConsequenceSheet({
           disabled={busy}
           onClick={onCancel}
           className="rounded-full border px-5 py-2.5 text-sm font-semibold disabled:opacity-50"
-          style={{ borderColor: "#C9A22788" }}
+          style={{ borderColor: "var(--gold-hairline-solid)" }}
         >
           {dict.consequenceCancel}
         </button>

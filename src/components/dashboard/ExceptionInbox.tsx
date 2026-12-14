@@ -67,7 +67,7 @@ export default function ExceptionInbox({
           hasSeating={hasSeating ?? false} />
       )}
       {items.length === 0 ? (
-        <p className="mt-1 text-sm opacity-70">{dict.calmInboxEmpty}</p>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.calmInboxEmpty}</p>
       ) : (
         <ul className="mt-2 space-y-3 text-sm">
           {items.map((item) => (

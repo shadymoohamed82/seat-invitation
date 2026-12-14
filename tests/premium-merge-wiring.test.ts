@@ -20,11 +20,11 @@ describe("envelope gating at merge (slice 2 NOT-done 1+3, wired)", () => {
   ])("%s gates on onOpened, only while a film phase is known", (file) => {
     const src = read(file);
     expect(src).toContain("onOpened={() => setFilmOpened(true)}");
-    // The gate can only close when a film actually exists — a null
-    // phase (disabled / none / still loading) leaves RSVP visible.
-    expect(src).toContain(
-      "const envelopeClosed = filmPhase !== null && !filmOpened;",
-    );
+    // Close-round (a): the gate also holds while a WEDDING film
+    // fetch is still unknown (no masthead flash); a settled null
+    // phase (disabled / none / failed) never gates anything.
+    expect(src).toContain("filmKnown");
+    expect(src).toContain('eventType === "wedding"');
     expect(src).toContain("envelopeClosed");
   });
 

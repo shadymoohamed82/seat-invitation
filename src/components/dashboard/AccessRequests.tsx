@@ -28,7 +28,7 @@ export default function AccessRequests({
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.accessRequestsTitle}</h2>
       {requested.length === 0 ? (
-        <p className="mt-2 text-sm opacity-70">{dict.noAccessRequests}</p>
+        <p className="mt-2 text-sm chrome-ink-2">{dict.noAccessRequests}</p>
       ) : (
         <ul className="mt-3 space-y-2 text-sm">
           {requested.map((g) => (
@@ -36,7 +36,7 @@ export default function AccessRequests({
               <strong>{g.name}</strong> —{" "}
               {g.accessRequest === "step-free" ? dict.accessStepFree : dict.accessEntrance}
               {g.seats.length > 0 && (
-                <span className="opacity-70">
+                <span className="chrome-ink-2">
                   {" · "}
                   <span dir="ltr">
                     {g.seats.map((s) => `${s.tableLabel} · ${s.seatLabel}`).join(", ")}

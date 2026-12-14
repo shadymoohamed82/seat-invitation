@@ -4,7 +4,9 @@ import { listGuests } from "@/features/guests";
 import { resolveAccountSession } from "@/lib/auth-middleware";
 import { isAccessBlocked } from "@/features/access";
 import { enforceRateLimit, handleError, json } from "@/lib/api";
-import { DEMO_EVENT_ID } from "@/lib/host-auth";
+import { DEMO_EVENT_ID, isDemoEvent } from "@/lib/host-auth";
+import { verifyDoorCredential, DOOR_CREDENTIAL_HEADER } from "@/lib/door-credential";
+import { getEventOwnerAccountId } from "@/lib/host-accounts";
 
 /**
  * GET /api/checkin/events — the events a bare /checkin or /door page
@@ -26,20 +28,13 @@ import { DEMO_EVENT_ID } from "@/lib/host-auth";
  *   - A dead session token resolves to null, i.e. anonymous — the
  *     caller still gets the demo (200), never an error.
  *
- *   - ?event=<id> (the link the host gives the door team) returns
- *     that ONE event when it exists and is upcoming, to ANYONE who
- *     presents the id — the id IS the credential: a random
- *     unguessable UUID the host deliberately shares with the door
- *     team. This is the same credential model as the entry code
- *     itself and as GET /api/events/[id], which already resolves any
- *     id to a public name; it adds no new exposure. It does NOT
- *     enumerate: one id in, at most that one event out, never a list
- *     — and the door team for an unowned secret-link event (the
- *     common case: most events have no account) could not work any
- *     other way. An unknown or past id returns an empty list (200),
- *     never an error, so the page's existing empty handling covers
- *     it and the route never confirms or denies an id the caller
- *     did not already hold.
+ *   - ?event=<id> returns that ONE event only to a caller holding
+ *     the event's door credential (x-door-credential header), the
+ *     owning account session, or for the demo. SECURITY A: the id
+ *     is NOT the credential — it travels in public/general guest
+ *     links, so id-only access handed every public-link guest the
+ *     door. Anyone else gets the same empty list as an unknown id
+ *     (200, never confirm or deny).
  *
  *   - Past events are never listed, in either mode: the door is for
  *     tonight, not last year.
@@ -86,6 +81,16 @@ export async function GET(req: NextRequest) {
       // same empty list as an unknown id (never confirm or deny).
       if (await isAccessBlocked({ action: "guest_or_door", accountId: null, eventId })) {
         return json({ events: [] });
+      }
+      // Security A: door credential, owner session, or demo only.
+      if (!isDemoEvent(eventId)) {
+        const cred = req.headers.get(DOOR_CREDENTIAL_HEADER);
+        const session = await resolveAccountSession(req);
+        const owner = session ? await getEventOwnerAccountId(eventId) : null;
+        const isOwner = !!session && owner !== null && owner === session.account.id;
+        if (!isOwner && !(await verifyDoorCredential(eventId, cred))) {
+          return json({ events: [] });
+        }
       }
       const pub = publicEvent(event);
       return json({ events: [shape(pub, (await listGuests(event.id)).length, false)] });

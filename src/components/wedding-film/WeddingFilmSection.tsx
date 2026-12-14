@@ -37,22 +37,28 @@ import styles from "./wedding-film.module.css";
 export function useWeddingFilm(eventId: string) {
   const [film, setFilm] = useState<WeddingFilm | null>(null);
   const [phase, setPhase] = useState<WeddingPhase | null>(null);
+  // Close-round (a): `known` settles on success AND failure, so a
+  // parent can hold its masthead until it knows whether a sealed
+  // envelope exists — no paint-then-cover flash, and a failed fetch
+  // never leaves the invitation blank.
+  const [known, setKnown] = useState(false);
   useEffect(() => {
     if (!eventId) return;
     let live = true;
     fetch(`/api/events/${eventId}/wedding-film`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!live || !d) return;
-        setFilm(d.film ?? null);
-        setPhase(d.phase ?? null);
+        if (!live) return;
+        setFilm(d?.film ?? null);
+        setPhase(d?.phase ?? null);
+        setKnown(true);
       })
-      .catch(() => {});
+      .catch(() => { if (live) setKnown(true); });
     return () => {
       live = false;
     };
   }, [eventId]);
-  return { film, phase };
+  return { film, phase, known };
 }
 
 function Eyebrow({ children, theme }: { children: React.ReactNode; theme: VenueTheme }) {
@@ -112,6 +118,7 @@ export default function WeddingFilmSection({
   venueLine,
   theme,
   onPhase,
+  onKnown,
   onOpened,
   filmOverride,
   phaseOverride,
@@ -126,6 +133,8 @@ export default function WeddingFilmSection({
   hasVenue?: boolean;
   venuePhoto?: string | null;
   onPhase?: (phase: WeddingPhase | null) => void;
+  /** Fires once the film fetch settles (phase, or null = no film). */
+  onKnown?: (phase: WeddingPhase | null) => void;
   /** Fires once when the guest opens the envelope. */
   onOpened?: () => void;
   /** Edit-in-place preview: render this film, fetch nothing. */
@@ -144,6 +153,11 @@ export default function WeddingFilmSection({
   useEffect(() => {
     onPhase?.(phase);
   }, [phase, onPhase]);
+  const known = filmOverride ? true : fetched.known;
+  useEffect(() => {
+    if (known) onKnown?.(phase);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [known]);
   useEffect(() => () => {
     if (fadeRef.current) clearInterval(fadeRef.current);
   }, []);
@@ -239,24 +253,44 @@ export default function WeddingFilmSection({
             } as React.CSSProperties
           }
         >
+          {hero && (
+            <>
+              <Image
+                src={hero.dataUrl}
+                alt=""
+                aria-hidden
+                width={720}
+                height={900}
+                unoptimized
+                className={styles.envelopePhoto}
+              />
+              <span
+                aria-hidden
+                className={styles.envelopeScrim}
+                style={{
+                  background: `linear-gradient(180deg, ${theme.bg}d9 0%, ${theme.bg}8c 42%, ${theme.bg}f2 78%)`,
+                }}
+              />
+            </>
+          )}
           <span aria-hidden className={styles.flap} />
           <span
             aria-hidden
-            className={`${styles.seal} absolute top-[40%] flex h-16 w-16 -translate-y-1/2 items-center justify-center rounded-full font-serif text-base font-bold shadow-md`}
+            className={`${styles.seal} absolute top-[40%] z-10 flex h-16 w-16 -translate-y-1/2 items-center justify-center rounded-full font-serif text-base font-bold shadow-md`}
             style={{ background: theme.gold, color: theme.bg }}
           >
             {sealInitials(eventName)}
           </span>
           {phaseEyebrow && (
-            <span className="eyebrow" style={{ color: eyebrowGold(theme) }}>{phaseEyebrow}</span>
+            <span className="relative z-10 eyebrow" style={{ color: eyebrowGold(theme) }}>{phaseEyebrow}</span>
           )}
-          <span className="font-script mt-3 break-words text-5xl leading-tight">
+          <span className="relative z-10 font-script mt-3 break-words text-5xl leading-tight">
             <SansDigits text={eventName} />
           </span>
-          <span className="mt-3 font-serif text-base" style={{ color: theme.muted }}>
+          <span className="relative z-10 mt-3 font-serif text-base" style={{ color: theme.muted }}>
             <bdi>{dateLine}</bdi>
           </span>
-          <span className="eyebrow mt-8" style={{ color: eyebrowGold(theme) }}>
+          <span className="relative z-10 eyebrow mt-8" style={{ color: eyebrowGold(theme) }}>
             {dict.filmTapToOpen}
           </span>
         </button>
@@ -416,7 +450,7 @@ export default function WeddingFilmSection({
             const note = filmText(film.hallNoteEn, film.hallNoteAr, lang);
             return (
               <div className="mt-14">
-                <Eyebrow theme={theme}>{dict.choiceGuestHall}</Eyebrow>
+                <Eyebrow theme={theme}>{hasVenue ? dict.choiceGuestHall : dict.thePlace}</Eyebrow>
                 {hall === "uploaded-photo" && film.hallPhoto ? (
                   <figure className="mt-6">
                     <Image src={film.hallPhoto.dataUrl}

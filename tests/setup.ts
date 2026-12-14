@@ -10,6 +10,9 @@ import { closeDb } from "@/lib/db";
 import { migrateDatabase } from "@/lib/migrations";
 import { ensureVenues } from "@/features/seating";
 import { createEvent } from "@/features/events";
+import crypto from "node:crypto";
+import { getDb } from "@/lib/db";
+import { newToken } from "@/lib/tokens";
 import type { Event } from "@/lib/types";
 
 export async function useTempDb(): Promise<string> {
@@ -34,11 +37,42 @@ export async function useTempDb(): Promise<string> {
   return file;
 }
 
+/**
+ * Door credentials issued for makeEvent events (security A: door
+ * APIs require one). Tests that call door routes inject the header
+ * via doorCredHeaders(eventId); tests for the refusal itself simply
+ * omit it.
+ */
+export const doorCredentials = new Map<string, string>();
+export function doorCredHeaders(eventId: string | undefined | null): Record<string, string> {
+  const cred = eventId ? doorCredentials.get(eventId) : undefined;
+  return cred ? { "x-door-credential": cred } : {};
+}
+/** Inject per-entry doorCredential into a sync body, in place. */
+export function withDoorCreds<T extends { events?: Record<string, unknown>[] }>(body: T): T {
+  for (const e of body.events ?? []) {
+    const cred = typeof e.eventId === "string" ? doorCredentials.get(e.eventId) : undefined;
+    if (cred && !e.doorCredential) e.doorCredential = cred;
+  }
+  return body;
+}
+
 export async function makeEvent(name = "Test Dinner"): Promise<Event> {
   await ensureVenues();
-  return await createEvent({
+  const event = await createEvent({
     name,
     date: "2027-03-12T19:00:00",
     venueId: "grand-hall",
   });
+  // Fixture only: hash written directly (no audit row — audit tests
+  // count entries), tolerant of partially-migrated databases in
+  // migration tests where the column does not exist yet.
+  try {
+    const cred = newToken();
+    await (await getDb())
+      .prepare(`UPDATE events SET door_credential_hash = ? WHERE id = ?`)
+      .run(crypto.createHash("sha256").update(cred, "utf8").digest("hex"), event.id);
+    doorCredentials.set(event.id, cred);
+  } catch { /* pre-036 database: no door credential column */ }
+  return event;
 }

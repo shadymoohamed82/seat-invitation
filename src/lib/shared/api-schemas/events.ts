@@ -62,6 +62,12 @@ export const regenerateHostSecretBodySchema = z.object({
   hostSecret: hostSecretSchema.optional(),
 });
 
+/** POST host-secret (security A): proof of ownership — the legacy
+ * recovery code, when the caller is not the owning account session. */
+export const provisionHostSecretBodySchema = z.object({
+  recoveryCode: z.string().min(1).max(40).optional(),
+});
+
 export const keepApartBodySchema = z.object({
   guestAId: idSchema,
   guestBId: idSchema,

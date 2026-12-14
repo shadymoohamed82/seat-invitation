@@ -137,10 +137,19 @@ export default function HostGate({
     try {
       const res = await fetch(`/api/events/${eventId}/host-secret`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        // Security A: proof of ownership — the recovery code when
+        // entered; a signed-in owner session also proves it.
+        body: JSON.stringify(
+          recoveryCode.trim() ? { recoveryCode: recoveryCode.trim() } : {},
+        ),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError({ title: dict.errorTitle, reason: dict.errorWhy });
+        setError({
+          title: dict.errorTitle,
+          reason: res.status === 403 ? dict.hostGateProofNeeded : dict.errorWhy,
+        });
         return;
       }
       setCreatedLink({ hostLink: data.hostLink, hostSecret: data.hostSecret });
@@ -161,7 +170,7 @@ export default function HostGate({
             {dict.hostAccess}
           </p>
           <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.hostGateTitle}</h1>
-          <p className="mt-2 text-sm opacity-70">
+          <p className="mt-2 text-sm chrome-ink-2">
             {eventName} — {dict.hostGateWhy}
           </p>
         </div>
@@ -174,8 +183,8 @@ export default function HostGate({
       {createdLink ? (
         <div className="mt-6 rounded-2xl border bg-white p-5" style={{ borderColor: "#C9A227" }}>
           <h2 className="font-serif text-xl font-semibold">{dict.hostLink}</h2>
-          <p className="mt-1 text-sm opacity-80">{dict.hostGateCreated}</p>
-          <p className="mt-2 text-sm opacity-80">{dict.hostAccessWhat}</p>
+          <p className="mt-1 text-sm chrome-ink-2">{dict.hostGateCreated}</p>
+          <p className="mt-2 text-sm chrome-ink-2">{dict.hostAccessWhat}</p>
           <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
             <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
               {createdLink.hostLink}
@@ -196,7 +205,7 @@ export default function HostGate({
       ) : (
         <div className="mt-6 space-y-4 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
           <label className="block">
-            <span className="eyebrow opacity-70">{dict.hostLink}</span>
+            <span className="eyebrow chrome-ink-2">{dict.hostLink}</span>
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -212,7 +221,7 @@ export default function HostGate({
               (v2.5, A15: the "shown once" sentence is gone). Only
               when a link exists. */}
           {hasHostSecret && (
-            <p className="text-sm opacity-70">{dict.hostGateWhereFrom}</p>
+            <p className="text-sm chrome-ink-2">{dict.hostGateWhereFrom}</p>
           )}
           {error && (
             <ErrorNotice
@@ -239,13 +248,13 @@ export default function HostGate({
             )}
           </button>
           {!busy && !input.trim() && (
-            <p className="text-center text-sm opacity-70">{dict.enterHostLinkFirst}</p>
+            <p className="text-center text-sm chrome-ink-2">{dict.enterHostLinkFirst}</p>
           )}
           {/* v2.6 (P0-1): lost the host link? The recovery code
               from creation gets you back in — no Shady needed. */}
           <div className="border-t pt-4">
             <p className="text-sm font-bold">{dict.recoveryTitle}</p>
-            <p className="mt-1 text-sm opacity-70">{dict.recoveryCodeWhy}</p>
+            <p className="mt-1 text-sm chrome-ink-2">{dict.recoveryCodeWhy}</p>
             {recoveredLink ? (
               <div className="mt-3">
                 <p className="text-sm font-semibold">{dict.recoveryNewLink}</p>
@@ -299,7 +308,7 @@ export default function HostGate({
           </div>
           {!hasHostSecret && (
             <div className="border-t pt-4 text-center">
-              <p className="text-sm opacity-70">{dict.hostGateNoLink}</p>
+              <p className="text-sm chrome-ink-2">{dict.hostGateNoLink}</p>
               <button
                 type="button"
                 onClick={createLink}

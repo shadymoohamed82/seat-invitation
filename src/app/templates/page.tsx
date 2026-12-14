@@ -5,13 +5,15 @@ import { getDict, LANG_COOKIE, parseLang, type Dict } from "@/lib/i18n";
 import { listBuiltinTemplates } from "@/features/templates";
 import {
   PERSONAS,
-  PERSONA_ACCENT,
   filterStartersForPersona,
   isPersonaId,
   starterChips,
   type PersonaId,
 } from "@/lib/shared/persona-front-door";
 import HostHeader from "@/components/HostHeader";
+import PersonaWorld from "./PersonaWorld";
+import Atmosphere from "@/components/design/Atmosphere";
+import { sampleHref, type SampleKey } from "@/lib/shared/template-sample";
 
 export const dynamic = "force-dynamic";
 
@@ -71,11 +73,9 @@ export default async function TemplatesGalleryPage({
       />
 
       {active && (
-        <div
-          aria-hidden
-          className="mx-auto mt-8 h-px w-24"
-          style={{ background: PERSONA_ACCENT[active.id] }}
-        />
+        <div className="ds-band ds-grain" aria-hidden="true">
+          <Atmosphere persona={active.id} />
+        </div>
       )}
 
       {persona === null && (
@@ -106,14 +106,18 @@ export default async function TemplatesGalleryPage({
       </nav>
       )}
 
+      {(persona === "halls" || persona === "conferences") && (
+        <PersonaWorld persona={persona} dict={dict} />
+      )}
+
       {(persona === null || persona === "halls") && (
         <section
           className="persona-door mt-10"
           aria-label={dict.personaHallsTitle}
         >
-          <h2 className="door-name">
-            {dict.personaHallsTitle}
-          </h2>
+          {persona === null && (
+            <h2 className="door-name">{dict.personaHallsTitle}</h2>
+          )}
           <p className="door-what">
             {dict.galleryHallsWhat}
           </p>
@@ -122,6 +126,12 @@ export default async function TemplatesGalleryPage({
             className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
           >
             {dict.galleryHallsAction}
+          </Link>
+          <Link
+            href={sampleHref("halls")}
+            className="quiet-link ms-4 inline-block text-sm font-semibold"
+          >
+            {dict.gallerySeeSample}
           </Link>
         </section>
       )}
@@ -148,6 +158,12 @@ export default async function TemplatesGalleryPage({
                 className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
               >
                 {dict.galleryStartWith}
+              </Link>
+              <Link
+                href={sampleHref(key as SampleKey)}
+                className="quiet-link ms-4 inline-block text-sm font-semibold"
+              >
+                {dict.gallerySeeSample}
               </Link>
             </article>
           );

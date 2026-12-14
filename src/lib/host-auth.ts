@@ -28,15 +28,15 @@
  *   accounts (per-host identity, audit log, expiry) are the next step
  *   and are tracked in REPORT.md.
  *
- * Legacy events (created before v1.2) have no hash. They are NOT locked
- * out silently: the host gate offers a one-time "Create a host link"
- * step that provisions one. On a hosted deployment that step must be
- * restricted (accounts); on this local demo the database file itself is
- * the same trust boundary, so provisioning from the gate is acceptable
- * and is documented as such.
+ * Legacy events (created before v1.2) have no hash. Provisioning one
+ * is NOT unauthenticated (close-round security A): the route requires
+ * proof of ownership — the owning account session or the legacy
+ * recovery code (demo explore excepted). An event with neither owner
+ * nor recovery code cannot be proved and stays locked until the
+ * operator intervenes; knowing the event id proves nothing.
  */
 import crypto from "node:crypto";
-import { getDb, row, withTransaction } from "./db";
+import { getDb, row } from "./db";
 import { newToken } from "./tokens";
 import { verifyDeputySecret } from "./host-recovery";
 import { recordAudit, type AuditEntry } from "./audit";
@@ -79,18 +79,47 @@ export async function getHostSecretHash(eventId: string): Promise<string | null>
  * Returns null when the event already has one (use regenerate instead).
  */
 export async function provisionHostSecret(eventId: string): Promise<string | null> {
-  const db = await getDb();
-  const event = row<{ id: string }>(
-    await db.prepare(`SELECT id FROM events WHERE id = ?`).get(eventId),
-  );
-  if (!event) return null;
-  if (await getHostSecretHash(eventId)) return null;
+  // CAS (close-round security A): the conditional UPDATE is the
+  // claim. Read-then-write let two concurrent provisions both
+  // "win", returning a secret to the loser that silently did not
+  // work. rows=1 is the only winner; everyone else gets null.
   const secret = newToken();
-  await db.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
-    hashSecret(secret),
-    eventId,
-  );
-  return secret;
+  const result = await (await getDb())
+    .prepare(
+      `UPDATE events SET host_secret_hash = ? WHERE id = ? AND host_secret_hash IS NULL`,
+    )
+    .run(hashSecret(secret), eventId);
+  return result.changes === 1 ? secret : null;
+}
+
+/** Constant-time compare of a candidate against a known stored hash. */
+function secretMatchesHash(stored: string, candidate: string | null | undefined): boolean {
+  if (!candidate || typeof candidate !== "string") return false;
+  const a = Buffer.from(hashSecret(candidate), "hex");
+  const b = Buffer.from(stored, "hex");
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * CAS replace of the host secret: succeeds only if the stored hash
+ * is still exactly `expectedHash` (null = still unprovisioned).
+ * rows=1 winner; a concurrent winner makes this return false and
+ * the caller is rejected instead of handed a dead secret.
+ */
+async function casReplaceHostSecret(
+  eventId: string,
+  expectedHash: string | null,
+  secret: string,
+): Promise<boolean> {
+  const db = await getDb();
+  const result = expectedHash === null
+    ? await db.prepare(
+        `UPDATE events SET host_secret_hash = ? WHERE id = ? AND host_secret_hash IS NULL`,
+      ).run(hashSecret(secret), eventId)
+    : await db.prepare(
+        `UPDATE events SET host_secret_hash = ? WHERE id = ? AND host_secret_hash = ?`,
+      ).run(hashSecret(secret), eventId, expectedHash);
+  return result.changes === 1;
 }
 
 /**
@@ -102,16 +131,14 @@ export async function regenerateHostSecret(
   eventId: string,
   currentSecret: string | null,
 ): Promise<string | null> {
-  if (await getHostSecretHash(eventId) && !await verifyHostSecret(eventId, currentSecret)) {
-    return null;
-  }
+  // Verify against the hash read ONCE, then CAS on that exact hash:
+  // two concurrent regenerations with the same current secret —
+  // exactly one wins (rows=1), the loser is rejected (null), never
+  // handed a secret that a later write already replaced.
+  const stored = await getHostSecretHash(eventId);
+  if (stored && !secretMatchesHash(stored, currentSecret)) return null;
   const secret = newToken();
-  await withTransaction(async (tx) => {
-    await tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
-      hashSecret(secret),
-      eventId,
-    );
-  });
+  if (!(await casReplaceHostSecret(eventId, stored, secret))) return null;
   // v2.7: regenerating the host secret ends the old link — audited.
   await recordAudit(eventId, "host_secret_regenerated", "host");
   return secret;
@@ -125,14 +152,15 @@ export async function regenerateHostSecret(
  * old link dies exactly as with a normal regenerate, and it is
  * audited the same way.
  */
-export async function regenerateHostSecretAsOwner(eventId: string): Promise<string> {
+export async function regenerateHostSecretAsOwner(
+  eventId: string,
+): Promise<string | null> {
+  // Same CAS as the secret-link path: a concurrent regeneration
+  // (owner or secret link) wins exactly once; the loser gets null
+  // and the route answers 409 instead of a dead secret.
+  const stored = await getHostSecretHash(eventId);
   const secret = newToken();
-  await withTransaction(async (tx) => {
-    await tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
-      hashSecret(secret),
-      eventId,
-    );
-  });
+  if (!(await casReplaceHostSecret(eventId, stored, secret))) return null;
   await recordAudit(eventId, "host_secret_regenerated", "host");
   return secret;
 }
@@ -146,14 +174,15 @@ export async function regenerateHostSecretAsOwner(eventId: string): Promise<stri
  * a valid secret or CRON_SECRET). Non-demo events never take this path.
  */
 export async function regenerateDemoHostSecret(): Promise<string> {
-  const secret = newToken();
-  await withTransaction(async (tx) => {
-    await tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
-      hashSecret(secret),
-      DEMO_EVENT_ID,
-    );
-  });
-  return secret;
+  // CAS with bounded retry: concurrent demo claims each return a
+  // secret that works at return time (the last writer's), never a
+  // value a racing write already replaced before it was returned.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const stored = await getHostSecretHash(DEMO_EVENT_ID);
+    const secret = newToken();
+    if (await casReplaceHostSecret(DEMO_EVENT_ID, stored, secret)) return secret;
+  }
+  throw new Error("Could not regenerate the demo host link — try again.");
 }
 
 /** Constant-time check of a candidate secret against the stored hash. */
@@ -164,11 +193,7 @@ export async function verifyHostSecret(
   if (!candidate || typeof candidate !== "string") return false;
   const stored = await getHostSecretHash(eventId);
   if (!stored) return false;
-  const candidateHash = hashSecret(candidate);
-  const a = Buffer.from(candidateHash, "hex");
-  const b = Buffer.from(stored, "hex");
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
+  return secretMatchesHash(stored, candidate);
 }
 
 /** The host link for an event: dashboard URL carrying the secret. */

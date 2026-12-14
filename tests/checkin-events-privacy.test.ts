@@ -16,16 +16,10 @@
  *     anyone else's, never an unowned secret-link event.
  *   - a host secret (?host=) never expands the list.
  *   - a dead / garbage session cookie is treated as anonymous.
- *   - ?event=<id> (the link the host gives the door team) returns
- *     that ONE event when it exists and is upcoming, to anyone
- *     presenting the id — the id IS the credential: a random
- *     unguessable UUID the host deliberately shares, the same
- *     credential model as the entry code and as GET /api/events/[id],
- *     which already resolves any id to a public name. It does NOT
- *     enumerate: one id in, at most that one event out, never a list.
- *     An unknown or past id returns an empty list (200), never an
- *     error — the page's existing empty handling covers it, and the
- *     route never confirms or denies an id the caller did not hold.
+ *   - ?event=<id> returns that ONE event only with its door
+ *     credential or the owner session (security A: the id travels
+ *     in public guest links and is NOT a credential). Id alone,
+ *     unknown, or past: empty list (200), never confirm or deny.
  *   - past events are never listed, in either mode.
  *
  * Runs on pg-mem (the Postgres path production uses on Vercel/Neon),
@@ -39,6 +33,7 @@ import { createEventWithHostSecret } from "@/features/events";
 import { claimEvent, createAccount, createSession } from "@/lib/host-accounts";
 import { DEMO_EVENT_ID, ensureDemoSeeded } from "@/features/events";
 import { GET as listCheckinEventsRoute } from "@/app/api/checkin/events/route";
+import { rotateDoorCredential } from "@/lib/door-credential";
 
 const PASSWORD = "correct-horse-battery-staple";
 
@@ -50,8 +45,10 @@ function nextIp(): string {
 async function listAs(
   sessionToken?: string,
   extraQuery = "",
+  doorCredential?: string,
 ): Promise<{ status: number; ids: string[] }> {
   const headers: Record<string, string> = { "x-forwarded-for": nextIp() };
+  if (doorCredential) headers["x-door-credential"] = doorCredential;
   if (sessionToken) headers.Cookie = `si_session=${sessionToken}`;
   const res = await listCheckinEventsRoute(
     new NextRequest(new URL(`http://localhost/api/checkin/events${extraQuery}`), {
@@ -163,16 +160,25 @@ describe("GET /api/checkin/events — scoped listing (P0-2 follow-up)", () => {
     expect(ids).toEqual([DEMO_EVENT_ID]);
   });
 
-  it("?event=<unowned id> returns that one event — the door team's link keeps working", async () => {
+  it("?event=<unowned id> alone returns nothing — the id is not a credential (security A)", async () => {
     const { status, ids } = await listAs(undefined, `?event=${encodeURIComponent(unownedId)}`);
+    expect(status).toBe(200);
+    expect(ids).toEqual([]);
+  });
+
+  it("?event=<unowned id> with its door credential returns that one event", async () => {
+    const cred = (await rotateDoorCredential(unownedId))!;
+    const { status, ids } = await listAs(undefined, `?event=${encodeURIComponent(unownedId)}`, cred);
     expect(status).toBe(200);
     expect(ids).toEqual([unownedId]);
   });
 
-  it("?event=<foreign owned id> returns that one event — the id is the credential, not a list", async () => {
-    const { status, ids } = await listAs(undefined, `?event=${encodeURIComponent(eventBId)}`);
-    expect(status).toBe(200);
-    expect(ids).toEqual([eventBId]);
+  it("?event=<foreign owned id> alone returns nothing; owner session returns it", async () => {
+    const anon = await listAs(undefined, `?event=${encodeURIComponent(eventBId)}`);
+    expect(anon.status).toBe(200);
+    expect(anon.ids).toEqual([]);
+    const owner = await listAs(tokenB, `?event=${encodeURIComponent(eventBId)}`);
+    expect(owner.ids).toEqual([eventBId]);
   });
 
   it("?event=<unknown id> returns an empty list, not an error", async () => {

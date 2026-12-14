@@ -7,6 +7,8 @@ import HostHeader from "@/components/HostHeader";
 import { cookies } from "next/headers";
 import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import PersonaCards from "@/components/PersonaCards";
+import Atmosphere from "@/components/design/Atmosphere";
+import Reveal from "@/components/design/Reveal";
 
 export const dynamic = "force-dynamic";
 
@@ -46,11 +48,12 @@ export default async function Home() {
     venues.get("grand-hall");
 
   return (
-    <main className="rise mx-auto max-w-5xl px-5 pb-20 pt-6 sm:px-8">
+    <main className="ds-hero mx-auto max-w-5xl px-5 pb-24 pt-6 sm:px-8">
       {/* v1.5 (P1-4): the subline is the decided positioning, word
           for word — the headline alone ("The invitation that seats
           itself.") does not say what the product does. */}
       <HostHeader display eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
+      <div className="ds-hero-panel ds-grain" aria-hidden="true"><Atmosphere persona="hero" /></div>
 
       {/* Wave 3 Slice 4 (audit T5): persona doors FIRST — the demo
           invitation below is proof, not the whole front door. */}
@@ -63,7 +66,7 @@ export default async function Home() {
           impression = the product inside. The frame label says
           plainly that this is a live demo. */}
       {demo && demoDate && demoVenue && (
-        <section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="rise mx-auto mt-20 max-w-2xl sm:mt-24">
+        <section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="mx-auto mt-28 max-w-2xl sm:mt-36">
           <div className="text-center">
             <p className="eyebrow eyebrow-gold">{dict.landingLiveDemo}</p>
             <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{dict.landingLiveDemoWhat}</p>

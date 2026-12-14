@@ -133,7 +133,7 @@ export const authAiDoorPaths: ZodOpenApiPathsObject = {
   },
   "/api/checkin": {
     post: op("/api/checkin", {
-      id: "doorCheckin", tag: "Door", security: "door", stub405: true,
+      id: "doorCheckin", tag: "Door", security: "doorScan", stub405: true,
       summary: "Check a guest in by entry code (QR scan)",
       description: "Idempotent: a second scan shows the original entry time and never double-counts. Unapproved general-link guests are refused as waiting-for-approval; seatless events admit an invited guest on a valid code without prior confirmation.",
       body: checkinBodySchema, errors: [409, 410],
@@ -169,9 +169,9 @@ export const authAiDoorPaths: ZodOpenApiPathsObject = {
   },
   "/api/checkin/events": {
     get: op("/api/checkin/events", {
-      id: "doorListEvents", tag: "Door", security: "accountOptional",
+      id: "doorListEvents", tag: "Door", security: "doorOrAccount",
       summary: "Events a bare door page offers to pick from",
-      description: "Scoped like the events list: anonymous callers see the demo only; a signed-in host sees the demo plus their own events. ?event= narrows to one event.",
+      description: "Anonymous callers see the demo only; a signed-in host sees the demo plus their own events. ?event= returns that event only with its door credential or the owner session — the event id alone returns an empty list.",
       query: { event: { description: "Event id to narrow the picker to (optional)." } },
       response: payload({ events: arr() }),
     }),
@@ -180,7 +180,7 @@ export const authAiDoorPaths: ZodOpenApiPathsObject = {
     get: op("/api/checkin/guests", {
       id: "doorGuestLookup", tag: "Door", security: "door",
       summary: "Door guest lookup for one event",
-      description: "Read-only, event-scoped, PIN-gated exactly like still-outside. ?q= searches by name; ?guestId= fetches one guest's door detail.",
+      description: "Read-only, event-scoped, door-credential mandatory (PIN additional when set). ?q= searches by name; ?guestId= fetches one guest's door detail.",
       query: {
         event: { description: "Event id.", required: true },
         pin: { description: "Door PIN when the event has one. Placeholder: DOOR_PIN." },

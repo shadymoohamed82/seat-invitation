@@ -195,6 +195,7 @@ describe.skipIf(!HAS_JSDOM)("DoorView camera (v2.22)", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
     window.localStorage.clear();
+    window.sessionStorage.setItem("seat-invitation:door-credential:evt-door-1", "test-door-credential");
     track = { stop: vi.fn() };
     stream = { getTracks: () => [track] } as unknown as MediaStream;
     getUserMedia = vi.fn(async () => stream);

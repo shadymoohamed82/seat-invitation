@@ -31,6 +31,8 @@
               "ACCESSIBLE_HELD",
               "HOLD_PENDING",
               "WRONG_PIN",
+              "DOOR_CREDENTIAL_REQUIRED",
+              "HOST_SECRET_CONFLICT",
               "NOT_CONFIRMED",
               "CONFLICT",
               "EVENT_FINISHED",
@@ -122,8 +124,14 @@
         "name": "x-csrf-token",
         "type": "apiKey"
       },
+      "DoorCredentialHeader": {
+        "description": "The event's 256-bit door credential (host-issued door link, hash at rest, rotatable/revocable). Mandatory on door APIs for real events; never a query parameter. Placeholder: DOOR_CREDENTIAL.",
+        "in": "header",
+        "name": "x-door-credential",
+        "type": "apiKey"
+      },
       "DoorPinQuery": {
-        "description": "The event's shared door-team PIN (4-8 digits, per event), required only when the event has one. Placeholder: DOOR_PIN.",
+        "description": "The event's shared door-team PIN (4-8 digits, per event), an additional factor when set. Placeholder: DOOR_PIN.",
         "in": "query",
         "name": "pin",
         "type": "apiKey"
@@ -1930,7 +1938,7 @@
     },
     "/api/checkin": {
       "post": {
-        "description": "Idempotent: a second scan shows the original entry time and never double-counts. Unapproved general-link guests are refused as waiting-for-approval; seatless events admit an invited guest on a valid code without prior confirmation. Door team: the event's door PIN in ?pin= when the event has one (events without a PIN accept the call; demo door is PIN-less). The entry code in the body is itself a credential on scan operations.",
+        "description": "Idempotent: a second scan shows the original entry time and never double-counts. Unapproved general-link guests are refused as waiting-for-approval; seatless events admit an invited guest on a valid code without prior confirmation. QR guest entry, separate from the door credential: the guest entry code in the body IS the credential. A set door PIN for the scoped event is still required.",
         "operationId": "doorCheckin",
         "requestBody": {
           "content": {
@@ -2099,12 +2107,7 @@
             }
           }
         },
-        "security": [
-          {
-            "DoorPinQuery": []
-          },
-          {}
-        ],
+        "security": [],
         "summary": "Check a guest in by entry code (QR scan)",
         "tags": [
           "Door"
@@ -2113,7 +2116,7 @@
     },
     "/api/checkin/events": {
       "get": {
-        "description": "Scoped like the events list: anonymous callers see the demo only; a signed-in host sees the demo plus their own events. ?event= narrows to one event. Optional account session: anonymous callers get the public/demo view; a signed-in host additionally sees their own data.",
+        "description": "Anonymous callers see the demo only; a signed-in host sees the demo plus their own events. ?event= returns that event only with its door credential or the owner session — the event id alone returns an empty list. Door credential header, or the owning account session; anonymous callers see the demo only. A scoped ?event= for a real event without either returns an empty list.",
         "operationId": "doorListEvents",
         "parameters": [
           {
@@ -2150,6 +2153,20 @@
             },
             "description": "Success."
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed for this resource/role (FORBIDDEN or a specific code)."
+          },
           "429": {
             "content": {
               "application/json": {
@@ -2175,6 +2192,9 @@
         },
         "security": [
           {
+            "DoorCredentialHeader": []
+          },
+          {
             "AccountSession": []
           },
           {}
@@ -2187,7 +2207,7 @@
     },
     "/api/checkin/guests": {
       "get": {
-        "description": "Read-only, event-scoped, PIN-gated exactly like still-outside. ?q= searches by name; ?guestId= fetches one guest's door detail. Door team: the event's door PIN in ?pin= when the event has one (events without a PIN accept the call; demo door is PIN-less). The entry code in the body is itself a credential on scan operations.",
+        "description": "Read-only, event-scoped, door-credential mandatory (PIN additional when set). ?q= searches by name; ?guestId= fetches one guest's door detail. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
         "operationId": "doorGuestLookup",
         "parameters": [
           {
@@ -2293,9 +2313,8 @@
         },
         "security": [
           {
-            "DoorPinQuery": []
-          },
-          {}
+            "DoorCredentialHeader": []
+          }
         ],
         "summary": "Door guest lookup for one event",
         "tags": [
@@ -2305,7 +2324,7 @@
     },
     "/api/checkin/manual": {
       "post": {
-        "description": "Same idempotent semantics as a scan, including host-confirmed manual entries recorded with their own method. Door team: the event's door PIN in ?pin= when the event has one (events without a PIN accept the call; demo door is PIN-less). The entry code in the body is itself a credential on scan operations.",
+        "description": "Same idempotent semantics as a scan, including host-confirmed manual entries recorded with their own method. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
         "operationId": "doorManualCheckin",
         "requestBody": {
           "content": {
@@ -2314,6 +2333,10 @@
                 "properties": {
                   "deviceLabel": {
                     "maxLength": 80,
+                    "type": "string"
+                  },
+                  "doorCredential": {
+                    "maxLength": 200,
                     "type": "string"
                   },
                   "eventId": {
@@ -2475,9 +2498,8 @@
         },
         "security": [
           {
-            "DoorPinQuery": []
-          },
-          {}
+            "DoorCredentialHeader": []
+          }
         ],
         "summary": "Manual check-in by guest id (phone died at the door)",
         "tags": [
@@ -2487,7 +2509,7 @@
     },
     "/api/checkin/still-outside": {
       "get": {
-        "description": "Door team: the event's door PIN in ?pin= when the event has one (events without a PIN accept the call; demo door is PIN-less). The entry code in the body is itself a credential on scan operations.",
+        "description": "Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
         "operationId": "doorStillOutside",
         "parameters": [
           {
@@ -2577,9 +2599,8 @@
         },
         "security": [
           {
-            "DoorPinQuery": []
-          },
-          {}
+            "DoorCredentialHeader": []
+          }
         ],
         "summary": "Who is still outside (name, table, status)",
         "tags": [
@@ -2589,7 +2610,7 @@
     },
     "/api/checkin/sync": {
       "post": {
-        "description": "Batch-applies offline scans; each entry is accepted or rejected with its reason, never silently dropped. Door team: the event's door PIN in ?pin= when the event has one (events without a PIN accept the call; demo door is PIN-less). The entry code in the body is itself a credential on scan operations.",
+        "description": "Batch-applies offline scans; each entry is accepted or rejected with its reason, never silently dropped. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
         "operationId": "doorSyncCheckins",
         "requestBody": {
           "content": {
@@ -2604,6 +2625,10 @@
                         },
                         "deviceLabel": {
                           "maxLength": 80,
+                          "type": "string"
+                        },
+                        "doorCredential": {
+                          "maxLength": 200,
                           "type": "string"
                         },
                         "eventId": {
@@ -2778,9 +2803,8 @@
         },
         "security": [
           {
-            "DoorPinQuery": []
-          },
-          {}
+            "DoorCredentialHeader": []
+          }
         ],
         "summary": "Sync the door team's offline outbox",
         "tags": [
@@ -2790,13 +2814,17 @@
     },
     "/api/checkin/walkin": {
       "post": {
-        "description": "Name + party size. The host's walkinPolicy decides: host-decides records them pending for the exception inbox (counted nowhere), door-admits admits and counts immediately (never overfilling a full seated hall), closed refuses plainly and records nothing. The operation id makes an offline replay idempotent; the PIN rides in the body like the sync outbox. Door team: the event's door PIN in ?pin= when the event has one (events without a PIN accept the call; demo door is PIN-less). The entry code in the body is itself a credential on scan operations.",
+        "description": "Name + party size. The host's walkinPolicy decides: host-decides records them pending for the exception inbox (counted nowhere), door-admits admits and counts immediately (never overfilling a full seated hall), closed refuses plainly and records nothing. The operation id makes an offline replay idempotent; the PIN rides in the body like the sync outbox. Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
         "operationId": "doorWalkin",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "properties": {
+                  "doorCredential": {
+                    "maxLength": 200,
+                    "type": "string"
+                  },
                   "eventId": {
                     "maxLength": 128,
                     "minLength": 1,
@@ -2951,9 +2979,8 @@
         },
         "security": [
           {
-            "DoorPinQuery": []
-          },
-          {}
+            "DoorCredentialHeader": []
+          }
         ],
         "summary": "Record a walk-in at the door (not on the list)",
         "tags": [
@@ -5576,6 +5603,224 @@
         ]
       }
     },
+    "/api/events/{id}/door-credential": {
+      "delete": {
+        "description": "Host only. After revoke, every door API refuses the old credential until a new door link is created. Event HOST only (a deputy is refused): per-event host secret in ?host=, or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode.",
+        "operationId": "revokeDoorCredential",
+        "parameters": [
+          {
+            "description": "Resource id (event, hall, template or session, per path).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource id (event, hall, template or session, per path).",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "revoked": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "revoked"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed for this resource/role (FORBIDDEN or a specific code)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found — or not visible to this caller (existence is private)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limited (RATE_LIMITED); honour the Retry-After header.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSecretQuery": []
+          },
+          {
+            "AccountSession": []
+          }
+        ],
+        "summary": "Revoke the door credential (door fail-closed)",
+        "tags": [
+          "Events"
+        ]
+      },
+      "post": {
+        "description": "Host only (a deputy is refused). Returns the raw credential and door link ONCE — only the hash is stored; the credential travels in the link fragment, never the query. Event HOST only (a deputy is refused): per-event host secret in ?host=, or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode.",
+        "operationId": "rotateDoorCredential",
+        "parameters": [
+          {
+            "description": "Resource id (event, hall, template or session, per path).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource id (event, hall, template or session, per path).",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "doorCredential": {
+                      "type": "string"
+                    },
+                    "doorLink": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "doorCredential",
+                    "doorLink"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed for this resource/role (FORBIDDEN or a specific code)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found — or not visible to this caller (existence is private)."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Wrong method for this path (METHOD_NOT_ALLOWED, unified envelope)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limited (RATE_LIMITED); honour the Retry-After header.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSecretQuery": []
+          },
+          {
+            "AccountSession": []
+          }
+        ],
+        "summary": "Create or rotate the door credential (old door link dies)",
+        "tags": [
+          "Events"
+        ]
+      }
+    },
     "/api/events/{id}/duplicate": {
       "post": {
         "description": "The body carries the NEW name and date (both required — a copy never goes live with the old ones) and whether the guest list comes along (names only; never bookings, tokens, codes or secrets — the copy gets fresh secrets). Event host or deputy: per-event secret in ?host= (host secret grants host role, deputy secret grants deputy role), or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode. A caller with no role for this event gets 403; owning other events grants nothing here.",
@@ -6881,7 +7126,7 @@
     },
     "/api/events/{id}/host-secret": {
       "post": {
-        "description": "The raw secret is returned ONCE — only its hash is stored. Event HOST only (a deputy is refused): per-event host secret in ?host=, or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode.",
+        "description": "Proof of ownership required: the owning account session, or the legacy recovery code in the body (demo explore excepted). Knowing the event id proves nothing. The raw secret is returned ONCE — only its hash is stored. Concurrent provisions: exactly one wins (CAS), losers get 409. Event HOST only (a deputy is refused): per-event host secret in ?host=, or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode.",
         "operationId": "provisionHostSecret",
         "parameters": [
           {
@@ -6895,6 +7140,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "recoveryCode": {
+                    "maxLength": 40,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -6918,6 +7180,20 @@
               }
             },
             "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed (VALIDATION_FAILED / INVALID_JSON) or a refused domain rule — see `code`."
           },
           "403": {
             "content": {
@@ -6998,7 +7274,7 @@
         ]
       },
       "put": {
-        "description": "Event HOST only (a deputy is refused): per-event host secret in ?host=, or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode.",
+        "description": "Concurrent regenerations: exactly one wins (CAS on the current hash), losers rejected 403/409 — never handed a dead secret. Event HOST only (a deputy is refused): per-event host secret in ?host=, or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode.",
         "operationId": "regenerateHostSecret",
         "parameters": [
           {

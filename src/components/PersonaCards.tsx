@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n-core";
 import { PERSONAS } from "@/lib/shared/persona-front-door";
+import Atmosphere from "@/components/design/Atmosphere";
+import Reveal from "@/components/design/Reveal";
 
 /**
  * Persona front door: four doors FIRST — Weddings, Halls & Parties,
@@ -12,24 +14,31 @@ import { PERSONAS } from "@/lib/shared/persona-front-door";
  */
 export default function PersonaCards({ dict }: { dict: Dict }) {
   return (
-    <section aria-label={dict.personaFrontDoorTitle} className="mt-16 sm:mt-20">
+    <section aria-label={dict.personaFrontDoorTitle} className="mt-24 sm:mt-32">
       <div className="text-center">
         <h2 className="section-title">{dict.personaFrontDoorTitle}</h2>
         <p className="lede mx-auto mt-3 max-w-xl">{dict.personaFrontDoorWhat}</p>
       </div>
-      <div className="mt-10 grid gap-x-12 sm:grid-cols-2">
+      <div className="mt-12 grid gap-6 sm:grid-cols-2">
         {PERSONAS.map((persona, i) => (
-          <Link key={persona.id} href={persona.href} className="persona-door group">
-            <span className="door-num" dir="ltr">
-              {String(i + 1).padStart(2, "0")}
-            </span>
-            <h3 className="door-name">{dict[persona.titleKey]}</h3>
-            <p className="door-what">{dict[persona.whatKey]}</p>
-            <span className="door-open">
-              {dict.personaDoorOpen}
-              <span className="door-arrow" aria-hidden="true">→</span>
-            </span>
-          </Link>
+          <Reveal key={persona.id}>
+            <Link href={persona.href} className="ds-door group">
+              <span className="ds-door-art ds-grain block">
+                <Atmosphere persona={persona.id} />
+              </span>
+              <span className="ds-door-body block">
+                <span className="door-num" dir="ltr">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <h3 className="door-name">{dict[persona.titleKey]}</h3>
+                <p className="door-what">{dict[persona.whatKey]}</p>
+                <span className="door-open">
+                  {dict.personaDoorOpen}
+                  <span className="door-arrow" aria-hidden="true">→</span>
+                </span>
+              </span>
+            </Link>
+          </Reveal>
         ))}
       </div>
     </section>

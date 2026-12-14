@@ -4,15 +4,18 @@ import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess } from "@/features/access";
 import { getGuestByEntryCode, listGuests } from "@/features/guests";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
+import { requireDoorCredential } from "@/lib/door-credential";
 
 /**
  * GET /api/checkin/guests?event=<id>[&pin=...][&q=...][&guestId=...]
  * — the door's guest lookup (v2.8 Wave 2, door tool).
  *
- * Read-only, event-scoped, PIN-gated exactly like still-outside: when
- * the event has a door PIN, the PIN is required — the rows name real
- * guests, so they are not public without the door's own credential.
- * A PIN from another event opens nothing (doorPinMatches is per event).
+ * Read-only, event-scoped. Security A: the door credential
+ * (x-door-credential header) is mandatory, PIN or no PIN — the rows
+ * name real guests and the event id travels in public guest links.
+ * When the event also has a door PIN, the PIN is required as an
+ * additional factor. A PIN/credential from another event opens
+ * nothing (both are per event).
  *
  * The door needs more than the still-outside list for search + guest
  * detail: meal, access flag, VIP (booked at a VIP table), party size,
@@ -64,6 +67,10 @@ export async function GET(req: NextRequest) {
   try {
     const event = await getEvent(eventId);
     if (!event) return errorResponse("Event not found", 404);
+    // Security A: door credential mandatory, PIN or no PIN — the
+    // event id (public-link visible) is not a credential.
+    const credGate = await requireDoorCredential(req, eventId);
+    if (credGate) return credGate;
     if (event.doorPin) {
       const pin = req.nextUrl.searchParams.get("pin") ?? undefined;
       if (!doorPinMatches(event.doorPin, pin)) {

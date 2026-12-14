@@ -2,7 +2,7 @@
 /** Door guest search, detail, manual check-in and walk-in recording. Moved verbatim from DoorView.tsx (row 6); behaviour unchanged. */
 import { queueManualCheckIn, queueWalkIn } from "@/lib/checkin-queue";
 import { newOperationId } from "@/lib/operation-id";
-import type { DoorGuest, StillOutsideRow } from "@/lib/shared/door-types";
+import { doorCredentialHeaders, storedDoorCredential, type DoorGuest, type StillOutsideRow } from "@/lib/shared/door-types";
 import type { DoorCtx } from "./door-ctx";
 
 export function useDoorGuestActions(ctx: DoorCtx) {
@@ -69,7 +69,7 @@ async function searchGuests() {
     const qs = new URLSearchParams({ event: eventId, q });
     if (pin) qs.set("pin", pin);
     const res = await fetch(`/api/checkin/guests?${qs.toString()}`, {
-      cache: "no-store",
+      cache: "no-store", headers: doorCredentialHeaders(eventId),
     });
     if (res.status === 403) {
       setUnlocked(false);
@@ -123,7 +123,7 @@ async function openGuest(guestId: string) {
     const qs = new URLSearchParams({ event: eventId, guestId });
     if (pin) qs.set("pin", pin);
     const res = await fetch(`/api/checkin/guests?${qs.toString()}`, {
-      cache: "no-store",
+      cache: "no-store", headers: doorCredentialHeaders(eventId),
     });
     if (!res.ok) return;
     const data = await res.json();
@@ -166,7 +166,7 @@ async function manualCheckIn(
   try {
     const res = await fetch("/api/checkin/manual", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...doorCredentialHeaders(eventId) },
       body: JSON.stringify({
         operationId: newOperationId(),
         eventId,
@@ -262,6 +262,7 @@ async function manualCheckIn(
       deviceLabel: "door",
       eventId,
       pin: pin || undefined,
+      doorCredential: storedDoorCredential(eventId) || undefined,
       hostConfirmed,
     });
     refreshPending();
@@ -282,7 +283,7 @@ async function recordWalkInAtDoor(name: string, partySize: number): Promise<stri
   try {
     const res = await fetch("/api/checkin/walkin", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...doorCredentialHeaders(eventId) },
       body: JSON.stringify({
         operationId: newOperationId(), eventId, name, partySize,
         scannedAt: new Date().toISOString(), ...(pin ? { pin } : {}),
@@ -296,7 +297,7 @@ async function recordWalkInAtDoor(name: string, partySize: number): Promise<stri
     if (w.outcome === "closed") return dict.rushWalkInClosed;
     return w.reason === "capacity" ? dict.rushWalkInCapacity : dict.rushWalkInPending;
   } catch {
-    queueWalkIn(name, partySize, eventId, pin || undefined);
+    queueWalkIn(name, partySize, eventId, pin || undefined, storedDoorCredential(eventId) || undefined);
     refreshPending();
     return dict.rushWalkInQueued;
   }

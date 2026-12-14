@@ -23,7 +23,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { useTempDb, makeEvent } from "./setup";
+import { useTempDb, makeEvent, doorCredHeaders } from "./setup";
 import {
   deleteEvent,
   updateEventSettings,
@@ -57,7 +57,9 @@ function getRoute(
   route: (req: NextRequest) => Promise<Response>,
   url: string,
 ) {
-  return route(new NextRequest(url));
+  // Security A: door reads carry the setup-issued credential.
+  const eventId = new URL(url).searchParams.get("event");
+  return route(new NextRequest(url, { headers: doorCredHeaders(eventId) }));
 }
 
 describe("door tool — proof test (§d.4)", () => {
@@ -230,7 +232,7 @@ describe("door tool — proof test (§d.4)", () => {
     // offline: the guest id + method + event scope, no entry code.
     const req = new NextRequest("http://localhost/api/checkin/sync", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...doorCredHeaders(eventId) },
       body: JSON.stringify({
         events: [
           {
@@ -408,7 +410,7 @@ describe("door tool — proof test (§d.4)", () => {
     });
     const firstReq = new NextRequest("http://localhost/api/checkin/manual", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...doorCredHeaders(eventId) },
       body: JSON.stringify(await body(newOperationId())),
     });
     const first = await manualRoute(firstReq);
@@ -419,7 +421,7 @@ describe("door tool — proof test (§d.4)", () => {
 
     const secondReq = new NextRequest("http://localhost/api/checkin/manual", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...doorCredHeaders(eventId) },
       body: JSON.stringify({
         ...body(newOperationId()),
         scannedAt: "2027-03-12T19:07:00.000Z",
@@ -452,7 +454,7 @@ describe("door tool — proof test (§d.4)", () => {
 
     const req = new NextRequest("http://localhost/api/checkin/manual", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...doorCredHeaders(finishedEventId) },
       body: JSON.stringify({
         operationId: newOperationId(),
         eventId: finishedEventId,

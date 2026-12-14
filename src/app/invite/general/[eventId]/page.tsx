@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { parseGeneralSegment } from "@/lib/shared/named-link";
 import GeneralLinkForm from "@/components/GeneralLinkForm";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,11 @@ export default async function GeneralInvitePage({
 }: {
   params: Promise<{ eventId: string }>;
 }) {
-  const { eventId } = await params;
+  const { eventId: segment } = await params;
+  // Named couple link: the slug is decoration; only the
+  // unguessable event id resolves. A slug-only guess gets the
+  // same 404 as an unknown id — nothing to enumerate.
+  const eventId = parseGeneralSegment(segment);
+  if (!eventId) notFound();
   return <GeneralLinkForm eventId={eventId} />;
 }

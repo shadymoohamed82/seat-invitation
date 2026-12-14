@@ -4,6 +4,7 @@ import { checkIn, type CheckInEvent } from "@/features/checkin";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess } from "@/features/access";
+import { requireDoorCredential } from "@/lib/door-credential";
 import { getGuestById } from "@/features/guests";
 import { eventState } from "@/lib/types";
 
@@ -54,6 +55,8 @@ export async function POST(req: NextRequest) {
     if (!event) {
       return errorResponse("Unknown entry code", 404, "NOT_FOUND");
     }
+    const credGate = await requireDoorCredential(req, data.eventId, data.doorCredential);
+    if (credGate) return credGate;
     if (event.doorPin && !doorPinMatches(event.doorPin, data.pin)) {
       // X5 PIN-oracle condition, same as the scan route: this route
       // also checks the PIN before any guest lookup, so a failed PIN

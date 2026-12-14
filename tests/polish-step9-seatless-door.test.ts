@@ -222,6 +222,7 @@ describe.skipIf(!HAS_JSDOM)("Step 9 item 4 — seatless door success has no seat
   beforeEach(() => {
     document.body.innerHTML = "";
     window.localStorage.clear();
+    window.sessionStorage.setItem("seat-invitation:door-credential:evt-door-1", "test-door-credential");
   });
 
   afterEach(async () => {

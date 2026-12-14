@@ -19,6 +19,9 @@ export const manualCheckinBodySchema = z.object({
   }),
   deviceLabel: z.string().max(80).optional(),
   pin: z.string().max(20).optional(),
+  // Close-round security A: the door credential (header preferred;
+  // body accepted so the offline outbox can carry it per entry).
+  doorCredential: z.string().max(200).optional(),
   /**
    * Full-team round, Phase 2, door mode — design §4 step 5: the
    * door could not verify this guest alone and called the host, who
@@ -81,6 +84,9 @@ export const checkinSyncBodySchema = z.object({
           eventId: idSchema.optional(),
           // v2.5 (B): the door PIN rides with the queued scan.
           pin: z.string().max(20).optional(),
+          // Security A: the door credential rides with the queued
+          // entry too — sync is a door API, credential mandatory.
+          doorCredential: z.string().max(200).optional(),
           // Wave 4 Slice 4: offline walk-in entry (name + party).
           walkin: z.object({
             name: z.string().trim().min(1).max(120),
@@ -107,4 +113,5 @@ export const checkinWalkinBodySchema = z.object({
     message: "scannedAt must be a valid date-time",
   }),
   pin: z.string().max(20).optional(),
+  doorCredential: z.string().max(200).optional(),
 });

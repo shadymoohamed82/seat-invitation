@@ -3,14 +3,15 @@ import { stillOutside } from "@/features/checkin";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess } from "@/features/access";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json } from "@/lib/api";
+import { requireDoorCredential } from "@/lib/door-credential";
 
 /**
  * GET /api/checkin/still-outside?event=<id>[&pin=...] — the door's
  * "who is still outside" list (name + table + status), from the same
- * data the dashboard has. Read-only. When the event has a door PIN,
- * the PIN is required — the list names real guests, so it is not
- * public without the door's own credential. No PIN set = open to the
- * door team, exactly like the check-in page itself.
+ * data the dashboard has. Read-only. Security A: the door
+ * credential is mandatory, PIN or no PIN — the list names real
+ * guests and the event id is public-link visible. A set PIN is an
+ * additional factor. (Demo door exempt: public sample data.)
  */
 export async function GET(req: NextRequest) {
   const eventId = req.nextUrl.searchParams.get("event");
@@ -22,6 +23,10 @@ export async function GET(req: NextRequest) {
   try {
     const event = await getEvent(eventId);
     if (!event) return errorResponse("Event not found", 404);
+    // Security A: door credential mandatory, PIN or no PIN — the
+    // event id (public-link visible) is not a credential.
+    const credGate = await requireDoorCredential(req, eventId);
+    if (credGate) return credGate;
     if (event.doorPin) {
       const pin = req.nextUrl.searchParams.get("pin") ?? undefined;
       if (!doorPinMatches(event.doorPin, pin)) {

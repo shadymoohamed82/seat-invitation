@@ -185,7 +185,7 @@ export default function ApprovalQueue({
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.queueTitle}</h2>
       {requests.length === 0 ? (
-        <p className="mt-2 text-sm opacity-70">{dict.queueEmpty}</p>
+        <p className="mt-2 text-sm chrome-ink-2">{dict.queueEmpty}</p>
       ) : (
         <>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -299,12 +299,12 @@ export default function ApprovalQueue({
                         {r.guestName} ·{" "}
                         {dict.queuePartySize.replace("{count}", String(r.partySize))}
                       </p>
-                      <p className="text-sm opacity-80">
+                      <p className="text-sm chrome-ink-2">
                         {dict.waitingSeat
                           .replace("{table}", r.tableLabel)
                           .replace("{seat}", r.seatLabel)}
                       </p>
-                      <p className="text-xs opacity-60">
+                      <p className="text-xs chrome-ink-3">
                         {dict.queueRequested.replace(
                           "{date}",
                           formatEventDateTime(new Date(r.createdAt), lang),
@@ -351,7 +351,7 @@ export default function ApprovalQueue({
                   </div>
                   {declineFor === r.id && (
                     <div className="mt-2">
-                      <label className="block text-xs opacity-70">{dict.queueDeclineReason}</label>
+                      <label className="block text-xs chrome-ink-2">{dict.queueDeclineReason}</label>
                       <input
                         value={declineReason}
                         onChange={(e) => setDeclineReason(e.target.value)}
@@ -367,10 +367,10 @@ export default function ApprovalQueue({
             })}
           </ul>
           {visible.length === 0 && (
-            <p className="mt-2 text-sm opacity-70">{dict.queueEmpty}</p>
+            <p className="mt-2 text-sm chrome-ink-2">{dict.queueEmpty}</p>
           )}
           {blockedCount > 0 && (
-            <p className="mt-2 text-xs opacity-60">{dict.queueHardBlockedNote}</p>
+            <p className="mt-2 text-xs chrome-ink-3">{dict.queueHardBlockedNote}</p>
           )}
         </>
       )}

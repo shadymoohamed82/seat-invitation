@@ -21,7 +21,7 @@ import {
 
 export type TeamResult<T> =
   | { ok: true; value: T }
-  | { ok: false; reason: "disabled" | "not-found" | "forbidden" | "invalid" | "demo" };
+  | { ok: false; reason: "disabled" | "not-found" | "forbidden" | "invalid" | "demo" | "unverified" };
 const disabled = { ok: false, reason: "disabled" } as const;
 const notFound = { ok: false, reason: "not-found" } as const;
 const forbidden = { ok: false, reason: "forbidden" } as const;
@@ -144,11 +144,26 @@ export async function acceptInvite(accountId: string, accountEmail: string, toke
   if (!teamWorkspacesEnabled()) return disabled;
   if (typeof token !== "string" || !token) return notFound;
   const db = await getDb();
-  const invite = row<{ id: string; workspace_id: string; role: string; bound_email: string | null }>(
-    await db.prepare("SELECT id, workspace_id, role, bound_email FROM workspace_invites WHERE token_hash = ?")
+  const invite = row<{ id: string; workspace_id: string; role: string; bound_email: string | null;
+    accepted_at: string | null; revoked_at: string | null; expires_at: string }>(
+    await db.prepare("SELECT id, workspace_id, role, bound_email, accepted_at, revoked_at, expires_at FROM workspace_invites WHERE token_hash = ?")
       .get(hashToken(token)));
   if (!invite || !isWorkspaceRole(invite.role)) return notFound;
+  // Dead invites (used/revoked/expired) stay flat not-found for
+  // everyone, verified or not — no state oracle.
+  if (invite.accepted_at || invite.revoked_at || invite.expires_at <= now()) return notFound;
   if (invite.bound_email && invite.bound_email !== accountEmail.trim().toLowerCase()) return notFound;
+  // Verified email required (flag-on gate): a leaked invite token
+  // must not let an attacker who registered the bound address
+  // first (unverified — they never proved they own the mailbox)
+  // claim the seat. Checked AFTER invite/bound-email validity so
+  // an invalid token stays a flat not-found (no oracle), and
+  // BEFORE the atomic claim so the invite is not consumed.
+  const acct = row<{ email_verified: unknown }>(await db.prepare(
+    "SELECT email_verified FROM host_accounts WHERE id = ?").get(accountId));
+  if (!acct || !(acct.email_verified === true || acct.email_verified === 1)) {
+    return { ok: false, reason: "unverified" };
+  }
   if (await workspaceRole(accountId, invite.workspace_id)) return forbidden;
   let claimed = false;
   await withTransaction(async (tx) => {

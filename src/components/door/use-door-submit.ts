@@ -3,7 +3,7 @@
 import { isEntryCodeFormat } from "@/lib/entry-code";
 import { queueCheckIn } from "@/lib/checkin-queue";
 import { newOperationId } from "@/lib/operation-id";
-import type { DoorGuest, DoorScanResult } from "@/lib/shared/door-types";
+import { doorCredentialHeaders, storedDoorCredential, type DoorGuest, type DoorScanResult } from "@/lib/shared/door-types";
 import type { DoorCtx } from "./door-ctx";
 
 export function useDoorSubmit(ctx: DoorCtx) {
@@ -35,7 +35,7 @@ async function enrichResult(
     });
     if (pin) qs.set("pin", pin);
     const res = await fetch(`/api/checkin/guests?${qs.toString()}`, {
-      cache: "no-store",
+      cache: "no-store", headers: doorCredentialHeaders(eventId),
     });
     if (!res.ok) return fallback;
     const data = await res.json();
@@ -175,7 +175,7 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
   } catch {
     // Offline or unreachable: queue it, don't lose the scan. The
     // result card says "Queued", never a silent success.
-    queueCheckIn(clean, "door", eventId, pin || undefined, via);
+    queueCheckIn(clean, "door", eventId, pin || undefined, via, storedDoorCredential(eventId) || undefined);
     refreshPending();
     setQueuedCode(clean);
     void sync();

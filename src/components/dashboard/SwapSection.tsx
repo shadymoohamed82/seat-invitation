@@ -51,14 +51,14 @@ export default function SwapSection({
       className="card-admin mt-6 p-4"
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.swapSeats}</h2>
-      <p className="mt-1 text-sm opacity-70">{dict.swapSeatsHint}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.swapSeatsHint}</p>
       {/* v2.5 (B): min-w-0 on the selects — a flex item will not shrink
           below its longest <option> otherwise, and the row overflowed,
           pushing the Swap button 77px off the left edge in RTL
           (verify-screens caught it). The button is shrink-0 so it
           keeps its width. */}
       {seatedGuests.length === 0 ? (
-        <p className="mt-3 text-sm opacity-70">{dict.noSeated}</p>
+        <p className="mt-3 text-sm chrome-ink-2">{dict.noSeated}</p>
       ) : (
         <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <select
@@ -101,7 +101,7 @@ export default function SwapSection({
       )}
       {/* v2.23 (F7): a disabled Swap seats must say why. */}
       {!busy && seatedGuests.length > 0 && (!swapA || !swapB) && (
-        <p className="mt-2 text-sm opacity-70">{dict.swapPickFirst}</p>
+        <p className="mt-2 text-sm chrome-ink-2">{dict.swapPickFirst}</p>
       )}
     </section>
   );

@@ -101,7 +101,7 @@ export default function NeedsYou({
     >
       <h2 className="font-serif text-xl font-semibold">{dict.needsYouTitle}</h2>
       {items.length === 0 ? (
-        <p className="mt-1 text-sm opacity-70">{dict.needsNone}</p>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.needsNone}</p>
       ) : (
         <ul className="mt-2 space-y-1 text-sm">
           {items.map((item) => (

@@ -73,7 +73,7 @@
  */
 import { describe, expect, it, afterEach, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { useTempDb, makeEvent } from "./setup";
+import { useTempDb, makeEvent, doorCredHeaders, doorCredentials, withDoorCreds } from "./setup";
 import { __setDbForTests, closeDb, getDb, rows } from "@/lib/db";
 import { saveGuests, getGuestById } from "@/features/guests";
 import { updateEventSettings } from "@/features/events";
@@ -106,11 +106,16 @@ const DUMMY_CODE = "ZZ-ZZ99-ZZ"; // Well-formed, unknown — spends the bucket, 
 const PIN = "1357";
 
 function postReq(url: string, ip: string, body: unknown): NextRequest {
+  // Security A: door calls carry the credential (header for the
+  // single-event routes, per-entry for sync batches).
+  const b = body as { eventId?: string; events?: Record<string, unknown>[] };
+  if (b.events) withDoorCreds(b as { events: Record<string, unknown>[] });
   return new NextRequest(url, {
     method: "POST",
     headers: {
       "x-vercel-forwarded-for": ip,
       "Content-Type": "application/json",
+      ...doorCredHeaders(b.eventId ?? (b.events?.[0]?.eventId as string | undefined)),
     },
     body: JSON.stringify(body),
   });
@@ -493,7 +498,7 @@ describe("PIN-oracle condition: a failed PIN spends the shared doorPin budget", 
         (await stillOutsideRoute(
           new NextRequest(
             `http://localhost/api/checkin/still-outside?event=${event.id}&pin=000${i}`,
-            { method: "GET", headers: { "x-vercel-forwarded-for": ip } },
+            { method: "GET", headers: { "x-vercel-forwarded-for": ip, ...doorCredHeaders(event.id) } },
           ),
         )).status,
         `read wrong ${i}`,
@@ -527,7 +532,7 @@ describe("PIN-oracle condition: a failed PIN spends the shared doorPin budget", 
     const viaRead = await stillOutsideRoute(
       new NextRequest(
         `http://localhost/api/checkin/still-outside?event=${event2.id}&pin=9999`,
-        { method: "GET", headers: { "x-vercel-forwarded-for": ip2 } },
+        { method: "GET", headers: { "x-vercel-forwarded-for": ip2, ...doorCredHeaders(event2.id) } },
       ),
     );
     expect(viaRead.status).toBe(429);
@@ -969,7 +974,7 @@ describe("Q2 — sync PIN oracle: one doorPin spend per failed request", () => {
         (await stillOutsideRoute(
           new NextRequest(
             `http://localhost/api/checkin/still-outside?event=${event.id}&pin=000${i}`,
-            { method: "GET", headers: { "x-vercel-forwarded-for": ip } },
+            { method: "GET", headers: { "x-vercel-forwarded-for": ip, ...doorCredHeaders(event.id) } },
           ),
         )).status,
         `read wrong ${i}`,
@@ -1040,7 +1045,7 @@ describe("Q2 — sync PIN oracle: one doorPin spend per failed request", () => {
     try {
       // The guest's scan was queued offline with NO PIN attached
       // (old door device) — it will fail the PIN loop on drain.
-      const queued = queueCheckIn(guest.entryCode!, "door-1", event.id);
+      const queued = queueCheckIn(guest.entryCode!, "door-1", event.id, undefined, undefined, doorCredentials.get(event.id));
       expect(loadOutbox()).toHaveLength(1);
       expect(loadOutbox()[0]!.operationId).toBe(queued.operationId);
 

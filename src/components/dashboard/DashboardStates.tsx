@@ -19,7 +19,7 @@ export function DeletedView({ eventName }: { eventName: string }) {
         {dict.eventDeletedTitle}
       </p>
       {eventName && (
-        <p className="mt-4 text-sm opacity-80">
+        <p className="mt-4 text-sm chrome-ink-2">
           {dict.eventDeletedWhy.replace("{name}", eventName)}
         </p>
       )}
@@ -47,7 +47,7 @@ export function LoadErrorView({
   return (
     <main className="mx-auto max-w-3xl px-4 pt-16 text-center">
       <p className="font-semibold">{error}</p>
-      <p className="mt-2 text-sm opacity-80">{dict.loadFailedWhy}</p>
+      <p className="mt-2 text-sm chrome-ink-2">{dict.loadFailedWhy}</p>
       <p className="mt-1 text-sm font-semibold">{dict.loadFailedNext}</p>
       {onRetry && (
         <button

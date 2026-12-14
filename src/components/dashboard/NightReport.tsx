@@ -34,11 +34,11 @@ export default function NightReport({ event, guests, theme }: {
   return (
     <section id="night-report" className="card-admin mt-6 p-4">
       <h2 className="font-serif text-2xl font-semibold">{dict.hnReportTitle}</h2>
-      <p className="mt-1 text-sm opacity-70">{dict.hnReportWhat}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.hnReportWhat}</p>
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {rows.map(([k, v]) => (
           <div key={k} className="rounded-xl bg-black/5 p-3">
-            <dt className="text-xs opacity-70">{k}</dt>
+            <dt className="text-xs chrome-ink-2">{k}</dt>
             <dd className="font-sans text-2xl font-bold tabular-nums">{v}</dd>
           </div>
         ))}
@@ -58,7 +58,7 @@ export default function NightReport({ event, guests, theme }: {
         {copied ? dict.hnCopied : dict.hnCopyReport}
       </button>
       <h3 className="mt-5 font-serif text-lg font-semibold">{dict.hnNoShow} ({r.noShows.length})</h3>
-      {r.noShows.length === 0 ? <p className="mt-1 text-sm opacity-70">{dict.hnNoShowsNone}</p> : (
+      {r.noShows.length === 0 ? <p className="mt-1 text-sm chrome-ink-2">{dict.hnNoShowsNone}</p> : (
         <ul className="mt-2 space-y-2">
           {r.noShows.map((g) => {
             const digits = (g.phone ?? "").replace(/\D/g, "");

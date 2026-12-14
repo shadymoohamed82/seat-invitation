@@ -93,7 +93,7 @@ export default function ShareLinkSheet({
     >
       {heading}
       <p className="text-sm font-bold">{dict[keys.label]}</p>
-      <p className="mt-0.5 text-sm opacity-80">{dict[keys.opens]}</p>
+      <p className="mt-0.5 text-sm chrome-ink-2">{dict[keys.opens]}</p>
       <p className="mt-0.5 text-sm font-semibold">{dict[keys.never]}</p>
 
       <div className="mt-2 flex items-center gap-2">
@@ -106,7 +106,7 @@ export default function ShareLinkSheet({
         <CopyButton text={url} label={dict.copyLink} />
       </div>
       {secret && !revealed && (
-        <p className="mt-1 text-xs opacity-70">{dict.shareSecretHidden}</p>
+        <p className="mt-1 text-xs chrome-ink-2">{dict.shareSecretHidden}</p>
       )}
 
       <div className="mt-2 flex flex-wrap items-center gap-2">

@@ -3,7 +3,7 @@
 **Current state:** Wave 3 live at head `b638e7ed` (CI #188 green).
 The repo additionally carries Wave 4 + Track B staged (not live —
 see the staged bullet below); migrations in the repo run
-`000`–`034`. Live: https://seat-invitation.vercel.app (git auto-deploy ON).
+`000`–`036`. Live: https://seat-invitation.vercel.app (git auto-deploy ON).
 
 Current reality (live head, plus staged repo state where marked):
 
@@ -32,7 +32,7 @@ Current reality (live head, plus staged repo state where marked):
 - **Feature modules** behind `index.ts` boundaries under `src/features/`
   (access, ai, ai-assistant, auth, demo-samples, door-rush, events,
   guests, halls, host-calm, organizer, seating, templates,
-  wedding-film); migrations run `000`–`034`. The boundary gate is
+  wedding-film); migrations run `000`–`036`. The boundary gate is
   AST-based (`scripts/check-feature-boundaries.mjs`, TypeScript
   compiler API; rules R0–R7 in its header) with 11 registered legacy
   re-export shims as recorded exceptions — inventory and deletion
@@ -232,9 +232,9 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers first: `000`–`034` are taken in the repo today
+   shipped numbers first: `000`–`036` are taken in the repo today
    (the historical list above stops at 015); the next free number
-   is `035`.
+   is `037`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure

@@ -40,7 +40,7 @@ export default function CateringFreeze({
   return (
     <section id="catering-freeze" className="card-admin mt-6 p-4">
       <h2 className="font-serif text-2xl font-semibold">{dict.calmFreezeTitle}</h2>
-      <p className="mt-1 text-sm opacity-70">{dict.calmFreezeWhat}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.calmFreezeWhat}</p>
       <p className="mt-2 text-sm">
         {dict.calmCovers}: <bdi dir="ltr">{now.covers}</bdi>
         {event.mealOptions.map((m) => (
@@ -55,7 +55,7 @@ export default function CateringFreeze({
         </button>
       ) : (
         <div className="mt-3 text-sm">
-          <p className="opacity-70">
+          <p className="chrome-ink-2">
             {dict.calmFrozenAt}:{" "}
             <bdi>{new Date(freeze.frozenAt).toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</bdi>
             {" · "}{dict.calmCovers} <bdi dir="ltr">{freeze.snapshot.covers}</bdi>
@@ -71,7 +71,7 @@ export default function CateringFreeze({
                   </li>
                 ))}
               </ul>
-              <p className="mt-3 opacity-70">{dict.calmDraft}</p>
+              <p className="mt-3 chrome-ink-2">{dict.calmDraft}</p>
               <pre className="mt-1 whitespace-pre-wrap rounded-xl bg-black/5 p-3" dir="auto">{draft}</pre>
               <button type="button" className="mt-2 rounded-full border px-4 py-2 font-semibold"
                 onClick={() => { void navigator.clipboard?.writeText(draft); setCopied(true); }}>

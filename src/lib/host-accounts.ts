@@ -310,15 +310,25 @@ export async function resetPasswordWithCode(
   const found = await getAccountByEmail(email);
   if (!found || !verifyResetCode(code, found.resetCodeHash)) return false;
   const passwordHash = await hashPassword(newPassword);
+  // Single-use under concurrency: the UPDATE is conditional on the
+  // exact reset_code_hash we verified. Two concurrent resets with
+  // the same code both pass the read above, but only one's UPDATE
+  // matches (the winner NULLs the hash); the loser changes 0 rows,
+  // must NOT overwrite the winner's password, and must NOT revoke
+  // sessions (a session the winner creates afterwards stays alive).
+  let won = false;
   await withTransaction(async (tx) => {
-    await tx
+    const res = await tx
       .prepare(
-        `UPDATE host_accounts SET password_hash = ?, reset_code_hash = NULL WHERE id = ?`,
+        `UPDATE host_accounts SET password_hash = ?, reset_code_hash = NULL
+         WHERE id = ? AND reset_code_hash = ?`,
       )
-      .run(passwordHash, found.id);
+      .run(passwordHash, found.id, found.resetCodeHash);
+    if (res.changes !== 1) return;
+    won = true;
     await tx.prepare(`DELETE FROM host_sessions WHERE account_id = ?`).run(found.id);
   });
-  return true;
+  return won;
 }
 
 /* ------------------------------------------------------------------ */

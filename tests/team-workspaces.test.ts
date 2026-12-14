@@ -68,6 +68,7 @@ describe("workspace + invite + assignment (flag on, scratch DB)", () => {
     const db = await getDb();
     const stored = await db.prepare("SELECT token_hash FROM workspace_invites WHERE id = ?").get(inv.value.inviteId) as { token_hash: string };
     expect(stored.token_hash).not.toContain(inv.value.token);
+    await (await getDb()).prepare("UPDATE host_accounts SET email_verified = 1 WHERE id = ?").run(mate.id);
     const accepted = await acceptInvite(mate.id, "mate@example.com", inv.value.token);
     expect(accepted).toEqual({ ok: true, value: { workspaceId: ws.value.id, role: "member" } });
     const event = await makeEvent("Team Dinner");
@@ -118,6 +119,7 @@ describe("workspace + invite + assignment (flag on, scratch DB)", () => {
     if (!inv.ok) throw new Error("invite failed");
     // Wrong bound email: flat refusal, invite not consumed.
     expect(await acceptInvite(third.id, "t@example.com", inv.value.token)).toEqual({ ok: false, reason: "not-found" });
+    await (await getDb()).prepare("UPDATE host_accounts SET email_verified = 1 WHERE id = ?").run(mate.id);
     expect((await acceptInvite(mate.id, "m@example.com", inv.value.token)).ok).toBe(true);
     // Replay by a third account fails (single-use).
     expect(await acceptInvite(third.id, "t@example.com", inv.value.token)).toEqual({ ok: false, reason: "not-found" });

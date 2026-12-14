@@ -2,7 +2,7 @@
 
 **Current state:** Wave 3 live at head `b638e7ed` (CI #188); the repo
 additionally carries Wave 4 + Track B staged, not live (migrations
-`000`–`034` in repo). The control
+`000`–`036` in repo). The control
 table below was written for v2.28 + Phase 2 §1 (2026-12-05) and remains
 the record for those controls; where it names old surfaces (a separate
 check-in page — now only a redirect to the one door at `/door?event=<id>`),
@@ -32,11 +32,12 @@ Out of scope for this file: the hosting platform's own security
 
 | Control | How | Verified by |
 |---|---|---|
-| Host secret | 256-bit random, SHA-256 stored, constant-time compare; regenerating kills the old link immediately. | `tests/host-auth.test.ts` |
+| Host secret | 256-bit random, SHA-256 stored, constant-time compare; regenerating kills the old link immediately. Provisioning a first secret requires proof of ownership (owning account session or legacy recovery code; demo explore excepted) — knowing the event id proves nothing. Provision/regenerate/recover are CAS conditional UPDATEs: concurrent calls have exactly one winner, losers are rejected, never handed a dead secret. | `tests/host-auth.test.ts`, `tests/close-secA-door-host-secret.test.ts` |
 | Recovery code | 12 chars, unambiguous alphabet, SHA-256 stored; using it provisions a fresh host secret and kills the old link. | `tests/host-recovery.test.ts` |
 | Deputy | Own revocable secret; cannot manage deputies, recover, or regenerate the host secret. Revoking kills only the deputy. | `tests/host-recovery.test.ts` |
 | Door PIN | Stored as `sha256:<hex>` (v2.5.1); legacy plaintext rows accepted until the host next saves Settings. Never serialised — `publicEvent()` is the choke point for every response. Wrong-PIN attempts on the two PIN-gated read endpoints (`/api/checkin/guests`, `/api/checkin/still-outside`) spend a shared fail-closed `doorPin` budget (10/min per event + identity, S-8 / P2-1, Phase 2 §1); only failures spend it, so the door's correct-PIN 3 s poll can never lock the real door team out. | `tests/v251.test.ts`, live probe 45/45, `tests/door-pin-rate-limit.test.ts` |
-| Entry code | Unguessable, unique per guest, event-scoped; the door page rejects other events' codes. The entry code IS the door credential (no host secret on the door device, by design — the offline outbox carries none). | `tests/checkin.test.ts` |
+| Door credential | Independent 256-bit per-event credential, SHA-256 stored, host-only create/rotate/revoke (Settings → Access → Door link; shown once, travels in the link fragment, sent as `x-door-credential` header or per-entry in sync bodies). Mandatory on every door API for real events (guest list, manual, walk-in, sync, still-outside, event-scoped picker), PIN or no PIN — the event id travels in public guest links and is not a credential. A set door PIN is an additional factor. Demo door exempt (public sample data). Existing events fail closed until the host creates a door link. | `tests/close-secA-door-host-secret.test.ts` |
+| Entry code | Unguessable, unique per guest, event-scoped; the door page rejects other events' codes. QR entry by entry code is the guest's own credential, separate from the door credential. | `tests/checkin.test.ts` |
 | Booking atomicity | Conditional UPDATEs + UNIQUE(`bookings.seat_id`); 24 parallel processes → exactly 1 winner. | `npm run test:concurrency` |
 | Input validation | zod on every mutation body; `sanitize.ts` strips markup; every SQL query is parameterised. | `tests/validation.test.ts`, `tests/injection.test.ts` (SQL injection impossible — proven by test) |
 | Host accounts | Optional, additive (v2.11): email + scrypt password, opaque DB sessions (30-day, sliding), httpOnly `si_session` cookie + double-submit CSRF, RBAC matrix (`EVENT_PERMISSIONS`). Claiming never retires the secret link, recovery code or deputy. Password reset via the no-email bridge (documented as weaker). | `tests/host-accounts.test.ts`, `tests/auth-matrix.test.ts` |
@@ -53,6 +54,11 @@ Out of scope for this file: the hosting platform's own security
 | Audit trail | `audit_log` for sensitive ops (secret regeneration, recovery use, deputy create/revoke, event delete, settings changes, deadline moves, door-PIN changes, demo reset); host-readable per event. | `tests/audit.test.ts` |
 | Tombstones | Deleted events/guests answer 410 with a reason, not a silent 404 — and a deleted event's old links cannot be reused to probe. | `tests/tombstone.test.ts`, `tests/delete-event.test.ts` |
 | Demo isolation | The demo event is the only public explore target; `DEMO_EVENT_ID` is the only id with explore-mode access. | `tests/demo-explore.test.ts` |
+| Host secret out of URL | Old `?host=` links exchange once (`POST /api/events/[id]/host-exchange`) for a signed, expiring HttpOnly cookie (`si_host_access`, Secure on https/production, SameSite=Lax, 7 days, renewable, DELETE clears); the client scrubs `?host=` via `history.replaceState` and stops appending it to API calls. The cookie MAC is bound to the current stored secret hash, so regenerating the host secret (or removing the deputy) revokes every outstanding cookie at once. Cookie-auth mutations require CSRF double-submit. The `?host=` path remains as the exchange/fallback for old links. | `tests/close-secB.test.ts` |
+| Password reset single-use | Conditional UPDATE on `reset_code_hash` (`changes = 1` wins): concurrent double-resets land exactly one password, and only the winner revokes sessions. | `tests/close-secB.test.ts` |
+| Team invite verified email | Flag-on (`TEAM_WORKSPACES`, off shipped): invite accept requires a verified email, so a leaked token cannot be claimed by an unverified account that registered the bound address first; the invite is not consumed by the refusal. | `tests/close-secB.test.ts` |
+| Upload body bounds | Photo upload and JSON bodies are size-capped BEFORE buffering: Content-Length over cap rejects without reading, chunked bodies are cut off mid-stream; photo magic bytes must match the declared MIME and EXIF is stripped. | `tests/close-secB.test.ts`, `tests/venue-photo-upload.test.ts` |
+| CI supply chain | Workflows declare `permissions: contents: read` (top-level + per job), actions pinned to full commit SHAs, checkout `persist-credentials: false`; CodeQL + Dependabot workflows ship in the upload package; secret scanning/push protection are repo settings (see package UPLOAD-README). | upload package `ci.yml-upload/` |
 | Structured logging | JSON logs with request id, route, code, latency — no secrets, passwords, tokens or PINs are ever logged. | `tests/api-contract.test.ts` |
 
 ## What is NOT yet protected (open, by decision)

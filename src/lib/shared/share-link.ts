@@ -13,6 +13,7 @@
  * sends anything — sharing is always the host's own tap.
  */
 import type { Dict } from "../i18n-core";
+import { namedGeneralSegment } from "./named-link";
 
 export const SHARE_LINK_ROLES = [
   "host",
@@ -58,7 +59,7 @@ export function shareLinkCopyKeys(role: ShareLinkRole): ShareLinkCopyKeys {
 export function buildShareLink(
   role: ShareLinkRole,
   origin: string,
-  parts: { eventId?: string; secret?: string; token?: string },
+  parts: { eventId?: string; secret?: string; token?: string; eventName?: string },
 ): string {
   const enc = encodeURIComponent;
   switch (role) {
@@ -67,8 +68,17 @@ export function buildShareLink(
       return `${origin}/events/${enc(parts.eventId ?? "")}?host=${enc(parts.secret ?? "")}`;
     case "guest-private":
       return `${origin}/invite/${enc(parts.token ?? "")}`;
-    case "general":
-      return `${origin}/invite/general/${enc(parts.eventId ?? "")}`;
+    case "general": {
+      // Named couple link: slug is decoration, the unguessable
+      // event id stays the locator (named-link.ts). Without a
+      // name the issued shape is byte-identical to before.
+      const segment = parts.eventName
+        ? namedGeneralSegment(parts.eventName, parts.eventId ?? "")
+        : (parts.eventId ?? "");
+      // Sanitized slug stays readable (Arabic names too);
+      // anything outside letters/digits/hyphen is encoded.
+      return `${origin}/invite/general/${/^[\p{L}\p{N}-]+$/u.test(segment) ? segment : enc(segment)}`;
+    }
     case "door":
       return `${origin}/door?event=${enc(parts.eventId ?? "")}`;
   }

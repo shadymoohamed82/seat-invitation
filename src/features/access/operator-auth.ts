@@ -111,7 +111,7 @@ export async function requireOperator(
     const csrfOk = await checkCsrf(req, {
       role: "host", via: "account",
       accountId: verified.account.id, accountEmail: verified.account.email,
-      sessionId: verified.session.id, teamRole: null,
+      sessionId: verified.session.id, teamRole: null, hostAccess: null,
     });
     if (!csrfOk) return refuse("CSRF_FAILED");
     if (opts.stepUp !== false && !(await hasFreshStepUp(verified.session.id))) {

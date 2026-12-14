@@ -121,7 +121,7 @@ src/
     templates/      Private template library
     wedding-film/   Couple's one-link film and hall choice
   lib/          Shared infrastructure (db, auth, i18n, shared helpers)
-migrations/     Versioned SQL migrations (000–034), applied at deploy time
+migrations/     Versioned SQL migrations (000–036), applied at deploy time
 scripts/        Seed, migrate, backup/restore, concurrency and load proofs
 tests/          Vitest suite
 docs/           Design and decision records
@@ -199,9 +199,9 @@ npm run access:backfill   # access-lock grandfather backfill plan (dry-run)
 
 ## Testing
 
-- **3,075 tests** in 270 files in the staged repo tree (counted by a
-  full `npm test` run on the Notes Round 2 merged tree, 2026-12-13:
-  3,070 passed, 5 skipped), covering
+- **3,196 tests** in 285 files in the staged repo tree (counted by a
+  full `npm test` run on the close-round merged tree, 2026-12-14:
+  3,191 passed, 5 skipped), covering
   booking races, door modes, permissions, i18n purity, contrast,
   migrations, and feature boundaries. The live head `b638e7ed`
   (Wave 3, CI #188) carried 2,825.
@@ -239,7 +239,8 @@ host calm, door-rush recovery, the night producer, the declutter
 round (persona worlds separated, monogram seal removed, cabaret hall
 retired), AI consolidation (row 7), the OpenAPI contract, host needs
 HN1/HN3 (migration 033), and Better Auth staged behind its flag
-(migration 034, off). Nothing staged is part of the live product
+(migration 034, off), and team workspaces staged behind
+their flag (migration 035, off). Nothing staged is part of the live product
 until it is pushed, CI-green, and verified live. No dates are
 promised.
 

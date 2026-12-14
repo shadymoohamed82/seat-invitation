@@ -142,7 +142,7 @@ export default function ProducerCards({
           </a>
         )}
         <button type="button" aria-label={d.producerSnooze} title={d.producerSnooze}
-          className="shrink-0 rounded-full border px-2 py-1 text-sm opacity-70"
+          className="shrink-0 rounded-full border px-2 py-1 text-sm chrome-ink-2"
           onClick={() => snooze(card.kind)}>
           ×
         </button>

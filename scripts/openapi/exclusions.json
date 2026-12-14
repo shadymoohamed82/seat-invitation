@@ -82,5 +82,9 @@
   {
     "path": "/api/team/events/{eventId}/workspace",
     "reason": "Team workspaces behind TEAM_WORKSPACES (default OFF, answers 404 while off). Documented when the flag flips; membership-scoped account routes, manual invite link only, nothing sent automatically."
+  },
+  {
+    "path": "/api/events/{id}/host-exchange",
+    "reason": "Host-secret cookie exchange (credential endpoint): trades the per-event secret link for an HttpOnly cookie. Not a public client contract; documenting it would advertise the credential swap. Old secret links keep working through it."
   }
 ]

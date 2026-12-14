@@ -84,3 +84,45 @@ export interface QueuedGuest {
 export function pinStorageKey(eventId: string): string {
   return `seat-invitation:door-pin:${eventId}`;
 }
+
+/** Door credential kept per device, keyed by event (never displayed). */
+export function doorCredentialStorageKey(eventId: string): string {
+  return `seat-invitation:door-credential:${eventId}`;
+}
+
+/**
+ * Capture the door credential from the host's door link
+ * (/door?event=<id>#door=<credential>): the fragment is never sent
+ * to a server, so it cannot land in logs. Stored for this session,
+ * then stripped from the address bar. Returns the stored credential
+ * (freshly captured or from earlier in the session), or null.
+ */
+export function captureDoorCredential(eventId: string): string | null {
+  try {
+    const match = window.location.hash.match(/#door=([A-Za-z0-9_-]+)/);
+    if (match) {
+      window.sessionStorage.setItem(doorCredentialStorageKey(eventId), match[1]);
+      window.history.replaceState(
+        null, "", window.location.pathname + window.location.search,
+      );
+      return match[1];
+    }
+    return window.sessionStorage.getItem(doorCredentialStorageKey(eventId));
+  } catch {
+    return null;
+  }
+}
+
+export function storedDoorCredential(eventId: string): string | null {
+  try {
+    return window.sessionStorage.getItem(doorCredentialStorageKey(eventId));
+  } catch {
+    return null;
+  }
+}
+
+/** Header carrying the door credential, when this device holds one. */
+export function doorCredentialHeaders(eventId: string): Record<string, string> {
+  const credential = storedDoorCredential(eventId);
+  return credential ? { "x-door-credential": credential } : {};
+}

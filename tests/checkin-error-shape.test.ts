@@ -15,7 +15,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { useTempDb, makeEvent } from "./setup";
+import { useTempDb, makeEvent, doorCredHeaders, doorCredentials } from "./setup";
+import { rotateDoorCredential } from "@/lib/door-credential";
 import { saveGuests } from "@/features/guests";
 import { confirmBooking, holdSeat } from "@/features/seating";
 import {
@@ -108,7 +109,9 @@ describe("check-in unified error shape (Wave 4 D1)", () => {
     await confirmBooking(guest.id, "Meat", null);
 
     const denied = await doorGuestsRoute(
-      new NextRequest(`http://localhost/api/checkin/guests?event=${event.id}`),
+      new NextRequest(`http://localhost/api/checkin/guests?event=${event.id}`, {
+        headers: doorCredHeaders(event.id),
+      }),
     );
     expect(denied.status).toBe(403);
     const deniedData = await denied.json();
@@ -117,7 +120,9 @@ describe("check-in unified error shape (Wave 4 D1)", () => {
     expect(deniedData).not.toHaveProperty("ok");
 
     const allowed = await doorGuestsRoute(
-      new NextRequest(`http://localhost/api/checkin/guests?event=${event.id}&pin=${PIN}`),
+      new NextRequest(`http://localhost/api/checkin/guests?event=${event.id}&pin=${PIN}`, {
+        headers: doorCredHeaders(event.id),
+      }),
     );
     expect(allowed.status).toBe(200);
   });
@@ -128,7 +133,7 @@ describe("check-in unified error shape — manual / sync / still-outside (Wave 4
     return manualRoute(
       new NextRequest("http://localhost/api/checkin/manual", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...doorCredHeaders(body.eventId as string) },
         body: JSON.stringify(body),
       }),
     );
@@ -163,6 +168,7 @@ describe("check-in unified error shape — manual / sync / still-outside (Wave 4
       venueId: "grand-hall",
     });
     await updateEventSettings(event.id, { doorPin: PIN });
+    doorCredentials.set(event.id, (await rotateDoorCredential(event.id))!);
     const [guest] = await saveGuests(event.id, [{ name: "Guest", partySize: 1 }]);
     const res = await postManual(manualBody(event.id, guest.id, PIN));
     expect(res.status).toBe(409);
@@ -214,7 +220,7 @@ describe("check-in unified error shape — manual / sync / still-outside (Wave 4
     const res = await syncRoute(
       new NextRequest("http://localhost/api/checkin/sync", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...doorCredHeaders(event.id) },
         body: JSON.stringify({
           events: [
             {
@@ -240,6 +246,7 @@ describe("check-in unified error shape — manual / sync / still-outside (Wave 4
     const res = await stillOutsideRoute(
       new NextRequest(
         `http://localhost/api/checkin/still-outside?event=${event.id}&pin=9999`,
+        { headers: doorCredHeaders(event.id) },
       ),
     );
     expect(res.status).toBe(403);

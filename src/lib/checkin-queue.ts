@@ -140,6 +140,7 @@ export function queueCheckIn(
   eventId?: string,
   pin?: string,
   method?: "qr" | "typed-code",
+  doorCredential?: string,
 ): OutboxEntry {
   return append({
     operationId: newOperationId(),
@@ -156,6 +157,8 @@ export function queueCheckIn(
     ...(eventId ? { eventId } : {}),
     // v2.5 (B): the door PIN rides with the queued scan too.
     ...(pin ? { pin } : {}),
+    // Security A: sync is a door API — the credential rides too.
+    ...(doorCredential ? { doorCredential } : {}),
   });
 }
 
@@ -175,6 +178,7 @@ export function queueManualCheckIn(
     deviceLabel?: string;
     eventId?: string;
     pin?: string;
+    doorCredential?: string;
     hostConfirmed?: boolean;
   },
 ): OutboxEntry {
@@ -186,11 +190,12 @@ export function queueManualCheckIn(
     deviceLabel: opts?.deviceLabel,
     ...(opts?.eventId ? { eventId: opts.eventId } : {}),
     ...(opts?.pin ? { pin: opts.pin } : {}),
+    ...(opts?.doorCredential ? { doorCredential: opts.doorCredential } : {}),
   });
 }
 
 export function queueWalkIn(
-  name: string, partySize: number, eventId: string, pin?: string,
+  name: string, partySize: number, eventId: string, pin?: string, doorCredential?: string,
 ): OutboxEntry {
   return append({
     operationId: newOperationId(),
@@ -199,6 +204,7 @@ export function queueWalkIn(
     deviceLabel: "door",
     eventId,
     ...(pin ? { pin } : {}),
+    ...(doorCredential ? { doorCredential } : {}),
   });
 }
 

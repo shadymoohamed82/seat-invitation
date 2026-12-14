@@ -16,7 +16,7 @@ Production: **https://seat-invitation.vercel.app** (Vercel + Neon Postgres).
   if [ "$VERCEL_ENV" = "production" ]; then npm run db:migrate; fi && npm run build
   ```
 
-  Migrations are versioned SQL files in `migrations/` (000–034), additive
+  Migrations are versioned SQL files in `migrations/` (000–036), additive
   only, applied with checksums and an advisory lock. A code rollback never
   needs a data rollback.
 
@@ -35,6 +35,7 @@ them into chat or docs.
 | `NEXT_PUBLIC_SITE_URL` | Optional; canonical URL for links/previews. |
 | `ACCESS_LOCK_MODE` | Access-lock stage. **Off in production** — the live product has no price or lock walls. Never set an enforcing stage before the grandfather backfill (`npm run access:backfill`) has run and the operator passkey gate verifies; flipping first locks the operator surface. |
 | `AUTH_BETTER_ENABLED` | Better Auth stage (migration 034). **Off by default and off in production** — while off, the handler/status answer 404 and legacy sign-in is untouched. Flipping needs provider setup first (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, names only). |
+| `TEAM_WORKSPACES` | Team workspaces (migration 035). **Off by default and off in production** — while off, team routes answer 404 and nothing changes. Invite accept requires a verified email when on. |
 
 Local development needs none of these: without `DATABASE_URL` the app uses
 SQLite (`data/seat-invitation.db`, override with `DATABASE_PATH`).
@@ -71,7 +72,7 @@ the cron secret; unauthenticated calls are rejected.
 Wave 4 plus Track B (AI row 7, OpenAPI contract, host needs HN1/HN3,
 Better Auth staged) are merged in the repo and staged, not deployed:
 do not verify them against production until the push lands, CI is
-green on that head, and the deployment is READY. Migrations 030–034
+green on that head, and the deployment is READY. Migrations 030–036
 apply additively at deploy; the access lock flag and
 `AUTH_BETTER_ENABLED` both stay off. CI also runs a `pg-race` job
 (real PostgreSQL 16 on the runner, throwaway TLS cluster) proving

@@ -44,9 +44,9 @@ export default function SuggestionsSection({
       </div>
       {/* One line saying what a suggestion does — "Get suggestions"
           on its own doesn't tell a first-time host what will happen. */}
-      <p className="mt-1 text-sm opacity-70">{dict.suggestionsWhat}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.suggestionsWhat}</p>
       {suggestions.length === 0 ? (
-        <p className="mt-2 text-sm opacity-70">{dict.noSuggestions}</p>
+        <p className="mt-2 text-sm chrome-ink-2">{dict.noSuggestions}</p>
       ) : (
         <ul className="mt-3 space-y-2">
           {suggestions.map((s) => (
@@ -56,7 +56,7 @@ export default function SuggestionsSection({
             >
               <span>
                 <strong>{s.guestName}</strong>
-                {s.group ? <span className="opacity-70"> · {s.group}</span> : null} →{" "}
+                {s.group ? <span className="chrome-ink-2"> · {s.group}</span> : null} →{" "}
                 {s.tableLabel} ·{" "}
                 <span dir="ltr">{s.seatLabels.join(", ")}</span>
               </span>

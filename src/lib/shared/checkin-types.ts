@@ -46,6 +46,9 @@ export interface CheckInEvent {
   eventId?: string;
   /** v2.5 (B): the door PIN, when the host set one for the scoped event. */
   pin?: string;
+  /** Security A: the door credential, carried by queued door entries
+   * (manual/walk-in/sync). Never a guest credential. */
+  doorCredential?: string;
   /** Wave 4 Slice 4: an offline walk-in — name + party size recorded
    * at the door; sync creates the guest under the host's policy. */
   walkin?: { name: string; partySize: number };

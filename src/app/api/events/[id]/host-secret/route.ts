@@ -1,5 +1,9 @@
 import { NextRequest } from "next/server";
-import { regenerateHostSecretBodySchema as regenerateSchema } from "@/lib/shared/api-schemas/events";
+import {
+  provisionHostSecretBodySchema as provisionSchema,
+  regenerateHostSecretBodySchema as regenerateSchema,
+} from "@/lib/shared/api-schemas/events";
+import { verifyRecoveryCode } from "@/lib/host-recovery";
 import { getEvent } from "@/features/events";
 import {
   hostLink,
@@ -18,9 +22,15 @@ import { extractHostSecret } from "@/lib/sanitize";
  * Host secret — provision and regenerate (v1.2, secret-link auth).
  *
  * POST: create a host secret for an event that has none (legacy events
- * created before v1.2). The raw secret is returned ONCE — only its hash
- * is stored. If the event already has one, this answers 409: use PUT
- * to regenerate it instead.
+ * created before v1.2). SECURITY A: provisioning requires PROOF OF
+ * OWNERSHIP — the owning account session (CSRF on cookie auth), or
+ * the legacy recovery code in the body, or demo explore. Knowing the
+ * event id (public-link visible) proves nothing; the old route
+ * provisioned to any unauthenticated caller while OpenAPI already
+ * claimed host-only. An event with neither owner nor recovery code
+ * cannot be proved and answers 403 (operator intervention). The raw
+ * secret is returned ONCE — only its hash is stored. If the event
+ * already has one, this answers 409: use PUT to regenerate instead.
  *
  * PUT: regenerate the secret. The CURRENT secret must be supplied
  * (?host= or body.hostSecret) — regenerating is itself a host action,
@@ -34,9 +44,40 @@ export async function POST(
   const { id } = await params;
   const limited = await enforceRateLimit(req, "authEvent", `host-secret:${id}`);
   if (limited) return limited;
+  // Body is optional (owner-session callers send {} or nothing);
+  // when present it must match the schema.
+  const raw = await req.json().catch(() => ({}));
+  const body = provisionSchema.safeParse(raw ?? {});
+  if (!body.success) {
+    return errorResponse("The request was not valid.", 400, "VALIDATION_FAILED");
+  }
   try {
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
+    if (!isDemoEvent(id)) {
+      const recoveryOk = body.data.recoveryCode
+        ? await verifyRecoveryCode(id, body.data.recoveryCode)
+        : false;
+      if (!recoveryOk) {
+        // Account owner only (deputy/stranger/nobody refused, CSRF
+        // enforced for cookie auth by the middleware).
+        const auth = await authorizeEvent(req, id, "regenerateSecret", {
+          mutating: true,
+          forbiddenMessage:
+            "Creating a host link needs proof this event is yours — sign in as its owner or use the recovery code.",
+        });
+        if (!auth.ok) return auth.response;
+        // authorizeEvent also passes a valid host secret, but an
+        // event being provisioned has none — and a deputy secret
+        // never passes regenerateSecret. Demo handled above.
+        if (auth.caller.via !== "account") {
+          return errorResponse(
+            "Creating a host link needs proof this event is yours — sign in as its owner or use the recovery code.",
+            403, "FORBIDDEN",
+          );
+        }
+      }
+    }
     const hostSecret = await provisionHostSecret(id);
     if (!hostSecret) {
       return errorResponse(
@@ -83,7 +124,9 @@ export async function PUT(
     // the credential travels per-request, not as an ambient cookie).
     if (await verifyHostSecret(id, current)) {
       const hostSecret = await regenerateHostSecret(id, current);
-      if (!hostSecret) return errorResponse("Could not regenerate the host link", 500);
+      // CAS loser (a concurrent regeneration won): rejected, never
+      // handed a dead secret.
+      if (!hostSecret) return errorResponse("The host link was just regenerated — use the newest link.", 409, "HOST_SECRET_CONFLICT");
       return json({ hostSecret, hostLink: hostLink(req.nextUrl.origin, id, hostSecret) });
     }
     // Account owner (or nobody): the unified middleware decides,
@@ -93,6 +136,7 @@ export async function PUT(
     const auth = await authorizeEvent(req, id, "regenerateSecret", { mutating: true, forbiddenMessage: "The current host link is not valid for this event — regeneration needs it." });
     if (!auth.ok) return auth.response;
     const hostSecret = await regenerateHostSecretAsOwner(id);
+    if (!hostSecret) return errorResponse("The host link was just regenerated — use the newest link.", 409, "HOST_SECRET_CONFLICT");
     return json({ hostSecret, hostLink: hostLink(req.nextUrl.origin, id, hostSecret) });
   } catch (err) {
     return handleError(err);

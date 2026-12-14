@@ -45,53 +45,43 @@ import type { HallViewMode } from "./scene-shared";
  *  never sits on the skeleton indefinitely. */
 export const THREE_D_LOAD_TIMEOUT_MS = 15_000;
 
-function Hall3DSkeleton() {
+function Hall3DSkeleton({
+  tables,
+  theme,
+}: {
+  tables: TableWithSeats[];
+  theme: VenueTheme;
+}) {
   const { dict } = useLang();
+  // Close-round (f): the loading poster is THIS hall — real table
+  // positions (x 0-100, y 0-130) in the venue theme — never an
+  // invented six-table silhouette on a fixed night palette.
   return (
     <div
       role="status"
       aria-busy="true"
-      className="relative mx-auto flex w-full max-w-[560px] items-center justify-center overflow-hidden rounded-2xl border"
-      style={{
-        aspectRatio: "100 / 128",
-        borderColor: "#C9A22755",
-        background:
-          "linear-gradient(180deg, #2A1D13 0%, #3B2A1E 55%, #171310 100%)",
-      }}
+      className="absolute inset-0 flex items-center justify-center"
+      style={{ background: theme.bg }}
     >
-      {/* Poster: the hall's silhouette — stage bar, tables, entrance —
-          so the loading frame already looks like the room, not a void. */}
-      <div aria-hidden className="absolute inset-0 opacity-40">
-        <div
-          className="absolute rounded-md border"
-          style={{ left: "22%", top: "2%", width: "56%", height: "7%", borderColor: "#C9A22788" }}
-        />
-        <div
-          className="absolute rounded-full border"
-          style={{ left: "29%", top: "14%", width: "15%", height: "12%", borderColor: "#C9A22755" }}
-        />
-        <div
-          className="absolute rounded-full border"
-          style={{ left: "56%", top: "14%", width: "15%", height: "12%", borderColor: "#C9A22755" }}
-        />
-        <div
-          className="absolute rounded-full border"
-          style={{ left: "16%", top: "36%", width: "15%", height: "12%", borderColor: "#C9A22755" }}
-        />
-        <div
-          className="absolute rounded-full border"
-          style={{ left: "69%", top: "36%", width: "15%", height: "12%", borderColor: "#C9A22755" }}
-        />
-        <div
-          className="absolute rounded-full border"
-          style={{ left: "16%", top: "55%", width: "15%", height: "12%", borderColor: "#C9A22755" }}
-        />
-        <div
-          className="absolute rounded-full border"
-          style={{ left: "69%", top: "55%", width: "15%", height: "12%", borderColor: "#C9A22755" }}
-        />
+      <div aria-hidden className="absolute inset-0">
+        {tables.map((t) => (
+          <div
+            key={t.id}
+            className={`absolute border ${t.kind === "round" || t.kind === "oval" ? "rounded-full" : "rounded-md"}`}
+            style={{
+              left: `${t.x - 6}%`,
+              top: `${(t.y / 130) * 100 - 4}%`,
+              width: "12%",
+              height: "8%",
+              borderColor: `${theme.gold}88`,
+            }}
+          />
+        ))}
       </div>
-      <p className="relative px-6 text-center text-sm font-semibold" style={{ color: "#F5EEDD" }}>
+      <p
+        className="relative rounded-full px-4 py-2 text-sm font-semibold"
+        style={{ color: theme.ink, background: `${theme.surface}cc` }}
+      >
         {dict.threeDLoading}
       </p>
     </div>
@@ -218,7 +208,7 @@ export default function Hall3DView({
               onFocusTable={focusTable}
             />
           ) : (
-            <Hall3DSkeleton />
+            <Hall3DSkeleton tables={tables} theme={theme} />
           )}
         </Hall3DErrorBoundary>
         {/* Orientation labels — DOM, not scene text, so they stay
@@ -294,7 +284,7 @@ export default function Hall3DView({
           {backLabel ?? dict.backToMap}
         </button>
       </div>
-      <p className="mt-2 text-center text-sm opacity-70">{dict.mapHint}</p>
+      <p className="mt-2 text-center text-sm" style={{ color: theme.muted }}>{dict.mapHint}</p>
     </div>
   );
 }

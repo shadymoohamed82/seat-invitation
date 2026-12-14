@@ -19,7 +19,7 @@ export interface DoorBlocks {
 
 export function doorShell(ctx: DoorCtx, blocks: DoorBlocks) {
   const { eventId, dict, lang, eventName, eventDate, pinSet, isNameList, scanOpen,
-    setScanOpen, metaError, metaLoading, pinInput, setPinInput, unlocked, pinError,
+    setScanOpen, metaError, metaLoading, pinInput, setPinInput, unlocked, pinError, doorLocked,
     pinBusy, progress, code, result, selected, outbox, pending, arrivedList, finished,
     refreshPending, sync, tryPin, loadMeta, outsideParty, expected, arrivedParty, pct } = ctx;
   const { rushBlock, scanBlock, typeCodeBlock, noticeBlock, resultBlock,
@@ -90,6 +90,15 @@ return (
       <p className="mt-2 inline-block rounded-full border px-3 py-1 text-xs font-semibold" style={{ borderColor: "#C9A22788" }}>
         {dict.doorPinSetMark}
       </p>
+    )}
+
+    {/* Security A: no door credential on this device — the event
+        link alone cannot open the door. */}
+    {eventName && doorLocked && !unlocked && (
+      <section className="mt-4 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }} aria-label={dict.doorLinkGateTitle}>
+        <h2 className="font-serif text-xl font-semibold">{dict.doorLinkGateTitle}</h2>
+        <p className="mt-1 text-sm opacity-70">{dict.doorLinkGateWhy}</p>
+      </section>
     )}
 
     {/* PIN gate — the door PIN, once per device per night. */}

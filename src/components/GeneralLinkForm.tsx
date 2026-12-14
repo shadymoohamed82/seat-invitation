@@ -30,11 +30,17 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   const [partySize, setPartySize] = useState(1);
   const [attending, setAttending] = useState(true);
   const [filmPhase, setFilmPhase] = useState<WeddingPhase | null>(null);
-  // Premium merge wiring: while the sealed envelope is closed it is
-  // the whole invitation — masthead + RSVP wait for onOpened. No film
-  // (phase null: disabled/loading/none) never gates anything.
+  // Close-round (a): no masthead/RSVP flash. A wedding link holds
+  // its masthead until the film fetch settles (filmKnown) — the
+  // envelope is the whole invitation from first paint, never a
+  // cover dropped over a painted RSVP. Non-weddings never wait;
+  // a settled null phase (disabled/none/failed) never gates.
+  const [filmKnown, setFilmKnown] = useState(false);
   const [filmOpened, setFilmOpened] = useState(false);
-  const envelopeClosed = filmPhase !== null && !filmOpened;
+  const envelopeClosed =
+    !filmOpened &&
+    (filmPhase !== null ||
+      (!filmKnown && event?.eventType === "wedding"));
   const [declinedDone, setDeclinedDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{
@@ -279,6 +285,11 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           {/* v1.5 (P0-2): the card uses the venue's surface, not fixed
               white — ivory text on white was unreadable on the Summit
               Hall's dark background. */}
+          {envelopeClosed && !filmKnown && (
+            <p aria-busy="true" className="mt-24 text-sm" style={{ color: theme?.gold }}>
+              ◆
+            </p>
+          )}
           {theme && (
             <WeddingFilmSection
               eventId={eventId}
@@ -287,8 +298,9 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               venueLine={venue ? venueName(venue, lang) : ""}
               theme={theme}
               onPhase={setFilmPhase}
+              onKnown={() => setFilmKnown(true)}
               onOpened={() => setFilmOpened(true)}
-              hasVenue={venue !== null}
+              hasVenue={venue != null}
               venuePhoto={venue?.photo ?? null}
             />
           )}

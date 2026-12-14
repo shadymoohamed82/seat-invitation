@@ -30,16 +30,54 @@ export function hostSecretFromUrl(): string | null {
   return params.get("host");
 }
 
+const exchanged = new Set<string>();
+
+/**
+ * Exchange the URL secret for the HttpOnly host-access cookie
+ * (once per event per page load), then drop the secret from this
+ * tab's store — the cookie carries access from then on and API
+ * calls stop appending `?host=`. Until the exchange lands, calls
+ * still carry the secret (old-link path), so nothing races.
+ */
+function exchangeSecret(eventId: string, secret: string): void {
+  const marker = `${eventId}:${secret}`;
+  if (exchanged.has(marker)) return;
+  exchanged.add(marker);
+  void fetch(`/api/events/${encodeURIComponent(eventId)}/host-exchange`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ secret }),
+  })
+    .then((res) => {
+      if (res.ok) clearHostSecret(eventId);
+      else exchanged.delete(marker);
+    })
+    .catch(() => exchanged.delete(marker));
+}
+
+/** Remove `?host=` from the address bar without a navigation. */
+export function scrubHostSecretFromUrl(): void {
+  if (typeof window === "undefined") return;
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("host")) return;
+  url.searchParams.delete("host");
+  window.history.replaceState(window.history.state, "", url.toString());
+}
+
 /** The secret we have for this event: URL first, then this tab's store. */
 export function getHostSecret(eventId: string): string | null {
   if (typeof window === "undefined") return null;
   const fromUrl = hostSecretFromUrl();
   if (fromUrl) {
     saveHostSecret(eventId, fromUrl);
+    scrubHostSecretFromUrl();
+    exchangeSecret(eventId, fromUrl);
     return fromUrl;
   }
   try {
-    return window.sessionStorage.getItem(key(eventId));
+    const stored = window.sessionStorage.getItem(key(eventId));
+    if (stored) exchangeSecret(eventId, stored);
+    return stored;
   } catch {
     return null;
   }
@@ -75,7 +113,11 @@ export function clearHostSecret(eventId: string): void {
  */
 export function getCsrfToken(): string | null {
   if (typeof document === "undefined") return null;
-  const match = /(?:^|; )si_csrf=([^;]*)/.exec(document.cookie);
+  // Account session CSRF first, host-access cookie CSRF second —
+  // whichever ambient credential this tab holds.
+  const match =
+    /(?:^|; )si_csrf=([^;]*)/.exec(document.cookie) ??
+    /(?:^|; )si_host_csrf=([^;]*)/.exec(document.cookie);
   return match ? decodeURIComponent(match[1]) : null;
 }
 

@@ -27,6 +27,7 @@ import {
 } from "@/lib/error-codes";
 import { logError } from "@/lib/logger";
 import { tokenSchema } from "@/lib/sanitize";
+import { readLimitedBody } from "@/lib/upload-body";
 
 export function json(data: unknown, status = 200): NextResponse {
   return NextResponse.json(data, { status });
@@ -127,9 +128,21 @@ export async function parseBody<T>(
   req: NextRequest,
   schema: z.ZodType<T>,
 ): Promise<{ ok: true; data: T } | { ok: false; response: NextResponse }> {
+  // Bounded read first (uploads ride JSON as data URLs — logo,
+  // hall/wedding photos): Content-Length over the cap rejects
+  // without reading, chunked bodies are cut off mid-stream, so no
+  // route buffers an unbounded body. 12 MB clears the largest
+  // legitimate payload (5 MB logo file as a data URL ≈ 6.7 MB).
+  const body = await readLimitedBody(req, 12 * 1024 * 1024);
+  if (!body.ok) {
+    return {
+      ok: false,
+      response: errorResponse("That upload is too big — please choose a smaller file.", 413),
+    };
+  }
   let raw: unknown;
   try {
-    raw = await req.json();
+    raw = JSON.parse(new TextDecoder().decode(body.bytes));
   } catch {
     return {
       ok: false,

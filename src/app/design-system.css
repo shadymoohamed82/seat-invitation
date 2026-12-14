@@ -1,0 +1,180 @@
+/* ============================================================
+   Visual system v2 — "Arch & Night" (design-lead rebuild,
+   Shady 2026-12-14: design is the worst thing about us).
+   Study, never copy: Mithaq (live invitation previews, Arabic-
+   first luxury, one link), Riley & Grey / Bliss & Bone
+   (editorial restraint, art-directed suites), Paperless Post
+   (envelope ceremony, cardstock feel), Linear/Stripe/Anthropic
+   (one accent, wasteful whitespace, motion as affordance).
+   What did NOT help: template-gallery soup, stock-photo heroes,
+   neon SaaS gradients — wrong for a night of celebration.
+
+   System: modular type scale, 8pt spacing rhythm, warm paper /
+   true night colour pairs, own-SVG atmosphere (zero imagery
+   bytes, licence = this code), motion = transform/opacity
+   only, <=700ms reveals, slow 24s ambient drift, all of it
+   off under prefers-reduced-motion.
+   ============================================================ */
+:root {
+  --ds-display: clamp(2.9rem, 9vw, 5.75rem);
+  --ds-section: clamp(2.1rem, 5.5vw, 3.25rem);
+  --ds-lede: clamp(1.05rem, 2.6vw, 1.25rem);
+  --ds-space-section: clamp(5rem, 12vw, 8.5rem);
+  --ds-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-dur: 700ms;
+  --ds-paper: #faf6ef;
+  --ds-night: #16110c;
+  --ds-gold: #c9a227;
+  --ds-gold-deep: #8a6d1b;
+  --ds-burgundy: #6d1a2d;
+  --ds-radius: 24px;
+  --ds-shadow: 0 24px 60px -24px rgb(59 42 30 / 0.28);
+}
+html.dark {
+  --ds-paper: #16110c;
+  --ds-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7);
+}
+
+/* Type: display promise grows up; Arabic gets air, not tracking. */
+.display-promise {
+  font-size: var(--ds-display);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+html[dir="rtl"] .display-promise { letter-spacing: 0; line-height: 1.25; }
+.section-title { font-size: var(--ds-section); line-height: 1.12; }
+.lede { font-size: var(--ds-lede); line-height: 1.75; }
+
+/* Hero: masthead clean on paper, then the atmosphere as a wide
+   arch panel — the picture is the loud thing, text never sits
+   on dunes (v1 lesson, by eye: lede unreadable, dark slab). */
+.ds-hero { position: relative; }
+.ds-hero-panel {
+  position: relative; overflow: hidden;
+  height: clamp(15rem, 38vw, 24rem);
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  border-radius: 999px 999px var(--ds-radius) var(--ds-radius);
+  box-shadow: var(--ds-shadow);
+}
+.ds-hero-panel svg { width: 100%; height: 100%; display: block; }
+
+/* Persona doors: art panels, not text rows. Arch-topped art,
+   name, one line, quiet arrow; hover lifts the panel and the
+   art breathes (scale only). */
+.ds-door {
+  display: block; overflow: hidden; border-radius: var(--ds-radius);
+  border: 1px solid var(--chrome-line);
+  background: var(--chrome-surface);
+  transition: transform var(--ds-dur) var(--ds-ease),
+    box-shadow var(--ds-dur) var(--ds-ease);
+}
+.ds-door:hover, .ds-door:focus-visible {
+  transform: translateY(-6px); box-shadow: var(--ds-shadow);
+}
+.ds-door-art { position: relative; height: 11.5rem; overflow: hidden; }
+.ds-door-art svg {
+  width: 100%; height: 100%; display: block;
+  transition: transform 1200ms var(--ds-ease);
+}
+.ds-door:hover .ds-door-art svg { transform: scale(1.045); }
+.ds-door-body { padding: 1.5rem 1.5rem 1.75rem; }
+.ds-door .door-name { margin-top: 0.35rem; font-size: 1.85rem; font-family: var(--font-serif); font-weight: 500; line-height: 1.15; color: var(--chrome-ink); }
+.ds-door .door-what { max-width: none; }
+
+/* Reveal: sections rise once when they enter. IO adds .ds-in;
+   no JS / reduced motion = fully visible, never hidden content. */
+.ds-reveal { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .ds-reveal.ds-armed {
+    opacity: 0; transform: translateY(26px);
+    transition: opacity var(--ds-dur) var(--ds-ease),
+      transform var(--ds-dur) var(--ds-ease);
+  }
+  .ds-reveal.ds-in { opacity: 1; transform: none; }
+  /* Ambient: the sun in the atmosphere drifts, barely. */
+  .ds-drift { animation: ds-drift 24s ease-in-out infinite alternate; }
+  @keyframes ds-drift {
+    from { transform: translateY(0); }
+    to { transform: translateY(-14px); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-door, .ds-door-art svg { transition: none; }
+  .ds-door:hover { transform: none; }
+}
+
+/* Persona world band: atmosphere strip over the gallery header. */
+.ds-band {
+  position: relative; overflow: hidden;
+  border-radius: var(--ds-radius); height: 10rem;
+  margin-top: 2.5rem; box-shadow: var(--ds-shadow);
+}
+.ds-band svg { width: 100%; height: 100%; display: block; }
+
+/* Demo artefact: paper with depth, arch echo on top. */
+.invitation-paper { box-shadow: var(--ds-shadow); border-radius: 6px; }
+
+/* Grain: paper tooth from a dot lattice, no image bytes. */
+.ds-grain::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(rgb(59 42 30 / 0.055) 1px, transparent 1px);
+  background-size: 5px 5px; mix-blend-mode: multiply;
+}
+html.dark .ds-grain::after {
+  background-image: radial-gradient(rgb(245 238 221 / 0.05) 1px, transparent 1px);
+  mix-blend-mode: screen;
+}
+
+/* ---- Host interiors = SaaS-grade chrome (Dribbble study,
+   Shady 14:25). Learned: 14px base, KPI cards, 16px card gap,
+   20-24px card padding, radius 12-16, 1px border OR soft
+   shadow, quiet chrome / loud data, tabular numbers, one
+   accent. Didn't help / rejected: coloured icon per KPI,
+   purple gradients, fake charts, sidebar cosplay on mobile.
+   Wedding/guest surfaces never see this layer. ---- */
+.host-interior { font-size: 0.875rem; line-height: 1.55; }
+.host-interior .card-admin,
+.host-interior .chrome-card:not(.host-keep-card) {
+  background: var(--chrome-surface);
+  border: 1px solid var(--chrome-line);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(28 25 23 / 0.04), 0 12px 32px -16px rgb(28 25 23 / 0.12);
+  padding: 1.5rem;
+  margin-top: 1rem;
+}
+html.dark .host-interior .card-admin,
+html.dark .host-interior .chrome-card:not(.host-keep-card) {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.55);
+}
+.host-interior .host-group-body > .card-admin:first-child,
+.host-interior .host-group-body > .chrome-card:first-child { margin-top: 1rem; padding-top: 1.5rem; }
+.host-interior button.rounded-full,
+.host-interior a.rounded-full { border-radius: 12px; }
+.host-interior input.rounded-xl,
+.host-interior select.rounded-xl,
+.host-interior textarea.rounded-xl { border-radius: 12px; }
+.host-interior input:focus-visible,
+.host-interior select:focus-visible,
+.host-interior textarea:focus-visible {
+  outline: 2px solid var(--chrome-focus); outline-offset: 1px;
+}
+/* KPI ledger becomes KPI cards: number is the point. */
+.stat-ledger { border-top: none; gap: 1rem; }
+.stat-ledger > div {
+  background: var(--chrome-surface);
+  border: 1px solid var(--chrome-line);
+  border-radius: 16px;
+  padding: 1.25rem 1.25rem 1rem;
+  box-shadow: 0 1px 2px rgb(28 25 23 / 0.04);
+}
+.stat-ledger > div + div { border-inline-start: 1px solid var(--chrome-line); }
+@media (max-width: 640px) {
+  .stat-ledger > div:nth-child(n+3) { border-top: 1px solid var(--chrome-line); }
+}
+.host-interior .tabular-nums, .stat-ledger { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  .host-interior .card-admin, .host-interior .chrome-card {
+    transition: box-shadow 300ms var(--ds-ease), transform 300ms var(--ds-ease);
+  }
+}

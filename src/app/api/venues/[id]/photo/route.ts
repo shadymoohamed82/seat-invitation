@@ -5,6 +5,7 @@ import { getStoredVenuePhoto, getVenue, photoVersionHash, SERVABLE_PHOTO_DATA_UR
 import { isLocalFilePhoto, photoDataUrl, sanitizeVenuePhotoBytes } from "@/lib/photo-storage";
 import { authorizeVenuePhotoWrite } from "@/lib/venue-access";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { readLimitedBody } from "@/lib/upload-body";
 
 /**
  * Organizer-provided venue photo (optional — a venue works fully
@@ -40,7 +41,21 @@ export async function POST(
   try {
     const gate = await authorizeVenuePhotoWrite(req, id);
     if (!gate.ok) return gate.response;
-    const form = await req.formData();
+    // Bounded read BEFORE multipart parsing: Content-Length over
+    // the cap rejects without reading; a chunked/lying length is
+    // cut off mid-stream. Cap = photo cap + multipart overhead.
+    const body = await readLimitedBody(req, MAX_BYTES + 64 * 1024);
+    if (!body.ok) {
+      return errorResponse("That photo is too big (over 2 MB). Please choose a smaller one.", 413);
+    }
+    const form = await new Request(req.url, {
+      method: "POST",
+      headers: req.headers,
+      body: body.bytes as unknown as BodyInit,
+    }).formData().catch(() => null);
+    if (!form) {
+      return errorResponse("No photo was uploaded. Choose a JPG, PNG or WebP image.", 400);
+    }
     const file = form.get("photo");
     if (!file || typeof file !== "object" || !("arrayBuffer" in file)) {
       return errorResponse("No photo was uploaded. Choose a JPG, PNG or WebP image.", 400);

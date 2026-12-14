@@ -97,6 +97,8 @@ const INVENTORY: Record<string, AccessClass> = {
   "events/[id]/guests/bulk": "host-preparation", // W2-06 bulk edit, manage-gated (merge)
   "events/[id]/guests/bulk/undo": "host-preparation", // W2-06 undo; cap asserted inside restoreGuest (merge)
   "events/[id]/host-secret": "host-preparation",
+  "events/[id]/door-credential": "host-preparation", // security A: host-only door link
+  "events/[id]/host-exchange": "host-preparation", // secret->cookie exchange (close-secB)
   "events/[id]/identity": "host-preparation",
   "events/[id]/keep-apart": "host-preparation",
   "events/[id]/public": "guest-door",

@@ -36,7 +36,7 @@ export default function PhotoTwinCompare({
   return (
     <section aria-label={dict.twinCompareTitle} className="mt-4">
       <h3 className="font-serif text-xl font-semibold">{dict.twinCompareTitle}</h3>
-      <p className="mt-1 text-sm opacity-80">{dict.twinCompareWhat}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.twinCompareWhat}</p>
       <div className="relative mx-auto mt-3 w-full max-w-[560px] overflow-hidden rounded-2xl">
         <div aria-hidden={wipe > 95}>{children}</div>
         {/* Photo layer, clipped by the wipe. inset-inline-start
@@ -69,7 +69,7 @@ export default function PhotoTwinCompare({
           max={100}
           value={wipe}
           onChange={(e) => setWipe(Number(e.target.value))}
-          className="w-full accent-[#C9A227]"
+          className="w-full" style={{ accentColor: "var(--chrome-accent-solid)" }}
           aria-valuetext={`${wipe}%`}
         />
       </label>
@@ -90,7 +90,7 @@ export default function PhotoTwinCompare({
             type="button"
             onClick={onAdjust}
             className="rounded-full border px-5 py-2.5 text-sm font-semibold"
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {dict.twinAdjustAction}
           </button>

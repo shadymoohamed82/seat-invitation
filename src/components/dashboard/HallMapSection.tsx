@@ -98,7 +98,7 @@ export default function HallMapSection({
             {dict.editMap}
           </Link>
           {layoutLocked && (
-            <span className="mt-1 block text-sm opacity-70">{dict.mapLockedEdit}</span>
+            <span className="mt-1 block text-sm chrome-ink-2">{dict.mapLockedEdit}</span>
           )}
         </p>
       )}
@@ -145,7 +145,7 @@ export default function HallMapSection({
           tag, no special seat colour, no legend entry for samples:
           booked burgundy is booked burgundy. */}
       {showSampleLegend && (
-        <p className="mt-3 text-sm opacity-70">
+        <p className="mt-3 text-sm chrome-ink-2">
           {dict.demoHallLegend.replace(
             "{taken}",
             String(seats.filter((s) => s.status === "BOOKED").length),
@@ -157,7 +157,7 @@ export default function HallMapSection({
           are gold-tinted now, so the text is always the theme's
           ink on the theme. */}
       {tables.some((t) => t.accessible) && (
-        <p className="mt-3 text-sm opacity-70">
+        <p className="mt-3 text-sm chrome-ink-2">
           {dict.accessStepFreeTables}:{" "}
           <span dir="ltr">
             {tables.filter((t) => t.accessible).map((t) => t.displayName ?? t.label).join(", ")}

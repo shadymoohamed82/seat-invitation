@@ -83,13 +83,22 @@ export async function verifyRecoveryCode(eventId: string, code: string | null | 
  */
 export async function recoverHostSecret(eventId: string, code: string): Promise<string | null> {
   if (!await verifyRecoveryCode(eventId, code)) return null;
+  // CAS on the hash read once (close-round security A): a concurrent
+  // regenerate/recover wins exactly once; the loser is rejected
+  // instead of returning a secret already replaced.
+  const db = await getDb();
+  const stored = row<{ host_secret_hash: string | null }>(
+    await db.prepare(`SELECT host_secret_hash FROM events WHERE id = ?`).get(eventId),
+  )?.host_secret_hash ?? null;
   const secret = newToken();
-  await withTransaction(async (tx) => {
-    await tx.prepare(`UPDATE events SET host_secret_hash = ? WHERE id = ?`).run(
-      hashSecret(secret),
-      eventId,
-    );
-  });
+  const result = stored === null
+    ? await db.prepare(
+        `UPDATE events SET host_secret_hash = ? WHERE id = ? AND host_secret_hash IS NULL`,
+      ).run(hashSecret(secret), eventId)
+    : await db.prepare(
+        `UPDATE events SET host_secret_hash = ? WHERE id = ? AND host_secret_hash = ?`,
+      ).run(hashSecret(secret), eventId, stored);
+  if (result.changes !== 1) return null;
   // v2.7: a recovery use ends the old link — audited.
   await recordAudit(eventId, "host_recovered", "host");
   return secret;

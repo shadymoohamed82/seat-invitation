@@ -85,6 +85,8 @@ export const ERROR_CODES = {
   HOLD_PENDING: def("HOLD_PENDING", 202, "Your seat pick is waiting for the host to approve it."),
   // Door / check-in
   WRONG_PIN: def("WRONG_PIN", 403, "That door PIN is wrong — try again."),
+  DOOR_CREDENTIAL_REQUIRED: def("DOOR_CREDENTIAL_REQUIRED", 403, "This door needs its door link — ask the host for the door link for this event."),
+  HOST_SECRET_CONFLICT: def("HOST_SECRET_CONFLICT", 409, "The host link was just regenerated — use the newest link."),
   NOT_CONFIRMED: def("NOT_CONFIRMED", 409, "This guest hasn't confirmed yet — they can't check in."),
   // Notes round 2: an operation id replayed with a DIFFERENT
   // payload (another guest/method/event) — never the first result.

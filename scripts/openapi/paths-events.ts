@@ -17,6 +17,7 @@ import {
   weddingFilmBodySchema,
   keepApartBodySchema,
   recoverEventBodySchema,
+  provisionHostSecretBodySchema,
   regenerateHostSecretBodySchema,
   seatSwapBodySchema,
   seatingRuleBodySchema,
@@ -268,14 +269,30 @@ export const eventPaths: ZodOpenApiPathsObject = {
     post: op(`${E}/host-secret`, {
       id: "provisionHostSecret", tag: "Events", security: "eventHostOnly", stub405: true,
       summary: "Provision a host secret for an event that has none",
-      description: "The raw secret is returned ONCE — only its hash is stored.",
+      description: "Proof of ownership required: the owning account session, or the legacy recovery code in the body (demo explore excepted). Knowing the event id proves nothing. The raw secret is returned ONCE — only its hash is stored. Concurrent provisions: exactly one wins (CAS), losers get 409.",
+      body: provisionHostSecretBodySchema,
       response: payload({ hostSecret: str(), hostLink: str() }),
     }),
     put: op(`${E}/host-secret`, {
       id: "regenerateHostSecret", tag: "Events", security: "eventHostOnly", stub405: true,
       summary: "Regenerate the host secret (old link dies)",
+      description: "Concurrent regenerations: exactly one wins (CAS on the current hash), losers rejected 403/409 — never handed a dead secret.",
       body: regenerateHostSecretBodySchema,
       response: payload({ hostSecret: str(), hostLink: str() }),
+    }),
+  },
+  [`${E}/door-credential`]: {
+    post: op(`${E}/door-credential`, {
+      id: "rotateDoorCredential", tag: "Events", security: "eventHostOnly", stub405: true,
+      summary: "Create or rotate the door credential (old door link dies)",
+      description: "Host only (a deputy is refused). Returns the raw credential and door link ONCE — only the hash is stored; the credential travels in the link fragment, never the query.",
+      response: payload({ doorCredential: str(), doorLink: str() }),
+    }),
+    delete: op(`${E}/door-credential`, {
+      id: "revokeDoorCredential", tag: "Events", security: "eventHostOnly",
+      summary: "Revoke the door credential (door fail-closed)",
+      description: "Host only. After revoke, every door API refuses the old credential until a new door link is created.",
+      response: payload({ revoked: bool() }),
     }),
   },
   [`${E}/deputy`]: {

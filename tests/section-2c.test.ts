@@ -598,6 +598,7 @@ describe.skipIf(!HAS_JSDOM)("F-3 — door search reason line (jsdom)", () => {
 
   beforeEach(() => {
     document.body.innerHTML = "";
+    window.sessionStorage.setItem("seat-invitation:door-credential:evt-door", "test-door-credential");
     vi.stubGlobal(
       "ResizeObserver",
       class {

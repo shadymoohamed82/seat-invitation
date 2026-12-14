@@ -36,6 +36,8 @@ export type AuditAction =
   | "settings_changed"
   | "numbers_deadline_changed"
   | "door_pin_changed"
+  | "door_credential_rotated"
+  | "door_credential_revoked"
   | "door_mode_changed"
   | "demo_reset"
   | "event_claimed"

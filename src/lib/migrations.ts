@@ -343,6 +343,8 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
     "walkin_policy",
     // 035 adds workspace_id (team foundation; NULL = personal).
     "workspace_id",
+    // 036 adds door_credential_hash (close-round security A).
+    "door_credential_hash",
   ],
   // 007 adds is_vip; 020 adds is_sample (demo sample guests).
   guests: ["is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count"], // +032 walk-in/waitlist, +033 HN1 chase

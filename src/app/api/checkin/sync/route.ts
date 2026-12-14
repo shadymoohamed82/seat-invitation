@@ -6,6 +6,7 @@ import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseB
 import { doorPinMatches, getEvent } from "@/features/events";
 import { getGuestByEntryCode, getGuestById } from "@/features/guests";
 import { isAccessBlocked } from "@/features/access";
+import { requireDoorCredential } from "@/lib/door-credential";
 
 
 export async function POST(req: NextRequest) {
@@ -30,14 +31,29 @@ export async function POST(req: NextRequest) {
     // drain, which spends zero). A later entry's PIN was never
     // tested in this request, so its scope is never spent either.
     // Fail-closed: an exhausted budget answers 429, not 403.
+    // Security A: sync is a door API — the door credential is
+    // mandatory for every entry that resolves to a real event
+    // (header, or the per-entry body value the outbox carries),
+    // PIN or no PIN; a set PIN remains an additional factor. An
+    // entry that resolves to no event (unknown code/guest) is left
+    // for syncCheckIns to reject NOT_FOUND — it can check nobody
+    // in and leaks nothing. First failure refuses the batch, so a
+    // revoked credential can never drain a queued manual/walk-in.
     for (const e of body.data.events) {
-      if (e.eventId) {
-        const event = await getEvent(e.eventId);
-        if (event?.doorPin && !doorPinMatches(event.doorPin, e.pin)) {
-          const pinLimited = await enforceRateLimit(req, "doorPin", `door-pin:${e.eventId}`);
-          if (pinLimited) return pinLimited;
-          return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
-        }
+      const resolvedEventId = e.eventId
+        ?? (e.code ? (await getGuestByEntryCode(e.code))?.eventId : undefined)
+        ?? (e.guestId ? (await getGuestById(e.guestId))?.eventId : undefined);
+      if (!resolvedEventId) continue;
+      const event = await getEvent(resolvedEventId);
+      // Nonexistent event: nothing to protect, sync rejects the
+      // entry downstream exactly as before.
+      if (!event) continue;
+      const credGate = await requireDoorCredential(req, resolvedEventId, e.doorCredential);
+      if (credGate) return credGate;
+      if (event?.doorPin && !doorPinMatches(event.doorPin, e.pin)) {
+        const pinLimited = await enforceRateLimit(req, "doorPin", `door-pin:${resolvedEventId}`);
+        if (pinLimited) return pinLimited;
+        return errorResponse(ERROR_CODES.WRONG_PIN.message, 403, "WRONG_PIN");
       }
     }
     // Access slice 1: a draft has no door, so its queued entries

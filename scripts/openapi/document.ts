@@ -114,7 +114,14 @@ export function buildDocument() {
           in: "query",
           name: "pin",
           description:
-            "The event's shared door-team PIN (4-8 digits, per event), required only when the event has one. Placeholder: DOOR_PIN.",
+            "The event's shared door-team PIN (4-8 digits, per event), an additional factor when set. Placeholder: DOOR_PIN.",
+        },
+        DoorCredentialHeader: {
+          type: "apiKey",
+          in: "header",
+          name: "x-door-credential",
+          description:
+            "The event's 256-bit door credential (host-issued door link, hash at rest, rotatable/revocable). Mandatory on door APIs for real events; never a query parameter. Placeholder: DOOR_CREDENTIAL.",
         },
       },
     },

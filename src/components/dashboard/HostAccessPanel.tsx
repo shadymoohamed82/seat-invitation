@@ -222,11 +222,11 @@ export default function HostAccessPanel({
           forwarded. The secret itself is never shown on this page. */}
       <p className="mt-1 text-sm">
         <span className="font-semibold">{dict.linkReopenable}</span>
-        <span className="opacity-70"> · {dict.hostAccessWhat}</span>
+        <span className="chrome-ink-2"> · {dict.hostAccessWhat}</span>
       </p>
       <p className="mt-1 text-sm">
         <span className="font-semibold">{dict.secretNotForward}</span>
-        <span className="opacity-70"> · {dict.secretNotForwardWhy}</span>
+        <span className="chrome-ink-2"> · {dict.secretNotForwardWhy}</span>
       </p>
       {newLink ? (
         <div className="mt-3">
@@ -252,7 +252,7 @@ export default function HostAccessPanel({
       ) : (
         // v2.2: on the demo in explore mode, say so plainly instead of
         // the generic host-link text — no link is needed to explore.
-        <p className="mt-3 text-sm opacity-70">
+        <p className="mt-3 text-sm chrome-ink-2">
           {isDemo ? dict.demoExploreNote : dict.hostGateWhy}
         </p>
       )}
@@ -263,7 +263,7 @@ export default function HostAccessPanel({
         style={{ borderColor: `${theme.gold}44` }}
       >
         <h3 className="font-serif text-xl font-semibold">{dict.deputyTitle}</h3>
-        <p className="mt-1 text-sm opacity-70">{dict.deputySecretWhy}</p>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.deputySecretWhy}</p>
         {deputySaved ? (
           <div className="mt-3">
             <p className="text-sm">
@@ -289,7 +289,7 @@ export default function HostAccessPanel({
           </div>
         ) : (
           <div className="mt-3">
-            <p className="text-sm opacity-70">{dict.deputyNone}</p>
+            <p className="text-sm chrome-ink-2">{dict.deputyNone}</p>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <input
                 value={deputyInput}
@@ -313,7 +313,7 @@ export default function HostAccessPanel({
             </div>
             {/* v2.23 (F7): a disabled Name deputy must say why. */}
             {!deputyBusy && !deputyInput.trim() && (
-              <p className="mt-2 text-sm opacity-70">{dict.enterDeputyNameFirst}</p>
+              <p className="mt-2 text-sm chrome-ink-2">{dict.enterDeputyNameFirst}</p>
             )}
           </div>
         )}
@@ -327,7 +327,7 @@ export default function HostAccessPanel({
           className="mt-4 border-t pt-4"
           style={{ borderColor: `${theme.gold}44` }}
         >
-          <p className="text-sm opacity-70">{dict.demoClaimWhat}</p>
+          <p className="text-sm chrome-ink-2">{dict.demoClaimWhat}</p>
           <button
             type="button"
             onClick={claimDemoLink}
@@ -349,7 +349,7 @@ export default function HostAccessPanel({
           style={{ borderColor: `${theme.gold}44` }}
         >
           <h3 className="font-serif text-xl font-semibold">{dict.demoReset}</h3>
-          <p className="mt-1 text-sm opacity-70">{dict.demoResetWhat}</p>
+          <p className="mt-1 text-sm chrome-ink-2">{dict.demoResetWhat}</p>
           <button
             type="button"
             onClick={resetDemo}

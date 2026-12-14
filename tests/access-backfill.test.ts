@@ -38,7 +38,7 @@ import { POST as holdRoute } from "@/app/api/invite/[token]/hold/route";
 import { GET as exportRoute } from "@/app/api/events/[id]/export/route";
 import { GET as doorGuestsRoute } from "@/app/api/checkin/guests/route";
 import { POST as checkinRoute } from "@/app/api/checkin/route";
-import { makeEvent, useTempDb } from "./setup";
+import { makeEvent, useTempDb, doorCredHeaders, withDoorCreds } from "./setup";
 
 const DAY = 24 * 3600 * 1000;
 const FUTURE = new Date(Date.now() + 365 * DAY).toISOString();
@@ -55,6 +55,12 @@ function req(
     "x-forwarded-for": nextIp(),
   };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
+  // Security A: door calls carry the setup-issued credential.
+  const body = opts.body as { eventId?: string; events?: Record<string, unknown>[] } | undefined;
+  if (body?.events) withDoorCreds(body as { events: Record<string, unknown>[] });
+  Object.assign(headers, doorCredHeaders(
+    new URL(url).searchParams.get("event") ?? body?.eventId,
+  ));
   if (opts.cookie) headers.Cookie = opts.cookie;
   if (opts.csrf) headers["x-csrf-token"] = opts.csrf;
   return new NextRequest(url, {

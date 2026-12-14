@@ -363,9 +363,9 @@ export default function BulkSeating({
       className="card-admin mt-6 p-4"
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.bulkTitle}</h2>
-      <p className="mt-1 text-sm opacity-70">{dict.bulkWhat}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.bulkWhat}</p>
       {unplaced.length === 0 ? (
-        <p className="mt-2 text-sm opacity-70">{dict.noUnseated}</p>
+        <p className="mt-2 text-sm chrome-ink-2">{dict.noUnseated}</p>
       ) : (
         <>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -440,7 +440,7 @@ export default function BulkSeating({
                     chosenVerdict.reasons.map((r) => r.short).join(", "),
                   )}
                   {chosenVerdict.reasons.map((r) => (
-                    <span key={r.detail} className="block font-normal opacity-80">
+                    <span key={r.detail} className="block font-normal chrome-ink-2">
                       {r.detail}
                     </span>
                   ))}
@@ -487,7 +487,7 @@ export default function BulkSeating({
             {busy && <PendingHairline />}
           </button>
           {seatDisabledReason && (
-            <p className="mt-2 text-sm opacity-80">{seatDisabledReason}</p>
+            <p className="mt-2 text-sm chrome-ink-2">{seatDisabledReason}</p>
           )}
           {done && <p className="mt-2 text-sm font-semibold">{done}</p>}
           {refused && <p className="mt-2 text-sm font-semibold text-red-800">{refused}</p>}
@@ -508,7 +508,7 @@ export default function BulkSeating({
               <div className="mt-3">
                 <p className="text-sm font-semibold">{dict.bulkReviewPlan}</p>
                 {planByTable.length === 0 ? (
-                  <p className="mt-2 text-sm opacity-70">{dict.noSuggestions}</p>
+                  <p className="mt-2 text-sm chrome-ink-2">{dict.noSuggestions}</p>
                 ) : (
                   <ul className="mt-2 space-y-2">
                     {planByTable.map(([label, list]) => (

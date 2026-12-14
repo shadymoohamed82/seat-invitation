@@ -18,6 +18,7 @@ import { POST as acceptRoute } from "@/app/api/team/invites/accept/route";
 import { PUT as assignRoute } from "@/app/api/team/events/[eventId]/workspace/route";
 import { PATCH as patchEvent } from "@/app/api/events/[id]/route";
 import { makeEvent, useTempDb } from "./setup";
+import { getDb } from "@/lib/db";
 
 const PW = "correct-horse-battery-staple";
 let ip = 1;
@@ -25,6 +26,9 @@ interface Actor { accountId: string; email: string; cookie: string; csrf: string
 async function actor(): Promise<Actor> {
   const email = `${randomUUID()}@example.com`;
   const { account } = await createAccount(email, PW);
+  // Team invite accept requires a verified email (close-secB);
+  // these actors are verified team users.
+  await (await getDb()).prepare("UPDATE host_accounts SET email_verified = 1 WHERE id = ?").run(account.id);
   const { token, csrfToken } = await createSession(account.id, "test");
   return {
     accountId: account.id, email, csrf: csrfToken,

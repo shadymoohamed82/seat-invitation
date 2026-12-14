@@ -237,10 +237,10 @@ export default function TemplatesSection({
       className="card-admin mt-6 p-4"
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.templatesTitle}</h2>
-      <p className="mt-1 text-sm opacity-70">{dict.templatesIntro}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.templatesIntro}</p>
 
       <h3 className="mt-4 text-sm font-bold">{dict.templatesSaveTitle}</h3>
-      <p className="mt-1 text-sm opacity-70">{dict.templatesSaveHint}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.templatesSaveHint}</p>
       {isDemo && (
         <p
           id="template-demo-refusal"
@@ -306,7 +306,7 @@ export default function TemplatesSection({
             </button>
           </p>
         ) : templates.length === 0 ? (
-          <p className="text-sm opacity-70">{dict.templatesEmpty}</p>
+          <p className="text-sm chrome-ink-2">{dict.templatesEmpty}</p>
         ) : (
           <>
             {templates.length > 5 && (
@@ -330,7 +330,7 @@ export default function TemplatesSection({
                       <div className="min-w-0">
                         <TemplateRowContent t={t} dict={dict} lang={lang} />
                         {t.sourceEventId === eventId && (
-                          <p className="mt-0.5 text-xs opacity-60">{dict.templatesFromEvent}</p>
+                          <p className="mt-0.5 text-xs chrome-ink-3">{dict.templatesFromEvent}</p>
                         )}
                       </div>
                     </div>

@@ -169,14 +169,15 @@ describe("P2-12 — the host secret never leaks on error paths", () => {
       expect(malformed.status).toBe(400);
       observed.push(await bodyText(malformed as unknown as Response));
 
-      // (f) Provision when a secret already exists — 409, no secret.
+      // (f) Provision unauthenticated — 403 (security A: proof of
+      // ownership required), no secret.
       const conflict = await postHostSecretRoute(
         req(`http://localhost/api/events/${event.id}/host-secret`, {
           method: "POST",
         }),
         { params: Promise.resolve({ id: event.id }) },
       );
-      expect(conflict.status).toBe(409);
+      expect(conflict.status).toBe(403);
       observed.push(await bodyText(conflict as unknown as Response));
     } finally {
       for (const spy of spies) spy.mockRestore();

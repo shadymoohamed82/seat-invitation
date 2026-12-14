@@ -4,6 +4,7 @@ import { recordWalkIn, OperationConflictError } from "@/features/door-rush";
 import { enforceRateLimit, ERROR_CODES, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { doorPinMatches, getEvent } from "@/features/events";
 import { gateAccess } from "@/features/access";
+import { requireDoorCredential } from "@/lib/door-credential";
 import { eventState } from "@/lib/types";
 
 /**
@@ -28,6 +29,8 @@ export async function POST(req: NextRequest) {
   try {
     const event = await getEvent(data.eventId);
     if (!event) return errorResponse("Unknown entry code", 404, "NOT_FOUND");
+    const credGate = await requireDoorCredential(req, data.eventId, data.doorCredential);
+    if (credGate) return credGate;
     if (event.doorPin && !doorPinMatches(event.doorPin, data.pin)) {
       const pinLimited = await enforceRateLimit(req, "doorPin", `door-pin:${data.eventId}`);
       if (pinLimited) return pinLimited;

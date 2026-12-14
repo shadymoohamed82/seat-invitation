@@ -170,3 +170,15 @@ export {
   type StepUpMethod,
   type StepUpResult,
 } from "./operator-auth";
+export {
+  rollbackGrandfatherBackfill,
+  type BackfillRollbackReport,
+  type BackfillRollbackResult,
+} from "./backfill-rollback";
+export {
+  evaluateOperatorPasskeys,
+  operatorPasskeyReadiness,
+  OPERATOR_PASSKEY_MINIMUM,
+  type OperatorPasskeyReadiness,
+  type OperatorPasskeyVerdict,
+} from "./operator-passkey";

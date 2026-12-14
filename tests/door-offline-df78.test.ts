@@ -224,6 +224,10 @@ describe.skipIf(!HAS_JSDOM)("DoorView offline manual check-in (DF-78)", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
     window.localStorage.clear();
+    // Security A: this device arrived via the host's door link.
+    window.sessionStorage.setItem(
+      "seat-invitation:door-credential:evt-door-1", "test-door-credential",
+    );
     net.offline = false;
     net.guestsMeal = null;
     setOnline(true);

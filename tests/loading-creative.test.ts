@@ -931,6 +931,7 @@ describe.skipIf(!HAS_JSDOM)("L-06 count-up + L-02 retry click + L-09 camera open
     if (!createRootFn || !DoorView) throw new Error("jsdom missing");
     // getUserMedia never resolves: the opening state must show and
     // stay until the camera either mounts or fails.
+    window.sessionStorage.setItem("seat-invitation:door-credential:evt-door-1", "test-door-credential");
     const getUserMedia = vi.fn(() => new Promise<MediaStream>(() => {}));
     Object.defineProperty(window.navigator, "mediaDevices", {
       value: { getUserMedia },

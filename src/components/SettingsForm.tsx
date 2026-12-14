@@ -459,7 +459,7 @@ export default function SettingsForm({
         </SettingsGroup>
 
         <SettingsGroup groupId="access">
-          <SettingsAccessSection pinInput={pinInput} setPinInput={setPinInput}
+          <SettingsAccessSection eventId={eventId} pinInput={pinInput} setPinInput={setPinInput}
             pinSet={pinSet} clearPin={clearPin} setClearPin={setClearPin} />
         </SettingsGroup>
 

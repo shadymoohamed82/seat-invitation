@@ -65,9 +65,9 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
     <section id="non-responders" className="card-admin mt-6 p-4">
       <h2 className="font-serif text-2xl font-semibold">{dict.hnQueueTitle}{" "}
         <span className="font-sans tabular-nums">({queue.length})</span></h2>
-      <p className="mt-1 text-sm opacity-70">{dict.hnQueueWhat} {dict.hnOpenedNote}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.hnQueueWhat} {dict.hnOpenedNote}</p>
       {sampleAwaiting > 0 && queue.length > 0 && (
-        <p className="mt-1 text-sm opacity-70">{dict.hnQueueSamplesNote.replace("{n}", String(sampleAwaiting))}</p>
+        <p className="mt-1 text-sm chrome-ink-2">{dict.hnQueueSamplesNote.replace("{n}", String(sampleAwaiting))}</p>
       )}
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={dict.hnQueueTitle}>
         {filters.map((f) => (
@@ -78,12 +78,12 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
         ))}
       </div>
       {emptyReason && waitingApproval.length === 0 && (
-        <p className="mt-3 text-sm opacity-70">{emptyText}</p>
+        <p className="mt-3 text-sm chrome-ink-2">{emptyText}</p>
       )}
       {(filtered.length > 0 || waitingApproval.length > 0) && (
         <>
         {filtered.length === 0 && queue.length > 0 && (
-          <p className="mt-3 text-sm opacity-70">{dict.hnQueueFilterEmpty}</p>
+          <p className="mt-3 text-sm chrome-ink-2">{dict.hnQueueFilterEmpty}</p>
         )}
         <ul className="mt-3 space-y-2">
           {waitingApproval.map((g) => (
@@ -115,7 +115,7 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
       )}
       {filtered.length > 20 && (
         <div className="mt-3 flex items-center justify-between gap-3 text-sm">
-          <p className="opacity-70">{dict.showingOf.replace("{shown}", String(shown.length)).replace("{total}", String(filtered.length))}</p>
+          <p className="chrome-ink-2">{dict.showingOf.replace("{shown}", String(shown.length)).replace("{total}", String(filtered.length))}</p>
           <button type="button" onClick={() => setShowAll((v) => !v)}
             className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"
             style={{ borderColor: `${theme.gold}88` }}>{showAll ? dict.showLess : dict.showAll}</button>

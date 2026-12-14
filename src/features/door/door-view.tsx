@@ -42,8 +42,9 @@ import { useLang } from "@/components/LanguageProvider";
 import type { OutboxState } from "@/lib/checkin-queue";
 import type { WalkinPolicy } from "@/lib/shared/door-rush";
 import { eventState } from "@/lib/types";
-import type {
-  DoorGuest, DoorProgress, DoorScanResult, Notice, QueuedGuest,
+import {
+  doorCredentialHeaders,
+  type DoorGuest, type DoorProgress, type DoorScanResult, type Notice, type QueuedGuest,
 } from "@/lib/shared/door-types";
 import type { SyncReport } from "@/components/door/DoorRush";
 import type { DoorCtx } from "@/components/door/door-ctx";
@@ -79,6 +80,7 @@ const [eventVenueId, setEventVenueId] = useState<string | null | undefined>(
 // payload (API change, named future work).
 const hasSeating = eventVenueId !== null;
 const [pinSet, setPinSet] = useState(false);
+const [doorLocked, setDoorLocked] = useState(false);
 // v2.28: the meal options ride with the same public payload — the
 // door used to render the guest's stored meal raw, so an Arabic
 // door saw the English "Meat" inside Arabic copy (and vice versa
@@ -188,7 +190,7 @@ const lastScanRef = useRef<{ code: string; at: number }>({
   // hooks, so they always see the complete object.
   const ctx = {
     eventId, dict, lang, eventName, setEventName, eventDate, setEventDate,
-    eventVenueId, setEventVenueId, hasSeating, pinSet, setPinSet,
+    eventVenueId, setEventVenueId, hasSeating, pinSet, setPinSet, doorLocked, setDoorLocked,
     mealOptions, setMealOptions, mealOptionsAr, setMealOptionsAr,
     doorMode, setDoorMode, walkinPolicy, setWalkinPolicy, rush, setRush,
     online, setOnline, syncReport, setSyncReport, isNameList, scanOpen,
@@ -263,7 +265,7 @@ useEffect(() => {
   if (!unlocked || !finished) return;
   const qs = new URLSearchParams({ event: eventId });
   if (pin) qs.set("pin", pin);
-  void fetch(`/api/checkin/guests?${qs.toString()}`, { cache: "no-store" })
+  void fetch(`/api/checkin/guests?${qs.toString()}`, { cache: "no-store", headers: doorCredentialHeaders(eventId) })
     .then((res) => (res.ok ? res.json() : null))
     .then((data) => {
       if (Array.isArray(data?.guests)) {

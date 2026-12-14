@@ -16,7 +16,7 @@ export function teamDisabledResponse(): NextResponse | null {
     : errorResponse("Not found", 404, "NOT_FOUND");
 }
 
-type TeamFailure = { ok: false; reason: "disabled" | "not-found" | "forbidden" | "invalid" | "demo" };
+type TeamFailure = { ok: false; reason: "disabled" | "not-found" | "forbidden" | "invalid" | "demo" | "unverified" };
 export function teamErrorResponse(result: TeamFailure): NextResponse {
   switch (result.reason) {
     case "disabled":
@@ -26,6 +26,8 @@ export function teamErrorResponse(result: TeamFailure): NextResponse {
       return errorResponse("Your team role does not allow this.", 403, "FORBIDDEN");
     case "demo":
       return errorResponse("The demo event cannot join a team.", 400, "VALIDATION_FAILED");
+    case "unverified":
+      return errorResponse("Verify your email address before joining a team.", 403, "FORBIDDEN");
     case "invalid":
       return errorResponse("That team name is not valid.", 400, "VALIDATION_FAILED");
   }

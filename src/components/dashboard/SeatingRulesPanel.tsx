@@ -573,11 +573,11 @@ export default function SeatingRulesPanel({
       className="card-admin mt-6 p-4"
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.rulesTitle}</h2>
-      <p className="mt-1 text-sm opacity-70">{dict.rulesWhat}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.rulesWhat}</p>
       <p className="mt-2 text-sm font-semibold">
         {formatRulesCount(rules.length, hardCount, softCount, lang)}
       </p>
-      <p className="mt-1 text-sm opacity-70">{dict.rulesApplyToNew}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.rulesApplyToNew}</p>
       {seatedAgainst > 0 && (
         <p className="mt-1 text-sm font-semibold">
           {dict.rulesSeatedAgainst.replace(
@@ -656,7 +656,7 @@ export default function SeatingRulesPanel({
                 );
               })}
               {softWarnings.map((w) => (
-                <p key={w.ruleId} className="text-sm opacity-80">
+                <p key={w.ruleId} className="text-sm chrome-ink-2">
                   {warningText(w)}
                 </p>
               ))}
@@ -664,7 +664,7 @@ export default function SeatingRulesPanel({
           )}
 
           {rules.length === 0 ? (
-            <p className="mt-3 text-sm opacity-70">{dict.rulesEmpty}</p>
+            <p className="mt-3 text-sm chrome-ink-2">{dict.rulesEmpty}</p>
           ) : (
             <ul className="mt-3 space-y-2">
               {rules.map((rule) => (
@@ -681,7 +681,7 @@ export default function SeatingRulesPanel({
                   <span className="min-w-0 flex-1">
                     {describeRule(rule.kind, rule.guestAName, rule.guestBName)}
                     {rule.note ? (
-                      <span className="opacity-70"> — {rule.note}</span>
+                      <span className="chrome-ink-2"> — {rule.note}</span>
                     ) : null}
                   </span>
                   <button
@@ -746,7 +746,7 @@ export default function SeatingRulesPanel({
                 ))}
               </select>
             </label>
-            <p className="mt-1 text-sm opacity-70">{explain}</p>
+            <p className="mt-1 text-sm chrome-ink-2">{explain}</p>
 
             <span className="mt-3 block text-sm font-semibold">
               {dict.rulesPickGuests}
@@ -847,7 +847,7 @@ export default function SeatingRulesPanel({
             {/* v2.23 (F7): a disabled Add rule must say why — the rule
                 needs one guest (VIP near stage) or at least two. */}
             {!busy && pickedIds.length === 0 && (
-              <p className="mt-2 text-sm opacity-70">
+              <p className="mt-2 text-sm chrome-ink-2">
                 {addType === "vip_near_stage" ? dict.rulesPickOne : dict.rulesPickTwo}
               </p>
             )}

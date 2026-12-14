@@ -51,9 +51,9 @@ export default function VipAssign({
       <h2 className="font-serif text-2xl font-semibold">
         {dict.vip} — {dict.assignSeat}
       </h2>
-      <p className="mt-1 text-sm opacity-70">{dict.vipWhat}</p>
+      <p className="mt-1 text-sm chrome-ink-2">{dict.vipWhat}</p>
       {unseatedGuests.length === 0 ? (
-        <p className="mt-3 text-sm opacity-70">
+        <p className="mt-3 text-sm chrome-ink-2">
           {guestCount === 0 ? dict.noGuestsSeats : dict.noUnseated}
         </p>
       ) : (
@@ -85,7 +85,7 @@ export default function VipAssign({
           {(() => {
             const picked = unseatedGuests.find((g) => g.id === assignGuestId);
             return picked && picked.partySize > 1 ? (
-              <p className="mt-2 text-sm opacity-70">
+              <p className="mt-2 text-sm chrome-ink-2">
                 {dict.vipGroupExplain
                   // "{n}" appears twice (group size, seats to assign):
                   // replaceAll, or the second one renders literally.
@@ -100,7 +100,7 @@ export default function VipAssign({
                 {dict.vipSelectedSeat}:{" "}
                 {seatDisplayLabel(selectedSeat.tableKind, selectedSeat.tableLabel, selectedSeat.label, dict)}
               </p>
-              <p className="mt-1 text-xs opacity-70">{dict.vipConfirmWhat}</p>
+              <p className="mt-1 text-xs chrome-ink-2">{dict.vipConfirmWhat}</p>
               <div className="mt-3 flex gap-2">
                 <button
                   type="button"

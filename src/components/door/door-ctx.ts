@@ -26,6 +26,7 @@ export interface DoorCtx {
   eventVenueId: string | null | undefined; setEventVenueId: Setter<string | null | undefined>;
   hasSeating: boolean;
   pinSet: boolean; setPinSet: Setter<boolean>;
+  doorLocked: boolean; setDoorLocked: Setter<boolean>;
   mealOptions: string[]; setMealOptions: Setter<string[]>;
   mealOptionsAr: string[]; setMealOptionsAr: Setter<string[]>;
   doorMode: "qr" | "name-list"; setDoorMode: Setter<"qr" | "name-list">;

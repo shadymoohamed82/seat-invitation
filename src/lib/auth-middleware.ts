@@ -68,12 +68,15 @@ import { resolveBetterSession } from "./shared/better-session";
 import { teamWorkspacesEnabled } from "./shared/team-mode";
 import { canTeamEvent, type WorkspaceRole } from "./shared/team-permissions";
 import { resolveTeamEventRole } from "./shared/team-event-role";
+import { hostAccessCsrfOk, hostAccessFromRequest, type HostAccess } from "./host-access";
 
 export type EventRole = "host" | "deputy" | "team";
 
 export interface EventCaller {
   role: EventRole | null;
-  via: "account" | "secret" | "deputy" | "demo" | "team" | null;
+  via: "account" | "secret" | "deputy" | "demo" | "team" | "host-cookie" | null;
+  /** Verified host-access cookie when via === "host-cookie" (CSRF). */
+  hostAccess: HostAccess | null;
   /** Workspace role when role === "team" (flag on only), else null. */
   teamRole: WorkspaceRole | null;
   accountId: string | null;
@@ -89,6 +92,7 @@ export const ANONYMOUS_CALLER: EventCaller = {
   accountEmail: null,
   sessionId: null,
   teamRole: null,
+  hostAccess: null,
 };
 
 /**
@@ -112,7 +116,7 @@ export async function resolveEventCaller(
   eventId: string,
 ): Promise<EventCaller> {
   if (isDemoEvent(eventId)) {
-    return { role: "host", via: "demo", accountId: null, accountEmail: null, sessionId: null, teamRole: null };
+    return { role: "host", via: "demo", accountId: null, accountEmail: null, sessionId: null, teamRole: null, hostAccess: null };
   }
   const verified = await verifyAnySession(req);
   {
@@ -126,6 +130,7 @@ export async function resolveEventCaller(
           accountEmail: verified.account.email,
           sessionId: verified.session.id,
           teamRole: null,
+          hostAccess: null,
         };
       }
       // A signed-in account that does NOT own this event falls
@@ -133,11 +138,19 @@ export async function resolveEventCaller(
       // events grants nothing here (tenant isolation).
     }
   }
+  const cookieAccess = await hostAccessFromRequest(req, eventId);
+  if (cookieAccess) {
+    return {
+      role: cookieAccess.role, via: "host-cookie",
+      accountId: null, accountEmail: null, sessionId: null, teamRole: null,
+      hostAccess: cookieAccess,
+    };
+  }
   if (await verifyHostSecret(eventId, hostSecretFromRequest(req))) {
-    return { role: "host", via: "secret", accountId: null, accountEmail: null, sessionId: null, teamRole: null };
+    return { role: "host", via: "secret", accountId: null, accountEmail: null, sessionId: null, teamRole: null, hostAccess: null };
   }
   if (await verifyDeputySecret(eventId, hostSecretFromRequest(req))) {
-    return { role: "deputy", via: "deputy", accountId: null, accountEmail: null, sessionId: null, teamRole: null };
+    return { role: "deputy", via: "deputy", accountId: null, accountEmail: null, sessionId: null, teamRole: null, hostAccess: null };
   }
   // Team workspace member (premium slice 3, flag OFF default):
   // a signed-in account in the event's workspace. Last in
@@ -152,6 +165,7 @@ export async function resolveEventCaller(
         accountEmail: verified.account.email,
         sessionId: verified.session.id,
         teamRole,
+        hostAccess: null,
       };
     }
   }
@@ -200,6 +214,9 @@ export type NotAuthorized = { ok: false; response: NextResponse };
  * decides that, this only checks the cookie case.
  */
 export async function checkCsrf(req: NextRequest, caller: EventCaller): Promise<boolean> {
+  if (caller.via === "host-cookie") {
+    return caller.hostAccess ? hostAccessCsrfOk(req, caller.hostAccess) : false;
+  }
   if ((caller.via !== "account" && caller.via !== "team") || !caller.sessionId) return true;
   if (caller.sessionId.startsWith("ba:")) {
     // Better Auth session: no si_csrf pair exists, so mutations
@@ -298,6 +315,7 @@ export async function requireAccount(
       accountEmail: verified.account.email,
       sessionId: verified.session.id,
       teamRole: null,
+      hostAccess: null,
     };
     if (!(await checkCsrf(req, caller))) {
       return {

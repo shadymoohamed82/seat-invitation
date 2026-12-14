@@ -1,0 +1,84 @@
+import { NextRequest } from "next/server";
+import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { isDemoEvent } from "@/lib/host-auth";
+import {
+  clearHostAccessCookies,
+  exchangeHostSecret,
+  hostAccessCsrfOk,
+  hostAccessFromRequest,
+  mintHostAccess,
+  setHostAccessCookies,
+} from "@/lib/host-access";
+
+/**
+ * Host-secret exchange: trade the `?host=` secret ONCE for an
+ * HttpOnly cookie (src/lib/host-access.ts), so the secret leaves
+ * the URL. Old secret links keep working — this route is where
+ * they land. POST with `{ secret }` exchanges; POST with no secret
+ * but a valid cookie renews it (CSRF double-submit required, it
+ * is a cookie-auth mutation); DELETE clears the cookies (sign
+ * this browser out). Regenerating the secret revokes every
+ * outstanding cookie server-side. The secret is never echoed.
+ */
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const limited = await enforceRateLimit(req, "authEvent", `host-exchange:${id}`);
+  if (limited) return limited;
+  try {
+    if (isDemoEvent(id)) {
+      return errorResponse("The demo needs no host link.", 400);
+    }
+    const body = (await req.json().catch(() => ({}))) as { secret?: unknown };
+    const secret = typeof body.secret === "string" ? body.secret : null;
+    if (secret) {
+      const exchanged = await exchangeHostSecret(id, secret);
+      if (!exchanged) {
+        return errorResponse("That host link is not valid for this event.", 403, "FORBIDDEN");
+      }
+      const res = json({ role: exchanged.role, expiresAt: exchanged.expiresAt });
+      setHostAccessCookies(req, res, exchanged);
+      return res;
+    }
+    // Renew: a still-valid cookie re-mints itself with a fresh
+    // expiry. CSRF-checked like every cookie-auth mutation.
+    const access = await hostAccessFromRequest(req, id);
+    if (!access) {
+      return errorResponse("That host link is not valid for this event.", 403, "FORBIDDEN");
+    }
+    if (!hostAccessCsrfOk(req, access)) {
+      return errorResponse(
+        "That change could not be verified as coming from this page — reload and try again.",
+        403,
+        "CSRF_FAILED",
+      );
+    }
+    const minted = await mintHostAccess(id, access.role);
+    if (!minted) {
+      return errorResponse("That host link is not valid for this event.", 403, "FORBIDDEN");
+    }
+    const res = json({ role: access.role, expiresAt: minted.expiresAt });
+    setHostAccessCookies(req, res, minted);
+    return res;
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  const limited = await enforceRateLimit(req, "authEvent", `host-exchange:${id}`);
+  if (limited) return limited;
+  const res = json({ ok: true });
+  clearHostAccessCookies(req, res);
+  return res;
+}
+
+export async function GET() {
+  return errorResponse("Method not allowed", 405, "METHOD_NOT_ALLOWED");
+}

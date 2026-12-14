@@ -33,7 +33,7 @@ export default function MealCounts({
     >
       <h2 className="font-serif text-2xl font-semibold">{dict.mealOptions}</h2>
       {event.numbersDeadline && (
-        <p className="mt-1 text-sm opacity-70">
+        <p className="mt-1 text-sm chrome-ink-2">
           {dict.numbersDeadline}:{" "}
           <bdi>{new Date(event.numbersDeadline).toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</bdi>
         </p>

@@ -24,7 +24,7 @@
  */
 import { describe, expect, it, afterEach } from "vitest";
 import { NextRequest } from "next/server";
-import { useTempDb } from "./setup";
+import { useTempDb, doorCredHeaders } from "./setup";
 import { __setDbForTests, closeDb, getDb, type DbAdapter } from "@/lib/db";
 import { saveGuests } from "@/features/guests";
 import { updateEventSettings } from "@/features/events";
@@ -48,9 +48,11 @@ function nextIp(): string {
 }
 
 function req(url: string, ip: string): NextRequest {
+  // Security A: door reads carry the door credential (setup-issued).
+  const eventId = new URL(url).searchParams.get("event");
   return new NextRequest(url, {
     method: "GET",
-    headers: { "x-vercel-forwarded-for": ip },
+    headers: { "x-vercel-forwarded-for": ip, ...doorCredHeaders(eventId) },
   });
 }
 
@@ -241,7 +243,7 @@ describe("isolation", () => {
 });
 
 describe("demo vs non-demo PIN behaviour", () => {
-  it("an event with no PIN set stays open — 15 pin-less reads all succeed", async () => {
+  it("an event with no PIN: credential opens the door — 15 pin-less reads all succeed", async () => {
     const { makeEvent } = await import("./setup");
     const event = await makeEvent(`S8 no-pin ${Date.now()}`);
     const ip = nextIp();

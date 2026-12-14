@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { drainOutbox, outboxState } from "@/lib/checkin-queue";
 import type { WalkinPolicy } from "@/lib/shared/door-rush";
-import { pinStorageKey } from "@/lib/shared/door-types";
+import { captureDoorCredential, doorCredentialHeaders, pinStorageKey } from "@/lib/shared/door-types";
 import type { DoorCtx } from "./door-ctx";
 
 export function useDoorMeta(ctx: DoorCtx) {
@@ -11,7 +11,7 @@ export function useDoorMeta(ctx: DoorCtx) {
     mealOptions, setMealOptions, mealOptionsAr, setMealOptionsAr, doorMode,
     setDoorMode, walkinPolicy, setWalkinPolicy, setSyncReport, setScanOpen,
     setMetaError, setMetaLoading, pin, setPin, unlocked, setUnlocked, setPinError,
-    setPinBusy, setProgress, setShowStillOutside, setNotice, setOutbox, expected } = ctx;
+    setPinBusy, setProgress, setShowStillOutside, setNotice, setOutbox, expected, setDoorLocked } = ctx;
 const refreshPending = useCallback(() => {
   setOutbox(outboxState());
 }, []);
@@ -22,7 +22,7 @@ const refreshStillOutside = useCallback(async () => {
     const qs = new URLSearchParams({ event: eventId });
     if (pin) qs.set("pin", pin);
     const res = await fetch(`/api/checkin/still-outside?${qs.toString()}`, {
-      cache: "no-store",
+      cache: "no-store", headers: doorCredentialHeaders(eventId),
     });
     if (!res.ok) return;
     const data = await res.json();
@@ -66,7 +66,7 @@ const tryPin = useCallback(
       const qs = new URLSearchParams({ event: eventId, pin: candidate });
       const res = await fetch(
         `/api/checkin/still-outside?${qs.toString()}`,
-        { cache: "no-store" },
+        { cache: "no-store", headers: doorCredentialHeaders(eventId) },
       );
       if (res.status === 403) {
         try {
@@ -148,6 +148,17 @@ const loadMeta = useCallback(async () => {
     setShowStillOutside(mode === "name-list");
     const needsPin = data.doorPinSet === true;
     setPinSet(needsPin);
+    // Security A: capture the door credential from the link
+    // fragment; without one (and not the demo) the door stays
+    // locked — the event id alone opens nothing.
+    const credential = captureDoorCredential(eventId);
+    const isDemo = eventId === "demo-meridian-labs-annual-dinner";
+    if (!credential && !isDemo) {
+      setDoorLocked(true);
+      setUnlocked(false);
+      return;
+    }
+    setDoorLocked(false);
     if (!needsPin) {
       setUnlocked(true);
     } else {

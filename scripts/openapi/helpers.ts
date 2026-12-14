@@ -75,6 +75,8 @@ export type SecurityKind =
   | "eventHostOnly"
   | "guestToken"
   | "door"
+  | "doorScan"
+  | "doorOrAccount"
   | "visionHost"
   | "photoWrite";
 
@@ -92,7 +94,9 @@ const SECURITY: Record<SecurityKind, Record<string, string[]>[]> = {
   // GuestToken scheme in the design draft), so the token is modelled
   // as a required path parameter described as a credential.
   guestToken: [],
-  door: [{ DoorPinQuery: [] }, {}],
+  door: [{ DoorCredentialHeader: [] }],
+  doorScan: [],
+  doorOrAccount: [{ DoorCredentialHeader: [] }, { AccountSession: [] }, {}],
   visionHost: [{ AccountSession: [] }, { HostSecretQuery: [] }],
   photoWrite: [{ AccountSession: [] }, { HostSecretQuery: [] }],
 };
@@ -110,7 +114,11 @@ const SECURITY_NOTE: Record<SecurityKind, string> = {
   guestToken:
     "The {token} path parameter IS the guest credential (private invitation link). Treat it as a secret: never log or share it. An unknown token answers 404 INVALID_TOKEN-style errors without revealing whether the event exists.",
   door:
-    "Door team: the event's door PIN in ?pin= when the event has one (events without a PIN accept the call; demo door is PIN-less). The entry code in the body is itself a credential on scan operations.",
+    "Door team: the event's door credential in the x-door-credential header is MANDATORY (PIN or no PIN; the event id is not a credential), or per-entry doorCredential in the body for offline sync. A set door PIN (?pin= / body pin) is an additional factor. Demo door exempt (public sample data).",
+  doorScan:
+    "QR guest entry, separate from the door credential: the guest entry code in the body IS the credential. A set door PIN for the scoped event is still required.",
+  doorOrAccount:
+    "Door credential header, or the owning account session; anonymous callers see the demo only. A scoped ?event= for a real event without either returns an empty list.",
   visionHost:
     "Host-gated (D-OA2): a signed-in account, or the event host via ?eventId=&host=. Anonymous, demo and deputy callers get 403 VISION_HOST_REQUIRED and never spend the shared AI budget.",
   photoWrite:

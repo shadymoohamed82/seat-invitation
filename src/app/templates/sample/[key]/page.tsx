@@ -1,0 +1,67 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
+import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import { getBuiltinTemplate, builtinTemplateId } from "@/features/templates";
+import { sampleForKey, sampleSteps } from "@/lib/shared/template-sample";
+import SamplePreview from "@/components/templates/SamplePreview";
+import HostHeader from "@/components/HostHeader";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const cookieStore = await cookies();
+  const dict = getDict(parseLang(cookieStore.get(LANG_COOKIE)?.value));
+  return { title: `${dict.samplePreviewTitle} — ${dict.brand}` };
+}
+
+/**
+ * Live sample per template/persona (close slice 2): the starter's
+ * real guest journey in a phone frame, before sign-in. Pure
+ * preview — no event is read or written, the demo is untouched,
+ * and an unknown key is a plain 404 (no sample directory probe
+ * beyond the four public starters + halls).
+ */
+export default async function TemplateSamplePage({
+  params,
+}: {
+  params: Promise<{ key: string }>;
+}) {
+  const { key } = await params;
+  const def = sampleForKey(key);
+  if (!def) notFound();
+  const starter = getBuiltinTemplate(builtinTemplateId(def.starterKey));
+  if (!starter) notFound();
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  const snap = starter.snapshot;
+  const meals = snap.mealOptions.map((m, i) =>
+    lang === "ar" ? snap.mealOptionsAr[i] || m : m,
+  );
+
+  return (
+    <main className="rise mx-auto max-w-3xl px-5 pb-20 pt-6">
+      <HostHeader
+        display
+        eyebrow={dict.samplePreviewTitle}
+        title={dict[def.nameKey]}
+        subline={dict.samplePreviewWhat}
+      />
+      <div className="mt-10">
+        <SamplePreview
+          def={def}
+          steps={sampleSteps(snap)}
+          meals={meals}
+          startHref={`/events/new?template=${encodeURIComponent(starter.id)}`}
+        />
+      </div>
+      <p className="mt-8 text-center text-sm">
+        <Link href="/templates" className="quiet-link font-semibold">
+          {dict.galleryTitle}
+        </Link>
+      </p>
+    </main>
+  );
+}
