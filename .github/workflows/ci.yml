@@ -10,6 +10,11 @@
 # indentation and the file will break.
 name: CI
 
+# Least privilege: no job writes to the repo. Per-job blocks
+# below restate it so a future job cannot inherit more.
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -23,9 +28,13 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -60,10 +69,14 @@ jobs:
     # non-localhost DATABASE_URL before doing any work.
     if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -109,11 +122,14 @@ jobs:
     # linter / breaking-change half. No server, no browser.
     if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -147,7 +163,7 @@ jobs:
           fi
       - name: Breaking changes vs base spec (oasdiff, ERR fails)
         if: steps.base.outputs.ref != ''
-        uses: oasdiff/oasdiff-action/breaking@v0
+        uses: oasdiff/oasdiff-action/breaking@v0.1.23 # exact release tag; resolve to full SHA before upload: gh api repos/oasdiff/oasdiff-action/commits/v0.1.23 --jq .sha
         with:
           base: '${{ steps.base.outputs.ref }}:docs/openapi.json'
           revision: 'HEAD:docs/openapi.json'
@@ -170,6 +186,8 @@ jobs:
     # many consecutive runs.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 30
     concurrency:
       group: screens
@@ -192,8 +210,10 @@ jobs:
       # It is set by the "Set scratch database path" step below
       # via $GITHUB_ENV instead.
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -293,7 +313,7 @@ jobs:
 
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: screens-${{ github.run_number }}
           path: verify/
@@ -302,7 +322,7 @@ jobs:
 
       - name: Upload server log (on failure)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: screens-server-log-${{ github.run_number }}
           path: server.log
