@@ -30,6 +30,7 @@ import {
   starterChips,
 } from "@/lib/shared/persona-front-door";
 import { listBuiltinTemplates } from "@/features/templates";
+import { isConfirmationOccasion } from "@/lib/shared/persona-defaults";
 import {
   eventStats,
   getEvent,
@@ -147,7 +148,7 @@ describe("starter chips tell the snapshot's truth", () => {
         expect(joined).toContain(
           starter.snapshot.doorMode === "qr"
             ? dict.chipQrDoor
-            : starter.snapshot.eventType === "wedding"
+            : isConfirmationOccasion(starter.snapshot.eventType)
               ? dict.chipConfirmationOnly
               : dict.chipNameListDoor,
         );
