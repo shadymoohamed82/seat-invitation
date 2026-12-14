@@ -32,6 +32,10 @@
     "reason": "Operator-only break-glass recovery of a legacy no-proof event (host secret + recovery code issued once). Not a public client contract; documenting it would advertise the recovery surface."
   },
   {
+    "path": "/api/operator/overview",
+    "reason": "Operator-only platform-admin snapshot (aggregate counts, audit-logged view). Not a public client contract."
+  },
+  {
     "path": "/api/operator/step-up",
     "reason": "Operator-only re-authentication. Not a public client contract."
   },

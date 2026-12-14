@@ -540,7 +540,9 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
 
   it("anonymous box has a real sign-in action pointing at /home", async () => {
     const el = await renderPicker({ signedIn: false });
-    const link = el.querySelector('a[href="/home"]');
+    // Market-readiness: sign-in preserves intent via ?next=…#signin
+    // (safeNextPath-validated), so the href is /home?next=… not bare /home.
+    const link = el.querySelector('a[href^="/home?next="]');
     expect(link).not.toBeNull();
     expect(link?.textContent).toContain("Sign in");
   });
