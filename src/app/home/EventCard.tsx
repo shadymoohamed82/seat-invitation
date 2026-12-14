@@ -37,10 +37,14 @@ export default function EventCard({
   dict,
   lang,
   venueMaps = {},
+  publishHref = null,
 }: {
   event: HomeEvent;
   dict: Dict;
   lang: Lang;
+  /** Market journey: draft publish entry (flag on + draft), else
+   * null — the card is unchanged while the funnel is off. */
+  publishHref?: string | null;
   /** Scoped venue maps, built by the page for its own events'
    * venue ids only (see organizer-home HomeVenueMap). */
   venueMaps?: Record<string, HomeVenueMap>;
@@ -141,9 +145,23 @@ export default function EventCard({
         </p>
       )}
       <div className="mt-4 flex flex-wrap gap-3">
+        {publishHref && (
+          <Link
+            href={publishHref}
+            data-publish-draft
+            className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+          >
+            {dict.draftOpenButton}
+          </Link>
+        )}
         <Link
           href={`/events/${event.id}`}
-          className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+          className={
+            publishHref
+              ? "inline-block rounded-full border px-5 py-3 text-sm font-semibold"
+              : "btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+          }
+          style={publishHref ? { borderColor: "#C9A22788" } : undefined}
         >
           {dict.homeOpen}
         </Link>

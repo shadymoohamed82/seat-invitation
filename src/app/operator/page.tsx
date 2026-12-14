@@ -4,8 +4,9 @@ import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import {
-  isOperatorAccount, listOperatorActivationRequests, listOperatorAudit,
-  listOperatorLedger, recordOperatorView,
+  getOperatorOverview, isOperatorAccount, listOperatorActivationRequests,
+  listOperatorAudit, listOperatorLedger, recordOperatorView,
+  type OperatorOverview,
 } from "@/features/access";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import HostHeader from "@/components/HostHeader";
@@ -53,22 +54,69 @@ export default async function OperatorPage() {
           <p className="text-base">{dict.operatorNotOperator}</p>
         </section>
       ) : (
-        <OperatorSurface accountId={session.account.id} />
+        <OperatorSurface accountId={session.account.id} dict={dict} />
       )}
     </main>
   );
 }
 
-async function OperatorSurface({ accountId }: { accountId: string }) {
-  const [passes, entries, requests] = await Promise.all([
+async function OperatorSurface({ accountId, dict }: {
+  accountId: string; dict: ReturnType<typeof getDict>;
+}) {
+  const [passes, entries, requests, overview] = await Promise.all([
     listOperatorLedger({}),
     listOperatorAudit(50),
     // Slice 6 queue; flag off keeps the operator page unchanged
     // (and never reads tables a pre-027 database may not have).
     accessFunnelEnabled() ? listOperatorActivationRequests() : Promise.resolve([]),
+    getOperatorOverview(),
   ]);
   await recordOperatorView(accountId, "operator_ledger_viewed", {
     source: null, status: null, count: passes.length, via: "page",
   });
-  return <OperatorClient initialPasses={passes} initialEntries={entries} initialRequests={requests} funnelEnabled={accessFunnelEnabled()} />;
+  return (
+    <>
+      <OverviewSection overview={overview} dict={dict} />
+      <OperatorClient initialPasses={passes} initialEntries={entries} initialRequests={requests} funnelEnabled={accessFunnelEnabled()} />
+    </>
+  );
+}
+
+/** Aggregate counts only (market-readiness slice A): the same
+ *  privacy contract as the ledger — no guest data exists here. */
+function OverviewSection({ overview: o, dict }: {
+  overview: OperatorOverview; dict: ReturnType<typeof getDict>;
+}) {
+  const mb = (o.storage.totalBytes / (1024 * 1024)).toFixed(1);
+  const stats: [string, string][] = [
+    [dict.operatorOverviewAccounts, String(o.accounts.total)],
+    [dict.operatorOverviewVerified, String(o.accounts.emailVerified)],
+    [dict.operatorOverviewEvents, String(o.events.total)],
+    [dict.operatorOverviewPublished, String(o.events.published)],
+    [dict.operatorOverviewDrafts, String(o.events.drafts)],
+    [dict.operatorOverviewUnowned, String(o.events.unownedLegacy)],
+    [dict.operatorOverviewGuests, String(o.guests.total)],
+    [dict.operatorOverviewConfirmed, String(o.guests.confirmed)],
+    [dict.operatorOverviewCheckedIn, String(o.guests.checkedIn)],
+    [dict.operatorOverviewPasses, String(o.entitlements.passesTotal)],
+    [dict.operatorOverviewAwaitingActivation, String(o.entitlements.activationAwaiting)],
+    [dict.operatorOverviewAi30, String(o.usage.aiRequests30d)],
+    [dict.operatorOverviewStorage, `${mb} MB`],
+    [dict.operatorOverviewWorkspaces, String(o.team.workspaces)],
+    [dict.operatorOverviewSessions, String(o.security.activeSessions)],
+  ];
+  return (
+    <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "#C9A22744" }}
+      aria-label={dict.operatorOverviewTitle}>
+      <h2 className="font-serif text-2xl font-semibold">{dict.operatorOverviewTitle}</h2>
+      <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+        {stats.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-sm opacity-70">{label}</dt>
+            <dd className="text-2xl font-bold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
 }

@@ -112,34 +112,64 @@ export async function registerGeneralGuest(
   // family fields = the original single-guest registration.
   const partySize = Math.max(1, Math.min(20, Math.floor(family?.partySize ?? 1) || 1));
   const attending = family?.attending !== false;
-  const event = await getEvent(eventId);
-  if (!event) throw new Error("Event not found");
-  if (event.linkMode !== "general" || !event.generalOpen) {
-    throw new Error("General link is closed for this event");
-  }
   const name = sanitizeText(rawName, 120);
   if (!name) throw new Error("Name is required");
-  // Seat cap: the general link stops registering once the cap is reached.
-  if (event.seatCap !== null) {
-    const db = await getDb();
-    const count = row<{ c: number }>(
-      await db
-        .prepare(`SELECT COUNT(*) AS c FROM guests WHERE event_id = ?`)
-        .get(eventId),
-    );
-    if ((count?.c ?? 0) >= event.seatCap) {
-      throw new Error("This event is full");
-    }
-  }
   const id = newId();
   const token = newToken();
-  const entryCode = newEntryCode(event.name);
   await withTransaction(async (tx) => {
+    // Lock the event row, then judge link state + seat cap inside
+    // the transaction (market-ops slice C): the old shape read
+    // linkMode/generalOpen/seatCap and counted guests BEFORE the
+    // transaction, so parallel households on the ONE shared link
+    // all passed the cap together, a host closing the link raced
+    // registrations already past the check, and the cap counted
+    // ROWS — a family of five consumed one "seat". SQLite
+    // serialises writers; Postgres needs the row lock (the
+    // guest-cap/booking pattern). Flag-off assertGuestCap below
+    // takes no lock, so this lock is the cap's only guard today.
+    const ev = row<{
+      name: string; link_mode: string; general_open: number; seat_cap: number | null;
+    }>(
+      await tx.prepare(
+        tx.kind === "pg"
+          ? `SELECT name, link_mode, general_open, seat_cap FROM events WHERE id = ? FOR UPDATE`
+          : `SELECT name, link_mode, general_open, seat_cap FROM events WHERE id = ?`,
+      ).get(eventId),
+    );
+    if (!ev) throw new Error("Event not found");
+    if (ev.link_mode !== "general" || ev.general_open !== 1) {
+      throw new Error("General link is closed for this event");
+    }
+    // Seat cap counts SEATS: party sizes of everyone not declined.
+    // A declining household consumes none and is never refused by
+    // a full hall — the couple still hears the "can't make it".
+    if (attending && ev.seat_cap !== null) {
+      const used = row<{ n: number | null }>(
+        await tx.prepare(
+          `SELECT SUM(party_size) AS n FROM guests
+           WHERE event_id = ? AND status != 'DECLINED'`,
+        ).get(eventId),
+      );
+      if (Number(used?.n ?? 0) + partySize > ev.seat_cap) {
+        throw new Error("This event is full");
+      }
+    }
     // Access slice 3: a general-link guest on a published night
     // is admitted even past the pass cap (admit-and-reconcile,
     // audited here); cancelled/consumed refusals were already
-    // answered calmly by the route gate.
-    await assertGuestCapInTransaction(tx, eventId, 1, "general_link");
+    // answered calmly by the route gate. Delta is billable seats
+    // (party size; a decline bills nothing).
+    await assertGuestCapInTransaction(tx, eventId, attending ? partySize : 0, "general_link");
+    // Entry codes must be unique; regenerate on collision instead
+    // of failing the registration (saveGuests precedent).
+    let entryCode = newEntryCode(ev.name);
+    for (let tries = 0; tries < 5; tries++) {
+      const clash = await tx
+        .prepare(`SELECT 1 FROM guests WHERE entry_code = ?`)
+        .get(entryCode);
+      if (!clash) break;
+      entryCode = newEntryCode(ev.name);
+    }
     await tx.prepare(
       `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'choose', 'general', 0, ?)`,

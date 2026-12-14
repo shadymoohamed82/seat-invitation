@@ -16,7 +16,7 @@ import { formatEventTime, venueLine, venueName } from "@/lib/i18n-client";
 import { resolveDisplayName } from "@/lib/shared/organizer-identity";
 import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 import OrganizerMark from "@/components/invite/OrganizerMark";
-import WeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
+import WeddingFilmSection, { EnvelopeSkeleton } from "@/components/wedding-film/WeddingFilmSection";
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
 import { eyebrowGold } from "@/lib/types";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
@@ -138,7 +138,15 @@ export default function InviteScreen({
 
   return (
     <section className="night-curtain rise mt-4 text-center" style={curtainVars}>
-      {!envelopeClosed && (<>
+      {/* Market journey: film on = the film is the invitation;
+          the masthead must not repeat its names/date above it.
+          The guest's own name still greets them under the film. */}
+      {!envelopeClosed && filmPhase && (
+        <p className="mt-2 break-words font-serif text-2xl font-semibold">
+          <SansDigits text={guest.name} />
+        </p>
+      )}
+      {!envelopeClosed && !filmPhase && (<>
       {/* Declutter (Shady 2026-12-13): the monogram seal/stamp is
           gone — the couple's/event's name IS the identity. */}
       <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
@@ -238,11 +246,7 @@ export default function InviteScreen({
       {/* Wave 4 W4-04: the wedding film (seal, music, photos, the
           night, gifts) — renders only when the host enabled it;
           private links get the same film as the ONE link. */}
-      {envelopeClosed && !filmKnown && (
-        <p aria-busy="true" className="mt-24 text-sm" style={{ color: theme.gold }}>
-          ◆
-        </p>
-      )}
+      {envelopeClosed && !filmKnown && <EnvelopeSkeleton theme={theme} />}
       <WeddingFilmSection
         eventId={event.id}
         eventName={event.name}

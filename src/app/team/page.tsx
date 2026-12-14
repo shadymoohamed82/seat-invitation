@@ -7,6 +7,7 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
 import HostHeader from "@/components/HostHeader";
 import TeamPanel from "./TeamPanel";
+import { signInHref } from "@/lib/shared/self-serve-journey";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,7 @@ export default async function TeamPage({
       {!session ? (
         <p className="mt-8 text-sm leading-relaxed chrome-ink-2">
           {dict.teamSignIn}{" "}
-          <Link href="/home" className="font-semibold underline">{dict.homeTitle}</Link>
+          <Link href={signInHref(invite ? `/team?invite=${encodeURIComponent(invite)}` : "/team")} className="font-semibold underline">{dict.homeTitle}</Link>
         </p>
       ) : (
         <TeamPanel dict={dict} inviteToken={invite ?? null} />

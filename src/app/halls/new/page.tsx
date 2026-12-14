@@ -5,6 +5,7 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import HostHeader from "@/components/HostHeader";
 import HallBuilder from "./HallBuilder";
+import { signInHref } from "@/lib/shared/self-serve-journey";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +47,7 @@ export default async function NewHallPage() {
             {dict.homeTemplatesSignInWhat}
           </p>
           <Link
-            href="/home#signin"
+            href={signInHref("/halls/new")}
             className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold"
           >
             {dict.homeTemplatesSignInAction}

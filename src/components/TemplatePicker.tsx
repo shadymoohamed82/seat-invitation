@@ -51,6 +51,7 @@ import { csrfHeaders, hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS } from "@/components/ui";
 import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 import { filterTemplateSummaries } from "@/lib/shared/template-display";
+import { signInHref } from "@/lib/shared/self-serve-journey";
 import { hallIdentity } from "@/lib/shared/hall-identity";
 import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
 import TemplatePreview from "@/components/TemplatePreview";
@@ -563,7 +564,11 @@ export default function TemplatePicker({
                   interactive picker, but no action. It now offers a real
                   sign-in action: templates live on /home once signed in. */}
               <Link
-                href="/home"
+                href={signInHref(
+                  selectedId ?? focusStarterKey
+                    ? `/events/new?template=${encodeURIComponent(selectedId ?? focusStarterKey ?? "")}`
+                    : "/events/new",
+                )}
                 className="mt-3 inline-block rounded-full border px-4 py-2 text-sm font-bold"
               >
                 {dict.accountSignIn}

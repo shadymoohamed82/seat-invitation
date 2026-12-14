@@ -31,6 +31,10 @@ import { listSharedWithMe } from "@/features/team";
 import ClaimLegacyEvent from "./ClaimLegacyEvent";
 import HomeShared from "./HomeShared";
 import SelfServeJourney from "@/components/SelfServeJourney";
+import { redirect } from "next/navigation";
+import { accessFunnelEnabled } from "@/lib/shared/access-mode";
+import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
+import { listUnpublishedDrafts } from "@/features/access";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +60,11 @@ export async function generateMetadata(): Promise<Metadata> {
  * Counts are loaded fresh on open (server render, force-dynamic):
  * there is no client fetch, no cache, nothing to go stale.
  */
-export default async function OrganizerHomePage() {
+export default async function OrganizerHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
@@ -65,6 +73,11 @@ export default async function OrganizerHomePage() {
   const session = await verifySessionToken(
     cookieStore.get(SESSION_COOKIE)?.value,
   );
+  // Market journey: register intent survives the wall — a visitor
+  // headed somewhere specific (template, hall builder, team
+  // invite) lands back there after signing in, never re-navigates.
+  const nextPath = safeNextPath((await searchParams).next);
+  if (session && nextPath) redirect(nextPath);
 
   return (
     <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
@@ -103,7 +116,7 @@ export default async function OrganizerHomePage() {
               {dict.exploreDemo}
             </Link>
           </div>
-          <HomeSignInForm />
+          <HomeSignInForm nextPath={nextPath} />
           {/* Slice 6 (account-based entry): the host link is
               legacy/recovery — sign in, bring the event in once,
               then the account is the only door. */}
@@ -164,6 +177,17 @@ async function SignedInHome({ accountId }: { accountId: string }) {
   // Slice 6: team events shared with this account (flag-gated;
   // [] while off, so today's home is unchanged).
   const shared = teamWorkspacesEnabled() ? await listSharedWithMe(accountId) : [];
+  // Market journey: a draft's publish entry on its home card —
+  // owner-scoped draft list, flag-gated (off = no read, no entry).
+  const draftIds = accessFunnelEnabled()
+    ? new Set((await listUnpublishedDrafts(accountId)).map((d) => d.eventId))
+    : new Set<string>();
+  const publishHref = (eventId: string) =>
+    publishHrefFor({
+      funnelEnabled: accessFunnelEnabled(),
+      eventId,
+      isDraft: draftIds.has(eventId),
+    });
 
   // Step 7 (integration round, F P3): the mini twin maps for the
   // event cards and the template rows — the /events/new pattern
@@ -281,7 +305,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
             clientLabel: event.clientLabel,
             searchText: homeEventSearchText(event),
             node: (
-              <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} />
+              <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} />
             ),
           }))}
           finished={home.past.map((event) => ({
@@ -289,7 +313,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
             clientLabel: event.clientLabel,
             searchText: homeEventSearchText(event),
             node: (
-              <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} />
+              <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} />
             ),
           }))}
           templates={

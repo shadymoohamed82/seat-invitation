@@ -22,6 +22,10 @@ export interface NewEventError {
   title: string;
   reason?: string;
   action?: string;
+  /** Server refusal code (ACCOUNT_REQUIRED, DRAFT_LIMIT…) when
+   * the create POST named one — the form renders its recovery
+   * verb (sign in / open the existing draft), never a dead end. */
+  code?: string;
 }
 
 export type MealDraft = { en: string; ar: string };

@@ -79,3 +79,49 @@ export const ORGANIZER_VALUE_KEYS = [
   "journeyOrganizerRepeat",
   "journeyOrganizerTeam",
 ] as const;
+
+/**
+ * Market journey (2026-12-14): the publish step must be REACHABLE.
+ * The open funnel existed with no link to it anywhere — a draft
+ * host could only publish by typing the URL. One rule for every
+ * entry (dashboard banner, home card, created panel): the entry
+ * exists only while the funnel flag is on (off = the funnel page
+ * 404s, so a link would be a dead end), only for a real draft
+ * (published/demo/missing need no publish verb), and it carries
+ * no price — pricing lives inside the funnel, owner-only.
+ */
+export function publishHrefFor(input: {
+  funnelEnabled: boolean;
+  eventId: string;
+  isDraft: boolean;
+}): string | null {
+  if (!input.funnelEnabled || !input.isDraft || !input.eventId) return null;
+  return `/events/${encodeURIComponent(input.eventId)}/open`;
+}
+
+/**
+ * Register intent: where a visitor was headed survives the
+ * sign-in wall (template pick, hall builder, team invite), so
+ * registering lands them back on that exact step instead of a
+ * generic home they must re-navigate from. Only same-site paths
+ * are honoured — an absolute, protocol-relative, backslash or
+ * API path is refused (open-redirect / token-smuggling guard),
+ * as is anything implausibly long.
+ */
+export function safeNextPath(
+  raw: string | null | undefined,
+): string | null {
+  if (!raw || raw.length > 512) return null;
+  if (!raw.startsWith("/") || raw.startsWith("//")) return null;
+  if (raw.includes("\\") || /[\u0000-\u001f\u007f]/.test(raw)) return null;
+  if (raw === "/api" || raw.startsWith("/api/")) return null;
+  return raw;
+}
+
+/** Sign-in wall href preserving intent; plain /home#signin without. */
+export function signInHref(next: string | null | undefined): string {
+  const safe = safeNextPath(next);
+  return safe
+    ? `/home?next=${encodeURIComponent(safe)}#signin`
+    : "/home#signin";
+}

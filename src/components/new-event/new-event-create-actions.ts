@@ -6,6 +6,7 @@
  */
 import type { Dispatch, SetStateAction } from "react";
 import { csrfHeaders } from "@/lib/host-client";
+import { noticeForCode } from "@/lib/error-ui";
 import type { Dict, Lang } from "@/lib/i18n-client";
 import type { HallSpec } from "@/lib/shared/venue-parsing";
 import type { TableSpec, VenueTheme } from "@/lib/types";
@@ -133,13 +134,14 @@ export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
         headers: { ...csrfHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError({
-          title: res.status === 429 ? dict.rateLimitedTitle : dict.errorTitle,
-          reason: res.status === 429 ? dict.rateLimitedWhy : dict.errorWhy,
-          action: res.status === 429 ? dict.rateLimitedNext : dict.errorNext,
-        });
+        // Market journey: honour the server's named refusal.
+        // ACCOUNT_REQUIRED / DRAFT_LIMIT used to collapse into a
+        // generic error with no way forward — exactly the two
+        // walls a self-serve host hits first under the lock.
+        const code = typeof data.code === "string" ? data.code : undefined;
+        setError({ ...noticeForCode(dict, code, res.status), code });
         return;
       }
       // Do NOT navigate away yet: the host link is shown here, at the

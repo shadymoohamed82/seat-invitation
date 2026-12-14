@@ -8,11 +8,19 @@
  * or behaviour change. The router stays in the hook — this panel
  * only calls form.openGuests / form.openDashboard.
  */
+import Link from "next/link";
 import { LanguageToggle } from "@/components/LanguageProvider";
+import { publishHrefFor } from "@/lib/shared/self-serve-journey";
 import { CopyButton, SansDigits, ThemeToggle } from "@/components/ui";
 import type { NewEventFormState } from "./useNewEventForm";
 
-export default function CreatedPanel({ form }: { form: NewEventFormState }) {
+export default function CreatedPanel({
+  form,
+  publishFunnelEnabled = false,
+}: {
+  form: NewEventFormState;
+  publishFunnelEnabled?: boolean;
+}) {
   const {
     dict,
     created,
@@ -188,6 +196,22 @@ export default function CreatedPanel({ form }: { form: NewEventFormState }) {
             {dict.handoverGoGuests}
           </button>
         </div>
+        {/* Market journey: create → publish is one named step,
+            only while the funnel exists (flag on). A fresh event
+            is a draft by construction in that regime. */}
+        {publishHrefFor({
+          funnelEnabled: publishFunnelEnabled,
+          eventId: created.eventId,
+          isDraft: true,
+        }) && (
+          <Link
+            href={`/events/${created.eventId}/open`}
+            data-publish-draft
+            className="btn-gold block w-full rounded-full px-5 py-3.5 text-center text-sm font-bold tracking-wide"
+          >
+            {dict.draftOpenButton}
+          </Link>
+        )}
         <button
           type="button"
           onClick={openDashboard}

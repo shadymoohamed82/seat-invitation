@@ -273,7 +273,10 @@ the code invents a DSN or an account.
 
 ## Backup + restore (procedure)
 
-`npm run db:backup` dumps all 19 product tables to JSON with row counts + a
+`npm run db:backup` dumps all 44 product tables (`BACKUP_TABLES` in
+`src/lib/backup.ts` — every table migrations 000–036 create, minus
+transient rebuild tables and the dropped `rate_limit_hits`) to JSON
+with row counts + a
 SHA-256 checksum; `npm run db:restore` restores into a scratch
 database (refuses a target that already holds events, unless
 `--force`) and verifies counts + checksum. Tested by

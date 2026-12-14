@@ -12,6 +12,8 @@ import { translateKnownMessage } from "@/lib/i18n-client";
 import { DEFAULT_EVENT_THEME } from "@/lib/types";
 import type { NewEventFormState } from "./useNewEventForm";
 import WeddingExtras from "./WeddingExtras";
+import Link from "next/link";
+import { signInHref } from "@/lib/shared/self-serve-journey";
 
 export default function EventDetails({ form }: { form: NewEventFormState }) {
   const {
@@ -47,6 +49,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
     // never from the (unpicked) default venue.
     noHall,
     eventType,
+    templateId,
   } = form;
   // v2.23 tokens: the panels + borders take the selected venue's
   // preview theme — never the hardcoded #C9A227 (the Metropolitan
@@ -305,14 +308,37 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           the review step (specError false — e.g. a meal-name check)
           still renders here, because the step would not show it. */}
       {error && !(step === "describe" || (step === "review" && specError)) && (
-        // v2.24 (F34): translated at render (see StepReview) — a
-        // stored English notice re-translates on language switch.
-        <ErrorNotice
-          title={translateKnownMessage(error.title, dict)}
-          reason={error.reason ? translateKnownMessage(error.reason, dict) : undefined}
-          action={error.action ? translateKnownMessage(error.action, dict) : undefined}
-          onDismiss={() => setError(null)}
-        />
+        <>
+          {/* v2.24 (F34): translated at render (see StepReview) — a
+              stored English notice re-translates on language switch. */}
+          <ErrorNotice
+            title={translateKnownMessage(error.title, dict)}
+            reason={error.reason ? translateKnownMessage(error.reason, dict) : undefined}
+            action={error.action ? translateKnownMessage(error.action, dict) : undefined}
+            onDismiss={() => setError(null)}
+          />
+          {/* Market journey: the two self-serve walls carry their
+              recovery verb — register (intent preserved) or open
+              the existing draft from home. Never a dead end. */}
+          {(error.code === "ACCOUNT_REQUIRED" || error.code === "DRAFT_LIMIT") && (
+            <Link
+              href={
+                error.code === "ACCOUNT_REQUIRED"
+                  ? signInHref(
+                      templateId
+                        ? `/events/new?template=${encodeURIComponent(templateId)}`
+                        : "/events/new",
+                    )
+                  : "/home"
+              }
+              className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+            >
+              {error.code === "ACCOUNT_REQUIRED"
+                ? dict.accountCreate
+                : dict.homeTitle}
+            </Link>
+          )}
+        </>
       )}
       {/* v2.11 (Phase 3): a signed-in host may save the event to
           their account as well as the host link. Anonymous hosts

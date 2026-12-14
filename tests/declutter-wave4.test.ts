@@ -34,12 +34,20 @@ describe("persona door separation (pure)", () => {
     expect(personaStarterId("halls")).toBeNull();
   });
 
-  it("a door shows only its own starter — no wrong-persona soup", () => {
+  it("a door shows only its own world — no wrong-persona soup", () => {
     const starters = listBuiltinTemplates();
     for (const persona of PERSONAS) {
       const visible = filterStartersForPersona(persona.id, starters);
-      const own = personaStarterId(persona.id);
-      expect(visible.map((t) => t.id)).toEqual(own ? [own] : []);
+      // Market journey: the weddings world is the couple's whole
+      // journey (wedding/engagement/katb-kitab/henna); every other
+      // door still owns exactly its one starter, halls none.
+      const own =
+        persona.id === "weddings"
+          ? ["builtin-wedding", "builtin-engagement", "builtin-katb-kitab", "builtin-henna"]
+          : personaStarterId(persona.id)
+            ? [personaStarterId(persona.id)]
+            : [];
+      expect(visible.map((t) => t.id)).toEqual(own);
     }
     // The wedding door, named plainly (Shady's complaint):
     const weddingDoor = filterStartersForPersona("weddings", starters).map(

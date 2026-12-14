@@ -15,6 +15,7 @@ import {
   personaForStarterId,
   personaStarterId,
 } from "@/lib/shared/persona-front-door";
+import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 
 export const dynamic = "force-dynamic";
 
@@ -93,18 +94,28 @@ export default async function NewEventPage({
   const persona =
     personaForStarterId(template) ??
     (isPersonaId(rawPersona) ? rawPersona : null);
+  // Market journey: arriving with a specific occasion starter
+  // (engagement/henna…) focuses THAT starter — focusing the
+  // persona's lead (wedding) hid the very template they tapped.
+  const focusStarterKey =
+    template && personaForStarterId(template)
+      ? template
+      : persona
+        ? personaStarterId(persona)
+        : null;
   return (
     <>
       <AiAssistantRegistration pageKind="new" pageName={dict.newEvent} />
       <NewEventForm
         persona={persona}
-        focusStarterKey={persona ? personaStarterId(persona) : null}
+        focusStarterKey={focusStarterKey}
         venues={venues}
         layouts={layouts}
         signedIn={session !== null}
         defaults={defaults}
         demoHref={`/events/${DEMO_EVENT_ID}`}
         demoDuplicateHref={`/events/${DEMO_EVENT_ID}/duplicate`}
+        publishFunnelEnabled={accessFunnelEnabled()}
       />
     </>
   );

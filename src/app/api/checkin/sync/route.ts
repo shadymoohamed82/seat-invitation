@@ -102,7 +102,23 @@ export async function POST(req: NextRequest) {
           walkinRejected.push({ operationId: e.operationId, reason: err.message, error: "CONFLICT", permanent: true });
           continue;
         }
-        throw err;
+        // Per-entry isolation (market-ops slice C): one poison
+        // walk-in (its event was deleted while the door was
+        // offline) used to throw the WHOLE batch — scans already
+        // committed but never acked, the outbox retrying the same
+        // head batch forever, later scans never draining. A
+        // missing event can never succeed: permanent. Anything
+        // else is transient for THIS entry only; the rest of the
+        // batch still acks and the queue keeps making progress.
+        const message = err instanceof Error ? err.message : "Unknown error";
+        const missing = message === "Event not found";
+        walkinRejected.push({
+          operationId: e.operationId,
+          reason: missing ? "Unknown entry code" : message,
+          error: missing ? "NOT_FOUND" : "ERROR",
+          permanent: missing,
+        });
+        continue;
       }
       if (w.outcome === "closed") {
         walkinRejected.push({ operationId: e.operationId, reason: "Walk-ins are closed for this event", error: "WALKIN_CLOSED", permanent: true });

@@ -6,7 +6,6 @@
  * and can approve or remove them.
  */
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
@@ -14,7 +13,8 @@ import { ThemeToggle, ErrorNotice, Skeleton, SansDigits } from "@/components/ui"
 import { effectiveTheme, toDarkTheme } from "@/lib/types";
 import { formatEventDate, translateKnownMessage, venueName } from "@/lib/i18n-client";
 import type { Event, Venue } from "@/lib/types";
-import WeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
+import WeddingFilmSection, { EnvelopeSkeleton } from "@/components/wedding-film/WeddingFilmSection";
+import InvitationMasthead from "@/components/invite/InvitationMasthead";
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
 import Link from "next/link";
 import { recoverHref } from "@/lib/shared/share-link";
@@ -227,7 +227,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           <section className="rise mt-6 text-center">
             <h1 className="font-script mt-6 break-words text-6xl leading-tight [overflow-wrap:anywhere]"><SansDigits text={event.name} /></h1>
             <p className="mt-2 text-sm opacity-80">
-              <bdi>{dateStr}</bdi> · {venue ? venueName(venue, lang) : ""}
+              <bdi>{dateStr}</bdi>{venue ? <> · <bdi>{venueName(venue, lang)}</bdi></> : null}
             </p>
             <div className="mx-auto mt-8 max-w-sm text-start">
               <ErrorNotice
@@ -262,33 +262,15 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           </div>
         </div>
         <section className="rise mt-6 text-center">
-          {!envelopeClosed && (<>
-          {venue?.photo && (
-            <div className="mx-auto flex max-w-sm items-center gap-3 rounded-2xl border p-2 text-start" style={{ borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
-              <Image
-                src={venue.photo}
-                alt={venueName(venue, lang)}
-                width={96}
-                height={64}
-                loading="lazy"
-                unoptimized={venue.photo.startsWith("data:")}
-                className="h-16 w-24 shrink-0 rounded-xl object-cover"
-              />
-              <span className="text-sm opacity-80">{dict.thePlace}</span>
-            </div>
+          {/* Market journey: no film = the invitation masthead is
+              the ceremony (names, their words, date, countdown,
+              place). Film on = the film is the invitation and the
+              masthead never duplicates its names/date above it. */}
+          {!envelopeClosed && !filmPhase && theme && (
+            <InvitationMasthead event={event} venue={venue} theme={theme} />
           )}
-          <h1 className="font-script mt-6 break-words text-6xl leading-tight [overflow-wrap:anywhere]"><SansDigits text={event.name} /></h1>
-          <p className="mt-2 text-sm opacity-80">
-            <bdi>{dateStr}</bdi> · {venue ? venueName(venue, lang) : ""}
-          </p>
-          </>)}
-          {/* v1.5 (P0-2): the card uses the venue's surface, not fixed
-              white — ivory text on white was unreadable on the Summit
-              Hall's dark background. */}
-          {envelopeClosed && !filmKnown && (
-            <p aria-busy="true" className="mt-24 text-sm" style={{ color: theme?.gold }}>
-              ◆
-            </p>
+          {envelopeClosed && !filmKnown && theme && (
+            <EnvelopeSkeleton theme={theme} />
           )}
           {theme && (
             <WeddingFilmSection
@@ -307,7 +289,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           {envelopeClosed ? null : declinedDone ? (
             <p className="mx-auto mt-8 max-w-sm font-serif text-2xl font-semibold">{dict.filmDeclinedThanks}</p>
           ) : filmPhase === "save-the-date" || filmPhase === "thank-you" ? null : (
-          <div className="mx-auto mt-8 max-w-sm rounded-2xl border p-5 text-start" style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
+          <div id="rsvp" className="mx-auto mt-10 max-w-sm scroll-mt-6 rounded-2xl border p-5 text-start shadow-sm" style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
             <label className="block">
               <span className="font-serif text-xl font-semibold">{dict.registerName}</span>
               <span className="mt-1 block text-xs opacity-70">{dict.registerHint}</span>
@@ -326,7 +308,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               <span className="text-sm font-semibold">{dict.filmHowMany}</span>
               <div className="mt-2 flex items-center gap-3">
                 <button type="button" aria-label="-" onClick={() => setPartySize(Math.max(1, partySize - 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>−</button>
-                <span className="min-w-8 text-center font-serif text-2xl font-bold"><SansDigits text={String(partySize)} /></span>
+                <span className="min-w-8 text-center font-serif text-2xl font-bold">{partySize.toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</span>
                 <button type="button" aria-label="+" onClick={() => setPartySize(Math.min(20, partySize + 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>+</button>
               </div>
               <div className="mt-3 flex gap-2">
@@ -357,12 +339,15 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             )}
           </div>
           )}
-          {/* R2-6: quiet recovery link with phone context. */}
+          {/* R2-6: quiet recovery link — never while the envelope
+              is sealed or still loading (it read as the page). */}
+          {!envelopeClosed && (
           <p className="mt-6 text-center text-sm">
             <Link href={recoverHref(eventId)} className="font-semibold underline">
               {dict.landingLostLink}
             </Link>
           </p>
+          )}
         </section>
       </div>
     </main>

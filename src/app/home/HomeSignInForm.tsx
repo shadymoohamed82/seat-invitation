@@ -29,7 +29,13 @@ import { CopyButton, ErrorNotice, SAVE_TIMEOUT_MS, startWaitTimeout } from "@/co
 import { noticeForCode } from "@/lib/error-ui";
 import SocialSignInButtons from "@/components/SocialSignInButtons";
 
-export default function HomeSignInForm() {
+export default function HomeSignInForm({
+  nextPath = null,
+}: {
+  /** Market journey: where the visitor was headed — honoured
+   * after sign-in/register (already safeNextPath-validated). */
+  nextPath?: string | null;
+}) {
   const { dict } = useLang();
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "create" | "reset">("signin");
@@ -45,6 +51,11 @@ export default function HomeSignInForm() {
     action?: string;
   } | null>(null);
   const [freshResetCode, setFreshResetCode] = useState<string | null>(null);
+
+  function continueOnward() {
+    if (nextPath) router.push(nextPath);
+    else router.refresh();
+  }
 
   async function doAuth(kind: "login" | "register"): Promise<void> {
     if (!email.trim() || !password || busy) return;
@@ -75,7 +86,7 @@ export default function HomeSignInForm() {
         return;
       }
       setPassword("");
-      router.refresh();
+      continueOnward();
     } catch {
       setNotice({
         title: dict.errorTitle,
@@ -145,7 +156,7 @@ export default function HomeSignInForm() {
           <CopyButton text={freshResetCode} label={dict.copyCode} />
           <button
             type="button"
-            onClick={() => router.refresh()}
+            onClick={continueOnward}
             className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide"
           >
             {dict.homeResetSavedContinue}

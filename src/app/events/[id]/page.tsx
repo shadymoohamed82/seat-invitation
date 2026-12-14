@@ -5,6 +5,9 @@ import Dashboard from "@/components/Dashboard";
 import { DEMO_EVENT_ID } from "@/features/events";
 import { getEvent } from "@/features/events";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
+import { accessFunnelEnabled } from "@/lib/shared/access-mode";
+import { publishHrefFor } from "@/lib/shared/self-serve-journey";
+import { getDraftHooks } from "@/features/access";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +40,22 @@ export default async function EventPage({
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
+  // Market journey: publish must be reachable from the dashboard.
+  // Flag off = no DB read, no entry, today's page exactly; the
+  // demo never funnels. Draft state is read server-side only —
+  // the client receives an href or nothing, never billing state.
+  const funnelEnabled = accessFunnelEnabled() && id !== DEMO_EVENT_ID;
+  const publishHref = funnelEnabled
+    ? publishHrefFor({
+        funnelEnabled,
+        eventId: id,
+        isDraft: (await getDraftHooks(id)).isDraft,
+      })
+    : null;
   return (
     <>
       <AiAssistantRegistration pageKind="dashboard" pageName={dict.dashboard} eventId={id} hasBottomBar />
-      <Dashboard eventId={id} isDemo={id === DEMO_EVENT_ID} />
+      <Dashboard eventId={id} isDemo={id === DEMO_EVENT_ID} publishHref={publishHref} />
     </>
   );
 }

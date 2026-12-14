@@ -177,6 +177,11 @@ export {
   type StepUpResult,
 } from "./operator-auth";
 export {
+  getOperatorOverview,
+  OVERVIEW_DEMO_EVENT_ID,
+  type OperatorOverview,
+} from "./operator-overview";
+export {
   rollbackGrandfatherBackfill,
   type BackfillRollbackReport,
   type BackfillRollbackResult,

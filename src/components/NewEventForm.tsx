@@ -53,8 +53,7 @@ export default function NewEventForm({
   defaults,
   demoHref,
   demoDuplicateHref,
-  persona,
-  focusStarterKey,
+  persona, focusStarterKey, publishFunnelEnabled = false,
 }: {
   /** Declutter: the persona door this arrival came through, if
    * any — focus survives the tap; null = deliberate all view. */
@@ -80,6 +79,8 @@ export default function NewEventForm({
    */
   demoHref?: string;
   demoDuplicateHref?: string;
+  /** Publish entry on the created panel, funnel flag on only. */
+  publishFunnelEnabled?: boolean;
 }) {
   const form = useNewEventForm(venues, defaults);
   const { dict, step, stepTitle, stepEyebrow, customActive, created, noHall } = form;
@@ -91,7 +92,7 @@ export default function NewEventForm({
   // in the Host access panel on the dashboard — it is retrievable,
   // not "shown once".)
   if (created) {
-    return <CreatedPanel form={form} />;
+    return <CreatedPanel form={form} publishFunnelEnabled={publishFunnelEnabled} />;
   }
 
   return (

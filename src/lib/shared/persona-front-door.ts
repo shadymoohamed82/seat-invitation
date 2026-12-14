@@ -90,13 +90,43 @@ export function personaStarterId(persona: PersonaId): string | null {
   return found?.starterKey ? `builtin-${found.starterKey}` : null;
 }
 
+/**
+ * Every starter that belongs to a persona's OWN world, lead first.
+ * Market journey (2026-12-14): the weddings world is the couple's
+ * whole journey — wedding, engagement, katb kitab and henna are
+ * one family's occasions, and hiding the last three behind the
+ * all-templates gallery made them undiscoverable from their own
+ * door (they already mapped back to "weddings" on arrival).
+ * Separation still holds: no company/conference/standing starter
+ * ever enters the weddings world, and vice versa. Birthday,
+ * graduation and baby shower keep no door of their own (that
+ * homepage decision is Shady's, still open) — the all-occasions
+ * gallery is their named entry.
+ */
+export function personaStarterIds(persona: PersonaId): string[] {
+  if (persona === "weddings") {
+    return [
+      "builtin-wedding",
+      "builtin-engagement",
+      "builtin-katb-kitab",
+      "builtin-henna",
+    ];
+  }
+  const own = personaStarterId(persona);
+  return own ? [own] : [];
+}
+
 export function filterStartersForPersona<T extends { id: string }>(
   persona: PersonaId | null,
   starters: readonly T[],
 ): T[] {
   if (persona === null) return [...starters];
-  const own = personaStarterId(persona);
-  return own ? starters.filter((t) => t.id === own) : [];
+  const own = new Set(personaStarterIds(persona));
+  // Lead starter first, then the rest of the world in its named
+  // order — never the catalogue's incidental order.
+  return personaStarterIds(persona)
+    .map((id) => starters.find((t) => t.id === id))
+    .filter((t): t is T => t !== undefined && own.has(t.id));
 }
 
 /** Which door a starter arrival belongs to (focus survives the tap). */

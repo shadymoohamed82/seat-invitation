@@ -82,8 +82,8 @@ function NightRow({ label, value, theme }: { label: string; value: string; theme
   );
 }
 
-function Countdown({ eventDate, theme }: { eventDate: string; theme: VenueTheme }) {
-  const { dict } = useLang();
+export function FilmCountdown({ eventDate, theme }: { eventDate: string; theme: VenueTheme }) {
+  const { dict, lang } = useLang();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
@@ -95,14 +95,17 @@ function Countdown({ eventDate, theme }: { eventDate: string; theme: VenueTheme 
     { value: parts.days, label: dict.filmCountdownDays },
     { value: parts.hours, label: dict.filmCountdownHours },
     { value: parts.minutes, label: dict.filmCountdownMinutes },
-    { value: parts.seconds, label: dict.filmCountdownSeconds },
+    // Calm over urgency: no ticking seconds on an invitation.
   ];
   return (
     <div className="mt-10 flex items-start justify-center gap-7" role="timer" aria-label={dict.filmDaysToGo.replace("{days}", String(parts.days))}>
       {units.map((u) => (
         <span key={u.label} className="flex min-w-12 flex-col items-center">
           <span className="text-4xl font-light tabular-nums leading-none">
-            <SansDigits text={String(u.value).padStart(2, "0")} />
+            {u.value.toLocaleString(lang === "ar" ? "ar-EG" : "en-US", {
+              minimumIntegerDigits: 2,
+              useGrouping: false,
+            })}
           </span>
           <span className="eyebrow mt-2" style={{ color: eyebrowGold(theme) }}>{u.label}</span>
         </span>
@@ -276,7 +279,7 @@ export default function WeddingFilmSection({
           <span aria-hidden className={styles.flap} />
           <span
             aria-hidden
-            className={`${styles.seal} absolute top-[40%] z-10 flex h-16 w-16 -translate-y-1/2 items-center justify-center rounded-full font-serif text-base font-bold shadow-md`}
+            className={`${styles.seal} absolute top-[40%] z-10 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full font-serif text-base font-bold shadow-md`}
             style={{ background: theme.gold, color: theme.bg }}
           >
             {sealInitials(eventName)}
@@ -290,7 +293,10 @@ export default function WeddingFilmSection({
           <span className="relative z-10 mt-3 font-serif text-base" style={{ color: theme.muted }}>
             <bdi>{dateLine}</bdi>
           </span>
-          <span className="relative z-10 eyebrow mt-8" style={{ color: eyebrowGold(theme) }}>
+          <span
+            className="relative z-10 eyebrow mt-8 rounded-full border px-5 py-2.5"
+            style={{ color: eyebrowGold(theme), borderColor: `${theme.gold}80` }}
+          >
             {dict.filmTapToOpen}
           </span>
         </button>
@@ -299,6 +305,14 @@ export default function WeddingFilmSection({
           {families && (
             <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>{families}</p>
           )}
+          {/* The couple's names belong to the film itself — the
+              page masthead no longer repeats them above it. */}
+          <p className="font-script mt-4 break-words text-6xl leading-tight [overflow-wrap:anywhere]" style={{ color: theme.ink }}>
+            <SansDigits text={eventName} />
+          </p>
+          <div className="divider-diamond mx-auto mt-5 max-w-[180px]" aria-hidden>
+            <span className="text-xs" style={{ color: theme.gold }}>◆</span>
+          </div>
           {hero ? (
             <figure className="mx-auto mt-6">
               <span className="block overflow-hidden rounded-md">
@@ -317,11 +331,7 @@ export default function WeddingFilmSection({
                 </figcaption>
               )}
             </figure>
-          ) : (
-            <p className="font-script mt-6 break-words text-6xl leading-tight" style={{ color: theme.ink }}>
-              <SansDigits text={eventName} />
-            </p>
-          )}
+          ) : null}
           <p className="mt-6 font-serif text-lg" style={{ color: theme.muted }}>
             <bdi>{dateLine}</bdi>
             {venueLine && phase === "invitation" ? <> · <bdi>{venueLine}</bdi></> : null}
@@ -330,7 +340,7 @@ export default function WeddingFilmSection({
           {phase === "save-the-date" && (
             <div className="mt-4">
               <p className="font-serif text-2xl font-semibold">{dict.filmSaveTheDate}</p>
-              {film.showCountdown && <Countdown eventDate={eventDate} theme={theme} />}
+              {film.showCountdown && <FilmCountdown eventDate={eventDate} theme={theme} />}
               <p className="mx-auto mt-8 max-w-sm text-sm leading-relaxed" style={{ color: theme.muted }}>
                 {dict.filmInvitationToFollow}
               </p>
@@ -345,7 +355,7 @@ export default function WeddingFilmSection({
             </div>
           )}
           {phase === "invitation" && film.showCountdown && (
-            <Countdown eventDate={eventDate} theme={theme} />
+            <FilmCountdown eventDate={eventDate} theme={theme} />
           )}
 
           {show.night && (
@@ -488,7 +498,7 @@ export default function WeddingFilmSection({
               onClick={toggleMusic}
               aria-label={`${playing ? dict.filmMusicPause : dict.filmMusicPlay} — ${dict[track.nameKey]}`}
               aria-pressed={playing}
-              className="fixed bottom-5 end-5 z-40 flex items-center gap-2.5 rounded-full border px-4 py-2.5 text-sm font-semibold shadow-md"
+              className="fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
               style={{
                 borderColor: `${theme.gold}66`,
                 color: theme.ink,
@@ -505,5 +515,38 @@ export default function WeddingFilmSection({
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * While the film fetch settles, a wedding guest sees the sealed
+ * envelope's shape — never a blank page with a lost-link line.
+ * Same arch, same seal position, no words that could be wrong.
+ */
+export function EnvelopeSkeleton({ theme }: { theme: VenueTheme }) {
+  return (
+    <div
+      aria-busy="true"
+      data-envelope-skeleton
+      className={`${styles.envelope} mx-auto mt-10 flex min-h-[420px] w-full max-w-sm flex-col items-center justify-center rounded-md border px-6 shadow-sm`}
+      style={
+        {
+          borderColor: `${theme.gold}59`,
+          background: theme.surface,
+          color: theme.ink,
+          "--film-gold": theme.gold,
+          "--film-line": `${theme.gold}73`,
+        } as React.CSSProperties
+      }
+    >
+      <span aria-hidden className={styles.flap} />
+      <span
+        aria-hidden
+        className="flex h-16 w-16 items-center justify-center rounded-full text-base shadow-md"
+        style={{ background: theme.gold, color: theme.bg }}
+      >
+        ◆
+      </span>
+    </div>
   );
 }

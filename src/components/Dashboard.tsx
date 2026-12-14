@@ -50,6 +50,8 @@ import TemplatesSection from "./dashboard/TemplatesSection";
 import SeatingRulesPanel from "./dashboard/SeatingRulesPanel";
 import ApprovalQueue from "./dashboard/ApprovalQueue";
 import DoorSetupChecklist from "./dashboard/DoorSetupChecklist";
+import PublishDraftBanner from "./dashboard/PublishDraftBanner";
+import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { useDashboard } from "./dashboard/useDashboard";
 import DashboardHeader from "./dashboard/DashboardHeader";
 import DemoBanner from "./DemoBanner";
@@ -58,13 +60,12 @@ import DashboardGroup, { useDashboardGroups } from "./dashboard/DashboardGroup";
 import HostMenu from "./host-menu/HostMenu";
 import { groupNeedCounts } from "./dashboard/dashboardGroups";
 import { AccessRoleBanner, DashboardSkeleton, DeletedView, LoadErrorView } from "./dashboard/DashboardStates";
-export default function Dashboard({
-  eventId,
-  isDemo = false,
-}: {
+export default function Dashboard({ eventId, isDemo = false, publishHref = null }: {
   eventId: string;
   /** True only for the hosted demo event — shows the "Reset demo" button. */
   isDemo?: boolean;
+  /** Server-resolved publish entry (funnel on + draft), else null. */
+  publishHref?: string | null;
 }) {
   const d = useDashboard(eventId);
   // Phase 3 (M5): the VIP reason line below reads the dictionary.
@@ -139,6 +140,7 @@ export default function Dashboard({
             action={d.notice.action} onDismiss={d.dismissNotice} />
         )}
 
+        {publishHref && <PublishDraftBanner href={publishHref} />}
         <DashboardGroup {...groupProps("tonight")}>
           {/* v2.6 (P1-6): what needs the host, first — approvals,
               non-responders, the numbers deadline, unseated VIPs,
@@ -249,7 +251,7 @@ export default function Dashboard({
 
           <AccountPanel event={event} theme={theme} isDemo={isDemo} />
 
-          <DoorSetupChecklist event={event} theme={theme} />
+          <DoorSetupChecklist event={event} theme={theme} simpleConfirmation={isSimpleConfirmation({ eventType: event.eventType, doorMode: event.doorMode, hasSeating: d.seating, mealCount: event.mealOptions.length })} />
         </DashboardGroup>
       </div>
     </main>

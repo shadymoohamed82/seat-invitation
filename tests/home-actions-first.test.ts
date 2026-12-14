@@ -54,7 +54,7 @@ describe("signed-out /home: actions first, one Sign in", () => {
   );
 
   it("renders New event + Explore demo above the sign-in form", () => {
-    const formAt = signedOut.indexOf("<HomeSignInForm />");
+    const formAt = signedOut.indexOf("<HomeSignInForm");
     expect(formAt).toBeGreaterThan(-1);
     expect(signedOut.indexOf("dict.newEvent")).toBeGreaterThan(-1);
     expect(signedOut.indexOf("dict.newEvent")).toBeLessThan(formAt);

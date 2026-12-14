@@ -11,6 +11,7 @@
  * No price, lock or registration copy here — pricing lives only
  * in the flag-gated open funnel, and guests/door never see this.
  */
+import Link from "next/link";
 import type { Dict } from "@/lib/i18n-core";
 import {
   JOURNEY_STEPS,
@@ -36,6 +37,15 @@ export default function SelfServeJourney({
       <p className="chrome-ink-2 mt-1 text-sm leading-relaxed">
         {dict.journeyWhat}
       </p>
+      {/* Market journey: occasions without a persona door of their
+          own (birthday, graduation, baby shower) are one named tap
+          away — never buried behind sign-in or another door. */}
+      <Link
+        href="/templates"
+        className="mt-3 inline-block text-sm font-semibold underline underline-offset-4"
+      >
+        {dict.journeySeeAllOccasions}
+      </Link>
       <ol className="mt-5 grid gap-4 sm:grid-cols-2">
         {JOURNEY_STEPS.map((step, i) => (
           <li key={step.title} className="flex gap-3">

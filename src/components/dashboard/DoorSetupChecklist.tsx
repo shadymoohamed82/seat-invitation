@@ -20,11 +20,31 @@ import type { Event, VenueTheme } from "@/lib/types";
 export default function DoorSetupChecklist({
   event,
   theme,
+  simpleConfirmation = false,
 }: {
   event: Event;
   theme: VenueTheme;
+  /** Confirmation-only shape (wedding/birthday…): guests have
+   * nothing to show, so no PIN/door-team checklist is forced —
+   * a calm note + the Settings opt-in instead. */
+  simpleConfirmation?: boolean;
 }) {
   const { dict } = useLang();
+  if (simpleConfirmation) {
+    return (
+      <section className="card-admin p-4" aria-label={dict.doorSimpleTitle}>
+        <h2 className="font-serif text-xl font-semibold">{dict.doorSimpleTitle}</h2>
+        <p className="mt-1 text-sm leading-relaxed">{dict.doorSimpleWhat}</p>
+        <a
+          href={`/events/${event.id}/settings`}
+          className="mt-3 inline-block text-sm font-semibold underline"
+          style={{ color: "var(--chrome-accent-strong)" }}
+        >
+          {dict.doorSimpleSettingsLink}
+        </a>
+      </section>
+    );
+  }
   // PIN set or not — a boolean only. The PIN value itself is never
   // read, rendered, or passed anywhere from here. (Dashboard events
   // arrive as a full Event with doorPin, or as a public event with

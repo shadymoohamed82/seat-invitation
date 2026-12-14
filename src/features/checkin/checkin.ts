@@ -117,6 +117,29 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
     // own method (manual-name / manual-host-confirmed), never the
     // default.
     const method: CheckInMethod = event.method ?? "qr";
+    // Resolve WHO this is first (identity only), then lock that
+    // guest's row before judging anything (market-ops slice C):
+    // on Postgres READ COMMITTED two door devices scanning the same
+    // guest at once both read checked_in_at NULL, both wrote, and
+    // the second overwrote the entry time while both claimed
+    // "first entry" — and a parallel replay of one operation id
+    // died on the UNIQUE constraint instead of replaying. SQLite
+    // serialises writers (BEGIN IMMEDIATE), so it never showed
+    // there. FOR UPDATE makes the second scan wait, then re-read
+    // the committed entry and answer duplicate/replay honestly —
+    // the booking lockGuestRow pattern. An unknown code/id has no
+    // row to lock: replay/conflict is still judged first so id
+    // reuse answers CONFLICT, never a fresh unknown-code.
+    const identity = event.guestId
+      ? await getGuestById(event.guestId)
+      : event.code
+        ? await getGuestByEntryCode(event.code)
+        : undefined;
+    if (identity && tx.kind === "pg") {
+      await tx
+        .prepare(`SELECT id FROM guests WHERE id = ? FOR UPDATE`)
+        .get(identity.id);
+    }
     // Layer 1 — raw id dedup, WITH payload comparison (notes round
     // 2, defect 1): replaying an operation id with the SAME payload
     // returns its original result; reusing the id for a DIFFERENT
@@ -124,17 +147,13 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
     const replay = await replayOrConflict(tx, event, method);
     if (replay) return replay;
 
-    // The guest, by code (scan / typed) or by id (manual — the door
-    // detail names the guest, and the server resolves their code
-    // itself, so the credential never travels to the door device).
-    // A guestId that names no guest — or a guest from another event
-    // — answers the same "unknown code": a manual id must not reveal
-    // that the guest exists at all.
-    const guest = event.guestId
-      ? await getGuestById(event.guestId)
-      : event.code
-        ? await getGuestByEntryCode(event.code)
-        : undefined;
+    // The guest, re-read under the lock (scan / typed code, or
+    // manual by id — the server resolves their code itself, so the
+    // credential never travels to the door device). A guestId that
+    // names no guest — or a guest from another event — answers the
+    // same "unknown code": a manual id must not reveal that the
+    // guest exists at all.
+    const guest = identity ? await getGuestById(identity.id) : undefined;
     if (!guest) {
       return { ok: false, error: "NOT_FOUND", message: "Unknown entry code" };
     }
@@ -249,10 +268,35 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
     }
 
     // First entry: record the scan moment, not the arrival moment.
-    await tx.prepare(`UPDATE guests SET checked_in_at = ?, status = 'ARRIVED' WHERE id = ?`).run(
-      event.scannedAt,
-      guest.id,
-    );
+    // Conditional (checked_in_at IS NULL) as belt-and-braces under
+    // the row lock: if a writer that does not take the lock (host
+    // walk-in admit) landed first, this scan is a duplicate with
+    // THEIR entry time, never an overwrite claiming first entry.
+    const first = await tx.prepare(
+      `UPDATE guests SET checked_in_at = ?, status = 'ARRIVED'
+       WHERE id = ? AND checked_in_at IS NULL`,
+    ).run(event.scannedAt, guest.id);
+    if (first.changes === 0) {
+      const fresh = await getGuestById(guest.id);
+      await tx.prepare(
+        `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label, method)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      ).run(
+        newId(), guest.id, event.operationId, event.scannedAt,
+        nowIso(), event.deviceLabel ?? null, method,
+      );
+      return {
+        ok: true,
+        guestId: guest.id,
+        guestName: guest.name,
+        tableLabel: null,
+        seatLabel: null,
+        enteredAt: fresh?.checkedInAt ?? event.scannedAt,
+        alreadyEntered: true,
+        duplicateScan: true,
+        isSample: guest.isSample,
+      };
+    }
     await tx.prepare(
       `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label, method)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,

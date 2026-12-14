@@ -134,6 +134,7 @@ const INVENTORY: Record<string, AccessClass> = {
   "operator/ledger": "operator",
   "operator/audit": "operator",
   "operator/search": "operator",
+  "operator/overview": "operator", // market slice A: aggregate-only platform counts
   "operator/activation-codes": "operator", // slice 6 code issue
   "operator/events/[id]/host-secret-recovery": "operator", // design2: legacy no-proof break-glass
   // Host's own pass history (slice 4): own data only.

@@ -11,7 +11,7 @@
  * night's record says how they entered and a second scan shows the
  * original entry time. Nothing here sends anything to anyone.
  */
-import { getDb, nowIso, row, withTransaction } from "@/lib/db";
+import { getDb, nowIso, row, withTransaction, type DbAdapter } from "@/lib/db";
 import { newEntryCode, newId, newToken } from "@/lib/tokens";
 import { recordAudit } from "@/lib/audit";
 import {
@@ -55,6 +55,14 @@ export async function recordWalkIn(
   const name = input.name.trim().slice(0, 120);
   const partySize = Math.max(1, Math.min(20, Math.floor(input.partySize) || 1));
   return withTransaction(async (tx) => {
+    // Lock the event row first (market-ops slice C): walk-ins for
+    // one event serialise on Postgres, so the operation-id replay
+    // check and the capacity count below cannot both pass twice
+    // in parallel (unique-violation 500 / over-admitted hall).
+    // SQLite already serialises writers via BEGIN IMMEDIATE.
+    if (tx.kind === "pg") {
+      await tx.prepare(`SELECT id FROM events WHERE id = ? FOR UPDATE`).get(eventId);
+    }
     const prior = row<WalkInRow>(await tx.prepare(
       `SELECT id, name, party_size, status, approved, checked_in_at, event_id
        FROM guests WHERE walkin_operation_id = ?`,
@@ -88,8 +96,23 @@ export async function recordWalkIn(
         `SELECT COUNT(*) AS n FROM seats WHERE event_id = ? AND status = 'FREE'`,
       ).get(eventId),
     )?.n ?? 0;
+    // Admitted walk-ins hold no seat row, so FREE alone never
+    // shrinks as they enter — door-admits would admit past a full
+    // hall forever (market-ops slice C, reproduced sequentially).
+    // Effective free subtracts admitted walk-in party seats. If
+    // the host later seats a walk-in, that seat also leaves FREE
+    // and the party is counted twice — conservative (pending for
+    // the host, never an overfill), which is the safe direction.
+    const walkinSeats = row<{ n: number | null }>(
+      await tx.prepare(
+        `SELECT SUM(party_size) AS n FROM guests
+         WHERE event_id = ? AND is_walkin = 1 AND status = 'ARRIVED'`,
+      ).get(eventId),
+    )?.n ?? 0;
     const decision = decideWalkIn(normalizeWalkinPolicy(event.walkin_policy), {
-      seatless: tables === 0, freeSeats: free, partySize,
+      seatless: tables === 0,
+      freeSeats: Math.max(0, free - Number(walkinSeats)),
+      partySize,
     });
     if (decision.outcome === "closed") {
       // Refused plainly, nothing recorded — the door copy says the
@@ -133,45 +156,83 @@ export async function recordWalkIn(
   });
 }
 
-async function loadWalkIn(eventId: string, guestId: string): Promise<WalkInRow> {
-  const db = await getDb();
-  const g = row<WalkInRow & { is_walkin: number }>(await db.prepare(
-    `SELECT id, name, party_size, status, approved, checked_in_at, event_id, is_walkin
-     FROM guests WHERE id = ? AND event_id = ?`,
-  ).get(guestId, eventId));
-  if (!g || g.is_walkin !== 1) throw new Error("Walk-in not found");
+/**
+ * Load + lock the walk-in row inside the caller's transaction
+ * (market-ops slice C): admit vs decline used to read status
+ * outside any lock, so a decline landing after an admit overwrote
+ * ARRIVED with DECLINED (checked_in_at still set — counts and the
+ * night record disagreed), and an admit after a decline silently
+ * resurrected them. Now the first decision to lock wins; the
+ * second re-reads the settled state and cannot flip it.
+ */
+async function loadWalkInLocked(
+  tx: DbAdapter,
+  eventId: string, guestId: string,
+): Promise<WalkInRow> {
+  const sql = tx.kind === "pg"
+    ? `SELECT id, name, party_size, status, approved, checked_in_at, event_id, is_walkin
+       FROM guests WHERE id = ? FOR UPDATE`
+    : `SELECT id, name, party_size, status, approved, checked_in_at, event_id, is_walkin
+       FROM guests WHERE id = ?`;
+  const g = row<WalkInRow & { is_walkin: number }>(
+    await tx.prepare(sql).get(guestId),
+  );
+  if (!g || g.is_walkin !== 1 || g.event_id !== eventId) {
+    throw new Error("Walk-in not found");
+  }
   return g;
 }
 
 /** Host admits a pending walk-in from the exception inbox. Idempotent. */
 export async function admitWalkIn(eventId: string, guestId: string): Promise<WalkInResult> {
-  const g = await loadWalkIn(eventId, guestId);
-  if (g.status === "ARRIVED") {
-    return { outcome: "admitted", guestId: g.id, guestName: g.name, partySize: g.party_size, enteredAt: g.checked_in_at, replayed: true };
-  }
   const enteredAt = nowIso();
-  await withTransaction(async (tx) => {
-    await tx.prepare(
-      `UPDATE guests SET status = 'ARRIVED', approved = 1, checked_in_at = ? WHERE id = ?`,
+  const result = await withTransaction(async (tx) => {
+    const g = await loadWalkInLocked(tx, eventId, guestId);
+    if (g.status === "ARRIVED") {
+      return { g, outcome: "admitted" as const, enteredAt: g.checked_in_at, replayed: true, changed: false };
+    }
+    if (g.status === "DECLINED") {
+      // A settled decline stands — admit cannot resurrect.
+      return { g, outcome: "closed" as const, enteredAt: null, replayed: true, changed: false };
+    }
+    const upd = await tx.prepare(
+      `UPDATE guests SET status = 'ARRIVED', approved = 1, checked_in_at = ?
+       WHERE id = ? AND status != 'ARRIVED' AND status != 'DECLINED'`,
     ).run(enteredAt, guestId);
-    await tx.prepare(
-      `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label, method)
-       VALUES (?, ?, ?, ?, ?, 'host', 'walk-in')`,
-    ).run(newId(), guestId, `walkin-admit-${guestId}`, enteredAt, enteredAt);
+    if (upd.changes === 1) {
+      await tx.prepare(
+        `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label, method)
+         VALUES (?, ?, ?, ?, ?, 'host', 'walk-in')`,
+      ).run(newId(), guestId, `walkin-admit-${guestId}`, enteredAt, enteredAt);
+    }
+    return { g, outcome: "admitted" as const, enteredAt, replayed: upd.changes !== 1, changed: upd.changes === 1 };
   });
-  await recordAudit(eventId, "walkin_admitted", "host", `Walk-in admitted: ${g.name} (${g.party_size})`);
-  return { outcome: "admitted", guestId: g.id, guestName: g.name, partySize: g.party_size, enteredAt, replayed: false };
+  if (result.changed) {
+    await recordAudit(eventId, "walkin_admitted", "host", `Walk-in admitted: ${result.g.name} (${result.g.party_size})`);
+  }
+  return {
+    outcome: result.outcome, guestId: result.g.id, guestName: result.g.name,
+    partySize: result.g.party_size, enteredAt: result.enteredAt, replayed: result.replayed,
+  };
 }
 
 /** Host declines a pending walk-in: honest record kept, counted nowhere. */
 export async function declineWalkIn(eventId: string, guestId: string): Promise<WalkInResult> {
-  const g = await loadWalkIn(eventId, guestId);
-  if (g.status !== "ARRIVED") {
-    const db = await getDb();
-    await db.prepare(`UPDATE guests SET status = 'DECLINED', approved = 0 WHERE id = ?`).run(guestId);
-    await recordAudit(eventId, "walkin_declined", "host", `Walk-in declined: ${g.name} (${g.party_size})`);
+  const result = await withTransaction(async (tx) => {
+    const g = await loadWalkInLocked(tx, eventId, guestId);
+    if (g.status === "ARRIVED" || g.status === "DECLINED") {
+      return { g, changed: false };
+    }
+    const upd = await tx.prepare(
+      `UPDATE guests SET status = 'DECLINED', approved = 0
+       WHERE id = ? AND status != 'ARRIVED' AND status != 'DECLINED'`,
+    ).run(guestId);
+    return { g, changed: upd.changes === 1 };
+  });
+  if (result.changed) {
+    await recordAudit(eventId, "walkin_declined", "host", `Walk-in declined: ${result.g.name} (${result.g.party_size})`);
   }
-  return { outcome: "closed", guestId: g.id, guestName: g.name, partySize: g.party_size, enteredAt: null, replayed: false };
+  return { outcome: "closed", guestId: result.g.id, guestName: result.g.name, partySize: result.g.party_size, enteredAt: null, replayed: !result.changed };
 }
 
 /**
