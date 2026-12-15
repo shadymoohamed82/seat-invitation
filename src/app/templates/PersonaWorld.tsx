@@ -1,4 +1,6 @@
 import type { Dict } from "@/lib/i18n-core";
+import WorldMotif from "@/components/templates/WorldMotif";
+import { occasionWorld } from "@/lib/shared/occasion-worlds";
 
 /**
  * Halls + conferences persona worlds (close-round e, paper first):
@@ -42,8 +44,15 @@ export default function PersonaWorld({
   persona: "halls" | "conferences";
   dict: Dict;
 }) {
+  const world = occasionWorld(persona === "halls" ? "halls" : "conference");
   return (
-    <ol className="mx-auto mt-12 max-w-xl text-start">
+    <>
+    {world && (
+      <p className="mt-10 text-center" style={{ color: world.palette.accent }} aria-hidden>
+        <WorldMotif layout={world.layout} className="mx-auto h-9 w-32" />
+      </p>
+    )}
+    <ol className="mx-auto mt-8 max-w-xl text-start">
       {WORLDS[persona].map(([titleKey, whatKey], i) => (
         <li
           key={titleKey}
@@ -63,5 +72,6 @@ export default function PersonaWorld({
         </li>
       ))}
     </ol>
+    </>
   );
 }

@@ -29,11 +29,11 @@ describe("R2-8 wedding default = invitation + RSVP only, one link",()=>{
     expect(s.hall).toBeNull(); expect(s.mealOptions).toEqual([]); expect(s.mealOptionsAr).toEqual([]);
      expect(s.linkMode).toBe("general"); expect(s.generalOpen).toBe(true); expect(s.doorMode).toBe("name-list"); // Shady 2026-12-14: no QR expect(s.eventType).toBe("wedding");
   });
-  it("copy says invitation+confirmation, no QR, seating optional, EN+AR",()=>{
+  it("copy says one link + simple reply in human words, EN+AR (slice B)",()=>{
     expect(dicts.en.eventTypeWeddingDesc.toLowerCase()).toContain("confirmation");
-    expect(dicts.en.starterWeddingDesc.toLowerCase()).toContain("confirmation"); expect(dicts.en.starterWeddingDesc).toContain("no QR");
+    expect(dicts.en.starterWeddingDesc).toContain("one link"); expect(dicts.en.starterWeddingDesc).not.toContain("no QR");
     expect(dicts.ar.eventTypeWeddingDesc).toContain("تأكيد الحضور");
-    expect(dicts.ar.starterWeddingDesc).toContain("تأكيد الحضور");
+    expect(dicts.ar.starterWeddingDesc).toContain("رابط واحد"); expect(dicts.ar.starterWeddingDesc).not.toContain("من غير رمز دخول");
   });
 });
 

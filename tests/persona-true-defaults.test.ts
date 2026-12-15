@@ -90,13 +90,16 @@ describe("wedding default: confirmation only, no QR", () => {
     expect(EVENT_TYPE_PRESETS["standing-reception"].doorMode).toBe("name-list");
   });
 
-  it("copy promises confirmation/no-QR, never QR door (EN + AR pure)", () => {
-    expect(en.starterWeddingDesc).toContain("no QR");
-    expect(en.starterWeddingDesc).not.toContain("QR door");
-    expect(en.personaWeddingsWhat).toContain("no QR");
-    expect(en.eventTypeWeddingDesc).toContain("No QR by default");
-    expect(ar.starterWeddingDesc).toContain("من غير رمز دخول");
-    expect(ar.personaWeddingsWhat).toContain("من غير رمز دخول");
+  it("guest copy is human occasion language, never internal badges (EN + AR pure)", () => {
+    expect(en.starterWeddingDesc).toContain("one link");
+    expect(en.starterWeddingDesc).not.toContain("no QR");
+    expect(en.personaWeddingsWhat).not.toContain("no QR");
+    expect(en.personaWeddingsWhat).toContain("nothing to show at the door");
+    expect(en.eventTypeWeddingDesc).toContain("nothing to show at the door");
+    expect(ar.starterWeddingDesc).toContain("رابط واحد");
+    expect(ar.starterWeddingDesc).not.toContain("من غير رمز دخول");
+    expect(ar.personaWeddingsWhat).not.toContain("من غير رمز دخول");
+    expect(ar.personaWeddingsWhat).toContain("مفيش حاجة يورّوها عند الباب");
     for (const k of ["chipConfirmationOnly", "chipHallViewOnly", "confirmSimple", "ticketConfirmedSimple", "hallViewHint"] as const) {
       expect(ar[k]).not.toMatch(LATIN);
       expect(en[k].length).toBeGreaterThan(0);

@@ -62,7 +62,7 @@ describe("R2-4 recovery flow", () => {
   it("one question first, three paths, no form up front (EN+AR)", () => {
     const html = render("en", React.createElement(ResendLink, {}));
     expect(html).toContain("What do you still have?");
-    expect(html).toContain("My entry code");
+    expect(html).toContain("The code on my invitation");
     expect(html).toContain("My phone number");
     expect(html).toContain("Nothing — ask the host");
     expect(html).not.toContain("<input");

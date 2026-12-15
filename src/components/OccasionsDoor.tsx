@@ -7,6 +7,8 @@ import {
 } from "@/lib/shared/occasions-door";
 import { sampleHref } from "@/lib/shared/template-sample";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
+import WorldMotif from "@/components/templates/WorldMotif";
+import { occasionWorld } from "@/lib/shared/occasion-worlds";
 import Reveal from "@/components/design/Reveal";
 
 /**
@@ -41,8 +43,13 @@ export default function OccasionsDoor({ dict }: { dict: Dict }) {
             <h3 className="eyebrow eyebrow-gold mt-6">{dict[group.titleKey]}</h3>
             <ul className="mt-2">
               {occasionsInGroup(group.id).map((occasion) => (
-                <li key={occasion.key} className="ds-occasion-row" data-occasion={occasion.key}>
-                  <p className="ds-occasion-name">{dict[occasion.nameKey]}</p>
+                <li key={occasion.key} className="ds-occasion-row" data-occasion={occasion.key} data-world={occasionWorld(occasion.key)?.layout}>
+                  <p className="ds-occasion-name flex items-center gap-3">
+                    <span aria-hidden style={{ color: occasionWorld(occasion.key)?.palette.accent }}>
+                      <WorldMotif layout={occasionWorld(occasion.key)!.layout} className="h-6 w-16" />
+                    </span>
+                    {dict[occasion.nameKey]}
+                  </p>
                   <p className="ds-occasion-what">{dict[occasion.whatKey]}</p>
                   <p className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
                     <Link

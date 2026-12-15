@@ -94,17 +94,17 @@ describe("visible-default chips tell the whole setup, EN + AR", () => {
 });
 
 describe("card copy matches real defaults exactly", () => {
-  it("EN + AR wedding desc promise confirmation/one-link/no-QR, never private-per-family", () => {
-    expect(en.starterWeddingDesc).toContain("one link for all your guests");
-    expect(en.starterWeddingDesc).toContain("no QR");
+  it("EN + AR wedding desc promise one-link/simple-reply in human words", () => {
+    expect(en.starterWeddingDesc).toContain("one link for everyone you love");
+    expect(en.starterWeddingDesc).not.toContain("no QR");
     expect(en.starterWeddingDesc).not.toContain("QR door");
     expect(en.starterWeddingDesc.toLowerCase()).not.toContain("private");
     expect(en.personaWeddingsWhat).toContain("one link for all your guests");
-    expect(en.personaWeddingsWhat).toContain("no QR");
+    expect(en.personaWeddingsWhat).not.toContain("no QR");
     expect(en.personaWeddingsWhat.toLowerCase()).not.toContain("private link");
     expect(en.starterWeddingDesc.toLowerCase()).not.toContain("name-list");
     expect(en.eventTypeWeddingDesc.toLowerCase()).toContain("confirmation");
-    expect(ar.starterWeddingDesc).toContain("رابط واحد لكل ضيوفكم");
+    expect(ar.starterWeddingDesc).toContain("رابط واحد لكل اللي بتحبوهم");
     expect(ar.starterWeddingDesc).not.toContain("خاص لكل أسرة");
     expect(ar.eventTypeWeddingDesc).toContain("تأكيد الحضور");
     // Persona-true guide: no company-spread copy on the one-link default.

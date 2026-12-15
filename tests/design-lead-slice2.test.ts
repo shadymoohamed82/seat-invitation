@@ -42,9 +42,11 @@ describe("imagery: own, budgeted, never in DB, graceful fallback", () => {
 });
 
 describe("live template previews", () => {
-  it("gallery renders live cards with snapshot-derived chips + sample", () => {
+  it("gallery renders live cards in each occasion world + sample", () => {
     const card = read("src/components/templates/TemplateLiveCard.tsx");
-    expect(card).toContain("starterChips");
+    // Ceremony slice B: human occasion language, no internal badges.
+    expect(card).toContain("occasionWorld");
+    expect(card).not.toContain("starterChips");
     expect(card).toContain("samplePreviewBadge");
     expect(card).toContain("PersonaPhoto");
     expect(read("src/app/templates/page.tsx")).toContain("TemplateLiveCard");

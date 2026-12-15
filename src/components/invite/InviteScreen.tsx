@@ -17,6 +17,7 @@ import { resolveDisplayName } from "@/lib/shared/organizer-identity";
 import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 import OrganizerMark from "@/components/invite/OrganizerMark";
 import WeddingFilmSection, { EnvelopeSkeleton } from "@/components/wedding-film/WeddingFilmSection";
+import WeddingCeremony from "./WeddingCeremony";
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
 import { eyebrowGold } from "@/lib/types";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
@@ -116,6 +117,14 @@ export default function InviteScreen({
     !filmOpened &&
     (filmPhase !== null ||
       (!filmKnown && event.eventType === "wedding"));
+  // Slice A: private-link wedding without the film opens as the
+  // same ceremony as the ONE link (seal tap, hero, countdown,
+  // location), greeting the guest by name; the reply CTA waits
+  // for the tap. Non-weddings keep the plain masthead + CTA.
+  const [ceremonyOpened, setCeremonyOpened] = useState(false);
+  const ceremonyClosed =
+    event.eventType === "wedding" && filmKnown && !filmPhase && !ceremonyOpened;
+  const openingClosed = envelopeClosed || ceremonyClosed;
   const filmBlocksReply = filmPhase === "save-the-date" || filmPhase === "thank-you";
   const scrollToCta = () => {
     ctaRef.current?.scrollIntoView({
@@ -141,12 +150,12 @@ export default function InviteScreen({
       {/* Market journey: film on = the film is the invitation;
           the masthead must not repeat its names/date above it.
           The guest's own name still greets them under the film. */}
-      {!envelopeClosed && filmPhase && (
+      {!openingClosed && filmPhase && (
         <p className="mt-2 break-words font-serif text-2xl font-semibold">
           <SansDigits text={guest.name} />
         </p>
       )}
-      {!envelopeClosed && !filmPhase && (<>
+      {!openingClosed && !filmPhase && event.eventType !== "wedding" && (<>
       {/* Declutter (Shady 2026-12-13): the monogram seal/stamp is
           gone — the couple's/event's name IS the identity. */}
       <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
@@ -247,6 +256,15 @@ export default function InviteScreen({
           night, gifts) — renders only when the host enabled it;
           private links get the same film as the ONE link. */}
       {envelopeClosed && !filmKnown && <EnvelopeSkeleton theme={theme} />}
+      {event.eventType === "wedding" && filmKnown && !filmPhase && (
+        <WeddingCeremony
+          event={event}
+          venue={venue}
+          theme={theme}
+          guestName={guest.name}
+          onOpened={() => setCeremonyOpened(true)}
+        />
+      )}
       <WeddingFilmSection
         eventId={event.id}
         eventName={event.name}
@@ -259,13 +277,14 @@ export default function InviteScreen({
         hasVenue={venue != null}
         venuePhoto={venue?.photo ?? null}
       />
-      {!envelopeClosed && (<>
+      {!openingClosed && (<>
       {/* B-INVITE: the venue photo is the backdrop the curtain opens
           onto — the REAL hall photo, in the same 16/10 frame + scrim
           + caption pattern as the map screen. Photo stays OPTIONAL:
           no photo → the dark ground stands alone, as today. Phase 3
           (M3): a no-hall event has no photo at all. */}
-      {venue?.photo && (
+      {/* Ceremony already shows the place photo in its location section. */}
+      {venue?.photo && event.eventType !== "wedding" && (
         <div className="relative mx-auto mt-6 aspect-[16/10] max-w-sm overflow-hidden rounded-2xl">
           <Image
             src={venue.photo}

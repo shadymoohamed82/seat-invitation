@@ -617,7 +617,7 @@ describe("F-3 disabled-button reason lines (static)", () => {
     const html = renderToStaticMarkup(
       React.createElement(LanguageProvider, providerProps("en", React.createElement(ResendLink, { initialPath: "code" }))),
     );
-    expect(html).toContain("Enter your name and your entry code");
+    expect(html).toContain("Add your name and the code on your invitation first");
     expect(html).toContain("disabled");
   });
 
@@ -635,7 +635,7 @@ describe("F-3 disabled-button reason lines (static)", () => {
     const html = renderToStaticMarkup(
       React.createElement(LanguageProvider, providerProps("ar", React.createElement(ResendLink, { initialPath: "code" }))),
     );
-    expect(html).toContain("اكتب اسمك وكود الدخول عشان تلاقي دعوتك.");
+    expect(html).toContain("اكتب اسمك والكود اللي في دعوتك الأول.");
   });
 
   it("BulkSeating: no group picked → 'Pick a group first.'", () => {
@@ -749,13 +749,13 @@ describe.skipIf(!HAS_JSDOM)("F-3 disabled-button reason lines (jsdom)", () => {
     expect(inputs.length).toBe(2);
     const button = [...c.querySelectorAll("button")].find((b) => b.textContent?.includes("Find my invitation"))!;
     expect(button.disabled).toBe(true);
-    expect(c.textContent).toContain("Enter your name and your entry code");
+    expect(c.textContent).toContain("Add your name and the code on your invitation first");
     await act(async () => {
       setInputValue(inputs[0], "Aya");
       setInputValue(inputs[1], "ML-ABC-12");
     });
     expect(button.disabled).toBe(false);
-    expect(c.textContent).not.toContain("Enter your name and your entry code");
+    expect(c.textContent).not.toContain("Add your name and the code on your invitation first");
   });
 
   it("BulkSeating: reason walks the priority — group → table → seats → none", async () => {

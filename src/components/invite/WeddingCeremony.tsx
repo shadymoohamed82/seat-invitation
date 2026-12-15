@@ -1,0 +1,473 @@
+"use client";
+
+/**
+ * Wedding ceremony — the guest's opening, by default (slice A).
+ *
+ * Shady 2026-12-15: the default wedding invitation was "two words"
+ * beside Mithaq's seal tap-to-enter, couple photos, countdown and
+ * location. The film carried that richness only when the couple
+ * found and enabled it in Settings; the default link must BE the
+ * ceremony. So a wedding guest now always meets a sealed arch card
+ * (our divider diamond grown into a seal — own identity, studied
+ * pattern, never a copied wax blob), taps it open, and scrolls:
+ * names/date hero → countdown + add-to-calendar → programme →
+ * location/map → story/gallery → the reply below. Sections exist
+ * only when their data does (photos/programme/music are the
+ * couple's opt-ins, fed in as props by the film data or the sample;
+ * absent = clean absence, never a ghost shell or invented detail).
+ *
+ * Waheed checks, per screen: emotion first (names + portrait before
+ * mechanics), measured 60-30-10 (theme bg / ink / gold hairlines),
+ * one distinct element (the seal closed; the names open) + one next
+ * step (tap to open; then reply), choice diet (no competing CTAs),
+ * calm real imagery (the couple's own photo or none — never stock
+ * passed off as the couple).
+ */
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useLang } from "@/components/LanguageProvider";
+import { SansDigits } from "@/components/ui";
+import { formatEventTime, venueCity, venueLine, venueName } from "@/lib/i18n-client";
+import { EVENT_TIME_ZONE, wallTimeToUtcIso } from "@/lib/calendar";
+import { eyebrowGold, type Event, type Venue, type VenueTheme } from "@/lib/types";
+import { FilmCountdown } from "@/components/wedding-film/WeddingFilmSection";
+import { sealInitials } from "@/components/wedding-film/film-sections";
+import {
+  ceremonyCalendarUrl,
+  ceremonyDirectionsUrl,
+  ceremonyOpenedKey,
+  ceremonySections,
+  type CeremonyPhoto,
+  type CeremonyProgrammeItem,
+} from "./ceremony-logic";
+import styles from "./wedding-ceremony.module.css";
+
+export interface WeddingCeremonyRich {
+  photos?: CeremonyPhoto[];
+  programme?: CeremonyProgrammeItem[];
+  story?: string;
+  mapsUrl?: string | null;
+  /** Bundled track the couple chose; absent = silence, no pill. */
+  musicSrc?: string | null;
+}
+
+export default function WeddingCeremony({
+  event,
+  venue,
+  theme,
+  guestName,
+  rich,
+  replyHref,
+  onOpened,
+  alwaysSealed,
+}: {
+  event: Event;
+  venue: Venue | null | undefined;
+  theme: VenueTheme;
+  /** Private-link greeting; the ONE link greets after the reply. */
+  guestName?: string;
+  rich?: WeddingCeremonyRich;
+  /** Anchor of the reply form below ("#rsvp" on the ONE link). */
+  replyHref?: string;
+  onOpened?: () => void;
+  /**
+   * Sample only: every mount starts sealed and nothing is
+   * remembered — the seal tap is the thing being shown, so a
+   * return visit must not skip it. Real guests never set this.
+   */
+  alwaysSealed?: boolean;
+}) {
+  const { dict, lang } = useLang();
+  const [state, setState] = useState<"closed" | "opening" | "open">("closed");
+  const [playing, setPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const openedRef = useRef(false);
+
+  const photos = rich?.photos ?? [];
+  const programme = rich?.programme ?? [];
+  const date = new Date(event.date);
+  const locale = lang === "ar" ? "ar-EG" : "en-US";
+  const gold = eyebrowGold(theme);
+  const sections = ceremonySections({
+    photoCount: photos.length,
+    programmeCount: programme.length,
+    hasVenue: venue != null,
+    hasStory: Boolean(rich?.story?.trim()),
+    countdownLive: date.getTime() > Date.now(),
+  });
+  const directions = ceremonyDirectionsUrl({
+    mapsUrl: rich?.mapsUrl,
+    venueName: venue ? venueName(venue, lang) : null,
+    venueCity: venue ? venueCity(venue, lang) : null,
+  });
+  const calendar = ceremonyCalendarUrl({
+    name: event.name,
+    startUtcIso: wallTimeToUtcIso(event.date, EVENT_TIME_ZONE),
+    location: venue ? venueLine(venue, lang) : null,
+  });
+
+  const markOpened = () => {
+    if (openedRef.current) return;
+    openedRef.current = true;
+    if (!alwaysSealed) {
+      try {
+        window.localStorage.setItem(ceremonyOpenedKey(event.id), "1");
+      } catch {
+        /* private mode: the opening simply replays next visit */
+      }
+    }
+    onOpened?.();
+  };
+
+  // Return visit: skip the opening, land on names/date/reply.
+  useEffect(() => {
+    if (alwaysSealed) return;
+    try {
+      if (window.localStorage.getItem(ceremonyOpenedKey(event.id))) {
+        setState("open");
+        markOpened();
+      }
+    } catch {
+      /* storage unavailable: sealed envelope stands */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [event.id]);
+
+  const open = () => {
+    if (state !== "closed") return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setState(reduced ? "open" : "opening");
+    if (!reduced) setTimeout(() => setState("open"), 720);
+    markOpened();
+    // Music starts inside the tap (browser law), only when the
+    // couple chose a track; a refusal is honest silence + the pill.
+    if (rich?.musicSrc && audioRef.current) {
+      audioRef.current.volume = 0.55;
+      audioRef.current
+        .play()
+        .then(() => setPlaying(true))
+        .catch(() => setPlaying(false));
+    }
+  };
+
+  const toggleMusic = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (playing) {
+      audio.pause();
+      setPlaying(false);
+    } else {
+      audio
+        .play()
+        .then(() => setPlaying(true))
+        .catch(() => setPlaying(false));
+    }
+  };
+
+  const vars = {
+    "--ceremony-gold": theme.gold,
+    "--ceremony-line": `${theme.gold}73`,
+    "--ceremony-seal-bg": theme.surface,
+  } as React.CSSProperties;
+
+  if (state !== "open") {
+    return (
+      <div className="mx-auto w-full max-w-md" style={vars}>
+        {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
+        <button
+          type="button"
+          data-ceremony-seal
+          onClick={open}
+          aria-label={dict.filmTapToOpen}
+          className={`${styles.envelope} ${state === "opening" ? styles.opening : ""} flex w-full flex-col items-center border px-6 pb-12 pt-10 shadow-sm`}
+          style={{
+            borderColor: `${theme.gold}59`,
+            background: theme.surface,
+            color: theme.ink,
+            borderRadius: "999px 999px 18px 18px",
+            boxShadow: "0 18px 44px -28px rgba(59,42,30,.45)",
+          }}
+        >
+          <span aria-hidden className={styles.flap} />
+          <span aria-hidden className={`${styles.seal} mt-2`}>
+            <span className={styles.sealRing} />
+            <span className="relative font-serif text-lg font-bold" style={{ color: gold }}>
+              {sealInitials(event.name)}
+            </span>
+          </span>
+          <span className="eyebrow relative mt-8" style={{ color: gold }}>
+            {dict.cordiallyInvited}
+          </span>
+          <span
+            dir="auto"
+            className="font-script relative mt-5 break-words text-6xl leading-tight [overflow-wrap:anywhere]"
+          >
+            <SansDigits text={event.name} />
+          </span>
+          <span className="relative mt-4 font-serif text-base" style={{ color: theme.muted }}>
+            <bdi>
+              {date.toLocaleDateString(locale, {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
+            </bdi>
+          </span>
+          <span className="relative mt-8 text-sm" style={{ color: theme.muted }}>
+            {dict.ceremonySealedLine}
+          </span>
+          <span
+            className="eyebrow relative mt-5 rounded-full border px-5 py-2.5"
+            style={{ color: gold, borderColor: `${theme.gold}80` }}
+          >
+            {dict.filmTapToOpen}
+          </span>
+        </button>
+      </div>
+    );
+  }
+
+  const hero = photos[0];
+  return (
+    <div data-wedding-ceremony className={`${styles.reveal} mx-auto w-full max-w-md`} style={vars}>
+      {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
+
+      {/* Hero: the names are the one distinct element. */}
+      <div
+        className="border px-5 pb-9 pt-10"
+        style={{
+          borderColor: `${theme.gold}59`,
+          background: theme.surface,
+          color: theme.ink,
+          borderRadius: "999px 999px 18px 18px",
+          boxShadow: "0 18px 44px -28px rgba(59,42,30,.45)",
+        }}
+      >
+        <p className="eyebrow" style={{ color: gold }}>
+          {dict.cordiallyInvited}
+        </p>
+        <h1
+          dir="auto"
+          className="font-script mt-5 break-words text-6xl leading-tight [overflow-wrap:anywhere]"
+        >
+          <SansDigits text={event.name} />
+        </h1>
+        <div className="divider-diamond mx-auto mt-6 max-w-[180px]" aria-hidden>
+          <span className="text-xs" style={{ color: theme.gold }}>◆</span>
+        </div>
+        {guestName && (
+          <p className="mt-6 break-words font-serif text-2xl font-semibold">
+            <SansDigits text={guestName} />
+          </p>
+        )}
+        {event.inviteText && (
+          <p
+            dir="auto"
+            className="mx-auto mt-5 max-w-sm break-words font-serif text-[17px] italic leading-relaxed"
+            style={{ color: theme.muted }}
+          >
+            {event.inviteText}
+          </p>
+        )}
+        {hero && (
+          <figure className="mx-auto mt-7 overflow-hidden" style={{ borderRadius: "999px 999px 14px 14px" }}>
+            <Image
+              src={hero.src}
+              alt={hero.caption || event.name}
+              width={720}
+              height={900}
+              unoptimized={hero.src.startsWith("data:")}
+              className={`${styles.kenburns} aspect-[4/5] w-full object-cover`}
+            />
+            {hero.caption && (
+              <figcaption className="mt-3 font-serif text-sm italic" style={{ color: theme.muted }}>
+                {hero.caption}
+              </figcaption>
+            )}
+          </figure>
+        )}
+        <div className="mt-8 flex items-center justify-center gap-4">
+          <span className="text-6xl font-bold leading-none" style={{ color: gold }}>
+            {date.toLocaleDateString(locale, { day: "numeric" })}
+          </span>
+          <span className="text-start text-[11px] font-semibold uppercase leading-relaxed tracking-wide opacity-80">
+            <span className="block">
+              <bdi>{date.toLocaleDateString(locale, { month: "long", year: "numeric" })}</bdi>
+            </span>
+            <span className="block">
+              <bdi>{date.toLocaleDateString(locale, { weekday: "long" })}</bdi>
+              {" — "}
+              <span dir="ltr">{formatEventTime(date, lang)}</span>
+            </span>
+            {venue && (
+              <span className="block">
+                <bdi>{venueLine(venue, lang)}</bdi>
+              </span>
+            )}
+          </span>
+        </div>
+        {sections.includes("countdown") && (
+          <>
+            <FilmCountdown eventDate={event.date} theme={theme} />
+            {calendar && (
+              <p className="mt-6">
+                <a
+                  href={calendar}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-sm font-semibold underline underline-offset-4"
+                  style={{ color: gold }}
+                >
+                  {dict.addToCalendarGoogle}
+                </a>
+              </p>
+            )}
+          </>
+        )}
+        {replyHref && (
+          <a
+            href={replyHref}
+            className="mt-9 inline-block rounded-full border px-6 py-3 text-sm font-bold tracking-wide"
+            style={{ borderColor: `${theme.gold}99`, color: gold }}
+          >
+            {dict.invitationReplyVerb}
+          </a>
+        )}
+      </div>
+
+      {sections.includes("programme") && (
+        <section className="mt-14" aria-label={dict.choiceProgram}>
+          <h2 className="eyebrow" style={{ color: gold }}>{dict.choiceProgram}</h2>
+          <ol className="relative mx-auto mt-8 max-w-xs">
+            <span
+              aria-hidden
+              className="absolute inset-y-1 start-1/2 w-px -translate-x-1/2"
+              style={{ background: `${theme.gold}40` }}
+            />
+            {programme.map((item, i) => (
+              <li key={i} className="relative py-3.5">
+                <span aria-hidden className="absolute start-1/2 top-0 -translate-x-1/2 text-[8px]" style={{ color: theme.gold }}>
+                  ◆
+                </span>
+                <span className="block text-xs font-bold tracking-wide" style={{ color: gold }}>
+                  <SansDigits text={item.time} />
+                </span>
+                <span className="mt-1 block font-serif text-lg">{item.label}</span>
+                {item.mapsUrl && (
+                  <a
+                    href={item.mapsUrl}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="mt-1 inline-block text-sm font-semibold underline underline-offset-4"
+                    style={{ color: gold }}
+                  >
+                    {dict.filmDirections}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {sections.includes("location") && venue && (
+        <section className="mt-14" aria-label={dict.filmWhere}>
+          <h2 className="eyebrow" style={{ color: gold }}>{dict.filmWhere}</h2>
+          <p className="mt-4 font-serif text-2xl font-semibold">
+            <bdi>{venueName(venue, lang)}</bdi>
+          </p>
+          <p className="mt-1 text-sm" style={{ color: theme.muted }}>
+            <bdi>{venueCity(venue, lang)}</bdi>
+          </p>
+          {venue.photo && (
+            <figure className="relative mx-auto mt-6 aspect-[16/10] overflow-hidden rounded-xl">
+              <Image
+                src={venue.photo}
+                alt={venueName(venue, lang)}
+                width={800}
+                height={500}
+                loading="lazy"
+                unoptimized={venue.photo.startsWith("data:")}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+              <div className="photo-scrim absolute inset-0" aria-hidden />
+              <figcaption className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
+                {dict.thePlace} · <bdi>{venueName(venue, lang)}</bdi>
+              </figcaption>
+            </figure>
+          )}
+          {directions && (
+            <p className="mt-6">
+              <a
+                href={directions}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="inline-block rounded-full border px-6 py-3 text-sm font-bold"
+                style={{ borderColor: `${theme.gold}99`, color: gold }}
+              >
+                {dict.filmDirections}
+              </a>
+            </p>
+          )}
+        </section>
+      )}
+
+      {sections.includes("story") && rich?.story && (
+        <section className="mt-14" aria-label={dict.filmOurStory}>
+          <h2 className="eyebrow" style={{ color: gold }}>{dict.filmOurStory}</h2>
+          <p dir="auto" className="mx-auto mt-5 max-w-sm font-serif text-lg leading-relaxed">
+            {rich.story}
+          </p>
+        </section>
+      )}
+
+      {sections.includes("gallery") && (
+        <section className="mt-14" aria-label={dict.ceremonyMoments}>
+          <h2 className="eyebrow" style={{ color: gold }}>{dict.ceremonyMoments}</h2>
+          <div className="mt-7 flex snap-x gap-4 overflow-x-auto pb-2">
+            {photos.slice(1).map((photo, i) => (
+              <figure key={i} className="w-52 shrink-0 snap-center">
+                <Image
+                  src={photo.src}
+                  alt={photo.caption || event.name}
+                  width={448}
+                  height={560}
+                  loading="lazy"
+                  unoptimized={photo.src.startsWith("data:")}
+                  className="aspect-[4/5] w-full rounded-md object-cover"
+                />
+                {photo.caption && (
+                  <figcaption className="mt-2 font-serif text-sm italic" style={{ color: theme.muted }}>
+                    {photo.caption}
+                  </figcaption>
+                )}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {rich?.musicSrc && (
+        <button
+          type="button"
+          onClick={toggleMusic}
+          aria-label={playing ? dict.filmMusicPause : dict.filmMusicPlay}
+          aria-pressed={playing}
+          className="fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
+          style={{
+            borderColor: `${theme.gold}66`,
+            color: theme.ink,
+            background: theme.surface,
+            marginBottom: "env(safe-area-inset-bottom)",
+          }}
+        >
+          <span aria-hidden className={`${styles.eq} ${playing ? styles.eqPlaying : ""}`}>
+            <span /><span /><span />
+          </span>
+          {dict.filmMusic}
+        </button>
+      )}
+    </div>
+  );
+}

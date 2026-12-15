@@ -1,0 +1,71 @@
+"use client";
+
+/**
+ * Wedding sample rendering (slice A, mounted in the merged fix):
+ * the real ceremony, walked with sample data only — nothing
+ * fetched, posted or saved. The templates sample mounts this as
+ * its invitation step inside the wedding world frame (badge rides
+ * above it there); the photo is our own representative imagery
+ * under the sample badge, never passed off as a couple.
+ * Programme/music show what the couple's opt-ins add; a real
+ * invitation without them recomposes cleanly (ceremony-logic).
+ * Always sealed: the seal tap is the showcase, so it replays on
+ * every visit instead of being remembered away. The design the
+ * visitor picks in the catalogue below the frame rethemes this
+ * exact ceremony, as it would their guests' link.
+ */
+import { useLang } from "@/components/LanguageProvider";
+import {
+  resolveWeddingDesign,
+  type WeddingDesignId,
+} from "@/lib/shared/wedding-design";
+import type { Event, Venue } from "@/lib/types";
+import WeddingCeremony from "./WeddingCeremony";
+
+export default function WeddingSampleCeremony({
+  designId,
+  onOpened,
+}: {
+  designId?: WeddingDesignId;
+  onOpened?: () => void;
+}) {
+  const { dict } = useLang();
+  const design = resolveWeddingDesign(designId ?? "arch-ivory");
+  const event = {
+    id: "sample-wedding",
+    name: dict.sampleNameWedding,
+    date: "2027-06-18T19:00:00",
+    inviteText: null,
+    eventType: "wedding",
+  } as Event;
+  const venue = {
+    id: "grand-hall",
+    name: "The Grand Hall",
+    city: "Cairo",
+    photo: null,
+  } as Venue;
+  return (
+    <div data-wedding-sample-ceremony>
+      <WeddingCeremony
+        event={event}
+        venue={venue}
+        theme={design.theme}
+        onOpened={onOpened}
+        alwaysSealed
+        rich={{
+          photos: [
+            { src: "/imagery/weddings.jpg", caption: dict.samplePreviewBadge },
+            { src: "/imagery/halls.jpg", caption: dict.samplePreviewBadge },
+          ],
+          programme: [
+            { time: "19:00", label: dict.ceremonySampleArrival },
+            { time: "19:30", label: dict.ceremonySampleZaffa },
+            { time: "21:00", label: dict.ceremonySampleDinner },
+            { time: "23:00", label: dict.ceremonySampleCake },
+          ],
+          musicSrc: "/music/golden-hour.mp3",
+        }}
+      />
+    </div>
+  );
+}

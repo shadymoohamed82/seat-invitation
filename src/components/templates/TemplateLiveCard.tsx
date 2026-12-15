@@ -1,17 +1,22 @@
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n-core";
-import { starterChips, type StarterFacts } from "@/lib/shared/persona-front-door";
+import type { StarterFacts } from "@/lib/shared/persona-front-door";
 import { sampleForKey, sampleHref, type SampleKey } from "@/lib/shared/template-sample";
+import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
+import type { CSSProperties } from "react";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
+import WorldMotif from "./WorldMotif";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
 
 /**
- * TemplateLiveCard — the gallery as live previews, not text rows
- * (Mithaq lesson, study-never-copy): a phone-ish invitation preview
- * (persona photo, script sample name, sample badge) beside the
- * starter's real chips — derived from its snapshot, so the card
- * can never promise a hall/meal/link the starter does not carry.
- * Wedding truth: invitation + RSVP; seating stays opt-in.
+ * TemplateLiveCard — every starter opens on its OWN world
+ * (ceremony slice B): miniature composition, motif, typography
+ * voice and 60-30-10 palette from occasion-worlds, with human
+ * occasion language beside it. Internal capability badges
+ * ("No hall · General link · Confirmation only · no QR") never
+ * reach this guest-facing card — the starter's real defaults
+ * stay host-side truth (creation form), the
+ * card speaks like the occasion itself.
  */
 const PHOTO_FOR: Record<string, AtmospherePersona> = {
   wedding: "weddings",
@@ -21,12 +26,23 @@ const PHOTO_FOR: Record<string, AtmospherePersona> = {
   engagement: "engagement", "katb-kitab": "katb-kitab", henna: "henna",
   birthday: "birthday", graduation: "graduation", "baby-shower": "baby-shower",
 };
-const OCCASION_KEYS = ["wedding", "engagement", "katb-kitab", "henna", "birthday", "graduation", "baby-shower"];
+
+const DESC_KEYS: Record<string, keyof Dict> = {
+  wedding: "starterWeddingDesc",
+  engagement: "starterEngagementDesc",
+  "katb-kitab": "starterKatbKitabDesc",
+  henna: "starterHennaDesc",
+  birthday: "starterBirthdayDesc",
+  graduation: "starterGraduationDesc",
+  "baby-shower": "starterBabyShowerDesc",
+  "annual-dinner": "starterAnnualDinnerDesc",
+  conference: "starterConferenceDesc",
+  "standing-reception": "starterStandingReceptionDesc",
+};
 
 export default function TemplateLiveCard({
   starterId,
   starterName,
-  snapshot,
   dict,
 }: {
   starterId: string;
@@ -36,36 +52,47 @@ export default function TemplateLiveCard({
 }) {
   const key = starterId.replace("builtin-", "");
   const sample = sampleForKey(key);
-  const chips = starterChips(snapshot, dict);
+  const world = occasionWorld(key);
+  const descKey = DESC_KEYS[key];
   return (
-    <article className="template-live" data-template-live={key}>
+    <article className="template-live" data-template-live={key} data-world={world?.layout}>
       <Link
         href={sampleHref(key as SampleKey)}
-        className="template-live-preview"
+        className="world-preview world-card"
+        style={world ? (worldVars(world) as CSSProperties) : undefined}
         aria-label={`${dict.gallerySeeSample}: ${starterName}`}
       >
-        <span className="template-live-photo ds-grain">
+        {world?.layout === "pattern" && (
+          <span className="world-pattern-band" aria-hidden>
+            <WorldMotif layout="pattern" className="h-7 w-48" />
+          </span>
+        )}
+        <span className={`world-hero world-hero-${world?.hero ?? "full-bleed"} ds-grain block`} aria-hidden>
           <PersonaPhoto persona={PHOTO_FOR[key] ?? "hero"} sizes="(max-width:640px) 100vw, 340px" />
+          {world?.layout === "numeral" && <span className="world-numeral" dir="ltr">30</span>}
         </span>
-        <span className="template-live-paper">
-          <span className="eyebrow">{dict.cordiallyInvited}</span>
-          <span className="font-script template-live-name">
+        <span className="block px-5 pb-6 pt-4 text-center">
+          {world && <WorldMotif layout={world.layout} className="mx-auto h-7 w-24" />}
+          {world && <span className="world-eyebrow mt-2 block">{dict[world.eyebrowKey]}</span>}
+          <span className={`mt-2 block break-words ${world ? `world-name-${world.typeVoice}` : "font-script template-live-name"}`}>
             {sample ? dict[sample.nameKey] : starterName}
           </span>
+          {world && (
+            <span className="mt-2 block text-sm font-semibold" style={{ color: world.palette.muted }}>
+              {dict[world.dateKey]}
+            </span>
+          )}
           <span className="template-live-badge">{dict.samplePreviewBadge}</span>
-          <span className="template-live-steps" aria-hidden>
-            {chips.map((c) => <i key={c}>{c}</i>)}
-          </span>
         </span>
       </Link>
       <div className="template-live-body">
         <h2 className="door-name">{starterName}</h2>
-        <ul className="chrome-ink-2 mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm" aria-label={dict.galleryTitle}>
-          {chips.map((chip) => <li key={chip}>{chip}</li>)}
-        </ul>
-        {OCCASION_KEYS.includes(key) && (
-          <p className="chrome-ink-2 mt-2 text-sm">
-            {dict.galleryDesignsLine}: {dict.designArchIvory} · {dict.designGardenDusk} · {dict.designQuietLine}
+        {descKey && (
+          <p className="chrome-ink-2 mt-3 max-w-md leading-relaxed">{dict[descKey]}</p>
+        )}
+        {world && (
+          <p className="mt-3 text-sm font-semibold" style={{ color: world.palette.accent }}>
+            {dict[world.noteKey]}
           </p>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-4">

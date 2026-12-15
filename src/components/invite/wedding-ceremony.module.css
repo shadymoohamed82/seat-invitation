@@ -1,0 +1,141 @@
+/* Wedding ceremony — own identity: an arched paper card sealed with
+   a diamond-ring seal (our divider diamond, not a wax blob), hairline
+   flap folds, ivory ground from theme tokens. Gold is the 10%:
+   seal, hairlines, eyebrows, one reply verb. Motion is physical and
+   short (≤720ms), and stops under prefers-reduced-motion. */
+
+.envelope {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Flap folds: two hairlines meeting under the seal. */
+.flap {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 11rem;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom left, transparent calc(50% - 1px), var(--ceremony-line) 50%, transparent calc(50% + 1px)),
+    linear-gradient(to bottom right, transparent calc(50% - 1px), var(--ceremony-line) 50%, transparent calc(50% + 1px));
+  transform-origin: top center;
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 720ms ease;
+}
+
+.opening .flap {
+  transform: rotateX(72deg);
+  opacity: 0.25;
+}
+
+/* The seal: a rotated square ring holding the initials upright —
+   the divider diamond grown into a seal. */
+.seal {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms ease;
+}
+
+.sealRing {
+  position: absolute;
+  inset: 0;
+  transform: rotate(45deg);
+  border: 1.5px solid var(--ceremony-gold);
+  border-radius: 0.9rem;
+  background: var(--ceremony-seal-bg);
+  box-shadow: 0 10px 24px -12px rgba(59, 42, 30, 0.55);
+}
+
+.sealRing::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid var(--ceremony-line);
+  border-radius: 0.65rem;
+}
+
+.opening .seal {
+  transform: translateY(-14px) scale(0.92);
+  opacity: 0;
+}
+
+.reveal {
+  animation: ceremony-rise 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ceremony-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Hero portrait: slow, calm drift — real imagery, never a bounce. */
+.kenburns {
+  animation: ceremony-drift 24s ease-in-out infinite alternate;
+}
+
+@keyframes ceremony-drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+/* Music equaliser in the pill: three bars, still when paused. */
+.eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.eq span {
+  width: 3px;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.eqPlaying span {
+  animation: ceremony-eq 900ms ease-in-out infinite alternate;
+}
+
+.eqPlaying span:nth-child(2) {
+  animation-delay: 180ms;
+}
+
+.eqPlaying span:nth-child(3) {
+  animation-delay: 360ms;
+}
+
+@keyframes ceremony-eq {
+  from {
+    height: 4px;
+  }
+  to {
+    height: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flap,
+  .seal {
+    transition: none;
+  }
+  .reveal,
+  .kenburns,
+  .eqPlaying span {
+    animation: none;
+  }
+}

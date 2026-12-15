@@ -74,12 +74,12 @@ describe("3D Option 1 — dictionary", () => {
       "Tell the door your name — your table and seat are on this card",
     );
     expect(dicts.en.ticketCodeIfAsked).toBe(
-      "Entry code — only if the door asks:",
+      "Your code — only if they ask at the door:",
     );
     expect(dicts.ar.ticketTellName).toBe(
       "قول اسمك عند الباب — الترابيزة والكرسي مكتوبين على البطاقة",
     );
-    expect(dicts.ar.ticketCodeIfAsked).toBe("كود الدخول — بس لو الباب طلبه:");
+    expect(dicts.ar.ticketCodeIfAsked).toBe("الكود بتاعك — بس لو طلبوه عند الباب:");
     expect(LATIN.test(dicts.ar.ticketTellName)).toBe(false);
     expect(LATIN.test(dicts.ar.ticketCodeIfAsked)).toBe(false);
   });

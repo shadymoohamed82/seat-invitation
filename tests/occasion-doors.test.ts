@@ -192,13 +192,14 @@ describe("EN/AR copy", () => {
       expect(en[name].length, key).toBeGreaterThan(0);
       expect(ar[name]).not.toMatch(/[A-Za-z]{2,}/);
       expect(en[desc]).toContain("one link for all your guests");
-      expect(en[desc]).toContain("No QR by default");
+      expect(en[desc]).toContain("nothing to show at the door");
       expect(ar[desc]).toContain("رابط واحد لكل ضيوفكم");
-      expect(ar[desc]).toContain("من غير رمز دخول");
+      expect(ar[desc]).toContain("مفيش حاجة يورّوها عند الباب");
       expect(ar[desc]).not.toMatch(/[A-Za-z]{2,}/);
-      // Starter card copy agrees.
-      expect(en[starterDescKey(key)]).toContain("no QR");
-      expect(ar[starterDescKey(key)]).toContain("من غير رمز دخول");
+      // Starter card copy is human occasion language (slice B):
+      // no internal badges on the guest-facing card.
+      expect(en[starterDescKey(key)]).not.toContain("no QR");
+      expect(ar[starterDescKey(key)]).not.toContain("من غير رمز دخول");
       expect(ar[starterNameKey(key)]).not.toMatch(/[A-Za-z]{2,}/);
       // Guest/door surfaces never see price or lock words in this copy.
       for (const text of [en[desc], ar[desc]]) {

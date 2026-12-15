@@ -236,8 +236,8 @@ describe("plurals 0/1/2/11 EN+AR (audit S2)", () => {
 
 describe("copy items (audit H10/H11/H12)", () => {
   it("term drift: one name for the private link, both languages", () => {
-    expect(en.privatePerGuest).toBe("Private link per guest");
-    expect(ar.privatePerGuest).toBe("رابط خاص لكل ضيف");
+    expect(en.privatePerGuest).toBe("A link for each guest");
+    expect(ar.privatePerGuest).toBe("رابط لكل ضيف");
   });
 
   it("meal pairs carry a Meal N label in both languages", () => {

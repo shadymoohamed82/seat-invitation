@@ -78,13 +78,15 @@ describe("persona front door (pure)", () => {
     // Wedding card promises Shady's one-link model:
     // Shady 2026-12-14: invitation + one link + simple confirmation,
     // NO QR by default; hall/seating/meals opt-in.
-    expect(en.personaWeddingsWhat.toLowerCase()).toContain("confirmation");
+    expect(en.personaWeddingsWhat.toLowerCase()).toContain("simple reply");
     expect(en.personaWeddingsWhat.toLowerCase()).toContain("one link for all your guests");
     expect(en.personaWeddingsWhat.toLowerCase()).not.toContain("private link");
-    expect(en.personaWeddingsWhat).toContain("no QR");
-    expect(ar.personaWeddingsWhat).toContain("تأكيد حضور بسيط");
+    expect(en.personaWeddingsWhat).not.toContain("no QR");
+    expect(en.personaWeddingsWhat).toContain("nothing to show at the door");
+    expect(ar.personaWeddingsWhat).toContain("رد بسيط");
     expect(ar.personaWeddingsWhat).toContain("رابط واحد لكل ضيوفكم");
-    expect(ar.personaWeddingsWhat).toContain("من غير رمز دخول");
+    expect(ar.personaWeddingsWhat).not.toContain("من غير رمز دخول");
+    expect(ar.personaWeddingsWhat).toContain("مفيش حاجة يورّوها عند الباب");
     // Companies = the annual dinner; halls = my halls.
     expect(en.personaCompaniesWhat.toLowerCase()).toContain("annual dinner");
     expect(en.personaHallsTitle.toLowerCase()).toContain("hall");

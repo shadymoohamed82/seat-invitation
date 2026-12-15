@@ -533,7 +533,7 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
     const el = await renderPicker({ signedIn: false });
     expect(onSelect).not.toHaveBeenCalled();
     expect(el.textContent).toContain(
-      "Sign in to open this template — or open it from your event's host link.",
+      "Sign in to open this template — it lives in your account.",
     );
     expect(el.textContent).not.toContain("Something went wrong. Please try again.");
   });
