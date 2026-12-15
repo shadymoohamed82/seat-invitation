@@ -61,8 +61,8 @@ export default function OccasionsDoor({ dict }: { dict: Dict }) {
         </summary>
 
       <div className="mt-10 grid items-start gap-12 sm:grid-cols-2 sm:gap-8">
-        {OCCASION_GROUPS.map((group) => (
-          <Reveal key={group.id}>
+        {OCCASION_GROUPS.map((group, gi) => (
+          <Reveal key={group.id} delay={gi * 90}>
             <div
               className={`ds-occasion-art ds-grain ds-occasion-art-${group.id}`}
               aria-hidden="true"

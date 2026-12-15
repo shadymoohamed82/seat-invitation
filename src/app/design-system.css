@@ -583,3 +583,86 @@ html[dir="rtl"] .ds-occ-card .world-name-script { font-size: 1.55rem; }
    art-panel svg sizing (.ds-door-art svg = 100% x 100%). */
 .ds-door-motif svg { width: 5rem; height: 1.5rem; flex: none; }
 .ds-occ-motif svg { width: 3.5rem; height: 1.25rem; flex: none; }
+
+/* ---- Visualfeed slice C: core motion polish (2026-12-15).
+   Surfaces: landing, organizer home, dashboard header/stats,
+   templates gallery ONLY (scoped .core-motion; invite/ceremony
+   owned by slice A, untouched). Waheed gate: emotion first
+   (hero settles, doors stagger in reading order), one distinct
+   element per screen stays the loud thing — motion is the
+   affordance under it, never a second shout; choice diet
+   unchanged; calm/tactile = press answers the finger.
+   Transform/opacity only, no new deps, bundle-neutral CSS.
+   Reduced motion: everything below is still, content visible. ---- */
+.ds-reveal.ds-armed { transition-delay: var(--ds-reveal-delay, 0ms); }
+.gallery-shelf > .ds-reveal { height: 100%; }
+.gallery-shelf > .ds-reveal > .template-live { height: 100%; }
+.attendance-fill { transform-origin: left; }
+html[dir="rtl"] .attendance-fill { transform-origin: right; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes core-rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes core-hero-settle {
+    from { opacity: 0; transform: scale(1.025) translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  .core-enter { animation: core-rise var(--ds-dur) var(--ds-ease) backwards; }
+  .core-hero-in { animation: core-hero-settle 900ms var(--ds-ease) backwards; }
+  /* Staggered entrances: backwards fill only, so after the
+     entrance the element's own hover/press transform wins. */
+  .core-stagger > * { animation: core-rise 560ms var(--ds-ease) backwards; }
+  .core-stagger > *:nth-child(2) { animation-delay: 70ms; }
+  .core-stagger > *:nth-child(3) { animation-delay: 140ms; }
+  .core-stagger > *:nth-child(4) { animation-delay: 210ms; }
+  .core-stagger > *:nth-child(5) { animation-delay: 280ms; }
+  .core-stagger > *:nth-child(6) { animation-delay: 350ms; }
+  .attendance-fill { transition: transform 500ms var(--ds-ease); }
+  /* Press tactility: the control answers, then settles. */
+  .core-motion .btn-gold,
+  .core-motion .chrome-btn-secondary,
+  .core-motion .host-action-pill {
+    transition: transform var(--ds-dur-fast) var(--ds-ease),
+      box-shadow var(--ds-dur-fast) var(--ds-ease),
+      background-color var(--ds-dur-fast) var(--ds-ease),
+      border-color var(--ds-dur-fast) var(--ds-ease);
+  }
+  .core-motion .btn-gold:hover:not(:disabled),
+  .core-motion .chrome-btn-secondary:hover:not(:disabled) { transform: translateY(-1px); }
+  .core-motion .btn-gold:active:not(:disabled),
+  .core-motion .chrome-btn-secondary:active:not(:disabled),
+  .core-motion .host-action-pill:active { transform: translateY(1px) scale(0.98); }
+  .core-motion .ds-door:active,
+  .core-motion .world-preview:active,
+  .core-motion .template-live-preview:active,
+  .core-motion .ds-occ-card:active { transform: translateY(-1px) scale(0.995); }
+  .core-motion summary { transition: opacity var(--ds-dur-fast) var(--ds-ease); }
+  .core-motion summary:active { opacity: 0.72; }
+  .core-motion .quiet-link { transition: color var(--ds-dur-fast) var(--ds-ease), opacity var(--ds-dur-fast) var(--ds-ease); }
+  .core-motion .quiet-link:active { opacity: 0.65; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .core-motion a.chrome-card {
+    transition: transform var(--ds-dur-med) var(--ds-ease),
+      box-shadow var(--ds-dur-med) var(--ds-ease);
+  }
+  .core-motion a.chrome-card:hover {
+    transform: translateY(-3px); box-shadow: var(--ds-shadow);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .core-enter, .core-hero-in, .core-stagger > * { animation: none; }
+  .attendance-fill { transition: none; }
+  .core-motion .btn-gold, .core-motion .chrome-btn-secondary,
+  .core-motion .host-action-pill, .core-motion summary,
+  .core-motion .quiet-link, .core-motion a.chrome-card { transition: none; }
+  .core-motion .btn-gold:hover, .core-motion .btn-gold:active,
+  .core-motion .chrome-btn-secondary:hover,
+  .core-motion .chrome-btn-secondary:active,
+  .core-motion .host-action-pill:active,
+  .core-motion .ds-door:active, .core-motion .world-preview:active,
+  .core-motion .template-live-preview:active,
+  .core-motion .ds-occ-card:active,
+  .core-motion a.chrome-card:hover { transform: none; }
+}

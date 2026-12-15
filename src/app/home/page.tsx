@@ -32,6 +32,7 @@ import { listSharedWithMe } from "@/features/team";
 import ClaimLegacyEvent from "./ClaimLegacyEvent";
 import HomeShared from "./HomeShared";
 import SelfServeJourney from "@/components/SelfServeJourney";
+import Reveal from "@/components/design/Reveal";
 import HomeBusiness from "./HomeBusiness";
 import { OrganizerBand } from "@/components/OrganizerFrontDoor";
 import { redirect } from "next/navigation";
@@ -83,7 +84,7 @@ export default async function OrganizerHomePage({
   if (session && nextPath) redirect(nextPath);
 
   return (
-    <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
+    <main className="rise core-motion mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <HostHeader
         eyebrow={dict.brand}
         title={session ? dict.organizerHomeTitle : dict.homeSignedOutTitle}
@@ -123,7 +124,7 @@ export default async function OrganizerHomePage({
           {/* Slice I: what the account home holds, named before a
               visitor commits — clients, calendar, halls, team,
               repeat nights. */}
-          <OrganizerBand dict={dict} />
+          <Reveal><OrganizerBand dict={dict} /></Reveal>
           {/* Slice 6 (account-based entry): the host link is
               legacy/recovery — sign in, bring the event in once,
               then the account is the only door. */}
@@ -132,7 +133,7 @@ export default async function OrganizerHomePage({
           </p>
           {/* Slice B: the self-serve journey + organizer value,
               before a visitor commits to an account. */}
-          <SelfServeJourney dict={dict} />
+          <Reveal><SelfServeJourney dict={dict} /></Reveal>
           {/* Step 1 (integration round, defect (d)): templates had
               no entry point on the anonymous home — the list is
               private, but the path to it is discoverable now: sign
@@ -271,19 +272,19 @@ async function SignedInHome({ accountId }: { accountId: string }) {
       {/* Slice I: the business first — calendar, clients, team,
           repeat nights, with halls one anchor away — then what
           needs you, then the event division. */}
-      <HomeBusiness
+      <Reveal><HomeBusiness
         dict={dict}
         lang={lang}
         events={[...home.upcoming, ...home.past]}
         teamEnabled={teamWorkspacesEnabled()}
-      />
+      /></Reveal>
 
       <AiJourneyStrip scope="home" producerCount={home.needs.length} producerHref="#home-needs" />
-      <HomeNeedsYou items={needItems} dict={dict} />
+      <Reveal><HomeNeedsYou items={needItems} dict={dict} /></Reveal>
 
       <HomeShared shared={shared} dict={dict} />
 
-      <HomeProfile profile={profile} dict={dict} lang={lang} />
+      <Reveal><HomeProfile profile={profile} dict={dict} lang={lang} /></Reveal>
 
       {/* Details Wave 2, Slice 4 — the /home division: search +
           Upcoming | Finished segmented above the cards, My
@@ -319,20 +320,24 @@ async function SignedInHome({ accountId }: { accountId: string }) {
             noResults: dict.homeNoSearchResults,
             allClients: dict.homeClientLabelAll,
           }}
-          upcoming={home.upcoming.map((event) => ({
+          upcoming={home.upcoming.map((event, i) => ({
             id: event.id,
             clientLabel: event.clientLabel,
             searchText: homeEventSearchText(event),
             node: (
-              <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} />
+              <Reveal delay={Math.min(i, 5) * 70}>
+                <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} />
+              </Reveal>
             ),
           }))}
-          finished={home.past.map((event) => ({
+          finished={home.past.map((event, i) => ({
             id: event.id,
             clientLabel: event.clientLabel,
             searchText: homeEventSearchText(event),
             node: (
-              <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} />
+              <Reveal delay={Math.min(i, 5) * 70}>
+                <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} />
+              </Reveal>
             ),
           }))}
           templates={

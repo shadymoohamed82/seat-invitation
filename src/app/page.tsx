@@ -51,7 +51,7 @@ export default async function Home() {
     venues.get("grand-hall");
 
   return (
-    <main className="ds-hero mx-auto max-w-5xl px-5 pb-24 pt-6 sm:px-8">
+    <main className="ds-hero core-motion mx-auto max-w-5xl px-5 pb-24 pt-6 sm:px-8">
       {/* v1.5 (P1-4): the subline is the decided positioning, word
           for word — the headline alone ("The invitation that seats
           itself.") does not say what the product does. */}
@@ -60,7 +60,7 @@ export default async function Home() {
           a quiet footer link under the demo. */}
       <OrganizerNav dict={dict} />
       <HostHeader display eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
-      <div className="ds-hero-panel ds-grain" aria-hidden="true"><PersonaPhoto persona="hero" priority sizes="(max-width: 1024px) 100vw, 1024px" /></div>
+      <div className="ds-hero-panel ds-grain core-hero-in" aria-hidden="true"><PersonaPhoto persona="hero" priority sizes="(max-width: 1024px) 100vw, 1024px" /></div>
 
       {/* Wave 3 Slice 4 (audit T5): persona doors FIRST — the demo
           invitation below is proof, not the whole front door. */}
@@ -72,13 +72,13 @@ export default async function Home() {
           home. Then how starting works, then the quiet
           occasions collapsed: henna and friends stay available,
           they no longer compete with the core four. */}
-      <OrganizerBand dict={dict} />
+      <Reveal><OrganizerBand dict={dict} /></Reveal>
 
       {/* Slice B: self-serve clarity — start free as a draft,
           choose, edit yourself, open when ready, edit anytime
           on the same link; link lifetime + organizer value.
           No price/lock copy on this public door. */}
-      <SelfServeJourney dict={dict} />
+      <Reveal><SelfServeJourney dict={dict} /></Reveal>
 
       <OccasionsDoor dict={dict} />
 
@@ -89,7 +89,7 @@ export default async function Home() {
           impression = the product inside. The frame label says
           plainly that this is a live demo. */}
       {demo && demoDate && demoVenue && (
-        <section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="mx-auto mt-28 max-w-2xl sm:mt-36">
+        <Reveal><section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="mx-auto mt-28 max-w-2xl sm:mt-36">
           <div className="text-center">
             <p className="eyebrow eyebrow-gold">{dict.landingLiveDemo}</p>
             <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{dict.landingLiveDemoWhat}</p>
@@ -136,12 +136,12 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-        </section>
+        </section></Reveal>
       )}
 
       {/* R2-4: journey strip only — four beats, no how-it-works
           card prose competing with the doors and the demo. */}
-      <section aria-label={dict.homeGuideTitle} className="hairline-rule mx-auto mt-20 max-w-3xl pt-8 sm:mt-24">
+      <Reveal><section aria-label={dict.homeGuideTitle} className="hairline-rule mx-auto mt-20 max-w-3xl pt-8 sm:mt-24">
         <div
           className="night-progress" style={{ "--night-gold": "var(--chrome-accent-solid)", "--night-track": "var(--chrome-line)" } as CSSProperties}
           aria-hidden="true"
@@ -162,7 +162,7 @@ export default async function Home() {
             </li>
           ))}
         </ol>
-      </section>
+      </section></Reveal>
 
       {/* R2-4: quiet footer links only. The recovery form left
           the landing for /invite/recover; a lost guest, a host

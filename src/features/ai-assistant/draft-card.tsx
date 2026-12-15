@@ -145,7 +145,7 @@ export function AiDraftCard({
         >
           {editing ? dict.done : dict.aiPanelEditDraft}
         </button>
-        <span className="flex gap-1" role="group" aria-label="Tone">
+        <span className="flex gap-1" role="group" aria-label={dict.aiWriteToneLabel}>
           {(
             [
               ["warm", dict.aiWriteToneWarm],

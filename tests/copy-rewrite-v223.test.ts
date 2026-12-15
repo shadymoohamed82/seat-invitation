@@ -117,7 +117,7 @@ describe("copy rewrite v2.23", () => {
 
   it("the generic fallback never claims nothing was saved (F8)", () => {
     expect(en.errorWhy).not.toContain("Nothing was saved");
-    expect(en.errorWhy).toContain("couldn't finish that request");
+    expect(en.errorWhy).toContain("couldn't complete that"); // Task D: "request" is system jargon to a guest
     expect(en.errorNext).toContain("Try again");
   });
 

@@ -8,6 +8,7 @@
  * goes to the hall map.
  */
 import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
@@ -24,11 +25,30 @@ import type { WeddingPhase } from "@/lib/shared/wedding-film";
 import { localizeCeremonyFeed, type CeremonyFeed } from "@/lib/shared/ceremony-feed";
 import { eyebrowGold } from "@/lib/types";
 import type { Event, Guest, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
-import HallInviteMoment from "./HallInviteMoment";
+import { DelayedLoading, Skeleton } from "@/components/shared/loading";
 import { deriveGuestJourney } from "@/lib/shared/guest-journey";
 import { guestLifecycleView } from "@/lib/shared/guest-lifecycle";
 import LifecycleNotice from "./LifecycleNotice";
 import type { MapNotice } from "./HallStep";
+
+/**
+ * Bundle slice A: the hall moment carries the whole seat map, and
+ * only a guest whose event HAS a hall ever sees it — a no-hall
+ * wedding guest must not download the twin on first load. Lazy
+ * chunk, arch-shaped delayed skeleton in its place; the ceremony
+ * seal above it stays static and paints first. (The general-link
+ * form still imports it statically; that route is not this one.)
+ */
+const HallInviteMoment = dynamic(() => import("./HallInviteMoment"), {
+  ssr: false,
+  loading: () => (
+    <DelayedLoading>
+      <div aria-hidden className="mx-auto mt-6 w-full max-w-md">
+        <Skeleton className="aspect-[4/5] w-full rounded-t-[999px] rounded-b-[18px]" />
+      </div>
+    </DelayedLoading>
+  ),
+});
 
 export default function InviteScreen({
   event,

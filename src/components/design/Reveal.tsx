@@ -6,14 +6,17 @@
  * design-system.css). Reduced motion or no IO: content is simply
  * visible — motion never gates reading.
  */
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 export default function Reveal({
   children,
   className = "",
+  delay = 0,
 }: {
   children: ReactNode;
   className?: string;
+  /** Stagger offset in ms (capped); pure transition-delay. */
+  delay?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -42,8 +45,13 @@ export default function Reveal({
     const fallback = setTimeout(() => el.classList.add("ds-in"), 1200);
     return () => { io.disconnect(); clearTimeout(fallback); };
   }, []);
+  const capped = Math.min(Math.max(delay, 0), 600);
   return (
-    <div ref={ref} className={`ds-reveal ${className}`}>
+    <div
+      ref={ref}
+      className={`ds-reveal ${className}`}
+      style={{ "--ds-reveal-delay": `${capped}ms` } as CSSProperties}
+    >
       {children}
     </div>
   );

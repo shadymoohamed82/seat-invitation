@@ -15,22 +15,25 @@
  * screens in InviteFlowStates. A step never fetches: it receives data
  * + callbacks as props.
  *
- * The approved journey, in order: invitation → hall twin → confirm +
- * meal → QR entry card. A VIP/assigned guest skips the map: their seat
- * is reserved, they only confirm + choose a meal.
+ * The approved journey: invitation → hall twin → confirm + meal →
+ * QR entry card. A VIP/assigned guest skips the map (seat reserved).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
 import { formatEventDateTime } from "@/lib/i18n-client";
 import { mixHex } from "@/lib/types";
 import InviteScreen from "./invite/InviteScreen";
-import HallStep from "./invite/HallStep";
-import ConfirmStep from "./invite/ConfirmStep";
-import EntryCard from "./invite/EntryCard";
-import ChangeStep from "./invite/ChangeStep";
+// Later steps + GuestAsk: lazy chunks (invite/lazy-steps.tsx).
+import {
+  ChangeStep,
+  ConfirmStep,
+  EntryCard,
+  GuestAsk,
+  HallStep,
+  scheduleInviteChunkWarmup,
+} from "./invite/lazy-steps";
 import WaitingForApproval from "./invite/WaitingForApproval";
-import GuestAsk from "./invite/GuestAsk";
 import { DeclinedScreen, WaitingScreen } from "./invite/StatusScreens";
 import {
   ClosedInviteScreen,
@@ -159,6 +162,18 @@ export default function InviteFlow({ token }: { token: string }) {
     startMealChange,
     onHoldExpired,
   } = flow;
+
+  // Warm reachable lazy chunks after the invitation paints.
+  useEffect(() => {
+    if (!data || step !== "invite") return;
+    return scheduleInviteChunkWarmup(
+      hasSeats ||
+        isHallViewOnly({
+          venueId: data.event.venueId,
+          tableCount: data.tables.length,
+        }),
+    );
+  }, [data, step, hasSeats]);
 
   if (deleted) {
     return <DeletedInviteScreen eventName={deleted.eventName} />;

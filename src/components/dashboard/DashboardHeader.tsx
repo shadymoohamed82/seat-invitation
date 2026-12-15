@@ -48,7 +48,7 @@ export default function DashboardHeader({
   const { dict, lang } = useLang();
   const persona = PHOTO_BY_TYPE[event.eventType ?? ""] ?? "halls";
   return (
-    <header className="host-masthead">
+    <header className="host-masthead core-motion core-enter">
       <div className="host-masthead-body">
         <div className="flex items-start justify-between gap-4">
           <p className="eyebrow eyebrow-gold">
@@ -66,7 +66,7 @@ export default function DashboardHeader({
           {venue ? <>{venueLine(venue, lang)} · </> : null}
           <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
         </p>
-        <nav className="mt-5 flex flex-wrap items-center gap-2" aria-label={dict.dashboard}>
+        <nav className="core-stagger mt-5 flex flex-wrap items-center gap-2" aria-label={dict.dashboard}>
           <Link href={`/events/${event.id}/guests`} className="host-action-pill">
             {dict.viewGuests}
           </Link>

@@ -37,7 +37,7 @@ export default function PersonaCards({ dict }: { dict: Dict }) {
         {PERSONAS.map((persona, i) => {
           const world = occasionWorld(WORLD_FOR[persona.id])!;
           return (
-            <Reveal key={persona.id}>
+            <Reveal key={persona.id} delay={i * 90}>
               <Link
                 href={persona.href}
                 className="ds-door group"

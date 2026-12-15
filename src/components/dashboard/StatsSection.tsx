@@ -244,7 +244,7 @@ export default function StatsSection({
           {headlineText}
         </h2>
       )}
-      <div className="stat-ledger mt-5 grid grid-cols-2 lg:grid-cols-4">
+      <div className="stat-ledger core-stagger mt-5 grid grid-cols-2 lg:grid-cols-4">
         <StatCard label={dict.invited} value={stats.invited} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("invited")} sharePct={statSharePct(stats.invited, stats.invited)} shareLabel={dict.statShareOfInvited} />
         <StatCard label={dict.confirmed} value={stats.confirmed} accent theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("confirmed")} sharePct={statSharePct(stats.confirmed, stats.invited)} shareLabel={dict.statShareOfInvited} />
         <StatCard label={dict.declined} value={stats.declined} theme={theme} unit={dict.statUnitPeople} flash={flashKeys.includes("declined")} sharePct={statSharePct(stats.declined, stats.invited)} shareLabel={dict.statShareOfInvited} />
@@ -279,7 +279,7 @@ export default function StatsSection({
           seating-only — the server already returns [] without seats,
           and the block hides here too, so a stale payload can never
           show a seatless shortfall. */}
-      <div className="host-tonight-grid">
+      <div className="host-tonight-grid core-motion">
         <NightViz stats={stats} />
       {/* v1.5 (P0-2): the card uses the venue's surface, not fixed
           white — ivory text on white was unreadable on Summit Hall.
@@ -299,8 +299,11 @@ export default function StatsSection({
           style={{ background: "rgb(245 238 221 / 0.22)" }}
         >
           <div
-            className="h-full rounded-full transition-all duration-500"
-            style={{ width: `${stats.attendancePct}%`, background: theme.gold }}
+            className="attendance-fill h-full w-full rounded-full"
+            style={{
+              transform: `scaleX(${Math.min(100, Math.max(0, stats.attendancePct)) / 100})`,
+              background: theme.gold,
+            }}
           />
         </div>
         {/* v2.4 (item 2): at zero arrivals "The hall is filling up" is

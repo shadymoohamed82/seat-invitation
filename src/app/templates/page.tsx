@@ -18,6 +18,7 @@ import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { sampleHref } from "@/lib/shared/template-sample";
 import { OrganizerNav } from "@/components/OrganizerFrontDoor";
+import Reveal from "@/components/design/Reveal";
 import { CORE_PERSONA_IDS } from "@/lib/shared/focus-order";
 
 export const dynamic = "force-dynamic";
@@ -94,24 +95,25 @@ export default async function TemplatesGalleryPage({
   const ordered = filterStartersForPersona(persona, starters);
   const byKey = new Map(starters.map((t) => [t.id.replace("builtin-", ""), t]));
 
-  const card = (starter: (typeof starters)[number]) => {
+  const card = (starter: (typeof starters)[number], i = 0) => {
     const key = starter.id.replace("builtin-", "");
     const nameKey = STARTER_NAME_KEYS[key];
     return (
+      <Reveal key={starter.id} delay={Math.min(i, 5) * 70}>
       <TemplateLiveCard
-        key={starter.id}
         starterId={starter.id}
         starterName={nameKey ? dict[nameKey] : starter.name}
         snapshot={starter.snapshot}
         dict={dict}
         lang={lang}
       />
+      </Reveal>
     );
   };
 
   const hallsWorld = occasionWorld("halls")!;
   const hallsEntry = (
-    <section
+    <Reveal className="h-full"><section
       className="world-panel world-panel-halls"
       aria-label={dict.personaHallsTitle}
       data-world={hallsWorld.layout}
@@ -139,11 +141,11 @@ export default async function TemplatesGalleryPage({
           {dict.gallerySeeSample}
         </Link>
       </p>
-    </section>
+    </section></Reveal>
   );
 
   return (
-    <main className={`rise mx-auto px-5 pb-20 pt-6 ${persona === null ? "max-w-5xl" : "max-w-3xl"}`}>
+    <main className={`rise core-motion mx-auto px-5 pb-20 pt-6 ${persona === null ? "max-w-5xl" : "max-w-3xl"}`}>
       <OrganizerNav dict={dict} />
       <HostHeader
         display
