@@ -142,3 +142,16 @@
   border-radius: 160px 160px 22px 22px;
   opacity: 0.5;
 }
+
+/* Winter Arch (Christmas Edition): double arch hairline with a
+   candlelight glow at the crown — evergreen night, champagne
+   foil, no cartoon tree. Glow is paint-only; reduced-motion
+   needs nothing because nothing moves. */
+.designWinter::after {
+  border-radius: 999px 999px 12px 12px;
+  opacity: 0.9;
+  box-shadow:
+    inset 0 0 0 5px transparent,
+    inset 0 42px 54px -34px rgba(201, 162, 39, 0.55),
+    0 0 0 1px rgba(30, 51, 40, 0.12);
+}

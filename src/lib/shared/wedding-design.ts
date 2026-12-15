@@ -24,15 +24,15 @@ import {
   type VenueTheme,
 } from "@/lib/types";
 
-export type WeddingDesignId = "arch-ivory" | "garden-dusk" | "quiet-line";
+export type WeddingDesignId = "arch-ivory" | "garden-dusk" | "quiet-line" | "winter-arch";
 
 export interface WeddingDesign {
   id: WeddingDesignId;
-  nameKey: "designArchIvory" | "designGardenDusk" | "designQuietLine";
-  descKey: "designArchIvoryDesc" | "designGardenDuskDesc" | "designQuietLineDesc";
+  nameKey: "designArchIvory" | "designGardenDusk" | "designQuietLine" | "designWinterArch";
+  descKey: "designArchIvoryDesc" | "designGardenDuskDesc" | "designQuietLineDesc" | "designWinterArchDesc";
   /** 60 ground / 30 ink / 10 accent, declared and contrast-tested. */
   theme: VenueTheme;
-  ornament: "arch" | "botanical" | "line";
+  ornament: "arch" | "botanical" | "line" | "winter";
   /** How the couple's names are set — the one distinct element. */
   nameStyle: "script" | "serif" | "modern";
   seal: "round" | "square";
@@ -91,6 +91,28 @@ export const WEDDING_DESIGNS: WeddingDesign[] = [
     nameStyle: "modern",
     seal: "square",
     suggestedMusicTrackId: "golden-hour",
+  },
+  {
+    // Christmas Edition — Winter Arch: candlelit evergreen night,
+    // ivory paper, champagne foil, one burgundy berry note. The
+    // arch stays the house motif; winter is light and material,
+    // never a cartoon tree. Seasonal, still the couple's choice.
+    id: "winter-arch",
+    nameKey: "designWinterArch",
+    descKey: "designWinterArchDesc",
+    theme: {
+      bg: "#F6F1E4",
+      surface: "#FCF8EE",
+      ink: "#1E3328",
+      muted: "#43584B",
+      gold: "#8A6D1B",
+      goldDeep: "#6E5613",
+      burgundy: "#6D1A2D",
+    },
+    ornament: "winter",
+    nameStyle: "script",
+    seal: "round",
+    suggestedMusicTrackId: "evening-garden",
   },
 ];
 

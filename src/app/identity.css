@@ -1,0 +1,516 @@
+/* ============================================================
+   Identity layer — "Arch & Night, elevated" + Christmas Edition
+   (frontend slice, base 9541a5d).
+
+   Imported LAST in layout.tsx so these refinements win over
+   globals.css / design-system.css by cascade order alone — no
+   specificity wars, no !important. This file is the ONLY place
+   new hex may live in this slice; components pick tokens/classes.
+
+   Waheed gate, applied not recorded:
+   - Emotion before features: the Christmas band opens on a lit
+     archway at night (candlelight, falling snow), copy second,
+     mechanics never. One distinct element: the arch doorway.
+   - 60-30-10 measured per surface: band = ~60 deep evergreen
+     ground, ~30 ivory type + candle pillars, ~10 champagne
+     foil (hairlines, star, the one CTA). Gold everywhere is
+     gold nowhere — foil stays a hairline, never a fill, except
+     the single campaign CTA.
+   - One next step: foil CTA to the winter invitation; the
+     weddings door is a quiet ghost beside it (choice diet: 2).
+   - Calm / tactile / real: motion is transform/opacity only,
+     slow snow + candle flicker, everything still under
+     prefers-reduced-motion. No tree cliché, no emoji icons —
+     own SVG arch / star / branch, drawn in ChristmasEdition.
+   - Persona-true: the note promises exactly the combination
+     truth — seasonal design, same one link, hall/seating/door
+     stay the host's choice. Nothing forced, no ghost steps.
+
+   Contrast (WCAG 2.2 AA, computed pairs, text on band ground
+   --evergreen-12 #0d231a): ivory #f7efdc 14.41:1, muted ivory
+   #e6d9bc 11.80:1, foil eyebrow #e7c873 10.14:1, ink on foil
+   CTA #2a1d13 on #d9b84a 8.50:1 (on deepest foil stop
+   #c9a227 still 6.76:1). Burgundy is decorative only.
+   ============================================================ */
+
+:root {
+  /* Evergreen pigment scale, pale -> deep. Jobs: 1-3 tinted
+     paper/surface on light chrome, 4-6 borders + branch art,
+     7-9 solid evergreen accents, 10-12 night grounds (the
+     Christmas band lives on 11-12 in BOTH themes — a lit
+     doorway at night does not invert at noon, entry-ticket
+     precedent: the artefact keeps its own ground + ink). */
+  --evergreen-1: #eef3ec;
+  --evergreen-2: #dde8da;
+  --evergreen-3: #c3d6bf;
+  --evergreen-4: #9dbb9c;
+  --evergreen-5: #749a76;
+  --evergreen-6: #4f7a55;
+  --evergreen-7: #38603f;
+  --evergreen-8: #274c32;
+  --evergreen-9: #1c3d29;
+  --evergreen-10: #153222;
+  --evergreen-11: #10291d;
+  --evergreen-12: #0d231a;
+
+  /* Champagne foil: a gradient, not a flat gold — light moving
+     across metal. Hairlines + the one CTA only. */
+  --foil-1: #8a6d1b;
+  --foil-2: #c9a227;
+  --foil-3: #e7c873;
+  --foil-4: #f5e9c8;
+  --foil-gradient: linear-gradient(
+    100deg,
+    var(--foil-1) 0%,
+    var(--foil-2) 28%,
+    var(--foil-4) 50%,
+    var(--foil-3) 68%,
+    var(--foil-1) 100%
+  );
+  --foil-hairline: color-mix(in srgb, var(--foil-2) 55%, transparent);
+  --foil-hairline-soft: color-mix(in srgb, var(--foil-2) 32%, transparent);
+
+  /* Candlelight + Christmas semantic pairs (verified above). */
+  --candle: #f2c96b;
+  --candle-core: #fdf3d8;
+  --xmas-ground: var(--evergreen-12);
+  --xmas-ground-2: var(--evergreen-10);
+  --xmas-ink: #f7efdc;
+  --xmas-ink-2: #e6d9bc;
+  --xmas-foil-text: var(--foil-3);
+  --xmas-cta-ink: #2a1d13;
+  --xmas-burgundy: var(--burgundy-9, #6d1a2d);
+  --xmas-berry: #a63a4e;
+  --xmas-snow: #fdfbf4;
+
+  /* Arch doorway geometry — the brand silhouette, one token
+     set so hero panel, occasion art and campaign scene agree. */
+  --arch-radius: 999px 999px 24px 24px;
+  --arch-radius-sm: 999px 999px 16px 16px;
+  --arch-radius-inner: 999px 999px 18px 18px;
+
+  /* Focus + depth refinements (light). */
+  --identity-focus-ring: 0 0 0 4px
+    color-mix(in srgb, var(--chrome-accent-solid) 28%, transparent);
+  --identity-shadow: 0 24px 60px -24px rgb(59 42 30 / 0.28);
+  --identity-shadow-lift: 0 32px 72px -28px rgb(59 42 30 / 0.38);
+  --identity-card-shadow: 0 1px 2px rgb(28 25 23 / 0.04),
+    0 14px 36px -18px rgb(28 25 23 / 0.16);
+}
+
+html.dark {
+  /* Dark re-derivation: same names, night values. The band
+     ground deepens one step and foil brightens; ivory ink is
+     unchanged (pair already passes on both grounds). */
+  --xmas-ground: #0a1c14;
+  --xmas-ground-2: var(--evergreen-11);
+  --foil-hairline: color-mix(in srgb, var(--foil-3) 50%, transparent);
+  --foil-hairline-soft: color-mix(in srgb, var(--foil-3) 30%, transparent);
+  --identity-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.7);
+  --identity-shadow-lift: 0 32px 72px -28px rgb(0 0 0 / 0.8);
+  --identity-card-shadow: 0 1px 2px rgb(0 0 0 / 0.3),
+    0 14px 36px -18px rgb(0 0 0 / 0.55);
+}
+
+/* ---- Typography rhythm (EN + AR) --------------------------
+   Balance display lines, pretty body copy, kerning on.
+   Arabic keeps joined letters: tracking stays neutralised
+   under RTL (globals.css rule, reaffirmed for headings here)
+   and gets the taller line-height Amiri/Cairo need. */
+body {
+  text-rendering: optimizeLegibility;
+  font-kerning: normal;
+}
+h1, h2, h3 {
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+}
+p, li {
+  text-wrap: pretty;
+}
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] h3 {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+html[dir="rtl"] body {
+  line-height: 1.7;
+}
+.section-title { line-height: 1.12; }
+html[dir="rtl"] .section-title { line-height: 1.4; }
+.lede { max-width: 38rem; }
+html[dir="rtl"] .lede { line-height: 1.9; }
+
+/* ---- Selection, scrollbar, focus --------------------------
+   One identity in the small places a hand actually touches. */
+::selection {
+  background: var(--foil-3);
+  color: var(--xmas-cta-ink);
+}
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--chrome-accent-solid) 55%, var(--chrome-line))
+    transparent;
+}
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--chrome-accent-solid) 45%, var(--chrome-line));
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--chrome-accent-solid) 70%, var(--chrome-line));
+  background-clip: padding-box;
+}
+/* Gold ring + soft halo: reads on paper, on night, and on the
+   evergreen band (foil-3 outline there, see .xmas-band). */
+:focus-visible {
+  outline: 2px solid var(--chrome-focus);
+  outline-offset: 3px;
+  box-shadow: var(--identity-focus-ring);
+}
+.xmas-band :focus-visible {
+  outline-color: var(--foil-3);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--foil-3) 30%, transparent);
+}
+
+/* ---- Arch silhouette, tokenised --------------------------- */
+.ds-hero-panel, .ds-occasion-art { border-radius: var(--arch-radius); }
+.ds-door-art-weddings, .ds-band-weddings { border-radius: var(--arch-radius-sm); }
+
+/* ---- Micro-interactions via existing classes --------------
+   Dashboard + landing share one hand: foil hairline warms on
+   hover, cards lift 3px, press answers 1px. Hover-capable
+   pointers only; reduced motion stills all of it. Transform /
+   opacity / shadow / border-colour only — no layout motion. */
+.btn-gold {
+  box-shadow: inset 0 0 0 1px var(--foil-hairline-soft),
+    0 2px 10px rgb(42 29 19 / 0.18);
+}
+html.dark .btn-gold {
+  box-shadow: inset 0 0 0 1px var(--foil-hairline-soft),
+    0 2px 10px rgb(0 0 0 / 0.4);
+}
+.quiet-link {
+  text-decoration-color: var(--foil-hairline);
+  transition: color 160ms var(--ds-ease, ease),
+    text-decoration-color 160ms var(--ds-ease, ease);
+}
+.quiet-link:hover { text-decoration-color: var(--chrome-accent-solid); }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .btn-gold {
+    transition: transform 160ms var(--ds-ease, ease),
+      box-shadow 160ms var(--ds-ease, ease),
+      background-color 160ms var(--ds-ease, ease),
+      border-color 160ms var(--ds-ease, ease);
+  }
+  .btn-gold:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: var(--foil-3);
+    box-shadow: inset 0 0 0 1px var(--foil-hairline),
+      0 10px 24px -10px rgb(42 29 19 / 0.45);
+  }
+  .btn-gold:active:not(:disabled) { transform: translateY(1px) scale(0.99); }
+
+  /* Card lift: landing doors/previews + dashboard cards.
+     a.chrome-card is the landing/organizer tile; .card-hover
+     and host-interior cards are the dashboard's. */
+  .ds-door, .world-preview, .template-live-preview, .ds-occ-card,
+  a.chrome-card, .card-hover,
+  .host-interior .card-admin, .host-interior .chrome-card {
+    transition: transform 320ms var(--ds-ease, ease),
+      box-shadow 320ms var(--ds-ease, ease),
+      border-color 320ms var(--ds-ease, ease);
+  }
+  .ds-door:hover, .world-preview:hover, .template-live-preview:hover,
+  .ds-occ-card:hover, a.chrome-card:hover, .card-hover:hover {
+    transform: translateY(-4px);
+    border-color: var(--foil-hairline);
+    box-shadow: var(--identity-shadow-lift);
+  }
+  .host-interior .card-admin:hover,
+  .host-interior .chrome-card:not(.host-keep-card):hover {
+    transform: translateY(-2px);
+    border-color: var(--foil-hairline-soft);
+    box-shadow: var(--identity-card-shadow);
+  }
+  .ds-door:active, .world-preview:active, a.chrome-card:active {
+    transform: translateY(-1px) scale(0.997);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-gold, .quiet-link { transition: none; }
+  .btn-gold:hover, .btn-gold:active,
+  .ds-door:hover, .world-preview:hover, .template-live-preview:hover,
+  .ds-occ-card:hover, a.chrome-card:hover, .card-hover:hover,
+  .host-interior .card-admin:hover,
+  .host-interior .chrome-card:hover { transform: none; }
+}
+
+/* ============================================================
+   Christmas Edition band
+   Layout: copy at inline-start, arch scene at inline-end on
+   desktop (grid follows direction, so RTL mirrors for free);
+   on a phone the lit arch leads (emotion first), copy below.
+   Logical properties throughout — no left/right anywhere.
+   ============================================================ */
+.xmas-band {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin-top: clamp(5rem, 12vw, 8.5rem);
+  border-radius: 28px;
+  border: 1px solid var(--foil-hairline-soft);
+  color: var(--xmas-ink);
+  background:
+    radial-gradient(58% 46% at 50% 0%,
+      color-mix(in srgb, var(--candle) 20%, transparent), transparent 70%),
+    radial-gradient(70% 60% at 100% 100%,
+      color-mix(in srgb, var(--xmas-burgundy) 42%, transparent), transparent 72%),
+    linear-gradient(165deg, var(--xmas-ground-2), var(--xmas-ground) 62%);
+  box-shadow: var(--identity-shadow);
+}
+/* Inner foil hairline frame, arch echo on the top corners. */
+.xmas-band::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  z-index: 3;
+  pointer-events: none;
+  border: 1px solid var(--foil-hairline-soft);
+  border-radius: 999px 999px 20px 20px;
+}
+.xmas-inner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 2.5rem;
+  padding: clamp(2.75rem, 7vw, 4.5rem) clamp(1.75rem, 6vw, 4rem);
+  align-items: center;
+}
+@media (min-width: 900px) {
+  .xmas-inner { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); }
+}
+.xmas-copy { max-width: 34rem; }
+@media (max-width: 899px) {
+  .xmas-scene-wrap { order: -1; }
+  .xmas-copy { margin-inline: auto; text-align: center; }
+  .xmas-eyebrow-row, .xmas-actions { justify-content: center; }
+}
+.xmas-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.xmas-eyebrow-row::before,
+.xmas-eyebrow-row::after {
+  content: "";
+  height: 1px;
+  inline-size: 2.25rem;
+  flex: none;
+  background: var(--foil-gradient);
+}
+@media (min-width: 900px) {
+  .xmas-eyebrow-row::before { display: none; }
+}
+.xmas-eyebrow { color: var(--xmas-foil-text); }
+.xmas-title {
+  margin-top: 1.1rem;
+  font-family: var(--font-serif);
+  font-size: clamp(2.3rem, 5.6vw, 3.6rem);
+  font-weight: 500;
+  line-height: 1.1;
+  color: var(--xmas-ink);
+}
+html[dir="rtl"] .xmas-title {
+  font-family: var(--font-arabic);
+  line-height: 1.45;
+}
+.xmas-body {
+  margin-top: 1.1rem;
+  font-size: clamp(1rem, 2.4vw, 1.125rem);
+  line-height: 1.75;
+  color: var(--xmas-ink-2);
+}
+html[dir="rtl"] .xmas-body { line-height: 1.95; }
+.xmas-actions {
+  margin-top: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem 1.4rem;
+}
+/* The one foil fill on the band — ink on champagne, 8.50:1. */
+.xmas-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 3rem;
+  padding: 0.8rem 1.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--foil-1);
+  background: var(--foil-gradient);
+  color: var(--xmas-cta-ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--candle) 55%, transparent);
+}
+html[dir="rtl"] .xmas-cta { letter-spacing: 0; }
+.xmas-cta svg { flex: none; }
+html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
+.xmas-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 3rem;
+  padding: 0.8rem 0.4rem;
+  color: var(--xmas-ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  text-decoration-color: var(--foil-hairline);
+}
+.xmas-secondary svg { flex: none; color: var(--xmas-foil-text); }
+html[dir="rtl"] .xmas-secondary svg { transform: scaleX(-1); }
+.xmas-secondary:hover { color: var(--xmas-foil-text); opacity: 1; }
+.xmas-note {
+  margin-top: 1.6rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  color: var(--xmas-ink-2);
+}
+@media (max-width: 899px) {
+  .xmas-note { justify-content: center; text-align: center; }
+}
+.xmas-note svg { flex: none; margin-top: 0.3rem; color: var(--xmas-foil-text); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .xmas-cta, .xmas-secondary {
+    transition: transform 200ms var(--ds-ease, ease),
+      box-shadow 200ms var(--ds-ease, ease), color 200ms var(--ds-ease, ease);
+  }
+  .xmas-cta:hover {
+    transform: translateY(-2px);
+    opacity: 1;
+    box-shadow: 0 20px 40px -14px color-mix(in srgb, var(--candle) 65%, transparent);
+  }
+  .xmas-cta:active { transform: translateY(1px) scale(0.99); }
+  .xmas-secondary:hover { transform: translateY(-1px); }
+}
+
+/* Arch scene: the doorway itself, foil-framed, candlelit. */
+.xmas-scene-wrap { position: relative; }
+.xmas-scene {
+  position: relative;
+  overflow: hidden;
+  max-inline-size: 26rem;
+  margin-inline: auto;
+  border-radius: var(--arch-radius);
+  border: 1px solid var(--foil-hairline);
+  outline: 1px solid var(--foil-hairline-soft);
+  outline-offset: 7px;
+  box-shadow: 0 36px 72px -28px rgb(0 0 0 / 0.65);
+  background: var(--xmas-ground);
+}
+.xmas-scene svg { display: block; inline-size: 100%; block-size: auto; }
+
+/* SVG paint — tokens only, no hex in the component. */
+.xmas-svg-sky-1 { stop-color: var(--evergreen-9); }
+.xmas-svg-sky-2 { stop-color: var(--evergreen-11); }
+.xmas-svg-sky-3 { stop-color: var(--evergreen-12); }
+.xmas-svg-glow-1 { stop-color: var(--candle); stop-opacity: 0.55; }
+.xmas-svg-glow-2 { stop-color: var(--candle); stop-opacity: 0; }
+.xmas-svg-arch-far { fill: var(--evergreen-8); opacity: 0.5; }
+.xmas-svg-arch-near { fill: var(--evergreen-10); opacity: 0.85; }
+.xmas-svg-floor { fill: var(--evergreen-11); }
+.xmas-svg-foil { stroke: var(--foil-3); fill: none; }
+.xmas-svg-foil-fill { fill: var(--foil-3); }
+.xmas-svg-star { fill: var(--candle-core); }
+.xmas-svg-branch { stroke: var(--evergreen-5); fill: none; }
+.xmas-svg-needle { stroke: var(--evergreen-4); }
+.xmas-svg-berry { fill: var(--xmas-berry); }
+.xmas-svg-burgundy { fill: var(--xmas-burgundy); }
+.xmas-svg-candle { fill: var(--xmas-ink); }
+.xmas-svg-candle-shade { fill: var(--xmas-ink-2); }
+.xmas-svg-flame { fill: var(--candle); }
+.xmas-svg-flame-core { fill: var(--candle-core); }
+.xmas-svg-snow-dot { fill: var(--xmas-snow); }
+.xmas-svg-table { fill: var(--evergreen-12); opacity: 0.72; }
+
+/* Falling snow: transform/opacity only, per-flake custom
+   props set inline by the component (position/size/timing —
+   never colour). Slow, sparse, calm; off for reduced motion. */
+.xmas-snow {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.xmas-snow i {
+  position: absolute;
+  top: -3%;
+  inset-inline-start: var(--x, 50%);
+  inline-size: var(--s, 4px);
+  block-size: var(--s, 4px);
+  border-radius: 999px;
+  background: var(--xmas-snow);
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xmas-snow i {
+    animation: xmas-snow-fall var(--d, 14s) linear var(--delay, 0s) infinite;
+  }
+  @keyframes xmas-snow-fall {
+    0% { opacity: 0; transform: translate3d(0, 0, 0); }
+    8% { opacity: var(--o, 0.7); }
+    82% { opacity: var(--o, 0.7); }
+    100% {
+      opacity: 0;
+      transform: translate3d(var(--drift, 2rem), 42rem, 0);
+    }
+  }
+  /* Candle flicker + star breathing: opacity/scale, tiny. */
+  .xmas-flame {
+    transform-origin: center bottom;
+    transform-box: fill-box;
+    animation: xmas-flicker 2.6s ease-in-out infinite alternate;
+  }
+  .xmas-flame-2 { animation-duration: 3.4s; animation-delay: 0.7s; }
+  .xmas-flame-3 { animation-duration: 2.1s; animation-delay: 1.2s; }
+  @keyframes xmas-flicker {
+    from { opacity: 0.82; transform: scale(1, 0.94); }
+    to { opacity: 1; transform: scale(1.04, 1.06); }
+  }
+  .xmas-star {
+    transform-origin: center;
+    transform-box: fill-box;
+    animation: xmas-star-breathe 5s ease-in-out infinite alternate;
+  }
+  @keyframes xmas-star-breathe {
+    from { opacity: 0.75; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1.05); }
+  }
+  .xmas-branch-sway {
+    transform-origin: top center;
+    transform-box: fill-box;
+    animation: xmas-sway 7s ease-in-out infinite alternate;
+  }
+  @keyframes xmas-sway {
+    from { transform: rotate(-1.1deg); }
+    to { transform: rotate(1.1deg); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-snow { display: none; }
+  .xmas-cta, .xmas-secondary { transition: none; }
+  .xmas-cta:hover, .xmas-secondary:hover { transform: none; }
+}

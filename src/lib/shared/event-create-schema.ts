@@ -188,7 +188,7 @@ export const createSchema = z.object({
   // catalogue ids; absent = no design choice (today's behaviour).
   // The orchestration pairs it with an occasion type server-side —
   // a design sent for a dinner/conference is ignored, never forced.
-  designId: z.enum(["arch-ivory", "garden-dusk", "quiet-line"]).optional(),
+  designId: z.enum(["arch-ivory", "garden-dusk", "quiet-line", "winter-arch"]).optional(),
   // v2.6 (P1-4): venue-numbers deadline (ISO date-time).
   numbersDeadline: z
     .string()

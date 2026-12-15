@@ -112,3 +112,32 @@ Dark: same tokens re-derived; photo panel keeps shade; KPI share bar
 Constants: no new data, no invented series/trend, guest/door untouched
 (never mount HostMenu/dashboard), EN/AR purity (new keys both dicts),
 wedding = invitation+RSVP one link, seating opt-in (unchanged).
+
+## Identity elevation + Christmas Edition (2026-12-15, Creative Director round)
+
+Screens imagined before code. Waheed gate per screen: emotion first
+(candlelit arch / couple names), measured 60-30-10, one distinct
+element (the arch), one next step, choice diet, calm real imagery.
+
+### The Seat identity, named
+**The Arch at Night.** One motif everywhere: the arch doorway with
+a star/diamond at its crown — landing hero, organizer band,
+dashboard masthead, invitation seal, Christmas scene. Materials:
+ivory paper, champagne foil hairlines, deep night ink; evergreen
+is the seasonal third material, burgundy only a berry note.
+Typography: Cormorant display / Montserrat UI / Great Vibes names /
+Amiri+Cairo Arabic (no new font, Arabic never letterspaced).
+Colour: existing 12-step token contract untouched; identity.css
+adds evergreen + foil + arch-radius + focus/selection/micro-motion
+tokens, light and dark re-derived, contrast pairs named in report.
+Motion: transform/opacity only, spring ease, reduced-motion stills
+everything including snow.
+
+### Christmas Edition — Winter Arch
+Not a tree, not red/green paint: a candlelit evergreen night under
+the house arch. (1) Landing campaign band: arch-framed SVG scene,
+candle glow, slow snow, one CTA to the live sample. (2) A real
+fourth invitation design `winter-arch` in the catalogue — couple
+selects it in Settings/sample/creation, persists per event, guest
+sees evergreen/ivory/foil ceremony; hall/seating/QR stay opt-ins.
+(3) Campaign copy EN+AR, warm, no price/lock/jargon.

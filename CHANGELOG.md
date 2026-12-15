@@ -4,6 +4,10 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
+## Identity elevation + Christmas Edition (2026-12-15, staged — not live)
+
+**Arch at Night identity layer** (`src/app/identity.css`): evergreen/foil/arch tokens light+dark, focus/selection/micro-motion refinements across landing/organizer/dashboard, reduced-motion stills all. **Christmas Edition:** landing campaign band (candlelit arch, slow snow, one CTA) + real fourth invitation design `winter-arch` selectable in catalogue/sample/creation, persisted per event; hall/seating/QR stay opt-ins. OpenAPI 1.1.0 → 1.2.0 (additive designId enum). Flags OFF; guest sees no price/lock/jargon.
+
 ## Storage quota guard L5 + lifecycle audit D2–D9 (2026-12-15, staged — not live)
 
 **L5:** per-account (25 MiB) + per-event (6 MiB) stored-photo caps on host writes only (venue photo, hall photo, wedding film), env-tunable, named `STORAGE_QUOTA_EXCEEDED` 413 with calm EN/AR copy, replacing credits bytes, over-cap hosts can always shrink, guests/door untouched; operator overview gains quota posture + platform-total alert thresholds (700/900 MiB) rendered on `/operator`. **D5** expired team invites purge (bound emails with them), revoke scrubs email. **D6** occasion sample + demo dates roll by whole years, never rot into the past. **D7** photo GET immutable only for the exact `?v=` URL (bare/stale URLs revalidate). **D2** venue snapshot audited sound + pinned; **D3/D9** deadline sanity + re-date shift rules built as tested leaves (settings wiring deferred); **D8** support-contact env rule built, no invented address (surface + values deferred); **D4** retention/self-delete deferred to Shady's window decision. Flags OFF unchanged. See `docs/storage-quota-lifecycle.md`, `tests/lifecycle-ops-l5-d2-d9.test.ts`.

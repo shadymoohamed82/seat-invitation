@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Wedding design catalogue picker — three looks, choice diet:
- * one row of three cards, each a true mini-preview (its own
+ * Wedding design catalogue picker — four looks, choice diet:
+ * one row of cards, each a true mini-preview (its own
  * 60-30-10 palette, ornament and name setting), never a wall of
  * options. Used by host settings (persisted per event) and the
  * public wedding sample (local preview only).
@@ -31,6 +31,18 @@ function Ornament({ design }: { design: WeddingDesign }) {
         <path d="M6 18 Q34 4 56 14 M114 18 Q86 4 64 14" />
         <path d="M26 12 q-3 -9 -11 -11 q2 8 11 11 M94 12 q3 -9 11 -11 q-2 8 -11 11" />
         <circle cx="60" cy="14" r="2.2" fill={c} stroke="none" />
+      </svg>
+    );
+  }
+  if (design.ornament === "winter") {
+    // Winter Arch: the house arch, a diamond at its crown, two
+    // candle dots — light and material, never a cartoon tree.
+    return (
+      <svg aria-hidden viewBox="0 0 120 34" className="h-8 w-28" fill="none" stroke={c} strokeWidth="1.4">
+        <path d="M34 34 V18 Q34 4 60 2 Q86 4 86 18 V34" />
+        <path d="M60 5 L65 11 L60 17 L55 11 Z" fill={c} stroke="none" />
+        <circle cx="44" cy="27" r="1.8" fill={c} stroke="none" />
+        <circle cx="76" cy="27" r="1.8" fill={c} stroke="none" />
       </svg>
     );
   }

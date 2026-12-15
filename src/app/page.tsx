@@ -12,6 +12,7 @@ import SelfServeJourney from "@/components/SelfServeJourney";
 import { OrganizerBand, OrganizerNav } from "@/components/OrganizerFrontDoor";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
+import ChristmasEdition from "@/components/design/ChristmasEdition";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +74,11 @@ export default async function Home() {
           occasions collapsed: henna and friends stay available,
           they no longer compete with the core four. */}
       <Reveal><OrganizerBand dict={dict} /></Reveal>
+
+      {/* Christmas Edition campaign band — after the organizer
+          world, before self-serve: the season invites, the
+          organizer stays front-centre. */}
+      <Reveal><ChristmasEdition dict={dict} /></Reveal>
 
       {/* Slice B: self-serve clarity — start free as a draft,
           choose, edit yourself, open when ready, edit anytime

@@ -275,7 +275,7 @@ export default function WeddingFilmSection({
           type="button"
           onClick={openInvitation}
           aria-label={dict.filmTapToOpen}
-          className={`${styles.envelope} ${design.ornament === "line" ? styles.designLine : design.ornament === "botanical" ? styles.designBotanical : ""} ${state === "opening" ? styles.opening : ""} mx-auto flex w-full max-w-sm flex-col items-center rounded-md border px-6 pb-10 pt-44 shadow-sm`}
+          className={`${styles.envelope} ${design.ornament === "line" ? styles.designLine : design.ornament === "botanical" ? styles.designBotanical : design.ornament === "winter" ? styles.designWinter : ""} ${state === "opening" ? styles.opening : ""} mx-auto flex w-full max-w-sm flex-col items-center rounded-md border px-6 pb-10 pt-44 shadow-sm`}
           style={
             {
               borderColor: `${theme.gold}59`,

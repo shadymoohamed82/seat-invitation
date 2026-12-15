@@ -31,15 +31,16 @@ const film = (patch: Partial<WeddingFilm>): WeddingFilm => ({
   ...patch,
 });
 
-describe("wedding design catalogue — three own-identity looks", () => {
-  it("exactly three designs, distinct palettes/ornaments/name settings", () => {
+describe("wedding design catalogue — four own-identity looks", () => {
+  it("exactly four designs, distinct palettes/ornaments/name settings", () => {
     expect(WEDDING_DESIGNS.map((d) => d.id)).toEqual([
       "arch-ivory",
       "garden-dusk",
       "quiet-line",
+      "winter-arch",
     ]);
-    expect(new Set(WEDDING_DESIGNS.map((d) => d.theme.bg)).size).toBe(3);
-    expect(new Set(WEDDING_DESIGNS.map((d) => d.ornament)).size).toBe(3);
+    expect(new Set(WEDDING_DESIGNS.map((d) => d.theme.bg)).size).toBe(4);
+    expect(new Set(WEDDING_DESIGNS.map((d) => d.ornament)).size).toBe(4);
     expect(new Set(WEDDING_DESIGNS.map((d) => d.nameStyle)).size).toBe(3);
   });
 

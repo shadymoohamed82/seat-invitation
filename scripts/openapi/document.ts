@@ -39,7 +39,7 @@ export function buildDocument() {
     openapi: "3.1.1",
     info: {
       title: "Seat Invitation API",
-      version: "1.1.0",
+      version: "1.2.0",
       description: [
         "The invitation that seats itself: every guest picks their seat in seconds,",
         "the host watches the hall fill live, and the door team checks guests in by QR —",
