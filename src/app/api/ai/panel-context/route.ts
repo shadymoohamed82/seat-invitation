@@ -41,7 +41,9 @@ import { getEvent } from "@/features/events";
 import { json } from "@/lib/api";
 import { daysToGo } from "@/lib/shared/days-to-go";
 import { buildProducerCards } from "@/lib/shared/night-producer";
-import { eventPhase } from "@/lib/shared/host-calm";
+import {
+  cateringDiff, cateringSnapshot, eventPhase, type CateringSnapshot,
+} from "@/lib/shared/host-calm";
 import { getDb, rows } from "@/lib/db";
 
 // Icon honesty: `query` (organizer data-query, Stage 3, slice 4)
@@ -79,10 +81,43 @@ export async function GET(req: NextRequest) {
     const db = await getDb();
     const guestRows = rows<Record<string, unknown>>(
       await db.prepare(
-        `SELECT status, approved, is_vip, is_walkin, waitlist_at, checked_in_at, party_size
-         FROM guests WHERE event_id = ?`,
+        `SELECT g.status, g.approved, g.is_vip, g.is_walkin, g.waitlist_at,
+                g.checked_in_at, g.party_size, g.meal,
+                (SELECT COUNT(*) FROM seats s WHERE s.booked_by_guest_id = g.id) AS seat_count
+         FROM guests g WHERE g.event_id = ?`,
       ).all(eventId),
     );
+    // Slice J gap 1 (merge fix): seat requests + catering freeze are
+    // real reads, not zeros — the strip count must not understate
+    // the dashboard inbox. Two bounded queries, same pure helpers
+    // ProducerCards renders with.
+    const seatRow = await db.prepare(
+      `SELECT COUNT(*) AS n FROM seat_hold_requests
+       WHERE event_id = ? AND status = 'pending'`,
+    ).get(eventId);
+    const seatRequests = Number(seatRow?.n ?? 0);
+    const freezeRow = await db.prepare(
+      `SELECT snapshot_json FROM event_catering_freeze WHERE event_id = ?`,
+    ).get(eventId);
+    let cateringDiffRows = 0;
+    let cateringCoversDelta = 0;
+    if (freezeRow?.snapshot_json) {
+      try {
+        const frozen = JSON.parse(String(freezeRow.snapshot_json)) as CateringSnapshot;
+        const hasSeating = guestRows.some((r) => Number(r.seat_count ?? 0) > 0);
+        const current = cateringSnapshot(
+          guestRows.map((r) => ({
+            status: String(r.status),
+            partySize: Number(r.party_size ?? 1),
+            meal: (r.meal as string | null) ?? null,
+            seats: Array.from({ length: Number(r.seat_count ?? 0) }, () => ({})),
+          })) as never,
+          hasSeating,
+        );
+        cateringDiffRows = cateringDiff(frozen, current).length;
+        cateringCoversDelta = current.covers - frozen.covers;
+      } catch { /* a malformed freeze never breaks the panel */ }
+    }
     const now = new Date();
     const start = new Date(event.date).getTime();
     const producerNeeds = buildProducerCards({
@@ -97,7 +132,7 @@ export async function GET(req: NextRequest) {
         checkedInAt: (r.checked_in_at as string | null) ?? null,
         partySize: Number(r.party_size ?? 1),
       })),
-      seatRequests: 0, cateringDiffRows: 0, cateringCoversDelta: 0, now,
+      seatRequests, cateringDiffRows, cateringCoversDelta, now,
     }).length;
     return json({
       visible: true,

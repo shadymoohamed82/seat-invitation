@@ -24,10 +24,13 @@ export async function useTempDb(): Promise<string> {
   // A temp database is always SQLite, even if the environment
   // carries a DATABASE_URL (openDb prefers DATABASE_URL over the path).
   delete process.env.DATABASE_URL;
-  const file = path.join(
-    fs.mkdtempSync(path.join(os.tmpdir(), "seat-test-")),
-    "test.db",
-  );
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "seat-test-"));
+  const file = path.join(dir, "test.db");
+  // Slice H: delete the temp DB when the worker exits (see
+  // vitest.setup.ts — leaked DBs filled /tmp and broke the suite).
+  process.on("exit", () => {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* best effort */ }
+  });
   process.env.DATABASE_PATH = file;
   // getDb() no longer creates schema (migrations round, 2026-12-03):
   // run the pending migrations now, so every service call below

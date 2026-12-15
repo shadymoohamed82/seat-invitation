@@ -16,7 +16,7 @@
  * forces a feature and never shows internal badges to a guest —
  * copy here is human occasion language in EN or AR, never both.
  */
-import type { Dict } from "../i18n-core";
+import type { Dict, Lang } from "../i18n-core";
 
 export type WorldKey =
   | "wedding" | "engagement" | "katb-kitab" | "henna" | "birthday"
@@ -52,10 +52,19 @@ export interface OccasionWorld {
   noteKey: keyof Dict;
   /** Programme lines (time · what); empty = no programme theatre. */
   programmeKeys: (keyof Dict)[];
-  /** Sample countdown horizon; null = date clarity only (baby). */
+  /** Sample countdown horizon; null = date clarity only (baby),
+   *  or the countdown derives from sampleAt instead (henna). */
   countdownDays: number | null;
+  /** Concrete sample moment (ISO, Cairo offset) — the ONE source
+   *  for both the displayed date and the countdown target, so the
+   *  two can never disagree. dateKey then carries only the time
+   *  phrase ("eight in the evening"); the weekday/day/month/year
+   *  are formatted from this instant per language. */
+  sampleAt?: string;
   /** Katb-kitab counts quietly: days only, no ticking theatre. */
   countdownQuiet?: boolean;
+  /** Date clarity only (baby): sampleAt displays, never counts. */
+  noCountdown?: boolean;
 }
 
 const W = (w: OccasionWorld) => w;
@@ -63,19 +72,19 @@ const W = (w: OccasionWorld) => w;
 export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
   wedding: W({
     key: "wedding", layout: "arch", typeVoice: "script", hero: "arch-top",
-    palette: { ground: "#FBF7EE", ink: "#2E2118", muted: "#6E5B45", accent: "#A9822F", soft: "#F1E6CF" },
+    palette: { ground: "#FBF7EE", ink: "#2E2118", muted: "#6E5B45", accent: "#8A651F", soft: "#F1E6CF" },
     eyebrowKey: "worldWeddingEyebrow", inviteKey: "worldWeddingInvite",
     dateKey: "worldWeddingDate", venueKey: "worldWeddingVenue", noteKey: "worldWeddingNote",
     programmeKeys: ["worldWeddingProg1", "worldWeddingProg2", "worldWeddingProg3"],
-    countdownDays: 42,
+    countdownDays: null, sampleAt: "2027-06-18T19:00:00+03:00",
   }),
   engagement: W({
     key: "engagement", layout: "ribbon", typeVoice: "serif", hero: "full-bleed",
-    palette: { ground: "#FFF6EC", ink: "#3A2418", muted: "#7A5A44", accent: "#C2703D", soft: "#F7DFC8" },
+    palette: { ground: "#FFF6EC", ink: "#3A2418", muted: "#7A5A44", accent: "#9E5426", soft: "#F7DFC8" },
     eyebrowKey: "worldEngagementEyebrow", inviteKey: "worldEngagementInvite",
     dateKey: "worldEngagementDate", venueKey: "worldEngagementVenue", noteKey: "worldEngagementNote",
     programmeKeys: ["worldEngagementProg1", "worldEngagementProg2", "worldEngagementProg3"],
-    countdownDays: 18,
+    countdownDays: null, sampleAt: "2027-05-09T20:00:00+03:00",
   }),
   "katb-kitab": W({
     key: "katb-kitab", layout: "curtain", typeVoice: "serif", hero: "frame-top",
@@ -83,7 +92,7 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
     eyebrowKey: "worldKatbKitabEyebrow", inviteKey: "worldKatbKitabInvite",
     dateKey: "worldKatbKitabDate", venueKey: "worldKatbKitabVenue", noteKey: "worldKatbKitabNote",
     programmeKeys: ["worldKatbKitabProg1", "worldKatbKitabProg2", "worldKatbKitabProg3"],
-    countdownDays: 14, countdownQuiet: true,
+    countdownDays: null, countdownQuiet: true, sampleAt: "2027-05-22T19:30:00+03:00",
   }),
   henna: W({
     key: "henna", layout: "pattern", typeVoice: "display", hero: "side-band",
@@ -91,38 +100,40 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
     eyebrowKey: "worldHennaEyebrow", inviteKey: "worldHennaInvite",
     dateKey: "worldHennaDate", venueKey: "worldHennaVenue", noteKey: "worldHennaNote",
     programmeKeys: ["worldHennaProg1", "worldHennaProg2", "worldHennaProg3"],
-    countdownDays: 9,
+    // Friday 11 June 2027, 8pm Cairo — the week before the wedding
+    // sample (Fri 18 June 2027). Display + countdown share this.
+    countdownDays: null, sampleAt: "2027-06-11T20:00:00+03:00",
   }),
   birthday: W({
     key: "birthday", layout: "numeral", typeVoice: "modern", hero: "numeral-back",
-    palette: { ground: "#FFF8E8", ink: "#33241A", muted: "#7A6250", accent: "#D96C33", soft: "#FBE3BC" },
+    palette: { ground: "#FFF8E8", ink: "#33241A", muted: "#7A6250", accent: "#B34E1F", soft: "#FBE3BC" },
     eyebrowKey: "worldBirthdayEyebrow", inviteKey: "worldBirthdayInvite",
     dateKey: "worldBirthdayDate", venueKey: "worldBirthdayVenue", noteKey: "worldBirthdayNote",
     programmeKeys: ["worldBirthdayProg1", "worldBirthdayProg2", "worldBirthdayProg3"],
-    countdownDays: 11,
+    countdownDays: null, sampleAt: "2027-05-31T19:00:00+03:00",
   }),
   graduation: W({
     key: "graduation", layout: "certificate", typeVoice: "serif", hero: "frame-top",
-    palette: { ground: "#F4F1E6", ink: "#1E2A3A", muted: "#52627A", accent: "#A9822F", soft: "#E2D9BE" },
+    palette: { ground: "#F4F1E6", ink: "#1E2A3A", muted: "#52627A", accent: "#8A651F", soft: "#E2D9BE" },
     eyebrowKey: "worldGraduationEyebrow", inviteKey: "worldGraduationInvite",
     dateKey: "worldGraduationDate", venueKey: "worldGraduationVenue", noteKey: "worldGraduationNote",
     programmeKeys: ["worldGraduationProg1", "worldGraduationProg2", "worldGraduationProg3"],
-    countdownDays: 26,
+    countdownDays: null, sampleAt: "2027-07-06T18:00:00+03:00",
   }),
   "baby-shower": W({
     key: "baby-shower", layout: "cloud", typeVoice: "serif", hero: "scallop-top",
-    palette: { ground: "#F2F6F4", ink: "#2E3D3A", muted: "#61756F", accent: "#8FAE9B", soft: "#DCE9E0" },
+    palette: { ground: "#F2F6F4", ink: "#2E3D3A", muted: "#576B64", accent: "#4A7260", soft: "#DCE9E0" },
     eyebrowKey: "worldBabyShowerEyebrow", inviteKey: "worldBabyShowerInvite",
     dateKey: "worldBabyShowerDate", venueKey: "worldBabyShowerVenue", noteKey: "worldBabyShowerNote",
     programmeKeys: ["worldBabyShowerProg1", "worldBabyShowerProg2", "worldBabyShowerProg3"],
-    countdownDays: null,
+    countdownDays: null, noCountdown: true, sampleAt: "2027-05-17T17:00:00+03:00",
   }),
   "annual-dinner": W({
     key: "annual-dinner", layout: "ledger", typeVoice: "modern", hero: "ledger-top",
     palette: { ground: "#171310", ink: "#F3EAD8", muted: "#B8A88E", accent: "#C9A227", soft: "#26201A" },
     eyebrowKey: "worldDinnerEyebrow", inviteKey: "worldDinnerInvite",
     dateKey: "worldDinnerDate", venueKey: "worldDinnerVenue", noteKey: "worldDinnerNote",
-    programmeKeys: [], countdownDays: 21,
+    programmeKeys: [], countdownDays: null, sampleAt: "2027-06-12T19:00:00+03:00",
   }),
   conference: W({
     key: "conference", layout: "agenda", typeVoice: "modern", hero: "ledger-top",
@@ -133,10 +144,10 @@ export const OCCASION_WORLDS: Record<WorldKey, OccasionWorld> = {
   }),
   "standing-reception": W({
     key: "standing-reception", layout: "terrace", typeVoice: "serif", hero: "full-bleed",
-    palette: { ground: "#F5F2E4", ink: "#2C382A", muted: "#5F705C", accent: "#8A6D3B", soft: "#E4DFC4" },
+    palette: { ground: "#F5F2E4", ink: "#2C382A", muted: "#5F705C", accent: "#755A2B", soft: "#E4DFC4" },
     eyebrowKey: "worldReceptionEyebrow", inviteKey: "worldReceptionInvite",
     dateKey: "worldReceptionDate", venueKey: "worldReceptionVenue", noteKey: "worldReceptionNote",
-    programmeKeys: [], countdownDays: 16,
+    programmeKeys: [], countdownDays: null, sampleAt: "2027-06-20T20:00:00+03:00",
   }),
   halls: W({
     key: "halls", layout: "hallframe", typeVoice: "serif", hero: "frame-top",
@@ -160,6 +171,28 @@ export const GUEST_FORBIDDEN_BADGES = [
   "No hall", "General link", "Confirmation only", "no QR",
   "من غير قاعة", "رابط عام", "تأكيد فقط",
 ] as const;
+
+/** Displayed sample date. With sampleAt, the calendar date is
+ *  formatted from that instant (Africa/Cairo) and dateKey supplies
+ *  only the time phrase; without it, dateKey is the whole line. */
+export function worldDateLabel(world: OccasionWorld, dict: Dict, lang: Lang): string {
+  if (!world.sampleAt) return dict[world.dateKey];
+  const date = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric",
+    timeZone: "Africa/Cairo",
+  }).format(new Date(world.sampleAt));
+  return `${date} · ${dict[world.dateKey]}`;
+}
+
+/** Countdown target (epoch ms), or null for no countdown. A
+ *  sampleAt world counts to that exact moment — the same instant
+ *  worldDateLabel displays; others keep their relative horizon. */
+export function worldCountdownTarget(world: OccasionWorld, now: number): number | null {
+  if (world.noCountdown) return null;
+  if (world.sampleAt) return Date.parse(world.sampleAt);
+  if (world.countdownDays === null) return null;
+  return now + world.countdownDays * 86_400_000 + 7 * 3_600_000 + 37 * 60_000;
+}
 
 /** CSS vars for a world (pure — server and client both render it). */
 export function worldVars(world: OccasionWorld): Record<string, string> {

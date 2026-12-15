@@ -1,0 +1,176 @@
+/* Invite motion system (slice C). Every keyframe and transition
+   animates transform and/or opacity ONLY — compositor work, zero
+   layout/paint, zero CLS. A test parses this file and fails on any
+   other animated property. Reduced motion = the still design:
+   content visible at rest, nothing hidden behind an animation
+   that will not run. Gold stays the 10% (Waheed 60-30-10). */
+
+/* ---- Scroll reveals: armed by JS only (no-JS = visible) ---- */
+.armed [data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.armed [data-reveal="left"] { transform: translateX(-18px); }
+.armed [data-reveal="right"] { transform: translateX(18px); }
+[dir="rtl"] .armed [data-reveal="left"] { transform: translateX(18px); }
+[dir="rtl"] .armed [data-reveal="right"] { transform: translateX(-18px); }
+.armed [data-reveal].in,
+.armed [data-reveal].instant {
+  opacity: 1;
+  transform: none;
+}
+.armed [data-reveal].instant { transition: none; }
+
+/* ---- Hero stagger after the flap: names first, mechanics last ---- */
+.stagger > * {
+  animation: motion-rise 760ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stagger > *:nth-child(2) { animation-delay: 90ms; }
+.stagger > *:nth-child(3) { animation-delay: 180ms; }
+.stagger > *:nth-child(4) { animation-delay: 270ms; }
+.stagger > *:nth-child(5) { animation-delay: 360ms; }
+.stagger > *:nth-child(n + 6) { animation-delay: 450ms; }
+.still .stagger > * { animation: none; }
+
+@keyframes motion-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---- Programme timeline: the hairline draws, moments settle ---- */
+.armed .timelineLine {
+  transform: scaleY(0);
+  transform-origin: top center;
+  transition: transform 1100ms cubic-bezier(0.22, 1, 0.36, 1) 120ms;
+}
+.in .timelineLine,
+.instant .timelineLine,
+.still .timelineLine { transform: scaleY(1); }
+.still .timelineLine { transition: none; }
+
+.armed .timelineItem {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.timelineItem:nth-child(2) { transition-delay: 140ms; }
+.timelineItem:nth-child(3) { transition-delay: 260ms; }
+.timelineItem:nth-child(4) { transition-delay: 380ms; }
+.timelineItem:nth-child(5) { transition-delay: 500ms; }
+.timelineItem:nth-child(n + 6) { transition-delay: 620ms; }
+.in .timelineItem,
+.instant .timelineItem,
+.still .timelineItem { opacity: 1; transform: none; }
+.still .timelineItem { transition: none; }
+
+/* ---- Countdown tick: only the unit that changed moves ---- */
+.tick {
+  display: inline-block;
+  animation: motion-tick 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes motion-tick {
+  0% { opacity: 0; transform: translateY(-38%); }
+  55% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ---- RSVP celebration: tasteful, once, per occasion motif ---- */
+.celebration {
+  position: relative;
+  height: 0;
+  pointer-events: none;
+}
+.particle {
+  position: absolute;
+  top: -6px;
+  width: 7px;
+  height: 7px;
+  opacity: 0;
+  animation: motion-fall 1900ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+.particle[data-motif="diamond"] { transform: rotate(45deg); }
+.particle[data-motif="petal"] { border-radius: 80% 0 80% 0; }
+.particle[data-motif="confetti"] { width: 5px; height: 9px; border-radius: 1px; }
+.particle[data-motif="soft-dot"] { border-radius: 999px; }
+.particle[data-motif="star"] {
+  clip-path: polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%);
+}
+@keyframes motion-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) rotate(0deg) scale(var(--p-scale, 1));
+  }
+  12% { opacity: 0.95; }
+  78% { opacity: 0.85; }
+  100% {
+    opacity: 0;
+    transform:
+      translate3d(var(--p-drift, 0px), var(--p-fall, 160px), 0)
+      rotate(var(--p-rotate, 180deg)) scale(var(--p-scale, 1));
+  }
+}
+.ringPulse {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+  opacity: 0;
+  animation: motion-ring 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes motion-ring {
+  0% { opacity: 0.75; transform: scale(0.35); }
+  100% { opacity: 0; transform: scale(1.9); }
+}
+
+/* ---- Micro-interactions: pressable things feel pressable ---- */
+.pressable {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+@media (hover: hover) {
+  .pressable:hover { transform: translateY(-1px); }
+}
+.pressable:active { transform: scale(0.97); }
+.pressable:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+/* Gallery figures settle on hover/tap, never zoom-crop the photo. */
+.lift {
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .lift:hover { transform: translateY(-4px); }
+}
+
+/* ---- Reduced motion: stills, fully visible, nothing replayed ---- */
+@media (prefers-reduced-motion: reduce) {
+  .armed [data-reveal],
+  .timelineItem {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .timelineLine { transform: scaleY(1); transition: none; }
+  .stagger > *,
+  .tick,
+  .particle,
+  .ringPulse { animation: none; }
+  .particle,
+  .ringPulse { opacity: 0; }
+  .pressable,
+  .lift { transition: none; }
+  .pressable:hover,
+  .pressable:active,
+  .lift:hover { transform: none; }
+}

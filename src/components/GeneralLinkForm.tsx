@@ -16,7 +16,11 @@ import type { Event, Venue } from "@/lib/types";
 import WeddingFilmSection, { EnvelopeSkeleton } from "@/components/wedding-film/WeddingFilmSection";
 import InvitationMasthead from "@/components/invite/InvitationMasthead";
 import WeddingCeremony from "@/components/invite/WeddingCeremony";
+import OccasionCeremony from "@/components/invite/OccasionCeremony";
+import { isOccasionCeremony } from "@/components/invite/occasion-ceremony-logic";
+import HallInviteMoment from "@/components/invite/HallInviteMoment";
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
+import { localizeCeremonyFeed, type CeremonyFeed } from "@/lib/shared/ceremony-feed";
 import Link from "next/link";
 import { recoverHref } from "@/lib/shared/share-link";
 
@@ -47,8 +51,14 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   // skip the opening inside WeddingCeremony). Other occasions keep
   // the masthead; company/conference never get an envelope forced.
   const [ceremonyOpened, setCeremonyOpened] = useState(false);
+  // Ceremony feed: photos/programme/music/dress the couple added
+  // reach the default ceremony even with the film off.
+  const [ceremonyFeed, setCeremonyFeed] = useState<CeremonyFeed | null>(null);
   const ceremonyClosed =
-    event?.eventType === "wedding" && filmKnown && !filmPhase && !ceremonyOpened;
+    (event?.eventType === "wedding" && filmKnown && !filmPhase && !ceremonyOpened) ||
+    // Slice B: each occasion opens its own closed object first;
+    // the reply waits for the tap, return visits skip inside.
+    (isOccasionCeremony(event?.eventType) && !ceremonyOpened);
   const openingClosed = envelopeClosed || ceremonyClosed;
   const [declinedDone, setDeclinedDone] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -210,6 +220,14 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     : venue
       ? toDarkTheme(venue.theme)
       : undefined;
+  // Slice E: the hall moment on the ONE link — the venue's own shape
+  // (the public payload carries no seats, and none are needed to
+  // look). No venue = no moment. Mode is "view": nobody has a seat
+  // yet on a general link.
+  const hallMomentNode = (embedded: boolean) =>
+    venue && theme ? (
+      <HallInviteMoment venue={venue} theme={theme} tables={[]} mode="view" embedded={embedded} />
+    ) : null;
   const date = new Date(event.date);
   const dateStr = formatEventDate(date, lang);
 
@@ -275,16 +293,27 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               the ceremony (names, their words, date, countdown,
               place). Film on = the film is the invitation and the
               masthead never duplicates its names/date above it. */}
-          {!openingClosed && !filmPhase && theme && event.eventType !== "wedding" && (
+          {!openingClosed && !filmPhase && theme && event.eventType !== "wedding" && !isOccasionCeremony(event.eventType) && (
             <InvitationMasthead event={event} venue={venue} theme={theme} />
           )}
+          {isOccasionCeremony(event.eventType) && theme && (
+            <OccasionCeremony
+              event={event}
+              venue={venue}
+              replyHref="#rsvp"
+              onOpened={() => setCeremonyOpened(true)}
+            />
+          )}
+          {!openingClosed && !filmPhase && event.eventType !== "wedding" && hallMomentNode(false)}
           {event.eventType === "wedding" && filmKnown && !filmPhase && theme && (
             <WeddingCeremony
               event={event}
               venue={venue}
               theme={theme}
+              rich={ceremonyFeed ? localizeCeremonyFeed(ceremonyFeed, lang) : undefined}
               replyHref="#rsvp"
               onOpened={() => setCeremonyOpened(true)}
+              hallMoment={hallMomentNode(true)}
             />
           )}
           {envelopeClosed && !filmKnown && theme && (
@@ -298,10 +327,12 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               venueLine={venue ? venueName(venue, lang) : ""}
               theme={theme}
               onPhase={setFilmPhase}
+              onCeremony={setCeremonyFeed}
               onKnown={() => setFilmKnown(true)}
               onOpened={() => setFilmOpened(true)}
               hasVenue={venue != null}
               venuePhoto={venue?.photo ?? null}
+              hallMoment={hallMomentNode(true)}
             />
           )}
           {openingClosed ? null : declinedDone ? (
@@ -326,7 +357,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               <span className="text-sm font-semibold">{dict.filmHowMany}</span>
               <div className="mt-2 flex items-center gap-3">
                 <button type="button" aria-label="-" onClick={() => setPartySize(Math.max(1, partySize - 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>−</button>
-                <span className="min-w-8 text-center font-serif text-2xl font-bold">{partySize.toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</span>
+                <span className="min-w-8 text-center text-2xl font-bold">{partySize.toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</span>
                 <button type="button" aria-label="+" onClick={() => setPartySize(Math.min(20, partySize + 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>+</button>
               </div>
               <div className="mt-3 flex gap-2">

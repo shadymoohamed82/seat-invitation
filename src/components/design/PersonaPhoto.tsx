@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Atmosphere, { type AtmospherePersona } from "./Atmosphere";
 
@@ -5,9 +8,11 @@ import Atmosphere, { type AtmospherePersona } from "./Atmosphere";
  * PersonaPhoto — own imagery over the Atmosphere SVG underlay.
  * Licence/provenance: docs/imagery-licences.md (own generated,
  * representative room, never a real venue, never in the DB).
- * If the photo fails, the SVG art beneath is the graceful state —
- * never a broken-image hole. Decorative: alt="" (the door name
- * beside it carries the meaning).
+ * Fallback contract (slice D): the underlay is that world's OWN
+ * composition (Atmosphere), and a photo that fails to load is
+ * removed — the art beneath is the graceful state, never a
+ * broken-image hole or another persona's room. Decorative:
+ * alt="" (the door name beside it carries the meaning).
  */
 /** Every world carries its own honest own-generated photo — no
  *  occasion borrows another persona's room (a wedding ballroom
@@ -37,17 +42,28 @@ export default function PersonaPhoto({
   priority?: boolean;
   sizes?: string;
 }) {
+  const [failed, setFailed] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  // A photo that already failed before hydration never fires
+  // onError again — check the settled state once on mount.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (img && img.complete && img.naturalWidth === 0) setFailed(true);
+  }, []);
+  const src = PERSONA_PHOTO[persona];
   return (
-    <span className="ds-photo" aria-hidden="true">
+    <span className="ds-photo" aria-hidden="true" data-photo-world={persona} data-photo-fallback={failed || !src ? "art" : undefined}>
       <Atmosphere persona={persona} />
-      {PERSONA_PHOTO[persona] && (
+      {src && !failed && (
         <Image
-          src={PERSONA_PHOTO[persona]}
+          ref={imgRef}
+          src={src}
           alt=""
           fill
           sizes={sizes}
           priority={priority}
           className="ds-photo-img"
+          onError={() => setFailed(true)}
         />
       )}
       <span className="ds-photo-shade" />

@@ -94,6 +94,6 @@ describe("noticeForCode — every registry code", () => {
   it("HOLD_PENDING (202) is a wait, not an error", async () => {
     const notice = noticeForCode(dicts.en, "HOLD_PENDING", 202);
     expect(notice.title).toMatch(/waiting/i);
-    expect(notice.action).toMatch(/entry card/i);
+    expect(notice.action).toMatch(/your card/i);
   });
 });

@@ -63,9 +63,10 @@ describe("journey copy", () => {
       "journeyStepOpen", "journeyStepAnytime",
     ]);
     expect(en.journeyStepStart).toMatch(/free/i);
-    expect(en.journeyStepStart).toMatch(/draft/i);
+    expect(en.journeyStepStart).toMatch(/just for you/i);
+    expect(en.journeyStepStart).not.toMatch(/draft/i);
     expect(en.journeyStepAnytimeWhat).toMatch(/same link/i);
-    expect(en.journeyStepOpenWhat).toMatch(/ever sent automatically/i);
+    expect(en.journeyStepOpenWhat).toMatch(/ever sent for you/i);
   });
 
   it("EN and AR both carry every line, language-pure, no price/lock", () => {

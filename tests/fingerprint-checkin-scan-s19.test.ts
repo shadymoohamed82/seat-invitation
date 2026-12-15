@@ -77,7 +77,10 @@ describe("S-19 — the fingerprint check-ins count never scans", () => {
       expect(d).not.toContain("SCAN checkin_events");
     }
     expect(details.join(" ")).toContain("SEARCH ce USING COVERING INDEX idx_checkin_events_guest (guest_id=?)");
-    expect(details.join(" ")).toContain("SEARCH g USING INDEX idx_guests_event (event_id=?)");
+    // Slice H migration 040: the composite (event_id,status,approved)
+    // index may serve this search instead of idx_guests_event —
+    // either is an index SEARCH on event_id, never a scan.
+    expect(details.join(" ")).toMatch(/SEARCH g USING INDEX idx_guests_event(_status_approved)? \(event_id=\?\)/);
   });
 
   it("the count is event-scoped, not table-wide", async () => {

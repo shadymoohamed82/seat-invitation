@@ -31,7 +31,7 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
-import { getVenue, setVenuePhoto } from "@/features/seating";
+import { getVenue, setVenuePhoto, __resetVenueSeedForTests } from "@/features/seating";
 import { POST as uploadPhotoRoute } from "@/app/api/venues/[id]/photo/route";
 import { createEventWithHostSecret } from "@/features/events";
 import { useTempDb } from "./setup";
@@ -101,6 +101,7 @@ describe("venue-photo upload is not wiped by a read", () => {
 
   it("the old hardcoded-photo cleanup still works: a legacy /venues/ path is cleared, a data URL is not", async () => {
     await setVenuePhoto("grand-hall", "/venues/grand-hall.jpg");
+    __resetVenueSeedForTests(); // fresh deploy: one-time cleanup runs
     expect((await getVenue("grand-hall"))?.photo).toBeNull();
     // The clear writes '' (an empty photo reads as no photo).
     expect(await storedPhoto("grand-hall")).toBe("");

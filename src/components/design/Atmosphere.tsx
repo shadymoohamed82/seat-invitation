@@ -1,11 +1,21 @@
 /**
- * Atmosphere — own-SVG night art (design-lead rebuild).
- * Licence: this code; zero external imagery, zero network bytes,
- * graceful by construction (it IS the fallback). One composition,
- * four persona-true palettes: weddings romantic burgundy/rose,
- * halls amber showcase, conferences crisp slate-ink, companies
- * calm gold. Arch + sun/moon disc + dune curves + star lattice —
- * the region's geometry, abstracted; study-never-copy.
+ * Atmosphere — own-SVG fallback art, ONE COMPOSITION PER WORLD
+ * (slice D, Shady 2026-12-15: "templates all same shape under
+ * different occasion names"). Licence: this code; zero external
+ * imagery, zero network bytes. This art sits under every
+ * PersonaPhoto: while the photo loads, and forever if it fails,
+ * the card still wears its own occasion — a henna night never
+ * falls back to a wedding arch recoloured, a conference never
+ * to dunes. Palettes follow occasion-worlds.ts (measured
+ * 60 ground / 30 ink / 10 accent); study-never-copy.
+ *
+ * Scenes: hero arch-night · weddings twin arch + rings · halls
+ * framed room, columns + chandelier · conferences agenda lines
+ * + podium steps · companies top-down ledger of round tables ·
+ * engagement interlocked rings · katb-kitab curtains + open
+ * book · henna paisley band on burgundy · birthday bunting +
+ * cake tiers · graduation certificate frame + cap · baby
+ * scallop clouds + crescent.
  */
 export type AtmospherePersona =
   | "weddings"
@@ -13,8 +23,6 @@ export type AtmospherePersona =
   | "conferences"
   | "companies"
   | "hero"
-  // Occasion worlds (market2 slice B): each occasion its own
-  // palette + motif, so a baby shower never opens on a ballroom.
   | "engagement"
   | "katb-kitab"
   | "henna"
@@ -22,77 +30,211 @@ export type AtmospherePersona =
   | "graduation"
   | "baby-shower";
 
-const PALETTES: Record<
-  AtmospherePersona,
-  { sky: [string, string]; disc: string; dune: [string, string, string]; arch: string }
-> = {
-  hero: {
-    sky: ["#f3e5c8", "#e8cf9f"], disc: "#c9a227",
-    dune: ["#d9b878", "#b98d4f", "#6d4c2a"], arch: "#8a6d1b",
-  },
-  weddings: {
-    sky: ["#f6e3e0", "#eec9c4"], disc: "#b76e79",
-    dune: ["#d9a0a6", "#a34a5c", "#6d1a2d"], arch: "#6d1a2d",
-  },
-  halls: {
-    sky: ["#f7e8c9", "#eccd8f"], disc: "#d99a2b",
-    dune: ["#e0b96a", "#b97f35", "#7a4d1c"], arch: "#8a5a1b",
-  },
-  conferences: {
-    sky: ["#e3e7ec", "#c3ccd6"], disc: "#5b6b7d",
-    dune: ["#9fb0c0", "#64788c", "#2e3d4d"], arch: "#2e3d4d",
-  },
-  companies: {
-    sky: ["#f1ead9", "#e2d3ac"], disc: "#c9a227",
-    dune: ["#cbb37e", "#9a7f45", "#4d3d1e"], arch: "#6e5613",
-  },
-  engagement: {
-    sky: ["#f6e8e4", "#eed3c8"], disc: "#c08a6d",
-    dune: ["#dfb49c", "#b97f5f", "#7a4a33"], arch: "#7a4a33",
-  },
-  "katb-kitab": {
-    sky: ["#f3ecd9", "#e7d9b8"], disc: "#b08d3c",
-    dune: ["#d3bd8a", "#a8894f", "#5f4a24"], arch: "#5f4a24",
-  },
-  henna: {
-    sky: ["#f7e6d4", "#f0cfa8"], disc: "#b45f2e",
-    dune: ["#dfa06b", "#b96a35", "#6d3517"], arch: "#6d3517",
-  },
-  birthday: {
-    sky: ["#fdeeda", "#fbd9ae"], disc: "#e08a3c",
-    dune: ["#f2b879", "#dd8a4a", "#8a4f24"], arch: "#8a4f24",
-  },
-  graduation: {
-    sky: ["#e8ebf0", "#ccd4e0"], disc: "#8a6d3b",
-    dune: ["#a8b4c6", "#6d7f99", "#2e3d55"], arch: "#2e3d55",
-  },
-  "baby-shower": {
-    sky: ["#f7ecec", "#f0dcd8"], disc: "#c99a94",
-    dune: ["#e3c2bc", "#c4938c", "#7d554e"], arch: "#7d554e",
-  },
+interface Scene {
+  ground: [string, string];
+  ink: string;
+  accent: string;
+  soft: string;
+}
+
+const SCENES: Record<AtmospherePersona, Scene> = {
+  hero: { ground: ["#241a10", "#16110c"], ink: "#f3ead8", accent: "#c9a227", soft: "#3a2c1a" },
+  weddings: { ground: ["#fbf7ee", "#f1e6cf"], ink: "#2e2118", accent: "#8a651f", soft: "#e3cfa3" },
+  halls: { ground: ["#241c13", "#171310"], ink: "#f3ead8", accent: "#c9a227", soft: "#3d2f1d" },
+  conferences: { ground: ["#f6f5f1", "#e3e7ea"], ink: "#1d1d1a", accent: "#31556e", soft: "#b9c6cf" },
+  companies: { ground: ["#211a13", "#171310"], ink: "#f3ead8", accent: "#c9a227", soft: "#38301f" },
+  engagement: { ground: ["#fff6ec", "#f7dfc8"], ink: "#3a2418", accent: "#9e5426", soft: "#eec39e" },
+  "katb-kitab": { ground: ["#f7f3ea", "#e6dfc9"], ink: "#26302a", accent: "#7c6a3a", soft: "#c9bd96" },
+  henna: { ground: ["#5e1b2c", "#4a1220"], ink: "#f7e8d5", accent: "#d9a441", soft: "#7a2a3e" },
+  birthday: { ground: ["#fff8e8", "#fbe3bc"], ink: "#33241a", accent: "#b34e1f", soft: "#f2c184" },
+  graduation: { ground: ["#f4f1e6", "#e2d9be"], ink: "#1e2a3a", accent: "#85621f", soft: "#b6c0cf" },
+  "baby-shower": { ground: ["#f2f6f4", "#dce9e0"], ink: "#2e3d3a", accent: "#4a7260", soft: "#b9d2c2" },
 };
 
-/** One quiet motif per occasion, drawn in the arch's own geometry:
- *  twin rings (engagement), an open book line (katb kitab),
- *  paisley dots (henna), bunting arcs (birthday), rising steps
- *  (graduation), soft moons (baby). Abstract, never clip-art. */
-function OccasionMotif({ persona, colour }: { persona: AtmospherePersona; colour: string }) {
-  const common = { fill: "none", stroke: colour, strokeWidth: 2, opacity: 0.7 } as const;
+function Stars({ s }: { s: Scene }) {
+  return (
+    <g fill={s.accent} opacity="0.35">
+      {Array.from({ length: 5 }, (_, r) =>
+        Array.from({ length: 12 }, (_, c) => (
+          <circle key={`${r}-${c}`} cx={40 + c * 66 + (r % 2) * 30} cy={34 + r * 40} r="1.7" />
+        )),
+      )}
+    </g>
+  );
+}
+
+function SceneArt({ persona, s }: { persona: AtmospherePersona; s: Scene }) {
+  const line = { fill: "none", stroke: s.accent, strokeWidth: 3 } as const;
   switch (persona) {
+    case "hero":
+      return (
+        <g>
+          <Stars s={s} />
+          <path d="M250 500 V240 Q250 90 400 40 Q550 90 550 240 V500" {...line} opacity="0.8" />
+          <path d="M292 500 V258 Q292 128 400 86 Q508 128 508 258 V500" {...line} strokeWidth={1.5} opacity="0.5" />
+          <g className="ds-drift">
+            <circle cx="400" cy="218" r="66" fill={s.accent} opacity="0.92" />
+            <circle cx="400" cy="218" r="90" {...line} strokeWidth={1.5} opacity="0.5" />
+          </g>
+          <path d="M0 392 Q220 338 440 384 T800 368 V500 H0 Z" fill={s.soft} />
+          <path d="M0 448 Q260 406 520 442 T800 432 V500 H0 Z" fill={s.ground[1]} opacity="0.75" />
+        </g>
+      );
+    case "weddings":
+      return (
+        <g>
+          <path d="M210 500 V250 Q210 105 400 52 Q590 105 590 250 V500" {...line} />
+          <path d="M252 500 V262 Q252 140 400 96 Q548 140 548 262 V500" {...line} strokeWidth={1.5} opacity="0.55" />
+          <circle cx="362" cy="272" r="62" {...line} strokeWidth={5} />
+          <circle cx="440" cy="272" r="62" {...line} strokeWidth={5} opacity="0.75" />
+          <path d="M401 196 l-16 24 h32 Z" fill={s.accent} />
+          <path d="M0 440 Q400 396 800 440 V500 H0 Z" fill={s.soft} opacity="0.8" />
+        </g>
+      );
+    case "halls":
+      return (
+        <g>
+          <rect x="120" y="52" width="560" height="396" {...line} strokeWidth={2} />
+          <rect x="142" y="74" width="516" height="352" {...line} strokeWidth={1.2} opacity="0.55" />
+          {[196, 604].map((x) => (
+            <g key={x} stroke={s.accent} strokeWidth="3" opacity="0.85">
+              <path d={`M${x} 110 V410 M${x - 18} 110 H${x + 18} M${x - 18} 410 H${x + 18}`} fill="none" />
+            </g>
+          ))}
+          <path d="M400 74 V132" stroke={s.accent} strokeWidth="2" />
+          {[0, 1, 2].map((i) => (
+            <circle key={i} cx={400} cy={150 + i * 26} r={44 - i * 12} {...line} strokeWidth={1.6} opacity={0.9 - i * 0.22} />
+          ))}
+          {[300, 400, 500].map((x) => (
+            <g key={x}>
+              <ellipse cx={x} cy="402" rx="52" ry="17" fill={s.soft} stroke={s.accent} strokeWidth="1.6" />
+              <circle cx={x} cy="396" r="5" fill={s.accent} />
+            </g>
+          ))}
+        </g>
+      );
+    case "conferences":
+      return (
+        <g>
+          {[150, 218, 286].map((y, i) => (
+            <g key={y}>
+              <circle cx="170" cy={y} r="9" fill={s.accent} />
+              <path d={`M212 ${y} H${i === 2 ? 470 : 620}`} stroke={s.ink} strokeWidth="7" strokeLinecap="round" opacity={0.82 - i * 0.18} />
+            </g>
+          ))}
+          <path d="M120 448 H300 V404 H480 V360 H680" {...line} strokeWidth={4} />
+          <circle cx="660" cy="120" r="42" fill={s.accent} opacity="0.9" />
+          <path d="M120 96 H420" stroke={s.accent} strokeWidth="3" opacity="0.6" />
+        </g>
+      );
+    case "companies":
+      return (
+        <g>
+          {[
+            [210, 160], [400, 130], [590, 160],
+            [300, 330], [500, 330],
+          ].map(([x, y]) => (
+            <g key={`${x}-${y}`}>
+              <circle cx={x} cy={y} r="62" fill={s.soft} stroke={s.accent} strokeWidth="2" />
+              <circle cx={x} cy={y} r="10" fill={s.accent} />
+              {Array.from({ length: 8 }, (_, i) => {
+                const a = (i / 8) * Math.PI * 2;
+                return <circle key={i} cx={x + Math.cos(a) * 80} cy={y + Math.sin(a) * 80} r="7" fill={s.ink} opacity="0.75" />;
+              })}
+            </g>
+          ))}
+          <path d="M90 452 H710" stroke={s.accent} strokeWidth="2" opacity="0.55" />
+        </g>
+      );
     case "engagement":
-      return (<g {...common}><circle cx="372" cy="215" r="46" /><circle cx="428" cy="215" r="46" /></g>);
+      return (
+        <g>
+          <path d="M60 120 Q400 250 740 110" {...line} strokeWidth={2.4} opacity="0.65" />
+          <circle cx="338" cy="282" r="104" {...line} strokeWidth={7} />
+          <circle cx="466" cy="282" r="104" {...line} strokeWidth={7} opacity="0.72" />
+          <path d="M402 150 l-24 36 h48 Z" fill={s.accent} />
+          <path d="M0 452 Q400 410 800 452 V500 H0 Z" fill={s.soft} opacity="0.85" />
+        </g>
+      );
     case "katb-kitab":
-      return (<path {...common} d="M310 255 Q355 232 400 255 Q445 232 490 255 V300 Q445 277 400 300 Q355 277 310 300 Z M400 255 V300" />);
+      return (
+        <g>
+          {[70, 116, 162, 638, 684, 730].map((x, i) => (
+            <path key={x} d={`M${x} 0 V500`} stroke={s.accent} strokeWidth={i % 3 === 1 ? 5 : 2.4} opacity={0.5 + (i % 3) * 0.18} />
+          ))}
+          <path d="M60 44 Q400 96 740 44" {...line} strokeWidth={2.4} opacity="0.7" />
+          <path
+            d="M252 318 Q326 282 400 318 Q474 282 548 318 V408 Q474 374 400 408 Q326 374 252 408 Z M400 318 V408"
+            fill={s.ground[0]} stroke={s.accent} strokeWidth="3.4"
+          />
+          <circle cx="400" cy="196" r="40" {...line} strokeWidth={2.4} />
+          <circle cx="400" cy="196" r="7" fill={s.accent} />
+        </g>
+      );
     case "henna":
-      return (<g fill={colour} opacity="0.65">{[0,1,2,3,4].map((i)=>(<circle key={i} cx={320+i*40} cy={215+((i%2)*22-11)} r={i===2?9:6} />))}</g>);
+      return (
+        <g>
+          {[96, 208, 320].map((y, row) =>
+            [110, 240, 370, 500, 630].map((x, col) => (
+              <g key={`${x}-${y}`} transform={`translate(${x + (row % 2) * 58} ${y})`}>
+                <path d="M0 -52 C34 -18 34 30 0 58 C-34 30 -34 -18 0 -52 Z" {...line} strokeWidth={2.6} opacity="0.92" />
+                <circle r="8" fill={col % 2 ? "#3f7a5c" : s.accent} />
+                <circle cy="-30" r="3.4" fill={s.ink} opacity="0.85" />
+              </g>
+            )),
+          )}
+          <path d="M30 448 H770" stroke={s.accent} strokeWidth="4" strokeDasharray="2 18" strokeLinecap="round" />
+        </g>
+      );
     case "birthday":
-      return (<g {...common}><path d="M280 150 Q400 215 520 150" />{[0,1,2,3,4].map((i)=>(<path key={i} d={`M${312+i*44} ${168+Math.sin(i/4*Math.PI)*16} l11 26 l11 -26`} />))}</g>);
+      return (
+        <g>
+          <path d="M40 84 Q400 196 760 84" {...line} strokeWidth={2.6} />
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+            const x = 108 + i * 98;
+            const y = 112 + Math.sin((i / 6) * Math.PI) * 44;
+            return <path key={i} d={`M${x - 26} ${y} H${x + 26} L${x} ${y + 52} Z`} fill={i % 2 ? s.soft : s.accent} opacity="0.92" />;
+          })}
+          <rect x="272" y="356" width="256" height="76" rx="10" fill={s.soft} stroke={s.accent} strokeWidth="2.6" />
+          <rect x="312" y="292" width="176" height="64" rx="10" fill={s.ground[0]} stroke={s.accent} strokeWidth="2.6" />
+          {[348, 400, 452].map((x) => (
+            <g key={x}>
+              <path d={`M${x} 292 V252`} stroke={s.ink} strokeWidth="5" strokeLinecap="round" />
+              <circle cx={x} cy="238" r="11" fill={s.accent} />
+            </g>
+          ))}
+        </g>
+      );
     case "graduation":
-      return (<path {...common} d="M290 300 H350 V262 H410 V224 H470 V186 H530" />);
+      return (
+        <g>
+          <rect x="128" y="66" width="544" height="368" fill={s.ground[0]} stroke={s.accent} strokeWidth="3" />
+          <rect x="150" y="88" width="500" height="324" {...line} strokeWidth={1.4} opacity="0.65" />
+          <path d="M400 158 L540 214 L400 270 L260 214 Z" fill={s.ink} />
+          <path d="M322 242 V306 Q400 340 478 306 V242" fill="none" stroke={s.ink} strokeWidth="7" />
+          <path d="M540 214 V310" stroke={s.accent} strokeWidth="5" strokeLinecap="round" />
+          <circle cx="540" cy="330" r="13" fill={s.accent} />
+          <path d="M300 374 H500" stroke={s.ink} strokeWidth="5" strokeLinecap="round" opacity="0.55" />
+        </g>
+      );
     case "baby-shower":
-      return (<g {...common}><path d="M425 160 A62 62 0 1 0 425 272 A48 48 0 1 1 425 160" /><circle cx="478" cy="182" r="4" fill={colour} /></g>);
-    default:
-      return null;
+      return (
+        <g>
+          <path d="M508 92 A92 92 0 1 0 508 276 A72 72 0 1 1 508 92 Z" fill={s.accent} opacity="0.88" />
+          <circle cx="586" cy="128" r="8" fill={s.accent} />
+          <circle cx="622" cy="188" r="5" fill={s.accent} opacity="0.7" />
+          {[
+            [170, 330, 150], [400, 382, 190], [640, 336, 150],
+          ].map(([x, y, r]) => (
+            <g key={x} fill={s.ground[0]} stroke={s.accent} strokeWidth="2.4">
+              <circle cx={x - r * 0.42} cy={y} r={r * 0.34} />
+              <circle cx={x} cy={y - r * 0.2} r={r * 0.44} />
+              <circle cx={x + r * 0.44} cy={y} r={r * 0.32} />
+              <rect x={x - r * 0.72} y={y} width={r * 1.44} height={r * 0.34} stroke="none" />
+            </g>
+          ))}
+        </g>
+      );
   }
 }
 
@@ -103,7 +245,7 @@ export default function Atmosphere({
   persona?: AtmospherePersona;
   className?: string;
 }) {
-  const p = PALETTES[persona];
+  const s = SCENES[persona];
   const gid = `atmo-${persona}`;
   return (
     <svg
@@ -113,51 +255,16 @@ export default function Atmosphere({
       focusable="false"
       className={className}
       role="presentation"
+      data-atmosphere={persona}
     >
       <defs>
         <linearGradient id={`${gid}-sky`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={p.sky[0]} />
-          <stop offset="100%" stopColor={p.sky[1]} />
+          <stop offset="0%" stopColor={s.ground[0]} />
+          <stop offset="100%" stopColor={s.ground[1]} />
         </linearGradient>
       </defs>
       <rect width="800" height="500" fill={`url(#${gid}-sky)`} />
-      {/* Star lattice: eight-point rhythm as quiet dots. */}
-      {Array.from({ length: 9 }, (_, r) =>
-        Array.from({ length: 16 }, (_, c) => (
-          <circle
-            key={`${r}-${c}`}
-            cx={25 + c * 50 + (r % 2) * 25}
-            cy={28 + r * 34}
-            r="1.6"
-            fill={p.arch}
-            opacity="0.28"
-          />
-        )),
-      )}
-      {/* Arch: the doorway every persona walks through. */}
-      <path
-        d="M250 500 V240 Q250 90 400 40 Q550 90 550 240 V500"
-        fill="none"
-        stroke={p.arch}
-        strokeWidth="2"
-        opacity="0.55"
-      />
-      <path
-        d="M285 500 V255 Q285 125 400 82 Q515 125 515 255 V500"
-        fill="none"
-        stroke={p.arch}
-        strokeWidth="1"
-        opacity="0.35"
-      />
-      <g className="ds-drift">
-        <circle cx="400" cy="215" r="72" fill={p.disc} opacity="0.9" />
-        <circle cx="400" cy="215" r="96" fill="none" stroke={p.disc} strokeWidth="1" opacity="0.45" />
-      </g>
-      <OccasionMotif persona={persona} colour={p.arch} />
-      {/* Dunes / hall floor curves. */}
-      <path d="M0 360 Q200 310 420 355 T800 340 V500 H0 Z" fill={p.dune[0]} opacity="0.85" />
-      <path d="M0 405 Q240 360 480 400 T800 390 V500 H0 Z" fill={p.dune[1]} opacity="0.9" />
-      <path d="M0 452 Q260 415 520 448 T800 440 V500 H0 Z" fill={p.dune[2]} />
+      <SceneArt persona={persona} s={s} />
     </svg>
   );
 }

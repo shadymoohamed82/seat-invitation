@@ -110,26 +110,29 @@ export async function removeKeepApart(eventId: string, ruleId: string): Promise<
 }
 
 export async function listKeepApart(eventId: string): Promise<KeepApartRule[]> {
+  // Slice H: one JOIN, not 1 + 2N guest lookups fanned out with
+  // Promise.all against the pg pool (max 2) on every dashboard load.
   const db = await getDb();
   const found = rows<Record<string, unknown>>(
     await db
-      .prepare(`SELECT * FROM keep_apart WHERE event_id = ? ORDER BY id`)
+      .prepare(
+        `SELECT k.id, k.event_id, k.guest_a_id, k.guest_b_id,
+                ga.name AS guest_a_name, gb.name AS guest_b_name
+         FROM keep_apart k
+         LEFT JOIN guests ga ON ga.id = k.guest_a_id
+         LEFT JOIN guests gb ON gb.id = k.guest_b_id
+         WHERE k.event_id = ? ORDER BY k.id`,
+      )
       .all(eventId),
   );
-  return await Promise.all(
-    found.map(async (r) => {
-      const a = await getGuestById(r.guest_a_id as string);
-      const b = await getGuestById(r.guest_b_id as string);
-      return {
-        id: r.id as string,
-        eventId: r.event_id as string,
-        guestAId: r.guest_a_id as string,
-        guestAName: a?.name ?? "Removed guest",
-        guestBId: r.guest_b_id as string,
-        guestBName: b?.name ?? "Removed guest",
-      };
-    }),
-  );
+  return found.map((r) => ({
+    id: r.id as string,
+    eventId: r.event_id as string,
+    guestAId: r.guest_a_id as string,
+    guestAName: (r.guest_a_name as string | null) ?? "Removed guest",
+    guestBId: r.guest_b_id as string,
+    guestBName: (r.guest_b_name as string | null) ?? "Removed guest",
+  }));
 }
 
 /**
@@ -302,26 +305,28 @@ export async function removeSeatingRule(eventId: string, ruleId: string): Promis
 }
 
 export async function listSeatingRules(eventId: string): Promise<SeatingRule[]> {
+  // Slice H: one JOIN, not 1 + 2N guest lookups (see listKeepApart).
   const found = rows<Record<string, unknown>>(
-    await (await getDb()).prepare(`SELECT * FROM seating_rules WHERE event_id = ? ORDER BY created_at`)
+    await (await getDb())
+      .prepare(
+        `SELECT sr.*, ga.name AS guest_a_name, gb.name AS guest_b_name
+         FROM seating_rules sr
+         LEFT JOIN guests ga ON ga.id = sr.guest_a_id
+         LEFT JOIN guests gb ON gb.id = sr.guest_b_id
+         WHERE sr.event_id = ? ORDER BY sr.created_at`,
+      )
       .all(eventId),
   );
-  return await Promise.all(
-    found.map(async (r) => {
-      const a = await getGuestById(r.guest_a_id as string);
-      const b = r.guest_b_id ? await getGuestById(r.guest_b_id as string) : null;
-      return {
-        id: r.id as string,
-        eventId: r.event_id as string,
-        kind: r.kind as SeatingRuleKind,
-        guestAId: r.guest_a_id as string,
-        guestAName: a?.name ?? "Removed guest",
-        guestBId: (r.guest_b_id as string | null) ?? null,
-        guestBName: b?.name ?? null,
-        note: (r.note as string | null) ?? null,
-      };
-    }),
-  );
+  return found.map((r) => ({
+    id: r.id as string,
+    eventId: r.event_id as string,
+    kind: r.kind as SeatingRuleKind,
+    guestAId: r.guest_a_id as string,
+    guestAName: (r.guest_a_name as string | null) ?? "Removed guest",
+    guestBId: (r.guest_b_id as string | null) ?? null,
+    guestBName: (r.guest_b_name as string | null) ?? null,
+    note: (r.note as string | null) ?? null,
+  }));
 }
 
 /** The guests `guestId` must sit WITH, in this event (must_together, both directions). */

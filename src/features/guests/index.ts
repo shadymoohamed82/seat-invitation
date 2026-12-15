@@ -126,6 +126,7 @@ export {
   decideBulk,
   decideHoldRequest,
   flagHoldRequest,
+  flagHoldRequests,
   getHoldRequest,
   listHoldRequests,
   listHoldRequestsForGuest,

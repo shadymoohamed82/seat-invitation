@@ -2,12 +2,16 @@
    a diamond-ring seal (our divider diamond, not a wax blob), hairline
    flap folds, ivory ground from theme tokens. Gold is the 10%:
    seal, hairlines, eyebrows, one reply verb. Motion is physical and
-   short (≤720ms), and stops under prefers-reduced-motion. */
+   short (tap→settled ≈1.9s, ceiling 5s — motion/motion-logic.ts),
+   transform/opacity only, and stops under prefers-reduced-motion.
+   Slice C: seal press → crack → flap → staggered card rise. */
 
 .envelope {
   position: relative;
   overflow: hidden;
   isolation: isolate;
+  perspective: 900px;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Flap folds: two hairlines meeting under the seal. */
@@ -20,12 +24,12 @@
     linear-gradient(to bottom left, transparent calc(50% - 1px), var(--ceremony-line) 50%, transparent calc(50% + 1px)),
     linear-gradient(to bottom right, transparent calc(50% - 1px), var(--ceremony-line) 50%, transparent calc(50% + 1px));
   transform-origin: top center;
-  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 720ms ease;
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1) 160ms, opacity 680ms ease 160ms;
 }
 
 .opening .flap {
-  transform: rotateX(72deg);
-  opacity: 0.25;
+  transform: rotateX(78deg);
+  opacity: 0.2;
 }
 
 /* The seal: a rotated square ring holding the initials upright —
@@ -37,7 +41,21 @@
   justify-content: center;
   width: 4.5rem;
   height: 4.5rem;
-  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms ease;
+  transition: transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* The tap lands on the seal: it presses like wax under a thumb,
+   with a spring settle on release. */
+.envelope:active .seal {
+  transform: scale(0.92);
+}
+@media (hover: hover) {
+  .envelope:hover .seal {
+    transform: scale(1.045);
+  }
+  .envelope:active .seal {
+    transform: scale(0.92);
+  }
 }
 
 .sealRing {
@@ -58,9 +76,22 @@
   border-radius: 0.65rem;
 }
 
+/* Crack: press in, split-pop, lift away as the flap rises. */
 .opening .seal {
-  transform: translateY(-14px) scale(0.92);
-  opacity: 0;
+  animation: ceremony-seal-crack 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ceremony-seal-crack {
+  0% { opacity: 1; transform: scale(0.92); }
+  32% { opacity: 1; transform: scale(1.1) rotate(5deg); }
+  100% { opacity: 0; transform: translateY(-22px) scale(0.94) rotate(9deg); }
+}
+/* The ring's inner hairline splits open with the crack. */
+.opening .sealRing::after {
+  animation: ceremony-seal-split 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes ceremony-seal-split {
+  0% { opacity: 1; transform: scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: scale(1.35) rotate(14deg); }
 }
 
 .reveal {
@@ -102,9 +133,11 @@
 
 .eq span {
   width: 3px;
-  height: 4px;
+  height: 12px;
   border-radius: 2px;
   background: currentColor;
+  transform: scaleY(0.34);
+  transform-origin: bottom center;
 }
 
 .eqPlaying span {
@@ -120,12 +153,8 @@
 }
 
 @keyframes ceremony-eq {
-  from {
-    height: 4px;
-  }
-  to {
-    height: 12px;
-  }
+  from { transform: scaleY(0.34); }
+  to { transform: scaleY(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -133,9 +162,15 @@
   .seal {
     transition: none;
   }
+  .envelope:hover .seal,
+  .envelope:active .seal {
+    transform: none;
+  }
   .reveal,
   .kenburns,
-  .eqPlaying span {
+  .eqPlaying span,
+  .opening .seal,
+  .opening .sealRing::after {
     animation: none;
   }
 }

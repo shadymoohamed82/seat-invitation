@@ -6,17 +6,22 @@
  * invite-payload keeps the retained @/lib/events shim (R3) — no
  * caller surface changes, no deep imports (R2).
  *
- * eventVersion splits into collectEventFingerprint (the aggregate
- * reads, in their original order) + hashFingerprint (FNV-1a); the
- * checkin_events COUNT is the shared countDoorCheckins read
- * (shared/door-checkins.ts, dedupe D7 — also behind
- * hasDoorCheckins in settings.ts). SQL and hash verbatim.
+ * Slice H (query-explosion audit): the seven aggregate reads this
+ * fingerprint used to issue SEQUENTIALLY on every 3 s poll tick
+ * (guest counts, approved, seat counts, meals, check-ins, event
+ * row, requests) are now ONE statement — a UNION ALL of tagged
+ * aggregate branches — and eventVersionWithRequests returns the
+ * requests fingerprint from that same statement, so the invite
+ * version route and invite payload no longer re-query it. Same
+ * inputs, same JSON shape, same FNV-1a hash; grouped branches are
+ * sorted by key before hashing (the old GROUP BY order was
+ * store-defined, so a version could differ across stores for
+ * identical data — one spurious refetch at deploy, then stable).
  *
  * Server-only: imports the database — client components must never
  * import the feature index that re-exports this (1d lesson).
  */
 import { getDb, row, rows } from "@/lib/db";
-import { countDoorCheckins } from "@/lib/shared/door-checkins";
 import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
 
 /**
@@ -45,67 +50,72 @@ import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
  * indexed COUNT + one column on the event row it already fetches).
  */
 export async function eventVersion(eventId: string): Promise<string> {
-  return hashFingerprint(await collectEventFingerprint(eventId));
+  return (await eventVersionWithRequests(eventId)).version;
+}
+
+/** eventVersion + the requests fingerprint it folds in, from the
+ * ONE aggregate statement below. Callers that return both (invite
+ * version route, invite payload) use this instead of paying a
+ * second requestsVersion query for a value already computed. */
+export async function eventVersionWithRequests(
+  eventId: string,
+): Promise<{ version: string; requestsVersion: string }> {
+  const fp = await collectEventFingerprint(eventId);
+  return { version: hashFingerprint(fp.json), requestsVersion: fp.requests };
 }
 
 /** The aggregate reads behind eventVersion, serialised in the
- * original key order (g/a/s/m/c/o/r/f) so the hash input — and
- * therefore every version string a client already holds — is
- * byte-identical to the hub version. */
-async function collectEventFingerprint(eventId: string): Promise<string> {
+ * original key order (g/a/s/m/c/o/r/f). One statement: each branch
+ * is tagged (kind) so the grouped dimensions (guest status, seat
+ * status, meal) keep every value — no status/meal can be silently
+ * dropped by a hard-coded list. Branch order in the result is not
+ * relied on; grouped rows are sorted by key in code. */
+async function collectEventFingerprint(
+  eventId: string,
+): Promise<{ json: string; requests: string }> {
   const db = await getDb();
-  const guestCounts = rows<{ status: string; n: number }>(
+  const found = rows<{ kind: string; k: string | null; n: number }>(
     await db
       .prepare(
-        `SELECT status, COUNT(*) AS n FROM guests WHERE event_id = ? GROUP BY status`,
+        `SELECT 'g' AS kind, status AS k, COUNT(*) AS n FROM guests WHERE event_id = ? GROUP BY status
+         UNION ALL SELECT 'a', NULL, COUNT(*) FROM guests WHERE event_id = ? AND approved = 1
+         UNION ALL SELECT 's', status, COUNT(*) FROM seats WHERE event_id = ? GROUP BY status
+         UNION ALL SELECT 'm', meal, COUNT(*) FROM guests
+           WHERE event_id = ? AND status IN ('CONFIRMED', 'ARRIVED') AND meal IS NOT NULL
+           GROUP BY meal
+         UNION ALL SELECT 'c', NULL, COUNT(*) FROM checkin_events ce
+           JOIN guests g ON g.id = ce.guest_id WHERE g.event_id = ?
+         UNION ALL SELECT 'o', numbers_deadline, general_link_opens FROM events WHERE id = ?
+         UNION ALL SELECT 'r', MAX(decided_at), COUNT(*) FROM seat_hold_requests WHERE event_id = ?`,
       )
-      .all(eventId),
+      .all(eventId, eventId, eventId, eventId, eventId, eventId, eventId),
   );
-  const approved = row<{ n: number }>(
-    await db
-      .prepare(`SELECT COUNT(*) AS n FROM guests WHERE event_id = ? AND approved = 1`)
-      .get(eventId),
-  );
-  const seatCounts = rows<{ status: string; n: number }>(
-    await db
-      .prepare(
-        `SELECT status, COUNT(*) AS n FROM seats WHERE event_id = ? GROUP BY status`,
-      )
-      .all(eventId),
-  );
-  const meals = rows<{ meal: string | null; n: number }>(
-    await db
-      .prepare(
-        `SELECT meal, COUNT(*) AS n FROM guests
-         WHERE event_id = ? AND status IN ('CONFIRMED', 'ARRIVED') AND meal IS NOT NULL
-         GROUP BY meal`,
-      )
-      .all(eventId),
-  );
-  const checkins = await countDoorCheckins(eventId);
-  // v2.12 (Wave 3, Worker C): the general-link open count is shown
-  // on the dashboard (LinksPanel), so the fingerprint must move when
-  // it moves — otherwise the host's count only updates after a manual
-  // reload. One scalar read on the event row. S-17: the same row
-  // also carries numbers_deadline — the frozen flag (f) below moves
-  // the fingerprint the moment the deadline passes, so the
-  // dashboard reloads and the approval queue's deadline sweep runs
-  // (see the eventVersion header comment).
-  const eventRow = row<{ n: number; deadline: string | null }>(
-    await db
-      .prepare(`SELECT general_link_opens AS n, numbers_deadline AS deadline FROM events WHERE id = ?`)
-      .get(eventId),
-  );
-  return JSON.stringify({
-    g: guestCounts,
-    a: approved?.n ?? 0,
-    s: seatCounts,
-    m: meals,
-    c: checkins,
-    o: eventRow?.n ?? 0,
-    r: await requestsVersion(eventId),
-    f: isNumbersFrozen({ numbersDeadline: eventRow?.deadline ?? null }) ? 1 : 0,
-  });
+  const grouped = (kind: string) =>
+    found
+      .filter((r) => r.kind === kind)
+      .map((r) => ({ status: r.k, n: Number(r.n) }))
+      .sort((x, y) => String(x.status).localeCompare(String(y.status)));
+  const scalar = (kind: string) =>
+    Number(found.find((r) => r.kind === kind)?.n ?? 0);
+  const eventRow = found.find((r) => r.kind === "o");
+  const reqRow = found.find((r) => r.kind === "r");
+  const requests = `${Number(reqRow?.n ?? 0)}:${reqRow?.k ?? ""}`;
+  return {
+    requests,
+    json: JSON.stringify({
+      g: grouped("g"),
+      a: scalar("a"),
+      s: grouped("s"),
+      m: found
+        .filter((r) => r.kind === "m")
+        .map((r) => ({ meal: r.k, n: Number(r.n) }))
+        .sort((x, y) => String(x.meal).localeCompare(String(y.meal))),
+      c: scalar("c"),
+      o: Number(eventRow?.n ?? 0),
+      r: requests,
+      f: isNumbersFrozen({ numbersDeadline: eventRow?.k ?? null }) ? 1 : 0,
+    }),
+  };
 }
 
 /** Small FNV-1a hash — the version only needs to change when data does. */

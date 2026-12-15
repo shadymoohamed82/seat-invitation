@@ -19,6 +19,7 @@
  * meal → QR entry card. A VIP/assigned guest skips the map: their seat
  * is reserved, they only confirm + choose a meal.
  */
+import { useState } from "react";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
 import { formatEventDateTime } from "@/lib/i18n-client";
@@ -40,6 +41,7 @@ import {
 } from "./invite/InviteFlowStates";
 import { useInviteFlow, type InviteStep } from "./invite/useInviteFlow";
 import { isHallViewOnly } from "@/lib/shared/persona-defaults";
+import { deriveGuestJourney, frameIndexForStep, type GuestFrame } from "@/lib/shared/guest-journey";
 import { layoutTablesForVenue } from "@/lib/shared/venue-layout";
 
 /**
@@ -71,12 +73,16 @@ export function storyStepIndex(step: InviteStep): number {
 
 export type StorySegment = "filled" | "half" | "empty";
 
-export function storySegments(step: InviteStep): StorySegment[] {
-  const current = storyStepIndex(step);
-  // On the last frame the story is complete — all four filled.
-  // Anywhere else the frame the guest is on is half.
-  return [0, 1, 2, 3].map((i) =>
-    i < current || (current === 3 && i === 3)
+export function storySegments(
+  step: InviteStep,
+  frames: GuestFrame[] = ["invite", "hall", "confirm", "card"],
+): StorySegment[] {
+  // Slice E: segments are THIS guest's frames — a no-hall guest
+  // walks three frames and never sees a ghost hall segment.
+  const current = frameIndexForStep(frames, step);
+  const last = frames.length - 1;
+  return frames.map((_, i) =>
+    i < current || (current === last && i === last)
       ? "filled"
       : i === current
         ? "half"
@@ -86,6 +92,8 @@ export function storySegments(step: InviteStep): StorySegment[] {
 
 export default function InviteFlow({ token }: { token: string }) {
   const flow = useInviteFlow({ token });
+  // Slice E: a confirmed hall-view guest looking at the hall again.
+  const [hallRevisit, setHallRevisit] = useState(false);
   const {
     dict,
     lang,
@@ -187,6 +195,14 @@ export default function InviteFlow({ token }: { token: string }) {
     venueId: event.venueId,
     tableCount: data.tables.length,
   });
+  const journey = deriveGuestJourney({
+    eventType: event.eventType,
+    venueId: event.venueId,
+    tableCount: data.tables.length,
+    mealCount: event.mealOptions.length,
+    doorMode: event.doorMode,
+    hasChosenSeat: myBooked.length > 0 || myHeld.length > 0,
+  });
 
   return (
     <main
@@ -222,18 +238,17 @@ export default function InviteFlow({ token }: { token: string }) {
             they are on, and the back action on every frame after the
             first is never hidden. */}
         {(() => {
-          const current = storyStepIndex(step);
+          const current = frameIndexForStep(journey.frames, step);
           return (
             <div
               className="night-progress"
               role="progressbar"
               aria-valuenow={current + 1}
               aria-valuemin={1}
-              aria-valuemax={4}
-              aria-label={dict.storyProgress.replace(
-                "{n}",
-                String(current + 1),
-              )}
+              aria-valuemax={journey.frames.length}
+              aria-label={dict.storyProgress
+                .replace("{n}", String(current + 1))
+                .replace("{total}", String(journey.frames.length))}
               style={
                 {
                   "--night-gold": theme.gold,
@@ -241,7 +256,7 @@ export default function InviteFlow({ token }: { token: string }) {
                 } as React.CSSProperties
               }
             >
-              {storySegments(step).map((s, i) => (
+              {storySegments(step, journey.frames).map((s, i) => (
                 <i key={i} className={s === "filled" ? "on" : s === "half" ? "half" : ""} />
               ))}
             </div>
@@ -280,6 +295,9 @@ export default function InviteFlow({ token }: { token: string }) {
             }
             hasSeating={hasSeats}
             hallViewOnly={hallViewOnly}
+            tables={data.tables}
+            focusTableLabel={myBooked[0]?.tableLabel ?? myHeld[0]?.tableLabel ?? null}
+            mySeatIds={new Set([...myBooked, ...myHeld].map((s) => s.id))}
             // Step 5 (D4): the demo invitation carries the "start
             // from this setup" footer. The canonical id is
             // DEMO_EVENT_ID in src/lib/host-auth.ts, but that module
@@ -348,6 +366,7 @@ export default function InviteFlow({ token }: { token: string }) {
                   hallViewOnly ? layoutTablesForVenue(venue) : data.tables
                 }
                 viewOnly={hallViewOnly}
+                lookOnly={Boolean(findMyTableLabel) || hallRevisit}
                 venue={venue}
                 theme={theme}
                 myHeld={myHeld}
@@ -367,10 +386,18 @@ export default function InviteFlow({ token }: { token: string }) {
                   setDeclinedRequest(null);
                   holdSeat(seat);
                 }}
-                onConfirm={() => setStep("confirm")}
+                onConfirm={() => {
+                  if (hallRevisit) {
+                    setHallRevisit(false);
+                    setStep("card");
+                    return;
+                  }
+                  setStep("confirm");
+                }}
                 onBack={() => {
-                  if (findMyTableLabel) {
+                  if (findMyTableLabel || hallRevisit) {
                     setFindMyTableLabel(null);
+                    setHallRevisit(false);
                     setStep("card");
                     return;
                   }
@@ -458,6 +485,14 @@ export default function InviteFlow({ token }: { token: string }) {
               onChangeSeat={hasSeats ? startSeatChange : undefined}
               onChangeMeal={
                 event.mealOptions.length > 0 ? startMealChange : undefined
+              }
+              onSeeHallAgain={
+                journey.cardHallOffer === "see-hall-again"
+                  ? () => {
+                      setHallRevisit(true);
+                      setStep("map");
+                    }
+                  : undefined
               }
               onFindMyTable={
                 hasSeats

@@ -222,6 +222,7 @@ const weddingFilmPhotoSchema = z.object({
 
 export const weddingFilmBodySchema = z.object({
   enabled: z.boolean(),
+  showInCeremony: z.boolean().optional(),
   designId: z.enum(["arch-ivory", "garden-dusk", "quiet-line"]).nullable().optional(),
   hallChoice: z.enum(["photo", "shape", "ready", "none"]).nullable().optional(),
   hallPhoto: weddingFilmPhotoSchema.nullable().optional(),

@@ -51,14 +51,20 @@ describe("occasions door (pure)", () => {
     }
   });
 
-  it("landing renders occasions under the doors, before self-serve", () => {
+  it("landing: core doors, organizer band, self-serve, quiet occasions (slice I)", () => {
+    // Slice I (Shady 2026-12-15): occasions deprioritised as a
+    // quiet collapsed index under the core four + organizer
+    // band — supersedes the 2026-12-14 occasions-before-journey
+    // order. Nothing deleted: sample + start stay inside.
     const page = read("src/app/page.tsx");
     const doors = page.indexOf("<PersonaCards");
-    const occasions = page.indexOf("<OccasionsDoor");
+    const band = page.indexOf("<OrganizerBand");
     const journey = page.indexOf("<SelfServeJourney");
+    const occasions = page.indexOf("<OccasionsDoor");
     expect(doors).toBeGreaterThan(-1);
-    expect(occasions).toBeGreaterThan(doors);
-    expect(journey).toBeGreaterThan(occasions);
+    expect(band).toBeGreaterThan(doors);
+    expect(journey).toBeGreaterThan(band);
+    expect(occasions).toBeGreaterThan(journey);
   });
 
   it("EN/AR purity: occasion copy is one language per dict, no price/lock", () => {

@@ -1,28 +1,21 @@
+import type { CSSProperties } from "react";
 import type { Dict } from "@/lib/i18n-core";
 import WorldMotif from "@/components/templates/WorldMotif";
-import { occasionWorld } from "@/lib/shared/occasion-worlds";
+import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 
 /**
- * Halls + conferences persona worlds (close-round e, paper first):
- * each door is its own calm editorial index — three numbered
- * hairline rows naming what this world gives its owner, then the
- * ONE gold next step the gallery already renders below (open my
- * halls / start with the conference template). No other persona's
- * starter, words or halls appear here; the quiet switch at the
- * page foot is the only way across worlds.
- *
- * Paper screen — Halls & Parties (390px):
- *   Halls & Parties / one line / gold hairline
- *   01 Your halls, remembered — setups, photos, past nights
- *   02 Every client night in one tap — start from the hall
- *   03 The door, handled — entry codes, counts at a glance
- *   [ Open my halls ]            <- the one next step
- * Paper screen — Conferences (390px):
- *   Conferences / one line / hairline
- *   01 Attendees, invited by name — a private link each
- *   02 A door that keeps up — scan, count, no queue soup
- *   03 Numbers your team can read — confirmed, arrived, pending
- *   Conference starter chips + [ Start with this template ]
+ * Halls + conferences persona worlds: each door is its own calm
+ * editorial index — three numbered hairline rows naming what
+ * this world gives its owner, then the ONE gold next step the
+ * gallery already renders below (open my halls / start with
+ * the conference template). No other persona's starter, words
+ * or halls appear here; the quiet switch at the page foot is
+ * the only way across worlds.
+ * Slice D: the index now sits ON its world — halls on their
+ * dark framed-room ground with the hallframe motif, conferences
+ * on agenda paper with the agenda motif — so the two doors are
+ * told apart by composition and colour before a word is read
+ * (60 ground / 30 ink / 10 accent, accent = numbers + motif).
  */
 const WORLDS = {
   halls: [
@@ -44,34 +37,34 @@ export default function PersonaWorld({
   persona: "halls" | "conferences";
   dict: Dict;
 }) {
-  const world = occasionWorld(persona === "halls" ? "halls" : "conference");
+  const world = occasionWorld(persona === "halls" ? "halls" : "conference")!;
   return (
-    <>
-    {world && (
-      <p className="mt-10 text-center" style={{ color: world.palette.accent }} aria-hidden>
+    <section
+      className="world-panel"
+      data-persona-world={persona}
+      data-world={world.layout}
+      style={worldVars(world) as CSSProperties}
+    >
+      <p className="world-panel-motif" aria-hidden="true">
         <WorldMotif layout={world.layout} className="mx-auto h-9 w-32" />
       </p>
-    )}
-    <ol className="mx-auto mt-8 max-w-xl text-start">
-      {WORLDS[persona].map(([titleKey, whatKey], i) => (
-        <li
-          key={titleKey}
-          className="hairline-rule flex gap-5 py-5 first:border-t-0 first:pt-0"
-        >
-          <span className="shrink-0 pt-1.5 text-[0.6875rem] font-semibold tracking-[0.28em]" style={{ color: "var(--chrome-accent-strong)" }} dir="ltr" aria-hidden="true">
-            {String(i + 1).padStart(2, "0")}
-          </span>
-          <span>
-            <span className="block font-serif text-xl font-semibold">
-              {dict[titleKey]}
+      <ol className="mx-auto mt-6 max-w-xl text-start">
+        {WORLDS[persona].map(([titleKey, whatKey], i) => (
+          <li key={titleKey} className="world-panel-row">
+            <span className="world-panel-num" dir="ltr" aria-hidden="true">
+              {String(i + 1).padStart(2, "0")}
             </span>
-            <span className="chrome-ink-2 mt-1 block text-[0.9375rem] leading-relaxed">
-              {dict[whatKey]}
+            <span>
+              <span className="block font-serif text-xl font-semibold">
+                {dict[titleKey]}
+              </span>
+              <span className="world-panel-what mt-1 block text-[0.9375rem] leading-relaxed">
+                {dict[whatKey]}
+              </span>
             </span>
-          </span>
-        </li>
-      ))}
-    </ol>
-    </>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

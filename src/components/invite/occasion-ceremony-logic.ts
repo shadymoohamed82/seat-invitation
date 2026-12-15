@@ -1,0 +1,168 @@
+/**
+ * Occasion ceremonies — pure presentation rules (slice B, 2026-12-15).
+ *
+ * Shady 2026-12-15: the six non-wedding occasions shared one rich
+ * masthead — the same arch renamed. Research
+ * (~/workspace/research_notes/invitation-ceremony-research-20261215):
+ * each occasion has its own entry ritual (ribbon, curtain, henna
+ * pattern, candles, certificate, cradle moon), its own layout,
+ * motif, typography voice and measured 60-30-10, in our identity —
+ * studied patterns, never a copied studio look. Waheed checks per
+ * screen: emotion first (the name before mechanics), one distinct
+ * element, one next step, choice diet, calm real imagery.
+ *
+ * Presentation branches on the occasion label; capability still
+ * branches on DATA — photos, music, programme and hall are the
+ * host's independent opt-ins and absent data leaves no ghost
+ * section. Palette/eyebrow vocabulary come from occasion-worlds;
+ * this file owns only the ceremony shape.
+ */
+import type { Dict } from "@/lib/i18n-core";
+
+export const OCCASION_CEREMONY_KEYS = [
+  "engagement",
+  "katb-kitab",
+  "henna",
+  "birthday",
+  "graduation",
+  "baby-shower",
+] as const;
+
+export type OccasionCeremonyKey = (typeof OCCASION_CEREMONY_KEYS)[number];
+
+export function isOccasionCeremony(
+  eventType: string | null | undefined,
+): eventType is OccasionCeremonyKey {
+  return (
+    eventType != null &&
+    (OCCASION_CEREMONY_KEYS as readonly string[]).includes(eventType)
+  );
+}
+
+export interface OccasionCeremonyConfig {
+  key: OccasionCeremonyKey;
+  /** The closed object the guest taps — each occasion its own. */
+  opening: "ribbon" | "curtain" | "pattern" | "candles" | "certificate" | "cloud";
+  /** Open-card composition; never the wedding arch. */
+  layout: "ribbon-card" | "curtain-column" | "pattern-band" | "cake-tiers" | "certificate-frame" | "cloud-scallop";
+  motif: "rings" | "arch-diamond" | "paisley" | "candles" | "cap" | "moon";
+  programmeStyle: "ribbon-timeline" | "council" | "henna-trail" | "party" | "agenda" | "gentle";
+  /** Full ticking cells, quiet days only, or date clarity only. */
+  countdown: "full" | "quiet-days" | "none";
+  nameVoice: "serif" | "display" | "modern";
+  align: "start" | "center";
+  eyebrowKey: keyof Dict;
+  sealedKey: keyof Dict;
+  /**
+   * Accent darkened (or kept, on the henna ground) until accent
+   * TEXT passes WCAG AA on the world ground — the world accent
+   * itself stays the 10% for motifs, hairlines and large marks.
+   */
+  accentText: string;
+  /** Muted darkened where the world muted misses AA by a hair. */
+  mutedText?: string;
+}
+
+const CONFIGS: Record<OccasionCeremonyKey, OccasionCeremonyConfig> = {
+  engagement: {
+    key: "engagement", opening: "ribbon", layout: "ribbon-card",
+    motif: "rings", programmeStyle: "ribbon-timeline",
+    countdown: "full", nameVoice: "serif", align: "start",
+    eyebrowKey: "worldEngagementEyebrow",
+    sealedKey: "ceremonySealedEngagement", accentText: "#9A4E24",
+  },
+  "katb-kitab": {
+    key: "katb-kitab", opening: "curtain", layout: "curtain-column",
+    motif: "arch-diamond", programmeStyle: "council",
+    countdown: "quiet-days", nameVoice: "serif", align: "center",
+    eyebrowKey: "worldKatbKitabEyebrow",
+    sealedKey: "ceremonySealedKatbKitab", accentText: "#7C6A3A",
+  },
+  henna: {
+    key: "henna", opening: "pattern", layout: "pattern-band",
+    motif: "paisley", programmeStyle: "henna-trail",
+    countdown: "full", nameVoice: "display", align: "center",
+    eyebrowKey: "worldHennaEyebrow",
+    sealedKey: "ceremonySealedHenna", accentText: "#D9A441",
+  },
+  birthday: {
+    key: "birthday", opening: "candles", layout: "cake-tiers",
+    motif: "candles", programmeStyle: "party",
+    countdown: "full", nameVoice: "modern", align: "center",
+    eyebrowKey: "ceremonyBirthdayEyebrow",
+    sealedKey: "ceremonySealedBirthday", accentText: "#B34A1B",
+  },
+  graduation: {
+    key: "graduation", opening: "certificate", layout: "certificate-frame",
+    motif: "cap", programmeStyle: "agenda",
+    countdown: "full", nameVoice: "serif", align: "center",
+    eyebrowKey: "worldGraduationEyebrow",
+    sealedKey: "ceremonySealedGraduation", accentText: "#7C5E1E",
+  },
+  "baby-shower": {
+    key: "baby-shower", opening: "cloud", layout: "cloud-scallop",
+    motif: "moon", programmeStyle: "gentle",
+    countdown: "none", nameVoice: "serif", align: "center",
+    eyebrowKey: "worldBabyShowerEyebrow",
+    sealedKey: "ceremonySealedBabyShower", accentText: "#4F7261", mutedText: "#54685F",
+  },
+};
+
+export function occasionCeremonyConfig(
+  key: OccasionCeremonyKey,
+): OccasionCeremonyConfig {
+  return CONFIGS[key];
+}
+
+export type OccasionSection =
+  | "hero" | "countdown" | "programme" | "location" | "gallery";
+
+export interface OccasionFacts {
+  photoCount: number;
+  programmeCount: number;
+  hasVenue: boolean;
+  countdownLive: boolean;
+}
+
+/** Research order; a section exists only when its data does. The
+ *  baby welcome never counts down — the date itself is the clarity
+ *  the family needs (sebou comes days after the birth). */
+export function occasionSections(
+  key: OccasionCeremonyKey,
+  facts: OccasionFacts,
+): OccasionSection[] {
+  const sections: OccasionSection[] = ["hero"];
+  if (facts.countdownLive && CONFIGS[key].countdown !== "none") {
+    sections.push("countdown");
+  }
+  if (facts.programmeCount > 0) sections.push("programme");
+  if (facts.hasVenue) sections.push("location");
+  // The first photo is the hero; the gallery is the rest.
+  if (facts.photoCount > 1) sections.push("gallery");
+  return sections;
+}
+
+/** Whole days ahead for the quiet katb-kitab count; null once the
+ *  day has passed or the date cannot be read — never negative. */
+export function daysUntil(iso: string, now: Date): number | null {
+  const target = new Date(iso);
+  if (Number.isNaN(target.getTime())) return null;
+  const startOf = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(target) - startOf(now)) / 86_400_000);
+  return days >= 0 ? days : null;
+}
+
+/** WCAG contrast ratio between two hex colours — the measured
+ *  60-30-10 proof, asserted in tests for every occasion pair. */
+export function contrastRatio(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const channel = (i: number) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+  };
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}

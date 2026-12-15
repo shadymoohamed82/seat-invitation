@@ -22,7 +22,7 @@ type Box = { x0: number; x1: number; y0: number; y1: number };
 
 export function SeatMapToolbar(props: {
   dict: Dict; theme: VenueTheme; chromeInk: string;
-  threeDEnabled: boolean; mode: "2d" | "3d"; viewOnly3D: boolean;
+  threeDEnabled: boolean; mode: "2d" | "3d"; viewOnly3D: boolean; hideThreeDPill?: boolean;
   noWebGL: boolean; threeDFailed: boolean;
   setMode: (m: "2d" | "3d") => void;
   setThreeDFailed: (v: boolean) => void;
@@ -31,7 +31,7 @@ export function SeatMapToolbar(props: {
   myTableLabel: string | null;
   tables: TableWithSeats[];
 }) {
-  const { dict, theme, chromeInk, threeDEnabled, mode, viewOnly3D,
+  const { dict, theme, chromeInk, threeDEnabled, mode, viewOnly3D, hideThreeDPill,
     noWebGL, threeDFailed, setMode, setThreeDFailed, zoomedTable,
     setZoomedTable, myTableLabel, tables } = props;
   return (<>
@@ -47,7 +47,7 @@ export function SeatMapToolbar(props: {
           leave the host preview with no entry at all. */}
       {threeDEnabled && mode === "2d" && (
         <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
-          {viewOnly3D && !noWebGL && !threeDFailed && (
+          {viewOnly3D && !hideThreeDPill && !noWebGL && !threeDFailed && (
             <button
               type="button"
               onClick={() => setMode("3d")}

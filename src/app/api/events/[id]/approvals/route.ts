@@ -5,7 +5,7 @@ import { listGuests } from "@/features/guests";
 import {
   decideBulk,
   decideHoldRequest,
-  flagHoldRequest,
+  flagHoldRequests,
   listHoldRequests,
   sweepDeadlineRequests,
 } from "@/features/guests";
@@ -45,17 +45,16 @@ export async function GET(
     const pendingGuests = (await listGuests(id)).filter(
       (g) => g.source === "general" && !g.approved,
     );
+    // Slice H: flags for the whole queue from one shared context
+    // (flagHoldRequests), not one hall+rules reload per request.
+    const pending = await listHoldRequests(id, "pending");
+    const flags = await flagHoldRequests(id, pending);
     return json({
       pickMode: event.pickMode,
       approvalExpectation: event.approvalExpectation,
       generalLinkOpens: event.generalLinkOpens,
       pendingGuests,
-      holdRequests: await Promise.all(
-        (await listHoldRequests(id, "pending")).map(async (r) => ({
-          ...r,
-          flags: await flagHoldRequest(id, r.guestId, r.seatId),
-        })),
-      ),
+      holdRequests: pending.map((r, i) => ({ ...r, flags: flags[i] })),
     });
   } catch (err) {
     return handleError(err);

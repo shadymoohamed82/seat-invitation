@@ -51,8 +51,8 @@ import { listTablesWithSeats } from "@/lib/venues";
 import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
 import { BookingError } from "@/lib/error-codes";
 import { holdSeat } from "@/lib/booking";
-import { tableViolatesKeepApart } from "@/lib/keep-apart";
-import { evaluateSeatingRules, listSeatingRules, mustSitWith } from "@/lib/seating-rules";
+import { listKeepApart, tableViolatesKeepApart } from "@/lib/keep-apart";
+import { evaluateSeatingRules, listSeatingRules } from "@/lib/seating-rules";
 
 export interface HoldRequest {
   id: string;
@@ -89,66 +89,136 @@ export interface RequestFlags {
 }
 
 export async function flagHoldRequest(eventId: string, guestId: string, seatId: string): Promise<RequestFlags> {
-  const reasons: string[] = [];
-  let hard = false;
-  let soft = false;
+  return (await flagHoldRequests(eventId, [{ guestId, seatId }]))[0];
+}
+
+/**
+ * Slice H: batch form for the approval queue. The single-request
+ * shape reloaded the whole hall (tables + seats), re-evaluated
+ * every seating rule (rules + hall again) and re-listed the rules
+ * FOR EACH pending request — P pending x R rules meant roughly
+ * P x (10 + 4R) queries fanned out with Promise.all against the
+ * pg pool (max 2) on every approvals load, which the dashboard
+ * re-fetches whenever the version fingerprint moves. This loads
+ * the shared context ONCE (hall, rules, warnings, keep-apart
+ * pairs, guest names: a bounded ~8 queries however large P and R
+ * are) and judges each request against it. Reasons, order and
+ * hard/soft semantics are identical to the single-request path —
+ * flagHoldRequest above delegates here so they cannot drift.
+ */
+export async function flagHoldRequests(
+  eventId: string,
+  requests: { guestId: string; seatId: string }[],
+): Promise<RequestFlags[]> {
+  if (requests.length === 0) return [];
   const db = await getDb();
-  const seat = row<{ table_id: string }>(
-    await db.prepare(`SELECT table_id FROM seats WHERE id = ? AND event_id = ?`).get(seatId, eventId),
-  );
-  if (!seat) return { hard: true, soft: false, reasons: ["Seat not found."] };
-  if (await tableViolatesKeepApart(eventId, seat.table_id, guestId)) {
-    hard = true;
-    reasons.push("Must sit apart from a guest already at this table.");
-  }
-  // Where every guest currently sits (booked seats only — holds are
-  // not seats yet), and the table order for near/far judgements.
   const tables = await listTablesWithSeats(eventId);
+  const rules = await listSeatingRules(eventId);
+  const warnings = await evaluateSeatingRules(eventId);
+  const keepApart = await listKeepApart(eventId);
+  const guestIds = [...new Set(requests.map((r) => r.guestId))];
+  const nameRows = rows<{ id: string; name: string }>(
+    await db
+      .prepare(
+        `SELECT id, name FROM guests WHERE id IN (${guestIds.map(() => "?").join(",")})`,
+      )
+      .all(...guestIds),
+  );
+  const guestName = new Map(nameRows.map((r) => [r.id, r.name]));
+
   const tableOfGuest = new Map<string, string>();
   const tableOrder = new Map<string, number>();
+  const seatTable = new Map<string, string>();
+  // Guests occupying each table (booked, or live-held) — the
+  // tableViolatesKeepApart occupancy rule, from the hall already
+  // loaded instead of one COUNT per request.
+  const occupants = new Map<string, Set<string>>();
+  const now = nowIso();
   tables.forEach((t, i) => {
     tableOrder.set(t.label, i);
-    for (const s of t.seats) {
-      if (s.status === "BOOKED" && s.bookedByGuestId) tableOfGuest.set(s.bookedByGuestId, t.label);
-    }
-  });
-  const targetTable = tables.find((t) => t.id === seat.table_id);
-  const targetOrder = targetTable ? (tableOrder.get(targetTable.label) ?? 0) : 0;
-  const guest = await getGuestById(guestId);
-  const guestName = guest?.name ?? "";
-  // Baseline: any rule the engine already flags against this guest.
-  for (const w of await evaluateSeatingRules(eventId)) {
-    if (w.guestAName === guestName || w.guestBName === guestName) {
-      soft = true;
-      reasons.push(w.message);
-    }
-  }
-  for (const otherId of await mustSitWith(eventId, guestId)) {
-    const otherTable = tableOfGuest.get(otherId);
-    if (otherTable && targetTable && otherTable !== targetTable.label) {
-      soft = true;
-      reasons.push(`Must sit together with a guest at ${otherTable}.`);
-    }
-  }
-  for (const rule of await listSeatingRules(eventId)) {
-    if (rule.kind === "prefer_near") {
-      const otherId = rule.guestAId === guestId ? rule.guestBId : rule.guestBId === guestId ? rule.guestAId : null;
-      if (!otherId) continue;
-      const otherTable = tableOfGuest.get(otherId);
-      if (otherTable) {
-        const otherOrder = tableOrder.get(otherTable) ?? 0;
-        if (Math.abs(otherOrder - targetOrder) > 1) {
-          soft = true;
-          reasons.push(`Prefers to sit near a guest at ${otherTable}.`);
-        }
+    const at = new Set<string>();
+    for (const seat of t.seats) {
+      seatTable.set(seat.id, t.id);
+      if (seat.status === "BOOKED" && seat.bookedByGuestId) {
+        tableOfGuest.set(seat.bookedByGuestId, t.label);
+        at.add(seat.bookedByGuestId);
+      }
+      if (
+        seat.status === "HELD" && seat.heldByGuestId &&
+        seat.holdExpiresAt && seat.holdExpiresAt > now
+      ) {
+        at.add(seat.heldByGuestId);
       }
     }
-    if (rule.kind === "vip_near_stage" && rule.guestAId === guestId && targetOrder >= 2) {
-      soft = true;
-      reasons.push("VIP who should sit near the stage.");
+    occupants.set(t.id, at);
+  });
+  const apartFrom = new Map<string, Set<string>>();
+  for (const pair of keepApart) {
+    for (const [a, b] of [[pair.guestAId, pair.guestBId], [pair.guestBId, pair.guestAId]]) {
+      const set = apartFrom.get(a) ?? new Set<string>();
+      set.add(b);
+      apartFrom.set(a, set);
     }
   }
-  return { hard, soft, reasons };
+  const togetherWith = new Map<string, string[]>();
+  for (const rule of rules) {
+    if (rule.kind !== "must_together" || !rule.guestBId) continue;
+    for (const [a, b] of [[rule.guestAId, rule.guestBId], [rule.guestBId, rule.guestAId]]) {
+      togetherWith.set(a, [...(togetherWith.get(a) ?? []), b]);
+    }
+  }
+
+  return requests.map(({ guestId, seatId }) => {
+    const reasons: string[] = [];
+    let hard = false;
+    let soft = false;
+    const tableId = seatTable.get(seatId);
+    if (!tableId) return { hard: true, soft: false, reasons: ["Seat not found."] };
+    const atTable = occupants.get(tableId) ?? new Set<string>();
+    for (const other of apartFrom.get(guestId) ?? []) {
+      if (atTable.has(other)) {
+        hard = true;
+        reasons.push("Must sit apart from a guest already at this table.");
+        break;
+      }
+    }
+    const targetTable = tables.find((t) => t.id === tableId);
+    const targetOrder = targetTable ? (tableOrder.get(targetTable.label) ?? 0) : 0;
+    const name = guestName.get(guestId) ?? "";
+    // Baseline: any rule the engine already flags against this guest.
+    for (const w of warnings) {
+      if (w.guestAName === name || w.guestBName === name) {
+        soft = true;
+        reasons.push(w.message);
+      }
+    }
+    for (const otherId of togetherWith.get(guestId) ?? []) {
+      const otherTable = tableOfGuest.get(otherId);
+      if (otherTable && targetTable && otherTable !== targetTable.label) {
+        soft = true;
+        reasons.push(`Must sit together with a guest at ${otherTable}.`);
+      }
+    }
+    for (const rule of rules) {
+      if (rule.kind === "prefer_near") {
+        const otherId = rule.guestAId === guestId ? rule.guestBId : rule.guestBId === guestId ? rule.guestAId : null;
+        if (!otherId) continue;
+        const otherTable = tableOfGuest.get(otherId);
+        if (otherTable) {
+          const otherOrder = tableOrder.get(otherTable) ?? 0;
+          if (Math.abs(otherOrder - targetOrder) > 1) {
+            soft = true;
+            reasons.push(`Prefers to sit near a guest at ${otherTable}.`);
+          }
+        }
+      }
+      if (rule.kind === "vip_near_stage" && rule.guestAId === guestId && targetOrder >= 2) {
+        soft = true;
+        reasons.push("VIP who should sit near the stage.");
+      }
+    }
+    return { hard, soft, reasons };
+  });
 }
 
 function mapRequest(r: Record<string, unknown>, guestName: string, seatLabel: string, tableLabel: string): HoldRequest {
@@ -247,34 +317,49 @@ export async function createHoldRequest(guestId: string, seatId: string): Promis
   return created;
 }
 
-export async function listHoldRequests(eventId: string, status?: "pending" | "approved" | "denied"): Promise<HoldRequest[]> {
+/** Slice H: ONE joined query for any hold-request list. The old
+ * shape was 1 + 3N (guest + seat + table per request, Promise.all
+ * against the pg pool max 2), and listHoldRequestsForGuest loaded
+ * EVERY request the event ever had to filter one guest in code —
+ * so every guest invite open paid for the whole approval history.
+ * Filtering now happens in SQL; names/labels ride the JOINs with
+ * the same fallbacks as before. */
+async function queryHoldRequests(
+  where: string,
+  params: unknown[],
+): Promise<HoldRequest[]> {
   const found = rows<Record<string, unknown>>(
-    await (await getDb()).prepare(
-        status
-          ? `SELECT * FROM seat_hold_requests WHERE event_id = ? AND status = ? ORDER BY created_at`
-          : `SELECT * FROM seat_hold_requests WHERE event_id = ? ORDER BY created_at`,
+    await (await getDb())
+      .prepare(
+        `SELECT r.*, g.name AS guest_name, g.party_size AS guest_party_size,
+                s.label AS seat_label, t.label AS table_label
+         FROM seat_hold_requests r
+         LEFT JOIN guests g ON g.id = r.guest_id
+         LEFT JOIN seats s ON s.id = r.seat_id
+         LEFT JOIN tables t ON t.id = s.table_id
+         WHERE ${where} ORDER BY r.created_at`,
       )
-      .all(...(status ? [eventId, status] : [eventId])),
+      .all(...params),
   );
-  return await Promise.all(
-    found.map(async (r) => {
-      const guest = await getGuestById(r.guest_id as string);
-      const seat = row<{ label: string; table_id: string }>(
-        await (await getDb()).prepare(`SELECT label, table_id FROM seats WHERE id = ?`).get(r.seat_id as string),
-      );
-      const table = seat
-        ? row<{ label: string }>(await (await getDb()).prepare(`SELECT label FROM tables WHERE id = ?`).get(seat.table_id))
-        : undefined;
-      return {
-        ...mapRequest(r, guest?.name ?? "Removed guest", seat?.label ?? "", table?.label ?? ""),
-        partySize: guest?.partySize ?? 1,
-      };
-    }),
-  );
+  return found.map((r) => ({
+    ...mapRequest(
+      r,
+      (r.guest_name as string | null) ?? "Removed guest",
+      (r.seat_label as string | null) ?? "",
+      (r.table_label as string | null) ?? "",
+    ),
+    partySize: (r.guest_party_size as number | null) ?? 1,
+  }));
+}
+
+export async function listHoldRequests(eventId: string, status?: "pending" | "approved" | "denied"): Promise<HoldRequest[]> {
+  return status
+    ? queryHoldRequests(`r.event_id = ? AND r.status = ?`, [eventId, status])
+    : queryHoldRequests(`r.event_id = ?`, [eventId]);
 }
 
 export async function getHoldRequest(eventId: string, requestId: string): Promise<HoldRequest | undefined> {
-  return (await listHoldRequests(eventId)).find((r) => r.id === requestId);
+  return (await queryHoldRequests(`r.event_id = ? AND r.id = ?`, [eventId, requestId]))[0];
 }
 
 /**
@@ -283,16 +368,13 @@ export async function getHoldRequest(eventId: string, requestId: string): Promis
  * the waiting guest sees their own wait, never the queue.
  */
 export async function listHoldRequestsForGuest(eventId: string, guestId: string): Promise<HoldRequest[]> {
-  const all = (await listHoldRequests(eventId)).filter((r) => r.guestId === guestId);
+  const all = await queryHoldRequests(`r.event_id = ? AND r.guest_id = ?`, [eventId, guestId]);
   const pending = all.filter((r) => r.status === "pending");
   const decided = all
     .filter((r) => r.status !== "pending")
     .sort((a, b) => (b.decidedAt ?? "").localeCompare(a.decidedAt ?? ""));
   return [...pending, ...decided.slice(0, 1)];
 }
-
-// requestsVersion moved to the events hub in S-17 (full-team round,
-// Phase 2) — it folds into eventVersion there. Import it from events.
 
 /**
  * Queue hygiene (§c.2) + full-team round, Phase 2, feature #3:

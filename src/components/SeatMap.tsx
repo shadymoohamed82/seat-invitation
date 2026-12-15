@@ -93,6 +93,7 @@ export const SeatMap = memo(function SeatMap({
   showLegend = true,
   initialZoomTableLabel = null,
   viewOnly3D = false,
+  hideThreeDPill = false,
   chromeInk: chromeInkProp,
   open3DSignal = 0,
   open3DFocusLabel = null,
@@ -253,7 +254,7 @@ export const SeatMap = memo(function SeatMap({
     <div style={hallStyle}>
       <SeatMapToolbar
         dict={dict} theme={theme} chromeInk={chromeInk}
-        threeDEnabled={threeDEnabled} mode={mode} viewOnly3D={viewOnly3D}
+        threeDEnabled={threeDEnabled} mode={mode} viewOnly3D={viewOnly3D} hideThreeDPill={hideThreeDPill}
         noWebGL={noWebGL} threeDFailed={threeDFailed} setMode={setMode}
         setThreeDFailed={setThreeDFailed} zoomedTable={zoomedTable}
         setZoomedTable={setZoomedTable} myTableLabel={myTableLabel}

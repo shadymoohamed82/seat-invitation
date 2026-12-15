@@ -61,7 +61,16 @@ export interface GiftLink {
 export type HallChoiceMode = "photo" | "shape" | "ready" | "none";
 
 export interface WeddingFilm {
+  /** Full-film switch: phases (save-the-date/thank-you), gifts and
+   *  hall presentation on the link. It does NOT gate the default
+   *  ceremony feed — adding photos/programme/music/dress is itself
+   *  the opt-in there (see ceremony-feed.ts); showInCeremony is
+   *  that feed's explicit hide switch. */
   enabled: boolean;
+  /** Ceremony feed visibility. Default true (legacy rows included):
+   *  what the couple added shows in the default ceremony. False =
+   *  private draft, guests see the typographic ceremony only. */
+  showInCeremony: boolean;
   /** Catalogue design the couple chose; null = never chosen, the
    *  pre-catalogue look stands (see wedding-design.ts). */
   designId: WeddingDesignId | null;
@@ -110,6 +119,7 @@ export interface WeddingFilm {
 export function emptyWeddingFilm(): WeddingFilm {
   return {
     enabled: false,
+    showInCeremony: true,
     designId: null,
     hallChoice: null,
     hallPhoto: null,
@@ -200,6 +210,7 @@ export function validateWeddingFilm(input: unknown): WeddingFilmValidation {
   const raw = input as Record<string, unknown>;
   const film = emptyWeddingFilm();
   film.enabled = raw.enabled === true;
+  film.showInCeremony = raw.showInCeremony !== false;
   if (raw.designId === undefined || raw.designId === null) film.designId = null;
   else if (isWeddingDesignId(raw.designId)) film.designId = raw.designId;
   else return { ok: false, reason: "design-unknown" };

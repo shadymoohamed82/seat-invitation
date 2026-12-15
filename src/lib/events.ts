@@ -38,6 +38,7 @@ export {
   doorPinMatches,
   listVisibleEvents,
   eventVersion,
+  eventVersionWithRequests,
   requestsVersion,
   eventStats,
   updateEventSettings,

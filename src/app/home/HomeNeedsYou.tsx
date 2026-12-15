@@ -16,8 +16,8 @@ export default function HomeNeedsYou({
   dict: Dict;
 }) {
   return (
-    <section
-      className="mt-4 rounded-2xl border p-4"
+    <section id="home-needs"
+      className="mt-4 scroll-mt-8 rounded-2xl border p-4"
       style={{ borderColor: "#C9A22766" }}
       aria-label={dict.needsYouTitle}
     >

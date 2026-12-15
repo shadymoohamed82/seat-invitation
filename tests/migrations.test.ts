@@ -408,7 +408,13 @@ describe("migrations: fresh install (SQLite)", () => {
         // 039 adds support break-glass grants (slice B).
         key === "table support_access_grants" ||
         key === "index idx_support_grants_operator" ||
-        key === "index idx_support_grants_event"
+        key === "index idx_support_grants_event" ||
+        // 040 hot-path indexes (slice H engineering audit).
+        key === "index idx_tables_event" ||
+        key === "index idx_events_owner_created" ||
+        key === "index idx_guests_event_status_approved" ||
+        key === "index idx_hold_requests_guest" ||
+        key === "index idx_checkin_events_scanned"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -667,7 +673,13 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           // 039 adds support break-glass grants (slice B).
           key === "table support_access_grants" ||
           key === "index idx_support_grants_operator" ||
-          key === "index idx_support_grants_event"
+          key === "index idx_support_grants_event" ||
+          // 040 hot-path indexes (slice H).
+          key === "index idx_tables_event" ||
+          key === "index idx_events_owner_created" ||
+          key === "index idx_guests_event_status_approved" ||
+          key === "index idx_hold_requests_guest" ||
+          key === "index idx_checkin_events_scanned"
         ) {
           parsed.objects.delete(key);
         }
@@ -838,7 +850,13 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           // 039's support grant indexes (slice B).
           name.startsWith("sqlite_autoindex_support_access_grants") ||
           name === "idx_support_grants_operator" ||
-          name === "idx_support_grants_event"
+          name === "idx_support_grants_event" ||
+          // 040 hot-path indexes (slice H).
+          name === "idx_tables_event" ||
+          name === "idx_events_owner_created" ||
+          name === "idx_guests_event_status_approved" ||
+          name === "idx_hold_requests_guest" ||
+          name === "idx_checkin_events_scanned"
         ) {
           parsed.indexes.delete(name);
         }

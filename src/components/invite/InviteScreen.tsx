@@ -18,9 +18,14 @@ import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity
 import OrganizerMark from "@/components/invite/OrganizerMark";
 import WeddingFilmSection, { EnvelopeSkeleton } from "@/components/wedding-film/WeddingFilmSection";
 import WeddingCeremony from "./WeddingCeremony";
+import OccasionCeremony from "./OccasionCeremony";
+import { isOccasionCeremony } from "./occasion-ceremony-logic";
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
+import { localizeCeremonyFeed, type CeremonyFeed } from "@/lib/shared/ceremony-feed";
 import { eyebrowGold } from "@/lib/types";
-import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
+import type { Event, Guest, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
+import HallInviteMoment from "./HallInviteMoment";
+import { deriveGuestJourney } from "@/lib/shared/guest-journey";
 import type { MapNotice } from "./HallStep";
 
 export default function InviteScreen({
@@ -41,6 +46,9 @@ export default function InviteScreen({
   organizer,
   isDemo = false,
   demoDuplicateHref,
+  tables = [],
+  focusTableLabel = null,
+  mySeatIds,
 }: {
   event: Event;
   // Phase 3 (M3): null/undefined for a no-hall event — the venue
@@ -89,6 +97,12 @@ export default function InviteScreen({
    * absent reads as no host line.
    */
   organizer?: EffectiveOrganizerIdentity | null;
+  /** Slice E: real tables + the guest's chosen table/seats, for the
+   *  invitation hall moment (twin preview → tap 3D, from their seat
+   *  when chosen). Absent tables + a venue = hall-view shape. */
+  tables?: TableWithSeats[];
+  focusTableLabel?: string | null;
+  mySeatIds?: Set<string>;
 }) {
   const { dict, lang } = useLang();
   const date = new Date(event.date);
@@ -122,8 +136,13 @@ export default function InviteScreen({
   // location), greeting the guest by name; the reply CTA waits
   // for the tap. Non-weddings keep the plain masthead + CTA.
   const [ceremonyOpened, setCeremonyOpened] = useState(false);
+  // Ceremony feed: what the couple added reaches the default
+  // ceremony even with the film off (private links included).
+  const [ceremonyFeed, setCeremonyFeed] = useState<CeremonyFeed | null>(null);
   const ceremonyClosed =
-    event.eventType === "wedding" && filmKnown && !filmPhase && !ceremonyOpened;
+    (event.eventType === "wedding" && filmKnown && !filmPhase && !ceremonyOpened) ||
+    // Slice B: occasion guests open their own ceremony first.
+    (isOccasionCeremony(event.eventType) && !ceremonyOpened);
   const openingClosed = envelopeClosed || ceremonyClosed;
   const filmBlocksReply = filmPhase === "save-the-date" || filmPhase === "thank-you";
   const scrollToCta = () => {
@@ -145,6 +164,29 @@ export default function InviteScreen({
     "--night-curtain-b": theme.gold,
   } as React.CSSProperties;
 
+  // Slice E: the hall moment — derived from data, never the label.
+  // No venue = no moment; a chosen seat = see it from your seat.
+  const journey = deriveGuestJourney({
+    eventType: event.eventType,
+    venueId: event.venueId,
+    tableCount: tables.length,
+    mealCount: event.mealOptions?.length ?? 0,
+    doorMode: event.doorMode,
+    hasChosenSeat: focusTableLabel != null,
+  });
+  const hallMoment = (embedded: boolean) =>
+    venue && journey.hallMoment ? (
+      <HallInviteMoment
+        venue={venue}
+        theme={theme}
+        tables={tables}
+        mode={journey.hallMoment}
+        focusTableLabel={focusTableLabel}
+        mySeatIds={mySeatIds}
+        embedded={embedded}
+      />
+    ) : null;
+
   return (
     <section className="night-curtain rise mt-4 text-center" style={curtainVars}>
       {/* Market journey: film on = the film is the invitation;
@@ -155,7 +197,7 @@ export default function InviteScreen({
           <SansDigits text={guest.name} />
         </p>
       )}
-      {!openingClosed && !filmPhase && event.eventType !== "wedding" && (<>
+      {!openingClosed && !filmPhase && event.eventType !== "wedding" && !isOccasionCeremony(event.eventType) && (<>
       {/* Declutter (Shady 2026-12-13): the monogram seal/stamp is
           gone — the couple's/event's name IS the identity. */}
       <p className="eyebrow" style={{ color: eyebrowGold(theme) }}>
@@ -256,13 +298,38 @@ export default function InviteScreen({
           night, gifts) — renders only when the host enabled it;
           private links get the same film as the ONE link. */}
       {envelopeClosed && !filmKnown && <EnvelopeSkeleton theme={theme} />}
+      {isOccasionCeremony(event.eventType) && (
+        <OccasionCeremony
+          event={event}
+          venue={venue}
+          guestName={guest.name}
+          onOpened={() => setCeremonyOpened(true)}
+        />
+      )}
+      {/* Slice B: an assigned occasion guest still sees their
+          reserved seat after opening — the ceremony replaces the
+          masthead, never the seat truth. */}
+      {isOccasionCeremony(event.eventType) && !openingClosed &&
+        guest.mode === "assigned" && seatsSummary ? (
+        <div
+          className="mx-auto mt-6 max-w-md rounded-2xl border p-4 shadow-sm"
+          style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
+        >
+          <p className="font-semibold">{dict.yourReservedSeat}</p>
+          <p className="mt-1 text-sm opacity-80">
+            {seatsSummary} — {dict.confirmMealOnly}
+          </p>
+        </div>
+      ) : null}
       {event.eventType === "wedding" && filmKnown && !filmPhase && (
         <WeddingCeremony
           event={event}
           venue={venue}
           theme={theme}
           guestName={guest.name}
+          rich={ceremonyFeed ? localizeCeremonyFeed(ceremonyFeed, lang) : undefined}
           onOpened={() => setCeremonyOpened(true)}
+          hallMoment={hallMoment(true)}
         />
       )}
       <WeddingFilmSection
@@ -272,10 +339,12 @@ export default function InviteScreen({
         venueLine={venue ? venueLine(venue, lang) : ""}
         theme={theme}
         onPhase={setFilmPhase}
+        onCeremony={setCeremonyFeed}
         onKnown={() => setFilmKnown(true)}
         onOpened={() => setFilmOpened(true)}
         hasVenue={venue != null}
         venuePhoto={venue?.photo ?? null}
+        hallMoment={hallMoment(true)}
       />
       {!openingClosed && (<>
       {/* B-INVITE: the venue photo is the backdrop the curtain opens
@@ -284,7 +353,8 @@ export default function InviteScreen({
           no photo → the dark ground stands alone, as today. Phase 3
           (M3): a no-hall event has no photo at all. */}
       {/* Ceremony already shows the place photo in its location section. */}
-      {venue?.photo && event.eventType !== "wedding" && (
+      {venue && event.eventType !== "wedding" && hallMoment(false)}
+      {venue?.photo && event.eventType !== "wedding" && !journey.hallMoment && !isOccasionCeremony(event.eventType) && (
         <div className="relative mx-auto mt-6 aspect-[16/10] max-w-sm overflow-hidden rounded-2xl">
           <Image
             src={venue.photo}

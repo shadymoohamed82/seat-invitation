@@ -4,6 +4,8 @@ import {
   OCCASION_WORLDS,
   WORLD_KEYS,
   GUEST_FORBIDDEN_BADGES,
+  worldCountdownTarget,
+  worldDateLabel,
 } from "@/lib/shared/occasion-worlds";
 import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";
@@ -36,6 +38,33 @@ describe("occasion worlds distinct (ceremony slice B)", () => {
     // henna is saturated/dark, wedding ivory-calm — not a recolour
     expect(OCCASION_WORLDS.henna.palette.ground).not.toBe(OCCASION_WORLDS.wedding.palette.ground);
     expect(OCCASION_WORLDS.henna.typeVoice).not.toBe(OCCASION_WORLDS.wedding.typeVoice);
+  });
+
+  it("henna: displayed date and countdown share one source (sampleAt)", () => {
+    const henna = OCCASION_WORLDS.henna;
+    // No second, relative horizon that can drift from the date.
+    expect(henna.countdownDays).toBeNull();
+    expect(henna.sampleAt).toBe("2027-06-11T20:00:00+03:00");
+    const now = Date.parse("2026-12-15T12:00:00+02:00");
+    expect(worldCountdownTarget(henna, now)).toBe(Date.parse(henna.sampleAt!));
+    // 11 June 2027 is a Friday in Cairo; both labels say so, at 8pm.
+    expect(worldDateLabel(henna, en, "en")).toBe(
+      "Friday, 11 June 2027 · eight in the evening",
+    );
+    expect(worldDateLabel(henna, ar, "ar")).toBe(
+      "الجمعة، ١١ يونيو ٢٠٢٧ · تمانية بالليل",
+    );
+    // Ceremony2 merge: every single-day world is single-source now
+    // (F leftover closed) — birthday displays and counts to the
+    // same instant; baby displays it but never counts down.
+    const birthday = OCCASION_WORLDS.birthday;
+    expect(birthday.countdownDays).toBeNull();
+    expect(worldCountdownTarget(birthday, now)).toBe(Date.parse(birthday.sampleAt!));
+    expect(worldDateLabel(birthday, en, "en")).toContain(en.worldBirthdayDate);
+    expect(worldCountdownTarget(OCCASION_WORLDS["baby-shower"], now)).toBeNull();
+    expect(worldDateLabel(OCCASION_WORLDS["baby-shower"], en, "en")).toContain(
+      en.worldBabyShowerDate,
+    );
   });
 
   it("starter descriptions are distinct human occasion language", () => {

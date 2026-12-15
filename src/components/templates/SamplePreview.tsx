@@ -32,14 +32,23 @@ import { useLang } from "@/components/LanguageProvider";
 import type { SampleDef, SampleStep } from "@/lib/shared/template-sample";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
-import WeddingSampleCeremony from "@/components/invite/WeddingSampleCeremony";
+import dynamic from "next/dynamic";
+// Lazy: the occasion ceremony (motifs/sections/motion) must not
+// ride the sample route's first load for every persona.
+const OccasionSampleCeremony = dynamic(
+  () => import("@/components/invite/OccasionSampleCeremony"),
+);
+const WeddingSampleCeremony = dynamic(
+  () => import("@/components/invite/WeddingSampleCeremony"),
+);
+import { isOccasionCeremony } from "@/components/invite/occasion-ceremony-logic";
 import WorldMotif from "./WorldMotif";
 import {
   resolveWeddingDesign,
   type WeddingDesignId,
 } from "@/lib/shared/wedding-design";
 import { occasionDefaults } from "@/lib/shared/occasion-defaults";
-import { occasionWorld, worldVars, type OccasionWorld } from "@/lib/shared/occasion-worlds";
+import { occasionWorld, worldCountdownTarget, worldDateLabel, worldVars, type OccasionWorld } from "@/lib/shared/occasion-worlds";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
 
 const PHOTO_FOR: Record<string, AtmospherePersona> = {
@@ -72,8 +81,8 @@ function Countdown({ world }: { world: OccasionWorld }) {
     const t = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(t);
   }, []);
-  if (world.countdownDays === null) return null;
-  const target = now + world.countdownDays * 86_400_000 + 7 * 3_600_000 + 37 * 60_000;
+  const target = worldCountdownTarget(world, now);
+  if (target === null) return null;
   const left = Math.max(0, target - now);
   const d = Math.floor(left / 86_400_000);
   const h = Math.floor((left % 86_400_000) / 3_600_000);
@@ -104,7 +113,7 @@ export default function SamplePreview({
   meals: string[];
   startHref: string;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [at, setAt] = useState(0);
   const [attending, setAttending] = useState(true);
   const [party, setParty] = useState(2);
@@ -123,7 +132,7 @@ export default function SamplePreview({
   const canNext =
     step === "seat" ? seat !== null
     : step === "meal" ? meal !== null
-    : step === "invitation" && def.key === "wedding" ? ceremonyOpened
+    : step === "invitation" && (def.key === "wedding" || isOccasionCeremony(def.key)) ? ceremonyOpened
     : true;
   const name = dict[def.nameKey];
 
@@ -165,7 +174,27 @@ export default function SamplePreview({
     </div>
   );
 
-  const invitation = weddingInvitation || (world && (
+  // The six occasions: the real sealed ceremony, exactly as a
+  // guest meets it — same gate as the wedding sample.
+  const occasionInvitation = world && isOccasionCeremony(def.key) && (
+    <div
+      data-sample-world={world.key}
+      data-sample-layout={world.layout}
+      className="world-card -mx-6 -mt-6 overflow-hidden px-4 pb-10 pt-6 text-center"
+      style={worldStyle}
+    >
+      <WorldMotif layout={world.layout} className="mx-auto mb-5 h-9 w-32" />
+      <OccasionSampleCeremony
+        occasion={def.key}
+        onOpened={() => setCeremonyOpened(true)}
+      />
+      <p className="mx-auto mt-10 max-w-[19rem] text-sm leading-relaxed" style={{ color: world.palette.muted }}>
+        {dict[world.noteKey]}
+      </p>
+    </div>
+  );
+
+  const invitation = weddingInvitation || occasionInvitation || (world && (
     <div
       data-sample-world={world.key}
       data-sample-layout={world.layout}
@@ -188,7 +217,7 @@ export default function SamplePreview({
         <p className="mx-auto mt-4 max-w-[19rem] text-[0.95rem] leading-relaxed" style={{ color: world.palette.muted }}>
           {dict[world.inviteKey]}
         </p>
-        <p className="mt-5 font-serif text-lg font-semibold">{dict[world.dateKey]}</p>
+        <p className="mt-5 font-serif text-lg font-semibold">{worldDateLabel(world, dict, lang)}</p>
         <Countdown world={world} />
         {world.programmeKeys.length > 0 && (
           <div className="mt-8 text-start">
@@ -322,7 +351,7 @@ export default function SamplePreview({
               {world && <WorldMotif layout={world.layout} className="mx-auto h-8 w-28" />}
               <p className={`mt-3 break-words ${world ? `world-name-${world.typeVoice}` : "font-script text-4xl leading-tight"}`}>{name}</p>
               <p className="mt-3 font-semibold">{dict[def.guestKey]}</p>
-              {world && <p className="mt-2 text-sm font-semibold">{dict[world.dateKey]}</p>}
+              {world && <p className="mt-2 text-sm font-semibold">{worldDateLabel(world, dict, lang)}</p>}
               <p className="chrome-accent-strong mt-6 text-xs font-bold uppercase tracking-[0.2em]">{dict.samplePreviewBadge}</p>
               <p className="mt-3 text-sm leading-relaxed" style={world ? { color: world.palette.muted } : undefined}>
                 {attending ? dict.samplePreviewConfirmationWhat : dict.samplePreviewDeclinedWhat}

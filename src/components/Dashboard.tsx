@@ -40,6 +40,7 @@ import SendQueue from "./dashboard/SendQueue"; import NightReport from "./dashbo
 import HostAccessPanel from "./dashboard/HostAccessPanel";
 import AccountPanel from "./AccountPanel";
 import ExceptionInbox from "./dashboard/ExceptionInbox";
+import AiJourneyStrip from "./ai-journey/AiJourneyStrip"; // Slice J hunk
 import CateringFreeze from "./dashboard/CateringFreeze";
 import { useHostCalm } from "./dashboard/useHostCalm";
 import { eventPhase } from "@/lib/shared/host-calm";
@@ -141,6 +142,8 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         )}
 
         {publishHref && <PublishDraftBanner href={publishHref} />}
+        {/* Slice J: producer verb + ask/write/create, named above the night. */}
+        <AiJourneyStrip scope="dashboard" eventId={eventId} producerHref="#exception-inbox" />
         <DashboardGroup {...groupProps("tonight")}>
           {/* v2.6 (P1-6): what needs the host, first — approvals,
               non-responders, the numbers deadline, unseated VIPs,

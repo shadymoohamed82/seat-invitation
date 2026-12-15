@@ -231,7 +231,12 @@ useEffect(() => {
 useEffect(() => {
   if (!unlocked) return;
   void refreshStillOutside();
-  const id = window.setInterval(refreshStillOutside, 3000);
+  // Slice H: pause while hidden, like the dashboard/invite pollers
+  // already do — a door tablet left on another tab must not keep
+  // paying the still-outside query every 3 s.
+  const id = window.setInterval(() => {
+    if (!document.hidden) void refreshStillOutside();
+  }, 3000);
   return () => window.clearInterval(id);
 }, [unlocked, refreshStillOutside]);
 

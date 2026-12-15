@@ -23,7 +23,7 @@
  * calm real imagery (the couple's own photo or none — never stock
  * passed off as the couple).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
@@ -40,6 +40,9 @@ import {
   type CeremonyPhoto,
   type CeremonyProgrammeItem,
 } from "./ceremony-logic";
+import { OPENING_MS } from "./motion/motion-logic";
+import { useReveal } from "./motion/useReveal";
+import motion from "./motion/motion.module.css";
 import styles from "./wedding-ceremony.module.css";
 
 export interface WeddingCeremonyRich {
@@ -60,6 +63,7 @@ export default function WeddingCeremony({
   replyHref,
   onOpened,
   alwaysSealed,
+  hallMoment,
 }: {
   event: Event;
   venue: Venue | null | undefined;
@@ -76,12 +80,19 @@ export default function WeddingCeremony({
    * return visit must not skip it. Real guests never set this.
    */
   alwaysSealed?: boolean;
+  /** Slice E: the hall moment (twin preview → tap 3D), built by the
+   *  caller who owns the tables. Absent = no hall, no section. */
+  hallMoment?: ReactNode;
 }) {
   const { dict, lang } = useLang();
   const [state, setState] = useState<"closed" | "opening" | "open">("closed");
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const openedRef = useRef(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  // Return visit skips the ceremony AND its reveals (slice C).
+  const [instant, setInstant] = useState(false);
+  useReveal(rootRef, { instant, deps: [state] });
 
   const photos = rich?.photos ?? [];
   const programme = rich?.programme ?? [];
@@ -124,6 +135,7 @@ export default function WeddingCeremony({
     if (alwaysSealed) return;
     try {
       if (window.localStorage.getItem(ceremonyOpenedKey(event.id))) {
+        setInstant(true);
         setState("open");
         markOpened();
       }
@@ -137,7 +149,7 @@ export default function WeddingCeremony({
     if (state !== "closed") return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setState(reduced ? "open" : "opening");
-    if (!reduced) setTimeout(() => setState("open"), 720);
+    if (!reduced) setTimeout(() => setState("open"), OPENING_MS);
     markOpened();
     // Music starts inside the tap (browser law), only when the
     // couple chose a track; a refusal is honest silence + the pill.
@@ -230,12 +242,12 @@ export default function WeddingCeremony({
 
   const hero = photos[0];
   return (
-    <div data-wedding-ceremony className={`${styles.reveal} mx-auto w-full max-w-md`} style={vars}>
+    <div ref={rootRef} data-wedding-ceremony className={`${instant ? "" : styles.reveal} mx-auto w-full max-w-md`} style={vars}>
       {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
 
       {/* Hero: the names are the one distinct element. */}
       <div
-        className="border px-5 pb-9 pt-10"
+        className={`${motion.stagger} border px-5 pb-9 pt-10`}
         style={{
           borderColor: `${theme.gold}59`,
           background: theme.surface,
@@ -328,7 +340,7 @@ export default function WeddingCeremony({
         {replyHref && (
           <a
             href={replyHref}
-            className="mt-9 inline-block rounded-full border px-6 py-3 text-sm font-bold tracking-wide"
+            className={`${motion.pressable} mt-9 inline-block rounded-full border px-6 py-3 text-sm font-bold tracking-wide`}
             style={{ borderColor: `${theme.gold}99`, color: gold }}
           >
             {dict.invitationReplyVerb}
@@ -337,16 +349,16 @@ export default function WeddingCeremony({
       </div>
 
       {sections.includes("programme") && (
-        <section className="mt-14" aria-label={dict.choiceProgram}>
+        <section data-reveal className="mt-14" aria-label={dict.choiceProgram}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.choiceProgram}</h2>
           <ol className="relative mx-auto mt-8 max-w-xs">
             <span
               aria-hidden
-              className="absolute inset-y-1 start-1/2 w-px -translate-x-1/2"
+              className={`${motion.timelineLine} absolute inset-y-1 start-1/2 w-px -translate-x-1/2`}
               style={{ background: `${theme.gold}40` }}
             />
             {programme.map((item, i) => (
-              <li key={i} className="relative py-3.5">
+              <li key={i} className={`${motion.timelineItem} relative py-3.5`}>
                 <span aria-hidden className="absolute start-1/2 top-0 -translate-x-1/2 text-[8px]" style={{ color: theme.gold }}>
                   ◆
                 </span>
@@ -372,7 +384,7 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("location") && venue && (
-        <section className="mt-14" aria-label={dict.filmWhere}>
+        <section data-reveal className="mt-14" aria-label={dict.filmWhere}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.filmWhere}</h2>
           <p className="mt-4 font-serif text-2xl font-semibold">
             <bdi>{venueName(venue, lang)}</bdi>
@@ -403,7 +415,7 @@ export default function WeddingCeremony({
                 href={directions}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="inline-block rounded-full border px-6 py-3 text-sm font-bold"
+                className={`${motion.pressable} inline-block rounded-full border px-6 py-3 text-sm font-bold`}
                 style={{ borderColor: `${theme.gold}99`, color: gold }}
               >
                 {dict.filmDirections}
@@ -413,8 +425,10 @@ export default function WeddingCeremony({
         </section>
       )}
 
+      {hallMoment}
+
       {sections.includes("story") && rich?.story && (
-        <section className="mt-14" aria-label={dict.filmOurStory}>
+        <section data-reveal className="mt-14" aria-label={dict.filmOurStory}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.filmOurStory}</h2>
           <p dir="auto" className="mx-auto mt-5 max-w-sm font-serif text-lg leading-relaxed">
             {rich.story}
@@ -423,11 +437,11 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("gallery") && (
-        <section className="mt-14" aria-label={dict.ceremonyMoments}>
+        <section data-reveal className="mt-14" aria-label={dict.ceremonyMoments}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.ceremonyMoments}</h2>
           <div className="mt-7 flex snap-x gap-4 overflow-x-auto pb-2">
             {photos.slice(1).map((photo, i) => (
-              <figure key={i} className="w-52 shrink-0 snap-center">
+              <figure key={i} className={`${motion.lift} w-52 shrink-0 snap-center`}>
                 <Image
                   src={photo.src}
                   alt={photo.caption || event.name}
@@ -454,7 +468,7 @@ export default function WeddingCeremony({
           onClick={toggleMusic}
           aria-label={playing ? dict.filmMusicPause : dict.filmMusicPlay}
           aria-pressed={playing}
-          className="fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
+          className={`${motion.pressable} fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md`}
           style={{
             borderColor: `${theme.gold}66`,
             color: theme.ink,

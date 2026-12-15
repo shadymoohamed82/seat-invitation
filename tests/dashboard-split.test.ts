@@ -167,7 +167,7 @@ describe("dashboard split — structural pins", () => {
   const states = read("dashboard/DashboardStates.tsx");
 
   it("the composer is thin and delegates to the new pieces", () => {
-    expect(composer.split("\n").length).toBeLessThanOrEqual(260);
+    expect(composer.split("\n").length).toBeLessThanOrEqual(265); // +3: slice J AiJourneyStrip delegation
     for (const name of [
       "useDashboard",
       "DashboardHeader",

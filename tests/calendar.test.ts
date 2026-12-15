@@ -23,7 +23,7 @@ describe("buildIcs", () => {
     const [guest] = await saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
     const venue = await getVenue(event.venueId);
     const ics = buildIcs(event, venue, guest, "T-03 · 4", "ar", getDict("ar"));
-    expect(ics).toContain("كود الدخول");
+    expect(ics).toContain("الكود بتاعك");
     expect(ics).toContain("القاعة الكبرى");
     expect(ics).not.toContain("Entry code");
     // The event name is host data — it stays as typed.
@@ -35,7 +35,7 @@ describe("buildIcs", () => {
     const [guest] = await saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
     const venue = await getVenue(event.venueId);
     const ics = buildIcs(event, venue, guest, "T-03 · 4", "en", getDict("en"));
-    expect(ics).toContain("Entry code");
+    expect(ics).toContain("Your code");
     expect(ics).toContain("The Grand Hall");
     expect(ics).not.toMatch(ARABIC);
   });
@@ -44,7 +44,7 @@ describe("buildIcs", () => {
     const event = await makeEvent(`Calendar default ${Date.now()}`);
     const [guest] = await saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
     const ics = buildIcs(event, await getVenue(event.venueId), guest, "T-03 · 4", "en", getDict("en"));
-    expect(ics).toContain("Entry code");
+    expect(ics).toContain("Your code");
   });
 });
 
@@ -54,7 +54,7 @@ describe("googleCalendarUrl", () => {
     const [guest] = await saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
     const venue = await getVenue(event.venueId);
     const url = new URL(googleCalendarUrl(event, venue, guest, "T-03 · 4", "ar", getDict("ar")));
-    expect(url.searchParams.get("details")).toContain("كود الدخول");
+    expect(url.searchParams.get("details")).toContain("الكود بتاعك");
     expect(url.searchParams.get("location")).toContain("القاعة الكبرى");
     expect(url.searchParams.get("details")).not.toContain("Entry code");
   });
@@ -64,7 +64,7 @@ describe("googleCalendarUrl", () => {
     const [guest] = await saveGuests(event.id, [{ name: "Sara", partySize: 1 }]);
     const venue = await getVenue(event.venueId);
     const url = new URL(googleCalendarUrl(event, venue, guest, "T-03 · 4", "en", getDict("en")));
-    expect(url.searchParams.get("details")).toContain("Entry code");
+    expect(url.searchParams.get("details")).toContain("Your code");
     expect(url.searchParams.get("location")).toContain("The Grand Hall");
     expect(url.searchParams.get("details")).not.toMatch(ARABIC);
   });

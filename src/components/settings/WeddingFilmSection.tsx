@@ -140,6 +140,21 @@ export default function WeddingFilmSettingsSection({
         />
         {dict.filmEnabled}
       </label>
+      {/* Slice A privacy (L1): adding photos/programme/music is the
+          opt-in for the invitation ceremony; this switch is the
+          explicit way back to a private draft. It is independent
+          of the film toggle above — turning the film off does not
+          hide ceremony content, and this does. */}
+      <label className="mt-3 flex items-center gap-3 text-sm font-semibold">
+        <input
+          type="checkbox"
+          checked={film.showInCeremony}
+          onChange={(e) => set({ showInCeremony: e.target.checked })}
+          className="h-5 w-5"
+        />
+        {dict.filmShowInCeremony}
+      </label>
+      <span className="mt-1 block text-xs chrome-ink-3">{dict.filmShowInCeremonyWhat}</span>
 
       <div className="mt-5">
         <span className="text-sm font-semibold">{dict.designCatalogueTitle}</span>

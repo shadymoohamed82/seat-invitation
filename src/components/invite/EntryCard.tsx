@@ -46,6 +46,7 @@ import { resolveDisplayName } from "@/lib/shared/organizer-identity";
 import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 import OrganizerMark from "@/components/invite/OrganizerMark";
+import Celebration from "@/components/invite/motion/Celebration";
 import { CrownIcon, PlateIcon } from "@/components/icons";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 
@@ -126,6 +127,7 @@ export default function EntryCard({
   onChangeSeat,
   onChangeMeal,
   onFindMyTable,
+  onSeeHallAgain,
   tableLabel,
   seatLabel,
   hasSeating: hasSeatingProp,
@@ -147,6 +149,9 @@ export default function EntryCard({
   /** v2.8 (§e.1): opens the map zoomed to this guest's table.
       Rendered only when passed — InviteFlow wires it. */
   onFindMyTable?: () => void;
+  /** Slice E: hall-view guest (hall on, seating off) may look at the
+   *  hall again from their card. Rendered only when passed. */
+  onSeeHallAgain?: () => void;
   /** Hero Table/Seat, rendered separately from seatsSummary when
       the caller knows them. When absent, the first seat of
       seatsSummary is split on " · " ("T-06 · Seat 1"). */
@@ -226,6 +231,9 @@ export default function EntryCard({
 
   return (
     <section className="rise mt-4 text-center">
+      {/* Slice C: tasteful once-per-session confirmation celebration,
+          motif by occasion; professional types get a quiet ring. */}
+      <Celebration eventType={event.eventType} eventId={event.id} guestId={guest.id} color={theme.gold} />
       <p className="eyebrow" style={{ color: theme.gold }}>
         {dict.youAreIn}
       </p>
@@ -412,6 +420,18 @@ export default function EntryCard({
               : dict.ticketTellNameSeatless
             : dict.showAtDoor}
       </p>
+      {onSeeHallAgain && (
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={onSeeHallAgain}
+            className="rounded-full border px-4 py-2 text-sm font-semibold"
+            style={{ borderColor: `${theme.gold}88` }}
+          >
+            {dict.seeHallAgain}
+          </button>
+        </div>
+      )}
       {(onChangeSeat || onChangeMeal) && (
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {onChangeSeat && (

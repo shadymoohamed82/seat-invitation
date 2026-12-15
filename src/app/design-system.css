@@ -455,3 +455,131 @@ html[dir="rtl"] .world-count span { letter-spacing: 0; }
 .world-preview .world-hero-frame-top { height: 8rem; }
 .world-preview .world-numeral { font-size: 5rem; bottom: -1rem; }
 @media (prefers-reduced-motion: reduce) { .world-preview { transition: none; } .world-preview:hover { transform: none; } }
+
+/* ---- Ceremony slice D: gallery / doors / occasions worlds
+   (2026-12-15). Waheed gate per surface: emotion first (the
+   picture), measured 60-30-10 per world (--w-* vars), one
+   distinct element (the motif), one next step, choice diet
+   (families + shelves, never a wall), calm real imagery with
+   own-composition fallback art under every photo. World
+   grounds are invitation paper: they stay paper in dark mode
+   (entry-ticket precedent), ink travels with the ground. ---- */
+
+/* Persona doors: art shape + motif medallion per world. */
+.ds-door { position: relative; }
+.ds-door-art-weddings { border-radius: 999px 999px 0 0; margin: 1.1rem 2.2rem 0; }
+.ds-door-art-halls { margin: 1rem 1rem 0; border: 1px solid var(--w-accent); outline: 3px double var(--w-accent); outline-offset: 4px; }
+.ds-door-art-conferences { border-bottom: 3px solid var(--w-accent); }
+.ds-door-art-companies { border-bottom: 3px double var(--w-accent); }
+.ds-door-motif {
+  position: absolute; inset-inline-start: 1rem; bottom: 1rem; z-index: 2;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0.45rem 0.8rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--w-ground) 88%, transparent);
+  color: var(--w-accent); box-shadow: 0 8px 24px -12px rgb(22 17 12 / 0.45);
+}
+.ds-door-num { color: var(--w-accent); }
+html.dark .ds-door-num { filter: brightness(1.55); }
+.ds-door:focus-visible, .world-preview:focus-visible, .ds-occ-thumb:focus-visible {
+  outline: 2px solid var(--chrome-focus); outline-offset: 2px;
+}
+
+/* Persona band on the gallery door: same world shape. */
+.ds-band-weddings { border-radius: 999px 999px var(--ds-radius) var(--ds-radius); }
+.ds-band-halls { border: 1px solid var(--chrome-line-strong); outline: 3px double var(--chrome-line-strong); outline-offset: 4px; }
+
+/* World panel (halls / conferences index + halls entry):
+   the index sits on its own ground; accent = motif + numbers. */
+.world-panel {
+  margin-top: 2.5rem; padding: 2rem 1.5rem 2.25rem;
+  border-radius: var(--ds-radius); box-shadow: var(--ds-shadow);
+  background: var(--w-ground); color: var(--w-ink);
+  border: 1px solid color-mix(in srgb, var(--w-accent) 45%, transparent);
+}
+.world-panel-halls { margin-top: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.world-panel-motif { text-align: center; color: var(--w-accent); }
+.world-panel-row {
+  display: flex; gap: 1.25rem; padding: 1.25rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--w-accent) 35%, transparent);
+}
+.world-panel-row:first-child { border-top: 0; padding-top: 0; }
+.world-panel-num {
+  flex: none; padding-top: 0.4rem; font-size: 0.6875rem; font-weight: 700;
+  letter-spacing: 0.28em; color: var(--w-accent);
+}
+.world-panel-what { color: var(--w-muted); }
+.world-panel-sample { color: var(--w-ink); text-decoration: underline; text-underline-offset: 4px; }
+.world-panel-sample:hover { color: var(--w-accent); }
+
+/* Gallery shelf: miniature invitations two abreast on desktop,
+   one calm column on a phone. Cards keep their world; the
+   shelf only sets the rhythm (choice diet). */
+.gallery-shelf { display: grid; gap: 1.5rem; }
+@media (min-width: 720px) { .gallery-shelf { grid-template-columns: 1fr 1fr; align-items: stretch; } }
+.gallery-shelf .template-live {
+  margin-top: 0; height: 100%; grid-template-columns: 1fr;
+  align-content: start; padding: 1.1rem;
+}
+.gallery-shelf .template-live-body { padding: 0 0.35rem 0.35rem; }
+.gallery-shelf .door-name { font-size: 1.45rem; }
+.world-card-when { color: var(--w-ink); }
+.template-live-badge { border-color: color-mix(in srgb, var(--w-accent, var(--chrome-line-strong)) 55%, transparent); color: var(--w-muted, inherit); }
+
+/* Homepage occasions: miniature live-sample cards. */
+.ds-occasion-art-couple { border-radius: 999px 999px var(--ds-radius) var(--ds-radius); }
+.ds-occasion-art-family { border-radius: var(--ds-radius) var(--ds-radius) 50% 50% / var(--ds-radius) var(--ds-radius) 2.4rem 2.4rem; }
+.ds-occ-card {
+  display: grid; grid-template-columns: 7rem 1fr; gap: 1.1rem; align-items: center;
+  padding: 0.9rem; border-radius: 20px;
+  background: var(--w-ground); color: var(--w-ink);
+  border: 1px solid color-mix(in srgb, var(--w-accent) 38%, transparent);
+  box-shadow: 0 14px 34px -22px rgb(59 42 30 / 0.4);
+  transition: transform var(--ds-dur-med) var(--ds-ease), box-shadow var(--ds-dur-med) var(--ds-ease);
+}
+.ds-occ-card:hover { transform: translateY(-3px); box-shadow: var(--ds-shadow); }
+.ds-occ-thumb {
+  position: relative; display: block; overflow: hidden; height: 7.5rem;
+  background: var(--w-soft);
+}
+.ds-occ-thumb-arch { border-radius: 999px 999px 12px 12px; }
+.ds-occ-thumb-ribbon { border-radius: 999px; }
+.ds-occ-thumb-curtain { border-radius: 6px; border-inline: 4px double var(--w-accent); }
+.ds-occ-thumb-pattern { border-radius: 12px; border-top: 6px solid var(--w-accent); }
+.ds-occ-thumb-numeral { border-radius: 18px; }
+.ds-occ-thumb-certificate { border-radius: 4px; border: 1px solid var(--w-accent); outline: 3px double var(--w-accent); outline-offset: -7px; }
+.ds-occ-thumb-cloud { border-radius: 12px 12px 50% 50% / 12px 12px 1.8rem 1.8rem; }
+.ds-occ-motif {
+  position: absolute; inset-inline-start: 50%; bottom: 0.45rem; z-index: 2;
+  transform: translateX(-50%);
+  display: flex; padding: 0.2rem 0.55rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--w-ground) 90%, transparent);
+  color: var(--w-accent);
+}
+html[dir="rtl"] .ds-occ-motif { transform: translateX(50%); }
+.ds-occ-numeral {
+  position: absolute; inset-inline-end: 0.2rem; top: -0.9rem; z-index: 1;
+  font-family: var(--font-serif); font-size: 4.2rem; line-height: 1; font-weight: 600;
+  color: #fff; opacity: 0.94; text-shadow: 0 2px 16px rgb(0 0 0 / 0.4);
+}
+.ds-occ-card .ds-occ-name { line-height: 1.15; overflow-wrap: anywhere; }
+.ds-occ-card .world-name-script { font-size: 1.85rem; }
+html[dir="rtl"] .ds-occ-card .world-name-script { font-size: 1.55rem; }
+.ds-occ-card .world-name-serif { font-size: 1.5rem; }
+.ds-occ-card .world-name-modern { font-size: 1.3rem; }
+.ds-occ-card .world-name-display { font-size: 1.55rem; }
+.ds-occ-what { margin-top: 0.3rem; font-size: 0.9rem; line-height: 1.6; color: var(--w-muted); }
+.ds-occ-sample { font-weight: 600; color: var(--w-ink); text-decoration: underline; text-underline-offset: 4px; }
+.ds-occ-sample:hover { color: var(--w-accent); }
+.ds-occ-card .ds-occasion-start { color: var(--w-accent); }
+@media (max-width: 420px) {
+  .ds-occ-card { grid-template-columns: 5.6rem 1fr; gap: 0.85rem; padding: 0.75rem; }
+  .ds-occ-thumb { height: 6.4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-occ-card { transition: none; }
+  .ds-occ-card:hover { transform: none; }
+}
+/* Slice D fix by eye: motif medallions must not inherit the
+   art-panel svg sizing (.ds-door-art svg = 100% x 100%). */
+.ds-door-motif svg { width: 5rem; height: 1.5rem; flex: none; }
+.ds-occ-motif svg { width: 3.5rem; height: 1.25rem; flex: none; }

@@ -186,7 +186,7 @@ describe("Step 9 item 8 — seating-off hides the table map on Step 2", () => {
     );
     expect(html).not.toContain("T-01");
     expect(html).not.toContain("120 seats");
-    expect(html).toContain(dicts.en.seatingOffWhat);
+    expect(html).toContain(dicts.en.seatingOffWhat.replace(/'/g, "&#x27;")); // React-escaped apostrophe
   });
 
   it("generic branch, seating off: no map on any card, one seating-off line", () => {
@@ -197,7 +197,7 @@ describe("Step 9 item 8 — seating-off hides the table map on Step 2", () => {
       }),
     );
     expect(html).not.toContain("T-01");
-    expect(html).toContain(dicts.en.seatingOffWhat);
+    expect(html).toContain(dicts.en.seatingOffWhat.replace(/'/g, "&#x27;")); // React-escaped apostrophe
     // The choice survives: the halls are still named and pickable.
     expect(html).toContain("The Grand Hall");
     expect(html).toContain("Charity Gala");
@@ -229,6 +229,6 @@ describe("Step 9 item 8 — seating-off hides the twin on the custom review", ()
     );
     expect(html).not.toContain("T-01");
     expect(html).not.toContain("64 seats");
-    expect(html).toContain(dicts.en.seatingOffWhat);
+    expect(html).toContain(dicts.en.seatingOffWhat.replace(/'/g, "&#x27;")); // React-escaped apostrophe
   });
 });

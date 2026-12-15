@@ -1,0 +1,169 @@
+/**
+ * Occasion ceremony sections below the hero card — programme,
+ * place and gallery, each in the occasion's own shape and each
+ * present only when the host added its data. Split from
+ * OccasionCeremony so both files stay small and single-purpose.
+ */
+import Image from "next/image";
+import { useLang } from "@/components/LanguageProvider";
+import { SansDigits } from "@/components/ui";
+import { venueCity, venueName } from "@/lib/i18n-client";
+import { OCCASION_WORLDS } from "@/lib/shared/occasion-worlds";
+import type { Event, Venue } from "@/lib/types";
+import type { CeremonyPhoto, CeremonyProgrammeItem } from "./ceremony-logic";
+import {
+  occasionCeremonyConfig,
+  type OccasionCeremonyKey,
+  type OccasionSection,
+} from "./occasion-ceremony-logic";
+import styles from "./occasion-ceremony.module.css";
+
+export default function OccasionCeremonySections({
+  event,
+  venue,
+  sections,
+  programme,
+  photos,
+  directions,
+}: {
+  event: Event;
+  venue: Venue | null | undefined;
+  sections: OccasionSection[];
+  programme: CeremonyProgrammeItem[];
+  photos: CeremonyPhoto[];
+  directions: string | null;
+}) {
+  const { dict, lang } = useLang();
+  const occasion = event.eventType as OccasionCeremonyKey;
+  const config = occasionCeremonyConfig(occasion);
+  const world = OCCASION_WORLDS[occasion];
+  const accentText = config.accentText;
+  const muted = config.mutedText ?? world.palette.muted;
+  return (
+    <>
+{sections.includes("programme") && (
+  <section className="mt-12" aria-label={dict.worldProgrammeTitle}>
+    <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldProgrammeTitle}</h2>
+    <ol
+      className={`mx-auto mt-6 max-w-xs text-start ${
+        config.programmeStyle === "ribbon-timeline"
+          ? styles.progRibbon
+          : config.programmeStyle === "henna-trail"
+            ? styles.progTrail
+            : ""
+      }`}
+    >
+      {programme.map((item, i) => (
+        <li
+          key={i}
+          className={`relative py-3 ps-8 ${
+            config.programmeStyle === "agenda"
+              ? styles.progAgendaRow
+              : config.programmeStyle === "council"
+                ? styles.progCouncilRow
+                : ""
+          }`}
+        >
+          {(config.programmeStyle === "ribbon-timeline" ||
+            config.programmeStyle === "henna-trail" ||
+            config.programmeStyle === "party" ||
+            config.programmeStyle === "gentle") && (
+            <span
+              aria-hidden
+              className="absolute start-0 top-4 text-[9px]"
+              style={{ color: accentText }}
+            >
+              ◆
+            </span>
+          )}
+          <span className="block text-xs font-bold tracking-wide" style={{ color: accentText }}>
+            <SansDigits text={item.time} />
+          </span>
+          <span className="mt-0.5 block font-serif text-lg">{item.label}</span>
+          {item.mapsUrl && (
+            <a
+              href={item.mapsUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="mt-1 inline-block text-sm font-semibold underline underline-offset-4"
+              style={{ color: accentText }}
+            >
+              {dict.filmDirections}
+            </a>
+          )}
+        </li>
+      ))}
+    </ol>
+  </section>
+)}
+
+{sections.includes("location") && venue && (
+  <section className="mt-12" aria-label={dict.worldLocationTitle}>
+    <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldLocationTitle}</h2>
+    <p className="mt-4 font-serif text-2xl font-semibold">
+      <bdi>{venueName(venue, lang)}</bdi>
+    </p>
+    <p className="mt-1 text-sm" style={{ color: muted }}>
+      <bdi>{venueCity(venue, lang)}</bdi>
+    </p>
+    {venue.photo && (
+      <figure className="relative mx-auto mt-6 aspect-[16/10] overflow-hidden rounded-xl">
+        <Image
+          src={venue.photo}
+          alt={venueName(venue, lang)}
+          width={800}
+          height={500}
+          loading="lazy"
+          unoptimized={venue.photo.startsWith("data:")}
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="photo-scrim absolute inset-0" aria-hidden />
+        <figcaption className="absolute bottom-3 start-3 rounded-full bg-black/45 px-3 py-1.5 text-sm font-semibold text-white backdrop-blur-md">
+          {dict.thePlace} · <bdi>{venueName(venue, lang)}</bdi>
+        </figcaption>
+      </figure>
+    )}
+    {directions && (
+      <p className="mt-6">
+        <a
+          href={directions}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="inline-block rounded-full border px-6 py-3 text-sm font-bold"
+          style={{ borderColor: `${world.palette.accent}99`, color: accentText }}
+        >
+          {dict.filmDirections}
+        </a>
+      </p>
+    )}
+  </section>
+)}
+
+{sections.includes("gallery") && (
+  <section className="mt-12" aria-label={dict.ceremonyMoments}>
+    <h2 className="eyebrow" style={{ color: accentText }}>{dict.ceremonyMoments}</h2>
+    <div className="mt-6 flex snap-x gap-4 overflow-x-auto pb-2">
+      {photos.slice(1).map((photo, i) => (
+        <figure key={i} className="w-52 shrink-0 snap-center">
+          <Image
+            src={photo.src}
+            alt={photo.caption || event.name}
+            width={448}
+            height={560}
+            loading="lazy"
+            unoptimized={photo.src.startsWith("data:")}
+            className="aspect-[4/5] w-full rounded-md object-cover"
+          />
+          {photo.caption && (
+            <figcaption className="mt-2 font-serif text-sm italic" style={{ color: muted }}>
+              {photo.caption}
+            </figcaption>
+          )}
+        </figure>
+      ))}
+    </div>
+  </section>
+)}
+    </>
+  );
+}

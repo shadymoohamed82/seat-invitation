@@ -1,17 +1,31 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { Dict } from "@/lib/i18n-core";
-import { PERSONAS } from "@/lib/shared/persona-front-door";
+import { PERSONAS, type PersonaId } from "@/lib/shared/persona-front-door";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
+import WorldMotif from "@/components/templates/WorldMotif";
+import { occasionWorld, worldVars, type WorldKey } from "@/lib/shared/occasion-worlds";
 
 /**
  * Persona front door: four doors FIRST — Weddings, Halls & Parties,
  * Conferences, Companies — each its own world; demo below as proof.
  * No price/lock/registration copy.
- * Premium round (2026-12-14): editorial index, not card soup —
- * numbered hairline entries, serif door name, one line, quiet arrow.
- * Token pairs only (globals .persona-door); no hex, no opacity text.
+ * Slice D: each door wears its world, not one arch four times —
+ * weddings arch-topped with the arch motif, halls framed like
+ * the room itself, conferences agenda-ruled, companies ledger-
+ * ruled; the motif medallion on the art is the one distinct
+ * element, the accent stays ~10% (number, motif, arrow).
+ * Token pairs only; world grounds stay on the art, never behind
+ * body copy, so light/dark chrome keeps its contrast.
  */
+const WORLD_FOR: Record<PersonaId, WorldKey> = {
+  weddings: "wedding",
+  halls: "halls",
+  conferences: "conference",
+  companies: "annual-dinner",
+};
+
 export default function PersonaCards({ dict }: { dict: Dict }) {
   return (
     <section aria-label={dict.personaFrontDoorTitle} className="mt-24 sm:mt-32">
@@ -20,26 +34,38 @@ export default function PersonaCards({ dict }: { dict: Dict }) {
         <p className="lede mx-auto mt-3 max-w-xl">{dict.personaFrontDoorWhat}</p>
       </div>
       <div className="mt-12 grid gap-6 sm:grid-cols-2">
-        {PERSONAS.map((persona, i) => (
-          <Reveal key={persona.id}>
-            <Link href={persona.href} className="ds-door group">
-              <span className="ds-door-art ds-grain block">
-                <PersonaPhoto persona={persona.id} />
-              </span>
-              <span className="ds-door-body block">
-                <span className="door-num" dir="ltr">
-                  {String(i + 1).padStart(2, "0")}
+        {PERSONAS.map((persona, i) => {
+          const world = occasionWorld(WORLD_FOR[persona.id])!;
+          return (
+            <Reveal key={persona.id}>
+              <Link
+                href={persona.href}
+                className="ds-door group"
+                data-persona-door={persona.id}
+                data-world={world.layout}
+                style={worldVars(world) as CSSProperties}
+              >
+                <span className={`ds-door-art ds-door-art-${persona.id} ds-grain block`}>
+                  <PersonaPhoto persona={persona.id} />
+                  <span className="ds-door-motif" aria-hidden="true">
+                    <WorldMotif layout={world.layout} className="h-6 w-20" />
+                  </span>
                 </span>
-                <h3 className="door-name">{dict[persona.titleKey]}</h3>
-                <p className="door-what">{dict[persona.whatKey]}</p>
-                <span className="door-open">
-                  {dict.personaDoorOpen}
-                  <span className="door-arrow" aria-hidden="true">→</span>
+                <span className="ds-door-body block">
+                  <span className="door-num ds-door-num" dir="ltr">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="door-name">{dict[persona.titleKey]}</h3>
+                  <p className="door-what">{dict[persona.whatKey]}</p>
+                  <span className="door-open">
+                    {dict.personaDoorOpen}
+                    <span className="door-arrow" aria-hidden="true">→</span>
+                  </span>
                 </span>
-              </span>
-            </Link>
-          </Reveal>
-        ))}
+              </Link>
+            </Reveal>
+          );
+        })}
       </div>
     </section>
   );

@@ -21,7 +21,7 @@
  * follows the place, it is not fixed.
  */
 import { createHash } from "node:crypto";
-import { getDb, row, rows } from "@/lib/db";
+import { getDb, row, rows, type DbAdapter } from "@/lib/db";
 import { newId } from "@/lib/tokens";
 import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
 import { hallRecord } from "@/lib/shared/hall-identity";
@@ -83,8 +83,58 @@ export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> &
  * identities without a data migration and one rule everywhere
  * (H3: hall-type rows canonical, other built-ins stored — gone).
  * Custom venues are user data and are never overridden. */
+/**
+ * Slice H: seed ONCE per database adapter (per process in
+ * production), not on every read. ensureVenues used to run its
+ * 11 write statements inside every getVenue/listVenues call —
+ * i.e. every invite open, dashboard load and home load paid 11
+ * writes (INSERT OR IGNORE + generated-map UPDATEs + cleanups)
+ * for rows that already exist, competing for the pg pool (max 2)
+ * and the writer queue with real bookings. Built-in venue rows
+ * are never deleted (only custom rows are), and the stale-map
+ * refresh still runs on the first call after a deploy — the only
+ * moment the generator can have changed. Concurrent first calls
+ * share one in-flight seed; a failed seed is not cached.
+ * (Same WeakSet-per-adapter pattern as db.ts migratedAdapters and
+ * rate-limit's countersTableReady, so test adapter swaps re-seed.)
+ */
+let venuesSeeded = new WeakMap<DbAdapter, Promise<void>>();
+
 export async function ensureVenues(): Promise<void> {
   const db = await getDb();
+  let seeding = venuesSeeded.get(db);
+  if (seeding) {
+    // Merge fix: a seed that ran inside a rolled-back transaction
+    // (or against a since-replaced database) leaves the cache
+    // claiming rows that do not exist. One probe read keeps the
+    // steady state at 2 reads / 0 writes instead of 11 writes.
+    await seeding.catch(() => {});
+    const row = await db
+      .prepare(`SELECT id FROM venues WHERE id = 'grand-hall'`)
+      .get()
+      .catch(() => undefined);
+    if (!row) {
+      venuesSeeded.delete(db);
+      seeding = undefined;
+    }
+  }
+  if (!seeding) {
+    seeding = seedVenues(db).catch((err) => {
+      venuesSeeded.delete(db);
+      throw err;
+    });
+    venuesSeeded.set(db, seeding);
+  }
+  return seeding;
+}
+
+/** Test seam: simulate a fresh process/deploy so the seed refresh
+ * (stale hall-type maps, legacy photo cleanup) runs again. */
+export function __resetVenueSeedForTests(): void {
+  venuesSeeded = new WeakMap();
+}
+
+async function seedVenues(db: DbAdapter): Promise<void> {
   const insert = db.prepare(
     `INSERT OR IGNORE INTO venues (id, name, city, capacity, layout, photo, tagline, theme, layout_json, features_json, hall_type, is_custom)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`,

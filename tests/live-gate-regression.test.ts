@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import { useTempDb } from "./setup";
 import { getDb } from "@/lib/db";
 import { createEventWithHostSecret } from "@/features/events";
-import { createCustomVenue, ensureVenues, getVenue } from "@/features/seating";
+import { createCustomVenue, ensureVenues, getVenue, __resetVenueSeedForTests } from "@/features/seating";
 import { generateLayout, validateHallSpec } from "@/features/seating";
 import { parseVenueDescription, type HallSpec } from "@/features/seating";
 import { tableFootprint } from "@/features/seating";
@@ -156,6 +156,7 @@ describe("creation-path gate (live regression)", () => {
       },
     });
     const customBefore = JSON.stringify((await getVenue(custom.id))!.layoutJson);
+    __resetVenueSeedForTests(); // fresh deploy
     await ensureVenues();
     // The stale banquet map is refreshed to the current generator.
     const refreshed = (await getVenue("banquet-hall"))!.layoutJson!;

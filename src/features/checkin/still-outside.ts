@@ -76,7 +76,7 @@ export async function stillOutside(eventId: string): Promise<{
          LEFT JOIN seats s ON s.id = b.seat_id
          LEFT JOIN tables t ON t.id = s.table_id
          WHERE g.event_id = ? AND g.status IN ('INVITED', 'CONFIRMED') AND g.approved = 1
-         ORDER BY g.created_at`,
+         ORDER BY g.name`,
       )
       .all(eventId),
   );
@@ -89,7 +89,7 @@ export async function stillOutside(eventId: string): Promise<{
          LEFT JOIN seats s ON s.id = b.seat_id
          LEFT JOIN tables t ON t.id = s.table_id
          WHERE g.event_id = ? AND g.status IN ('INVITED', 'CONFIRMED') AND g.approved = 0
-         ORDER BY g.created_at`,
+         ORDER BY g.name`,
       )
       .all(eventId),
   );

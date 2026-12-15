@@ -118,8 +118,8 @@ describe("Step 7 dictionary keys", () => {
     // The frames are labels, not sentences — the four together
     // name the guest journey the demo hero shows.
     expect(getDict("en").homeJourneyInvite).toBe("Invitation");
-    expect(getDict("en").homeJourneyCard).toBe("Entry card");
+    expect(getDict("en").homeJourneyCard).toBe("Your card");
     expect(getDict("ar").homeJourneyInvite).toBe("الدعوة");
-    expect(getDict("ar").homeJourneyCard).toBe("بطاقة الدخول");
+    expect(getDict("ar").homeJourneyCard).toBe("بطاقتك");
   });
 });

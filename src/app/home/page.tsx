@@ -19,6 +19,7 @@ import HostHeader from "@/components/HostHeader";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import EventCard from "./EventCard";
 import HomeNeedsYou from "./HomeNeedsYou";
+import AiJourneyStrip from "@/components/ai-journey/AiJourneyStrip"; // Slice J
 import HomeProfile from "./HomeProfile";
 import HomeSignInForm from "./HomeSignInForm";
 import HomeTemplates from "./HomeTemplates";
@@ -31,6 +32,8 @@ import { listSharedWithMe } from "@/features/team";
 import ClaimLegacyEvent from "./ClaimLegacyEvent";
 import HomeShared from "./HomeShared";
 import SelfServeJourney from "@/components/SelfServeJourney";
+import HomeBusiness from "./HomeBusiness";
+import { OrganizerBand } from "@/components/OrganizerFrontDoor";
 import { redirect } from "next/navigation";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
@@ -83,8 +86,8 @@ export default async function OrganizerHomePage({
     <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <HostHeader
         eyebrow={dict.brand}
-        title={session ? dict.homeTitle : dict.homeSignedOutTitle}
-        subline={session ? dict.homeIntro : dict.homeSignedOutWhat}
+        title={session ? dict.organizerHomeTitle : dict.homeSignedOutTitle}
+        subline={session ? dict.organizerHomeWhat : dict.homeSignedOutWhat}
       />
 
       {!session ? (
@@ -117,6 +120,10 @@ export default async function OrganizerHomePage({
             </Link>
           </div>
           <HomeSignInForm nextPath={nextPath} />
+          {/* Slice I: what the account home holds, named before a
+              visitor commits — clients, calendar, halls, team,
+              repeat nights. */}
+          <OrganizerBand dict={dict} />
           {/* Slice 6 (account-based entry): the host link is
               legacy/recovery — sign in, bring the event in once,
               then the account is the only door. */}
@@ -261,6 +268,17 @@ async function SignedInHome({ accountId }: { accountId: string }) {
         )}
       </div>
 
+      {/* Slice I: the business first — calendar, clients, team,
+          repeat nights, with halls one anchor away — then what
+          needs you, then the event division. */}
+      <HomeBusiness
+        dict={dict}
+        lang={lang}
+        events={[...home.upcoming, ...home.past]}
+        teamEnabled={teamWorkspacesEnabled()}
+      />
+
+      <AiJourneyStrip scope="home" producerCount={home.needs.length} producerHref="#home-needs" />
       <HomeNeedsYou items={needItems} dict={dict} />
 
       <HomeShared shared={shared} dict={dict} />
@@ -272,6 +290,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
           templates and My halls between the panels (templates
           above Finished, D14). Cards render here on the server
           (fresh counts) and travel as nodes with search text. */}
+      <div id="events" className="scroll-mt-8">
       {home.upcoming.length === 0 && home.past.length === 0 ? (
         <>
           <section
@@ -322,6 +341,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
           halls={<HomeHalls dict={dict} lang={lang} halls={halls} />}
         />
       )}
+      </div>
 
       {/* Slice 6: legacy host-link migration into the account. */}
       <ClaimLegacyEvent dict={dict} />

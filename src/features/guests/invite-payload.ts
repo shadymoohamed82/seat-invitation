@@ -1,10 +1,9 @@
 import { getDeletedGuestByToken, getGuestByToken } from "@/lib/guests";
 import {
-  eventVersion,
+  eventVersionWithRequests,
   getDeletedEventByToken,
   getEvent,
   publicEvent,
-  requestsVersion,
   type PublicEvent,
 } from "@/lib/events";
 // Hall reads are seating-owned (row 5, 5D): feature callers route
@@ -147,10 +146,10 @@ export async function loadInvitePayload(
       // the next load/poll without re-sending.
       organizer: await resolveEffectiveIdentityForEvent(event.id),
       // Fingerprint last: it must describe the payload above.
+      // Slice H: both fingerprints from one aggregate statement.
       fingerprint: {
-        version: await eventVersion(event.id),
+        ...(await eventVersionWithRequests(event.id)),
         guestStatus: guest.status,
-        requestsVersion: await requestsVersion(event.id),
       },
     },
   };

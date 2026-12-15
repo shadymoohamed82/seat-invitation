@@ -169,7 +169,7 @@ describe("door tool — proof test (§d.4)", () => {
     expect(data.expected).toBe(4);
     expect(data.arrived).toBe(0);
     expect(data.stillOutside.map((g: { guestName: string }) => g.guestName)).toEqual(
-      ["Sara VIP", "Omar Invited", "Karim Manual"],
+      ["Karim Manual", "Omar Invited", "Sara VIP"], // alphabetical door lookup (deterministic)
     );
 
     const guests = await getRoute(
@@ -302,8 +302,8 @@ describe("door tool — proof test (§d.4)", () => {
       before.stillOutside.reduce((sum, g) => sum + g.partySize, 0),
     ).toBe(2); // Omar 1 + Karim 1
     expect(before.stillOutside.map((g) => g.guestName)).toEqual([
-      "Omar Invited",
       "Karim Manual",
+      "Omar Invited",
     ]);
     // Lib-level: the same idempotency, without the HTTP layer.
     const libSecond = await checkIn({
@@ -435,8 +435,8 @@ describe("door tool — proof test (§d.4)", () => {
 
     const after = await stillOutside(eventId);
     expect(after.stillOutside.map((g) => g.guestName)).toEqual([
-      "Sara VIP",
       "Omar Invited",
+      "Sara VIP",
     ]);
   });
 

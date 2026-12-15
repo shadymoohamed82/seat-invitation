@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang, type Dict } from "@/lib/i18n";
@@ -13,7 +14,11 @@ import HostHeader from "@/components/HostHeader";
 import PersonaWorld from "./PersonaWorld";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
-import { sampleHref, type SampleKey } from "@/lib/shared/template-sample";
+import WorldMotif from "@/components/templates/WorldMotif";
+import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
+import { sampleHref } from "@/lib/shared/template-sample";
+import { OrganizerNav } from "@/components/OrganizerFrontDoor";
+import { CORE_PERSONA_IDS } from "@/lib/shared/focus-order";
 
 export const dynamic = "force-dynamic";
 
@@ -38,15 +43,36 @@ const STARTER_NAME_KEYS: Record<string, keyof Dict> = {
 };
 
 /**
- * Template gallery per persona (Wave 3 Slice 4, audit T4/T5):
- * the four read-only starters, visible BEFORE sign-in — a visitor
- * from a persona door sees their kind of night first, with chips
- * derived from each starter's real defaults (starterChips), then
- * starts through the existing creation flow with the template
- * pre-loaded (?template=). Nothing here creates anything and
- * nothing is forced: every starter stays changeable in the form.
- * Hall owners get the my-halls entry instead of a starter card —
- * their library is their own halls (Slice 3), not a preset.
+ * Choice diet for the deliberate all-gallery (slice D): ten
+ * starters were one stacked wall of full-size cards. They now
+ * read as three families a visitor recognises — the couple,
+ * the family, work & venues — each family a quiet heading and
+ * a two-column shelf of miniature invitations wearing their
+ * own worlds. Nothing is hidden or deleted (separation, not
+ * deletion); the eye chooses a family first, then a card.
+ * A persona door keeps its one lead card full-size, the rest
+ * of its own world on the shelf below it.
+ */
+// Slice I (Shady 2026-12-15): core first — wedding, company,
+// conference and the halls entry lead the gallery; the quiet
+// occasions (engagement, katb kitab, henna, birthday,
+// graduation, baby shower) collapse under them, samples and
+// starts intact. Nothing deleted, nothing competing.
+const GALLERY_FAMILIES: { titleKey: keyof Dict; keys: string[]; quiet?: boolean }[] = [
+  { titleKey: "galleryCoreTitle", keys: ["wedding", "annual-dinner", "conference", "standing-reception"] },
+  { titleKey: "occasionsCoupleTitle", keys: ["engagement", "katb-kitab", "henna"], quiet: true },
+  { titleKey: "occasionsFamilyTitle", keys: ["birthday", "graduation", "baby-shower"], quiet: true },
+];
+
+/**
+ * Template gallery per persona: the starters, visible BEFORE
+ * sign-in — a visitor from a persona door sees their kind of
+ * night first, then starts through the existing creation flow
+ * with the template pre-loaded (?template=). Nothing here
+ * creates anything and nothing is forced: every starter stays
+ * changeable in the form. Hall owners get the my-halls entry
+ * in their own world instead of a starter card — their library
+ * is their own halls, not a preset.
  */
 export default async function TemplatesGalleryPage({
   searchParams,
@@ -60,17 +86,65 @@ export default async function TemplatesGalleryPage({
   const persona: PersonaId | null = isPersonaId(rawPersona) ? rawPersona : null;
   const active = PERSONAS.find((p) => p.id === persona) ?? null;
 
-  // Declutter (Shady 2026-12-13): a persona door shows ONLY its
-  // own world — its one starter (or, for halls, the my-halls
-  // entry) and one gold next step. The other personas' templates
-  // used to render below as soup ("دخلت توهت"). They stay one
-  // deliberate tap away: the quiet switch at the bottom, or the
-  // all-templates gallery (no persona), which shows everything.
+  // Declutter: a persona door shows ONLY its own world. The
+  // other personas' templates stay one deliberate tap away:
+  // the quiet switch at the bottom, or the all-templates
+  // gallery (no persona), which shows everything by family.
   const starters = listBuiltinTemplates();
   const ordered = filterStartersForPersona(persona, starters);
+  const byKey = new Map(starters.map((t) => [t.id.replace("builtin-", ""), t]));
+
+  const card = (starter: (typeof starters)[number]) => {
+    const key = starter.id.replace("builtin-", "");
+    const nameKey = STARTER_NAME_KEYS[key];
+    return (
+      <TemplateLiveCard
+        key={starter.id}
+        starterId={starter.id}
+        starterName={nameKey ? dict[nameKey] : starter.name}
+        snapshot={starter.snapshot}
+        dict={dict}
+        lang={lang}
+      />
+    );
+  };
+
+  const hallsWorld = occasionWorld("halls")!;
+  const hallsEntry = (
+    <section
+      className="world-panel world-panel-halls"
+      aria-label={dict.personaHallsTitle}
+      data-world={hallsWorld.layout}
+      style={worldVars(hallsWorld) as CSSProperties}
+    >
+      <p className="world-panel-motif" aria-hidden="true">
+        <WorldMotif layout={hallsWorld.layout} className="mx-auto h-8 w-28" />
+      </p>
+      {persona === null && (
+        <h3 className="mt-3 text-center font-serif text-2xl font-semibold">
+          {dict.personaHallsTitle}
+        </h3>
+      )}
+      <p className="world-panel-what mx-auto mt-2 max-w-md text-center leading-relaxed">
+        {dict.galleryHallsWhat}
+      </p>
+      <p className="mt-5 flex flex-wrap items-center justify-center gap-4">
+        <Link
+          href="/home#my-halls"
+          className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
+        >
+          {dict.galleryHallsAction}
+        </Link>
+        <Link href={sampleHref("halls")} className="world-panel-sample text-sm font-semibold">
+          {dict.gallerySeeSample}
+        </Link>
+      </p>
+    </section>
+  );
 
   return (
-    <main className="rise mx-auto max-w-3xl px-5 pb-20 pt-6">
+    <main className={`rise mx-auto px-5 pb-20 pt-6 ${persona === null ? "max-w-5xl" : "max-w-3xl"}`}>
+      <OrganizerNav dict={dict} />
       <HostHeader
         display
         eyebrow={dict.brand}
@@ -79,84 +153,92 @@ export default async function TemplatesGalleryPage({
       />
 
       {active && (
-        <div className="ds-band ds-grain" aria-hidden="true">
+        <div className={`ds-band ds-band-${active.id} ds-grain`} aria-hidden="true">
           <PersonaPhoto persona={active.id} priority sizes="(max-width: 768px) 100vw, 768px" />
         </div>
       )}
 
       {persona === null && (
-      <nav aria-label={dict.galleryTitle} className="mt-10 flex flex-wrap justify-center gap-2">
-        <Link
-          href="/templates"
-          aria-current={persona === null ? "page" : undefined}
-          className={`rounded-full border px-4 py-2 text-sm font-bold ${
-            persona === null ? "btn-gold" : "chrome-ink-2"
-          }`}
-          style={{ borderColor: "var(--chrome-line-strong)" }}
-        >
-          {dict.galleryAllPersonas}
-        </Link>
-        {PERSONAS.map((p) => (
+        <nav aria-label={dict.galleryTitle} className="mt-10 flex flex-wrap justify-center gap-2">
           <Link
-            key={p.id}
-            href={`/templates?persona=${p.id}`}
-            aria-current={persona === p.id ? "page" : undefined}
-            className={`rounded-full border px-4 py-2 text-sm font-bold ${
-              persona === p.id ? "btn-gold" : "chrome-ink-2"
-            }`}
+            href="/templates"
+            aria-current="page"
+            className="btn-gold rounded-full border px-4 py-2 text-sm font-bold"
             style={{ borderColor: "var(--chrome-line-strong)" }}
           >
-            {dict[p.titleKey]}
+            {dict.galleryAllPersonas}
           </Link>
-        ))}
-      </nav>
+          {CORE_PERSONA_IDS.map((id) => PERSONAS.find((p) => p.id === id)!).map((p) => (
+            <Link
+              key={p.id}
+              href={`/templates?persona=${p.id}`}
+              className="chrome-ink-2 rounded-full border px-4 py-2 text-sm font-bold"
+              style={{ borderColor: "var(--chrome-line-strong)" }}
+            >
+              {dict[p.titleKey]}
+            </Link>
+          ))}
+        </nav>
       )}
 
       {(persona === "halls" || persona === "conferences") && (
         <PersonaWorld persona={persona} dict={dict} />
       )}
 
-      {(persona === null || persona === "halls") && (
-        <section
-          className="persona-door mt-10"
-          aria-label={dict.personaHallsTitle}
-        >
-          {persona === null && (
-            <h2 className="door-name">{dict.personaHallsTitle}</h2>
-          )}
-          <p className="door-what">
-            {dict.galleryHallsWhat}
-          </p>
-          <Link
-            href="/home#my-halls"
-            className="btn-gold mt-4 inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
-          >
-            {dict.galleryHallsAction}
-          </Link>
-          <Link
-            href={sampleHref("halls")}
-            className="quiet-link ms-4 inline-block text-sm font-semibold"
-          >
-            {dict.gallerySeeSample}
-          </Link>
-        </section>
-      )}
+      {persona === "halls" && <div className="mt-8">{hallsEntry}</div>}
 
-      <div className="mt-4">
-        {ordered.map((starter) => {
-          const key = starter.id.replace("builtin-", "");
-          const nameKey = STARTER_NAME_KEYS[key];
-          return (
-            <TemplateLiveCard
-              key={starter.id}
-              starterId={starter.id}
-              starterName={nameKey ? dict[nameKey] : starter.name}
-              snapshot={starter.snapshot}
-              dict={dict}
-            />
-          );
-        })}
-      </div>
+      {persona === null ? (
+        <>
+          {GALLERY_FAMILIES.filter((f) => !f.quiet).map((family) => (
+            <section key={family.titleKey} aria-label={dict[family.titleKey]} className="mt-14">
+              <h2 className="eyebrow eyebrow-gold text-center">{dict[family.titleKey]}</h2>
+              <div className="gallery-shelf mt-6">
+                {family.keys
+                  .map((key) => byKey.get(key))
+                  .filter((t): t is (typeof starters)[number] => t !== undefined)
+                  .map(card)}
+                {family.titleKey === "galleryCoreTitle" && hallsEntry}
+              </div>
+            </section>
+          ))}
+          <details className="chrome-card mx-auto mt-14 max-w-3xl p-5 sm:p-7">
+            <summary className="cursor-pointer list-none text-center [&::-webkit-details-marker]:hidden">
+              <span className="chrome-title block text-2xl">{dict.galleryQuietTitle}</span>
+              <span className="chrome-ink-2 mx-auto mt-2 block max-w-xl text-sm leading-relaxed">
+                {dict.galleryQuietWhat}
+              </span>
+              <span aria-hidden="true" className="mt-3 block text-lg leading-none">⌄</span>
+            </summary>
+            {GALLERY_FAMILIES.filter((f) => f.quiet).map((family) => (
+              <section key={family.titleKey} aria-label={dict[family.titleKey]} className="mt-10">
+                <h2 className="eyebrow eyebrow-gold text-center">{dict[family.titleKey]}</h2>
+                <div className="gallery-shelf mt-6">
+                  {family.keys
+                    .map((key) => byKey.get(key))
+                    .filter((t): t is (typeof starters)[number] => t !== undefined)
+                    .map(card)}
+                </div>
+              </section>
+            ))}
+          </details>
+        </>
+      ) : (
+        <>
+          {ordered.length > 0 && <div className="mt-4">{card(ordered[0])}</div>}
+          {ordered.length > 1 && (
+            <details className="chrome-card mt-8 p-5">
+              <summary className="cursor-pointer list-none text-center [&::-webkit-details-marker]:hidden">
+                <span className="chrome-title block text-xl">{dict.galleryQuietTitle}</span>
+                <span className="chrome-ink-2 mx-auto mt-2 block max-w-md text-sm leading-relaxed">
+                  {dict.galleryQuietWhat}
+                </span>
+                <span aria-hidden="true" className="mt-3 block text-lg leading-none">⌄</span>
+              </summary>
+              <div className="gallery-shelf mt-6">{ordered.slice(1).map(card)}</div>
+            </details>
+          )}
+        </>
+      )}
 
       {active && (
         <nav

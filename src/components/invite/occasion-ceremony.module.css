@@ -1,0 +1,150 @@
+/* Occasion ceremonies (slice B) — six compositions, one line
+   language. Measured 60-30-10 per world: ground 60, ink 30,
+   accent 10 (motif, hairlines, one verb). Motion is physical and
+   short; everything stills under prefers-reduced-motion. */
+
+.card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--occ-ground);
+  color: var(--occ-ink);
+  box-shadow: 0 18px 44px -28px rgba(59, 42, 30, 0.45);
+}
+.reveal { animation: occ-rise 640ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes occ-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+.opening .closedVeil { opacity: 0; transform: scale(1.04); }
+.closedVeil { transition: opacity 560ms ease, transform 560ms ease; }
+
+/* — Engagement: a ribbon crosses the card; the knot is the seal. */
+.ribbonCard { border-radius: 22px; border: 1px solid color-mix(in srgb, var(--occ-accent) 38%, transparent); }
+.ribbonBand {
+  position: absolute; inset-inline: 0; top: 4.4rem; height: 2.6rem;
+  background: linear-gradient(90deg, transparent, var(--occ-soft) 18%, var(--occ-soft) 82%, transparent);
+  border-block: 1px solid color-mix(in srgb, var(--occ-accent) 45%, transparent);
+  pointer-events: none;
+}
+.ribbonBand::after {
+  content: ""; position: absolute; inset-inline-start: 50%; top: 50%;
+  width: 1.1rem; height: 1.1rem; transform: translate(-50%, -50%) rotate(45deg);
+  border: 1.5px solid var(--occ-accent); border-radius: 0.3rem; background: var(--occ-ground);
+}
+[dir="rtl"] .ribbonBand::after { transform: translate(50%, -50%) rotate(45deg); }
+
+/* — Katb-kitab: quiet curtain sides frame a narrow centre column. */
+.curtainCard { border-radius: 14px; border: 1px solid color-mix(in srgb, var(--occ-accent) 34%, transparent); }
+.curtainSide {
+  position: absolute; inset-block: 0; width: 2.1rem; pointer-events: none;
+  background: repeating-linear-gradient(90deg,
+    color-mix(in srgb, var(--occ-ink) 88%, var(--occ-ground)) 0 6px,
+    color-mix(in srgb, var(--occ-ink) 68%, var(--occ-ground)) 6px 12px);
+  opacity: 0.92;
+}
+.curtainStart { inset-inline-start: 0; border-start-start-radius: 14px; border-end-start-radius: 14px; }
+.curtainEnd { inset-inline-end: 0; border-start-end-radius: 14px; border-end-end-radius: 14px; }
+
+/* — Henna: saturated ground, gold lattice bands top and bottom. */
+.patternCard { border-radius: 18px; border: 1px solid color-mix(in srgb, var(--occ-accent) 55%, transparent); }
+.patternBand {
+  height: 2.4rem; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, var(--occ-accent) 1.6px, transparent 2px) 0 0 / 22px 22px,
+    linear-gradient(45deg, transparent 46%, color-mix(in srgb, var(--occ-accent) 65%, transparent) 50%, transparent 54%) 0 0 / 22px 22px,
+    linear-gradient(-45deg, transparent 46%, color-mix(in srgb, var(--occ-accent) 65%, transparent) 50%, transparent 54%) 0 0 / 22px 22px;
+  border-block: 1px solid color-mix(in srgb, var(--occ-accent) 55%, transparent);
+}
+
+/* — Birthday: cake tiers — stacked shelves, confetti dots. */
+.tierCard { border-radius: 26px; border: 1px solid color-mix(in srgb, var(--occ-accent) 36%, transparent); }
+.tier {
+  margin-inline: auto; border-top: 2px solid color-mix(in srgb, var(--occ-accent) 55%, transparent);
+  background: linear-gradient(180deg, var(--occ-soft), transparent 130%);
+  border-radius: 14px 14px 0 0;
+}
+.confetti {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.38;
+  background:
+    radial-gradient(circle at 12% 9%, var(--occ-accent) 2.4px, transparent 3px),
+    radial-gradient(circle at 84% 14%, var(--occ-accent) 1.8px, transparent 2.4px),
+    radial-gradient(circle at 68% 4%, var(--occ-accent) 2px, transparent 2.6px),
+    radial-gradient(circle at 6% 46%, var(--occ-accent) 1.8px, transparent 2.4px),
+    radial-gradient(circle at 93% 52%, var(--occ-accent) 2.4px, transparent 3px),
+    radial-gradient(circle at 18% 88%, var(--occ-accent) 2px, transparent 2.6px),
+    radial-gradient(circle at 78% 93%, var(--occ-accent) 1.8px, transparent 2.4px);
+}
+.flame { transform-origin: center bottom; animation: occ-flicker 1.6s ease-in-out infinite alternate; }
+.flameUnlit { opacity: 0.18; }
+@keyframes occ-flicker {
+  from { transform: scaleY(0.92); }
+  to { transform: scaleY(1.08); }
+}
+
+/* — Graduation: certificate double rule with corner marks. */
+.certificateCard { border-radius: 6px; border: 1.5px solid var(--occ-accent); outline: 1px solid color-mix(in srgb, var(--occ-accent) 55%, transparent); outline-offset: -10px; }
+.corner { position: absolute; width: 1.4rem; height: 1.4rem; border-color: var(--occ-accent); pointer-events: none; }
+.cornerTL { top: 1rem; inset-inline-start: 1rem; border-top: 2px solid var(--occ-accent); border-inline-start: 2px solid var(--occ-accent); }
+.cornerTR { top: 1rem; inset-inline-end: 1rem; border-top: 2px solid var(--occ-accent); border-inline-end: 2px solid var(--occ-accent); }
+.cornerBL { bottom: 1rem; inset-inline-start: 1rem; border-bottom: 2px solid var(--occ-accent); border-inline-start: 2px solid var(--occ-accent); }
+.cornerBR { bottom: 1rem; inset-inline-end: 1rem; border-bottom: 2px solid var(--occ-accent); border-inline-end: 2px solid var(--occ-accent); }
+.rosette {
+  width: 3.4rem; height: 3.4rem; margin-inline: auto; border-radius: 999px;
+  border: 1.5px solid var(--occ-accent); display: flex; align-items: center; justify-content: center;
+  background: var(--occ-soft);
+}
+.rosetteInner { width: 2.2rem; height: 2.2rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--occ-accent) 65%, transparent); display: flex; align-items: center; justify-content: center; }
+
+/* — Baby: scalloped cloud edge, crescent above the name. */
+.cloudCard { border-radius: 30px; border: 1px solid color-mix(in srgb, var(--occ-accent) 40%, transparent); }
+.scallop {
+  height: 1.9rem; pointer-events: none;
+  background: radial-gradient(circle at 50% 0, var(--occ-soft) 62%, transparent 63%) 0 0 / 44px 30px repeat-x;
+  border-bottom: 1px solid color-mix(in srgb, var(--occ-accent) 35%, transparent);
+}
+
+/* Name voices — typography is part of the ritual. */
+.nameSerif { font-family: var(--font-serif); font-weight: 600; font-size: 2.9rem; line-height: 1.16; }
+.nameDisplay { font-family: var(--font-serif); font-weight: 700; font-size: 3.1rem; line-height: 1.12; }
+.nameModern { font-family: var(--font-sans); font-weight: 800; font-size: 2.35rem; line-height: 1.18; letter-spacing: -0.01em; }
+html[dir="rtl"] .nameModern { letter-spacing: 0; }
+/* Arabic serif voice is Amiri, matching the global RTL rule the
+   module classes would otherwise bypass. */
+html[dir="rtl"] .nameSerif, html[dir="rtl"] .nameDisplay { font-family: "Amiri", serif; }
+
+/* Countdown cells take each world's shape. */
+.countCell { min-width: 3.6rem; padding: 0.55rem 0.4rem 0.45rem; }
+.countRound { border: 1.5px solid color-mix(in srgb, var(--occ-accent) 60%, transparent); border-radius: 999px; }
+.countFrame { border: 1px solid color-mix(in srgb, var(--occ-accent) 65%, transparent); border-radius: 4px; }
+.countSoft { background: var(--occ-soft); border-radius: 16px; }
+
+/* Programme shapes. */
+.progRibbon { position: relative; }
+.progRibbon::before {
+  content: ""; position: absolute; inset-inline-start: 0.55rem; inset-block: 0.4rem;
+  width: 2px; background: linear-gradient(180deg, transparent, var(--occ-accent), transparent);
+}
+.progTrail { position: relative; }
+.progTrail::before {
+  content: ""; position: absolute; inset-inline-start: 0.55rem; inset-block: 0.4rem;
+  border-inline-start: 2px dotted var(--occ-accent);
+}
+.progAgendaRow { border-bottom: 1px solid color-mix(in srgb, var(--occ-accent) 35%, transparent); }
+.progCouncilRow { border-bottom: 1px solid color-mix(in srgb, var(--occ-accent) 28%, transparent); }
+
+.kenburns { animation: occ-drift 24s ease-in-out infinite alternate; }
+@keyframes occ-drift { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+/* Music pill equaliser, still when paused. */
+.eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.eq span { width: 3px; height: 4px; border-radius: 2px; background: currentColor; }
+.eqPlaying span { animation: occ-eq 900ms ease-in-out infinite alternate; }
+.eqPlaying span:nth-child(2) { animation-delay: 180ms; }
+.eqPlaying span:nth-child(3) { animation-delay: 360ms; }
+@keyframes occ-eq { from { height: 4px; } to { height: 12px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .kenburns, .flame, .eqPlaying span { animation: none; }
+  .closedVeil { transition: none; }
+}

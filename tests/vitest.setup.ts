@@ -26,9 +26,13 @@ import "../src/lib/zod";
 import { migrateDatabase } from "../src/lib/migrations";
 
 delete process.env.DATABASE_URL;
-const file = path.join(
-  fs.mkdtempSync(path.join(os.tmpdir(), "seat-test-setup-")),
-  "test.db",
-);
+const setupDir = fs.mkdtempSync(path.join(os.tmpdir(), "seat-test-setup-"));
+const file = path.join(setupDir, "test.db");
+// Slice H: temp test databases were never deleted — a full suite
+// leaks one migrated DB per test file (314 files), which filled a
+// 512 MB /tmp and failed every suite with ENOSPC. Remove on exit.
+process.on("exit", () => {
+  try { fs.rmSync(setupDir, { recursive: true, force: true }); } catch { /* best effort */ }
+});
 process.env.DATABASE_PATH = file;
 await migrateDatabase();

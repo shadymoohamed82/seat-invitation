@@ -423,7 +423,7 @@ describe("E P4 — TemplatePreview renders the map, the settings and the second 
       }),
     );
     expect(html).toContain("T-01");
-    expect(html).toContain(en.templatesPreviewSeatingOff);
+    expect(html).toContain(en.templatesPreviewSeatingOff.replace(/'/g, "&#x27;")); // React-escaped apostrophe
   });
 
   it("hall-less template: the same preview with NO hall section", async () => {

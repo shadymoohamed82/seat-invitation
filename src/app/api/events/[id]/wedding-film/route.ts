@@ -3,6 +3,7 @@ import { weddingFilmBodySchema as bodySchema } from "@/lib/shared/api-schemas/ev
 import { getEvent } from "@/features/events";
 import { getWeddingFilm, saveWeddingFilm } from "@/features/wedding-film";
 import { resolveWeddingPhase } from "@/lib/shared/wedding-film";
+import { ceremonyFeedFromFilm } from "@/lib/shared/ceremony-feed";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import {
   enforceRateLimit,
@@ -16,7 +17,14 @@ import {
  * Wedding film (Wave 4, W4-04).
  * GET — guest read on the ONE link (and private links): the film
  * only when the host enabled it, plus the phase the link is in
- * right now. No guest data, no seats, no price/lock — ever.
+ * right now, plus `ceremony`: the guest-safe feed of what the
+ * couple added (photos/programme/music/dress/location/countdown)
+ * into the default ceremony — adding is the opt-in there, the
+ * film switch governs phases/gifts/hall only, and
+ * showInCeremony=false hides the feed entirely. Phase law: while
+ * an enabled film is in save-the-date/thank-you, ceremony is null
+ * (no programme/dress leaking around the phase). No guest data,
+ * no seats, no price/lock — ever.
  * PUT — host-managed (manage gate): photos capped 7 × ~180 KB and
  * EXIF-stripped server-side, music is a bundled track id only.
  */
@@ -31,17 +39,21 @@ export async function GET(
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
     const film = await getWeddingFilm(id);
-    if (!film) return json({ film: null, phase: null });
+    if (!film) return json({ film: null, phase: null, ceremony: null });
+    const ceremony = ceremonyFeedFromFilm(film, event.eventType);
     if (!film.enabled) {
-      // Guests see nothing; the host still reads their draft film
-      // back in Settings (manage gate, same as the PUT).
+      // Guests never receive the raw film; they receive the
+      // ceremony feed of what the couple added. The host still
+      // reads their draft film back in Settings (manage gate).
       const auth = await authorizeEvent(req, id, "manage", { mutating: false });
-      if (!auth.ok) return json({ film: null, phase: null });
-      return json({ film, phase: null });
+      if (!auth.ok) return json({ film: null, phase: null, ceremony });
+      return json({ film, phase: null, ceremony });
     }
+    const phase = resolveWeddingPhase(film, event.date, new Date());
     return json({
       film,
-      phase: resolveWeddingPhase(film, event.date, new Date()),
+      phase,
+      ceremony: phase === "invitation" ? ceremony : null,
     });
   } catch (err) {
     return handleError(err);

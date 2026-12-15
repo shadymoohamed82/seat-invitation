@@ -9,6 +9,7 @@ import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueN
 import PersonaCards from "@/components/PersonaCards";
 import OccasionsDoor from "@/components/OccasionsDoor";
 import SelfServeJourney from "@/components/SelfServeJourney";
+import { OrganizerBand, OrganizerNav } from "@/components/OrganizerFrontDoor";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
 
@@ -54,6 +55,10 @@ export default async function Home() {
       {/* v1.5 (P1-4): the subline is the decided positioning, word
           for word — the headline alone ("The invitation that seats
           itself.") does not say what the product does. */}
+      {/* Slice I: organizer entry prominent in the nav — the gold
+          action is the organizer home, core four beside it. It was
+          a quiet footer link under the demo. */}
+      <OrganizerNav dict={dict} />
       <HostHeader display eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
       <div className="ds-hero-panel ds-grain" aria-hidden="true"><PersonaPhoto persona="hero" priority sizes="(max-width: 1024px) 100vw, 1024px" /></div>
 
@@ -61,17 +66,21 @@ export default async function Home() {
           invitation below is proof, not the whole front door. */}
       <PersonaCards dict={dict} />
 
-      {/* Market-readiness (Shady 2026-12-14): personal occasions
-          beside the professionals — one calm index under the four
-          doors, each occasion with its live sample and start.
-          The four worlds above stay untouched and unmixed. */}
-      <OccasionsDoor dict={dict} />
+      {/* Slice I (Shady 2026-12-15): the organizer world front
+          and centre under the core doors — clients, calendar,
+          halls, team, repeat nights, one tap into the account
+          home. Then how starting works, then the quiet
+          occasions collapsed: henna and friends stay available,
+          they no longer compete with the core four. */}
+      <OrganizerBand dict={dict} />
 
       {/* Slice B: self-serve clarity — start free as a draft,
           choose, edit yourself, open when ready, edit anytime
           on the same link; link lifetime + organizer value.
           No price/lock copy on this public door. */}
       <SelfServeJourney dict={dict} />
+
+      <OccasionsDoor dict={dict} />
 
       {/* R2-4 (H5 fix): the demo is a labelled live-demo artefact
           in the demo hall's OWN identity — colours read from the

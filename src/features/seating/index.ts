@@ -174,6 +174,7 @@ export {
   cloneVenueRow,
   createCustomVenue,
   ensureVenues,
+  __resetVenueSeedForTests,
   getStoredVenuePhoto,
   getVenue,
   listBuiltInVenues,

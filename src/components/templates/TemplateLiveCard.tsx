@@ -1,22 +1,28 @@
 import Link from "next/link";
-import type { Dict } from "@/lib/i18n-core";
+import type { Dict, Lang } from "@/lib/i18n-core";
 import type { StarterFacts } from "@/lib/shared/persona-front-door";
 import { sampleForKey, sampleHref, type SampleKey } from "@/lib/shared/template-sample";
-import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
+import { occasionWorld, worldDateLabel, worldVars } from "@/lib/shared/occasion-worlds";
 import type { CSSProperties } from "react";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import WorldMotif from "./WorldMotif";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
 
 /**
- * TemplateLiveCard — every starter opens on its OWN world
- * (ceremony slice B): miniature composition, motif, typography
- * voice and 60-30-10 palette from occasion-worlds, with human
- * occasion language beside it. Internal capability badges
- * ("No hall · General link · Confirmation only · no QR") never
- * reach this guest-facing card — the starter's real defaults
- * stay host-side truth (creation form), the
- * card speaks like the occasion itself.
+ * TemplateLiveCard — every starter opens on its OWN world:
+ * miniature composition, motif, typography voice and 60-30-10
+ * palette from occasion-worlds, with human occasion language
+ * beside it. Internal capability badges never reach this
+ * guest-facing card — the starter's real defaults stay
+ * host-side truth (creation form), the card speaks like the
+ * occasion itself.
+ * Slice D: the miniature reads as the invitation itself —
+ * eyebrow, names, date AND venue in the world's voice (the
+ * dress-code note left the card: choice diet, it belongs
+ * inside the sample). The photo carries its own fallback art
+ * (Atmosphere per world), so a failed photo never leaves a
+ * hole or another occasion's room. One gold next step
+ * (start), one quiet look (the live sample).
  */
 const PHOTO_FOR: Record<string, AtmospherePersona> = {
   wedding: "weddings",
@@ -44,11 +50,13 @@ export default function TemplateLiveCard({
   starterId,
   starterName,
   dict,
+  lang,
 }: {
   starterId: string;
   starterName: string;
   snapshot: StarterFacts;
   dict: Dict;
+  lang: Lang;
 }) {
   const key = starterId.replace("builtin-", "");
   const sample = sampleForKey(key);
@@ -78,8 +86,11 @@ export default function TemplateLiveCard({
             {sample ? dict[sample.nameKey] : starterName}
           </span>
           {world && (
-            <span className="mt-2 block text-sm font-semibold" style={{ color: world.palette.muted }}>
-              {dict[world.dateKey]}
+            <span className="world-card-when mt-3 block">
+              <span className="block text-sm font-semibold">{worldDateLabel(world, dict, lang)}</span>
+              <span className="mt-0.5 block text-[0.8125rem]" style={{ color: world.palette.muted }}>
+                {dict[world.venueKey]}
+              </span>
             </span>
           )}
           <span className="template-live-badge">{dict.samplePreviewBadge}</span>
@@ -89,11 +100,6 @@ export default function TemplateLiveCard({
         <h2 className="door-name">{starterName}</h2>
         {descKey && (
           <p className="chrome-ink-2 mt-3 max-w-md leading-relaxed">{dict[descKey]}</p>
-        )}
-        {world && (
-          <p className="mt-3 text-sm font-semibold" style={{ color: world.palette.accent }}>
-            {dict[world.noteKey]}
-          </p>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-4">
           <Link

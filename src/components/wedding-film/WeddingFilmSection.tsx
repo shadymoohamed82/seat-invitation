@@ -19,9 +19,10 @@
  * watches it change as they type. `onOpened` lets a parent gate its
  * RSVP/CTA until the envelope opens.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
+import TickNumber from "@/components/invite/motion/TickNumber";
 import { SansDigits } from "@/components/ui";
 import {
   filmText,
@@ -37,11 +38,15 @@ import {
   resolveWeddingDesign,
 } from "@/lib/shared/wedding-design";
 import { countdownParts, filmSections, sealInitials } from "./film-sections";
+import type { CeremonyFeed } from "@/lib/shared/ceremony-feed";
 import styles from "./wedding-film.module.css";
 
 export function useWeddingFilm(eventId: string) {
   const [film, setFilm] = useState<WeddingFilm | null>(null);
   const [phase, setPhase] = useState<WeddingPhase | null>(null);
+  // Ceremony feed (slice A): what the couple added, guest-safe,
+  // for the default ceremony when the film itself is off.
+  const [ceremony, setCeremony] = useState<CeremonyFeed | null>(null);
   // Close-round (a): `known` settles on success AND failure, so a
   // parent can hold its masthead until it knows whether a sealed
   // envelope exists — no paint-then-cover flash, and a failed fetch
@@ -56,6 +61,7 @@ export function useWeddingFilm(eventId: string) {
         if (!live) return;
         setFilm(d?.film ?? null);
         setPhase(d?.phase ?? null);
+        setCeremony(d?.ceremony ?? null);
         setKnown(true);
       })
       .catch(() => { if (live) setKnown(true); });
@@ -63,7 +69,7 @@ export function useWeddingFilm(eventId: string) {
       live = false;
     };
   }, [eventId]);
-  return { film, phase, known };
+  return { film, phase, ceremony, known };
 }
 
 function Eyebrow({ children, theme }: { children: React.ReactNode; theme: VenueTheme }) {
@@ -106,12 +112,10 @@ export function FilmCountdown({ eventDate, theme }: { eventDate: string; theme: 
     <div className="mt-10 flex items-start justify-center gap-7" role="timer" aria-label={dict.filmDaysToGo.replace("{days}", String(parts.days))}>
       {units.map((u) => (
         <span key={u.label} className="flex min-w-12 flex-col items-center">
-          <span className="text-4xl font-light tabular-nums leading-none">
-            {u.value.toLocaleString(lang === "ar" ? "ar-EG" : "en-US", {
+          <span className="text-4xl font-light tabular-nums leading-none"><TickNumber text={u.value.toLocaleString(lang === "ar" ? "ar-EG" : "en-US", {
               minimumIntegerDigits: 2,
               useGrouping: false,
-            })}
-          </span>
+            })} /></span>
           <span className="eyebrow mt-2" style={{ color: eyebrowGold(theme) }}>{u.label}</span>
         </span>
       ))}
@@ -127,12 +131,14 @@ export default function WeddingFilmSection({
   theme: themeProp,
   onPhase,
   onKnown,
+  onCeremony,
   onOpened,
   filmOverride,
   phaseOverride,
   onPreviewTap,
   hasVenue = false,
   venuePhoto = null,
+  hallMoment,
 }: {
   eventId: string;
   eventName: string;
@@ -141,7 +147,14 @@ export default function WeddingFilmSection({
   theme: VenueTheme;
   hasVenue?: boolean;
   venuePhoto?: string | null;
+  /** Slice E: the hall moment (twin preview → tap 3D) built by the
+   *  caller who owns the tables. Rendered only when the couple's
+   *  hall choice resolves to the twin — a chosen photo or "none"
+   *  is respected exactly, never overridden by the moment. */
+  hallMoment?: ReactNode;
   onPhase?: (phase: WeddingPhase | null) => void;
+  /** Ceremony feed for the default ceremony (film off, content added). */
+  onCeremony?: (ceremony: CeremonyFeed | null) => void;
   /** Fires once the film fetch settles (phase, or null = no film). */
   onKnown?: (phase: WeddingPhase | null) => void;
   /** Fires once when the guest opens the envelope. */
@@ -165,6 +178,10 @@ export default function WeddingFilmSection({
   useEffect(() => {
     onPhase?.(phase);
   }, [phase, onPhase]);
+  useEffect(() => {
+    onCeremony?.(fetched.ceremony);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetched.ceremony]);
   const known = filmOverride ? true : fetched.known;
   useEffect(() => {
     if (known) onKnown?.(phase);
@@ -505,12 +522,14 @@ export default function WeddingFilmSection({
                       <figcaption className="mt-3 font-serif text-sm italic" style={{ color: theme.muted }}>{venueLine}</figcaption>
                     )}
                   </figure>
+                ) : hall === "twin" && hallMoment ? (
+                  hallMoment
                 ) : (
                   <p className="mx-auto mt-5 max-w-sm text-sm leading-relaxed" style={{ color: theme.muted }}>
-                    {note || dict.choiceGuestTwin}
+                    {dict.choiceGuestTwin}
                   </p>
                 )}
-                {hall !== "twin" && note && (
+                {note && (
                   <p className="mt-3 text-sm" style={{ color: theme.muted }}>{note}</p>
                 )}
               </div>

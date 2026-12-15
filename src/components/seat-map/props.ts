@@ -53,6 +53,11 @@ export interface SeatMapProps {
    * Hall3DView gets NO onSeatClick.
    */
   viewOnly3D?: boolean;
+  /** Slice E: the parent carries its own hero 3D entry (the
+   *  invitation hall moment, the hall step) — suppress the toolbar's
+   *  small pill so the guest gets ONE way in, never two competing
+   *  controls. The no-WebGL / failed reason line still shows. */
+  hideThreeDPill?: boolean;
   /**
    * D-C4 (Step 9 polish): the ink for the map's CHROME — toolbar
    * pills, zoomed-table readout, retry link, legend — i.e. the ink

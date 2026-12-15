@@ -10205,6 +10205,9 @@
                   "showCountdown": {
                     "type": "boolean"
                   },
+                  "showInCeremony": {
+                    "type": "boolean"
+                  },
                   "showMap": {
                     "type": "boolean"
                   },

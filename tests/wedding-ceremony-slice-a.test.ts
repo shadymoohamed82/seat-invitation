@@ -128,7 +128,7 @@ describe("wiring: wedding ceremony by default, other personas untouched", () => 
     const preview = read("src/components/templates/SamplePreview.tsx");
     // Mounted (not dead code), wedding-only, inside the B world frame.
     expect(preview).toContain(
-      'import WeddingSampleCeremony from "@/components/invite/WeddingSampleCeremony"',
+      'import("@/components/invite/WeddingSampleCeremony")', // lazy: bundle budget
     );
     expect(preview).toContain("<WeddingSampleCeremony");
     expect(preview).toContain('def.key === "wedding"');
@@ -137,7 +137,9 @@ describe("wiring: wedding ceremony by default, other personas untouched", () => 
     // One next step: no reply step until the seal is tapped, and
     // leaving the invitation re-seals the gate with the ceremony.
     expect(preview).toContain("ceremonyOpened");
-    expect(preview).toContain('step === "invitation" && def.key === "wedding" ? ceremonyOpened');
+    // Ceremony2 merge: the six occasion samples gate the same way.
+    expect(preview).toContain('step === "invitation" && (def.key === "wedding" || isOccasionCeremony(def.key)) ? ceremonyOpened');
+    expect(preview).toContain("<OccasionSampleCeremony");
     expect(preview).toContain("onOpened={() => setCeremonyOpened(true)}");
     // RSVP + confirmation steps stay in the same sample walk.
     expect(preview).toContain('step === "rsvp"');
