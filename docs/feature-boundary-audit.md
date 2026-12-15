@@ -358,6 +358,7 @@ the next step that removes its last blocked caller class:
 | `guests.ts` | guests | Seating callers (R3), shared checkin/events-duplicate, own siblings (R2) | Caller rows land or internal-module concept exists |
 | `seat-pick-requests.ts` | guests | Sibling `invite-payload` only (R2) | Internal-module concept exists |
 | `events.ts` | events | Permanent wiring (D-5-3): feature callers (R3), own siblings (R2), client type import (R5) | Internal-module concept exists |
+| `account-data-erasure.ts` | account-data | Permanent intra-feature wiring (slice B): erasure-execution sibling preview import is R2, index is R6 | Checker gains an internal-module concept |
 
 No shim may gain code: the checker fails R5 on any statement beyond
 re-exports of its one feature index, and on a registry entry whose file

@@ -184,6 +184,14 @@ export const ERROR_CODES = {
   ERASURE_ALREADY_REQUESTED: def("ERASURE_ALREADY_REQUESTED", 409, "You already have an erasure request waiting — you can cancel it below."),
   ERASURE_BLOCKED: def("ERASURE_BLOCKED", 409, "This account cannot be erased from here."),
   ERASURE_REQUEST_NOT_FOUND: def("ERASURE_REQUEST_NOT_FOUND", 404, "There is no erasure request waiting."),
+  // Erasure execution + support break-glass (market-gaps2 slice B).
+  // Operator-surface codes only — guests/door/hosts never see them.
+  ERASURE_NOT_REVIEWED: def("ERASURE_NOT_REVIEWED", 409, "This erasure request has not been approved — review it first."),
+  ERASURE_CONFIRM_REQUIRED: def("ERASURE_CONFIRM_REQUIRED", 400, "Type ERASE to confirm this erasure."),
+  SUPPORT_EVENT_NOT_OWNED: def("SUPPORT_EVENT_NOT_OWNED", 409, "Support access needs an event owned by an account — use the recovery path for legacy events."),
+  SUPPORT_GRANT_NOT_FOUND: def("SUPPORT_GRANT_NOT_FOUND", 404, "That support grant was not found."),
+  SUPPORT_GRANT_EXPIRED: def("SUPPORT_GRANT_EXPIRED", 403, "That support grant has expired — grant a new one with a fresh reason."),
+  SUPPORT_GRANT_REVOKED: def("SUPPORT_GRANT_REVOKED", 403, "That support grant was ended — grant a new one with a fresh reason."),
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_CODES;

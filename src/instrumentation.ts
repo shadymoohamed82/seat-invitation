@@ -24,3 +24,27 @@
 export async function register(): Promise<void> {
   return;
 }
+
+import { logError } from "./lib/logger";
+
+/**
+ * Next.js request-error hook: unhandled server errors funnel into
+ * the same structured log + Sentry path as api.error. Only the
+ * route pattern and digest are logged — never the raw URL (guest
+ * tokens live in paths), headers or bodies.
+ */
+export async function onRequestError(
+  error: unknown,
+  _request: unknown,
+  context: { routePath?: string; routeType?: string },
+): Promise<void> {
+  const digest =
+    error && typeof error === "object" && "digest" in error
+      ? String((error as { digest: unknown }).digest).slice(0, 64)
+      : undefined;
+  logError("request.error", {
+    route: context?.routePath,
+    code: digest,
+    message: error instanceof Error ? error.message : "Unknown request error",
+  });
+}

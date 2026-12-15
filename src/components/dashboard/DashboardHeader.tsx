@@ -21,6 +21,13 @@ const PHOTO_BY_TYPE: Record<string, AtmospherePersona> = {
   wedding: "weddings",
   conference: "conferences",
   "annual-dinner": "companies",
+  // Occasions open on their own world — never the halls ballroom.
+  engagement: "engagement",
+  "katb-kitab": "katb-kitab",
+  henna: "henna",
+  birthday: "birthday",
+  graduation: "graduation",
+  "baby-shower": "baby-shower",
 };
 
 export default function DashboardHeader({

@@ -244,9 +244,10 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers first: `000`–`038` are taken in the repo today
+   shipped numbers first: `000`–`039` are taken in the repo today
    (the historical list above stops at 015; 038 = account-data
-   erasure, gap 9.10); the next free number is `039`.
+   erasure, gap 9.10; 039 = erasure execution queue + support
+   break-glass D8); the next free number is `040`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure
@@ -274,14 +275,16 @@ this system were `audit_log`, `seating_rules`,
 
 ## Monitoring (decision, recorded)
 
-Built-in structured logging ships (`src/lib/logger.ts`). Sentry was
-re-verified 2026-12-03: Developer plan $0, 1 user, 5,000 errors/month,
-events dropped past quota, no pay-as-you-go — it fits on paper. It is
-NOT wired: no Sentry account or DSN exists, and `@sentry/nextjs` is a
-new dependency that needs Shady's approval (he creates the account).
-The wiring is a one-file change when that happens: install the SDK,
-set `SENTRY_DSN`, forward from `logError` in `logger.ts`. Nothing in
-the code invents a DSN or an account.
+Built-in structured logging ships (`src/lib/logger.ts`). Sentry
+hook wired 2026-12-15 (market-gaps2 slice A) WITHOUT the
+`@sentry/nextjs` dependency: `src/lib/sentry.ts` posts scrubbed
+server errors to the free Developer plan (5,000 errors/month,
+dropped past quota) only when `SENTRY_DSN` is set in Vercel — OFF by
+default, no DSN committed, tokens/PINs/phones/emails redacted
+before sending. Shady's console steps + free uptime monitor on
+`GET /api/health`: `docs/observability-setup.md`. Backup restore
+path is drill-proven (`npm run db:backup-drill`, scratch-only);
+honest RTO/RPO in `docs/backup-drill.md`.
 
 ## Backup + restore (procedure)
 

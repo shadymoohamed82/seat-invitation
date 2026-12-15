@@ -52,11 +52,13 @@ export const OCCASIONS: Occasion[] = [
 export const OCCASION_GROUPS: {
   id: OccasionGroupId;
   titleKey: "occasionsCoupleTitle" | "occasionsFamilyTitle";
-  /** Existing persona imagery, reused — no new photo bytes. */
-  photo: "weddings" | "halls";
+  /** Group art from the group's own world — couple occasions open
+   *  on the engagement terrace, family occasions on the birthday
+   *  table; never the halls ballroom (persona worlds separated). */
+  photo: "engagement" | "birthday";
 }[] = [
-  { id: "couple", titleKey: "occasionsCoupleTitle", photo: "weddings" },
-  { id: "family", titleKey: "occasionsFamilyTitle", photo: "halls" },
+  { id: "couple", titleKey: "occasionsCoupleTitle", photo: "engagement" },
+  { id: "family", titleKey: "occasionsFamilyTitle", photo: "birthday" },
 ];
 
 export function occasionsInGroup(group: OccasionGroupId): Occasion[] {

@@ -479,8 +479,18 @@ export default function SettingsForm({
         <SettingsSaveBar changedCount={changedCount} saving={saving} saved={saved}
           save={save} canSave={Boolean(name.trim() && date)} />
           </div>
-          <SettingsGuestPreview name={name} date={date} inviteText={inviteText}
-            hallName={venue ? venueName(venue, lang) : ""} theme={previewTheme(selectedLookTheme)} />
+          <SettingsGuestPreview eventId={eventId} name={name} date={date} inviteText={inviteText}
+            hallName={venue ? venueName(venue, lang) : ""} theme={previewTheme(selectedLookTheme)}
+            onFieldSaved={(field, value) => {
+              // Slice D: an inline save already persisted server-side;
+              // mirror it into form state + the save-bar snapshot so
+              // the bar never asks to re-save what is already saved.
+              const idx = field === "name" ? 0 : field === "date" ? 1 : 3;
+              if (field === "name") { setName(value); setEvent((e) => e ? { ...e, name: value } : e); }
+              if (field === "date") { setDate(value); setOriginalDate(value); }
+              if (field === "inviteText") setInviteText(value);
+              setSnapshot((prev) => prev.map((v, i) => i === idx ? value : v));
+            }} />
         </div>
       </div>
     </main>

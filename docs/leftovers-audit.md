@@ -49,10 +49,11 @@ without these; everything else waits behind them:
   decision chooses subscription. Checkout providers (Paymob, then
   Paddle), invoices/tax beyond the ledger, commercial register
   (only if forced), fees exception (v1.5) ride with it.
-- Support break-glass beyond today's operator recovery: the
-  legacy no-proof recovery route exists (operator + step-up +
-  typed reason + audit); a general support-access-into-client-data
-  surface (D8) is deferred by decision, not silently absent.
+- Support break-glass D8 shipped narrow (market-gaps2 slice B,
+  migration 039): per-event read-only counts grant, reason +
+  step-up, 60-minute ceiling, expiry/revoke enforced at use,
+  both audit trails. Anything wider (guest-level view,
+  impersonation, mutation) stays deferred by decision.
 - Account suspension, self-serve data export, storage/usage
   quotas: no producer today; operator overview counts are the
   visibility that exists. Built when a real customer needs them.

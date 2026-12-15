@@ -1,13 +1,12 @@
 /**
  * Occasion photography + music defaults — pure leaf (client-safe).
  *
- * Persona-true, honest imagery: a couple occasion (engagement,
- * katb kitab, henna) may open on the own-generated weddings room;
- * a birthday, graduation or baby shower must NOT open on a wedding
- * ballroom — that would be a lie in a pretty frame. Those open on
- * their own code-generated Atmosphere art (own SVG, zero bytes,
- * licence = this code) until real per-occasion photography is
- * commissioned/generated and uploaded as binaries. Provenance for
+ * Persona-true, honest imagery: every occasion opens on its OWN
+ * own-generated photograph (market-gaps2 slice C, 2026-12-15) —
+ * no occasion borrows another persona's room, because a wedding
+ * ballroom dressed as a baby shower would be a lie in a pretty
+ * frame. The own-SVG Atmosphere art stays underneath every photo
+ * as the graceful fallback. Provenance for
  * every entry: docs/occasion-imagery-music.md. Imagery is static
  * or code — never stored in the DB; music is only the existing
  * bundled royalty-free tracks (docs/music-licences.md), suggested
@@ -46,52 +45,51 @@ export interface OccasionDefaults {
     | { kind: "svg"; provenance: "own-svg" };
 }
 
-const WEDDINGS_PHOTO = "/imagery/weddings.jpg";
+const photo = (name: string) =>
+  ({ kind: "photo", src: `/imagery/${name}.jpg`, provenance: "own-generated-photo" }) as const;
 
 export const OCCASION_DEFAULTS: Record<OccasionKey, OccasionDefaults> = {
   wedding: {
     key: "wedding",
     designId: "arch-ivory",
     musicTrackId: "golden-hour",
-    imagery: { kind: "photo", src: WEDDINGS_PHOTO, provenance: "own-generated-photo" },
+    imagery: photo("weddings"),
   },
   engagement: {
     key: "engagement",
     designId: "garden-dusk",
     musicTrackId: "golden-hour",
-    imagery: { kind: "photo", src: WEDDINGS_PHOTO, provenance: "own-generated-photo" },
+    imagery: photo("engagement"),
   },
   "katb-kitab": {
     key: "katb-kitab",
     designId: "arch-ivory",
     musicTrackId: "evening-garden",
-    imagery: { kind: "photo", src: WEDDINGS_PHOTO, provenance: "own-generated-photo" },
+    imagery: photo("katb-kitab"),
   },
   henna: {
     key: "henna",
     designId: "garden-dusk",
     musicTrackId: "first-dance",
-    imagery: { kind: "photo", src: WEDDINGS_PHOTO, provenance: "own-generated-photo" },
+    imagery: photo("henna"),
   },
-  // No honest photo exists yet for these three — own SVG art is
-  // the opening image, named as such, never a borrowed ballroom.
   birthday: {
     key: "birthday",
     designId: "garden-dusk",
     musicTrackId: "first-dance",
-    imagery: { kind: "svg", provenance: "own-svg" },
+    imagery: photo("birthday"),
   },
   graduation: {
     key: "graduation",
     designId: "quiet-line",
     musicTrackId: "golden-hour",
-    imagery: { kind: "svg", provenance: "own-svg" },
+    imagery: photo("graduation"),
   },
   "baby-shower": {
     key: "baby-shower",
     designId: "garden-dusk",
     musicTrackId: "evening-garden",
-    imagery: { kind: "svg", provenance: "own-svg" },
+    imagery: photo("baby-shower"),
   },
 };
 

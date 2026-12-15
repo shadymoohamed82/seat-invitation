@@ -12,14 +12,18 @@ import { filterPalette } from "@/components/host-menu/CommandPalette";
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
 
 describe("imagery: own, budgeted, never in DB, graceful fallback", () => {
-  it("four persona photos exist, each <=220KB, set <=800KB", () => {
+  it("ten persona+occasion photos exist, each <=220KB, set <=1.6MB", () => {
     let total = 0;
-    for (const name of ["weddings", "halls", "conferences", "companies"]) {
+    for (const name of [
+      "weddings", "halls", "conferences", "companies",
+      "engagement", "katb-kitab", "henna",
+      "birthday", "graduation", "baby-shower",
+    ]) {
       const bytes = fs.statSync(path.join(process.cwd(), `public/imagery/${name}.jpg`)).size;
       expect(bytes).toBeLessThanOrEqual(220 * 1024);
       total += bytes;
     }
-    expect(total).toBeLessThanOrEqual(800 * 1024);
+    expect(total).toBeLessThanOrEqual(1600 * 1024);
   });
   it("licence doc records provenance; photo layers over SVG fallback", () => {
     const doc = read("docs/imagery-licences.md");

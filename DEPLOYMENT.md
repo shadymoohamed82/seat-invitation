@@ -102,10 +102,12 @@ maintains this setup. Point a free-tier uptime monitor at
 liveness + database reachability with the short deployed commit, so
 an alert says whether the app or the database is down and which
 build is live. Structured logs remain the diagnostic record.
-Sentry/error-tracking is **deferred by decision** (no paid services;
-adopting one needs Shady's account/DSN decision) — the health
-monitor + logs are the launch-essential minimum, named as such in
-`docs/leftovers-audit.md`.
+Sentry hook is wired but **OFF until Shady sets `SENTRY_DSN`** in
+Vercel (free Developer plan, zero-dependency envelope sender,
+scrubbed fields only); the uptime monitor likewise needs his
+free-tier console setup. Both step lists: `docs/observability-setup.md`.
+Until he replies done, health checks + structured logs are the
+running minimum.
 
 ## Rollback
 

@@ -137,6 +137,10 @@ const INVENTORY: Record<string, AccessClass> = {
   "operator/overview": "operator", // market slice A: aggregate-only platform counts
   "operator/activation-codes": "operator", // slice 6 code issue
   "operator/events/[id]/host-secret-recovery": "operator", // design2: legacy no-proof break-glass
+  "operator/erasure": "operator", // market-gaps2 B: erasure queue
+  "operator/erasure/[id]": "operator", // market-gaps2 B: review/execute
+  "operator/support-access": "operator", // market-gaps2 B: D8 grants
+  "operator/support-access/[id]": "operator", // market-gaps2 B: D8 use/revoke
   // Host's own pass history (slice 4): own data only.
   "account/passes": "account",
   // Account data rights (9.10): owner session + password confirm.

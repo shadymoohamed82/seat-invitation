@@ -6,6 +6,14 @@
  */
 export { buildAccountExport, type AccountExport } from "./export";
 export {
+  executeErasureRequest,
+  listOperatorErasureQueue,
+  reviewErasureRequest,
+  type ErasureExecutionCounts,
+  type ErasureExecutionErrorCode,
+  type OperatorErasureQueueItem,
+} from "./erasure-execution";
+export {
   cancelErasureRequest,
   confirmAccountPassword,
   erasurePreview,

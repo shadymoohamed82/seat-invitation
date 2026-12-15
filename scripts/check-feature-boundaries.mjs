@@ -152,6 +152,11 @@ const LEGACY_SHIMS = {
   // off the index and the shim) — listVisibleEvents is the only
   // listing that exists.
   "src/lib/events.ts": "events",
+  // Market-gaps2 slice B: erasure-execution (account-data feature)
+  // imports the sibling erasurePreview through this shim — R2
+  // forbids the sibling value import, the index would be an R6
+  // cycle. Permanent intra-feature wiring, row-3 mechanism.
+  "src/lib/account-data-erasure.ts": "account-data",
 };
 
 const SHARED_DIRS = ["src/lib", "src/components", "src/hooks"];

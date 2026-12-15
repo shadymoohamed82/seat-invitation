@@ -2,8 +2,11 @@
 
 Status: export + erasure preview/request shipped flag-off (no flag
 gates them; they are privacy rights, not entitlement). Erasure
-**execution** is deliberately not automated yet. This file is the
-decision record and the execution design for when it is built.
+**execution** ships as an operator queue (market-gaps2 slice B,
+migration 039) — never automatic, never owner-triggered alone:
+request (owner) -> review (operator, typed reason) -> execute
+(operator, fresh step-up, typed reason + ERASE confirm). This
+file is the decision record for both halves.
 
 ## What shipped
 
@@ -32,7 +35,41 @@ decision record and the execution design for when it is built.
   — explicitly not the `export` class, because a privacy export
   must never be gated on publish/entitlement/lock mode.
 
-## Why execution is not automated yet
+## Execution (operator queue, slice B)
+
+- `GET /api/operator/erasure` — pending + approved queue, oldest
+  first, each with a FRESH dry-run preview (counts + blockers).
+  Operator only; the view is audit-logged. The requester's email
+  is shown (identifying the request is the queue's purpose); no
+  guest is ever named.
+- `POST /api/operator/erasure/[id]` `approve|reject` — typed
+  reason, CAS claim from `pending` only. Approval is refused
+  while any blocker lives (upcoming event, active pass,
+  workspace with other members, operator account).
+- `POST .../erasure/[id]` `execute` — only from `approved`,
+  blockers re-checked, typed `ERASE` confirm, one transaction,
+  explicit cascade scoped to the account's OWNED data: owned
+  events (anonymised tombstone, invite-token tombstones dropped,
+  check-ins/seats/guests, identity/labels/film/catering/print,
+  activation rows, AI rows for those events, audit detail
+  scrubbed), unreferenced custom venues, halls/setups/versions
+  (+ orphan photos), templates, organizer profile, workspace
+  memberships/invites/memberless owned workspaces, sessions,
+  identities, passkeys, verifications. The account row becomes
+  an anonymised tombstone (`erased_at`, scrubbed email/password/
+  name) so retained `event_passes` + `access_audit_log` keep a
+  PII-free FK target. Demo (explicit guard + never owned),
+  foreign and unowned legacy events are untouched. A second
+  execute returns the stored counts and deletes nothing
+  (idempotent). Both audit trails record review + execution
+  with counts only; nothing is sent automatically.
+- Support break-glass D8 rides the same migration:
+  `support_access_grants` — one owned event, read-only counts,
+  reason + step-up to grant, 60-minute ceiling, expiry/revoke
+  enforced at use, grant/use/revoke in both audit trails
+  (host-visible generic detail). Demo/unowned refused.
+
+## Why execution is not automated (owner-alone)
 
 1. **Live nights.** Erasing a host whose event is upcoming breaks
    guests and the door team who rely on the links. Guest

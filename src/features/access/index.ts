@@ -210,3 +210,14 @@ export {
   type FlagOnReportInput,
   type ProviderReadinessShape,
 } from "./flag-on-report";
+export {
+  grantSupportAccess,
+  listSupportGrants,
+  revokeSupportAccess,
+  useSupportAccess,
+  SUPPORT_GRANT_DEFAULT_MINUTES,
+  SUPPORT_GRANT_MAX_MINUTES,
+  type SupportAccessErrorCode,
+  type SupportEventSummary,
+  type SupportGrant,
+} from "./support-access";

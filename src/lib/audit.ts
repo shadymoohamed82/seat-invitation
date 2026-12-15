@@ -83,7 +83,16 @@ export type AuditAction =
   // only — never the email, never exported content.
   | "account_data_exported"
   | "account_erasure_requested"
-  | "account_erasure_cancelled";
+  | "account_erasure_cancelled"
+  // Market-gaps2 slice B: operator review/execution of an erasure
+  // request (counts only) + support break-glass D8 (host-visible
+  // generic detail; the reason lives only in the operator trail).
+  | "account_erasure_approved"
+  | "account_erasure_rejected"
+  | "account_erasure_executed"
+  | "support_access_granted"
+  | "support_access_used"
+  | "support_access_revoked";
 
 export interface AuditEntry {
   id: string;

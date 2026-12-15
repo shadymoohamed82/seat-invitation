@@ -393,6 +393,15 @@ export function noticeForCode(
       return { title: dict.errErasureBlockedTitle, reason: dict.errErasureBlockedWhy, action: dict.errErasureBlockedNext };
     case "ERASURE_REQUEST_NOT_FOUND":
       return { title: dict.errErasureNotFoundTitle, reason: dict.errErasureNotFoundWhy, action: dict.errErasureNotFoundNext };
+    // Market-gaps2 slice B operator codes reuse the nearest copy.
+    case "ERASURE_NOT_REVIEWED":
+    case "ERASURE_CONFIRM_REQUIRED":
+      return { title: dict.errErasureBlockedTitle, reason: dict.errErasureBlockedWhy, action: dict.errErasureBlockedNext };
+    case "SUPPORT_EVENT_NOT_OWNED":
+    case "SUPPORT_GRANT_NOT_FOUND":
+    case "SUPPORT_GRANT_EXPIRED":
+    case "SUPPORT_GRANT_REVOKED":
+      return { title: dict.errOperatorTitle, reason: dict.errOperatorWhy, action: dict.errOperatorNext };
     case "OPERATOR_PASSKEY_REQUIRED":
       return { title: dict.errPasskeyTitle, reason: dict.errPasskeyWhy, action: dict.errPasskeyNext };
     case "REASON_REQUIRED":

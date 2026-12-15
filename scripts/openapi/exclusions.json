@@ -102,5 +102,21 @@
   {
     "path": "/api/account/erasure",
     "reason": "Account-internal privacy surface (erasure preview/request, password-confirmed). Not a public client contract."
+  },
+  {
+    "path": "/api/operator/erasure",
+    "reason": "Operator-only erasure execution queue (requester identity + dry-run counts). Not a public client contract."
+  },
+  {
+    "path": "/api/operator/erasure/{id}",
+    "reason": "Operator-only erasure review/execute. Not a public client contract; documenting it would advertise the erasure surface."
+  },
+  {
+    "path": "/api/operator/support-access",
+    "reason": "Operator-only support break-glass grants (D8). Not a public client contract."
+  },
+  {
+    "path": "/api/operator/support-access/{id}",
+    "reason": "Operator-only support break-glass use/revoke (D8). Not a public client contract."
   }
 ]

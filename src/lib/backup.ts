@@ -237,6 +237,9 @@ export const BACKUP_TABLES = [
   // requests — child of host_accounts. A backup without them loses
   // who asked to be erased, which must never be silently dropped.
   "erasure_requests",
+  // Support break-glass (migration 039): grant trail — a backup
+  // without it loses proof of who looked at whose night, when.
+  "support_access_grants",
 ] as const;
 
 export interface BackupFile {

@@ -5,12 +5,14 @@ import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
 import {
   getOperatorOverview, isOperatorAccount, listOperatorActivationRequests,
-  listOperatorAudit, listOperatorLedger, recordOperatorView,
-  type OperatorOverview,
+  listOperatorAudit, listOperatorLedger, listSupportGrants,
+  recordOperatorView, type OperatorOverview,
 } from "@/features/access";
+import { listOperatorErasureQueue } from "@/features/account-data";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import HostHeader from "@/components/HostHeader";
 import OperatorClient from "./OperatorClient";
+import OperatorErasureSupport from "./OperatorErasureSupport";
 
 export const dynamic = "force-dynamic";
 
@@ -63,13 +65,17 @@ export default async function OperatorPage() {
 async function OperatorSurface({ accountId, dict }: {
   accountId: string; dict: ReturnType<typeof getDict>;
 }) {
-  const [passes, entries, requests, overview] = await Promise.all([
+  const [passes, entries, requests, overview, erasureQueue, supportGrants] =
+    await Promise.all([
     listOperatorLedger({}),
     listOperatorAudit(50),
     // Slice 6 queue; flag off keeps the operator page unchanged
     // (and never reads tables a pre-027 database may not have).
     accessFunnelEnabled() ? listOperatorActivationRequests() : Promise.resolve([]),
     getOperatorOverview(),
+    // Market-gaps2 slice B: erasure queue + support grants.
+    listOperatorErasureQueue(),
+    listSupportGrants(accountId),
   ]);
   await recordOperatorView(accountId, "operator_ledger_viewed", {
     source: null, status: null, count: passes.length, via: "page",
@@ -78,6 +84,7 @@ async function OperatorSurface({ accountId, dict }: {
     <>
       <OverviewSection overview={overview} dict={dict} />
       <OperatorClient initialPasses={passes} initialEntries={entries} initialRequests={requests} funnelEnabled={accessFunnelEnabled()} />
+      <OperatorErasureSupport initialQueue={erasureQueue} initialGrants={supportGrants} />
     </>
   );
 }

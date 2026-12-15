@@ -134,17 +134,23 @@ describe("occasion photography + music defaults — honest per occasion", () => 
     expect(occasionDefaults(null)).toBeNull();
   });
 
-  it("birthday/graduation/baby never borrow the wedding ballroom photo", () => {
-    for (const key of ["birthday", "graduation", "baby-shower"] as const) {
-      expect(OCCASION_DEFAULTS[key].imagery.kind).toBe("svg");
-    }
-    for (const key of ["wedding", "engagement", "katb-kitab", "henna"] as const) {
+  it("every occasion opens on its own photo, never another persona's room", () => {
+    const own: Record<string, string> = {
+      wedding: "/imagery/weddings.jpg",
+      engagement: "/imagery/engagement.jpg",
+      "katb-kitab": "/imagery/katb-kitab.jpg",
+      henna: "/imagery/henna.jpg",
+      birthday: "/imagery/birthday.jpg",
+      graduation: "/imagery/graduation.jpg",
+      "baby-shower": "/imagery/baby-shower.jpg",
+    };
+    for (const key of OCCASION_KEYS) {
       const img = OCCASION_DEFAULTS[key].imagery;
       expect(img.kind).toBe("photo");
-      if (img.kind === "photo") expect(img.src).toBe("/imagery/weddings.jpg");
+      if (img.kind === "photo") expect(img.src).toBe(own[key]);
     }
     const photo = read("src/components/design/PersonaPhoto.tsx");
-    expect(photo).not.toMatch(/birthday:|graduation:|"baby-shower":/);
+    for (const src of Object.values(own)) expect(photo).toContain(src);
     const sample = read("src/components/templates/SamplePreview.tsx");
     expect(sample).toContain('"baby-shower": "baby-shower"');
     expect(sample).toContain("WeddingDesignPicker");

@@ -404,7 +404,11 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "table erasure_requests" ||
         key === "index idx_audit_log_account" ||
         key === "index idx_erasure_one_pending" ||
-        key === "index idx_erasure_account"
+        key === "index idx_erasure_account" ||
+        // 039 adds support break-glass grants (slice B).
+        key === "table support_access_grants" ||
+        key === "index idx_support_grants_operator" ||
+        key === "index idx_support_grants_event"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -659,7 +663,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           key === "table erasure_requests" ||
           key === "index idx_audit_log_account" ||
           key === "index idx_erasure_one_pending" ||
-          key === "index idx_erasure_account"
+          key === "index idx_erasure_account" ||
+          // 039 adds support break-glass grants (slice B).
+          key === "table support_access_grants" ||
+          key === "index idx_support_grants_operator" ||
+          key === "index idx_support_grants_event"
         ) {
           parsed.objects.delete(key);
         }
@@ -826,7 +834,11 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name.startsWith("sqlite_autoindex_erasure_requests") ||
           name === "idx_audit_log_account" ||
           name === "idx_erasure_one_pending" ||
-          name === "idx_erasure_account"
+          name === "idx_erasure_account" ||
+          // 039's support grant indexes (slice B).
+          name.startsWith("sqlite_autoindex_support_access_grants") ||
+          name === "idx_support_grants_operator" ||
+          name === "idx_support_grants_event"
         ) {
           parsed.indexes.delete(name);
         }
@@ -878,6 +890,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("workspace_audit_log");
       // 038 adds erasure_requests (9.10).
       parsed.columns.delete("erasure_requests");
+      // 039 adds support_access_grants (slice B).
+      parsed.columns.delete("support_access_grants");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both
@@ -1054,8 +1068,17 @@ describe("migrations: Postgres path (pg-mem)", () => {
       erasure_requests: [
         "id", "account_id", "status", "preview_json", "requested_at",
         "cancelled_at", "resolved_at",
+        // 039 appends review/execution trail (slice B).
+        "reviewed_at", "reviewed_by_account_id", "review_reason",
+        "executed_at", "executed_by_account_id", "execution_json",
       ],
-      host_accounts: ["id", "email", "password_hash", "reset_code_hash", "created_at", "is_operator", "display_name", "image_url", "email_verified", "email_verified_at", "email_verified_via", "updated_at"],
+      // 039 adds support break-glass grants (slice B).
+      support_access_grants: [
+        "id", "operator_account_id", "target_account_id", "event_id",
+        "scope", "reason", "granted_at", "expires_at", "revoked_at",
+        "revoked_by_account_id", "revoke_reason", "last_used_at", "use_count",
+      ],
+      host_accounts: ["id", "email", "password_hash", "reset_code_hash", "created_at", "is_operator", "display_name", "image_url", "email_verified", "email_verified_at", "email_verified_via", "updated_at", "erased_at"],
       host_sessions: [
         "id",
         "account_id",
@@ -1488,6 +1511,8 @@ describe("migrations: 001 host accounts", () => {
       "email_verified_at",
       "email_verified_via",
       "updated_at",
+      // 039 appends erased_at (erasure tombstone, slice B).
+      "erased_at",
     ]);
     expect(await getTableColumns(db, "host_sessions")).toEqual([
       "id",

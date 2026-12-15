@@ -80,7 +80,8 @@
     "flag-on:readiness": "tsx scripts/flag-on-readiness.ts",
     "openapi:generate": "tsx scripts/generate-openapi.ts",
     "openapi:check": "tsx scripts/generate-openapi.ts && git diff --exit-code docs/openapi.json",
-    "test:pg-race-door": "tsx scripts/pg-race-door.ts all"
+    "test:pg-race-door": "tsx scripts/pg-race-door.ts all",
+    "db:backup-drill": "tsx scripts/backup-drill.ts"
   },
   "version": "1.0.1"
 }

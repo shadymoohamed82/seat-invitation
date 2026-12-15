@@ -3,7 +3,8 @@
  *
  * What ships: a dry-run PREVIEW (counts, blockers, what execution
  * would delete vs retain anonymised) and a recorded, cancellable
- * REQUEST. What deliberately does NOT ship: automatic execution.
+ * REQUEST. Execution itself is operator-queued, never automatic
+ * (erasure-execution.ts, market-gaps2 slice B).
  * Deleting an account touches live nights guests still rely on,
  * entitlement/money records that must be retained, an audit trail
  * that must survive, workspace ownership other people depend on,
@@ -76,7 +77,7 @@ export interface ErasureRequest {
 }
 
 const DELETES = [
-  "Your account, sign-in identities, passkeys and sessions.",
+  "Your sign-in identities, passkeys and sessions; your account becomes an anonymised record with no personal data.",
   "Your organizer profile, halls, setups and saved templates.",
   "Your events with their guests, seats, bookings and check-ins.",
   "Your workspace memberships and invites you sent.",
@@ -85,7 +86,7 @@ const DELETES = [
 const RETAINED = [
   "Audit log rows stay (the trail is the record) with your account link and event details anonymised.",
   "Entitlement/pass and activation records stay for accounting and refund disputes, unlinked from your identity after the retention window.",
-  "Deleted-event tombstones stay so old guest links answer honestly instead of pointing at nothing.",
+  "An anonymised deleted-event marker stays so old links answer honestly; it carries no name and no guest tokens.",
   "Backups age out on their own retention cycle; erasure reaches them when they rotate, not instantly.",
 ];
 
