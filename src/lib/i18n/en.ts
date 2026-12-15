@@ -59,9 +59,9 @@ export const en = {
   // the "begins" set runs before doors, while nobody has arrived.
   nightHeadlineEveryone: "Everyone is inside",
   nightHeadlineArriving: "Guests are arriving",
-  nightBeginsIn: "It begins in {days} days",
-  nightBeginsTomorrow: "It begins tomorrow",
-  nightBeginsTonight: "It begins tonight",
+  nightBeginsIn: "The night begins in {days} days",
+  nightBeginsTomorrow: "The night begins tomorrow",
+  nightBeginsTonight: "The night begins tonight",
   // v2.4 (item 2): at zero check-ins "The hall is filling up" is a
   // lie — the dashboard says so plainly instead.
   noCheckInsYet: "No one has arrived yet",
@@ -2907,7 +2907,7 @@ export const en = {
   worldWeddingEyebrow: "Together with their families",
   worldWeddingInvite: "request the honour of your company as they begin their life together",
   worldWeddingDate: "seven in the evening",
-  worldWeddingVenue: "The Palm Court Hall, Zamalek, Cairo",
+  worldWeddingVenue: "The Grand Hall, Cairo",
   worldWeddingNote: "Evening dress. Doors open half an hour before the zaffa.",
   worldWeddingProg1: "7:00 · Guests arrive, welcome drinks",
   worldWeddingProg2: "7:30 · The zaffa and first dance",

@@ -36,6 +36,7 @@ vi.mock("next/navigation", () => ({
 Object.assign(globalThis, { React });
 import { storySegments, storyStepIndex } from "@/components/InviteFlow";
 import InviteScreen from "@/components/invite/InviteScreen";
+import HallInviteMoment from "@/components/invite/HallInviteMoment";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { getDict } from "@/lib/i18n";
 import { DEFAULT_VENUES } from "@/features/seating";
@@ -183,8 +184,18 @@ describe("B-INVITE — invitation story chrome", () => {
   });
 
   it("shows the real hall photo as the backdrop when the venue has one", () => {
+    // InviteScreen lazy-loads the hall moment (ssr:false, bundle
+    // slice A), so render the moment itself: photo + scrim live there.
     const withPhoto = { ...GRAND, photo: "data:image/jpeg;base64,AAAA" } as unknown as Venue;
-    const html = renderInvite(withPhoto);
+    const html = renderToString(
+      React.createElement(LanguageProvider, {
+        initialLang: "en",
+        initialDict: getDict("en"),
+        children: React.createElement(HallInviteMoment, {
+          venue: withPhoto, theme: THEME, tables: [], mode: "view",
+        }),
+      }),
+    );
     expect(html).toContain("data:image/jpeg;base64,AAAA");
     expect(html).toContain("photo-scrim");
   });

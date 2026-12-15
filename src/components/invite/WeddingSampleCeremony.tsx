@@ -20,6 +20,7 @@ import {
   type WeddingDesignId,
 } from "@/lib/shared/wedding-design";
 import type { Event, Venue } from "@/lib/types";
+import { HALL_IDENTITIES } from "@/lib/shared/hall-identity";
 import WeddingCeremony from "./WeddingCeremony";
 
 export default function WeddingSampleCeremony({
@@ -38,10 +39,11 @@ export default function WeddingSampleCeremony({
     inviteText: null,
     eventType: "wedding",
   } as Event;
+  const grandHall = HALL_IDENTITIES.find((h) => h.id === "grand-hall")!;
   const venue = {
-    id: "grand-hall",
-    name: "The Grand Hall",
-    city: "Cairo",
+    id: grandHall.id,
+    name: grandHall.nameEN,
+    city: grandHall.cityEN,
     photo: null,
   } as Venue;
   return (

@@ -53,9 +53,9 @@ export const ar: Dict = {
   // الخطوة ٨ (F P2، D7 — الخيار ١، العناوين حسب الحالة).
   nightHeadlineEveryone: "الكل جوه",
   nightHeadlineArriving: "الضيوف بيوصلوا",
-  nightBeginsIn: "يبدأ بعد {days} يوم",
-  nightBeginsTomorrow: "يبدأ غدًا",
-  nightBeginsTonight: "يبدأ الليلة",
+  nightBeginsIn: "الليلة بتبدأ بعد {days} يوم",
+  nightBeginsTomorrow: "الليلة بتبدأ بكرة",
+  nightBeginsTonight: "الليلة بتبدأ النهاردة",
   // v2.4 (item 2): عند عدم تسجيل دخول أحد، جملة "القاعة تمتلئ" كذب —
   // اللوحة تقول ذلك بوضوح بدلاً منها.
   noCheckInsYet: "لم يصل أحد بعد",
@@ -2106,7 +2106,7 @@ export const ar: Dict = {
     "اختار قاعة والجداول والمقاعد هتتبني منها. الضيوف اللي أكّدوا قبل كده تأكيدهم زي ما هو، ويقدروا يختاروا مقعد من الرابط بتاعهم.",
   addHallConfirm: "ضيف القاعة دي",
   // Phase 4, O2 — Organizer Home (/home).
-  homeTitle: "مناسباتي",
+  homeTitle: "فعالياتي",
   homeIntro:
     "مناسباتك، الأقرب الأول — افتح واحدة، أو انسخ مناسبة فاتت وابدأ اللي بعدها.",
   homeUpcoming: "القادمة",
@@ -2753,7 +2753,7 @@ export const ar: Dict = {
   worldWeddingEyebrow: "مع عائلتيهما",
   worldWeddingInvite: "يتشرفان بدعوتكم لمشاركتهما بداية حياتهما معًا",
   worldWeddingDate: "سبعة بالليل",
-  worldWeddingVenue: "قاعة بالم كورت، الزمالك، القاهرة",
+  worldWeddingVenue: "القاعة الكبرى، القاهرة",
   worldWeddingNote: "اللباس: سهرة. تُفتح الأبواب قبل الزفة بنصف ساعة.",
   worldWeddingProg1: "٧:٠٠ · وصول الضيوف ومشروب الترحيب",
   worldWeddingProg2: "٧:٣٠ · الزفة والرقصة الأولى",

@@ -131,7 +131,7 @@ describe("StatsSection — attendance card without seating", () => {
       }),
       "en",
     );
-    expect(html).toContain("No one has checked in yet");
+    expect(html).toContain("No one has arrived yet");
   });
 
   it("seatless: the shortfalls block hides even with a stale shortfall payload", () => {
