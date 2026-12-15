@@ -120,7 +120,8 @@ describe("wiring: real guests get the ceremony, other personas untouched", () =>
   it("ONE link: occasion ceremony gates the reply until the tap", () => {
     expect(form).toContain("<OccasionCeremony");
     expect(form).toContain("isOccasionCeremony(event?.eventType)");
-    expect(form).toContain('replyHref="#rsvp"');
+    // Lifecycle L3: the reply verb exists only while replies are open.
+    expect(form).toContain('replyHref={repliesOpen ? "#rsvp" : undefined}');
     // Company/conference/custom keep the masthead; wedding keeps slice A.
     expect(form).toContain("<InvitationMasthead");
     expect(form).toContain("<WeddingCeremony");

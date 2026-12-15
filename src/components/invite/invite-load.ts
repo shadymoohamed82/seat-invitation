@@ -109,6 +109,7 @@ export interface LoadInviteDataDeps {
     SetStateAction<{ eventName: string; guestName: string } | null>
   >;
   setDeleted: Dispatch<SetStateAction<{ eventName: string } | null>>;
+  setLinkClosed: Dispatch<SetStateAction<boolean>>;
   setInvalidLink: Dispatch<SetStateAction<boolean>>;
   setError: Dispatch<SetStateAction<string | null>>;
 }
@@ -116,7 +117,7 @@ export interface LoadInviteDataDeps {
 export async function loadInviteData(
   deps: LoadInviteDataDeps,
 ): Promise<InviteData | null> {
-  const { token, dict, applyPayload, setRemoved, setDeleted, setInvalidLink, setError } =
+  const { token, dict, applyPayload, setRemoved, setDeleted, setLinkClosed, setInvalidLink, setError } =
     deps;
   try {
     const res = await fetch(`/api/invite/${token}`, { cache: "no-store" });
@@ -124,10 +125,15 @@ export async function loadInviteData(
       // v2.4 (item 5): 410 means the host deleted the event — the
       // body carries the event name for the deleted screen. A 410
       // with code GUEST_REMOVED means the host removed THIS guest.
-      // Every other failure stays the generic error.
+      // Lifecycle (L3+L2): a 410 LINK_CLOSED is the server closing
+      // the view itself (enforce mode only) — its own calm screen,
+      // never mislabelled as a deletion. Every other failure stays
+      // the generic error.
       if (res.status === 410) {
         const body = await res.json().catch(() => null);
-        if (body?.code === "GUEST_REMOVED") {
+        if (body?.code === "LINK_CLOSED") {
+          setLinkClosed(true);
+        } else if (body?.code === "GUEST_REMOVED") {
           setRemoved({
             eventName: typeof body?.eventName === "string" ? body.eventName : "",
             guestName: typeof body?.guestName === "string" ? body.guestName : "",

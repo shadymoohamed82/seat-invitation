@@ -46,6 +46,19 @@ export class BookingError extends Error {
   }
 }
 
+/** The storage quota guard's typed error (lifecycle L5): services
+ *  that throw (halls) raise this instead of a plain Error, so
+ *  handleError answers the named 413, never a 500. */
+export class StorageQuotaError extends Error {
+  readonly code = "STORAGE_QUOTA_EXCEEDED" as const;
+  constructor(public scope: "account" | "event") {
+    super(
+      "Your photos have reached their storage limit — remove a photo from an older event or hall, then try again.",
+    );
+    this.name = "StorageQuotaError";
+  }
+}
+
 export interface ErrorCodeDef {
   code: string;
   status: number;
@@ -116,6 +129,11 @@ export const ERROR_CODES = {
   VISION_HOST_REQUIRED: def("VISION_HOST_REQUIRED", 403, "Photo reading needs the host — sign in, or open it from your host link, and try again."),
   VENUE_PHOTO_HOST_REQUIRED: def("VENUE_PHOTO_HOST_REQUIRED", 403, "This hall photo needs the host — sign in, or open it from your host link, and try again."),
   VENUE_PHOTO_SHARED: def("VENUE_PHOTO_SHARED", 403, "This is a shared hall — add your photo from your event's settings so it belongs to your event only."),
+  // Storage quota guard (lifecycle L5). Host-surface only: a photo
+  // write that would grow the account/event past its stored-photo
+  // cap. Guests and the door never see it; existing photos keep
+  // serving. No price/upgrade wording — caps are safety rails.
+  STORAGE_QUOTA_EXCEEDED: def("STORAGE_QUOTA_EXCEEDED", 413, "Your photos have reached their storage limit — remove a photo from an older event or hall, then try again."),
   // Auth / recovery / deputy
   WRONG_RECOVERY_CODE: def("WRONG_RECOVERY_CODE", 403, "That recovery code is wrong."),
   WRONG_SECRET: def("WRONG_SECRET", 403, "That host link is wrong."),

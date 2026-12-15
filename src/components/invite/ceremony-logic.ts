@@ -32,6 +32,10 @@ export type CeremonySection =
   | "story"
   | "gallery";
 
+import { hallRecord } from "@/lib/shared/hall-identity";
+import { resolveSectionOrder } from "@/lib/shared/invitation-editor";
+import type { EditorSectionId } from "@/lib/shared/wedding-film";
+
 export interface CeremonyFacts {
   photoCount: number;
   programmeCount: number;
@@ -41,28 +45,56 @@ export interface CeremonyFacts {
   countdownLive: boolean;
 }
 
-/** Which sections render, in ceremony order. The hero always does;
- *  everything else exists only when its data does. */
-export function ceremonySections(facts: CeremonyFacts): CeremonySection[] {
-  const sections: CeremonySection[] = ["hero"];
-  if (facts.countdownLive) sections.push("countdown");
-  if (facts.programmeCount > 0) sections.push("programme");
-  if (facts.hasVenue) sections.push("location");
-  if (facts.hasStory) sections.push("story");
+/** Which sections render, in the couple's order. The hero always
+ *  does; everything else exists only when its data does AND the
+ *  couple did not remove it in the editor (hidden = no ghost).
+ *  Legacy showCountdown/showMap=false hide the same way. */
+export function ceremonySections(
+  facts: CeremonyFacts,
+  prefs?: {
+    sectionOrder?: EditorSectionId[];
+    hiddenSections?: EditorSectionId[];
+    showCountdown?: boolean;
+    showMap?: boolean;
+  },
+): CeremonySection[] {
+  const hidden = new Set(prefs?.hiddenSections ?? []);
+  if (prefs?.showCountdown === false) hidden.add("countdown");
+  if (prefs?.showMap === false) hidden.add("location");
+  const present = new Set<CeremonySection>();
+  if (facts.countdownLive) present.add("countdown");
+  if (facts.programmeCount > 0) present.add("programme");
+  if (facts.hasVenue) present.add("location");
+  if (facts.hasStory) present.add("story");
   // The first photo is the hero portrait; the gallery is the rest.
-  if (facts.photoCount > 1) sections.push("gallery");
-  return sections;
+  if (facts.photoCount > 1) present.add("gallery");
+  const ordered = resolveSectionOrder(prefs?.sectionOrder)
+    .filter((id) => present.has(id as CeremonySection) && !hidden.has(id))
+    .map((id) => id as CeremonySection);
+  return ["hero", ...ordered];
 }
 
-/** Directions: the host's own maps link wins; otherwise a native-maps
- *  search for the real venue name + city. Never an invented address. */
+/** Directions, in trust order: the host's own maps link, then the
+ *  place exactly as the host typed it for the map (mapQuery), then
+ *  — only for a real custom venue — a search for its name + city.
+ *  Built-in/sample halls are fictional: searching their name lands
+ *  on a different real place (the wrong-map bug, 2026-12-15), so
+ *  they get NO search fallback; the host adds a link or place name
+ *  in the editor and the button appears. Never an invented address. */
 export function ceremonyDirectionsUrl(input: {
   mapsUrl?: string | null;
+  mapQuery?: string | null;
+  venueId?: string | null;
   venueName?: string | null;
   venueCity?: string | null;
 }): string | null {
   const own = input.mapsUrl?.trim();
   if (own && own.startsWith("https://")) return own;
+  const place = input.mapQuery?.trim();
+  if (place) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+  }
+  if (input.venueId && hallRecord(input.venueId)) return null;
   const query = [input.venueName, input.venueCity]
     .map((part) => part?.trim())
     .filter(Boolean)

@@ -48,6 +48,7 @@
               "VISION_HOST_REQUIRED",
               "VENUE_PHOTO_HOST_REQUIRED",
               "VENUE_PHOTO_SHARED",
+              "STORAGE_QUOTA_EXCEEDED",
               "WRONG_RECOVERY_CODE",
               "WRONG_SECRET",
               "ACCOUNT_EXISTS",

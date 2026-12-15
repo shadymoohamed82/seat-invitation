@@ -24,6 +24,10 @@
  * as they are — this slice flips nothing.
  */
 import { getDb, nowIso, row, rows, type DbAdapter } from "@/lib/db";
+import {
+  evaluateStorageAlert, storageQuotaOverview,
+  type StorageAlert, type StorageQuotaOverview,
+} from "@/lib/storage-quota";
 
 /** Must match DEMO_EVENT_ID in src/lib/host-auth.ts (kept as a
  *  literal so this feature imports shared/lib leaves only in
@@ -74,6 +78,11 @@ export interface OperatorOverview {
     weddingFilms: { count: number; bytes: number };
     totalBytes: number;
     halls: number; templates: number;
+    /** L5 quota posture: caps, alert thresholds, aggregate
+     *  over-cap count — numbers only, never an account id. */
+    quota: StorageQuotaOverview;
+    /** Platform-total alert vs the free-tier database size. */
+    alert: StorageAlert;
   };
   team: { workspaces: number; members: number; invitesPending: number };
   security: {
@@ -241,6 +250,8 @@ export async function getOperatorOverview(
       hallPhotos: hp, venuePhotos: vp, organizerLogos: lg, weddingFilms: wf,
       totalBytes: hp.bytes + vp.bytes + lg.bytes + wf.bytes,
       halls: n(storage, "halls"), templates: n(storage, "templates"),
+      quota: await storageQuotaOverview(),
+      alert: evaluateStorageAlert(hp.bytes + vp.bytes + lg.bytes + wf.bytes),
     },
     team: {
       workspaces: n(team, "ws"), members: n(team, "members"),

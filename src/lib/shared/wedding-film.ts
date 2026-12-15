@@ -19,6 +19,7 @@ import { isWeddingDesignId, type WeddingDesignId } from "./wedding-design";
 export const MAX_WEDDING_PHOTOS = 7;
 export const MAX_WEDDING_PHOTO_BYTES = 180 * 1024;
 export const MAX_GIFT_LINKS = 3;
+export const MAX_PROGRAMME_ROWS = 6;
 
 export interface WeddingTrack {
   id: string;
@@ -114,6 +115,34 @@ export interface WeddingFilm {
   /** Section choices: countdown + map shown only if the couple wants. */
   showCountdown: boolean;
   showMap: boolean;
+  /** Editor core (2026-12-15): the couple's own section order +
+   *  removed sections. Empty order = ceremony default order; a
+   *  hidden section keeps its content (hide ≠ delete) and leaves
+   *  no ghost on the guest link. The cover/names are never a
+   *  removable section. Logic: invitation-editor.ts. */
+  sectionOrder: EditorSectionId[];
+  hiddenSections: EditorSectionId[];
+  /** The place exactly as it is named on the map (host-typed),
+   *  used for directions when no maps link is pasted. Fixes the
+   *  wrong-map bug: searching a sample/built-in hall name (or a
+   *  generic venue name alone) lands guests on a different place. */
+  mapQuery: string;
+}
+
+/** Guest-visible invitation sections the editor can add, remove
+ *  and reorder. Capability still follows data: a visible section
+ *  with no content renders nothing for guests. */
+export type EditorSectionId =
+  | "countdown" | "programme" | "location" | "hall" | "story"
+  | "gallery" | "music" | "details" | "gifts";
+
+export const EDITOR_SECTION_IDS: readonly EditorSectionId[] = [
+  "countdown", "programme", "location", "hall", "story",
+  "gallery", "music", "details", "gifts",
+];
+
+export function isEditorSectionId(v: unknown): v is EditorSectionId {
+  return typeof v === "string" && (EDITOR_SECTION_IDS as readonly string[]).includes(v);
 }
 
 export function emptyWeddingFilm(): WeddingFilm {
@@ -151,6 +180,9 @@ export function emptyWeddingFilm(): WeddingFilm {
     program: [],
     showCountdown: true,
     showMap: true,
+    sectionOrder: [],
+    hiddenSections: [],
+    mapQuery: "",
   };
 }
 
@@ -285,7 +317,7 @@ export function validateWeddingFilm(input: unknown): WeddingFilmValidation {
   film.hallNoteAr = text(raw.hallNoteAr);
 
   const program = Array.isArray(raw.program) ? raw.program : [];
-  if (program.length > 6) return { ok: false, reason: "program-too-long" };
+  if (program.length > MAX_PROGRAMME_ROWS) return { ok: false, reason: "program-too-long" };
   for (const item of program) {
     const it = (item ?? {}) as Record<string, unknown>;
     const row = { time: text(it.time, 20), labelEn: text(it.labelEn, 120), labelAr: text(it.labelAr, 120) };
@@ -293,6 +325,24 @@ export function validateWeddingFilm(input: unknown): WeddingFilmValidation {
   }
   film.showCountdown = raw.showCountdown !== false;
   film.showMap = raw.showMap !== false;
+  // Editor sections: unknown ids drop, duplicates collapse — a
+  // stored row from a newer editor never breaks an older reader.
+  const sectionList = (v: unknown): EditorSectionId[] =>
+    [...new Set((Array.isArray(v) ? v : []).filter(isEditorSectionId))];
+  film.sectionOrder = sectionList(raw.sectionOrder);
+  film.hiddenSections = sectionList(raw.hiddenSections);
+  // Keep the legacy toggles and the section list in agreement:
+  // hiding countdown/location in the editor flips the old switch
+  // (film renderer reads it), and vice versa on legacy rows.
+  if (film.hiddenSections.includes("countdown")) film.showCountdown = false;
+  if (film.hiddenSections.includes("location")) film.showMap = false;
+  if (raw.showCountdown === false && !film.hiddenSections.includes("countdown")) {
+    film.hiddenSections.push("countdown");
+  }
+  if (raw.showMap === false && !film.hiddenSections.includes("location")) {
+    film.hiddenSections.push("location");
+  }
+  film.mapQuery = text(raw.mapQuery, 200);
 
   const mode = raw.phaseMode;
   film.phaseMode =
@@ -342,4 +392,50 @@ export function hallChoiceNeedsAsset(
   facts: HallFacts,
 ): boolean {
   return resolveHallPresentation(film, facts) === "pending";
+}
+
+/** True when the host added anything a guest could see — the
+ *  persona-true test for whether rich settings exist at all. */
+export function filmHasContent(film: WeddingFilm | null | undefined): boolean {
+  if (!film) return false;
+  return (
+    film.enabled || film.designId !== null || film.photos.length > 0 ||
+    film.program.length > 0 || film.musicTrackId !== null ||
+    film.hallChoice !== null || film.hallPhoto !== null ||
+    film.giftLinks.length > 0 ||
+    [film.familiesEn, film.familiesAr, film.storyEn, film.storyAr,
+     film.doorsTime, film.locationNoteEn, film.locationNoteAr, film.mapsUrl,
+     film.dressEn, film.dressAr, film.parkingEn, film.parkingAr,
+     film.childrenEn, film.childrenAr, film.giftsEn, film.giftsAr,
+     film.thankYouEn, film.thankYouAr, film.hallNoteEn, film.hallNoteAr,
+    ].some((v) => v.trim() !== "")
+  );
+}
+
+/**
+ * Duplicate copy of the ceremony/film settings (slice D1).
+ * COPY, never reference: photos are data URLs inside the row, so a
+ * reference would couple the two events — editing or deleting the
+ * source would silently change or break the copy, and a private
+ * draft (showInCeremony=false) could leak through the other event.
+ * The copy is deep (every array/object rebuilt) and re-validated +
+ * EXIF-stripped by saveWeddingFilm on the new event, exactly like a
+ * host save. Design, showInCeremony, photos/captions, programme,
+ * music choice, practical rows, gifts and hall choice/photo carry
+ * as setup. What resets: the date-bound phase — phaseMode back to
+ * "auto" and saveTheDateUntil cleared, like the old name/date and
+ * the numbers deadline, so a copy can never open as last year's
+ * thank-you or save-the-date. No guest data, secret or door
+ * credential lives in this shape, so none can carry.
+ */
+export function filmForDuplicate(film: WeddingFilm): WeddingFilm {
+  return {
+    ...film,
+    photos: film.photos.map((photo) => ({ ...photo })),
+    hallPhoto: film.hallPhoto ? { ...film.hallPhoto } : null,
+    giftLinks: film.giftLinks.map((link) => ({ ...link })),
+    program: film.program.map((row) => ({ ...row })),
+    phaseMode: "auto",
+    saveTheDateUntil: null,
+  };
 }

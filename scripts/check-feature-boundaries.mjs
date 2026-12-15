@@ -82,7 +82,7 @@ import ts from "typescript";
 // Inventory + owners/next step: docs/feature-boundary-audit.md is the
 // historical audit; the live inventory is this registry plus the
 // per-shim comments below (each names why it is retained and what
-// deletes it). Count at this revision: 11 shims — organizer x3
+// deletes it). Count at this revision: 12 shims — organizer x3
 // (event-identity, event-identity-overrides, organizer-profiles),
 // templates x1, seating x4 (keep-apart, seating-rules, venues,
 // booking), guests x2 (guests, seat-pick-requests), events x1.
@@ -157,6 +157,10 @@ const LEGACY_SHIMS = {
   // forbids the sibling value import, the index would be an R6
   // cycle. Permanent intra-feature wiring, row-3 mechanism.
   "src/lib/account-data-erasure.ts": "account-data",
+  // Slice D1: events duplicate copies ceremony/film settings via
+  // the wedding-film store — R3 forbids the feature->feature index
+  // import, so it comes through this shim (row-3 mechanism).
+  "src/lib/wedding-film-store.ts": "wedding-film",
 };
 
 const SHARED_DIRS = ["src/lib", "src/components", "src/hooks"];

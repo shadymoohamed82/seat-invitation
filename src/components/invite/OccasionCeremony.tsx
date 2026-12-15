@@ -19,7 +19,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { SansDigits } from "@/components/ui";
-import { formatEventTime, venueCity, venueLine, venueName } from "@/lib/i18n-client";
+import { DEMO_EVENT_ID_UI, formatEventTime, venueCity, venueLine, venueName } from "@/lib/i18n-client";
 import { EVENT_TIME_ZONE, wallTimeToUtcIso } from "@/lib/calendar";
 import { OCCASION_WORLDS } from "@/lib/shared/occasion-worlds";
 import type { Event, Venue } from "@/lib/types";
@@ -39,12 +39,21 @@ import {
 } from "./occasion-ceremony-logic";
 import OccasionMotif from "./OccasionMotif";
 import OccasionCeremonySections from "./OccasionCeremonySections";
+import {
+  guestLifecycleCopyKeys,
+  guestLifecycleView,
+} from "@/lib/shared/guest-lifecycle";
+import LifecycleNotice from "./LifecycleNotice";
 import styles from "./occasion-ceremony.module.css";
 
 export interface OccasionCeremonyRich {
   photos?: CeremonyPhoto[];
   programme?: CeremonyProgrammeItem[];
   mapsUrl?: string | null;
+  mapQuery?: string;
+  hiddenSections?: import("@/lib/shared/wedding-film").EditorSectionId[];
+  showCountdown?: boolean;
+  showMap?: boolean;
   /** Track the host chose; absent = silence, no pill. */
   musicSrc?: string | null;
 }
@@ -117,14 +126,19 @@ export default function OccasionCeremony({
   const programme = rich?.programme ?? [];
   const date = new Date(event.date);
   const locale = lang === "ar" ? "ar-EG" : "en-US";
+  const hidden = new Set(rich?.hiddenSections ?? []);
+  if (rich?.showCountdown === false) hidden.add("countdown");
+  if (rich?.showMap === false) hidden.add("location");
   const sections = occasionSections(occasion, {
     photoCount: photos.length,
     programmeCount: programme.length,
     hasVenue: venue != null,
     countdownLive: date.getTime() > now.getTime(),
-  });
+  }).filter((id) => !hidden.has(id as never));
   const directions = ceremonyDirectionsUrl({
     mapsUrl: rich?.mapsUrl,
+    mapQuery: rich?.mapQuery,
+    venueId: venue?.id ?? null,
     venueName: venue ? venueName(venue, lang) : null,
     venueCity: venue ? venueCity(venue, lang) : null,
   });
@@ -133,6 +147,19 @@ export default function OccasionCeremony({
     startUtcIso: wallTimeToUtcIso(event.date, EVENT_TIME_ZONE),
     location: venue ? venueLine(venue, lang) : null,
   });
+
+  // Lifecycle (L3+L2): a finished occasion opens as a memory,
+  // not an invitation — the sealed line names the thank-you /
+  // keepsake / look-back, the reply verb is gone once replies
+  // have closed, and the notice sits inside the card. Phase
+  // display only; nothing promises the link itself will close.
+  const lifecycle = guestLifecycleView({
+    date: event.date,
+    eventType: event.eventType,
+    exempt: event.id === DEMO_EVENT_ID_UI,
+    now,
+  });
+  const lifecycleNotice = lifecycle.repliesOpen ? null : lifecycle.notice;
 
   const muted = config.mutedText ?? world.palette.muted;
   const vars = {
@@ -240,7 +267,9 @@ export default function OccasionCeremony({
               <bdi>{dateLine}</bdi>
             </span>
             <span className="mt-7 text-sm" style={{ color: muted }}>
-              {dict[config.sealedKey]}
+              {lifecycleNotice
+                ? dict[guestLifecycleCopyKeys(lifecycleNotice).title]
+                : dict[config.sealedKey]}
             </span>
             <span
               className="eyebrow mt-5 rounded-full border px-5 py-2.5"
@@ -376,7 +405,14 @@ export default function OccasionCeremony({
               </a>
             </p>
           )}
-          {replyHref && (
+          {lifecycleNotice && (
+            <LifecycleNotice
+              notice={lifecycleNotice}
+              accent={world.palette.accent}
+              surface={world.palette.soft}
+            />
+          )}
+          {replyHref && lifecycle.repliesOpen && (
             <a
               href={replyHref}
               className="mt-8 inline-block rounded-full border px-6 py-3 text-sm font-bold tracking-wide"

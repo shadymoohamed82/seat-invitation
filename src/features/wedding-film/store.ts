@@ -10,6 +10,7 @@
  */
 import { getDb, nowIso, row } from "@/lib/db";
 import { photoDataUrl, sanitizeVenuePhotoBytes } from "@/lib/photo-storage";
+import { checkPhotoQuota } from "@/lib/storage-quota";
 import {
   validateWeddingFilm,
   type WeddingFilm,
@@ -62,12 +63,33 @@ export async function saveWeddingFilm(
     film.hallPhoto.dataUrl = cleaned;
   }
   const db = await getDb();
+  // Storage quota guard (L5): the film JSON (photos inside) is
+  // charged to the event + owning account caps, crediting the
+  // film it replaces. Host write only; guests keep the current
+  // film either way. Reason is named so the route can answer
+  // STORAGE_QUOTA_EXCEEDED, not a generic refusal.
+  const filmJson = JSON.stringify(film);
+  const owner = row<{ owner_account_id: string | null; film_len: number | null }>(
+    await db.prepare(
+      `SELECT e.owner_account_id,
+              (SELECT LENGTH(film_json) FROM event_wedding_film
+                WHERE event_id = e.id) AS film_len
+         FROM events e WHERE e.id = ?`,
+    ).get(eventId),
+  );
+  const quota = await checkPhotoQuota({
+    accountId: owner?.owner_account_id ?? null,
+    eventId,
+    incomingBytes: filmJson.length,
+    replacingBytes: owner?.film_len ?? 0,
+  });
+  if (!quota.ok) return { ok: false, reason: "storage-quota" };
   await db
     .prepare(
       `INSERT INTO event_wedding_film (event_id, film_json, updated_at)
        VALUES (?, ?, ?)
        ON CONFLICT(event_id) DO UPDATE SET film_json = excluded.film_json, updated_at = excluded.updated_at`,
     )
-    .run(eventId, JSON.stringify(film), nowIso());
+    .run(eventId, filmJson, nowIso());
   return { ok: true, film };
 }

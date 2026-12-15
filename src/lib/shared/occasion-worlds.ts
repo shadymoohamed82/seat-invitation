@@ -17,6 +17,7 @@
  * copy here is human occasion language in EN or AR, never both.
  */
 import type { Dict, Lang } from "../i18n-core";
+import { rollingSampleInstant, rollingSampleIso } from "./rolling-sample-date";
 
 export type WorldKey =
   | "wedding" | "engagement" | "katb-kitab" | "henna" | "birthday"
@@ -172,15 +173,28 @@ export const GUEST_FORBIDDEN_BADGES = [
   "من غير قاعة", "رابط عام", "تأكيد فقط",
 ] as const;
 
+/** The world's sample moment, rolled forward by whole years so
+ *  it never rots into the past (D6). Null when the world has no
+ *  concrete sample moment. The sample ceremony should read its
+ *  event date from here too (one source, never a mismatch). */
+export function rollingWorldSampleAt(
+  world: OccasionWorld, now: number = Date.now(),
+): string | null {
+  return world.sampleAt ? rollingSampleIso(world.sampleAt, now) : null;
+}
+
 /** Displayed sample date. With sampleAt, the calendar date is
- *  formatted from that instant (Africa/Cairo) and dateKey supplies
- *  only the time phrase; without it, dateKey is the whole line. */
-export function worldDateLabel(world: OccasionWorld, dict: Dict, lang: Lang): string {
+ *  formatted from the rolled instant (Africa/Cairo) and dateKey
+ *  supplies only the time phrase; without it, dateKey is the
+ *  whole line. */
+export function worldDateLabel(
+  world: OccasionWorld, dict: Dict, lang: Lang, now: number = Date.now(),
+): string {
   if (!world.sampleAt) return dict[world.dateKey];
   const date = new Intl.DateTimeFormat(lang === "ar" ? "ar-EG" : "en-GB", {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
     timeZone: "Africa/Cairo",
-  }).format(new Date(world.sampleAt));
+  }).format(new Date(rollingSampleInstant(world.sampleAt, now)));
   return `${date} · ${dict[world.dateKey]}`;
 }
 
@@ -189,7 +203,7 @@ export function worldDateLabel(world: OccasionWorld, dict: Dict, lang: Lang): st
  *  worldDateLabel displays; others keep their relative horizon. */
 export function worldCountdownTarget(world: OccasionWorld, now: number): number | null {
   if (world.noCountdown) return null;
-  if (world.sampleAt) return Date.parse(world.sampleAt);
+  if (world.sampleAt) return rollingSampleInstant(world.sampleAt, now);
   if (world.countdownDays === null) return null;
   return now + world.countdownDays * 86_400_000 + 7 * 3_600_000 + 37 * 60_000;
 }

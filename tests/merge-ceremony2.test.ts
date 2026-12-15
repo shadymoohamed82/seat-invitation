@@ -16,7 +16,7 @@ describe("ceremony2 merge must-fixes", () => {
   it("L1: showInCeremony toggle in Settings, independent of film toggle", () => {
     const settings = read("src/components/settings/WeddingFilmSection.tsx");
     expect(settings).toContain("checked={film.showInCeremony}");
-    expect(settings).toContain("set({ showInCeremony: e.target.checked })");
+    expect(settings).toContain("update({ ...film, showInCeremony: e.target.checked })");
     expect(settings).toContain("dict.filmShowInCeremony");
     expect(en.filmShowInCeremony).toMatch(/photos, programme and music/);
     expect(ar.filmShowInCeremony).toMatch(/صورنا/);

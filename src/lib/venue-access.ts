@@ -47,7 +47,7 @@ import { cloneVenueRow, getVenue } from "./venues";
 import type { Venue } from "./types";
 
 export type VenueGate =
-  | { ok: true; venue: Venue; eventId: string | null }
+  | { ok: true; venue: Venue; eventId: string | null; accountId: string | null }
   | { ok: false; response: NextResponse };
 
 function refuse(code: "VISION_HOST_REQUIRED" | "VENUE_PHOTO_HOST_REQUIRED" | "VENUE_PHOTO_SHARED"): VenueGate {
@@ -115,7 +115,9 @@ export async function authorizeVenuePhotoWrite(
     const auth = await authorizeEvent(req, eventId, "manage", { mutating: true });
     if (!auth.ok) return refuse("VENUE_PHOTO_HOST_REQUIRED");
     const shared = !venue.isCustom || users.length > 1;
-    if (!shared) return { ok: true, venue, eventId };
+    const accountId =
+      users.find((e) => e.id === eventId)?.owner_account_id ?? null;
+    if (!shared) return { ok: true, venue, eventId, accountId };
     // Copy-on-write: clone + repoint only this event, atomically.
     const clone = await withTransaction(async () => {
       const cloned = await cloneVenueRow(venueId);
@@ -125,7 +127,7 @@ export async function authorizeVenuePhotoWrite(
         .run(cloned.id, eventId, venueId);
       return cloned;
     });
-    return { ok: true, venue: clone, eventId };
+    return { ok: true, venue: clone, eventId, accountId };
   }
 
   // No event context: the owning account of a sole-event custom
@@ -138,5 +140,5 @@ export async function authorizeVenuePhotoWrite(
     users.length === 1 &&
     users[0].owner_account_id === auth.account.id;
   if (!soleOwned) return refuse("VENUE_PHOTO_SHARED");
-  return { ok: true, venue, eventId: null };
+  return { ok: true, venue, eventId: null, accountId: auth.account.id };
 }

@@ -6,6 +6,8 @@ import { isLocalFilePhoto, photoDataUrl, sanitizeVenuePhotoBytes } from "@/lib/p
 import { authorizeVenuePhotoWrite } from "@/lib/venue-access";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 import { readLimitedBody } from "@/lib/upload-body";
+import { checkPhotoQuota } from "@/lib/storage-quota";
+import { ERROR_CODES } from "@/lib/error-codes";
 
 /**
  * Organizer-provided venue photo (optional — a venue works fully
@@ -72,7 +74,23 @@ export async function POST(
     if (!clean) {
       return errorResponse("That file is not a photo. Please upload a JPG, PNG or WebP image.", 400);
     }
-    const updated = await setVenuePhoto(gate.venue.id, photoDataUrl(clean, f.type));
+    // Storage quota guard (L5): host write only — guests keep
+    // seeing the current photo either way. Replacing credits the
+    // bytes already stored on this venue row.
+    const dataUrl = photoDataUrl(clean, f.type);
+    const stored = await getStoredVenuePhoto(gate.venue.id);
+    const quota = await checkPhotoQuota({
+      accountId: gate.accountId,
+      eventId: gate.eventId,
+      incomingBytes: dataUrl.length,
+      replacingBytes: stored?.startsWith("data:") ? stored.length : 0,
+    });
+    if (!quota.ok) {
+      return errorResponse(
+        ERROR_CODES.STORAGE_QUOTA_EXCEEDED.message, 413, "STORAGE_QUOTA_EXCEEDED",
+      );
+    }
+    const updated = await setVenuePhoto(gate.venue.id, dataUrl);
     return json({ photo: updated?.photo ?? null, venueId: gate.venue.id }, 201);
   } catch (err) {
     return handleError(err);
@@ -131,9 +149,16 @@ export async function GET(
     if (!venue) return errorResponse("Venue not found", 404);
     const stored = await getStoredVenuePhoto(id);
     if (!stored) return errorResponse("Venue not found", 404);
-    const etag = `"${photoVersionHash(stored)}"`;
+    const version = photoVersionHash(stored);
+    const etag = `"${version}"`;
+    // D7: immutable is earned only by the exact version URL
+    // (?v=<hash>). A bare or stale-v URL must revalidate, or a
+    // replaced photo would be cached forever under the wrong URL.
+    const versioned = req.nextUrl.searchParams.get("v") === version;
     const headers = {
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cache-Control": versioned
+        ? "public, max-age=31536000, immutable"
+        : "public, max-age=300, must-revalidate",
       ETag: etag,
       // Stored bytes are sniffed at upload; nosniff is the second
       // lock so a browser never re-interprets them as HTML.

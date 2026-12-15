@@ -84,6 +84,12 @@ export function noticeForCode(
         reason: dict.errVenuePhotoHostWhy,
         action: dict.errVenuePhotoHostNext,
       };
+    case "STORAGE_QUOTA_EXCEEDED":
+      return {
+        title: dict.errStorageQuotaTitle,
+        reason: dict.errStorageQuotaWhy,
+        action: dict.errStorageQuotaNext,
+      };
     case "VENUE_PHOTO_SHARED":
       return {
         title: dict.errVenuePhotoSharedTitle,

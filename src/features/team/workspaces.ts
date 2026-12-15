@@ -103,6 +103,26 @@ export async function removeMember(actorId: string, workspaceId: string, targetI
   return { ok: true, value: null };
 }
 
+/**
+ * Team residue (D5): an unaccepted invite past its expiry is
+ * dead weight holding a bound email address forever. Purge those
+ * rows (pending or revoked); accepted invites stay as membership
+ * provenance. Flag-gated like the rest of the feature, and run
+ * opportunistically from createInvite so no cron is needed.
+ * Returns rows removed.
+ */
+export async function purgeExpiredWorkspaceInvites(
+  at: Date = new Date(),
+): Promise<number> {
+  if (!teamWorkspacesEnabled()) return 0;
+  const db = await getDb();
+  const res = await db.prepare(
+    `DELETE FROM workspace_invites
+      WHERE accepted_at IS NULL AND expires_at <= ?`,
+  ).run(at.toISOString());
+  return res.changes;
+}
+
 /** Create an invite; raw token returned ONCE for the host to send. */
 export async function createInvite(actorId: string, workspaceId: string,
   role: WorkspaceRole, boundEmail: string | null): Promise<TeamResult<{ inviteId: string; token: string; expiresAt: string }>> {
@@ -110,6 +130,8 @@ export async function createInvite(actorId: string, workspaceId: string,
   const actorRole = await workspaceRole(actorId, workspaceId);
   if (!actorRole) return notFound;
   if (!canWorkspace(actorRole, "invite") || !canInviteRole(actorRole, role)) return forbidden;
+  // D5: sweep dead invites (and their bound emails) on the way in.
+  await purgeExpiredWorkspaceInvites();
   const token = newToken();
   const inviteId = newId();
   const expiresAt = new Date(Date.now() + INVITE_TTL_MS).toISOString();
@@ -131,7 +153,9 @@ export async function revokeInvite(actorId: string, workspaceId: string, inviteI
   if (!canWorkspace(actorRole, "revokeInvite")) return forbidden;
   const db = await getDb();
   const res = await db.prepare(
-    `UPDATE workspace_invites SET revoked_at = ?
+    // D5: revoking also drops the bound email immediately — the
+    // invite is dead, the address has no reason to stay.
+    `UPDATE workspace_invites SET revoked_at = ?, bound_email = NULL
      WHERE id = ? AND workspace_id = ? AND accepted_at IS NULL AND revoked_at IS NULL`,
   ).run(now(), inviteId, workspaceId);
   if (res.changes !== 1) return notFound;

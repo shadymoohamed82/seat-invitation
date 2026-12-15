@@ -1,0 +1,444 @@
+"use client";
+
+/**
+ * Invitation editor core (2026-12-15) — the couple edits their
+ * invitation section by section, like the best invitation editors
+ * (research: numbered sections, Filled / To fill / Automatic,
+ * hide keeps content, live preview beside): tap a section, edit
+ * only it, remove a whole section, move it up or down. The cover
+ * (their names) always stays. Waheed: emotion first (names +
+ * photo lead), calm chrome with one gold accent (60-30-10), one
+ * open section = one focus, choice diet over the old field dump.
+ *
+ * Every section is an independent opt-in: removed = no guest
+ * ghost, empty = nothing renders, content is never deleted by
+ * hiding. Writes go through the manage-gated film PUT (host-only);
+ * names PATCH the event the same manage-gated way.
+ */
+import { useRef, useState } from "react";
+import Image from "next/image";
+import { useLang } from "@/components/LanguageProvider";
+import { hostFetch } from "@/lib/host-client";
+import { fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
+import {
+  MAX_WEDDING_PHOTOS,
+  MAX_WEDDING_PHOTO_BYTES,
+  WEDDING_TRACKS,
+  type WeddingFilm,
+} from "@/lib/shared/wedding-film";
+import {
+  moveSection,
+  resolveSectionOrder,
+  sectionStatus,
+  toggleSection,
+  type EditorSectionId,
+} from "@/lib/shared/invitation-editor";
+import { ceremonyDirectionsUrl } from "@/components/invite/ceremony-logic";
+import type { VenueTheme } from "@/lib/types";
+import HallChoicePicker from "./HallChoicePicker";
+import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
+import { occasionDefaults } from "@/lib/shared/occasion-defaults";
+
+const SECTION_LABEL = {
+  countdown: "editorSectionCountdown",
+  programme: "editorSectionProgramme",
+  location: "editorSectionLocation",
+  hall: "editorSectionHall",
+  story: "editorSectionStory",
+  gallery: "editorSectionGallery",
+  music: "editorSectionMusic",
+  details: "editorSectionDetails",
+  gifts: "editorSectionGifts",
+} as const;
+
+/** Sections whose guest position the couple can move. Countdown
+ *  lives in the cover, music floats, details/gifts close the film
+ *  — offering a move that guests would not see would be a lie. */
+const REORDERABLE: ReadonlySet<EditorSectionId> = new Set([
+  "programme", "location", "hall", "story", "gallery",
+]);
+
+const inputCls = "mt-1 w-full rounded-xl border px-3 py-2 text-sm";
+const inputStyle = {
+  background: "var(--chrome-surface)",
+  borderColor: "var(--chrome-line-strong)",
+  color: "var(--chrome-ink)",
+};
+
+export default function InvitationEditor({
+  eventId,
+  film,
+  setFilm,
+  theme,
+  hasVenue,
+  venuePhoto,
+  eventName,
+  eventType,
+  onNameSaved,
+  onPhotoFailed,
+}: {
+  eventId: string;
+  film: WeddingFilm;
+  setFilm: (film: WeddingFilm) => void;
+  theme: VenueTheme;
+  hasVenue: boolean;
+  venuePhoto: string | null;
+  eventName: string;
+  eventType: string | null;
+  onNameSaved?: (name: string) => void;
+  onPhotoFailed: () => void;
+}) {
+  const { dict } = useLang();
+  const [open, setOpen] = useState<EditorSectionId | "cover">("cover");
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const set = (patch: Partial<WeddingFilm>) => setFilm({ ...film, ...patch });
+  const order = resolveSectionOrder(film.sectionOrder);
+  const suggestion = occasionDefaults(eventType);
+  const directions = ceremonyDirectionsUrl({
+    mapsUrl: film.mapsUrl,
+    mapQuery: film.mapQuery,
+  });
+
+  async function saveName() {
+    const name = (nameDraft ?? "").trim();
+    setNameDraft(null);
+    if (!name || name === eventName) return;
+    const res = await hostFetch(`/api/events/${eventId}`, eventId, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    }).catch(() => null);
+    if (res?.ok) onNameSaved?.(name);
+  }
+
+  async function onPhoto(file: File | undefined) {
+    if (!file || film.photos.length >= MAX_WEDDING_PHOTOS) return;
+    if (validatePhotoFile(file)) return onPhotoFailed();
+    try {
+      const resized = await resizePhotoToBudget(file, MAX_WEDDING_PHOTO_BYTES);
+      const dataUrl = await fileToDataUrl(resized);
+      set({ photos: [...film.photos, { dataUrl, captionEn: "", captionAr: "" }] });
+    } catch {
+      onPhotoFailed();
+    }
+  }
+
+  const textField = (
+    field: keyof WeddingFilm,
+    label: string,
+    opts?: { area?: boolean; dir?: "ltr" | "auto" },
+  ) => (
+    <label key={field} className="block text-sm font-semibold">
+      {label}
+      {opts?.area ? (
+        <textarea
+          value={String(film[field] ?? "")}
+          rows={3}
+          dir="auto"
+          className={inputCls}
+          style={inputStyle}
+          onChange={(e) => set({ [field]: e.target.value } as Partial<WeddingFilm>)}
+        />
+      ) : (
+        <input
+          value={String(film[field] ?? "")}
+          dir={opts?.dir ?? "auto"}
+          className={inputCls}
+          style={inputStyle}
+          onChange={(e) => set({ [field]: e.target.value } as Partial<WeddingFilm>)}
+        />
+      )}
+    </label>
+  );
+
+  const pair = (en: keyof WeddingFilm, ar: keyof WeddingFilm, enLabel: string, arLabel: string, area = false) => (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {textField(en, enLabel, { area })}
+      {textField(ar, arLabel, { area })}
+    </div>
+  );
+
+  function sectionBody(id: EditorSectionId | "cover") {
+    switch (id) {
+      case "cover":
+        return (
+          <div className="grid gap-4">
+            <label className="block text-sm font-semibold">
+              {dict.editorNames}
+              <input
+                id="settings-name"
+                value={nameDraft ?? eventName}
+                dir="auto"
+                className={inputCls}
+                style={inputStyle}
+                onChange={(e) => setNameDraft(e.target.value)}
+                onBlur={saveName}
+              />
+            </label>
+            {pair("familiesEn", "familiesAr", dict.filmFamiliesEn, dict.filmFamiliesAr)}
+            <div>
+              <span className="text-sm font-semibold">{dict.designCatalogueTitle}</span>
+              <span className="mb-3 block text-xs chrome-ink-3">{dict.designCatalogueWhat}</span>
+              <WeddingDesignPicker
+                value={film.designId}
+                onChange={(designId) => set({ designId })}
+                suggestedId={suggestion?.designId ?? null}
+                sampleName={eventName || dict.designArchIvory}
+              />
+              {suggestion && (film.designId !== suggestion.designId || film.musicTrackId !== suggestion.musicTrackId) && (
+                <button type="button"
+                  onClick={() => set({ designId: suggestion.designId, musicTrackId: suggestion.musicTrackId })}
+                  className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
+                  style={{ borderColor: "var(--chrome-line-strong)" }}>
+                  {dict.designUseSuggestion}
+                </button>
+              )}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block text-sm font-semibold">
+                {dict.filmPhase}
+                <select value={film.phaseMode} className={inputCls} style={inputStyle}
+                  onChange={(e) => set({ phaseMode: e.target.value as WeddingFilm["phaseMode"] })}>
+                  <option value="auto">{dict.filmPhaseAuto}</option>
+                  <option value="save-the-date">{dict.filmPhaseSave}</option>
+                  <option value="invitation">{dict.filmPhaseInvitation}</option>
+                  <option value="thank-you">{dict.filmPhaseThanks}</option>
+                </select>
+              </label>
+              <label className="block text-sm font-semibold">
+                {dict.filmSaveUntil}
+                <input type="datetime-local" className={inputCls} style={inputStyle}
+                  value={film.saveTheDateUntil?.slice(0, 16) ?? ""}
+                  onChange={(e) => set({ saveTheDateUntil: e.target.value ? new Date(e.target.value).toISOString() : null })} />
+              </label>
+            </div>
+            {pair("thankYouEn", "thankYouAr", dict.filmThankYouEn, dict.filmThankYouAr, true)}
+          </div>
+        );
+      case "countdown":
+        return <p className="text-sm chrome-ink-2">{dict.editorAutomatic} — {dict.filmPhaseAuto}</p>;
+      case "programme":
+        return (
+          <div>
+            {film.program.map((item, i) => (
+              <div key={i} className="mt-2 flex flex-wrap gap-2">
+                <input value={item.time} placeholder={dict.choiceProgramTime} dir="ltr"
+                  className="w-24 rounded-xl border px-3 py-2 text-sm" style={inputStyle}
+                  onChange={(e) => set({ program: film.program.map((x, j) => j === i ? { ...x, time: e.target.value } : x) })} />
+                <input value={item.labelEn} placeholder={dict.choiceProgramEn} dir="auto"
+                  className="min-w-40 flex-1 rounded-xl border px-3 py-2 text-sm" style={inputStyle}
+                  onChange={(e) => set({ program: film.program.map((x, j) => j === i ? { ...x, labelEn: e.target.value } : x) })} />
+                <input value={item.labelAr} placeholder={dict.choiceProgramAr} dir="auto"
+                  className="min-w-40 flex-1 rounded-xl border px-3 py-2 text-sm" style={inputStyle}
+                  onChange={(e) => set({ program: film.program.map((x, j) => j === i ? { ...x, labelAr: e.target.value } : x) })} />
+                <button type="button" aria-label={dict.filmRemovePhoto}
+                  onClick={() => set({ program: film.program.filter((_, j) => j !== i) })}
+                  className="px-2 text-sm font-bold chrome-ink-2">×</button>
+              </div>
+            ))}
+            {film.program.length < 6 && (
+              <button type="button"
+                onClick={() => set({ program: [...film.program, { time: "", labelEn: "", labelAr: "" }] })}
+                className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
+                style={{ borderColor: "var(--chrome-line-strong)" }}>
+                {dict.choiceProgramAdd} ({film.program.length}/6)
+              </button>
+            )}
+          </div>
+        );
+      case "location":
+        return (
+          <div className="grid gap-4">
+            <label className="block text-sm font-semibold">
+              {dict.editorMapPlace}
+              <input value={film.mapQuery} dir="auto" className={inputCls} style={inputStyle}
+                onChange={(e) => set({ mapQuery: e.target.value })} />
+              <span className="mt-1 block text-xs font-normal chrome-ink-3">{dict.editorMapPlaceWhat}</span>
+            </label>
+            {textField("mapsUrl", dict.filmMapsUrl, { dir: "ltr" })}
+            {directions ? (
+              <a href={directions} target="_blank" rel="noreferrer noopener"
+                className="w-fit rounded-full border px-4 py-2 text-sm font-bold"
+                style={{ borderColor: theme.gold, color: "var(--chrome-ink)" }}>
+                {dict.editorMapCheck}
+              </a>
+            ) : (
+              <p className="text-sm chrome-ink-2" role="status">{dict.editorMapNoPlace}</p>
+            )}
+            {pair("locationNoteEn", "locationNoteAr", dict.filmLocationNoteEn, dict.filmLocationNoteAr)}
+          </div>
+        );
+      case "hall":
+        return <HallChoicePicker film={film} set={set} theme={theme} hasVenue={hasVenue} venuePhoto={venuePhoto} />;
+      case "story":
+        return pair("storyEn", "storyAr", dict.filmStoryEn, dict.filmStoryAr, true);
+      case "gallery":
+        return (
+          <div>
+            <span className="block text-xs chrome-ink-3">{dict.filmPhotosWhat}</span>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {film.photos.map((photo, i) => (
+                <div key={i} className="w-36">
+                  <Image src={photo.dataUrl} alt="" width={288} height={360} unoptimized
+                    className="aspect-[4/5] w-full rounded-xl object-cover" />
+                  <input value={photo.captionEn} placeholder={dict.filmCaptionEn} dir="auto"
+                    className={inputCls} style={inputStyle}
+                    onChange={(e) => set({ photos: film.photos.map((p, j) => j === i ? { ...p, captionEn: e.target.value } : p) })} />
+                  <input value={photo.captionAr} placeholder={dict.filmCaptionAr} dir="auto"
+                    className={inputCls} style={inputStyle}
+                    onChange={(e) => set({ photos: film.photos.map((p, j) => j === i ? { ...p, captionAr: e.target.value } : p) })} />
+                  <div className="mt-1 flex gap-3 text-xs font-semibold">
+                    {i > 0 && (
+                      <button type="button" className="underline chrome-ink-2" aria-label={dict.editorMoveUp}
+                        onClick={() => { const photos = [...film.photos]; [photos[i - 1], photos[i]] = [photos[i], photos[i - 1]]; set({ photos }); }}>↑</button>
+                    )}
+                    {i < film.photos.length - 1 && (
+                      <button type="button" className="underline chrome-ink-2" aria-label={dict.editorMoveDown}
+                        onClick={() => { const photos = [...film.photos]; [photos[i + 1], photos[i]] = [photos[i], photos[i + 1]]; set({ photos }); }}>↓</button>
+                    )}
+                    <button type="button" className="underline chrome-ink-2"
+                      onClick={() => set({ photos: film.photos.filter((_, j) => j !== i) })}>
+                      {dict.filmRemovePhoto}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {film.photos.length < MAX_WEDDING_PHOTOS && (
+              <>
+                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+                  onChange={(e) => onPhoto(e.target.files?.[0])} />
+                <button id="film-add-photo" type="button" onClick={() => fileRef.current?.click()}
+                  className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
+                  style={{ borderColor: "var(--chrome-line-strong)" }}>
+                  {dict.filmAddPhoto} ({film.photos.length}/{MAX_WEDDING_PHOTOS})
+                </button>
+              </>
+            )}
+          </div>
+        );
+      case "music":
+        return (
+          <label className="block text-sm font-semibold">
+            {dict.filmMusicChoice}
+            <select id="film-music" value={film.musicTrackId ?? ""} className={inputCls} style={inputStyle}
+              onChange={(e) => set({ musicTrackId: e.target.value || null })}>
+              <option value="">{dict.filmMusicNone}</option>
+              {WEDDING_TRACKS.map((track) => (
+                <option key={track.id} value={track.id}>{dict[track.nameKey]}</option>
+              ))}
+            </select>
+          </label>
+        );
+      case "details":
+        return (
+          <div className="grid gap-4">
+            {textField("doorsTime", dict.filmDoorsTime)}
+            {pair("dressEn", "dressAr", dict.filmDressEn, dict.filmDressAr)}
+            {pair("parkingEn", "parkingAr", dict.filmParkingEn, dict.filmParkingAr)}
+            {pair("childrenEn", "childrenAr", dict.filmChildrenEn, dict.filmChildrenAr)}
+          </div>
+        );
+      case "gifts":
+        return (
+          <div className="grid gap-4">
+            {pair("giftsEn", "giftsAr", dict.filmGiftsEn, dict.filmGiftsAr)}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="flex gap-2">
+                  <input value={film.giftLinks[i]?.label ?? ""} placeholder={dict.filmGiftLinkLabel} dir="auto"
+                    className={inputCls} style={inputStyle}
+                    onChange={(e) => {
+                      const links = [...film.giftLinks];
+                      links[i] = { label: e.target.value, url: links[i]?.url ?? "" };
+                      set({ giftLinks: links.filter((l) => l.label || l.url) });
+                    }} />
+                  <input value={film.giftLinks[i]?.url ?? ""} placeholder={dict.filmGiftLinkUrl} dir="ltr"
+                    className={inputCls} style={inputStyle}
+                    onChange={(e) => {
+                      const links = [...film.giftLinks];
+                      links[i] = { label: links[i]?.label ?? "", url: e.target.value };
+                      set({ giftLinks: links.filter((l) => l.label || l.url) });
+                    }} />
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+    }
+  }
+
+  const badge = (id: EditorSectionId) => {
+    const status = sectionStatus(film, id, { hasVenue });
+    const label = {
+      filled: dict.editorFilled,
+      "to-fill": dict.editorToFill,
+      automatic: dict.editorAutomatic,
+      hidden: dict.editorHidden,
+    }[status];
+    return (
+      <span className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
+        style={{
+          borderColor: status === "filled" ? theme.gold : "var(--chrome-line-strong)",
+          opacity: status === "hidden" ? 0.55 : 1,
+        }}>
+        {label}
+      </span>
+    );
+  };
+
+  const row = (id: EditorSectionId | "cover", index: number) => {
+    const isOpen = open === id;
+    const hidden = id !== "cover" && film.hiddenSections.includes(id);
+    return (
+      <div key={id} className="rounded-2xl border"
+        style={{ borderColor: isOpen ? theme.gold : "var(--chrome-line)", opacity: hidden ? 0.75 : 1 }}>
+        <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+          <button type="button" aria-expanded={isOpen}
+            onClick={() => setOpen(isOpen ? "cover" : id)}
+            className="flex min-w-[10rem] flex-1 items-center gap-3 text-start">
+            <span className="text-xs font-bold chrome-ink-3" dir="ltr">{index + 1}</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-bold">
+              {id === "cover" ? dict.editorCover : dict[SECTION_LABEL[id]]}
+            </span>
+            {id !== "cover" && badge(id)}
+          </button>
+          {id !== "cover" && REORDERABLE.has(id) && !hidden && (
+            <>
+              <button type="button" aria-label={dict.editorMoveUp} className="px-1.5 text-base font-bold chrome-ink-2"
+                onClick={() => setFilm(moveSection(film, id, -1))}>↑</button>
+              <button type="button" aria-label={dict.editorMoveDown} className="px-1.5 text-base font-bold chrome-ink-2"
+                onClick={() => setFilm(moveSection(film, id, 1))}>↓</button>
+            </>
+          )}
+          {id !== "cover" && (
+            <button type="button"
+              className="rounded-full border px-3 py-1 text-xs font-bold"
+              style={{ borderColor: "var(--chrome-line-strong)" }}
+              onClick={() => setFilm(toggleSection(film, id))}>
+              {hidden ? dict.editorAddSection : dict.editorRemoveSection}
+            </button>
+          )}
+        </div>
+        {isOpen && !hidden && (
+          <div className="border-t px-4 py-4" style={{ borderColor: "var(--chrome-line)" }}>
+            {id === "cover" && <p className="mb-3 text-xs chrome-ink-3">{dict.editorCoverWhat}</p>}
+            {sectionBody(id)}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="mt-5">
+      <span className="text-base font-bold">{dict.editorTitle}</span>
+      <span className="mt-1 block text-xs chrome-ink-3">{dict.editorWhat}</span>
+      <div className="mt-4 grid gap-2.5">
+        {row("cover", 0)}
+        {order.map((id, i) => row(id, i + 1))}
+      </div>
+    </div>
+  );
+}

@@ -11,7 +11,7 @@ import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { useTheme } from "next-themes";
 import { ThemeToggle, ErrorNotice, Skeleton, SansDigits } from "@/components/ui";
 import { effectiveTheme, toDarkTheme } from "@/lib/types";
-import { formatEventDate, translateKnownMessage, venueName } from "@/lib/i18n-client";
+import { DEMO_EVENT_ID_UI, formatEventDate, translateKnownMessage, venueName } from "@/lib/i18n-client";
 import type { Event, Venue } from "@/lib/types";
 import WeddingFilmSection, { EnvelopeSkeleton } from "@/components/wedding-film/WeddingFilmSection";
 import InvitationMasthead from "@/components/invite/InvitationMasthead";
@@ -23,6 +23,8 @@ import type { WeddingPhase } from "@/lib/shared/wedding-film";
 import { localizeCeremonyFeed, type CeremonyFeed } from "@/lib/shared/ceremony-feed";
 import Link from "next/link";
 import { recoverHref } from "@/lib/shared/share-link";
+import { guestLifecycleView } from "@/lib/shared/guest-lifecycle";
+import LifecycleNotice from "@/components/invite/LifecycleNotice";
 
 export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   const { lang, dict } = useLang();
@@ -71,6 +73,14 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   // the register POST both answer 410 with the event name, and this
   // page says so plainly instead of "this link doesn't work".
   const [deleted, setDeleted] = useState<{ eventName: string } | null>(null);
+  // Lifecycle (L3+L2): the server itself refused the view with
+  // 410 LINK_CLOSED (enforce mode, non-grandfathered) — only then
+  // may the closed words render. While the flag is off this state
+  // is unreachable and no copy promises closure. A 409
+  // REPLIES_CLOSED on register (the day turned while the page was
+  // open) folds into the post-event notice instead.
+  const [linkClosed, setLinkClosed] = useState(false);
+  const [serverRepliesClosed, setServerRepliesClosed] = useState(false);
 
   useEffect(() => {
     fetch(`/api/events/${eventId}/public`, { cache: "no-store" })
@@ -78,6 +88,10 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
         if (!r.ok) {
           if (r.status === 410) {
             const body = await r.json().catch(() => null);
+            if (body?.code === "LINK_CLOSED") {
+              setLinkClosed(true);
+              return null;
+            }
             setDeleted({
               eventName:
                 typeof body?.eventName === "string" ? body.eventName : "",
@@ -135,10 +149,18 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
         // v2.4 (item 5): 410 means the host deleted the event — show
         // the deleted screen, not the generic error notice.
         if (res.status === 410) {
+          if (data.code === "LINK_CLOSED") {
+            setLinkClosed(true);
+            return;
+          }
           setDeleted({
             eventName:
               typeof data.eventName === "string" ? data.eventName : "",
           });
+          return;
+        }
+        if (data.code === "REPLIES_CLOSED") {
+          setServerRepliesClosed(true);
           return;
         }
         // Show the server's own reason, translated — never its raw
@@ -179,6 +201,26 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             {dict.eventDeletedWhy.replace("{name}", deleted.eventName)}
           </p>
         )}
+      </main>
+    );
+  }
+  if (linkClosed) {
+    // The server closed this view itself — calm closed words, in
+    // the guest's language, with a way to switch it.
+    return (
+      <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
+        <div className="flex justify-end">
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
+        </div>
+        <p className="font-serif mt-10 text-3xl font-semibold">
+          {dict.lifecycleClosedTitle}
+        </p>
+        <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed opacity-80">
+          {dict.lifecycleClosedBody}
+        </p>
       </main>
     );
   }
@@ -230,6 +272,19 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
     ) : null;
   const date = new Date(event.date);
   const dateStr = formatEventDate(date, lang);
+  // Lifecycle (L3+L2): post-event phase display + reply gating.
+  // Occasion ceremonies carry their own notice; the wedding
+  // film's thank-you phase is its own words — neither duplicates.
+  const lifecycle = guestLifecycleView({
+    date: event.date,
+    eventType: event.eventType,
+    exempt: eventId === DEMO_EVENT_ID_UI,
+  });
+  const repliesOpen = lifecycle.repliesOpen && !serverRepliesClosed;
+  const lifecycleNotice =
+    !repliesOpen && filmPhase !== "thank-you" && !isOccasionCeremony(event.eventType)
+      ? (lifecycle.notice ?? "look-back")
+      : null;
 
   // The host may have switched this event to private invitations or
   // closed the general link. Say so up front — never show a name form
@@ -300,7 +355,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             <OccasionCeremony
               event={event}
               venue={venue}
-              replyHref="#rsvp"
+              replyHref={repliesOpen ? "#rsvp" : undefined}
               onOpened={() => setCeremonyOpened(true)}
             />
           )}
@@ -311,7 +366,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
               venue={venue}
               theme={theme}
               rich={ceremonyFeed ? localizeCeremonyFeed(ceremonyFeed, lang) : undefined}
-              replyHref="#rsvp"
+              replyHref={repliesOpen ? "#rsvp" : undefined}
               onOpened={() => setCeremonyOpened(true)}
               hallMoment={hallMomentNode(true)}
             />
@@ -337,7 +392,11 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           )}
           {openingClosed ? null : declinedDone ? (
             <p className="mx-auto mt-8 max-w-sm font-serif text-2xl font-semibold">{dict.filmDeclinedThanks}</p>
-          ) : filmPhase === "save-the-date" || filmPhase === "thank-you" ? null : (
+          ) : filmPhase === "save-the-date" || filmPhase === "thank-you" ? null : !repliesOpen ? (
+            lifecycleNotice ? (
+              <LifecycleNotice notice={lifecycleNotice} accent={theme?.gold} surface={theme?.surface} />
+            ) : null
+          ) : (
           <div id="rsvp" className="mx-auto mt-10 max-w-sm scroll-mt-6 rounded-2xl border p-5 text-start shadow-sm" style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}44` }}>
             <label className="block">
               <span className="font-serif text-xl font-semibold">{dict.registerName}</span>
@@ -390,7 +449,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
           )}
           {/* R2-6: quiet recovery link — never while the envelope
               is sealed or still loading (it read as the page). */}
-          {!openingClosed && (
+          {!openingClosed && repliesOpen && (
           <p className="mt-6 text-center text-sm">
             <Link href={recoverHref(eventId)} className="font-semibold underline">
               {dict.landingLostLink}

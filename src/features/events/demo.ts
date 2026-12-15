@@ -45,6 +45,7 @@ import { createEventWithHostSecret, getEvent } from "@/lib/events";
 import { DEMO_EVENT_ID } from "@/lib/host-auth";
 import { ensureVenues } from "@/lib/venues";
 import type { Event } from "@/lib/types";
+import { rollingAnnualDate } from "@/lib/shared/rolling-sample-date";
 
 /** Re-exported so every existing import site keeps working. */
 export { DEMO_EVENT_ID };
@@ -78,6 +79,9 @@ export type DemoSeeder = (tx: DbAdapter) => Promise<void>;
  * whenever it is missing, even when other events exist. It never
  * touches any other event: only the fixed demo id is ever inserted.
  */
+/** The demo night's anchor; rollingAnnualDate keeps it ahead. */
+const DEMO_DATE_ANCHOR = "2027-03-12T19:00:00";
+
 export async function ensureDemoSeeded(
   seed?: DemoSeeder,
 ): Promise<{ event: Event; hostSecret: string } | null> {
@@ -93,7 +97,9 @@ export async function ensureDemoSeeded(
     const { event, hostSecret } = await createEventWithHostSecret({
       id: DEMO_EVENT_ID,
       name: "Meridian Labs Annual Dinner",
-      date: "2027-03-12T19:00:00",
+      // D6: the demo night rolls by whole years so it is always
+      // comfortably ahead, never a past date on the showcase.
+      date: rollingAnnualDate(DEMO_DATE_ANCHOR, Date.now()),
       venueId: "grand-hall",
       // Market readiness (demo reseed): the demo runs as an OPEN
       // GENERAL link on purpose — it is the public try-it path, and
@@ -223,7 +229,7 @@ export async function resetDemoEvent(seed?: DemoSeeder): Promise<boolean> {
        WHERE id = ?`,
     ).run(
       "Meridian Labs Annual Dinner",
-      "2027-03-12T19:00:00",
+      rollingAnnualDate(DEMO_DATE_ANCHOR, Date.now()),
       JSON.stringify(["Meat dish", "Vegetarian dish"]),
       JSON.stringify(["طبق لحم", "طبق نباتي"]),
       DEMO_EVENT_ID,

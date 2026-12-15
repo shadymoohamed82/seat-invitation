@@ -117,7 +117,8 @@ describe("catalogue persistence — per event, backward compatible", () => {
     expect(guest).toContain("designThemeFor(film.designId, themeProp)");
     const settings = read("src/components/settings/WeddingFilmSection.tsx");
     expect(settings).toContain("onPreviewTap={previewTap}");
-    expect(settings).toContain("WeddingDesignPicker");
+    // Editor core: the design picker lives in the cover section.
+    expect(read("src/components/settings/InvitationEditor.tsx")).toContain("WeddingDesignPicker");
     // No price/lock/seal copy reaches the guest film.
     expect(guest.toLowerCase()).not.toMatch(/price|paywall|locked plan/);
   });

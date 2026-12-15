@@ -29,6 +29,8 @@ import { z } from "@/lib/zod";
 import { getDb, row, rows, nowIso, withTransaction } from "@/lib/db";
 import { newId } from "@/lib/tokens";
 import { cleanText } from "@/lib/sanitize";
+import { checkPhotoQuota } from "@/lib/storage-quota";
+import { StorageQuotaError } from "@/lib/error-codes";
 import { getEvent } from "@/lib/events";
 import { getStoredVenuePhoto, getVenue, listTablesWithSeats } from "@/lib/venues";
 import { validateCustomLayout } from "@/lib/shared/layout-generation";
@@ -110,14 +112,32 @@ export function hallPhotoHash(photo: string): string {
   return createHash("sha256").update(photo).digest("hex");
 }
 /** Store a photo once, by content hash. Returns the hash, or null
- * for no photo. A non-image value is refused, never stored. */
-async function storePhoto(photo: string | null | undefined): Promise<string | null> {
+ * for no photo. A non-image value is refused, never stored.
+ * Storage quota (L5): a photo this account already references
+ * adds no footprint; a new one is charged to the account cap
+ * before it is stored. The replaced photo's bytes stay stored
+ * (content-addressed, possibly shared), so no replacing credit
+ * is claimed here — orphan reclamation is erasure's job today. */
+async function storePhoto(
+  ownerAccountId: string,
+  photo: string | null | undefined,
+): Promise<string | null> {
   if (!photo) return null;
   if (!PHOTO_RE.test(photo) || photo.length > 400_000) {
     throw new Error("That photo cannot be saved — use a JPEG, PNG or WebP image.");
   }
   const hash = hallPhotoHash(photo);
   const db = await getDb();
+  const alreadyMine = row<{ n: number }>(await db.prepare(
+    `SELECT COUNT(*) AS n FROM halls
+      WHERE owner_account_id = ? AND photo_hash = ?`,
+  ).get(ownerAccountId, hash));
+  if ((alreadyMine?.n ?? 0) === 0) {
+    const quota = await checkPhotoQuota({
+      accountId: ownerAccountId, incomingBytes: photo.length,
+    });
+    if (!quota.ok) throw new StorageQuotaError("account");
+  }
   await db.prepare(
     `INSERT OR IGNORE INTO hall_photos (hash, data_url, created_at) VALUES (?, ?, ?)`,
   ).run(hash, photo, nowIso());
@@ -149,7 +169,7 @@ export async function createHall(
   const hallId = newId();
   const setupId = newId();
   await withTransaction(async () => {
-    const photoHash = await storePhoto(input.photo);
+    const photoHash = await storePhoto(ownerAccountId, input.photo);
     const db = await getDb();
     const now = nowIso();
     await db.prepare(
@@ -281,7 +301,7 @@ export async function updateHall(
       sets.push("city = ?"); args.push(cleanText(patch.city).trim().slice(0, 80));
     }
     if (patch.photo !== undefined) {
-      sets.push("photo_hash = ?"); args.push(await storePhoto(patch.photo));
+      sets.push("photo_hash = ?"); args.push(await storePhoto(ownerAccountId, patch.photo));
     }
     if (patch.defaults !== undefined) {
       sets.push("defaults_json = ?");

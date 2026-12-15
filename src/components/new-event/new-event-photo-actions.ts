@@ -173,6 +173,9 @@ export function createNewEventPhotoActions(deps: NewEventPhotoActionsDeps) {
         // from the event's settings — say so in the host's language.
         if (data.code === "VENUE_PHOTO_SHARED") throw new Error(dict.errVenuePhotoSharedNext);
         if (data.code === "VENUE_PHOTO_HOST_REQUIRED") throw new Error(dict.errVenuePhotoHostNext);
+        // L5: storage quota — calm, in the host's language, with
+        // the next step (remove an older photo), never a price.
+        if (data.code === "STORAGE_QUOTA_EXCEEDED") throw new Error(dict.errStorageQuotaNext);
         throw new Error(data.error ?? dict.error);
       }
       setPhoto(data.photo);

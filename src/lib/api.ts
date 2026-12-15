@@ -22,6 +22,7 @@ import { accountIdFromCookie } from "@/lib/host-accounts";
 import {
   BookingError,
   ERROR_CODES,
+  StorageQuotaError,
   bookingErrorDef,
   type ErrorCode,
 } from "@/lib/error-codes";
@@ -409,6 +410,9 @@ const KNOWN_PLAIN_ERROR_PATTERNS: RegExp[] = [
 
 /** Route, when the caller knows it (for the structured log line). */
 export function handleError(err: unknown, route?: string): NextResponse {
+  if (err instanceof StorageQuotaError) {
+    return errorResponse(err.message, 413, err.code);
+  }
   if (err instanceof BookingError) {
     const def = bookingErrorDef(err);
     return NextResponse.json(

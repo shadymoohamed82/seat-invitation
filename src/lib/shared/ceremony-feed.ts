@@ -39,6 +39,7 @@ import {
   type WeddingFilm,
 } from "./wedding-film";
 import type { WeddingDesignId } from "./wedding-design";
+import type { EditorSectionId } from "./wedding-film";
 
 export interface CeremonyFeedPhoto {
   src: string;
@@ -82,6 +83,11 @@ export interface CeremonyFeed {
   /** The couple's section choices; off stays off. */
   showCountdown: boolean;
   showMap: boolean;
+  /** Editor core: couple's section order + removed sections +
+   *  the place name exactly as on the map (directions query). */
+  sectionOrder: EditorSectionId[];
+  hiddenSections: EditorSectionId[];
+  mapQuery: string;
 }
 
 const MAX_PROGRAMME = 6;
@@ -163,6 +169,9 @@ export function ceremonyFeedFromFilm(
     childrenAr: clean(film.childrenAr, 600),
     showCountdown: film.showCountdown !== false,
     showMap: film.showMap !== false,
+    sectionOrder: [...(film.sectionOrder ?? [])],
+    hiddenSections: [...(film.hiddenSections ?? [])],
+    mapQuery: clean(film.mapQuery, 200),
   };
   const hasContent =
     feed.photos.length > 0 ||
@@ -170,6 +179,9 @@ export function ceremonyFeedFromFilm(
     feed.musicSrc !== null ||
     feed.designId !== null ||
     feed.mapsUrl !== null ||
+    feed.mapQuery !== "" ||
+    feed.sectionOrder.length > 0 ||
+    feed.hiddenSections.length > 0 ||
     [
       feed.familiesEn, feed.familiesAr, feed.storyEn, feed.storyAr,
       feed.doorsTime, feed.locationNoteEn, feed.locationNoteAr,
@@ -204,6 +216,9 @@ export interface LocalizedCeremonyRich {
   showCountdown: boolean;
   showMap: boolean;
   designId: WeddingDesignId | null;
+  sectionOrder: EditorSectionId[];
+  hiddenSections: EditorSectionId[];
+  mapQuery: string;
 }
 
 export function localizeCeremonyFeed(
@@ -233,5 +248,8 @@ export function localizeCeremonyFeed(
     showCountdown: feed.showCountdown,
     showMap: feed.showMap,
     designId: feed.designId,
+    sectionOrder: feed.sectionOrder ?? [],
+    hiddenSections: feed.hiddenSections ?? [],
+    mapQuery: feed.mapQuery ?? "",
   };
 }

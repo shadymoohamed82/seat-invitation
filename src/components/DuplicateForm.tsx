@@ -35,10 +35,14 @@ export default function DuplicateForm({
   venue,
   guestCount,
   isDemo = false,
+  ceremony = null,
 }: {
   event: PublicEvent;
   venue: Venue | undefined;
   guestCount: number;
+  /** Slice D1: ceremony/film setup that copies (counts only);
+   *  null = nothing added, no row — absence is clean. */
+  ceremony?: { photos: number; programme: number; music: boolean; design: boolean } | null;
   /**
    * Step 5 (integration round, D4): true only for the hosted demo
    * event — any visitor may duplicate it (the route authorizes demo
@@ -236,6 +240,15 @@ export default function DuplicateForm({
             <dt className="w-28 shrink-0 font-semibold opacity-70">{dict.customQuestions}</dt>
             <dd>{event.customQuestions.length > 0 ? event.customQuestions.join(" · ") : "—"}</dd>
           </div>
+          {ceremony && (
+            <div className="flex gap-2">
+              <dt className="w-28 shrink-0 font-semibold opacity-70">{dict.duplicateCeremony}</dt>
+              <dd>
+                {dict.duplicateCeremonyWhat}
+                <span dir="ltr"> ({ceremony.photos} · {ceremony.programme})</span>
+              </dd>
+            </div>
+          )}
           <div className="flex gap-2">
             <dt className="w-28 shrink-0 font-semibold opacity-70">{dict.linkMode}</dt>
             <dd>

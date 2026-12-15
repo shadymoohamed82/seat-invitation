@@ -109,6 +109,7 @@ function OverviewSection({ overview: o, dict }: {
     [dict.operatorOverviewAwaitingActivation, String(o.entitlements.activationAwaiting)],
     [dict.operatorOverviewAi30, String(o.usage.aiRequests30d)],
     [dict.operatorOverviewStorage, `${mb} MB`],
+    [dict.operatorStorageOverCap, String(o.storage.quota.accountsOverCap)],
     [dict.operatorOverviewWorkspaces, String(o.team.workspaces)],
     [dict.operatorOverviewSessions, String(o.security.activeSessions)],
   ];
@@ -116,6 +117,14 @@ function OverviewSection({ overview: o, dict }: {
     <section className="mt-8 rounded-2xl border p-5" style={{ borderColor: "#C9A22744" }}
       aria-label={dict.operatorOverviewTitle}>
       <h2 className="font-serif text-2xl font-semibold">{dict.operatorOverviewTitle}</h2>
+      {o.storage.alert !== "ok" && (
+        <p className="mt-3 rounded-xl border px-4 py-3 text-sm font-semibold"
+          style={{ borderColor: "#C9A22788" }} role="alert">
+          {o.storage.alert === "critical"
+            ? dict.operatorStorageAlertCritical
+            : dict.operatorStorageAlertWarn}
+        </p>
+      )}
       <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
         {stats.map(([label, value]) => (
           <div key={label}>

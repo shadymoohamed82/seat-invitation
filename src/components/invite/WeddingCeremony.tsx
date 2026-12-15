@@ -50,6 +50,11 @@ export interface WeddingCeremonyRich {
   programme?: CeremonyProgrammeItem[];
   story?: string;
   mapsUrl?: string | null;
+  mapQuery?: string;
+  sectionOrder?: import("@/lib/shared/wedding-film").EditorSectionId[];
+  hiddenSections?: import("@/lib/shared/wedding-film").EditorSectionId[];
+  showCountdown?: boolean;
+  showMap?: boolean;
   /** Bundled track the couple chose; absent = silence, no pill. */
   musicSrc?: string | null;
 }
@@ -99,18 +104,28 @@ export default function WeddingCeremony({
   const date = new Date(event.date);
   const locale = lang === "ar" ? "ar-EG" : "en-US";
   const gold = eyebrowGold(theme);
-  const sections = ceremonySections({
-    photoCount: photos.length,
-    programmeCount: programme.length,
-    hasVenue: venue != null,
-    hasStory: Boolean(rich?.story?.trim()),
-    countdownLive: date.getTime() > Date.now(),
-  });
+  const sections = ceremonySections(
+    {
+      photoCount: photos.length,
+      programmeCount: programme.length,
+      hasVenue: venue != null,
+      hasStory: Boolean(rich?.story?.trim()),
+      countdownLive: date.getTime() > Date.now(),
+    },
+    rich,
+  );
   const directions = ceremonyDirectionsUrl({
     mapsUrl: rich?.mapsUrl,
+    mapQuery: rich?.mapQuery,
+    venueId: venue?.id ?? null,
     venueName: venue ? venueName(venue, lang) : null,
     venueCity: venue ? venueCity(venue, lang) : null,
   });
+  // Editor order, visually: hero first, then sections as placed.
+  const orderOf = (id: string) => {
+    const i = sections.indexOf(id as (typeof sections)[number]);
+    return i < 0 ? 99 : i;
+  };
   const calendar = ceremonyCalendarUrl({
     name: event.name,
     startUtcIso: wallTimeToUtcIso(event.date, EVENT_TIME_ZONE),
@@ -242,7 +257,7 @@ export default function WeddingCeremony({
 
   const hero = photos[0];
   return (
-    <div ref={rootRef} data-wedding-ceremony className={`${instant ? "" : styles.reveal} mx-auto w-full max-w-md`} style={vars}>
+    <div ref={rootRef} data-wedding-ceremony className={`${instant ? "" : styles.reveal} mx-auto flex w-full max-w-md flex-col`} style={vars}>
       {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
 
       {/* Hero: the names are the one distinct element. */}
@@ -349,7 +364,7 @@ export default function WeddingCeremony({
       </div>
 
       {sections.includes("programme") && (
-        <section data-reveal className="mt-14" aria-label={dict.choiceProgram}>
+        <section data-reveal className="mt-14" style={{ order: orderOf("programme") }} aria-label={dict.choiceProgram}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.choiceProgram}</h2>
           <ol className="relative mx-auto mt-8 max-w-xs">
             <span
@@ -384,7 +399,7 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("location") && venue && (
-        <section data-reveal className="mt-14" aria-label={dict.filmWhere}>
+        <section data-reveal className="mt-14" style={{ order: orderOf("location") }} aria-label={dict.filmWhere}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.filmWhere}</h2>
           <p className="mt-4 font-serif text-2xl font-semibold">
             <bdi>{venueName(venue, lang)}</bdi>
@@ -425,10 +440,12 @@ export default function WeddingCeremony({
         </section>
       )}
 
-      {hallMoment}
+      {hallMoment && !rich?.hiddenSections?.includes("hall") && (
+        <div style={{ order: orderOf("location") + 0.5 }}>{hallMoment}</div>
+      )}
 
       {sections.includes("story") && rich?.story && (
-        <section data-reveal className="mt-14" aria-label={dict.filmOurStory}>
+        <section data-reveal className="mt-14" style={{ order: orderOf("story") }} aria-label={dict.filmOurStory}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.filmOurStory}</h2>
           <p dir="auto" className="mx-auto mt-5 max-w-sm font-serif text-lg leading-relaxed">
             {rich.story}
@@ -437,7 +454,7 @@ export default function WeddingCeremony({
       )}
 
       {sections.includes("gallery") && (
-        <section data-reveal className="mt-14" aria-label={dict.ceremonyMoments}>
+        <section data-reveal className="mt-14" style={{ order: orderOf("gallery") }} aria-label={dict.ceremonyMoments}>
           <h2 className="eyebrow" style={{ color: gold }}>{dict.ceremonyMoments}</h2>
           <div className="mt-7 flex snap-x gap-4 overflow-x-auto pb-2">
             {photos.slice(1).map((photo, i) => (
@@ -462,7 +479,7 @@ export default function WeddingCeremony({
         </section>
       )}
 
-      {rich?.musicSrc && (
+      {rich?.musicSrc && !rich?.hiddenSections?.includes("music") && (
         <button
           type="button"
           onClick={toggleMusic}

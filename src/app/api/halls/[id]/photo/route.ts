@@ -22,9 +22,15 @@ export async function GET(
     const stored = await getHallPhoto(auth.account.id, (await params).id);
     const match = stored ? SERVABLE.exec(stored) : null;
     if (!stored || !match) return errorResponse(hallNotFound, 404, "NOT_FOUND");
-    const etag = `"${hallPhotoHash(stored).slice(0, 16)}"`;
+    const version = hallPhotoHash(stored).slice(0, 16);
+    const etag = `"${version}"`;
+    // D7: immutable only for the exact ?v=<hash> URL (see the
+    // venue photo route); a bare/stale-v URL revalidates.
+    const versioned = req.nextUrl.searchParams.get("v") === version;
     const headers = {
-      "Cache-Control": "private, max-age=31536000, immutable",
+      "Cache-Control": versioned
+        ? "private, max-age=31536000, immutable"
+        : "private, max-age=300, must-revalidate",
       ETag: etag,
       "X-Content-Type-Options": "nosniff",
       "Content-Type": match[1],

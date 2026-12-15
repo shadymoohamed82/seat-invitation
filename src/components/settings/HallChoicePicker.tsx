@@ -159,41 +159,6 @@ export default function HallChoicePicker({
         </span>
       </p>
 
-      <div className="mt-5">
-        <span className="text-sm font-semibold">{dict.choiceSections}</span>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {([["showCountdown", dict.choiceCountdown], ["showMap", dict.choiceMap]] as const).map(([field, label]) => (
-            <button key={field} type="button" aria-pressed={film[field]}
-              onClick={() => set({ [field]: !film[field] } as Partial<WeddingFilm>)}
-              className="rounded-full border px-4 py-2 text-sm font-semibold"
-              style={{ borderColor: film[field] ? theme.gold : `${theme.gold}44`, background: film[field] ? `${theme.gold}1f` : theme.surface }}>
-              {film[field] ? "✓ " : ""}{label}
-            </button>
-          ))}
-        </div>
-        <span className="mt-4 block text-sm font-semibold">{dict.choiceProgram}</span>
-        {film.program.map((item, i) => (
-          <div key={i} className="mt-2 flex flex-wrap gap-2">
-            <input value={item.time} placeholder={dict.choiceProgramTime} dir="ltr" className="w-24 rounded-xl border px-3 py-2 text-sm" style={inputStyle}
-              onChange={(e) => set({ program: film.program.map((x, j) => j === i ? { ...x, time: e.target.value } : x) })} />
-            <input value={item.labelEn} placeholder={dict.choiceProgramEn} dir="auto" className="min-w-40 flex-1 rounded-xl border px-3 py-2 text-sm" style={inputStyle}
-              onChange={(e) => set({ program: film.program.map((x, j) => j === i ? { ...x, labelEn: e.target.value } : x) })} />
-            <input value={item.labelAr} placeholder={dict.choiceProgramAr} dir="auto" className="min-w-40 flex-1 rounded-xl border px-3 py-2 text-sm" style={inputStyle}
-              onChange={(e) => set({ program: film.program.map((x, j) => j === i ? { ...x, labelAr: e.target.value } : x) })} />
-            <button type="button" aria-label={dict.filmRemovePhoto}
-              onClick={() => set({ program: film.program.filter((_, j) => j !== i) })}
-              className="px-2 text-sm font-bold chrome-ink-2">×</button>
-          </div>
-        ))}
-        {film.program.length < 6 && (
-          <button type="button"
-            onClick={() => set({ program: [...film.program, { time: "", labelEn: "", labelAr: "" }] })}
-            className="mt-2 rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>
-            {dict.choiceProgramAdd} ({film.program.length}/6)
-          </button>
-        )}
-      </div>
-
       {pending && (
         <p className="mt-3 max-w-md text-sm font-semibold" role="status">
           {film.hallChoice === "photo" ? dict.choicePendingPhoto : dict.choicePendingHall}

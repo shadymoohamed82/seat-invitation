@@ -266,7 +266,7 @@ describe("wedding invitation look (Shady 2026-12-14 priority)", () => {
     // Lost-link never reads as the page while sealed/loading.
     // Slice A: openingClosed = film envelope OR wedding ceremony seal.
     expect(read("src/components/GeneralLinkForm.tsx")).toContain(
-      "{!openingClosed && (",
+      "{!openingClosed && repliesOpen && (", // lifecycle L3: recovery link only while replies open
     );
   });
 

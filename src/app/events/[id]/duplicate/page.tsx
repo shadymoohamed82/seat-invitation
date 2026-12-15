@@ -8,6 +8,8 @@ import { listGuests } from "@/features/guests";
 import { DEMO_EVENT_ID } from "@/features/events";
 import DuplicateForm from "@/components/DuplicateForm";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
+import { getWeddingFilm } from "@/features/wedding-film";
+import { filmHasContent } from "@/lib/shared/wedding-film";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +42,17 @@ export default async function DuplicatePage({
   if (!event) notFound();
   const venue = await getVenue(event.venueId);
   const guests = await listGuests(id);
+  // Slice D1: disclose the ceremony copy in the review summary —
+  // counts only; photo bytes never ride this page's props.
+  const film = await getWeddingFilm(id);
+  const ceremony = filmHasContent(film)
+    ? {
+        photos: film!.photos.length,
+        programme: film!.program.length,
+        music: film!.musicTrackId !== null,
+        design: film!.designId !== null,
+      }
+    : null;
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
@@ -54,6 +67,7 @@ export default async function DuplicatePage({
         venue={venue}
         guestCount={guests.length}
         isDemo={id === DEMO_EVENT_ID}
+        ceremony={ceremony}
       />
     </>
   );

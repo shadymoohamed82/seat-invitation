@@ -52,6 +52,25 @@ export function DeletedInviteScreen({ eventName }: { eventName: string }) {
   );
 }
 
+/** Lifecycle (L3+L2): the server closed this guest view itself
+ *  (410 LINK_CLOSED — enforce mode, non-grandfathered). Calm
+ *  closed words; this screen can never render while the flag is
+ *  off, so it never promises a closure that has not happened. */
+export function ClosedInviteScreen() {
+  const { dict } = useLang();
+  return (
+    <main className="mx-auto max-w-xl px-4 pb-16 pt-6 text-center">
+      <Toggles />
+      <p className="font-serif mt-10 text-3xl font-semibold">
+        {dict.lifecycleClosedTitle}
+      </p>
+      <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed opacity-80">
+        {dict.lifecycleClosedBody}
+      </p>
+    </main>
+  );
+}
+
 /** v2.5 (B): a wrong invite link / nonexistent event — its own
  *  screen, not the generic error. "The link may be mistyped,
  *  revoked by the host, or expired." */

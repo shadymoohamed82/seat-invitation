@@ -79,6 +79,12 @@ export async function PUT(
     if (!body.ok) return body.response;
     const result = await saveWeddingFilm(id, body.data);
     if (!result.ok) {
+      if (result.reason === "storage-quota") {
+        return errorResponse(
+          "Your photos have reached their storage limit — remove a photo from an older event or hall, then try again.",
+          413, "STORAGE_QUOTA_EXCEEDED",
+        );
+      }
       return errorResponse(`Wedding film refused: ${result.reason}`, 400);
     }
     return json({ film: result.film });

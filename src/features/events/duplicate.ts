@@ -43,6 +43,13 @@
  * - v2.12 (Wave 3, Worker C): the VIP flag DOES carry over, with
  *   the guest row (is_vip, migration 007) — a VIP stays a VIP next
  *   year; their seat does not, because no seat carries over.
+ * - the date-bound film phase (slice D1): ceremony/film settings
+ *   DO carry as a deep copy (design, showInCeremony, photos,
+ *   programme, music, practical rows, gifts, hall choice — see
+ *   filmForDuplicate), never by reference, but phaseMode resets to
+ *   auto and saveTheDateUntil clears, so the copy cannot open as
+ *   last year's thank-you. No guest data, secret or door
+ *   credential lives in the film shape, so none can carry.
  * - the old date and the old name — both must be supplied new, and
  *   this function refuses an empty name or an unreadable date, so a
  *   copy can never go live still saying last year's date.
@@ -60,6 +67,10 @@ import {
   updateEventSettings,
 } from "@/lib/events";
 import { listGuests, saveGuests } from "@/lib/guests";
+// Slice D1: ceremony/film settings copy through the retained shim
+// (R3 forbids importing the wedding-film feature index here).
+import { getWeddingFilm, saveWeddingFilm } from "@/lib/wedding-film-store";
+import { filmForDuplicate } from "@/lib/shared/wedding-film";
 import { cleanText, isRealDateTime } from "@/lib/sanitize";
 import type { Event } from "@/lib/types";
 
@@ -155,6 +166,21 @@ export async function duplicateEvent(
   } catch (err) {
     await deleteEvent(event.id);
     throw err;
+  }
+  // Slice D1: the ceremony/film setup carries as a deep copy on
+  // the NEW event (re-validated + EXIF-stripped by the store, like
+  // a host save). All-or-nothing, same rule as the settings patch
+  // above: a refused film copy deletes the half-made event rather
+  // than going live silently missing the host's photos/programme.
+  const sourceFilm = await getWeddingFilm(sourceId);
+  if (sourceFilm) {
+    try {
+      const saved = await saveWeddingFilm(event.id, filmForDuplicate(sourceFilm));
+      if (!saved.ok) throw new Error(`Ceremony copy refused: ${saved.reason}`);
+    } catch (err) {
+      await deleteEvent(event.id);
+      throw err;
+    }
   }
   if (input.withGuests) {
     // Living Demo (migration 020): sample guests are demo fixtures,

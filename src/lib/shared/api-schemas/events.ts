@@ -256,4 +256,13 @@ export const weddingFilmBodySchema = z.object({
   program: z.array(z.object({ time: z.string().max(20), labelEn: z.string().max(120), labelAr: z.string().max(120) })).max(6).optional(),
   showCountdown: z.boolean().optional(),
   showMap: z.boolean().optional(),
+  sectionOrder: z
+    .array(z.enum(["countdown", "programme", "location", "hall", "story", "gallery", "music", "details", "gifts"]))
+    .max(9)
+    .optional(),
+  hiddenSections: z
+    .array(z.enum(["countdown", "programme", "location", "hall", "story", "gallery", "music", "details", "gifts"]))
+    .max(9)
+    .optional(),
+  mapQuery: z.string().max(200).optional(),
 });

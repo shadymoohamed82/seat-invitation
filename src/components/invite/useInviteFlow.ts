@@ -59,6 +59,10 @@ export function useInviteFlow({ token }: { token: string }) {
   // v2.4 (item 5): the host deleted this event — the invite GET
   // answers 410 with the event name, and this screen says so plainly.
   const [deleted, setDeleted] = useState<{ eventName: string } | null>(null);
+  // Lifecycle (L3+L2): the server closed the guest view itself
+  // (410 LINK_CLOSED, enforce mode) — calm closed screen, never
+  // the deleted screen. Unreachable while the flag is off.
+  const [linkClosed, setLinkClosed] = useState(false);
   const [step, setStep] = useState<InviteStep>("invite");
   const [meal, setMeal] = useState<string | null>(null);
   const [note, setNote] = useState("");
@@ -169,6 +173,7 @@ export function useInviteFlow({ token }: { token: string }) {
         applyPayload,
         setRemoved,
         setDeleted,
+        setLinkClosed,
         setInvalidLink,
         setError,
       }),
@@ -391,6 +396,7 @@ export function useInviteFlow({ token }: { token: string }) {
     data,
     error,
     deleted,
+    linkClosed,
     removed,
     invalidLink,
     step,

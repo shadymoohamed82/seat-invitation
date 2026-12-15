@@ -33,6 +33,7 @@ import WaitingForApproval from "./invite/WaitingForApproval";
 import GuestAsk from "./invite/GuestAsk";
 import { DeclinedScreen, WaitingScreen } from "./invite/StatusScreens";
 import {
+  ClosedInviteScreen,
   DeletedInviteScreen,
   InvalidLinkScreen,
   RemovedInviteScreen,
@@ -100,6 +101,7 @@ export default function InviteFlow({ token }: { token: string }) {
     data,
     error,
     deleted,
+    linkClosed,
     removed,
     invalidLink,
     step,
@@ -160,6 +162,9 @@ export default function InviteFlow({ token }: { token: string }) {
 
   if (deleted) {
     return <DeletedInviteScreen eventName={deleted.eventName} />;
+  }
+  if (linkClosed) {
+    return <ClosedInviteScreen />;
   }
   if (invalidLink) {
     return <InvalidLinkScreen />;

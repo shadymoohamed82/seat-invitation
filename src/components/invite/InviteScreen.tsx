@@ -26,6 +26,8 @@ import { eyebrowGold } from "@/lib/types";
 import type { Event, Guest, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import HallInviteMoment from "./HallInviteMoment";
 import { deriveGuestJourney } from "@/lib/shared/guest-journey";
+import { guestLifecycleView } from "@/lib/shared/guest-lifecycle";
+import LifecycleNotice from "./LifecycleNotice";
 import type { MapNotice } from "./HallStep";
 
 export default function InviteScreen({
@@ -145,6 +147,22 @@ export default function InviteScreen({
     (isOccasionCeremony(event.eventType) && !ceremonyOpened);
   const openingClosed = envelopeClosed || ceremonyClosed;
   const filmBlocksReply = filmPhase === "save-the-date" || filmPhase === "thank-you";
+  // Lifecycle (L3+L2): once replies have closed (the day after,
+  // every persona) the invitation becomes thank-you / keepsake /
+  // look-back — no reply CTA, no decline, no seat-confirm words.
+  // Phase display only: nothing here promises the link itself
+  // has closed (that screen is the server's own 410). Occasion
+  // ceremonies and the film thank-you carry their own words.
+  const lifecycle = guestLifecycleView({
+    date: event.date,
+    eventType: event.eventType,
+    exempt: isDemo,
+  });
+  const repliesOpen = lifecycle.repliesOpen;
+  const lifecycleNotice =
+    !repliesOpen && filmPhase !== "thank-you" && !isOccasionCeremony(event.eventType)
+      ? lifecycle.notice
+      : null;
   const scrollToCta = () => {
     ctaRef.current?.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -282,7 +300,7 @@ export default function InviteScreen({
       {/* v1.5 (P0-2): the reserved-seat box below uses the venue's
           surface, not fixed white — on the Summit Hall's dark
           background, ivory text on a white card read at ~1.4:1. */}
-      {guest.mode === "assigned" && seatsSummary ? (
+      {repliesOpen && guest.mode === "assigned" && seatsSummary ? (
         <div
           className="mt-6 rounded-2xl border p-4 shadow-sm"
           style={{ background: theme.surface, borderColor: `${theme.gold}66` }}
@@ -309,7 +327,7 @@ export default function InviteScreen({
       {/* Slice B: an assigned occasion guest still sees their
           reserved seat after opening — the ceremony replaces the
           masthead, never the seat truth. */}
-      {isOccasionCeremony(event.eventType) && !openingClosed &&
+      {isOccasionCeremony(event.eventType) && !openingClosed && repliesOpen &&
         guest.mode === "assigned" && seatsSummary ? (
         <div
           className="mx-auto mt-6 max-w-md rounded-2xl border p-4 shadow-sm"
@@ -374,7 +392,10 @@ export default function InviteScreen({
       {/* B-INVITE: the gold CTA — the ONE place gold fills a button,
           only on the guest invitation's primary action (echoes the
           existing .btn-shimmer exception on the confirm button). */}
-      {!filmBlocksReply && (
+      {lifecycleNotice && (
+        <LifecycleNotice notice={lifecycleNotice} accent={theme.gold} surface={theme.surface} />
+      )}
+      {!filmBlocksReply && repliesOpen && (
       <button
         type="button"
         ref={ctaRef}
@@ -396,6 +417,7 @@ export default function InviteScreen({
           next frame. It scrolls the page to the CTA — it never opens
           the map itself, so it reads as "scroll", not "tap here".
           Hidden under reduced motion (see night-unfolds.css). */}
+      {repliesOpen && !filmBlocksReply && (
       <button
         type="button"
         onClick={scrollToCta}
@@ -405,6 +427,7 @@ export default function InviteScreen({
       >
         <span aria-hidden>⌄</span>
       </button>
+      )}
       {/* Wave 6 (K3): the decline failure notice — rendered where the
           confirm dialog was, so the guest sees why they are still
           invited instead of a dialog that just closed. */}
@@ -419,7 +442,7 @@ export default function InviteScreen({
       {/* v2.5 (B): "Can't make it" asks first — the first tap arms the
           confirm ("Are you sure?"), the second declines. The armed
           button says so and offers a way back. */}
-      {filmBlocksReply ? null : declineArmed ? (
+      {filmBlocksReply || !repliesOpen ? null : declineArmed ? (
         <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: `${theme.gold}66`, background: theme.surface }}>
           <p className="text-sm font-semibold">{dict.declineConfirmTitle}</p>
           <p className="mt-1 text-xs opacity-70">{dict.declineConfirmBody}</p>
