@@ -13,6 +13,7 @@ import { OrganizerBand, OrganizerNav } from "@/components/OrganizerFrontDoor";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
 import ChristmasEdition from "@/components/design/ChristmasEdition";
+import { SeatMascot } from "@/components/mascot";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +62,18 @@ export default async function Home() {
           a quiet footer link under the demo. */}
       <OrganizerNav dict={dict} />
       <HostHeader display eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
-      <div className="ds-hero-panel ds-grain core-hero-in" aria-hidden="true"><PersonaPhoto persona="hero" priority sizes="(max-width: 1024px) 100vw, 1024px" /></div>
+      <div className="relative">
+        <div className="ds-hero-panel ds-grain core-hero-in" aria-hidden="true"><PersonaPhoto persona="hero" priority sizes="(max-width: 1024px) 100vw, 1024px" /></div>
+        {/* Slice F: Qaws welcomes from the hero's edge — companion,
+            never centre stage; the headline stays the one distinct
+            element and the doors stay the one next step. */}
+        <figure className="pointer-events-none absolute bottom-2 end-3 flex items-end gap-2 sm:bottom-4 sm:end-6">
+          <figcaption className="mb-3 hidden max-w-[11rem] rounded-2xl rounded-ee-sm bg-black/55 px-3 py-2 text-xs font-semibold leading-snug text-[#f7efdc] backdrop-blur-sm sm:block">
+            {dict.mascotWelcome}
+          </figcaption>
+          <SeatMascot state="welcome" size={92} label={dict.mascotLabel} />
+        </figure>
+      </div>
 
       {/* Wave 3 Slice 4 (audit T5): persona doors FIRST — the demo
           invitation below is proof, not the whole front door. */}

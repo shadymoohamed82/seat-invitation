@@ -32,7 +32,45 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          // Production-hardening set (eng round slice E). Each one
+          // is safe for this app's real behaviour, verified by grep:
+          // - nosniff: uploaded venue photos + JSON APIs must never
+          //   be MIME-sniffed into something executable.
+          // - frame denial: nothing in the product is meant to be
+          //   embedded (no <iframe> anywhere); the dashboard and
+          //   door must not be clickjacked inside a foreign page.
+          //   CSP carries only frame-ancestors + base-uri — a full
+          //   script-src policy needs its own nonce round (inline
+          //   theme script, data: photos) and is NOT faked here.
+          // - Permissions-Policy: camera stays (door QR scan uses
+          //   getUserMedia, same-origin only); mic/geo/payment/usb
+          //   are never used, so they are denied outright.
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; base-uri 'self'",
+          },
+          {
+            key: "Permissions-Policy",
+            value:
+              "camera=(self), microphone=(), geolocation=(), payment=(), usb=()",
+          },
+          // HSTS only where TLS is real (Vercel): pinning it from a
+          // local http dev server would poison localhost. No
+          // preload — the custom domain does not exist yet and a
+          // *.vercel.app subdomain must never be preloaded.
+          ...(process.env.VERCEL
+            ? [
+                {
+                  key: "Strict-Transport-Security",
+                  value: "max-age=63072000; includeSubDomains",
+                },
+              ]
+            : []),
+        ],
       },
     ];
   },

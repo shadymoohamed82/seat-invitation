@@ -8,6 +8,7 @@ import { listSeats } from "@/features/seating";
 import { createHoldRequest } from "@/features/guests";
 import { loadInvitePayload, type InvitePayload } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
+import { rateLimitScopeHash } from "@/lib/rate-limit";
 
 
 /**
@@ -30,7 +31,7 @@ export async function POST(
   const { token } = await params;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
-  const limited = await enforceRateLimit(req, "booking", `hold:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `hold:${rateLimitScopeHash(token)}`);
   if (limited) return limited;
   const body = await parseBody(req, holdSchema);
   if (!body.ok) return body.response;
@@ -75,7 +76,7 @@ export async function DELETE(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  const limited = await enforceRateLimit(req, "booking", `hold:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `hold:${rateLimitScopeHash(token)}`);
   if (limited) return limited;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;

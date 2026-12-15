@@ -9,6 +9,7 @@
 import { useLang } from "@/components/LanguageProvider";
 import { CopyButton } from "@/components/ui";
 import SampleBadge from "@/components/SampleBadge";
+import { SeatMascot } from "@/components/mascot";
 import { countSeats, guestStatusLabel, seatDisplayLabel } from "@/lib/i18n-client";
 import type { GuestView } from "@/lib/types";
 import GuestFilterBar from "@/components/guests/GuestFilterBar";
@@ -203,7 +204,13 @@ export default function GuestListSection({
           </p>
         )}
         {totalGuests === 0 ? (
-          <p className="mt-2 text-sm opacity-70">{dict.noGuestsYet}</p>
+          <div className="mt-3 flex items-center gap-4">
+            <SeatMascot state="empty" size={72} />
+            <div>
+              <p className="text-sm font-semibold">{dict.mascotEmpty}</p>
+              <p className="mt-1 text-sm opacity-70">{dict.noGuestsYet}</p>
+            </div>
+          </div>
         ) : guests.length === 0 ? (
           <div className="mt-4 rounded-xl bg-black/5 p-4 text-sm">
             <p className="font-semibold">{dict.guestFilterNoResults}</p>

@@ -88,7 +88,20 @@
  *
  * Behaviour: reject with HTTP 429 and a `Retry-After` header.
  */
+import crypto from "node:crypto";
 import { getDb, type DbAdapter } from "./db";
+
+/**
+ * Hash a credential before it enters a rate-limit scope (eng-B):
+ * scopes become rate_limit_counters.key rows (DB-backed presets)
+ * and therefore backup content — a raw invite token there is a
+ * live guest credential at rest outside the guests table. The
+ * login/reset/resend routes already hash their scopes this way;
+ * invite-token routes use this helper so the rule is one place.
+ */
+export function rateLimitScopeHash(value: string): string {
+  return crypto.createHash("sha256").update(value, "utf8").digest("hex");
+}
 
 export interface RateLimitResult {
   allowed: boolean;

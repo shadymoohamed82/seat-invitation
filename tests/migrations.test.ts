@@ -414,7 +414,14 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_events_owner_created" ||
         key === "index idx_guests_event_status_approved" ||
         key === "index idx_hold_requests_guest" ||
-        key === "index idx_checkin_events_scanned"
+        key === "index idx_checkin_events_scanned" ||
+        // 041 FK hot-path indexes (DB slice C).
+        key === "index idx_seats_table" ||
+        key === "index idx_seats_booked_by" ||
+        key === "index idx_bookings_event" ||
+        key === "index idx_events_venue" ||
+        key === "index idx_resends_guest" ||
+        key === "index idx_hold_requests_seat"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -679,7 +686,14 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           key === "index idx_events_owner_created" ||
           key === "index idx_guests_event_status_approved" ||
           key === "index idx_hold_requests_guest" ||
-          key === "index idx_checkin_events_scanned"
+          key === "index idx_checkin_events_scanned" ||
+          // 041 FK hot-path indexes (DB slice C).
+          key === "index idx_seats_table" ||
+          key === "index idx_seats_booked_by" ||
+          key === "index idx_bookings_event" ||
+          key === "index idx_events_venue" ||
+          key === "index idx_resends_guest" ||
+          key === "index idx_hold_requests_seat"
         ) {
           parsed.objects.delete(key);
         }
@@ -856,7 +870,14 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_events_owner_created" ||
           name === "idx_guests_event_status_approved" ||
           name === "idx_hold_requests_guest" ||
-          name === "idx_checkin_events_scanned"
+          name === "idx_checkin_events_scanned" ||
+          // 041 FK hot-path indexes (DB slice C).
+          name === "idx_seats_table" ||
+          name === "idx_seats_booked_by" ||
+          name === "idx_bookings_event" ||
+          name === "idx_events_venue" ||
+          name === "idx_resends_guest" ||
+          name === "idx_hold_requests_seat"
         ) {
           parsed.indexes.delete(name);
         }

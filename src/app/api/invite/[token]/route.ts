@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getGuestByToken, loadInvitePayload } from "@/features/guests";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, guestRemovedResponse, handleError, json, validateTokenParam } from "@/lib/api";
+import { rateLimitScopeHash } from "@/lib/rate-limit";
 
 /** Guest view: event + venue + hall + the guest's own state. */
 export async function GET(
@@ -9,7 +10,7 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  const limited = await enforceRateLimit(req, "read", `invite:${token}`);
+  const limited = await enforceRateLimit(req, "read", `invite:${rateLimitScopeHash(token)}`);
   if (limited) return limited;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;

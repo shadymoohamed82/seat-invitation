@@ -36,8 +36,12 @@ export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, "aiWrite", `ai-organize:${eventId}`);
   if (limited) return json({ error: "quota", code: "R-QUOTA" }, 429);
 
-  const auth = await authorizeEvent(req, eventId, "manage", {
-    mutating: false,
+  // Eng-B / D-AI7: this spends the AI budget, so it is the "ai"
+  // action (host only — deputy/team member never spend it), and a
+  // cookie-auth POST needs CSRF like every other mutation. The
+  // client already sends the token via hostFetch.
+  const auth = await authorizeEvent(req, eventId, "ai", {
+    mutating: true,
     forbiddenMessage: "Organizing guests needs the host link.",
   });
   if (!auth.ok) return auth.response;

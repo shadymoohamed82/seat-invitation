@@ -47,6 +47,7 @@ import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 import OrganizerMark from "@/components/invite/OrganizerMark";
 import Celebration from "@/components/invite/motion/Celebration";
+import { SeatMascot } from "@/components/mascot";
 import { CrownIcon, PlateIcon } from "@/components/icons";
 import type { Event, Guest, Venue, VenueTheme } from "@/lib/types";
 
@@ -234,6 +235,11 @@ export default function EntryCard({
       {/* Slice C: tasteful once-per-session confirmation celebration,
           motif by occasion; professional types get a quiet ring. */}
       <Celebration eventType={event.eventType} eventId={event.id} guestId={guest.id} color={theme.gold} />
+      {/* Slice F: Qaws' signature moment — success only, small and
+          above the confirmation, never on the ticket artefact. */}
+      <div className="mb-2 flex justify-center">
+        <SeatMascot state="success" size={84} />
+      </div>
       <p className="eyebrow" style={{ color: theme.gold }}>
         {dict.youAreIn}
       </p>

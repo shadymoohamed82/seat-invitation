@@ -388,7 +388,7 @@ export async function removeGuest(guestId: string): Promise<void> {
  * (v2.5, B). The guest comes back INVITED with their original token
  * and entry code — their old link works again — but with no seats:
  * the removal released them. Returns false when nothing can be restored. */
-export async function restoreGuest(guestId: string): Promise<boolean> {
+export async function restoreGuest(guestId: string, eventId?: string): Promise<boolean> {
   const db = await getDb();
   // json_extract is SQLite-only; on Postgres the bridge has no such
   // function, so the lookup scans the (small) tombstone table and
@@ -409,6 +409,11 @@ export async function restoreGuest(guestId: string): Promise<boolean> {
   } catch {
     return false;
   }
+  // Eng-B isolation: a caller that proved host access to ONE event
+  // may only restore that event's guests. Without this scope the
+  // restore route returned another event's full guest row (token,
+  // entry code, phone) to any host — or to anyone via the demo.
+  if (eventId !== undefined && snap.eventId !== eventId) return false;
   const event = await getEvent(snap.eventId as string);
   if (!event) return false;
   await withTransaction(async (tx) => {

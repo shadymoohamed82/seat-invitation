@@ -302,7 +302,24 @@ export async function dumpDatabase(): Promise<BackupFile> {
 }
 
 export function writeBackup(file: BackupFile, path: string): void {
-  fs.writeFileSync(path, JSON.stringify(file, null, 2), "utf8");
+  // Atomic + owner-only: the dump holds credential hashes, so it
+  // must never sit world-readable, and a crash mid-write must not
+  // leave a truncated file that looks like a backup. Write a temp
+  // file in the same directory, fsync, then rename over the target.
+  const tmp = `${path}.tmp-${process.pid}`;
+  const fd = fs.openSync(tmp, "w", 0o600);
+  try {
+    fs.writeSync(fd, JSON.stringify(file, null, 2), null, "utf8");
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+  fs.renameSync(tmp, path);
+  try {
+    fs.chmodSync(path, 0o600);
+  } catch {
+    /* rename already landed; mode is best-effort on odd filesystems */
+  }
 }
 
 export function readBackup(path: string): BackupFile {
@@ -372,6 +389,7 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
     }
   }
   const notes: string[] = [];
+  const restoredCounts: Record<string, number> = {};
   await withTransaction(async (tx) => {
     for (const table of [...BACKUP_TABLES].reverse()) {
       await tx.prepare(`DELETE FROM ${table}`).run();
@@ -402,6 +420,7 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
     ]);
     for (const table of BACKUP_TABLES) {
       const found = file.tables[table] ?? [];
+      restoredCounts[table] = 0;
       for (const r of found) {
         if (
           AUTH_ACCOUNT_TABLES.has(table) &&
@@ -434,6 +453,7 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
         await tx.prepare(
           `INSERT INTO ${table} (${cols.join(", ")}) VALUES (${placeholders})`,
         ).run(...values);
+        restoredCounts[table]++;
       }
     }
     if (skippedAuthRows > 0) {
@@ -491,9 +511,21 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
       continue;
     }
     const fileCols = fileRows.length > 0 ? Object.keys(fileRows[0]) : [];
+    // Cross-store restore normalisation (DB slice C): a SQLite
+    // dump carries BOOLEAN columns (034) as 0/1 and REAL as float8;
+    // Postgres returns true/false and float4 (33.333333 comes back
+    // 33.333332). Comparing raw values reported a good cross-store
+    // restore as "row content differs". Normalise both sides:
+    // booleans to 0/1, non-integer numbers to 7 significant digits
+    // (float4 precision) — integers and text still compare exact.
+    const normalise = (v: unknown): unknown => {
+      if (typeof v === "boolean") return v ? 1 : 0;
+      if (typeof v === "number" && !Number.isInteger(v)) return Number(v.toPrecision(7));
+      return v ?? null;
+    };
     const project = (row: Record<string, unknown>): Record<string, unknown> => {
       const out: Record<string, unknown> = {};
-      for (const c of fileCols) out[c] = row[c] ?? null;
+      for (const c of fileCols) out[c] = normalise(row[c]);
       return out;
     };
     const sortKey = (row: Record<string, unknown>): string =>
@@ -504,5 +536,5 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
       mismatches.push(`${table}: row content differs after restore`);
     }
   }
-  return { restored: { ...file.counts }, verified: mismatches.length === 0, mismatches, notes };
+  return { restored: restoredCounts, verified: mismatches.length === 0, mismatches, notes };
 }

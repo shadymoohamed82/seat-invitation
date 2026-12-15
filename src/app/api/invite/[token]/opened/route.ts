@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getGuestByToken, recordLinkOpened } from "@/features/guests";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
+import { rateLimitScopeHash } from "@/lib/rate-limit";
 
 /**
  * HN1 link-opened beacon: the invite page pings once per mount so the
@@ -11,7 +12,7 @@ import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam 
  */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  const limited = await enforceRateLimit(req, "read", `invite-opened:${token}`);
+  const limited = await enforceRateLimit(req, "read", `invite-opened:${rateLimitScopeHash(token)}`);
   if (limited) return limited;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;

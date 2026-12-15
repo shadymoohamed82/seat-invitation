@@ -3,6 +3,7 @@ import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { joinWaitlist } from "@/features/door-rush";
 import { getGuestByToken } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
+import { rateLimitScopeHash } from "@/lib/rate-limit";
 
 /**
  * Guest waitlist (Wave 4 Slice 4): the hall is full, the guest asks
@@ -17,7 +18,7 @@ export async function POST(
   const { token } = await params;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
-  const limited = await enforceRateLimit(req, "booking", `waitlist:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `waitlist:${rateLimitScopeHash(token)}`);
   if (limited) return limited;
   try {
     const guest = await getGuestByToken(token);

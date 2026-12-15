@@ -13,7 +13,7 @@ export default async function NotFound() {
   const dict = getDict(lang);
   return (
     <main className="mx-auto max-w-xl px-4 pb-16 pt-16 text-center">
-      <p className="eyebrow" style={{ color: "#C9A227" }}>
+      <p className="eyebrow eyebrow-gold">
         {dict.brand}
       </p>
       <h1 className="font-serif mt-4 text-4xl font-semibold">

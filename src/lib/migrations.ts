@@ -103,52 +103,91 @@ export function splitSql(sql: string): string[] {
   const statements: string[] = [];
   let current = "";
   let i = 0;
-  let inString = false;
-  let inLineComment = false;
+  // CREATE TRIGGER bodies contain semicolons between BEGIN and END;
+  // they must not split. beginDepth counts BEGIN/CASE openers seen
+  // in the current statement (only tracked for trigger statements,
+  // where a bare BEGIN is the body opener, not a transaction).
+  let beginDepth = 0;
+  const push = () => {
+    const stmt = current.trim();
+    if (stmt) statements.push(stmt);
+    current = "";
+    beginDepth = 0;
+  };
   while (i < sql.length) {
     const ch = sql[i];
     const next = sql[i + 1];
-    if (inLineComment) {
-      if (ch === "\n") inLineComment = false;
-      else i++;
-      continue;
-    }
-    if (inString) {
-      current += ch;
-      if (ch === "'") {
-        if (next === "'") {
-          current += next;
-          i += 2;
-          continue;
-        }
-        inString = false;
-      }
-      i++;
-      continue;
-    }
+    // Line comment: dropped (as before).
     if (ch === "-" && next === "-") {
-      inLineComment = true;
-      i += 2;
+      while (i < sql.length && sql[i] !== "\n") i++;
       continue;
     }
-    if (ch === "'") {
-      inString = true;
+    // Block comment: dropped; a `;` inside it must not split
+    // (DB slice C: the old splitter cut /* a; b */ in half).
+    if (ch === "/" && next === "*") {
+      i += 2;
+      while (i < sql.length && !(sql[i] === "*" && sql[i + 1] === "/")) i++;
+      i = Math.min(i + 2, sql.length);
+      current += " ";
+      continue;
+    }
+    // Quoted literal / identifier: copied verbatim, `;` inside is data.
+    if (ch === "'" || ch === '"') {
       current += ch;
       i++;
+      while (i < sql.length) {
+        current += sql[i];
+        if (sql[i] === ch) {
+          if (sql[i + 1] === ch) {
+            current += ch;
+            i += 2;
+            continue;
+          }
+          i++;
+          break;
+        }
+        i++;
+      }
       continue;
+    }
+    // Dollar-quoted body ($tag$ ... $tag$): copied verbatim.
+    if (ch === "$") {
+      const tag = /^\$[A-Za-z_][A-Za-z0-9_]*\$|^\$\$/.exec(sql.slice(i))?.[0];
+      if (tag) {
+        const close = sql.indexOf(tag, i + tag.length);
+        const endAt = close === -1 ? sql.length : close + tag.length;
+        current += sql.slice(i, endAt);
+        i = endAt;
+        continue;
+      }
     }
     if (ch === ";") {
-      const stmt = current.trim();
-      if (stmt) statements.push(stmt);
-      current = "";
+      if (beginDepth > 0) {
+        current += ch;
+        i++;
+        continue;
+      }
+      push();
       i++;
+      continue;
+    }
+    // Track trigger-body nesting by whole words.
+    if (/[A-Za-z_]/.test(ch)) {
+      let j = i;
+      while (j < sql.length && /[A-Za-z0-9_]/.test(sql[j])) j++;
+      const word = sql.slice(i, j).toUpperCase();
+      if (/^\s*CREATE\s+(TEMP\s+|TEMPORARY\s+)?TRIGGER\b/i.test(current + word) || beginDepth > 0) {
+        if (word === "BEGIN" || word === "CASE") beginDepth++;
+        else if (word === "END" && beginDepth > 0) beginDepth--;
+      }
+      current += sql.slice(i, j);
+      i = j;
       continue;
     }
     current += ch;
     i++;
   }
-  const tail = current.trim();
-  if (tail) statements.push(tail);
+  push();
   return statements;
 }
 
@@ -159,9 +198,19 @@ function checksumOf(text: string): string {
 /** All `NNN-name.sql` files in a directory, in numeric order. */
 export function listMigrationFiles(dir: string): MigrationFile[] {
   if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir)
-    .filter((f) => MIGRATION_FILE_RE.test(f))
+  const names = fs.readdirSync(dir).filter((f) => MIGRATION_FILE_RE.test(f));
+  const seen = new Map<string, string>();
+  for (const name of names) {
+    const version = name.split("-")[0];
+    const prior = seen.get(version);
+    if (prior) {
+      throw new Error(
+        `duplicate migration version ${version}: ${prior} and ${name} — renumber one of them; two files with one version can never both record in schema_migrations.`,
+      );
+    }
+    seen.set(version, name);
+  }
+  return names
     .sort((a, b) => {
       const av = Number(a.split("-")[0]);
       const bv = Number(b.split("-")[0]);
@@ -187,13 +236,22 @@ async function ensureMigrationsTable(adapter: DbAdapter): Promise<void> {
   // constraint AST nodes), and probing first is the codebase's
   // established idempotency style (see ensureBaselineColumns).
   if ((await getTableColumns(adapter, "schema_migrations")).length > 0) return;
-  await adapter.exec(
-    `CREATE TABLE IF NOT EXISTS schema_migrations (
-      version TEXT PRIMARY KEY,
-      checksum TEXT NOT NULL,
-      applied_at TEXT NOT NULL
-    )`,
-  );
+  try {
+    await adapter.exec(
+      `CREATE TABLE IF NOT EXISTS schema_migrations (
+        version TEXT PRIMARY KEY,
+        checksum TEXT NOT NULL,
+        applied_at TEXT NOT NULL
+      )`,
+    );
+  } catch (err) {
+    // Two runners on a FRESH database can both pass the probe;
+    // CREATE TABLE IF NOT EXISTS is not atomic on Postgres (the
+    // loser can get a duplicate-key error from the catalog) or
+    // SQLite (table already exists). If the table now exists, the
+    // other runner won and this run proceeds; anything else is real.
+    if ((await getTableColumns(adapter, "schema_migrations")).length === 0) throw err;
+  }
 }
 
 /** version -> checksum for every applied migration ({} when the table is absent). */

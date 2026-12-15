@@ -135,10 +135,14 @@ export function mapEvent(r: Record<string, unknown>): Event {
  * know a PIN IS set, never what it is. A host-authenticated request
  * gets the same shape: no UI needs the PIN value itself.
  */
-export type PublicEvent = Omit<Event, "doorPin"> & { doorPinSet: boolean };
+export type PublicEvent = Omit<Event, "doorPin" | "ownerAccountId"> & { doorPinSet: boolean };
 
 export function publicEvent(event: Event): PublicEvent {
-  const { doorPin, ...rest } = event;
+  // Eng-B: ownerAccountId is organizer identity, not guest data —
+  // it rode every public/invite payload. No client reads it from
+  // this shape (server pages use the internal Event), so strip it
+  // beside the PIN.
+  const { doorPin, ownerAccountId: _ownerAccountId, ...rest } = event;
   return { ...rest, doorPinSet: doorPin !== null };
 }
 

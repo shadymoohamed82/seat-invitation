@@ -3,6 +3,7 @@ import { getGuestByToken } from "@/features/guests";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { eventVersionWithRequests, getDeletedEventByToken } from "@/features/events";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
+import { rateLimitScopeHash } from "@/lib/rate-limit";
 import { tokenSchema } from "@/lib/sanitize";
 
 /** Change fingerprint for one guest's invite view — see the events version route.
@@ -18,7 +19,7 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  const limited = await enforceRateLimit(req, "read", `invite-version:${token}`);
+  const limited = await enforceRateLimit(req, "read", `invite-version:${rateLimitScopeHash(token)}`);
   if (limited) return limited;
   try {
     const parsed = tokenSchema.safeParse(token);

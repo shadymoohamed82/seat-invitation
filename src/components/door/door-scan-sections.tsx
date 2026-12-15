@@ -215,7 +215,7 @@ const resultBlock = (
                 "success" line is gone — this product's success
                 colour is gold. */}
             {result.alreadyEntered && (
-              <p className="eyebrow" style={{ color: "#C9A227" }}>
+              <p className="eyebrow eyebrow-gold">
                 {dict.alreadyEntered}
               </p>
             )}

@@ -246,6 +246,7 @@ export default function SettingsHallSection({
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <select
+              aria-label={event.venueId === null ? dict.addHallTitle : dict.venueChangeTitle}
               disabled={isDemo}
               value={newVenueId}
               onChange={(e) => {

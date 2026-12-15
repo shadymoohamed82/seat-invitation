@@ -59,7 +59,14 @@ export async function POST(
     const { event, hostSecret, recoveryCode } = accountCopy
       ? await duplicateEvent(id, dupInput, { issueHostSecret: false })
       : await duplicateEvent(id, dupInput);
-    if (accountCopy && auth.caller.accountId) {
+    // Slice D journey fix: an account organizer repeating their
+    // night must find the copy in their own account list — flag-off
+    // the copy was born unowned and stranded behind the returned
+    // host secret (the losable link account-based access replaces).
+    // Claim it for the owning account caller in every mode; the
+    // secret is still issued flag-off exactly as before, and a
+    // secret/deputy caller claims nothing.
+    if (auth.caller.via === "account" && auth.caller.accountId) {
       await claimEvent(event.id, auth.caller.accountId);
     }
     if (createGateEnforced(lockMode) && session) {

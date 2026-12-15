@@ -291,7 +291,7 @@ async function eraseAccountData(
   await tx.prepare(
     `UPDATE host_accounts
         SET email = ?, password_hash = 'erased', reset_code_hash = NULL,
-            display_name = NULL, image_url = NULL, email_verified = 0,
+            display_name = NULL, image_url = NULL, email_verified = FALSE,
             email_verified_at = NULL, email_verified_via = NULL,
             is_operator = 0, erased_at = ?
       WHERE id = ?`,

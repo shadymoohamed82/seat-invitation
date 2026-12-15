@@ -28,7 +28,7 @@ return (
   <main className="mx-auto max-w-xl px-4 pb-16 pt-8">
     <header className="flex items-start justify-between gap-4">
       <div>
-        <p className="eyebrow" style={{ color: "#C9A227" }}>
+        <p className="eyebrow eyebrow-gold">
           {dict.doorTitle}
           {eventName ? ` — ${eventName}` : ""}
         </p>

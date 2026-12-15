@@ -107,11 +107,14 @@ export default function SamplePreview({
   steps,
   meals,
   startHref,
+  initialDesignId = null,
 }: {
   def: SampleDef;
   steps: SampleStep[];
   meals: string[];
   startHref: string;
+  /** Link-preselected look (?design=); null = occasion suggestion. */
+  initialDesignId?: WeddingDesignId | null;
 }) {
   const { dict, lang } = useLang();
   const [at, setAt] = useState(0);
@@ -124,7 +127,7 @@ export default function SamplePreview({
   const occasion = occasionDefaults(def.key);
   const world = occasionWorld(def.key);
   const [designId, setDesignId] = useState<WeddingDesignId>(
-    occasion?.designId ?? "arch-ivory",
+    initialDesignId ?? occasion?.designId ?? "arch-ivory",
   );
   const design = resolveWeddingDesign(designId);
   const step = steps[at];

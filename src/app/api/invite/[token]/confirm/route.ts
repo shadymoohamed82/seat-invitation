@@ -4,6 +4,7 @@ import { inviteConfirmBodySchema as confirmSchema } from "@/lib/shared/api-schem
 import { confirmBooking } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
+import { rateLimitScopeHash } from "@/lib/rate-limit";
 import { getEvent } from "@/features/events";
 import { loadInvitePayload } from "@/features/guests";
 
@@ -15,7 +16,7 @@ export async function POST(
   const { token } = await params;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
-  const limited = await enforceRateLimit(req, "booking", `confirm:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `confirm:${rateLimitScopeHash(token)}`);
   if (limited) return limited;
   const body = await parseBody(req, confirmSchema);
   if (!body.ok) return body.response;

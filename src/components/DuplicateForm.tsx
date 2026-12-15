@@ -186,7 +186,7 @@ export default function DuplicateForm({
     <main className="mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="eyebrow" style={{ color: "#C9A227" }}>
+          <p className="eyebrow eyebrow-gold">
             {dict.duplicateEvent}
           </p>
           <h1 className="font-serif mt-2 text-4xl font-semibold">

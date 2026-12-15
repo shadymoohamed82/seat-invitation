@@ -37,7 +37,7 @@ export async function PATCH(
     // "restore" works on the tombstone, not the guest row — the guest
     // is already gone, so the existence check below does not apply.
     if (body.data.action === "restore") {
-      const restored = await restoreGuest(guestId);
+      const restored = await restoreGuest(guestId, id);
       if (!restored) return errorResponse("Nothing to restore for this guest", 404);
       const guest = await getGuestById(guestId);
       return json({ guest, restored: true });

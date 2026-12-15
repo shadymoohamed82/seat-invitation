@@ -5,6 +5,7 @@ import { changeSeatAndMeal } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
 import { getEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, validateTokenParam } from "@/lib/api";
+import { rateLimitScopeHash } from "@/lib/rate-limit";
 
 
 /**
@@ -19,7 +20,7 @@ export async function POST(
   const { token } = await params;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
-  const limited = await enforceRateLimit(req, "booking", `change:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `change:${rateLimitScopeHash(token)}`);
   if (limited) return limited;
   const body = await parseBody(req, changeSchema);
   if (!body.ok) return body.response;

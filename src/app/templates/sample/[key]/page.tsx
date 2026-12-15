@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { getBuiltinTemplate, builtinTemplateId } from "@/features/templates";
 import { sampleForKey, sampleSteps } from "@/lib/shared/template-sample";
+import { parseWeddingDesignParam } from "@/lib/shared/wedding-design";
 import SamplePreview from "@/components/templates/SamplePreview";
 import HostHeader from "@/components/HostHeader";
 
@@ -25,10 +26,19 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function TemplateSamplePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ key: string }>;
+  searchParams: Promise<{ design?: string | string[] }>;
 }) {
   const { key } = await params;
+  // ?design=winter-arch (Christmas Edition CTA) preselects that
+  // look on the wedding sample; invalid/absent falls back to the
+  // occasion suggestion, and no other sample takes a design.
+  const initialDesignId =
+    key === "wedding"
+      ? parseWeddingDesignParam((await searchParams).design)
+      : null;
   const def = sampleForKey(key);
   if (!def) notFound();
   const starter = getBuiltinTemplate(builtinTemplateId(def.starterKey));
@@ -54,6 +64,7 @@ export default async function TemplateSamplePage({
           def={def}
           steps={sampleSteps(snap)}
           meals={meals}
+          initialDesignId={initialDesignId}
           startHref={`/events/new?template=${encodeURIComponent(starter.id)}`}
         />
       </div>

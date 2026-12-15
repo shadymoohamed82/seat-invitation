@@ -122,6 +122,18 @@ export function isWeddingDesignId(value: unknown): value is WeddingDesignId {
   return WEDDING_DESIGNS.some((d) => d.id === value);
 }
 
+/**
+ * A `?design=` link param (e.g. the Christmas Edition CTA) as a
+ * preselected design. Only a catalogue id counts — anything else
+ * (absent, repeated, unknown) is null, so the caller falls back
+ * to the occasion's own suggestion, never a crash or a forced look.
+ */
+export function parseWeddingDesignParam(
+  value: string | string[] | undefined,
+): WeddingDesignId | null {
+  return isWeddingDesignId(value) ? value : null;
+}
+
 /** Unknown / absent id reads as the default design, never a crash. */
 export function resolveWeddingDesign(
   id: string | null | undefined,

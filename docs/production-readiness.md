@@ -1,0 +1,85 @@
+# Production readiness — checklist, env inventory, honest status
+
+One page that says what is actually wired, what is OFF, and what
+only Shady can switch on. Names only for env vars — values live
+in Vercel, never in this repo or chat. Last verified against
+head `cba5e38` (2026-12-15, eng round slice E).
+
+## Checklist
+
+| Area | Status | Evidence |
+|---|---|---|
+| Structured logging | ✅ live | `src/lib/logger.ts` — one JSON line per event on stdout (Vercel logs), credential-shaped substrings redacted at the single funnel |
+| Unhandled server errors | ✅ live | `src/instrumentation.ts` `onRequestError` → same log + Sentry path; route pattern + digest only, never raw URL/headers/body |
+| Error alerting (Sentry) | ⏸ OFF, Shady action | Zero-dependency envelope hook `src/lib/sentry.ts`, scrubbed fields only, no-op without `SENTRY_DSN`; steps in `docs/observability-setup.md` §1 |
+| Uptime monitor | ⏸ OFF, Shady action | `GET /api/health` exists (below); free monitor steps in `docs/observability-setup.md` §2 |
+| Health endpoint | ✅ live | `200 {status:"ok",db:true,commit}` / `503` degraded, no counts/secrets, `no-store`, memory-first rate limit; `tests/health.test.ts` |
+| Security headers | ✅ live | `next.config.ts`: `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'; base-uri 'self'`, `Permissions-Policy` (camera self only — door QR scan), HSTS on Vercel only (no preload until the custom domain exists); pinned by `tests/security-headers.test.ts` |
+| Full CSP (script-src) | ⚠️ named gap | Needs a nonce round (inline theme script, `data:` venue photos, 3D workers). Deliberately not faked with `'unsafe-inline'`; frame/base-uri directives above are real today |
+| Rate limits | ✅ live | `src/lib/rate-limit.ts` — shared-store fixed-window counters, fail-closed presets for auth/booking/check-in/door PIN, memory-first `read` preset; boundary-burst trade documented in the file header |
+| Backup / restore | ✅ drilled | `docs/backup-drill.md` — scratch drill PASS, restore refuses non-empty target, checksum verified. Cadence: before schema deploys + weekly once paying events exist. No PITR claim; Neon history window not yet drilled |
+| Bundle budget | ✅ gated | `npm run check:bundle` in CI; invite 178.0/190 kB gzip at `cba5e38` (`docs/perf-budget.md`) |
+| Feature flags | ✅ all OFF | Every flag below defaults OFF; no flag flips before its operating requirements (`docs/flag-on-final-checklist.md`) |
+| Automatic sending | ✅ none | No code path messages guests/hosts on its own; alerts (when enabled) go to Shady/operator only |
+
+## Shady-only actions (exact)
+
+1. **Sentry DSN** — sentry.io free Developer project (Node.js) →
+   copy DSN → Vercel → `seat-invitation` → Settings →
+   Environment Variables → `SENTRY_DSN` (Production) → redeploy
+   → reply **done**. Full steps: `docs/observability-setup.md` §1.
+2. **Uptime monitor** — UptimeRobot free → HTTP(s) monitor on
+   `https://seat-invitation.vercel.app/api/health`, 5-minute
+   interval, alert to Shady's email, optional keyword
+   `"status":"ok"` → reply **done**. Steps: §2 of the same doc.
+
+Until both replies, the honest state is: health endpoint +
+structured logs exist, nobody is paged automatically.
+
+## Environment variables (names only)
+
+### Required in production
+
+| Name | Purpose |
+|---|---|
+| `DATABASE_URL` | Postgres (Neon) connection; injected by the Vercel/Neon integration. When set, SQLite is ignored |
+| `CRON_SECRET` | Demo-reset cron auth; auto-provisioned by Vercel. Never touch, never invent locally |
+
+### Optional — feature behaviour (all default OFF / safe)
+
+| Name | Purpose |
+|---|---|
+| `DATABASE_PATH` | SQLite file for local/scratch runs |
+| `HOLD_MINUTES` | Seat-hold length override (default 5) |
+| `GEMINI_API_KEY` | AI writing assistant; unset → 503 + manual compose fallback. Server-only |
+| `GEMINI_MODEL` | Model override |
+| `AI_DAILY_BUDGET_RPD` | AI daily budget guard (default 500) |
+| `AI_ORG_QUERY_PHRASING` | `on` enables AI phrasing of organizer answers (default OFF) |
+| `NEXT_PUBLIC_SITE_URL` | Canonical base for OG/metadata URLs |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | Public support inbox shown in product (unset → hidden) |
+| `NEXT_PUBLIC_SUPPORT_WHATSAPP` | Public support number, digits with country code (unset → hidden) |
+| `PG_SSL_VERIFY` | Emergency rollback only: `0` disables Postgres TLS verification and logs a loud warning. Leave unset |
+| `SENTRY_DSN` | Enables scrubbed server-error alerts (above). Unset → complete no-op |
+| `SENTRY_ENVIRONMENT` | Sentry environment tag (default production) |
+
+### Staged flags — OFF until their own gate (do not flip casually)
+
+| Name | Gate |
+|---|---|
+| `AUTH_BETTER_ENABLED` | Better Auth Google/Microsoft sign-in (`on` only) |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Better Auth config, set with the flag |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google provider, set with the flag |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | Microsoft provider, set with the flag |
+| `ACCESS_LOCK_MODE` | Access lock stages: `off` (default) / `shadow` / `enforce-publish` / `enforce` |
+| `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority (`on` only) |
+| `TEAM_WORKSPACES` | Team workspaces (`on` only) |
+| `LINK_LIFETIME_MODE` | Invitation link-lifetime stages: `off` (default) / `shadow` / `enforce` |
+
+### Platform-provided (Vercel sets these; never set by hand)
+
+`VERCEL`, `VERCEL_ENV`, `VERCEL_URL`, `VERCEL_GIT_COMMIT_SHA`,
+`NODE_ENV`.
+
+Script-only names (`BASE_URL`, `HOST_SECRET`, `EVENT_ID`,
+`OUT_DIR`, `CHROME_PATH`, `DARK`, load-test knobs) belong to
+local verification harnesses and are never production config.

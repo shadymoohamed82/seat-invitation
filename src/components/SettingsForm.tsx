@@ -432,7 +432,7 @@ export default function SettingsForm({
             <section id="settings-deadline" className="chrome-card mt-4 scroll-mt-24 p-5">
               <span className="eyebrow chrome-ink-2">{dict.numbersDeadline}</span>
               <span className="chrome-ink-3 mt-1 block text-xs">{dict.numbersDeadlineWhy}</span>
-              <input type="datetime-local" value={deadline}
+              <input type="datetime-local" value={deadline} aria-label={dict.numbersDeadline}
                 onChange={(e) => setDeadline(e.target.value)}
                 className="chrome-input mt-2 w-full px-3 py-2 text-sm" />
               {deadlineAffected.length > 0 && (

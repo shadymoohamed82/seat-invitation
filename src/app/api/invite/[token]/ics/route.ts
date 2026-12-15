@@ -7,6 +7,7 @@ import { getVenue } from "@/features/seating";
 import { buildIcs } from "@/lib/calendar";
 import { LANG_COOKIE, getDict, parseLang } from "@/lib/i18n";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, validateTokenParam } from "@/lib/api";
+import { rateLimitScopeHash } from "@/lib/rate-limit";
 
 /** Download the .ics calendar file for a confirmed guest. */
 export async function GET(
@@ -14,7 +15,7 @@ export async function GET(
   { params }: { params: Promise<{ token: string }> },
 ) {
   const { token } = await params;
-  const limited = await enforceRateLimit(req, "read", `ics:${token}`);
+  const limited = await enforceRateLimit(req, "read", `ics:${rateLimitScopeHash(token)}`);
   if (limited) return limited;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;

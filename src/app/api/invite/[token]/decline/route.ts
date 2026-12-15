@@ -3,6 +3,7 @@ import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { declineInvitation } from "@/features/seating";
 import { getGuestByToken } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, validateTokenParam } from "@/lib/api";
+import { rateLimitScopeHash } from "@/lib/rate-limit";
 
 export async function POST(
   req: NextRequest,
@@ -11,7 +12,7 @@ export async function POST(
   const { token } = await params;
   const valid = validateTokenParam(token);
   if (!valid.ok) return valid.response;
-  const limited = await enforceRateLimit(req, "booking", `decline:${token}`);
+  const limited = await enforceRateLimit(req, "booking", `decline:${rateLimitScopeHash(token)}`);
   if (limited) return limited;
   try {
     const guest = await getGuestByToken(token);

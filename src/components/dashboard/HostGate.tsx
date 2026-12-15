@@ -166,7 +166,7 @@ export default function HostGate({
     <main className="mx-auto max-w-xl px-4 ai-icon-safe-area pt-16">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="eyebrow" style={{ color: "#C9A227" }}>
+          <p className="eyebrow eyebrow-gold">
             {dict.hostAccess}
           </p>
           <h1 className="font-serif mt-2 text-4xl font-semibold">{dict.hostGateTitle}</h1>

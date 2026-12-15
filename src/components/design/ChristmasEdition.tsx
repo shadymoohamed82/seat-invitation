@@ -258,7 +258,7 @@ export default function ChristmasEdition({ dict }: { dict: Dict }) {
           <h2 className="xmas-title">{dict.christmasTitle}</h2>
           <p className="xmas-body">{dict.christmasBody}</p>
           <div className="xmas-actions">
-            <Link href="/templates/sample/wedding" className="xmas-cta">
+            <Link href="/templates/sample/wedding?design=winter-arch" className="xmas-cta">
               {dict.christmasCta}
               <Arrow />
             </Link>

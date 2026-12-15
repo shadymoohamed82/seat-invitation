@@ -144,6 +144,13 @@ async function newContext(
   viewport: { width: number; height: number },
 ) {
   const ctx = await browser.newContext({ viewport });
+  // Vercel Analytics injects /_vercel/insights/script.js, which only
+  // the Vercel platform serves — against a local production server it
+  // 404s on every page and drowns real console errors. Stub it empty;
+  // app requests are never stubbed.
+  await ctx.route("**/_vercel/insights/**", (route) =>
+    route.fulfill({ status: 200, contentType: "text/javascript", body: "" }),
+  );
   if (DARK) {
     await ctx.addInitScript(() => {
       try {
@@ -589,7 +596,7 @@ async function guestWalk(
   if (dirBack !== "ltr") {
     failures.push(`${prefix} invitation @390: language toggle click did not flip dir back to ltr (got ${dirBack})`);
   }
-  await page.getByRole("button", { name: /choose your seat/i }).click();
+  await page.getByRole("button", { name: /^choose your seat$/i }).click();
   await page.waitForTimeout(800);
   await shot(page, `${prefix}-map-390`);
   await checkMapGeometry(page, `${prefix} map @390`);
@@ -645,7 +652,7 @@ async function guestWalk(
   // with the meal choice still to make; the party of 2 proves
   // presence only — the open path is the same component.
   await page
-    .getByRole("button", { name: /confirm booking/i })
+    .getByRole("button", { name: /^confirm$/i })
     .waitFor({ timeout: 5000 })
     .catch(() => {
       failures.push(`${prefix} @390: no confirm step after the hold`);
@@ -704,7 +711,7 @@ async function guestWalk(
   }
   // Pick a meal (required), then confirm the booking.
   await page.getByRole("button", { name: /^meat dish$/i }).click();
-  await page.getByRole("button", { name: /confirm booking/i }).click();
+  await page.getByRole("button", { name: /^confirm$/i }).click();
   await page.waitForTimeout(800);
   await shot(page, `${prefix}-entry-card-390`);
   await checkNoSerifDigits(page, `${prefix} entry card @390`);
@@ -895,7 +902,7 @@ async function guestWalk3D(
       );
   });
   await page.goto(`${BASE}/invite/${token}`, { waitUntil: "networkidle" });
-  await page.getByRole("button", { name: /choose your seat/i }).click();
+  await page.getByRole("button", { name: /^choose your seat$/i }).click();
   await page.waitForTimeout(800);
   await checkMapGeometry(page, "guest-3d map @390");
   // P1-7 zoom-to-table in 2D: tap a table, the map zooms and the
@@ -997,7 +1004,7 @@ async function guestWalk3D(
     if (!box) break;
     await page.mouse.click(box.x + target.x, box.y + target.y);
     held = await page
-      .getByRole("button", { name: /confirm booking/i })
+      .getByRole("button", { name: /^confirm$/i })
       .waitFor({ timeout: 8000 })
       .then(() => true)
       .catch(() => false);
@@ -1013,7 +1020,7 @@ async function guestWalk3D(
   await shot(page, "guest-3d-held-390");
   await checkNoSerifDigits(page, "guest 3D held @390");
   await page.getByRole("button", { name: /^meat dish$/i }).click();
-  await page.getByRole("button", { name: /confirm booking/i }).click();
+  await page.getByRole("button", { name: /^confirm$/i }).click();
   await page.waitForTimeout(800);
   await shot(page, "guest-3d-entry-card-390");
   await checkNoSerifDigits(page, "guest 3D entry card @390");

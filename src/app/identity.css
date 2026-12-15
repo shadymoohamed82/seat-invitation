@@ -514,3 +514,78 @@ html[dir="rtl"] .xmas-secondary svg { transform: scaleX(-1); }
   .xmas-cta, .xmas-secondary { transition: none; }
   .xmas-cta:hover, .xmas-secondary:hover { transform: none; }
 }
+
+/* ---- Skip link (WCAG 2.4.1 bypass blocks) ------------------
+   Invisible until keyboard focus, then a calm pill in the
+   chrome tokens (ink on raised surface — the same verified
+   pair as cards, both themes). Logical inset so RTL mirrors. */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  inset-inline-start: 16px;
+  z-index: 100;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--chrome-raised);
+  color: var(--chrome-ink);
+  border: 1px solid var(--chrome-line-strong);
+  box-shadow: var(--identity-card-shadow);
+  font-weight: 600;
+  text-decoration: none;
+  transition: top 0.18s ease;
+}
+.skip-link:focus-visible {
+  top: 12px;
+}
+#main-content:focus {
+  outline: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skip-link { transition: none; }
+}
+
+/* ============================================================
+   Mascot tokens + motion — Qaws (قوس), slice F.
+   Appended only; no identity rule above is touched. Fur/cream
+   are the character's own material (like the entry ticket, he
+   keeps his ground in both themes); vest/gold reuse the
+   evergreen + foil families so he belongs to Arch-in-the-Night.
+   Gold stays the ~10% accent: bow tie, pin, prop detail.
+   ============================================================ */
+:root {
+  --mascot-fur: #a97c50;
+  --mascot-fur-deep: #8a5f3a;
+  --mascot-cream: #f3e5cf;
+  --mascot-vest: var(--evergreen-9);
+  --mascot-vest-deep: var(--evergreen-11);
+  --mascot-gold: var(--foil-2);
+  --mascot-gold-light: var(--foil-3);
+  --mascot-ink: #2a1d13;
+  --mascot-blush: #d99a7c;
+}
+.mascot { display: block; flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-bob {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: mascot-bob 4.6s ease-in-out infinite;
+  }
+  .mascot-wave {
+    transform-box: fill-box;
+    transform-origin: 8% 92%;
+    animation: mascot-wave 2.8s ease-in-out infinite;
+  }
+  .mascot-sparkles { animation: mascot-sparkle 2.4s ease-in-out infinite alternate; }
+  @keyframes mascot-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  @keyframes mascot-wave {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-9deg); }
+  }
+  @keyframes mascot-sparkle {
+    from { opacity: 0.55; }
+    to { opacity: 1; }
+  }
+}

@@ -30,15 +30,27 @@ export default async function RootLayout({
 }) {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
   return (
     // suppressHydrationWarning: the theme script (next-themes) may add
     // the `dark` class to <html> before React hydrates; that mismatch
     // is expected, not an error.
     <html lang={lang} dir={dirOf(lang)} suppressHydrationWarning>
       <body>
+        {/* Keyboard/screen-reader bypass (WCAG 2.4.1): first tab
+            stop on every page, visible only on focus. Pages keep
+            their own <main> landmark; the wrapper is the jump
+            target so no page needs an id edit. */}
+        <a className="skip-link" href="#main-content">
+          {dict.skipToContent}
+        </a>
         <ThemeProvider>
-          <LanguageProvider initialLang={lang} initialDict={getDict(lang)}>
-            <AiAssistant>{children}</AiAssistant>
+          <LanguageProvider initialLang={lang} initialDict={dict}>
+            <AiAssistant>
+              <div id="main-content" tabIndex={-1}>
+                {children}
+              </div>
+            </AiAssistant>
           </LanguageProvider>
         </ThemeProvider>
         <SiteAnalytics />
