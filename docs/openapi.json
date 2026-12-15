@@ -10102,12 +10102,34 @@
                       }
                     ]
                   },
+                  "hiddenSections": {
+                    "items": {
+                      "enum": [
+                        "countdown",
+                        "programme",
+                        "location",
+                        "hall",
+                        "story",
+                        "gallery",
+                        "music",
+                        "details",
+                        "gifts"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 9,
+                    "type": "array"
+                  },
                   "locationNoteAr": {
                     "maxLength": 600,
                     "type": "string"
                   },
                   "locationNoteEn": {
                     "maxLength": 600,
+                    "type": "string"
+                  },
+                  "mapQuery": {
+                    "maxLength": 200,
                     "type": "string"
                   },
                   "mapsUrl": {
@@ -10202,6 +10224,24 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "sectionOrder": {
+                    "items": {
+                      "enum": [
+                        "countdown",
+                        "programme",
+                        "location",
+                        "hall",
+                        "story",
+                        "gallery",
+                        "music",
+                        "details",
+                        "gifts"
+                      ],
+                      "type": "string"
+                    },
+                    "maxItems": 9,
+                    "type": "array"
                   },
                   "showCountdown": {
                     "type": "boolean"
