@@ -19,6 +19,7 @@ import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { sampleHref } from "@/lib/shared/template-sample";
 import { OrganizerNav } from "@/components/OrganizerFrontDoor";
 import Reveal from "@/components/design/Reveal";
+import EditionRibbon from "@/components/design/EditionRibbon";
 import { CORE_PERSONA_IDS } from "@/lib/shared/focus-order";
 
 export const dynamic = "force-dynamic";
@@ -159,6 +160,8 @@ export default async function TemplatesGalleryPage({
           <PersonaPhoto persona={active.id} priority sizes="(max-width: 768px) 100vw, 768px" />
         </div>
       )}
+
+      {persona === null && <Reveal><EditionRibbon dict={dict} /></Reveal>}
 
       {persona === null && (
         <nav aria-label={dict.galleryTitle} className="mt-10 flex flex-wrap justify-center gap-2">

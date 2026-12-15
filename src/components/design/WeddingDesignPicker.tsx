@@ -99,6 +99,14 @@ export default function WeddingDesignPicker({
               <span className="mt-1 text-xs leading-relaxed" style={{ color: design.theme.muted }}>
                 {dict[design.descKey]}
               </span>
+              {design.id === "winter-arch" && (
+                <span
+                  className="mt-3 rounded-full border px-2.5 py-1 text-[11px] font-bold"
+                  style={{ borderColor: `${design.theme.gold}88`, color: design.theme.goldDeep }}
+                >
+                  {dict.christmasEyebrow}
+                </span>
+              )}
               {suggestedId === design.id && (
                 <span
                   className="mt-3 rounded-full border px-2.5 py-1 text-[11px] font-bold"

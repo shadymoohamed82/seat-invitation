@@ -1125,3 +1125,59 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
   .mascot-sparkles > *:nth-child(3) { animation-delay: 1s; }
   .mascot-sparkles > *:nth-child(4) { animation-delay: 1.5s; }
 }
+
+/* ============================================================
+   Identity unification — Christmas Edition, one system.
+   Same evergreen ground / ivory ink / foil hairline / star as
+   the landing band and the guest Winter Arch ceremony, at a
+   quieter weight on organizer, gallery, editor and door.
+   Contrast on --xmas-ground: ivory 14.41:1, muted 11.80:1,
+   foil eyebrow 10.14:1 (verified in the identity round).
+   ============================================================ */
+.edition-ribbon {
+  margin-top: 2rem;
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: 1rem 1.5rem;
+  padding: 1.25rem 1.5rem;
+  border-radius: 1.25rem;
+  border: 1px solid var(--foil-hairline);
+  background:
+    radial-gradient(120% 160% at 50% -40%, color-mix(in srgb, var(--candle) 16%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--xmas-ground-2), var(--xmas-ground));
+  color: var(--xmas-ink);
+  box-shadow: inset 0 1px 0 var(--foil-hairline-soft);
+}
+.edition-ribbon-eyebrow {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--xmas-foil-text);
+}
+[dir="rtl"] .edition-ribbon-eyebrow { letter-spacing: 0; }
+.edition-star { color: var(--xmas-foil-text); flex: none; }
+.edition-ribbon-title {
+  margin-top: 0.35rem; font-family: var(--font-serif, Georgia, serif);
+  font-size: 1.35rem; font-weight: 600; line-height: 1.25;
+}
+.edition-ribbon-note { margin-top: 0.3rem; font-size: 0.85rem; color: var(--xmas-ink-2); max-width: 34rem; }
+.edition-ribbon-cta {
+  flex: none; border-radius: 999px; padding: 0.7rem 1.4rem;
+  font-size: 0.875rem; font-weight: 700;
+  background: var(--foil-gradient); color: #2a1d13;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.edition-ribbon-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 18px color-mix(in srgb, var(--candle) 35%, transparent); }
+.edition-ribbon-cta:focus-visible { outline: 2px solid var(--xmas-foil-text); outline-offset: 3px; }
+/* Door: mark only. Foil hairlines + star + eyebrow, ink follows
+   the chrome so it reads in light and dark, ops stay clean. */
+.edition-mark {
+  margin-top: 1rem; display: flex; align-items: center; gap: 0.6rem;
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--foil-2);
+}
+[dir="rtl"] .edition-mark { letter-spacing: 0; }
+.edition-mark-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--foil-hairline), transparent); }
+@media (prefers-reduced-motion: reduce) {
+  .edition-ribbon-cta { transition: none; }
+  .edition-ribbon-cta:hover { transform: none; }
+}
+@media print { .edition-ribbon, .edition-mark { display: none; } }

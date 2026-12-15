@@ -141,16 +141,20 @@ function Scene({
   // are pure decoration — they never raycast (raycast={() => null}
   // below), so a tap always reaches the seat or table behind them.
   const geometries = useMemo(() => {
-    const table = new THREE.CylinderGeometry(1, 1, 1, 20);
+    // Draped cloth: wider at the top, falling in — a dressed
+    // table, not a drum. 24 segments keeps the rim smooth.
+    const table = new THREE.CylinderGeometry(1, 0.82, 1, 24);
     buildBVH(table);
     const box = new THREE.BoxGeometry(1, 1, 1);
     buildBVH(box);
     const floor = new THREE.BoxGeometry(1, 1, 1);
     buildBVH(floor);
-    const seat = new THREE.CylinderGeometry(0.17, 0.2, SEAT_HEIGHT, 10);
+    const seat = new THREE.CylinderGeometry(0.17, 0.21, SEAT_HEIGHT, 14);
     const crown = new THREE.ConeGeometry(0.16, 0.32, 4);
     const chairBack = new THREE.BoxGeometry(0.3, 0.38, 0.05);
-    const centrepiece = new THREE.CylinderGeometry(0.09, 0.11, 0.28, 8);
+    // Floral mound, not a gold can: a low sphere catches the
+    // accent light like a centrepiece arrangement.
+    const centrepiece = new THREE.SphereGeometry(0.16, 12, 10);
     return { table, box, floor, seat, crown, chairBack, centrepiece };
   }, []);
   useEffect(
@@ -241,14 +245,14 @@ function Scene({
       const topY = t.kind === "round" || t.kind === "oval" ? 0.56 : 0.46;
       if (t.kind === "long") {
         if (t.orient === "h") {
-          out.push({ x: w.x - size.w / 4, y: topY + 0.14, z: w.z });
-          out.push({ x: w.x + size.w / 4, y: topY + 0.14, z: w.z });
+          out.push({ x: w.x - size.w / 4, y: topY + 0.1, z: w.z });
+          out.push({ x: w.x + size.w / 4, y: topY + 0.1, z: w.z });
         } else {
-          out.push({ x: w.x, y: topY + 0.14, z: w.z - size.d / 4 });
-          out.push({ x: w.x, y: topY + 0.14, z: w.z + size.d / 4 });
+          out.push({ x: w.x, y: topY + 0.1, z: w.z - size.d / 4 });
+          out.push({ x: w.x, y: topY + 0.1, z: w.z + size.d / 4 });
         }
       } else {
-        out.push({ x: w.x, y: topY + 0.14, z: w.z });
+        out.push({ x: w.x, y: topY + 0.1, z: w.z });
       }
     }
     return out;
@@ -329,17 +333,54 @@ function Scene({
         alpha:false the WebGL clear colour is opaque black by
         default, and the first screenshots showed a black void. */}
       <color attach="background" args={[theme.bg]} />
+      {/* Depth haze: the far end softens like a real hall's air,
+          never a black void. Fog colour = the room's own cream. */}
+      <fog attach="fog" args={[theme.bg, 20, 38]} />
       {/* Calm evening light, measured 60-30-10: the cream room is
           the 60, ink/burgundy the 30, gold (free seats, small
           centrepieces, the stage edge) the 10. The old
           ambient+directional stack washed the floor grey and
           flattened every table into the slab. */}
-      <ambientLight intensity={0.55} />
-      <directionalLight position={[6, 12, 5]} intensity={1.35} color="#fff1d6" />
+      {/* Layered light (venue research: ambient base + warm key +
+          cool fill + focal accent, banquet-warm 2700-3000K feel).
+          ONE shadow-casting light only — point/spot shadows draw
+          the scene again per face and kill mid phones. */}
+      <ambientLight intensity={0.32} />
+      <directionalLight
+        position={[6, 12, 5]}
+        intensity={1.6}
+        color="#ffe3b3"
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-8}
+        shadow-camera-right={8}
+        shadow-camera-top={9}
+        shadow-camera-bottom={-9}
+        shadow-camera-near={4}
+        shadow-camera-far={30}
+        shadow-bias={-0.0004}
+      />
+      <directionalLight position={[-7, 6, -4]} intensity={0.35} color="#dfe8ff" />
       {/* v2.28: soft top light — the directional alone left the far
           side of the room flat. Sky = the venue's own cream, ground
           a warm dark, so the room reads deep instead of washed. */}
-      <hemisphereLight args={[theme.bg, "#241c12", 0.55]} />
+      <hemisphereLight args={[theme.bg, "#241c12", 0.5]} />
+      {/* Focal accent on the stage when the hall lists one — the
+          eye lands where the night happens. No shadow. */}
+      {twin.stage && (
+        <pointLight
+          position={[
+            planToWorld((twin.stage.x0 + twin.stage.x1) / 2, (twin.stage.y0 + twin.stage.y1) / 2).x,
+            3.2,
+            planToWorld((twin.stage.x0 + twin.stage.x1) / 2, (twin.stage.y0 + twin.stage.y1) / 2).z + 1.2,
+          ]}
+          intensity={14}
+          distance={9}
+          decay={2}
+          color="#ffd9a0"
+        />
+      )}
+
 
       <FloorAndStage
         theme={theme} geometries={geometries} onFocusTable={onFocusTable}
@@ -376,9 +417,9 @@ export default function Hall3D(props: Hall3DProps) {
   return (
     <Canvas
       frameloop="demand"
-      flat
+      shadows
       dpr={[1, 1.5]}
-      gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: false, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
       onCreated={({ gl }) => {
         // A lost WebGL context (GPU reset, too many contexts,
         // backgrounded tab on a low-memory phone) must send the

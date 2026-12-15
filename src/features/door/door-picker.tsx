@@ -8,6 +8,7 @@ import { ThemeToggle, SansDigits } from "@/components/ui";
 import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 import { formatEventDate, formatGuestCount } from "@/lib/i18n-client";
 import { parseDoorLinkInput } from "@/lib/shared/door-route";
+import { EditionMark } from "@/components/design/EditionRibbon";
 
 export function DoorEventPicker() {
 const { dict, lang } = useLang();
@@ -75,6 +76,7 @@ return (
         <LanguageToggle />
       </div>
     </header>
+    <EditionMark dict={dict} />
     <section
       className="mt-4 rounded-2xl border bg-white/60 p-4"
       style={{ borderColor: "#C9A22744" }}

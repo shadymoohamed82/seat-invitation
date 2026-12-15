@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { aiPanelChipKeys } from "@/lib/shared/ai-journey";
-import { classifyOrganizerQuery } from "@/features/ai/query";
+import { classifyOrganizerQuery } from "@/features/ai";
 import { classifyGuestQuestion } from "@/lib/shared/guest-qa";
 import { en } from "@/lib/i18n/en";
 import { ar } from "@/lib/i18n/ar";

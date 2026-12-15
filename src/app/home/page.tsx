@@ -33,6 +33,7 @@ import ClaimLegacyEvent from "./ClaimLegacyEvent";
 import HomeShared from "./HomeShared";
 import SelfServeJourney from "@/components/SelfServeJourney";
 import Reveal from "@/components/design/Reveal";
+import EditionRibbon from "@/components/design/EditionRibbon";
 import HomeBusiness from "./HomeBusiness";
 import { OrganizerBand } from "@/components/OrganizerFrontDoor";
 import { redirect } from "next/navigation";
@@ -278,6 +279,8 @@ async function SignedInHome({ accountId }: { accountId: string }) {
         events={[...home.upcoming, ...home.past]}
         teamEnabled={teamWorkspacesEnabled()}
       /></Reveal>
+
+      <Reveal><EditionRibbon dict={dict} /></Reveal>
 
       <AiJourneyStrip scope="home" producerCount={home.needs.length} producerHref="#home-needs" />
       <Reveal><HomeNeedsYou items={needItems} dict={dict} /></Reveal>
