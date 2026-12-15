@@ -472,6 +472,10 @@ export const en = {
     "{name}, you're invited!\n{event} — {date} at {time}\nPick your seat here: {link}",
   reminderMessage:
     "{name}, a quick reminder!\n{event} — {date} at {time}\nYour seat is waiting: {link}",
+  inviteMessageSeatless:
+    "{name}, you're invited!\n{event} — {date} at {time}\nOpen your invitation: {link}",
+  reminderMessageSeatless:
+    "{name}, a quick reminder!\n{event} — {date} at {time}\nYour invitation is waiting: {link}",
   swapSeatOf: "{name} — seat {n} of {total} at {table}",
   vipGroupExplain:
     "VIP assigns one seat at a time. For a group of {n}, assign {n} {seatWord} — each guest confirms their own meal.",
@@ -1509,6 +1513,8 @@ export const en = {
   editorAutosaved: "Saved — guests see it on the same link.",
   editorSaving: "Saving…",
   editorPreview: "As your guests see it",
+  editorHiddenDraft: "This section is removed for guests — edit it here as a draft, then add it back when it is ready.",
+  editorPhotosSkipped: "Only {take} fitted — the invitation holds {max} photos, so {skipped} were left out.",
   filmSave: "Save the film",
   filmSaved: "Film saved — guests see it on the same link.",
   filmSaveFailed: "The film could not be saved. Check the photos and links, then try again.",
@@ -3318,6 +3324,7 @@ export const en = {
   inlineDatePast: "That date is in the past — pick a future date and time.",
   inlineSaveFailed: "That did not save. Check your connection and try again — nothing changed for your guests.",
   inlineVenueHint: "Change the hall",
+  ceremonyForGuest: "For {name}",
   ceremonySealedLine: "A sealed invitation, made for you.",
   ceremonyMoments: "Moments",
   ceremonySampleArrival: "Guests arrive",
@@ -3365,6 +3372,8 @@ export const en = {
   homeRepeatTitle: "Repeat an event",
   homeRepeatWhat: "Start the next one from an event that already worked.",
   homeRepeatEmpty: "After your first finished event, it will be here ready to repeat.",
+  homeCalendarMore: "And {count} more coming — see all your events below.",
+  homeRepeatMore: "And {count} more finished — open any event below to repeat it.",
   homeTeamTitle: "Team",
   homeTeamWhat: "Bring your team in with their own accounts — you set each person's permissions, and they see only the events you assign.",
   homeTeamOff: "Team accounts aren't open for you yet. Your events, halls and clients above are already yours alone.",

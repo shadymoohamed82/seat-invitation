@@ -26,6 +26,7 @@ import InvitationEditor from "./InvitationEditor";
 import GuestWeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { occasionDefaults } from "@/lib/shared/occasion-defaults";
+import { EDITOR_OPEN_EVENT, previewPartSection } from "@/lib/shared/invitation-editor";
 import { resolveWeddingPhase } from "@/lib/shared/wedding-film";
 import {
   addProgrammeRow,
@@ -510,9 +511,19 @@ function EditorShellSection({
     }, 900);
   };
 
+  // Tap-to-edit must work when the section is closed/hidden too:
+  // open it first (editor listens), then scroll to the field that
+  // now exists and focus it. Before, story/music/photo taps were
+  // silent no-ops unless that section was already open.
   const previewTap = (part: "names" | "photo" | "story" | "music") => {
-    const id = { names: "settings-name", photo: "film-add-photo", story: "film-story-en", music: "film-music" }[part];
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.dispatchEvent(new CustomEvent(EDITOR_OPEN_EVENT, { detail: part }));
+    const fieldId = { names: "settings-name", photo: "film-add-photo", story: "film-story-en", music: "film-music" }[part];
+    window.setTimeout(() => {
+      const el = document.getElementById(fieldId)
+        ?? document.getElementById(`editor-section-${previewPartSection(part)}`);
+      el?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+      if (el && el.id === fieldId) el.focus({ preventScroll: true });
+    }, 90);
   };
 
   return (

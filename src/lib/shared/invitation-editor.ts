@@ -140,3 +140,24 @@ export function guestSections(
     return sectionStatus(film, id, facts) === "filled";
   });
 }
+
+/** Preview tap-to-edit (canvas → section): which editor section a
+ *  tap on the guest preview opens. The preview promises "tap the
+ *  names, photo, story or music to edit them" — every part must
+ *  land somewhere real even when that section is closed or hidden
+ *  (hidden stays hidden for guests; the couple edits the draft). */
+export type PreviewPart = "names" | "photo" | "story" | "music";
+export function previewPartSection(part: PreviewPart): EditorSectionId | "cover" {
+  return { names: "cover", photo: "gallery", story: "story", music: "music" }[part] as EditorSectionId | "cover";
+}
+/** DOM event the preview shell dispatches; the editor listens and
+ *  opens that section. Detail is a PreviewPart. */
+export const EDITOR_OPEN_EVENT = "seat-editor-open-section";
+
+/** Multi-photo pick plan: take only what fits the cap, say how
+ *  many were left out — never silently drop a picked photo. */
+export function planPhotoSelection(existing: number, picked: number, max: number): { take: number; skipped: number } {
+  const room = Math.max(0, max - existing);
+  const take = Math.min(room, Math.max(0, picked));
+  return { take, skipped: Math.max(0, picked) - take };
+}

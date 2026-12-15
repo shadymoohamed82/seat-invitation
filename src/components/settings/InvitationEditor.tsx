@@ -15,7 +15,7 @@
  * hiding. Writes go through the manage-gated film PUT (host-only);
  * names PATCH the event the same manage-gated way.
  */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
@@ -27,11 +27,15 @@ import {
   type WeddingFilm,
 } from "@/lib/shared/wedding-film";
 import {
+  EDITOR_OPEN_EVENT,
   moveSection,
+  planPhotoSelection,
+  previewPartSection,
   resolveSectionOrder,
   sectionStatus,
   toggleSection,
   type EditorSectionId,
+  type PreviewPart,
 } from "@/lib/shared/invitation-editor";
 import { ceremonyDirectionsUrl } from "@/components/invite/ceremony-logic";
 import type { VenueTheme } from "@/lib/types";
@@ -92,6 +96,17 @@ export default function InvitationEditor({
   const [open, setOpen] = useState<EditorSectionId | "cover">("cover");
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [photoNote, setPhotoNote] = useState<string | null>(null);
+  // Preview tap-to-edit: open the tapped part's section (even a
+  // hidden draft) — the shell scrolls/focuses after this lands.
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const part = (e as CustomEvent<PreviewPart>).detail;
+      if (part) setOpen(previewPartSection(part));
+    };
+    window.addEventListener(EDITOR_OPEN_EVENT, onOpen);
+    return () => window.removeEventListener(EDITOR_OPEN_EVENT, onOpen);
+  }, []);
   const set = (patch: Partial<WeddingFilm>) => setFilm({ ...film, ...patch });
   const order = resolveSectionOrder(film.sectionOrder);
   const suggestion = occasionDefaults(eventType);
@@ -112,16 +127,27 @@ export default function InvitationEditor({
     if (res?.ok) onNameSaved?.(name);
   }
 
-  async function onPhoto(file: File | undefined) {
-    if (!file || film.photos.length >= MAX_WEDDING_PHOTOS) return;
-    if (validatePhotoFile(file)) return onPhotoFailed();
-    try {
-      const resized = await resizePhotoToBudget(file, MAX_WEDDING_PHOTO_BYTES);
-      const dataUrl = await fileToDataUrl(resized);
-      set({ photos: [...film.photos, { dataUrl, captionEn: "", captionAr: "" }] });
-    } catch {
-      onPhotoFailed();
+  // Pick several at once (the best editors do); only what fits
+  // the cap is taken and the rest is said out loud, never dropped
+  // silently. One bad file does not lose the good ones.
+  async function onPhotos(files: FileList | null) {
+    if (!files?.length) return;
+    const plan = planPhotoSelection(film.photos.length, files.length, MAX_WEDDING_PHOTOS);
+    setPhotoNote(plan.skipped > 0
+      ? dict.editorPhotosSkipped.replace("{take}", String(plan.take))
+          .replace("{max}", String(MAX_WEDDING_PHOTOS)).replace("{skipped}", String(plan.skipped))
+      : null);
+    const added: WeddingFilm["photos"] = [];
+    let failed = false;
+    for (const file of [...files].slice(0, plan.take)) {
+      if (validatePhotoFile(file)) { failed = true; continue; }
+      try {
+        const resized = await resizePhotoToBudget(file, MAX_WEDDING_PHOTO_BYTES);
+        added.push({ dataUrl: await fileToDataUrl(resized), captionEn: "", captionAr: "" });
+      } catch { failed = true; }
     }
+    if (added.length) set({ photos: [...film.photos, ...added] });
+    if (failed) onPhotoFailed();
   }
 
   const textField = (
@@ -133,6 +159,7 @@ export default function InvitationEditor({
       {label}
       {opts?.area ? (
         <textarea
+          id={field === "storyEn" ? "film-story-en" : undefined}
           value={String(film[field] ?? "")}
           rows={3}
           dir="auto"
@@ -232,9 +259,9 @@ export default function InvitationEditor({
                 <input value={item.labelAr} placeholder={dict.choiceProgramAr} dir="auto"
                   className="min-w-40 flex-1 rounded-xl border px-3 py-2 text-sm" style={inputStyle}
                   onChange={(e) => set({ program: film.program.map((x, j) => j === i ? { ...x, labelAr: e.target.value } : x) })} />
-                <button type="button" aria-label={dict.filmRemovePhoto}
+                <button type="button" aria-label={dict.filmProgrammeRemove}
                   onClick={() => set({ program: film.program.filter((_, j) => j !== i) })}
-                  className="px-2 text-sm font-bold chrome-ink-2">×</button>
+                  className="min-h-11 min-w-11 px-2 text-sm font-bold chrome-ink-2">×</button>
               </div>
             ))}
             {film.program.length < 6 && (
@@ -290,14 +317,14 @@ export default function InvitationEditor({
                     onChange={(e) => set({ photos: film.photos.map((p, j) => j === i ? { ...p, captionAr: e.target.value } : p) })} />
                   <div className="mt-1 flex gap-3 text-xs font-semibold">
                     {i > 0 && (
-                      <button type="button" className="underline chrome-ink-2" aria-label={dict.editorMoveUp}
+                      <button type="button" className="min-h-11 min-w-11 underline chrome-ink-2" aria-label={dict.editorMoveUp}
                         onClick={() => { const photos = [...film.photos]; [photos[i - 1], photos[i]] = [photos[i], photos[i - 1]]; set({ photos }); }}>↑</button>
                     )}
                     {i < film.photos.length - 1 && (
-                      <button type="button" className="underline chrome-ink-2" aria-label={dict.editorMoveDown}
+                      <button type="button" className="min-h-11 min-w-11 underline chrome-ink-2" aria-label={dict.editorMoveDown}
                         onClick={() => { const photos = [...film.photos]; [photos[i + 1], photos[i]] = [photos[i], photos[i + 1]]; set({ photos }); }}>↓</button>
                     )}
-                    <button type="button" className="underline chrome-ink-2"
+                    <button type="button" className="min-h-11 underline chrome-ink-2"
                       onClick={() => set({ photos: film.photos.filter((_, j) => j !== i) })}>
                       {dict.filmRemovePhoto}
                     </button>
@@ -307,8 +334,9 @@ export default function InvitationEditor({
             </div>
             {film.photos.length < MAX_WEDDING_PHOTOS && (
               <>
-                <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
-                  onChange={(e) => onPhoto(e.target.files?.[0])} />
+                <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden"
+                  onChange={(e) => { void onPhotos(e.target.files); e.target.value = ""; }} />
+                {photoNote && <p className="mt-2 text-xs font-semibold chrome-ink-2" role="status">{photoNote}</p>}
                 <button id="film-add-photo" type="button" onClick={() => fileRef.current?.click()}
                   className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
                   style={{ borderColor: "var(--chrome-line-strong)" }}>
@@ -392,12 +420,12 @@ export default function InvitationEditor({
     const isOpen = open === id;
     const hidden = id !== "cover" && film.hiddenSections.includes(id);
     return (
-      <div key={id} className="rounded-2xl border"
+      <div key={id} id={`editor-section-${id}`} className="scroll-mt-24 rounded-2xl border"
         style={{ borderColor: isOpen ? theme.gold : "var(--chrome-line)", opacity: hidden ? 0.75 : 1 }}>
         <div className="flex flex-wrap items-center gap-2 px-4 py-3">
           <button type="button" aria-expanded={isOpen}
             onClick={() => setOpen(isOpen ? "cover" : id)}
-            className="flex min-w-[10rem] flex-1 items-center gap-3 text-start">
+            className="flex min-h-11 min-w-[10rem] flex-1 items-center gap-3 text-start">
             <span className="text-xs font-bold chrome-ink-3" dir="ltr">{index + 1}</span>
             <span className="min-w-0 flex-1 truncate text-sm font-bold">
               {id === "cover" ? dict.editorCover : dict[SECTION_LABEL[id]]}
@@ -406,23 +434,24 @@ export default function InvitationEditor({
           </button>
           {id !== "cover" && REORDERABLE.has(id) && !hidden && (
             <>
-              <button type="button" aria-label={dict.editorMoveUp} className="px-1.5 text-base font-bold chrome-ink-2"
+              <button type="button" aria-label={dict.editorMoveUp} className="min-h-11 min-w-11 px-1.5 text-base font-bold chrome-ink-2"
                 onClick={() => setFilm(moveSection(film, id, -1))}>↑</button>
-              <button type="button" aria-label={dict.editorMoveDown} className="px-1.5 text-base font-bold chrome-ink-2"
+              <button type="button" aria-label={dict.editorMoveDown} className="min-h-11 min-w-11 px-1.5 text-base font-bold chrome-ink-2"
                 onClick={() => setFilm(moveSection(film, id, 1))}>↓</button>
             </>
           )}
           {id !== "cover" && (
             <button type="button"
-              className="rounded-full border px-3 py-1 text-xs font-bold"
+              className="min-h-11 rounded-full border px-3 py-1 text-xs font-bold"
               style={{ borderColor: "var(--chrome-line-strong)" }}
               onClick={() => setFilm(toggleSection(film, id))}>
               {hidden ? dict.editorAddSection : dict.editorRemoveSection}
             </button>
           )}
         </div>
-        {isOpen && !hidden && (
+        {isOpen && (
           <div className="border-t px-4 py-4" style={{ borderColor: "var(--chrome-line)" }}>
+            {hidden && <p className="mb-3 text-xs font-semibold chrome-ink-2" role="status">{dict.editorHiddenDraft}</p>}
             {id === "cover" && <p className="mb-3 text-xs chrome-ink-3">{dict.editorCoverWhat}</p>}
             {sectionBody(id)}
           </div>

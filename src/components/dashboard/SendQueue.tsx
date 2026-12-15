@@ -14,10 +14,12 @@ import { formatEventDate, formatEventTime } from "@/lib/i18n-client";
 import { awaitingReply, chaseState, queueEmptyReason, type ChaseState } from "@/lib/shared/host-needs";
 import type { Event, GuestView, VenueTheme } from "@/lib/types";
 
-export default function SendQueue({ event, guests, reminded, onApprove, onRemind, onInviteSent, theme }: {
+export default function SendQueue({ event, guests, reminded, onApprove, onRemind, onInviteSent, theme, hasSeating = true }: {
   event: Event; guests: GuestView[]; reminded: Set<string>;
   onApprove: (id: string) => void; onRemind: (id: string) => void;
   onInviteSent: (id: string) => void; theme: VenueTheme;
+  /** False for seatless shapes: WhatsApp words never promise a seat. */
+  hasSeating?: boolean;
 }) {
   const { dict, lang } = useLang();
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -40,7 +42,9 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
     : dict.allReplied;
 
   function waUrl(g: GuestView, invite: boolean): string {
-    const msg = (invite ? dict.inviteMessage : dict.reminderMessage)
+    const msg = (invite
+      ? (hasSeating ? dict.inviteMessage : dict.inviteMessageSeatless)
+      : (hasSeating ? dict.reminderMessage : dict.reminderMessageSeatless))
       .replace("{name}", g.name).replace("{event}", event.name)
       .replace("{date}", dateText)
       .replace("{time}", formatEventTime(new Date(event.date), lang))

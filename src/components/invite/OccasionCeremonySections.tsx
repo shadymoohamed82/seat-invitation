@@ -17,6 +17,7 @@ import {
   type OccasionSection,
 } from "./occasion-ceremony-logic";
 import styles from "./occasion-ceremony.module.css";
+import motion from "./motion/motion.module.css";
 
 export default function OccasionCeremonySections({
   event,
@@ -42,7 +43,7 @@ export default function OccasionCeremonySections({
   return (
     <>
 {sections.includes("programme") && (
-  <section className="mt-12" aria-label={dict.worldProgrammeTitle}>
+  <section data-reveal className="mt-12" aria-label={dict.worldProgrammeTitle}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldProgrammeTitle}</h2>
     <ol
       className={`mx-auto mt-6 max-w-xs text-start ${
@@ -98,7 +99,7 @@ export default function OccasionCeremonySections({
 )}
 
 {sections.includes("location") && venue && (
-  <section className="mt-12" aria-label={dict.worldLocationTitle}>
+  <section data-reveal className="mt-12" aria-label={dict.worldLocationTitle}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldLocationTitle}</h2>
     <p className="mt-4 font-serif text-2xl font-semibold">
       <bdi>{venueName(venue, lang)}</bdi>
@@ -129,7 +130,7 @@ export default function OccasionCeremonySections({
           href={directions}
           target="_blank"
           rel="noreferrer noopener"
-          className="inline-block rounded-full border px-6 py-3 text-sm font-bold"
+          className={`${motion.pressable} inline-block rounded-full border px-6 py-3 text-sm font-bold`}
           style={{ borderColor: `${world.palette.accent}99`, color: accentText }}
         >
           {dict.filmDirections}
@@ -140,11 +141,11 @@ export default function OccasionCeremonySections({
 )}
 
 {sections.includes("gallery") && (
-  <section className="mt-12" aria-label={dict.ceremonyMoments}>
+  <section data-reveal className="mt-12" aria-label={dict.ceremonyMoments}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.ceremonyMoments}</h2>
     <div className="mt-6 flex snap-x gap-4 overflow-x-auto pb-2">
       {photos.slice(1).map((photo, i) => (
-        <figure key={i} className="w-52 shrink-0 snap-center">
+        <figure key={i} className={`${motion.lift} w-52 shrink-0 snap-center`}>
           <Image
             src={photo.src}
             alt={photo.caption || event.name}

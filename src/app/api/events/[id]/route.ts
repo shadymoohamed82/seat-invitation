@@ -28,6 +28,7 @@ import { recordAudit } from "@/lib/audit";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { sweepExpiredHolds } from "@/features/seating";
 import { gateRedate } from "@/features/access";
+import { isSameEventInstant, settingsDateMovedToPast } from "@/lib/shared/settings-date";
 
 
 
@@ -157,8 +158,21 @@ export async function PATCH(
     }
     // v2.5 (A10): the response says whether the date moved, so the
     // Settings screen can show the time-change notice (who is told).
+    // Instant comparison, not string: the form sends a local
+    // datetime value, storage holds ISO — same night, different
+    // strings, and that must not read as a move (or a redate).
     const dateChanged =
-      body.data.date !== undefined && body.data.date !== current.date;
+      body.data.date !== undefined &&
+      !isSameEventInstant(body.data.date, current.date);
+    if (
+      body.data.date !== undefined &&
+      settingsDateMovedToPast({ next: body.data.date, current: current.date })
+    ) {
+      return errorResponse(
+        "That date is in the past — pick a future date and time",
+        400,
+      );
+    }
     // Access slice 3: re-dating rules — free before consumption
     // inside the 12-month publish span; consumed/cancelled nights
     // refuse by name. Off = no read, exactly as today.

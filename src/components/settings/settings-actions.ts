@@ -15,6 +15,7 @@ import { translateKnownMessage, seatNoun, guestNoun, type Dict, type Lang } from
 import { noticeForCode } from "@/lib/error-ui";
 import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";
 import { INVITATION_LOOKS } from "@/lib/shared/hall-identity";
+import { isSameEventInstant } from "@/lib/shared/settings-date";
 
 type Notice = { title: string; reason?: string; action?: string } | null;
 
@@ -205,10 +206,14 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
       });
       return;
     }
-    // v2.5 (A10): Settings used to accept a past date — creation has
-    // blocked it for a year. Same rule here, client-side, with the
-    // same words as creation.
-    if (date && new Date(date).getTime() < Date.now() - 60_000) {
+    // Month-later rule: only a date MOVED to the past is refused.
+    // A finished night's stored date is past by definition — the
+    // host fixing its name or thank-you words must not be blocked
+    // by a field they never touched (server enforces the same).
+    const dateMoved = Boolean(
+      date && event && !isSameEventInstant(date, event.date),
+    );
+    if (dateMoved && new Date(date).getTime() < Date.now() - 60_000) {
       setNotice({
         title: dict.datePast,
         reason: dict.datePastWhy,
@@ -239,7 +244,8 @@ export function createSettingsActions(deps: SettingsActionsDeps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
-          date,
+          // Only when it moved — an unmoved date is not resent.
+          ...(dateMoved ? { date } : {}),
           mealOptions,
           mealOptionsAr: meals.map((m) => m.ar.trim()),
           inviteText: inviteText.trim() || null,

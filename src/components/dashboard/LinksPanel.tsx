@@ -70,7 +70,7 @@ export default function LinksPanel({
   function inviteMessage(guest: GuestView): string {
     const link = buildShareLink("guest-private", origin, { token: guest.token ?? "" });
     const date = new Date(event.date);
-    return dict.inviteMessage
+    return (hasSeating ? dict.inviteMessage : dict.inviteMessageSeatless)
       .replace("{name}", guest.name)
       .replace("{event}", event.name)
       .replace("{date}", formatEventDate(date, lang))

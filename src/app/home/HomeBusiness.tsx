@@ -42,8 +42,13 @@ export default function HomeBusiness({
   teamEnabled: boolean;
 }) {
   const calendar = calendarStrip(events);
+  // Honest truncation: the strip shows the soonest few; say how
+  // many more exist instead of letting nights silently vanish.
+  const calendarShown = calendar.reduce((n, m) => n + m.items.length, 0);
+  const calendarMore = events.filter((e) => e.state !== "finished").length - calendarShown;
   const clients = clientsRollup(events);
   const repeat = repeatCandidates(events);
+  const repeatMore = events.filter((e) => e.state === "finished").length - repeat.length;
   const locale = lang === "ar" ? "ar-EG" : "en-US";
   const monthName = (monthKey: string) =>
     new Date(`${monthKey}-15T12:00:00`).toLocaleDateString(locale, {
@@ -113,6 +118,13 @@ export default function HomeBusiness({
               </ul>
             </div>
           ))
+        )}
+        {calendarMore > 0 && (
+          <p className="chrome-ink-2 mt-3 text-sm">
+            <a href="#events" className="font-semibold underline underline-offset-4">
+              {dict.homeCalendarMore.replace("{count}", String(calendarMore))}
+            </a>
+          </p>
         )}
       </section>
 
@@ -186,6 +198,13 @@ export default function HomeBusiness({
                 </li>
               ))}
             </ul>
+          )}
+          {repeatMore > 0 && (
+            <p className="chrome-ink-2 mt-3 text-sm">
+              <a href="#events" className="font-semibold underline underline-offset-4">
+                {dict.homeRepeatMore.replace("{count}", String(repeatMore))}
+              </a>
+            </p>
           )}
         </section>
       </div>

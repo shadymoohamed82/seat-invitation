@@ -193,7 +193,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           <SendQueue event={event} guests={guests} reminded={d.reminded}
             onApprove={(id) => d.guestAction(id, "approve")}
             onRemind={(id) => d.guestAction(id, "remind")}
-            onInviteSent={(id) => d.guestAction(id, "invite-sent")} theme={theme} />
+            onInviteSent={(id) => d.guestAction(id, "invite-sent")} theme={theme} hasSeating={d.seating} />
           <NightReport event={event} guests={guests} theme={theme} />
 
           <AccessRequests guests={guests} theme={theme} />

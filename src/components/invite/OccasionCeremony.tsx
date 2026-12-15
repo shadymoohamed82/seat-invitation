@@ -45,6 +45,8 @@ import {
 } from "@/lib/shared/guest-lifecycle";
 import LifecycleNotice from "./LifecycleNotice";
 import styles from "./occasion-ceremony.module.css";
+import motion from "./motion/motion.module.css";
+import { useReveal } from "./motion/useReveal";
 
 export interface OccasionCeremonyRich {
   photos?: CeremonyPhoto[];
@@ -117,6 +119,8 @@ export default function OccasionCeremony({
   const [playing, setPlaying] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [instant, setInstant] = useState(false);
   const openedRef = useRef(false);
 
   const occasion = event.eventType as OccasionCeremonyKey;
@@ -196,6 +200,7 @@ export default function OccasionCeremony({
     if (alwaysSealed) return;
     try {
       if (window.localStorage.getItem(ceremonyOpenedKey(event.id))) {
+        setInstant(true);
         setState("open");
         markOpened();
       }
@@ -234,6 +239,8 @@ export default function OccasionCeremony({
     }
   };
 
+  useReveal(rootRef, { instant, deps: [state] });
+
   const dateLine = date.toLocaleDateString(locale, {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   });
@@ -271,6 +278,11 @@ export default function OccasionCeremony({
                 ? dict[guestLifecycleCopyKeys(lifecycleNotice).title]
                 : dict[config.sealedKey]}
             </span>
+            {guestName && (
+              <span data-sealed-addressee dir="auto" className="mt-3 break-words font-serif text-lg font-semibold">
+                {dict.ceremonyForGuest.replace("{name}", guestName)}
+              </span>
+            )}
             <span
               className="eyebrow mt-5 rounded-full border px-5 py-2.5"
               style={{ color: accentText, borderColor: `${world.palette.accent}99` }}
@@ -296,6 +308,7 @@ export default function OccasionCeremony({
 
   return (
     <div
+      ref={rootRef}
       data-occasion-ceremony={occasion}
       className={`${styles.reveal} mx-auto w-full max-w-md ${alignClass}`}
       style={{ ...vars, color: world.palette.ink }}
@@ -398,8 +411,8 @@ export default function OccasionCeremony({
                 href={calendar}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="text-sm font-semibold underline underline-offset-4"
-                style={{ color: accentText }}
+                className={`${motion.pressable} inline-block rounded-full border px-5 py-2.5 text-sm font-semibold`}
+                style={{ color: accentText, borderColor: `${world.palette.accent}66` }}
               >
                 {dict.ceremonyCalendar}
               </a>
@@ -415,7 +428,7 @@ export default function OccasionCeremony({
           {replyHref && lifecycle.repliesOpen && (
             <a
               href={replyHref}
-              className="mt-8 inline-block rounded-full border px-6 py-3 text-sm font-bold tracking-wide"
+              className={`${motion.pressable} mt-8 inline-block rounded-full border px-6 py-3 text-sm font-bold tracking-wide`}
               style={{ borderColor: `${world.palette.accent}99`, color: accentText }}
             >
               {dict.invitationReplyVerb}

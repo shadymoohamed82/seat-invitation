@@ -423,6 +423,10 @@ export const ar: Dict = {
     "{name}، أنت مدعو!\n{event} — {date} في {time}\nاختار مقعدك من هنا: {link}",
   reminderMessage:
     "{name}، تذكير سريع!\n{event} — {date} في {time}\nمقعدك مستنيك: {link}",
+  inviteMessageSeatless:
+    "{name}، أنت مدعو!\n{event} — {date} في {time}\nافتح دعوتك من هنا: {link}",
+  reminderMessageSeatless:
+    "{name}، تذكير سريع!\n{event} — {date} في {time}\nدعوتك مستنياك: {link}",
   swapSeatOf: "{name} — المقعد {n} من {total} في {table}",
   vipGroupExplain:
     "تعيين كبار الشخصيات بيكون مقعد في كل مرة. لمجموعة من {n}، عيّن {n} {seatWord} — وكل ضيف بيأكد وجبته بنفسه.",
@@ -1401,6 +1405,8 @@ export const ar: Dict = {
   editorAutosaved: "اتحفظ — الضيوف هيشوفوه على نفس الرابط.",
   editorSaving: "بيحفظ…",
   editorPreview: "زي ما الضيوف هيشوفوها",
+  editorHiddenDraft: "القسم ده متشال من عند الضيوف — عدّله هنا كمسودة، ورجّعه لما يبقى جاهز.",
+  editorPhotosSkipped: "دخل {take} بس — الدعوة بتاخد {max} صور، فـ{skipped} ما دخلوش.",
   filmSave: "احفظ الفيلم",
   filmSaved: "اتحفظ الفيلم — الضيوف هيشوفوه على نفس الرابط.",
   filmSaveFailed: "الفيلم ما اتحفظش. راجعوا الصور والروابط وحاولوا تاني.",
@@ -3152,6 +3158,7 @@ export const ar: Dict = {
   inlineDatePast: "المعاد ده فات — اختار معاد جاي.",
   inlineSaveFailed: "ده ما اتحفظش. شوف النت وحاول تاني — مفيش حاجة اتغيّرت عند ضيوفك.",
   inlineVenueHint: "غيّر القاعة",
+  ceremonyForGuest: "إلى {name}",
   ceremonySealedLine: "دعوة مختومة، أُعدّت خصيصًا لكم.",
   ceremonyMoments: "لحظات",
   ceremonySampleArrival: "وصول الضيوف",
@@ -3199,6 +3206,8 @@ export const ar: Dict = {
   homeRepeatTitle: "كرّر مناسبة",
   homeRepeatWhat: "ابدأ المناسبة الجاية من واحدة نجحت قبل كده.",
   homeRepeatEmpty: "بعد أول مناسبة تخلص، هتلاقيها هنا جاهزة تتكرر.",
+  homeCalendarMore: "ولسه {count} جايين — شوف كل مناسباتك تحت.",
+  homeRepeatMore: "ولسه {count} خلصوا — افتح أي مناسبة تحت عشان تكررها.",
   homeTeamTitle: "الفريق",
   homeTeamWhat: "هات فريقك بحساباتهم الخاصة — انت بتحدد صلاحيات كل واحد، وهم بيشوفوا بس الفعاليات اللي بتخصصها لهم.",
   homeTeamOff: "حسابات الفريق لسه مش متاحة ليك. مناسباتك وقاعاتك وعملاؤك اللي فوق بتوعك لوحدك من دلوقتي.",

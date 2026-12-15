@@ -8,7 +8,7 @@
  * and are documentation-only (no transforms, never runtime-parsed).
  */
 import { z } from "@/lib/zod";
-import { customQuestionsSchema, eventDateSchema, futureEventDateSchema, hostSecretSchema, idSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
+import { customQuestionsSchema, eventDateSchema, hostSecretSchema, idSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 
 export const approvalDecideBodySchema = z.object({
   requestId: idSchema,
@@ -91,8 +91,11 @@ export const eventThemeSchema = z
 
 export const eventSettingsBodySchema = z.object({
   name: nameSchema.optional(),
-  // v2.5 (A10): Settings refuses a past date, exactly like creation.
-  date: futureEventDateSchema.optional(),
+  // Month-later rule (settings-date leaf): validity here, the
+  // past check in the route — an UNMOVED past date must save
+  // (the host tending a finished night), a date moved TO the
+  // past is refused there exactly as creation refuses it.
+  date: eventDateSchema.optional(),
   linkMode: z.enum(["private", "general"]).optional(),
   generalOpen: z.boolean().optional(),
   seatCap: z.number().int().min(0).max(1000).nullable().optional(),

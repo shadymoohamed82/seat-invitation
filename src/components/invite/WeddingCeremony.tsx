@@ -277,6 +277,11 @@ export default function WeddingCeremony({
           <span className="relative mt-6 font-serif text-[15px] italic" style={{ color: theme.muted }}>
             {dict.ceremonySealedLine}
           </span>
+          {guestName && (
+            <span data-sealed-addressee dir="auto" className="relative mt-3 break-words font-serif text-lg font-semibold">
+              {dict.ceremonyForGuest.replace("{name}", guestName)}
+            </span>
+          )}
           <span
             className={`${styles.tapPill} eyebrow relative mt-6 rounded-full px-7 py-3`}
           >
@@ -383,8 +388,8 @@ export default function WeddingCeremony({
                   href={calendar}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="text-sm font-semibold underline underline-offset-4"
-                  style={{ color: gold }}
+                  className={`${motion.pressable} inline-block rounded-full border px-5 py-2.5 text-sm font-semibold`}
+                  style={{ color: gold, borderColor: `${theme.gold}66` }}
                 >
                   {dict.addToCalendarGoogle}
                 </a>
