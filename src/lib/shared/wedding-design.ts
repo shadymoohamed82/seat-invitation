@@ -93,21 +93,25 @@ export const WEDDING_DESIGNS: WeddingDesign[] = [
     suggestedMusicTrackId: "golden-hour",
   },
   {
-    // Christmas Edition — Winter Arch: candlelit evergreen night,
-    // ivory paper, champagne foil, one burgundy berry note. The
-    // arch stays the house motif; winter is light and material,
-    // never a cartoon tree. Seasonal, still the couple's choice.
+    // Christmas Edition — Winter Arch: a candlelit evergreen
+    // NIGHT, not ivory paper with a green tint (CI250: the pale
+    // ground read as Arch Ivory in green ink). Deep evergreen
+    // ground and card, ivory ink, champagne foil, one burgundy
+    // berry note. The arch stays the house motif; winter is
+    // light and material, never a cartoon tree. Seasonal, still
+    // the couple's choice. Contrast: ivory/evergreen 14.9:1,
+    // muted 11.5:1, foil on card 7.9:1 — pinned in tests.
     id: "winter-arch",
     nameKey: "designWinterArch",
     descKey: "designWinterArchDesc",
     theme: {
-      bg: "#F6F1E4",
-      surface: "#FCF8EE",
-      ink: "#1E3328",
-      muted: "#43584B",
-      gold: "#8A6D1B",
-      goldDeep: "#6E5613",
-      burgundy: "#6D1A2D",
+      bg: "#0B2016",
+      surface: "#122E20",
+      ink: "#F7EFDC",
+      muted: "#CBD8C2",
+      gold: "#DDBB6B",
+      goldDeep: "#B08D3C",
+      burgundy: "#A63A50",
     },
     ornament: "winter",
     nameStyle: "script",

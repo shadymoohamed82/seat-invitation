@@ -15,6 +15,7 @@
  * exact ceremony, as it would their guests' link.
  */
 import { useLang } from "@/components/LanguageProvider";
+import { HALL_IDENTITIES } from "@/lib/shared/hall-identity";
 import {
   resolveWeddingDesign,
   type WeddingDesignId,
@@ -38,10 +39,14 @@ export default function WeddingSampleCeremony({
     inviteText: null,
     eventType: "wedding",
   } as Event;
+  // One source: the sample hall IS the Grand Hall identity record,
+  // so the card copy and this ceremony can never name different
+  // halls again (CI244/CI250 — a hardcoded name drifted twice).
+  const grand = HALL_IDENTITIES.find((h) => h.id === "grand-hall")!;
   const venue = {
-    id: "grand-hall",
-    name: "The Grand Hall",
-    city: "Cairo",
+    id: grand.id,
+    name: grand.nameEN,
+    city: grand.cityEN,
     photo: null,
   } as Venue;
   return (

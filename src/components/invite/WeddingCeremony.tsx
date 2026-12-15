@@ -200,6 +200,10 @@ export default function WeddingCeremony({
     "--ceremony-gold": theme.gold,
     "--ceremony-line": `${theme.gold}73`,
     "--ceremony-seal-bg": theme.surface,
+    // Sections inherit ink from the ceremony root: a dark design
+    // (Winter Arch evergreen) must never inherit the page's dark
+    // ink onto its dark card (CI250).
+    color: theme.ink,
   } as React.CSSProperties;
 
   if (state !== "open") {
