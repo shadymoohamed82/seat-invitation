@@ -20,9 +20,22 @@ on:
     - cron: "0 3 * * 0"
   workflow_dispatch:
 
+# Superseded PR runs cancel; pushes to main never cancel (every
+# main head keeps its own verdict).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  test:
+  # Independent gates are separate jobs (eng-a-ci, 2026-12-15): a
+  # typecheck failure must not hide unit results, a unit failure
+  # must not hide build/bundle/backup, etc. Every job still fails
+  # the workflow on its own — nothing is continue-on-error, no gate
+  # is weakened; they just all report in one run. Only genuinely
+  # dependent steps stay sequential (bundle reads build output).
+  typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,15 +44,58 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx tsc --noEmit
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
       - run: npm test
+
+  concurrency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
       - run: npm run test:concurrency
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
       - run: npm run build
-      # Perf budget gate (GAP 3.7): first-load JS per money route
-      # must stay within scripts/bundle-budgets.json. Reads the
-      # build output above; no server, no browser. See
-      # docs/perf-budget.md.
+      # Perf budget gate: first-load JS per money route must stay
+      # within scripts/bundle-budgets.json. Reads the build output
+      # above, so it stays after build in this job by dependency.
       - name: Bundle budget (first-load JS per route)
         run: npm run check:bundle
+
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
       - name: Backup/restore smoke test
         run: |
           rm -f /tmp/ci-scratch.db /tmp/ci-backup.json
@@ -136,10 +192,12 @@ jobs:
           cmp /tmp/openapi-first.json docs/openapi.json || { echo "generator is non-deterministic"; exit 1; }
           git diff --exit-code docs/openapi.json || { echo "docs/openapi.json is stale — run npm run openapi:generate and commit the result"; git diff docs/openapi.json | head -n 20; exit 1; }
       - name: Redocly lint + bundle (spec parses and resolves)
+        if: always()
         run: |
           npx redocly lint docs/openapi.json
           npx redocly bundle docs/openapi.json -o /tmp/openapi-bundle.json
       - name: Secret scan on the public spec (placeholders only)
+        if: always()
         run: |
           if grep -P '[?&]host=(?!HOST_SECRET)[A-Za-z0-9_-]{8,}' docs/openapi.json; then echo "real-looking host secret in spec"; exit 1; fi
           if grep -E '\b[0-9a-f]{40,}\b' docs/openapi.json; then echo "secret-looking hex value in spec"; exit 1; fi
