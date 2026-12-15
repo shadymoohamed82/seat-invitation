@@ -141,3 +141,44 @@ fourth invitation design `winter-arch` in the catalogue — couple
 selects it in Settings/sample/creation, persists per event, guest
 sees evergreen/ivory/foil ceremony; hall/seating/QR stay opt-ins.
 (3) Campaign copy EN+AR, warm, no price/lock/jargon.
+
+## Design depth Slice B — landing + dashboard/editor (base df32cab)
+
+Diagnosis by eye (before shots, EN/AR 390/1280 light/dark): landing
+hero was a beautiful photograph with nothing working in it — proof
+(the demo artefact) sat far below the doors; dashboard cards were
+flat white slabs on flat paper, KPI share bars flat gold; editor
+inputs flat wells with no material or focus thread. Global-brand
+bar (study, never copy): Linear/Stripe material restraint, Apple
+light-from-above surfaces, Paperless Post plate-mark frames.
+
+Screens on paper:
+```
+landing hero: headline -> arch photo (foil frame + offset echo,
+  candle vignette) -> WORKING STRIP overlapping the arch foot:
+  [mini invitation: real demo name+month] [seat constellation
+  gold/burgundy/quiet] [entry card, foil diamond] labels
+  Invitation/The hall/Your card, ONE CTA into the live sample
+  -> persona doors (choice) -> rest unchanged
+dashboard: candlelight ambient, masthead inner foil frame,
+  KPI cards paper-edge + foil-gradient share bar in a well,
+  card headings on a fading foil thread, legend hairlines,
+  rail active = gold tick, Cmd+K foil-edged
+editor: input wells (inset shadow), hover foil border, focus
+  gold ring + accent border, placeholder ink-3, summary marker
+  gold; labels air. Same host-interior root as dashboard.
+```
+Waheed per surface: emotion first (light, arch, working beats),
+60-30-10 measured (ground/surface-ink/foil-line-and-glow; foil
+never a fill except the existing .btn-gold CTA), one distinct
+element (working strip / loud number / calm form), one next step,
+choice diet unchanged (no new choices, no new copy keys).
+Material tokens `--depth-*` in identity.css (light + dark
+re-derived); no new text colour — words stay on verified chrome
+pairs, foil/candle decorative only. Motion transform/opacity/
+shadow, hover-capable only, still under reduced-motion;
+forced-colors + print fallbacks. Zero JS/images added.
+Owned: identity.css (appended layer), page.tsx (hero strip),
+DESIGN.md. Dashboard/editor components NOT edited — depth targets
+their existing classes (listed in the identity.css header).
+The little teddy stays nameless, at the hero edge, never centre.

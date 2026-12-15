@@ -238,3 +238,190 @@
   .sealPulse, .petal { animation: none; }
   .petal { display: none; }
 }
+
+/* ============================================================
+   Design-depth C — material, light, typography (2026-12-15).
+   Same sealed object, finer craft: wax with a light source,
+   vellum that feathers instead of fading hard, names that
+   scale with the card (long names never burst the arch),
+   and Winter Arch as candlelit evergreen material on the
+   SAME ceremony — no tree, no red-green, no bear on the
+   formal face. Motion stays transform/opacity only and
+   stills under prefers-reduced-motion (block at the end).
+   ============================================================ */
+
+/* Names: the one distinct element, sized by the card itself.
+   Great Vibes needs air; Amiri (RTL) needs line-height and
+   never letterspacing. Balance keeps two-name lines even. */
+.names {
+  font-size: clamp(3.1rem, 15.5vw, 4.35rem);
+  line-height: 1.08;
+  text-wrap: balance;
+  text-shadow: 0 1px 0 rgba(255, 252, 240, 0.55);
+}
+:global(html[dir="rtl"]) .names {
+  font-size: clamp(2.7rem, 13vw, 3.8rem);
+  line-height: 1.32;
+  text-shadow: none;
+}
+.dateLine { letter-spacing: 0.24em; }
+:global(html[dir="rtl"]) .dateLine { letter-spacing: 0; }
+
+/* Eyebrow flanked by foil hairlines that fade outward —
+   the divider diamond's grammar, quieter. */
+.eyebrowRow {
+  display: flex; align-items: center; gap: 0.85rem; white-space: nowrap;
+}
+.eyebrowLine {
+  inline-size: clamp(1.2rem, 7vw, 2.1rem); block-size: 1px; flex: none;
+  background: linear-gradient(to right, transparent, var(--ceremony-gold));
+}
+.eyebrowLine:last-child {
+  background: linear-gradient(to left, transparent, var(--ceremony-gold));
+}
+
+/* The sealed card answers a hand: a 2px lift and a warmer
+   shadow on hover-capable pointers, press settles it back.
+   Focus gets a foil ring a keyboard guest can actually see. */
+.envelope { transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .envelope:hover { transform: translateY(-2px); }
+  .envelope:active { transform: translateY(0) scale(0.998); }
+}
+.envelope:focus-visible {
+  outline: 2px solid var(--ceremony-gold);
+  outline-offset: 4px;
+}
+
+/* Wax, not a gold sticker: one light source top-left, a
+   pressed inner ring, a darker foot where the stamp lifted,
+   initials embossed (light below, shade above), one stud. */
+.sealWax {
+  background:
+    radial-gradient(circle at 30% 24%, #f3dfa4 0%, #e2c476 34%, var(--ceremony-gold) 62%, #6f5214 100%);
+  box-shadow:
+    0 16px 30px -10px rgba(90, 64, 16, 0.62),
+    inset 0 1px 2px rgba(255, 252, 235, 0.8),
+    inset 0 -4px 8px rgba(70, 48, 8, 0.5),
+    inset 3px 3px 7px rgba(255, 244, 200, 0.35);
+}
+.sealWax::before {
+  content: ""; position: absolute; inset: 9px; border-radius: 0.55rem;
+  border: 1px solid rgba(255, 248, 225, 0.5);
+  box-shadow: inset 0 1px 3px rgba(70, 48, 8, 0.45), 0 1px 0 rgba(255, 248, 225, 0.35);
+}
+.sealInitials {
+  letter-spacing: 0.06em;
+  text-shadow: 0 -1px 1px rgba(70, 48, 8, 0.55), 0 1px 1px rgba(255, 248, 225, 0.45);
+}
+.sealStud {
+  position: absolute; bottom: 0.62rem; left: 50%;
+  inline-size: 5px; block-size: 5px; transform: translateX(-50%) rotate(45deg);
+  background: rgba(255, 248, 225, 0.85);
+  box-shadow: 0 1px 2px rgba(70, 48, 8, 0.5);
+}
+.sealPulse { animation-duration: 3.4s; }
+@keyframes ceremony-seal-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.022); }
+}
+
+/* Vellum veil: a top vignette for depth, a long feather
+   into the paper so the photo melts instead of ending. */
+.veil {
+  background: linear-gradient(to bottom,
+    rgba(24, 16, 8, 0.22) 0%, rgba(24, 16, 8, 0.04) 30%,
+    transparent 52%, var(--ceremony-seal-bg) 97%);
+  transition: opacity 520ms ease;
+}
+.opening .veil { opacity: 0.35; }
+
+/* Paper: warmer centre light, finer laid lines. */
+.paper {
+  background-image:
+    radial-gradient(ellipse 92% 52% at 50% 0%, rgba(255, 253, 244, 0.85), transparent 72%),
+    radial-gradient(ellipse 80% 46% at 50% 108%, rgba(196, 154, 74, 0.1), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(120, 90, 50, 0.01) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(120, 90, 50, 0.008) 0 1px, transparent 1px 3px);
+}
+.innerFrame::after { inset: 11px; opacity: 0.9; }
+
+/* Tap pill: one line, one verb, a sheen that crosses on
+   hover — foil catching light, never a bouncing button. */
+.tapPill {
+  position: relative; overflow: hidden; white-space: nowrap;
+  min-height: 3rem; display: inline-flex; align-items: center;
+  letter-spacing: 0.08em;
+}
+:global(html[dir="rtl"]) .tapPill { letter-spacing: 0; }
+.tapPill::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 32%, rgba(255, 250, 230, 0.45) 50%, transparent 68%);
+  transform: translateX(-120%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .envelope:hover .tapPill::after, a.tapPill:hover::after {
+    transform: translateX(120%);
+    transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* Sections: the arch crown stays, the cavern goes. */
+.sectionFrame {
+  border-radius: 180px 180px 18px 18px;
+  padding: 2.3rem 1.25rem 2.1rem;
+}
+
+/* ---- Winter Arch material --------------------------------
+   Evergreen night at the crown, candlelight pooling behind
+   the seal, fine still snow in the veil, foil frame warmed.
+   Decoration only: ink, names and the reply keep the theme's
+   verified pairs; nothing seasonal is forced on other designs. */
+.winter .veil {
+  background: linear-gradient(to bottom,
+    rgba(10, 28, 20, 0.66) 0%, rgba(16, 41, 29, 0.38) 38%,
+    transparent 58%, var(--ceremony-seal-bg) 97%);
+}
+.winterSnow {
+  pointer-events: none; opacity: 0.85;
+  background-image:
+    radial-gradient(circle, rgba(253, 251, 244, 1) 1.4px, transparent 2.1px),
+    radial-gradient(circle, rgba(253, 251, 244, 0.7) 1.3px, transparent 2px),
+    radial-gradient(circle, rgba(245, 233, 200, 0.8) 0.9px, transparent 1.5px);
+  background-size: 74px 92px, 118px 140px, 52px 68px;
+  background-position: 8px 4px, 34px 22px, 18px 40px;
+  -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 78%);
+  mask-image: linear-gradient(to bottom, black 0%, transparent 78%);
+}
+.candleGlow {
+  pointer-events: none;
+  background: radial-gradient(ellipse 62% 46% at 50% 88%,
+    rgba(242, 201, 107, 0.34), transparent 70%);
+}
+.heroGlow {
+  position: absolute; inset: 0 0 auto 0; block-size: 15rem;
+  background: radial-gradient(ellipse 70% 90% at 50% 0%,
+    rgba(242, 201, 107, 0.22), transparent 72%);
+}
+.winter .sealWax {
+  box-shadow:
+    0 16px 34px -8px rgba(242, 201, 107, 0.45),
+    0 16px 30px -10px rgba(16, 41, 29, 0.55),
+    inset 0 1px 2px rgba(255, 252, 235, 0.8),
+    inset 0 -4px 8px rgba(70, 48, 8, 0.5);
+}
+.winter .innerFrame::after { border-color: rgba(201, 162, 39, 0.5); }
+.winter .sectionFrame::before { content: "✦"; font-size: 9px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .envelope, .veil { transition: none; }
+  .envelope:hover, .envelope:active { transform: none; }
+  .tapPill::after { display: none; }
+  .sealPulse, .petal { animation: none; }
+  .petal { display: none; }
+}
+/* Specificity: .eyebrow tracking (0.28em) must not burst the pill. */
+.envelope .tapPill { letter-spacing: 0.08em; font-size: clamp(0.62rem, 2.9vw, 0.74rem); padding-inline: 1.3rem; max-inline-size: 100%; }
+:global(html[dir="rtl"]) .envelope .tapPill { letter-spacing: 0; }
+.eyebrowRow :global(.eyebrow) { letter-spacing: 0.22em; }
+:global(html[dir="rtl"]) .eyebrowRow :global(.eyebrow) { letter-spacing: 0; }

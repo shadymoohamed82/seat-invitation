@@ -67,13 +67,69 @@ export default async function Home() {
         {/* Slice F: the little teddy welcomes from the hero's edge — companion,
             never centre stage; the headline stays the one distinct
             element and the doors stay the one next step. */}
-        <figure className="pointer-events-none absolute bottom-2 end-3 flex items-end gap-2 sm:bottom-4 sm:end-6">
+        <figure className="pointer-events-none absolute bottom-2 end-3 z-10 flex items-end gap-2 sm:bottom-4 sm:end-6">
           <figcaption className="mb-3 hidden max-w-[11rem] rounded-2xl rounded-ee-sm bg-black/55 px-3 py-2 text-xs font-semibold leading-snug text-ivory backdrop-blur-sm sm:block">
             {dict.mascotWelcome}
           </figcaption>
           <SeatMascot state="welcome" size={92} label={dict.mascotLabel} />
         </figure>
       </div>
+
+      {/* Slice B design depth: the product, working, inside the
+          hero — invitation -> hall -> card with the demo's real
+          name/date, one next step into the live sample. Emotion
+          (the arch above) then proof (this strip), then choice
+          (the doors). No new words: existing journey labels. */}
+      {demo && demoDate && (
+        <section aria-label={dict.landingLiveDemo} className="hero-working">
+          <div className="hero-working-head">
+            <p className="eyebrow eyebrow-gold">{dict.landingLiveDemo}</p>
+            <p className="chrome-ink-2 text-sm">{dict.landingLiveDemoWhat}</p>
+          </div>
+          <div className="hero-working-beats">
+            <div className="hero-beat">
+              <div className="hero-beat-stage">
+                <span className="hero-beat-invite">
+                  <span className="hero-beat-name font-script">
+                    <SansDigits text={demoEventName(demo.id, demo.name, lang)} />
+                  </span>
+                  <span className="hero-beat-date">
+                    <bdi>{monthYear}</bdi>
+                  </span>
+                </span>
+              </div>
+              <p className="hero-beat-label">{dict.homeJourneyInvite}</p>
+            </div>
+            <div className="hero-beat">
+              <div className="hero-beat-stage">
+                <span className="hero-beat-seats" aria-hidden="true">
+                  {["free","taken","","free","taken","free","taken","free","","taken","free","",
+                    "free","","taken","free","taken","free"].map((s, i) => (
+                    <i key={i} className={s || undefined} />
+                  ))}
+                </span>
+              </div>
+              <p className="hero-beat-label">{dict.homeJourneyHall}</p>
+            </div>
+            <div className="hero-beat">
+              <div className="hero-beat-stage">
+                <span className="hero-beat-card" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z" fill="currentColor" />
+                  </svg>
+                  <i /><i className="short" />
+                </span>
+              </div>
+              <p className="hero-beat-label">{dict.homeJourneyCard}</p>
+            </div>
+          </div>
+          <div className="hero-working-cta">
+            <Link href={`/events/${demo.id}`} className="btn-gold inline-block rounded-full px-7 py-3.5 text-sm font-bold tracking-wide">
+              {dict.heroTryDemo}
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Wave 3 Slice 4 (audit T5): persona doors FIRST — the demo
           invitation below is proof, not the whole front door. */}

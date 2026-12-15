@@ -60,7 +60,7 @@ function Eyes({ state }: { state: MascotState }) {
   }
   const happy = state === "success";
   return (
-    <g fill={INK}>
+    <g fill={INK} className="mascot-eyes">
       <ellipse cx="78" cy="86" rx="4.6" ry={happy ? 6 : 5.4} />
       <ellipse cx="122" cy="86" rx="4.6" ry={happy ? 6 : 5.4} />
       <circle cx="79.6" cy="84" r="1.5" fill="#fff8ea" />
@@ -134,6 +134,7 @@ function Arms({ state }: { state: MascotState }) {
     <g>
       <ellipse cx={cx} cy={cy} rx="13" ry="11" fill={FUR} />
       <ellipse cx={cx} cy={cy + 2} rx="6" ry="4.6" fill={CREAM} opacity="0.85" />
+      <path d={`M${cx - 5} ${cy - 7} v4 M${cx + 5} ${cy - 7} v4`} stroke={FUR_DEEP} strokeWidth="1.8" strokeLinecap="round" opacity="0.55" />
     </g>
   );
   if (state === "welcome") {
@@ -202,16 +203,23 @@ export default function SeatMascot({
       aria-hidden={label ? undefined : true}
       focusable="false"
     >
+      <ellipse cx="100" cy="220" rx="52" ry="6" fill={INK} opacity="0.14" />
       <g className="mascot-bob">
         {/* Ears */}
         <circle cx="56" cy="46" r="21" fill={FUR_DEEP} />
         <circle cx="144" cy="46" r="21" fill={FUR_DEEP} />
         <circle cx="56" cy="46" r="10.5" fill={CREAM} />
         <circle cx="144" cy="46" r="10.5" fill={CREAM} />
+        <circle cx="59" cy="49" r="7" fill={BLUSH} opacity="0.35" />
+        <circle cx="141" cy="49" r="7" fill={BLUSH} opacity="0.35" />
         {/* Body: the arch itself, evergreen waistcoat */}
         <path d="M44 216 L44 150 A56 56 0 0 1 156 150 L156 216 Q100 226 44 216 Z" fill={VEST} />
         {/* Cream belly, a smaller inner arch */}
         <path d="M68 216 L68 168 A32 32 0 0 1 132 168 L132 216 Q100 222 68 216 Z" fill={CREAM} />
+        {/* Lapels: the waistcoat is tailored, not a bib */}
+        <path d="M68 168 A32 32 0 0 1 92 140 L84 176 A32 32 0 0 0 68 168 Z" fill={VEST_DEEP} opacity="0.85" />
+        <path d="M132 168 A32 32 0 0 0 108 140 L116 176 A32 32 0 0 1 132 168 Z" fill={VEST_DEEP} opacity="0.85" />
+        <path d="M74 214 L74 172 A26 26 0 0 1 126 172 L126 214" fill="none" stroke={GOLD} strokeWidth="1.6" strokeDasharray="3 4" opacity="0.45" />
         {/* Waistcoat opening + gold buttons */}
         <path d="M68 168 A32 32 0 0 1 132 168" fill="none" stroke={GOLD} strokeWidth="2" opacity="0.7" />
         <circle cx="60" cy="186" r="3" fill={GOLD} />
@@ -219,20 +227,27 @@ export default function SeatMascot({
         {/* Feet */}
         <ellipse cx="66" cy="218" rx="17" ry="7" fill={FUR_DEEP} />
         <ellipse cx="134" cy="218" rx="17" ry="7" fill={FUR_DEEP} />
+        <ellipse cx="66" cy="217" rx="8" ry="3.4" fill={CREAM} opacity="0.7" />
+        <ellipse cx="134" cy="217" rx="8" ry="3.4" fill={CREAM} opacity="0.7" />
         {/* Head */}
         <circle cx="100" cy="88" r="54" fill={FUR} />
+        <path d="M52 66 A54 54 0 0 1 148 66 A60 60 0 0 0 52 66 Z" fill="#fff4dd" opacity="0.28" />
+        <path d="M48 104 A54 54 0 0 0 152 104 A58 58 0 0 1 48 104 Z" fill={FUR_DEEP} opacity="0.22" />
         {/* Muzzle */}
         <ellipse cx="100" cy="106" rx="27" ry="20" fill={CREAM} />
         <path d="M92 98 q8 -6 16 0 q-2 8 -8 8 q-6 0 -8 -8 Z" fill={INK} />
+        <ellipse cx="96" cy="99" rx="3" ry="1.8" fill="#fff8ea" opacity="0.55" />
+        <path d="M100 106 v5" stroke={INK} strokeWidth="2" strokeLinecap="round" opacity="0.5" />
         <Eyes state={state} />
         <Mouth state={state} />
         {/* Blush, kept faint — warmth, not cartoon */}
-        <ellipse cx="62" cy="104" rx="8" ry="5" fill={BLUSH} opacity="0.45" />
-        <ellipse cx="138" cy="104" rx="8" ry="5" fill={BLUSH} opacity="0.45" />
+        <ellipse cx="62" cy="104" rx="7" ry="4.2" fill={BLUSH} opacity="0.34" />
+        <ellipse cx="138" cy="104" rx="7" ry="4.2" fill={BLUSH} opacity="0.34" />
         {/* Champagne bow tie */}
         <g fill={GOLD}>
           <path d="M100 140 L76 129 q-6 11 0 22 Z" />
           <path d="M100 140 L124 129 q6 11 0 22 Z" />
+          <path d="M84 134 l12 6 -12 6 M116 134 l-12 6 12 6" fill="none" stroke={INK} strokeWidth="1.6" opacity="0.22" strokeLinecap="round" />
           <circle cx="100" cy="140" r="6" fill={GOLD_LIGHT} />
         </g>
         {/* Star pin — the Arch-in-the-Night star, his one signature */}

@@ -589,3 +589,539 @@ html[dir="rtl"] .xmas-secondary svg { transform: scaleX(-1); }
     to { opacity: 1; }
   }
 }
+
+/* ============================================================
+   Design depth — Slice B (landing + dashboard/editor), base
+   df32cab. Appended layer only; identity.css is imported last,
+   so depth wins by cascade, no specificity wars, no !important
+   (one print exception below). Owned classes targeted here —
+   components themselves are NOT edited by this slice:
+   landing: .ds-hero-panel .ds-door .door-name .door-arrow
+     .section-title .lede .display-promise .eyebrow
+     .invitation-paper .hairline-rule .quiet-link + NEW
+     .hero-working* (page.tsx, this slice)
+   dashboard: .host-interior .host-masthead(-body/-photo)
+     .host-action-pill .host-rail-item(-on) .stat-ledger
+     .stat-share(-track) .card-admin .chrome-card .card-live
+     .night-viz-legend .cmdk-box .attendance-fill
+   editor: .host-interior label/input/select/textarea/details
+     .chrome-input .chrome-btn-secondary (SettingsForm +
+     InvitationEditor share the host-interior root)
+
+   Waheed gate, applied: emotion first (candlelight from above,
+   the arch framed in foil, the product visibly working in the
+   hero), measured 60-30-10 (paper/night ground ~60, ink +
+   surface ~30, foil hairline/light ~10 — foil is a line and a
+   glow, never a fill, except the one hero CTA which reuses
+   .btn-gold), one distinct element per screen (hero: the
+   working strip; dashboard: the loud number; editor: the
+   preview-side calm), one next step, choice diet unchanged.
+   Material truth: ivory paper has tooth + a top light edge;
+   night surfaces lift toward candlelight. No new text colour:
+   every word stays on the verified chrome pairs; foil/candle
+   below are decorative (hairlines, glows, seat dots) only.
+   Motion: transform/opacity/shadow, hover-capable pointers,
+   fully still under prefers-reduced-motion. Zero JS, zero
+   images — bundle cost is this CSS only.
+   ============================================================ */
+:root {
+  --depth-light: radial-gradient(72% 42% at 50% -6%,
+    color-mix(in srgb, var(--candle) 16%, transparent), transparent 68%);
+  --depth-vignette: radial-gradient(120% 90% at 50% 0%,
+    transparent 62%, rgb(59 42 30 / 0.05));
+  --depth-edge: inset 0 1px 0 rgb(255 253 248 / 0.85);
+  --depth-edge-soft: inset 0 1px 0 rgb(255 253 248 / 0.55);
+  --depth-well: inset 0 1px 3px rgb(59 42 30 / 0.08);
+  --depth-hairline: linear-gradient(90deg, transparent,
+    var(--foil-hairline) 18%, var(--foil-hairline) 82%, transparent);
+  --depth-elev-1: 0 1px 2px rgb(28 25 23 / 0.05),
+    0 10px 28px -16px rgb(28 25 23 / 0.18);
+  --depth-elev-2: 0 2px 4px rgb(28 25 23 / 0.06),
+    0 22px 44px -20px rgb(28 25 23 / 0.28);
+  --depth-seat-free: var(--foil-2);
+  --depth-seat-taken: var(--xmas-burgundy);
+  --depth-seat-open: color-mix(in srgb, var(--chrome-line-strong) 72%, transparent);
+}
+html.dark {
+  --depth-light: radial-gradient(72% 42% at 50% -6%,
+    color-mix(in srgb, var(--candle) 11%, transparent), transparent 68%);
+  --depth-vignette: radial-gradient(120% 90% at 50% 0%,
+    transparent 55%, rgb(0 0 0 / 0.32));
+  --depth-edge: inset 0 1px 0 rgb(245 238 221 / 0.09);
+  --depth-edge-soft: inset 0 1px 0 rgb(245 238 221 / 0.06);
+  --depth-well: inset 0 1px 3px rgb(0 0 0 / 0.35);
+  --depth-elev-1: 0 1px 2px rgb(0 0 0 / 0.35),
+    0 10px 28px -16px rgb(0 0 0 / 0.6);
+  --depth-elev-2: 0 2px 4px rgb(0 0 0 / 0.4),
+    0 22px 44px -20px rgb(0 0 0 / 0.75);
+}
+
+/* ---- Ambient light: one candle above every chrome surface.
+   Fixed, behind content, pointer-transparent; the venue/guest
+   artefacts keep their own grounds above it. ---- */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--depth-light), var(--depth-vignette);
+}
+
+/* ---- Typography depth --------------------------------------
+   Optical sizing on the display serif, a tighter eyebrow with
+   a foil tick, tabular figures wherever a number is compared,
+   and a measured lede. Arabic: no tracking, taller leading
+   (existing RTL rules reaffirmed, never weakened). */
+.display-promise { font-optical-sizing: auto; font-weight: 500; }
+.section-title { font-optical-sizing: auto; font-weight: 500; }
+.eyebrow { font-size: 0.6875rem; }
+.lede { text-wrap: pretty; }
+.host-interior h1, .host-interior h2, .host-interior h3 {
+  text-wrap: balance;
+}
+.host-interior .tabular-nums,
+.stat-ledger, .night-viz-legend strong {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.chrome-title { letter-spacing: -0.012em; }
+html[dir="rtl"] .chrome-title { letter-spacing: 0; }
+
+/* Hairline rule becomes a foil thread that fades at the edges
+   — a drawn line, not a border slab. */
+.hairline-rule {
+  border-top: none;
+  background: var(--depth-hairline) top / 100% 1px no-repeat;
+}
+
+/* ---- Landing hero: the arch, framed ------------------------
+   Foil hairline + offset echo frame (same language as the
+   Christmas scene), candle vignette inside the photograph,
+   and the panel settles into the paper at its foot instead of
+   ending on a hard edge. Text never sits on the photo. */
+.ds-hero-panel {
+  border: 1px solid var(--foil-hairline);
+  outline: 1px solid var(--foil-hairline-soft);
+  outline-offset: 7px;
+  box-shadow: var(--identity-shadow), var(--depth-edge);
+}
+.ds-hero-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(64% 46% at 50% 0%,
+      color-mix(in srgb, var(--candle) 18%, transparent), transparent 70%),
+    linear-gradient(180deg, transparent 68%,
+      color-mix(in srgb, var(--chrome-bg) 34%, transparent));
+}
+
+/* ---- Hero: the product, working (page.tsx .hero-working) ---
+   One paper strip overlapping the arch's foot: invitation ->
+   hall -> card, the three beats a guest actually lives, with
+   the demo's real name/date. One next step (the demo CTA);
+   the doors below stay the choice. 60 paper / 30 ink /
+   10 foil thread + seat glow. */
+.hero-working {
+  position: relative;
+  z-index: 2;
+  margin: -3.25rem auto 0;
+  max-width: 52rem;
+  padding: 1.35rem 1.25rem 1.25rem;
+  border-radius: 22px;
+  border: 1px solid var(--chrome-line);
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--chrome-surface) 92%, var(--candle) 8%),
+      var(--chrome-surface) 46%);
+  box-shadow: var(--depth-edge), var(--depth-elev-2);
+}
+@media (min-width: 640px) {
+  .hero-working { margin-top: -4rem; padding: 1.6rem 2rem 1.5rem; }
+}
+.hero-working-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1.25rem;
+}
+.hero-working-beats {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.15rem;
+  padding-top: 1.15rem;
+  background: var(--depth-hairline) top / 100% 1px no-repeat;
+}
+@media (min-width: 640px) { .hero-working-beats { gap: 1.75rem; } }
+.hero-beat { min-width: 0; text-align: center; }
+.hero-beat-label {
+  margin-top: 0.65rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--chrome-ink-2);
+}
+html[dir="rtl"] .hero-beat-label { letter-spacing: 0; font-size: 0.8125rem; }
+.hero-beat-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 4.25rem;
+}
+/* Beat 1 — the invitation, miniature paper. */
+.hero-beat-invite {
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--foil-hairline-soft);
+  border-radius: 999px 999px 10px 10px;
+  box-shadow: var(--depth-edge-soft), var(--depth-elev-1);
+  max-width: 100%;
+}
+.hero-beat-name {
+  display: block;
+  font-size: clamp(1rem, 4.2vw, 1.35rem);
+  line-height: 1.2;
+  color: var(--chrome-ink);
+  overflow-wrap: anywhere;
+}
+.hero-beat-date {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--chrome-accent-strong);
+}
+html[dir="rtl"] .hero-beat-date { letter-spacing: 0; }
+/* Beat 2 — the hall: seat constellation, gold free / burgundy
+   taken / quiet open. Decorative; the label carries meaning. */
+.hero-beat-seats {
+  display: grid;
+  grid-template-columns: repeat(6, 0.55rem);
+  gap: 0.42rem;
+  justify-content: center;
+}
+.hero-beat-seats i {
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: 999px;
+  background: var(--depth-seat-open);
+}
+.hero-beat-seats i.free {
+  background: var(--depth-seat-free);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--candle) 26%, transparent);
+}
+.hero-beat-seats i.taken { background: var(--depth-seat-taken); }
+/* Beat 3 — the entry card: ticket with a foil diamond. */
+.hero-beat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--chrome-line-strong);
+  border-radius: 12px;
+  background: var(--chrome-raised);
+  box-shadow: var(--depth-edge-soft), var(--depth-elev-1);
+  color: var(--chrome-accent-strong);
+}
+.hero-beat-card i {
+  inline-size: 2.1rem;
+  block-size: 0.32rem;
+  border-radius: 999px;
+  background: var(--chrome-line);
+}
+.hero-beat-card i.short { inline-size: 1.35rem; }
+.hero-working-cta { margin-top: 1.25rem; text-align: center; }
+
+/* Persona doors: paper edge + foil thread on hover, the name
+   set like a title page, arrow travels toward the door. */
+.ds-door {
+  box-shadow: var(--depth-edge-soft), var(--depth-elev-1);
+}
+.ds-door .door-name { font-optical-sizing: auto; }
+.ds-door .door-arrow {
+  display: inline-block;
+  color: var(--chrome-accent-strong);
+}
+html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ds-door .door-arrow { transition: transform 220ms var(--ds-ease, ease); }
+  .ds-door:hover .door-arrow { transform: translateX(4px); }
+  html[dir="rtl"] .ds-door:hover .door-arrow { transform: scaleX(-1) translateX(4px); }
+  .hero-working { transition: box-shadow 320ms var(--ds-ease, ease); }
+  .hero-working:hover { box-shadow: var(--depth-edge), var(--identity-shadow-lift); }
+  .hero-beat-seats i.free { transition: box-shadow 320ms var(--ds-ease, ease); }
+  .hero-working:hover .hero-beat-seats i.free {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--candle) 34%, transparent);
+  }
+}
+
+/* Demo artefact: double foil frame inside the paper, like a
+   printed invitation's plate mark. */
+.invitation-paper { position: relative; }
+.invitation-paper::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  pointer-events: none;
+  border: 1px solid var(--foil-hairline-soft);
+  border-radius: 4px;
+}
+
+/* ---- Dashboard: quiet chrome, loud numbers -----------------
+   Same material as the landing (paper edge, foil thread,
+   candle light) at SaaS density. Gold stays ~10%: share bars,
+   active rail tick, eyebrow — never card fills. */
+.host-masthead {
+  box-shadow: var(--depth-edge), var(--depth-elev-2);
+}
+.host-masthead::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  z-index: 1;
+  pointer-events: none;
+  border: 1px solid var(--foil-hairline-soft);
+  border-radius: 14px;
+}
+.host-masthead-body, .host-masthead-photo { position: relative; }
+.host-masthead-photo { z-index: 2; }
+.host-masthead-body { z-index: 2; }
+.host-interior .card-admin,
+.host-interior .chrome-card:not(.host-keep-card) {
+  box-shadow: var(--depth-edge-soft), var(--depth-elev-1);
+}
+.host-interior .card-admin > h2:first-child,
+.host-interior .card-admin > h3:first-child,
+.host-interior .chrome-card > h2:first-child,
+.host-interior .chrome-card > h3:first-child {
+  padding-bottom: 0.7rem;
+  background: var(--depth-hairline) bottom / 100% 1px no-repeat;
+}
+/* KPI cards: the number is the distinct element. */
+.stat-ledger > div {
+  box-shadow: var(--depth-edge-soft), var(--depth-elev-1);
+  background:
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--chrome-surface) 94%, var(--candle) 6%),
+      var(--chrome-surface) 55%);
+}
+.stat-share-track {
+  box-shadow: var(--depth-well);
+  background: color-mix(in srgb, var(--chrome-line) 78%, transparent);
+}
+.stat-share-track i, .attendance-fill {
+  background: var(--foil-gradient);
+}
+.card-live {
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgb(245 238 221 / 0.12),
+    0 18px 40px -18px rgb(0 0 0 / 0.55);
+}
+.night-viz-legend li {
+  padding-block: 0.32rem;
+  background: var(--depth-hairline) bottom / 100% 1px no-repeat;
+}
+.night-viz-legend li:last-child { background: none; }
+.host-action-pill {
+  box-shadow: var(--depth-edge-soft), 0 1px 2px rgb(28 25 23 / 0.05);
+}
+.host-rail-item-on {
+  border-inline-start: 3px solid var(--foil-2);
+}
+.cmdk-box {
+  box-shadow: var(--depth-edge), var(--identity-shadow-lift);
+  border-color: var(--foil-hairline-soft);
+}
+.cmdk-row-on {
+  box-shadow: inset 0 0 0 1px var(--foil-hairline-soft);
+}
+
+/* ---- Editor (settings / invitation editor) -----------------
+   Calm form material: wells you type into, foil focus thread,
+   labels with air. Inline styles in InvitationEditor set
+   background/border-colour; depth here is shadow + rhythm,
+   which inline styles do not fight. */
+.host-interior label { line-height: 1.5; }
+.host-interior input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.host-interior select,
+.host-interior textarea,
+.chrome-input {
+  box-shadow: var(--depth-well), var(--depth-edge-soft);
+}
+.host-interior input::placeholder,
+.host-interior textarea::placeholder {
+  color: var(--chrome-ink-3);
+  opacity: 1;
+}
+@media (hover: hover) {
+  .host-interior input:not(:disabled):hover,
+  .host-interior select:not(:disabled):hover,
+  .host-interior textarea:not(:disabled):hover {
+    border-color: var(--foil-hairline);
+  }
+}
+.host-interior input:focus-visible,
+.host-interior select:focus-visible,
+.host-interior textarea:focus-visible {
+  border-color: var(--chrome-accent-solid);
+  box-shadow: var(--identity-focus-ring), var(--depth-well);
+}
+.chrome-btn-secondary {
+  box-shadow: var(--depth-edge-soft), 0 1px 2px rgb(28 25 23 / 0.05);
+}
+.host-interior details > summary {
+  cursor: pointer;
+  list-style-position: outside;
+}
+.host-interior details > summary::marker { color: var(--chrome-accent-strong); }
+.host-interior [id^="settings-"] { scroll-margin-top: 5rem; }
+
+/* ---- Reduced motion / forced colours / print --------------- */
+@media (prefers-reduced-motion: reduce) {
+  .ds-door .door-arrow, .hero-working, .hero-beat-seats i.free {
+    transition: none;
+  }
+  .ds-door:hover .door-arrow,
+  html[dir="rtl"] .ds-door:hover .door-arrow { transform: none; }
+  html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
+}
+@media (forced-colors: active) {
+  .hero-working, .ds-hero-panel, .host-masthead,
+  .stat-ledger > div, .hero-beat-invite, .hero-beat-card {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+  .hero-beat-seats i { forced-color-adjust: none; }
+  body::before { display: none; }
+}
+@media print {
+  body::before { display: none; }
+  .hero-working, .ds-hero-panel, .host-masthead { box-shadow: none; }
+}
+
+/* ============================================================
+   Design-depth C — Christmas cinematic + mascot craft.
+   Appended refinements to the two blocks above only.
+   Christmas: depth (vignette, reflections, lanterns), light
+   with a source, foil that catches it. Still no tree, no
+   red-green pairing: evergreen night, ivory, champagne,
+   one muted burgundy note. Motion transform/opacity only,
+   still under prefers-reduced-motion.
+   ============================================================ */
+.xmas-band {
+  background:
+    radial-gradient(52% 40% at 50% -4%,
+      color-mix(in srgb, var(--candle) 26%, transparent), transparent 70%),
+    radial-gradient(64% 54% at 102% 104%,
+      color-mix(in srgb, var(--xmas-burgundy) 46%, transparent), transparent 72%),
+    radial-gradient(48% 42% at -6% 96%,
+      color-mix(in srgb, var(--evergreen-7) 34%, transparent), transparent 70%),
+    linear-gradient(168deg, var(--xmas-ground-2), var(--xmas-ground) 58%, #081a11);
+}
+html.dark .xmas-band {
+  background:
+    radial-gradient(52% 40% at 50% -4%,
+      color-mix(in srgb, var(--candle) 20%, transparent), transparent 70%),
+    radial-gradient(64% 54% at 102% 104%,
+      color-mix(in srgb, var(--xmas-burgundy) 38%, transparent), transparent 72%),
+    linear-gradient(168deg, var(--xmas-ground-2), var(--xmas-ground) 60%, #06140d);
+}
+.xmas-title { letter-spacing: -0.015em; text-wrap: balance; }
+html[dir="rtl"] .xmas-title { letter-spacing: 0; }
+.xmas-body { max-width: 31rem; }
+@media (max-width: 899px) { .xmas-body { margin-inline: auto; } }
+.xmas-eyebrow-row::before {
+  background: linear-gradient(to right, transparent, var(--foil-3));
+}
+.xmas-eyebrow-row::after {
+  background: linear-gradient(to left, transparent, var(--foil-3));
+}
+/* CTA sheen: foil catching candlelight on hover. */
+.xmas-cta { position: relative; overflow: hidden; }
+.xmas-cta::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 32%, rgb(255 250 230 / 0.5) 50%, transparent 68%);
+  transform: translateX(-120%);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .xmas-cta:hover::after {
+    transform: translateX(120%);
+    transition: transform 760ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+/* Scene depth: vignette + top light, a slow cinematic push-in. */
+.xmas-scene::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(88% 72% at 50% 42%, transparent 58%, rgb(4 14 9 / 0.42) 100%),
+    linear-gradient(to bottom, rgb(242 201 107 / 0.1), transparent 30%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .xmas-scene svg {
+    animation: xmas-push-in 26s ease-in-out infinite alternate;
+    transform-origin: 50% 62%;
+  }
+  @keyframes xmas-push-in {
+    from { transform: scale(1); }
+    to { transform: scale(1.035); }
+  }
+  .xmas-lantern {
+    transform-box: fill-box; transform-origin: 50% 0%;
+    animation: xmas-lantern-sway 8s ease-in-out infinite alternate;
+  }
+  .xmas-lantern-2 { animation-duration: 9.5s; animation-delay: 1.4s; }
+  @keyframes xmas-lantern-sway {
+    from { transform: rotate(-1.6deg); }
+    to { transform: rotate(1.6deg); }
+  }
+  .xmas-svg-light { animation: xmas-light-twinkle 3.2s ease-in-out infinite alternate; }
+  @keyframes xmas-light-twinkle {
+    from { opacity: 0.45; }
+    to { opacity: 1; }
+  }
+}
+.xmas-svg-wick { stroke: var(--mascot-ink, #2a1d13); fill: none; }
+.xmas-svg-reflection { fill: var(--candle); opacity: 0.16; }
+.xmas-svg-pool { fill: var(--candle); opacity: 0.1; }
+.xmas-svg-light { fill: var(--candle-core); }
+.xmas-svg-lantern {
+  fill: color-mix(in srgb, var(--evergreen-10) 72%, transparent);
+  stroke: var(--foil-hairline); stroke-width: 1.4;
+}
+.xmas-svg-branch { stroke: var(--evergreen-4); }
+.xmas-svg-needle { stroke: var(--evergreen-3); opacity: 0.85; }
+.xmas-svg-candle { fill: var(--xmas-ink); }
+@media (prefers-reduced-motion: reduce) {
+  .xmas-cta::after { display: none; }
+}
+
+/* Mascot craft: gentler bob, a blink, staggered sparkles.
+   He stays nameless and off the formal wedding face; these
+   rules only refine the moments he already owns. */
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-bob { animation-duration: 5.4s; }
+  @keyframes mascot-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  .mascot-eyes {
+    transform-box: fill-box; transform-origin: 50% 50%;
+    animation: mascot-blink 6.4s ease-in-out infinite;
+  }
+  @keyframes mascot-blink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(0.12); }
+  }
+  .mascot-sparkles > * { animation: mascot-sparkle 2.4s ease-in-out infinite alternate; }
+  .mascot-sparkles > *:nth-child(2) { animation-delay: 0.5s; }
+  .mascot-sparkles > *:nth-child(3) { animation-delay: 1s; }
+  .mascot-sparkles > *:nth-child(4) { animation-delay: 1.5s; }
+}

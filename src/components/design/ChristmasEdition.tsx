@@ -29,7 +29,7 @@ import type { Dict } from "@/lib/i18n-core";
  * RTL: grid + logical properties mirror the band; arrows flip.
  */
 
-const SNOW = Array.from({ length: 24 }, (_, i) => ({
+const SNOW = Array.from({ length: 30 }, (_, i) => ({
   x: `${(i * 37 + 11) % 100}%`,
   s: `${2.5 + ((i * 7) % 3)}px`,
   d: `${11 + ((i * 5) % 9)}s`,
@@ -114,6 +114,9 @@ function Candle({
         <ellipse className="xmas-svg-flame-core" cx={x} cy={top - 11} rx="3.2" ry="6" />
       </g>
       <rect className="xmas-svg-candle" x={x - w / 2} y={top} width={w} height={base - top} rx="4" />
+      <line className="xmas-svg-wick" x1={x} y1={top - 6} x2={x} y2={top + 2} strokeWidth="2" strokeLinecap="round" />
+      <path className="xmas-svg-candle" d={`M${x - w / 2 + 3} ${top + 2} q3 16 6 2 q2 -10 5 -2 l0 -2 Z`} opacity="0.85" />
+      <rect className="xmas-svg-reflection" x={x - w / 3} y={base + 4} width={(w * 2) / 3} height="30" rx="8" />
       <rect
         className="xmas-svg-candle-shade"
         x={x + w / 2 - 7} y={top + 4} width="7" height={base - top - 8} rx="3"
@@ -163,6 +166,13 @@ function Scene() {
         />
         <circle className="xmas-svg-foil-fill" cx="200" cy="118" r="4" />
       </g>
+      <g className="xmas-svg-foil" strokeWidth="1" opacity="0.4">
+        <line x1="200" y1="66" x2="200" y2="52" />
+        <line x1="152" y1="118" x2="138" y2="118" />
+        <line x1="248" y1="118" x2="262" y2="118" />
+        <line x1="166" y1="84" x2="156" y2="74" />
+        <line x1="234" y1="84" x2="244" y2="74" />
+      </g>
 
       {/* Garland arc: foil + berries strung across the arch. */}
       <path
@@ -171,6 +181,11 @@ function Scene() {
         strokeWidth="1.4"
         opacity="0.75"
       />
+      {[72, 112, 152, 192, 232, 272, 312, 352].map((x) => {
+        const t = (x - 36) / 328;
+        const y = 196 + 144 * t * (1 - t);
+        return <circle key={`l${x}`} className="xmas-svg-light" cx={x} cy={y + 7} r="2.1" />;
+      })}
       {garland.map((x, i) => {
         const t = (x - 36) / 328; // exact point on the garland curve
         const y = 196 + 144 * t * (1 - t);
@@ -181,6 +196,19 @@ function Scene() {
         );
       })}
 
+      <g className="xmas-svg-foil" strokeWidth="1" opacity="0.35">
+        <line x1="80" y1="168" x2="80" y2="472" />
+        <line x1="320" y1="168" x2="320" y2="472" />
+      </g>
+      {[58, 342].map((x, i) => (
+        <g key={x} className={`xmas-lantern ${i ? "xmas-lantern-2" : ""}`}>
+          <line className="xmas-svg-foil" x1={x} y1="0" x2={x} y2="150" strokeWidth="1.2" opacity="0.7" />
+          <ellipse cx={x} cy="176" rx="30" ry="34" fill="url(#xmasGlow)" />
+          <path className="xmas-svg-lantern" d={`M${x - 13} 196 V164 a13 13 0 0 1 26 0 V196 Z`} />
+          <circle className="xmas-svg-flame" cx={x} cy="182" r="4" />
+          <line className="xmas-svg-foil" x1={x - 13} y1="196" x2={x + 13} y2="196" strokeWidth="1.6" />
+        </g>
+      ))}
       <Branch />
       <Branch flip />
 
@@ -206,6 +234,7 @@ function Scene() {
       {/* Floor + candlelight pool. */}
       <rect className="xmas-svg-floor" x="0" y="468" width="400" height="52" />
       <ellipse cx="200" cy="476" rx="138" ry="17" fill="url(#xmasGlow)" />
+      <ellipse className="xmas-svg-pool" cx="200" cy="492" rx="104" ry="10" />
 
       <Candle x={146} top={372} w={32} flameClass="xmas-flame-2" />
       <Candle x={254} top={356} w={32} flameClass="xmas-flame-3" />

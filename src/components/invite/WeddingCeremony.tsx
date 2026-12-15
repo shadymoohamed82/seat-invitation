@@ -53,6 +53,10 @@ export interface WeddingCeremonyRich {
   mapQuery?: string;
   sectionOrder?: import("@/lib/shared/wedding-film").EditorSectionId[];
   hiddenSections?: import("@/lib/shared/wedding-film").EditorSectionId[];
+  /** Couple's chosen design (feed carries it); winter-arch
+   *  dresses the same ceremony in candlelit evergreen material.
+   *  Absent/null = the house look, byte-for-byte behaviour. */
+  designId?: import("@/lib/shared/wedding-design").WeddingDesignId | null;
   showCountdown?: boolean;
   showMap?: boolean;
   /** Bundled track the couple chose; absent = silence, no pill. */
@@ -191,6 +195,7 @@ export default function WeddingCeremony({
     }
   };
 
+  const winter = rich?.designId === "winter-arch";
   const vars = {
     "--ceremony-gold": theme.gold,
     "--ceremony-line": `${theme.gold}73`,
@@ -200,14 +205,14 @@ export default function WeddingCeremony({
   if (state !== "open") {
     const cover = photos[0];
     return (
-      <div className="mx-auto w-full max-w-md" style={vars}>
+      <div className="mx-auto w-full max-w-md" style={vars} data-design={rich?.designId ?? undefined}>
         {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
         <button
           type="button"
           data-ceremony-seal
           onClick={open}
           aria-label={dict.filmTapToOpen}
-          className={`${styles.envelope} ${styles.paper} ${styles.innerFrame} ${state === "opening" ? styles.opening : ""} flex w-full flex-col items-center overflow-hidden border px-6 pb-12 shadow-sm`}
+          className={`${styles.envelope} ${styles.paper} ${styles.innerFrame} ${winter ? styles.winter : ""} ${state === "opening" ? styles.opening : ""} flex w-full flex-col items-center overflow-hidden border px-6 pb-12 shadow-sm`}
           style={{
             borderColor: `${theme.gold}59`,
             backgroundColor: theme.surface,
@@ -227,21 +232,26 @@ export default function WeddingCeremony({
               <span className="absolute inset-0" style={{ background: `radial-gradient(ellipse 70% 90% at 50% 110%, ${theme.gold}33, transparent 70%)` }} />
             )}
             <span className={`${styles.veil} absolute inset-0`} />
+            {winter && <span aria-hidden className={`${styles.winterSnow} absolute inset-0`} />}
+            {winter && <span aria-hidden className={`${styles.candleGlow} absolute inset-0`} />}
             <span aria-hidden className="absolute inset-x-10 top-8 bottom-0 border border-b-0 opacity-50" style={{ borderColor: `${theme.gold}80`, borderRadius: "999px 999px 0 0" }} />
           </span>
           {!cover && <span aria-hidden className={styles.flap} />}
           <span aria-hidden className={`${styles.seal} ${styles.sealPulse} relative z-10 -mt-9`}>
             <span className={`${styles.sealRing} ${styles.sealWax}`} />
-            <span className="relative font-serif text-lg font-bold tracking-wide" style={{ color: "#fffaf0" }}>
+            <span className={`${styles.sealInitials} relative font-serif text-lg font-bold`} style={{ color: "#fffaf0" }}>
               {sealInitials(event.name)}
             </span>
+            <span aria-hidden className={styles.sealStud} />
           </span>
-          <span className="eyebrow relative mt-7" style={{ color: gold }}>
-            {dict.cordiallyInvited}
+          <span className={`${styles.eyebrowRow} relative mt-7`} style={{ color: gold }}>
+            <span aria-hidden className={styles.eyebrowLine} />
+            <span className="eyebrow">{dict.cordiallyInvited}</span>
+            <span aria-hidden className={styles.eyebrowLine} />
           </span>
           <span
             dir="auto"
-            className="font-script relative mt-4 break-words text-[4.2rem] leading-[1.05] [overflow-wrap:anywhere]"
+            className={`${styles.names} font-script relative mt-4 break-words [overflow-wrap:anywhere]`}
           >
             <SansDigits text={event.name} />
           </span>
@@ -250,7 +260,7 @@ export default function WeddingCeremony({
             <span className="text-[9px]">◆</span>
             <span className="h-px w-12" style={{ background: `linear-gradient(to left, transparent, ${theme.gold})` }} />
           </span>
-          <span className="relative mt-4 text-[13px] font-semibold uppercase tracking-[0.18em]" style={{ color: theme.muted }}>
+          <span className={`${styles.dateLine} relative mt-4 text-[13px] font-semibold uppercase`} style={{ color: theme.muted }}>
             <bdi>
               {date.toLocaleDateString(locale, {
                 weekday: "long",
@@ -275,7 +285,7 @@ export default function WeddingCeremony({
 
   const hero = photos[0];
   return (
-    <div ref={rootRef} data-wedding-ceremony className={`${instant ? "" : styles.reveal} mx-auto flex w-full max-w-md flex-col`} style={vars}>
+    <div ref={rootRef} data-wedding-ceremony data-design={rich?.designId ?? undefined} className={`${instant ? "" : styles.reveal} ${winter ? styles.winter : ""} mx-auto flex w-full max-w-md flex-col`} style={vars}>
       {rich?.musicSrc && <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />}
 
       {/* Hero: the names are the one distinct element. */}
@@ -296,12 +306,13 @@ export default function WeddingCeremony({
             ))}
           </span>
         )}
-        <p className="eyebrow" style={{ color: gold }}>
+        {winter && <span aria-hidden className={`${styles.candleGlow} ${styles.heroGlow}`} />}
+        <p className="eyebrow relative" style={{ color: gold }}>
           {dict.cordiallyInvited}
         </p>
         <h1
           dir="auto"
-          className="font-script mt-5 break-words text-[4.2rem] leading-[1.05] [overflow-wrap:anywhere]"
+          className={`${styles.names} font-script mt-5 break-words [overflow-wrap:anywhere]`}
         >
           <SansDigits text={event.name} />
         </h1>
