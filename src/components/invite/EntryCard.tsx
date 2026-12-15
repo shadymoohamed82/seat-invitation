@@ -235,7 +235,7 @@ export default function EntryCard({
       {/* Slice C: tasteful once-per-session confirmation celebration,
           motif by occasion; professional types get a quiet ring. */}
       <Celebration eventType={event.eventType} eventId={event.id} guestId={guest.id} color={theme.gold} />
-      {/* Slice F: Qaws' signature moment — success only, small and
+      {/* Slice F: the little teddy's signature moment — success only, small and
           above the confirmation, never on the ticket artefact. */}
       <div className="mb-2 flex justify-center">
         <SeatMascot state="success" size={84} />

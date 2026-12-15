@@ -1,5 +1,6 @@
 /**
- * Qaws (قوس — Arabic for "arch"), Seat Invitation's companion.
+ * The little teddy — Seat Invitation's companion. He has no name
+ * (Shady, 2026-12-15: names were not liked); never give him one in copy.
  *
  * Original hand-authored SVG. The idea in one silhouette: a small
  * teddy whose body IS the brand arch — round ears over an arched

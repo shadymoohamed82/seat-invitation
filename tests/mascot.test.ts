@@ -1,5 +1,5 @@
 /**
- * Slice F — Qaws (قوس) mascot pins.
+ * Slice F — little teddy mascot pins (nameless, Shady 2026-12-15).
  * Source-scan precedent (no DOM test setup in this repo): the five
  * states exist, placements are exactly the three approved brand
  * moments, he never lands on the wedding invitation face or door
@@ -44,7 +44,6 @@ describe("mascot character system", () => {
 
   it("copy exists in both languages with purity", () => {
     for (const key of [
-      "mascotName",
       "mascotWelcome",
       "mascotEmpty",
       "mascotSuccess",
@@ -55,8 +54,12 @@ describe("mascot character system", () => {
       // Arabic copy carries no Latin words.
       expect(ar[key]).not.toMatch(/[A-Za-z]/);
     }
-    expect(en.mascotName).toBe("Qaws");
-    expect(ar.mascotName).toBe("قوس");
+    // The bear has no name: no name key, and no proposed name in copy.
+    expect(en).not.toHaveProperty("mascotName");
+    expect(ar).not.toHaveProperty("mascotName");
+    for (const v of [en.mascotWelcome, en.mascotEmpty, en.mascotSuccess, en.mascotLabel]) {
+      expect(v).not.toContain("Qaws");
+    }
   });
 
   it("placements are the three approved moments only", () => {

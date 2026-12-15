@@ -456,6 +456,18 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
         restoredCounts[table]++;
       }
     }
+    // Tables in the file that this build no longer backs up (e.g.
+    // rate_limit_hits, dropped by migration 006) are ignored, never
+    // recreated — but say so in the report instead of letting those
+    // rows vanish silently. `restored` counts only rows actually
+    // inserted, so an ignored table is absent from it by design.
+    for (const [table, rowsInFile] of Object.entries(file.tables)) {
+      if (!(BACKUP_TABLES as readonly string[]).includes(table)) {
+        notes.push(
+          `${rowsInFile.length} row(s) in table "${table}" were ignored — this build no longer has that table.`,
+        );
+      }
+    }
     if (skippedAuthRows > 0) {
       notes.push(
         `${skippedAuthRows} sign-in identity/session row(s) belonged to accounts not in this backup file and were skipped — hosts re-link after re-claiming.`,

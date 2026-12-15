@@ -3380,9 +3380,8 @@ export const en = {
   aiJourneyWritingEvent: "Write a reminder draft",
   aiJourneyNote: "Drafts wait for your tap — nothing is sent on its own.",
   skipToContent: "Skip to content",
-  mascotName: "Qaws",
-  mascotWelcome: "Qaws is keeping your seat warm.",
-  mascotEmpty: "Qaws is waiting with a blank invitation.",
-  mascotSuccess: "Qaws saved your seat.",
-  mascotLabel: "Qaws, the little arch teddy",
+  mascotWelcome: "Your seat is being kept warm.",
+  mascotEmpty: "A blank invitation is waiting to be written.",
+  mascotSuccess: "Your seat is saved.",
+  mascotLabel: "The little teddy",
 } as const;

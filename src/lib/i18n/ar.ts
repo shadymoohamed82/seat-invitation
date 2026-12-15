@@ -3214,9 +3214,8 @@ export const ar: Dict = {
   aiJourneyWritingEvent: "اكتب مسودة تذكير",
   aiJourneyNote: "المسودات تستنى ضغطتك — مفيش حاجة بتتبعت لوحدها.",
   skipToContent: "تخطَّ إلى المحتوى",
-  mascotName: "قوس",
-  mascotWelcome: "قوس مجهز لك مكانك.",
-  mascotEmpty: "قوس مستني بدعوة فاضية.",
-  mascotSuccess: "قوس حجز لك مكانك.",
-  mascotLabel: "قوس، الدبدوب الصغير على شكل قوس",
+  mascotWelcome: "مكانك مستنيك ودافي.",
+  mascotEmpty: "دعوة فاضية مستنية تتكتب.",
+  mascotSuccess: "مكانك اتحجز.",
+  mascotLabel: "الدبدوب الصغير",
 } as const;

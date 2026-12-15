@@ -1,9 +1,10 @@
-# Qaws — قوس, the Seat companion
+# The little teddy — the Seat companion (no name)
 
 A small teddy whose body is the brand arch: round ears over an
 evergreen waistcoat cut as an arch, champagne bow tie, one gold
-star pin. Name: **Qaws** in English, **قوس** in Arabic — the Arabic
-word for "arch", so the name is the silhouette in both languages.
+star pin. He has **no name** — Shady ruled 2026-12-15 that the bear
+is nameless and the proposed names were not liked. Never name him
+in copy, docs or code comments; he is simply the little teddy.
 
 He is a companion character, never a logo and never a seal. The
 removed brand monogram stays removed. The wedding envelope seal
@@ -40,7 +41,7 @@ with the couple's initials is a separate ritual and stays untouched.
 - Original hand-authored SVG paths only — no stock, no traced art.
 - Palette is tokens (`--mascot-*` in identity.css): cocoa fur,
   cream, evergreen waistcoat, champagne gold as the ~10% accent.
-- Silhouette test: filled solid, ears + arch body still read as Qaws.
+- Silhouette test: filled solid, ears + arch body still read as the little teddy.
 - Decorative by default (`aria-hidden`); pass `label` only when he
   carries meaning the text does not.
 - Motion: slow bob/wave, transform-only, still under

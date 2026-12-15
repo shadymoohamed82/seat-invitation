@@ -169,7 +169,11 @@ describe("migration 006 drops rate_limit_hits (SQLite)", () => {
     expect(report.mismatches).toEqual([]);
     // The dead table was ignored, not recreated.
     expect(await hasRateLimitHits(await getDb())).toBe(false);
-    expect(report.restored.rate_limit_hits).toBe(2);
+    // `restored` counts rows actually inserted, so the ignored
+    // dead table is absent from it — and the report says so in
+    // notes instead of letting the 2 rows vanish silently.
+    expect(report.restored.rate_limit_hits).toBeUndefined();
+    expect(report.notes.join(" ")).toContain("rate_limit_hits");
   });
 });
 
