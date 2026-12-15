@@ -41,7 +41,18 @@ export function FloorAndStage(props: {
           onFocusTable(null);
         }}
       >
-        <meshStandardMaterial color={theme.surface} roughness={0.95} />
+        <meshStandardMaterial color={theme.bg} roughness={1} />
+      </mesh>
+      {/* Grounding plate — a soft ink shadow the slab sits in, so
+          the hall reads as a room on the page, not a grey raft
+          floating in the void (before-shot finding). */}
+      <mesh
+        geometry={geometries.floor}
+        position={[0, -0.36, 0]}
+        scale={[WORLD_W + 1.1, 0.08, WORLD_D + 1.1]}
+        raycast={() => null}
+      >
+        <meshStandardMaterial color={theme.ink} roughness={1} transparent opacity={0.16} />
       </mesh>
 
       {/* Stage — far end, with a gold top plate. Only when the
@@ -61,7 +72,7 @@ export function FloorAndStage(props: {
         scale={[stage.w, 0.05, stage.d]}
         onPointerDown={(e) => e.stopPropagation()}
       >
-        <meshStandardMaterial color={theme.gold} roughness={0.5} />
+        <meshStandardMaterial color={theme.goldDeep} roughness={0.55} />
       </mesh>
 
       </>)}
@@ -96,21 +107,29 @@ export function FloorAndStage(props: {
           scale={[f.w, 0.05, f.d]}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <meshStandardMaterial color={theme.goldDeep} roughness={0.9} />
+          <meshStandardMaterial color={theme.muted} roughness={0.95} />
         </mesh>
       ))}
 
       {/* Dance floor — only when the venue lists one (A1). */}
-      {dance && (
+      {dance && (<>
         <mesh
           geometry={geometries.box}
-          position={[dance.box.x, 0.03, dance.box.z]}
-          scale={[dance.w, 0.06, dance.d]}
+          position={[dance.box.x, 0.02, dance.box.z]}
+          scale={[dance.w + 0.14, 0.04, dance.d + 0.14]}
+          raycast={() => null}
+        >
+          <meshStandardMaterial color={theme.goldDeep} roughness={0.6} />
+        </mesh>
+        <mesh
+          geometry={geometries.box}
+          position={[dance.box.x, 0.045, dance.box.z]}
+          scale={[dance.w, 0.05, dance.d]}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <meshStandardMaterial color={theme.goldDeep} roughness={0.9} />
+          <meshStandardMaterial color={theme.surface} roughness={0.35} />
         </mesh>
-      )}
+      </>)}
 
       {entrance && (<>
       {/* Entrance marker — the gold strip at the near end. */}
@@ -129,16 +148,16 @@ export function FloorAndStage(props: {
         <mesh
           key={`door-${side}`}
           geometry={geometries.box}
-          position={[entrance.box.x + side * (entrance.w / 4), 0.8, entrance.box.z + 0.35]}
-          scale={[entrance.w / 2 - 0.12, 1.6, 0.15]}
+          position={[entrance.box.x + side * (entrance.w / 4), 0.62, entrance.box.z + 0.35]}
+          scale={[entrance.w / 2 - 0.12, 1.24, 0.15]}
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <meshStandardMaterial color={theme.ink} roughness={0.8} />
+          <meshStandardMaterial color={theme.muted} roughness={0.8} />
         </mesh>
       ))}
       <mesh
         geometry={geometries.box}
-        position={[entrance.box.x, 1.68, entrance.box.z + 0.35]}
+        position={[entrance.box.x, 1.3, entrance.box.z + 0.35]}
         scale={[entrance.w, 0.15, 0.2]}
         onPointerDown={(e) => e.stopPropagation()}
       >
@@ -202,7 +221,7 @@ export function TablesAndSeats(props: {
             }}
           >
             <meshStandardMaterial
-              color={t.vip ? theme.gold : theme.surface}
+              color={theme.surface}
               roughness={0.85}
             />
           </mesh>
@@ -218,7 +237,7 @@ export function TablesAndSeats(props: {
             <mesh
               key={`crown-${t.id}`}
               geometry={geometries.crown}
-              position={[w.x, 0.85, w.z]}
+              position={[w.x, 0.76, w.z]}
               rotation={[0, Math.PI / 4, 0]}
               onPointerDown={(e) => {
                 e.stopPropagation();
@@ -251,7 +270,7 @@ export function TablesAndSeats(props: {
         geometry={geometries.chairBack}
         raycast={() => null}
       >
-        <meshStandardMaterial color={theme.ink} roughness={0.9} />
+        <meshStandardMaterial color={theme.muted} roughness={0.9} />
       </instancedMesh>
 
       {/* v2.28: centrepieces — a gold cylinder on every dressed

@@ -82,13 +82,13 @@ const REFUSALS: { code: GuestRefusalCode; patterns: RegExp[] }[] = [
 ];
 
 const CHIP_PATTERNS: { chip: GuestChip; patterns: RegExp[] }[] = [
-  { chip: "parking", patterns: [/parking|park my car/i, /ركنة|باركينج|أركن|اركن/] },
+  { chip: "parking", patterns: [/parking|park( my car)?\b|where.*park/i, /ركنة|باركينج|أركن|اركن/] },
   { chip: "dress", patterns: [/dress|wear|outfit/i, /ألبس|البس|اللبس|دريس كود/] },
   { chip: "children", patterns: [/children|kids|bring my (son|daughter|baby)/i, /أطفال|اطفال|ابني|بنتي/] },
   { chip: "seat", patterns: [/my seat|where do i sit|my table/i, /مكاني|كرسيي|طاولتي|أقعد فين|اقعد فين/] },
   { chip: "meal", patterns: [/my meal|food|dinner menu|what.*eat/i, /وجبتي|الأكل|الاكل|هاكل|هآكل/] },
-  { chip: "entry", patterns: [/how do i (get in|enter)|entry|qr code|check.?in/i, /أدخل إزاي|ادخل ازاي|الدخول|الكود/] },
-  { chip: "party", patterns: [/bring (someone|a guest|\+ ?1|plus)/i, /أجيب حد|اجيب حد|معايا حد|مرافق/] },
+  { chip: "entry", patterns: [/how do i (get in|enter)|entry|qr code|check.?in|show at the door/i, /أدخل إزاي|ادخل ازاي|الدخول|الكود|أوريهم إيه|اوريهم ايه/] },
+  { chip: "party", patterns: [/bring (someone|a guest|\+ ?1|plus|my (wife|husband|partner|friend))|how many (people|guests) can i bring/i, /أجيب حد|اجيب حد|معايا حد|مرافق|أجيب مراتي|اجيب مراتي|أجيب جوزي|اجيب جوزي/] },
   { chip: "approval", patterns: [/approved|approval|waiting/i, /اتقبلت|الموافقة|مستني الموافقة/] },
   { chip: "where", patterns: [/where is|venue|location|address|directions/i, /المكان فين|القاعة فين|العنوان|أوصل إزاي|اوصل ازاي/] },
   { chip: "when", patterns: [/when|what time|arrive/i, /إمتى|امتى|الساعة كام|أوصل إمتى|اوصل امتى/] },

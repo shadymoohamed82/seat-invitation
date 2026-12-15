@@ -38,6 +38,7 @@ import {
 } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { findMyTableLabel, freeSeatCount } from "./geometry";
+import { resolveTwinFeatures } from "@/lib/shared/twin-features";
 import type { HallFeature, SeatView, TableWithSeats, VenueTheme } from "@/lib/types";
 import type { HallViewMode } from "./scene-shared";
 
@@ -47,12 +48,15 @@ export const THREE_D_LOAD_TIMEOUT_MS = 15_000;
 
 function Hall3DSkeleton({
   tables,
+  features,
   theme,
 }: {
   tables: TableWithSeats[];
+  features?: HallFeature[] | null;
   theme: VenueTheme;
 }) {
   const { dict } = useLang();
+  const twin = resolveTwinFeatures(tables, features);
   // Close-round (f): the loading poster is THIS hall — real table
   // positions (x 0-100, y 0-130) in the venue theme — never an
   // invented six-table silhouette on a fixed night palette.
@@ -63,20 +67,40 @@ function Hall3DSkeleton({
       className="absolute inset-0 flex items-center justify-center"
       style={{ background: theme.bg }}
     >
-      <div aria-hidden className="absolute inset-0">
-        {tables.map((t) => (
-          <div
-            key={t.id}
-            className={`absolute border ${t.kind === "round" || t.kind === "oval" ? "rounded-full" : "rounded-md"}`}
-            style={{
-              left: `${t.x - 6}%`,
-              top: `${(t.y / 130) * 100 - 4}%`,
-              width: "12%",
-              height: "8%",
-              borderColor: `${theme.gold}88`,
-            }}
-          />
-        ))}
+      <div aria-hidden className="absolute inset-0 animate-pulse motion-reduce:animate-none">
+        {twin.stage && (
+          <div className="absolute rounded-md" style={{
+            left: `${twin.stage.x0}%`, width: `${twin.stage.x1 - twin.stage.x0}%`,
+            top: `${(twin.stage.y0 / 130) * 100}%`,
+            height: `${((twin.stage.y1 - twin.stage.y0) / 130) * 100}%`,
+            background: `${theme.ink}33`,
+          }} />
+        )}
+        {twin.entrance && (
+          <div className="absolute rounded-full" style={{
+            left: `${twin.entrance.x0}%`, width: `${twin.entrance.x1 - twin.entrance.x0}%`,
+            top: `${(twin.entrance.y0 / 130) * 100}%`, height: "2%",
+            background: `${theme.gold}99`,
+          }} />
+        )}
+        {tables.map((t) => {
+          const w = t.kind === "row" ? 84 : t.kind === "long" ? 22 : t.kind === "oval" ? 19 : 15;
+          const h = t.kind === "row" ? 4 : t.kind === "long" ? 7 : 11;
+          return (
+            <div
+              key={t.id}
+              className={`absolute border ${t.kind === "round" || t.kind === "oval" ? "rounded-full" : "rounded-md"}`}
+              style={{
+                left: `${t.x - w / 2}%`,
+                top: `${(t.y / 130) * 100 - h / 2}%`,
+                width: `${w}%`,
+                height: `${h}%`,
+                borderColor: `${theme.gold}88`,
+                background: `${theme.surface}99`,
+              }}
+            />
+          );
+        })}
       </div>
       <p
         className="relative rounded-full px-4 py-2 text-sm font-semibold"
@@ -129,7 +153,7 @@ export default function Hall3DView({
   onBackToMap: () => void;
   onLoadFailed: () => void;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [focusedLabel, setFocusedLabel] = useState<string | null>(
     initialFocusLabel ?? null,
   );
@@ -189,7 +213,7 @@ export default function Hall3DView({
       <div
         className="relative mx-auto w-full max-w-[560px] overflow-hidden rounded-2xl border"
         style={{
-          aspectRatio: "100 / 128",
+          aspectRatio: "100 / 98",
           borderColor: `${theme.gold}55`,
           background: theme.bg,
         }}
@@ -206,29 +230,37 @@ export default function Hall3DView({
               onSeatClick={onSeatClick}
               focusedTableLabel={focusedLabel}
               onFocusTable={focusTable}
+              onContextLost={onLoadFailed}
             />
           ) : (
-            <Hall3DSkeleton tables={tables} theme={theme} />
+            <Hall3DSkeleton tables={tables} features={features} theme={theme} />
           )}
         </Hall3DErrorBoundary>
         {/* Orientation labels — DOM, not scene text, so they stay
-            readable at every zoom and in both languages. Up is the
-            stage (far end); down is the entrance, where the guest
-            came in. */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold tracking-[0.25em] uppercase"
-          style={{ color: theme.gold, background: `${theme.ink}22` }}
-        >
-          {dict.stage}
-        </div>
-        <div
-          aria-hidden
-          className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold tracking-[0.25em] uppercase"
-          style={{ color: theme.ink, background: `${theme.gold}33` }}
-        >
-          {dict.entrance}
-        </div>
+            readable at every zoom and in both languages. Only the
+            label that is TRUE from this viewpoint shows: from the
+            door/seat the entrance is behind the guest, and from
+            their seat the stage needs no caption. Letter-spacing
+            is English-only — tracking Arabic disconnects its
+            joined letters (before-shot finding). */}
+        {viewMode !== "seat" && (
+          <div
+            aria-hidden
+            className={`pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}
+            style={{ color: theme.gold, background: `${theme.ink}22` }}
+          >
+            {dict.stage}
+          </div>
+        )}
+        {(viewMode === "hall" || viewMode === "table") && (
+          <div
+            aria-hidden
+            className={`pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-[10px] font-bold ${lang === "ar" ? "" : "tracking-[0.25em] uppercase"}`}
+            style={{ color: theme.ink, background: `${theme.gold}33` }}
+          >
+            {dict.entrance}
+          </div>
+        )}
       </div>
 
       {/* Focused table readout — the 3D scene carries no text, so the
@@ -245,41 +277,39 @@ export default function Hall3DView({
         </p>
       )}
 
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-        {viewMode !== "door" && (
-          <button
-            type="button"
-            onClick={() => setViewMode("door")}
-            className="rounded-full border px-4 py-2 text-sm font-bold"
-            style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
-          >
-            {dict.viewFromDoor}
-          </button>
-        )}
-        {myTableLabel && viewMode !== "seat" && (
-          <button
-            type="button"
-            onClick={() => { setFocusedLabel(myTableLabel); setViewMode("seat"); }}
-            className="rounded-full border px-4 py-2 text-sm font-bold"
-            style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
-          >
-            {dict.viewFromMySeat}
-          </button>
-        )}
-        {viewMode !== "hall" && (
-          <button
-            type="button"
-            onClick={() => { setFocusedLabel(null); setViewMode("hall"); }}
-            className="rounded-full border px-4 py-2 text-sm font-bold"
-            style={{ borderColor: `${theme.gold}88`, color: theme.ink }}
-          >
-            {dict.showWholeHall}
-          </button>
-        )}
+      {/* View choices — a calm segmented set, every option always
+          present with its pressed state (the old toolbar hid the
+          current view, so buttons jumped and the guest could not
+          tell where they stood). One gold next step: back. */}
+      <div className="mt-3 flex flex-wrap items-center justify-center gap-2" role="group">
+        {([
+          { mode: "door" as HallViewMode, label: dict.viewFromDoor, show: true,
+            go: () => setViewMode("door") },
+          { mode: "seat" as HallViewMode, label: dict.viewFromMySeat, show: !!myTableLabel,
+            go: () => { setFocusedLabel(myTableLabel); setViewMode("seat"); } },
+          { mode: "hall" as HallViewMode, label: dict.showWholeHall, show: true,
+            go: () => { setFocusedLabel(null); setViewMode("hall"); } },
+        ]).filter((b) => b.show).map((b) => {
+          const active = viewMode === b.mode;
+          return (
+            <button
+              key={b.mode}
+              type="button"
+              aria-pressed={active}
+              onClick={b.go}
+              className="min-h-[44px] rounded-full border px-4 py-2 text-sm font-bold"
+              style={active
+                ? { borderColor: theme.gold, background: theme.gold, color: theme.ink }
+                : { borderColor: `${theme.gold}88`, color: theme.ink }}
+            >
+              {b.label}
+            </button>
+          );
+        })}
         <button
           type="button"
           onClick={onBackToMap}
-          className="btn-gold rounded-full px-4 py-2 text-sm font-bold"
+          className="btn-gold min-h-[44px] rounded-full px-4 py-2 text-sm font-bold"
         >
           {backLabel ?? dict.backToMap}
         </button>

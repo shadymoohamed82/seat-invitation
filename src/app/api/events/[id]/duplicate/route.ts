@@ -10,7 +10,7 @@ import {
   gateCreateEvent,
   listUnpublishedDrafts,
 } from "@/features/access";
-import { claimEvent } from "@/lib/host-accounts";
+import { claimEvent, getEventOwnerAccountId } from "@/lib/host-accounts";
 import { deleteEvent } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { GuestCapError } from "@/lib/shared/guest-cap";
@@ -43,20 +43,32 @@ export async function POST(
   const lockMode = accessLockMode();
   const session =
     lockMode === "off" ? null : await resolveAccountSession(req).catch(() => null);
+  // RoundPerm: a team member or deputy duplicating the organizer's
+  // night is doing the organizer's work — the copy belongs to the
+  // EVENT OWNER and no host secret/recovery code is handed to the
+  // helper. (Before: manage alone minted a copy whose secret the
+  // member/deputy kept forever, surviving removal/revocation.)
+  const helperCopy = auth.caller.role === "team" || auth.caller.role === "deputy";
+  const sourceOwnerId = helperCopy ? await getEventOwnerAccountId(id) : null;
+  if (auth.caller.role === "team" && !sourceOwnerId) {
+    return errorResponse("Duplicating needs the event owner — ask them to repeat this night.", 403, "FORBIDDEN");
+  }
   if (lockMode !== "off") {
-    const gated = await gateCreateEvent(session?.account.id ?? null);
+    const gated = await gateCreateEvent(
+      helperCopy && sourceOwnerId ? sourceOwnerId : session?.account.id ?? null);
     if (gated) return gated;
   }
   try {
     // Slice 6: an account caller's copy is born owned, no secret.
     const accountCopy = accountAuthorityEnabled() && auth.caller.via === "account";
+    const secretlessCopy = accountCopy || (helperCopy && sourceOwnerId !== null);
     const dupInput = {
       name: body.data.name,
       date: body.data.date,
       withGuests: body.data.withGuests,
       inviteText: body.data.inviteText,
     };
-    const { event, hostSecret, recoveryCode } = accountCopy
+    const { event, hostSecret, recoveryCode } = secretlessCopy
       ? await duplicateEvent(id, dupInput, { issueHostSecret: false })
       : await duplicateEvent(id, dupInput);
     // Slice D journey fix: an account organizer repeating their
@@ -68,8 +80,13 @@ export async function POST(
     // secret/deputy caller claims nothing.
     if (auth.caller.via === "account" && auth.caller.accountId) {
       await claimEvent(event.id, auth.caller.accountId);
+    } else if (helperCopy && sourceOwnerId) {
+      await claimEvent(event.id, sourceOwnerId);
     }
-    if (createGateEnforced(lockMode) && session) {
+    // The draft-slot re-check claims for the session account — only
+    // a full host caller may claim their own copy that way; a
+    // helper's copy is already the event owner's (above).
+    if (createGateEnforced(lockMode) && session && !helperCopy) {
       // The copy is the account's draft: claim it, then re-check
       // the slot. Duplicate creation is multi-step (no single
       // transaction to hold the account lock), so a concurrent

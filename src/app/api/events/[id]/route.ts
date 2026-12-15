@@ -57,13 +57,22 @@ export async function GET(
     // secret link, the deputy, or demo explore.
     const caller = await resolveEventCaller(req, id);
     const host = caller.role !== null;
+    // Least privilege (roundperm): a team VIEWER observes the night
+    // — guest tokens (impersonation), entry codes (door), phones,
+    // notes and answers are working credentials of the people
+    // running it, never an observer's. Member/admin/owner/deputy
+    // keep the full working payload.
+    const viewerOnly = caller.role === "team" && caller.teamRole === "viewer";
+    const guests = host ? await listGuests(id) : [];
     return json({
       event: publicEvent(event),
       venue,
       tables: await listTablesWithSeats(id),
       seats: await listSeats(id),
       stats: host ? await eventStats(id) : null,
-      guests: host ? await listGuests(id) : [],
+      guests: viewerOnly
+        ? guests.map((g) => ({ ...g, token: null, entryCode: null, phone: null, note: null, answers: null }))
+        : guests,
       // v2.6: host-only extras — keep-apart rules, link-resend
       // requests and the deputy, for the dashboard. Never in the
       // public (non-host) response.
@@ -71,12 +80,13 @@ export async function GET(
       // v2.7: seating rules + their evaluation, host-only.
       seatingRules: host ? await listSeatingRules(id) : [],
       ruleWarnings: host ? await evaluateSeatingRules(id) : [],
-      resends: host ? await listLinkResends(id) : [],
-      deputy: host ? await getDeputy(id) : null,
+      resends: host && !viewerOnly ? await listLinkResends(id) : [],
+      deputy: host && !viewerOnly ? await getDeputy(id) : null,
       host,
       // Direction 3, stage 1 (D-AI7): the UI hides the AI button
       // from deputies; the AI routes' gates enforce it either way.
       callerRole: caller.role,
+      teamRole: caller.teamRole,
       layoutLocked: await isVenueLayoutLocked(id),
       // v2.5 (B): the door page needs to know a PIN is set (never the
       // PIN itself) so it can ask for it before any code works.

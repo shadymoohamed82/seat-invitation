@@ -21,7 +21,7 @@ export async function GET(
   try {
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
-    const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "Exporting the guest list needs the host link — open the dashboard from your host link and try again." });
+    const auth = await authorizeEvent(req, id, "export", { forbiddenMessage: "Exporting the guest list needs the host link — open the dashboard from your host link and try again." });
     if (!auth.ok) return auth.response;
     // Access slice 1: the CSV is usable without us, so it is
     // published + entitled only. A secret link authenticates the

@@ -19,6 +19,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!members.ok) return teamErrorResponse(members);
     const events = await listWorkspaceEvents(auth.account.id, id);
     if (!events.ok) return teamErrorResponse(events);
-    return json({ role, members: members.value, events: events.value });
+    return json({
+      role,
+      members: members.value.map((m) => ({ ...m, isSelf: m.accountId === auth.account.id })),
+      events: events.value,
+    });
   } catch (err) { return handleError(err); }
 }

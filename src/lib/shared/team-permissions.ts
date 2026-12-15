@@ -10,7 +10,7 @@
  */
 export type WorkspaceRole = "owner" | "admin" | "member" | "viewer";
 export type TeamEventAction =
-  | "view" | "manage" | "settings" | "ai" | "deleteEvent"
+  | "view" | "manage" | "settings" | "ai" | "export" | "deleteEvent"
   | "manageDeputy" | "regenerateSecret" | "viewAudit"
   | "doorPin" | "recovery";
 export type WorkspaceAction =
@@ -22,6 +22,9 @@ const EVENT_MATRIX: Record<TeamEventAction, readonly WorkspaceRole[]> = {
   manage: ["owner", "admin", "member"],
   settings: ["owner", "admin"],
   ai: ["owner", "admin"],
+  // Export carries phones + entry codes (door credentials): it is
+  // NOT view. A viewer observes; they never take the guest list home.
+  export: ["owner", "admin", "member"],
   deleteEvent: ["owner"],
   manageDeputy: ["owner"],
   regenerateSecret: ["owner"],

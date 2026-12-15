@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The 3D hall twin (P0-7) — an isometric doll's-house view of the SAME
+ * The 3D hall twin (P0-7) — a perspective view of the SAME
  * layout the 2D map draws (src/components/hall3d/geometry.ts reuses
  * the layout.ts math, so the 3D scene can never drift from the 2D map).
  *
@@ -35,17 +35,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { Canvas, useThree } from "@react-three/fiber";
-import { OrbitControls, OrthographicCamera } from "@react-three/drei";
+import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import {
   MeshBVH,
   acceleratedRaycast,
 } from "three-mesh-bvh";
 import { resolveTwinFeatures } from "@/lib/shared/twin-features";
 import {
+  HALL3D_FOV,
   SEAT_HEIGHT,
   WORLD_D,
   WORLD_W,
-  fitZoomForCanvas,
   planToWorld,
   seatWorldPositions,
   tableWorldSize,
@@ -141,16 +141,16 @@ function Scene({
   // are pure decoration — they never raycast (raycast={() => null}
   // below), so a tap always reaches the seat or table behind them.
   const geometries = useMemo(() => {
-    const table = new THREE.CylinderGeometry(1, 1, 1, 28);
+    const table = new THREE.CylinderGeometry(1, 1, 1, 20);
     buildBVH(table);
     const box = new THREE.BoxGeometry(1, 1, 1);
     buildBVH(box);
     const floor = new THREE.BoxGeometry(1, 1, 1);
     buildBVH(floor);
-    const seat = new THREE.CylinderGeometry(0.17, 0.2, SEAT_HEIGHT, 12);
-    const crown = new THREE.ConeGeometry(0.24, 0.5, 4);
-    const chairBack = new THREE.BoxGeometry(0.34, 0.45, 0.06);
-    const centrepiece = new THREE.CylinderGeometry(0.09, 0.11, 0.28, 12);
+    const seat = new THREE.CylinderGeometry(0.17, 0.2, SEAT_HEIGHT, 10);
+    const crown = new THREE.ConeGeometry(0.16, 0.32, 4);
+    const chairBack = new THREE.BoxGeometry(0.3, 0.38, 0.05);
+    const centrepiece = new THREE.CylinderGeometry(0.09, 0.11, 0.28, 8);
     return { table, box, floor, seat, crown, chairBack, centrepiece };
   }, []);
   useEffect(
@@ -183,7 +183,7 @@ function Scene({
       s.set(size.w / 2, 0.56, size.d / 2);
       m.compose(p, q, s);
       mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, c.set(t.vip ? theme.gold : theme.surface));
+      mesh.setColorAt(i, c.set(theme.surface));
     });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
@@ -329,12 +329,17 @@ function Scene({
         alpha:false the WebGL clear colour is opaque black by
         default, and the first screenshots showed a black void. */}
       <color attach="background" args={[theme.bg]} />
-      <ambientLight intensity={1.15} />
-      <directionalLight position={[6, 12, 5]} intensity={1.6} />
+      {/* Calm evening light, measured 60-30-10: the cream room is
+          the 60, ink/burgundy the 30, gold (free seats, small
+          centrepieces, the stage edge) the 10. The old
+          ambient+directional stack washed the floor grey and
+          flattened every table into the slab. */}
+      <ambientLight intensity={0.55} />
+      <directionalLight position={[6, 12, 5]} intensity={1.35} color="#fff1d6" />
       {/* v2.28: soft top light — the directional alone left the far
           side of the room flat. Sky = the venue's own cream, ground
           a warm dark, so the room reads deep instead of washed. */}
-      <hemisphereLight args={[theme.bg, "#241c12", 0.4]} />
+      <hemisphereLight args={[theme.bg, "#241c12", 0.55]} />
 
       <FloorAndStage
         theme={theme} geometries={geometries} onFocusTable={onFocusTable}
@@ -359,8 +364,8 @@ function Scene({
         makeDefault
         enableDamping={false}
         enablePan
-        maxPolarAngle={Math.PI / 2 + 0.15}
-        minPolarAngle={0.15}
+        maxPolarAngle={1.45}
+        minPolarAngle={0.12}
       />
     </>
   );
@@ -371,15 +376,30 @@ export default function Hall3D(props: Hall3DProps) {
   return (
     <Canvas
       frameloop="demand"
-      dpr={[1, 1.75]}
-      gl={{ antialias: true, alpha: false }}
+      flat
+      dpr={[1, 1.5]}
+      gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
+      onCreated={({ gl }) => {
+        // A lost WebGL context (GPU reset, too many contexts,
+        // backgrounded tab on a low-memory phone) must send the
+        // guest back to the 2D map with the reason — never leave
+        // a frozen or black canvas with no way back.
+        gl.domElement.addEventListener(
+          "webglcontextlost",
+          (e) => {
+            e.preventDefault();
+            props.onContextLost?.();
+          },
+          { once: true },
+        );
+      }}
       onPointerMissed={(e) => {
         // A tap on empty space zooms back out — same as tapping the floor.
         if (e.type === "click") props.onFocusTable(null);
       }}
       style={{ background: theme.bg, touchAction: "pan-y" }}
     >
-      <OrthographicCamera makeDefault position={[0, 1.7, 8.2]} near={0.1} far={300} />
+      <PerspectiveCamera makeDefault fov={HALL3D_FOV} position={[0, 1.7, 8.2]} near={0.1} far={120} />
       <Scene {...props} />
     </Canvas>
   );

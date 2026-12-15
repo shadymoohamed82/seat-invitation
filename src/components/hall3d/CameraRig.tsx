@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import {
-  SEAT_HEIGHT, doorViewPose, fitZoomForCanvas, planToWorld,
+  SEAT_HEIGHT, doorViewPose, fitDistanceForCanvas, planToWorld,
   seatViewPose, wholeHallPose, type CameraPose,
 } from "./geometry";
 import type { HallFeature, TableWithSeats } from "@/lib/types";
@@ -38,11 +38,11 @@ export function CameraRig({
   stage: HallFeature | null;
   mySeatPos: { x: number; z: number } | null;
 }) {
-  const camera = useThree((s) => s.camera) as THREE.OrthographicCamera;
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const controls = useThree((s) => s.controls) as unknown as {
     target: THREE.Vector3;
-    minZoom: number;
-    maxZoom: number;
+    minDistance: number;
+    maxDistance: number;
     update: () => void;
   } | null;
   const size = useThree((s) => s.size);
@@ -50,7 +50,6 @@ export function CameraRig({
   const desired = useRef({
     position: new THREE.Vector3(0, 1.7, 8.2),
     target: new THREE.Vector3(0, 0.9, -6),
-    zoom: 30,
   });
   const placed = useRef(false);
   const animating = useRef(false);
@@ -67,65 +66,80 @@ export function CameraRig({
     [],
   );
 
-  // The zoom that fits the whole hall in the current canvas —
-  // derived from the camera in geometry.ts, not guessed (the first
-  // build used height/17.5 and cut the hall off on a phone).
-  const fitZoom = useMemo(
-    () => fitZoomForCanvas(size.width, size.height),
+  // The distance at which the whole hall fits the current canvas
+  // — derived from the lens in geometry.ts, not guessed.
+  const fitDistance = useMemo(
+    () => fitDistanceForCanvas(size.width, size.height),
     [size.width, size.height],
   );
-  // A focused table fills the frame: ~3.2× the fit zoom.
-  const focusZoom = fitZoom * 3.2;
 
-  // The pose for the current viewpoint. Table focus keeps the
-  // isometric overview direction (seat picking stays readable);
-  // door/seat are eye-level poses from geometry.ts.
-  const pose: CameraPose & { zoom: number } = (() => {
+  // The pose for the current viewpoint. Poses in geometry.ts name
+  // a direction + target; the rig scales the eye along that
+  // direction to the distance the canvas needs (perspective:
+  // distance IS the zoom). Table focus keeps the isometric
+  // overview direction (seat picking stays readable); door/seat
+  // are eye-level poses. The seat pose is NOT scaled — the eye
+  // really sits at the guest's chair, or it is not their view.
+  const pose: CameraPose = (() => {
+    const scaleTo = (p: CameraPose, distance: number): CameraPose => {
+      const dir = new THREE.Vector3(
+        p.position[0] - p.target[0],
+        p.position[1] - p.target[1],
+        p.position[2] - p.target[2],
+      ).normalize();
+      return {
+        position: [
+          p.target[0] + dir.x * distance,
+          p.target[1] + dir.y * distance,
+          p.target[2] + dir.z * distance,
+        ],
+        target: p.target,
+      };
+    };
     if (viewMode === "seat" && mySeatPos) {
-      return { ...seatViewPose(mySeatPos, stage), zoom: fitZoom * 2.1 };
+      return seatViewPose(mySeatPos, stage);
     }
     if (viewMode === "door") {
-      return { ...doorViewPose(entrance, stage), zoom: fitZoom * 1.35 };
+      // Closer than whole-hall: entering, not inspecting. The
+      // stage stays the distinct element at the far end.
+      return scaleTo(doorViewPose(entrance, stage), fitDistance * 0.8);
     }
     if (viewMode === "table" && focus) {
       const table = tables.find((t) => t.label === focus);
       if (table) {
         const w = planToWorld(table.x, table.y);
         const whole = wholeHallPose();
-        return {
-          position: [w.x + whole.position[0], whole.position[1], w.z + whole.position[2]],
-          target: [w.x, 0, w.z],
-          zoom: focusZoom,
-        };
+        return scaleTo(
+          {
+            position: [w.x + whole.position[0], whole.position[1], w.z + whole.position[2]],
+            target: [w.x, 0, w.z],
+          },
+          fitDistance * 0.36,
+        );
       }
     }
-    return { ...wholeHallPose(), zoom: fitZoom };
+    return scaleTo(wholeHallPose(), fitDistance * 0.92);
   })();
-  const poseKey = `${viewMode}|${focus ?? ""}|${pose.position.join(",")}|${pose.target.join(",")}|${pose.zoom.toFixed(2)}`;
+  const poseKey = `${viewMode}|${focus ?? ""}|${pose.position.join(",")}|${pose.target.join(",")}`;
 
   useEffect(() => {
-    // Canvas not measured yet: fitZoom would be 0 and placing the
-    // camera now would strand it at zoom 0 (empty first frame).
-    // Same for the R3F default camera / unmounted controls: the
-    // first effect can run before OrthographicCamera + OrbitControls
-    // register, and placing THAT camera leaves the real one at
-    // zoom 1 — an empty cream frame (caught in screenshots).
+    // Canvas not measured yet: fitDistance would be 0 and placing
+    // the camera now would strand it inside the hall (empty first
+    // frame). Same for the R3F default camera / unmounted
+    // controls: the first effect can run before PerspectiveCamera
+    // + OrbitControls register, and placing THAT camera leaves
+    // the real one at the origin.
     if (size.width === 0 || size.height === 0) return;
-    if (!controls || !(camera as THREE.OrthographicCamera).isOrthographicCamera) return;
-    if (controls) {
-      controls.minZoom = fitZoom * 0.7;
-      controls.maxZoom = fitZoom * 4.5;
-    }
+    if (!controls || !camera.isPerspectiveCamera) return;
+    controls.minDistance = Math.max(2.2, fitDistance * 0.18);
+    controls.maxDistance = fitDistance * 1.6;
     desired.current.position.set(...pose.position);
     desired.current.target.set(...pose.target);
-    desired.current.zoom = pose.zoom;
     if (!placed.current) {
       // First frame IS the pose (door eye-level) — no flight from
       // a doll's-house frame the guest never asked for.
       placed.current = true;
       camera.position.copy(desired.current.position);
-      camera.zoom = pose.zoom;
-      camera.updateProjectionMatrix();
       if (controls) {
         controls.target.copy(desired.current.target);
         controls.update();
@@ -138,35 +152,40 @@ export function CameraRig({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [poseKey, controls, camera]);
 
-  useFrame(() => {
-    if (!animating.current || !controls) return;
+  useFrame((_, delta) => {
+    if (!controls) return;
+    if (!animating.current) {
+      // The guest's own pan can never lose the hall: the orbit
+      // target stays over the floor slab. Clamping only (no
+      // invalidate) — OrbitControls drives its own frames.
+      controls.target.x = THREE.MathUtils.clamp(controls.target.x, -5.5, 5.5);
+      controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0, 2.2);
+      controls.target.z = THREE.MathUtils.clamp(controls.target.z, -7, 7);
+      return;
+    }
     const d = desired.current;
     // Reduced motion: jump, don't ease — one frame to the target,
     // then the loop stops (see prefersReducedMotion above).
     if (prefersReducedMotion) {
       camera.position.copy(d.position);
       controls.target.copy(d.target);
-      camera.zoom = d.zoom;
-      camera.updateProjectionMatrix();
       controls.update();
       animating.current = false;
       invalidate();
       return;
     }
-    camera.position.lerp(d.position, 0.18);
-    controls.target.lerp(d.target, 0.18);
-    camera.zoom += (d.zoom - camera.zoom) * 0.18;
-    camera.updateProjectionMatrix();
+    // Frame-rate independent easing (the old fixed 0.18/frame
+    // flew twice as fast on a 120 Hz phone as on a 60 Hz one).
+    const k = 1 - Math.exp(-6 * Math.min(delta, 0.05));
+    camera.position.lerp(d.position, k);
+    controls.target.lerp(d.target, k);
     controls.update();
-    const targetDone =
+    const done =
       controls.target.distanceTo(d.target) < 0.02 &&
       camera.position.distanceTo(d.position) < 0.05;
-    const zoomDone = Math.abs(camera.zoom - d.zoom) < 0.05;
-    if (targetDone && zoomDone) {
+    if (done) {
       camera.position.copy(d.position);
       controls.target.copy(d.target);
-      camera.zoom = d.zoom;
-      camera.updateProjectionMatrix();
       controls.update();
       animating.current = false;
     }
@@ -187,9 +206,10 @@ export function CameraRig({
 export function SeatScreenBridge({ seats }: { seats: FlatSeat[] }) {
   const camera = useThree((s) => s.camera);
   const gl = useThree((s) => s.gl);
+  const v = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
+    if (document.hidden) return;
     const rect = gl.domElement.getBoundingClientRect();
-    const v = new THREE.Vector3();
     const out = seats.map((s) => {
       // Chairs stand on the floor; project their tops (SEAT_HEIGHT —
       // the top is above the table, so it is the tappable point).

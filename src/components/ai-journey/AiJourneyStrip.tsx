@@ -70,12 +70,12 @@ export default function AiJourneyStrip({
         {entries.map((entry) =>
           entry.kind === "producer" ? (
             <a key={entry.kind} href={producerHref}
-              className="btn-gold rounded-full px-4 py-2 text-sm font-bold">
+              className="btn-gold inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-bold">
               {labelFor(entry.kind, entry.count)}
             </a>
           ) : (
             <button key={entry.kind} type="button"
-              className="chrome-btn-secondary rounded-full px-4 py-2 text-sm font-semibold"
+              className="chrome-btn-secondary inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold"
               onClick={() => { ai.openPanel(); ai.sendChip(chipFor(entry.kind)); }}>
               {labelFor(entry.kind, entry.count)}
             </button>

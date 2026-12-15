@@ -16,7 +16,7 @@ import { csrfHeaders } from "@/lib/host-client";
 type Role = "owner" | "admin" | "member" | "viewer";
 interface Workspace { id: string; name: string; role: Role }
 interface MyEvent { id: string; name: string; date: string; workspaceId: string | null }
-interface Member { accountId: string; role: Role; joinedAt: string }
+interface Member { accountId: string; role: Role; joinedAt: string; isSelf?: boolean }
 interface TeamEvent { id: string; name: string; date: string }
 
 async function api(path: string, init?: RequestInit): Promise<Response> {
@@ -80,6 +80,17 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
 
   const current = workspaces.find((w) => w.id === selected) ?? null;
   const canInvite = current?.role === "owner" || current?.role === "admin";
+  // An admin invites strictly below admin; never submit a role the
+  // server must refuse (state may carry "admin" from an owner team).
+  const effectiveInviteRole = current?.role === "admin" && inviteRole === "admin" ? "member" : inviteRole;
+  // Mirror the server exactly (roundperm): owner removes any
+  // non-owner; admin removes member/viewer only; anyone non-owner
+  // may leave. No button the server would refuse.
+  const canRemove = (m: Member) =>
+    m.isSelf ? m.role !== "owner"
+    : current?.role === "owner" ? m.role !== "owner"
+    : current?.role === "admin" ? (m.role === "member" || m.role === "viewer")
+    : false;
 
   return (
     <div className="mt-8 space-y-8">
@@ -156,12 +167,12 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                   ) : (
                     <span>{roleLabel(m.role)}</span>
                   )}
-                  {canInvite && m.role !== "owner" && (
+                  {canRemove(m) && (
                     <button type="button" disabled={busy}
                       className="font-semibold underline"
                       onClick={() => void run(() => api(
                         `/api/team/workspaces/${current.id}/members/${m.accountId}`, { method: "DELETE" }))}>
-                      {dict.teamRemove}
+                      {m.isSelf ? dict.teamLeave : dict.teamRemove}
                     </button>
                   )}
                 </li>
@@ -184,7 +195,7 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
               <h2 className="chrome-title text-2xl">{dict.teamInviteTitle}</h2>
               <p className="mt-1 text-sm leading-relaxed chrome-ink-2">{dict.teamInviteWhat}</p>
               <div className="mt-4 flex flex-wrap gap-3">
-                <select value={inviteRole} aria-label={dict.teamInviteTitle}
+                <select value={effectiveInviteRole} aria-label={dict.teamInviteTitle}
                   onChange={(e) => setInviteRole(e.target.value as typeof inviteRole)}
                   className="chrome-input rounded-full px-4 py-3 text-sm">
                   {current.role === "owner" && <option value="admin">{dict.teamRoleAdmin}</option>}
@@ -199,7 +210,7 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                   onClick={() => void run(
                     () => api(`/api/team/workspaces/${current.id}/invites`, {
                       method: "POST",
-                      body: JSON.stringify({ role: inviteRole, email: inviteEmail.trim() || null }),
+                      body: JSON.stringify({ role: effectiveInviteRole, email: inviteEmail.trim() || null }),
                     }),
                     (d: { invitePath: string }) => {
                       setInviteLink(`${window.location.origin}${d.invitePath}`);

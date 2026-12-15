@@ -33,6 +33,7 @@ import { useLang } from "@/components/LanguageProvider";
 import { subscribeAiPanelPreviewFacts, type AiPanelPreviewFacts } from "@/lib/ai-panel-bridge";
 import { useAiAssistant } from "@/lib/ai-panel-context";
 import { AiPanelExchange } from "@/lib/ai-panel-exchange";
+import { aiPanelChipKeys } from "@/lib/shared/ai-journey";
 import type {
   AiCreateProposal,
   AiDraftCardProps,
@@ -42,18 +43,6 @@ import type {
   AiReminderComposerProps,
 } from "@/lib/ai-panel-types";
 
-const CHIPS_BY_PAGE: Record<AiPageKind, string[]> = {
-  // Creation first (C-CARD-8): [Create my event] + the page's
-  // SHIPPED writing chips only — never the HELD "How many
-  // confirmed" chip. On event pages the chip is "Create another
-  // event" (the host already has an event open).
-  home: ["aiCreateChipCreateEvent", "aiPanelChipHomeInvitation"],
-  dashboard: ["aiCreateChipCreateAnother", "aiPanelChipDashReminder"],
-  new: ["aiCreateChipCreateEvent", "aiPanelChipNewInvitation", "aiPanelChipNewVenue", "aiPanelChipNewDressCode"],
-  settings: ["aiCreateChipCreateAnother", "aiPanelChipSettingsThankYou", "aiPanelChipSettingsDoorNote", "aiPanelChipSettingsInvitation"],
-  guests: ["aiCreateChipCreateAnother", "aiPanelChipGuestsReminder"],
-  duplicate: ["aiCreateChipCreateAnother", "aiPanelChipNewInvitation"],
-};
 
 
 
@@ -202,16 +191,14 @@ export function AiPanel({
   const panelTitle = isDemo
     ? dict.aiPanelPanelTitleDemo
     : dict.aiPanelPanelTitle;
-  const chips = (CHIPS_BY_PAGE[pageKind] ?? [])
-    // Creation chips follow the server capability (W2-10): no
-    // creation from the demo in v1 (C-CARD-13) — demo visitors
-    // get the D4 funnel to /events/new after sign-in.
-    .filter(
-      (key) =>
-        (capabilities ? capabilities.create : !isDemo) ||
-        (key !== "aiCreateChipCreateEvent" && key !== "aiCreateChipCreateAnother"),
-    )
+  // Starter chips name the three jobs (create / ask / write) in
+  // persona order, gated by server capabilities — demo writing
+  // only, query never promised without the capability.
+  const chips = aiPanelChipKeys({ pageKind, capabilities, isDemo })
     .map((key) => dict[key as keyof typeof dict] as unknown as string);
+  const reminderChip =
+    pageKind === "guests" ? dict.aiPanelChipGuestsReminder : dict.aiPanelChipDashReminder;
+  const producerNeeds = !isDemo ? (panelContext?.producerNeeds ?? 0) : 0;
 
   const sendInput = (): void => {
     const value = ai.inputValue.trim();
@@ -273,6 +260,11 @@ export function AiPanel({
             <p className="eyebrow" style={{ color: "var(--brand-gold-light)" }}>{creationEyebrow}</p>
             <h2 className="mt-1 font-serif text-xl leading-tight">{panelTitle}</h2>
             <p className="mt-0.5 text-xs opacity-60">{creationScopeLine}</p>
+            {producerNeeds > 0 && !activeCreation && (
+              <p className="mt-1 text-xs font-semibold" style={{ color: "var(--brand-gold-light)" }}>
+                {dict.aiJourneyProducer.replace("{count}", String(producerNeeds))}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -297,6 +289,15 @@ export function AiPanel({
                   .replace("{n}", String(ai.suggestion.awaiting))
                   .replace("{d}", String(ai.suggestion.daysToGo))}
               </p>
+              <button
+                type="button"
+                disabled={ai.sending}
+                onClick={() => ai.sendChip(reminderChip)}
+                className="inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                style={{ borderColor: "var(--gold-hairline-strong)", color: "var(--brand-ivory)" }}
+              >
+                {reminderChip}
+              </button>
               <button
                 type="button"
                 onClick={ai.dismissSuggestion}
@@ -336,11 +337,18 @@ export function AiPanel({
             ),
           )}
           {ai.items.length === 0 && !showSuggestion && (
-            <p className="py-6 text-center text-sm opacity-50">
-              {(pageKind === "home" || pageKind === "new") && !isDemo
-                ? dict.aiCreateIdleLine
-                : scopeLine}
-            </p>
+            <div className="py-6 text-center">
+              <p className="text-sm leading-relaxed opacity-70">
+                {isDemo
+                  ? scopeLine
+                  : pageKind === "home"
+                    ? dict.aiJourneyHomeWhat
+                    : pageKind === "new"
+                      ? dict.aiCreateIdleLine
+                      : dict.aiJourneyEventWhat}
+              </p>
+              <p className="mt-2 text-xs leading-relaxed opacity-50">{dict.aiJourneyNote}</p>
+            </div>
           )}
         </div>
 
@@ -361,14 +369,14 @@ export function AiPanel({
 
         <div className="shrink-0 px-4 pb-3">
           {!proposalOnScreen && chips.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto pb-2" style={{ scrollbarWidth: "none" }}>
+            <div className="flex flex-wrap gap-2 pb-2">
               {chips.map((chip) => (
                 <button
                   key={chip}
                   type="button"
                   disabled={ai.sending}
                   onClick={() => ai.sendChip(chip)}
-                  className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
+                  className="inline-flex min-h-11 items-center rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
                   style={{ borderColor: "var(--gold-hairline-strong)", color: "var(--brand-ivory)" }}
                 >
                   {chip}

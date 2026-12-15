@@ -82,6 +82,26 @@ export function fitZoomForCanvas(widthPx: number, heightPx: number): number {
   return margin * Math.min(widthPx / (2 * halfW), heightPx / (2 * halfH));
 }
 
+/** Vertical field of view of the perspective camera (degrees).
+ * 46° is a calm, photo-like lens: the door/seat views gain real
+ * foreshortening (near tables larger, stage far) without the
+ * wide-angle stretch that makes a hall look like a funhouse. */
+export const HALL3D_FOV = 46;
+
+/**
+ * Perspective twin of fitZoomForCanvas: the camera distance at
+ * which the whole hall (same projected half-extents, 8.49 × 5.89)
+ * fits a canvas of the given CSS size. The binding axis is
+ * whichever of width/height needs the longer distance, with a
+ * 1.04 margin so the slab never touches the canvas edge.
+ */
+export function fitDistanceForCanvas(widthPx: number, heightPx: number): number {
+  if (widthPx <= 0 || heightPx <= 0) return 0;
+  const tanHalfV = Math.tan(((HALL3D_FOV / 2) * Math.PI) / 180);
+  const tanHalfH = tanHalfV * (widthPx / heightPx);
+  return 1.04 * Math.max(8.49 / tanHalfH, 5.89 / tanHalfV);
+}
+
 /** Plan position (x %, y %) → world position (x, z). */
 export function planToWorld(xPct: number, yPct: number): { x: number; z: number } {
   return { x: (xPct - 50) * PLAN_TO_WORLD, z: (yPct - 64) * PLAN_TO_WORLD };
@@ -272,8 +292,8 @@ export function doorViewPose(
   // centre — screenshot-proven twice). From the door's corner the
   // guest still enters at the entrance, but depth reads.
   return {
-    position: [door.x + 5.5, 6.5, door.z + 6.5],
-    target: [far.x * 0.4, 0.2, far.z * 0.45],
+    position: [door.x + 3.4, 4.2, door.z + 5.2],
+    target: [far.x * 0.3, 0.1, far.z * 0.5],
   };
 }
 
@@ -291,7 +311,7 @@ export function seatViewPose(
     ? planToWorld((stage.x0 + stage.x1) / 2, (stage.y0 + stage.y1) / 2)
     : { x: 0, z: -WORLD_D / 2 };
   return {
-    position: [seat.x, 2.0, seat.z + 0.9],
-    target: [far.x, 0.9, far.z],
+    position: [seat.x, 1.25, seat.z + 1.3],
+    target: [far.x, 1.0, far.z],
   };
 }

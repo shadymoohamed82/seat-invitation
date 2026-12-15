@@ -7,9 +7,11 @@
  * UI-message protocol (D-B3).
  *
  * Order (D-SH4): zod parse → scope resolution BEFORE any
- * rate-limit claim → per-minute claim on the RESOLVED scope hash →
- * daily cap, scope-only → budget-guard read + D-AI2 shedding →
- * NO_KEY check → context → classification → stream. Claims are
+ * rate-limit claim → pure classification → writing turns claim
+ * per-minute + daily on the RESOLVED scope hash (deterministic
+ * query turns claim only their aiOrgQuery limit, in-branch) →
+ * budget-guard read + D-AI2 shedding → NO_KEY check → context →
+ * stream. Claims are
  * never refunded on abort (T-ST.6). Exactly one `ai_requests` row
  * per stream (D-SH10).
  *
@@ -776,27 +778,12 @@ export async function POST(req: NextRequest) {
     return quotaResponse(60, dict.aiErrorQuota);
   }
 
-  // 2. Per-minute claim on the RESOLVED scope hash (never the raw
-  // body id — the body id is an authorization target, not a scope).
-  const limited = await enforceRateLimit(req, "aiWrite", `ai-chat:${scope.scopeHash}`);
-  if (limited) return quotaResponse(60, dict.aiErrorQuota);
-
-  // 3. Daily cap, scope-only (100/day per scope hash — the
-  // scope-only key, no identity appended).
-  const daily = await isRateLimited(`aiWriteDaily:${scope.scopeHash}`, "aiWriteDaily");
-  if (daily.limited) return quotaResponse(86_400, dict.aiErrorQuota);
-
-  // 4. Budget-guard read + D-AI2 shedding. Host drafting is never
-  // shed; the guard only marks the response degraded.
-  const guardTripped = await budgetGuardTripped();
-  if (shouldShed("host-draft", guardTripped)) {
-    return quotaResponse(60, dict.aiErrorQuota);
-  }
-  const degraded = guardTripped;
-
-  // 5. NO_KEY check — before any model call, before any stream.
-  // Stage 3 query turns are deterministic (no provider call), so a
-  // data question is answered even with no key configured.
+  // 2. Classify first (pure, no DB): a Stage 3 query turn is
+  // deterministic — it must not burn the writing bucket
+  // (10/min + 100/day) and then tell the host the free writing
+  // limit is gone. Query turns carry their own aiOrgQuery limit
+  // in the query branch below, applied to every query answer
+  // including demo/sign-in refusals.
   const queryIntent = classifyOrganizerQuery(data.message);
   const isQueryTurn =
     queryIntent !== null &&
@@ -807,6 +794,30 @@ export async function POST(req: NextRequest) {
     data.chipValue === undefined &&
     !data.variation &&
     !(data.createSlots && Object.keys(data.createSlots).length > 0);
+
+  if (!isQueryTurn) {
+    // 3. Per-minute claim on the RESOLVED scope hash (never the raw
+    // body id — the body id is an authorization target, not a scope).
+    const limited = await enforceRateLimit(req, "aiWrite", `ai-chat:${scope.scopeHash}`);
+    if (limited) return quotaResponse(60, dict.aiErrorQuota);
+
+    // 4. Daily cap, scope-only (100/day per scope hash — the
+    // scope-only key, no identity appended).
+    const daily = await isRateLimited(`aiWriteDaily:${scope.scopeHash}`, "aiWriteDaily");
+    if (daily.limited) return quotaResponse(86_400, dict.aiErrorQuota);
+  }
+
+  // 5. Budget-guard read + D-AI2 shedding. Host drafting is never
+  // shed; the guard only marks the response degraded.
+  const guardTripped = await budgetGuardTripped();
+  if (shouldShed("host-draft", guardTripped)) {
+    return quotaResponse(60, dict.aiErrorQuota);
+  }
+  const degraded = guardTripped;
+
+  // 6. NO_KEY check — before any model call, before any stream.
+  // Stage 3 query turns are deterministic (no provider call), so a
+  // data question is answered even with no key configured.
   if (!geminiApiKey() && !isQueryTurn) {
     return json({ error: dict.aiErrorNoKey, code: "NO_KEY", needsKey: "GEMINI_API_KEY" }, 503);
   }
@@ -959,15 +970,6 @@ export async function POST(req: NextRequest) {
               ...(promptVersion ? { promptVersion } : {}),
             };
           };
-          if (scope.kind === "demo" || scope.kind === "preview") {
-            // Demo query OFF (D-AI6): sample counts never answer.
-            answerLine(dict.aiPanelDemoQueryBody);
-            return;
-          }
-          if (isCrossEventIntent(queryIntent) && !scope.accountId) {
-            answerLine(dict.aiQuerySignIn);
-            return;
-          }
           const orgLimited = await isRateLimited(
             `ai-org-query:${scope.accountId ?? scope.scopeHash}`,
             "aiOrgQuery",
@@ -983,6 +985,15 @@ export async function POST(req: NextRequest) {
               sourcesCount: 0,
               latencyMs: Date.now() - startedAt,
             };
+            return;
+          }
+          if (scope.kind === "demo" || scope.kind === "preview") {
+            // Demo query OFF (D-AI6): sample counts never answer.
+            answerLine(dict.aiPanelDemoQueryBody);
+            return;
+          }
+          if (isCrossEventIntent(queryIntent) && !scope.accountId) {
+            answerLine(dict.aiQuerySignIn);
             return;
           }
           try {

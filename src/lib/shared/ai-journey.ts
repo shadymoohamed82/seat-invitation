@@ -63,3 +63,54 @@ export function aiJourneyEntries(input: {
     ? [...producer, ...create, ...query, ...writing]
     : [...producer, ...query, ...writing, ...create];
 }
+
+/**
+ * Panel starter chips (usefulness round) — the panel used to teach
+ * only create + writing, so organizer query (Stage 3) was invisible
+ * unless the host guessed a question. Chips now name the three
+ * jobs in persona order per page, gated by the same server
+ * capabilities: demo = writing only (sample counts never answer),
+ * unknown capabilities never promise query. Keys only — copy lives
+ * in the dictionaries, reused, no new strings. A chip tap asks the
+ * assistant; nothing is sent to guests.
+ */
+export type AiPanelPageKind =
+  | "home" | "dashboard" | "new" | "settings" | "guests" | "duplicate";
+
+export function aiPanelChipKeys(input: {
+  pageKind: AiPanelPageKind;
+  capabilities?: AiJourneyCapabilities;
+  isDemo?: boolean;
+}): string[] {
+  const cap = input.capabilities;
+  const writing = cap ? cap.writing : true;
+  const query = Boolean(cap?.query) && !input.isDemo;
+  const create = (cap ? cap.create : !input.isDemo) && !input.isDemo;
+  const q = query ? ["aiJourneyQueryChip"] : [];
+  const w = (key: string) => (writing ? [key] : []);
+  const c = (key: string) => (create ? [key] : []);
+  switch (input.pageKind) {
+    case "home":
+      return [...c("aiCreateChipCreateEvent"), ...q, ...w("aiPanelChipHomeInvitation")];
+    case "dashboard":
+      return [...q, ...w("aiPanelChipDashReminder"), ...c("aiCreateChipCreateAnother")];
+    case "guests":
+      return [...q, ...w("aiPanelChipGuestsReminder"), ...c("aiCreateChipCreateAnother")];
+    case "settings":
+      return [
+        ...w("aiPanelChipSettingsThankYou"),
+        ...w("aiPanelChipSettingsInvitation"),
+        ...w("aiPanelChipSettingsDoorNote"),
+        ...q,
+      ];
+    case "new":
+      return [
+        ...c("aiCreateChipCreateEvent"),
+        ...w("aiPanelChipNewInvitation"),
+        ...w("aiPanelChipNewVenue"),
+        ...w("aiPanelChipNewDressCode"),
+      ];
+    case "duplicate":
+      return [...c("aiCreateChipCreateAnother"), ...w("aiPanelChipNewInvitation")];
+  }
+}

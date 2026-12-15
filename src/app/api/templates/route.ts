@@ -87,14 +87,20 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   const body = await parseBody(req, createSchema);
   if (!body.ok) return body.response;
-  const auth = await authorizeEvent(req, body.data.eventId, "manage", {
+  // RoundPerm: saving into the organizer's library is settings-
+  // level curation (host/deputy/team owner+admin), not member
+  // manage — a member must not snapshot the house setup home.
+  const auth = await authorizeEvent(req, body.data.eventId, "settings", {
     mutating: true,
     forbiddenMessage:
       "Saving a template needs the host link — open the dashboard from your host link and try again.",
   });
   if (!auth.ok) return auth.response;
   try {
-    const session = await resolveAccountSession(req);
+    // Attribution follows the EVENT, not an ambient session: only
+    // the owning account caller saves into their own library; a
+    // deputy/admin/secret host saves into the event owner's.
+    const ownerAccountId = auth.caller.via === "account" ? auth.caller.accountId : null;
     // Step 2 (feature boundaries, 2e): the demo refusal lives here, at
     // the route — the demo is public and can never be the source of a
     // private template. It used to live in createTemplateFromEvent; a
@@ -111,7 +117,7 @@ export async function POST(req: NextRequest) {
     const template = await createTemplateFromEvent(
       body.data.eventId,
       body.data.name,
-      session?.account.id ?? null,
+      ownerAccountId,
     );
     const [enriched] = await attachSourceEventNames([templateSummary(template)]);
     return json({ template: enriched }, 201);

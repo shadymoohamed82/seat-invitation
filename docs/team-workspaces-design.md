@@ -32,6 +32,7 @@ Event actions (existing EventAction set + doorPin/recovery named explicitly):
 | manage (guests/seating/duplicate) | ✓ | ✓ | ✓ | — | ✓ | ✓ |
 | settings | ✓ | ✓ | — | — | ✓ | ✓ |
 | ai | ✓ | ✓ | — | — | — | ✓ |
+| export (CSV: phones + entry codes) | ✓ | ✓ | ✓ | — | ✓ | ✓ |
 | deleteEvent | ✓ | — | — | — | — | ✓ |
 | manageDeputy | ✓ | — | — | — | — | ✓ |
 | regenerateSecret | ✓ | — | — | — | — | ✓ |
@@ -40,6 +41,8 @@ Event actions (existing EventAction set + doorPin/recovery named explicitly):
 | recovery | ✓ | — | — | — | — | ✓ |
 
 Rationale: member ≈ deputy-minus-settings (a colleague helping on the night, not reconfiguring it); admin runs the event day-to-day incl. AI budget, but credential/destructive/audit actions stay owner-only — same tightening precedent as deputy in v2.11. Viewer = read-only (finance/HR observer). Unknown role/action = denied.
+
+RoundPerm hardening (handler-proven in tests/roundperm-matrix.test.ts): export is its own action, never view — a viewer observes and never takes phones/entry codes home; the dashboard payload redacts guest token/entry code/phone/note/answers (and deputy/resends) for a team viewer. A helper (team member or deputy) duplicating an owned event, saving a template, or saving a hall does the organizer's work into the ORGANIZER's ownership — no host secret/recovery code is handed over and nothing survives their removal in their own account; template/hall curation is settings-level (member manage cannot snapshot or delete the library). Revocation is complete: removing or downgrading a member revokes, in the same transaction, the pending invites they minted that they could no longer create; an admin cannot revoke an admin-role invite they did not create; a non-owner member may leave (owner self-removal refuses — transfer is its own unbuilt ceremony).
 
 Workspace actions: create (any signed-in account), rename/delete/transfer (owner only; delete refused while events assigned — unassign first, never cascade-delete events), invite (owner/admin, invited role strictly below inviter's; admin cannot invite admin/owner), revoke invite (owner/admin), remove member / change role (owner; admin may remove member/viewer only), assign/unassign own event (event owner + WS owner, §3), list members (any member), list workspace events (any member — only events assigned to THIS workspace).
 

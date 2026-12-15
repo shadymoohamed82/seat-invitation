@@ -3081,6 +3081,7 @@ export const ar: Dict = {
   teamRoleViewer: "مشاهد",
   teamMembers: "الأعضاء",
   teamRemove: "شيل",
+  teamLeave: "سيب الفريق",
   teamInviteTitle: "ادعو حد",
   teamInviteWhat: "انت اللي بتبعت الرابط بنفسك — مفيش حاجة بتتبعت تلقائيا. الرابط بيشتغل مرة واحدة وينتهي بعد ٧ أيام.",
   teamInviteEmail: "بريده الإلكتروني (اختياري)",

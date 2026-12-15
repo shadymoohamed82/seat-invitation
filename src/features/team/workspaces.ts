@@ -40,6 +40,28 @@ async function audit(db: DbAdapter, workspaceId: string, actor: string,
   ).run(newId(), workspaceId, actor, action, target, eventId, now());
 }
 
+const ROLE_RANK: Record<WorkspaceRole, number> = { viewer: 0, member: 1, admin: 2, owner: 3 };
+
+/**
+ * Revocation completeness (roundperm): a pending invite is a live
+ * credential its creator minted. When the creator is removed or
+ * downgraded below the power to create it, the invite dies in the
+ * same transaction — otherwise a removed admin's accomplice still
+ * walks in after the removal. `keepRoles` = roles the creator may
+ * still invite after the change (empty on removal).
+ */
+async function revokePendingInvitesBy(tx: DbAdapter, workspaceId: string,
+  creatorId: string, keepRoles: readonly WorkspaceRole[]): Promise<void> {
+  const dead = (["admin", "member", "viewer"] as const).filter((r) => !keepRoles.includes(r));
+  if (dead.length === 0) return;
+  const marks = dead.map(() => "?").join(", ");
+  await tx.prepare(
+    `UPDATE workspace_invites SET revoked_at = ?, bound_email = NULL
+      WHERE workspace_id = ? AND invited_by_account_id = ?
+        AND accepted_at IS NULL AND revoked_at IS NULL AND role IN (${marks})`,
+  ).run(now(), workspaceId, creatorId, ...dead);
+}
+
 /** Caller's role in a workspace, or null (non-member = not-found). */
 export async function workspaceRole(accountId: string, workspaceId: string): Promise<WorkspaceRole | null> {
   if (!teamWorkspacesEnabled()) return null;
@@ -94,11 +116,16 @@ export async function removeMember(actorId: string, workspaceId: string, targetI
   const actorRole = await workspaceRole(actorId, workspaceId);
   if (!actorRole) return notFound;
   const targetRole = await workspaceRole(targetId, workspaceId);
-  if (!canRemoveMember(actorRole, targetRole, actorId === targetId)) return forbidden;
+  // An employee may LEAVE a team (revocation runs both ways); the
+  // owner may not orphan the workspace — transfer is its own
+  // ceremony, not built, so owner self-removal refuses.
+  const leaving = actorId === targetId && actorRole !== "owner";
+  if (!leaving && !canRemoveMember(actorRole, targetRole, actorId === targetId)) return forbidden;
   await withTransaction(async (tx) => {
     await tx.prepare("DELETE FROM workspace_members WHERE workspace_id = ? AND account_id = ?")
       .run(workspaceId, targetId);
-    await audit(tx, workspaceId, actorId, "member_removed", targetId, null);
+    await revokePendingInvitesBy(tx, workspaceId, targetId, []);
+    await audit(tx, workspaceId, actorId, leaving ? "member_left" : "member_removed", targetId, null);
   });
   return { ok: true, value: null };
 }
@@ -152,6 +179,19 @@ export async function revokeInvite(actorId: string, workspaceId: string, inviteI
   if (!actorRole) return notFound;
   if (!canWorkspace(actorRole, "revokeInvite")) return forbidden;
   const db = await getDb();
+  // Rank discipline (roundperm): an admin may tidy member/viewer
+  // invites, but an admin-role invite is the owner's decision —
+  // an admin must not silently kill it (nor one they could never
+  // have created). Their own creations stay revocable by them.
+  const invite = row<{ role: string; invited_by_account_id: string }>(await db.prepare(
+    `SELECT role, invited_by_account_id FROM workspace_invites
+      WHERE id = ? AND workspace_id = ? AND accepted_at IS NULL AND revoked_at IS NULL`,
+  ).get(inviteId, workspaceId));
+  if (!invite) return notFound;
+  if (actorRole === "admin" && invite.invited_by_account_id !== actorId
+      && isWorkspaceRole(invite.role) && ROLE_RANK[invite.role] >= ROLE_RANK.admin) {
+    return forbidden;
+  }
   const res = await db.prepare(
     // D5: revoking also drops the bound email immediately — the
     // invite is dead, the address has no reason to stay.
@@ -340,6 +380,13 @@ export async function changeMemberRole(actorId: string, workspaceId: string,
     ).run(role, workspaceId, targetId, targetRole);
     if (res.changes !== 1) return;
     changed = true;
+    // Downgrade: pending invites the member could no longer create
+    // die with the power that minted them (same tx).
+    if (ROLE_RANK[role] < ROLE_RANK[targetRole]) {
+      const keep = (["admin", "member", "viewer"] as const)
+        .filter((r) => canInviteRole(role, r));
+      await revokePendingInvitesBy(tx, workspaceId, targetId, keep);
+    }
     await audit(tx, workspaceId, actorId, "member_role_changed", targetId, null);
   });
   return changed ? { ok: true, value: { role } } : forbidden;

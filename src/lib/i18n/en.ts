@@ -3241,6 +3241,7 @@ export const en = {
   teamRoleViewer: "Viewer",
   teamMembers: "Members",
   teamRemove: "Remove",
+  teamLeave: "Leave team",
   teamInviteTitle: "Invite someone",
   teamInviteWhat: "You send the link yourself — nothing is sent automatically. The link works once and expires in 7 days.",
   teamInviteEmail: "Their email (optional)",

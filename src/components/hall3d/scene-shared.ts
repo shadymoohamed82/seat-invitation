@@ -23,6 +23,8 @@ export interface Hall3DProps {
   /** The venue's own feature list — the same truth the 2D map draws. */
   features?: HallFeature[] | null;
   viewMode: HallViewMode;
+  /** WebGL context lost mid-scene — the wrapper falls back to 2D. */
+  onContextLost?: () => void;
 }
 
 export interface FlatSeat {

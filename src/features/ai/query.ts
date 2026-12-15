@@ -36,7 +36,9 @@ export type OrgQueryIntent =
   | "confirmed-names"
   | "response-rate"
   | "upcoming"
-  | "shortfalls";
+  | "shortfalls"
+  | "waitlist-names"
+  | "vip-names";
 
 /** Server-resolved scope only — never body-supplied authority. */
 export interface OrgQueryScope {
@@ -66,23 +68,31 @@ const MAX_NAMES = 20;
 const INTENT_RULES: Array<{ intent: OrgQueryIntent; re: RegExp }> = [
   {
     intent: "pending-names",
-    re: /who (hasn'?t|has not|didn'?t) (replied|responded|answered)|still (haven'?t|hasn'?t) replied|مين (لسه )?(مرد|ما رد)|لم يرد|لسه مردوش/i,
+    re: /who (hasn'?t|has not|didn'?t) (replied|responded|answered|confirmed)|still (haven'?t|hasn'?t) (replied|confirmed)|not confirmed yet|مين (لسه )?(مرد|ما رد|مأكدش|ما أكد)|لم يرد|لسه مردوش|لسه مأكدوش/i,
   },
   {
     intent: "approvals",
-    re: /waiting for (my |your )?approval|pending approval|approval requests?|مستني(ين)? (ال)?موافقة|بانتظار الموافقة|طلبات الموافقة/i,
+    re: /waiting for (my |your )?approval|pending approval|approval requests?|needs? (my |your )?approval|مستني(ين)? (ال)?موافقة|بانتظار الموافقة|طلبات الموافقة|محتاج(ين)? موافقتي|مين مستني موافقتي/i,
   },
   {
     intent: "declined-names",
-    re: /who (has )?declined|who said no|مين اعتذر|المعتذرين مين/i,
+    re: /who (has )?declined|who said no|who can'?t come|مين اعتذر|المعتذرين مين|مين مش جاي/i,
   },
   {
     intent: "arrived-names",
-    re: /who (has )?(arrived|checked in|came)|مين (وصل|حضر|جه)/i,
+    re: /who (has )?(arrived|checked in|came)|who is here( already)?|مين (وصل|حضر|جه|موجود)/i,
   },
   {
     intent: "confirmed-names",
     re: /who (has )?confirmed|مين أكّ?د/i,
+  },
+  {
+    intent: "waitlist-names",
+    re: /waitlist|waiting list|قائمة الانتظار|مين في الانتظار|اللي في الانتظار/i,
+  },
+  {
+    intent: "vip-names",
+    re: /\bvips?\b|الضيوف المميزين|المميزين مين/i,
   },
   {
     intent: "shortfalls",
@@ -264,7 +274,9 @@ type NamesIntent =
   | "approvals"
   | "declined-names"
   | "arrived-names"
-  | "confirmed-names";
+  | "confirmed-names"
+  | "waitlist-names"
+  | "vip-names";
 
 /** Allowlisted status predicates — literals chosen by intent in
  * code, never from the user or a model. Approvals mirrors the
@@ -276,6 +288,8 @@ const NAMES_PREDICATE: Record<NamesIntent, string> = {
   "arrived-names": "g.status = 'ARRIVED' AND g.approved = 1",
   // Dashboard rule: confirmed includes arrived.
   "confirmed-names": "g.status IN ('CONFIRMED', 'ARRIVED') AND g.approved = 1",
+  "waitlist-names": "g.waitlist_at IS NOT NULL AND g.approved = 1",
+  "vip-names": "g.is_vip = 1 AND g.approved = 1",
 };
 
 function namesBody(
@@ -295,6 +309,8 @@ function namesBody(
         "declined-names": `لسه محدش اعتذر عن «${ev.name}».`,
         "arrived-names": `لسه محدش وصل «${ev.name}».`,
         "confirmed-names": `لسه محدش أكّد حضور «${ev.name}».`,
+        "waitlist-names": `مفيش حد في قائمة الانتظار في «${ev.name}».`,
+        "vip-names": `مفيش ضيوف مميزين متعلمين في «${ev.name}».`,
       }[intent];
     }
     return {
@@ -303,6 +319,8 @@ function namesBody(
       "declined-names": `المعتذرون عن «${ev.name}»: ${list}.`,
       "arrived-names": `اللي وصلوا «${ev.name}»: ${list}.`,
       "confirmed-names": `المؤكدون في «${ev.name}»: ${list}.`,
+      "waitlist-names": `اللي في قائمة الانتظار في «${ev.name}»: ${list}.`,
+      "vip-names": `الضيوف المميزون في «${ev.name}»: ${list}.`,
     }[intent];
   }
   if (names.length === 0) {
@@ -312,6 +330,8 @@ function namesBody(
       "declined-names": `No one has declined ${ev.name} yet.`,
       "arrived-names": `No one has arrived at ${ev.name} yet.`,
       "confirmed-names": `No one has confirmed ${ev.name} yet.`,
+      "waitlist-names": `No one is on the waitlist for ${ev.name}.`,
+      "vip-names": `No VIP guests are marked for ${ev.name}.`,
     }[intent];
   }
   return {
@@ -320,6 +340,8 @@ function namesBody(
     "declined-names": `Declined for ${ev.name}: ${list}.`,
     "arrived-names": `Arrived at ${ev.name}: ${list}.`,
     "confirmed-names": `Confirmed for ${ev.name}: ${list}.`,
+    "waitlist-names": `On the waitlist for ${ev.name}: ${list}.`,
+    "vip-names": `VIP guests for ${ev.name}: ${list}.`,
   }[intent];
 }
 
@@ -490,6 +512,8 @@ export async function runOrganizerQuery(
     case "declined-names":
     case "arrived-names":
     case "confirmed-names":
+    case "waitlist-names":
+    case "vip-names":
     case "response-rate":
     case "shortfalls": {
       if (events.length !== 1) return { kind: "pick-event" };

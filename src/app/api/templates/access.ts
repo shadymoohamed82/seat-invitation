@@ -76,7 +76,10 @@ export async function loadVisibleTemplate(
   }
   const eventId = opts?.eventId ?? null;
   if (eventId && template.sourceEventId === eventId) {
-    const auth = await authorizeEvent(req, eventId, "manage", { mutating: opts?.mutating });
+    // RoundPerm: reading a snapshot is manage-level; renaming or
+    // DELETING the organizer's template through event access is
+    // settings-level (member manage must not destroy the library).
+    const auth = await authorizeEvent(req, eventId, opts?.mutating ? "settings" : "manage", { mutating: opts?.mutating });
     if (!auth.ok) return { ok: false, response: notFound };
     return { ok: true, template, access: { accountId, eventId } };
   }

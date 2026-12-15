@@ -4,6 +4,7 @@ import {
   enforceRateLimit, errorResponse, handleError, json, parseBody,
 } from "@/lib/api";
 import { authorizeEvent, requireAccount } from "@/lib/auth-middleware";
+import { getEventOwnerAccountId } from "@/lib/host-accounts";
 import { DEMO_EVENT_ID } from "@/features/events";
 import { saveHallFromEvent } from "@/features/halls";
 
@@ -27,13 +28,21 @@ export async function POST(req: NextRequest) {
       400, "VALIDATION_FAILED",
     );
   }
-  const eventAuth = await authorizeEvent(req, body.data.eventId, "manage", {
+  // RoundPerm: saving the organizer's hall into a library is
+  // settings-level curation, and a helper's save lands in the
+  // EVENT OWNER's library — never the helper's own account, where
+  // it would survive their removal.
+  const eventAuth = await authorizeEvent(req, body.data.eventId, "settings", {
     mutating: true,
   });
   if (!eventAuth.ok) return eventAuth.response;
   try {
+    const helper = eventAuth.caller.role === "team" || eventAuth.caller.role === "deputy";
+    const hallOwnerId = helper
+      ? (await getEventOwnerAccountId(body.data.eventId)) ?? auth.account.id
+      : auth.account.id;
     const hall = await saveHallFromEvent(
-      auth.account.id, body.data.eventId, body.data.name,
+      hallOwnerId, body.data.eventId, body.data.name,
     );
     return json({ hall }, 201);
   } catch (err) {

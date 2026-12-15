@@ -188,6 +188,7 @@ export type EventAction =
   | "manageDeputy"
   | "regenerateSecret"
   | "viewAudit"
+  | "export"
   | "ai";
 
 export const EVENT_PERMISSIONS: Record<EventAction, ("host" | "deputy")[]> = {
@@ -205,6 +206,8 @@ export const EVENT_PERMISSIONS: Record<EventAction, ("host" | "deputy")[]> = {
   regenerateSecret: ["host"],
   /** Reading the audit history — host only (deputy could do this before v2.11; the matrix forbids it). */
   viewAudit: ["host"],
+  /** Guest-list CSV (phones + entry codes): host/deputy; team viewer never (team matrix). */
+  export: ["host", "deputy"],
   /** AI writing assistant (Direction 3, stage 1, D-AI7): host only —
       deputies never spend the host's AI budget. */
   ai: ["host"],
