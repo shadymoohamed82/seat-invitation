@@ -32,8 +32,11 @@ describe("skip link", () => {
     expect(layout).toContain('id="main-content"');
     expect(layout).toContain("dict.skipToContent");
     // Before the providers/children: it must be the first tab stop.
+    // ThemeProvider carries the CSP nonce prop (check3), so match the
+    // opening tag name, not the bare "<ThemeProvider>".
+    expect(layout).toContain("<ThemeProvider nonce={nonce}>");
     expect(layout.indexOf("skip-link")).toBeLessThan(
-      layout.indexOf("<ThemeProvider>"),
+      layout.indexOf("<ThemeProvider"),
     );
   });
 

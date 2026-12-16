@@ -12,6 +12,15 @@ const nextConfig: NextConfig = {
     imageSizes: [128, 256, 384],
   },
   reactStrictMode: true,
+  experimental: {
+    // CI267: `next build` OOM'd under the old 1536MB heap cap during
+    // compile + lint/type phases. Reduce real webpack memory first
+    // (this flag trades some build speed for lower peak RSS); the
+    // package.json heap cap is raised to 4096 to match CI/Vercel
+    // builder capacity. Lint and type checking stay ON in build —
+    // no gate-weakening ignore flags.
+    webpackMemoryOptimizations: true,
+  },
   /**
    * Referrer-Policy: no-referrer (P2-12, Wave 5 hardening).
    *

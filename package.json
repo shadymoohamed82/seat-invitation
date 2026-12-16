@@ -55,7 +55,7 @@
   "name": "seat-invitation",
   "private": true,
   "scripts": {
-    "build": "cross-env NODE_OPTIONS=--max-old-space-size=1536 next build",
+    "build": "cross-env NODE_OPTIONS=--max-old-space-size=4096 next build",
     "db:setup": "tsx scripts/seed.ts",
     "db:migrate": "tsx scripts/db-migrate.ts",
     "db:seed-demo": "tsx scripts/db-seed-demo.ts",
