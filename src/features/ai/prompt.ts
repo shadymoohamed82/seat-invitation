@@ -39,6 +39,10 @@ const KIND_SHAPE: Record<AiKind, string> = {
     "a warm thank-you in the past tense: gratitude for coming, one warm line about the night, no sign-off beyond the organizer name",
   note:
     "a short note for the door team: explain the door mode plainly — what the team checks at the door and what happens on a second scan — no greeting placeholder, no sign-off beyond the organizer name",
+  story:
+    "the hosts' own short story for their invitation page: warm and plain, two or three sentences the host can make theirs — invent no biography: no meeting place, no city, no year, no job, nothing the facts do not say",
+  programme:
+    "a suggested programme for the night: at most six lines, each line exactly \"HH:MM — label\" in 24-hour time, starting near the event time, plain moments in order (doors, welcome, the celebration, food if the facts name it, the close) — no place, person or moment the facts do not support",
 };
 
 const TONE_LINE: Record<AiTone, string> = {
@@ -60,9 +64,12 @@ export function buildWritePrompt(
     `Message kind: ${kind} — ${KIND_SHAPE[kind]}.`,
     `Tone: ${TONE_LINE[tone]}`,
     `Length: at most ${DRAFT_WORD_CAPS[kind]} words${kind === "invitation" ? ", and at most 200 characters in total" : ""}${facts.lengthHint === "shorter" ? " — make it noticeably shorter than a normal draft" : facts.lengthHint === "longer" ? " — make it a little longer than a normal draft, still inside the cap" : ""}.`,
-    ...(kind === "note"
-      ? []
-      : [`Start the draft with the literal placeholder ${placeholder} (never replace it with a guessed name).`]),
+    // Only guest-addressed drafts carry the placeholder; a story,
+    // a programme, a thank-you and a team note are addressed to no
+    // single guest, so the token must never land in those fields.
+    ...(kind === "invitation" || kind === "reminder"
+      ? [`Start the draft with the literal placeholder ${placeholder} (never replace it with a guessed name).`]
+      : []),
     `Facts (use only these; a missing fact is omitted, never invented; copy the date exactly as written):`,
     `- Event: ${facts.eventName}`,
     `- Date: ${facts.dateText ?? "—"}`,

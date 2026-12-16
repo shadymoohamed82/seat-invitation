@@ -39,12 +39,16 @@ import {
   type WeddingFilm,
 } from "./wedding-film";
 import type { WeddingDesignId } from "./wedding-design";
+import { normalizeFocalAxis } from "./photo-focal";
 import type { EditorSectionId } from "./wedding-film";
 
 export interface CeremonyFeedPhoto {
   src: string;
   captionEn: string;
   captionAr: string;
+  /** Host focal point, re-normalised here (defense in depth). */
+  focalX?: number;
+  focalY?: number;
 }
 
 export interface CeremonyFeedProgrammeItem {
@@ -116,6 +120,8 @@ function feedPhotos(film: WeddingFilm): CeremonyFeedPhoto[] {
       src: photo.dataUrl,
       captionEn: clean(photo.captionEn, 140),
       captionAr: clean(photo.captionAr, 140),
+      focalX: normalizeFocalAxis(photo.focalX),
+      focalY: normalizeFocalAxis(photo.focalY),
     });
   }
   return photos;
@@ -202,7 +208,7 @@ export function ceremonyFeedFromFilm(
  * exception for host data only).
  */
 export interface LocalizedCeremonyRich {
-  photos: { src: string; caption?: string }[];
+  photos: { src: string; caption?: string; focalX?: number; focalY?: number }[];
   programme: { time: string; label: string; mapsUrl?: string }[];
   story?: string;
   families?: string;
@@ -230,6 +236,8 @@ export function localizeCeremonyFeed(
     photos: feed.photos.map((photo) => ({
       src: photo.src,
       caption: pick(photo.captionEn, photo.captionAr),
+      focalX: normalizeFocalAxis(photo.focalX),
+      focalY: normalizeFocalAxis(photo.focalY),
     })),
     programme: feed.programme.map((item) => ({
       time: item.time,
@@ -251,5 +259,39 @@ export function localizeCeremonyFeed(
     sectionOrder: feed.sectionOrder ?? [],
     hiddenSections: feed.hiddenSections ?? [],
     mapQuery: feed.mapQuery ?? "",
+  };
+}
+
+/**
+ * Occasion-ceremony rich props from the localized feed (slice A):
+ * the one projection both guest surfaces and the settings live
+ * preview share, so what the host previews is what guests open.
+ * Still guest-safe: no gifts, hall choice, price or lock state.
+ */
+export interface OccasionRich {
+  photos: { src: string; caption?: string }[];
+  programme: { time: string; label: string; mapsUrl?: string }[];
+  mapsUrl: string | null;
+  mapQuery: string;
+  locationNote?: string;
+  musicSrc: string | null;
+  showCountdown: boolean;
+  showMap: boolean;
+  sectionOrder: EditorSectionId[];
+  hiddenSections: EditorSectionId[];
+}
+
+export function occasionRichFromFeed(rich: LocalizedCeremonyRich): OccasionRich {
+  return {
+    photos: rich.photos,
+    programme: rich.programme,
+    mapsUrl: rich.mapsUrl,
+    mapQuery: rich.mapQuery,
+    locationNote: rich.locationNote,
+    musicSrc: rich.musicSrc,
+    showCountdown: rich.showCountdown,
+    showMap: rich.showMap,
+    sectionOrder: rich.sectionOrder,
+    hiddenSections: rich.hiddenSections,
   };
 }

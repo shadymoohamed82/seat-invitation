@@ -115,6 +115,10 @@ export function kindForMessage(
     [dict.aiPanelChipSettingsDoorNote, "note"],
     [dict.aiPanelChipSettingsInvitation, "invitation"],
     [dict.aiPanelChipGuestsReminder, "reminder"],
+    [dict.aiPanelChipEditorStory, "story"],
+    [dict.aiPanelChipEditorStoryRewrite, "story"],
+    [dict.aiPanelChipEditorProgramme, "programme"],
+    [dict.aiPanelChipEditorProgrammeImprove, "programme"],
   ];
   for (const [chip, kind] of chipKinds) {
     if (message.trim() === chip.trim()) return kind;

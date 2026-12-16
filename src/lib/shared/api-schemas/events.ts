@@ -221,6 +221,8 @@ const weddingFilmPhotoSchema = z.object({
   dataUrl: z.string().max(400_000),
   captionEn: z.string().max(140).optional(),
   captionAr: z.string().max(140).optional(),
+  focalX: z.number().min(0).max(100).optional(),
+  focalY: z.number().min(0).max(100).optional(),
 });
 
 export const weddingFilmBodySchema = z.object({

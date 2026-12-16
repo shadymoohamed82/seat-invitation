@@ -11,7 +11,6 @@
  * — guests see a clean invitation meanwhile, never a fake hall.
  */
 import { useRef, useState } from "react";
-import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
 import {
@@ -21,6 +20,7 @@ import {
   type WeddingFilm,
 } from "@/lib/shared/wedding-film";
 import type { VenueTheme } from "@/lib/types";
+import PhotoFocalPicker from "./PhotoFocalPicker";
 
 const MODES = [
   ["photo", "choicePhoto", "choicePhotoWhat"],
@@ -98,7 +98,11 @@ export default function HallChoicePicker({
         <div className="mt-3">
           {film.hallPhoto ? (
             <div className="max-w-sm">
-              <Image src={film.hallPhoto.dataUrl} alt="" width={640} height={400} unoptimized className="aspect-[16/10] w-full rounded-2xl object-cover" />
+              <PhotoFocalPicker
+                photo={film.hallPhoto}
+                aspectClass="aspect-[16/10]"
+                onChange={(focal) => film.hallPhoto && set({ hallPhoto: { ...film.hallPhoto, ...focal } })}
+              />
               <input value={film.hallPhoto.captionEn} placeholder={dict.filmCaptionEn} dir="auto" className={inputCls} style={inputStyle}
                 onChange={(e) => film.hallPhoto && set({ hallPhoto: { ...film.hallPhoto, captionEn: e.target.value } })} />
               <input value={film.hallPhoto.captionAr} placeholder={dict.filmCaptionAr} dir="auto" className={inputCls} style={inputStyle}

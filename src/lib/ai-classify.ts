@@ -39,6 +39,10 @@ const CHIP_MAP: Record<
   chipSettingsThankYou: { kind: "thank-you" },
   chipSettingsDoorNote: { kind: "note" },
   chipSettingsInvitation: { kind: "invitation", tone: "warm" },
+  chipEditorStory: { kind: "story" },
+  chipEditorStoryRewrite: { kind: "story", tone: "warm" },
+  chipEditorProgramme: { kind: "programme" },
+  chipEditorProgrammeImprove: { kind: "programme" },
   chipGuestsReminder: { kind: "reminder" },
 };
 
@@ -66,6 +70,10 @@ const FREE_TEXT_RULES: Array<{
 }> = [
   { re: /thank|شكر/i, kind: "thank-you" },
   { re: /remind|تذكير|ذكّر|ذكرني/i, kind: "reminder" },
+  // Editor fields before the generic invitation rule: "write our
+  // story for the invitation" is a story, not invitation words.
+  { re: /\bstory\b|قصتنا|حكايتنا/i, kind: "story" },
+  { re: /programme|program\b|برنامج|فقرات/i, kind: "programme" },
   { re: /invit|دعو/i, kind: "invitation" },
   // A team note names the team, not a guest: "door" + "team" is a
   // note; "door" alone with a reminder verb is a reminder (the

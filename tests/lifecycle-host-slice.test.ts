@@ -187,12 +187,13 @@ describe("L4 ceremony settings mode is persona-true", () => {
 
 describe("L4/D1 wiring + copy purity", () => {
   it("settings section gates wedding-only blocks and renders the programme editor", () => {
-    const src = read("src/components/settings/WeddingFilmSection.tsx");
+    const src = read("src/components/settings/WeddingFilmSection.tsx")
+      + read("src/components/settings/InvitationEditorShell.tsx");
     expect(src).toContain("ceremonySettingsMode");
     expect(src).toContain("filmForOccasionSave");
     expect(src).toContain("addProgrammeRow");
     expect(src).toContain("dict.ceremonySettingsTitle");
-    expect(src).toContain('if (mode === "hidden") return null');
+    expect(src).toContain('mode === "hidden"');
   });
   it("duplicate review discloses the ceremony copy, counts only", () => {
     expect(read("src/components/DuplicateForm.tsx")).toContain("duplicateCeremonyWhat");

@@ -104,6 +104,10 @@ export function useAiPanelStream(deps: AiPanelDeps) {
         dict.aiPanelChipSettingsDoorNote,
         dict.aiPanelChipSettingsInvitation,
         dict.aiPanelChipGuestsReminder,
+        dict.aiPanelChipEditorStory,
+        dict.aiPanelChipEditorStoryRewrite,
+        dict.aiPanelChipEditorProgramme,
+        dict.aiPanelChipEditorProgrammeImprove,
       ].includes(trimmed);
       const continuesCreation =
         !isWritingChip &&

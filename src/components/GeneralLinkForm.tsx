@@ -20,7 +20,7 @@ import OccasionCeremony from "@/components/invite/OccasionCeremony";
 import { isOccasionCeremony } from "@/components/invite/occasion-ceremony-logic";
 import HallInviteMoment from "@/components/invite/HallInviteMoment";
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
-import { localizeCeremonyFeed, type CeremonyFeed } from "@/lib/shared/ceremony-feed";
+import { localizeCeremonyFeed, occasionRichFromFeed, type CeremonyFeed } from "@/lib/shared/ceremony-feed";
 import Link from "next/link";
 import { recoverHref } from "@/lib/shared/share-link";
 import { guestLifecycleView } from "@/lib/shared/guest-lifecycle";
@@ -355,6 +355,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             <OccasionCeremony
               event={event}
               venue={venue}
+              rich={ceremonyFeed ? occasionRichFromFeed(localizeCeremonyFeed(ceremonyFeed, lang)) : undefined}
               replyHref={repliesOpen ? "#rsvp" : undefined}
               onOpened={() => setCeremonyOpened(true)}
             />

@@ -16,7 +16,6 @@
  * names PATCH the event the same manage-gated way.
  */
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
 import { fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
@@ -28,7 +27,8 @@ import {
 } from "@/lib/shared/wedding-film";
 import {
   EDITOR_OPEN_EVENT,
-  moveSection,
+  moveSectionWithin,
+  occasionEditorSections,
   planPhotoSelection,
   previewPartSection,
   resolveSectionOrder,
@@ -40,8 +40,10 @@ import {
 import { ceremonyDirectionsUrl } from "@/components/invite/ceremony-logic";
 import type { VenueTheme } from "@/lib/types";
 import HallChoicePicker from "./HallChoicePicker";
+import PhotoFocalPicker from "./PhotoFocalPicker";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { occasionDefaults } from "@/lib/shared/occasion-defaults";
+import AiEditorStrip from "@/components/ai-journey/AiEditorStrip";
 
 const SECTION_LABEL = {
   countdown: "editorSectionCountdown",
@@ -78,8 +80,10 @@ export default function InvitationEditor({
   venuePhoto,
   eventName,
   eventType,
+  variant = "wedding",
   onNameSaved,
   onPhotoFailed,
+  undo,
 }: {
   eventId: string;
   film: WeddingFilm;
@@ -89,8 +93,15 @@ export default function InvitationEditor({
   venuePhoto: string | null;
   eventName: string;
   eventType: string | null;
+  /** Occasion hosts edit the same sections guests see on their
+   *  ceremony — no wedding-only story/hall/details/gifts, cover
+   *  is the name alone (slice A parity, one editor, no fork). */
+  variant?: "wedding" | "occasion";
   onNameSaved?: (name: string) => void;
   onPhotoFailed: () => void;
+  /** Slice B undo: shell owns history + autosave; buttons here,
+   *  keyboard on the shell section. Absent = no buttons. */
+  undo?: { canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void };
 }) {
   const { dict } = useLang();
   const [open, setOpen] = useState<EditorSectionId | "cover">("cover");
@@ -108,7 +119,12 @@ export default function InvitationEditor({
     return () => window.removeEventListener(EDITOR_OPEN_EVENT, onOpen);
   }, []);
   const set = (patch: Partial<WeddingFilm>) => setFilm({ ...film, ...patch });
-  const order = resolveSectionOrder(film.sectionOrder);
+  const occasion = variant === "occasion";
+  const visible = occasion
+    ? occasionEditorSections(eventType)
+    : resolveSectionOrder(film.sectionOrder);
+  const order = resolveSectionOrder(film.sectionOrder)
+    .filter((id) => visible.includes(id));
   const suggestion = occasionDefaults(eventType);
   const directions = ceremonyDirectionsUrl({
     mapsUrl: film.mapsUrl,
@@ -203,7 +219,8 @@ export default function InvitationEditor({
                 onBlur={saveName}
               />
             </label>
-            {pair("familiesEn", "familiesAr", dict.filmFamiliesEn, dict.filmFamiliesAr)}
+            {!occasion && pair("familiesEn", "familiesAr", dict.filmFamiliesEn, dict.filmFamiliesAr)}
+            {!occasion && (
             <div>
               <span className="text-sm font-semibold">{dict.designCatalogueTitle}</span>
               <span className="mb-3 block text-xs chrome-ink-3">{dict.designCatalogueWhat}</span>
@@ -222,6 +239,8 @@ export default function InvitationEditor({
                 </button>
               )}
             </div>
+            )}
+            {!occasion && (
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-sm font-semibold">
                 {dict.filmPhase}
@@ -240,7 +259,8 @@ export default function InvitationEditor({
                   onChange={(e) => set({ saveTheDateUntil: e.target.value ? new Date(e.target.value).toISOString() : null })} />
               </label>
             </div>
-            {pair("thankYouEn", "thankYouAr", dict.filmThankYouEn, dict.filmThankYouAr, true)}
+            )}
+            {!occasion && pair("thankYouEn", "thankYouAr", dict.filmThankYouEn, dict.filmThankYouAr, true)}
           </div>
         );
       case "countdown":
@@ -307,8 +327,11 @@ export default function InvitationEditor({
             <div className="mt-3 flex flex-wrap gap-3">
               {film.photos.map((photo, i) => (
                 <div key={i} className="w-36">
-                  <Image src={photo.dataUrl} alt="" width={288} height={360} unoptimized
-                    className="aspect-[4/5] w-full rounded-xl object-cover" />
+                  <PhotoFocalPicker
+                    photo={photo}
+                    badge={i === 0 ? dict.photoCoverBadge : undefined}
+                    onChange={(focal) => set({ photos: film.photos.map((p, j) => j === i ? { ...p, ...focal } : p) })}
+                  />
                   <input value={photo.captionEn} placeholder={dict.filmCaptionEn} dir="auto"
                     className={inputCls} style={inputStyle}
                     onChange={(e) => set({ photos: film.photos.map((p, j) => j === i ? { ...p, captionEn: e.target.value } : p) })} />
@@ -425,19 +448,19 @@ export default function InvitationEditor({
         <div className="flex flex-wrap items-center gap-2 px-4 py-3">
           <button type="button" aria-expanded={isOpen}
             onClick={() => setOpen(isOpen ? "cover" : id)}
-            className="flex min-h-11 min-w-[10rem] flex-1 items-center gap-3 text-start">
+            className="flex min-h-11 min-w-[8rem] flex-1 items-center gap-3 text-start">
             <span className="text-xs font-bold chrome-ink-3" dir="ltr">{index + 1}</span>
-            <span className="min-w-0 flex-1 truncate text-sm font-bold">
-              {id === "cover" ? dict.editorCover : dict[SECTION_LABEL[id]]}
+            <span className="min-w-0 flex-1 break-words text-sm font-bold">
+              {id === "cover" ? (occasion ? dict.editorCoverOccasion : dict.editorCover) : dict[SECTION_LABEL[id]]}
             </span>
             {id !== "cover" && badge(id)}
           </button>
           {id !== "cover" && REORDERABLE.has(id) && !hidden && (
             <>
               <button type="button" aria-label={dict.editorMoveUp} className="min-h-11 min-w-11 px-1.5 text-base font-bold chrome-ink-2"
-                onClick={() => setFilm(moveSection(film, id, -1))}>↑</button>
+                onClick={() => setFilm(moveSectionWithin(film, id, -1, visible))}>↑</button>
               <button type="button" aria-label={dict.editorMoveDown} className="min-h-11 min-w-11 px-1.5 text-base font-bold chrome-ink-2"
-                onClick={() => setFilm(moveSection(film, id, 1))}>↓</button>
+                onClick={() => setFilm(moveSectionWithin(film, id, 1, visible))}>↓</button>
             </>
           )}
           {id !== "cover" && (
@@ -462,8 +485,38 @@ export default function InvitationEditor({
 
   return (
     <div className="mt-5">
-      <span className="text-base font-bold">{dict.editorTitle}</span>
-      <span className="mt-1 block text-xs chrome-ink-3">{dict.editorWhat}</span>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <span className="text-base font-bold">{dict.editorTitle}</span>
+          <span className="mt-1 block text-xs chrome-ink-3">{dict.editorWhat}</span>
+        </div>
+        {undo && (
+          <div className="flex shrink-0 gap-2">
+            <button type="button" data-editor-undo disabled={!undo.canUndo} onClick={undo.onUndo}
+              aria-keyshortcuts="Control+Z Meta+Z"
+              className="min-h-11 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-40"
+              style={{ borderColor: "var(--chrome-line-strong)" }}>
+              ↩ {dict.editorUndo}
+            </button>
+            <button type="button" data-editor-redo disabled={!undo.canRedo} onClick={undo.onRedo}
+              aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+              className="min-h-11 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-40"
+              style={{ borderColor: "var(--chrome-line-strong)" }}>
+              {dict.editorRedo} ↪
+            </button>
+          </div>
+        )}
+      </div>
+      {undo && <span className="mt-1 block text-xs chrome-ink-3">{dict.editorUndoHint}</span>}      {/* Slice C: the assistant where the words are written —
+          wedding: invitation/story/programme/ask; occasion has no
+          story field, so none is promised. Drafts land in their
+          fields only on the host's approve tap in the panel. */}
+      <AiEditorStrip
+        eventId={eventId}
+        variant={occasion ? "occasion" : "editor"}
+        storyFilled={Boolean(film.storyEn.trim() || film.storyAr.trim())}
+        programmeFilled={film.program.length > 0}
+      />
       <div className="mt-4 grid gap-2.5">
         {row("cover", 0)}
         {order.map((id, i) => row(id, i + 1))}

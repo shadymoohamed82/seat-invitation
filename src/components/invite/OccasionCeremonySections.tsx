@@ -18,6 +18,7 @@ import {
 } from "./occasion-ceremony-logic";
 import styles from "./occasion-ceremony.module.css";
 import motion from "./motion/motion.module.css";
+import { focalObjectPosition } from "@/lib/shared/photo-focal";
 
 export default function OccasionCeremonySections({
   event,
@@ -26,6 +27,8 @@ export default function OccasionCeremonySections({
   programme,
   photos,
   directions,
+  placeLabel,
+  locationNote,
 }: {
   event: Event;
   venue: Venue | null | undefined;
@@ -33,6 +36,9 @@ export default function OccasionCeremonySections({
   programme: CeremonyProgrammeItem[];
   photos: CeremonyPhoto[];
   directions: string | null;
+  /** Place exactly as the host typed it (no hall needed). */
+  placeLabel?: string;
+  locationNote?: string;
 }) {
   const { dict, lang } = useLang();
   const occasion = event.eventType as OccasionCeremonyKey;
@@ -40,9 +46,8 @@ export default function OccasionCeremonySections({
   const world = OCCASION_WORLDS[occasion];
   const accentText = config.accentText;
   const muted = config.mutedText ?? world.palette.muted;
-  return (
-    <>
-{sections.includes("programme") && (
+  const blocks: Partial<Record<OccasionSection, React.ReactNode>> = {
+    programme: sections.includes("programme") ? (
   <section data-reveal className="mt-12" aria-label={dict.worldProgrammeTitle}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldProgrammeTitle}</h2>
     <ol
@@ -96,18 +101,26 @@ export default function OccasionCeremonySections({
       ))}
     </ol>
   </section>
-)}
-
-{sections.includes("location") && venue && (
+    ) : null,
+    location: sections.includes("location") && (venue || placeLabel || locationNote || directions) ? (
   <section data-reveal className="mt-12" aria-label={dict.worldLocationTitle}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldLocationTitle}</h2>
-    <p className="mt-4 font-serif text-2xl font-semibold">
-      <bdi>{venueName(venue, lang)}</bdi>
-    </p>
-    <p className="mt-1 text-sm" style={{ color: muted }}>
-      <bdi>{venueCity(venue, lang)}</bdi>
-    </p>
-    {venue.photo && (
+    {(venue || placeLabel) && (
+      <p className="mt-4 font-serif text-2xl font-semibold">
+        <bdi>{venue ? venueName(venue, lang) : placeLabel}</bdi>
+      </p>
+    )}
+    {venue && (
+      <p className="mt-1 text-sm" style={{ color: muted }}>
+        <bdi>{venueCity(venue, lang)}</bdi>
+      </p>
+    )}
+    {locationNote && (
+      <p dir="auto" className="mx-auto mt-3 max-w-sm text-sm leading-relaxed" style={{ color: muted }}>
+        {locationNote}
+      </p>
+    )}
+    {venue?.photo && (
       <figure className="relative mx-auto mt-6 aspect-[16/10] overflow-hidden rounded-xl">
         <Image
           src={venue.photo}
@@ -138,9 +151,8 @@ export default function OccasionCeremonySections({
       </p>
     )}
   </section>
-)}
-
-{sections.includes("gallery") && (
+    ) : null,
+    gallery: sections.includes("gallery") ? (
   <section data-reveal className="mt-12" aria-label={dict.ceremonyMoments}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.ceremonyMoments}</h2>
     <div className="mt-6 flex snap-x gap-4 overflow-x-auto pb-2">
@@ -154,6 +166,7 @@ export default function OccasionCeremonySections({
             loading="lazy"
             unoptimized={photo.src.startsWith("data:")}
             className="aspect-[4/5] w-full rounded-md object-cover"
+            style={{ objectPosition: focalObjectPosition(photo) }}
           />
           {photo.caption && (
             <figcaption className="mt-2 font-serif text-sm italic" style={{ color: muted }}>
@@ -164,7 +177,9 @@ export default function OccasionCeremonySections({
       ))}
     </div>
   </section>
-)}
-    </>
-  );
+    ) : null,
+  };
+  // Host editor order (slice A): render exactly the sequence
+  // they arranged; hero/countdown live in the card above.
+  return <>{sections.map((id) => <div key={id}>{blocks[id] ?? null}</div>)}</>;
 }

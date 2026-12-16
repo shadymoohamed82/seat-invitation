@@ -233,7 +233,7 @@ export interface AiDraftCardData {
   tone: AiPanelTone;
   variants: AiDraftVariant[];
   variantLimitShown: boolean;
-  landed: "invite" | "reminder" | "thankYou" | "note" | null;
+  landed: "invite" | "reminder" | "thankYou" | "note" | "story" | "programme" | null;
   dismissed: boolean;
 }
 

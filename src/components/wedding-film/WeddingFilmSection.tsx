@@ -32,6 +32,7 @@ import {
   type WeddingPhase,
 } from "@/lib/shared/wedding-film";
 import { eyebrowGold, type VenueTheme } from "@/lib/types";
+import { focalObjectPosition } from "@/lib/shared/photo-focal";
 import {
   designNameClass,
   designThemeFor,
@@ -362,6 +363,7 @@ export default function WeddingFilmSection({
                   height={900}
                   unoptimized
                   className={`${styles.kenburns} aspect-[4/5] w-full object-cover`}
+                  style={{ objectPosition: focalObjectPosition(hero) }}
                 />
               </span>
               {filmText(hero.captionEn, hero.captionAr, lang) && (
@@ -462,6 +464,7 @@ export default function WeddingFilmSection({
                         unoptimized
                         loading="lazy"
                         className="aspect-[4/5] w-full rounded-md object-cover"
+                        style={{ objectPosition: focalObjectPosition(photo) }}
                       />
                       {filmText(photo.captionEn, photo.captionAr, lang) && (
                         <figcaption className="mt-2 font-serif text-sm italic" style={{ color: theme.muted }}>
@@ -508,7 +511,8 @@ export default function WeddingFilmSection({
                     <Image src={film.hallPhoto.dataUrl}
                       alt={filmText(film.hallPhoto.captionEn, film.hallPhoto.captionAr, lang) || venueLine}
                       width={720} height={450} unoptimized loading="lazy"
-                      className="aspect-[16/10] w-full rounded-md object-cover" />
+                      className="aspect-[16/10] w-full rounded-md object-cover"
+                      style={{ objectPosition: focalObjectPosition(film.hallPhoto) }} />
                     <figcaption className="mt-3 font-serif text-sm italic" style={{ color: theme.muted }}>
                       {filmText(film.hallPhoto.captionEn, film.hallPhoto.captionAr, lang) || venueLine}
                     </figcaption>

@@ -64,7 +64,13 @@ export function takeAiPanelPrefill(): AiPanelPrefill | null {
   return facts;
 }
 
-export type AiPanelApproveKind = "invitation" | "reminder" | "thank-you" | "note";
+export type AiPanelApproveKind =
+  | "invitation"
+  | "reminder"
+  | "thank-you"
+  | "note"
+  | "story"
+  | "programme";
 
 export type AiPanelApproveHandler = (kind: AiPanelApproveKind, text: string) => boolean;
 export type AiPanelViewHandler = (kind: AiPanelApproveKind) => boolean;
@@ -101,7 +107,10 @@ export function registerAiPanelApproveHandler(fn: AiPanelApproveHandler): () => 
 }
 
 export function dispatchAiPanelApprove(kind: AiPanelApproveKind, text: string): boolean {
-  for (const fn of approveHandlers) {
+  // Innermost first: the editor mounts inside settings, and its
+  // story/programme/thank-you fields are more specific than the
+  // settings form's invite-field fallback (Slice C).
+  for (const fn of [...approveHandlers].reverse()) {
     if (fn(kind, text)) return true;
   }
   return false;
@@ -115,7 +124,7 @@ export function registerAiPanelViewHandler(fn: AiPanelViewHandler): () => void {
 }
 
 export function dispatchAiPanelView(kind: AiPanelApproveKind): boolean {
-  for (const fn of viewHandlers) {
+  for (const fn of [...viewHandlers].reverse()) {
     if (fn(kind)) return true;
   }
   return false;

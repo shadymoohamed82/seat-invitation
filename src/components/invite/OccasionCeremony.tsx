@@ -47,13 +47,16 @@ import LifecycleNotice from "./LifecycleNotice";
 import styles from "./occasion-ceremony.module.css";
 import motion from "./motion/motion.module.css";
 import { useReveal } from "./motion/useReveal";
+import { focalObjectPosition } from "@/lib/shared/photo-focal";
 
 export interface OccasionCeremonyRich {
   photos?: CeremonyPhoto[];
   programme?: CeremonyProgrammeItem[];
   mapsUrl?: string | null;
   mapQuery?: string;
+  locationNote?: string;
   hiddenSections?: import("@/lib/shared/wedding-film").EditorSectionId[];
+  sectionOrder?: import("@/lib/shared/wedding-film").EditorSectionId[];
   showCountdown?: boolean;
   showMap?: boolean;
   /** Track the host chose; absent = silence, no pill. */
@@ -104,6 +107,7 @@ export default function OccasionCeremony({
   replyHref,
   onOpened,
   alwaysSealed,
+  startOpen = false,
 }: {
   event: Event;
   venue: Venue | null | undefined;
@@ -113,9 +117,12 @@ export default function OccasionCeremony({
   onOpened?: () => void;
   /** Sample only: every mount starts closed, nothing remembered. */
   alwaysSealed?: boolean;
+  /** Host editor preview only: show the opened invitation so
+   *  edits are visible as they type. Guests always tap to open. */
+  startOpen?: boolean;
 }) {
   const { dict, lang } = useLang();
-  const [state, setState] = useState<"closed" | "opening" | "open">("closed");
+  const [state, setState] = useState<"closed" | "opening" | "open">(startOpen ? "open" : "closed");
   const [playing, setPlaying] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -133,12 +140,21 @@ export default function OccasionCeremony({
   const hidden = new Set(rich?.hiddenSections ?? []);
   if (rich?.showCountdown === false) hidden.add("countdown");
   if (rich?.showMap === false) hidden.add("location");
+  // Editor parity (slice A): removed gallery = no photos at all
+  // (hero included), removed music = silence and no pill. The
+  // host's section order decides below-the-card sequence.
+  const galleryHidden = hidden.has("gallery");
+  const musicHidden = hidden.has("music");
   const sections = occasionSections(occasion, {
-    photoCount: photos.length,
+    photoCount: galleryHidden ? 0 : photos.length,
     programmeCount: programme.length,
     hasVenue: venue != null,
     countdownLive: date.getTime() > now.getTime(),
-  }).filter((id) => !hidden.has(id as never));
+    hasPlace: Boolean(rich?.mapsUrl || rich?.mapQuery || rich?.locationNote),
+  }, {
+    sectionOrder: rich?.sectionOrder ?? [],
+    hiddenSections: [...hidden],
+  });
   const directions = ceremonyDirectionsUrl({
     mapsUrl: rich?.mapsUrl,
     mapQuery: rich?.mapQuery,
@@ -222,7 +238,7 @@ export default function OccasionCeremony({
     setState(reduced ? "open" : "opening");
     if (!reduced) setTimeout(() => setState("open"), 560);
     markOpened();
-    if (rich?.musicSrc && audioRef.current) {
+    if (rich?.musicSrc && !musicHidden && audioRef.current) {
       audioRef.current.volume = 0.55;
       audioRef.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
     }
@@ -244,7 +260,7 @@ export default function OccasionCeremony({
   const dateLine = date.toLocaleDateString(locale, {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   });
-  const audio = rich?.musicSrc ? (
+  const audio = rich?.musicSrc && !musicHidden ? (
     <audio ref={audioRef} src={rich.musicSrc} preload="none" loop />
   ) : null;
 
@@ -296,7 +312,7 @@ export default function OccasionCeremony({
     );
   }
 
-  const hero = photos[0];
+  const hero = galleryHidden ? undefined : photos[0];
   const parts = config.countdown === "full" ? countdownParts(event.date, now) : null;
   const quietDays = config.countdown === "quiet-days" ? daysUntil(event.date, now) : null;
   const countShape =
@@ -352,6 +368,7 @@ export default function OccasionCeremony({
                 height={540}
                 unoptimized={hero.src.startsWith("data:")}
                 className={`${styles.kenburns} aspect-[4/3] w-full object-cover`}
+                style={{ objectPosition: focalObjectPosition(hero) }}
               />
               {hero.caption && (
                 <figcaption className="mt-3 font-serif text-sm italic" style={{ color: muted }}>
@@ -449,11 +466,13 @@ export default function OccasionCeremony({
         venue={venue}
         sections={sections}
         programme={programme}
-        photos={photos}
+        photos={galleryHidden ? [] : photos}
         directions={directions}
+        placeLabel={rich?.mapQuery || undefined}
+        locationNote={rich?.locationNote}
       />
 
-      {rich?.musicSrc && (
+      {rich?.musicSrc && !musicHidden && (
         <button
           type="button"
           onClick={toggleMusic}

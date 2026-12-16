@@ -417,6 +417,7 @@ export default function SettingsForm({
           <WeddingFilmSettingsSection eventId={eventId} theme={theme} hasVenue={event.venueId !== null} venuePhoto={photo}
             eventName={name} eventDate={date ? new Date(date).toISOString() : event.date}
             venueLine={venue ? venueName(venue, lang) : ""} eventType={event.eventType}
+            previewEvent={event} previewVenue={venue ?? null}
             onNameSaved={(savedName) => {
               // Editor cover saved the names server-side; mirror
               // into form state + snapshot (same law as the guest

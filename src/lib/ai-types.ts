@@ -26,7 +26,13 @@ export const WRITE_PROMPT_VERSION = "write-v1" as const;
  * client-side abort in the sheet. */
 export const AI_TEXT_TIMEOUT_MS = 15_000 as const;
 
-export type AiKind = "invitation" | "reminder" | "thank-you" | "note";
+export type AiKind =
+  | "invitation"
+  | "reminder"
+  | "thank-you"
+  | "note"
+  | "story"
+  | "programme";
 export type AiTone = "warm" | "formal" | "joyful";
 export type AiLanguage = "en" | "ar";
 
@@ -41,6 +47,10 @@ export const DRAFT_WORD_CAPS: Record<AiKind, number> = {
   reminder: 50,
   "thank-you": 40,
   note: 120,
+  // Slice C: the editor's own fields. A story is a short paragraph;
+  // a programme is at most six timed lines.
+  story: 90,
+  programme: 60,
 };
 export const INVITATION_MAX_CHARS = 200 as const;
 

@@ -74,12 +74,55 @@ export function moveSection(
   id: EditorSectionId,
   dir: -1 | 1,
 ): WeddingFilm {
+  return moveSectionWithin(film, id, dir, DEFAULT_SECTION_ORDER);
+}
+
+/**
+ * Move one step among the sections this host actually sees.
+ * Occasion hosts never see story/hall/details/gifts, so a move
+ * must swap with the next VISIBLE section — swapping past an
+ * invisible wedding section would look like a dead button.
+ * The stored order keeps every section (wedding-era content is
+ * never erased); only the visible sequence changes.
+ */
+export function moveSectionWithin(
+  film: WeddingFilm,
+  id: EditorSectionId,
+  dir: -1 | 1,
+  visible: readonly EditorSectionId[],
+): WeddingFilm {
   const order = resolveSectionOrder(film.sectionOrder);
-  const i = order.indexOf(id);
+  const seen = order.filter((s) => visible.includes(s));
+  const i = seen.indexOf(id);
   const j = i + dir;
-  if (i < 0 || j < 0 || j >= order.length) return film;
-  [order[i], order[j]] = [order[j], order[i]];
-  return { ...film, sectionOrder: order };
+  if (i < 0 || j < 0 || j >= seen.length) return film;
+  [seen[i], seen[j]] = [seen[j], seen[i]];
+  let next = 0;
+  const merged = order.map((s) =>
+    visible.includes(s) ? seen[next++] : s,
+  );
+  return { ...film, sectionOrder: merged };
+}
+
+/**
+ * Sections an occasion host edits (slice A parity): exactly the
+ * sections occasion guests see — countdown, programme, place,
+ * photos, music. Story/hall/details/gifts are wedding-film
+ * sections; offering them here would promise guests something
+ * the occasion ceremony never renders. The baby welcome never
+ * counts down (date clarity only), so it gets no countdown
+ * section either. Vocabulary branches on the label; capability
+ * still follows data (empty/hidden = no guest ghost).
+ */
+export function occasionEditorSections(
+  eventType: string | null | undefined,
+): EditorSectionId[] {
+  const sections: EditorSectionId[] = [
+    "countdown", "programme", "location", "gallery", "music",
+  ];
+  return eventType === "baby-shower"
+    ? sections.filter((s) => s !== "countdown")
+    : sections;
 }
 
 export type SectionStatus = "filled" | "to-fill" | "automatic" | "hidden";
@@ -146,9 +189,9 @@ export function guestSections(
  *  names, photo, story or music to edit them" — every part must
  *  land somewhere real even when that section is closed or hidden
  *  (hidden stays hidden for guests; the couple edits the draft). */
-export type PreviewPart = "names" | "photo" | "story" | "music";
+export type PreviewPart = "names" | "photo" | "story" | "music" | "programme";
 export function previewPartSection(part: PreviewPart): EditorSectionId | "cover" {
-  return { names: "cover", photo: "gallery", story: "story", music: "music" }[part] as EditorSectionId | "cover";
+  return { names: "cover", photo: "gallery", story: "story", music: "music", programme: "programme" }[part] as EditorSectionId | "cover";
 }
 /** DOM event the preview shell dispatches; the editor listens and
  *  opens that section. Detail is a PreviewPart. */

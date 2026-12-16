@@ -22,7 +22,7 @@ describe("preview tap-to-edit lands on a real section", () => {
     expect(previewPartSection("music")).toBe("music");
   });
   it("editor shell opens the section before scrolling (no silent no-op)", () => {
-    const shell = fs.readFileSync("src/components/settings/WeddingFilmSection.tsx", "utf8");
+    const shell = fs.readFileSync("src/components/settings/InvitationEditorShell.tsx", "utf8");
     const editor = fs.readFileSync("src/components/settings/InvitationEditor.tsx", "utf8");
     expect(shell).toContain("EDITOR_OPEN_EVENT");
     expect(editor).toContain("addEventListener(EDITOR_OPEN_EVENT");

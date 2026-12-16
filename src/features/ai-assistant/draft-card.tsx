@@ -75,7 +75,11 @@ export function AiDraftCard({
           ? dict.aiPanelLandedReminder
           : draft.landed === "thankYou"
             ? dict.aiPanelLandedThankYou
-            : dict.aiPanelCopiedTeamNote;
+            : draft.landed === "story"
+              ? dict.aiPanelLandedStory
+              : draft.landed === "programme"
+                ? dict.aiPanelLandedProgramme
+                : dict.aiPanelCopiedTeamNote;
     const parts = landedText.split(/\[(View|شوفها|شوفه)\]/);
     const viewWord = parts.length >= 3 ? parts[1] : null;
     return (

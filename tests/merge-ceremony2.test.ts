@@ -14,7 +14,8 @@ const read = (p: string) => readFileSync(p, "utf-8");
 
 describe("ceremony2 merge must-fixes", () => {
   it("L1: showInCeremony toggle in Settings, independent of film toggle", () => {
-    const settings = read("src/components/settings/WeddingFilmSection.tsx");
+    const settings = read("src/components/settings/WeddingFilmSection.tsx")
+      + read("src/components/settings/InvitationEditorShell.tsx");
     expect(settings).toContain("checked={film.showInCeremony}");
     expect(settings).toContain("update({ ...film, showInCeremony: e.target.checked })");
     expect(settings).toContain("dict.filmShowInCeremony");

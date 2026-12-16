@@ -97,10 +97,15 @@ export function aiPanelChipKeys(input: {
     case "guests":
       return [...q, ...w("aiPanelChipGuestsReminder"), ...c("aiCreateChipCreateAnother")];
     case "settings":
+      // Slice C: the panel names the editor's own drafts too —
+      // invitation words, story, programme, thank-you — in the
+      // order the host writes them. The door note stays reachable
+      // by asking; five chips is the choice diet.
       return [
-        ...w("aiPanelChipSettingsThankYou"),
         ...w("aiPanelChipSettingsInvitation"),
-        ...w("aiPanelChipSettingsDoorNote"),
+        ...w("aiPanelChipEditorStory"),
+        ...w("aiPanelChipEditorProgramme"),
+        ...w("aiPanelChipSettingsThankYou"),
         ...q,
       ];
     case "new":

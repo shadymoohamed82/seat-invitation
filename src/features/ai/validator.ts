@@ -183,12 +183,18 @@ export function validateDraft(
 
   // 5. Placeholder: invitation and reminder drafts must carry it
   // literally. If the model dropped it, put it at the head — a
-  // deterministic fix, never a guessed name. Thank-you and note
-  // drafts carry no placeholder (a thank-you is signed, a team note
-  // is addressed to no guest).
+  // deterministic fix, never a guessed name. Story, programme,
+  // thank-you and note drafts carry no placeholder (none is
+  // addressed to a single guest) — strip it if the model added it,
+  // so the token can never land in an editor field.
   const placeholder = guestPlaceholder(language);
-  if (kind !== "thank-you" && kind !== "note" && !text.includes(placeholder)) {
-    text = `${placeholder} — ${text}`;
+  if (kind === "invitation" || kind === "reminder") {
+    if (!text.includes(placeholder)) text = `${placeholder} — ${text}`;
+  } else if (text.includes(placeholder)) {
+    text = text.split(placeholder).join("").replace(/^\s*[—–-]\s*/, "").trim();
+    if (!text) {
+      throw new AiError("BAD_RESPONSE", "Draft came back empty — write it yourself.");
+    }
   }
 
   // 5b. Re-check the 200-char invitation cap AFTER the prepend:

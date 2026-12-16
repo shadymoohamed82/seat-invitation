@@ -14,6 +14,9 @@
 export interface CeremonyPhoto {
   src: string;
   caption?: string;
+  /** Host focal point (percents); absent = centre crop. */
+  focalX?: number;
+  focalY?: number;
 }
 
 export interface CeremonyProgrammeItem {

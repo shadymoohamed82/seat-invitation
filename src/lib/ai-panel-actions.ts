@@ -390,9 +390,25 @@ export function useAiPanelActions(
       // route). Browser verification caught the gap: on the
       // dashboard "Use this text" did nothing — no handler was
       // registered and the old fallback only covered /home (D-B8).
-      const landed = kind === "invitation" ? "invite" : "thankYou";
+      const landed =
+        kind === "invitation"
+          ? "invite"
+          : kind === "story"
+            ? "story"
+            : kind === "programme"
+              ? "programme"
+              : "thankYou";
       if (dispatchAiPanelApprove(kind, text)) {
         updateExchange(id, { draft: { ...draft, landed } });
+        return;
+      }
+      // Slice C: a story/programme with no editor field on this
+      // page must never fall into the invite text — clipboard, the
+      // team-note precedent, so the host pastes it where it belongs.
+      if (kind === "story" || kind === "programme") {
+        void navigator.clipboard?.writeText(text).then(() => {
+          updateExchange(id, { draft: { ...draft, landed: "note" } });
+        });
         return;
       }
       if (eventId) {

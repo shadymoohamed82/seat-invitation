@@ -31,16 +31,14 @@ function waitingLine(
   if (tone === "formal") return dict.aiWriteLoadingFormal;
   if (tone === "joyful") return dict.aiWriteLoadingJoyful;
   if (tone === "warm" && exchange.draft?.tone) return dict.aiWriteLoadingWarmer;
-  switch (exchange.kind) {
-    case "reminder":
-      return dict.aiPanelLoadingReminder;
-    case "thank-you":
-      return dict.aiPanelLoadingThankYou;
-    case "note":
-      return dict.aiPanelLoadingNote;
-    default:
-      return dict.aiWriteLoadingDraft;
-  }
+  const byKind: Record<string, string> = {
+    reminder: dict.aiPanelLoadingReminder,
+    "thank-you": dict.aiPanelLoadingThankYou,
+    note: dict.aiPanelLoadingNote,
+    story: dict.aiPanelLoadingStory,
+    programme: dict.aiPanelLoadingProgramme,
+  };
+  return byKind[exchange.kind ?? ""] ?? dict.aiWriteLoadingDraft;
 }
 
 export function AiPanelExchange({
@@ -79,7 +77,7 @@ export function AiPanelExchange({
     // thank-you); a reminder's manual path is the guest list and
     // the dashboard's own Remind buttons, so it just closes.
     ai.closePanel();
-    if (exchange.kind === "invitation" || exchange.kind === "thank-you") {
+    if (exchange.kind && exchange.kind !== "reminder" && exchange.kind !== "note") {
       // The form's view handler focuses/scrolls to the field.
       dispatchAiPanelView(exchange.kind);
     }

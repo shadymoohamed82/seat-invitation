@@ -175,7 +175,7 @@ export const aiChatBodySchema = z
      * Never capability, never scope. */
     variation: z
       .object({
-        kind: z.enum(["invitation", "reminder", "thank-you", "note"]).optional(),
+        kind: z.enum(["invitation", "reminder", "thank-you", "note", "story", "programme"]).optional(),
         tone: z.enum(["warm", "formal", "joyful"]).optional(),
         lengthHint: z.enum(["shorter", "longer"]).optional(),
         regenerate: z.boolean().optional(),

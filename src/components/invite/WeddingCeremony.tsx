@@ -41,6 +41,7 @@ import {
   type CeremonyProgrammeItem,
 } from "./ceremony-logic";
 import { OPENING_MS } from "./motion/motion-logic";
+import { focalObjectPosition } from "@/lib/shared/photo-focal";
 import { useReveal } from "./motion/useReveal";
 import motion from "./motion/motion.module.css";
 import styles from "./wedding-ceremony.module.css";
@@ -231,7 +232,7 @@ export default function WeddingCeremony({
               element and the seal sits on its boundary. */}
           <span aria-hidden className="relative -mx-6 -mt-0 block h-60 w-[calc(100%+3rem)] shrink-0 overflow-hidden">
             {cover ? (
-              <Image src={cover.src} alt="" width={720} height={540} unoptimized={cover.src.startsWith("data:")} className={`${styles.kenburns} h-full w-full object-cover`} />
+              <Image src={cover.src} alt="" width={720} height={540} unoptimized={cover.src.startsWith("data:")} className={`${styles.kenburns} h-full w-full object-cover`} style={{ objectPosition: focalObjectPosition(cover) }} />
             ) : (
               <span className="absolute inset-0" style={{ background: `radial-gradient(ellipse 70% 90% at 50% 110%, ${theme.gold}33, transparent 70%)` }} />
             )}
@@ -351,6 +352,7 @@ export default function WeddingCeremony({
               height={900}
               unoptimized={hero.src.startsWith("data:")}
               className={`${styles.kenburns} ${styles.archPhoto} aspect-[4/5] w-full object-cover`}
+              style={{ objectPosition: focalObjectPosition(hero) }}
             />
             {hero.caption && (
               <figcaption className="mt-3 font-serif text-sm italic" style={{ color: theme.muted }}>
@@ -511,6 +513,7 @@ export default function WeddingCeremony({
                   loading="lazy"
                   unoptimized={photo.src.startsWith("data:")}
                   className={`${styles.archPhoto} aspect-[4/5] w-full object-cover`}
+                  style={{ objectPosition: focalObjectPosition(photo) }}
                 />
                 {photo.caption && (
                   <figcaption className="mt-2 font-serif text-sm italic" style={{ color: theme.muted }}>

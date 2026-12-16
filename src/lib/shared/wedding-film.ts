@@ -15,6 +15,7 @@
  * object storage + rights confirmation — deliberately not built.
  */
 import { isWeddingDesignId, type WeddingDesignId } from "./wedding-design";
+import { normalizeFocalAxis, type PhotoFocal } from "./photo-focal";
 
 export const MAX_WEDDING_PHOTOS = 7;
 export const MAX_WEDDING_PHOTO_BYTES = 180 * 1024;
@@ -44,10 +45,13 @@ export function weddingTrack(id: string | null | undefined): WeddingTrack | null
 export type WeddingPhase = "save-the-date" | "invitation" | "thank-you";
 export type WeddingPhaseMode = "auto" | WeddingPhase;
 
-export interface WeddingPhoto {
+export interface WeddingPhoto extends PhotoFocal {
   dataUrl: string;
   captionEn: string;
   captionAr: string;
+  /** Host-chosen focal point (photo-focal.ts): percents every
+   *  crop honours via object-position. Absent = centre, the
+   *  pre-focal behaviour; persisted inside the film JSON. */
 }
 
 export interface GiftLink {
@@ -259,6 +263,8 @@ export function validateWeddingFilm(input: unknown): WeddingFilmValidation {
       dataUrl,
       captionEn: text(photo.captionEn, 140),
       captionAr: text(photo.captionAr, 140),
+      focalX: normalizeFocalAxis(photo.focalX),
+      focalY: normalizeFocalAxis(photo.focalY),
     });
   }
 
@@ -311,7 +317,7 @@ export function validateWeddingFilm(input: unknown): WeddingFilmValidation {
     const bytes = weddingPhotoBytes(dataUrl);
     if (bytes === null) return { ok: false, reason: "hall-photo-not-image" };
     if (bytes > MAX_WEDDING_PHOTO_BYTES) return { ok: false, reason: "hall-photo-too-large" };
-    film.hallPhoto = { dataUrl, captionEn: text(hp.captionEn, 140), captionAr: text(hp.captionAr, 140) };
+    film.hallPhoto = { dataUrl, captionEn: text(hp.captionEn, 140), captionAr: text(hp.captionAr, 140), focalX: normalizeFocalAxis(hp.focalX), focalY: normalizeFocalAxis(hp.focalY) };
   }
   film.hallNoteEn = text(raw.hallNoteEn);
   film.hallNoteAr = text(raw.hallNoteAr);

@@ -22,7 +22,7 @@ import WeddingCeremony from "./WeddingCeremony";
 import OccasionCeremony from "./OccasionCeremony";
 import { isOccasionCeremony } from "./occasion-ceremony-logic";
 import type { WeddingPhase } from "@/lib/shared/wedding-film";
-import { localizeCeremonyFeed, type CeremonyFeed } from "@/lib/shared/ceremony-feed";
+import { localizeCeremonyFeed, occasionRichFromFeed, type CeremonyFeed } from "@/lib/shared/ceremony-feed";
 import { eyebrowGold } from "@/lib/types";
 import type { Event, Guest, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
 import { DelayedLoading, Skeleton } from "@/components/shared/loading";
@@ -341,6 +341,7 @@ export default function InviteScreen({
           event={event}
           venue={venue}
           guestName={guest.name}
+          rich={ceremonyFeed ? occasionRichFromFeed(localizeCeremonyFeed(ceremonyFeed, lang)) : undefined}
           onOpened={() => setCeremonyOpened(true)}
         />
       )}

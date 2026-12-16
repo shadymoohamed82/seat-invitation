@@ -408,7 +408,9 @@
                           "invitation",
                           "reminder",
                           "thank-you",
-                          "note"
+                          "note",
+                          "story",
+                          "programme"
                         ],
                         "type": "string"
                       },
@@ -10092,6 +10094,16 @@
                           "dataUrl": {
                             "maxLength": 400000,
                             "type": "string"
+                          },
+                          "focalX": {
+                            "maximum": 100,
+                            "minimum": 0,
+                            "type": "number"
+                          },
+                          "focalY": {
+                            "maximum": 100,
+                            "minimum": 0,
+                            "type": "number"
                           }
                         },
                         "required": [
@@ -10180,6 +10192,16 @@
                         "dataUrl": {
                           "maxLength": 400000,
                           "type": "string"
+                        },
+                        "focalX": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "focalY": {
+                          "maximum": 100,
+                          "minimum": 0,
+                          "type": "number"
                         }
                       },
                       "required": [

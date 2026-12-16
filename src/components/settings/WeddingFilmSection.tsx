@@ -9,7 +9,6 @@
  * and the same-link phase. Saves through the host-gated PUT.
  */
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
 import { fileToDataUrl, resizePhotoToBudget, validatePhotoFile } from "@/lib/photo";
@@ -18,20 +17,22 @@ import {
   MAX_WEDDING_PHOTO_BYTES,
   WEDDING_TRACKS,
   emptyWeddingFilm,
+  resolveWeddingPhase,
   type WeddingFilm,
 } from "@/lib/shared/wedding-film";
-import type { VenueTheme } from "@/lib/types";
+import type { Event, Venue, VenueTheme } from "@/lib/types";
 import HallChoicePicker from "./HallChoicePicker";
-import InvitationEditor from "./InvitationEditor";
+import PhotoFocalPicker from "./PhotoFocalPicker";
+import AiEditorStrip from "@/components/ai-journey/AiEditorStrip";
+import { useAiEditorLanding } from "./ai-editor-landing";
 import GuestWeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
+import InvitationEditorShell from "./InvitationEditorShell";
 import WeddingDesignPicker from "@/components/design/WeddingDesignPicker";
 import { occasionDefaults } from "@/lib/shared/occasion-defaults";
-import { EDITOR_OPEN_EVENT, previewPartSection } from "@/lib/shared/invitation-editor";
-import { resolveWeddingPhase } from "@/lib/shared/wedding-film";
 import {
+  OCCASION_SETTINGS_KEYS,
   addProgrammeRow,
   ceremonySettingsMode,
-  filmForOccasionSave,
   removeProgrammeRow,
   updateProgrammeRow,
 } from "./ceremony-settings-logic";
@@ -71,7 +72,7 @@ function HostCeremonySection({
   /** Occasion label — only for the design/music suggestion. */
   eventType?: string | null;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
   const [film, setFilm] = useState<WeddingFilm>(emptyWeddingFilm());
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -121,9 +122,9 @@ function HostCeremonySection({
       const res = await hostFetch(`/api/events/${eventId}/wedding-film`, eventId, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(mode === "occasion" ? filmForOccasionSave(film) : film),
+        body: JSON.stringify(film),
       });
-      setNotice(res.ok ? (mode === "occasion" ? dict.ceremonySaved : dict.filmSaved) : dict.filmSaveFailed);
+      setNotice(res.ok ? dict.filmSaved : dict.filmSaveFailed);
     } catch {
       setNotice(dict.filmSaveFailed);
     } finally {
@@ -138,8 +139,27 @@ function HostCeremonySection({
   // Until the fetch lands, a non-wedding/non-occasion event shows
   // nothing rather than flashing a wedding film at a conference.
   const mode = ceremonySettingsMode(eventType, loaded ? film : null);
-  if (mode === "hidden") return null;
-  const occasion = mode === "occasion";
+  // Slice C landing: legacy rich content keeps story/programme/
+  // thank-you fields here, so approved drafts land here; wedding +
+  // occasion landing lives in InvitationEditorShell (slice A
+  // extraction). Hidden has no film fields — the settings strip
+  // below still offers invitation/thank-you, landing in the
+  // invite field. Hook stays unconditional, before any return.
+  useAiEditorLanding({
+    lang,
+    film,
+    apply: set,
+    fields: {
+      story: mode === "legacy",
+      programme: mode === "legacy",
+      thankYou: mode === "legacy",
+    },
+  });
+  if (mode === "hidden") {
+    return <AiEditorStrip eventId={eventId} variant="settings" />;
+  }
+  if (mode === "occasion" || mode === "wedding") return null;
+  const occasion = false;
   const inputCls = "mt-1 w-full rounded-xl border px-3 py-2 text-sm";
   const inputStyle = { background: "var(--chrome-surface)", borderColor: "var(--chrome-line-strong)", color: "var(--chrome-ink)" };
 
@@ -149,8 +169,15 @@ function HostCeremonySection({
       className="mt-6 rounded-2xl border p-5"
       style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
     >
-      <span className="eyebrow chrome-ink-2">{occasion ? dict.ceremonySettingsTitle : dict.filmSettingsTitle}</span>
-      <span className="mt-1 block text-xs chrome-ink-3">{occasion ? dict.ceremonySettingsWhat : dict.filmSettingsWhat}</span>
+      <span className="eyebrow chrome-ink-2">{dict.filmSettingsTitle}</span>
+      <span className="mt-1 block text-xs chrome-ink-3">{dict.filmSettingsWhat}</span>
+      {/* Slice C: assistant in this legacy editor's context. */}
+      <AiEditorStrip
+        eventId={eventId}
+        variant="editor"
+        storyFilled={Boolean(film.storyEn.trim() || film.storyAr.trim())}
+        programmeFilled={film.program.length > 0}
+      />
       {!occasion && (
       <label className="mt-4 flex items-center gap-3 text-sm font-semibold">
         <input
@@ -174,7 +201,7 @@ function HostCeremonySection({
           onChange={(e) => set({ showInCeremony: e.target.checked })}
           className="h-5 w-5"
         />
-        {occasion ? dict.ceremonyShowInCeremony : dict.filmShowInCeremony}
+        {dict.filmShowInCeremony}
       </label>
       <span className="mt-1 block text-xs chrome-ink-3">{dict.filmShowInCeremonyWhat}</span>
 
@@ -203,12 +230,16 @@ function HostCeremonySection({
       )}
 
       <div className="mt-5">
-        <span className="text-sm font-semibold">{occasion ? dict.ceremonyPhotos : dict.filmPhotos}</span>
+        <span className="text-sm font-semibold">{dict.filmPhotos}</span>
         <span className="block text-xs chrome-ink-3">{dict.filmPhotosWhat}</span>
         <div className="mt-3 flex flex-wrap gap-3">
           {film.photos.map((photo, i) => (
             <div key={i} className="w-36">
-              <Image src={photo.dataUrl} alt="" width={288} height={360} unoptimized className="aspect-[4/5] w-full rounded-xl object-cover" />
+              <PhotoFocalPicker
+                photo={photo}
+                badge={i === 0 ? dict.photoCoverBadge : undefined}
+                onChange={(focal) => set({ photos: film.photos.map((p, j) => (j === i ? { ...p, ...focal } : p)) })}
+              />
               <input
                 value={photo.captionEn}
                 placeholder={dict.filmCaptionEn}
@@ -335,7 +366,7 @@ function HostCeremonySection({
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        {(occasion ? TEXT_FIELDS.filter(([field]) => field === "mapsUrl") : TEXT_FIELDS).map(([field, labelKey]) => (
+        {TEXT_FIELDS.map(([field, labelKey]) => (
           <label key={field} className="block text-sm font-semibold">
             {dict[labelKey]}
             <input
@@ -440,164 +471,23 @@ function HostCeremonySection({
         disabled={busy}
         className="btn-gold mt-4 rounded-full px-6 py-3 text-sm font-bold disabled:opacity-50"
       >
-        {occasion ? dict.ceremonySave : dict.filmSave}
+        {dict.filmSave}
       </button>
     </section>
   );
 }
 
-function EditorShellSection({
-  eventId,
-  theme,
-  hasVenue = false,
-  venuePhoto = null,
-  eventName = "",
-  eventDate = "",
-  venueLine = "",
-  eventType = null,
-  onNameSaved,
-}: {
-  eventId: string;
-  theme: VenueTheme;
-  hasVenue?: boolean;
-  venuePhoto?: string | null;
-  eventName?: string;
-  eventDate?: string;
-  venueLine?: string;
-  eventType?: string | null;
-  onNameSaved?: (name: string) => void;
-}) {
-  const { dict } = useLang();
-  const [film, setFilm] = useState<WeddingFilm>(emptyWeddingFilm());
-  const [loaded, setLoaded] = useState(false);
-  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latest = useRef(film);
 
-  useEffect(() => {
-    hostFetch(`/api/events/${eventId}/wedding-film`, eventId, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.film) {
-          const merged = { ...emptyWeddingFilm(), ...d.film };
-          latest.current = merged;
-          setFilm(merged);
-        }
-        setLoaded(true);
-      })
-      .catch(() => setLoaded(true));
-  }, [eventId]);
-
-  // Autosave, debounced: the preview is already live from state;
-  // the PUT follows once typing settles. Never sends anything to
-  // guests — it saves the invitation they open on the same link.
-  const update = (next: WeddingFilm) => {
-    latest.current = next;
-    setFilm(next);
-    if (!loaded) return;
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(async () => {
-      setSaveState("saving");
-      try {
-        const res = await hostFetch(`/api/events/${eventId}/wedding-film`, eventId, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(latest.current),
-        });
-        setSaveState(res.ok ? "saved" : "failed");
-      } catch {
-        setSaveState("failed");
-      }
-    }, 900);
-  };
-
-  // Tap-to-edit must work when the section is closed/hidden too:
-  // open it first (editor listens), then scroll to the field that
-  // now exists and focus it. Before, story/music/photo taps were
-  // silent no-ops unless that section was already open.
-  const previewTap = (part: "names" | "photo" | "story" | "music") => {
-    window.dispatchEvent(new CustomEvent(EDITOR_OPEN_EVENT, { detail: part }));
-    const fieldId = { names: "settings-name", photo: "film-add-photo", story: "film-story-en", music: "film-music" }[part];
-    window.setTimeout(() => {
-      const el = document.getElementById(fieldId)
-        ?? document.getElementById(`editor-section-${previewPartSection(part)}`);
-      el?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
-      if (el && el.id === fieldId) el.focus({ preventScroll: true });
-    }, 90);
-  };
-
-  return (
-    <section
-      id="settings-wedding-film"
-      className="mt-6 rounded-2xl border p-5"
-      style={{ background: "var(--chrome-surface)", borderColor: "var(--chrome-line)", color: "var(--chrome-ink)" }}
-    >
-      <span className="eyebrow chrome-ink-2">{dict.filmSettingsTitle}</span>
-      <span className="mt-1 block text-xs chrome-ink-3">{dict.filmSettingsWhat}</span>
-      <label className="mt-4 flex items-center gap-3 text-sm font-semibold">
-        <input type="checkbox" checked={film.enabled} className="h-5 w-5"
-          onChange={(e) => update({ ...film, enabled: e.target.checked })} />
-        {dict.filmEnabled}
-      </label>
-      <label className="mt-3 flex items-center gap-3 text-sm font-semibold">
-        <input type="checkbox" checked={film.showInCeremony} className="h-5 w-5"
-          onChange={(e) => update({ ...film, showInCeremony: e.target.checked })} />
-        {dict.filmShowInCeremony}
-      </label>
-      <span className="mt-1 block text-xs chrome-ink-3">{dict.filmShowInCeremonyWhat}</span>
-
-      <InvitationEditor
-        eventId={eventId}
-        film={film}
-        setFilm={update}
-        theme={theme}
-        hasVenue={hasVenue}
-        venuePhoto={venuePhoto}
-        eventName={eventName}
-        eventType={eventType}
-        onNameSaved={onNameSaved}
-        onPhotoFailed={() => setSaveState("failed")}
-      />
-
-      <p className="mt-4 text-sm font-semibold" role="status" aria-live="polite">
-        {saveState === "saving" && dict.editorSaving}
-        {saveState === "saved" && dict.editorAutosaved}
-        {saveState === "failed" && dict.filmSaveFailed}
-      </p>
-
-      {film.enabled && eventName && eventDate && (
-        <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
-          <p className="mt-2 text-center text-xs font-semibold">{dict.editorPreview}</p>
-          <p className="mt-1 text-center text-xs chrome-ink-3">{dict.designPreviewTapHint}</p>
-          <GuestWeddingFilmSection
-            eventId={eventId}
-            eventName={eventName}
-            eventDate={eventDate}
-            venueLine={venueLine}
-            theme={theme}
-            hasVenue={hasVenue}
-            venuePhoto={venuePhoto}
-            filmOverride={film}
-            onPreviewTap={previewTap}
-            phaseOverride={resolveWeddingPhase(film, eventDate, new Date())}
-          />
-        </div>
-      )}
-    </section>
-  );
-}
-
-/**
- * Merge (lifecycle round): wedding hosts get the section editor
- * (add/remove/reorder, autosave); occasion/legacy hosts keep the
- * occasion-worded ceremony fields; hidden stays hidden.
- */
 export default function WeddingFilmSettingsSection(props: {
   eventId: string; theme: VenueTheme; hasVenue?: boolean;
   venuePhoto?: string | null; eventName?: string; eventDate?: string;
   venueLine?: string; eventType?: string | null;
   onNameSaved?: (name: string) => void;
+  previewEvent?: Event | null; previewVenue?: Venue | null;
 }) {
-  if (props.eventType === "wedding") return <EditorShellSection {...props} />;
+  const editorHost = props.eventType === "wedding" ||
+    (props.eventType != null &&
+      (OCCASION_SETTINGS_KEYS as readonly string[]).includes(props.eventType));
+  if (editorHost) return <InvitationEditorShell {...props} />;
   return <HostCeremonySection {...props} />;
 }

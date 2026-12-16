@@ -122,6 +122,13 @@ export interface OccasionFacts {
   programmeCount: number;
   hasVenue: boolean;
   countdownLive: boolean;
+  /** Host added a place/directions without a hall (slice A). */
+  hasPlace?: boolean;
+}
+
+export interface OccasionSectionPrefs {
+  sectionOrder?: readonly string[];
+  hiddenSections?: readonly string[];
 }
 
 /** Research order; a section exists only when its data does. The
@@ -130,16 +137,37 @@ export interface OccasionFacts {
 export function occasionSections(
   key: OccasionCeremonyKey,
   facts: OccasionFacts,
+  prefs?: OccasionSectionPrefs,
 ): OccasionSection[] {
+  const hidden = new Set(prefs?.hiddenSections ?? []);
   const sections: OccasionSection[] = ["hero"];
-  if (facts.countdownLive && CONFIGS[key].countdown !== "none") {
+  if (
+    facts.countdownLive && CONFIGS[key].countdown !== "none" &&
+    !hidden.has("countdown")
+  ) {
     sections.push("countdown");
   }
-  if (facts.programmeCount > 0) sections.push("programme");
-  if (facts.hasVenue) sections.push("location");
+  // Below the hero card the host's editor order rules (slice A):
+  // programme / place / gallery in the sequence they arranged,
+  // removed sections absent, empty sections absent. A place the
+  // host typed (no hall) is a real location section — directions
+  // must not need a venue row to exist.
+  const present: OccasionSection[] = [];
+  if (facts.programmeCount > 0) present.push("programme");
+  if (facts.hasVenue || facts.hasPlace) present.push("location");
   // The first photo is the hero; the gallery is the rest.
-  if (facts.photoCount > 1) sections.push("gallery");
-  return sections;
+  if (facts.photoCount > 1) present.push("gallery");
+  const order = prefs?.sectionOrder ?? [];
+  const ranked = present
+    .filter((id) => !hidden.has(id))
+    .sort((a, b) => {
+      const rank = (id: OccasionSection) => {
+        const i = order.indexOf(id);
+        return i < 0 ? present.indexOf(id) + order.length : i;
+      };
+      return rank(a) - rank(b);
+    });
+  return [...sections, ...ranked];
 }
 
 /** Whole days ahead for the quiet katb-kitab count; null once the
