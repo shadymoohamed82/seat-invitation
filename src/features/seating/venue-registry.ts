@@ -25,7 +25,8 @@ import { getDb, row, rows, type DbAdapter } from "@/lib/db";
 import { newId } from "@/lib/tokens";
 import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
 import { hallRecord } from "@/lib/shared/hall-identity";
-import { validateCustomLayout, hallTypeLayout, tableOverlapsDanceFloor, type HallType } from "@/lib/shared/layout-generation";
+import { validateCustomLayout, hallTypeLayout, generateLayout, tableOverlapsDanceFloor, type HallType } from "@/lib/shared/layout-generation";
+import { DEFAULT_HALL_SPEC, type HallSpec } from "@/lib/shared/venue-parsing";
 import type { HallFeature, StoredLayoutKind, TableSpec } from "@/lib/types";
 import { STAGE_FEATURE, ENTRANCE_FEATURE, DANCE_FLOOR_FEATURE } from "@/lib/shared/hall-geometry";
 import type { Venue, VenueTheme } from "@/lib/types";
@@ -56,6 +57,33 @@ function seedVenue(
     tagline: identity.taglineEN,
     theme: identity.themeLight,
   };
+}
+
+/**
+ * One hall = one map (Shady 2026-12-16): Metropolitan and Garden
+ * Terrace used to resolve to the Grand Hall's exact DEMO_LAYOUT —
+ * the same hall pretending to be three under different names and
+ * colours. Each now carries its own generated map, seeded and
+ * refreshed like the hall types: Metropolitan is fifteen square
+ * tables of eight (120), Garden Terrace eight oval tables of ten
+ * outdoors (80). Grand keeps the demo layout; gala/garden/banquet
+ * keep their hall-type maps. No two offered halls share geometry.
+ */
+const BUILTIN_LAYOUT_SPECS: Record<string, HallSpec> = {
+  "metropolitan-ballroom": {
+    ...DEFAULT_HALL_SPEC, roundTables: 0, longTables: 0, vipTables: 0,
+    squareTables: 15, seatsPerSquare: 8,
+  },
+  "garden-terrace": {
+    ...DEFAULT_HALL_SPEC, roundTables: 0, longTables: 0, vipTables: 0,
+    danceFloor: false, ovalTables: 8, seatsPerOval: 10,
+  },
+};
+
+/** The distinct generated map for a built-in hall that has one. */
+export function builtinVenueLayout(id: string) {
+  const spec = BUILTIN_LAYOUT_SPECS[id];
+  return spec ? generateLayout(spec) : null;
 }
 
 export const DEFAULT_VENUES: (Omit<Venue, "theme" | "layoutJson" | "isCustom"> & { theme: VenueTheme })[] = [
@@ -147,10 +175,14 @@ async function seedVenues(db: DbAdapter): Promise<void> {
     // failing layout can never be seeded.
     let layoutJson: TableSpec[] | null = null;
     let features: import("@/lib/types").HallFeature[] | null = null;
+    const builtin = builtinVenueLayout(v.id);
     if (v.hallType) {
       const generated = hallTypeLayout(v.hallType as HallType);
       layoutJson = generated.tables;
       features = generated.features;
+    } else if (builtin) {
+      layoutJson = builtin.tables;
+      features = builtin.features;
     }
     await insert.run(
       v.id,
@@ -173,11 +205,11 @@ async function seedVenues(db: DbAdapter): Promise<void> {
     // creating a banquet event kept failing 400 on the OLD layout
     // while every test passed on the NEW generator. Custom rows
     // (hall_type NULL) are never touched here.
-    if (v.hallType && layoutJson) {
+    if ((v.hallType || builtin) && layoutJson) {
       const seats = layoutJson.reduce((n, t) => n + t.seats, 0);
       await db.prepare(
         `UPDATE venues SET layout_json = ?, features_json = ?, capacity = ?
-         WHERE id = ? AND hall_type IS NOT NULL`,
+         WHERE id = ? AND is_custom = 0`,
       ).run(
         JSON.stringify(layoutJson),
         features ? JSON.stringify(features) : null,

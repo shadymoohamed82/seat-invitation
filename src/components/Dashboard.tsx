@@ -134,7 +134,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
       <div className="host-shell pb-16">
         <DashboardHeader event={event} venue={venue} theme={theme}
           settingsHref={d.settingsHref} duplicateHref={d.duplicateHref} isDemo={isDemo} />
-        {isDemo && <DemoBanner />}
+        {isDemo && <DemoBanner eventId={eventId} />}
         <AccessRoleBanner callerRole={d.data.callerRole} isDemo={isDemo} />
 
         {d.notice && (

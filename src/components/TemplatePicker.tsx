@@ -590,8 +590,8 @@ export default function TemplatePicker({
                   dict={dict}
                 />
               )}
-              {templates.length === 0 ? (
-                <p className="mt-0.5 text-sm opacity-70">{dict.templatesPickNone}</p>
+              {templates.length === 0 || visibleTemplates.length === 0 ? (
+                <p className="mt-0.5 text-sm opacity-70">{templates.length === 0 ? dict.templatesPickNone : dict.doorSearchNoResults}</p>
               ) : (
                 <ul className="mt-2 space-y-2">
                   {visibleTemplates.map((t) => (

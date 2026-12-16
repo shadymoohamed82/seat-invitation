@@ -19,7 +19,7 @@ import {
   invitationLookForTheme,
   offeredHallIdentities,
 } from "@/lib/shared/hall-identity";
-import { DEFAULT_VENUES } from "@/features/seating";
+import { DEFAULT_VENUES, builtinVenueLayout } from "@/features/seating";
 import { VENUE_I18N, venueName } from "@/lib/i18n-core";
 import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
 import { contrastRatio, hexToRgb, relativeLuminance, toDarkTheme } from "@/lib/types";
@@ -257,9 +257,10 @@ describe("guardrails audit — backward compat (preventive, §10/§11)", () => {
     const metro = await getVenue("metropolitan-ballroom");
     expect(metro?.name).toBe("Metropolitan Ballroom");
     expect(metro?.theme).toEqual(byId("metropolitan-ballroom").themeLight);
-    // Identity healing never rewrites layout data — booked seat
-    // identity lives in tables/seats rows, untouched by this slice.
-    expect(metro?.layoutJson).toEqual(JSON.parse(layout));
+    // One hall = one map (2026-12-16): a stale Metropolitan row
+    // heals to its own square-table map, never the Grand Hall's.
+    // Booked seat identity lives in tables/seats rows, untouched.
+    expect(metro?.layoutJson).toEqual(builtinVenueLayout("metropolitan-ballroom")?.tables);
     const cabaret = await getVenue("cabaret-hall");
     expect(cabaret?.name).toBe("Cabaret Hall"); // old event still renders
     expect(cabaret?.theme).toEqual(byId("cabaret-hall").themeLight);

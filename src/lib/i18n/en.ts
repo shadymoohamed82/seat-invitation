@@ -1988,7 +1988,7 @@ export const en = {
   starterWeddingName: "Wedding",
   starterWeddingDesc: "Your names under the arch, one link for everyone you love, and a simple reply — hall, seating and meals only if you want them.",
   demoBanner: "Live demo — explore freely, resets daily",
-  demoBannerBody: "This is a sample event. Anything you change here resets every day.",
+  demoBannerBody: "This is a sample event. Anything you change here resets every day.", demoTryGuest: "See the guest invitation", demoTryDoor: "Try the door", demoTryOwn: "Start your own event",
   demoVenueLocked: "The hall stays as it is in the demo, so every visitor sees the same Grand Hall. Create your own event to change halls.",
   starterEngagementName: "Engagement",
   starterEngagementDesc: "The first yes, brighter and lighter than the wedding — rings, photos and a joyful reply from everyone.",

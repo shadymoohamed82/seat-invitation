@@ -28,6 +28,7 @@ import {
   type Dict,
   type Lang,
 } from "../i18n-core";
+import { normalizeSearchText } from "./guest-filter";
 
 /**
  * Phase 3 (M6): the one-line hall summary a template list row
@@ -192,41 +193,58 @@ export function templatePreviewRows(
 }
 
 /**
- * Step 6 (integration round, E P7): the simple text filter every
- * template list shows once it exceeds ~5 rows. Matches the
- * template name, the venue name and the source-event name,
- * case-insensitive, trimmed — an empty query returns the list
- * unchanged. Pure, so the picker, the dashboard list and /home
- * filter identically and the matching itself is unit-testable.
+ * Step 6 (integration round, E P7): the text filter every
+ * template list shows once it exceeds ~5 rows. Templates
+ * intelligence (Shady 2026-12-16, customer shoes): a returning
+ * organizer remembers a saved night the way they typed it —
+ * Arabic orthography variants (ة/ه, ي/ى, hamza, Arabic-Indic
+ * digits) and words spanning name + venue ("annual grand",
+ * "فرح حديقة"). Matching therefore reuses the guest search's
+ * one folding (normalizeSearchText), every query token must
+ * land somewhere across name/venue/source-event, and name
+ * matches rank above venue-only matches (stable within a
+ * tier, library order kept). An empty query returns the list
+ * unchanged. Pure, so the picker, the dashboard list and
+ * /home filter identically and matching is unit-testable.
  */
 export function filterTemplateSummaries(
   list: TemplateSummary[],
   query: string,
 ): TemplateSummary[] {
-  const q = query.trim().toLowerCase();
-  if (!q) return list;
-  return list.filter((t) =>
-    [t.name, t.venueName ?? "", t.sourceEventName ?? ""].some((field) =>
-      field.toLowerCase().includes(q),
-    ),
-  );
+  const tokens = normalizeSearchText(query).split(" ").filter(Boolean);
+  if (tokens.length === 0) return list;
+  const ranked: Array<{ t: TemplateSummary; tier: number; i: number }> = [];
+  list.forEach((t, i) => {
+    const name = normalizeSearchText(t.name);
+    const fields = [name, t.venueName ?? "", t.sourceEventName ?? ""].map(
+      (field, at) => (at === 0 ? field : normalizeSearchText(field)),
+    );
+    if (!tokens.every((token) => fields.some((f) => f.includes(token))))
+      return;
+    const tier = tokens.every((token) => name.includes(token)) ? 0 : 1;
+    ranked.push({ t, tier, i });
+  });
+  return ranked
+    .sort((a, b) => a.tier - b.tier || a.i - b.i)
+    .map((r) => r.t);
 }
 
 /**
  * Step 6 (integration round, E P7): warn (never block) when the
  * host saves or renames to a name the library already has.
- * Case-insensitive, trimmed; `exceptId` excludes the template
- * being renamed, so renaming to its own current name never warns.
+ * Same Arabic-aware folding as the search, so "فرح ساره" warns
+ * against the saved "فرح سارة"; `exceptId` excludes the
+ * template being renamed, so its own current name never warns.
  */
 export function isDuplicateTemplateName(
   list: TemplateSummary[],
   name: string,
   exceptId?: string,
 ): boolean {
-  const clean = name.trim().toLowerCase();
+  const clean = normalizeSearchText(name);
   if (!clean) return false;
   return list.some(
-    (t) => t.id !== exceptId && t.name.trim().toLowerCase() === clean,
+    (t) => t.id !== exceptId && normalizeSearchText(t.name) === clean,
   );
 }
 

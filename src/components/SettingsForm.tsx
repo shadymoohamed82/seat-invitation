@@ -394,7 +394,7 @@ export default function SettingsForm({
           onDismissNotice={() => setNotice(null)} saved={saved}
           dateChangedNote={dateChangedNote} movedGuests={movedGuests}
         />
-        {isDemo && <DemoBanner />}
+        {isDemo && <DemoBanner eventId={eventId} />}
         <div className="mt-2 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
           <div className="min-w-0">
         {/* R2-3 §5.3 order: name/date → hall → invitation look →

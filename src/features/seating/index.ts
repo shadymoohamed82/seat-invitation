@@ -169,6 +169,7 @@ export {
 export type { GeneratedLayout, HallType, HallTypeLayout } from "@/lib/shared/layout-generation";
 export {
   DEFAULT_VENUES,
+  builtinVenueLayout,
   SERVABLE_PHOTO_DATA_URL,
   cloneCustomVenue,
   cloneVenueRow,

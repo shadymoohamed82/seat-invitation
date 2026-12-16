@@ -191,6 +191,9 @@ export default function HomeTemplates({
           dict={dict}
         />
       )}
+      {visibleTemplates.length === 0 && (
+        <p className="mt-4 text-sm opacity-70">{dict.doorSearchNoResults}</p>
+      )}
       <ul className="mt-4 space-y-3">
         {visibleTemplates.map((t) => {
           const snapshot = previewCacheRef.current.get(t.id) ?? null;

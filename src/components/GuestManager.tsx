@@ -473,7 +473,7 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
   return (
     <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <HostHeader eyebrow={event?.name ?? dict.nightBeingSet} title={dict.guests} />
-      {isDemo && <DemoBanner />}
+      {isDemo && <DemoBanner eventId={eventId} />}
 
       <p className="mt-4">
         <Link href={`/events/${eventId}`} className="text-sm underline">

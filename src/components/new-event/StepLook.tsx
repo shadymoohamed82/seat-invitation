@@ -151,7 +151,7 @@ export default function StepLook({
           )}
         </div>
       ) : customActive ? (
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {customLooks.map((look) => {
             const lookTheme = previewTheme(look.theme);
             const active = invitationLookForTheme(customTheme)?.id === look.id;
@@ -194,8 +194,8 @@ export default function StepLook({
         </div>
       ) : (
         <>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            {orderedVenues(venues.filter((venue) => !venue.isCustom && venue.layout === shape)).map((venue) => (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {orderedVenues(venues.filter((venue) => !venue.isCustom && !venue.hallType && venue.layout === shape)).map((venue) => (
               <HallIdentityCard
                 key={venue.id}
                 venue={venue}
