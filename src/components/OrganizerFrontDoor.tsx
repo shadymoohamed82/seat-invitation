@@ -68,7 +68,7 @@ const TILES: { href: string; titleKey: keyof Dict; whatKey: keyof Dict }[] = [
 
 export function OrganizerBand({ dict, cta = "gold" }: { dict: Dict; cta?: "gold" | "quiet" }) {
   return (
-    <section aria-label={dict.organizerBandTitle} data-organizer-band className="mt-24 sm:mt-32">
+    <section aria-label={dict.organizerBandTitle} data-organizer-band className="mt-16 sm:mt-20">
       <div className="text-center">
         <p className="eyebrow eyebrow-gold">{dict.organizerBandEyebrow}</p>
         <h2 className="section-title mt-3">{dict.organizerBandTitle}</h2>

@@ -424,10 +424,9 @@ describe("row 4 (4E): src/features/guests — full API + retained shims", () => 
     expect(typeof mod.PARTY_SIZE_CAP).toBe("number");
   });
 
-  it("the retained guests + seat-pick shims re-export exactly the same symbols", async () => {
+  it("the retained guests shim re-exports exactly the same symbols", async () => {
     const feature = await import("@/features/guests");
     const guestsShim = await import("@/lib/guests");
-    const seatPickShim = await import("@/lib/seat-pick-requests");
     // Same references: each shim is a pass-through, not a copy (D-4-3).
     for (const name of [
       "approveGuest", "findGuestForResend", "getDeletedGuestByToken",
@@ -439,12 +438,36 @@ describe("row 4 (4E): src/features/guests — full API + retained shims", () => 
     ] as const) {
       expect(guestsShim[name], name).toBe(feature[name]);
     }
-    for (const name of [
-      "createHoldRequest", "decideBulk", "decideHoldRequest",
-      "flagHoldRequest", "getHoldRequest", "listHoldRequests",
-      "listHoldRequestsForGuest", "sweepDeadlineRequests",
-    ] as const) {
-      expect(seatPickShim[name], name).toBe(feature[name]);
+  });
+
+  it("check6: seat-pick + account-data-erasure shims are deleted — nothing imports them", () => {
+    // Their only importers were same-feature siblings (invite-payload,
+    // erasure-execution), which now import the sibling module directly
+    // under the internal-module concept.
+    for (const rel of [
+      "src/lib/seat-pick-requests.ts",
+      "src/lib/account-data-erasure.ts",
+    ]) {
+      expect(fs.existsSync(path.join(REPO_ROOT, rel)), rel).toBe(false);
+    }
+    const deadSpecifiers = [
+      '"@/lib/seat-pick-requests"',
+      '"@/lib/account-data-erasure"',
+    ];
+    const scan = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) return e.name === "node_modules" ? [] : scan(p);
+        return /\.(ts|tsx)$/.test(e.name) ? [p] : [];
+      });
+    for (const root of ["src", "tests", "scripts"]) {
+      for (const file of scan(path.join(REPO_ROOT, root))) {
+        if (file.endsWith("feature-boundaries.test.ts")) continue;
+        const text = fs.readFileSync(file, "utf8");
+        for (const spec of deadSpecifiers) {
+          expect(text.includes(spec), `${file} imports ${spec}`).toBe(false);
+        }
+      }
     }
   });
 

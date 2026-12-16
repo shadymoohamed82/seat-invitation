@@ -86,10 +86,18 @@ import ts from "typescript";
 // Inventory + owners/next step: docs/feature-boundary-audit.md is the
 // historical audit; the live inventory is this registry plus the
 // per-shim comments below (each names why it is retained and what
-// deletes it). Count at this revision: 12 shims — organizer x3
+// deletes it). Count at this revision: 11 shims — organizer x3
 // (event-identity, event-identity-overrides, organizer-profiles),
 // templates x1, seating x4 (keep-apart, seating-rules, venues,
-// booking), guests x2 (guests, seat-pick-requests), events x1.
+// booking), guests x1, events x1, wedding-film x1. Check6 slice B
+// (internal-module concept): seat-pick-requests + account-data-
+// erasure shims DELETED (their only importers were same-feature
+// siblings, now importing the sibling module directly), and every
+// same-feature sibling importer of the keep-apart / seating-rules /
+// venues / guests / events shims re-pointed the same way. Every
+// shim below survives ONLY for boundary-blocked importers: another
+// feature (R3) or shared code (R5) — neither may import a feature
+// index, and no checker rule was weakened to delete them.
 // ---------------------------------------------------------------------------
 const LEGACY_SHIMS = {
   // Step 1 (feature boundaries): the organizer-rest moves below land
@@ -116,51 +124,38 @@ const LEGACY_SHIMS = {
   // retired-venues, demo-layout, custom-venue and parse-venue shims
   // were DELETED (callers re-pointed to the index or to shared).
   // Four shims remain, each a recorded exception:
-  // - keep-apart + seating-rules: PERMANENT intra-feature wiring
-  //   (coordinator ruling, row 3): booking.ts imports the rules
-  //   engine through them because R2 forbids a sibling value import
-  //   and importing the index would be an R6 cycle. If the checker
-  //   ever gains an internal-module concept, these move inside first.
-  // - venues + booking: their implementations are feature-resident
-  //   and server-only, but feature callers (the events feature's
-  //   own modules since row 5 — R3/R2) and other
-  //   features (templates, ai, organizer, guests —
-  //   R3) cannot import the seating index. Row 4 landed and they
-  //   are STILL retained (D-4-3: the guests feature cannot import
-  //   the seating index either); they delete when the remaining
-  //   caller rows (5/7) land or a checker internal-module concept
-  //   exists — same mechanism as the two ruled shims above.
+  // - keep-apart + seating-rules: the seating siblings moved
+  //   inside at check6 (booking-* import ./seating-rules directly);
+  //   retained for guests + templates feature callers (R3) and, for
+  //   seating-rules, the shared SeatingRulesPanel type (R5).
+  // - venues + booking: implementations feature-resident and
+  //   server-only; seating siblings moved inside at check6, but
+  //   other features (events, guests, templates, ai, organizer,
+  //   halls — R3) and shared lib (ai-create-merge, venue-access —
+  //   R5) cannot import the seating index.
   "src/lib/keep-apart.ts": "seating",
   "src/lib/seating-rules.ts": "seating",
   "src/lib/venues.ts": "seating",
   "src/lib/booking.ts": "seating",
   // Row 4 (feature boundaries, 4B): the guests server modules land
-  // behind the feature index; two shims remain, each a recorded
-  // exception (D-4-3, row-3 permanent-wiring mechanism):
-  // - guests: seating feature callers (R3), shared lib callers
-  //   checkin feature (R3, row 6 landed) + events duplicate (R3, row 5), and the
-  //   guests feature's
-  //   own siblings seat-pick-requests/invite-payload (R2; importing
-  //   the index would be an R6 cycle).
-  // - seat-pick-requests: the sibling invite-payload only (R2).
+  // behind the feature index. Check6: the seat-pick-requests shim
+  // is DELETED (sibling-only importer moved inside) and the guests
+  // siblings import ./guests directly; the guests shim remains for
+  // checkin / events-duplicate / seating feature callers (R3).
   "src/lib/guests.ts": "guests",
-  "src/lib/seat-pick-requests.ts": "guests",
   // Row 5 (feature boundaries, 5B): the events hub lands behind the
   // feature index; the shim is PERMANENT wiring (D-5-3, row-3/4
   // mechanism): seating/guests/templates feature callers (R3),
-  // the events feature's own siblings (R2), the client
-  // DuplicateForm type import (R5) cannot import the events index.
+  // the client DuplicateForm type import (R5) cannot import the
+  // events index (events siblings moved inside at check6).
   // Tests/scripts migrated in 5H (E11 as amended); the one remaining
   // test import is the shim-equivalence pin. The unscoped
   // listing was deleted outright (ATLAS W2-04; D-FB4 had kept it
   // off the index and the shim) — listVisibleEvents is the only
   // listing that exists.
   "src/lib/events.ts": "events",
-  // Market-gaps2 slice B: erasure-execution (account-data feature)
-  // imports the sibling erasurePreview through this shim — R2
-  // forbids the sibling value import, the index would be an R6
-  // cycle. Permanent intra-feature wiring, row-3 mechanism.
-  "src/lib/account-data-erasure.ts": "account-data",
+  // Market-gaps2 slice B account-data-erasure shim: DELETED at
+  // check6 — erasure-execution imports ./erasure directly.
   // Slice D1: events duplicate copies ceremony/film settings via
   // the wedding-film store — R3 forbids the feature->feature index
   // import, so it comes through this shim (row-3 mechanism).

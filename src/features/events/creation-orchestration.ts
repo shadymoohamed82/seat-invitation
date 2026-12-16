@@ -31,20 +31,19 @@
  * half of src/lib/event-create.ts moves into the events feature
  * behind the public index, with creation (Group A) last; the
  * schema half is shared/event-create-schema.ts. Sibling wiring:
- * createEventWithHostSecret / getEvent / updateEventSettings come
- * through the retained @/lib/events shim (R2), createCustomVenue
- * through the retained @/lib/venues shim and getOrganizerProfile
- * through the retained @/lib/organizer-profiles shim (R3).
+ * createEventWithHostSecret / getEvent / updateEventSettings are
+ * direct sibling imports (check6 internal-module concept);
+ * createCustomVenue comes through the retained @/lib/venues shim
+ * and getOrganizerProfile through the retained
+ * @/lib/organizer-profiles shim (R3).
  * Server-only (1d lesson).
  */
 import { getDb, nowIso, withTransaction, type DbAdapter } from "@/lib/db";
 import { occasionDefaults } from "@/lib/shared/occasion-defaults";
 import { emptyWeddingFilm } from "@/lib/shared/wedding-film";
-import {
-  createEventWithHostSecret,
-  getEvent,
-  updateEventSettings,
-} from "@/lib/events";
+import { createEventWithHostSecret } from "./creation";
+import { getEvent } from "./event-read";
+import { updateEventSettings } from "./settings";
 import type { Event } from "@/lib/types";
 import { recordAudit } from "@/lib/audit";
 import { createCustomVenue } from "@/lib/venues";

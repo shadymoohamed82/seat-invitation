@@ -6,15 +6,11 @@
  * (scripts/check-feature-boundaries.mjs enforces the shape, rule
  * R5).
  *
- * RETAINED at step (l) as permanent intra-feature wiring
- * (coordinator ruling, row 3): booking.ts imports mustSitWith
- * through this shim because R2 forbids a sibling value import and
- * importing the index would be an R6 cycle; seat-pick-requests
- * (guests feature, R3), templates (feature, R3) and
- * SeatingRulesPanel (shared, R5) also
- * cannot import the index. If the checker ever gains an
- * internal-module concept, this shim and keep-apart.ts are the
- * first candidates to move inside.
+ * Check6: the seating sibling moved inside (booking-suggest
+ * imports ./seating-rules directly, internal-module concept).
+ * RETAINED only for seat-pick-requests (guests, R3), templates
+ * (R3) and the shared SeatingRulesPanel type import (R5), which
+ * cannot import the seating index.
  */
 export {
   addSeatingRule,

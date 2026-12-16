@@ -46,12 +46,12 @@ import { getTableColumns } from "@/lib/migrations";
 import { validateCustomLayout } from "@/lib/shared/layout-generation";
 import { resolveVenueLayout } from "@/lib/shared/venue-layout";
 import { getEvent } from "@/lib/events";
+import { listTables } from "./hall-reads";
 import {
   cloneCustomVenue,
   getVenue,
-  listTables,
   updateCustomVenueLayout,
-} from "@/lib/venues";
+} from "./venue-registry";
 import { hasSeating, type Event, type TableSpec, type Venue } from "@/lib/types";
 
 /** Phase 3 (M5): the seating toggle refusals — exact strings, so

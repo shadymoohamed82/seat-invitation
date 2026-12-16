@@ -36,15 +36,15 @@
  *   (the host decides), but an approved-then-expired hold behaves
  *   exactly like any other expired hold.
  *
- * Sibling wiring: getGuestById comes through the @/lib/guests shim
- * and the seating engine through the booking/keep-apart/
- * seating-rules shims — R2 forbids a sibling value import inside
- * the feature and R3 forbids importing the seating index (row-3
- * permanent-wiring mechanism). Server-only (imports the database).
+ * Sibling wiring: getGuestById is a direct sibling import
+ * (./guests, check6 internal-module concept); the seating engine
+ * still comes through the booking/keep-apart/seating-rules shims
+ * (R3 forbids importing the seating index). Server-only (imports
+ * the database).
  */
 import { getDb, row, rows, nowIso } from "@/lib/db";
 import { newId } from "@/lib/tokens";
-import { getGuestById } from "@/lib/guests";
+import { getGuestById } from "./guests";
 import { getEvent } from "@/lib/events";
 // Hall reads are seating-owned (row 5, 5D): via the venues shim (D-5-8, R3).
 import { listTablesWithSeats } from "@/lib/venues";

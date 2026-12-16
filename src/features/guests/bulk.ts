@@ -14,9 +14,8 @@
 import { getDb, rows } from "@/lib/db";
 import { sanitizeText } from "@/lib/sanitize";
 import { listAudit, recordAudit, type AuditEntry } from "@/lib/audit";
-// Via the recorded guests shim (boundary R2: sibling value imports
-// are forbidden, index would cycle — same wiring as seat-pick-requests).
-import { removeGuest, restoreGuest } from "@/lib/guests";
+// Direct sibling import (check6 internal-module concept).
+import { removeGuest, restoreGuest } from "./guests";
 
 export type BulkGuestAction =
   | { action: "set-group"; group: string | null }

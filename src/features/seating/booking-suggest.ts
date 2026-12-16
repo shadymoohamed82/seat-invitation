@@ -1,7 +1,6 @@
 /** Read-only seating suggestions (verbatim from booking.ts). */
 import { getDb, rows, type DbAdapter } from "@/lib/db";
-import { keptApartFrom, tableViolatesKeepApart } from "@/lib/keep-apart";
-import { mustSitWith } from "@/lib/seating-rules";
+import { keptApartFrom, mustSitWith, tableViolatesKeepApart } from "./seating-rules";
 import { sweepExpiredHolds } from "./booking-core";
 
 /**

@@ -1,4 +1,4 @@
-import { getDeletedGuestByToken, getGuestByToken } from "@/lib/guests";
+import { getDeletedGuestByToken, getGuestByToken } from "./guests";
 import {
   eventVersionWithRequests,
   getDeletedEventByToken,
@@ -19,17 +19,17 @@ import {
   listHoldRequestsForGuest,
   sweepDeadlineRequests,
   type HoldRequest,
-} from "@/lib/seat-pick-requests";
+} from "./seat-pick-requests";
 import type { Guest, SeatView, TableWithSeats, Venue } from "@/lib/types";
 
 /**
  * S-22: the invite payload, built once and shared by the readers and
  * the writers. (Feature boundaries row 4 (4B), D-4-8: moved verbatim
  * from src/lib/invite-payload.ts into the guests feature — it is
- * guest-owned assembly. Its inputs stay legacy/shim imports exactly
- * as seating's booking does: guests + seat-pick through their shims
- * (R2 sibling rule), events legacy until row 5, venues/booking and
- * organizer identity through their retained shims (R3/R5).)
+ * guest-owned assembly. Check6: guests + seat-pick are direct
+ * sibling imports (internal-module concept; the seat-pick shim is
+ * deleted); events/venues/booking/organizer-identity still come
+ * through their retained shims (R3).)
  *
  * The guest view (`GET /api/invite/[token]`) and the two actions that
  * change it (`POST /hold`, `POST /confirm`) used to build the same

@@ -9,10 +9,9 @@
  * reuses shared countDoorCheckins (E2 dedupe D7).
  *
  * Sibling wiring: getEvent / hashDoorPin live in event-read.ts
- * (Group B remainder), and R2 forbids a sibling value import,
- * so they come through the retained @/lib/events shim — the
- * guests seat-pick-requests precedent. The bindings resolve at
- * call time, never at module load.
+ * (Group B remainder) and are direct sibling imports (check6
+ * internal-module concept). The bindings resolve at call time,
+ * never at module load.
  *
  * Server-only: imports the database — client components must
  * never import the feature index that re-exports this (1d lesson).
@@ -21,7 +20,7 @@ import { getDb, row, rows } from "@/lib/db";
 import { recordAudit, type AuditEntry } from "@/lib/audit";
 import { countDoorCheckins } from "@/lib/shared/door-checkins";
 import { repairMealArabic } from "@/lib/shared/event-row";
-import { getEvent, hashDoorPin } from "@/lib/events";
+import { getEvent, hashDoorPin } from "./event-read";
 import type { DoorMode, Event, LinkMode, VenueTheme } from "@/lib/types";
 
 /** The settings patch — only the fields the caller actually sent

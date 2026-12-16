@@ -5,7 +5,7 @@ import { newId } from "@/lib/tokens";
 import { getGuestById } from "@/lib/guests";
 import { getEvent } from "@/lib/events";
 import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
-import { tableViolatesKeepApart } from "@/lib/keep-apart";
+import { tableViolatesKeepApart } from "./seating-rules";
 import {
   bookingsHasEventId,
   eventHasNoTables,

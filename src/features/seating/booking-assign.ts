@@ -3,7 +3,7 @@ import { getDb, row, rows, withTransaction, nowIso } from "@/lib/db";
 import { BookingError } from "@/lib/error-codes";
 import { newId } from "@/lib/tokens";
 import { getGuestById } from "@/lib/guests";
-import { tableViolatesKeepApart } from "@/lib/keep-apart";
+import { tableViolatesKeepApart } from "./seating-rules";
 import { getTableColumns } from "@/lib/migrations";
 import {
   assertGuestCanBook,

@@ -162,9 +162,11 @@ export default async function Home() {
 
       {/* Slice B: self-serve clarity — start free as a draft,
           choose, edit yourself, open when ready, edit anytime
-          on the same link; link lifetime + organizer value.
-          No price/lock copy on this public door. */}
-      <Reveal><SelfServeJourney dict={dict} /></Reveal>
+          on the same link; link lifetime. Check6-C: organizer
+          value told once by OrganizerBand above (halls/repeat/
+          team tiles), so the journey drops its repeat here;
+          /home keeps it (no band there). No price/lock copy. */}
+      <Reveal><SelfServeJourney dict={dict} showOrganizer={false} /></Reveal>
 
       <OccasionsDoor dict={dict} />
 

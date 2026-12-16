@@ -606,8 +606,7 @@ html[dir="rtl"] .xmas-secondary svg { transform: scaleX(-1); }
    components themselves are NOT edited by this slice:
    landing: .ds-hero-panel .ds-door .door-name .door-arrow
      .section-title .lede .display-promise .eyebrow
-     .invitation-paper .hairline-rule .quiet-link + NEW
-     .hero-working* (page.tsx, this slice)
+     .invitation-paper .hairline-rule .quiet-link
    dashboard: .host-interior .host-masthead(-body/-photo)
      .host-action-pill .host-rail-item(-on) .stat-ledger
      .stat-share(-track) .card-admin .chrome-card .card-live
@@ -617,8 +616,8 @@ html[dir="rtl"] .xmas-secondary svg { transform: scaleX(-1); }
      InvitationEditor share the host-interior root)
 
    Waheed gate, applied: emotion first (candlelight from above,
-   the arch framed in foil, the product visibly working in the
-   hero), measured 60-30-10 (paper/night ground ~60, ink +
+   the arch framed in foil, one live-sample proof below it),
+   measured 60-30-10 (paper/night ground ~60, ink +
    surface ~30, foil hairline/light ~10 — foil is a line and a
    glow, never a fill, except the one hero CTA which reuses
    .btn-gold), one distinct element per screen (hero: the
@@ -627,7 +626,7 @@ html[dir="rtl"] .xmas-secondary svg { transform: scaleX(-1); }
    Material truth: ivory paper has tooth + a top light edge;
    night surfaces lift toward candlelight. No new text colour:
    every word stays on the verified chrome pairs; foil/candle
-   below are decorative (hairlines, glows, seat dots) only.
+   below are decorative (hairlines and glows) only.
    Motion: transform/opacity/shadow, hover-capable pointers,
    fully still under prefers-reduced-motion. Zero JS, zero
    images — bundle cost is this CSS only.
@@ -646,9 +645,6 @@ html[dir="rtl"] .xmas-secondary svg { transform: scaleX(-1); }
     0 10px 28px -16px rgb(28 25 23 / 0.18);
   --depth-elev-2: 0 2px 4px rgb(28 25 23 / 0.06),
     0 22px 44px -20px rgb(28 25 23 / 0.28);
-  --depth-seat-free: var(--foil-2);
-  --depth-seat-taken: var(--xmas-burgundy);
-  --depth-seat-open: color-mix(in srgb, var(--chrome-line-strong) 72%, transparent);
 }
 html.dark {
   --depth-light: radial-gradient(72% 42% at 50% -6%,
@@ -726,128 +722,6 @@ html[dir="rtl"] .chrome-title { letter-spacing: 0; }
       color-mix(in srgb, var(--chrome-bg) 34%, transparent));
 }
 
-/* ---- Hero: the product, working (page.tsx .hero-working) ---
-   One paper strip overlapping the arch's foot: invitation ->
-   hall -> card, the three beats a guest actually lives, with
-   the demo's real name/date. One next step (the demo CTA);
-   the doors below stay the choice. 60 paper / 30 ink /
-   10 foil thread + seat glow. */
-.hero-working {
-  position: relative;
-  z-index: 2;
-  margin: -3.25rem auto 0;
-  max-width: 52rem;
-  padding: 1.35rem 1.25rem 1.25rem;
-  border-radius: 22px;
-  border: 1px solid var(--chrome-line);
-  background:
-    linear-gradient(180deg,
-      color-mix(in srgb, var(--chrome-surface) 92%, var(--candle) 8%),
-      var(--chrome-surface) 46%);
-  box-shadow: var(--depth-edge), var(--depth-elev-2);
-}
-@media (min-width: 640px) {
-  .hero-working { margin-top: -4rem; padding: 1.6rem 2rem 1.5rem; }
-}
-.hero-working-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.4rem 1.25rem;
-}
-.hero-working-beats {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin-top: 1.15rem;
-  padding-top: 1.15rem;
-  background: var(--depth-hairline) top / 100% 1px no-repeat;
-}
-@media (min-width: 640px) { .hero-working-beats { gap: 1.75rem; } }
-.hero-beat { min-width: 0; text-align: center; }
-.hero-beat-label {
-  margin-top: 0.65rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--chrome-ink-2);
-}
-html[dir="rtl"] .hero-beat-label { letter-spacing: 0; font-size: 0.8125rem; }
-.hero-beat-stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 4.25rem;
-}
-/* Beat 1 — the invitation, miniature paper. */
-.hero-beat-invite {
-  padding: 0.55rem 0.7rem;
-  border: 1px solid var(--foil-hairline-soft);
-  border-radius: 999px 999px 10px 10px;
-  box-shadow: var(--depth-edge-soft), var(--depth-elev-1);
-  max-width: 100%;
-}
-.hero-beat-name {
-  display: block;
-  font-size: clamp(1rem, 4.2vw, 1.35rem);
-  line-height: 1.2;
-  color: var(--chrome-ink);
-  overflow-wrap: anywhere;
-}
-.hero-beat-date {
-  display: block;
-  margin-top: 0.15rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--chrome-accent-strong);
-}
-html[dir="rtl"] .hero-beat-date { letter-spacing: 0; }
-/* Beat 2 — the hall: seat constellation, gold free / burgundy
-   taken / quiet open. Decorative; the label carries meaning. */
-.hero-beat-seats {
-  display: grid;
-  grid-template-columns: repeat(6, 0.55rem);
-  gap: 0.42rem;
-  justify-content: center;
-}
-.hero-beat-seats i {
-  inline-size: 0.55rem;
-  block-size: 0.55rem;
-  border-radius: 999px;
-  background: var(--depth-seat-open);
-}
-.hero-beat-seats i.free {
-  background: var(--depth-seat-free);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--candle) 26%, transparent);
-}
-.hero-beat-seats i.taken { background: var(--depth-seat-taken); }
-/* Beat 3 — the entry card: ticket with a foil diamond. */
-.hero-beat-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.6rem 0.9rem;
-  border: 1px solid var(--chrome-line-strong);
-  border-radius: 12px;
-  background: var(--chrome-raised);
-  box-shadow: var(--depth-edge-soft), var(--depth-elev-1);
-  color: var(--chrome-accent-strong);
-}
-.hero-beat-card i {
-  inline-size: 2.1rem;
-  block-size: 0.32rem;
-  border-radius: 999px;
-  background: var(--chrome-line);
-}
-.hero-beat-card i.short { inline-size: 1.35rem; }
-.hero-working-cta { margin-top: 1.25rem; text-align: center; }
-
 /* Persona doors: paper edge + foil thread on hover, the name
    set like a title page, arrow travels toward the door. */
 .ds-door {
@@ -863,12 +737,6 @@ html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
   .ds-door .door-arrow { transition: transform 220ms var(--ds-ease, ease); }
   .ds-door:hover .door-arrow { transform: translateX(4px); }
   html[dir="rtl"] .ds-door:hover .door-arrow { transform: scaleX(-1) translateX(4px); }
-  .hero-working { transition: box-shadow 320ms var(--ds-ease, ease); }
-  .hero-working:hover { box-shadow: var(--depth-edge), var(--identity-shadow-lift); }
-  .hero-beat-seats i.free { transition: box-shadow 320ms var(--ds-ease, ease); }
-  .hero-working:hover .hero-beat-seats i.free {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--candle) 34%, transparent);
-  }
 }
 
 /* Demo artefact: double foil frame inside the paper, like a
@@ -994,7 +862,7 @@ html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
 
 /* ---- Reduced motion / forced colours / print --------------- */
 @media (prefers-reduced-motion: reduce) {
-  .ds-door .door-arrow, .hero-working, .hero-beat-seats i.free {
+  .ds-door .door-arrow {
     transition: none;
   }
   .ds-door:hover .door-arrow,
@@ -1002,17 +870,16 @@ html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
   html[dir="rtl"] .ds-door .door-arrow { transform: scaleX(-1); }
 }
 @media (forced-colors: active) {
-  .hero-working, .ds-hero-panel, .host-masthead,
-  .stat-ledger > div, .hero-beat-invite, .hero-beat-card {
+  .ds-hero-panel, .host-masthead,
+  .stat-ledger > div {
     border: 1px solid CanvasText;
     box-shadow: none;
   }
-  .hero-beat-seats i { forced-color-adjust: none; }
   body::before { display: none; }
 }
 @media print {
   body::before { display: none; }
-  .hero-working, .ds-hero-panel, .host-masthead { box-shadow: none; }
+  .ds-hero-panel, .host-masthead { box-shadow: none; }
 }
 
 /* ============================================================
@@ -1297,6 +1164,8 @@ p { text-wrap: pretty; }
 .landing-nav .wayfinding-link{flex-direction:row;min-height:44px}
 .landing-secondary-cta{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:.7rem 1.5rem;border:1px solid var(--chrome-line-strong);border-radius:999px;background:var(--chrome-surface);color:var(--chrome-ink);font-size:.875rem;font-weight:700;letter-spacing:.02em;text-decoration:none;transition:background .18s ease,border-color .18s ease}
 .landing-secondary-cta svg{color:var(--chrome-accent-strong)}
+.landing-secondary-cta .door-arrow{color:var(--chrome-accent-strong)}
+html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
 .landing-secondary-cta:hover{background:var(--chrome-bg);border-color:var(--foil-2)}
 .landing-footer-link{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.55rem .8rem;border-radius:999px;color:var(--chrome-ink-2);font-weight:600;text-decoration:none;transition:background .18s ease,color .18s ease}
 .landing-footer-link svg{color:var(--chrome-accent-strong)}

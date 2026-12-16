@@ -32,7 +32,7 @@ import { randomUUID } from "node:crypto";
 import { getDb, nowIso, row, rows, withTransaction, type DbAdapter } from "@/lib/db";
 import { DEMO_EVENT_ID } from "@/lib/host-auth";
 import { recordAudit } from "@/lib/audit";
-import { erasurePreview, type ErasurePreview } from "@/lib/account-data-erasure";
+import { erasurePreview, type ErasurePreview } from "./erasure";
 
 export type ErasureExecutionErrorCode =
   | "OPERATOR_REQUIRED" | "REASON_REQUIRED" | "ERASURE_REQUEST_NOT_FOUND"

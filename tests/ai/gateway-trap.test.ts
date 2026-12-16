@@ -102,6 +102,14 @@ describe("Gateway trap — explicit Google provider instance (Q-14)", () => {
   it("T-GW.3 no AI route or stream site passes a plain string as model", () => {
     const chat = stripComments(fs.readFileSync("src/features/ai/chat.ts", "utf8"));
     const route = stripComments(fs.readFileSync("src/app/api/ai/chat/route.ts", "utf8"));
+    // Check6 slice A: the stream site moved to the route-adjacent
+    // writing branch; the pin follows the code, same strength.
+    const writing = stripComments(
+      fs.readFileSync("src/app/api/ai/chat/writing-branch.ts", "utf8"),
+    );
+    const streamShell = stripComments(
+      fs.readFileSync("src/app/api/ai/chat/chat-stream.ts", "utf8"),
+    );
     const panelContext = stripComments(
       fs.readFileSync("src/app/api/ai/panel-context/route.ts", "utf8"),
     );
@@ -117,18 +125,22 @@ describe("Gateway trap — explicit Google provider instance (Q-14)", () => {
     expect(chat).toContain("createGoogle({ apiKey:");
     expect(chat).not.toMatch(/createGoogle\(\s*\)/);
 
-    // The route: the model handed to runChatStream is the shorthand
-    // `model,` variable holding the createChatModel() result — never
-    // a string. The single `model: GEMINI_MODEL` in this file is
-    // the telemetry label inside telemetryBase, pinned here so a
-    // second occurrence (e.g. at a stream call) fails loudly.
+    // The writing branch: the model handed to runChatStream is the
+    // shorthand `model,` variable holding the createChatModel()
+    // result — never a string. The single `model: GEMINI_MODEL` in
+    // the route is the telemetry label handed to createChatStream
+    // (telemetryBase in chat-stream.ts), pinned here so a second
+    // occurrence (e.g. at a stream call) fails loudly.
     expect(route).not.toMatch(/model:\s*["']/);
-    expect(route).toMatch(/runChatStream\(\s*\{[\s\S]*?model,/);
+    expect(writing).not.toMatch(/model:\s*["']/);
+    expect(writing).toMatch(/runChatStream\(\s*\{[\s\S]*?model,/);
     const telemetryOccurrences = route.split("model: GEMINI_MODEL").length - 1;
     expect(telemetryOccurrences).toBe(1);
     const telemetryIdx = route.indexOf("model: GEMINI_MODEL");
     const before = route.slice(Math.max(0, telemetryIdx - 200), telemetryIdx);
-    expect(before).toContain("telemetryBase");
+    expect(before).toContain("createChatStream");
+    expect(streamShell).toContain("telemetryBase");
+    expect(streamShell).toContain("model: args.model");
 
     // The panel-context route has no model at all.
     expect(panelContext).not.toContain("streamText");
@@ -138,6 +150,8 @@ describe("Gateway trap — explicit Google provider instance (Q-14)", () => {
     // streamText is called from exactly one AI file.
     for (const f of [
       "src/app/api/ai/chat/route.ts",
+      "src/app/api/ai/chat/writing-branch.ts",
+      "src/app/api/ai/chat/chat-stream.ts",
       "src/app/api/ai/panel-context/route.ts",
       "src/features/ai/index.ts",
     ]) {

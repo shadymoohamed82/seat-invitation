@@ -3,7 +3,7 @@ import {
   filterTemplateSummaries,
   isDuplicateTemplateName,
 } from "@/lib/shared/template-display";
-import type { TemplateSummary } from "@/lib/templates";
+import type { TemplateSummary } from "@/features/templates";
 
 function row(partial: Partial<TemplateSummary>): TemplateSummary {
   return {

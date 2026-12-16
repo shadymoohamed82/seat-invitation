@@ -13,9 +13,10 @@
  */
 import { getDb, rows, withTransaction } from "@/lib/db";
 import { getEvent } from "@/lib/events";
+import { listTablesWithSeats } from "./hall-reads";
 import {
-  listTablesWithSeats, rebuildHallTables, repointBookings, snapshotBookings,
-} from "@/lib/venues";
+  rebuildHallTables, repointBookings, snapshotBookings,
+} from "./seating-engine";
 import {
   planLayoutConsequences,
   type BookedSeatFact,

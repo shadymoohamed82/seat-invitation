@@ -2,7 +2,7 @@
  * File-size ratchet — clean-architecture guard (2026-12-16 audit).
  *
  * Standing bar: src files ≤600 lines (target ≤500), functions small,
- * no god modules. 17 legacy files exceed 600 today; each is named
+ * no god modules. 16 legacy files exceed 600 today; each is named
  * below with its current size as a shrink-only cap. A named file may
  * only get smaller — when it drops to ≤600 its entry must be deleted
  * (the stale-entry assertion enforces that). Any other src file over
@@ -18,7 +18,6 @@ const LIMIT = 600;
 
 /** Legacy files over the limit at audit time — shrink only. */
 const LEGACY_CAPS: Record<string, number> = {
-  "src/app/api/ai/chat/route.ts": 1389,
   "src/app/home/profile/ProfileEditor.tsx": 879,
   "src/components/InviteFlow.tsx": 602,
   "src/components/TemplatePicker.tsx": 649,

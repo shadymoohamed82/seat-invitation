@@ -79,6 +79,22 @@ export default function SelfServeJourney({
         </ul>
       </div>
 
+      {/* Check6-C: the card's one next step at the decision
+          point — after the steps + lifetime, not only the
+          early-exit link at the top. Same honest destination
+          and words; quiet secondary, nav gold stays the one
+          primary. 44px target via landing-secondary-cta. */}
+      <p className="mt-6">
+        <Link
+          href="/templates"
+          data-journey-next-step
+          className="landing-secondary-cta"
+        >
+          <span>{dict.journeySeeAllOccasions}</span>
+          <span className="door-arrow" aria-hidden="true">→</span>
+        </Link>
+      </p>
+
       {showOrganizer && (
         <div className="hairline-rule mt-6 pt-5">
           <h3 className="text-sm font-bold">{dict.journeyOrganizerTitle}</h3>

@@ -44,7 +44,7 @@ import { getDb, row, rows, withTransaction, nowIso } from "@/lib/db";
 import { newId } from "@/lib/tokens";
 import { BookingError } from "@/lib/error-codes";
 import { getGuestById } from "@/lib/guests";
-import { listTablesWithSeats } from "@/lib/venues";
+import { listTablesWithSeats } from "./hall-reads";
 
 /**
  * Keep-apart rules (v2.6, P1-3).

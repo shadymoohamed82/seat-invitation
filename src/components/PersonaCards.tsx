@@ -27,8 +27,10 @@ const WORLD_FOR: Record<PersonaId, WorldKey> = {
 };
 
 export default function PersonaCards({ dict }: { dict: Dict }) {
+  // Check6-C rhythm: proof -> choice without a 96/128px void;
+  // 64/80px keeps premium air, stranger reaches doors sooner.
   return (
-    <section aria-label={dict.personaFrontDoorTitle} className="mt-24 sm:mt-32">
+    <section aria-label={dict.personaFrontDoorTitle} className="mt-16 sm:mt-20">
       <div className="text-center">
         <h2 className="section-title">{dict.personaFrontDoorTitle}</h2>
         <p className="lede mx-auto mt-3 max-w-xl">{dict.personaFrontDoorWhat}</p>

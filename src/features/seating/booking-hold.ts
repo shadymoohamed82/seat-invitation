@@ -4,7 +4,7 @@ import { BookingError } from "@/lib/error-codes";
 import { getGuestById } from "@/lib/guests";
 import { getEvent } from "@/lib/events";
 import { isNumbersFrozen } from "@/lib/shared/numbers-deadline";
-import { tableViolatesKeepApart } from "@/lib/keep-apart";
+import { tableViolatesKeepApart } from "./seating-rules";
 import type { Seat } from "@/lib/types";
 import { assertGuestCanBook, holdExpiryIso, lockGuestRow } from "./booking-core";
 

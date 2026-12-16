@@ -4,10 +4,9 @@
  * Feature boundaries row 5, slice 5E: moved verbatim from
  * src/lib/duplicate.ts into the events feature, behind the public
  * index. Sibling wiring: createEventWithHostSecret / deleteEvent /
- * getEvent / updateEventSettings are events-feature siblings, and
- * R2 forbids a sibling value import, so they come through the
- * retained @/lib/events shim (settings.ts precedent); the guest
- * list comes through the retained @/lib/guests shim (R3). The
+ * getEvent / updateEventSettings are direct sibling imports
+ * (check6 internal-module concept); the guest list comes through
+ * the retained @/lib/guests shim (R3). The
  * bindings resolve at call time, never at module load.
  *
  * Server-only: imports the database (via the shims) — client
@@ -60,12 +59,10 @@
  * "draft" status — an event with no name and no date cannot be
  * created, so nothing can go live unreviewed.
  */
-import {
-  createEventWithHostSecret,
-  deleteEvent,
-  getEvent,
-  updateEventSettings,
-} from "@/lib/events";
+import { createEventWithHostSecret } from "./creation";
+import { deleteEvent } from "./delete";
+import { getEvent } from "./event-read";
+import { updateEventSettings } from "./settings";
 import { listGuests, saveGuests } from "@/lib/guests";
 // Slice D1: ceremony/film settings copy through the retained shim
 // (R3 forbids importing the wedding-film feature index here).

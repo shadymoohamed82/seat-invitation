@@ -33,15 +33,16 @@
  * src/lib/demo.ts moves into the events feature behind the public
  * index; the live-verification scratch cleanup half is
  * demo-cleanup.ts beside it. Sibling wiring:
- * createEventWithHostSecret / getEvent come through the retained
- * @/lib/events shim (R2 sibling rule, settings.ts precedent) and
- * ensureVenues through the retained @/lib/venues shim (R3);
+ * createEventWithHostSecret / getEvent are direct sibling imports
+ * (check6 internal-module concept) and ensureVenues comes through
+ * the retained @/lib/venues shim (R3);
  * DEMO_EVENT_ID is still DEFINED in host-auth (shared-auth) and
  * re-exported here so every existing import site keeps working
  * through the index. Server-only (1d lesson).
  */
 import { getDb, withTransaction, type DbAdapter } from "@/lib/db";
-import { createEventWithHostSecret, getEvent } from "@/lib/events";
+import { createEventWithHostSecret } from "./creation";
+import { getEvent } from "./event-read";
 import { DEMO_EVENT_ID } from "@/lib/host-auth";
 import { ensureVenues } from "@/lib/venues";
 import type { Event } from "@/lib/types";

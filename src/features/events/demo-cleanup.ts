@@ -8,12 +8,13 @@
  * functions stay exported for the tests that call them directly
  * (see the block comments below). Do not add new rules here.
  *
- * Sibling wiring: getEvent / deleteEvent come through the
- * retained @/lib/events shim (R2 sibling rule). Server-only
+ * Sibling wiring: getEvent / deleteEvent are direct sibling
+ * imports (check6 internal-module concept). Server-only
  * (1d lesson).
  */
 import { getDb, rows } from "@/lib/db";
-import { deleteEvent, getEvent } from "@/lib/events";
+import { deleteEvent } from "./delete";
+import { getEvent } from "./event-read";
 
 /**
  * One-time cleanup (v2.2): delete the scratch events left on the live
