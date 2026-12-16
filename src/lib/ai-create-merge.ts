@@ -10,7 +10,8 @@ import type { AiLanguage } from "@/lib/ai-types";
 import type { Venue } from "@/lib/types";
 import { getVenue, listBuiltInVenues } from "@/lib/venues";
 import { getOrganizerProfile } from "@/lib/organizer-profiles";
-import { getTemplate, listTemplates, type TemplateSnapshot } from "@/lib/templates";
+import { getTemplate, listTemplates } from "@/lib/templates";
+import type { TemplateSnapshot } from "@/lib/shared/template-types";
 import {
   isRetiredVenueId,
   type CreateEventBody,

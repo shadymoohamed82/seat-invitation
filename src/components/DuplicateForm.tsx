@@ -29,7 +29,7 @@ import {
 } from "@/lib/ai-panel-bridge";
 import { formatEventDateTime, mealOptionsLine, venueLine } from "@/lib/i18n-client";
 import type { Venue } from "@/lib/types";
-import type { PublicEvent } from "@/lib/events";
+import type { PublicEvent } from "@/lib/shared/event-row";
 
 export default function DuplicateForm({
   event,

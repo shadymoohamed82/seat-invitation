@@ -11,15 +11,16 @@
  * is server-only:
  * it reads the database. These helpers are the part the client
  * components need (the picker and the dashboard list), so they live
- * here instead: importing them from "@/lib/templates" would drag
+ * here instead: importing them from the feature would drag
  * the database driver (pg) into the client bundle and break the
- * production build ("Can't resolve 'net'"). Only the TemplateSummary
- * TYPE is imported, and type imports are erased at compile time.
+ * production build ("Can't resolve 'net'"). Only template TYPES are
+ * imported (from shared/template-types since check7), erased at
+ * compile time.
  * The one VALUE import is venueName from ../i18n-core — a pure
  * module (one type import, no server code), so the bundle stays
  * client-safe.
  */
-import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
+import type { TemplateSnapshot, TemplateSummary } from "@/lib/shared/template-types";
 import {
   formatSeatCount,
   formatTableCount,

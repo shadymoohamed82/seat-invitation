@@ -7,7 +7,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { DEFAULT_HALL_SPEC, type ParsedVenueDescription } from "@/lib/shared/venue-parsing";
 import type { TableSpec, Venue, VenueTheme } from "@/lib/types";
-import type { TemplateSnapshot } from "@/lib/templates";
+import type { TemplateSnapshot } from "@/lib/shared/template-types";
 import type { EventTypeKey, MealDraft } from "@/lib/shared/new-event-presets";
 import {
   snapshotLayoutMatchesLiveVenue,

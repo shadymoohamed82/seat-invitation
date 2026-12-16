@@ -201,11 +201,9 @@ describe("step 1: src/features/organizer — full API", () => {
 
   it("the remaining legacy shims re-export exactly the same symbols", async () => {
     const feature = await import("@/features/organizer");
-    const identityShim = await import("@/lib/event-identity");
     const overridesShim = await import("@/lib/event-identity-overrides");
     const profilesShim = await import("@/lib/organizer-profiles");
     // Same references: each shim is a pass-through, not a copy.
-    expect(identityShim.resolveEffectiveIdentity).toBe(feature.resolveEffectiveIdentity);
     expect(overridesShim.getEventIdentityOverrides).toBe(feature.getEventIdentityOverrides);
     expect(overridesShim.upsertEventIdentityOverrides).toBe(feature.upsertEventIdentityOverrides);
     expect(overridesShim.resolveEffectiveIdentityForEvent).toBe(feature.resolveEffectiveIdentityForEvent);
@@ -367,15 +365,12 @@ describe("step 2 (2f): src/features/templates — full API", () => {
     expect(shim.TEMPLATE_DEMO_MESSAGE).toBe(feature.TEMPLATE_DEMO_MESSAGE);
   });
 
-  it("no shared file imports the feature except through the shim (R5 pin)", () => {
-    // The checker already gates this on the real tree; this test names
-    // the exact callers that must stay on the shim so a future
-    // re-pointing does not silently break the build: shared
-    // lib/components import only TYPES from @/lib/templates, and the
-    // AI feature imports values through it (R3). If a file below
-    // gains a value import from @/features/templates, the checker
-    // fails first — this list is the human-readable record.
-    const shimCallers = [
+  it("shared type callers use shared/template-types; only value callers stay on the shim (R5/R3 pin)", () => {
+    // Check7: template types + snapshot schema live in shared, so
+    // shared lib/components import TYPES from there directly — no
+    // shim, no feature import. Only VALUE callers remain on the
+    // shim: the AI feature (R3) and shared ai-create-merge (R5).
+    const typeCallers = [
       "src/components/TemplatePicker.tsx",
       "src/components/TemplatePreview.tsx",
       "src/components/TemplateRow.tsx",
@@ -383,16 +378,19 @@ describe("step 2 (2f): src/features/templates — full API", () => {
       "src/components/TemplatePickerRow.tsx",
       "src/components/dashboard/TemplatesSection.tsx",
       "src/lib/shared/new-event-derived.ts",
-      // Row 5 slice 5G: the TemplateSnapshot type import moved with
-      // applyTemplate into the template-actions factory.
       "src/components/new-event/new-event-template-actions.ts",
       "src/lib/shared/template-display.ts",
-      "src/features/ai/create.ts",
     ];
-    for (const rel of shimCallers) {
+    for (const rel of typeCallers) {
       const text = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
-      expect(text).toContain('"@/lib/templates"');
-      expect(text).not.toContain('"@/features/templates"');
+      expect(text, rel).toContain('"@/lib/shared/template-types"');
+      expect(text, rel).not.toContain('"@/lib/templates"');
+      expect(text, rel).not.toContain('"@/features/templates"');
+    }
+    for (const rel of ["src/features/ai/create.ts", "src/lib/ai-create-merge.ts"]) {
+      const text = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+      expect(text, rel).toContain('"@/lib/templates"');
+      expect(text, rel).not.toContain('"@/features/templates"');
     }
   });
 });
@@ -440,19 +438,23 @@ describe("row 4 (4E): src/features/guests — full API + retained shims", () => 
     }
   });
 
-  it("check6: seat-pick + account-data-erasure shims are deleted — nothing imports them", () => {
-    // Their only importers were same-feature siblings (invite-payload,
-    // erasure-execution), which now import the sibling module directly
-    // under the internal-module concept.
+  it("check6+check7: seat-pick, account-data-erasure, event-identity shims are deleted — nothing imports them", () => {
+    // Check6: their only importers were same-feature siblings
+    // (invite-payload, erasure-execution), which now import the
+    // sibling module directly under the internal-module concept.
+    // Check7: event-identity's only importer took the
+    // EffectiveOrganizerIdentity type, already in shared.
     for (const rel of [
       "src/lib/seat-pick-requests.ts",
       "src/lib/account-data-erasure.ts",
+      "src/lib/event-identity.ts",
     ]) {
       expect(fs.existsSync(path.join(REPO_ROOT, rel)), rel).toBe(false);
     }
     const deadSpecifiers = [
       '"@/lib/seat-pick-requests"',
       '"@/lib/account-data-erasure"',
+      '"@/lib/event-identity"',
     ];
     const scan = (dir: string): string[] =>
       fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

@@ -11,7 +11,7 @@
  */
 import { useState, type CSSProperties } from "react";
 import { translateKnownMessage } from "@/lib/i18n-client";
-import type { TemplateSummary } from "@/lib/templates";
+import type { TemplateSummary } from "@/lib/shared/template-types";
 import type { Dict } from "@/lib/i18n-client";
 
 /**

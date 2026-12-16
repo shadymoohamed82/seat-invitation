@@ -63,7 +63,7 @@ import type {
   BuiltinTemplateKey,
   TemplateSnapshot,
   TemplateSummary,
-} from "@/lib/templates";
+} from "@/lib/shared/template-types";
 import type { Dict, Lang } from "@/lib/i18n-client";
 
 /**

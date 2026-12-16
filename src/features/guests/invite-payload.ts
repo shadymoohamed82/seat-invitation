@@ -4,8 +4,8 @@ import {
   getDeletedEventByToken,
   getEvent,
   publicEvent,
-  type PublicEvent,
 } from "@/lib/events";
+import type { PublicEvent } from "@/lib/shared/event-row";
 // Hall reads are seating-owned (row 5, 5D): feature callers route
 // through the venues shim re-export (D-5-8, R3 — no new shim).
 import { getVenue, listSeats, listTablesWithSeats } from "@/lib/venues";
@@ -13,7 +13,7 @@ import { sweepExpiredHolds } from "@/lib/booking";
 import {
   resolveEffectiveIdentityForEvent,
 } from "@/lib/event-identity-overrides";
-import type { EffectiveOrganizerIdentity } from "@/lib/event-identity";
+import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
 import {
   listHoldRequests,
   listHoldRequestsForGuest,

@@ -34,7 +34,7 @@ import {
 import type {
   TemplateSnapshot,
   TemplateSummary,
-} from "@/lib/templates";
+} from "@/lib/shared/template-types";
 import type { Dict, Lang } from "@/lib/i18n-client";
 import type { VenueTheme } from "@/lib/types";
 import { hallIdentity } from "@/lib/shared/hall-identity";

@@ -5,11 +5,11 @@
  * keep working while callers move (scripts/check-feature-boundaries.mjs
  * enforces the shape, rule R5).
  *
- * It stays because its callers cannot import the feature yet:
- * shared lib/components import only TYPES through it (R5), and the
- * AI feature imports values through it (R3 — a feature never imports
- * another feature). Delete it once the last caller re-points, and
- * remove the LEGACY_SHIMS entry with it.
+ * Check7: the template types + snapshot schema moved to
+ * src/lib/shared/template-types.ts, so every shared type-only caller
+ * drained. It stays only for VALUE callers that cannot import the
+ * feature: the AI feature (R3) and shared ai-create-merge (R5).
+ * Delete it once those re-point, with the LEGACY_SHIMS entry.
  */
 export {
   BUILTIN_TEMPLATE_KEYS,

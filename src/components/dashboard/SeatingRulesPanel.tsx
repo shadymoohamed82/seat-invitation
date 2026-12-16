@@ -29,11 +29,10 @@ import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components
 import { DelayedLoading, PendingHairline, SkeletonRows } from "@/components/shared/loading";
 import { withHost, hostFetch } from "@/lib/host-client"
 import type { GuestView, TableWithSeats, VenueTheme } from "@/lib/types";
-// Row 3 (c): SeatingRuleKind is defined once, in the seating
-// feature — this panel imports the type through the legacy shim
-// (shared components cannot import a feature index directly, R5;
-// the shim re-exports the seating public API).
-import type { SeatingRuleKind } from "@/lib/seating-rules";
+// Check7 slice B: SeatingRuleKind is defined once, in shared
+// (seating-rule-types.ts) — this panel imports it directly, no
+// legacy shim (shared components cannot import a feature, R5).
+import type { SeatingRuleKind } from "@/lib/shared/seating-rule-types";
 
 export interface SeatingRuleView {
   id: string;

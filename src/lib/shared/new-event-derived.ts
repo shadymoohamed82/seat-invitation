@@ -14,7 +14,7 @@
 import { formatSeatCount, type Dict } from "@/lib/i18n-client";
 import type { HallFeature, TableSpec, Venue, VenueTheme } from "@/lib/types";
 import { LAYOUTS, LEGACY_CINEMA_LAYOUT } from "@/lib/shared/demo-layout";
-import type { TemplateSnapshot } from "@/lib/templates";
+import type { TemplateSnapshot } from "@/lib/shared/template-types";
 import { featuresForLayout } from "@/lib/shared/layout-generation";
 import type { HallSpec } from "@/lib/shared/venue-parsing";
 import { hasArabicScript, hasLatinLetters } from "@/lib/sanitize";

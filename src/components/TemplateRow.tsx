@@ -26,7 +26,7 @@ import { formatShortDate } from "@/lib/i18n-core";
 import { templateHallLine } from "@/lib/shared/template-display";
 import { defaultChipsFor } from "@/lib/shared/default-chips";
 import { isConfirmationOccasion } from "@/lib/shared/persona-defaults";
-import type { TemplateSummary } from "@/lib/templates";
+import type { TemplateSummary } from "@/lib/shared/template-types";
 import type { Dict, Lang } from "@/lib/i18n-client";
 
 /**

@@ -38,7 +38,8 @@ import { EVENT_TYPE_PRESETS } from "@/lib/shared/new-event-presets";
 import { getVenue, listBuiltInVenues } from "@/lib/venues";
 import type { Venue } from "@/lib/types";
 import { getOrganizerProfile } from "@/lib/organizer-profiles";
-import { getTemplate, listTemplates, type TemplateSnapshot } from "@/lib/templates";
+import { getTemplate, listTemplates } from "@/lib/templates";
+import type { TemplateSnapshot } from "@/lib/shared/template-types";
 import type { CreateEventBody } from "@/lib/shared/event-create-schema";
 import {
   futureEventDateSchema,

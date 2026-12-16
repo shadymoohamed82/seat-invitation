@@ -14,7 +14,7 @@ import { expandTablePreviews } from "@/lib/shared/table-preview";
 import { TemplateRowContent } from "@/components/TemplateRow";
 import type { HallFeature } from "@/lib/types";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
-import type { TemplateSummary } from "@/lib/templates";
+import type { TemplateSummary } from "@/lib/shared/template-types";
 import type { Dict, Lang } from "@/lib/i18n-client";
 
 /**

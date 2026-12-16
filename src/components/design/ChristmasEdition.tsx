@@ -16,20 +16,25 @@ import type { Dict } from "@/lib/i18n-core";
  *
  * Waheed checks: emotion before features (the lit archway is
  * the first thing read; on a phone it leads visually), measured
- * 60-30-10 (evergreen ground / ivory / foil ~10%), one distinct
- * element (the arch), one next step (foil CTA to the winter
- * invitation), choice diet (one quiet secondary to the weddings
- * door). Persona-true note: seasonal design, same one link —
- * hall, seating and door stay the host's choice, nothing forced.
+ * 60-30-10 (evergreen ground / ivory / foil ~10% as hairline,
+ * star and eyebrow — never a fill), one distinct element (the
+ * arch), one next step (the winter invitation), choice diet
+ * (exactly that one action: the weddings door already stands
+ * in the nav and the persona doors, a third copy here narrowed
+ * the edition to weddings and broke the diet).
+ * Check7-C gold discipline: the landing's one gold fill is the
+ * nav's organizer home; this CTA is ivory on evergreen inside a
+ * foil hairline, the same quiet-secondary weight as every other
+ * landing action. Persona-true note: seasonal design, same one
+ * link — hall, seating and door stay the host's choice.
  *
  * Motion: snow / flicker / star are transform+opacity only in
  * identity.css and fully off under prefers-reduced-motion.
  * Copy is dict-only (christmas* keys, coordinator-owned EN/AR);
- * the secondary reuses personaWeddingsTitle, its honest door.
  * RTL: grid + logical properties mirror the band; arrows flip.
  */
 
-const SNOW = Array.from({ length: 30 }, (_, i) => ({
+const SNOW = Array.from({ length: 18 }, (_, i) => ({
   x: `${(i * 37 + 11) % 100}%`,
   s: `${2.5 + ((i * 7) % 3)}px`,
   d: `${11 + ((i * 5) % 9)}s`,
@@ -287,12 +292,8 @@ export default function ChristmasEdition({ dict }: { dict: Dict }) {
           <h2 className="xmas-title">{dict.christmasTitle}</h2>
           <p className="xmas-body">{dict.christmasBody}</p>
           <div className="xmas-actions">
-            <Link href="/templates/sample/wedding?design=winter-arch" className="xmas-cta">
+            <Link href="/templates/sample/wedding?design=winter-arch" className="xmas-cta" data-christmas-cta>
               {dict.christmasCta}
-              <Arrow />
-            </Link>
-            <Link href="/templates?persona=weddings" className="xmas-secondary">
-              {dict.personaWeddingsTitle}
               <Arrow />
             </Link>
           </div>

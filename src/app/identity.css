@@ -262,7 +262,7 @@ html.dark .btn-gold {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  margin-top: clamp(5rem, 12vw, 8.5rem);
+  margin-top: clamp(4rem, 10vw, 5rem);
   border-radius: 28px;
   border: 1px solid var(--foil-hairline-soft);
   color: var(--xmas-ink);
@@ -329,7 +329,7 @@ html.dark .btn-gold {
 .xmas-title {
   margin-top: 1.1rem;
   font-family: var(--font-serif);
-  font-size: clamp(2.3rem, 5.6vw, 3.6rem);
+  font-size: var(--ds-section);
   font-weight: 500;
   line-height: 1.1;
   color: var(--xmas-ink);
@@ -352,7 +352,11 @@ html[dir="rtl"] .xmas-body { line-height: 1.95; }
   align-items: center;
   gap: 0.9rem 1.4rem;
 }
-/* The one foil fill on the band — ink on champagne, 8.50:1. */
+/* Check7-C gold discipline: no foil fill here — the landing's
+   one gold primary is the nav's organizer home. Ivory ink on
+   evergreen (14.41:1) inside a foil hairline: the quiet-
+   secondary weight every other landing action carries, foil
+   stays the ~10% accent (hairline, star, eyebrow). */
 .xmas-cta {
   display: inline-flex;
   align-items: center;
@@ -360,33 +364,16 @@ html[dir="rtl"] .xmas-body { line-height: 1.95; }
   min-height: 3rem;
   padding: 0.8rem 1.7rem;
   border-radius: 999px;
-  border: 1px solid var(--foil-1);
-  background: var(--foil-gradient);
-  color: var(--xmas-cta-ink);
+  border: 1px solid color-mix(in srgb, var(--foil-3) 55%, transparent);
+  background: color-mix(in srgb, var(--xmas-ink) 6%, transparent);
+  color: var(--xmas-ink);
   font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  box-shadow: 0 14px 32px -12px color-mix(in srgb, var(--candle) 55%, transparent);
 }
 html[dir="rtl"] .xmas-cta { letter-spacing: 0; }
 .xmas-cta svg { flex: none; }
 html[dir="rtl"] .xmas-cta svg { transform: scaleX(-1); }
-.xmas-secondary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  min-height: 3rem;
-  padding: 0.8rem 0.4rem;
-  color: var(--xmas-ink);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-  text-decoration-color: var(--foil-hairline);
-}
-.xmas-secondary svg { flex: none; color: var(--xmas-foil-text); }
-html[dir="rtl"] .xmas-secondary svg { transform: scaleX(-1); }
-.xmas-secondary:hover { color: var(--xmas-foil-text); opacity: 1; }
 .xmas-note {
   margin-top: 1.6rem;
   display: flex;
@@ -401,17 +388,18 @@ html[dir="rtl"] .xmas-secondary svg { transform: scaleX(-1); }
 }
 .xmas-note svg { flex: none; margin-top: 0.3rem; color: var(--xmas-foil-text); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .xmas-cta, .xmas-secondary {
+  .xmas-cta {
     transition: transform 200ms var(--ds-ease, ease),
-      box-shadow 200ms var(--ds-ease, ease), color 200ms var(--ds-ease, ease);
+      border-color 200ms var(--ds-ease, ease),
+      background-color 200ms var(--ds-ease, ease);
   }
   .xmas-cta:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     opacity: 1;
-    box-shadow: 0 20px 40px -14px color-mix(in srgb, var(--candle) 65%, transparent);
+    border-color: var(--foil-3);
+    background: color-mix(in srgb, var(--xmas-ink) 12%, transparent);
   }
   .xmas-cta:active { transform: translateY(1px) scale(0.99); }
-  .xmas-secondary:hover { transform: translateY(-1px); }
 }
 
 /* Arch scene: the doorway itself, foil-framed, candlelit. */
@@ -519,8 +507,8 @@ html[dir="rtl"] .xmas-secondary svg { transform: scaleX(-1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .xmas-snow { display: none; }
-  .xmas-cta, .xmas-secondary { transition: none; }
-  .xmas-cta:hover, .xmas-secondary:hover { transform: none; }
+  .xmas-cta { transition: none; }
+  .xmas-cta:hover { transform: none; }
 }
 
 /* ---- Skip link (WCAG 2.4.1 bypass blocks) ------------------
@@ -919,20 +907,9 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
 .xmas-eyebrow-row::after {
   background: linear-gradient(to left, transparent, var(--foil-3));
 }
-/* CTA sheen: foil catching candlelight on hover. */
-.xmas-cta { position: relative; overflow: hidden; }
-.xmas-cta::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(105deg, transparent 32%, rgb(255 250 230 / 0.5) 50%, transparent 68%);
-  transform: translateX(-120%);
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .xmas-cta:hover::after {
-    transform: translateX(120%);
-    transition: transform 760ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-/* Scene depth: vignette + top light, a slow cinematic push-in. */
+/* Check7-C: no sheen sweep — a quiet secondary does not shimmer
+   for attention beside the one gold primary. */
+/* Scene depth: vignette + top light (check7-C: no push-in). */
 .xmas-scene::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
@@ -940,14 +917,6 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
     linear-gradient(to bottom, rgb(242 201 107 / 0.1), transparent 30%);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .xmas-scene svg {
-    animation: xmas-push-in 26s ease-in-out infinite alternate;
-    transform-origin: 50% 62%;
-  }
-  @keyframes xmas-push-in {
-    from { transform: scale(1); }
-    to { transform: scale(1.035); }
-  }
   .xmas-lantern {
     transform-box: fill-box; transform-origin: 50% 0%;
     animation: xmas-lantern-sway 8s ease-in-out infinite alternate;
@@ -974,9 +943,6 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
 .xmas-svg-branch { stroke: var(--evergreen-4); }
 .xmas-svg-needle { stroke: var(--evergreen-3); opacity: 0.85; }
 .xmas-svg-candle { fill: var(--xmas-ink); }
-@media (prefers-reduced-motion: reduce) {
-  .xmas-cta::after { display: none; }
-}
 
 /* Mascot craft: gentler bob, a blink, staggered sparkles.
    He stays nameless and off the formal wedding face; these
@@ -1037,10 +1003,14 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
 .edition-ribbon-cta {
   flex: none; border-radius: 999px; padding: 0.7rem 1.4rem;
   font-size: 0.875rem; font-weight: 700;
-  background: var(--foil-gradient); color: #2a1d13;
-  transition: transform 160ms ease, box-shadow 160ms ease;
+  /* Check7-C: ivory quiet secondary, foil hairline — gold fill
+     belongs to each page's one primary, not the edition. */
+  border: 1px solid color-mix(in srgb, var(--foil-3) 55%, transparent);
+  background: color-mix(in srgb, var(--xmas-ink) 6%, transparent);
+  color: var(--xmas-ink);
+  transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
 }
-.edition-ribbon-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 18px color-mix(in srgb, var(--candle) 35%, transparent); }
+.edition-ribbon-cta:hover { transform: translateY(-1px); border-color: var(--foil-3); background: color-mix(in srgb, var(--xmas-ink) 12%, transparent); }
 .edition-ribbon-cta:focus-visible { outline: 2px solid var(--xmas-foil-text); outline-offset: 3px; }
 /* Door: mark only. Foil hairlines + star + eyebrow, ink follows
    the chrome so it reads in light and dark, ops stay clean. */

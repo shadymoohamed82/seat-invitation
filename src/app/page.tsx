@@ -155,11 +155,6 @@ export default async function Home() {
           they no longer compete with the core four. */}
       <Reveal><OrganizerBand dict={dict} cta="quiet" /></Reveal>
 
-      {/* Christmas Edition campaign band — after the organizer
-          world, before self-serve: the season invites, the
-          organizer stays front-centre. */}
-      <Reveal><ChristmasEdition dict={dict} /></Reveal>
-
       {/* Slice B: self-serve clarity — start free as a draft,
           choose, edit yourself, open when ready, edit anytime
           on the same link; link lifetime. Check6-C: organizer
@@ -167,6 +162,13 @@ export default async function Home() {
           team tiles), so the journey drops its repeat here;
           /home keeps it (no band there). No price/lock copy. */}
       <Reveal><SelfServeJourney dict={dict} showOrganizer={false} /></Reveal>
+
+      {/* Check7-C: Christmas is an edition of the one identity,
+          not an interruption — it now closes the core story
+          (proof -> doors -> organizer -> how to start) instead of
+          splitting organizer value from how starting works. The
+          season invites after the stranger already understands. */}
+      <Reveal><ChristmasEdition dict={dict} /></Reveal>
 
       <OccasionsDoor dict={dict} />
 

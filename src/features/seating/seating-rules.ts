@@ -45,6 +45,18 @@ import { newId } from "@/lib/tokens";
 import { BookingError } from "@/lib/error-codes";
 import { getGuestById } from "@/lib/guests";
 import { listTablesWithSeats } from "./hall-reads";
+// Check7 slice B: rule types live in shared (seating-rule-types.ts);
+// re-exported so the seating public surface is unchanged.
+import type {
+  RuleWarning,
+  SeatingRule,
+  SeatingRuleKind,
+} from "@/lib/shared/seating-rule-types";
+export type {
+  RuleWarning,
+  SeatingRule,
+  SeatingRuleKind,
+} from "@/lib/shared/seating-rule-types";
 
 /**
  * Keep-apart rules (v2.6, P1-3).
@@ -177,18 +189,6 @@ export async function tableViolatesKeepApart(eventId: string, tableId: string, g
   return (found?.n ?? 0) > 0;
 }
 
-export type SeatingRuleKind = "must_together" | "prefer_near" | "must_apart" | "vip_near_stage";
-
-export interface SeatingRule {
-  id: string;
-  eventId: string;
-  kind: SeatingRuleKind;
-  guestAId: string;
-  guestAName: string;
-  guestBId: string | null;
-  guestBName: string | null;
-  note: string | null;
-}
 
 const KINDS: SeatingRuleKind[] = ["must_together", "prefer_near", "must_apart", "vip_near_stage"];
 
@@ -341,16 +341,6 @@ export async function mustSitWith(eventId: string, guestId: string): Promise<str
   return found.map((r) => r.other);
 }
 
-export interface RuleWarning {
-  ruleId: string;
-  kind: SeatingRuleKind;
-  guestAName: string;
-  guestBName: string | null;
-  /** What is wrong, in plain words the dashboard can show. */
-  message: string;
-  /** Hard rules block seating; soft rules warn only. */
-  severity: "hard" | "soft";
-}
 
 /**
  * Evaluate every rule against the CURRENT seating (booked seats only;

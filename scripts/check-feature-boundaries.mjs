@@ -86,10 +86,19 @@ import ts from "typescript";
 // Inventory + owners/next step: docs/feature-boundary-audit.md is the
 // historical audit; the live inventory is this registry plus the
 // per-shim comments below (each names why it is retained and what
-// deletes it). Count at this revision: 11 shims — organizer x3
-// (event-identity, event-identity-overrides, organizer-profiles),
+// deletes it). Count at this revision: 10 shims — organizer x2
+// (event-identity-overrides, organizer-profiles),
 // templates x1, seating x4 (keep-apart, seating-rules, venues,
-// booking), guests x1, events x1, wedding-film x1. Check6 slice B
+// booking), guests x1, events x1, wedding-film x1. Check7 slice B
+// (shared type surfaces): the event-identity shim is DELETED — its
+// only importer took the EffectiveOrganizerIdentity TYPE, which
+// already lives in shared/organizer-identity-resolution; template
+// types + snapshot schema moved to shared/template-types and
+// seating-rule types to shared/seating-rule-types, draining every
+// shared type-only importer of the templates/seating-rules shims
+// (and DuplicateForm's PublicEvent type to shared/event-row).
+// Every shim below now survives ONLY for VALUE importers in another
+// feature (R3) or shared code (R5). Check6 slice B
 // (internal-module concept): seat-pick-requests + account-data-
 // erasure shims DELETED (their only importers were same-feature
 // siblings, now importing the sibling module directly), and every
@@ -107,17 +116,17 @@ const LEGACY_SHIMS = {
   // Step 1 (1f): the pilot shims (organizer-identity.ts,
   // organizer-logo.ts) are DELETED — their 12 + 1 callers re-pointed
   // to @/features/organizer (app/tests) or @/lib/shared (shared code).
-  "src/lib/event-identity.ts": "organizer",
+  // Check7: event-identity shim DELETED (type-only importer -> shared).
   "src/lib/event-identity-overrides.ts": "organizer",
   // Step 1 (1c): the logo-server shim is gone — its last caller
   // (profiles.ts) now imports the gates from shared, and the tests
   // import them from the feature index.
   "src/lib/organizer-profiles.ts": "organizer",
   // Step 2 (feature boundaries): the templates move lands behind the
-  // feature index; the shim serves only the callers that cannot
-  // import the feature yet — shared lib/components (type-only, R5)
-  // and the AI feature (values, R3). Delete it once the last caller
-  // re-points (rows 3/5/7 own those callers).
+  // feature index. Check7: template types/schema moved to shared, so
+  // the shared type-only callers drained; the shim serves only the
+  // VALUE callers that cannot import the feature — the AI feature
+  // (R3) and shared ai-create-merge (R5).
   "src/lib/templates.ts": "templates",
   // Step 3 (feature boundaries, row 3): the seating moves land behind
   // the feature index. At step (l) the webgl, place-cards, vision,
@@ -126,8 +135,8 @@ const LEGACY_SHIMS = {
   // Four shims remain, each a recorded exception:
   // - keep-apart + seating-rules: the seating siblings moved
   //   inside at check6 (booking-* import ./seating-rules directly);
-  //   retained for guests + templates feature callers (R3) and, for
-  //   seating-rules, the shared SeatingRulesPanel type (R5).
+  //   retained for guests + templates feature VALUE callers (R3).
+  //   Check7: rule types moved to shared, draining the panel (R5).
   // - venues + booking: implementations feature-resident and
   //   server-only; seating siblings moved inside at check6, but
   //   other features (events, guests, templates, ai, organizer,
@@ -145,9 +154,10 @@ const LEGACY_SHIMS = {
   "src/lib/guests.ts": "guests",
   // Row 5 (feature boundaries, 5B): the events hub lands behind the
   // feature index; the shim is PERMANENT wiring (D-5-3, row-3/4
-  // mechanism): seating/guests/templates feature callers (R3),
-  // the client DuplicateForm type import (R5) cannot import the
-  // events index (events siblings moved inside at check6).
+  // mechanism): seating/guests/templates/ai/halls feature VALUE
+  // callers (R3) cannot import the events index (events siblings
+  // moved inside at check6; DuplicateForm's PublicEvent type moved
+  // to shared/event-row at check7).
   // Tests/scripts migrated in 5H (E11 as amended); the one remaining
   // test import is the shim-equivalence pin. The unscoped
   // listing was deleted outright (ATLAS W2-04; D-FB4 had kept it

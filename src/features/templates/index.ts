@@ -14,17 +14,16 @@
  *   TemplateManageActions, TemplatePickerRow): they are imported by
  *   shared client components, which can never import a feature
  *   (R5), and they import each other, which R2/R6 forbid inside a
- *   feature. Their only link to this feature is type-only imports
- *   through the legacy shim at src/lib/templates.ts (erased at
- *   compile time, so the client bundle never sees the server barrel).
+ *   feature. Their only link to this feature is the template types
+ *   in shared/template-types.ts (check7; erased at compile time, so
+ *   the client bundle never sees the server barrel).
  * - The display helpers live in src/lib/shared/template-display.ts
  *   (client-safe, imported by VALUE from client components) and are
  *   re-exported here so server callers have one public surface.
  *
- * The legacy shim at src/lib/templates.ts serves the callers that
- * cannot import this index yet: shared lib/components (type-only,
- * R5) and the AI feature (values, R3). Delete it once the last
- * caller re-points (rows 3/5/7 own those callers).
+ * The legacy shim at src/lib/templates.ts serves only the VALUE
+ * callers that cannot import this index: the AI feature (R3) and
+ * shared ai-create-merge (R5). Delete it once those re-point.
  */
 export {
   BUILTIN_TEMPLATE_KEYS,

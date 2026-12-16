@@ -17,11 +17,10 @@
  * on the events index, so none can be re-exported here.
  *
  * RETAINED as permanent wiring (D-5-3, row-3/row-4 mechanism): its
- * remaining callers cannot import the events index — the seating,
- * guests and templates features (R3), the events feature's own
- * siblings (R2: settings, duplicate, demo, demo-cleanup,
- * creation-orchestration), the client DuplicateForm type
- * import (R5). Tests/scripts re-pointed in 5H (E11 as amended by
+ * remaining VALUE callers cannot import the events index — the
+ * seating, guests, templates, ai and halls features (R3). Check7:
+ * DuplicateForm's PublicEvent type import drained to
+ * shared/event-row. Tests/scripts re-pointed in 5H (E11 as amended by
  * D-5-3) — the one remaining test import is the shim-equivalence
  * pin itself. App routes/pages re-pointed to @/features/events in 5B (demo /
  * duplicate importers in 5E, when lib/demo.ts + lib/duplicate.ts

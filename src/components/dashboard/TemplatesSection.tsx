@@ -31,7 +31,7 @@ import { DEMO_EVENT_ID_UI, translateKnownMessage } from "@/lib/i18n-client";
 import { hostFetch } from "@/lib/host-client";
 import { startWaitTimeout, LOAD_TIMEOUT_MS, SAVE_TIMEOUT_MS } from "@/components/ui";
 import { DelayedLoading, PendingHairline, SkeletonRows } from "@/components/shared/loading";
-import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
+import type { TemplateSnapshot, TemplateSummary } from "@/lib/shared/template-types";
 import { filterTemplateSummaries, isDuplicateTemplateName } from "@/lib/shared/template-display";
 import { TemplateListFilter, TemplateRowContent } from "@/components/TemplateRow";
 import { TemplateManageActions } from "@/components/TemplateManageActions";
