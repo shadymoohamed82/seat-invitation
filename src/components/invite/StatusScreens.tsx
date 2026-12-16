@@ -19,12 +19,16 @@ import type { Event, Venue, VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 
 export function DeclinedScreen({
+  event,
+  venue,
   theme,
   busy,
   notice,
   onRejoin,
   onDismissNotice,
 }: {
+  event: Event;
+  venue: Venue | null | undefined;
   theme: VenueTheme;
   busy: boolean;
   /** Wave 6 (K3): a failed rejoin sets this in the hook — the guest
@@ -35,10 +39,23 @@ export function DeclinedScreen({
   onRejoin: () => void;
   onDismissNotice: () => void;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
+  const date = new Date(event.date);
   return (
     <section className="rise mt-10 text-center">
-      <h2 className="font-serif text-4xl font-semibold">{dict.declinedTitle}</h2>
+      <p className="eyebrow" style={{ color: theme.gold }}>
+        {event.name}
+      </p>
+      <h2 className="font-serif mt-4 text-4xl font-semibold">{dict.declinedTitle}</h2>
+      <p className="mt-4 text-sm opacity-80">
+        <bdi>{formatEventDate(date, lang)}</bdi> · <span dir="ltr">{formatEventTime(date, lang)}</span>
+        {venue && (
+          <>
+            <br />
+            {venueLine(venue, lang)}
+          </>
+        )}
+      </p>
       <p className="mt-4 text-sm opacity-80">{dict.declinedBody}</p>
       {notice && (
         <ErrorNotice
@@ -48,6 +65,7 @@ export function DeclinedScreen({
           onDismiss={onDismissNotice}
         />
       )}
+      <p className="mx-auto mt-6 max-w-sm text-sm opacity-80">{dict.declinedChangeMindWhat}</p>
       <button
         type="button"
         onClick={onRejoin}

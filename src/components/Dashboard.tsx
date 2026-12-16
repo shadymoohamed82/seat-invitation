@@ -27,15 +27,11 @@
  */
 import { useMemo } from "react";
 import { getHostSecret } from "@/lib/host-client";
-import { useLang } from "./LanguageProvider";
 import { ErrorNotice } from "@/components/ui";
 import HostGate from "./dashboard/HostGate";
 import StatsSection from "./dashboard/StatsSection";
 import MealCounts from "./dashboard/MealCounts";
 import LinksPanel from "./dashboard/LinksPanel";
-import VipAssign from "./dashboard/VipAssign";
-import SuggestionsSection from "./dashboard/SuggestionsSection";
-import SwapSection from "./dashboard/SwapSection";
 import SendQueue from "./dashboard/SendQueue"; import NightReport from "./dashboard/NightReport";
 import HostAccessPanel from "./dashboard/HostAccessPanel";
 import AccountPanel from "./AccountPanel";
@@ -45,12 +41,11 @@ import CateringFreeze from "./dashboard/CateringFreeze";
 import { useHostCalm } from "./dashboard/useHostCalm";
 import { eventPhase } from "@/lib/shared/host-calm";
 import AccessRequests from "./dashboard/AccessRequests";
-import BulkSeating from "./dashboard/BulkSeating";
 import PrintSection from "./dashboard/PrintSection";
 import TemplatesSection from "./dashboard/TemplatesSection";
-import SeatingRulesPanel from "./dashboard/SeatingRulesPanel";
 import ApprovalQueue from "./dashboard/ApprovalQueue";
 import DoorSetupChecklist from "./dashboard/DoorSetupChecklist";
+import SeatingSections from "./dashboard/SeatingSections";
 import PublishDraftBanner from "./dashboard/PublishDraftBanner";
 import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { useDashboard } from "./dashboard/useDashboard";
@@ -69,8 +64,6 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
   publishHref?: string | null;
 }) {
   const d = useDashboard(eventId);
-  // Phase 3 (M5): the VIP reason line below reads the dictionary.
-  const { dict } = useLang();
   // Division badges + auto-open, from the same signals NeedsYou
   // lists (dashboardGroups.ts). Memoised so poll renders with
   // unchanged counts do not touch the open state.
@@ -209,42 +202,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         </DashboardGroup>
 
         <DashboardGroup {...groupProps("seating")}>
-          {/* Phase 3 (M5): VIP assign is seat-bound — without seating
-              it hides with a reason line (R9), never silently absent. */}
-          {d.seating ? (
-            <VipAssign unseatedGuests={d.unseatedGuests} guestCount={guests.length}
-              assignGuestId={d.assignGuestId} onPickGuest={d.pickAssignGuest}
-              selectedSeat={d.selectedSeat} onConfirm={d.confirmVipAssign}
-              onCancel={d.cancelSeatSelection} busy={d.busy} theme={theme} />
-          ) : (
-            <section className="card-admin mt-6 p-4">
-              <h2 className="font-serif text-2xl font-semibold">
-                {dict.vip} — {dict.assignSeat}
-              </h2>
-              <p className="chrome-ink-2 mt-1 text-sm">{dict.vipNeedsSeating}</p>
-            </section>
-          )}
-
-          {/* Phase 3 (M5): the seating sections hide entirely without
-              seating — their empty states would read as broken. */}
-          {d.seating && (
-            <SuggestionsSection suggestions={d.suggestions}
-              onRefresh={d.refreshSuggestions} onApply={d.applySuggestion} theme={theme} />
-          )}
-
-          {d.seating && <SeatingRulesPanel eventId={eventId} guests={guests} theme={theme} />}
-
-          {d.seating && (
-            <BulkSeating guests={guests} tables={tables} suggestions={d.suggestions}
-              onRefreshSuggestions={d.refreshSuggestions} onApplySuggestion={d.applySuggestion}
-              onAssign={d.assignOne} theme={theme} />
-          )}
-
-          {d.seating && (
-            <SwapSection seatedGuests={d.seatedGuests} swapA={d.swapA} swapB={d.swapB}
-              onPickA={d.setSwapA} onPickB={d.setSwapB} onSwap={d.doSwap}
-              busy={d.busy} theme={theme} />
-          )}
+          <SeatingSections d={d} eventId={eventId} guests={guests} tables={tables} theme={theme} />
         </DashboardGroup>
 
         <DashboardGroup {...groupProps("share")}>

@@ -166,12 +166,17 @@ describe("dashboard division — composer shape (structural pin)", () => {
   const group = read("src/components/dashboard/DashboardGroup.tsx");
 
   it("renders every section exactly once, in group order", () => {
+    // CI264: the seating sections live in SeatingSections.tsx; splice
+    // its body at the composer's usage point so order is still proven
+    // across the extraction, exactly once each.
+    const seating = read("src/components/dashboard/SeatingSections.tsx");
+    const composed = composer.replace(/<SeatingSections[^>]*\/>/, seating);
     const order = DASHBOARD_GROUPS.flatMap((g) => g.sections);
     let last = -1;
     for (const section of order) {
-      const uses = composer.match(new RegExp(`<${section}[\\s>]`, "g")) ?? [];
+      const uses = composed.match(new RegExp(`<${section}[\\s>]`, "g")) ?? [];
       expect(uses, section).toHaveLength(1);
-      const at = composer.indexOf(`<${section}`);
+      const at = composed.indexOf(`<${section}`);
       expect(at, section).toBeGreaterThan(last);
       last = at;
     }

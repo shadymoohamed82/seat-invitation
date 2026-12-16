@@ -118,6 +118,23 @@ export default function CreatedPanel({
           </div>
         </div>
         )}
+        {created.hostLink && (
+          <div
+            data-testid="created-account-keep"
+            className="rounded-2xl border p-5"
+            style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}
+          >
+            <p className="text-sm font-bold">{dict.handoverKeepTitle}</p>
+            <p className="mt-1 text-sm opacity-80">{dict.handoverKeepWhat}</p>
+            <Link
+              href="/home#signin"
+              className="mt-3 inline-block rounded-full border px-4 py-2.5 text-sm font-semibold"
+              style={{ borderColor: `${pageTheme.gold}88` }}
+            >
+              {dict.handoverKeepAction}
+            </Link>
+          </div>
+        )}
         {created.recoveryCode && (
           <div
             data-testid="created-recovery-code"
