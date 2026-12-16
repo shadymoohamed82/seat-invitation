@@ -4,6 +4,16 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
+## Separate halls + Lighthouse/maps (2026-12-16)
+
+**Separate halls (men/women, E11)** — opt-in per-hall name/time/gate/
+note, guest sees only their hall, door lane picker, migration 043.
+OpenAPI 1.2.0 → 1.3.0 (additive `WRONG_HALL` error-code enum).
+**Lighthouse CI** — independent job, accessibility/best-practices
+gates (lab scores, not load proof). **Venue maps** — invitation
+button opens Google Maps directions; fictional sample venues carry
+no guessed Maps link. Docs refreshed to reality.
+
 ## Clarity → CSP → hardening 1–2 → R2/team/trust/worlds (2026-12-16, base `d05fcbe` recorded)
 
 Rounds since the entry below, evidenced in-tree (no CI number is

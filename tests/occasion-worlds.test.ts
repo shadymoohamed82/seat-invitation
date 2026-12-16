@@ -93,9 +93,14 @@ describe("occasion worlds distinct (ceremony slice B)", () => {
     }
     const sample = read("src/components/templates/SamplePreview.tsx");
     // rich sample sections + own photo hero
-    for (const needle of ["worldProgrammeTitle", "worldLocationTitle", "worldMapAction", "Countdown", "PersonaPhoto", "occasionWorld"]) {
+    for (const needle of ["worldProgrammeTitle", "worldLocationTitle", "Countdown", "PersonaPhoto", "occasionWorld"]) {
       expect(sample).toContain(needle);
     }
+    // The sample venue is fictional: no Maps link may guess a real
+    // place from its name (wrong-map bug; real invitations carry the
+    // host's own place link instead).
+    expect(sample).not.toContain("worldMapAction");
+    expect(sample).not.toContain("maps.google.com");
     // wedding design catalogue is wedding-only (choice diet)
     expect(sample).toContain('def.key === "wedding"');
     const card = read("src/components/templates/TemplateLiveCard.tsx");
