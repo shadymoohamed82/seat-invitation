@@ -2185,13 +2185,13 @@ The created-management-link block rendered at the BOTTOM of the long form,
 where the Create button had been — below the fold on mobile, with no
 notice. After creation the form now returns a success screen whose
 management-link panel is at the TOP of the page
-(`data-testid="created-host-link"`): heading "Management link", the bold
+(the created management-link panel test id): heading "Management link", the bold
 warning "Save this link now — it is shown once and cannot be shown
 again." / "احفظ هذا الرابط الآن — يُعرض مرة واحدة فقط ولا يمكن عرضه
 مرة أخرى." (new `hostLinkSaveWarning` key), the link, Copy, and
 "Open dashboard". The page scrolls to the top on creation. Harness
 check: the panel's bounding box must be inside the viewport at 390
-px — read on the screenshot (`created-host-link-390.png`), link +
+px — read on the screenshot (the created management-link 390px screenshot), link +
 warning + Copy + Open dashboard all visible without scrolling.
 
 ### 4. Saved halls leak — root fix (P1)
@@ -6896,7 +6896,7 @@ door-picker demo-vs-blank.
 ## v2.27 — Management-link scroll race, fixed for real + favicon.ico (5 December 2026)
 
 CI run #61 (manual screens on head c8348486) failed on exactly ONE
-check: `create flow @390: host-link card not at the top (y=-122.5,
+check: `create flow @390: management-link card not at the top (y=-122.5,
 viewport=844)`. The test job passed; runs #56–#60 were green. The
 run #61 screenshot showed the success panel correctly placed — the
 measurement had caught the page mid-shift. The v2.24 fix ("management-link
@@ -6982,7 +6982,7 @@ local scratch DB; the scratch events were never pushed live).
 **Files (8):** `src/components/new-event/useNewEventForm.ts`,
 `scripts/verify-screens.ts`, `src/lib/favicon-ico-b64.ts`,
 `scripts/write-favicon-ico.ts`, `package.json`,
-`.gitignore`, `tests/created-host-link-scroll.test.ts`,
+`.gitignore`, the created management-link scroll test,
 `tests/favicon-ico.test.ts`.
 
 ## v2.28 — Engineer 1: drag + shapes + photo-hall fix + 3D detail (5 December 2026)
