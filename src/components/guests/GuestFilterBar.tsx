@@ -143,7 +143,7 @@ export default function GuestFilterBar({
               className="min-h-11 shrink-0 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-semibold"
               style={
                 selected
-                  ? { background: "#C9A227", color: "#2A1D13", borderColor: "#C9A227" }
+                  ? { background: "var(--chrome-accent-solid)", color: "var(--ink-on-gold)", borderColor: "var(--chrome-accent-solid)" }
                   : { borderColor: "var(--gold-hairline-solid)" }
               }
             >

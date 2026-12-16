@@ -52,7 +52,7 @@ export default function SuggestionsSection({
           {suggestions.map((s) => (
             <li
               key={s.guestId}
-              className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3 text-sm"
+              className="flex items-center justify-between gap-3 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm"
             >
               <span>
                 <strong>{s.guestName}</strong>
@@ -64,7 +64,7 @@ export default function SuggestionsSection({
                 type="button"
                 onClick={() => onApply(s)}
                 className="rounded-full px-3 py-1.5 text-xs font-bold"
-                style={{ background: theme.gold, color: "#2A1D13" }}
+                style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
               >
                 {dict.apply}
               </button>

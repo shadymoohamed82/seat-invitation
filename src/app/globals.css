@@ -160,6 +160,9 @@
   --whatsapp-green: #25d366;
   --ink-on-whatsapp: #2a1d13;
   --night: #171310;
+  /* Translucent ivory track on the always-dark live card (dashboard
+   * attendance / door progress) — same in both themes by design. */
+  --live-track: rgb(245 238 221 / 0.22);
   --night-surface: #241d16;
   /* Gold hairline borders — the three alpha borders used across the
    * product, in one place. Decorative, never a text pair (see
@@ -181,7 +184,7 @@
   --chrome-line: #e7dcc8; --chrome-line-strong: #d8cbb2;
   --chrome-accent: #8a6d1b; --chrome-accent-strong: #6e5613; --chrome-accent-solid: #c9a227;
   --chrome-on-accent: #2a1d13; --chrome-focus: #6e5613;
-  --chrome-danger: #b3261e; --chrome-danger-bg: #fdf0f0; --chrome-on-danger: #fff8ec;
+  --chrome-danger: #b3261e; --chrome-danger-hairline: #b3261e88; --chrome-danger-bg: #fdf0f0; --chrome-on-danger: #fff8ec;
   --chrome-success: #1f6b4a; --chrome-success-bg: #eaf5ef;
   --chrome-warning: #92400e; --chrome-warning-bg: #fff7e6;
 }
@@ -242,7 +245,7 @@ html.dark {
   --chrome-line: #372c1c; --chrome-line-strong: #4a3d2c;
   --chrome-accent: #d9b84a; --chrome-accent-strong: #e7c873; --chrome-accent-solid: #c9a227;
   --chrome-on-accent: #2a1d13; --chrome-focus: #d9b84a;
-  --chrome-danger: #fca5a5; --chrome-danger-bg: #2a1715; --chrome-on-danger: #2a1d13;
+  --chrome-danger: #fca5a5; --chrome-danger-hairline: #fca5a588; --chrome-danger-bg: #2a1715; --chrome-on-danger: #2a1d13;
   --chrome-success: #6ee7a8; --chrome-success-bg: #14261c;
   --chrome-warning: #fcd34d; --chrome-warning-bg: #2a2110;
 }

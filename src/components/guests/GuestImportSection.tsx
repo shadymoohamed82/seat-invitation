@@ -45,7 +45,7 @@ export default function GuestImportSection({
   return (
     <>
       {/* Import */}
-      <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+      <section className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "var(--gold-hairline)" }}>
         <h2 className="font-serif text-2xl font-semibold">{dict.importGuests}</h2>
         {notice && (
           <ErrorNotice
@@ -88,8 +88,8 @@ export default function GuestImportSection({
             rows={6}
             dir="auto"
             placeholder={dict.pastePlaceholder}
-            className="mt-2 w-full rounded-xl border bg-white px-4 py-3"
-            style={{ borderColor: "#C9A22766" }}
+            className="mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-3"
+            style={{ borderColor: "var(--gold-hairline-strong)" }}
           />
         </label>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -104,7 +104,7 @@ export default function GuestImportSection({
             type="button"
             onClick={() => fileRef.current?.click()}
             className="rounded-full border px-5 py-2.5 text-sm font-semibold"
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {dict.uploadExcel}
           </button>

@@ -296,7 +296,7 @@ export default function StatsSection({
         </div>
         <div
           className="mt-2 h-2.5 overflow-hidden rounded-full"
-          style={{ background: "rgb(245 238 221 / 0.22)" }}
+          style={{ background: "var(--live-track)" }}
         >
           <div
             className="attendance-fill h-full w-full rounded-full"

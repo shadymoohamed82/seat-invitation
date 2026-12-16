@@ -37,7 +37,7 @@ export default function NightReport({ event, guests, theme }: {
       <p className="mt-1 text-sm chrome-ink-2">{dict.hnReportWhat}</p>
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {rows.map(([k, v]) => (
-          <div key={k} className="rounded-xl bg-black/5 p-3">
+          <div key={k} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3">
             <dt className="text-xs chrome-ink-2">{k}</dt>
             <dd className="font-sans text-2xl font-bold tabular-nums">{v}</dd>
           </div>
@@ -54,7 +54,7 @@ export default function NightReport({ event, guests, theme }: {
       <button type="button"
         onClick={() => { void navigator.clipboard?.writeText(summary).then(() => setCopied(true)); }}
         className="mt-4 rounded-full px-4 py-2 text-sm font-bold"
-        style={{ background: theme.gold, color: "#2A1D13" }}>
+        style={{ background: theme.gold, color: "var(--ink-on-gold)" }}>
         {copied ? dict.hnCopied : dict.hnCopyReport}
       </button>
       <h3 className="mt-5 font-serif text-lg font-semibold">{dict.hnNoShow} ({r.noShows.length})</h3>
@@ -64,7 +64,7 @@ export default function NightReport({ event, guests, theme }: {
             const digits = (g.phone ?? "").replace(/\D/g, "");
             const href = digits ? `https://wa.me/${digits}` : "https://wa.me/";
             return (
-              <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3 text-sm">
+              <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
                 <strong>{g.name}</strong>
                 <a href={href} target="_blank" rel="noreferrer"
                   className="shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold"

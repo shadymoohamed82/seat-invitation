@@ -223,8 +223,8 @@ export default function TemplatesSection({
 
   const visibleTemplates = filterTemplateSummaries(templates, filterQuery);
   const manageStyles = {
-    primary: { background: theme.gold, color: "#2A1D13" },
-    danger: { background: theme.burgundy, color: "#FFF6E8" },
+    primary: { background: theme.gold, color: "var(--ink-on-gold)" },
+    danger: { background: theme.burgundy, color: "var(--ivory-on-burgundy)" },
     outline: {
       borderColor: `${theme.gold}66`,
       color: "var(--chrome-ink)",
@@ -273,7 +273,7 @@ export default function TemplatesSection({
           aria-describedby={isDemo ? "template-demo-refusal" : undefined}
           aria-busy={saving}
           className="relative overflow-hidden rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
-          style={{ background: theme.gold, color: "#2A1D13" }}
+          style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
         >
           {dict.templatesSaveButton}
           {saving && <PendingHairline />}
@@ -338,7 +338,7 @@ export default function TemplatesSection({
                       <a
                         href={useHref}
                         className="rounded-full px-4 py-2 text-sm font-bold"
-                        style={{ background: theme.gold, color: "#2A1D13" }}
+                        style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
                       >
                         {dict.templatesUse}
                       </a>

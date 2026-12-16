@@ -105,7 +105,7 @@ export default function GuestListSection({
   return (
     <>
       {/* Guest list */}
-      <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+      <section className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "var(--gold-hairline)" }}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-serif text-2xl font-semibold">
             {dict.guests}{" "}
@@ -117,7 +117,7 @@ export default function GuestListSection({
             onClick={onDownloadCsv}
             disabled={totalGuests === 0}
             className="rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40"
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {dict.csvExport}
           </button>
@@ -212,14 +212,14 @@ export default function GuestListSection({
             </div>
           </div>
         ) : guests.length === 0 ? (
-          <div className="mt-4 rounded-xl bg-black/5 p-4 text-sm">
+          <div className="mt-4 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-4 text-sm">
             <p className="font-semibold">{dict.guestFilterNoResults}</p>
             <p className="mt-1 opacity-80">{dict.guestFilterNoResultsBody}</p>
           </div>
         ) : (
           <ul className="mt-3 space-y-2">
             {guests.map((g) => (
-              <li key={g.id} className="rounded-xl bg-black/5 p-3 text-sm">
+              <li key={g.id} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex items-start gap-2">
                     <input
@@ -239,19 +239,19 @@ export default function GuestListSection({
                         phrase is unbreakable; the name wraps. */}
                     <span className="whitespace-nowrap opacity-70"> · {countSeats(g.partySize, lang)}</span>
                     {g.group && (
-                      <span className="ms-2 rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: "#C9A22766" }}>
+                      <span className="ms-2 rounded-full border px-2 py-0.5 text-xs" style={{ borderColor: "var(--gold-hairline-strong)" }}>
                         {g.group}
                       </span>
                     )}
                     {g.accessRequest && (
-                      <span className="ms-2 rounded-full border px-2 py-0.5 text-xs font-semibold" style={{ borderColor: "#C9A227" }}>
+                      <span className="ms-2 rounded-full border px-2 py-0.5 text-xs font-semibold" style={{ borderColor: "var(--chrome-accent-solid)" }}>
                         {g.accessRequest === "step-free" ? dict.accessStepFree : dict.accessEntrance}
                       </span>
                     )}
                     </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
-                    <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold">
+                    <span className="rounded-full bg-[var(--chrome-surface)] px-2 py-0.5 text-xs font-semibold">
                       {guestStatusLabel(g.status, dict)}
                     </span>
                     {/* Door mode (design §5): how THIS guest entered —
@@ -260,7 +260,7 @@ export default function GuestListSection({
                     {g.status === "ARRIVED" && g.checkinMethod && (
                       <span
                         className="rounded-full border px-2 py-0.5 text-xs font-semibold"
-                        style={{ borderColor: "#C9A22766" }}
+                        style={{ borderColor: "var(--gold-hairline-strong)" }}
                       >
                         {g.checkinMethod === "qr"
                           ? dict.doorMethodQr
@@ -316,8 +316,8 @@ export default function GuestListSection({
                       }}
                       placeholder={dict.phonePlaceholder}
                       dir="ltr"
-                      className="w-40 rounded-lg border bg-white px-2 py-1 text-xs"
-                      style={{ borderColor: "#C9A22766" }}
+                      className="w-40 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1 text-xs"
+                      style={{ borderColor: "var(--gold-hairline-strong)" }}
                     />
                   </label>
                 </div>
@@ -334,7 +334,7 @@ export default function GuestListSection({
                     />
                   )}
                   {g.entryCode && (
-                    <code className="rounded bg-white px-2 py-1 text-xs" dir="ltr">
+                    <code className="rounded bg-[var(--chrome-surface)] px-2 py-1 text-xs" dir="ltr">
                       {g.entryCode}
                     </code>
                   )}
@@ -343,7 +343,7 @@ export default function GuestListSection({
                       type="button"
                       onClick={() => onGuestAction(g.id, "approve")}
                       className="rounded-full px-3 py-1.5 text-xs font-bold"
-                      style={{ background: "#C9A227", color: "#2A1D13" }}
+                      style={{ background: "var(--chrome-accent-solid)", color: "var(--ink-on-gold)" }}
                     >
                       {dict.approve}
                     </button>
@@ -355,7 +355,7 @@ export default function GuestListSection({
                       type="button"
                       onClick={() => onSetRevokeArmed(g.id)}
                       className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                      style={{ borderColor: "#C9A22788" }}
+                      style={{ borderColor: "var(--gold-hairline-solid)" }}
                     >
                       {dict.guestRevokeLink}
                     </button>
@@ -369,7 +369,7 @@ export default function GuestListSection({
                         type="button"
                         onClick={() => onRemoveGuest(g.id, g.name)}
                         className="rounded-full border px-3 py-1.5 text-xs font-bold text-red-800"
-                        style={{ borderColor: "#B3261E88" }}
+                        style={{ borderColor: "var(--chrome-danger-hairline)" }}
                       >
                         {dict.remove}
                       </button>
@@ -377,7 +377,7 @@ export default function GuestListSection({
                         type="button"
                         onClick={() => onSetRemoveArmed(null)}
                         className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-                        style={{ borderColor: "#C9A22788" }}
+                        style={{ borderColor: "var(--gold-hairline-solid)" }}
                       >
                         {dict.cancel}
                       </button>
@@ -387,7 +387,7 @@ export default function GuestListSection({
                       type="button"
                       onClick={() => onRemoveGuest(g.id, g.name)}
                       className="rounded-full border px-3 py-1.5 text-xs font-semibold text-red-800"
-                      style={{ borderColor: "#C9A22788" }}
+                      style={{ borderColor: "var(--gold-hairline-solid)" }}
                     >
                       {dict.remove}
                     </button>
@@ -404,7 +404,7 @@ export default function GuestListSection({
                         disabled={revokeWorking}
                         onClick={() => onRevokeGuest(g.id, g.name)}
                         className="rounded-full border px-3 py-1.5 text-xs font-bold text-red-800 disabled:opacity-40"
-                        style={{ borderColor: "#B3261E88" }}
+                        style={{ borderColor: "var(--chrome-danger-hairline)" }}
                       >
                         {revokeWorking ? dict.guestRevokeWorking : dict.guestRevokeDo}
                       </button>
@@ -413,7 +413,7 @@ export default function GuestListSection({
                         disabled={revokeWorking}
                         onClick={() => onSetRevokeArmed(null)}
                         className="rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
-                        style={{ borderColor: "#C9A22788" }}
+                        style={{ borderColor: "var(--gold-hairline-solid)" }}
                       >
                         {dict.cancel}
                       </button>

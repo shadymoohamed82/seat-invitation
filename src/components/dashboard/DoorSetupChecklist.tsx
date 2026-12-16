@@ -87,7 +87,7 @@ export default function DoorSetupChecklist({
               className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
               style={{
                 borderColor: `${theme.gold}88`,
-                color: step.done ? "#2a1d13" : "var(--chrome-accent-strong)",
+                color: step.done ? "var(--ink-on-gold)" : "var(--chrome-accent-strong)",
                 background: step.done ? theme.gold : "transparent",
               }}
               aria-hidden="true"

@@ -218,14 +218,14 @@ export default function SeatingRulesPanel({
 
   const chipStyle = (kind: SeatingRuleKind): React.CSSProperties =>
     kind === "must_apart"
-      ? { background: theme.burgundy, color: "#FFF8EC" }
+      ? { background: theme.burgundy, color: "var(--ivory-on-burgundy)" }
       : kind === "prefer_near"
         ? {
             background: "transparent",
             color: "var(--chrome-ink)",
             border: `1px solid ${theme.gold}`,
           }
-        : { background: theme.gold, color: "#2A1D13" };
+        : { background: theme.gold, color: "var(--ink-on-gold)" };
 
   const hardCount = rules.filter((r) => HARD_KINDS.includes(r.kind)).length;
   const softCount = rules.length - hardCount;
@@ -670,7 +670,7 @@ export default function SeatingRulesPanel({
               {rules.map((rule) => (
                 <li
                   key={rule.id}
-                  className="flex flex-wrap items-center gap-2 rounded-xl bg-black/5 p-3 text-sm"
+                  className="flex flex-wrap items-center gap-2 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm"
                 >
                   <span
                     className="rounded-full px-2.5 py-1 text-xs font-bold"
@@ -839,7 +839,7 @@ export default function SeatingRulesPanel({
               disabled={busy || pickedIds.length === 0}
               aria-busy={busy}
               className="relative mt-3 overflow-hidden rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
-              style={{ background: theme.gold, color: "#2A1D13" }}
+              style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
             >
               {dict.rulesAdd}
               {busy && <PendingHairline />}

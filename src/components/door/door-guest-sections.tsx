@@ -20,8 +20,8 @@ const searchBlock = (
         results appear as the door types, and rows sort A–Z. */}
     {unlocked && !finished && (
       <section
-        className="mt-6 rounded-2xl border bg-white/60 p-4"
-        style={{ borderColor: "#C9A22744" }}
+        className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
+        style={{ borderColor: "var(--gold-hairline)" }}
       >
         <label className="block">
           <span className="text-sm font-semibold">
@@ -36,8 +36,8 @@ const searchBlock = (
             }}
             placeholder={isNameList ? dict.doorSearchNamePlaceholder : dict.doorSearchPlaceholder}
             autoComplete="off"
-            className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-lg"
-            style={{ borderColor: "#C9A22766" }}
+            className="mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-3 text-lg"
+            style={{ borderColor: "var(--gold-hairline-strong)" }}
           />
         </label>
         <button
@@ -84,13 +84,13 @@ const searchBlock = (
                 <button
                   type="button"
                   onClick={() => void openGuest(g.guestId)}
-                  className="w-full rounded-2xl border bg-white p-3 text-start shadow-sm"
-                  style={{ borderColor: "#C9A22766" }}
+                  className="w-full rounded-2xl border bg-[var(--chrome-surface)] p-3 text-start shadow-sm"
+                  style={{ borderColor: "var(--gold-hairline-strong)" }}
                 >
                   <span className="block font-semibold">
                     <SansDigits text={g.guestName} />
                     {g.vip && (
-                      <span className="ms-2 text-xs font-bold" style={{ color: "#8A6D00" }}>
+                      <span className="ms-2 text-xs font-bold" style={{ color: "var(--chrome-accent-strong)" }}>
                         ★ {dict.vip}
                       </span>
                     )}
@@ -98,7 +98,7 @@ const searchBlock = (
                         results is labelled like every other row. */}
                     {g.isSample && <SampleBadge />}
                     {g.groupName && (
-                      <span className="ms-2 rounded-full border px-2 py-0.5 text-xs font-semibold" style={{ borderColor: "#C9A22766" }}>
+                      <span className="ms-2 rounded-full border px-2 py-0.5 text-xs font-semibold" style={{ borderColor: "var(--gold-hairline-strong)" }}>
                         {g.groupName}
                       </span>
                     )}
@@ -129,8 +129,8 @@ const detailBlock = (
     {/* Guest detail. */}
     {selected && (
       <section
-        className="mt-6 rounded-2xl border bg-white p-6 shadow-md"
-        style={{ borderColor: "#C9A22766" }}
+        className="mt-6 rounded-2xl border bg-[var(--chrome-surface)] p-6 shadow-md"
+        style={{ borderColor: "var(--gold-hairline-strong)" }}
         aria-label={dict.doorGuestDetail}
       >
         <div className="flex items-start justify-between gap-2">
@@ -141,7 +141,7 @@ const detailBlock = (
             type="button"
             onClick={() => setSelected(null)}
             className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: "var(--gold-hairline-solid)" }}
             aria-label={dict.cancel}
           >
             ✕
@@ -157,7 +157,7 @@ const detailBlock = (
           <p className="mt-2">
             <span
               className="inline-block rounded-full border px-3 py-1 text-xs font-bold"
-              style={{ borderColor: "#C9A22788", color: "#8A6D00" }}
+              style={{ borderColor: "var(--gold-hairline-solid)", color: "var(--chrome-accent-strong)" }}
             >
               ★ {dict.vip}
             </span>
@@ -167,7 +167,7 @@ const detailBlock = (
           <p className="mt-2">
             <span
               className="inline-block rounded-full border px-3 py-1 text-xs font-semibold"
-              style={{ borderColor: "#C9A22766" }}
+              style={{ borderColor: "var(--gold-hairline-strong)" }}
             >
               {selected.groupName}
             </span>
@@ -273,7 +273,7 @@ const detailBlock = (
                 }}
                 disabled={manualBusy}
                 className="mt-3 w-full rounded-full border px-6 py-3 text-sm font-semibold disabled:opacity-50"
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {manualBusy
                   ? dict.pendingCheckingIn
@@ -300,8 +300,8 @@ const listBlock = (
         fold, as today — the scan is faster than the list there. */}
     {unlocked && progress && (
       <section
-        className="mt-6 rounded-2xl border bg-white/60 p-4"
-        style={{ borderColor: "#C9A22744" }}
+        className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
+        style={{ borderColor: "var(--gold-hairline)" }}
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-serif text-xl font-semibold">
@@ -316,7 +316,7 @@ const listBlock = (
             type="button"
             onClick={() => setShowStillOutside((v) => !v)}
             className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-            style={{ borderColor: "#C9A22788" }}
+            style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {showStillOutside
               ? dict.stillOutsideHide
@@ -339,7 +339,7 @@ const listBlock = (
                   <button
                     type="button"
                     onClick={() => void openGuest(g.guestId)}
-                    className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-2 text-start"
+                    className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-2 text-start"
                   >
                     <span>
                       <strong>
@@ -373,7 +373,7 @@ const listBlock = (
             them from the dashboard. Plain rows, not buttons: there
             is no check-in to open for them. */}
         {(progress?.pendingApproval ?? []).length > 0 && (
-          <div className="mt-4 border-t pt-3" style={{ borderColor: "#C9A22744" }}>
+          <div className="mt-4 border-t pt-3" style={{ borderColor: "var(--gold-hairline)" }}>
             <h3 className="font-serif text-lg font-semibold">
               {dict.waitingApproval}
             </h3>
@@ -383,7 +383,7 @@ const listBlock = (
                 .map((g) => (
                   <li
                     key={g.guestId}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/5 p-2"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-2"
                   >
                     <span>
                       <strong>

@@ -209,8 +209,8 @@ export default function ApprovalQueue({
               disabled={busy || requests.length - blockedCount === 0}
               className="rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
               style={{
-                borderColor: approveAllArmed ? "#B3261E88" : `${theme.gold}88`,
-                color: approveAllArmed ? "#B3261E" : undefined,
+                borderColor: approveAllArmed ? "var(--chrome-danger-hairline)" : `${theme.gold}88`,
+                color: approveAllArmed ? "var(--chrome-danger)" : undefined,
               }}
             >
               {approveAllArmed
@@ -316,7 +316,7 @@ export default function ApprovalQueue({
                         </p>
                       )}
                       {blocked && (
-                        <p className="mt-1 text-xs font-semibold" style={{ color: "#B3261E" }}>
+                        <p className="mt-1 text-xs font-semibold" style={{ color: "var(--chrome-danger)" }}>
                           {dict.queueFlagHard}
                         </p>
                       )}
@@ -343,7 +343,7 @@ export default function ApprovalQueue({
                         }}
                         disabled={busy}
                         className="rounded-full border px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
-                        style={{ borderColor: "#B3261E88", color: "#B3261E" }}
+                        style={{ borderColor: "var(--chrome-danger-hairline)", color: "var(--chrome-danger)" }}
                       >
                         {dict.queueDecline}
                       </button>

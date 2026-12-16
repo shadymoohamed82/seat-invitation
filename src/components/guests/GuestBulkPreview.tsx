@@ -84,7 +84,7 @@ export function GuestBulkPreview({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-3 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)]0 p-3 sm:items-center"
       role="presentation"
       onClick={onCancel}
     >
@@ -143,8 +143,8 @@ export function GuestBulkPreview({
             onClick={onConfirm}
             className="min-h-11 rounded-full border px-5 py-2 font-bold disabled:opacity-40"
             style={{
-              borderColor: change.action === "remove" ? "#B3261E88" : "var(--gold-hairline-solid)",
-              color: change.action === "remove" ? "#B3261E" : undefined,
+              borderColor: change.action === "remove" ? "var(--chrome-danger-hairline)" : "var(--gold-hairline-solid)",
+              color: change.action === "remove" ? "var(--chrome-danger)" : undefined,
             }}
           >
             {working ? dict.guestBulkWorking : confirmLabel}

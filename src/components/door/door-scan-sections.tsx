@@ -30,8 +30,8 @@ const scanBlock = (
     {unlocked && !finished && (
       <>
         <section
-          className="mt-6 rounded-2xl border bg-white/60 p-4"
-          style={{ borderColor: "#C9A22744" }}
+          className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
+          style={{ borderColor: "var(--gold-hairline)" }}
         >
           {!cameraOn ? (
             <button
@@ -62,7 +62,7 @@ const scanBlock = (
                 type="button"
                 onClick={stopCamera}
                 className="mt-3 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {dict.stopCamera}
               </button>
@@ -84,8 +84,8 @@ const typeCodeBlock = (
   <>
     {unlocked && !finished && (
         <section
-          className="mt-4 rounded-2xl border bg-white/60 p-4"
-          style={{ borderColor: "#C9A22744" }}
+          className="mt-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-4"
+          style={{ borderColor: "var(--gold-hairline)" }}
         >
           <label className="block">
             <span className="text-sm font-semibold">
@@ -101,8 +101,8 @@ const typeCodeBlock = (
               dir="ltr"
               autoCapitalize="characters"
               autoComplete="off"
-              className="mt-2 w-full rounded-xl border bg-white px-4 py-4 text-center font-mono text-xl tracking-[0.2em]"
-              style={{ borderColor: "#C9A22766" }}
+              className="mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-4 text-center font-mono text-xl tracking-[0.2em]"
+              style={{ borderColor: "var(--gold-hairline-strong)" }}
             />
           </label>
           <button

@@ -98,7 +98,7 @@ export default function ShareLinkSheet({
 
       <div className="mt-2 flex items-center gap-2">
         <code
-          className="min-w-0 flex-1 break-all rounded-lg bg-black/5 px-2 py-1.5 text-xs"
+          className="min-w-0 flex-1 break-all rounded-lg bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] px-2 py-1.5 text-xs"
           dir="ltr"
         >
           {shown}

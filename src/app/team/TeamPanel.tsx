@@ -40,6 +40,9 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
   const [joined, setJoined] = useState(false);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [rename, setRename] = useState("");
+  const [transferTo, setTransferTo] = useState("");
+  const [confirming, setConfirming] = useState<"transfer" | "delete" | null>(null);
 
   const roleLabel = (role: Role) =>
     role === "owner" ? dict.teamRoleOwner
@@ -79,6 +82,7 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
   }
 
   const current = workspaces.find((w) => w.id === selected) ?? null;
+  useEffect(() => { setRename(current?.name ?? ""); setTransferTo(""); setConfirming(null); }, [current?.id, current?.name]);
   const canInvite = current?.role === "owner" || current?.role === "admin";
   // An admin invites strictly below admin; never submit a role the
   // server must refuse (state may carry "admin" from an owner team).
@@ -228,6 +232,81 @@ export default function TeamPanel({ dict, inviteToken }: { dict: Dict; inviteTok
                     {copied ? dict.teamCopied : dict.teamCopy}
                   </button>
                 </div>
+              )}
+            </section>
+          )}
+          {current.role === "owner" && (
+            <section className="chrome-card p-5">
+              <h2 className="chrome-title text-2xl">{dict.teamManageTitle}</h2>
+              <p className="mt-3 text-sm leading-relaxed chrome-ink-2">{dict.teamRenameWhat}</p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <input value={rename} onChange={(e) => setRename(e.target.value)} maxLength={80}
+                  aria-label={dict.teamNamePlaceholder}
+                  className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm" />
+                <button type="button" disabled={busy || !rename.trim() || rename.trim() === current.name}
+                  className="chrome-btn-secondary rounded-full px-5 py-3 text-sm font-bold"
+                  onClick={() => void run(() => api(`/api/team/workspaces/${current.id}`,
+                    { method: "PATCH", body: JSON.stringify({ name: rename.trim() }) }))}>
+                  {dict.teamSave}
+                </button>
+              </div>
+              {members.some((m) => m.role !== "owner") && (
+                <>
+                  <p className="mt-6 text-sm leading-relaxed chrome-ink-2">{dict.teamTransferWhat}</p>
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <select value={transferTo} onChange={(e) => { setTransferTo(e.target.value); setConfirming(null); }}
+                      aria-label={dict.teamTransferAction}
+                      className="chrome-input min-w-52 flex-1 rounded-full px-4 py-3 text-sm">
+                      <option value="">{dict.teamMembers}</option>
+                      {members.filter((m) => m.role !== "owner").map((m) => (
+                        <option key={m.accountId} value={m.accountId}>
+                          {roleLabel(m.role)} · {m.joinedAt.slice(0, 10)}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" disabled={busy || !transferTo}
+                      className="chrome-btn-secondary rounded-full px-5 py-3 text-sm font-bold"
+                      onClick={() => setConfirming("transfer")}>
+                      {dict.teamTransferAction}
+                    </button>
+                  </div>
+                  {confirming === "transfer" && (
+                    <div className="mt-3 flex flex-wrap items-center gap-3" role="alert">
+                      <p className="text-sm font-semibold">{dict.teamTransferConfirm}</p>
+                      <button type="button" disabled={busy}
+                        className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold"
+                        onClick={() => void run(() => api(`/api/team/workspaces/${current.id}`,
+                          { method: "PATCH", body: JSON.stringify({ transferToAccountId: transferTo }) }),
+                          () => setConfirming(null))}>
+                        {dict.teamTransferAction}
+                      </button>
+                      <button type="button" disabled={busy} className="font-semibold underline"
+                        onClick={() => setConfirming(null)}>{dict.cancel}</button>
+                    </div>
+                  )}
+                </>
+              )}
+              <p className="mt-6 text-sm leading-relaxed chrome-ink-2">{dict.teamDeleteWhat}</p>
+              {confirming === "delete" ? (
+                <div className="mt-3 flex flex-wrap items-center gap-3" role="alert">
+                  <p className="text-sm font-semibold">{dict.teamDeleteConfirm}</p>
+                  <button type="button" disabled={busy}
+                    className="rounded-full px-5 py-2.5 text-sm font-bold"
+                    style={{ background: "var(--chrome-danger)", color: "var(--chrome-on-danger)" }}
+                    onClick={() => void run(() => api(`/api/team/workspaces/${current.id}`, { method: "DELETE" }),
+                      () => { setConfirming(null); setSelected(null); })}>
+                    {dict.teamDeleteAction}
+                  </button>
+                  <button type="button" disabled={busy} className="font-semibold underline"
+                    onClick={() => setConfirming(null)}>{dict.cancel}</button>
+                </div>
+              ) : (
+                <button type="button" disabled={busy}
+                  className="mt-3 font-semibold underline"
+                  style={{ color: "var(--chrome-danger)" }}
+                  onClick={() => setConfirming("delete")}>
+                  {dict.teamDeleteAction}
+                </button>
               )}
             </section>
           )}

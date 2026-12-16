@@ -245,7 +245,7 @@ export default function PrintSection({
         type="button"
         onClick={() => print("plan")}
         className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold"
-        style={{ background: theme.gold, color: "#2A1D13" }}
+        style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
       >
         {hasSeating ? dict.printButton : dict.printCatererButton}
       </button>
@@ -286,7 +286,7 @@ export default function PrintSection({
         onClick={() => print("cards")}
         disabled={cards.length === 0}
         className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
-        style={{ background: theme.gold, color: "#2A1D13" }}
+        style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
       >
         {dict.placeCardsButton}
       </button>
@@ -342,7 +342,7 @@ export default function PrintSection({
               </ul>)}
           <button type="button" onClick={() => void printPack()}
             className="mt-3 rounded-full px-4 py-2.5 text-sm font-bold"
-            style={{ background: theme.gold, color: "#2A1D13" }}>
+            style={{ background: theme.gold, color: "var(--ink-on-gold)" }}>
             {dict.calmPrintPackButton} · {dict.calmPrintVersion} <span dir="ltr">{nextVersion}</span>
           </button>
         </>

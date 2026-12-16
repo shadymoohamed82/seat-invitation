@@ -3306,6 +3306,14 @@ export const en = {
   teamAssignNone: "Not in a team",
   teamSave: "Save",
   teamError: "That did not work. Check the details and try again.",
+  teamManageTitle: "Manage this team",
+  teamRenameWhat: "Rename the team. Members and events stay as they are.",
+  teamTransferWhat: "Hand ownership to a member. You stay on as an admin, and they decide from then on.",
+  teamTransferAction: "Hand over ownership",
+  teamTransferConfirm: "Hand over ownership now? You will become an admin of this team.",
+  teamDeleteWhat: "Delete the team. Its events return to you personally — no event is deleted — and members lose access at once.",
+  teamDeleteAction: "Delete team",
+  teamDeleteConfirm: "Delete this team now? Its events return to you and members lose access at once.",
   // Account-based entry (design3 slice 6): the account is the
   // door; a host link only proves ownership once, to bring an
   // older event into the account.

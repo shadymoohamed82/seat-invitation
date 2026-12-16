@@ -32,7 +32,7 @@ export default function AccessRequests({
       ) : (
         <ul className="mt-3 space-y-2 text-sm">
           {requested.map((g) => (
-            <li key={g.id} className="rounded-xl bg-black/5 p-3">
+            <li key={g.id} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3">
               <strong>{g.name}</strong> —{" "}
               {g.accessRequest === "step-free" ? dict.accessStepFree : dict.accessEntrance}
               {g.seats.length > 0 && (

@@ -50,7 +50,7 @@ export default function GuestReviewSection({
     <>
       {/* Review */}
       {rows.length > 0 && (
-        <section className="mt-6 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+        <section className="mt-6 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "var(--gold-hairline)" }}>
           {/* v2.4 (item 7): counts ride in a sans span — in the serif
               heading, "(0)" read as "(o)". */}
           <h2 className="font-serif text-2xl font-semibold">
@@ -82,7 +82,7 @@ export default function GuestReviewSection({
                 disabled={tidyWorking}
                 aria-busy={tidyWorking}
                 className="rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {tidyWorking
                   ? dict.pasteTidyWorking
@@ -97,15 +97,15 @@ export default function GuestReviewSection({
               <li
                 key={i}
                 id={!row.name.trim() && i === rows.findIndex((r) => !r.name.trim()) ? "skipped-rows" : undefined}
-                className="rounded-xl bg-black/5 p-2"
+                className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-2"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <input
                     value={row.name}
                     onChange={(e) => updateRow(i, { name: e.target.value })}
                     dir="auto"
-                    className="min-w-0 flex-1 rounded-lg border bg-white px-2 py-1.5"
-                    style={{ borderColor: "#C9A22766" }}
+                    className="min-w-0 flex-1 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
+                    style={{ borderColor: "var(--gold-hairline-strong)" }}
                   />
                   <input
                     type="number"
@@ -113,8 +113,8 @@ export default function GuestReviewSection({
                     max={20}
                     value={row.partySize}
                     onChange={(e) => updateRow(i, { partySize: Number(e.target.value) || 1 })}
-                    className="w-16 rounded-lg border bg-white px-2 py-1.5 text-center"
-                    style={{ borderColor: "#C9A22766" }}
+                    className="w-16 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5 text-center"
+                    style={{ borderColor: "var(--gold-hairline-strong)" }}
                     aria-label={dict.partySize}
                   />
                   {/* v2.5 (A13/B): phone + group are editable on the
@@ -124,8 +124,8 @@ export default function GuestReviewSection({
                     onChange={(e) => updateRow(i, { phone: e.target.value || null })}
                     placeholder={dict.phoneLabel}
                     dir="ltr"
-                    className="w-32 rounded-lg border bg-white px-2 py-1.5"
-                    style={{ borderColor: "#C9A22766" }}
+                    className="w-32 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
+                    style={{ borderColor: "var(--gold-hairline-strong)" }}
                     aria-label={dict.phoneLabel}
                   />
                   <input
@@ -133,16 +133,16 @@ export default function GuestReviewSection({
                     onChange={(e) => updateRow(i, { group: e.target.value || null })}
                     placeholder={dict.groupLabel}
                     dir="auto"
-                    className="w-24 rounded-lg border bg-white px-2 py-1.5"
-                    style={{ borderColor: "#C9A22766" }}
+                    className="w-24 rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
+                    style={{ borderColor: "var(--gold-hairline-strong)" }}
                     aria-label={dict.groupLabel}
                   />
                   {mealOptions.length > 0 && (
                     <select
                       value={row.meal ?? ""}
                       onChange={(e) => updateRow(i, { meal: e.target.value || null })}
-                      className="rounded-lg border bg-white px-2 py-1.5"
-                      style={{ borderColor: "#C9A22766" }}
+                      className="rounded-lg border bg-[var(--chrome-surface)] px-2 py-1.5"
+                      style={{ borderColor: "var(--gold-hairline-strong)" }}
                       aria-label={dict.pasteMealNone}
                     >
                       <option value="">{dict.pasteMealNone}</option>

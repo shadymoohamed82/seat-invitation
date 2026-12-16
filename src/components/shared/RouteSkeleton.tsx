@@ -16,7 +16,8 @@
  */
 export type RouteSkeletonVariant =
   | "home" | "dashboard" | "guests" | "settings" | "duplicate"
-  | "report" | "templates" | "hall-new" | "trust";
+  | "report" | "templates" | "hall-new" | "trust"
+  | "event-new" | "profile" | "team" | "operator" | "sample" | "docs";
 
 const B = ({ className = "" }: { className?: string }) => (
   <div aria-hidden="true" className={`skeleton ${className}`} />
@@ -211,6 +212,50 @@ export default function RouteSkeleton({
                 </div>
               </section>
             ))}
+          </div>
+        </main>
+      );
+    case "event-new":
+      return (
+        <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
+          <Header />
+          <Pills n={4} />
+          <FormCard className="mt-8" fields={4} />
+        </main>
+      );
+    case "profile":
+    case "team":
+      return (
+        <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
+          <Header />
+          <FormCard className="mt-8" fields={2} />
+          <ListCard className="mt-6" />
+        </main>
+      );
+    case "operator":
+      return (
+        <main className="mx-auto max-w-5xl px-4 pb-16 pt-8" aria-busy="true">
+          <Header />
+          <Stats />
+          <ListCard className="mt-6" n={4} />
+        </main>
+      );
+    case "sample":
+      return (
+        <main className="mx-auto max-w-3xl px-5 pb-20 pt-6" aria-busy="true">
+          <div className="mx-auto max-w-md">
+            <B className="h-[32rem] w-full rounded-[2rem]" />
+            <B className="mx-auto mt-6 h-12 w-56 rounded-full" />
+          </div>
+        </main>
+      );
+    case "docs":
+      return (
+        <main className="mx-auto max-w-6xl px-4 pb-16 pt-8" aria-busy="true">
+          <Header />
+          <div className="mt-8 grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+            <ListCard n={5} className="hidden lg:block" />
+            <ListCard n={4} />
           </div>
         </main>
       );

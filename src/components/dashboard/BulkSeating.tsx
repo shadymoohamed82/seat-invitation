@@ -479,7 +479,7 @@ export default function BulkSeating({
             }
             aria-busy={busy}
             className="relative mt-3 overflow-hidden rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50"
-            style={{ background: theme.gold, color: "#2A1D13" }}
+            style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
           >
             {softConfirm && chosenVerdict?.level === "soft"
               ? dict.bulkSeatAnyway
@@ -512,7 +512,7 @@ export default function BulkSeating({
                 ) : (
                   <ul className="mt-2 space-y-2">
                     {planByTable.map(([label, list]) => (
-                      <li key={label} className="rounded-xl bg-black/5 p-3 text-sm">
+                      <li key={label} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
                         <span>
                           <strong dir="ltr">{label}</strong> —{" "}
                           {list.map((s) => s.guestName).join(", ")}
@@ -521,7 +521,7 @@ export default function BulkSeating({
                           type="button"
                           onClick={() => list.forEach((s) => onApplySuggestion(s))}
                           className="ms-3 rounded-full px-3 py-1.5 text-xs font-bold"
-                          style={{ background: theme.gold, color: "#2A1D13" }}
+                          style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
                         >
                           {dict.bulkApplyGroup}
                         </button>

@@ -296,7 +296,7 @@ export default function HostAccessPanel({
                 onChange={(e) => setDeputyInput(e.target.value)}
                 placeholder={dict.deputyNamePlaceholder}
                 maxLength={120}
-                className="w-full rounded-xl border bg-white px-3 py-2.5 text-sm sm:min-w-0 sm:flex-1"
+                className="w-full rounded-xl border bg-[var(--chrome-surface)] px-3 py-2.5 text-sm sm:min-w-0 sm:flex-1"
                 style={{ borderColor: `${theme.gold}66` }}
               />
               <button

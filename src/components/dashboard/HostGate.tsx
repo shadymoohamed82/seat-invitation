@@ -181,11 +181,11 @@ export default function HostGate({
       </header>
 
       {createdLink ? (
-        <div className="mt-6 rounded-2xl border bg-white p-5" style={{ borderColor: "#C9A227" }}>
+        <div className="mt-6 rounded-2xl border bg-[var(--chrome-surface)] p-5" style={{ borderColor: "var(--chrome-accent-solid)" }}>
           <h2 className="font-serif text-xl font-semibold">{dict.hostLink}</h2>
           <p className="mt-1 text-sm chrome-ink-2">{dict.hostGateCreated}</p>
           <p className="mt-2 text-sm chrome-ink-2">{dict.hostAccessWhat}</p>
-          <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+          <div className="mt-3 flex items-center gap-2 rounded-xl border bg-[var(--chrome-bg)] px-3 py-2">
             <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
               {createdLink.hostLink}
             </code>
@@ -203,7 +203,7 @@ export default function HostGate({
           </button>
         </div>
       ) : (
-        <div className="mt-6 space-y-4 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+        <div className="mt-6 space-y-4 rounded-2xl border bg-[color-mix(in_srgb,var(--chrome-surface)_60%,transparent)] p-5" style={{ borderColor: "var(--gold-hairline)" }}>
           <label className="block">
             <span className="eyebrow chrome-ink-2">{dict.hostLink}</span>
             <input
@@ -211,8 +211,8 @@ export default function HostGate({
               onChange={(e) => setInput(e.target.value)}
               placeholder={dict.hostGatePlaceholder}
               dir="ltr"
-              className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-sm"
-              style={{ borderColor: "#C9A22766" }}
+              className="mt-2 w-full rounded-xl border bg-[var(--chrome-surface)] px-4 py-3 text-sm"
+              style={{ borderColor: "var(--gold-hairline-strong)" }}
             />
           </label>
           {/* v2.2: a visitor without the link must know WHERE it comes
@@ -258,7 +258,7 @@ export default function HostGate({
             {recoveredLink ? (
               <div className="mt-3">
                 <p className="text-sm font-semibold">{dict.recoveryNewLink}</p>
-                <div className="mt-2 flex items-center gap-2 rounded-xl border bg-[#FAF6EF] px-3 py-2">
+                <div className="mt-2 flex items-center gap-2 rounded-xl border bg-[var(--chrome-bg)] px-3 py-2">
                   <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
                     {recoveredLink.hostLink}
                   </code>
@@ -283,8 +283,8 @@ export default function HostGate({
                   placeholder={dict.recoveryCodeLabel}
                   dir="ltr"
                   autoComplete="off"
-                  className="min-w-0 flex-1 rounded-xl border bg-white px-4 py-3 text-center font-mono text-sm tracking-[0.15em]"
-                  style={{ borderColor: "#C9A22766" }}
+                  className="min-w-0 flex-1 rounded-xl border bg-[var(--chrome-surface)] px-4 py-3 text-center font-mono text-sm tracking-[0.15em]"
+                  style={{ borderColor: "var(--gold-hairline-strong)" }}
                 />
                 <button
                   type="button"
@@ -292,7 +292,7 @@ export default function HostGate({
                   disabled={busy || !recoveryCode.trim()}
                   aria-busy={busyAction === "recover"}
                   className={`rounded-full border px-4 py-3 text-sm font-semibold ${busyAction === "recover" ? "btn-shimmer" : "disabled:opacity-50"}`}
-                  style={{ borderColor: "#C9A22788" }}
+                  style={{ borderColor: "var(--gold-hairline-solid)" }}
                 >
                   {busyAction === "recover" ? (
                     <span className="inline-flex items-center gap-2">
@@ -315,7 +315,7 @@ export default function HostGate({
                 disabled={busy}
                 aria-busy={busyAction === "create"}
                 className={`mt-2 rounded-full border px-5 py-2.5 text-sm font-semibold ${busyAction === "create" ? "btn-shimmer" : "disabled:opacity-50"}`}
-                style={{ borderColor: "#C9A22788" }}
+                style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {busyAction === "create" ? (
                   <span className="inline-flex items-center gap-2">

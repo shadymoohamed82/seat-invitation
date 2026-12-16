@@ -104,7 +104,7 @@ export default function LinksPanel({
       className="rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-50"
       style={{
         background: event.linkMode === mode ? theme.gold : "transparent",
-        color: event.linkMode === mode ? "#2A1D13" : "var(--chrome-ink)",
+        color: event.linkMode === mode ? "var(--ink-on-gold)" : "var(--chrome-ink)",
         border: `1px solid ${theme.gold}88`,
       }}
     >
@@ -126,7 +126,7 @@ export default function LinksPanel({
         {waitingCount > 0 && (
           <span
             className="ms-2 rounded-full px-2.5 py-0.5 font-sans text-[11px] font-bold"
-            style={{ background: theme.gold, color: "#2A1D13" }}
+            style={{ background: theme.gold, color: "var(--ink-on-gold)" }}
           >
             {dict.waitingCount.replace("{count}", String(waitingCount))}
           </span>
@@ -164,7 +164,7 @@ export default function LinksPanel({
                 // join through the general link as themselves.
                 if (g.isSample) {
                   return (
-                    <li key={g.id} className="rounded-xl bg-black/5 p-3 text-sm">
+                    <li key={g.id} className="rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
                       <strong className="block truncate">{g.name}</strong>
                       <SampleBadge />
                     </li>

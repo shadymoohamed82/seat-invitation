@@ -77,7 +77,7 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
         {filters.map((f) => (
           <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id}
             className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-            style={filter === f.id ? { background: theme.gold, color: "#2A1D13", borderColor: theme.gold }
+            style={filter === f.id ? { background: theme.gold, color: "var(--ink-on-gold)", borderColor: theme.gold }
               : { borderColor: `${theme.gold}88` }}>{f.label.trim()}</button>
         ))}
       </div>
@@ -91,19 +91,19 @@ export default function SendQueue({ event, guests, reminded, onApprove, onRemind
         )}
         <ul className="mt-3 space-y-2">
           {waitingApproval.map((g) => (
-            <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3 text-sm">
+            <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
               <span><strong>{g.name}</strong>
                 <span className="ms-2 rounded-full border px-2 py-0.5 text-xs"
                   style={{ background: `${theme.gold}33`, borderColor: `${theme.gold}66` }}>{dict.fromGeneralLink}</span></span>
               <button type="button" onClick={() => onApprove(g.id)}
                 className="rounded-full px-3 py-1.5 text-xs font-bold"
-                style={{ background: theme.gold, color: "#2A1D13" }}>{dict.approve}</button>
+                style={{ background: theme.gold, color: "var(--ink-on-gold)" }}>{dict.approve}</button>
             </li>
           ))}
           {shown.map((g) => {
             const notSent = chaseState(g) === "not-sent";
             return (
-              <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-black/5 p-3 text-sm">
+              <li key={g.id} className="flex items-center justify-between gap-3 rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3 text-sm">
                 <span><strong>{g.name}</strong>{g.isSample && <SampleBadge />}{chip(g)}</span>
                 <a href={waUrl(g, notSent)} target="_blank" rel="noreferrer"
                   onClick={() => (notSent ? onInviteSent(g.id) : onRemind(g.id))}
