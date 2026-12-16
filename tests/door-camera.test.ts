@@ -314,9 +314,13 @@ describe.skipIf(!HAS_JSDOM)("DoorView camera (v2.22)", () => {
     await act(async () => {
       vi.advanceTimersByTime(5000);
     });
-    // A leaked scanLoop would have scheduled a new timeout every
-    // 250ms; nothing may be scheduled after Stop.
-    expect(setTimeoutSpy.mock.calls.length).toBe(callsAtStop);
+    // A leaked scanLoop would schedule a new 250ms (or 1000ms
+    // no-frame) timeout every iteration. The door progress poller
+    // legitimately reschedules its own ~3s timeout in this window
+    // (startPoller, baseMs 3000 ± jitter) — that is not the camera.
+    // So: no scan-delay timeout may be scheduled after Stop.
+    const afterStop = setTimeoutSpy.mock.calls.slice(callsAtStop);
+    expect(afterStop.filter((c) => c[1] === 250 || c[1] === 1000)).toEqual([]);
     vi.useRealTimers();
   });
 
