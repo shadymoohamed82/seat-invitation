@@ -175,7 +175,7 @@ describe("lockOperationId (slice B)", () => {
     await lockOperationId(tx, "op-123");
     await lockOperationId(tx, "op-123");
     await lockOperationId(tx, "op-124");
-    expect(seen[0]!.sql).toContain("pg_advisory_xact_lock(727272, ?)");
+    expect(seen[0]!.sql).toContain("pg_advisory_xact_lock(727272, ?::integer)");
     expect(seen[0]!.params).toEqual(seen[1]!.params);
     expect(seen[0]!.params).not.toEqual(seen[2]!.params);
     expect(Number.isInteger(seen[0]!.params[0])).toBe(true);
@@ -183,7 +183,7 @@ describe("lockOperationId (slice B)", () => {
 
   it("swallows only pg-mem's missing-function error, rethrows the rest", async () => {
     const missing = fakeTx(async () => {
-      throw new Error("function pg_advisory_xact_lock(integer, integer) does not exist");
+      throw new Error("ERROR: function pg_advisory_xact_lock(integer,integer) does not exist");
     });
     await expect(lockOperationId(missing.tx, "op-x")).resolves.toBeUndefined();
     const real = fakeTx(async () => {

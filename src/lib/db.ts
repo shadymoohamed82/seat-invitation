@@ -356,6 +356,9 @@ export function createPgAdapter(
  * concurrent deployer/door to serialise — only the exact
  * "function does not exist" error is swallowed there (the
  * acquireMigrationLock precedent); real Postgres always has it.
+ * The ::integer cast is load-bearing: an untyped bound parameter
+ * is text to pg-mem (integer,text — a different missing-function
+ * error, CI285) and only context-inferred on real Postgres.
  */
 export async function lockOperationId(
   tx: DbAdapter,
@@ -369,11 +372,11 @@ export async function lockOperationId(
   }
   try {
     await tx
-      .prepare(`SELECT pg_advisory_xact_lock(727272, ?)`)
+      .prepare(`SELECT pg_advisory_xact_lock(727272, ?::integer)`)
       .get(hash | 0);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (/function pg_advisory_xact_lock\(integer, integer\) does not exist/i.test(message)) {
+    if (/function pg_advisory_xact_lock\(integer,\s*integer\) does not exist/i.test(message)) {
       return;
     }
     throw err;
