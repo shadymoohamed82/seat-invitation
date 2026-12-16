@@ -79,7 +79,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
     >
       <h2 className="font-serif text-xl font-semibold">{dict.eventDetailsTitle}</h2>
       <label className="block">
-        <span className="eyebrow opacity-70">{dict.eventName}</span>
+        <span className="eyebrow eyebrow-gold">{dict.eventName}</span>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -107,7 +107,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         <span className="mt-1 block text-xs opacity-60">{dict.nameLimitHint}</span>
       </label>
       <label className="block">
-        <span className="eyebrow opacity-70">{dict.eventDate}</span>
+        <span className="eyebrow eyebrow-gold">{dict.eventDate}</span>
         <input
           type="datetime-local"
           value={date}
@@ -127,7 +127,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           form is never lost. */}
       {designId && (
         <div data-design-at-creation={eventType}>
-          <span className="eyebrow opacity-70">{dict.designCatalogueTitle}</span>
+          <span className="eyebrow eyebrow-gold">{dict.designCatalogueTitle}</span>
           <p className="mb-3 mt-1 text-xs opacity-70">{dict.designCatalogueWhat}</p>
           <WeddingDesignPicker
             value={designId}
@@ -156,7 +156,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           picks one at confirmation; the Arabic invitation shows the
           Arabic name (v1.2 — P1-3). */}
       <div className="block">
-        <span className="eyebrow opacity-70">{dict.mealOptions}</span>
+        <span className="eyebrow eyebrow-gold">{dict.mealOptions}</span>
         <div className="mt-2 space-y-2">
           {meals.map((meal, i) => (
             // v1.5 (P2-3): each meal box now carries a VISIBLE label
@@ -236,7 +236,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
           pre-filled this from the hall type; the host can change it
           here, with the consequences stated, not discovered later. */}
       <div className="block">
-        <span className="eyebrow opacity-70">{dict.linkModeTitle}</span>
+        <span className="eyebrow eyebrow-gold">{dict.linkModeTitle}</span>
         <div className="mt-2 flex flex-wrap gap-2">
           <button
             type="button"
@@ -264,7 +264,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         {/* v2.8 Wave 2 — control dial at creation (§c.1), next to the
             link-mode choice, with the per-mode guidance. */}
         <div className="mt-4">
-          <span className="eyebrow opacity-70">{dict.dialTitle}</span>
+          <span className="eyebrow eyebrow-gold">{dict.dialTitle}</span>
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
@@ -294,7 +294,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
             option itself — the host opts into the weaker mode with
             the trade-off in front of them. */}
         <div className="mt-4">
-          <span className="eyebrow opacity-70">{dict.doorModeTitle}</span>
+          <span className="eyebrow eyebrow-gold">{dict.doorModeTitle}</span>
           <p className="mt-1 text-xs opacity-70">{dict.doorModeHelp}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button
@@ -330,7 +330,7 @@ export default function EventDetails({ form }: { form: NewEventFormState }) {
         />
       )}
       <label id="new-invite" className="block">
-        <span className="eyebrow opacity-70">{dict.inviteText}</span>
+        <span className="eyebrow eyebrow-gold">{dict.inviteText}</span>
         <input
           value={inviteText}
           onChange={(e) => setInviteText(e.target.value)}

@@ -20,12 +20,28 @@
  * #171310 is 7.63:1; gold is never text on light here because the
  * reference is dark-first with the toggle hidden).
  */
+import Link from "next/link";
 import { ApiReferenceReact } from "@scalar/api-reference-react";
+import { useLang } from "@/components/LanguageProvider";
 import "@scalar/api-reference-react/style.css";
 
 export default function DocsPage() {
+  const { dict } = useLang();
   return (
-    <ApiReferenceReact
+    <>
+      {/* Clarity: /docs was a dead end — one labelled exit home,
+          in the reader's language, above the reference. */}
+      <nav
+        aria-label={dict.navOrganizerHome}
+        className="flex items-center justify-between px-5 py-3"
+        style={{ background: "#171310", color: "#F5EEDD" }}
+      >
+        <Link href="/" className="text-sm font-bold">{dict.brand}</Link>
+        <Link href="/home" className="text-sm font-semibold underline underline-offset-4">
+          {dict.navOrganizerHome}
+        </Link>
+      </nav>
+      <ApiReferenceReact
       configuration={{
         url: "/api/openapi.json",
         theme: "default",
@@ -50,6 +66,7 @@ export default function DocsPage() {
           }
         `,
       }}
-    />
+      />
+    </>
   );
 }

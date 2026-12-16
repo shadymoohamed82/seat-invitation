@@ -68,7 +68,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
         </button>
       </p>
       <label className="block">
-        <span className="eyebrow opacity-70">{dict.customVenueName}</span>
+        <span className="eyebrow eyebrow-gold">{dict.customVenueName}</span>
         <input
           value={customVenueName}
           onChange={(e) => setCustomVenueName(e.target.value)}
@@ -79,7 +79,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
         />
       </label>
       <div className="block">
-        <span className="eyebrow opacity-70">{dict.thePlace}</span>
+        <span className="eyebrow eyebrow-gold">{dict.thePlace}</span>
         <p className="mt-1 text-sm opacity-70">{dict.customVenuePhotoLabel}</p>
         {customPhoto ? (
           <div className="mt-3 flex items-center gap-3">
@@ -129,7 +129,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
         />
       </div>
       <label className="block">
-        <span className="eyebrow opacity-70">{dict.customVenueDescLabel}</span>
+        <span className="eyebrow eyebrow-gold">{dict.customVenueDescLabel}</span>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}

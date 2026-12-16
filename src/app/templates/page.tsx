@@ -148,6 +148,7 @@ export default async function TemplatesGalleryPage({
     <main className={`rise core-motion mx-auto px-5 pb-20 pt-6 ${persona === null ? "max-w-5xl" : "max-w-3xl"}`}>
       <HostHeader
         display
+        wayfinding
         eyebrow={dict.brand}
         title={active ? dict[active.titleKey] : dict.galleryTitle}
         subline={active ? dict[active.whatKey] : dict.galleryWhat}

@@ -190,10 +190,9 @@ export default function DuplicateForm({
       {/* What the copy takes — a read-only summary, so the host reviews
           the setup before the copy exists. */}
       <section
-        className="mt-8 rounded-2xl border bg-white/60 p-5"
-        style={{ borderColor: "#C9A22744" }}
+        className="chrome-card mt-8 rounded-2xl p-5"
       >
-        <h2 className="eyebrow opacity-70">{dict.duplicateCopies}</h2>
+        <h2 className="eyebrow eyebrow-gold">{dict.duplicateCopies}</h2>
         <p className="font-serif mt-2 break-words text-2xl font-semibold">
           <SansDigits text={event.name} />
         </p>
@@ -247,37 +246,36 @@ export default function DuplicateForm({
         </dl>
       </section>
 
-      <div className="mt-6 space-y-4 rounded-2xl border bg-white/60 p-5" style={{ borderColor: "#C9A22744" }}>
+      <div className="chrome-card mt-6 space-y-4 rounded-2xl p-5">
         {/* v2.4 (item 7): the new-name input is sans, not serif —
             digits typed here must read as digits while typing. */}
         <label className="block">
-          <span className="eyebrow opacity-70">{dict.duplicateNewName}</span>
+          <span className="eyebrow eyebrow-gold">{dict.duplicateNewName}</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={dict.duplicateNewNamePlaceholder}
-            className="mt-2 w-full rounded-xl border bg-white px-4 py-3 text-xl"
-            style={{ borderColor: "#C9A22766" }}
+            className="chrome-input mt-2 w-full rounded-xl px-4 py-3 text-xl"
           />
         </label>
         <label className="block">
-          <span className="eyebrow opacity-70">{dict.duplicateNewDate}</span>
+          <span className="eyebrow eyebrow-gold">{dict.duplicateNewDate}</span>
           <input
             type="datetime-local"
             value={date}
             onChange={(e) => setDate(e.target.value)}
             aria-invalid={!date}
-            className="mt-2 w-full rounded-xl border bg-white px-4 py-3"
+            className="chrome-input mt-2 w-full rounded-xl px-4 py-3"
             style={{
-              borderColor: "#C9A227",
+              borderColor: "var(--chrome-accent-solid)",
               // Empty and highlighted: the date is the one thing the
               // host must not forget — the old date is never copied.
-              boxShadow: date ? undefined : "0 0 0 2px #C9A22755",
+              boxShadow: date ? undefined : "0 0 0 2px color-mix(in srgb, var(--chrome-accent-solid) 33%, transparent)",
             }}
           />
           <span className="mt-1 block text-xs opacity-60">{dict.duplicateDateWhy}</span>
         </label>
-        <label className="flex items-start gap-3 rounded-xl border bg-white px-4 py-3" style={{ borderColor: "#C9A22766" }}>
+        <label className="chrome-card flex items-start gap-3 rounded-xl px-4 py-3">
           <input
             type="checkbox"
             checked={withGuests}
@@ -298,9 +296,9 @@ export default function DuplicateForm({
           </span>
         </label>
         {aiInviteText && (
-          <div id="duplicate-ai-invite" className="rounded-xl border bg-white px-4 py-3" style={{ borderColor: "#C9A227" }}>
+          <div id="duplicate-ai-invite" className="chrome-card rounded-xl px-4 py-3">
             <div className="flex items-start justify-between gap-2">
-              <span className="eyebrow opacity-70">{dict.inviteText}</span>
+              <span className="eyebrow eyebrow-gold">{dict.inviteText}</span>
               <button type="button" onClick={() => setAiInviteText(null)} className="text-xs underline opacity-70">
                 {dict.dismiss}
               </button>
@@ -320,13 +318,12 @@ export default function DuplicateForm({
         )}
         {created ? (
           <div
-            className="rounded-2xl border bg-white p-5"
-            style={{ borderColor: "#C9A227" }}
+            className="chrome-card rounded-2xl p-5"
           >
             <h2 className="font-serif text-xl font-semibold">{dict.hostLink}</h2>
             <p className="mt-1 text-sm opacity-80">{dict.duplicateCreated}</p>
             <p className="mt-2 text-sm opacity-80">{dict.hostAccessWhat}</p>
-            <div className="mt-3 flex items-center gap-2 rounded-xl border bg-white px-3 py-2">
+            <div className="chrome-input mt-3 flex items-center gap-2 rounded-xl px-3 py-2">
               <code className="min-w-0 flex-1 break-all text-xs" dir="ltr">
                 {created.hostLink}
               </code>

@@ -82,19 +82,28 @@ export default function HostHeader({
   title,
   subline,
   display = false,
+  wayfinding = false,
 }: {
   eyebrow: string;
   title: string;
   subline?: string;
   display?: boolean;
+  /** Display masthead + shared wayfinding frame (templates doors):
+   *  a persona world stays pure below, but the visitor is never
+   *  stranded without labelled exits. Frame owns the toggles. */
+  wayfinding?: boolean;
 }) {
   if (display) {
     return (
       <header className="relative text-center">
-        <div className="absolute end-0 top-0 flex items-center gap-2">
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
+        {wayfinding ? (
+          <div className="text-start"><WayfindingFrame title={title} /></div>
+        ) : (
+          <div className="absolute end-0 top-0 flex items-center gap-2">
+            <ThemeToggle />
+            <LanguageToggle />
+          </div>
+        )}
         <p className="eyebrow eyebrow-gold pt-12 sm:pt-16">{eyebrow}</p>
         <h1 className="display-promise mx-auto mt-5 max-w-3xl">{title}</h1>
         {subline && <p className="lede mx-auto mt-6 max-w-xl">{subline}</p>}
