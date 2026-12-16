@@ -54,8 +54,12 @@ describe("figma polish — gold is never failing text on light", () => {
   });
   it("door-setup done check is ink on gold, never white on gold", () => {
     const checklist = read("src/components/dashboard/DoorSetupChecklist.tsx");
-    expect(checklist).toContain('step.done ? "#2a1d13"');
+    // designdepth2 tokenised the raw ink hex; the pin follows the token
+    // and proves it still resolves to the same ink, not white.
+    expect(checklist).toContain('step.done ? "var(--ink-on-gold)"');
     expect(checklist).not.toContain('step.done ? "#fff"');
+    expect(checklist).not.toContain("#2a1d13");
+    expect(read("src/app/globals.css")).toContain("--ink-on-gold: #2a1d13");
   });
   it("venue-surface gold text derives from the venue (eyebrowGold)", () => {
     expect(read("src/components/invite/ChangeStep.tsx")).toContain("eyebrowGold(theme)");

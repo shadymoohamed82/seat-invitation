@@ -99,14 +99,17 @@ export async function bulkUpdateGuests(
         : null;
 
   if (change.action === "remove") {
+    // removeGuest releases seats/tombstones per guest — inherently
+    // per-row; set-group/set-meal below are single statements.
     for (const g of affected) await removeGuest(g.id);
   } else {
     const column = change.action === "set-group" ? "group_name" : "meal";
-    for (const g of affected) {
-      await db
-        .prepare(`UPDATE guests SET ${column} = ? WHERE id = ? AND event_id = ?`)
-        .run(value, g.id, eventId);
-    }
+    const marks = affected.map(() => "?").join(", ");
+    await db
+      .prepare(
+        `UPDATE guests SET ${column} = ? WHERE event_id = ? AND id IN (${marks})`,
+      )
+      .run(value, eventId, ...affected.map((g) => g.id));
   }
   const detail: BulkAuditDetail = {
     action: change.action,
@@ -154,14 +157,25 @@ export async function undoBulkGuests(
           .run(g.previousMeal, g.id, eventId);
         updated++;
       }
-    } else {
-      const column = detail.action === "set-group" ? "group_name" : "meal";
+    }
+  }
+  if (detail.action !== "remove") {
+    // Restore grouped by previous value: one statement per distinct
+    // previous group/meal instead of one per guest.
+    const column = detail.action === "set-group" ? "group_name" : "meal";
+    const byPrevious = new Map<string | null, string[]>();
+    for (const g of detail.guests) {
       const previous = detail.action === "set-group" ? g.previousGroup : g.previousMeal;
-      const res = await db
-        .prepare(`UPDATE guests SET ${column} = ? WHERE id = ? AND event_id = ?`)
-        .run(previous, g.id, eventId);
-      if ((res as { changes?: number }).changes) updated++;
-      else updated++; // pg bridge shape differs; id was event-scoped at bulk time
+      byPrevious.set(previous, [...(byPrevious.get(previous) ?? []), g.id]);
+    }
+    for (const [previous, ids] of byPrevious) {
+      const marks = ids.map(() => "?").join(", ");
+      await db
+        .prepare(
+          `UPDATE guests SET ${column} = ? WHERE event_id = ? AND id IN (${marks})`,
+        )
+        .run(previous, eventId, ...ids);
+      updated += ids.length; // ids were event-scoped at bulk time
     }
   }
   const entry = await recordAudit(
