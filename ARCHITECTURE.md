@@ -1,8 +1,8 @@
 # Architecture
 
-**Current state:** head `d05fcbe` (base given in the forgotten-docs brief; this tree is not a git checkout and no CI number was given, so no CI claim is made here), live at
+**Current state:** head `8a16536`, CI #302 green, live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
-`000`–`042`. Seat Invitation is an Event Management & Operations
+`000`–`043`. Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals
 with personal occasions beside companies, organizers and venues;
 self-serve). All flags ship OFF (`ACCESS_LOCK_MODE`,
@@ -56,8 +56,8 @@ Current reality (live head; flag-off surfaces marked):
 - **Account-based organizer authority, flag OFF** —
   `ORGANIZER_ACCOUNT_AUTHORITY` (`src/lib/shared/account-authority-mode.ts`):
   off = today's product unchanged; on = organizer account + team roles
-  are the only organizer authority, no new host secret/recovery/deputy
-  secret is issued, legacy secrets retire at claim. Guest links and
+  are the only organizer authority, no new host secret/recovery/helper
+  secret is issued, legacy secrets retire when the event is saved into an account. Guest links and
   the door credential are separate and stay. Identity layers and the
   operator surface: `docs/account-model.md`.
 - **Operator platform admin** — aggregate-only overview
@@ -135,7 +135,7 @@ for measured First Load JS per round).
 | Data layer | `src/lib/db.ts`, `src/lib/migrations.ts` | Async interface; SQLite dialect translated to Postgres (`?` → `$n`, `INSERT OR IGNORE` → `ON CONFLICT DO NOTHING`). Schema comes from versioned migrations (`migrations/`, see below) — `getDb()` fails fast on an unmigrated database instead of creating schema. Pg via a real `pg` Pool (`max: 2`); SQLite via `DatabaseSync` with `busy_timeout` set before `journal_mode = WAL` (see REPORT.md §v2.10 for why the order matters). |
 | Booking engine | `src/lib/booking.ts` | hold (5-min server-timed) → confirm + meal in one transaction; VIP assign, swap, suggestions, seat/meal change. All rules server-side. |
 | Events / guests / check-in | `src/features/events`, `src/features/guests`, `src/features/checkin`, `src/features/door` | Event CRUD + settings, guest import/approve/remove, QR check-in (idempotent scans, offline outbox). |
-| Host access | `src/lib/host-auth.ts`, `src/lib/host-recovery.ts`, `src/lib/host-accounts.ts`, `src/lib/auth-middleware.ts` | Per-event 256-bit secret link (SHA-256 stored), recovery code, one named deputy — PLUS optional host accounts (v2.11, migration 001): scrypt passwords, opaque DB sessions (30-day, sliding), httpOnly cookie + double-submit CSRF, RBAC matrix (`EVENT_PERMISSIONS`). Accounts are additive: claiming never retires the secret link, recovery code or deputy. Demo event is open in explore mode. |
+| Host access | `src/lib/host-auth.ts`, `src/lib/host-recovery.ts`, `src/lib/host-accounts.ts`, `src/lib/auth-middleware.ts` | Per-event 256-bit secret link (SHA-256 stored), recovery code, one named helper — PLUS optional host accounts (v2.11, migration 001): scrypt passwords, opaque DB sessions (30-day, sliding), httpOnly cookie + double-submit CSRF, RBAC matrix (`EVENT_PERMISSIONS`). Accounts are additive: saving an event into an account never retires the secret link, recovery code or helper. Demo event is open in explore mode. |
 | Hall geometry | `src/lib/layout.ts`, `src/lib/custom-venue.ts`, `src/lib/parse-venue.ts` | Single source of truth + `checkLayout` gate: a failing layout is never drawn or stored. Five hall types + custom-venue generator. |
 | Seating rules | `src/lib/seating-rules.ts`, `src/lib/keep-apart.ts` | Graded rules (must_together / prefer_near / must_apart / vip_near_stage); must_apart is enforced via keep_apart on every seating path. |
 | Control dial | `src/lib/hold-requests.ts`, `events.pick_mode` | `instant` (default) or `approval` — approval mode queues seat picks for the host. |
@@ -160,22 +160,22 @@ tombstones (`EVENT_DELETED`, `GUEST_REMOVED`), generic
 
 Current model: organizer access is account-based — one account, all
 their events, team members on independent accounts with per-member
-permissions. **No secret host link is a permission mechanism** in
+permissions. **No secret management link is a permission mechanism** in
 this model, and there is no parallel authority or standing back
 door. Enforcement is built behind `ORGANIZER_ACCOUNT_AUTHORITY`
 (`src/lib/shared/account-authority-mode.ts`) and ships **OFF**:
-while off, today's product is unchanged and an unclaimed legacy
-event is still reached by its per-event secret (exchanged once into
+while off, today's product is unchanged and a legacy event not yet
+saved into an account is still reached by its per-event secret (exchanged once into
 an HttpOnly cookie, see `SECURITY.md`); when on, account + team
 roles are the only organizer authority, no new host
-secret/recovery/deputy secret is issued, and legacy secrets retire
-at claim in one transaction. Guest invitation links and the door
+secret/recovery/helper secret is issued, and legacy secrets retire
+when the event is saved into an account, in one transaction. Guest invitation links and the door
 credential are separate and stay in both models. The v2.11 record
 below is the history this model supersedes.
 
 - Host: per-event secret link (256-bit, hashed) OR an account that
-  owns the event. Deputy: one named person, own revocable secret,
-  cannot manage deputies / recover / regenerate the host secret /
+  owns the event. Helper: one named person, own revocable secret,
+  cannot manage helpers / recover / regenerate the host secret /
   delete the event / read the audit trail (the last two are v2.11
   tightenings). Recovery code: 12 chars, hashed, shown once at
   creation; using it provisions a fresh host secret.
@@ -184,25 +184,25 @@ below is the history this model supersedes.
   + double-submit CSRF (`si_csrf` cookie + `x-csrf-token` header,
   enforced only for cookie-auth mutations). Password reset is the
   no-email bridge: a 12-char code shown once at registration,
-  single-use, revokes all sessions. Claiming ties an event to an
+  single-use, revokes all sessions. Saving ties an event to an
   account (proof: secret link or recovery code; atomic conditional
-  UPDATE; the demo can never be claimed) and never retires the
-  secret link, recovery code or deputy.
+  UPDATE; the demo can never be saved into an account) and never retires the
+  secret link, recovery code or helper.
 - RBAC matrix (`EVENT_PERMISSIONS` in `auth-middleware.ts`):
-  view/manage/settings: host + deputy; deleteEvent/manageDeputy/
+  view/manage/settings: host + helper; deleteEvent/manageDeputy/
   regenerateSecret/viewAudit: host only. CSRF is enforced only
   when the session cookie is the sole credential.
 - Door: the entry code IS the credential (unguessable, unique,
   rate-limited, event-scoped). Door PIN (optional, hashed) gates the
-  check-in page; changing it is host-only even for deputies. The
+  check-in page; changing it is host-only even for helpers. The
   offline outbox carries no host secret by design.
 - Guest: invitation token, scoped to one guest.
-- Roles today: host / deputy / door / guest. The secret-link path
-  stays as the claim mechanism — the matrix builds on it, it does
+- Roles today: host / helper / door / guest. The secret-link path
+  stays as the save-into-account mechanism — the matrix builds on it, it does
   not replace it.
 - Migration path (hard constraint, kept in v2.11): existing events
   never break — 001 is additive, a pre-001 event keeps its secret
-  + recovery code and claims cleanly afterwards (proved on real
+  + recovery code and saves into an account cleanly afterwards (proved on real
   Postgres 16, see REPORT.md §v2.11).
 
 ## Rate limiting (current)
@@ -289,11 +289,12 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers first: `000`–`041` are taken in the repo today
+   shipped numbers first: `000`–`043` are taken in the repo today
    (the historical list above stops at 015; 037 = link-lifetime
    grandfathering, 038 = account-data erasure, 039 = erasure
    execution queue + support break-glass D8, 040 = hot-path
-   indexes, 041 = FK hot indexes); the next free number is `042`.
+   indexes, 041 = FK hot indexes, 042 = FK cascade indexes,
+   043 = separate halls); the next free number is `044`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure
@@ -339,7 +340,7 @@ honest RTO/RPO in `docs/backup-drill.md`.
 
 `npm run db:backup` dumps all 47 product tables (`BACKUP_TABLES` in
 `src/lib/backup.ts`, counted from the array in this tree — every
-table migrations 000–042 create, minus
+table migrations 000–043 create, minus
 transient rebuild tables and the dropped `rate_limit_hits`) to JSON
 with row counts + a
 SHA-256 checksum; `npm run db:restore` restores into a scratch

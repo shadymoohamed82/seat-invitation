@@ -1,0 +1,66 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+const read = (p: string) => readFileSync(p, "utf8");
+
+describe("check12-b frames markup merge: one item, every frame", () => {
+  it("FrameNavItem owns variant classes, one active language, 44px, RTL, reduced motion", () => {
+    expect(existsSync("src/components/design/FrameNavItem.tsx")).toBe(true);
+    const f = read("src/components/design/FrameNavItem.tsx");
+    for (const v of ["wayfinding", "rail", "bar", "sheet", "pill"]) expect(f).toContain(`"${v}"`);
+    // Legacy classes kept so check10 frame-unify.css keeps settling the cascade.
+    for (const c of ["wayfinding-link", "host-rail-item", "host-rail-item-on", "host-action-pill", "frame-item", "is-active", "is-next"])
+      expect(f).toContain(c);
+    // One active language in markup: is-active + aria-current, never colour alone.
+    expect(f).toContain('"aria-current": active ? (variant === "wayfinding" ? "page" : "true") : undefined');
+    expect(f).toContain('aria-hidden="true"');
+    // 44px floor even where the pill sheet says 2.5rem (unlayered CSS beats utilities).
+    expect(f).toContain("minHeight: 44");
+    expect(f).toContain("motion-reduce:transition-none");
+    expect(f).not.toMatch(/\b(ml-|mr-|pl-|pr-|text-left|text-right|left-|right-)/);
+  });
+  it("wayfinding, rail/bar/sheet and dashboard pills all render through it", () => {
+    const h = read("src/components/HostHeader.tsx");
+    const m = read("src/components/host-menu/HostMenu.tsx");
+    const d = read("src/components/dashboard/DashboardHeader.tsx");
+    for (const s of [h, m, d]) expect(s).toContain("FrameNavItem");
+    // No hand-rolled frame item markup left in the three frames.
+    expect(h).not.toMatch(/wayfinding-link(?![\w-])/);
+    expect(m).not.toContain("host-rail-item");
+    expect(d).not.toContain("host-action-pill");
+    // Single-gold + icon pins from check11-c survive the merge.
+    expect(h).toContain('href === "/events/new" && !anyActive');
+    expect(d.match(/btn-gold/g)).toHaveLength(1);
+  });
+  it("rail brand draws the same ArchMark as the wayfinding bar", () => {
+    const m = read("src/components/host-menu/HostMenu.tsx");
+    expect(m).toContain("ArchMark");
+    expect(m).not.toContain("M5 21V11");
+  });
+});
+
+describe("check12-b root docs insider purge + reality 8a16536/CI302", () => {
+  const rootMd = readdirSync(".").filter((f) => f.endsWith(".md"));
+  it("no host link / deputy prose in root *.md (identifiers kept verbatim)", () => {
+    for (const f of rootMd) {
+      const s = read(f).replaceAll("created-host-link-scroll", "").replaceAll("manageDeputy", "");
+      expect(s, f).not.toMatch(/host[- ]link/i);
+      expect(s, f).not.toMatch(/\bdeput(y|ies)\b/i);
+    }
+  });
+  it("no save-into-account insider claim phrases (generic assertion claim stays)", () => {
+    for (const f of rootMd) {
+      const s = read(f);
+      expect(s, f).not.toMatch(/until claim|at claim|claim retires|claiming never|unclaimed|claim path|account claim|failed claim|failed-claim|claim mechanism|claims cleanly|can never be claimed|after claim|before claim/i);
+    }
+  });
+  it("current-state lines match base 8a16536 / CI #302, migrations 000-043", () => {
+    for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DESIGN.md", "DEPLOYMENT.md"]) {
+      expect(read(f), f).toContain("8a16536");
+      expect(read(f), f).toContain("CI #302");
+      expect(read(f), f).not.toContain("d05fcbe");
+    }
+    for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DEPLOYMENT.md"])
+      expect(read(f), f).not.toMatch(/000[–-]042/);
+    expect(read("ARCHITECTURE.md")).toContain("next free number is `044`");
+  });
+});

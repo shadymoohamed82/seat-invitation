@@ -26,7 +26,9 @@ describe("premium host interiors (slice 1)", () => {
       expect(s, f).not.toContain("opacity-70");
       expect(s, f).not.toMatch(/#[0-9A-Fa-f]{6}/);
     }
-    expect(read("src/components/dashboard/DashboardHeader.tsx")).toContain("host-action-pill");
+    // check12-b: pill class lives in FrameNavItem; header renders through it.
+    expect(read("src/components/dashboard/DashboardHeader.tsx")).toContain("FrameNavItem");
+    expect(read("src/components/design/FrameNavItem.tsx")).toContain("host-action-pill");
   });
   it("stats are a ledger, not four boxes", () => {
     const s = read("src/components/dashboard/StatsSection.tsx");

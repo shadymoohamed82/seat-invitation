@@ -16,7 +16,7 @@ Production: **https://seat-invitation.vercel.app** (Vercel + Neon Postgres).
   if [ "$VERCEL_ENV" = "production" ]; then npm run db:migrate; fi && npm run build
   ```
 
-  Migrations are versioned SQL files in `migrations/` (000–042), additive
+  Migrations are versioned SQL files in `migrations/` (000–043), additive
   only, applied with checksums and an advisory lock. A code rollback never
   needs a data rollback.
 
@@ -35,7 +35,7 @@ them into chat or docs.
 | `NEXT_PUBLIC_SITE_URL` | Optional; canonical URL for links/previews. |
 | `ACCESS_LOCK_MODE` | Access-lock stage. **Off in production** — the live product has no price or lock walls. Never set an enforcing stage before the grandfather backfill (`npm run access:backfill`) has run and the operator passkey gate verifies; flipping first locks the operator surface. |
 | `AUTH_BETTER_ENABLED` | Better Auth stage (migration 034). **Off by default and off in production** — while off, the handler/status answer 404 and legacy sign-in is untouched. Flipping needs provider setup first (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, names only). |
-| `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **Off by default and off in production** — while off, today's product is unchanged. Flip only in the readiness order (`docs/flag-on-readiness.md`); legacy secrets retire at claim when on. |
+| `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **Off by default and off in production** — while off, today's product is unchanged. Flip only in the readiness order (`docs/flag-on-readiness.md`); legacy secrets retire when the event is saved into an account when on. |
 | `TEAM_WORKSPACES` | Team workspaces (migration 035). **Off by default and off in production** — while off, team routes answer 404 and nothing changes. Invite accept requires a verified email when on. |
 
 Local development needs none of these: without `DATABASE_URL` the app uses
@@ -82,7 +82,7 @@ the cron secret; unauthenticated calls are rejected.
    `degraded` answer means the database is unreachable — check Neon
    before anything else. Point any uptime monitor here.
 
-Current base `d05fcbe` (head given in brief; no CI number claimed here);
+Current base `8a16536`, CI #302 green;
 migrations apply additively at deploy and every flag
 (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
 `ORGANIZER_ACCOUNT_AUTHORITY`) stays off until its readiness chain

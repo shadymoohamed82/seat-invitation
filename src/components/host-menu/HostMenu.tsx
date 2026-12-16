@@ -22,12 +22,13 @@
  * + the --host-bar-h token in globals.css.
  */
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import {
   Armchair, CalendarDays, Copy, DoorOpen, Ellipsis, LayoutGrid,
   LayoutTemplate, Printer, Settings, Users, X, type LucideIcon,
 } from "lucide-react";
 import { useLang } from "@/components/LanguageProvider";
+import ArchMark from "@/components/design/ArchMark";
+import FrameNavItem from "@/components/design/FrameNavItem";
 import CommandPalette from "./CommandPalette";
 import { formatNeedsCount } from "@/lib/i18n-client";
 import {
@@ -107,76 +108,60 @@ export default function HostMenu({
       active ? "text-[var(--brand-gold-light)]" : "text-[var(--brand-ivory)] opacity-75"
     }`;
 
-  const barItem = (d: HostMenuDestination) => {
-    const Icon = ICONS[d.id];
-    const active = current === d.id;
-    const inner = (
-      <>
-        <span className="relative">
-          <Icon aria-hidden size={22} />
-          {d.id === "guests" && badgeEl}
-        </span>
-        <span className="text-[11px] font-semibold leading-tight">{dict[d.labelKey]}</span>
-      </>
-    );
-    const cls = `flex min-h-14 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 ${itemClass(active)}`;
-    return d.id === "more" ? (
-      <button key={d.id} ref={moreRef} type="button" className={cls}
-        aria-haspopup="dialog" aria-expanded={sheetOpen}
-        aria-current={active ? "true" : undefined}
-        onClick={() => setSheetOpen(true)}>
-        {inner}
-      </button>
-    ) : (
-      <a key={d.id} href={hrefOf(d)} className={cls}
-        aria-current={active ? "true" : undefined}
-        onClick={() => setCurrent(d.id)}>
-        {inner}
-      </a>
-    );
-  };
+  const barItem = (d: HostMenuDestination) => (
+    <FrameNavItem
+      key={d.id}
+      variant="bar"
+      href={d.id === "more" ? undefined : hrefOf(d)}
+      label={dict[d.labelKey]}
+      Icon={ICONS[d.id]}
+      active={current === d.id}
+      badge={d.id === "guests" ? badgeEl : undefined}
+      className={itemClass(current === d.id)}
+      buttonRef={d.id === "more" ? moreRef : undefined}
+      ariaHaspopup={d.id === "more" ? "dialog" : undefined}
+      ariaExpanded={d.id === "more" ? sheetOpen : undefined}
+      onClick={() => (d.id === "more" ? setSheetOpen(true) : setCurrent(d.id))}
+    />
+  );
 
   const railItem = (d: HostMenuDestination) => {
-    const Icon = ICONS[d.id];
     const active = d.group !== null && current === currentDestinationForGroup(d.group)
       && (d.placements.includes("bar") || d.id === "templates" || d.id === "print");
-    const cls = `host-rail-item flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold ${active ? "host-rail-item-on" : ""} ${itemClass(active)}`;
-    const inner = (
-      <>
-        <span className="relative shrink-0">
-          <Icon aria-hidden size={20} />
-          {d.id === "guests" && badgeEl}
-        </span>
-        <span className="truncate">{dict[d.labelKey]}</span>
-      </>
-    );
-    return hrefOf(d).startsWith("#") ? (
-      <a key={d.id} href={hrefOf(d)} className={cls}
-        aria-current={active ? "true" : undefined}
-        onClick={() => d.group && setCurrent(currentDestinationForGroup(d.group))}>
-        {inner}
-      </a>
-    ) : (
-      <Link key={d.id} href={hrefOf(d)} className={cls}>{inner}</Link>
+    return (
+      <FrameNavItem
+        key={d.id}
+        variant="rail"
+        href={hrefOf(d)}
+        label={dict[d.labelKey]}
+        Icon={ICONS[d.id]}
+        active={active}
+        badge={d.id === "guests" ? badgeEl : undefined}
+        className={itemClass(active)}
+        onClick={hrefOf(d).startsWith("#") && d.group
+          ? () => setCurrent(currentDestinationForGroup(d.group!))
+          : undefined}
+      />
     );
   };
 
   const rail = destinationsFor("rail");
   const sheetRow = (d: HostMenuDestination) => {
-    const Icon = ICONS[d.id];
     const active = d.group === "share" && current === "more";
-    const cls = `flex min-h-[52px] w-full items-center gap-3 px-5 text-base font-semibold ${itemClass(active)}`;
-    const inner = (<><Icon aria-hidden size={20} /><span>{dict[d.labelKey]}</span></>);
-    return hrefOf(d).startsWith("#") ? (
-      <a key={d.id} href={hrefOf(d)} className={cls}
-        aria-current={active ? "true" : undefined}
-        onClick={() => { setCurrent("more"); setSheetOpen(false); }}>
-        {inner}
-      </a>
-    ) : (
-      <Link key={d.id} href={hrefOf(d)} className={cls} onClick={() => setSheetOpen(false)}>
-        {inner}
-      </Link>
+    return (
+      <FrameNavItem
+        key={d.id}
+        variant="sheet"
+        href={hrefOf(d)}
+        label={dict[d.labelKey]}
+        Icon={ICONS[d.id]}
+        active={active}
+        className={itemClass(active)}
+        onClick={() => {
+          if (hrefOf(d).startsWith("#")) setCurrent("more");
+          setSheetOpen(false);
+        }}
+      />
     );
   };
 
@@ -185,8 +170,9 @@ export default function HostMenu({
       {/* Desktop rail — inline-start, so RTL puts it on the right. */}
       <nav aria-label={dict.menuLabel}
         className="fixed inset-y-0 start-0 z-50 hidden w-64 flex-col border-e border-[var(--gold-hairline-strong)] bg-[var(--night)] px-3 py-5 print:hidden lg:flex">
-        <p className="font-serif truncate px-3 text-lg font-semibold text-[var(--brand-ivory)]">
-          {eventName}
+        <p className="flex min-h-11 items-center gap-2 px-3 text-[var(--brand-ivory)]">
+          <ArchMark />
+          <span className="font-serif truncate text-lg font-semibold">{eventName}</span>
         </p>
         <div className="mt-5 px-1">
           <CommandPalette variant="rail" settingsHref={settingsHref} duplicateHref={duplicateHref} />
@@ -215,7 +201,7 @@ export default function HostMenu({
             {dict.menuMore}
           </p>
           <button type="button" aria-label={dict.menuClose}
-            className={`flex min-h-11 min-w-11 items-center justify-center rounded-full ${itemClass(false)}`}
+            className={`flex min-h-11 min-w-11 items-center justify-center rounded-full motion-reduce:transition-none ${itemClass(false)}`}
             onClick={() => setSheetOpen(false)}>
             <X aria-hidden size={20} />
           </button>

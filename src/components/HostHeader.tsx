@@ -16,6 +16,7 @@ import { CircleHelp, Home, LayoutTemplate, Plus } from "lucide-react";
 import { LanguageToggle, useLang } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
 import ArchMark from "@/components/design/ArchMark";
+import FrameNavItem from "@/components/design/FrameNavItem";
 
 function WayfindingFrame({ title, homeLabel, parent }: { title: string; homeLabel?: string; parent?: { href: string; label: string } }) {
   const { dict } = useLang();
@@ -46,14 +47,14 @@ function WayfindingFrame({ title, homeLabel, parent }: { title: string; homeLabe
             const active = match(pathname);
             return (
               <li key={href}>
-                <Link
+                <FrameNavItem
+                  variant="wayfinding"
                   href={href}
-                  aria-current={active ? "page" : undefined}
-                  className={`wayfinding-link${active ? " is-active" : ""}${href === "/events/new" && !anyActive ? " is-next" : ""}`}
-                >
-                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-                  <span>{label}</span>
-                </Link>
+                  label={label}
+                  Icon={Icon}
+                  active={active}
+                  next={href === "/events/new" && !anyActive}
+                />
               </li>
             );
           })}

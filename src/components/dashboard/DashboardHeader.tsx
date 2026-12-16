@@ -9,10 +9,10 @@
  * still follows the data, never the type. Wedding stays
  * invitation+RSVP on one link; seating remains opt-in elsewhere.
  */
-import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, SansDigits } from "@/components/ui";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
+import FrameNavItem from "@/components/design/FrameNavItem";
 import { Copy, FileText, Home, ScanLine, Settings, Users } from "lucide-react";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
 import { demoEventName, formatEventDateTime, venueLine } from "@/lib/i18n-client";
@@ -51,7 +51,13 @@ export default function DashboardHeader({
   // Check11-c depth: every pill icon+label (same language as the
   // wayfinding bar), still one gold only — demo setup. Choice
   // diet unchanged: same six destinations, scannable at a glance.
-  const pillIcon = "h-4 w-4 shrink-0";
+  const pills = [
+    { href: "/home", label: dict.navOrganizerHome, Icon: Home },
+    { href: `/events/${event.id}/guests`, label: dict.viewGuests, Icon: Users },
+    { href: `/door?event=${event.id}`, label: dict.doorCheckIn, Icon: ScanLine },
+    { href: settingsHref, label: dict.eventSettings, Icon: Settings, id: "settings-link" },
+    { href: `/events/${event.id}/report`, label: dict.reportTitle, Icon: FileText },
+  ];
   return (
     <header className="host-masthead core-motion core-enter">
       <div className="host-masthead-body">
@@ -72,29 +78,19 @@ export default function DashboardHeader({
           <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
         </p>
         <nav className="core-stagger mt-5 flex flex-wrap items-center gap-2" aria-label={dict.dashboard}>
-          <Link href="/home" className="host-action-pill">
-            <Home className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.navOrganizerHome}
-          </Link>
-          <Link href={`/events/${event.id}/guests`} className="host-action-pill">
-            <Users className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.viewGuests}
-          </Link>
-          <Link href={`/door?event=${event.id}`} className="host-action-pill">
-            <ScanLine className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.doorCheckIn}
-          </Link>
-          <Link id="settings-link" href={settingsHref} className="host-action-pill">
-            <Settings className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.eventSettings}
-          </Link>
-          <Link href={`/events/${event.id}/report`} className="host-action-pill">
-            <FileText className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.reportTitle}
-          </Link>
+          {pills.map((pill) => (
+            <FrameNavItem key={pill.href} variant="pill" {...pill} />
+          ))}
           {isDemo ? (
-            <Link href={duplicateHref} className="btn-gold inline-flex min-h-10 items-center rounded-full px-4 py-2 text-sm font-bold">
-              {dict.demoUseSetup}
-            </Link>
+            <FrameNavItem
+              variant="pill"
+              href={duplicateHref}
+              label={dict.demoUseSetup}
+              Icon={Copy}
+              className="btn-gold inline-flex items-center gap-[0.45rem] rounded-full px-4 py-2 text-sm font-bold"
+            />
           ) : (
-            <Link href={duplicateHref} className="host-action-pill">
-              <Copy className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.duplicateEvent}
-            </Link>
+            <FrameNavItem variant="pill" href={duplicateHref} label={dict.duplicateEvent} Icon={Copy} />
           )}
         </nav>
         <p className="chrome-ink-2 mt-4 max-w-xl text-sm leading-relaxed">

@@ -35,7 +35,9 @@ describe("check11-c design depth: frame, single gold, event breadcrumb, skeleton
     const d = read("src/components/dashboard/DashboardHeader.tsx");
     for (const i of ["Home", "Users", "ScanLine", "Settings", "FileText", "Copy"]) expect(d).toContain(i);
     expect(d.match(/btn-gold/g)).toHaveLength(1);
-    expect(d).toContain('aria-hidden="true"');
+    // check12-b: pills render through FrameNavItem, which owns aria-hidden.
+    expect(d).toContain("FrameNavItem");
+    expect(read("src/components/design/FrameNavItem.tsx")).toContain('aria-hidden="true"');
   });
   it("no new copy, price, lock or bear on these surfaces", () => {
     for (const p of ["src/components/HostHeader.tsx", "src/components/shared/RouteSkeleton.tsx", "src/components/dashboard/DashboardHeader.tsx"]) {

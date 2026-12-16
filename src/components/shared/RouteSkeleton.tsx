@@ -160,7 +160,11 @@ export default function RouteSkeleton({
             aria-hidden="true"
             className="fixed inset-y-0 start-0 z-50 hidden w-64 border-e border-[var(--gold-hairline-strong)] bg-[var(--night)] px-3 py-5 lg:block"
           >
-            <B className="h-6 w-40 rounded-lg" />
+            {/* ArchMark + event name, mirroring the rail brand row. */}
+            <div className="flex min-h-11 items-center gap-2 px-3">
+              <B className="h-6 w-6 shrink-0 rounded-lg" />
+              <B className="h-5 w-32 rounded-lg" />
+            </div>
             {rows(6).map((i) => (
               <B key={i} className="mt-4 h-11 w-full rounded-xl" />
             ))}

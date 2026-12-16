@@ -15,7 +15,7 @@ confirmation-only on one shared link with no hall and no QR, while a
 company dinner runs the full flagship. One engine, every capability an
 independent opt-in, defaults true to each persona.
 
-**Current state:** head `d05fcbe` (base given in the forgotten-docs brief; this tree is not a git checkout and no CI number was given, so no CI claim is made here), live at the demo URL
+**Current state:** head `8a16536`, CI #302 green, live at the demo URL
 below. All feature flags ship OFF (see
 Environment variables); launch essentials vs deferrable work are separated
 in [`docs/leftovers-audit.md`](docs/leftovers-audit.md).
@@ -174,7 +174,7 @@ src/
     templates/      Private template library + 10 occasion starters
     wedding-film/   Couple's one-link film and hall choice
   lib/          Shared infrastructure (db, auth, i18n, shared helpers)
-migrations/     Versioned SQL migrations (000–042), applied at deploy time
+migrations/     Versioned SQL migrations (000–043), applied at deploy time
 scripts/        Seed, migrate, backup/restore, concurrency and load proofs
 tests/          Vitest suite
 docs/           Design and decision records
@@ -230,7 +230,7 @@ npm run start
 | `NEXT_PUBLIC_SITE_URL` | Canonical site URL for links and previews. |
 | `ACCESS_LOCK_MODE` | Access-lock stage. **Off by default and off in production** — no lock or price walls. Do not set an enforcing stage until the grandfather backfill has run and the operator passkey gate verifies. |
 | `LINK_LIFETIME_MODE` | Link-lifetime stage (`off`/`shadow`/`enforce`). **Off by default and off in production** — guest view/reply/door close dates are stated but not enforced. Existing events are grandfathered (migration 037) and never refused; flip to `shadow` first and read would-block logs before `enforce`. |
-| `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **Off by default and off in production** — while off, today's secret-link product is byte-for-byte unchanged. When on, account + team roles are the only organizer authority; legacy secrets retire at claim. |
+| `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **Off by default and off in production** — while off, today's secret-link product is byte-for-byte unchanged. When on, account + team roles are the only organizer authority; legacy secrets retire when the event is saved into an account. |
 | `TEAM_WORKSPACES` | Team workspaces (migration 035). **Off by default and off in production** — team routes answer 404 while off. |
 | `SENTRY_DSN` | Optional error reporting (free tier, scrubbed, server-only). **Unset by default and in production** — deferred by Shady's decision until development finishes; no DSN is committed. |
 | `AUTH_BETTER_ENABLED` | Better Auth stage. **Off by default and off in production** — handler/status answer 404, legacy sign-in untouched. Provider names when flipped: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`. |
@@ -256,8 +256,7 @@ npm run access:backfill   # access-lock grandfather backfill plan (dry-run)
 
 ## Testing
 
-- **Full Vitest suite in CI** on every push (current base `d05fcbe`,
-  as recorded above), covering booking races, door modes, permissions, i18n purity,
+- **Full Vitest suite in CI** on every push (current base `8a16536`, CI #302 green), covering booking races, door modes, permissions, i18n purity,
   contrast, migrations, feature boundaries, the OpenAPI contract, the
   access route inventory, and `/api/health` (including the DB-down path).
   Suite tallies live in the CI run, not copied here where they go stale.
@@ -284,7 +283,7 @@ Architecture decisions: [`ARCHITECTURE.md`](ARCHITECTURE.md). Security model:
 
 ## Current state & what remains
 
-At base `d05fcbe` (recorded; live/CI proof is the coordinator's merge check): clarity wayfinding + one gold landing CTA + CmdK on /home + loading skeletons + on-device draft persistence, full nonce CSP, hardening rounds 1–2, R2 photo adapter behind its OFF flag, team lifecycle + role UI (flag OFF), /privacy + /help trust pages, stranger-alone rehearsal, worlds-purity halls, template finder, guided demo try-it, teddy AI support, 3D aisle breathing room, plus persona front door with
+At base `8a16536` (CI #302 green; live proof is the coordinator's merge check): clarity wayfinding + one gold landing CTA + CmdK on /home + loading skeletons + on-device draft persistence, full nonce CSP, hardening rounds 1–2, R2 photo adapter behind its OFF flag, team lifecycle + role UI (flag OFF), /privacy + /help trust pages, stranger-alone rehearsal, worlds-purity halls, template finder, guided demo try-it, teddy AI support, 3D aisle breathing room, plus persona front door with
 separated worlds, ten occasion starters, eleven occasion ceremony
 worlds with the seal tap-to-enter wedding, confirmation-only occasion
 defaults, organizer front centre (clients/calendar/my halls/team/

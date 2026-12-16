@@ -22,17 +22,14 @@ import { useRouter } from "next/navigation";
 import { useLang } from "@/components/LanguageProvider";
 import { publishAiPanelPreviewFacts } from "@/lib/ai-panel-bridge";
 import { DEFAULT_HALL_SPEC, type HallSpec, type ParsedVenueDescription } from "@/lib/shared/venue-parsing";
-import { layoutTablesToPreview, OFFERED_HALL_TYPES, type GeneratedLayout } from "@/lib/shared/layout-generation";
-import { toDarkTheme, type Venue, type VenueTheme } from "@/lib/types";
+import { layoutTablesToPreview, type GeneratedLayout } from "@/lib/shared/layout-generation";
+import type { Venue, VenueTheme } from "@/lib/types";
 import type { TableSpec } from "@/lib/types";
 import {
   applyEventTypePreset,
-  orderedVenues as orderVenues,
-  orderHallTypeVenues,
   resolveCreationDefaults,
   stepEyebrowFor,
   stepTitleFor,
-  themeLineFor,
   type EventTypeKey,
   type MealDraft,
   type NewEventError,
@@ -56,6 +53,7 @@ import { createNewEventPhotoActions } from "./new-event-photo-actions";
 import { createNewEventCreateActions } from "./new-event-create-actions";
 import { createNewEventHandoverActions } from "./new-event-handover-actions";
 import { useNewEventDraft } from "./useNewEventDraft";
+import { deriveNewEventPreview } from "./new-event-preview";
 import {
   applyAiPrefill,
   registerAiInviteHandlers,
@@ -242,7 +240,6 @@ export function useNewEventForm(
   const [templateCarried, setTemplateCarried] = useState<TemplateFormFill["carried"] | null>(null);
 
 
-  const selected = venues.find((v) => v.id === venueId);
 
   // Two-step picker (v1.3): Step 1 the SHAPE, Step 2 the LOOK.
   // Presentation only — the venue data model and the API are untouched:
@@ -250,34 +247,15 @@ export function useNewEventForm(
   // picks the venue itself. Existing events are unaffected.
   const [step, setStep] = useState<NewEventStep>(1);
   const dark = useHtmlDark();
-  // The mini maps are previews of what the guest will see — in dark
-  // mode they preview the dark-derived palette, not the light one.
-  const previewTheme = (t: VenueTheme) => (dark ? toDarkTheme(t) : t);
-  const shape = selected?.layout ?? "round";
-  // The shape preview shows the CANONICAL venue of that shape — the
-  // Grand Hall for round tables (the demo venue, the classic dinner
-  // look). NOT the first venue the database happens to return: that
-  // is the Metropolitan Ballroom (black & gold), and a dark map would
-  // make "round tables" look like a dark theme instead of a shape.
-  // Falls back gracefully if a venue id is ever missing. v2.23: the
-  // cinema shape was retired, so there is no second shape card.
-  const roundDefault =
-    venues.find((v) => v.id === "grand-hall") ??
-    venues.find((v) => v.layout === "round") ??
-    venues[0];
-  // v2.6 (P0-5): the four hall types, each a seeded venue row
-  // with its own generated map — "Gala — 120" is one tap. Retired
-  // hall types on old rows are never offered (OFFERED_HALL_TYPES).
-  // v2.23 (F16): the cards render in the approved picker order —
-  // Gala, Cabaret, Garden, Banquet — not the database's alphabetical
-  // order (Banquet Hall would sort first).
-  const hallTypeVenues = orderHallTypeVenues(
-    venues.filter(
-      (v) => v.hallType && (OFFERED_HALL_TYPES as string[]).includes(v.hallType),
-    ),
-  );
-  const orderedVenues = (list: Venue[]) => orderVenues(list);
-  const themeLine = (venue: Venue) => themeLineFor(venue, dict, lang);
+  const {
+    selected,
+    previewTheme,
+    shape,
+    roundDefault,
+    hallTypeVenues,
+    orderedVenues,
+    themeLine,
+  } = deriveNewEventPreview({ venues, venueId, dict, lang, dark });
 
   // --- Custom venue draft (v2.3) ------------------------------------
   // Picking a built-in shape discards it with no warning — never

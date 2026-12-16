@@ -211,7 +211,9 @@ describe("dashboard split — structural pins", () => {
   });
 
   it("each moved section keeps its copy and hooks in its own file", () => {
-    expect(header).toContain('id="settings-link"');
+    // check12-b: pills are data rendered through FrameNavItem, which forwards id.
+    expect(header).toContain('id: "settings-link"');
+    expect(header).toContain("FrameNavItem");
     expect(header).toContain("dict.duplicateEvent");
     expect(header).toContain("dict.doorCheckInWhat");
     expect(hallMap).toContain("SeatMap");
