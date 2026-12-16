@@ -30,7 +30,7 @@ export function TrustShell({
       <div className="mt-10 space-y-8">{children}</div>
       <TrustContact dict={dict} />
       <footer className="hairline-rule mt-16 pt-8">
-        <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <nav aria-label={dict.menuMore} className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
           <Link href="/privacy" className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
           <Link href="/help" className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
           <Link href="/home" className="quiet-link font-semibold">{dict.landingHostSignIn}</Link>

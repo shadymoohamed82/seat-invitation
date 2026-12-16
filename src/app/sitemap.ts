@@ -1,14 +1,26 @@
 import type { MetadataRoute } from "next";
-import { siteBase } from "@/lib/shared/site-url";
+import { PUBLIC_PATHS, langUrl } from "@/lib/shared/seo";
 
-/** Public pages only — never an event, invite, or host surface. */
+/**
+ * Public pages only — never an event, invite, or host surface.
+ * Each entry carries its EN/AR hreflang alternates (the same set
+ * the page head declares; ?lang=ar is honoured by middleware).
+ */
+const PRIORITY: Record<string, number> = {
+  "/": 1, "/templates": 0.8, "/help": 0.5, "/privacy": 0.5, "/docs": 0.3,
+};
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = siteBase();
-  return [
-    { url: `${base}/`, changeFrequency: "weekly", priority: 1 },
-    { url: `${base}/help`, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${base}/privacy`, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${base}/templates`, changeFrequency: "weekly", priority: 0.8 },
-    { url: `${base}/docs`, changeFrequency: "monthly", priority: 0.3 },
-  ];
+  return PUBLIC_PATHS.map((path) => ({
+    url: langUrl(path, "en"),
+    changeFrequency: path === "/" || path === "/templates" ? "weekly" : "monthly",
+    priority: PRIORITY[path],
+    alternates: {
+      languages: {
+        en: langUrl(path, "en"),
+        ar: langUrl(path, "ar"),
+        "x-default": langUrl(path, "en"),
+      },
+    },
+  }));
 }

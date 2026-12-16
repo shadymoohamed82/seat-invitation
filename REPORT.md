@@ -3247,7 +3247,7 @@ in this round, fresh deployment after the push (see §Live verification).
   for reuse (it is not the secret). Wrong/empty/garbage codes → 403
   with no hint which half was wrong. Rate-limited.
 - **Helper:** one named helper per event, their own revocable secret.
-  `GET/POST/DELETE /api/events/[id]/deputy` (host secret only — never
+  `GET/POST/DELETE /api/events/[id]/helper` (host secret only — never
   the helper's own). POST `{name}` returns the helper secret once (201);
   naming a new helper replaces the old one. A helper passes
   `isHostRequest`, so they can run the dashboard, guests, settings and
@@ -3258,7 +3258,7 @@ in this round, fresh deployment after the push (see §Live verification).
 - New: `src/lib/host-recovery.ts`, `src/lib/events.ts`
   (`createEventWithHostSecret` now returns `{event, hostSecret,
   recoveryCode}`), `src/app/api/events/[id]/recover/route.ts`,
-  `src/app/api/events/[id]/deputy/route.ts`.
+  `src/app/api/events/[id]/helper/route.ts`.
 - Tests: `tests/host-recovery.test.ts` (12) — creation provisions a
   code, code recovers a fresh secret, old link dies, code reusable,
   wrong codes refused, re-provision replaces the code, helper runs the
@@ -4014,7 +4014,7 @@ Source: `src/lib/rate-limit.ts`, `src/lib/api.ts`, all routes under
   proof: exactly 60 then 429, single connection.
 - Gaps: (1) the `read` preset exists but is NEVER used — no GET route
   is rate-limited; (2) NO `auth` preset — `host-secret` and `recover`
-  use `booking` (20/min), `deputy` uses `import` (10/min), so
+  use `booking` (20/min), `helper` uses `import` (10/min), so
   credential brute-force is limited only by accident; (3) the check
   is NOT atomic — prune → count → insert in three statements, races
   admit ±1–2 extra hits (never a full bypass); (4) the in-memory
@@ -4054,10 +4054,10 @@ code. Contract tests: `tests/api-contract.test.ts`.
 `src/lib/audit.ts`, new `audit_log` table). One JSON line per event
 (`ts`, `level`, `event`, `route`, `code`, `requestId`, `latencyMs`);
 never a secret, token, PIN or recovery code. Audit actions:
-`host_secret_regenerated`, `host_recovered`, `deputy_created`,
-`deputy_revoked`, `event_deleted`, `settings_changed` (field names
+`host_secret_regenerated`, `host_recovered`, `helper_created`,
+`helper_revoked`, `event_deleted`, `settings_changed` (field names
 only), `numbers_deadline_changed`, `door_pin_changed`, `demo_reset`.
-Actor is a role (`host`/`deputy`/`system`), never a secret. Host-
+Actor is a role (`host`/`helper`/`system`), never a secret. Host-
 readable at `GET /api/events/[id]/audit`. Tests: `tests/audit.test.ts`.
 
 **Backup + restore** (`src/lib/backup.ts`, `scripts/backup.ts`,
@@ -5124,7 +5124,7 @@ email verification/reset is impossible without automatic sending).
 - **RBAC matrix** (`src/lib/auth-middleware.ts`, new):
   `resolveEventCaller` (demo → account owner → secret → helper
   → nobody), `EVENT_PERMISSIONS` (view/manage/settings: host +
-  helper; deleteEvent/manageDeputy/regenerateSecret/viewAudit:
+  helper; deleteEvent/manageHelper/regenerateSecret/viewAudit:
   host only), `authorizeEvent` (403 FORBIDDEN / 403
   CSRF_FAILED), `requireAccount` (401 / CSRF). CSRF is enforced
   ONLY when the caller's sole credential is the session cookie
@@ -5167,7 +5167,7 @@ email verification/reset is impossible without automatic sending).
   hand: events/[id] GET (host flag via `resolveEventCaller`),
   PATCH (settings + helper doorPin ban + `auditActor`), DELETE
   (deleteEvent, host-only); helper GET/POST/DELETE
-  (manageDeputy); audit GET (viewAudit, host-only);
+  (manageHelper); audit GET (viewAudit, host-only);
   host-secret PUT (secret path via `verifyHostSecret` on
   body-or-query current secret, else `authorizeEvent`
   regenerateSecret + `regenerateHostSecretAsOwner`; POST
@@ -5322,7 +5322,7 @@ email verification/reset is impossible without automatic sending).
   owner DELETE 200, tombstone 410, logout 200. Round 3 ALL PASS:
   anonymous GET event -> `stats: null`, `guests: []`; the SAME
   request with a valid helper secret -> `stats` present, guests
-  list (1), `deputy` named — the 403s are role denials, not
+  list (1), `helper` named — the 403s are role denials, not
   anonymous fall-through. (The one round-2 FAIL was a probe
   artifact: GET `/api/events/[id]/guests` does not exist — 405 for
   everyone, not a product defect.)
@@ -5763,7 +5763,7 @@ DB has no `is_vip`. `tests/settings.test.ts` +
 Worker D's auth probe left one orphan on live — event
 `11d815be-cf8a-4ab5-89a8-b87a47168cac` ("W4D Helper Re-probe",
 0 guests, no owner; save step missed, host secret never persisted,
-unrecoverable via the API). `migrations/008-orphan-w4d-deputy-reprobe.sql`
+unrecoverable via the API). `migrations/008-orphan-w4d-helper-reprobe.sql`
 mirrors 005 exactly (tombstones first, then check-ins → bookings →
 guests → seats → tables → rules → hold requests → resends → event,
 by exact id); tests in `tests/migrations.test.ts` (pg-mem + SQLite,

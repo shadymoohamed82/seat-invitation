@@ -16,6 +16,7 @@ import PersonaPhoto from "@/components/design/PersonaPhoto";
 import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
 import TemplateFinder from "@/components/templates/TemplateFinder";
 import { siteBase } from "@/lib/shared/site-url";
+import { alternatesFor, ogLocale } from "@/lib/shared/seo";
 import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { sampleHref } from "@/lib/shared/template-sample";
@@ -37,7 +38,13 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(siteBase()),
     title: `${dict.galleryTitle} — ${dict.brand}`,
     description: dict.galleryWhat,
+    // Persona doors (?persona=) canonicalise to the one gallery;
+    // hreflang alternates are the plain EN/AR gallery urls.
+    alternates: alternatesFor("/templates", lang),
     openGraph: {
+      type: "website",
+      siteName: dict.brand,
+      ...ogLocale(lang),
       title: `${dict.galleryTitle} — ${dict.brand}`,
       description: dict.galleryWhat,
       images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],

@@ -6,6 +6,7 @@ import HostHeader from "@/components/HostHeader";
 import { cookies } from "next/headers";
 import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import PersonaCards from "@/components/PersonaCards";
+import { alternatesFor } from "@/lib/shared/seo";
 import OccasionsDoor from "@/components/OccasionsDoor";
 import SelfServeJourney from "@/components/SelfServeJourney";
 import { OrganizerBand, OrganizerNav } from "@/components/OrganizerFrontDoor";
@@ -16,6 +17,14 @@ import { SeatMascot } from "@/components/mascot";
 import { BadgeCheck, CircleHelp, Eye, Home as HomeIcon, LayoutDashboard, Link2, RotateCcw, ScanLine, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+
+// Agentic-c: the landing is the canonical home — self canonical
+// in the served language plus reciprocal EN/AR hreflang. Title/
+// description/OG stay inherited from the root layout.
+export async function generateMetadata() {
+  const lang = parseLang((await cookies()).get(LANG_COOKIE)?.value);
+  return { alternates: alternatesFor("/", lang) };
+}
 
 export default async function Home() {
   const cookieStore = await cookies();
@@ -189,7 +198,7 @@ export default async function Home() {
           and the door team each get one calm door. No public
           events list, no price/lock copy. */}
       <footer className="hairline-rule mx-auto mt-16 max-w-3xl pt-8">
-        <nav className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
+        <nav aria-label={dict.menuMore} className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
           <Link href="/invite/recover" className="landing-footer-link">
             <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{dict.landingLostLink}</span>

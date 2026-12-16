@@ -20,6 +20,21 @@ export function middleware(request: NextRequest) {
   const policy = buildContentSecurityPolicy(nonce);
 
   const requestHeaders = new Headers(request.headers);
+  // Agentic-c hreflang: language normally lives in a cookie on
+  // one URL, which search engines cannot map. An explicit
+  // ?lang=en|ar (the hreflang alternate) is honoured for THIS
+  // request by presenting it as the language cookie to the
+  // renderer — no Set-Cookie, so a shared ?lang=ar link never
+  // silently flips the visitor's saved language.
+  const langParam = request.nextUrl.searchParams.get("lang");
+  if (langParam === "en" || langParam === "ar") {
+    const kept = (requestHeaders.get("cookie") ?? "")
+      .split(";")
+      .map((part) => part.trim())
+      .filter((part) => part && !part.startsWith("seat-invitation-lang="));
+    kept.push(`seat-invitation-lang=${langParam}`);
+    requestHeaders.set("cookie", kept.join("; "));
+  }
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("Content-Security-Policy", policy);
 

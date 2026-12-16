@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { AiAssistant } from "@/features/ai-assistant";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { siteBase } from "@/lib/shared/site-url";
+import { ogLocale, structuredData } from "@/lib/shared/seo";
 import "./globals.css";
 import "./night-unfolds.css";
 import "./design-system.css";
@@ -30,6 +31,9 @@ export async function generateMetadata(): Promise<Metadata> {
     description: dict.metaDescription,
     icons: { icon: "/favicon.svg" },
     openGraph: {
+      type: "website",
+      siteName: dict.brand,
+      ...ogLocale(lang),
       title: `${dict.brand} — ${dict.tagline}`,
       description: dict.metaDescription,
       images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
@@ -75,6 +79,18 @@ export default async function RootLayout({
     // is expected, not an error.
     <html lang={lang} dir={dirOf(lang)} suppressHydrationWarning>
       <body>
+        {/* Truthful structured data (agentic-c): WebSite +
+            Organization + WebApplication, no price/rating —
+            see src/lib/shared/seo.ts. Data block, not code. */}
+        <script
+          type="application/ld+json"
+          nonce={nonce}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(
+              structuredData(lang, dict, getDict(lang === "ar" ? "en" : "ar").brand),
+            ),
+          }}
+        />
         {/* Keyboard/screen-reader bypass (WCAG 2.4.1): first tab
             stop on every page, visible only on focus. Pages keep
             their own <main> landmark; the wrapper is the jump
