@@ -20,6 +20,12 @@ on:
     - cron: "0 3 * * 0"
   workflow_dispatch:
 
+# Least privilege (slice C): no job writes to the repo. The
+# oasdiff step only reads the base spec; artifact upload uses the
+# runtime token, not contents:write.
+permissions:
+  contents: read
+
 # Superseded PR runs cancel; pushes to main never cancel (every
 # main head keeps its own verdict).
 concurrency:
@@ -103,6 +109,11 @@ jobs:
           DATABASE_PATH=/tmp/ci-scratch.db npm run db:backup -- /tmp/ci-backup.json
           rm -f /tmp/ci-restored.db
           DATABASE_PATH=/tmp/ci-restored.db npm run db:restore -- /tmp/ci-backup.json
+      # Full drill (slice C): seed -> dump -> restore into a second
+      # scratch DB -> verify counts/checksum. Scratch-only by
+      # construction (refuses when DATABASE_URL is set).
+      - name: Backup/restore drill (scratch only)
+        run: npm run db:backup-drill
 
   pg-race:
     # Real-Postgres race proofs (market gaps 5.8/6.5): booking races
@@ -173,6 +184,7 @@ jobs:
     # linter / breaking-change half. No server, no browser.
     if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -380,3 +392,42 @@ jobs:
         run: |
           kill "$(cat server.pid)" 2>/dev/null || true
           pkill -f "next start" 2>/dev/null || true
+
+  lighthouse:
+    # Lighthouse CI (Shady 2026-12-16): performance/accessibility
+    # regression guard on the public money surfaces. NOTE: a green
+    # Lighthouse run is NOT load proof — it measures one page load
+    # in a lab, not a real event night under concurrency. Load is
+    # proven separately (connection budget + pg-race + load scripts).
+    if: github.event_name == 'push' || github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Set scratch database path
+        run: echo "DATABASE_PATH=$RUNNER_TEMP/ci-lighthouse.db" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run build
+      - name: Start the production server (scratch DB)
+        run: |
+          rm -f "$DATABASE_PATH"
+          npm run db:seed-demo > seed.log 2>&1 || true
+          nohup npm run start -- -p 3000 > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS "http://localhost:3000/" > /dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          curl -fsS "http://localhost:3000/" > /dev/null || { echo "server did not start"; tail -n 100 server.log; exit 1; }
+      - name: Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          configPath: ./.lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: false
+      - name: Stop the server
+        if: always()
+        run: pkill -f "next start" || true
