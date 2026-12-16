@@ -8,6 +8,11 @@ import { AiAssistantRegistration } from "@/features/ai-assistant";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import { publishHrefFor } from "@/lib/shared/self-serve-journey";
 import { getDraftHooks } from "@/features/access";
+import {
+  DeletedEventExit,
+  UnknownEventExit,
+  resolveUnknownEvent,
+} from "@/app/_frame/CalmExit";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +49,12 @@ export default async function EventPage({
   // Flag off = no DB read, no entry, today's page exactly; the
   // demo never funnels. Draft state is read server-side only —
   // the client receives an href or nothing, never billing state.
+  // Check10-A: an unknown event gets the one calm labelled exit
+  // here, server-side — never a client skeleton/gate for an event
+  // that does not exist. Deleted keeps its own words; a failed
+  // read falls through to the client shell's retry.
+  const unknown = await resolveUnknownEvent(id);
+  if (unknown.kind === "unknown") return <UnknownEventExit dict={dict} />;
   const funnelEnabled = accessFunnelEnabled() && id !== DEMO_EVENT_ID;
   const publishHref = funnelEnabled
     ? publishHrefFor({

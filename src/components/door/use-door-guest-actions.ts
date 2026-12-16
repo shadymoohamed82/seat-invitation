@@ -281,7 +281,7 @@ async function manualCheckIn(
   }
 }
 
-async function recordWalkInAtDoor(name: string, partySize: number): Promise<string> {
+async function recordWalkInAtDoor(name: string, partySize: number, sectionId?: "men" | "women"): Promise<string> {
   try {
     const res = await fetch("/api/checkin/walkin", {
       method: "POST",
@@ -289,6 +289,8 @@ async function recordWalkInAtDoor(name: string, partySize: number): Promise<stri
       body: JSON.stringify({
         operationId: newOperationId(), eventId, name, partySize,
         scannedAt: new Date().toISOString(), ...(pin ? { pin } : {}),
+        // E11: explicit choice, else this gate's lane.
+        ...((sectionId ?? doorSection) ? { sectionId: sectionId ?? doorSection } : {}),
       }),
     });
     if (res.status === 409) return dict.conflictWhy;
@@ -299,7 +301,7 @@ async function recordWalkInAtDoor(name: string, partySize: number): Promise<stri
     if (w.outcome === "closed") return dict.rushWalkInClosed;
     return w.reason === "capacity" ? dict.rushWalkInCapacity : dict.rushWalkInPending;
   } catch {
-    queueWalkIn(name, partySize, eventId, pin || undefined, storedDoorCredential(eventId) || undefined);
+    queueWalkIn(name, partySize, eventId, pin || undefined, storedDoorCredential(eventId) || undefined, sectionId ?? doorSection ?? undefined);
     refreshPending();
     return dict.rushWalkInQueued;
   }

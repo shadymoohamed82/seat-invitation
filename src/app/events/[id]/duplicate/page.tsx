@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
-import { notFound } from "next/navigation";
 import { getEvent, publicEvent } from "@/features/events";
 import { getVenue } from "@/features/seating";
 import { listGuests } from "@/features/guests";
@@ -10,6 +9,11 @@ import DuplicateForm from "@/components/DuplicateForm";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
 import { getWeddingFilm } from "@/features/wedding-film";
 import { filmHasContent } from "@/lib/shared/wedding-film";
+import {
+  DeletedEventExit,
+  UnknownEventExit,
+  resolveUnknownEvent,
+} from "@/app/_frame/CalmExit";
 
 export const dynamic = "force-dynamic";
 
@@ -38,8 +42,23 @@ export default async function DuplicatePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const event = await getEvent(id);
-  if (!event) notFound();
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
+  // Check10-A: an unknown event gets the one calm labelled exit
+  // here, server-side — never a client skeleton/gate for an event
+  // that does not exist. Deleted keeps its own words; a failed
+  // read falls through to the client shell's retry.
+  const unknown = await resolveUnknownEvent(id);
+  if (unknown.kind === "unknown") return <UnknownEventExit dict={dict} />;
+  if (unknown.kind === "deleted")
+    return <DeletedEventExit dict={dict} eventName={unknown.eventName} />;
+  // Duplicate cannot render without the event: an unresolved read
+  // retries here and lets a real failure reach the error boundary
+  // instead of masquerading as "unknown event".
+  const event =
+    unknown.kind === "known" ? unknown.event : await getEvent(id);
+  if (!event) return <UnknownEventExit dict={dict} />;
   const venue = await getVenue(event.venueId);
   const guests = await listGuests(id);
   // Slice D1: disclose the ceremony copy in the review summary —
@@ -53,9 +72,6 @@ export default async function DuplicatePage({
         design: film!.designId !== null,
       }
     : null;
-  const cookieStore = await cookies();
-  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
-  const dict = getDict(lang);
   return (
     <>
       {/* The assistant registers against the SOURCE event: the

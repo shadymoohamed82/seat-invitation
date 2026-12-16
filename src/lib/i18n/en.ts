@@ -2012,7 +2012,7 @@ export const en = {
   sepHallsName: "Hall name", sepHallsTime: "Reception time",
   sepHallsGate: "Entrance", sepHallsNote: "Note for this hall's guests",
   sepHallsYourHall: "Your hall", sepHallsChoose: "Please choose your hall",
-  sepHallsDoorLane: "This gate is for", sepHallsUnassigned: "No hall assigned yet — please ask the host.",
+  sepHallsDoorLane: "This gate is for", sepHallsUnassigned: "No hall assigned yet — please ask the host.", sepHallsAssignSelected: "Assign selected guests to", sepHallsNoHall: "No hall yet",
   doorModeTitle: "At the door",
   doorModeHelp: "How does the door team let guests in?",
   doorModeQr: "Guests show their card",

@@ -25,6 +25,27 @@ async function requireSections(eventId: string) {
   return event;
 }
 
+type Tx = Parameters<Parameters<typeof withTransaction>[0]>[0];
+
+/** Release one guest's holds/bookings outside their new hall. */
+async function releaseStraySeats(tx: Tx, eventId: string, guestId: string, sectionId: HallSectionId | null) {
+  const stray = sectionId === null
+    ? `SELECT s.id FROM seats s JOIN tables t ON t.id = s.table_id
+       WHERE s.event_id = ? AND (s.held_by_guest_id = ? OR s.booked_by_guest_id = ?)`
+    : `SELECT s.id FROM seats s JOIN tables t ON t.id = s.table_id
+       WHERE s.event_id = ? AND (s.held_by_guest_id = ? OR s.booked_by_guest_id = ?)
+         AND (t.section_id IS NULL OR t.section_id != ?)`;
+  const params = sectionId === null ? [eventId, guestId, guestId] : [eventId, guestId, guestId, sectionId];
+  const seats = (await tx.prepare(stray).all(...params)) as { id: string }[];
+  for (const seat of seats) {
+    await tx.prepare(`DELETE FROM bookings WHERE seat_id = ? AND guest_id = ?`).run(seat.id, guestId);
+    await tx.prepare(
+      `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL,
+         hold_expires_at = NULL, booked_by_guest_id = NULL WHERE id = ?`,
+    ).run(seat.id);
+  }
+}
+
 export async function assignGuestSection(
   eventId: string,
   guestId: string,
@@ -40,24 +61,44 @@ export async function assignGuestSection(
     );
     if (!guest) throw new Error("Guest not found");
     await tx.prepare(`UPDATE guests SET section_id = ? WHERE id = ?`).run(sectionId, guestId);
-    // Release holds/bookings at tables outside the new hall.
-    const stray = sectionId === null
-      ? `SELECT s.id FROM seats s JOIN tables t ON t.id = s.table_id
-         WHERE s.event_id = ? AND (s.held_by_guest_id = ? OR s.booked_by_guest_id = ?)`
-      : `SELECT s.id FROM seats s JOIN tables t ON t.id = s.table_id
-         WHERE s.event_id = ? AND (s.held_by_guest_id = ? OR s.booked_by_guest_id = ?)
-           AND (t.section_id IS NULL OR t.section_id != ?)`;
-    const params = sectionId === null ? [eventId, guestId, guestId] : [eventId, guestId, guestId, sectionId];
-    const seats = (await tx.prepare(stray).all(...params)) as { id: string }[];
-    for (const seat of seats) {
-      await tx.prepare(`DELETE FROM bookings WHERE seat_id = ? AND guest_id = ?`).run(seat.id, guestId);
-      await tx.prepare(
-        `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL,
-           hold_expires_at = NULL, booked_by_guest_id = NULL WHERE id = ?`,
-      ).run(seat.id);
-    }
+    await releaseStraySeats(tx, eventId, guestId, sectionId);
   });
   await recordAudit(eventId, "settings_changed", "host", `Guest hall: ${sectionId ?? "unassigned"}`);
+}
+
+/**
+ * Bulk-assign guests to one hall (or unassign): the host places a
+ * whole family/list at once instead of one select per guest.
+ * All-or-nothing: every id must belong to THIS event (a foreign or
+ * stale id refuses the whole batch, nothing half-moved, no leak
+ * about which id failed); duplicates collapse; each moved guest's
+ * seats outside the new hall release in the same transaction.
+ */
+export async function assignGuestsSection(
+  eventId: string,
+  guestIds: string[],
+  sectionId: HallSectionId | null,
+): Promise<{ assigned: number }> {
+  await requireSections(eventId);
+  if (sectionId !== null && !isHallSectionId(sectionId)) {
+    throw new Error("A guest's hall must be men or women.");
+  }
+  const ids = [...new Set(guestIds)];
+  if (ids.length === 0) throw new Error("Choose at least one guest.");
+  if (ids.length > 600) throw new Error("Too many guests in one assignment.");
+  await withTransaction(async (tx) => {
+    const marks = ids.map(() => "?").join(", ");
+    const found = (await tx.prepare(
+      `SELECT id FROM guests WHERE event_id = ? AND id IN (${marks})`,
+    ).all(eventId, ...ids)) as { id: string }[];
+    if (found.length !== ids.length) throw new Error("Guest not found");
+    for (const id of ids) {
+      await tx.prepare(`UPDATE guests SET section_id = ? WHERE id = ? AND event_id = ?`).run(sectionId, id, eventId);
+      await releaseStraySeats(tx, eventId, id, sectionId);
+    }
+  });
+  await recordAudit(eventId, "settings_changed", "host", `Guest halls bulk: ${ids.length} -> ${sectionId ?? "unassigned"}`);
+  return { assigned: ids.length };
 }
 
 export async function assignTableSection(

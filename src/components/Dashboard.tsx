@@ -173,7 +173,7 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
           {/* Phase 3 (M5): the hall map is a seating section — it hides
               without seating; the invitation shows the venue instead. */}
           {d.seating && venue && (
-            <HallMapSection eventId={eventId} venue={venue} tables={tables}
+            <HallMapSection eventId={eventId} venue={venue} tables={tables} hallSections={event.hallSections}
               seats={d.data.seats} theme={theme} assignGuestId={d.assignGuestId}
               selectedSeatId={d.selectedSeatId} onSeatClick={d.onSeatClick}
               layoutLocked={d.data.layoutLocked} showSampleLegend={isDemo} />

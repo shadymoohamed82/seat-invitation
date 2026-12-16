@@ -1891,7 +1891,7 @@ export const ar: Dict = {
   sepHallsName: "اسم القاعة", sepHallsTime: "وقت الاستقبال",
   sepHallsGate: "المدخل", sepHallsNote: "ملاحظة لضيوف هذه القاعة",
   sepHallsYourHall: "قاعتك", sepHallsChoose: "يرجى اختيار قاعتك",
-  sepHallsDoorLane: "هذا الباب مخصص لـ", sepHallsUnassigned: "لم تُحدد قاعتك بعد — يرجى سؤال المضيف.",
+  sepHallsDoorLane: "هذا الباب مخصص لـ", sepHallsUnassigned: "لم تُحدد قاعتك بعد — يرجى سؤال المضيف.", sepHallsAssignSelected: "تعيين الضيوف المحددين إلى", sepHallsNoHall: "بدون قاعة بعد",
   doorModeTitle: "عند الباب",
   doorModeHelp: "فريق الباب هيدخّل الضيوف إزاي؟",
   doorModeQr: "الضيوف يورّوا بطاقتهم",

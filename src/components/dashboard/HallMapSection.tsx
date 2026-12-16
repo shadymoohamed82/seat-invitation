@@ -15,6 +15,7 @@ import { withHost } from "@/lib/host-client";
 import { venueName } from "@/lib/i18n-client";
 import { isDataPhoto } from "@/lib/photo-storage";
 import type { SeatView, TableWithSeats, Venue, VenueTheme } from "@/lib/types";
+import { tablesForHallView, type HallSection, type HallView } from "@/lib/shared/hall-sections";
 import { selectedSeatLabel } from "./dashboardDerived";
 
 /**
@@ -45,6 +46,7 @@ export default function HallMapSection({
   selectedSeatId,
   onSeatClick,
   layoutLocked,
+  hallSections = null,
   /** Living Demo (D-LD2): the demo dashboard only — the legend line
    * under the map ("Gold is free · Burgundy is taken — N taken so
    * far"), counted from the booked seats on this render. Real events
@@ -62,9 +64,14 @@ export default function HallMapSection({
   /** True when the first guest has booked — a custom hall's map is
    * locked then (v2.3, §3.3) and the edit entry point hides. */
   layoutLocked: boolean;
+  /** E11: separated halls — the twin shows ONE hall at a time. */
+  hallSections?: HallSection[] | null;
   showSampleLegend?: boolean;
 }) {
   const { dict, lang } = useLang();
+  const [hallView, setHallView] = useState<HallView>("men");
+  const viewTables = tablesForHallView(tables, hallSections, hallView);
+  const hasUnassigned = tables.some((t) => t.sectionId !== "men" && t.sectionId !== "women");
   // Step 8 (F P2): the live map pulse — the diff between the
   // previous poll's seats and this render's, same ref/effect
   // pattern as StatsSection's flash keys. The set only grows with
@@ -122,9 +129,27 @@ export default function HallMapSection({
           </p>
         </div>
       )}
+      {hallSections && (
+        <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label={dict.sepHallsTitle}>
+          {hallSections.map((s) => (
+            <button key={s.id} type="button" role="radio" aria-checked={hallView === s.id}
+              onClick={() => setHallView(s.id)}
+              className={hallView === s.id ? "btn-gold min-h-11 rounded-full px-4 py-2 text-sm font-bold" : "min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"}>
+              {lang === "ar" ? s.labelAr : s.labelEn}
+            </button>
+          ))}
+          {hasUnassigned && (
+            <button type="button" role="radio" aria-checked={hallView === "unassigned"}
+              onClick={() => setHallView("unassigned")}
+              className={hallView === "unassigned" ? "btn-gold min-h-11 rounded-full px-4 py-2 text-sm font-bold" : "min-h-11 rounded-full border px-4 py-2 text-sm font-semibold"}>
+              {dict.sepHallsNoHall}
+            </button>
+          )}
+        </div>
+      )}
       <div className="mt-4">
         <SeatMap
-          tables={tables}
+          tables={viewTables}
           theme={theme}
           features={venue.features}
           selectedSeatIds={selectedSeatId ? new Set([selectedSeatId]) : new Set()}
@@ -156,11 +181,11 @@ export default function HallMapSection({
           amber box with ivory text on the dark Summit theme. They
           are gold-tinted now, so the text is always the theme's
           ink on the theme. */}
-      {tables.some((t) => t.accessible) && (
+      {viewTables.some((t) => t.accessible) && (
         <p className="mt-3 text-sm chrome-ink-2">
           {dict.accessStepFreeTables}:{" "}
           <span dir="ltr">
-            {tables.filter((t) => t.accessible).map((t) => t.displayName ?? t.label).join(", ")}
+            {viewTables.filter((t) => t.accessible).map((t) => t.displayName ?? t.label).join(", ")}
           </span>
         </p>
       )}

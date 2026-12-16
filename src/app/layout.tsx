@@ -10,6 +10,7 @@ import "./globals.css";
 import "./night-unfolds.css";
 import "./design-system.css";
 import "./identity.css";
+import "./frame-unify.css";
 
 // The browser tab is UI copy too: its title and description follow the
 // active language (v1.3.1), from the same dictionary as the screens.

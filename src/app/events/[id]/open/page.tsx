@@ -8,6 +8,11 @@ import { DEMO_EVENT_ID, getEvent } from "@/features/events";
 import { getActivationState } from "@/features/access";
 import HostHeader from "@/components/HostHeader";
 import OpenEventClient from "./OpenEventClient";
+import {
+  DeletedEventExit,
+  UnknownEventExit,
+  resolveUnknownEvent,
+} from "@/app/_frame/CalmExit";
 
 export const dynamic = "force-dynamic";
 
@@ -37,11 +42,19 @@ export default async function OpenEventPage({
   if (!accessFunnelEnabled()) notFound();
   const { id } = await params;
   if (id === DEMO_EVENT_ID) notFound();
-  const event = await getEvent(id);
-  if (!event) notFound();
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
+  // Check10-A: flag on + unknown event = the one calm labelled
+  // exit (flag off / demo above stay notFound: the page does not
+  // exist there). Deleted keeps its own words.
+  const unknown = await resolveUnknownEvent(id);
+  if (unknown.kind === "unknown") return <UnknownEventExit dict={dict} />;
+  if (unknown.kind === "deleted")
+    return <DeletedEventExit dict={dict} eventName={unknown.eventName} />;
+  const event =
+    unknown.kind === "known" ? unknown.event : await getEvent(id);
+  if (!event) return <UnknownEventExit dict={dict} />;
   const session = await verifySessionToken(cookieStore.get(SESSION_COOKIE)?.value);
   const activation = session
     ? await getActivationState({ accountId: session.account.id, eventId: id })

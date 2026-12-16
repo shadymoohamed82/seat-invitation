@@ -96,6 +96,7 @@ export async function POST(req: NextRequest) {
         w = await recordWalkIn(e.eventId!, {
           name: e.walkin!.name, partySize: e.walkin!.partySize,
           operationId: e.operationId, scannedAt: e.scannedAt,
+          sectionId: e.sectionId,
         });
       } catch (err) {
         if (err instanceof OperationConflictError) {
@@ -112,11 +113,12 @@ export async function POST(req: NextRequest) {
         // batch still acks and the queue keeps making progress.
         const message = err instanceof Error ? err.message : "Unknown error";
         const missing = message === "Event not found";
+        const noHall = /which hall/.test(message);
         walkinRejected.push({
           operationId: e.operationId,
           reason: missing ? "Unknown entry code" : message,
-          error: missing ? "NOT_FOUND" : "ERROR",
-          permanent: missing,
+          error: missing ? "NOT_FOUND" : noHall ? "WRONG_HALL" : "ERROR",
+          permanent: missing || noHall,
         });
         continue;
       }

@@ -118,4 +118,8 @@ export const checkinWalkinBodySchema = z.object({
   }),
   pin: z.string().max(20).optional(),
   doorCredential: z.string().max(200).optional(),
+  // E11: which separated hall this walk-in belongs to (the door's
+  // choice, default its gate lane). Required server-side when the
+  // event has separated halls; ignored on one-hall events.
+  sectionId: z.enum(["men", "women"]).optional(),
 });

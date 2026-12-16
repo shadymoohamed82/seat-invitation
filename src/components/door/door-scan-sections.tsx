@@ -11,7 +11,7 @@ import type { DoorCtx } from "./door-ctx";
 export function doorScanSections(ctx: DoorCtx) {
   const { dict, lang, hasSeating, mealOptions, mealOptionsAr, walkinPolicy, rush,
     setRush, online, syncReport, isNameList, unlocked, progress, code, setCode, busy,
-    result, queuedCode, notice, setNotice, cameraOn, cameraError, cameraOpening,
+    result, queuedCode, notice, setNotice, cameraOn, cameraError, cameraOpening, hallSections, doorSection,
     searchInputRef, pending, queuedGuest, finished, videoRef, canvasRef, stopCamera,
     startCamera, submitCode, recordWalkInAtDoor, accessLabel, partyLine, arrivedParty } = ctx;
 const rushBlock = unlocked && !finished ? (
@@ -20,7 +20,7 @@ const rushBlock = unlocked && !finished ? (
       queued={pending} online={online} rush={rush}
       onToggleRush={() => setRush((r) => !r)} />
     {syncReport && <SyncReportCard report={syncReport} />}
-    <WalkInLane policy={walkinPolicy} onRecord={recordWalkInAtDoor} />
+    <WalkInLane policy={walkinPolicy} onRecord={recordWalkInAtDoor} hallSections={hallSections} doorSection={doorSection} />
   </>
 ) : null;
 

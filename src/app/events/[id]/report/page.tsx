@@ -7,6 +7,7 @@ import { DEMO_EVENT_ID, eventStats, getEvent } from "@/features/events";
 import { countsReport } from "@/lib/shared/persona-front-door";
 import HostHeader from "@/components/HostHeader";
 import ReportPrintButton from "./ReportPrintButton";
+import { CalmExit } from "@/app/_frame/CalmExit";
 
 export const dynamic = "force-dynamic";
 
@@ -58,20 +59,17 @@ export default async function EventReportPage({
     : null;
 
   if (!event || !access?.allowed) {
+    // Check10-A: same private words for unknown and no-access
+    // alike (never confirms an event exists), now in the one calm
+    // labelled-exit shape every unknown-event door uses.
     return (
-      <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
-        <HostHeader
-          eyebrow={dict.brand}
-          title={dict.reportNoAccessTitle}
-          subline={dict.reportNoAccessWhat}
-        />
-        <Link
-          href="/home"
-          className="btn-gold mt-8 inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide"
-        >
-          {dict.homeTitle}
-        </Link>
-      </main>
+      <CalmExit
+        eyebrow={dict.brand}
+        title={dict.reportNoAccessTitle}
+        why={dict.reportNoAccessWhat}
+        href="/home"
+        action={dict.homeTitle}
+      />
     );
   }
 

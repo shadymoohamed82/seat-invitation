@@ -6,6 +6,11 @@ import { getVenue, listBuiltInVenues } from "@/features/seating";
 import SettingsForm from "@/components/SettingsForm";
 import { EditAnytimeNote } from "@/components/SelfServeJourney";
 import { AiAssistantRegistration } from "@/features/ai-assistant";
+import {
+  DeletedEventExit,
+  UnknownEventExit,
+  resolveUnknownEvent,
+} from "@/app/_frame/CalmExit";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +48,14 @@ export default async function SettingsPage({
   // theme picker showed other events' venues ("My hall - 110 seats",
   // "QA Hall", "The Summit Hall"). A host must never see another
   // event's hall here.
+  // Check10-A: an unknown event gets the one calm labelled exit
+  // here, server-side — never a client skeleton/gate for an event
+  // that does not exist. Deleted keeps its own words; a failed
+  // read falls through to the client shell's retry.
+  const unknown = await resolveUnknownEvent(id);
+  if (unknown.kind === "unknown") return <UnknownEventExit dict={dict} />;
+  if (unknown.kind === "deleted")
+    return <DeletedEventExit dict={dict} eventName={unknown.eventName} />;
   const venues = await listBuiltInVenues();
   const event = await getEvent(id);
   if (event) {

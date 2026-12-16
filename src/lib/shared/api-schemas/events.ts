@@ -37,9 +37,12 @@ export const approvalBulkBodySchema = z.object({
 
 export const sectionAssignBodySchema = z.object({
   guestId: idSchema.optional(),
+  /** Bulk: many guests to one hall in one host action. */
+  guestIds: z.array(idSchema).min(1).max(600).optional(),
   tableId: idSchema.optional(),
   sectionId: z.enum(["men", "women"]).nullable(),
-}).refine((v) => !!v.guestId !== !!v.tableId, { message: "Name exactly one guest or table" });
+}).refine((v) => [v.guestId, v.guestIds, v.tableId].filter(Boolean).length === 1,
+  { message: "Name exactly one guest, guest list or table" });
 
 export const assignSeatBodySchema = z.object({
   guestId: idSchema,

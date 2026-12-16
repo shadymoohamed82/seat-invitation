@@ -17,6 +17,7 @@ import { recordAudit } from "@/lib/audit";
 import {
   decideWalkIn, normalizeWalkinPolicy, type WalkinOutcome,
 } from "@/lib/shared/door-rush";
+import { isHallSectionId, parseHallSections, type HallSectionId } from "@/lib/shared/hall-sections";
 
 export interface WalkInResult {
   outcome: WalkinOutcome;
@@ -26,11 +27,14 @@ export interface WalkInResult {
   partySize: number;
   enteredAt: string | null;
   replayed: boolean;
+  /** E11: the hall this walk-in belongs to (null = one-hall event). */
+  sectionId?: HallSectionId | null;
 }
 
 interface WalkInRow {
   id: string; name: string; party_size: number; status: string;
   approved: number; checked_in_at: string | null; event_id: string;
+  section_id?: string | null;
 }
 
 /** Operation-id reuse with different content (notes round 2). */
@@ -50,7 +54,7 @@ function outcomeOf(g: WalkInRow): WalkinOutcome {
 
 export async function recordWalkIn(
   eventId: string,
-  input: { name: string; partySize: number; operationId: string; scannedAt: string },
+  input: { name: string; partySize: number; operationId: string; scannedAt: string; sectionId?: HallSectionId | null },
 ): Promise<WalkInResult> {
   const name = input.name.trim().slice(0, 120);
   const partySize = Math.max(1, Math.min(20, Math.floor(input.partySize) || 1));
@@ -71,18 +75,20 @@ export async function recordWalkIn(
       await tx.prepare(`SELECT id FROM events WHERE id = ? FOR UPDATE`).get(eventId);
     }
     const prior = row<WalkInRow>(await tx.prepare(
-      `SELECT id, name, party_size, status, approved, checked_in_at, event_id
+      `SELECT id, name, party_size, status, approved, checked_in_at, event_id, section_id
        FROM guests WHERE walkin_operation_id = ?`,
     ).get(input.operationId));
     if (prior) {
       // Same id, different walk-in = conflict, never the first
       // party's result (notes round 2, defect 1 sibling copy).
-      if (prior.name !== name || prior.party_size !== partySize || prior.event_id !== eventId) {
+      if (prior.name !== name || prior.party_size !== partySize || prior.event_id !== eventId
+        || (input.sectionId !== undefined && (prior.section_id ?? null) !== input.sectionId)) {
         throw new OperationConflictError();
       }
       return {
         outcome: outcomeOf(prior), guestId: prior.id, guestName: prior.name,
         partySize: prior.party_size, enteredAt: prior.checked_in_at, replayed: true,
+        sectionId: isHallSectionId(prior.section_id) ? prior.section_id : null,
       };
     }
     // One operation-id namespace: an id minted for a scan/manual
@@ -91,17 +97,34 @@ export async function recordWalkIn(
       `SELECT id FROM checkin_events WHERE operation_id = ?`,
     ).get(input.operationId));
     if (scanPrior) throw new OperationConflictError();
-    const event = row<{ name: string; walkin_policy: string | null }>(
-      await tx.prepare(`SELECT name, walkin_policy FROM events WHERE id = ?`).get(eventId),
+    const event = row<{ name: string; walkin_policy: string | null; hall_sections: string | null }>(
+      await tx.prepare(`SELECT name, walkin_policy, hall_sections FROM events WHERE id = ?`).get(eventId),
     );
     if (!event) throw new Error("Event not found");
+    // E11: a walk-in at a separated event belongs to exactly one
+    // hall — the door chooses it (defaulting to its gate's lane in
+    // the UI); no choice is refused, never guessed, so they never
+    // count against (or enter) the other hall. One-hall events
+    // ignore any stray value, exactly today.
+    const sections = parseHallSections(event.hall_sections);
+    const sectionId: HallSectionId | null = sections
+      ? (isHallSectionId(input.sectionId) ? input.sectionId : null)
+      : null;
+    if (sections && !sectionId) {
+      throw new Error("Choose which hall this walk-in belongs to.");
+    }
     const tables = row<{ n: number }>(
-      await tx.prepare(`SELECT COUNT(*) AS n FROM tables WHERE event_id = ?`).get(eventId),
+      await tx.prepare(sectionId
+        ? `SELECT COUNT(*) AS n FROM tables WHERE event_id = ? AND section_id = ?`
+        : `SELECT COUNT(*) AS n FROM tables WHERE event_id = ?`,
+      ).get(...(sectionId ? [eventId, sectionId] : [eventId])),
     )?.n ?? 0;
     const free = row<{ n: number }>(
-      await tx.prepare(
-        `SELECT COUNT(*) AS n FROM seats WHERE event_id = ? AND status = 'FREE'`,
-      ).get(eventId),
+      await tx.prepare(sectionId
+        ? `SELECT COUNT(*) AS n FROM seats s JOIN tables t ON t.id = s.table_id
+           WHERE s.event_id = ? AND s.status = 'FREE' AND t.section_id = ?`
+        : `SELECT COUNT(*) AS n FROM seats WHERE event_id = ? AND status = 'FREE'`,
+      ).get(...(sectionId ? [eventId, sectionId] : [eventId])),
     )?.n ?? 0;
     // Admitted walk-ins hold no seat row, so FREE alone never
     // shrinks as they enter — door-admits would admit past a full
@@ -111,10 +134,12 @@ export async function recordWalkIn(
     // and the party is counted twice — conservative (pending for
     // the host, never an overfill), which is the safe direction.
     const walkinSeats = row<{ n: number | null }>(
-      await tx.prepare(
-        `SELECT SUM(party_size) AS n FROM guests
-         WHERE event_id = ? AND is_walkin = 1 AND status = 'ARRIVED'`,
-      ).get(eventId),
+      await tx.prepare(sectionId
+        ? `SELECT SUM(party_size) AS n FROM guests
+           WHERE event_id = ? AND is_walkin = 1 AND status = 'ARRIVED' AND section_id = ?`
+        : `SELECT SUM(party_size) AS n FROM guests
+           WHERE event_id = ? AND is_walkin = 1 AND status = 'ARRIVED'`,
+      ).get(...(sectionId ? [eventId, sectionId] : [eventId])),
     )?.n ?? 0;
     const decision = decideWalkIn(normalizeWalkinPolicy(event.walkin_policy), {
       seatless: tables === 0,
@@ -126,7 +151,7 @@ export async function recordWalkIn(
       // host closed walk-ins; inventing a guest row would pollute counts.
       return {
         outcome: "closed", guestId: "", guestName: name, partySize,
-        enteredAt: null, replayed: false,
+        enteredAt: null, replayed: false, sectionId,
       };
     }
     const admitted = decision.outcome === "admitted";
@@ -140,14 +165,14 @@ export async function recordWalkIn(
     await tx.prepare(
       `INSERT INTO guests (id, event_id, name, party_size, token, entry_code,
          status, mode, source, approved, checked_in_at, is_walkin,
-         walkin_operation_id, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'choose', 'walkin', ?, ?, 1, ?, ?)`,
+         walkin_operation_id, created_at, section_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'choose', 'walkin', ?, ?, 1, ?, ?, ?)`,
     ).run(
       id, eventId, name, partySize, newToken(), entryCode,
       admitted ? "ARRIVED" : "PENDING_APPROVAL",
       admitted ? 1 : 0,
       admitted ? input.scannedAt : null,
-      input.operationId, nowIso(),
+      input.operationId, nowIso(), sectionId,
     );
     if (admitted) {
       await tx.prepare(
@@ -158,7 +183,7 @@ export async function recordWalkIn(
     return {
       outcome: decision.outcome, reason: decision.reason, guestId: id,
       guestName: name, partySize,
-      enteredAt: admitted ? input.scannedAt : null, replayed: false,
+      enteredAt: admitted ? input.scannedAt : null, replayed: false, sectionId,
     };
   });
 }

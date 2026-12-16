@@ -62,6 +62,21 @@ export default function SeparateHallsSection({
       .catch(() => {});
     return () => { cancelled = true; };
   }, [eventId, savedOn, saved]);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  async function assignBulk(sectionId: HallSectionId | null) {
+    if (selected.size === 0 || bulkBusy) return;
+    setBulkBusy(true); setError(false);
+    try {
+      const res = await hostFetch(`/api/events/${eventId}/sections`, eventId, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guestIds: [...selected], sectionId }),
+      });
+      if (!res.ok) throw new Error(`bulk failed: ${res.status}`);
+      setGuests((gs) => gs.map((g) => (selected.has(g.id) ? { ...g, sectionId } : g)));
+      setSelected(new Set());
+    } catch { setError(true); } finally { setBulkBusy(false); }
+  }
   async function assign(kind: "guestId" | "tableId", id: string, sectionId: HallSectionId | null) {
     const res = await hostFetch(`/api/events/${eventId}/sections`, eventId, {
       method: "POST",
@@ -74,7 +89,7 @@ export default function SeparateHallsSection({
   }
   const counts = sectionCounts(guests);
   const assignRow = (kind: "guestId" | "tableId", id: string, name: string, current: HallSectionId | null) => (
-    <li key={id} className="flex items-center justify-between gap-2 py-1 text-sm">
+    <span className="flex items-center justify-between gap-2 py-1 text-sm">
       <span className="min-w-0 truncate"><bdi>{name}</bdi></span>
       <select aria-label={name} value={current ?? ""} className="rounded-lg border p-1"
         style={{ borderColor: "var(--chrome-line)" }}
@@ -82,7 +97,7 @@ export default function SeparateHallsSection({
         <option value="">{dict.sepHallsUnassigned}</option>
         {value?.map((s) => <option key={s.id} value={s.id}>{ar ? s.labelAr : s.labelEn}</option>)}
       </select>
-    </li>
+    </span>
   );
   const field = (
     section: HallSection,
@@ -147,8 +162,38 @@ export default function SeparateHallsSection({
           <p className="text-sm chrome-ink-2">
             {value.map((s) => `${ar ? s.labelAr : s.labelEn}: ${counts[s.id].arrivedSeats}/${counts[s.id].confirmedSeats}`).join(" · ")}
           </p>
-          <ul>{guests.map((g) => assignRow("guestId", g.id, g.name, g.sectionId))}</ul>
-          <ul>{tables.map((tb) => assignRow("tableId", tb.id, tb.label, tb.sectionId))}</ul>
+          {guests.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold">{dict.sepHallsAssignSelected}</span>
+              <span className="text-sm chrome-ink-2">{dict.guestSelectedCount.replace("{n}", String(selected.size))}</span>
+              {value.map((s) => (
+                <button key={s.id} type="button" disabled={selected.size === 0 || bulkBusy}
+                  onClick={() => void assignBulk(s.id)}
+                  className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                  style={{ borderColor: "var(--chrome-line)" }}>
+                  {ar ? s.labelAr : s.labelEn}
+                </button>
+              ))}
+              <button type="button" disabled={selected.size === 0 || bulkBusy}
+                onClick={() => void assignBulk(null)}
+                className="min-h-11 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                style={{ borderColor: "var(--chrome-line)" }}>
+                {dict.sepHallsNoHall}
+              </button>
+            </div>
+          )}
+          <ul>{guests.map((g) => (
+            <li key={g.id} className="flex items-center gap-2">
+              <input type="checkbox" aria-label={g.name} checked={selected.has(g.id)}
+                onChange={(e) => setSelected((prev) => {
+                  const next = new Set(prev);
+                  if (e.target.checked) next.add(g.id); else next.delete(g.id);
+                  return next;
+                })} />
+              <span className="min-w-0 flex-1">{assignRow("guestId", g.id, g.name, g.sectionId)}</span>
+            </li>
+          ))}</ul>
+          <ul>{tables.map((tb) => <li key={tb.id}>{assignRow("tableId", tb.id, tb.label, tb.sectionId)}</li>)}</ul>
         </div>
       )}
       <button type="button" onClick={save} disabled={!changed || saving} aria-busy={saving}

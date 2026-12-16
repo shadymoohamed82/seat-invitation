@@ -7,8 +7,9 @@ import {
   parseLang,
   venueName,
 } from "@/lib/i18n";
-import { getEvent } from "@/features/events";
-import { getGuestByToken } from "@/features/guests";
+import { getDeletedEventByToken, getEvent } from "@/features/events";
+import { getDeletedGuestByToken, getGuestByToken } from "@/features/guests";
+import { UnknownInviteExit } from "@/app/_frame/CalmExit";
 import { getVenue } from "@/features/seating";
 import type { Event, Guest } from "@/lib/types";
 import InviteFlow from "@/components/InviteFlow";
@@ -88,5 +89,33 @@ export default async function InvitePage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
+  // Check10-A: a token that resolves to nothing gets the one
+  // calm labelled exit (find your invitation) server-side,
+  // instead of a client error card after a skeleton. Deleted
+  // events and removed guests fall through untouched — their
+  // distinct screens keep their own words. A failed read falls
+  // through to the flow's retry, never "unknown" by accident.
+  try {
+    const guest = await getGuestByToken(token);
+    if (!guest) {
+      const [deletedEvent, removedGuest] = await Promise.all([
+        getDeletedEventByToken(token),
+        getDeletedGuestByToken(token),
+      ]);
+      if (!deletedEvent && !removedGuest) {
+        const cookieStore = await cookies();
+        const dict = getDict(
+          parseLang(cookieStore.get(LANG_COOKIE)?.value),
+        );
+        return <UnknownInviteExit dict={dict} />;
+      }
+    } else if (!(await getEvent(guest.eventId))) {
+      const cookieStore = await cookies();
+      const dict = getDict(parseLang(cookieStore.get(LANG_COOKIE)?.value));
+      return <UnknownInviteExit dict={dict} />;
+    }
+  } catch {
+    // fall through to the client flow
+  }
   return <InviteFlow token={token} />;
 }

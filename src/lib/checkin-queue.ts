@@ -225,6 +225,7 @@ export function queueManualCheckIn(
 
 export function queueWalkIn(
   name: string, partySize: number, eventId: string, pin?: string, doorCredential?: string,
+  sectionId?: "men" | "women",
 ): OutboxEntry {
   return append({
     operationId: newOperationId(),
@@ -234,6 +235,8 @@ export function queueWalkIn(
     eventId,
     ...(pin ? { pin } : {}),
     ...(doorCredential ? { doorCredential } : {}),
+    // E11: the chosen hall rides with the queued walk-in.
+    ...(sectionId ? { sectionId } : {}),
   });
 }
 

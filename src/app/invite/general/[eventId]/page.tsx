@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { notFound } from "next/navigation";
 import {
   formatEventDate,
   getDict,
@@ -9,7 +8,8 @@ import {
   venueName,
 } from "@/lib/i18n";
 import { parseGeneralSegment } from "@/lib/shared/named-link";
-import { getEvent } from "@/features/events";
+import { getDeletedEvent, getEvent } from "@/features/events";
+import { UnknownInviteExit } from "@/app/_frame/CalmExit";
 import { getVenue } from "@/features/seating";
 import GeneralLinkForm from "@/components/GeneralLinkForm";
 import { siteBase } from "@/lib/shared/site-url";
@@ -73,10 +73,25 @@ export default async function GeneralInvitePage({
   params: Promise<{ eventId: string }>;
 }) {
   const { eventId: segment } = await params;
+  const cookieStore = await cookies();
+  const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
+  const dict = getDict(lang);
   // Named couple link: the slug is decoration; only the
   // unguessable event id resolves. A slug-only guess gets the
-  // same 404 as an unknown id — nothing to enumerate.
+  // same answer as an unknown id — nothing to enumerate.
+  // Check10-A: that answer is now the one calm labelled exit
+  // (find your invitation), not a bare 404 or a client error
+  // card. A DELETED event falls through: the form's own deleted
+  // screen keeps its distinct words. A failed read also falls
+  // through to the form's retry — never "unknown" by accident.
   const eventId = parseGeneralSegment(segment);
-  if (!eventId) notFound();
+  if (!eventId) return <UnknownInviteExit dict={dict} />;
+  try {
+    const event = await getEvent(eventId);
+    if (!event && !(await getDeletedEvent(eventId)))
+      return <UnknownInviteExit dict={dict} />;
+  } catch {
+    // fall through to the client form
+  }
   return <GeneralLinkForm eventId={eventId} />;
 }

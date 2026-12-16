@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { sectionAssignBodySchema } from "@/lib/shared/api-schemas/events";
-import { assignGuestSection, assignTableSection } from "@/features/events";
+import { assignGuestSection, assignGuestsSection, assignTableSection } from "@/features/events";
 import { enforceRateLimit, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
 
@@ -22,6 +22,10 @@ export async function POST(
   const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Assigning halls needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   try {
+    if (body.data.guestIds) {
+      const r = await assignGuestsSection(id, body.data.guestIds, body.data.sectionId);
+      return json({ assigned: true, count: r.assigned, sectionId: body.data.sectionId });
+    }
     if (body.data.guestId) await assignGuestSection(id, body.data.guestId, body.data.sectionId);
     else await assignTableSection(id, body.data.tableId!, body.data.sectionId);
     return json({ assigned: true, sectionId: body.data.sectionId });

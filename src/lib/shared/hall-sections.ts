@@ -158,6 +158,18 @@ export function tablesForGuest<T extends { sectionId?: string | null }>(
   return tables.filter((t) => t.sectionId === guestSectionId);
 }
 
+/** Host twin/map view: one hall at a time (never both halls mixed
+ * in one map), or the unassigned tables the host still must place.
+ * Off = every table, exactly today. Guest payloads are already
+ * scoped by tablesForGuest; this is the host-side twin filter. */
+export type HallView = HallSectionId | "unassigned";
+export function tablesForHallView<T extends { sectionId?: string | null }>(
+  tables: T[], sections: HallSection[] | null, view: HallView,
+): T[] {
+  if (!sections) return tables;
+  return tables.filter((t) => (isHallSectionId(t.sectionId) ? t.sectionId : "unassigned") === view);
+}
+
 export type DoorSectionDecision = "admit" | "wrong-hall" | "lane-required" | "unassigned";
 
 /**

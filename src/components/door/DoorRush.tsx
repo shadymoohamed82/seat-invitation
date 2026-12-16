@@ -76,12 +76,18 @@ export function SyncReportCard({ report }: { report: SyncReport }) {
 }
 
 export function WalkInLane({
-  policy, onRecord,
+  policy, onRecord, hallSections = null, doorSection = null,
 }: {
   policy: WalkinPolicy;
-  onRecord: (name: string, partySize: number) => Promise<string>;
+  onRecord: (name: string, partySize: number, sectionId?: "men" | "women") => Promise<string>;
+  /** E11: separated halls (names only) + this gate's lane as the
+   * default choice — the door can still pick the other hall for a
+   * walk-in who arrived at the wrong gate, never guessed. */
+  hallSections?: { id: "men" | "women"; labelEn: string; labelAr: string }[] | null;
+  doorSection?: "men" | "women" | null;
 }) {
-  const { dict } = useLang();
+  const { dict, lang } = useLang();
+  const [sectionId, setSectionId] = useState<"men" | "women" | null>(doorSection);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [party, setParty] = useState(1);
@@ -100,9 +106,10 @@ export function WalkInLane({
   }
   async function submit() {
     if (!name.trim() || busy) return;
+    if (hallSections && !sectionId) { setMessage(dict.sepHallsChoose); return; }
     setBusy(true);
     try {
-      setMessage(await onRecord(name.trim(), party));
+      setMessage(await onRecord(name.trim(), party, sectionId ?? undefined));
       setName(""); setParty(1);
     } finally { setBusy(false); }
   }
@@ -131,7 +138,21 @@ export function WalkInLane({
                 className="h-12 w-12 rounded-full border-2 text-xl font-bold">+</button>
             </span>
           </div>
-          <button type="button" onClick={submit} disabled={busy || !name.trim()}
+          {hallSections && (
+            <fieldset className="mt-3">
+              <legend className="text-sm font-semibold">{dict.sepHallsChoose}</legend>
+              <div className="mt-2 flex gap-2">
+                {hallSections.map((s) => (
+                  <button key={s.id} type="button" aria-pressed={sectionId === s.id}
+                    onClick={() => setSectionId(s.id)}
+                    className={sectionId === s.id ? "btn-gold min-h-12 flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "min-h-12 flex-1 rounded-full border-2 px-4 py-2.5 text-sm font-semibold"}>
+                    {lang === "ar" ? s.labelAr : s.labelEn}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          <button type="button" onClick={submit} disabled={busy || !name.trim() || (!!hallSections && !sectionId)}
             className="btn-gold mt-4 min-h-12 w-full rounded-full px-6 py-3 text-base font-bold disabled:opacity-50">
             {dict.rushWalkInRecord}
           </button>

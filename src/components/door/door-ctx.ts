@@ -91,7 +91,7 @@ export interface DoorCtx {
   searchGuests: () => Promise<void>;
   openGuest: (guestId: string) => Promise<void>;
   manualCheckIn: (guest: DoorGuest, opts?: { hostConfirmed?: boolean }) => Promise<void>;
-  recordWalkInAtDoor: (name: string, partySize: number) => Promise<string>;
+  recordWalkInAtDoor: (name: string, partySize: number, sectionId?: "men" | "women") => Promise<string>;
   accessLabel: (g: { accessRequest: "entrance" | "step-free" | null }) => string | null;
   partyLine: (g: { guestName: string; partySize: number }) => string | null;
   tableSeat: (g: { tableLabel: string | null; seatLabel: string | null }) => string | null;

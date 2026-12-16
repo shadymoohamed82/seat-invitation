@@ -56,6 +56,7 @@ export {
   publicEvent,
   duplicateEvent,
   assignGuestSection,
+  assignGuestsSection,
   assignTableSection,
   DEMO_EVENT_ID,
   ensureDemoSeeded,
