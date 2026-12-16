@@ -11,6 +11,7 @@ import {
 } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
+import { isTeamViewer, redactGuestForViewer } from "@/lib/shared/viewer-guest";
 import { gateGuestCap } from "@/features/access";
 
 /**
@@ -42,9 +43,14 @@ export async function GET(
     const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "The approval queue needs the host link." });
     if (!auth.ok) return auth.response;
     await sweepDeadlineRequests(id);
-    const pendingGuests = (await listGuests(id)).filter(
-      (g) => g.source === "general" && !g.approved,
-    );
+    // Least privilege (slice C): "view" includes the team viewer,
+    // who observes only — pendingGuests must not hand back the
+    // guest token/entry code/phone/note/answers the main event
+    // GET redacts and export denies. Member+ keep the full rows.
+    const viewerOnly = isTeamViewer(auth.caller.role, auth.caller.teamRole);
+    const pendingGuests = (await listGuests(id))
+      .filter((g) => g.source === "general" && !g.approved)
+      .map((g) => (viewerOnly ? redactGuestForViewer(g) : g));
     // Slice H: flags for the whole queue from one shared context
     // (flagHoldRequests), not one hall+rules reload per request.
     const pending = await listHoldRequests(id, "pending");

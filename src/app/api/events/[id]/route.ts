@@ -24,6 +24,7 @@ import { listGuests } from "@/features/guests";
 import { getVenue } from "@/features/seating";
 import { getHostSecretHash } from "@/lib/host-auth";
 import { auditActor, authorizeEvent, resolveEventCaller } from "@/lib/auth-middleware";
+import { isTeamViewer, redactGuestForViewer } from "@/lib/shared/viewer-guest";
 import { recordAudit } from "@/lib/audit";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json, parseBody } from "@/lib/api";
 import { sweepExpiredHolds } from "@/features/seating";
@@ -63,7 +64,7 @@ export async function GET(
     // notes and answers are working credentials of the people
     // running it, never an observer's. Member/admin/owner/deputy
     // keep the full working payload.
-    const viewerOnly = caller.role === "team" && caller.teamRole === "viewer";
+    const viewerOnly = isTeamViewer(caller.role, caller.teamRole);
     const guests = host ? await listGuests(id) : [];
     return json({
       event: publicEvent(event),
@@ -71,9 +72,7 @@ export async function GET(
       tables: await listTablesWithSeats(id),
       seats: await listSeats(id),
       stats: host ? await eventStats(id) : null,
-      guests: viewerOnly
-        ? guests.map((g) => ({ ...g, token: null, entryCode: null, phone: null, note: null, answers: null }))
-        : guests,
+      guests: viewerOnly ? guests.map(redactGuestForViewer) : guests,
       // v2.6: host-only extras — keep-apart rules, link-resend
       // requests and the deputy, for the dashboard. Never in the
       // public (non-host) response.

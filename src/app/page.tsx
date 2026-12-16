@@ -14,7 +14,7 @@ import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
 import ChristmasEdition from "@/components/design/ChristmasEdition";
 import { SeatMascot } from "@/components/mascot";
-import { CircleHelp, Eye, Home as HomeIcon, Link2, ScanLine, ShieldCheck } from "lucide-react";
+import { CircleHelp, Eye, Home as HomeIcon, LayoutDashboard, Link2, ScanLine, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -127,12 +127,22 @@ export default async function Home() {
               <p className="hero-beat-label">{dict.homeJourneyCard}</p>
             </div>
           </div>
-          <div className="hero-working-cta">
+          <div className="hero-working-cta flex flex-wrap justify-center gap-3">
             {/* Demoted: proof, not a rival primary — quiet labelled
-                secondary; the nav gold stays the one next step. */}
-            <Link href={`/events/${demo.id}`} className="landing-secondary-cta">
+                secondaries; the nav gold stays the one next step.
+                Mkt-B: each label lands where it says. "Try it as a
+                guest" opens the guest invitation itself (it used to
+                land on the organizer dashboard, so the promised
+                guest experience was one more hunt away); the
+                organizer's side of the same sample stays one tap
+                away under its own honest label. */}
+            <Link href={`/invite/general/${demo.id}`} data-demo-guest-cta className="landing-secondary-cta">
               <Eye className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
               <span>{dict.heroTryDemo}</span>
+            </Link>
+            <Link href={`/events/${demo.id}`} data-demo-organizer-cta className="landing-secondary-cta">
+              <LayoutDashboard className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              <span>{dict.demoTryOrganizer}</span>
             </Link>
           </div>
         </section>
@@ -209,7 +219,8 @@ export default async function Home() {
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
-                href={`/events/${demo.id}`}
+                href={`/invite/general/${demo.id}`}
+                data-demo-guest-cta
                 className="inline-block rounded-full px-7 py-3.5 text-sm font-bold tracking-wide"
                 style={{ background: demoVenue.theme.ink, color: demoVenue.theme.bg }}
               >
