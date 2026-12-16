@@ -32,6 +32,12 @@ export async function POST(
       : await declineWalkIn(id, body.data.guestId);
     return json(result);
   } catch (err) {
+    // A guestId from another event (or a non-walk-in guest) is a
+    // plain not-found for this event — never a 500, and the same
+    // answer whether the guest exists elsewhere or not at all.
+    if (err instanceof Error && /walk-in not found/i.test(err.message)) {
+      return errorResponse("Walk-in not found", 404, "NOT_FOUND");
+    }
     return handleError(err);
   }
 }

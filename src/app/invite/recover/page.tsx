@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
+import Link from "next/link";
 import ResendLink, { type RecoverPath } from "@/components/ResendLink";
 import { LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
@@ -58,6 +59,16 @@ export default async function RecoverPage({
       <div className="mt-8">
         <ResendLink eventId={eventId} initialPath={initialPath} />
       </div>
+      {/* Clarity remainder: recovery was a dead end — one quiet,
+          labelled way home under the paths, guest-clean. */}
+      <p className="mt-10">
+        <Link
+          href="/"
+          className="quiet-link inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
+        >
+          {dict.notFoundBack}
+        </Link>
+      </p>
     </main>
   );
 }

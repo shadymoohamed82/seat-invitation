@@ -3,9 +3,10 @@
 /**
  * ExitCreation — the labelled way out of /events/new (clarity
  * slice B). Leaving was browser-back only, with the draft's
- * fate unstated; no draft persists, so the note says so
- * plainly. The wayfinding frame above stays the nav — this is
- * the deliberate "stop creating" door. Quiet, never gold: the
+ * fate unstated. The core choices now persist on this device
+ * (useNewEventDraft), so the note says that plainly, and a
+ * restored draft is named with a quiet start-over beside it —
+ * never a surprise pre-filled form. Quiet, never gold: the
  * one distinct element remains finishing the event.
  */
 import Link from "next/link";
@@ -15,9 +16,13 @@ import type { Dict } from "@/lib/i18n-client";
 export default function ExitCreation({
   dict,
   signedIn,
+  draftRestored = false,
+  onDiscardDraft,
 }: {
   dict: Dict;
   signedIn: boolean;
+  draftRestored?: boolean;
+  onDiscardDraft?: () => void;
 }) {
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -29,6 +34,23 @@ export default function ExitCreation({
         <span>{dict.newEventExit}</span>
       </Link>
       <p className="chrome-ink-2 text-sm">{dict.newEventExitWhat}</p>
+      {draftRestored && (
+        <p
+          role="status"
+          className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold"
+        >
+          <span>{dict.newEventDraftRestored}</span>
+          {onDiscardDraft && (
+            <button
+              type="button"
+              onClick={onDiscardDraft}
+              className="quiet-link inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+            >
+              {dict.newEventDraftDiscard}
+            </button>
+          )}
+        </p>
+      )}
     </div>
   );
 }

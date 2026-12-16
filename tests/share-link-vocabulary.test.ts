@@ -138,14 +138,19 @@ describe("recovery phone-context links", () => {
 
 describe("share sheet is used by all five roles", () => {
   const read = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
-  it("host+deputy in HostAccessPanel, private+general in LinksPanel, door in DoorSetupChecklist", () => {
+  it("host+deputy in HostAccessPanel, private+general in LinksPanel; door shares nothing bare (Ready-A)", () => {
     const host = read("src/components/dashboard/HostAccessPanel.tsx");
     expect(host).toContain('role="host"');
     expect(host).toContain('role="deputy"');
     const links = read("src/components/dashboard/LinksPanel.tsx");
     expect(links).toContain('role="guest-private"');
     expect(links).toContain('role="general"');
-    expect(read("src/components/dashboard/DoorSetupChecklist.tsx")).toContain('role="door"');
+    // Ready-A: the bare door link opens nothing since Security A,
+    // so the checklist must NOT share it; it routes to creating
+    // the credential door link in Settings instead.
+    const door = read("src/components/dashboard/DoorSetupChecklist.tsx");
+    expect(door).not.toContain('role="door"');
+    expect(door).toContain("#settings-door-link");
   });
   it("HostAccessPanel Tier 1 loading: label kept, hairline, no bare Loading", () => {
     const host = read("src/components/dashboard/HostAccessPanel.tsx");

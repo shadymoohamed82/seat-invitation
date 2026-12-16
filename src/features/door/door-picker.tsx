@@ -7,7 +7,7 @@ import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, SansDigits } from "@/components/ui";
 import { DelayedLoading, SkeletonRows } from "@/components/shared/loading";
 import { formatEventDate, formatGuestCount } from "@/lib/i18n-client";
-import { parseDoorLinkInput } from "@/lib/shared/door-route";
+import { parseDoorLinkInputTarget } from "@/lib/shared/door-route";
 import { EditionMark } from "@/components/design/EditionRibbon";
 
 export function DoorEventPicker() {
@@ -52,12 +52,14 @@ useEffect(() => {
 }, [loadEvents]);
 
 function openPastedLink() {
-  const eventId = parseDoorLinkInput(linkInput);
-  if (!eventId) {
+  // Ready-A: keep the #door= credential fragment — navigating
+  // bare threw away the very thing that opens this door.
+  const target = parseDoorLinkInputTarget(linkInput);
+  if (!target) {
     setLinkInvalid(true);
     return;
   }
-  window.location.assign(`/door?event=${encodeURIComponent(eventId)}`);
+  window.location.assign(target.href);
 }
 
 return (
@@ -143,11 +145,12 @@ return (
           <h3 className="mt-5 font-serif text-lg font-semibold">
             {dict.doorBareOwnEvents}
           </h3>
+          <p className="mt-1 text-sm opacity-70">{dict.doorBareOwnEventsWhat}</p>
           <ul className="mt-2 space-y-2">
             {events.map((ev) => (
               <li key={ev.id}>
                 <a
-                  href={`/door?event=${encodeURIComponent(ev.id)}`}
+                  href={`/events/${encodeURIComponent(ev.id)}/settings#settings-door-link`}
                   className="block w-full rounded-2xl border bg-white p-4 shadow-sm"
                   style={{ borderColor: "#C9A22766" }}
                 >

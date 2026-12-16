@@ -300,6 +300,14 @@ html.dark .btn-gold {
   .xmas-scene-wrap { order: -1; }
   .xmas-copy { margin-inline: auto; text-align: center; }
   .xmas-eyebrow-row, .xmas-actions { justify-content: center; }
+  /* Clarity remainder: the full 400x520 scene pushed the CTA
+     below the fold on a phone. Emotion still leads, as a wide
+     cropped arch banner (slice), so title + CTA land in the
+     first screenful of the band. Desktop keeps the tall scene. */
+  .xmas-inner { gap: 1.75rem; padding-block: 2.25rem; }
+  .xmas-scene { block-size: 13.5rem; }
+  .xmas-scene svg { block-size: 100%; }
+  .xmas-actions { margin-top: 1.5rem; }
 }
 .xmas-eyebrow-row {
   display: flex;

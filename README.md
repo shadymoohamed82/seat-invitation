@@ -15,7 +15,7 @@ confirmation-only on one shared link with no hall and no QR, while a
 company dinner runs the full flagship. One engine, every capability an
 independent opt-in, defaults true to each persona.
 
-**Current state:** head `2c5c9a6`, CI #255 green (base given in the docs-sync brief;
+**Current state:** head `a9689b7`, CI #262 green (base given in the slice C brief;
 this tree is not a git checkout, so the head/CI pair is recorded, not
 re-measured here), live at the demo URL
 below. All feature flags ship OFF (see
@@ -258,8 +258,8 @@ npm run access:backfill   # access-lock grandfather backfill plan (dry-run)
 
 ## Testing
 
-- **Full Vitest suite in CI** on every push (current base `2c5c9a6`,
-  CI #255, as recorded above), covering booking races, door modes, permissions, i18n purity,
+- **Full Vitest suite in CI** on every push (current base `a9689b7`,
+  CI #262, as recorded above), covering booking races, door modes, permissions, i18n purity,
   contrast, migrations, feature boundaries, the OpenAPI contract, the
   access route inventory, and `/api/health` (including the DB-down path).
   Suite tallies live in the CI run, not copied here where they go stale.
@@ -286,7 +286,7 @@ Architecture decisions: [`ARCHITECTURE.md`](ARCHITECTURE.md). Security model:
 
 ## Current state & what remains
 
-Live at head `2c5c9a6` (CI #255, recorded): persona front door with
+Live at head `a9689b7` (CI #262, recorded): persona front door with
 separated worlds, ten occasion starters, eleven occasion ceremony
 worlds with the seal tap-to-enter wedding, confirmation-only occasion
 defaults, organizer front centre (clients/calendar/my halls/team/

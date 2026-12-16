@@ -7,6 +7,45 @@ where not superseded here. Classification: **DONE**, **OPEN**,
 **DEFERRED** (parked by a recorded decision, with its trigger),
 **SHADY** (only Shady can do/decide it).
 
+## Follow-up 2026-12-16 — slice C (base a9689b7, CI #262)
+
+Supersedes the launch-essential framing above where it conflicts;
+historical sections keep their basis commits.
+
+- Test inventory measured at this base: 107 API route files / 199
+  exported methods, 364 Vitest files, zero TODO/FIXME in src+tests+
+  scripts, one unconditional `it.skip` (shell scope-change client
+  state, browser-verified) plus `skipIf` guards for jsdom/openssl/
+  real-Postgres environments. Every route path is mentioned by some
+  test; the real gap was route *wrappers* never imported (library
+  tested, HTTP auth/CSRF/scoping not). Closed for the highest-risk
+  set in `tests/ready-c-route-isolation.test.ts`: halls
+  collection/conflicts/photo, client-label, host walk-in decisions,
+  guest waitlist/opened, keep-apart, seating — anonymous, stranger,
+  cross-account, cross-event, CSRF and concurrency cases. Remaining
+  unimported methods are 405 stubs (pinned by api-405-json) or
+  flag-OFF staged routes.
+- Bug found by those tests and fixed: cross-event walk-in decision
+  returned 500 INTERNAL_ERROR; now 404 NOT_FOUND, same answer
+  whether the guest exists on another event or not at all.
+- Backup drift fixed: `src/lib/backup.ts` header said 45 tables /
+  "21 moments"; actual BACKUP_TABLES is 46. Header inventory now
+  names the post-Wave-5 tables and a pin test asserts header ==
+  BACKUP_TABLES == live schema minus `schema_migrations`.
+  `docs/backup-drill.md` also contradicted the code on door
+  credentials (hash rides the events row; only pre-036 backups
+  restore fail-closed) — corrected.
+- Crawler policy was absent: added `src/app/robots.ts` +
+  `src/app/sitemap.ts` (public pages only; invite/door/host/
+  operator/api disallowed) and one shared `siteBase()` helper
+  replacing two duplicated copies in the invite pages.
+- Current-state heads in README/ARCHITECTURE/SECURITY/DEPLOYMENT/
+  production-readiness updated to a9689b7 / CI #262.
+- Still open, engineering-owned, no decision needed: full CSP
+  script-src nonce round (named in production-readiness), legacy
+  shim deletions as callers move, team flip residue behind its
+  flag. Everything else above stands as classified.
+
 ## Launch essentials vs deferrable (the market-readiness split)
 
 **Launch essentials** — the product cannot charge or flip flags

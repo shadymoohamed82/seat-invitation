@@ -100,7 +100,7 @@ export default function NewEventForm({
     <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <HostHeader eyebrow={stepEyebrow} title={stepTitle} subline={dict.venueNote} />
 
-      <ExitCreation dict={dict} signedIn={signedIn} />
+      <ExitCreation dict={dict} signedIn={signedIn} draftRestored={form.draftRestored} onDiscardDraft={form.discardDraft} />
 
       {/* Visual stepper — own file (composer line cap). */}
       <CreationStepper step={step} stepTitle={stepTitle} dict={dict} customActive={customActive} />

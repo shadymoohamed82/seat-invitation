@@ -3,7 +3,7 @@
 One page that says what is actually wired, what is OFF, and what
 only Shady can switch on. Names only for env vars — values live
 in Vercel, never in this repo or chat. Last verified against
-head `cba5e38` (2026-12-15, eng round slice E).
+head `a9689b7` (CI #262, 2026-12-16, slice C).
 
 ## Checklist
 
@@ -20,6 +20,7 @@ head `cba5e38` (2026-12-15, eng round slice E).
 | Backup / restore | ✅ drilled | `docs/backup-drill.md` — scratch drill PASS, restore refuses non-empty target, checksum verified. Cadence: before schema deploys + weekly once paying events exist. No PITR claim; Neon history window not yet drilled |
 | Bundle budget | ✅ gated | `npm run check:bundle` in CI; invite 178.0/190 kB gzip at `cba5e38` (`docs/perf-budget.md`) |
 | Feature flags | ✅ all OFF | Every flag below defaults OFF; no flag flips before its operating requirements (`docs/flag-on-final-checklist.md`) |
+| Crawler policy | ✅ live | `src/app/robots.ts` + `sitemap.ts` — public pages only; invite/door/host/operator/api disallowed, pinned by `tests/ready-c-route-isolation.test.ts` |
 | Automatic sending | ✅ none | No code path messages guests/hosts on its own; alerts (when enabled) go to Shady/operator only |
 
 ## Shady-only actions (exact)

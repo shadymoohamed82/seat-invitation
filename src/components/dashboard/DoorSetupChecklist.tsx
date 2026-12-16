@@ -4,17 +4,23 @@
  * Door setup checklist (v2.8 Wave 2, product-design §d.3) — the host's
  * night-of discipline, on the dashboard near HostAccessPanel.
  *
- * 1. Set a door PIN (link to the Settings door PIN section).
- * 2. Open /door on the door phone and test one scan.
- * 3. Tell the door team the PIN.
+ * 1. Create the door link in Settings and send it to the team.
+ * 2. Open that link on the door phone and test one scan.
+ * 3. Optional: set a door PIN and tell the team.
+ *
+ * Ready-A stranger rehearsal: this checklist used to share the
+ * bare door link (copy/QR/WhatsApp) and send the host
+ * to test it — but since Security A that link alone opens
+ * nothing, so following the checklist exactly stranded the door
+ * team on the locked gate. The credential link is created in
+ * Settings (shown once, rotation kills the old one); the
+ * checklist now teaches that one path and shares nothing bare.
  *
  * Shows the current state — PIN set or not — from event data
  * (doorPinSet only, never the value). The mounting engineer owns
  * Dashboard.tsx; this component is mounted, not mounted by itself.
  */
 import { useLang } from "@/components/LanguageProvider";
-import ShareLinkSheet from "./ShareLinkSheet";
-import { buildShareLink } from "@/lib/shared/share-link";
 import type { Event, VenueTheme } from "@/lib/types";
 
 export default function DoorSetupChecklist({
@@ -52,28 +58,17 @@ export default function DoorSetupChecklist({
   const pinSet =
     (event as unknown as { doorPinSet?: boolean }).doorPinSet ??
     event.doorPin !== null;
-  const settingsHref = `/events/${event.id}/settings`;
-  const doorHref = `/door?event=${encodeURIComponent(event.id)}`;
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const doorLink = buildShareLink("door", origin, { eventId: event.id });
-  const doorWhatsApp = `https://wa.me/?text=${encodeURIComponent(
-    dict.shareDoorMessage.replace("{event}", event.name).replace("{link}", doorLink),
-  )}`;
+  const settingsHref = `/events/${event.id}/settings#settings-door-link`;
 
   const steps: { done: boolean; text: string; href?: string; linkText?: string }[] = [
     {
-      done: pinSet,
+      done: false,
       text: dict.doorSetupStep1,
       href: settingsHref,
       linkText: dict.doorSetupSettingsLink,
     },
-    {
-      done: false,
-      text: dict.doorSetupStep2,
-      href: doorHref,
-      linkText: dict.doorSetupOpenDoor,
-    },
-    { done: false, text: dict.doorSetupStep3 },
+    { done: false, text: dict.doorSetupStep2 },
+    { done: pinSet, text: dict.doorSetupStep3 },
   ];
 
   return (
@@ -114,12 +109,7 @@ export default function DoorSetupChecklist({
           </li>
         ))}
       </ol>
-      {/* R2-6: the door link in the one share vocabulary — copy,
-          QR for the door phone, WhatsApp to the door team. The
-          PIN itself is never in the link or the message. */}
-      <div className="mt-4">
-        <ShareLinkSheet role="door" url={doorLink} theme={theme} whatsappHref={doorWhatsApp} />
-      </div>
+      <p className="mt-3 text-xs leading-relaxed opacity-70">{dict.doorLinkHint}</p>
     </section>
   );
 }

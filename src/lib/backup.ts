@@ -34,7 +34,7 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (45 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (46 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
  *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,
@@ -76,6 +76,19 @@
  *     keep a key limited, but only until its window rolls over
  *     (the next check sees window_start in the past and resets
  *     the count to 1), so a stale counter is harmless.
+ *   - workspaces + workspace_members/invites/audit_log (035),
+ *     hall_photos/halls/hall_setups/hall_setup_versions/
+ *     hall_event_keys (028), event_client_labels (029),
+ *     event_wedding_film (030), event_catering_freeze +
+ *     event_print_runs (031), event_templates (015),
+ *     account_identities/auth_sessions/auth_verifications/
+ *     auth_passkeys (034), activation_requests/codes (027),
+ *     erasure_requests (038), support_access_grants (039) —
+ *     added since the Wave 5 inventory; each carries its reason
+ *     inline at BACKUP_TABLES below. The count is pinned by
+ *     tests/ready-c-route-isolation.test.ts (header == list ==
+ *     live schema minus schema_migrations), so it cannot drift
+ *     silently again.
  *   - rate_limit_hits — DROPPED by migration 006 (S-11): the table
  *     was dead since v2.8 (nothing read it) and is no longer
  *     backed up. Old backup files keep restoring (unknown tables
@@ -110,7 +123,7 @@
  *   hand them out.
  *
  * CONSISTENCY (Wave 5, P1-6): dumpDatabase runs inside ONE
- * transaction, so the dump is a single moment, not 21 moments:
+ * transaction, so the dump is a single moment, not 46 moments:
  * - SQLite: withTransaction takes BEGIN IMMEDIATE, which holds the
  *   write lock for the whole dump — writers queue behind it and the
  *   reads see one snapshot. The dump briefly blocks writers (at

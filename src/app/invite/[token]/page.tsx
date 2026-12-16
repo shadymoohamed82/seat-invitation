@@ -12,6 +12,7 @@ import { getGuestByToken } from "@/features/guests";
 import { getVenue } from "@/features/seating";
 import type { Event, Guest } from "@/lib/types";
 import InviteFlow from "@/components/InviteFlow";
+import { siteBase } from "@/lib/shared/site-url";
 
 export const dynamic = "force-dynamic";
 
@@ -36,11 +37,6 @@ export const dynamic = "force-dynamic";
 // English; the guest's own language lives in the host's message text
 // instead. (2) An unknown/revoked token falls back to the plain
 // invitation title — never a greeting for the wrong name.
-function siteBase(): string {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return "https://seat-invitation.vercel.app";
-}
 
 export async function generateMetadata({
   params,

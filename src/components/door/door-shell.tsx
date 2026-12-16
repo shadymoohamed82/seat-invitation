@@ -98,6 +98,11 @@ return (
       <section className="mt-4 rounded-2xl border bg-white/60 p-4" style={{ borderColor: "#C9A22744" }} aria-label={dict.doorLinkGateTitle}>
         <h2 className="font-serif text-xl font-semibold">{dict.doorLinkGateTitle}</h2>
         <p className="mt-1 text-sm opacity-70">{dict.doorLinkGateWhy}</p>
+        {/* Ready-A: a locked gate still owes one next step — paste
+            the full door link the host sent (credential included). */}
+        <p className="mt-3 text-sm">
+          <a href="/door" className="font-semibold underline">{dict.doorBareOpen}</a>
+        </p>
       </section>
     )}
 

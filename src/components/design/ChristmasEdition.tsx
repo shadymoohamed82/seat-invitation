@@ -137,7 +137,7 @@ function Scene() {
     [354, 188], [66, 262], [336, 282], [112, 308], [292, 322],
   ] as const;
   return (
-    <svg viewBox="0 0 400 520" aria-hidden="true" focusable="false" role="presentation">
+    <svg viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" role="presentation">
       <defs>
         <linearGradient id="xmasSky" x1="0" y1="0" x2="0" y2="1">
           <stop className="xmas-svg-sky-1" offset="0%" />

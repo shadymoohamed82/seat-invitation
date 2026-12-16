@@ -107,7 +107,8 @@ describe("events/new exit affordance", () => {
     expect(ar.newEventExit).toBeTruthy();
     expect(ar.newEventExit).not.toMatch(/[A-Za-z]/);
     expect(ar.newEventExitWhat).not.toMatch(/[A-Za-z]/);
-    // No draft persistence exists, so the copy must not promise one.
-    expect(en.newEventExitWhat.toLowerCase()).toContain("discard");
+    // Draft persistence landed (clarity remainder): the copy now
+    // promises the device-saved draft the code actually keeps.
+    expect(en.newEventExitWhat).toContain("saved on this device");
   });
 });

@@ -12,14 +12,10 @@ import { parseGeneralSegment } from "@/lib/shared/named-link";
 import { getEvent } from "@/features/events";
 import { getVenue } from "@/features/seating";
 import GeneralLinkForm from "@/components/GeneralLinkForm";
+import { siteBase } from "@/lib/shared/site-url";
 
 export const dynamic = "force-dynamic";
 
-function siteBase(): string {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
-  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
-  return "https://seat-invitation.vercel.app";
-}
 
 // The general link is the wedding default — ONE link the couple
 // sends every guest, usually through WhatsApp — so its chat

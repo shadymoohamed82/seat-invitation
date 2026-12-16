@@ -82,7 +82,7 @@ the cron secret; unauthenticated calls are rejected.
    `degraded` answer means the database is unreachable — check Neon
    before anything else. Point any uptime monitor here.
 
-Current head `c3c0301` (CI #226) is the market-readiness merge;
+Current head `a9689b7` (CI #262) is the slice C base;
 migrations apply additively at deploy and every flag
 (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
 `ORGANIZER_ACCOUNT_AUTHORITY`) stays off until its readiness chain

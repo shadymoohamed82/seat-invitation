@@ -36,8 +36,8 @@ DATABASE_PATH=scratch.db npm run db:restore -- backups/<date>.json
 Restore refuses a target that already holds events (`--force`
 overwrites — deliberate operator act only), verifies counts +
 checksum, and fails loudly on mismatch. Known restore impacts
-(documented in `src/lib/backup.ts`): door credentials are not in the
-backup (events fail closed until the host creates a fresh door link);
+(documented in `src/lib/backup.ts`): the door credential HASH rides the events row, so a restored
+event keeps its door link working — treat the file as a database copy; a pre-036 backup has no hash and restores fail-closed until the host creates a fresh door link;
 sessions in an old backup revive if revoked after it was taken —
 another reason backup files are treated like database copies.
 

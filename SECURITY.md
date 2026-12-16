@@ -1,6 +1,6 @@
 # Security
 
-**Current state:** head `2c5c9a6`, CI #255 green (base given in the docs-sync brief;
+**Current state:** head `a9689b7`, CI #262 green (base given in the slice C brief;
 this tree is not a git checkout, so the head/CI pair is recorded, not
 re-measured here), migrations
 `000`–`041`; all flags OFF (access lock, Better Auth, team

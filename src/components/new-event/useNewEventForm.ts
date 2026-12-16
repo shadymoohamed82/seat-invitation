@@ -55,6 +55,7 @@ import { createNewEventTemplateActions } from "./new-event-template-actions";
 import { createNewEventPhotoActions } from "./new-event-photo-actions";
 import { createNewEventCreateActions } from "./new-event-create-actions";
 import { createNewEventHandoverActions } from "./new-event-handover-actions";
+import { useNewEventDraft } from "./useNewEventDraft";
 import {
   applyAiPrefill,
   registerAiInviteHandlers,
@@ -432,6 +433,16 @@ export function useNewEventForm(
   const stepTitle = stepTitleFor(step, dict);
   const stepEyebrow = stepEyebrowFor(step, dict, customActive);
 
+  const { draftRestored, discardDraft } = useNewEventDraft({
+    venues, creationDefaults, created, name, date, eventType,
+    venueId, noHall, meals, linkMode, pickMode, doorMode,
+    seatingOff, handDesignId, inviteText, touched,
+    setName, setDate, setEventType, setVenueId, setNoHall,
+    setMeals, setLinkMode, setPickMode, setDoorMode,
+    setSeatingOff, setHandDesignId, setInviteText, setTouched,
+    setStep,
+  });
+
   // AI assistant manual path (D-EC1 §5.8): [Create it yourself]
   // publishes a one-shot prefill before navigating here. Applied
   // once, on mount, as host-typed values (top precedence): the
@@ -583,5 +594,7 @@ export function useNewEventForm(
     },
     applyTemplate,
     clearTemplate,
+    draftRestored,
+    discardDraft,
   };
 }
