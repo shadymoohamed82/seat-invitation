@@ -30,6 +30,7 @@ import type { DashboardStats } from "./StatsSection";
 import type { Suggestion } from "./SuggestionsSection";
 import type { Dict } from "@/lib/i18n-client";
 import { noticeForCode, type ErrorNoticePayload } from "@/lib/error-ui";
+import { startPoller } from "@/lib/shared/poll-schedule";
 import {
   deriveGuestLists,
   hostHref,
@@ -266,33 +267,32 @@ export function useDashboard(eventId: string): DashboardState {
   const versionRef = useRef<string | null>(null);
   useEffect(() => {
     load();
-    const tick = async () => {
-      if (document.hidden) return;
+    const tick = async (): Promise<boolean> => {
+      if (document.hidden) return true;
       try {
         const res = await fetch(`/api/events/${eventId}/version`, {
           cache: "no-store",
         });
-        if (!res.ok) return;
+        if (!res.ok) return false;
         const { version } = await res.json();
         if (versionRef.current === null) {
           versionRef.current = version;
-          return;
+          return true;
         }
         if (version !== versionRef.current) {
           versionRef.current = version;
           setApprovalRefresh((n) => n + 1);
           await load();
         }
+        return true;
       } catch {
-        // Offline or unreachable — keep the last data, retry next tick.
-        // L-03: the dashboard stays usable and the stats section
-        // says the data is stale (with its time) instead of flashing
-        // an error banner; the next good poll clears it via load().
+        // Offline: keep last data, mark stale (L-03).
         setPollStale(true);
+        return false;
       }
     };
-    const id = window.setInterval(tick, 3000);
-    return () => window.clearInterval(id);
+    const poller = startPoller(tick, { baseMs: 3000 });
+    return () => poller.stop(); // no overlap/jitter/backoff
   }, [eventId, load]);
 
   const lists = useMemo(

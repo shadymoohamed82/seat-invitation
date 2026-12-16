@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { eventVersion, getEvent } from "@/features/events";
+import { eventVersionIfExists } from "@/features/events";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 
 /**
@@ -16,9 +16,11 @@ export async function GET(
   const limited = await enforceRateLimit(req, "read", `version:${id}`);
   if (limited) return limited;
   try {
-    const event = await getEvent(id);
-    if (!event) return errorResponse("Event not found", 404);
-    return json({ version: await eventVersion(id) });
+    // Slice A: existence + fingerprint in ONE statement (the old
+    // getEvent() SELECT * + fingerprint was 2 per 3 s poll).
+    const version = await eventVersionIfExists(id);
+    if (version === null) return errorResponse("Event not found", 404);
+    return json({ version });
   } catch (err) {
     return handleError(err);
   }

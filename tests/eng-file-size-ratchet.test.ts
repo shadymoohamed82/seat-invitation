@@ -25,7 +25,7 @@ const LEGACY_CAPS: Record<string, number> = {
   "src/components/wedding-film/WeddingFilmSection.tsx": 618,
   "src/features/guests/guests.ts": 734,
   "src/features/templates/templates.ts": 877,
-  "src/lib/db.ts": 838,
+  "src/lib/db.ts": 806,
   "src/lib/host-accounts.ts": 653,
   "src/lib/i18n-core.ts": 739,
   "src/lib/i18n/ar.ts": 3317,

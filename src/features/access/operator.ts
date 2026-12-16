@@ -522,13 +522,18 @@ export async function searchOperatorAccounts(query: string): Promise<OperatorSea
   const db = await getDb();
   const q = query.trim().slice(0, 200);
   if (!q) return { accounts: [], events: [] };
-  const like = `%${q.replace(/[%_]/g, "")}%`;
+  // LIKE parity (hardening slice C): SQLite LIKE folds ASCII case,
+  // Postgres LIKE does not — the same search found "MixedCase@…"
+  // locally and missed it in production. LOWER() on both sides is
+  // the portable spelling. Backslash is stripped too: it is the
+  // default LIKE escape on Postgres and a literal on SQLite.
+  const like = `%${q.replace(/[%_\\]/g, "")}%`;
   const accounts = rows<Record<string, unknown>>(
     await db.prepare(
       `SELECT a.id, a.email, a.created_at, a.is_operator,
          (SELECT COUNT(*) FROM event_passes p WHERE p.account_id = a.id) AS pass_count,
          (SELECT COUNT(*) FROM events e WHERE e.owner_account_id = a.id) AS event_count
-       FROM host_accounts a WHERE a.email LIKE ? OR a.id = ?
+       FROM host_accounts a WHERE LOWER(a.email) LIKE LOWER(?) OR a.id = ?
        ORDER BY a.created_at DESC LIMIT 25`,
     ).all(like, q),
   );
@@ -536,7 +541,7 @@ export async function searchOperatorAccounts(query: string): Promise<OperatorSea
     await db.prepare(
       `SELECT e.id, e.name, e.date, e.published_at, a.email AS owner_email
        FROM events e LEFT JOIN host_accounts a ON a.id = e.owner_account_id
-       WHERE e.name LIKE ? OR e.id = ? ORDER BY e.created_at DESC LIMIT 25`,
+       WHERE LOWER(e.name) LIKE LOWER(?) OR e.id = ? ORDER BY e.created_at DESC LIMIT 25`,
     ).all(like, q),
   );
   return {

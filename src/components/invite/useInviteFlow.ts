@@ -47,6 +47,7 @@ import {
   pollInviteVersion,
 } from "./invite-load";
 import { createInviteHoldQueue } from "./invite-hold-queue";
+import { startPoller } from "@/lib/shared/poll-schedule";
 import { createInviteActions } from "./invite-actions";
 
 export type { InviteData, InviteStep, PendingRequest, DeclinedRequest };
@@ -204,8 +205,11 @@ export function useInviteFlow({ token }: { token: string }) {
     // approval AND denial within one 3s cycle.
     const tick = () =>
       pollInviteVersion({ token, load, versionRef, statusRef, requestsVersionRef });
-    const id = window.setInterval(tick, 3000);
-    return () => window.clearInterval(id);
+    // Slice A: no overlapping ticks, jitter, failure backoff —
+    // 300 open invitations must not arrive as one 100 req/s wave
+    // against a struggling backend. Healthy cadence stays 3 s.
+    const poller = startPoller(tick, { baseMs: 3000 });
+    return () => poller.stop();
   }, [load, token]);
 
   const { held: myHeld, booked: myBooked } = useMemo(

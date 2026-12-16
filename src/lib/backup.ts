@@ -1,7 +1,10 @@
 /**
  * Backup + restore — a FREE, working procedure (v2.7, hardened Wave 5).
  *
- * Neon free tier has no PITR, so the product does not assume it.
+ * Neon Free instant restore reaches back up to 6 hours (1 GB of
+ * change history) + 1 manual snapshot — provider PITR we have NOT
+ * drilled, so the product does not assume it (docs/backup-drill.md
+ * PITR gap; this header previously claimed free tier had no PITR).
  * The procedure is a LOGICAL backup: every table dumped to one JSON
  * file (rows + a row count + a SHA-256 checksum), restorable into a
  * scratch database with `npm run db:restore`, verified by comparing
@@ -304,8 +307,14 @@ export async function dumpDatabase(): Promise<BackupFile> {
       const found = rows<Record<string, unknown>>(
         await db.prepare(`SELECT * FROM ${table}`).all(),
       );
-      // Sort by the first column for a stable checksum.
-      found.sort((a, b) => String(Object.values(a)[0] ?? "").localeCompare(String(Object.values(b)[0] ?? "")));
+      // Sort by the first column for a stable checksum. Keys are
+      // precomputed once (decorate-sort): a comparator recomputing
+      // Object.values per comparison is O(n log n) allocations and
+      // dominates dump/verify time at thousands of rows.
+      const keyed = found.map((r) => ({ k: String(Object.values(r)[0] ?? ""), r }));
+      keyed.sort((a, b) => a.k.localeCompare(b.k));
+      found.length = 0;
+      found.push(...keyed.map((x) => x.r));
       tables[table] = found;
       counts[table] = found.length;
     }
@@ -314,35 +323,34 @@ export async function dumpDatabase(): Promise<BackupFile> {
   });
 }
 
-export function writeBackup(file: BackupFile, path: string): void {
-  // Atomic + owner-only: the dump holds credential hashes, so it
-  // must never sit world-readable, and a crash mid-write must not
-  // leave a truncated file that looks like a backup. Write a temp
-  // file in the same directory, fsync, then rename over the target.
-  const tmp = `${path}.tmp-${process.pid}`;
-  const fd = fs.openSync(tmp, "w", 0o600);
-  try {
-    fs.writeSync(fd, JSON.stringify(file, null, 2), null, "utf8");
-    fs.fsyncSync(fd);
-  } finally {
-    fs.closeSync(fd);
-  }
-  fs.renameSync(tmp, path);
-  try {
-    fs.chmodSync(path, 0o600);
-  } catch {
-    /* rename already landed; mode is best-effort on odd filesystems */
-  }
-}
+export { assessBackupFreshness, writeBackup, type BackupFreshness } from "./backup-io";
 
 export function readBackup(path: string): BackupFile {
   const parsed = JSON.parse(fs.readFileSync(path, "utf8")) as BackupFile;
   if (parsed.kind !== "seat-invitation-backup" || parsed.version !== 1) {
     throw new Error("That file is not a seat-invitation backup (kind/version mismatch).");
   }
+  if (!parsed.tables || typeof parsed.tables !== "object" || !parsed.counts) {
+    throw new Error("Backup file is missing its tables/counts blocks. Refusing to restore.");
+  }
+  if (!Number.isFinite(Date.parse(parsed.createdAt))) {
+    throw new Error("Backup createdAt is not a valid timestamp. Refusing to restore.");
+  }
   const checksum = crypto.createHash("sha256").update(canonical(parsed.tables), "utf8").digest("hex");
   if (checksum !== parsed.checksum) {
     throw new Error("Backup checksum mismatch — the file is corrupt or was edited. Refusing to restore.");
+  }
+  // counts sit OUTSIDE the checksum (it covers tables only), so a
+  // counts block that disagrees with the tables must refuse here —
+  // otherwise db:backup-check / an operator reads a lying RPO file
+  // as complete. Tables absent from counts are old-format files.
+  for (const [table, n] of Object.entries(parsed.counts)) {
+    const actual = parsed.tables[table]?.length;
+    if (actual !== undefined && actual !== n) {
+      throw new Error(
+        `Backup counts mismatch for ${table}: counts say ${n}, tables hold ${actual}. Refusing to restore.`,
+      );
+    }
   }
   return parsed;
 }
@@ -434,6 +442,13 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
     for (const table of BACKUP_TABLES) {
       const found = file.tables[table] ?? [];
       restoredCounts[table] = 0;
+      // Prepared rows first (degradations applied), then batched
+      // multi-row INSERTs: one statement per row made restore time
+      // linear in round-trips — the RTO cost at thousands of guests
+      // on Postgres. Batches group CONSECUTIVE rows sharing a column
+      // signature (old files can mix shapes) and cap bound params
+      // at 900, under both SQLite's and Postgres' limits.
+      const prepared: { cols: string[]; values: unknown[] }[] = [];
       for (const r of found) {
         if (
           AUTH_ACCOUNT_TABLES.has(table) &&
@@ -462,11 +477,24 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
           values[cols.indexOf("owner_account_id")] = null;
           clearedOwners++;
         }
-        const placeholders = cols.map(() => "?").join(", ");
+        prepared.push({ cols, values });
+      }
+      let i = 0;
+      while (i < prepared.length) {
+        const cols = prepared[i].cols;
+        const sig = cols.join(",");
+        const maxRows = Math.max(1, Math.floor(900 / cols.length));
+        const batch: unknown[] = [];
+        let n = 0;
+        while (i < prepared.length && n < maxRows && prepared[i].cols.join(",") === sig) {
+          batch.push(...prepared[i].values);
+          i++; n++;
+        }
+        const tuple = `(${cols.map(() => "?").join(", ")})`;
         await tx.prepare(
-          `INSERT INTO ${table} (${cols.join(", ")}) VALUES (${placeholders})`,
-        ).run(...values);
-        restoredCounts[table]++;
+          `INSERT INTO ${table} (${cols.join(", ")}) VALUES ${Array(n).fill(tuple).join(", ")}`,
+        ).run(...batch);
+        restoredCounts[table] += n;
       }
     }
     // Tables in the file that this build no longer backs up (e.g.
@@ -553,10 +581,17 @@ export async function restoreDatabase(file: BackupFile, opts?: { force?: boolean
       for (const c of fileCols) out[c] = normalise(row[c]);
       return out;
     };
-    const sortKey = (row: Record<string, unknown>): string =>
-      canonical(project(row));
-    const expected = [...fileRows].map((r) => project(expectRow(table, r))).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
-    const actual = [...afterRows].map(project).sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    // Decorate-sort: project + canonicalise each row ONCE. The old
+    // comparator re-projected and re-stringified both rows on every
+    // comparison — O(n log n) stringify work that dominated
+    // restore+verify time at scale (measured in the drill).
+    const keyed = (list: Record<string, unknown>[]) =>
+      list
+        .map((r) => { const row = project(r); return { k: canonical(row), row }; })
+        .sort((a, b) => a.k.localeCompare(b.k))
+        .map((x) => x.row);
+    const expected = keyed(fileRows.map((r) => expectRow(table, r)));
+    const actual = keyed(afterRows);
     if (canonical(actual) !== canonical(expected)) {
       mismatches.push(`${table}: row content differs after restore`);
     }

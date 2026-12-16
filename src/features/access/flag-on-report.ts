@@ -1,7 +1,7 @@
 /**
  * Access feature — flag-on final report (design3 slice 3).
  *
- * One read-only verdict over the three staged flags, so the
+ * One read-only verdict over EVERY staged flag, so the
  * coordinator never assembles readiness from three tools and a
  * memory: lock next-stage (backfill reconciliation + operator
  * passkeys + ceremony attestation), Better Auth providers
@@ -10,12 +10,19 @@
  *
  * Pure assembly over verdicts other modules already own
  * (evaluateFlipReadiness, providerReadiness shape,
- * operatorPasskeyReadiness). Nothing here flips a flag, writes
+ * operatorPasskeyReadiness). Hardening round 2 slice B closed the
+ * coverage gaps: ORGANIZER_ACCOUNT_AUTHORITY was the named manual
+ * gap in docs/flag-on-readiness.md, and LINK_LIFETIME_MODE /
+ * PHOTO_OBJECT_STORAGE / AI_ORG_QUERY_PHRASING were staged flags
+ * the report never verdicted at all — a checker that omits flags
+ * reads as "all covered" while covering half the surface.
+ * Nothing here flips a flag, writes
  * a row, or sees a secret value: provider input is the
  * structural readiness verdict, so no env value can reach the
  * formatted report. See docs/flag-on-final-checklist.md.
  */
 import { ACCESS_LOCK_STAGES, type AccessLockMode } from "@/lib/shared/access-mode";
+import type { LinkLifetimeMode } from "@/lib/shared/link-lifetime-mode";
 
 /** Structural copies of sibling verdicts (feature-boundary rule:
  *  leaves import shared only, composition happens in the caller —
@@ -75,6 +82,21 @@ export interface FlagOnReportInput {
    *  passkeyVerified = passkeyGateSatisfied(...). */
   flip: FlipVerdictShape | null;
   reconciliation: BackfillShape;
+  /** Account-authority flip state. legacyUnownedEvents is a DB
+   *  count (events with no owner account, demo excluded) or null
+   *  when the caller could not count — unknown is named, never
+   *  read as zero. Optional: omitted = off + unknown. */
+  accountAuthority?: { enabled: boolean; legacyUnownedEvents: number | null };
+  linkLifetimeMode?: LinkLifetimeMode;
+  /** Coordinator attestation that shadow would-block logs were
+   *  read and healthy nights did not would-block. Required
+   *  before link-lifetime enforce, mirroring --passkey-verified. */
+  linkLifetimeShadowReviewed?: boolean;
+  /** Presence/validity booleans only — never env values.
+   *  configPresent = all four R2 names non-empty;
+   *  configValid = endpoint/bucket pass the adapter's guards. */
+  photoStorage?: { flagOn: boolean; configPresent: boolean; configValid: boolean };
+  aiPhrasing?: { enabled: boolean; providerKeyPresent: boolean };
 }
 
 export interface FlagOnReport {
@@ -92,6 +114,17 @@ export interface FlagOnReport {
     blockers: string[];
   };
   team: { enabled: boolean; automatedGate: false };
+  accountAuthority: {
+    enabled: boolean; ready: boolean;
+    legacyUnownedEvents: number | null;
+    blockers: string[]; warnings: string[];
+  };
+  linkLifetime: {
+    current: LinkLifetimeMode; nextStage: LinkLifetimeMode | null;
+    ready: boolean; blockers: string[];
+  };
+  photoStorage: { flagOn: boolean; ready: boolean; blockers: string[] };
+  aiPhrasing: { enabled: boolean; ready: boolean; blockers: string[] };
   passkeys: PasskeyReadinessShape & { ceremonyAttested: boolean };
   backfill: {
     preCutoffUncovered: number;
@@ -109,6 +142,41 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
   const flip = nextStage ? input.flip : null;
   const lockReady = flip?.ready ?? false;
   const authReady = input.authBetterEnabled || input.providers.ready;
+  const aa = input.accountAuthority ?? { enabled: false, legacyUnownedEvents: null };
+  // Order is the gate (docs/flag-on-readiness.md): account
+  // authority flips AFTER auth — accounts become the only
+  // organizer authority, so the sessions people sign in with must
+  // exist first. Team is "after team IF team is in use", which no
+  // automated check can know: warning, not blocker.
+  const aaBlockers = aa.enabled || input.authBetterEnabled ? [] : ["AUTH_BETTER_NOT_ON"];
+  const aaWarnings: string[] = [];
+  if (!aa.enabled && !input.teamWorkspacesEnabled) {
+    aaWarnings.push("TEAM_WORKSPACES_OFF_CONFIRM_NOT_IN_USE");
+  }
+  if (aa.legacyUnownedEvents === null) aaWarnings.push("LEGACY_UNOWNED_COUNT_UNKNOWN");
+  else if (aa.legacyUnownedEvents > 0) aaWarnings.push("LEGACY_UNOWNED_EVENTS_PRESENT");
+  const llMode = input.linkLifetimeMode ?? "off";
+  const llNext: LinkLifetimeMode | null =
+    llMode === "off" ? "shadow" : llMode === "shadow" ? "enforce" : null;
+  // off->shadow blocks nothing (always ready, like the lock);
+  // shadow->enforce closes live links, so it needs the reviewed-
+  // logs attestation — stage-skipping is not offered at all.
+  const llBlockers =
+    llMode === "shadow" && !input.linkLifetimeShadowReviewed
+      ? ["SHADOW_LOGS_NOT_REVIEWED"] : [];
+  const llReady = llNext !== null && llBlockers.length === 0;
+  const photo = input.photoStorage ?? { flagOn: false, configPresent: false, configValid: false };
+  // Half-configured is the dangerous shape: flag on + incomplete
+  // config silently falls back to data URLs while the operator
+  // believes photos moved. Even fully configured, the flip keeps
+  // named pre-flip gaps (quota accounting, backup/erasure object
+  // semantics — src/lib/object-storage.ts header), so readiness
+  // stays a manual review, never an automated green.
+  const photoBlockers = photo.flagOn && !(photo.configPresent && photo.configValid)
+    ? ["PHOTO_STORAGE_HALF_CONFIGURED"]
+    : ["PHOTO_STORAGE_MANUAL_PREFLIP_REVIEW"];
+  const ai = input.aiPhrasing ?? { enabled: false, providerKeyPresent: false };
+  const aiBlockers = ai.providerKeyPresent ? [] : ["GEMINI_API_KEY_MISSING"];
   return {
     lock: {
       current: input.lockMode,
@@ -124,13 +192,32 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
       blockers: input.authBetterEnabled ? [] : [...input.providers.blockers],
     },
     team: { enabled: input.teamWorkspacesEnabled, automatedGate: false },
+    accountAuthority: {
+      enabled: aa.enabled,
+      ready: !aa.enabled && aaBlockers.length === 0,
+      legacyUnownedEvents: aa.legacyUnownedEvents,
+      blockers: aaBlockers,
+      warnings: aaWarnings,
+    },
+    linkLifetime: { current: llMode, nextStage: llNext, ready: llReady, blockers: llBlockers },
+    photoStorage: { flagOn: photo.flagOn, ready: false, blockers: photoBlockers },
+    aiPhrasing: {
+      enabled: ai.enabled,
+      ready: !ai.enabled && aiBlockers.length === 0,
+      blockers: ai.enabled && aiBlockers.length === 0 ? [] : aiBlockers,
+    },
     passkeys: { ...input.passkeys, ceremonyAttested: input.passkeyCeremonyAttested },
     backfill: {
       preCutoffUncovered: input.reconciliation.preCutoffUncovered,
       backfillAuditRows: input.reconciliation.backfillAuditRows,
       recordedCutoff: input.reconciliation.recordedCutoff,
     },
-    anyFlipReady: lockReady || (!input.authBetterEnabled && input.providers.ready),
+    anyFlipReady:
+      lockReady ||
+      (!input.authBetterEnabled && input.providers.ready) ||
+      (!aa.enabled && aaBlockers.length === 0) ||
+      llReady ||
+      (!ai.enabled && aiBlockers.length === 0),
   };
 }
 
@@ -163,6 +250,26 @@ export function formatFlagOnReport(report: FlagOnReport): string {
     ...report.auth.blockers.map((code) => `  blocker ${code}`),
     `TEAM_WORKSPACES: ${report.team.enabled ? "on" : "off"} — manual gate ` +
       "(docs/flag-on-readiness.md team flip; no automated verdict)",
+    `ORGANIZER_ACCOUNT_AUTHORITY: ${report.accountAuthority.enabled ? "on" : "off"} — ` +
+      (report.accountAuthority.enabled
+        ? "already on"
+        : report.accountAuthority.ready ? "READY" : "NOT READY") +
+      ` (legacyUnowned=${report.accountAuthority.legacyUnownedEvents ?? "unknown"})`,
+    ...report.accountAuthority.blockers.map((code) => `  blocker ${code}`),
+    ...report.accountAuthority.warnings.map((code) => `  warning ${code}`),
+    report.linkLifetime.nextStage
+      ? `LINK_LIFETIME_MODE: ${report.linkLifetime.current} -> ${report.linkLifetime.nextStage} — ` +
+        (report.linkLifetime.ready ? "READY" : "NOT READY")
+      : `LINK_LIFETIME_MODE: ${report.linkLifetime.current} — final stage, no next flip`,
+    ...report.linkLifetime.blockers.map((code) => `  blocker ${code}`),
+    `PHOTO_OBJECT_STORAGE: ${report.photoStorage.flagOn ? "on" : "off"} — manual pre-flip review ` +
+      "(quota/backup/erasure object semantics; no automated verdict)",
+    ...report.photoStorage.blockers.map((code) => `  blocker ${code}`),
+    `AI_ORG_QUERY_PHRASING: ${report.aiPhrasing.enabled ? "on" : "off"} — ` +
+      (report.aiPhrasing.enabled
+        ? report.aiPhrasing.blockers.length ? "ON BUT NOT WIRED" : "already on"
+        : report.aiPhrasing.ready ? "READY" : "NOT READY"),
+    ...report.aiPhrasing.blockers.map((code) => `  blocker ${code}`),
     report.anyFlipReady
       ? "Verdict: at least one automated flip gate is READY."
       : "Verdict: no automated flip gate is ready yet — blockers above are the work list.",

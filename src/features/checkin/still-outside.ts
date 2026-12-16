@@ -46,52 +46,42 @@ export async function stillOutside(eventId: string): Promise<{
   arrivedRecent: number;
 }> {
   const db = await getDb();
-  // VIP = booked at a VIP table — the same query as the guest lookup
-  // (src/app/api/checkin/guests/route.ts). One query for the event.
-  const vipGuestIds = new Set(
-    rows<{ guest_id: string }>(
-      await db
-        .prepare(
-          `SELECT DISTINCT b.guest_id AS guest_id
-           FROM bookings b
-           JOIN seats s ON s.id = b.seat_id
-           JOIN tables t ON t.id = s.table_id
-           WHERE s.event_id = ? AND t.vip = 1`,
-        )
-        .all(eventId),
-    ).map((r) => r.guest_id),
-  );
+  // Hardening slice A: this is the door's 3 s poll. It used to run
+  // FIVE sequential statements (VIP ids, approved list, pending
+  // list, expected sum, recent sum) — five round trips queueing on
+  // a 2-client pool while scans wait. Now TWO: one guest scan
+  // carrying the VIP flag as a derived-table join and both approval states
+  // (split in code), one aggregate carrying both sums. Same rows,
+  // same order (ORDER BY name; the split preserves it per list),
+  // same numbers — the CASEs keep each sum's original filter.
+  // VIP = booked at a VIP table — the same definition as the
+  // guest lookup (src/app/api/checkin/guests/route.ts).
   // C#10: the list is APPROVED guests only. An unapproved
   // general-link guest used to appear here while `expected`
   // excluded them — so `arrived` (expected − outside) understated
   // reality by their party size and the door let them in anyway.
-  // Now they live in `pendingApproval` below: visible to the host
-  // as waiting, counted nowhere.
-  const guests = rows<Record<string, unknown>>(
+  // Now they live in `pendingApproval`: visible to the host as
+  // waiting, counted nowhere.
+  const guestRows = rows<Record<string, unknown>>(
     await db
       .prepare(
-        `SELECT g.*, t.label AS table_label, s.label AS seat_label
+        `SELECT g.*, t.label AS table_label, s.label AS seat_label,
+           vip.guest_id AS vip_guest_id
          FROM guests g
          LEFT JOIN bookings b ON b.guest_id = g.id
          LEFT JOIN seats s ON s.id = b.seat_id
          LEFT JOIN tables t ON t.id = s.table_id
-         WHERE g.event_id = ? AND g.status IN ('INVITED', 'CONFIRMED') AND g.approved = 1
+         LEFT JOIN (
+           SELECT DISTINCT vb.guest_id AS guest_id
+           FROM bookings vb
+           JOIN seats vs ON vs.id = vb.seat_id
+           JOIN tables vt ON vt.id = vs.table_id
+           WHERE vs.event_id = ? AND vt.vip = 1
+         ) vip ON vip.guest_id = g.id
+         WHERE g.event_id = ? AND g.status IN ('INVITED', 'CONFIRMED')
          ORDER BY g.name`,
       )
-      .all(eventId),
-  );
-  const pendingRows = rows<Record<string, unknown>>(
-    await db
-      .prepare(
-        `SELECT g.*, t.label AS table_label, s.label AS seat_label
-         FROM guests g
-         LEFT JOIN bookings b ON b.guest_id = g.id
-         LEFT JOIN seats s ON s.id = b.seat_id
-         LEFT JOIN tables t ON t.id = s.table_id
-         WHERE g.event_id = ? AND g.status IN ('INVITED', 'CONFIRMED') AND g.approved = 0
-         ORDER BY g.name`,
-      )
-      .all(eventId),
+      .all(eventId, eventId),
   );
   // One row per booking would duplicate a party of 4 four times — the
   // first seat is the party's table; the count is people, not rows.
@@ -111,15 +101,15 @@ export async function stillOutside(eventId: string): Promise<{
           isSample: (g.is_sample as number | null) === 1,
           meal: (g.meal as string | null) ?? null,
           accessRequest: (g.access_request as "entrance" | "step-free" | null) ?? null,
-          vip: vipGuestIds.has(id),
+          vip: g.vip_guest_id !== null && g.vip_guest_id !== undefined,
           groupName: (g.group_name as string | null) ?? null,
         });
       }
     }
     return [...seen.values()];
   };
-  const list = toList(guests);
-  const pendingApproval = toList(pendingRows);
+  const list = toList(guestRows.filter((g) => g.approved === 1));
+  const pendingApproval = toList(guestRows.filter((g) => g.approved === 0));
   // Step 3 (integration round, C#10-O3): people-units, like the door
   // view — the sentence "{arrived} of {expected} inside — {outside}
   // still outside" mixed guest ROWS (arrived was COUNT(*), outside
@@ -131,23 +121,20 @@ export async function stillOutside(eventId: string): Promise<{
   // could never count one — and the pending list is kept out of
   // both, so the sentence always adds up.
   const outsidePeople = list.reduce((sum, g) => sum + g.partySize, 0);
-  const expected = row<{ n: number }>(
-    await db
-      .prepare(
-        `SELECT COALESCE(SUM(party_size), 0) AS n FROM guests WHERE event_id = ? AND status != 'DECLINED' AND approved = 1`,
-      )
-      .get(eventId),
-  )?.n ?? 0;
-  const arrived = Math.max(0, expected - outsidePeople);
   const recentFrom = new Date(Date.now() - 10 * 60_000).toISOString();
-  const arrivedRecent = row<{ n: number }>(
+  const sums = row<{ expected: number; arrived_recent: number }>(
     await db
       .prepare(
-        `SELECT COALESCE(SUM(party_size), 0) AS n FROM guests
-         WHERE event_id = ? AND approved = 1 AND checked_in_at IS NOT NULL AND checked_in_at >= ?`,
+        `SELECT
+           COALESCE(SUM(CASE WHEN status != 'DECLINED' THEN party_size END), 0) AS expected,
+           COALESCE(SUM(CASE WHEN checked_in_at IS NOT NULL AND checked_in_at >= ? THEN party_size END), 0) AS arrived_recent
+         FROM guests WHERE event_id = ? AND approved = 1`,
       )
-      .get(eventId, recentFrom),
-  )?.n ?? 0;
+      .get(recentFrom, eventId),
+  );
+  const expected = sums?.expected ?? 0;
+  const arrived = Math.max(0, expected - outsidePeople);
+  const arrivedRecent = sums?.arrived_recent ?? 0;
   return { eventId, stillOutside: list, pendingApproval, arrived, expected, arrivedRecent };
 }
 

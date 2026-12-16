@@ -201,21 +201,137 @@ export function parseGuestListText(input: string): ParsedGuestRow[] {
   return rows;
 }
 
+/**
+ * Guest-file bounds (hardening slice C). The 5 MB cap used to live
+ * only in the upload UI; the parser itself accepted anything, and
+ * SheetJS will happily parse HTML tables, expand zip bombs and
+ * materialise a million rows in the host's tab. The bounds now live
+ * here, at the parser boundary, so every caller inherits them:
+ * size, format sniff (xlsx zip / xls OLE / plain-text CSV only —
+ * never HTML), zip expansion ceiling read from the central
+ * directory BEFORE inflation, and row/column/cell caps after.
+ * The library itself is SheetJS 0.20.3 (Apache-2.0, vendored —
+ * see vendor/README.md): the npm registry copy is frozen at
+ * 0.18.5 with CVE-2023-30533 (prototype pollution) and
+ * CVE-2024-22363 (ReDoS); both are fixed in the vendored release.
+ */
+export const MAX_GUEST_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_GUEST_ROWS = 10_000;
+const MAX_GUEST_COLUMNS = 16;
+const MAX_CELL_CHARS = 500;
+const MAX_ZIP_ENTRIES = 256;
+const MAX_ZIP_EXPANDED_BYTES = 64 * 1024 * 1024;
+
+/** Refuse a zip whose declared expansion is a bomb, pre-inflation. */
+function assertZipExpansionBounded(bytes: Uint8Array): void {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // End-of-central-directory record: scan back over an optional
+  // zip comment (max 64 KiB) for its signature.
+  let eocd = -1;
+  const floor = Math.max(0, bytes.length - 22 - 65_536);
+  for (let i = bytes.length - 22; i >= floor; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd === -1) throw new Error("Unsupported guest file format (damaged zip).");
+  const entries = view.getUint16(eocd + 10, true);
+  const cdSize = view.getUint32(eocd + 12, true);
+  const cdOffset = view.getUint32(eocd + 16, true);
+  if (
+    entries > MAX_ZIP_ENTRIES ||
+    cdOffset + cdSize > bytes.length ||
+    cdSize === 0xffffffff ||
+    cdOffset === 0xffffffff
+  ) {
+    throw new Error("Guest file expands too large to import safely.");
+  }
+  let expanded = 0;
+  let cursor = cdOffset;
+  for (let n = 0; n < entries; n++) {
+    if (cursor + 46 > bytes.length || view.getUint32(cursor, true) !== 0x02014b50) {
+      throw new Error("Unsupported guest file format (damaged zip).");
+    }
+    const uncompressed = view.getUint32(cursor + 24, true);
+    if (uncompressed === 0xffffffff) {
+      throw new Error("Guest file expands too large to import safely.");
+    }
+    expanded += uncompressed;
+    if (expanded > MAX_ZIP_EXPANDED_BYTES) {
+      throw new Error("Guest file expands too large to import safely.");
+    }
+    cursor +=
+      46 +
+      view.getUint16(cursor + 28, true) +
+      view.getUint16(cursor + 30, true) +
+      view.getUint16(cursor + 32, true);
+  }
+}
+
+function assertGuestFileShape(buffer: ArrayBuffer): void {
+  if (buffer.byteLength === 0) throw new Error("Guest file is empty.");
+  if (buffer.byteLength > MAX_GUEST_FILE_BYTES) {
+    throw new Error(
+      `Guest file is too large: ${buffer.byteLength} bytes (limit ${MAX_GUEST_FILE_BYTES}).`,
+    );
+  }
+  const bytes = new Uint8Array(buffer);
+  const isZip =
+    bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+  if (isZip) {
+    assertZipExpansionBounded(bytes);
+    return;
+  }
+  const isOleXls =
+    bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0;
+  if (isOleXls) return;
+  // Otherwise it must be plain-text CSV: no NUL bytes, and never
+  // markup (SheetJS parses HTML tables — a renamed .html file is
+  // not a guest list).
+  const head = bytes.subarray(0, Math.min(bytes.length, 8192));
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(head);
+  if (head.includes(0) || /^\uFEFF?\s*</.test(text)) {
+    throw new Error(
+      "Unsupported guest file format: expected Excel (.xlsx, .xls) or CSV.",
+    );
+  }
+}
+
 /** Parse an Excel file (first sheet, first column = name, optional second column = seats). */
 export async function parseGuestListExcel(
   buffer: ArrayBuffer,
 ): Promise<ParsedGuestRow[]> {
+  assertGuestFileShape(buffer);
   const XLSX = await import("xlsx");
-  const workbook = XLSX.read(buffer, { type: "array" });
+  const workbook = XLSX.read(buffer, {
+    type: "array",
+    // One row past the cap so overflow is detected, not truncated.
+    sheetRows: MAX_GUEST_ROWS + 1,
+    cellFormula: false,
+    cellHTML: false,
+    cellStyles: false,
+    cellDates: false,
+  });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   if (!sheet) return [];
   const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
     header: 1,
     defval: "",
   });
+  if (aoa.length > MAX_GUEST_ROWS) {
+    throw new Error(
+      `Guest file has too many rows (limit ${MAX_GUEST_ROWS}). Split the list and import in parts.`,
+    );
+  }
   const rows: ParsedGuestRow[] = [];
-  for (const row of aoa) {
-    if (!Array.isArray(row) || row.length === 0) continue;
+  for (const rawRow of aoa) {
+    if (!Array.isArray(rawRow) || rawRow.length === 0) continue;
+    // Column/cell caps: a guest list needs name/seats/group/phone;
+    // anything past that is ignored, and no cell may be a novel.
+    const row = rawRow
+      .slice(0, MAX_GUEST_COLUMNS)
+      .map((cell) => String(cell ?? "").slice(0, MAX_CELL_CHARS));
     const name = String(row[0] ?? "").trim();
     if (!name) continue;
     // Skip a header row ("Name" / "الاسم").

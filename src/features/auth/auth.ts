@@ -5,7 +5,7 @@
  * cycle); identities.ts is the DB-read half.
  */
 import { DatabaseSync } from "node:sqlite";
-import pg from "pg";
+import { createPgPool, getSharedPgPool } from "@/lib/pg-pool";
 import { betterAuth } from "better-auth";
 /**
  * Account-linking decision matrix (design slice D §3.3) — pure, so
@@ -366,9 +366,18 @@ export function betterAuthOptions(env: AuthEnv = process.env) {
 type AuthInstance = ReturnType<typeof betterAuth>;
 let cached: AuthInstance | null = null;
 
-function databaseFor(env: AuthEnv) {
+function databaseFor(env: AuthEnv, shared: boolean) {
   if (env.DATABASE_URL) {
-    return new pg.Pool({ connectionString: env.DATABASE_URL, max: 2 });
+    // Hardening slice A: NEVER a bare `new pg.Pool(...)` here. The
+    // old pool had no TLS object, no timeouts (wait-forever), no
+    // keepAlive and no idle-'error' listener (one dropped idle
+    // client kills the instance), and it doubled the per-instance
+    // budget to 4 connections. Production (process.env) shares the
+    // app pool — one budget total; a custom env (tests/scripts)
+    // gets its own pool with the same guarded config.
+    return shared
+      ? getSharedPgPool(env.DATABASE_URL)
+      : createPgPool(env.DATABASE_URL);
   }
   return new DatabaseSync(env.DATABASE_PATH || "./data/seat-invitation.db");
 }
@@ -377,7 +386,7 @@ export function getBetterAuth(env: AuthEnv = process.env): AuthInstance {
   if (cached && env === process.env) return cached;
   const auth = betterAuth({
     ...betterAuthOptions(env),
-    database: databaseFor(env),
+    database: databaseFor(env, env === process.env),
   } as Parameters<typeof betterAuth>[0]);
   if (env === process.env) cached = auth;
   return auth;

@@ -23,9 +23,12 @@
  * in the local database. It needs a host secret, which it reads from
  * the create response (never logged).
  */
-export {};
+import { assertLoopbackLoadTarget } from "./load-target-guard";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+// Slice A: the "never live" rule is code, not a comment — a
+// non-loopback BASE_URL refuses before any request is made.
+assertLoopbackLoadTarget(BASE);
 const USERS = Number(process.env.LOAD_USERS ?? 10);
 // Default 1 round: the booking bucket is 20 mutations/min PER
 // IDENTITY, and every request from this machine shares one IP —

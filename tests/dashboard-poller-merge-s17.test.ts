@@ -109,8 +109,11 @@ describe("S-17 — one poller per dashboard tab (structural pins)", () => {
   });
 
   it("the dashboard hook owns the single 3 s version tick and the queue signal", () => {
-    expect(hook.match(/setInterval\(/g)?.length ?? 0).toBe(1);
-    expect(hook).toContain("setInterval(tick, 3000)");
+    // Slice A: the one poller is startPoller (no overlap/jitter/
+    // backoff), still exactly one, still the 3 s cadence.
+    expect(hook.match(/startPoller\(/g)?.length ?? 0).toBe(1);
+    expect(hook).toContain("startPoller(tick, { baseMs: 3000 })");
+    expect(hook).not.toContain("setInterval");
     expect(hook).toContain("setApprovalRefresh((n) => n + 1)");
     expect(hook).toContain("approvalRefresh: number");
   });

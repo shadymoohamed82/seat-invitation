@@ -50,7 +50,7 @@ structured logs exist, nobody is paged automatically.
 
 | Name | Purpose |
 |---|---|
-| `DATABASE_PATH` | SQLite file for local/scratch runs |
+| `DATABASE_PATH` | SQLite file for deliberate local/scratch runs only. On Vercel, or in production without an explicit path, a missing `DATABASE_URL` is a startup refusal — never a silent ephemeral SQLite fallback |
 | `HOLD_MINUTES` | Seat-hold length override (default 5) |
 | `GEMINI_API_KEY` | AI writing assistant; unset → 503 + manual compose fallback. Server-only |
 | `GEMINI_MODEL` | Model override |

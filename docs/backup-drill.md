@@ -3,7 +3,9 @@
 ## The drill (repeatable, scratch-only)
 
 ```bash
-npm run db:backup-drill
+npm run db:backup-drill                 # demo scale
+npm run db:backup-drill -- --guests=10000   # stated scale
+npm run db:backup-check -- backups/<file>.json [--max-age-hours=168]
 ```
 
 Creates two throwaway SQLite databases in a temp dir, migrates +
@@ -14,14 +16,35 @@ the event's presence, prints timings, deletes everything. It
 **refuses to run when `DATABASE_URL` is set**, so it can never touch
 the live Neon database, and it never puts test data on live.
 
-Measured 2026-12-15 on the merged market-gaps2 tree (demo-size data,
-46 tables incl. migration 039 `support_access_grants`, 137 rows,
-54 KB backup): seed+migrate 1,239 ms, backup 4 ms,
-**restore+verify 1,206 ms**, total 2,449 ms — `BACKUP DRILL: PASS`
-(slice A alone at base `16cc2c0`: 45 tables, restore+verify 1,107 ms).
+Measured 2026-12-15 (demo-size, 46 tables, 137 rows, 54 KB):
+restore+verify 1,206 ms. Re-measured 2026-12-16 (hardening round 2
+slice B, base `5ffa17e`, local SQLite scratch, machine under
+parallel load — ranges, not best-case): demo 137 rows / 57 KB
+restore+verify ~0.7–2.4 s across runs (95 ms in one unloaded run
+on the base tree — load dominates at this size, so demo timing
+proves the path, not a number); **+1,000 synthetic guests**
+(1,137 rows, 0.94 MB): backup 53 ms, restore+verify 890 ms;
+**+10,000 synthetic guests** (10,137 rows, 8.9 MB): backup
+462–1,123 ms, **restore+verify 1,968–5,215 ms** (load-dependent;
+~2 s in the least-loaded runs), total ~4.8–11.3 s —
+`BACKUP DRILL: PASS` every run, checksum + counts verified.
+Restore inserts are batched multi-row statements (900-param cap)
+and verify sorts precomputed keys; before this slice restore was
+one INSERT per row and verify re-stringified rows per comparison.
+These are LOCAL SQLite numbers: live Neon restore adds network
+round-trips per statement (batched, so ~rows/200 statements for
+guests, not rows) plus migrate + redeploy + smoke checks.
 Restore correctness at larger/account shapes is covered by
-`tests/backup.test.ts` and `tests/backup-wave5.test.ts` (incl. the
-pg-mem round-trip and old-format files).
+`tests/backup.test.ts`, `tests/backup-wave5.test.ts` and
+`tests/backup-flags-hard2.test.ts` (incl. the pg-mem round-trip,
+old-format files, counts/createdAt refusal, freshness codes).
+
+`db:backup-check` closes the cadence-verification gap: it
+re-verifies a backup file (checksum + counts + createdAt) and
+reports its age as the RPO against a budget (default 168 h),
+exit 1 when stale/invalid. It touches no database and sends
+nothing; scheduling it is an operator decision (no automatic
+sending, ever — a failing exit code is the alert surface).
 
 ## Real backup / real restore (operator procedure)
 
@@ -49,19 +72,37 @@ silently assumed.
 
 ## Honest RTO / RPO
 
-- **RPO (data loss window):** the age of the last backup file.
-  With the cadence above that is up to ~1 week of changes in the
-  worst case today; a pre-deploy backup makes it minutes around
-  deploys. There is **no continuous replication/PITR in our
-  procedure** — Neon's own free-tier history/restore window is a
-  provider feature we have not drilled; do not claim it until a
-  Neon-branch restore is actually tested.
-- **RTO (time to recover):** restore+verify measured ~1.1 s at demo
-  size; at real launch scale (thousands of guests) the JSON logical
-  restore is still minutes, dominated by pointing `DATABASE_URL` at
+- **RPO (data loss window):** the age of the last backup file —
+  now measurable per file with `db:backup-check`. With the cadence
+  above that is up to ~1 week of changes in the worst case today;
+  a pre-deploy backup makes it minutes around deploys.
+- **PITR gap (named, not claimed):** Neon Free includes instant
+  restore up to **6 hours** back (≤1 GB of change history) plus
+  **1 manual snapshot** (Neon plans docs, checked 2026-12-16;
+  Launch extends history to 7 days, Scale to 30, billed
+  $0.20/GB-month — a paid decision for Shady, not assumed). That
+  6-hour window would cap RPO far below the weekly file cadence
+  for recent accidents (bad migration, accidental delete), but
+  we have **never drilled a Neon instant restore**: unknown
+  until tested are the exact console/CLI steps, whether restore
+  rewinds in place or branches, connection-string changes, and
+  how long it takes. Do not claim PITR in any customer-facing
+  copy until a scratch Neon project restore is drilled and timed
+  the same way as above. It also does not replace the file
+  backup: account loss, a >6 h-old accident, or history beyond
+  1 GB of changes all fall back to the file. Taking the 1 free
+  manual snapshot before schema migrations is a zero-cost
+  operator step worth adopting alongside the file backup —
+  named here, not yet in the runbook cadence.
+- **RTO (time to recover):** restore+verify measured ~2 s at
+  10,137 rows local in least-loaded runs (above); the JSON logical restore itself is
+  not the long pole at launch scale — pointing `DATABASE_URL` at
   the restored database + redeploy + smoke-checking `/api/health`
-  and one guest link. Budget **under an hour** operator time,
-  honestly, including deciding that a restore is the right move.
+  and one guest link dominate. Budget **under an hour** operator
+  time, honestly, including deciding that a restore is the right
+  move. Unmeasured: live Neon restore wall-clock (network +
+  compute wake) — drill it on a scratch Neon project before
+  quoting a tighter RTO.
 - What this does NOT cover: Vercel account loss, Neon account loss
   with no recent backup file, or a backup file that was never taken.
   The drill proves the path works; the cadence is what makes it real.

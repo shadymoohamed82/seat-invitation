@@ -25,6 +25,12 @@ this slice (EN+AR) and re-proven at every flip.
 | `TEAM_WORKSPACES` | team routes + `/team` 404, no home entry | workspace roles wired, deny-by-default | set `off` |
 | `ORGANIZER_ACCOUNT_AUTHORITY` | today's product byte-for-byte: secret issued at creation, claim additive | account + team roles are the ONLY organizer authority; no new host secret/recovery/deputy secret; legacy secret retires at claim | set `off` (retired secrets stay retired — rollback never resurrects a credential) |
 
+Three further staged flags are verdicted by the same report
+(hardening round 2 slice B): `LINK_LIFETIME_MODE`
+(`off`→`shadow`→`enforce`, rollback `off`), `PHOTO_OBJECT_STORAGE`
+(`1` + complete R2 config; flip = manual pre-flip review) and
+`AI_ORG_QUERY_PHRASING` (`on` + provider key present).
+
 Only exact strings engage (`on`, `shadow`, `enforce-publish`,
 `enforce`); unset/typo/wrong-case = off — a mis-set env fails toward
 today's product, never toward blocking a live night. Sign-in method
@@ -154,10 +160,17 @@ account-only management.
    price/lock copy. Rollback = `off`: account ownership keeps
    working, events born secretless stay secretless, retired
    secrets stay retired.
-4. Named gap: `npm run flag-on:readiness` does not yet verdict
-   this flag (manual checklist above until extended; owner:
-   devops engineer, deferrable — the flip is gated by this
-   section either way).
+4. `npm run flag-on:readiness` verdicts this flag since
+   hardening round 2 slice B (2026-12-16): blocker
+   `AUTH_BETTER_NOT_ON`, warnings for team-off-unconfirmed and
+   the DB-counted legacy-unowned tail (`legacyUnowned=N`,
+   demo excluded; unknown count named, never read as zero).
+   The same report now also verdicts `LINK_LIFETIME_MODE`
+   (shadow→enforce needs `--link-lifetime-shadow-reviewed`),
+   `PHOTO_OBJECT_STORAGE` (half-configured named; flip stays a
+   manual pre-flip review) and `AI_ORG_QUERY_PHRASING`
+   (provider-key presence) — all seven staged flags, codes/
+   counts only. The manual checklist above still gates the flip.
 
 ## Flag-off zero-change proof
 
@@ -179,5 +192,5 @@ Custom domain (passkey RP ID + Resend + magic link), passkey
 enrolment/verification ceremony, provider console setup (Shady),
 live backfill execution, pricing model decision (subscription vs
 per-event — entitlement design stays neutral), OpenAPI for team
-routes at flip time, account-authority flip (order above) and its
-readiness-script coverage. No flag flips on live in this slice.
+routes at flip time, account-authority flip (order above; readiness-script
+coverage landed 2026-12-16, hardening round 2 slice B). No flag flips on live in this slice.

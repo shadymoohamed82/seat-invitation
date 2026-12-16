@@ -223,7 +223,7 @@ npm run start
 
 | Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | Postgres connection (production). Unset → local SQLite. |
+| `DATABASE_URL` | Postgres connection (production, required on Vercel). Unset → local SQLite for dev/test/scratch only; production without it (and without an explicit `DATABASE_PATH`) refuses to start rather than writing to an ephemeral file. |
 | `DATABASE_PATH` | Local SQLite file override. |
 | `CRON_SECRET` | Authenticates the daily demo-reset cron. |
 | `GEMINI_API_KEY` | Enables the AI assistant and hall-photo vision. |

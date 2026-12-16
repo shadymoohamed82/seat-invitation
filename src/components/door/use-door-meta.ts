@@ -16,15 +16,15 @@ const refreshPending = useCallback(() => {
   setOutbox(outboxState());
 }, []);
 
-const refreshStillOutside = useCallback(async () => {
-  if (!eventId) return;
+const refreshStillOutside = useCallback(async (): Promise<boolean> => {
+  if (!eventId) return true;
   try {
     const qs = new URLSearchParams({ event: eventId });
     if (pin) qs.set("pin", pin);
     const res = await fetch(`/api/checkin/still-outside?${qs.toString()}`, {
       cache: "no-store", headers: doorCredentialHeaders(eventId),
     });
-    if (!res.ok) return;
+    if (!res.ok) return false;
     const data = await res.json();
     setProgress({
       arrived: data.arrived,
@@ -33,8 +33,11 @@ const refreshStillOutside = useCallback(async () => {
       pendingApproval: data.pendingApproval ?? [],
       arrivedRecent: data.arrivedRecent ?? 0,
     });
+    return true;
   } catch {
-    // Offline — the numbers stay stale, the scan still works.
+    // Offline — the numbers stay stale, the scan still works;
+    // the poller backs off instead of retrying every 3 s.
+    return false;
   }
 }, [eventId, pin]);
 

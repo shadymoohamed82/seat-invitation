@@ -1,6 +1,7 @@
 /**
- * npm run flag-on:readiness — one read-only verdict over the
- * three staged flags (design3 slice 3, final prep).
+ * npm run flag-on:readiness — one read-only verdict over EVERY
+ * staged flag (design3 slice 3; hardening round 2 slice B added
+ * account authority, link lifetime, photo storage, AI phrasing).
  *
  * Reads DATABASE_URL (Postgres / Neon) or DATABASE_PATH (local
  * SQLite), exactly like the server, plus the flag/provider env
@@ -17,15 +18,22 @@
  *       Coordinator attestation that a real operator passkey
  *       step-up ceremony verified end-to-end. Never pass it
  *       before that is true; enrolment count alone refuses.
+ *   --link-lifetime-shadow-reviewed
+ *       Coordinator attestation that LINK_LIFETIME_MODE shadow
+ *       would-block logs were read and healthy nights did not
+ *       would-block. Required before shadow -> enforce.
  *
  * The flips themselves stay Vercel env changes, one stage at
  * a time, per docs/flag-on-final-checklist.md. Rollback of
  * any stage = flag off.
  */
-import { closeDb } from "../src/lib/db";
+import { closeDb, getDb, rows } from "../src/lib/db";
 import { accessLockMode } from "../src/lib/shared/access-mode";
 import { authBetterEnabled } from "../src/lib/shared/auth-better-mode";
 import { teamWorkspacesEnabled } from "../src/lib/shared/team-mode";
+import { accountAuthorityEnabled } from "../src/lib/shared/account-authority-mode";
+import { linkLifetimeMode } from "../src/lib/shared/link-lifetime-mode";
+import { objectStorageConfig } from "../src/lib/object-storage";
 import {
   buildFlagOnReport,
   evaluateFlipReadiness,
@@ -43,6 +51,28 @@ async function main(): Promise<number> {
     const passkeys = await operatorPasskeyReadiness();
     const attested = process.argv.includes("--passkey-verified");
     const reconciliation = await reconcileAccessState({});
+    // Legacy-unowned tail for the account-authority flip: events
+    // with no owner account, demo excluded (it stays open explore
+    // by named exception). Count only; a failed count is unknown
+    // (null), never silently zero.
+    let legacyUnownedEvents: number | null = null;
+    try {
+      const db = await getDb();
+      legacyUnownedEvents = rows<{ n: number }>(
+        await db.prepare(
+          `SELECT COUNT(*) AS n FROM events
+           WHERE owner_account_id IS NULL
+             AND id != 'demo-meridian-labs-annual-dinner'`,
+        ).all(),
+      )[0]?.n ?? null;
+    } catch {
+      legacyUnownedEvents = null;
+    }
+    // Presence booleans only — no env value reaches the report.
+    const present = (name: string) => Boolean(process.env[name]?.trim());
+    const photoConfigPresent =
+      present("R2_ENDPOINT") && present("R2_BUCKET") &&
+      present("R2_ACCESS_KEY_ID") && present("R2_SECRET_ACCESS_KEY");
     const stages: AccessLockMode[] = ["off", "shadow", "enforce-publish", "enforce"];
     const nextStage = stages[stages.indexOf(lockMode) + 1] ?? null;
     const report = buildFlagOnReport({
@@ -61,6 +91,26 @@ async function main(): Promise<number> {
           })
         : null,
       reconciliation,
+      accountAuthority: {
+        enabled: accountAuthorityEnabled(),
+        legacyUnownedEvents,
+      },
+      linkLifetimeMode: linkLifetimeMode(),
+      linkLifetimeShadowReviewed: process.argv.includes(
+        "--link-lifetime-shadow-reviewed",
+      ),
+      photoStorage: {
+        flagOn: process.env.PHOTO_OBJECT_STORAGE === "1",
+        configPresent: photoConfigPresent,
+        // The adapter's own guards are the validity truth; probe
+        // with the flag forced on in a COPY of env (read-only).
+        configValid:
+          objectStorageConfig({ ...process.env, PHOTO_OBJECT_STORAGE: "1" }) !== null,
+      },
+      aiPhrasing: {
+        enabled: process.env.AI_ORG_QUERY_PHRASING === "on",
+        providerKeyPresent: present("GEMINI_API_KEY"),
+      },
     });
     console.log(formatFlagOnReport(report));
     if (process.argv.includes("--check") && !report.anyFlipReady) return 1;

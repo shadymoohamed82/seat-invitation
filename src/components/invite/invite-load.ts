@@ -192,9 +192,9 @@ export interface PollInviteVersionDeps {
 /** One 3-second version-fingerprint tick (see useInviteFlow's poll effect). */
 export async function pollInviteVersion(
   deps: PollInviteVersionDeps,
-): Promise<void> {
+): Promise<boolean> {
   const { token, load, versionRef, statusRef, requestsVersionRef } = deps;
-  if (document.hidden) return;
+  if (document.hidden) return true;
   try {
     const res = await fetch(`/api/invite/${token}/version`, {
       cache: "no-store",
@@ -203,15 +203,15 @@ export async function pollInviteVersion(
     // this page was open — reload so the deleted screen shows.
     if (res.status === 410) {
       await load();
-      return;
+      return true;
     }
-    if (!res.ok) return;
+    if (!res.ok) return false;
     const { version, guestStatus, requestsVersion } = await res.json();
     if (versionRef.current === null) {
       versionRef.current = version;
       statusRef.current = guestStatus;
       requestsVersionRef.current = requestsVersion ?? null;
-      return;
+      return true;
     }
     if (
       version !== versionRef.current ||
@@ -223,7 +223,9 @@ export async function pollInviteVersion(
       requestsVersionRef.current = requestsVersion ?? null;
       await load();
     }
+    return true;
   } catch {
-    // Offline — keep the last data, retry next tick.
+    // Offline — keep the last data; the poller backs off (slice A).
+    return false;
   }
 }

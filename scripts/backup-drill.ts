@@ -11,9 +11,15 @@
  * touch the live Neon database; both databases live in a temp dir
  * that is deleted afterwards. No live data, no test data on live.
  * Procedure + honest RTO/RPO: docs/backup-drill.md.
+ *
+ * Scale (hardening round 2 slice B): `--guests=N` adds N synthetic
+ * guests to the demo event before backup, so RTO is measured at a
+ * stated scale, not extrapolated from 137 demo rows. A machine-
+ * readable `DRILL_JSON {...}` line ends the output so timings can
+ * be recorded without scraping prose. Temp dir lives under the
+ * working tree (home disk), never os.tmpdir().
  */
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { __setDbForTests, closeDb, getDb, rows } from "../src/lib/db";
 import { migrateDatabase } from "../src/lib/migrations";
@@ -31,12 +37,40 @@ async function main(): Promise<void> {
     console.error("Refusing: DATABASE_URL is set. The drill is scratch-only, never live.");
     process.exit(1);
   }
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "seat-backup-drill-"));
+  const guestsArg = process.argv.find((a) => a.startsWith("--guests="));
+  const syntheticGuests = guestsArg ? Number(guestsArg.split("=")[1]) : 0;
+  if (!Number.isInteger(syntheticGuests) || syntheticGuests < 0 || syntheticGuests > 200_000) {
+    console.error("--guests must be an integer between 0 and 200000.");
+    process.exit(1);
+  }
+  const tmpRoot = path.join(process.cwd(), ".tmp-backup-drill");
+  fs.mkdirSync(tmpRoot, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(tmpRoot, "drill-"));
   const t0 = Date.now();
   try {
     await switchDb(path.join(dir, "source.db"));
     await migrateDatabase();
     await ensureDemoSeeded();
+    if (syntheticGuests > 0) {
+      const db0 = await getDb();
+      const demo = rows<{ id: string }>(
+        await db0.prepare("SELECT id FROM events LIMIT 1").all(),
+      )[0];
+      const now = new Date().toISOString();
+      // Batched multi-row inserts, same 900-param cap as restore.
+      for (let start = 0; start < syntheticGuests; start += 200) {
+        const n = Math.min(200, syntheticGuests - start);
+        const tuples: string[] = [];
+        const values: unknown[] = [];
+        for (let k = 0; k < n; k++) {
+          tuples.push("(?, ?, ?, ?)");
+          values.push(`drill-guest-${start + k}`, demo.id, `Drill Guest ${start + k}`, now);
+        }
+        await db0.prepare(
+          `INSERT INTO guests (id, event_id, name, created_at) VALUES ${tuples.join(", ")}`,
+        ).run(...values);
+      }
+    }
     const tSeed = Date.now();
 
     const backupPath = path.join(dir, "drill-backup.json");
@@ -59,6 +93,17 @@ async function main(): Promise<void> {
       `mismatches: ${report.mismatches.length}`);
     console.log(`Timings ms: seed+migrate ${tSeed - t0}, backup ${tBackup - tSeed}, ` +
       `restore+verify ${tRestore - tBackup}, total ${tRestore - t0}`);
+    console.log(`DRILL_JSON ${JSON.stringify({
+      syntheticGuests,
+      tables: Object.keys(file.counts).length,
+      rows: totalRows,
+      backupBytes: fs.statSync(backupPath).size,
+      seedMigrateMs: tSeed - t0,
+      backupMs: tBackup - tSeed,
+      restoreVerifyMs: tRestore - tBackup,
+      totalMs: tRestore - t0,
+      verified: report.verified,
+    })}`);
     if (!report.verified || events < 1) process.exit(1);
     console.log("BACKUP DRILL: PASS");
   } finally {

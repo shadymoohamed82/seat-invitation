@@ -122,5 +122,5 @@ link (domain) · live backfill execution · every flag flip ·
 pricing model decision (subscription vs per-event — entitlement
 stays neutral) · Paymob/Paddle (manual activation v1,
 `docs/activation-runbook.md`) · Facebook sign-in (later) · team
-OpenAPI (at team flip) · account-authority flip (item 8) +
-readiness-script coverage for it. No flag flips on live here.
+OpenAPI (at team flip) · account-authority flip (item 8; readiness-script coverage
+landed 2026-12-16 — all seven staged flags verdicted). No flag flips on live here.

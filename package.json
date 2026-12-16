@@ -24,7 +24,7 @@
     "sharp": "^0.35.6",
     "three": "^0.187.0",
     "three-mesh-bvh": "^0.10.0",
-    "xlsx": "^0.18.5",
+    "xlsx": "file:vendor/xlsx-0.20.3.tgz",
     "zod": "^4.6.7"
   },
   "description": "Seat Invitation System \u2014 cinematic invitations where each guest picks their seat on a live twin of the real venue. Portfolio piece + Fiverr gig.",
@@ -81,7 +81,8 @@
     "openapi:generate": "tsx scripts/generate-openapi.ts",
     "openapi:check": "tsx scripts/generate-openapi.ts && git diff --exit-code docs/openapi.json",
     "test:pg-race-door": "tsx scripts/pg-race-door.ts all",
-    "db:backup-drill": "tsx scripts/backup-drill.ts"
+    "db:backup-drill": "tsx scripts/backup-drill.ts",
+    "db:backup-check": "tsx scripts/backup-check.ts"
   },
   "version": "1.0.1"
 }

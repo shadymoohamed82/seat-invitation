@@ -53,6 +53,21 @@ export async function eventVersion(eventId: string): Promise<string> {
   return (await eventVersionWithRequests(eventId)).version;
 }
 
+/**
+ * eventVersion, or null when the event does not exist — from the
+ * SAME one aggregate statement (its 'o' branch reads the event
+ * row). The dashboard version route used to pay a separate
+ * getEvent() SELECT * before the fingerprint on every 3 s poll
+ * just to answer 404; existence now rides the statement it
+ * already runs (hardening slice A: 2 statements → 1 per poll).
+ */
+export async function eventVersionIfExists(
+  eventId: string,
+): Promise<string | null> {
+  const fp = await collectEventFingerprint(eventId);
+  return fp.exists ? hashFingerprint(fp.json) : null;
+}
+
 /** eventVersion + the requests fingerprint it folds in, from the
  * ONE aggregate statement below. Callers that return both (invite
  * version route, invite payload) use this instead of paying a
@@ -72,7 +87,7 @@ export async function eventVersionWithRequests(
  * relied on; grouped rows are sorted by key in code. */
 async function collectEventFingerprint(
   eventId: string,
-): Promise<{ json: string; requests: string }> {
+): Promise<{ json: string; requests: string; exists: boolean }> {
   const db = await getDb();
   const found = rows<{ kind: string; k: string | null; n: number }>(
     await db
@@ -101,6 +116,7 @@ async function collectEventFingerprint(
   const reqRow = found.find((r) => r.kind === "r");
   const requests = `${Number(reqRow?.n ?? 0)}:${reqRow?.k ?? ""}`;
   return {
+    exists: eventRow !== undefined,
     requests,
     json: JSON.stringify({
       g: grouped("g"),

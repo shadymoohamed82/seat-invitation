@@ -77,7 +77,7 @@ export interface DoorCtx {
   lastScanRef: MutableRefObject<{ code: string; at: number }>;
   // Controller functions (filled by the hooks; sections call them).
   refreshPending: () => void;
-  refreshStillOutside: () => Promise<void>;
+  refreshStillOutside: () => Promise<boolean>;
   sync: () => Promise<void>;
   tryPin: (candidate: string, silent: boolean) => Promise<boolean>;
   loadMeta: () => Promise<void>;

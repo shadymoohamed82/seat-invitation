@@ -58,6 +58,17 @@ import { SharedArray } from "k6/data";
 import exec from "k6/execution";
 
 const BASE = __ENV.BASE_URL || "http://localhost:3000";
+// Slice A: the "never live" rule is code, not a comment. This
+// script creates/deletes a 300-guest event; a non-loopback
+// BASE_URL fails at init, before setup() makes any request.
+// (k6 cannot import the TS guard in scripts/load-target-guard.ts,
+// so the same loopback list is inlined here — keep them in sync.)
+if (!/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/.test(BASE)) {
+  fail(
+    `Refusing to load-test non-loopback target ${BASE}. ` +
+      "Run against a local build: BASE_URL=http://localhost:3000.",
+  );
+}
 const GUESTS = Number(__ENV.GUESTS || 300);
 const CONFIRM_RATE = Number(__ENV.CONFIRM_RATE_PER_MIN || 60);
 const CHECKIN_RATE = Number(__ENV.CHECKIN_RATE_PER_MIN || 30);

@@ -57,8 +57,9 @@
  *   UNIQUE constraint on bookings.seat_id mean two concurrent
  *   attempts on one seat can never both succeed, on either store.
  *
- * POOL SIZING (serverless): `max: 2` connections per instance —
- * a cold start must not open a fan of connections against Neon, and
+ * POOL SIZING (serverless): `max: 2` connections per instance TOTAL (app + Better Auth share
+ * one pool, src/lib/pg-pool.ts) — a cold start must not open a fan
+ * of connections against Neon, and
  * the workload is indexed point lookups, not long queries. The pool
  * is created lazily on first use; `pg` connects on demand.
  * `pg.types.setTypeParser(20, parseInt)` keeps COUNT(*) as a number
@@ -97,9 +98,11 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
-// Static import on purpose: it forces webpack AND the file tracer (nft) to include the `pg` package in the serverless bundle. Without a static reference the driver would be absent from the lambda entirely (the first live deploy, 2026-12-02, died this way
-// on the bridge worker). The import is genuinely used below.
-import pg from "pg";
+// The `pg` package is statically imported by ./pg-pool (imported
+// below), which forces webpack AND the file tracer (nft) to include
+// it in the serverless bundle — without a static reference the
+// driver would be absent from the lambda entirely (the first live
+// deploy, 2026-12-02, died this way on the bridge worker).
 import type { TableSpec } from "./types";
 // Circular by design: db.ts needs applyMigrations for the test-only adapter injection below, and migrations.ts needs openDb / withTransaction. Both modules use each other only inside functions, never at top-level evaluation, so the cycle is safe.
 import { applyMigrations } from "./migrations";
@@ -159,6 +162,7 @@ class SqliteAdapter implements DbAdapter {
   constructor(private conn: DatabaseSync) {}
 
   prepare(sql: string): Statement {
+    assertSqliteCompatibleSql(sql);
     const stmt = this.conn.prepare(sql);
     const run = stmt.run.bind(stmt) as unknown as (
       ...p: unknown[]
@@ -172,16 +176,17 @@ class SqliteAdapter implements DbAdapter {
     return {
       // Each call executes synchronously (DatabaseSync) and the promise resolves with the result — the async shape changes nothing about local statement atomicity.
       run: async (...params: unknown[]) => ({
-        changes: run(...params).changes,
+        changes: run(...validateParams(sql, params, "sqlite")).changes,
       }),
       get: async (...params: unknown[]) =>
-        (get(...params) ?? undefined) as Record<string, unknown> | undefined,
+        (get(...validateParams(sql, params, "sqlite")) ?? undefined) as Record<string, unknown> | undefined,
       all: async (...params: unknown[]) =>
-        all(...params) as Record<string, unknown>[],
+        all(...validateParams(sql, params, "sqlite")) as Record<string, unknown>[],
     };
   }
 
   async exec(sql: string): Promise<void> {
+    assertSqliteCompatibleSql(sql);
     this.conn.exec(sql);
   }
 
@@ -191,7 +196,12 @@ class SqliteAdapter implements DbAdapter {
 }
 
 export { translateSqliteToPg } from "./db-sql-translate";
-import { translateSqliteToPg } from "./db-sql-translate";
+import {
+  assertSqliteCompatibleSql,
+  translateSqliteToPg,
+} from "./db-sql-translate";
+import { assertStoreSelection, stripPgTlsUrlParams, validateParams } from "./db-guards";
+export { assertStoreSelection, stripPgTlsUrlParams } from "./db-guards";
 /** Postgres adapter: translates SQL, runs it on the pool (or one tx client). */
 class PgAdapter implements DbAdapter {
   readonly kind = "pg" as const;
@@ -230,9 +240,10 @@ class PgAdapter implements DbAdapter {
       throw new Error("Transaction adapter used after commit/rollback");
     }
     const translated = translateSqliteToPg(sql);
+    const bound = validateParams(sql, params, "pg");
     const res = this.client
-      ? await this.client.query(translated, params)
-      : await this.pool.query(translated, params);
+      ? await this.client.query(translated, bound)
+      : await this.pool.query(translated, bound);
     return { rows: res.rows, rowCount: res.rowCount ?? 0 };
   }
 
@@ -384,132 +395,26 @@ export async function lockOperationId(
 }
 
 /**
- * Connection-string parameters that configure TLS in node-postgres
- * and must never reach the Pool: pg-connection-string parses
- * `sslmode` (and the sslcert/sslkey/sslrootcert family) out of the
- * URL into its own ssl config, and that parsed value silently takes
- * precedence over the `ssl` object passed to the Pool — so a
- * carefully-set `ssl: { rejectUnauthorized: true }` would be
- * ignored whenever the URL carried `sslmode`. TLS is therefore
- * configured in exactly ONE place: the `ssl` object below.
- * `channel_binding` goes too: Neon docs say verify-full keeps the
- * same protection without it. Only the listed params are removed;
- * the rest of the string is returned byte-for-byte (no URL
- * re-serialisation, so a password with special characters survives).
+ * Pool construction lives in src/lib/pg-pool.ts (hardening slice
+ * A): ONE budget, ONE verified-TLS config, ONE shared pool for the
+ * app adapter and Better Auth — 2 client connections per instance
+ * total, not 2 per subsystem. Re-exported here so existing
+ * callers/tests keep importing from "@/lib/db".
  */
-const PG_TLS_URL_PARAMS = new Set([
-  "sslmode",
-  "sslcert",
-  "sslkey",
-  "sslrootcert",
-  "channel_binding",
-]);
-
-export function stripPgTlsUrlParams(connectionString: string): string {
-  const q = connectionString.indexOf("?");
-  if (q === -1) return connectionString;
-  const base = connectionString.slice(0, q);
-  const query = connectionString.slice(q + 1);
-  const pairs = query.split("&");
-  const kept = pairs.filter((pair) => {
-    let key = pair.split("=")[0] ?? "";
-    try {
-      key = decodeURIComponent(key);
-    } catch {
-      /* keep the raw key — an undecodable pair is not a TLS param */
-    }
-    return !PG_TLS_URL_PARAMS.has(key.toLowerCase());
-  });
-  if (kept.length === pairs.length) return connectionString;
-  return kept.length === 0 ? base : `${base}?${kept.join("&")}`;
-}
-
-/**
- * The production pool: `max: 2` per serverless instance (a cold start
- * must not open a fan of connections against Neon), 30s idle timeout,
- * 10s connect timeout, COUNT(*) (int8) parsed to a number so the
- * service layer keeps doing arithmetic on counts.
- *
- * TLS (Wave 5, P1-4) — VERIFIED by default. The old code passed
- * `ssl: { rejectUnauthorized: false }`: the connection was encrypted
- * but the server was never authenticated, so any certificate for the
- * Neon host was accepted (a MITM could present any cert and read the
- * database traffic). Now `rejectUnauthorized: true` (Node's default
- * verification against the system CA store, hostname checked — the
- * `verify-full` Neon recommends in
- * https://neon.com/docs/connect/connect-securely). Neon serves a
- * publicly-trusted certificate, so no custom CA is needed; if Neon
- * ever moved to a private CA, pass it via `opts.ssl.ca` instead of
- * weakening this default.
- *
- * Evidence / residual risk (see the Wave 5 Worker D report): the
- * Neon chain could NOT be verified from this VM — its egress proxy
- * blocks direct Postgres TCP (a raw SSLRequest to the pooled host
- * is answered with the proxy's own plaintext denial, never reaching
- * Neon), so no handshake evidence exists from here. What WAS proven
- * in a safe environment: a real local Postgres 16 with TLS + a
- * custom CA (and a fake-Postgres TLS harness in tests/pg-tls.test.ts)
- * — verified connects succeed, a wrong CA and a wrong hostname are
- * both rejected, and the old `rejectUnauthorized: false` accepts
- * either. What remains UNPROVEN is that Neon's pooled certificate
- * chains to the system CA store in the Vercel Node runtime. The
- * docs say it does (verify-full is the recommended mode, and pg
- * 8.23+ already treats Neon's default `sslmode=require` as
- * verify-full), but the coordinator must confirm with a live probe
- * before promoting: deploy to preview and run one verified
- * `SELECT 1` against Neon. If that probe fails, set
- * `PG_SSL_VERIFY=0` on the deployment as an emergency rollback —
- * it restores the old unverified behaviour (and logs a loud warning
- * when it does) — and escalate instead of shipping unverified.
- *
- * `opts.ssl` is a test/escape seam (a custom `ca`, for example);
- * object values merge OVER the verified default, so a caller can
- * add a CA but cannot silently drop verification by omitting it.
- */
-export function createPgPool(
-  connectionString: string,
-  opts?: { ssl?: pg.PoolConfig["ssl"] },
-): pg.Pool {
-  pg.types.setTypeParser(20, parseInt);
-  const verify = process.env.PG_SSL_VERIFY !== "0";
-  if (!verify) {
-    console.warn(
-      "[db] PG_SSL_VERIFY=0: Postgres TLS certificate verification is DISABLED — " +
-        "the database connection is encrypted but the server is not authenticated. " +
-        "Use only as an emergency rollback; see createPgPool in src/lib/db.ts.",
-    );
-  }
-  const defaultSsl = verify
-    ? { rejectUnauthorized: true }
-    : { rejectUnauthorized: false };
-  const ssl: pg.PoolConfig["ssl"] =
-    opts?.ssl === undefined
-      ? defaultSsl
-      : typeof opts.ssl === "object" && opts.ssl !== null
-        ? { ...defaultSsl, ...opts.ssl }
-        : opts.ssl;
-  const pool = new pg.Pool({
-    connectionString: stripPgTlsUrlParams(connectionString),
-    ssl,
-    max: 2,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 10000,
-    // Hardening slice B: keepAlive so a silently-dropped idle connection (NAT/pooler) is detected before a door scan pays for it; query_timeout is node-postgres' CLIENT-side timer (no server startup parameter, so the Neon pooler never sees
-    // it) bounding a hung query instead of holding one of only 2 pooled clients forever. 120s is far above any hot-path query and still allows a migration table-rebuild INSERT…SELECT. Deliberately NOT statement_timeout / lock_timeout /
-    // idle_in_transaction_session_timeout: those ride the startup packet and their acceptance by Neon's pooler is unproven from here — probe on preview before adding them.
-    keepAlive: true,
-    query_timeout: 120000,
-  });
-  // An idle pooled client that errors (Neon restart, network drop) makes the Pool emit 'error'; with no listener Node treats it as an unhandled exception and kills the process — one dropped idle connection must never take the door down with it. The
-  // pool has already evicted the client when this fires.
-  pool.on("error", (err) => {
-    console.error("[db] idle Postgres client error (evicted from pool):", err.message);
-  });
-  return pool;
-}
+export {
+  PG_POOL_BUDGET,
+  classifyPgEndpoint,
+  createPgPool,
+} from "./pg-pool";
+import {
+  forgetSharedPgPool,
+  getSharedPgPool,
+  takeSharedPgPool,
+} from "./pg-pool";
 
 let sqliteAdapter: SqliteAdapter | null = null;
 let pgAdapter: PgAdapter | null = null;
+let pgAdapterUrl: string | null = null;
 /**
  * TEST-ONLY override (see __setDbForTests). Never used by production
  * code paths: it swaps the singleton the service layer reads, so a
@@ -593,7 +498,7 @@ async function assertMigrated(adapter: DbAdapter): Promise<void> {
  * Lazily open the database connection — and NOTHING else. Reads
  * DATABASE_URL / DATABASE_PATH on first use. DATABASE_URL set ->
  * Postgres (a real `pg` Pool, created here, connecting on demand);
- * unset -> local SQLite file, exactly as before.
+ * unset -> local SQLite file, subject to assertStoreSelection.
  *
  * No schema, no migrations, no repair, no seeding happen here: those
  * are explicit operator steps (`npm run db:migrate`,
@@ -608,9 +513,15 @@ export async function openDb(): Promise<DbAdapter> {
   const inTx = txStore.getStore();
   if (inTx) return inTx;
   if (testAdapter) return testAdapter;
+  assertStoreSelection();
   if (process.env.DATABASE_URL) {
-    if (!pgAdapter) {
-      pgAdapter = new PgAdapter(createPgPool(process.env.DATABASE_URL));
+    if (!pgAdapter || pgAdapterUrl !== process.env.DATABASE_URL) {
+      // Shared with Better Auth: one pool, one per-instance budget
+      // (src/lib/pg-pool.ts). A changed DATABASE_URL rebuilds the
+      // adapter over the new shared pool instead of querying the
+      // old database through a stale one.
+      pgAdapter = new PgAdapter(getSharedPgPool(process.env.DATABASE_URL));
+      pgAdapterUrl = process.env.DATABASE_URL;
     }
     return pgAdapter;
   }
@@ -729,6 +640,23 @@ export async function closeDb(): Promise<void> {
       /* already closed */
     }
     pgAdapter = null;
+    pgAdapterUrl = null;
+    // The adapter ended the shared pool; forget it (a second
+    // end() throws in pg-pool) so the next open builds fresh.
+    // A cached Better Auth instance still holding the ended pool
+    // is a shutdown/test state only — production never closeDb()s.
+    forgetSharedPgPool();
+  } else {
+    // Auth-only process: no app adapter ever wrapped the shared
+    // pool, so end it here instead of leaking its clients.
+    const pool = takeSharedPgPool();
+    if (pool) {
+      try {
+        await pool.end();
+      } catch {
+        /* already closed */
+      }
+    }
   }
   if (sqliteAdapter) {
     try {

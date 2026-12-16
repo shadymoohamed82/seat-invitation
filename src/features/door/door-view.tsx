@@ -41,6 +41,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import type { OutboxState } from "@/lib/checkin-queue";
 import type { WalkinPolicy } from "@/lib/shared/door-rush";
+import { startPoller } from "@/lib/shared/poll-schedule";
 import { eventState } from "@/lib/types";
 import {
   doorCredentialHeaders,
@@ -234,10 +235,12 @@ useEffect(() => {
   // Slice H: pause while hidden, like the dashboard/invite pollers
   // already do — a door tablet left on another tab must not keep
   // paying the still-outside query every 3 s.
-  const id = window.setInterval(() => {
-    if (!document.hidden) void refreshStillOutside();
-  }, 3000);
-  return () => window.clearInterval(id);
+  // Slice A: poller = no overlapping ticks + jitter + backoff.
+  const poller = startPoller(
+    async () => (document.hidden ? true : refreshStillOutside()),
+    { baseMs: 3000 },
+  );
+  return () => poller.stop();
 }, [unlocked, refreshStillOutside]);
 
 // Name-list mode (design §3.2): results appear as the door types
