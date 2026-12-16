@@ -1698,6 +1698,7 @@ export const ar: Dict = {
   newEventExitWhat: "مفيش حاجة بتتعمل غير لما تخلّص. اختياراتك محفوظة على الجهاز ده، فتقدر تمشي وترجع تكمّل من مكان ما وقفت.",
   newEventDraftRestored: "أهلًا بيك تاني — اختياراتك المحفوظة موجودة هنا زي ما سيبتها بالظبط.",
   newEventDraftDiscard: "ابدأ من الأول",
+  newEventDraftRestoredPhotoOmitted: "أهلًا بيك تاني — اختياراتك المحفوظة موجودة هنا. صورة القاعة كانت كبيرة على الحفظ على الجهاز ده، فمن فضلك ضيفها تاني.",
   nightVizTitle: "الليلة بالأرقام",
   nightVizMeals: "الوجبات المختارة",
   // v2.6 UI — home hero + links panel + import.

@@ -1,8 +1,8 @@
 /**
  * Team workspace store (slice 3 thin slice; design §3/§5/§6).
  * Flag OFF by default: every function refuses when
- * TEAM_WORKSPACES is not exactly "on", and no route calls this
- * module yet — live behaviour is unchanged. Isolation: the
+ * TEAM_WORKSPACES is not exactly "on" (routes answer 404, no UI
+ * entry) — live behaviour is unchanged while off. Isolation: the
  * caller's account id (from the session, never a request body)
  * scopes every query; non-members get not-found shapes. Invite
  * tokens are 256-bit, stored hashed, shown once; the host sends
@@ -269,9 +269,6 @@ export async function assignEventToWorkspace(accountId: string, eventId: string,
   return { ok: true, value: null };
 }
 
-/** Team role for an event — shared leaf (authorizeEvent uses it too). */
-export { resolveTeamEventRole } from "@/lib/shared/team-event-role";
-
 /** Event ids assigned to a workspace — members only. */
 export async function listWorkspaceEventIds(accountId: string, workspaceId: string): Promise<TeamResult<string[]>> {
   if (!teamWorkspacesEnabled()) return disabled;
@@ -390,4 +387,96 @@ export async function changeMemberRole(actorId: string, workspaceId: string,
     await audit(tx, workspaceId, actorId, "member_role_changed", targetId, null);
   });
   return changed ? { ok: true, value: { role } } : forbidden;
+}
+
+/**
+ * Workspace lifecycle (check3 slice C): the permission matrix has
+ * always named rename/delete/transfer as owner-only, but no write
+ * existed — an owner could neither fix a name, close a workspace,
+ * nor hand it over (owner self-removal refuses, so ownership was
+ * a trap). These three close that gap behind the same flag.
+ * Deny-by-default: non-member = not-found (no existence leak),
+ * member without the owner role = forbidden.
+ */
+export async function renameWorkspace(
+  actorId: string, workspaceId: string, rawName: string,
+): Promise<TeamResult<WorkspaceSummary>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  const actorRole = await workspaceRole(actorId, workspaceId);
+  if (!actorRole) return notFound;
+  if (!canWorkspace(actorRole, "rename")) return forbidden;
+  const name = typeof rawName === "string" ? rawName.trim() : "";
+  if (!name || name.length > 80) return { ok: false, reason: "invalid" };
+  await withTransaction(async (tx) => {
+    await tx.prepare("UPDATE workspaces SET name = ? WHERE id = ?")
+      .run(name, workspaceId);
+    await audit(tx, workspaceId, actorId, "workspace_renamed", null, null);
+  });
+  return { ok: true, value: { id: workspaceId, name, role: actorRole } };
+}
+
+/**
+ * Hand ownership to an existing member. The old owner becomes
+ * admin in the same transaction (never ownerless, never two
+ * owners: both UPDATEs are CAS on the roles just read), and the
+ * old owner's pending admin-role invites die with the power that
+ * minted them (an admin cannot create those). Transfer to self,
+ * to a non-member, or by a non-owner refuses.
+ */
+export async function transferWorkspaceOwnership(
+  actorId: string, workspaceId: string, targetId: string,
+): Promise<TeamResult<null>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  const actorRole = await workspaceRole(actorId, workspaceId);
+  if (!actorRole) return notFound;
+  if (!canWorkspace(actorRole, "transfer")) return forbidden;
+  if (targetId === actorId) return forbidden;
+  const targetRole = await workspaceRole(targetId, workspaceId);
+  if (!targetRole || targetRole === "owner") return notFound;
+  let done = false;
+  await withTransaction(async (tx) => {
+    const up = await tx.prepare(
+      `UPDATE workspace_members SET role = 'owner'
+        WHERE workspace_id = ? AND account_id = ? AND role = ?`,
+    ).run(workspaceId, targetId, targetRole);
+    if (up.changes !== 1) return;
+    const down = await tx.prepare(
+      `UPDATE workspace_members SET role = 'admin'
+        WHERE workspace_id = ? AND account_id = ? AND role = 'owner'`,
+    ).run(workspaceId, actorId);
+    if (down.changes !== 1) throw new Error("ownership transfer lost its owner row");
+    done = true;
+    await revokePendingInvitesBy(tx, workspaceId, actorId, ["member", "viewer"]);
+    await audit(tx, workspaceId, actorId, "ownership_transferred", targetId, null);
+  });
+  return done ? { ok: true, value: null } : forbidden;
+}
+
+/**
+ * Delete a workspace (owner only). Assigned events are NOT
+ * deleted: they return to personal (workspace_id = NULL, owner
+ * unchanged — exactly the pre-team product). Memberships and
+ * invites die with the workspace, so every member's access ends
+ * immediately; the audit log is deleted with its workspace (it
+ * has no meaning, and no reader, without one).
+ */
+export async function deleteWorkspace(
+  actorId: string, workspaceId: string,
+): Promise<TeamResult<null>> {
+  if (!teamWorkspacesEnabled()) return disabled;
+  const actorRole = await workspaceRole(actorId, workspaceId);
+  if (!actorRole) return notFound;
+  if (!canWorkspace(actorRole, "delete")) return forbidden;
+  await withTransaction(async (tx) => {
+    await tx.prepare("UPDATE events SET workspace_id = NULL WHERE workspace_id = ?")
+      .run(workspaceId);
+    await tx.prepare("DELETE FROM workspace_invites WHERE workspace_id = ?")
+      .run(workspaceId);
+    await tx.prepare("DELETE FROM workspace_members WHERE workspace_id = ?")
+      .run(workspaceId);
+    await tx.prepare("DELETE FROM workspace_audit_log WHERE workspace_id = ?")
+      .run(workspaceId);
+    await tx.prepare("DELETE FROM workspaces WHERE id = ?").run(workspaceId);
+  });
+  return { ok: true, value: null };
 }

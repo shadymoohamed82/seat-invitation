@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { dirOf, getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -45,6 +45,10 @@ export default async function RootLayout({
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
+  // CSP nonce minted per request in middleware; the theme script
+  // is the one inline script we own, so it carries the nonce and
+  // script-src needs no 'unsafe-inline'.
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     // suppressHydrationWarning: the theme script (next-themes) may add
     // the `dark` class to <html> before React hydrates; that mismatch
@@ -58,7 +62,7 @@ export default async function RootLayout({
         <a className="skip-link" href="#main-content">
           {dict.skipToContent}
         </a>
-        <ThemeProvider>
+        <ThemeProvider nonce={nonce}>
           <LanguageProvider initialLang={lang} initialDict={dict}>
             <AiAssistant>
               <div id="main-content" tabIndex={-1}>

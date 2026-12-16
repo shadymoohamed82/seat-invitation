@@ -33,7 +33,7 @@ import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { getGuestByToken } from "@/features/guests";
 import { getEvent } from "@/features/events";
 import { getWeddingFilm } from "@/features/wedding-film";
-import { getVenue, listTablesWithSeats } from "@/lib/venues";
+import { getVenue, listTablesWithSeats } from "@/features/seating";
 import { getDict } from "@/lib/i18n";
 import { formatEventDate, formatEventTime } from "@/lib/i18n-core";
 import { isRateLimited } from "@/lib/rate-limit";

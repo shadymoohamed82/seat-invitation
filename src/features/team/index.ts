@@ -13,10 +13,11 @@ export {
   createWorkspace,
   INVITE_TTL_MS, listMembers, listMyAssignableEvents, listMyWorkspaces,
   listSharedWithMe, listWorkspaceEventIds, listWorkspaceEvents,
-  purgeExpiredWorkspaceInvites, removeMember,
-  resolveTeamEventRole, revokeInvite, workspaceRole,
+  deleteWorkspace, purgeExpiredWorkspaceInvites, removeMember,
+  renameWorkspace, revokeInvite, transferWorkspaceOwnership, workspaceRole,
   type AssignableEvent, type SharedEvent, type TeamResult, type WorkspaceEvent,
   type WorkspaceMember, type WorkspaceSummary,
 } from "./workspaces";
 export { teamWorkspacesEnabled } from "@/lib/shared/team-mode";
+export { resolveTeamEventRole } from "@/lib/shared/team-event-role";
 export { teamDisabledResponse, teamErrorResponse } from "./http";

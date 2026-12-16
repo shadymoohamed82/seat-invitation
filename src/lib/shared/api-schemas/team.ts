@@ -25,3 +25,14 @@ export const changeMemberRoleBodySchema = z.strictObject({
   // role edit (transfer is its own ceremony).
   role: z.enum(["admin", "member", "viewer"]),
 });
+export const renameWorkspaceBodySchema = z.strictObject({
+  name: z.string().trim().min(1).max(80),
+});
+export const transferWorkspaceBodySchema = z.strictObject({
+  transferToAccountId: z.string().min(1).max(100),
+});
+/** PATCH one workspace: rename XOR transfer — never both at once. */
+export const patchWorkspaceBodySchema = z.union([
+  renameWorkspaceBodySchema,
+  transferWorkspaceBodySchema,
+]);

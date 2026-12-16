@@ -29,7 +29,8 @@ import { AiAssistantRegistration } from "./registration";
 import { AiAssistantIcon } from "./icon";
 import { AiPanel } from "./panel";
 import { AiDraftCard } from "./draft-card";
-import { AiProposalCard, AiCreateSuccessCard } from "./proposal-card";
+import { AiProposalCard } from "./proposal-card";
+import { AiCreateSuccessCard } from "@/lib/ai-proposal-parts";
 import { AiReminderComposer } from "./composer";
 
 export { AiAssistantProvider, AiAssistantRegistration };

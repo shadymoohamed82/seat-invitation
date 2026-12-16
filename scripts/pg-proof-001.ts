@@ -21,8 +21,8 @@ import { NextRequest } from "next/server";
 import { getDb, closeDb, openDb, row } from "../src/lib/db";
 import { migrateDatabase, applyMigrations } from "../src/lib/migrations";
 import { ensureVenues } from "@/features/seating";
-import { createEvent } from "../src/lib/events";
-import { createEventWithHostSecret } from "../src/lib/events";
+import { createEvent } from "../src/features/events";
+import { createEventWithHostSecret } from "../src/features/events";
 import { verifyHostSecret } from "../src/lib/host-auth";
 import { verifyRecoveryCode } from "../src/lib/host-recovery";
 import {

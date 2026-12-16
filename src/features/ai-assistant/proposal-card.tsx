@@ -41,7 +41,6 @@ import {
   num,
   typeLabel,
 } from "@/lib/ai-proposal-parts";
-export { AiCreateSuccessCard } from "@/lib/ai-proposal-parts";
 
 
 

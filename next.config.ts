@@ -41,9 +41,14 @@ const nextConfig: NextConfig = {
           // - frame denial: nothing in the product is meant to be
           //   embedded (no <iframe> anywhere); the dashboard and
           //   door must not be clickjacked inside a foreign page.
-          //   CSP carries only frame-ancestors + base-uri — a full
-          //   script-src policy needs its own nonce round (inline
-          //   theme script, data: photos) and is NOT faked here.
+          //   This static CSP is the baseline for routes the
+          //   middleware matcher skips (API, static assets, public
+          //   files). Document requests get the full per-request
+          //   nonce policy from src/middleware.ts (script-src
+          //   'nonce-…' 'strict-dynamic', built in
+          //   src/lib/shared/csp.ts), which contains these two
+          //   directives verbatim — so even if both headers reach
+          //   a browser, their intersection is the full policy.
           // - Permissions-Policy: camera stays (door QR scan uses
           //   getUserMedia, same-origin only); mic/geo/payment/usb
           //   are never used, so they are denied outright.

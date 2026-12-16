@@ -30,10 +30,8 @@ import { describe, expect, it } from "vitest";
 import { useTempDb, makeEvent } from "./setup";
 import { createAccount } from "@/lib/host-accounts";
 import { createTemplateFromEvent } from "@/features/templates";
-import {
-  getHomeTemplates,
-  homeTemplateUseHref,
-} from "@/app/home/organizer-home";
+import { getHomeTemplates } from "@/app/home/organizer-home";
+import { homeTemplateUseHref } from "@/lib/shared/template-display";
 import { getDict } from "@/lib/i18n";
 
 await useTempDb();

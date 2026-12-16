@@ -1806,6 +1806,7 @@ export const en = {
   newEventExitWhat: "Nothing is created until you finish. Your choices stay saved on this device, so you can leave and pick up where you stopped.",
   newEventDraftRestored: "Welcome back — your saved choices are here, exactly as you left them.",
   newEventDraftDiscard: "Start over",
+  newEventDraftRestoredPhotoOmitted: "Welcome back — your saved choices are here. Your hall photo was too large to keep on this device, so please add it again.",
   nightVizTitle: "The night in numbers",
   nightVizMeals: "Meals chosen",
   // v2.6 UI — home hero + links panel + import.

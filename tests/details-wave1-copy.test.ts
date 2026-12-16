@@ -33,7 +33,7 @@ import {
   templatePreviewRows,
 } from "@/lib/shared/template-display";
 import { listBuiltinTemplates } from "@/features/templates";
-import type { TemplateSnapshot, TemplateSummary } from "@/lib/templates";
+import type { TemplateSnapshot, TemplateSummary } from "@/features/templates";
 
 const en = dicts.en;
 const ar = dicts.ar;

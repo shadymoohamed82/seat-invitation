@@ -282,9 +282,9 @@ export function useNewEventForm(
   const themeLine = (venue: Venue) => themeLineFor(venue, dict, lang);
 
   // --- Custom venue draft (v2.3) ------------------------------------
-  // Kept in form state only: picking a built-in shape discards it
-  // with no warning — it was never saved. Going back to Step 1 keeps
-  // it, so the host never re-types a description.
+  // Picking a built-in shape discards it with no warning — never
+  // saved to the server. Step 1 keeps it (no re-typing); leaving
+  // the page keeps it too now, in the on-device draft.
   const [customActive, setCustomActive] = useState(false);
   const [description, setDescription] = useState("");
   const [customVenueName, setCustomVenueName] = useState("");
@@ -300,12 +300,10 @@ export function useNewEventForm(
   const [danceFloorFix, setDanceFloorFix] = useState<GeneratedLayout["danceFloorFix"]>(null);
   const [specError, setSpecError] = useState(false);
   const [editingMap, setEditingMap] = useState(false);
-  const [customTheme, setCustomTheme] = useState<VenueTheme>(
-    roundDefault?.theme ?? {
-      bg: "#FAF6EF", surface: "#FFFDF8", ink: "#3B2A1E", muted: "#6B543F",
-      gold: "#C9A227", goldDeep: "#B08D3C", burgundy: "#6D1A2D",
-    },
-  );
+  const defaultCustomTheme: VenueTheme = roundDefault?.theme ?? {
+    bg: "#FAF6EF", surface: "#FFFDF8", ink: "#3B2A1E", muted: "#6B543F",
+    gold: "#C9A227", goldDeep: "#B08D3C", burgundy: "#6D1A2D" };
+  const [customTheme, setCustomTheme] = useState(defaultCustomTheme);
   const customFileRef = useRef<HTMLInputElement>(null);
   const customPreview = customLayout ? layoutTablesToPreview(customLayout) : [];
   const customSeats = customLayout ? customLayout.reduce((n, t) => n + t.seats, 0) : 0;
@@ -434,14 +432,17 @@ export function useNewEventForm(
   const stepEyebrow = stepEyebrowFor(step, dict, customActive);
 
   const { draftRestored, discardDraft } = useNewEventDraft({
-    venues, creationDefaults, created, name, date, eventType,
-    venueId, noHall, meals, linkMode, pickMode, doorMode,
-    seatingOff, handDesignId, inviteText, touched,
-    setName, setDate, setEventType, setVenueId, setNoHall,
-    setMeals, setLinkMode, setPickMode, setDoorMode,
-    setSeatingOff, setHandDesignId, setInviteText, setTouched,
-    setStep,
-  });
+    venues, creationDefaults, defaultCustomTheme, created, name, date,
+    eventType, venueId, noHall, meals, linkMode, pickMode, doorMode,
+    seatingOff, handDesignId, inviteText, touched, customActive,
+    description, customVenueName, customPhoto, parsed, spec,
+    customLayout, customNotes, danceFloorFix, customTheme,
+    setName, setDate, setEventType, setVenueId, setNoHall, setMeals,
+    setLinkMode, setPickMode, setDoorMode, setSeatingOff,
+    setHandDesignId, setInviteText, setTouched, setStep, setPhoto,
+    setCustomActive, setDescription, setCustomVenueName, setCustomPhoto,
+    setParsed, setSpec, setCustomLayout, setCustomNotes, setDanceFloorFix,
+    setSpecError, setEditingMap, setCustomTheme });
 
   // AI assistant manual path (D-EC1 §5.8): [Create it yourself]
   // publishes a one-shot prefill before navigating here. Applied

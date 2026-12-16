@@ -361,7 +361,3 @@ export async function getHomeTemplates(
   );
 }
 
-// Step 6 (E P6): homeTemplateUseHref lives in the client-safe
-// template-display.ts now (see there) — re-exported here so the
-// existing server-side import path keeps working.
-export { homeTemplateUseHref } from "@/lib/shared/template-display";
