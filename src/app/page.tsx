@@ -79,63 +79,58 @@ export default async function Home() {
         </figure>
       </div>
 
-      {/* Slice B design depth: the product, working, inside the
-          hero — invitation -> hall -> card with the demo's real
-          name/date, one next step into the live sample. Emotion
-          (the arch above) then proof (this strip), then choice
-          (the doors). No new words: existing journey labels. */}
-      {demo && demoDate && (
-        <section aria-label={dict.landingLiveDemo} className="hero-working">
-          <div className="hero-working-head">
+      {/* Check5-B: ONE live-sample proof moment. The sample used
+          to be sold twice — a hero beat strip here and a full
+          invitation artefact far below the doors, same label,
+          same line, same guest CTA. Merged: the artefact's real
+          identity (demo venue registry theme, date masthead) at
+          the hero position, compact. Emotion (arch above) ->
+          proof (this invitation) -> choice (persona doors).
+          Both check4-B secondaries stay quiet and honest: guest
+          opens the guest invitation, organizer opens the
+          organizer view; the nav gold is the one primary. The
+          4-beat journey strip below is the sole how-it-works,
+          so this proof carries no beat row of its own. */}
+      {demo && demoDate && demoVenue && (
+        <section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="mx-auto mt-10 max-w-2xl sm:mt-14">
+          <div className="text-center">
             <p className="eyebrow eyebrow-gold">{dict.landingLiveDemo}</p>
-            <p className="chrome-ink-2 text-sm">{dict.landingLiveDemoWhat}</p>
+            <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{dict.landingLiveDemoWhat}</p>
           </div>
-          <div className="hero-working-beats">
-            <div className="hero-beat">
-              <div className="hero-beat-stage">
-                <span className="hero-beat-invite">
-                  <span className="hero-beat-name font-script">
-                    <SansDigits text={demoEventName(demo.id, demo.name, lang)} />
-                  </span>
-                  <span className="hero-beat-date">
-                    <bdi>{monthYear}</bdi>
-                  </span>
-                </span>
-              </div>
-              <p className="hero-beat-label">{dict.homeJourneyInvite}</p>
+          <div
+            className="invitation-paper mt-6 border px-5 py-10 text-center sm:px-12 sm:py-12"
+            style={{
+              background: demoVenue.theme.bg,
+              color: demoVenue.theme.ink,
+              borderColor: demoVenue.theme.goldDeep,
+            }}
+          >
+            <p className="eyebrow" style={{ color: demoVenue.theme.burgundy }}>
+              {dict.cordiallyInvited}
+            </p>
+            <p className="font-script mt-5 break-words text-4xl leading-tight sm:text-5xl [overflow-wrap:anywhere]">
+              <SansDigits text={demoEventName(demo.id, demo.name, lang)} />
+            </p>
+            <div className="divider-diamond mx-auto mt-7 max-w-xs">
+              <span className="text-xs" style={{ color: demoVenue.theme.goldDeep }}>◆</span>
             </div>
-            <div className="hero-beat">
-              <div className="hero-beat-stage">
-                <span className="hero-beat-seats" aria-hidden="true">
-                  {["free","taken","","free","taken","free","taken","free","","taken","free","",
-                    "free","","taken","free","taken","free"].map((s, i) => (
-                    <i key={i} className={s || undefined} />
-                  ))}
+            <div className="mt-7 flex items-center justify-center gap-4">
+              <span className="text-5xl font-bold leading-none" style={{ color: demoVenue.theme.burgundy }}>
+                {dayNumeral}
+              </span>
+              <span className="text-start text-[11px] font-semibold uppercase leading-relaxed tracking-wide" style={{ color: demoVenue.theme.muted }}>
+                <span className="block"><bdi>{monthYear}</bdi></span>
+                <span className="block">
+                  <bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span>
                 </span>
-              </div>
-              <p className="hero-beat-label">{dict.homeJourneyHall}</p>
+                <span className="block"><bdi>{venueName(demoVenue, lang)}</bdi></span>
+              </span>
             </div>
-            <div className="hero-beat">
-              <div className="hero-beat-stage">
-                <span className="hero-beat-card" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z" fill="currentColor" />
-                  </svg>
-                  <i /><i className="short" />
-                </span>
-              </div>
-              <p className="hero-beat-label">{dict.homeJourneyCard}</p>
-            </div>
+            <p className="mx-auto mt-7 max-w-sm text-sm leading-relaxed" style={{ color: demoVenue.theme.muted }}>
+              {dict.heroDemoWhat}
+            </p>
           </div>
-          <div className="hero-working-cta flex flex-wrap justify-center gap-3">
-            {/* Demoted: proof, not a rival primary — quiet labelled
-                secondaries; the nav gold stays the one next step.
-                Mkt-B: each label lands where it says. "Try it as a
-                guest" opens the guest invitation itself (it used to
-                land on the organizer dashboard, so the promised
-                guest experience was one more hunt away); the
-                organizer's side of the same sample stays one tap
-                away under its own honest label. */}
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link href={`/invite/general/${demo.id}`} data-demo-guest-cta className="landing-secondary-cta">
               <Eye className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
               <span>{dict.heroTryDemo}</span>
@@ -148,8 +143,8 @@ export default async function Home() {
         </section>
       )}
 
-      {/* Wave 3 Slice 4 (audit T5): persona doors FIRST — the demo
-          invitation below is proof, not the whole front door. */}
+      {/* Persona doors are the choice after the one proof above —
+          each door its own world, no sample repeated below. */}
       <PersonaCards dict={dict} />
 
       {/* Slice I (Shady 2026-12-15): the organizer world front
@@ -172,64 +167,6 @@ export default async function Home() {
       <Reveal><SelfServeJourney dict={dict} /></Reveal>
 
       <OccasionsDoor dict={dict} />
-
-      {/* R2-4 (H5 fix): the demo is a labelled live-demo artefact
-          in the demo hall's OWN identity — colours read from the
-          venue registry record for the demo's venue (Grand Hall
-          cream/ink/burgundy), never hardcoded black. First
-          impression = the product inside. The frame label says
-          plainly that this is a live demo. */}
-      {demo && demoDate && demoVenue && (
-        <Reveal><section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="mx-auto mt-28 max-w-2xl sm:mt-36">
-          <div className="text-center">
-            <p className="eyebrow eyebrow-gold">{dict.landingLiveDemo}</p>
-            <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{dict.landingLiveDemoWhat}</p>
-          </div>
-          <div
-            className="invitation-paper mt-6 border px-5 py-14 text-center sm:px-12"
-            style={{
-              background: demoVenue.theme.bg,
-              color: demoVenue.theme.ink,
-              borderColor: demoVenue.theme.goldDeep,
-            }}
-          >
-            <p className="eyebrow" style={{ color: demoVenue.theme.burgundy }}>
-              {dict.cordiallyInvited}
-            </p>
-            <p className="font-script mt-6 break-words text-5xl leading-tight sm:text-6xl [overflow-wrap:anywhere]">
-              <SansDigits text={demoEventName(demo.id, demo.name, lang)} />
-            </p>
-            <div className="divider-diamond mx-auto mt-8 max-w-xs">
-              <span className="text-xs" style={{ color: demoVenue.theme.goldDeep }}>◆</span>
-            </div>
-            <div className="mt-8 flex items-center justify-center gap-4">
-              <span className="text-5xl font-bold leading-none" style={{ color: demoVenue.theme.burgundy }}>
-                {dayNumeral}
-              </span>
-              <span className="text-start text-[11px] font-semibold uppercase leading-relaxed tracking-wide" style={{ color: demoVenue.theme.muted }}>
-                <span className="block"><bdi>{monthYear}</bdi></span>
-                <span className="block">
-                  <bdi>{weekday}</bdi> — <span dir="ltr">{timeStr}</span>
-                </span>
-                <span className="block"><bdi>{venueName(demoVenue, lang)}</bdi></span>
-              </span>
-            </div>
-            <p className="mx-auto mt-8 max-w-sm text-sm leading-relaxed" style={{ color: demoVenue.theme.muted }}>
-              {dict.heroDemoWhat}
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <Link
-                href={`/invite/general/${demo.id}`}
-                data-demo-guest-cta
-                className="inline-block rounded-full px-7 py-3.5 text-sm font-bold tracking-wide"
-                style={{ background: demoVenue.theme.ink, color: demoVenue.theme.bg }}
-              >
-                {dict.heroTryDemo}
-              </Link>
-            </div>
-          </div>
-        </section></Reveal>
-      )}
 
       {/* R2-4: journey strip only — four beats, no how-it-works
           card prose competing with the doors and the demo. */}

@@ -2,10 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/host-accounts";
-import { verifyHostSecret } from "@/lib/host-auth";
-import { verifyDeputySecret } from "@/lib/host-recovery";
-import { DEMO_EVENT_ID, eventStats, getEvent } from "@/features/events";
+import { resolveReportAccess } from "@/lib/report-access";
+import { eventStats, getEvent } from "@/features/events";
 import { countsReport } from "@/lib/shared/persona-front-door";
 import HostHeader from "@/components/HostHeader";
 import ReportPrintButton from "./ReportPrintButton";
@@ -27,11 +25,14 @@ export async function generateMetadata(): Promise<Metadata> {
  * countsReport serializer. No guest names, phones or entry
  * codes exist in the payload by construction (test-pinned).
  *
- * Access: the owning account session, the host secret, or the
- * deputy secret (read/report within grant). The demo report is
- * open like the demo itself. Everyone else gets a plain private
- * notice — counts are never public, and no price/lock copy ever
- * appears here.
+ * Access: anyone who may view the event, through the unified
+ * caller (resolveReportAccess) — owning account, host secret or
+ * cookie, deputy, and every team role including viewer (counts
+ * only is the product call: a viewer reads the numbers, never a
+ * guest field). The demo report is open like the demo itself.
+ * Everyone else gets a plain private notice with one next step —
+ * counts are never public, and no price/lock copy ever appears
+ * here.
  */
 export default async function EventReportPage({
   params,
@@ -46,19 +47,17 @@ export default async function EventReportPage({
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
   const event = await getEvent(id);
+  const access = event
+    ? await resolveReportAccess(id, {
+        cookieHeader: cookieStore
+          .getAll()
+          .map((c) => `${c.name}=${c.value}`)
+          .join("; "),
+        hostSecret: host ?? null,
+      })
+    : null;
 
-  let allowed = id === DEMO_EVENT_ID;
-  if (!allowed && event) {
-    const session = await verifySessionToken(
-      cookieStore.get(SESSION_COOKIE)?.value,
-    );
-    allowed =
-      (session !== null && event.ownerAccountId === session.account.id) ||
-      (await verifyHostSecret(id, host)) ||
-      (await verifyDeputySecret(id, host));
-  }
-
-  if (!event || !allowed) {
+  if (!event || !access?.allowed) {
     return (
       <main className="rise mx-auto max-w-3xl px-4 pb-16 pt-8">
         <HostHeader
@@ -101,6 +100,22 @@ export default async function EventReportPage({
       <p className="mt-6 font-serif text-2xl font-semibold">
         <bdi>{event.name}</bdi>
       </p>
+      {access.teamRole && (
+        <p className="mt-2">
+          <span
+            className="inline-block rounded-full border px-3 py-1 text-xs font-bold tracking-wide"
+            style={{ borderColor: "#C9A22788" }}
+          >
+            {access.teamRole === "owner"
+              ? dict.teamRoleOwner
+              : access.teamRole === "admin"
+                ? dict.teamRoleAdmin
+                : access.teamRole === "member"
+                  ? dict.teamRoleMember
+                  : dict.teamRoleViewer}
+          </span>
+        </p>
+      )}
 
       <section
         className="mt-4 rounded-3xl border p-5 shadow-sm"

@@ -85,6 +85,17 @@ describe("feature-boundary gate (fail-before fixtures)", () => {
     expect(out).toContain("[R2]");
   });
 
+  it("a sibling import inside the same feature passes (internal wiring)", () => {
+    const dir = fixture({
+      "src/features/alpha/index.ts": `export * from "./consumer";\n`,
+      "src/features/alpha/internals.ts": `export const ALPHA = 1;\n`,
+      "src/features/alpha/consumer.ts": `import { ALPHA } from "./internals";\n export const B = ALPHA;\n`,
+    });
+    const { code, out } = runChecker(dir);
+    expect(out).toContain("PASS");
+    expect(code).toBe(0);
+  });
+
   it("a deep import from the app layer fails (R2)", () => {
     const dir = fixture({
       "src/features/alpha/index.ts": `export * from "./internals";\n`,
@@ -621,8 +632,7 @@ describe("AST checker (regex failure modes + shim detection)", () => {
 
   it("an inline type-only cycle is not a value cycle (R6 stays honest)", () => {
     // a -> own index is type-only, index -> a is the value edge:
-    // no value cycle. (Sibling-to-sibling internal imports are R2
-    // regardless of type, so the cycle must route via the index.)
+    // no value cycle.
     const dir = fixture({
       "src/features/alpha/index.ts": `export * from "./a";\n`,
       "src/features/alpha/a.ts": `import { type A as Self } from "@/features/alpha";\n export type A = { self: Self };\n`,

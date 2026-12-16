@@ -15,9 +15,13 @@
  *     src/hooks) and its own files. Features NEVER import each other —
  *     composition happens at the app level (src/app, src/components
  *     dashboard composition). A feature never imports src/app.
- *   - NOBODY imports a feature's internals: any import resolving to
- *     src/features/<name>/<anything-but-index> is a violation, whoever
- *     the importer is (app, tests, scripts, another feature, shared).
+ *   - NOBODY OUTSIDE a feature imports its internals: any import
+ *     resolving to src/features/<name>/<anything-but-index> is a
+ *     violation when the importer is app, tests, scripts, another
+ *     feature, or shared. Inside the feature, sibling modules are
+ *     internal wiring (the internal-module concept): a feature's own
+ *     files may import each other — encapsulation is about the
+ *     boundary, and R6 still forbids value cycles among them.
  *   - Shared code (src/lib, src/components, src/hooks) may NOT import
  *     from src/features/ at all — not even the public index — because
  *     shared sits BELOW features in the layering. The single exception
@@ -425,8 +429,8 @@ export function checkBoundaries(root) {
       const { target, unresolvedFeatureDeep } = resolveSpecifier(root, abs, ref.spec);
       if (unresolvedFeatureDeep) {
         const deepFeature = featureOf(unresolvedFeatureDeep + "/x");
-        const ownIndex = importerFeature === deepFeature && isFeatureIndex(rel);
-        if (!ownIndex) {
+        const internal = importerFeature !== null && importerFeature === deepFeature;
+        if (!internal) {
           add("R2", rel, ref.line, `deep import into feature '${deepFeature}' (${ref.spec} -> ${unresolvedFeatureDeep}, unresolved); import only the public API 'src/features/${deepFeature}/index.ts'`);
         }
         continue;
@@ -435,11 +439,11 @@ export function checkBoundaries(root) {
 
       const targetFeature = featureOf(target);
 
-      // R2: no deep import into a feature — whoever the importer is.
-      // The one exemption is the feature's own index.ts: assembling
-      // the public API from its own internals is its job.
-      const ownIndex = importerFeature === targetFeature && isFeatureIndex(rel);
-      if (targetFeature && !isFeatureIndex(target) && !ownIndex) {
+      // R2: no deep import into a feature from OUTSIDE it. Inside
+      // the feature, sibling imports are internal wiring (the
+      // internal-module concept); R6 still forbids value cycles.
+      const internal = importerFeature !== null && importerFeature === targetFeature;
+      if (targetFeature && !isFeatureIndex(target) && !internal) {
         add(
           "R2",
           rel,

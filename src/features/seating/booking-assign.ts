@@ -1,0 +1,260 @@
+/** Host seating path: assign / unassign / swap (verbatim from booking.ts). */
+import { getDb, row, rows, withTransaction, nowIso } from "@/lib/db";
+import { BookingError } from "@/lib/error-codes";
+import { newId } from "@/lib/tokens";
+import { getGuestById } from "@/lib/guests";
+import { tableViolatesKeepApart } from "@/lib/keep-apart";
+import { getTableColumns } from "@/lib/migrations";
+import {
+  assertGuestCanBook,
+  bookingsHasEventId,
+  lockGuestRow,
+} from "./booking-core";
+
+export async function assignSeatToGuest(
+  eventId: string,
+  guestId: string,
+  seatId: string,
+  opts?: { vip?: boolean; overridePartySize?: boolean; overrideReason?: string },
+): Promise<void> {
+  const guest = await getGuestById(guestId);
+  if (!guest || guest.eventId !== eventId) {
+    throw new BookingError("GUEST_NOT_FOUND", "Guest not found");
+  }
+  // v2.6 (P1-3): the host's own assign respects keep-apart too — a
+  // rule the host set must not be breakable by the host's own tap.
+  const seatRow = row<{ table_id: string }>(
+    await (await getDb()).prepare(`SELECT table_id FROM seats WHERE id = ?`).get(seatId),
+  );
+  if (seatRow && await tableViolatesKeepApart(eventId, seatRow.table_id, guestId)) {
+    throw new BookingError(
+      "KEEP_APART",
+      "Those two guests must not share a table — pick another table",
+    );
+  }
+  await withTransaction(async (tx) => {
+    // S-1: lock the guest row FIRST and re-check under the lock.
+    // Without this, a decline that committed after the pre-check
+    // above left the guest DECLINED and the assign then resurrected
+    // them to INVITED with a booking (audit: 18/20 rounds).
+    const locked = await lockGuestRow(tx, guestId);
+    if (locked.eventId !== eventId) {
+      throw new BookingError("GUEST_NOT_FOUND", "Guest not found");
+    }
+    // S-2: a decline is final unless the host re-invites — the
+    // assign refuses with a host-facing reason instead of silently
+    // resurrecting the guest. (The generic assertGuestCanBook
+    // message is guest-facing; the host doing the assigning needs
+    // to be told what to do instead.)
+    if (locked.status === "DECLINED") {
+      throw new BookingError(
+        "GUEST_DECLINED",
+        "This guest declined the invitation — re-invite them before assigning a seat",
+      );
+    }
+    assertGuestCanBook(locked);
+    // S-2: party size, counted under the lock (booked + live held
+    // seats) — unless the host explicitly overrides WITH a reason.
+    // A bare override flag, or a blank reason, does not count: the
+    // reason is the record of why this party went over size.
+    const held = row<{ n: number }>(
+      await tx
+        .prepare(
+          `SELECT COUNT(*) AS n FROM seats
+           WHERE event_id = ? AND (held_by_guest_id = ? OR booked_by_guest_id = ?)
+             AND (status = 'BOOKED' OR (status = 'HELD' AND hold_expires_at > ?))`,
+        )
+        .get(locked.eventId, guestId, guestId, nowIso()),
+    );
+    const hasOverride = opts?.overridePartySize === true && (opts.overrideReason?.trim() ?? "") !== "";
+    if ((held?.n ?? 0) >= locked.partySize && !hasOverride) {
+      throw new BookingError(
+        "PARTY_LIMIT",
+        `This invitation covers ${locked.partySize} seat(s) — assign an extra seat only with an override reason`,
+      );
+    }
+    const changed = (await tx
+      .prepare(
+        `UPDATE seats SET status = 'BOOKED', booked_by_guest_id = ?, held_by_guest_id = NULL, hold_expires_at = NULL
+         WHERE id = ? AND event_id = ? AND status = 'FREE'`,
+      )
+      .run(guestId, seatId, eventId)).changes;
+    if (changed === 0) {
+      throw new BookingError("SEAT_UNAVAILABLE", "That seat is not free");
+    }
+    // S-10: the booking carries its event_id (see confirmBooking).
+    // Same 000-only tolerance: the column may not exist yet.
+    const hasEventId = await bookingsHasEventId(tx);
+    await tx.prepare(
+      hasEventId
+        ? `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at, event_id) VALUES (?, ?, ?, NULL, ?, ?)`
+        : `INSERT INTO bookings (id, guest_id, seat_id, meal, created_at) VALUES (?, ?, ?, NULL, ?)`,
+    ).run(newId(), guestId, seatId, nowIso(), ...(hasEventId ? [eventId] : []));
+    // S-2: never regress CONFIRMED / ARRIVED → INVITED. Assigning
+    // an extra seat to a guest who already confirmed keeps them
+    // confirmed (their meal and note stay attached to a confirmed
+    // guest); anyone else becomes INVITED with an assigned seat.
+    // Same 000-only tolerance as the booking above: guests.is_vip
+    // arrives with migration 007, so on a pre-007 database the
+    // flag is not written at all (007 backfills the default).
+    const hasIsVip = (await getTableColumns(tx, "guests")).includes("is_vip");
+    await tx.prepare(
+      hasIsVip
+        ? `UPDATE guests SET mode = 'assigned', is_vip = ?,
+             status = CASE WHEN status IN ('CONFIRMED', 'ARRIVED') THEN status ELSE 'INVITED' END
+           WHERE id = ?`
+        : `UPDATE guests SET mode = 'assigned',
+             status = CASE WHEN status IN ('CONFIRMED', 'ARRIVED') THEN status ELSE 'INVITED' END
+           WHERE id = ?`,
+    ).run(...(hasIsVip ? [opts?.vip ? 1 : 0, guestId] : [guestId]));
+  });
+}
+
+/** Free a booked/reserved seat back to the hall (host action). */
+export async function unassignSeat(eventId: string, seatId: string): Promise<void> {
+  await withTransaction(async (tx) => {
+    const seat = row<{ booked_by_guest_id: string | null; status: string }>(
+      await tx
+        .prepare(`SELECT booked_by_guest_id, status FROM seats WHERE id = ? AND event_id = ?`)
+        .get(seatId, eventId),
+    );
+    if (!seat) return;
+    const ownerId = seat.booked_by_guest_id;
+    if (!ownerId) {
+      // No booked owner (FREE, or a HELD seat): free it only while
+      // it still has no booked owner, so a concurrent assign that
+      // just booked it is never silently undone.
+      await tx.prepare(
+        `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL
+         WHERE id = ? AND event_id = ? AND booked_by_guest_id IS NULL`,
+      ).run(seatId, eventId);
+      return;
+    }
+    // S-1: lock the owner's row FIRST, then re-read the seat under
+    // the lock. Without the lock, a concurrent change/decline for
+    // the owner could move or release the seat between the read and
+    // the free, and the guest was left CONFIRMED with no seats (or
+    // a seat was freed out from under a guest who had just moved).
+    const lockedOwner = await lockGuestRow(tx, ownerId);
+    const current = row<{ booked_by_guest_id: string | null }>(
+      await tx
+        .prepare(`SELECT booked_by_guest_id FROM seats WHERE id = ? AND event_id = ?`)
+        .get(seatId, eventId),
+    );
+    if (current?.booked_by_guest_id !== ownerId) {
+      // The seat changed hands while we waited for the lock — the
+      // host retries against the new state instead of freeing a seat
+      // that is no longer this guest's.
+      throw new BookingError(
+        "SEAT_UNAVAILABLE",
+        "That seat changed just now — try again",
+      );
+    }
+    const changed = (await tx.prepare(
+      `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL
+       WHERE id = ? AND event_id = ? AND booked_by_guest_id = ?`,
+    ).run(seatId, eventId, ownerId)).changes;
+    if (changed === 0) {
+      throw new BookingError(
+        "SEAT_UNAVAILABLE",
+        "That seat changed just now — try again",
+      );
+    }
+    await tx.prepare(`DELETE FROM bookings WHERE seat_id = ?`).run(seatId);
+    // A confirmed guest whose LAST seat was just freed goes back to
+    // INVITED instead of silently staying CONFIRMED with no seats
+    // (an ARRIVED guest keeps ARRIVED — they are already in the
+    // building, and un-seating them must not un-arrive them).
+    if (lockedOwner.status === "CONFIRMED") {
+      const remaining = row<{ n: number }>(
+        await tx
+          .prepare(
+            `SELECT COUNT(*) AS n FROM seats WHERE booked_by_guest_id = ? AND status = 'BOOKED'`,
+          )
+          .get(ownerId),
+      );
+      if ((remaining?.n ?? 0) === 0) {
+        await tx.prepare(
+          `UPDATE guests SET status = 'INVITED' WHERE id = ? AND status = 'CONFIRMED'`,
+        ).run(ownerId);
+      }
+    }
+  });
+}
+
+/** Swap two guests' booked seats (both must hold the same seat count). */
+export async function swapGuestSeats(
+  eventId: string,
+  guestAId: string,
+  guestBId: string,
+): Promise<void> {
+  if (guestAId === guestBId) return;
+  await withTransaction(async (tx) => {
+    // S-1: lock BOTH guest rows FIRST, in a FIXED order (sorted
+    // guest id). The old code locked seats first and never locked
+    // guest rows at all, so a decline racing the swap deadlocked
+    // against it (decline locks guest-row-first, swap locks
+    // seats-first) and the loser aborted as a raw 500 — and when
+    // the swap won, the declined guest kept the other's seat. A
+    // fixed lock order kills the deadlock: every operation that
+    // needs two guest rows takes them in the same order.
+    const [firstId, secondId] = [guestAId, guestBId].sort();
+    const first = await lockGuestRow(tx, firstId);
+    const second = await lockGuestRow(tx, secondId);
+    const lockedA = firstId === guestAId ? first : second;
+    const lockedB = firstId === guestBId ? first : second;
+    if (lockedA.eventId !== eventId || lockedB.eventId !== eventId) {
+      throw new BookingError("GUEST_NOT_FOUND", "Guest not found");
+    }
+    if (lockedA.status === "DECLINED" || lockedB.status === "DECLINED") {
+      throw new BookingError(
+        "GUEST_DECLINED",
+        "One of those guests declined the invitation — re-invite them before swapping seats",
+      );
+    }
+    // Re-read both guests' seats AFTER locking both rows — the
+    // pre-transaction state is stale the moment a concurrent change
+    // or decline commits.
+    const seatsA = rows<{ id: string }>(
+      await tx
+        .prepare(
+          `SELECT id FROM seats WHERE event_id = ? AND booked_by_guest_id = ? AND status = 'BOOKED'`,
+        )
+        .all(eventId, guestAId),
+    );
+    const seatsB = rows<{ id: string }>(
+      await tx
+        .prepare(
+          `SELECT id FROM seats WHERE event_id = ? AND booked_by_guest_id = ? AND status = 'BOOKED'`,
+        )
+        .all(eventId, guestBId),
+    );
+    if (seatsA.length === 0 || seatsA.length !== seatsB.length) {
+      throw new BookingError(
+        "NOT_YOUR_SEAT",
+        "Both guests must hold the same number of booked seats to swap",
+      );
+    }
+    // Every seat write is conditional on the ownership read under
+    // the lock: a seat that changed hands anyway fails the whole
+    // swap instead of writing a booking for the wrong guest.
+    const updateSeat = tx.prepare(
+      `UPDATE seats SET booked_by_guest_id = ? WHERE id = ? AND event_id = ? AND status = 'BOOKED' AND booked_by_guest_id = ?`,
+    );
+    const updateBooking = tx.prepare(
+      `UPDATE bookings SET guest_id = ? WHERE seat_id = ? AND guest_id = ?`,
+    );
+    for (let i = 0; i < seatsA.length; i++) {
+      const c1 = (await updateSeat.run(guestBId, seatsA[i].id, eventId, guestAId)).changes;
+      const c2 = (await updateBooking.run(guestBId, seatsA[i].id, guestAId)).changes;
+      const c3 = (await updateSeat.run(guestAId, seatsB[i].id, eventId, guestBId)).changes;
+      const c4 = (await updateBooking.run(guestAId, seatsB[i].id, guestBId)).changes;
+      if (c1 === 0 || c2 === 0 || c3 === 0 || c4 === 0) {
+        throw new BookingError(
+          "NOT_YOUR_SEAT",
+          "One of those seats changed just now — try the swap again",
+        );
+      }
+    }
+  });
+}

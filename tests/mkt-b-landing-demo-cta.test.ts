@@ -22,10 +22,12 @@ const count = (s: string, needle: string) => s.split(needle).length - 1;
 describe("landing demo CTAs land where their labels say", () => {
   const page = read("src/app/page.tsx");
 
-  it("both guest-labelled CTAs open the guest invitation, not the dashboard", () => {
-    expect(count(page, "href={`/invite/general/${demo.id}`}")).toBe(2);
-    expect(count(page, "data-demo-guest-cta")).toBe(2);
-    expect(count(page, "dict.heroTryDemo")).toBe(2);
+  it("the guest-labelled CTA opens the guest invitation, not the dashboard", () => {
+    // Check5-B: the duplicated sample merged into one proof, so
+    // the guest CTA appears once (was twice, hero + artefact).
+    expect(count(page, "href={`/invite/general/${demo.id}`}")).toBe(1);
+    expect(count(page, "data-demo-guest-cta")).toBe(1);
+    expect(count(page, "dict.heroTryDemo")).toBe(1);
   });
 
   it("the organizer view of the sample stays one honest tap away", () => {

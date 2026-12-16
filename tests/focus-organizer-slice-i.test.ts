@@ -72,7 +72,7 @@ describe("focus order (pure)", () => {
 });
 
 describe("landing + nav: organizer prominent, core first, occasions quiet", () => {
-  it("landing order: nav, core doors, organizer band, journey, quiet occasions, demo", () => {
+  it("landing order: nav, one sample proof, core doors, organizer band, journey, quiet occasions", () => {
     const page = read("src/app/page.tsx");
     const at = (s: string) => page.indexOf(s);
     expect(at("<OrganizerNav")).toBeGreaterThan(-1);
@@ -80,7 +80,9 @@ describe("landing + nav: organizer prominent, core first, occasions quiet", () =
     expect(at("<PersonaCards")).toBeLessThan(at("<OrganizerBand"));
     expect(at("<OrganizerBand")).toBeLessThan(at("<SelfServeJourney"));
     expect(at("<SelfServeJourney")).toBeLessThan(at("<OccasionsDoor"));
-    expect(at("<OccasionsDoor")).toBeLessThan(at("data-live-demo-artefact"));
+    // Check5-B: the one proof sits before the doors (emotion ->
+    // proof -> choice); it is no longer repeated after occasions.
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("<PersonaCards"));
     // Footer host sign-in stays (recover-flow pin), no longer the only door.
     expect(page).toContain("dict.landingHostSignIn");
   });
