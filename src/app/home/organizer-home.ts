@@ -93,6 +93,14 @@ export function homeReadiness(counts: HomeEventCounts | null): HomeReadiness | n
 
 export interface HomeEvent {
   id: string;
+  /**
+   * The preset label the event was created as (migration 016), or
+   * null when never recorded. Presentation only: /home derives
+   * its persona variant from the account's types + explicit
+   * business signals (home-persona.ts) — capability still follows
+   * the data, never this label.
+   */
+  eventType: string | null;
   /** Private client label (Wave 3 Slice 4) — owner-only, never public. */
   clientLabel: string | null;
   name: string;
@@ -209,6 +217,7 @@ export async function assembleOrganizerHome(
     return {
       card: {
         id: event.id,
+        eventType: event.eventType ?? null,
         clientLabel: clientLabels.get(event.id) ?? null,
         name: event.name,
         date: event.date,

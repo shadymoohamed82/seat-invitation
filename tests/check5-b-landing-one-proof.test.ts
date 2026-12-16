@@ -32,11 +32,14 @@ describe("landing: exactly one live-sample proof moment", () => {
     expect(page).not.toContain("hero-beat");
   });
 
-  it("proof sits between the arch emotion and the persona choice", () => {
+  it("proof sits after the persona choice (slice B dedupe)", () => {
+    // Slice B supersedes check5-B order: the demo is a company
+    // dinner, so doors come first and the one proof follows the
+    // stranger's own world choice (pages audit).
     const at = (s: string) => page.indexOf(s);
-    expect(at("<OrganizerNav")).toBeLessThan(at("data-live-demo-artefact"));
-    expect(at("data-live-demo-artefact")).toBeLessThan(at("<PersonaCards"));
-    expect(at("<PersonaCards")).toBeLessThan(at("<OrganizerBand"));
+    expect(at("<OrganizerNav")).toBeLessThan(at("<PersonaCards"));
+    expect(at("<PersonaCards")).toBeLessThan(at("data-live-demo-artefact"));
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("<OrganizerBand"));
   });
 
   it("guest CTA once to the guest invitation, organizer quiet beside it", () => {

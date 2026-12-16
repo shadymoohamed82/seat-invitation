@@ -31,7 +31,7 @@ export async function PATCH(
   if (!body.ok) return body.response;
   // Approving, removing, reminding or regenerating a guest link is a
   // host action: no valid host secret, no action.
-  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "This needs the host link — open the dashboard from your host link and try again." });
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "This needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   try {
     // "restore" works on the tombstone, not the guest row — the guest

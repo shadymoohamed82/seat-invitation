@@ -6,9 +6,9 @@ import Link from "next/link";
  * URL without a valid host secret (v1.2 — P0-3, secret-link auth).
  *
  * Two ways in, both explained in plain language:
- * 1. Paste the host link (or just the secret) — it is checked against
+ * 1. Paste the management link (or just the secret) — it is checked against
  *    the stored hash; a wrong one says so, plainly.
- * 2. When the event has NO host link yet (events created before v1.2),
+ * 2. When the event has NO management link yet (events created before v1.2),
  *    create one here. The new link is also kept in the Host access
  *    panel on the dashboard — it is not shown once and lost (v2.5,
  *    A15).
@@ -38,7 +38,7 @@ export default function HostGate({
   /**
    * v2.5 (B): the host arrived WITH a link (?host= in the URL or a
    * saved secret) and it was rejected — say so on the gate itself
-   * ("This host link doesn't work") instead of silently showing the
+   * ("This management link doesn't work") instead of silently showing the
    * generic "paste your link" gate. False when no link was supplied
    * at all (then the gate just asks for one).
    */
@@ -52,8 +52,8 @@ export default function HostGate({
   // recovering / creating), so the pending label is specific, never
   // bare "Loading". Cleared in every finally below.
   const [busyAction, setBusyAction] = useState<"open" | "recover" | "create" | null>(null);
-  // v2.5 (B): a wrong host link says so PLAINLY — the error's title
-  // is "This host link doesn't work", not "Something went wrong".
+  // v2.5 (B): a wrong management link says so PLAINLY — the error's title
+  // is "This management link doesn't work", not "Something went wrong".
   const [error, setError] = useState<{ title: string; reason: string; action?: string } | null>(
     invalidLink
       ? { title: dict.invalidHostLinkTitle, reason: dict.invalidHostLinkWhy }
@@ -252,7 +252,7 @@ export default function HostGate({
           {!busy && !input.trim() && (
             <p className="text-center text-sm chrome-ink-2">{dict.enterHostLinkFirst}</p>
           )}
-          {/* v2.6 (P0-1): lost the host link? The recovery code
+          {/* v2.6 (P0-1): lost the management link? The recovery code
               from creation gets you back in — no Shady needed. */}
           <div className="border-t pt-4">
             <p className="text-sm font-bold">{dict.recoveryTitle}</p>

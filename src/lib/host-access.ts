@@ -1,7 +1,7 @@
 /**
  * Host-secret exchange — get the secret OUT of the URL.
  *
- * Old host links (`/events/<id>?host=<secret>`) keep working: the
+ * Old management links (`/events/<id>?host=<secret>`) keep working: the
  * client exchanges the secret ONCE at
  * `POST /api/events/[id]/host-exchange`, scrubs `?host=` from the
  * address bar (history.replaceState, src/lib/host-client.ts), and

@@ -21,7 +21,7 @@ export async function GET(
   if (limited) return limited;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
-    const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "Seating rules need the host link." });
+    const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "Seating rules need the management link." });
     if (!auth.ok) return auth.response;
     return json({ rules: await listSeatingRules(id), warnings: await evaluateSeatingRules(id) });
   } catch (err) {
@@ -38,7 +38,7 @@ export async function POST(
   if (limited) return limited;
   const body = await parseBody(req, ruleSchema);
   if (!body.ok) return body.response;
-  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Seating rules need the host link." });
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Seating rules need the management link." });
   if (!auth.ok) return auth.response;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
@@ -64,7 +64,7 @@ export async function DELETE(
   if (!ruleId) return errorResponse("A rule id is required.", 400);
   const limited = await enforceRateLimit(req, "import", `seating-rules:${id}`);
   if (limited) return limited;
-  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Seating rules need the host link." });
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Seating rules need the management link." });
   if (!auth.ok) return auth.response;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);

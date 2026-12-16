@@ -46,7 +46,7 @@ export async function POST(
     // Proof: secret link or recovery code — one of them must check out.
     if (body.data.secret !== undefined) {
       if (!(await verifyHostSecret(id, body.data.secret))) {
-        return errorResponse("That host link is wrong.", 403, "WRONG_SECRET");
+        return errorResponse("That management link is wrong.", 403, "WRONG_SECRET");
       }
     } else if (body.data.recoveryCode !== undefined) {
       if (!(await verifyRecoveryCode(id, body.data.recoveryCode))) {
@@ -54,7 +54,7 @@ export async function POST(
       }
     } else {
       return errorResponse(
-        "Claiming needs the host link or the recovery code for this event.",
+        "Claiming needs the management link or the recovery code for this event.",
         403,
       );
     }

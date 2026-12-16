@@ -65,7 +65,7 @@ export async function POST(
     // authority — sign in; a legacy link claims, then retires.
     if (accountAuthorityEnabled() && !isDemoEvent(id)) {
       return errorResponse(
-        "Host links are retired — sign in to your account to manage this event.",
+        "Management links are retired — sign in to your account to manage this event.",
         403, "FORBIDDEN",
       );
     }
@@ -79,7 +79,7 @@ export async function POST(
         const auth = await authorizeEvent(req, id, "regenerateSecret", {
           mutating: true,
           forbiddenMessage:
-            "Creating a host link needs proof this event is yours — sign in as its owner or use the recovery code.",
+            "Creating a management link needs proof this event is yours — sign in as its owner or use the recovery code.",
         });
         if (!auth.ok) return auth.response;
         // authorizeEvent also passes a valid host secret, but an
@@ -87,7 +87,7 @@ export async function POST(
         // never passes regenerateSecret. Demo handled above.
         if (auth.caller.via !== "account") {
           return errorResponse(
-            "Creating a host link needs proof this event is yours — sign in as its owner or use the recovery code.",
+            "Creating a management link needs proof this event is yours — sign in as its owner or use the recovery code.",
             403, "FORBIDDEN",
           );
         }
@@ -96,7 +96,7 @@ export async function POST(
     const hostSecret = await provisionHostSecret(id);
     if (!hostSecret) {
       return errorResponse(
-        "This event already has a host link — regenerate it from the dashboard instead.",
+        "This event already has a management link — regenerate it from the dashboard instead.",
         409,
       );
     }
@@ -125,12 +125,12 @@ export async function PUT(
     // authority — sign in; a legacy link claims, then retires.
     if (accountAuthorityEnabled() && !isDemoEvent(id)) {
       return errorResponse(
-        "Host links are retired — sign in to your account to manage this event.",
+        "Management links are retired — sign in to your account to manage this event.",
         403, "FORBIDDEN",
       );
     }
     // Demo explore (v2.2): the demo is open to every visitor, so its
-    // host link can be taken without a current secret — the link grants
+    // management link can be taken without a current secret — the link grants
     // nothing explore mode doesn't already give; it only puts a real
     // secret in the visitor's tab, which the "Reset demo" button needs.
     if (isDemoEvent(id)) {
@@ -149,17 +149,17 @@ export async function PUT(
       const hostSecret = await regenerateHostSecret(id, current);
       // CAS loser (a concurrent regeneration won): rejected, never
       // handed a dead secret.
-      if (!hostSecret) return errorResponse("The host link was just regenerated — use the newest link.", 409, "HOST_SECRET_CONFLICT");
+      if (!hostSecret) return errorResponse("The management link was just regenerated — use the newest link.", 409, "HOST_SECRET_CONFLICT");
       return json({ hostSecret, hostLink: hostLink(req.nextUrl.origin, id, hostSecret) });
     }
     // Account owner (or nobody): the unified middleware decides,
     // with CSRF when the only credential is the session cookie.
     // An account owner never held the current secret, so the
     // regenerate runs through the owner path (no current check).
-    const auth = await authorizeEvent(req, id, "regenerateSecret", { mutating: true, forbiddenMessage: "The current host link is not valid for this event — regeneration needs it." });
+    const auth = await authorizeEvent(req, id, "regenerateSecret", { mutating: true, forbiddenMessage: "The current management link is not valid for this event — regeneration needs it." });
     if (!auth.ok) return auth.response;
     const hostSecret = await regenerateHostSecretAsOwner(id);
-    if (!hostSecret) return errorResponse("The host link was just regenerated — use the newest link.", 409, "HOST_SECRET_CONFLICT");
+    if (!hostSecret) return errorResponse("The management link was just regenerated — use the newest link.", 409, "HOST_SECRET_CONFLICT");
     return json({ hostSecret, hostLink: hostLink(req.nextUrl.origin, id, hostSecret) });
   } catch (err) {
     return handleError(err);

@@ -476,7 +476,7 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker apply in place", () => {
       return jsonResponse({}, false, 404);
     });
     const el = await renderPicker({ signedIn: false });
-    expect(el.textContent).toContain("Starter templates");
+    expect(el.textContent).toContain("Ready-made templates");
     await click(rowButton(el, "Wedding"));
     expect(onSelect).not.toHaveBeenCalled();
     expect(el.textContent).toContain("What's inside");

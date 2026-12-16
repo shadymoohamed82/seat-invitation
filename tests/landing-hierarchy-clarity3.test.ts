@@ -38,16 +38,18 @@ describe("landing hierarchy — one gold CTA, labelled icons", () => {
   });
 
   it("nav + footer destinations are icon+label at one stroke weight", () => {
-    expect(count(frontDoor, "strokeWidth={1.8}")).toBeGreaterThanOrEqual(2);
+    expect(count(frontDoor, "strokeWidth={1.8}")).toBeGreaterThanOrEqual(1);
     expect(count(page, "strokeWidth={1.8}")).toBeGreaterThanOrEqual(5);
     expect(page).toContain("landing-footer-link");
     // icons decorative only; the visible label carries the meaning
     expect(count(page, 'aria-hidden="true"')).toBeGreaterThanOrEqual(5);
   });
 
-  it("landing nav is an organized bar, persona links quiet", () => {
+  it("landing nav is one bar carrying only the gold CTA (slice B)", () => {
     expect(frontDoor).toContain("landing-nav");
-    expect(frontDoor).toContain("wayfinding-link");
+    // Doors told once as PersonaCards; nav repeats none of them.
+    expect(frontDoor).not.toContain("/templates?persona=");
+    expect(frontDoor).not.toContain("wayfinding-link");
   });
 
   it("EN/AR purity: every landing label is dictionary copy in both", () => {

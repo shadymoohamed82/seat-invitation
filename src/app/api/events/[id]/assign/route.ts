@@ -16,7 +16,7 @@ export async function POST(
   const body = await parseBody(req, assignSchema);
   if (!body.ok) return body.response;
   // Assigning a seat for a guest is a host action.
-  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Assigning seats needs the host link — open the dashboard from your host link and try again." });
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Assigning seats needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   try {
     await assignSeatToGuest(id, body.data.guestId, body.data.seatId, {
@@ -37,7 +37,7 @@ export async function DELETE(
   if (limited) return limited;
   const body = await parseBody(req, unassignSchema);
   if (!body.ok) return body.response;
-  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Removing a seat assignment needs the host link — open the dashboard from your host link and try again." });
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Removing a seat assignment needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   try {
     await unassignSeat(id, body.data.seatId);

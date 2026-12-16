@@ -97,8 +97,8 @@ export async function GET(
       // Host-only, like the stats: the lock state is the host's
       // business, and the door view already shows arrivals itself.
       doorStarted: host ? await hasDoorCheckins(id) : false,
-      // Whether the event has a host link at all (harmless to reveal —
-      // the gate needs it to offer "create a host link" for legacy
+      // Whether the event has a management link at all (harmless to reveal —
+      // the gate needs it to offer "create a management link" for legacy
       // events instead of "paste your link").
       hasHostSecret: await getHostSecretHash(id) !== null,
     });
@@ -117,7 +117,7 @@ export async function PATCH(
   const body = await parseBody(req, settingsSchema);
   if (!body.ok) return body.response;
   // Changing settings is a host action: no valid host credential, no change.
-  const auth = await authorizeEvent(req, id, "settings", { mutating: true, forbiddenMessage: "This change needs the host link — open the dashboard from your host link and try again." });
+  const auth = await authorizeEvent(req, id, "settings", { mutating: true, forbiddenMessage: "This change needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   // The door PIN is host-only inside settings (v2.11 matrix): a
   // deputy may change settings, but never the PIN that guards the door.
@@ -236,7 +236,7 @@ export async function DELETE(
   // delete before this round; the matrix forbids it. The demo event
   // is deletable in explore mode (v2.2 — the demo caller is "host");
   // the seed re-creates it when it is missing.
-  const auth = await authorizeEvent(req, id, "deleteEvent", { mutating: true, forbiddenMessage: "Deleting an event needs the host link — open the dashboard from your host link and try again." });
+  const auth = await authorizeEvent(req, id, "deleteEvent", { mutating: true, forbiddenMessage: "Deleting an event needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   try {
     if (!await deleteEvent(id)) return errorResponse("Event not found", 404);

@@ -38,7 +38,7 @@ export async function PATCH(
   const limited = await enforceRateLimit(req, "import", `venue-layout:${id}`);
   if (limited) return limited;
   if (!await getEvent(id)) return errorResponse("Event not found", 404);
-  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "This change needs the host link — open the dashboard from your host link and try again." });
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "This change needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   // R2-7 D1: the demo hall/layout is fixed so every visitor sees
   // the same Grand Hall (preview stays allowed — it writes nothing).
@@ -97,7 +97,7 @@ export async function POST(
   const limited = await enforceRateLimit(req, "import", `venue:${id}`);
   if (limited) return limited;
   if (!await getEvent(id)) return errorResponse("Event not found", 404);
-  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "This change needs the host link — open the dashboard from your host link and try again." });
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "This change needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   const body = await parseBody(req, venueSchema);
   if (!body.ok) return body.response;

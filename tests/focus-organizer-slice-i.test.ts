@@ -80,20 +80,22 @@ describe("landing + nav: organizer prominent, core first, occasions quiet", () =
     expect(at("<PersonaCards")).toBeLessThan(at("<OrganizerBand"));
     expect(at("<OrganizerBand")).toBeLessThan(at("<SelfServeJourney"));
     expect(at("<SelfServeJourney")).toBeLessThan(at("<OccasionsDoor"));
-    // Check5-B: the one proof sits before the doors (emotion ->
-    // proof -> choice); it is no longer repeated after occasions.
-    expect(at("data-live-demo-artefact")).toBeLessThan(at("<PersonaCards"));
+    // Slice B dedupe supersedes check5-B order: doors first,
+    // then the one (company) proof; never repeated after occasions.
+    expect(at("<PersonaCards")).toBeLessThan(at("data-live-demo-artefact"));
+    expect(at("data-live-demo-artefact")).toBeLessThan(at("<OrganizerBand"));
     // Footer host sign-in stays (recover-flow pin), no longer the only door.
     expect(page).toContain("dict.landingHostSignIn");
   });
 
   it("nav + band link the whole organizer journey, team via home anchor", () => {
     const src = read("src/components/OrganizerFrontDoor.tsx");
-    for (const href of ["/home", "/home#clients", "/home#calendar", "/home#my-halls", "/home#team", "/home#repeat",
-      "/templates?persona=weddings", "/templates?persona=companies",
-      "/templates?persona=conferences", "/templates?persona=halls"]) {
+    for (const href of ["/home", "/home#clients", "/home#calendar", "/home#my-halls", "/home#team", "/home#repeat"]) {
       expect(src, href).toContain(`"${href}"`);
     }
+    // Slice B dedupe: persona doors told once (PersonaCards via
+    // persona-front-door), not repeated as nav links here.
+    expect(src).not.toContain("/templates?persona=");
     expect(src).not.toContain('href="/team"'); // flag-off route 404s; home anchor is honest
   });
 

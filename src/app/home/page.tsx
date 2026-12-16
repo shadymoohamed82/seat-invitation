@@ -42,6 +42,7 @@ import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import { isOperatorAccount } from "@/lib/shared/operator-flag";
 import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
 import { listUnpublishedDrafts } from "@/features/access";
+import { deriveHomePersona, resolveHomeView } from "@/lib/shared/home-persona";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OrganizerHomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; view?: string }>;
 }) {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
@@ -83,19 +84,19 @@ export default async function OrganizerHomePage({
   // Market journey: register intent survives the wall — a visitor
   // headed somewhere specific (template, hall builder, team
   // invite) lands back there after signing in, never re-navigates.
-  const nextPath = safeNextPath((await searchParams).next);
+  const params = await searchParams;
+  const nextPath = safeNextPath(params.next);
   if (session && nextPath) redirect(nextPath);
 
   return (
     <main className="rise core-motion mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
-      <HostHeader
-        eyebrow={dict.brand}
-        title={session ? dict.organizerHomeTitle : dict.homeSignedOutTitle}
-        subline={session ? dict.organizerHomeWhat : dict.homeSignedOutWhat}
-      />
-
       {!session ? (
         <>
+          <HostHeader
+            eyebrow={dict.brand}
+            title={dict.homeSignedOutTitle}
+            subline={dict.homeSignedOutWhat}
+          />
           {/* Step 7 (integration round, F P10): one line of ceremony
               above the sign-in card — the product seal (the locked
               monogram 'M') + one line. The sign-in form itself is
@@ -171,13 +172,19 @@ export default async function OrganizerHomePage({
           </p>
         </>
       ) : (
-        <SignedInHome accountId={session.account.id} />
+        <SignedInHome accountId={session.account.id} requestedView={params.view} />
       )}
     </main>
   );
 }
 
-async function SignedInHome({ accountId }: { accountId: string }) {
+async function SignedInHome({
+  accountId,
+  requestedView,
+}: {
+  accountId: string;
+  requestedView?: string;
+}) {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
@@ -209,6 +216,24 @@ async function SignedInHome({ accountId }: { accountId: string }) {
       eventId,
       isDraft: draftIds.has(eventId),
     });
+
+  // Persona-true /home: derive the variant from the account's own
+  // events/types + explicit business signals (home-persona.ts).
+  // A couple/family (or a brand-new account) gets the calm home —
+  // no Clients/Team/Repeat, no client-label editor, no organizer
+  // profile push, no My halls shell. An organizer/company/
+  // conference/hall account keeps the full business home exactly
+  // as before. ?view= is the deliberate door between the two;
+  // presentation only, nothing stored, no flag involved.
+  const persona = deriveHomePersona({
+    events: [...home.upcoming, ...home.past],
+    hasOwnHalls: halls.length > 0,
+    hasOrganization: Boolean(
+      profile?.organizationName?.trim() || profile?.organizationNameAr?.trim(),
+    ),
+    hasSharedEvents: shared.length > 0,
+  });
+  const business = resolveHomeView(persona, requestedView) === "business";
 
   // Step 7 (integration round, F P3): the mini twin maps for the
   // event cards and the template rows — the /events/new pattern
@@ -253,6 +278,18 @@ async function SignedInHome({ accountId }: { accountId: string }) {
 
   return (
     <>
+      <HostHeader
+        eyebrow={dict.brand}
+        title={business ? dict.organizerHomeTitle : dict.homePersonalTitle}
+        subline={
+          business
+            ? dict.organizerHomeWhat
+            : persona === "starter"
+              ? dict.homeStarterWhat
+              : dict.homePersonalWhat
+        }
+        homeLabel={business ? undefined : dict.homePersonalNav}
+      />
       {/* The assistant registers on the signed-in home only: an
           anonymous visitor gets the sign-in path above, never the
           icon. The event list feeds the pickEvent cards. */}
@@ -276,12 +313,13 @@ async function SignedInHome({ accountId }: { accountId: string }) {
             The wayfinding frame above stays the nav. */}
         <HomeCommandPalette
           signedIn
+          showHalls={business}
           events={[...home.upcoming, ...home.past].map((e) => ({
             id: e.id,
             name: e.name,
           }))}
         />
-        {teamWorkspacesEnabled() && (
+        {business && teamWorkspacesEnabled() && (
           <Link
             href="/team"
             className="chrome-btn-secondary inline-block rounded-full px-5 py-3 text-sm font-semibold"
@@ -293,13 +331,18 @@ async function SignedInHome({ accountId }: { accountId: string }) {
 
       {/* Slice I: the business first — calendar, clients, team,
           repeat nights, with halls one anchor away — then what
-          needs you, then the event division. */}
-      <Reveal><HomeBusiness
-        dict={dict}
-        lang={lang}
-        events={[...home.upcoming, ...home.past]}
-        teamEnabled={teamWorkspacesEnabled()}
-      /></Reveal>
+          needs you, then the event division. Persona-true: this
+          whole world renders only for the business variant; the
+          couple/family home goes straight to what needs them and
+          their occasions, with no empty business shells. */}
+      {business && (
+        <Reveal><HomeBusiness
+          dict={dict}
+          lang={lang}
+          events={[...home.upcoming, ...home.past]}
+          teamEnabled={teamWorkspacesEnabled()}
+        /></Reveal>
+      )}
 
       <Reveal><EditionRibbon dict={dict} /></Reveal>
       {isOperator && (
@@ -313,7 +356,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
 
       <HomeShared shared={shared} dict={dict} />
 
-      <Reveal><HomeProfile profile={profile} dict={dict} lang={lang} /></Reveal>
+      <Reveal><HomeProfile profile={profile} dict={dict} lang={lang} personal={!business} /></Reveal>
 
       {/* Details Wave 2, Slice 4 — the /home division: search +
           Upcoming | Finished segmented above the cards, My
@@ -333,8 +376,8 @@ async function SignedInHome({ accountId }: { accountId: string }) {
               {dict.homeNoEventsWhat}
             </p>
           </section>
-          <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
-          <HomeHalls dict={dict} lang={lang} halls={halls} />
+          <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} personal={!business} />
+          {business && <HomeHalls dict={dict} lang={lang} halls={halls} />}
         </>
       ) : (
         <HomeDivision
@@ -347,35 +390,50 @@ async function SignedInHome({ accountId }: { accountId: string }) {
             noUpcoming: dict.homeNoUpcoming,
             noFinished: dict.homeNoFinished,
             noResults: dict.homeNoSearchResults,
-            allClients: dict.homeClientLabelAll,
+            allClients: business ? dict.homeClientLabelAll : undefined,
           }}
           upcoming={home.upcoming.map((event, i) => ({
             id: event.id,
-            clientLabel: event.clientLabel,
+            clientLabel: business ? event.clientLabel : null,
             searchText: homeEventSearchText(event),
             node: (
               <Reveal delay={Math.min(i, 5) * 70}>
-                <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} />
+                <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} showClientLabel={business} />
               </Reveal>
             ),
           }))}
           finished={home.past.map((event, i) => ({
             id: event.id,
-            clientLabel: event.clientLabel,
+            clientLabel: business ? event.clientLabel : null,
             searchText: homeEventSearchText(event),
             node: (
               <Reveal delay={Math.min(i, 5) * 70}>
-                <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} />
+                <EventCard event={event} dict={dict} lang={lang} venueMaps={venueMaps} publishHref={publishHref(event.id)} showClientLabel={business} />
               </Reveal>
             ),
           }))}
           templates={
-            <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} />
+            <HomeTemplatesSlot templates={templates} dict={dict} lang={lang} venueMaps={venueMaps} personal={!business} />
           }
-          halls={<HomeHalls dict={dict} lang={lang} halls={halls} />}
+          halls={business ? <HomeHalls dict={dict} lang={lang} halls={halls} /> : null}
         />
       )}
       </div>
+
+      {/* Everything available, nothing forced: one quiet door to
+          the other variant. A planner with no client label yet
+          opens the organizer tools here (and labelling an event
+          there makes the derivation itself read business); a
+          business account can step back to the calm view. */}
+      <p className="mt-10 text-sm leading-relaxed chrome-ink-2">
+        {business ? dict.homePersonalDoorWhat : dict.homeOrganizerDoorWhat}{" "}
+        <Link
+          href={business ? "/home?view=personal" : "/home?view=business"}
+          className="font-semibold underline underline-offset-4"
+        >
+          {business ? dict.homePersonalDoorAction : dict.homeOrganizerDoorAction}
+        </Link>
+      </p>
 
       {/* Slice 6: legacy host-link migration into the account. */}
       <ClaimLegacyEvent dict={dict} />
@@ -394,11 +452,16 @@ function HomeTemplatesSlot({
   dict,
   lang,
   venueMaps,
+  personal = false,
 }: {
   templates: Awaited<ReturnType<typeof getHomeTemplates>>;
   dict: ReturnType<typeof getDict>;
   lang: ReturnType<typeof parseLang>;
   venueMaps: Record<string, HomeVenueMap>;
+  /** Persona-true: with none saved, the couple/family home keeps
+   * the ready-templates door and drops the empty My-templates
+   * teaching shell. Saved templates show exactly as before. */
+  personal?: boolean;
 }) {
   // Screen S3 division: Ready templates / My templates / My halls.
   // The ready starters live in the creation picker; this strip is
@@ -427,6 +490,7 @@ function HomeTemplatesSlot({
       </>
     );
   }
+  if (personal) return ready;
   return (
     <>
     {ready}

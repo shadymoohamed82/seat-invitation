@@ -38,10 +38,15 @@ export default function EventCard({
   lang,
   venueMaps = {},
   publishHref = null,
+  showClientLabel = true,
 }: {
   event: HomeEvent;
   dict: Dict;
   lang: Lang;
+  /** Persona-true /home: the client-label editor is a business
+   * tool — the couple/family home never shows it. The label data
+   * is untouched either way; the business view edits it as before. */
+  showClientLabel?: boolean;
   /** Market journey: draft publish entry (flag on + draft), else
    * null — the card is unchanged while the funnel is off. */
   publishHref?: string | null;
@@ -123,11 +128,13 @@ export default function EventCard({
           </span>
         </span>
       </div>
-      <ClientLabelEditor
-        eventId={event.id}
-        initialLabel={event.clientLabel}
-        dict={dict}
-      />
+      {showClientLabel && (
+        <ClientLabelEditor
+          eventId={event.id}
+          initialLabel={event.clientLabel}
+          dict={dict}
+        />
+      )}
       {event.state !== "finished" && homeReadiness(event.counts) && (
         <p className="mt-2 text-sm font-semibold">
           {homeReadiness(event.counts) === "add-guests"

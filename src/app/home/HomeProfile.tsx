@@ -30,19 +30,34 @@ export default function HomeProfile({
   profile,
   dict,
   lang,
+  personal = false,
 }: {
   profile: OrganizerProfile | null;
   dict: Dict;
   lang: Lang;
+  /**
+   * Persona-true /home: a couple/family is never pushed to set up
+   * an "organizer profile". When they already have one (a name
+   * they chose to show on invitations), it stays visible and
+   * editable under personal words; when they have none, the
+   * section is simply absent — no empty shell, no nag. The
+   * profile page itself is unchanged and reachable as before.
+   */
+  personal?: boolean;
 }) {
   const name = profile ? resolveDisplayName(profile, lang) : null;
   const org = profile ? resolveOrganizationName(profile, lang) : null;
   const monogram = profile ? organizerMonogram(profile, lang) : null;
 
+  if (personal && !profile) return null;
+
+  const title = personal ? dict.homePersonalProfileTitle : dict.profileTitle;
+  const what = personal ? dict.homePersonalProfileWhat : dict.profileWhat;
+
   return (
-    <section className="mt-10" aria-label={dict.profileTitle}>
-      <h2 className="font-serif text-2xl font-semibold">{dict.profileTitle}</h2>
-      <p className="mt-1 text-sm leading-relaxed opacity-70">{dict.profileWhat}</p>
+    <section className="mt-10" aria-label={title}>
+      <h2 className="font-serif text-2xl font-semibold">{title}</h2>
+      <p className="mt-1 text-sm leading-relaxed opacity-70">{what}</p>
       <div
         className="mt-4 rounded-2xl border p-4"
         style={{ borderColor: "#C9A22744" }}

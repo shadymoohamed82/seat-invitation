@@ -4,6 +4,19 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
+## Persona-true signed-in home (2026-12-16)
+
+**/home follows the account** — a couple/family (wedding, engagement,
+katb kitab, henna, birthday, graduation, baby shower) and a brand-new
+account get the calm "Your occasions" home: no Clients/Team/Repeat
+sections, no client-label editor, no organizer-profile push, no My
+halls shell. An organizer/company/conference/hall account — derived
+honestly from its event types plus explicit signals (typed client
+label, own hall, organization name, shared team events) — keeps the
+full business home unchanged. One quiet door (`?view=business` /
+`?view=personal`) switches presentation for the visit; nothing is
+stored, no flag flips, guest/door untouched.
+
 ## Separate halls + Lighthouse/maps (2026-12-16)
 
 **Separate halls (men/women, E11)** — opt-in per-hall name/time/gate/

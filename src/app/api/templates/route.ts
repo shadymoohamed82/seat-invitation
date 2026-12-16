@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
   const auth = await authorizeEvent(req, body.data.eventId, "settings", {
     mutating: true,
     forbiddenMessage:
-      "Saving a template needs the host link — open the dashboard from your host link and try again.",
+      "Saving a template needs the management link — open the dashboard from your management link and try again.",
   });
   if (!auth.ok) return auth.response;
   try {

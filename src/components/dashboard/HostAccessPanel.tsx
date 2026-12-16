@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Host access (dashboard) — the host link, and regenerating it
+ * Host access (dashboard) — the management link, and regenerating it
  * (v1.2 — P0-3, secret-link auth).
  *
  * The link is shown here with Copy, and the plain-language warning
@@ -40,7 +40,7 @@ export default function HostAccessPanel({
   const [newLink, setNewLink] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Demo explore (v2.2): taking a host link for the demo needs no
+  // Demo explore (v2.2): taking a management link for the demo needs no
   // current secret — it only puts a real secret in this tab, which is
   // what the "Reset demo" button needs.
   const [claiming, setClaiming] = useState(false);
@@ -49,7 +49,7 @@ export default function HostAccessPanel({
   const [arming, setArming] = useState(false);
   // v2.6 (P0-1): the named deputy — their own revocable secret.
   // Only the HOST secret can name or revoke a deputy, never the
-  // deputy's own. The deputy link is shown once, like the host link.
+  // deputy's own. The deputy link is shown once, like the management link.
   const [deputyInput, setDeputyInput] = useState("");
   const [deputyLink, setDeputyLink] = useState<string | null>(null);
   const [deputyBusy, setDeputyBusy] = useState(false);
@@ -112,15 +112,15 @@ export default function HostAccessPanel({
   const [resetArming, setResetArming] = useState(false);
   const [resetDone, setResetDone] = useState(false);
   const origin = typeof window !== "undefined" ? window.location.origin : "";
-  // The working host link carries this tab's secret. Without it the
-  // URL only opens the gate — showing it as "the host link" would be
+  // The working management link carries this tab's secret. Without it the
+  // URL only opens the gate — showing it as "the management link" would be
   // a lie, so when there is no secret in this tab we say so instead.
   const secret = getHostSecret(event.id);
   const currentLink = secret
     ? buildShareLink("host", origin, { eventId: event.id, secret })
     : null;
 
-  // Demo explore (v2.2): take a host link for the demo. The server's
+  // Demo explore (v2.2): take a management link for the demo. The server's
   // demo branch regenerates without a current secret (explore mode
   // already grants everything), and the new link is shown above
   // through the shared newLink UI. Once saved, the Reset demo button
@@ -319,7 +319,7 @@ export default function HostAccessPanel({
         )}
       </div>
       {/* Demo explore (v2.2): no secret in this tab — offer to take a
-          host link. It grants nothing explore mode doesn't already
+          management link. It grants nothing explore mode doesn't already
           give; it only puts a real secret in the tab, which the
           Reset demo button below needs. */}
       {isDemo && !secret && !newLink && (

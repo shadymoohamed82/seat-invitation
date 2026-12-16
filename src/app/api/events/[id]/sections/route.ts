@@ -19,7 +19,7 @@ export async function POST(
   if (limited) return limited;
   const body = await parseBody(req, sectionAssignBodySchema);
   if (!body.ok) return body.response;
-  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Assigning halls needs the host link — open the dashboard from your host link and try again." });
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Assigning halls needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   try {
     if (body.data.guestId) await assignGuestSection(id, body.data.guestId, body.data.sectionId);

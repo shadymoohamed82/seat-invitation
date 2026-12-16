@@ -291,7 +291,7 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker anonymous 401 guard", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toBe("/api/templates?builtins=1");
     expect(el.textContent).toContain("Sign in to use your templates.");
-    expect(el.textContent).not.toContain("Starter templates");
+    expect(el.textContent).not.toContain("Ready-made templates");
   });
 
   it("signedIn={false} with starters: the gallery renders above the sign-in line", async () => {
@@ -303,13 +303,13 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker anonymous 401 guard", () => {
       return jsonResponse({}, false, 404);
     });
     const el = await renderPicker({ signedIn: false });
-    expect(el.textContent).toContain("Starter templates");
+    expect(el.textContent).toContain("Ready-made templates");
     expect(el.textContent).toContain("Annual dinner for 120");
     expect(el.textContent).toContain("The Grand Hall");
     expect(el.textContent).toContain("Sign in to use your templates.");
-    expect(el.textContent).not.toContain("Your templates");
+    expect(el.textContent).not.toContain("My templates");
     expect(
-      (el.textContent ?? "").indexOf("Starter templates") <
+      (el.textContent ?? "").indexOf("Ready-made templates") <
         (el.textContent ?? "").indexOf("Sign in to use your templates."),
     ).toBe(true);
   });
@@ -330,13 +330,13 @@ describe.skipIf(!HAS_JSDOM)("TemplatePicker anonymous 401 guard", () => {
       return jsonResponse({}, false, 404);
     });
     const el = await renderPicker({ signedIn: true });
-    expect(el.textContent).toContain("Starter templates");
+    expect(el.textContent).toContain("Ready-made templates");
     expect(el.textContent).toContain("Annual dinner for 120");
-    expect(el.textContent).toContain("Your templates");
+    expect(el.textContent).toContain("My templates");
     expect(el.textContent).toContain("No templates yet.");
     expect(
-      (el.textContent ?? "").indexOf("Starter templates") <
-        (el.textContent ?? "").indexOf("Your templates"),
+      (el.textContent ?? "").indexOf("Ready-made templates") <
+        (el.textContent ?? "").indexOf("My templates"),
     ).toBe(true);
   });
 

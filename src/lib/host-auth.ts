@@ -53,7 +53,7 @@ export const DEMO_EVENT_ID = "demo-meridian-labs-annual-dinner";
 /**
  * True only for the hosted demo event. The demo is the product's
  * front door: every visitor may explore it as host (v2.2). A visitor
- * who never got a host link — the seed discards the demo's secret —
+ * who never got a management link — the seed discards the demo's secret —
  * must still be able to open the demo dashboard, guests and settings.
  */
 export function isDemoEvent(eventId: string): boolean {
@@ -64,7 +64,7 @@ export function hashSecret(secret: string): string {
   return crypto.createHash("sha256").update(secret, "utf8").digest("hex");
 }
 
-/** The stored hash for an event, or null when it has no host link yet. */
+/** The stored hash for an event, or null when it has no management link yet. */
 export async function getHostSecretHash(eventId: string): Promise<string | null> {
   const db = await getDb();
   const found = row<{ host_secret_hash: string | null }>(
@@ -182,7 +182,7 @@ export async function regenerateDemoHostSecret(): Promise<string> {
     const secret = newToken();
     if (await casReplaceHostSecret(DEMO_EVENT_ID, stored, secret)) return secret;
   }
-  throw new Error("Could not regenerate the demo host link — try again.");
+  throw new Error("Could not regenerate the demo management link — try again.");
 }
 
 /** Constant-time check of a candidate secret against the stored hash. */
@@ -196,7 +196,7 @@ export async function verifyHostSecret(
   return secretMatchesHash(stored, candidate);
 }
 
-/** The host link for an event: dashboard URL carrying the secret. */
+/** The management link for an event: dashboard URL carrying the secret. */
 export function hostLink(origin: string, eventId: string, secret: string): string {
   return `${origin.replace(/\/$/, "")}/events/${eventId}?host=${secret}`;
 }

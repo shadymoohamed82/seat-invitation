@@ -26,7 +26,7 @@ export async function POST(
   const body = await parseBody(req, cancelSchema);
   if (!body.ok) return body.response;
   if (!await getEvent(id)) return errorResponse("Event not found", 404);
-  const auth = await authorizeEvent(req, id, "deleteEvent", { mutating: true, forbiddenMessage: "Cancelling an event needs the host link — open the dashboard from your host link and try again." });
+  const auth = await authorizeEvent(req, id, "deleteEvent", { mutating: true, forbiddenMessage: "Cancelling an event needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   try {
     const session = await resolveAccountSession(req).catch(() => null);

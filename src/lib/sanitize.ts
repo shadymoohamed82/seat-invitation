@@ -230,7 +230,7 @@ export const customQuestionsSchema = z
 /**
  * A host secret, raw: 32 random bytes as base64url (43 chars). Anything
  * else cannot be a real secret and is rejected before the hash compare.
- * A full host link ("...?host=<secret>") is accepted too — the secret is
+ * A full management link ("...?host=<secret>") is accepted too — the secret is
  * extracted first (see extractHostSecret).
  */
 /**
@@ -262,15 +262,15 @@ export const passwordSchema = z
 
 export const hostSecretSchema = z
   .string()
-  .min(1, "A host link or secret is required")
-  .max(500, "Host link is too long")
+  .min(1, "A management link or secret is required")
+  .max(500, "Management link is too long")
   .refine(
     (v) => /^[A-Za-z0-9_-]{43}$/.test(extractHostSecret(v)),
-    "That does not look like a host link or secret",
+    "That does not look like a management link or secret",
   );
 
 /**
- * Pull the raw secret out of a host link ("...?host=<secret>") or a
+ * Pull the raw secret out of a management link ("...?host=<secret>") or a
  * pasted secret. Returns "" when there is nothing that could be one.
  */
 export function extractHostSecret(input: string | null | undefined): string {

@@ -22,7 +22,7 @@ export async function POST(
     const auth = await authorizeEvent(req, id, "manage", {
       mutating: true,
       forbiddenMessage:
-        "This change needs the host link — open the dashboard from your host link and try again.",
+        "This change needs the management link — open the dashboard from your management link and try again.",
     });
     if (!auth.ok) return auth.response;
     const body = await parseBody(req, bodySchema);

@@ -227,14 +227,14 @@ export const en = {
   undoDecline: "Actually, I can come",
   declinedChangeMindWhat: "Changed your mind? Your invitation link still works — tap below and you are back in, then confirm like before.",
   handoverKeepTitle: "Keep this event in your account",
-  handoverKeepWhat: "Create your free account, then bring this event in with the host link above — after that you sign in and every event you run is waiting for you, no link to lose.",
+  handoverKeepWhat: "Create your free account, then bring this event in with the management link above — after that you sign in and every event you run is waiting for you, no link to lose.",
   handoverKeepAction: "Create my account",
   registerName: "Your name",
   registerHint: "The host will see your name when you reply.",
   registerButton: "Open my invitation",
   eventFull: "All places are taken.",
   backToDashboard: "Back to dashboard",
-  viewGuests: "Guests & links",
+  viewGuests: "Guests",
   settings: "Settings",
   mealOptions: "Meal options",
   // Details Wave 1 (audit H10): each meal pair is labelled, so the
@@ -400,7 +400,7 @@ export const en = {
   declineConfirmNo: "Keep my invitation",
   guestRemovedTitle: "This invitation was removed",
   guestRemovedWhy: "The host removed {guest} from “{event}”.",
-  invalidHostLinkTitle: "This host link doesn't work",
+  invalidHostLinkTitle: "This management link doesn't work",
   invalidHostLinkWhy:
     "The link may be mistyped, or it was replaced — ask the person who created the event for the current link.",
   seatStateHeld: "Held",
@@ -506,28 +506,28 @@ export const en = {
   mainScreen: "Main screen",
   // Host access — the secret link (v1.2). Plain language about what the
   // link does and what it does NOT do: anyone with it can manage the event.
-  hostAccess: "Host access",
+  hostAccess: "Who can manage this event",
   hostAccessWhat:
     "This link opens the dashboard. Anyone with it can manage this event — keep it private. Regenerating it ends the old link.",
-  hostLink: "Host link",
-  regenerateHostLink: "Regenerate host link",
+  hostLink: "Your management link",
+  regenerateHostLink: "Make a new management link",
   hostLinkRegenerateConfirm: "Click again — the old link stops working",
   hostLinkRegenerated:
-    "New host link created — the old one no longer works. Save the new link now.",
+    "New management link created — the old one no longer works. Save the new link now.",
   // R2-6 share sheet: one link vocabulary — who it is for, what it
   // opens, who must never get it (DESIGN §4.3).
-  shareHostLabel: "Host link — full control",
-  shareHostOpens: "Opens the host dashboard for this event.",
+  shareHostLabel: "Your management link — full control",
+  shareHostOpens: "Opens the dashboard where you manage this event.",
   shareHostNever: "Never send this to guests or the door team. Anyone with it can manage the event.",
-  shareDeputyLabel: "Deputy link — helper access",
-  shareDeputyOpens: "Opens the dashboard as your deputy, with helper limits.",
-  shareDeputyNever: "Only for the named deputy. Never send it to guests, and never mistake it for your host link.",
+  shareDeputyLabel: "Helper link — limited access",
+  shareDeputyOpens: "Opens the dashboard for your helper, with limits on what they can change.",
+  shareDeputyNever: "Only for the helper you named. Never send it to guests, and never mistake it for your management link.",
   shareGuestPrivateLabel: "Guest invitation — private",
   shareGuestPrivateOpens: "Opens this guest's own invitation and seat page.",
   shareGuestPrivateNever: "Only for this guest. If it is forwarded, the next person opens their invitation.",
   shareGeneralLabel: "Guest invitation — one link for everyone",
   shareGeneralOpens: "Opens the invitation where each guest writes their name.",
-  shareGeneralNever: "Safe to share with all your guests. Never use it as the host or door link.",
+  shareGeneralNever: "Safe to share with all your guests. Never use it as the management or door link.",
   shareDoorLabel: "Door link — check-in team",
   shareDoorOpens: "Opens the door check-in page. The door PIN is still needed.",
   shareDoorNever: "Only for the door team. Guests never need this link or the PIN.",
@@ -538,8 +538,8 @@ export const en = {
   shareHideLink: "Hide link",
   shareSecretHidden: "The secret part is hidden here. Copy still copies the full link.",
   accessBannerHost: "You are the host",
-  accessBannerDeputy: "You are the deputy",
-  accessBannerDeputyWhat: "You opened a deputy link — you can help run the night, with helper limits. This is not the host link; do not forward it.",
+  accessBannerDeputy: "You are helping run this event",
+  accessBannerDeputyWhat: "You opened a helper link — you can help run the night, with limits on what you can change. This is not the management link; do not forward it.",
   shareGeneralMessage: "You are invited to {event} on {date} at {time}. Open your invitation: {link}",
   shareDoorMessage: "Door team link for {event}: {link} — the PIN comes from the host.",
   // Demo reset (Phase 2): the hosted demo event only — never on a real event.
@@ -548,36 +548,36 @@ export const en = {
     "Wipes every guest, booking and check-in on the demo event and frees all seats — then brings back the 12 sample guests, so visitors see the hall filling up.",
   demoResetConfirm: "Click again — every guest and booking on the demo is deleted",
   demoResetDone: "Demo reset — the 12 sample guests are back in the hall.",
-  // Demo explore (v2.2): the demo opens without a host link; taking one
+  // Demo explore (v2.2): the demo opens without a management link; taking one
   // is optional, and only unlocks the Reset demo button.
-  demoExploreNote: "You are exploring the demo — no host link needed.",
-  demoClaim: "Get a host link for this demo",
+  demoExploreNote: "You are exploring the demo — no management link needed.",
+  demoClaim: "Get a management link for this demo",
   demoClaimWhat:
-    "Take a host link if you want one saved for this event — it also unlocks the Reset demo button below.",
-  hostGateTitle: "This is the host's dashboard",
+    "Take a management link if you want one saved for this event — it also unlocks the Reset demo button below.",
+  hostGateTitle: "This dashboard is private",
   hostGateWhy:
-    "Only the host's link opens this page. Paste your host link or secret below — or create a host link if this event has none yet.",
-  // v2.5 (A15): the "shown once" sentence is GONE — the host link
-  // stays retrievable in the host-gated Host access panel, so the
+    "Only the owning account or the management link opens this page. Paste your management link below — or create one if this event has none yet.",
+  // v2.5 (A15): the "shown once" sentence is GONE — the management link
+  // stays retrievable in the host-gated Who can manage panel, so the
   // copy says where it lives instead of warning it will vanish.
   hostGateWhereFrom:
-    "The host link lives on the dashboard, in the Host access panel — ask the person who created the event for it.",
-  hostGatePlaceholder: "Paste the host link or secret…",
+    "The management link lives on the dashboard, under “Who can manage this event” — ask the person who created the event for it.",
+  hostGatePlaceholder: "Paste your management link…",
   hostGateButton: "Open dashboard",
-  hostGateNoLink: "No host link for this event yet?",
-  hostGateCreate: "Create a host link",
-  hostGateCreated: "Host link created — save it now.",
+  hostGateNoLink: "No management link for this event yet?",
+  hostGateCreate: "Create a management link",
+  hostGateCreated: "Management link created — save it now.",
   hostGateProofNeeded:
-    "Creating the first host link needs proof this event is yours: sign in as its owner, or enter the recovery code above.",
+    "Creating the first management link needs proof this event is yours: sign in as its owner, or enter the recovery code above.",
   // v2.4 (item 3): the creation success panel sits at the top of the
   // page — this is the note inside it, impossible to miss.
   hostLinkSaveWarning:
-    "Save this link now — it also lives in the Host access panel on your dashboard.",
+    "Save this link now — it also lives under “Who can manage this event” on your dashboard.",
   // Host accounts (v2.11, Phase 3). One account for all of a host's
-  // events — optional, never required; the host link keeps working.
+  // events — optional, never required; the management link keeps working.
   accountTitle: "Your account",
   accountWhat:
-    "One account for all your events — sign in once, and your events are yours on any device. Your host links keep working too.",
+    "One account for all your events — sign in once, and your events are yours on any device. Your management links keep working too.",
   accountEmail: "Email",
   accountPassword: "Password",
   accountPasswordPlaceholder: "At least 12 characters",
@@ -596,11 +596,11 @@ export const en = {
   accountResetDone: "Password changed — sign in with your new password.",
   accountClaim: "Save this event to my account",
   accountClaimWhat:
-    "Claiming never changes your host link — it keeps working. It just ties this event to your account, so you can open it by signing in.",
+    "Saving it to your account never changes your management link — it keeps working. It just ties this event to your account, so you can open it by signing in.",
   accountClaimed: "This event is saved to your account.",
   accountClaimedByOther: "This event already belongs to another account.",
   accountClaimedByOtherNext:
-    "If this is your event, sign in with the account that claimed it — or use your host link.",
+    "If this is your event, sign in with the account it is saved to — or use your management link.",
   accountSessions: "Signed-in devices",
   accountRevoke: "Sign out this device",
   accountCurrentDevice: "This device",
@@ -609,14 +609,14 @@ export const en = {
   accountNewResetCodeWhat: "The old code stops working at once.",
   accountSaveToAccount: "Save this event to my account",
   accountSaveToAccountWhat:
-    "Sign in, and the event is tied to your account as well as the host link.",
+    "Sign in, and the event is tied to your account as well as the management link.",
   accountWrong: "That email or password is wrong — check both and try again.",
   accountWrongWhy: "The email or the password does not match the account.",
   accountExists: "An account with this email already exists — sign in instead.",
   accountExistsWhy: "That email is already registered.",
-  accountClaimedByOtherWhy: "Another account claimed this event first.",
+  accountClaimedByOtherWhy: "Another account saved this event first.",
   accountWrongResetWhy: "The code does not match the one saved for this account.",
-  accountClaimNeedsProof: "Claiming needs the host link or the recovery code for this event.",
+  accountClaimNeedsProof: "Saving this event to your account needs your management link or the recovery code for this event.",
   accountWrongReset: "That reset code is wrong.",
   accountWrongResetNext: "Check the code you saved when you created the account, and try again.",
   csrfTitle: "That change could not be verified",
@@ -643,11 +643,11 @@ export const en = {
   pickMealFirst: "Pick a meal to continue.",
   enterNameFirst: "Enter your name to continue.",
   enterCodeFirst: "Type the entry code to continue.",
-  enterHostLinkFirst: "Paste your host link to continue.",
+  enterHostLinkFirst: "Paste your management link to continue.",
   // Why-lines for disabled buttons (v2.23, F7): a button that cannot
   // be used must say why, next to the button.
   swapPickFirst: "Pick two guests with seats first.",
-  enterDeputyNameFirst: "Enter the deputy's name to continue.",
+  enterDeputyNameFirst: "Enter the helper's name to continue.",
   enterAccountDetailsFirst:
     "Enter your email and a password of at least 12 characters to continue.",
   enterResetDetailsFirst:
@@ -803,7 +803,7 @@ export const en = {
     "Names only — nobody is booked yet, and everyone gets a fresh invitation link.",
   duplicateNoGuests: "No guests on this event.",
   duplicateCreated:
-    "Copy created — save the host link now.",
+    "Copy created — save the management link now.",
   inviteTextPlaceholder: "e.g. We can't wait to celebrate with you!",
   noCap: "No cap",
   vipSelectedSeat: "Selected seat",
@@ -1039,10 +1039,10 @@ export const en = {
   bulkVerdictWhyVip: "{a} should sit near the stage.",
   bulkSoftConfirm: "This breaks a soft rule: {reason}. Seat them here anyway?",
   bulkSeatAnyway: "Seat anyway",
-  recoveryCodeWhy: "Save this code somewhere safe. If you lose your host link, this code gets you back in — no one else can use it.",
-  recoveryCodeWrong: "That recovery code does not match this event — check it and try again, or ask the deputy for the host link.",
-  deputyTitle: "Deputy host",
-  deputySecretWhy: "Your deputy can run the dashboard with their own link. Revoking them changes nothing for you.",
+  recoveryCodeWhy: "Save this code somewhere safe. If you lose your management link, this code gets you back in — no one else can use it.",
+  recoveryCodeWrong: "That recovery code does not match this event — check it and try again, or ask your helper for the management link.",
+  deputyTitle: "Your helper",
+  deputySecretWhy: "Your helper can run the dashboard with their own link. Removing them changes nothing for you.",
   frozenChange: "Seat and meal changes have closed — ask the host to change them for you.",
   frozenMeal: "Meal choices have closed — ask the host.",
   keepApartRefusal: "That table holds a guest you must not sit with — please pick another table, or ask the host",
@@ -1105,9 +1105,9 @@ export const en = {
   errWrongRecoveryTitle: "That recovery code is wrong",
   errWrongRecoveryWhy: "Check the code and try again — it has 12 characters.",
   errWrongRecoveryNext: "Use the code from the event's handover checklist.",
-  errForbiddenTitle: "This needs the host link",
-  errForbiddenWhy: "Only the host link opens the dashboard.",
-  errForbiddenNext: "Open the dashboard from your host link and try again.",
+  errForbiddenTitle: "This needs the event owner",
+  errForbiddenWhy: "Only the account that owns this event, or your management link, opens the dashboard.",
+  errForbiddenNext: "Sign in with the owning account, or open the dashboard from your management link, and try again.",
   errUnauthorizedTitle: "Sign-in is required",
   errUnauthorizedWhy: "This page needs you to be signed in.",
   errUnauthorizedNext: "Sign in and try again.",
@@ -1116,7 +1116,7 @@ export const en = {
   errVisionHostNext: "Sign in, or describe the hall in words instead.",
   errVenuePhotoHostTitle: "This hall photo needs the host",
   errVenuePhotoHostWhy: "Only the event's host can change this hall photo.",
-  errVenuePhotoHostNext: "Sign in, or open the event from your host link and try again.",
+  errVenuePhotoHostNext: "Sign in, or open the event from your management link and try again.",
   errVenuePhotoSharedTitle: "This is a shared hall",
   errVenuePhotoSharedWhy: "A photo added here would change the hall for every event that uses it.",
   errVenuePhotoSharedNext: "Create the event first, then add your photo from its settings — it will belong to your event only.",
@@ -1360,22 +1360,22 @@ export const en = {
   operatorActivationQueueTitle: "Awaiting confirmation",
   operatorActivationQueueEmpty: "Nobody is waiting for confirmation.",
   operatorRecoveryTitle: "Recover a locked event",
-  operatorRecoveryBody: "For a legacy event with no way back in: no owner account, no recovery code and no host link. This issues a new host link and recovery code, shown once. An event that still has a way back in is refused — use that way instead.",
+  operatorRecoveryBody: "For a legacy event with no way back in: no owner account, no recovery code and no management link. This issues a new management link and recovery code, shown once. An event that still has a way back in is refused — use that way instead.",
   operatorRecoveryVerifiedLabel: "I verified the host myself, outside this system",
   operatorRecoveryButton: "Recover this event",
-  operatorRecoveryConfirmTitle: "Issue a new host link now?",
-  operatorRecoveryConfirmBody: "The new host link and recovery code are shown once, here. Nothing is sent automatically — you hand them to the verified host yourself. This is written in the audit log with your reason.",
+  operatorRecoveryConfirmTitle: "Issue a new management link now?",
+  operatorRecoveryConfirmBody: "The new management link and recovery code are shown once, here. Nothing is sent automatically — you hand them to the verified host yourself. This is written in the audit log with your reason.",
   operatorRecoveryConfirmButton: "Yes, issue them",
   operatorRecoveryStepUpHint: "Confirm it is you above first — this needs a fresh confirmation.",
   operatorRecoveryDoneTitle: "Recovered — copy both now",
   operatorRecoveryDoneBody: "Shown once and stored only as hashes. Hand them to the verified host yourself, then clear this screen.",
-  operatorRecoveryLinkLabel: "New host link",
+  operatorRecoveryLinkLabel: "New management link",
   operatorRecoveryCodeLabel: "New recovery code",
   operatorRecoveryRevealButton: "Show",
   operatorRecoveryHideButton: "Hide",
   operatorRecoveryClearButton: "Done — clear from screen",
   operatorRecoveryConflictTitle: "This event is not locked",
-  operatorRecoveryConflictWhy: "It already has a way back in — an owner account, a recovery code or a host link — so recovery here would bypass that proof.",
+  operatorRecoveryConflictWhy: "It already has a way back in — an owner account, a recovery code or a management link — so recovery here would bypass that proof.",
   operatorRecoveryConflictNext: "Use the way back in that already exists.",
   view3D: "See the hall in 3D",
   backToMap: "Back to the map",
@@ -1594,26 +1594,26 @@ export const en = {
   // v2.6 UI (final review round) — handover, deputy, recovery.
   handoverTitle: "Your event is ready — save these first",
   // P1-8 (Wave 5): shown when the signed-in account's claim failed —
-  // the event is still theirs through the host link below.
+  // the event is still theirs through the management link below.
   claimNotSavedWarning:
-    "The event was created, but it was not saved to your account. It is still yours — use the host link below.",
-  handoverStepSaveLink: "Save your host link",
+    "The event was created, but it was not saved to your account. It is still yours — use the management link below.",
+  handoverStepSaveLink: "Save your management link",
   handoverStepRecovery: "Save your recovery code",
-  handoverStepDeputy: "Name a deputy (optional)",
+  handoverStepDeputy: "Name a helper (optional)",
   handoverStepTestGuest: "Send yourself a test guest link",
   handoverTestGuestWhat:
     "Add yourself as a guest on the Guests page — your own link is the fastest way to check the whole journey.",
   handoverGoGuests: "Go to the Guests page",
-  deputySet: "Deputy set — send them this link",
-  deputyNone: "No deputy named yet.",
-  deputyRevoke: "Revoke deputy",
-  deputyRevokeConfirm: "Click again — only the deputy's access ends",
+  deputySet: "Helper set — send them this link",
+  deputyNone: "No helper named yet.",
+  deputyRevoke: "Remove helper",
+  deputyRevokeConfirm: "Click again — only the helper's access ends",
   deputyNamePlaceholder: "e.g. Layla, office manager",
-  deputySave: "Name deputy",
-  recoveryTitle: "Lost your host link?",
+  deputySave: "Name helper",
+  recoveryTitle: "Lost your management link?",
   recoveryCodeLabel: "Recovery code",
-  recoveryUse: "Recover my host link",
-  recoveryNewLink: "New host link — the old one no longer works. Save it now.",
+  recoveryUse: "Recover my management link",
+  recoveryNewLink: "New management link — the old one no longer works. Save it now.",
   linkReopenable: "Link you can re-open",
   secretNotForward: "Secret you must not forward",
   secretNotForwardWhy:
@@ -1778,7 +1778,7 @@ export const en = {
   // Details Wave 2 — host menu (Screen M): bottom bar / More / rail.
   menuLabel: "Event menu",
   menuOverview: "Overview",
-  menuGuests: "Guests",
+  menuGuests: "Guests & replies",
   menuHall: "Hall",
   menuDoor: "Door",
   menuMore: "More",
@@ -1792,7 +1792,7 @@ export const en = {
   commandPaletteTitle: "Go to",
   commandPalettePlaceholder: "Type to find a place…",
   commandPaletteEmpty: "Nothing matches. Try another word.",
-  homeCommandOpen: "Search your organizer page",
+  homeCommandOpen: "Search events, templates, halls",
   newEventExit: "Leave creation",
   newEventExitWhat: "Nothing is created until you finish. Your choices stay saved on this device, so you can leave and pick up where you stopped.",
   newEventDraftRestored: "Welcome back — your saved choices are here, exactly as you left them.",
@@ -1873,11 +1873,11 @@ export const en = {
   // saved event templates — hall + meals + settings + rules (never
   // guests, secrets or dates). Private only, no sharing — except the
   // four read-only starters (Step 5, D3), which anyone may start from.
-  templatesTitle: "Event templates",
+  templatesTitle: "Templates",
   templatesIntro:
     "Start next year's dinner from a saved setup — the hall, meals and rules, already filled in.",
   templatesSaveTitle: "Save this event as a template",
-  templatesSaveHint: "Only the setup is saved — never guests, dates or the host link.",
+  templatesSaveHint: "Only the setup is saved — never guests, dates or your management link.",
   templateNameLabel: "Template name",
   templateNamePlaceholder: "Annual dinner — standard",
   templatesSaveButton: "Save as template",
@@ -1912,7 +1912,7 @@ export const en = {
     "Template “{name}” applied — no hall to check. Add your guests.",
   // Step 1 (integration round): an anonymous ?template= link 404s
   // because the template is private — say so and point at sign-in
-  // / the host link instead of a generic error.
+  // / the management link instead of a generic error.
   templatesNeedsSignIn:
     "Sign in to open this template — it lives in your account.",
   templatesFromEvent: "From this event",
@@ -1953,7 +1953,7 @@ export const en = {
   templatesPreviewSeatingNoHall: "Guests simply confirm they're coming",
   templatesPreviewSeatingOffNote:
     "Guests won't choose seats — they'll simply confirm they're coming, and can still look around the hall.",
-  templatesPreviewNoGuests: "No guests, dates or host link come with it.",
+  templatesPreviewNoGuests: "No guests, dates or management links come with it.",
   templatesPreviewOwnLook: "Brings its own saved look, not your current brand.",
   templatesPreviewUse: "Use this setup",
   templatesPreviewClose: "Close preview",
@@ -1970,16 +1970,16 @@ export const en = {
   // templates anyone can start from, and the "start from the demo"
   // funnel. Starter names + one-line descriptions are dictionary
   // copy (not host data), so both languages stay pure.
-  templatesStartersTitle: "Starter templates",
+  templatesStartersTitle: "Ready-made templates",
   templatesStartersHint:
     "Ready-made nights anyone can start from — pick one and make it yours. Only the name and date are new.",
-  templatesYourTitle: "Your templates",
+  templatesYourTitle: "My templates",
   starterAnnualDinnerName: "Annual dinner for 120",
   starterAnnualDinnerDesc: "A formal dinner for the whole team — seats, meals and replies handled in one place.",
   starterWeddingName: "Wedding",
   starterWeddingDesc: "Your names under the arch, one link for everyone you love, and a simple reply — hall, seating and meals only if you want them.",
   demoBanner: "Live demo — explore freely, resets daily",
-  demoBannerBody: "This is a sample event. Anything you change here resets every day.", demoTryGuest: "See the guest invitation", demoTryDoor: "Try the door", demoTryOwn: "Start your own event", demoTryOrganizer: "See the organizer view",
+  demoBannerBody: "This is a sample event. Anything you change here resets every day.", demoTryGuest: "See the guest invitation", demoTryDoor: "Try the door", demoTryOwn: "Start your own event", demoTryOrganizer: "See the event dashboard",
   demoVenueLocked: "The hall stays as it is in the demo, so every visitor sees the same Grand Hall. Create your own event to change halls.",
   starterEngagementName: "Engagement",
   starterEngagementDesc: "The first yes, brighter and lighter than the wedding — rings, photos and a joyful reply from everyone.",
@@ -2162,7 +2162,7 @@ export const en = {
   pendingSavingName: "Saving name…",
   pendingDeletingTemplate: "Deleting template…",
   pendingSavingChange: "Saving the change…",
-  pendingNamingDeputy: "Naming your deputy…",
+  pendingNamingDeputy: "Naming your helper…",
   createEventSaving: "Creating your event…",
   visionPhotoReceived: "Photo received ✓",
   visionReadingTables: "Reading the tables…",
@@ -2302,7 +2302,7 @@ export const en = {
   homeHallsEmpty:
     "Save your hall once — photo, tables and door arrangements remembered. Every event after that starts in one tap.",
   homeHallsAction: "Add my hall",
-  homeReadyTemplatesTitle: "Ready templates",
+  homeReadyTemplatesTitle: "Ready-made templates",
   homeHallNewEvent: "New event in this hall",
   homeHallSeats: "{count} seats",
   homeHallSetups: "{count} setups",
@@ -2538,9 +2538,9 @@ export const en = {
   identityLoadError: "Could not load the identity settings — try again.",
   identityNoProfile:
     "No organizer profile yet — set one up on your home page to have a default, or set a name for this event below.",
-  identityUnclaimedTitle: "This event is not claimed yet",
+  identityUnclaimedTitle: "This event is not saved to an account yet",
   identityUnclaimedWhat:
-    "Organizer identity needs a claimed event. Open the dashboard from your host link and save this event to your account — then come back here.",
+    "Organizer identity needs the event saved to your account. Open the dashboard from your management link and save this event to your account — then come back here.",
   identityUnclaimedOpen: "Open the dashboard",
   identityDemoTitle: "The demo never shows an organizer",
   identityDemoWhat:
@@ -2744,7 +2744,7 @@ export const en = {
   aiCreateCancelButton: "Not yet",
   aiCreateNotCreated: "Not created — nothing was saved.",
   aiCreateSecretLine:
-    "Your host link is created with the event. It lives on the dashboard — it's never shown here.",
+    "Your management link is created with the event. It lives on the dashboard — it's never shown here.",
   aiCreateAssumed: "(assumed)",
   aiCreateChangeRow: "Change",
   aiCreateRowDone: "Done",
@@ -2770,7 +2770,7 @@ export const en = {
   aiCreateCreating: "Creating your event…",
   aiCreateSuccessTitle: "{name} is live.",
   aiCreateSuccessFacts: "{date} · {time} · {place}",
-  aiCreateSecretLineShort: "Your host link is on the dashboard. It's never shown here.",
+  aiCreateSecretLineShort: "Your management link is on the dashboard. It's never shown here.",
   aiCreateViewDashboard: "View the dashboard",
   aiCreateAddGuests: "Add guests",
   aiCreateDraftInvite: "Draft the invitation",
@@ -3061,7 +3061,7 @@ export const en = {
   reportPrint: "Print / save as PDF",
   reportBackToEvent: "Back to the event",
   reportNoAccessTitle: "This report is private",
-  reportNoAccessWhat: "Open it from your event page while signed in, or with your host link. Counts are never public.",
+  reportNoAccessWhat: "Open it from your event page while signed in, or with your management link. Counts are never public.",
   calmPhaseBefore: "Before the event — decisions first, the rest can wait.",
   calmPhaseDuring: "The event is under way — who has arrived matters most now.",
   calmPhaseAfter: "The event is over — here is the honest wrap-up.",
@@ -3227,7 +3227,7 @@ export const en = {
   doorChangeKind: "Change the kind of night",
   doorOtherHalls: "See other halls",
   doorOtherSetups: "See other setups",
-  doorSeeAllTemplates: "See all templates",
+  doorSeeAllTemplates: "See all ready-made templates",
   doorSwitchTitle: "Not your kind of night?",
   filmPlayInvitation: "Play your invitation",
   homeHallsSignedOut: "Your halls are saved in your account — sign in and they'll be here, with their setups and past events. Nobody else sees them.",
@@ -3313,18 +3313,18 @@ export const en = {
   teamDeleteAction: "Delete team",
   teamDeleteConfirm: "Delete this team now? Its events return to you and members lose access at once.",
   // Account-based entry (design3 slice 6): the account is the
-  // door; a host link only proves ownership once, to bring an
+  // door; a management link only proves ownership once, to bring an
   // older event into the account.
   homeClaimTitle: "Bring an older event into your account",
-  homeClaimWhat: "Paste the host link you used before. It proves the event is yours once, then the event lives here with the rest — no link needed to manage it again.",
-  homeClaimPlaceholder: "Paste your host link",
+  homeClaimWhat: "Paste the management link you used before. It proves the event is yours once, then the event lives here with the rest — no link needed to manage it again.",
+  homeClaimPlaceholder: "Paste your management link",
   homeClaimAction: "Bring it in",
   homeClaimDone: "Done — the event is in your account now.",
   homeClaimOpen: "Open the event",
-  homeClaimBadLink: "That is not a host link. Paste the link that opened your dashboard.",
-  homeClaimWrong: "That host link is not right for this event.",
+  homeClaimBadLink: "That is not a management link. Paste the link that opened your dashboard.",
+  homeClaimWrong: "That management link is not right for this event.",
   homeClaimOther: "This event already belongs to another account.",
-  homeClaimSignedOut: "Have a host link from before? Sign in above, then bring that event into your account — after that, your account is the only door you need.",
+  homeClaimSignedOut: "Have a management link from before? Sign in above, then bring that event into your account — after that, your account is the only door you need.",
   createdAccountTitle: "Your event lives in your account",
   createdAccountWhat: "No link to save or lose — sign in and every event you run is waiting for you. Helpers join your team with their own account and the role you give them.",
   homeSharedTitle: "Shared with you",
@@ -3386,11 +3386,11 @@ export const en = {
   ceremonySealedGraduation: "The day they worked for is here.",
   ceremonySealedBabyShower: "Softly, a welcome is being prepared.",
   // Slice I — focus-cut + organizer front-and-centre.
-  navOrganizerHome: "Organizer home",
+  navOrganizerHome: "My events",
   organizerBandEyebrow: "For organizers",
   organizerBandTitle: "Run every event like a business",
   organizerBandWhat: "One account for everything you run — clients, calendar, halls and team — with your last event ready to repeat.",
-  organizerBandCta: "Open your organizer page",
+  organizerBandCta: "Open my events",
   organizerTileClients: "Clients",
   organizerTileClientsWhat: "Every client and their nights, together at a glance.",
   organizerTileCalendar: "Calendar",
@@ -3406,7 +3406,7 @@ export const en = {
   galleryCoreTitle: "Weddings, companies, conferences and halls",
   galleryQuietTitle: "More occasions",
   galleryQuietWhat: "The quieter occasions, still here with their samples — open when one of them is your night.",
-  organizerHomeTitle: "Your organizer page",
+  organizerHomeTitle: "My events",
   organizerHomeWhat: "Clients, calendar, halls, team and past events to repeat — your whole business in one place, soonest first.",
   homeClientsTitle: "Clients",
   homeClientsWhat: "The clients you run events for, with each one's next event named. These names are yours alone — guests never see them.",
@@ -3462,7 +3462,7 @@ export const en = {
   trustHelpWhat: "The shortest honest answers to the things people actually get stuck on.",
   trustHelpStartTitle: "Starting your first event",
   trustHelpStartWhat: "Create your account, choose a starting point that matches your night, make it yours in the editor, then share the link yourself when it looks right. Everything is optional — a wedding can be a simple confirmation with no hall and no codes, and a company dinner can use seats, meals and a door list.",
-  trustHelpStartAction: "See the starting points",
+  trustHelpStartAction: "See ready-made templates",
   trustHelpGuestTitle: "A guest lost their invitation",
   trustHelpGuestWhat: "Guests never need an account. If someone lost their link, they can recover it from the lost-invitation page, or you can resend it from your event page.",
   trustHelpGuestAction: "Recover a lost invitation",
@@ -3480,4 +3480,22 @@ export const en = {
   trustSignInNote: "Your events stay yours alone. Read how we treat your data, or get help.",
   trustPasswordHint: "Use at least 12 characters — a short sentence you remember works well.",
   trustCreateDisabledWhy: "Add your email and a password of at least 12 characters to continue.", finderTitle: "Not sure where to start?", finderWhat: "Two taps and we will point you to the one template that fits your night. Nothing is fixed — change anything before your guests see it.", finderQ1: "Whose night is it?", finderCouple: "A couple", finderFamily: "Family and friends", finderWork: "Work", finderHall: "My hall or venue", finderQ2Couple: "Which moment?", finderQ2Family: "What are we celebrating?", finderQ2Work: "How does the night run?", finderWorkDinner: "A seated dinner", finderWorkTalks: "Talks and sessions", finderWorkStanding: "Standing and mingling", finderResultTitle: "Start here", finderBack: "Back", finderRestart: "Start again",
+  // Persona-true /home: the couple/family (and brand-new account)
+  // home — occasions, replies and what needs you, never Clients /
+  // Team / Repeat. The organizer tools stay one deliberate tap
+  // away, and the business home can step back to the calm view.
+  homePersonalTitle: "Your occasions",
+  homePersonalWhat:
+    "Your celebration and the people coming to it — replies, what needs you, and your events in one calm place.",
+  homeStarterWhat:
+    "Create your first event and it will live here — replies and what needs you, in one calm place.",
+  homePersonalNav: "My occasions",
+  homePersonalProfileTitle: "Your name on invitations",
+  homePersonalProfileWhat:
+    "The name and look your guests see, where you chose to show them.",
+  homeOrganizerDoorWhat: "Running events for clients, a company or a hall?",
+  homeOrganizerDoorAction: "Open organizer tools",
+  homePersonalDoorWhat: "Want the calm view, without clients and team?",
+  homePersonalDoorAction: "Back to your occasions",
+
 } as const;

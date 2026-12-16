@@ -562,7 +562,7 @@ function translateKnown(text: string, dict: Dict): string | null {
       return dict.keepApartRefusal;
     case "That seat is kept free for a guest who asked for step-free access — please pick another seat":
       return dict.accessibleHeld;
-    case "That recovery code does not match this event — check it and try again, or ask the deputy for the host link.":
+    case "That recovery code does not match this event — check it and try again, or ask your helper for the management link.":
       return dict.recoveryCodeWrong;
     case "That meal is not on this event's menu — please choose one of the listed meals.":
       return dict.mealNotOnMenu;

@@ -114,7 +114,7 @@ export async function recoverLockedLegacyEvent(
        VALUES (?, ?, 'host_secret_operator_recovered', 'system', ?, ?)`,
     ).run(
       newId(), input.eventId,
-      "Operator recovered this locked legacy event and issued a new host link.",
+      "Operator recovered this locked legacy event and issued a new management link.",
       now,
     );
     return { ok: true, hostSecret, recoveryCode } as const;

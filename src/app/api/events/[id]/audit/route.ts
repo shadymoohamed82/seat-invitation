@@ -20,7 +20,7 @@ export async function GET(
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
     // Host only (v2.11 matrix): a deputy could read the audit trail
     // before this round; the matrix reserves it for the host.
-    const auth = await authorizeEvent(req, id, "viewAudit", { forbiddenMessage: "The audit history needs the host link." });
+    const auth = await authorizeEvent(req, id, "viewAudit", { forbiddenMessage: "The audit history needs the management link." });
     if (!auth.ok) return auth.response;
     return json({ audit: await listAudit(id) });
   } catch (err) {

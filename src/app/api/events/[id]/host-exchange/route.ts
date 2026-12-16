@@ -30,7 +30,7 @@ export async function POST(
   if (limited) return limited;
   try {
     if (isDemoEvent(id)) {
-      return errorResponse("The demo needs no host link.", 400);
+      return errorResponse("The demo needs no management link.", 400);
     }
     // Hard-A: bounded read (was unbounded req.json()); a real
     // host/deputy secret is a short token, never kilobytes.
@@ -45,7 +45,7 @@ export async function POST(
     if (secret) {
       const exchanged = await exchangeHostSecret(id, secret);
       if (!exchanged) {
-        return errorResponse("That host link is not valid for this event.", 403, "FORBIDDEN");
+        return errorResponse("That management link is not valid for this event.", 403, "FORBIDDEN");
       }
       const res = json({ role: exchanged.role, expiresAt: exchanged.expiresAt });
       setHostAccessCookies(req, res, exchanged);
@@ -55,7 +55,7 @@ export async function POST(
     // expiry. CSRF-checked like every cookie-auth mutation.
     const access = await hostAccessFromRequest(req, id);
     if (!access) {
-      return errorResponse("That host link is not valid for this event.", 403, "FORBIDDEN");
+      return errorResponse("That management link is not valid for this event.", 403, "FORBIDDEN");
     }
     if (!hostAccessCsrfOk(req, access)) {
       return errorResponse(
@@ -66,7 +66,7 @@ export async function POST(
     }
     const minted = await mintHostAccess(id, access.role);
     if (!minted) {
-      return errorResponse("That host link is not valid for this event.", 403, "FORBIDDEN");
+      return errorResponse("That management link is not valid for this event.", 403, "FORBIDDEN");
     }
     const res = json({ role: access.role, expiresAt: minted.expiresAt });
     setHostAccessCookies(req, res, minted);

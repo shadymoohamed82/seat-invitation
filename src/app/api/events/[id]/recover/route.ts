@@ -30,14 +30,14 @@ export async function POST(
     // (sign in, bring the event in), then it retires with the link.
     if (accountAuthorityEnabled()) {
       return errorResponse(
-        "Host links are retired — sign in and bring this event into your account with your recovery code.",
+        "Management links are retired — sign in and bring this event into your account with your recovery code.",
         403, "FORBIDDEN",
       );
     }
     const hostSecret = await recoverHostSecret(id, body.data.recoveryCode);
     if (!hostSecret) {
       return errorResponse(
-        "That recovery code does not match this event — check it and try again, or ask the deputy for the host link.",
+        "That recovery code does not match this event — check it and try again, or ask your helper for the management link.",
         403,
       );
     }

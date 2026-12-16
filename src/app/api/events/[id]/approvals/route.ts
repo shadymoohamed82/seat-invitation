@@ -41,7 +41,7 @@ export async function GET(
   try {
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
-    const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "The approval queue needs the host link." });
+    const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "The approval queue needs the management link." });
     if (!auth.ok) return auth.response;
     await sweepDeadlineRequests(id);
     // Least privilege (slice C): "view" includes the team viewer,
@@ -86,7 +86,7 @@ export async function POST(
   } catch {
     return errorResponse("Invalid JSON body", 400, "INVALID_JSON");
   }
-  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Approving a seat pick needs the host link." });
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Approving a seat pick needs the management link." });
   if (!auth.ok) return auth.response;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);

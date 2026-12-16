@@ -78,7 +78,7 @@ export const ERROR_CODES = {
   NOT_FOUND: def("NOT_FOUND", 404, "Not found."),
   EVENT_NOT_FOUND: def("EVENT_NOT_FOUND", 404, "Event not found."),
   GUEST_NOT_FOUND: def("GUEST_NOT_FOUND", 404, "Guest not found."),
-  FORBIDDEN: def("FORBIDDEN", 403, "This needs the host link — open the dashboard from your host link and try again."),
+  FORBIDDEN: def("FORBIDDEN", 403, "This needs the management link — open the dashboard from your management link and try again."),
   UNAUTHORIZED: def("UNAUTHORIZED", 401, "Sign-in is required."),
   RATE_LIMITED: def("RATE_LIMITED", 429, "Too many requests — please try again shortly."),
   METHOD_NOT_ALLOWED: def("METHOD_NOT_ALLOWED", 405, "Method not allowed."),
@@ -101,7 +101,7 @@ export const ERROR_CODES = {
   // Door / check-in
   WRONG_PIN: def("WRONG_PIN", 403, "That door PIN is wrong — try again."),
   DOOR_CREDENTIAL_REQUIRED: def("DOOR_CREDENTIAL_REQUIRED", 403, "This door needs its door link — ask the host for the door link for this event."),
-  HOST_SECRET_CONFLICT: def("HOST_SECRET_CONFLICT", 409, "The host link was just regenerated — use the newest link."),
+  HOST_SECRET_CONFLICT: def("HOST_SECRET_CONFLICT", 409, "The management link was just regenerated — use the newest link."),
   NOT_CONFIRMED: def("NOT_CONFIRMED", 409, "This guest hasn't confirmed yet — they can't check in."),
   // Notes round 2: an operation id replayed with a DIFFERENT
   // payload (another guest/method/event) — never the first result.
@@ -128,8 +128,8 @@ export const ERROR_CODES = {
   // Photo / Vision ownership (ATLAS W2-05, D-OA2): both routes were
   // anonymous — anyone could spend the Gemini quota or overwrite a
   // shared hall's photo. Named 403s, EN+AR copy in the dictionaries.
-  VISION_HOST_REQUIRED: def("VISION_HOST_REQUIRED", 403, "Photo reading needs the host — sign in, or open it from your host link, and try again."),
-  VENUE_PHOTO_HOST_REQUIRED: def("VENUE_PHOTO_HOST_REQUIRED", 403, "This hall photo needs the host — sign in, or open it from your host link, and try again."),
+  VISION_HOST_REQUIRED: def("VISION_HOST_REQUIRED", 403, "Photo reading needs the host — sign in, or open it from your management link, and try again."),
+  VENUE_PHOTO_HOST_REQUIRED: def("VENUE_PHOTO_HOST_REQUIRED", 403, "This hall photo needs the host — sign in, or open it from your management link, and try again."),
   VENUE_PHOTO_SHARED: def("VENUE_PHOTO_SHARED", 403, "This is a shared hall — add your photo from your event's settings so it belongs to your event only."),
   // Storage quota guard (lifecycle L5). Host-surface only: a photo
   // write that would grow the account/event past its stored-photo
@@ -138,7 +138,7 @@ export const ERROR_CODES = {
   STORAGE_QUOTA_EXCEEDED: def("STORAGE_QUOTA_EXCEEDED", 413, "Your photos have reached their storage limit — remove a photo from an older event or hall, then try again."),
   // Auth / recovery / deputy
   WRONG_RECOVERY_CODE: def("WRONG_RECOVERY_CODE", 403, "That recovery code is wrong."),
-  WRONG_SECRET: def("WRONG_SECRET", 403, "That host link is wrong."),
+  WRONG_SECRET: def("WRONG_SECRET", 403, "That management link is wrong."),
   // Host accounts (v2.11, Phase 3)
   ACCOUNT_EXISTS: def("ACCOUNT_EXISTS", 409, "An account with this email already exists — sign in instead."),
   INVALID_CREDENTIALS: def("INVALID_CREDENTIALS", 401, "That email or password is wrong — check both and try again."),

@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { Building2, Heart, Home, Landmark, Presentation } from "lucide-react";
+import { Home } from "lucide-react";
 import type { Dict } from "@/lib/i18n-core";
 
 /**
  * Slice I — organizer front-and-centre (Shady 2026-12-15
  * 13:00-13:01 EET: "Organizer WHERE?"). The organizer world was
  * a quiet footer link ("Host sign-in") under the demo. Now:
- * a top nav whose one gold action is the organizer home, the
- * core four as quiet links beside it, and a band under the
+ * a top nav whose one gold action is the organizer home
+ * (slice B: core-four links removed — doors told once), and a band under the
  * persona doors naming the whole business journey — clients,
  * calendar, halls, team, repeat nights — each tile one tap
  * into its section of the account home.
@@ -24,13 +24,6 @@ import type { Dict } from "@/lib/i18n-core";
  * anchor is the honest door. No price/lock copy.
  */
 
-const NAV_CORE = [
-  { href: "/templates?persona=weddings", titleKey: "personaWeddingsTitle", Icon: Heart },
-  { href: "/templates?persona=companies", titleKey: "personaCompaniesTitle", Icon: Building2 },
-  { href: "/templates?persona=conferences", titleKey: "personaConferencesTitle", Icon: Presentation },
-  { href: "/templates?persona=halls", titleKey: "personaHallsTitle", Icon: Landmark },
-] as const;
-
 export function OrganizerNav({ dict }: { dict: Dict }) {
   return (
     <nav
@@ -38,8 +31,11 @@ export function OrganizerNav({ dict }: { dict: Dict }) {
       data-organizer-nav
       className="landing-nav"
     >
-      {/* The landing's ONE gold primary CTA (clarity3 slice A):
-          organizer home, icon + label; persona doors stay quiet. */}
+      {/* The landing's ONE gold primary CTA: organizer home.
+          Slice B dedupe: the core four persona links left this
+          nav — the doors are told once, as PersonaCards below
+          the arch, each in its own world. A nav repeating them
+          was the first of three tellings (pages audit). */}
       <Link
         href="/home"
         data-landing-primary
@@ -48,12 +44,6 @@ export function OrganizerNav({ dict }: { dict: Dict }) {
         <Home className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
         <span>{dict.navOrganizerHome}</span>
       </Link>
-      {NAV_CORE.map(({ href, titleKey, Icon }) => (
-        <Link key={href} href={href} className="wayfinding-link text-sm font-semibold">
-          <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
-          <span>{dict[titleKey]}</span>
-        </Link>
-      ))}
     </nav>
   );
 }

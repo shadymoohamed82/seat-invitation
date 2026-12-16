@@ -285,7 +285,7 @@ export async function authorizeEvent(
       ok: false,
       response: errorResponse(
         opts?.forbiddenMessage ??
-          "This needs the host link — open the dashboard from your host link and try again.",
+          "This needs the management link — open the dashboard from your management link and try again.",
         403,
         "FORBIDDEN",
       ),

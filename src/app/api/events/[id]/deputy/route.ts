@@ -25,7 +25,7 @@ export async function GET(
   if (limited) return limited;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
-    const auth = await authorizeEvent(req, id, "manageDeputy", { forbiddenMessage: "Deputy details need the host link." });
+    const auth = await authorizeEvent(req, id, "manageDeputy", { forbiddenMessage: "Deputy details need the management link." });
     if (!auth.ok) return auth.response;
     return json({ deputy: await getDeputy(id) });
   } catch (err) {
@@ -42,7 +42,7 @@ export async function POST(
   if (limited) return limited;
   const body = await parseBody(req, deputySchema);
   if (!body.ok) return body.response;
-  const auth = await authorizeEvent(req, id, "manageDeputy", { mutating: true, forbiddenMessage: "Naming a deputy needs the host link." });
+  const auth = await authorizeEvent(req, id, "manageDeputy", { mutating: true, forbiddenMessage: "Naming a deputy needs the management link." });
   if (!auth.ok) return auth.response;
   // Slice 6: no new deputy secret under account authority —
   // helpers join with their own account and a team role.
@@ -70,11 +70,11 @@ export async function DELETE(
   const { id } = await params;
   const limited = await enforceRateLimit(req, "auth", `deputy:${id}`);
   if (limited) return limited;
-  const auth = await authorizeEvent(req, id, "manageDeputy", { mutating: true, forbiddenMessage: "Revoking a deputy needs the host link." });
+  const auth = await authorizeEvent(req, id, "manageDeputy", { mutating: true, forbiddenMessage: "Revoking a deputy needs the management link." });
   if (!auth.ok) return auth.response;
   try {
     if (!await getEvent(id)) return errorResponse("Event not found", 404);
-    // Revoking kills ONLY the deputy's access — the host link is untouched.
+    // Revoking kills ONLY the deputy's access — the management link is untouched.
     await revokeDeputy(id);
     return json({ revoked: true });
   } catch (err) {

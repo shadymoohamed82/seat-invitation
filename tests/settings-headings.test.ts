@@ -164,10 +164,12 @@ describe("settings groups — words", () => {
     expect(ar.settingsGroupGuests).toBe("الضيوف");
     expect(ar.settingsGroupDoor).toBe("الباب");
     expect(ar.settingsGroupAccess).toBe("الوصول");
-    // One vocabulary everywhere: the menu's Guests/Door words.
-    expect(en.settingsGroupGuests).toBe(en.menuGuests);
+    // One vocabulary everywhere: the settings Guests topic uses the
+    // guests-page word; the menu item is "Guests & replies" because
+    // it jumps to that dashboard group (naming slice C). Door matches.
+    expect(en.settingsGroupGuests).toBe(en.guests);
     expect(en.settingsGroupDoor).toBe(en.menuDoor);
-    expect(ar.settingsGroupGuests).toBe(ar.menuGuests);
+    expect(ar.settingsGroupGuests).toBe(ar.guests);
     expect(ar.settingsGroupDoor).toBe(ar.menuDoor);
   });
 

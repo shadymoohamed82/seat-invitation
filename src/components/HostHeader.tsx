@@ -25,11 +25,14 @@ function ArchMark() {
   );
 }
 
-function WayfindingFrame({ title }: { title: string }) {
+function WayfindingFrame({ title, homeLabel }: { title: string; homeLabel?: string }) {
   const { dict } = useLang();
   const pathname = usePathname() ?? "/";
+  // Persona-true /home: the couple/family home names its own door
+  // ("My occasions"); every other host page keeps "Organizer home".
+  const home = homeLabel ?? dict.navOrganizerHome;
   const destinations = [
-    { href: "/home", label: dict.navOrganizerHome, Icon: Home, match: (p: string) => p === "/home" || p.startsWith("/home/") },
+    { href: "/home", label: home, Icon: Home, match: (p: string) => p === "/home" || p.startsWith("/home/") },
     { href: "/templates", label: dict.templatesTitle, Icon: LayoutTemplate, match: (p: string) => p.startsWith("/templates") },
     { href: "/events/new", label: dict.newEvent, Icon: Plus, match: (p: string) => p === "/events/new" },
     { href: "/help", label: dict.trustFooterHelp, Icon: CircleHelp, match: (p: string) => p === "/help" || p === "/privacy" },
@@ -37,7 +40,7 @@ function WayfindingFrame({ title }: { title: string }) {
   const deep = pathname.split("/").filter(Boolean).length > 1;
   return (
     <div className="wayfinding">
-      <nav aria-label={dict.navOrganizerHome} className="wayfinding-bar">
+      <nav aria-label={home} className="wayfinding-bar">
         <Link href="/" className="wayfinding-brand" aria-label={dict.brand}>
           <ArchMark />
           <span>{dict.brand}</span>
@@ -65,9 +68,9 @@ function WayfindingFrame({ title }: { title: string }) {
         </div>
       </nav>
       {deep && (
-        <nav aria-label={dict.navOrganizerHome} className="wayfinding-crumbs">
+        <nav aria-label={home} className="wayfinding-crumbs">
           <ol>
-            <li><Link href="/home">{dict.navOrganizerHome}</Link></li>
+            <li><Link href="/home">{home}</Link></li>
             <li aria-hidden="true" className="wayfinding-sep">›</li>
             <li aria-current="page">{title}</li>
           </ol>
@@ -83,11 +86,14 @@ export default function HostHeader({
   subline,
   display = false,
   wayfinding = false,
+  homeLabel,
 }: {
   eyebrow: string;
   title: string;
   subline?: string;
   display?: boolean;
+  /** Persona-true /home door name; defaults to "Organizer home". */
+  homeLabel?: string;
   /** Display masthead + shared wayfinding frame (templates doors):
    *  a persona world stays pure below, but the visitor is never
    *  stranded without labelled exits. Frame owns the toggles. */
@@ -112,7 +118,7 @@ export default function HostHeader({
   }
   return (
     <header>
-      <WayfindingFrame title={title} />
+      <WayfindingFrame title={title} homeLabel={homeLabel} />
       <div className="mt-8">
         <p className="eyebrow eyebrow-gold">{eyebrow}</p>
         <h1 className="chrome-title chrome-ink mt-2 text-4xl leading-tight">{title}</h1>

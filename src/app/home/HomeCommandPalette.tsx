@@ -42,13 +42,19 @@ export function homePaletteItems(
   dict: Dict,
   signedIn: boolean,
   events: readonly HomePaletteEvent[],
+  showHalls = true,
 ): PaletteItem[] {
   const places: PaletteItem[] = signedIn
     ? [{ id: "events", label: dict.menuMyEvents, href: "#events" }]
     : [{ id: "signin", label: dict.homeSignInHeading, href: "#signin" }];
+  places.push({ id: "templates", label: dict.templatesTitle, href: "/templates" });
+  // Persona-true /home: the couple/family home has no My halls
+  // section, so the palette must not offer a jump to an anchor
+  // that is not on the page (no dead destinations).
+  if (showHalls) {
+    places.push({ id: "halls", label: dict.homeHallsTitle, href: "#my-halls" });
+  }
   places.push(
-    { id: "templates", label: dict.templatesTitle, href: "/templates" },
-    { id: "halls", label: dict.homeHallsTitle, href: "#my-halls" },
     { id: "new", label: dict.newEvent, href: "/events/new" },
     { id: "help", label: dict.trustFooterHelp, href: "/help" },
   );
@@ -64,9 +70,11 @@ export function homePaletteItems(
 export default function HomeCommandPalette({
   signedIn,
   events = [],
+  showHalls = true,
 }: {
   signedIn: boolean;
   events?: readonly HomePaletteEvent[];
+  showHalls?: boolean;
 }) {
   const { dict } = useLang();
   const [open, setOpen] = useState(false);
@@ -77,8 +85,8 @@ export default function HomeCommandPalette({
   const openerRef = useRef<HTMLButtonElement>(null);
 
   const items = useMemo(
-    () => homePaletteItems(dict, signedIn, events),
-    [dict, signedIn, events],
+    () => homePaletteItems(dict, signedIn, events, showHalls),
+    [dict, signedIn, events, showHalls],
   );
   const shown = filterPalette(items, query);
 

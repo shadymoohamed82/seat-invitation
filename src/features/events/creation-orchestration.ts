@@ -18,7 +18,7 @@
  * - `finalizeEventCreation` — post-commit only: the best-effort
  *   `ai_draft_created` audit + the OPTIONAL account claim (with the
  *   reconcile on throw). A failure here must NEVER strand the event
- *   — the host link is the real access — so this runs after the
+ *   — the management link is the real access — so this runs after the
  *   transaction commits, never inside it.
  *
  * The retired-venue guard is NOT in here: the two routes check it
@@ -326,12 +326,12 @@ export async function createEventInTransaction(
  *   act. Best-effort — an audit failure must never strand a
  *   creation.
  * - v2.11: the account claim is deliberately OUTSIDE the creation
- *   transaction, AFTER it commits — it is OPTIONAL (the host link
+ *   transaction, AFTER it commits — it is OPTIONAL (the management link
  *   is the real access), and a failure here must NEVER strand the
  *   event. So a failed claim answers 201 WITH the event, the host
- *   secret, the recovery code and the host link, plus claimed:false
+ *   secret, the recovery code and the management link, plus claimed:false
  *   and a warning that the event was not saved to the account (it
- *   is still theirs through the host link). The old code answered
+ *   is still theirs through the management link). The old code answered
  *   500 without the secret — the event existed with a secret
  *   nobody held.
  */
@@ -352,7 +352,7 @@ export async function finalizeEventCreation(
   if (saveAccount) {
     const claimWarning = accountAuthorityEnabled()
       ? "The event was created but could not be saved to your account — contact support before sharing it."
-      : "The event was created but could not be saved to your account — it is still yours through the host link below.";
+      : "The event was created but could not be saved to your account — it is still yours through the management link below.";
     try {
       const result = await claimEvent(event.id, saveAccount.id);
       claimed = result.outcome === "claimed" || result.outcome === "already_mine";

@@ -96,7 +96,7 @@ export async function resolveAiScope(
 /** The one scope-missing failure: 403, zero model calls, zero rows read. */
 export function aiScopeMissingResponse(): Response {
   return Response.json(
-    { error: "AI scope is missing — open the dashboard from your host link and try again.", code: "AI_SCOPE_MISSING" },
+    { error: "AI scope is missing — open the dashboard from your management link and try again.", code: "AI_SCOPE_MISSING" },
     { status: 403 },
   );
 }

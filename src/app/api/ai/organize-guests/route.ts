@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
   // client already sends the token via hostFetch.
   const auth = await authorizeEvent(req, eventId, "ai", {
     mutating: true,
-    forbiddenMessage: "Organizing guests needs the host link.",
+    forbiddenMessage: "Organizing guests needs the management link.",
   });
   if (!auth.ok) return auth.response;
 

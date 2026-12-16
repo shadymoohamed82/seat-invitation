@@ -57,10 +57,10 @@ export type VenueGate =
 function refuse(code: "VISION_HOST_REQUIRED" | "VENUE_PHOTO_HOST_REQUIRED" | "VENUE_PHOTO_SHARED"): VenueGate {
   const message =
     code === "VISION_HOST_REQUIRED"
-      ? "Photo reading needs the host — sign in, or open it from your host link, and try again."
+      ? "Photo reading needs the host — sign in, or open it from your management link, and try again."
       : code === "VENUE_PHOTO_SHARED"
         ? "This is a shared hall — add your photo from your event's settings so it belongs to your event only."
-        : "This hall photo needs the host — sign in, or open it from your host link, and try again.";
+        : "This hall photo needs the host — sign in, or open it from your management link, and try again.";
   return { ok: false, response: errorResponse(message, 403, code) };
 }
 

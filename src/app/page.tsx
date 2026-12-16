@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import { DEMO_EVENT_ID, listVisibleEvents } from "@/features/events";
 import { listVenues } from "@/features/seating";
@@ -61,9 +60,10 @@ export default async function Home() {
       {/* Slice I: organizer entry prominent in the nav — the gold
           action is the organizer home, core four beside it. It was
           a quiet footer link under the demo. */}
-      {/* Clarity3 slice A hierarchy: masthead first (where am I,
-          emotion), then ONE organized nav bar whose single gold
-          CTA is organizer home; persona doors quiet beside it. */}
+      {/* Slice B dedupe hierarchy: masthead first (where am I,
+          emotion), then the nav carrying ONLY the one gold CTA
+          (organizer home). The core four are told once, as the
+          persona doors below the arch — not repeated in the nav. */}
       <HostHeader display eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
       <OrganizerNav dict={dict} />
       <div className="relative">
@@ -79,20 +79,21 @@ export default async function Home() {
         </figure>
       </div>
 
-      {/* Check5-B: ONE live-sample proof moment. The sample used
-          to be sold twice — a hero beat strip here and a full
-          invitation artefact far below the doors, same label,
-          same line, same guest CTA. Merged: the artefact's real
-          identity (demo venue registry theme, date masthead) at
-          the hero position, compact. Emotion (arch above) ->
-          proof (this invitation) -> choice (persona doors).
-          Both check4-B secondaries stay quiet and honest: guest
-          opens the guest invitation, organizer opens the
-          organizer view; the nav gold is the one primary. The
-          4-beat journey strip below is the sole how-it-works,
-          so this proof carries no beat row of its own. */}
+      {/* Persona doors, told once: each door its own world.
+          The nav no longer repeats the core four above them and
+          the quiet occasions below never re-sell a core door. */}
+      <PersonaCards dict={dict} />
+
+      {/* Slice B dedupe: ONE live-sample proof, AFTER the doors.
+          The demo is a company dinner; a wedding stranger used to
+          meet it before choosing their own world (pages audit:
+          company demo before doors). Now emotion (arch) -> doors
+          once -> this one proof. Both secondaries stay quiet and
+          honest: guest opens the guest invitation, organizer
+          opens the organizer view; nav gold is the one primary.
+          SelfServeJourney below is the sole how-it-works. */}
       {demo && demoDate && demoVenue && (
-        <section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="mx-auto mt-10 max-w-2xl sm:mt-14">
+        <section aria-label={dict.landingLiveDemo} data-live-demo-artefact className="mx-auto mt-16 max-w-2xl sm:mt-20">
           <div className="text-center">
             <p className="eyebrow eyebrow-gold">{dict.landingLiveDemo}</p>
             <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{dict.landingLiveDemoWhat}</p>
@@ -143,9 +144,6 @@ export default async function Home() {
         </section>
       )}
 
-      {/* Persona doors are the choice after the one proof above —
-          each door its own world, no sample repeated below. */}
-      <PersonaCards dict={dict} />
 
       {/* Slice I (Shady 2026-12-15): the organizer world front
           and centre under the core doors — clients, calendar,
@@ -171,31 +169,6 @@ export default async function Home() {
       <Reveal><ChristmasEdition dict={dict} /></Reveal>
 
       <OccasionsDoor dict={dict} />
-
-      {/* R2-4: journey strip only — four beats, no how-it-works
-          card prose competing with the doors and the demo. */}
-      <Reveal><section aria-label={dict.homeGuideTitle} className="hairline-rule mx-auto mt-20 max-w-3xl pt-8 sm:mt-24">
-        <div
-          className="night-progress" style={{ "--night-gold": "var(--chrome-accent-solid)", "--night-track": "var(--chrome-line)" } as CSSProperties}
-          aria-hidden="true"
-        >
-          <i className="on" /><i className="on" /><i className="on" /><i className="on" />
-        </div>
-        <ol className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[dict.homeJourneyInvite, dict.homeJourneyHall, dict.homeJourneyConfirm, dict.homeJourneyCard].map((label, i) => (
-            <li key={label} className="flex items-center gap-2 text-sm font-semibold">
-              <span
-                aria-hidden="true"
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs font-bold"
-                style={{ borderColor: "var(--chrome-line-strong)", color: "var(--chrome-accent-strong)" }}
-              >
-                {i + 1}
-              </span>
-              <span>{label}</span>
-            </li>
-          ))}
-        </ol>
-      </section></Reveal>
 
       {/* R2-4: quiet footer links only. The recovery form left
           the landing for /invite/recover; a lost guest, a host

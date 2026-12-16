@@ -46,8 +46,11 @@ describe("R2-4 landing", () => {
     const at = (s: string) => page.indexOf(s);
     expect(at("HostHeader")).toBeLessThan(at("PersonaCards"));
     expect(at("PersonaCards")).toBeLessThan(at("landingLiveDemo"));
-    expect(at("landingLiveDemo")).toBeLessThan(at("homeJourneyInvite"));
-    expect(at("homeJourneyInvite")).toBeLessThan(at("landingLostLink"));
+    // Slice B: one how-it-works (SelfServeJourney); the old
+    // 4-beat strip (homeJourney*) left the landing.
+    expect(page).not.toContain("homeJourneyInvite");
+    expect(at("landingLiveDemo")).toBeLessThan(at("<SelfServeJourney"));
+    expect(at("<SelfServeJourney")).toBeLessThan(at("landingLostLink"));
   });
   it("demo artefact uses registry identity, labelled live demo, no hardcoded black hero", () => {
     expect(page).toContain("demoVenue.theme.bg");

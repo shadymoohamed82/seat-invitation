@@ -32,7 +32,7 @@ export async function POST(
   if (limited) return limited;
   const body = await parseBody(req, duplicateSchema);
   if (!body.ok) return body.response;
-  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Duplicating needs the host link — open the dashboard from your host link and try again." });
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Duplicating needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   // Access slice 2 + slice 5 staged flip: a duplicate is a NEW
   // draft (own pass to publish later), so account-to-create +

@@ -16,7 +16,7 @@ export async function GET(
     const event = await getEvent(id);
     if (!event) return errorResponse("Event not found", 404);
     // Seating suggestions name real guests — host only.
-    const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "Seating suggestions need the host link — open the dashboard from your host link and try again." });
+    const auth = await authorizeEvent(req, id, "view", { forbiddenMessage: "Seating suggestions need the management link — open the dashboard from your management link and try again." });
     if (!auth.ok) return auth.response;
     return json({ suggestions: await suggestSeating(id) });
   } catch (err) {
@@ -35,7 +35,7 @@ export async function POST(
   const body = await parseBody(req, swapSchema);
   if (!body.ok) return body.response;
   // Swapping two guests' seats is a host action.
-  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Swapping seats needs the host link — open the dashboard from your host link and try again." });
+  const auth = await authorizeEvent(req, id, "manage", { mutating: true, forbiddenMessage: "Swapping seats needs the management link — open the dashboard from your management link and try again." });
   if (!auth.ok) return auth.response;
   try {
     await swapGuestSeats(id, body.data.guestAId, body.data.guestBId);
