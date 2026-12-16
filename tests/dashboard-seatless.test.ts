@@ -323,12 +323,23 @@ describe("PrintSection — seatless keeps the caterer sheet only", () => {
 
 describe("Dashboard composer — seating gates (structural pin)", () => {
   it("every seating section is gated on `d.seating`, and VIP has its reason line", () => {
-    const src = fs.readFileSync(
+    const composer = fs.readFileSync(
       path.join(process.cwd(), "src/components/Dashboard.tsx"),
       "utf8",
     );
+    // CI264: the seating sections live in SeatingSections.tsx; splice
+    // its body at the composer's usage point so every gate below is
+    // still proven across the extraction (same pattern as
+    // dashboard-division.test.ts). The usage itself is pinned first —
+    // a missing <SeatingSections /> fails here, not silently.
+    expect(composer).toMatch(/<SeatingSections[\s>]/);
+    const seating = fs.readFileSync(
+      path.join(process.cwd(), "src/components/dashboard/SeatingSections.tsx"),
+      "utf8",
+    );
+    const src = composer.replace(/<SeatingSections[^>]*\/>/, seating);
     // The derivation lives in the hook (the composer stays thin —
-    // dashboard-split.test.ts pins Dashboard.tsx at ≤ 260 lines).
+    // dashboard-split.test.ts pins Dashboard.tsx at ≤ 265 lines).
     const hookSrc = fs.readFileSync(
       path.join(process.cwd(), "src/components/dashboard/useDashboard.ts"),
       "utf8",
