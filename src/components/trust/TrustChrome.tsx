@@ -9,7 +9,7 @@
  */
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { Dict } from "@/lib/i18n";
+import type { Dict } from "@/lib/i18n-core";
 import { hasSupportContact, supportContact } from "@/lib/shared/support-contact";
 
 export function TrustShell({

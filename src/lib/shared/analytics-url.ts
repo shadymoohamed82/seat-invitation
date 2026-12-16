@@ -34,6 +34,8 @@ const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
   ["templates"], // Wave 3 Slice 4 persona gallery
   ["templates", "sample", "[key]"], // close slice 2 live sample (public starter key only)
   ["docs"], // OpenAPI public API reference
+  ["help"], // check2 trust surfaces (static, no credential segment)
+  ["privacy"], // check2 trust surfaces (static, no credential segment)
   ["events", "[id]", "report"], // Wave 3 Slice 4 counts report
   ["events", "new"],
   ["halls", "new"], // Wave 3 Slice 3 standalone hall builder
