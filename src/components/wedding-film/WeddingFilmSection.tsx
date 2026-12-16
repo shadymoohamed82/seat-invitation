@@ -28,6 +28,7 @@ import {
   filmText,
   resolveHallPresentation,
   weddingTrack,
+  effectivePhotos,
   type WeddingFilm,
   type WeddingPhase,
 } from "@/lib/shared/wedding-film";
@@ -198,8 +199,9 @@ export default function WeddingFilmSection({
   const design = resolveWeddingDesign(film.designId);
   const theme = designThemeFor(film.designId, themeProp);
   const track = weddingTrack(film.musicTrackId);
-  const hero = film.photos[0];
-  const storyPhotos = film.photos.slice(1);
+  const guestPhotos = effectivePhotos(film);
+  const hero = guestPhotos[0];
+  const storyPhotos = guestPhotos.slice(1);
   const show = filmSections(phase);
   const dateLine = new Date(eventDate).toLocaleDateString(lang === "ar" ? "ar-EG" : "en-US", {
     day: "numeric",

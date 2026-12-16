@@ -212,7 +212,7 @@ describe("editor undo history", () => {
     const shell = read("src/components/settings/InvitationEditorShell.tsx");
     expect(shell).toContain("onKeyDown={onEditorKeyDown}");
     expect(shell).toContain("saveChain.current = saveChain.current.then");
-    expect(shell).toContain("recordEdit(historyRef.current");
+    expect(shell).toContain("recordSnapshotEdit(historyRef.current"); // name+film history (check2-a)
     // No automatic sending: undo only saves the film, like an edit.
     expect(shell).not.toMatch(/undo[\s\S]{0,200}(send|notify|whatsapp)/i);
   });

@@ -4,23 +4,55 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
-## Identity elevation + Christmas Edition (2026-12-15, staged — not live)
+## Ceremony → identity → engineering → 3D/AI/permissions → big-checklist (2026-12-15/16, live at `2c5c9a6`, CI #255 recorded)
+
+Rounds since the entries below, each live-verified at its head
+(recorded in MEMORY.md; this tree is not a git checkout):
+**Ceremony** `2770c90` — seal tap-to-enter wedding, 11 distinct
+occasion worlds, guest jargon purged. **Ceremony2/focus** `6d77f7d`
+(CI #239) — organizer front centre, core-4 first, AI strip in the
+organizer journey, motion system, query explosion fixed with numbers
+(approvals 5,318→≤12, invite 149→≤16). **Lifecycle+editor**
+`168db9a` — post-event thank-you/keepsake, duplicate carries
+ceremony, storage quota guard, numbered section editor beside live
+preview, map directions use the host's link/typed query.
+**Beauty** `4a9334d` — sealed vellum-veil wax-seal invitation (CI
+#241 bundle red at that head, since lightened). **Identity +
+Christmas + engineering** `df32cab` (CI #249) — Arch-in-the-Night
+identity, Winter Arch edition, cross-account isolation proven,
+guest-restore IDOR closed, guest tokens hashed in rate-limit keys,
+migration 041 FK indexes, security headers/OG/skip link/door
+contrast; nameless teddy mascot (welcome/empty/success only).
+**Design-depth** `e54fbc1` (CI #251) — material/light depth,
+Winter Arch truly deep-evergreen candlelit in the guest ceremony.
+**3D/AI/permissions + identity unification** `6531c2a` (CI #253) —
+eye-level 3D from door and seat, AI ask/write/do in the organizer
+journey (no automatic sending), viewer-download and
+removed-member permission holes closed with revocation proof (team
+still flag-OFF), Christmas as an edition of one identity across
+organizer home/gallery/editor/door. **Big-checklist/next** to base
+`2c5c9a6` (CI #255). All flags OFF throughout; Sentry DSN, branch
+protection and uptime monitor deferred by Shady until development
+finishes. Still honest: design FIX-closer not PASS, twin
+stylized-faithful not photo-accurate.
+
+## Identity elevation + Christmas Edition (2026-12-15; staged then, live since — see top entry)
 
 **Arch at Night identity layer** (`src/app/identity.css`): evergreen/foil/arch tokens light+dark, focus/selection/micro-motion refinements across landing/organizer/dashboard, reduced-motion stills all. **Christmas Edition:** landing campaign band (candlelit arch, slow snow, one CTA) + real fourth invitation design `winter-arch` selectable in catalogue/sample/creation, persisted per event; hall/seating/QR stay opt-ins. OpenAPI 1.1.0 → 1.2.0 (additive designId enum). Flags OFF; guest sees no price/lock/jargon.
 
-## Storage quota guard L5 + lifecycle audit D2–D9 (2026-12-15, staged — not live)
+## Storage quota guard L5 + lifecycle audit D2–D9 (2026-12-15; staged then, live since — see top entry)
 
 **L5:** per-account (25 MiB) + per-event (6 MiB) stored-photo caps on host writes only (venue photo, hall photo, wedding film), env-tunable, named `STORAGE_QUOTA_EXCEEDED` 413 with calm EN/AR copy, replacing credits bytes, over-cap hosts can always shrink, guests/door untouched; operator overview gains quota posture + platform-total alert thresholds (700/900 MiB) rendered on `/operator`. **D5** expired team invites purge (bound emails with them), revoke scrubs email. **D6** occasion sample + demo dates roll by whole years, never rot into the past. **D7** photo GET immutable only for the exact `?v=` URL (bare/stale URLs revalidate). **D2** venue snapshot audited sound + pinned; **D3/D9** deadline sanity + re-date shift rules built as tested leaves (settings wiring deferred); **D8** support-contact env rule built, no invented address (surface + values deferred); **D4** retention/self-delete deferred to Shady's window decision. Flags OFF unchanged. See `docs/storage-quota-lifecycle.md`, `tests/lifecycle-ops-l5-d2-d9.test.ts`.
 
-## Observability + occasion photography + tap-to-type edit (2026-12-15, staged — not live)
+## Observability + occasion photography + tap-to-type edit (2026-12-15; staged then, live since — see top entry)
 
 **Sentry/uptime (slice A):** zero-dependency, env-gated Sentry envelope sender (`src/lib/sentry.ts`) forwarding scrubbed server errors from `logError`/`onRequestError` only when `SENTRY_DSN` is set in Vercel — OFF by default, no DSN committed, tokens/PINs/phones/emails redacted, no `@sentry/nextjs` dependency. Free uptime monitor on the existing `GET /api/health` + console steps for Shady in `docs/observability-setup.md`. **Backup drill:** `npm run db:backup-drill` (scratch-only, refuses `DATABASE_URL`) proves dump→restore→verify; honest RTO/RPO in `docs/backup-drill.md`. **Occasion photography (slice C):** six own-generated photos (engagement, katb-kitab, henna, birthday, graduation, baby-shower) join `public/imagery/` by browser upload in the same commit wave; every occasion now shows its own photo on door/dashboard/invitation surfaces (no borrowed wedding room, SVG fallback underneath); provenance + SHA-256 in `docs/imagery-licences.md`. **Tap-to-type edit-in-place (slice D):** organizer/couple taps name/date/invitation words on the Settings guest preview and edits inline — single-field PATCH through the existing settings gate, same guest link updates, nothing sent, Undo re-PATCHes the previous value; venue tap opens the hall picker (a shared venue is never renamed from one event); guest screens untouched. Flags OFF unchanged; EN/AR purity kept.
 
-## Erasure execution queue + support break-glass D8 (2026-12-15, staged — not live)
+## Erasure execution queue + support break-glass D8 (2026-12-15; staged then, live since — see top entry)
 
 **Erasure execution (migration 039):** operator queue on `/operator` + `/api/operator/erasure*` — request -> review (typed reason; blockers refuse approval) -> execute (fresh step-up + ERASE confirm, one transaction, explicit owned-data-only cascade, account anonymised to a tombstone, retained passes/audit unlinked, idempotent replay, demo/foreign/unowned untouched, both audit trails, nothing sent automatically). **Support break-glass D8:** `/api/operator/support-access*` — one owned event, read-only aggregate counts, reason + step-up, 60-minute ceiling, expiry/revoke enforced at use, grant/use/revoke in operator + host-visible trails; demo/unowned refused, no impersonation. Flags OFF unchanged; guest/door see no price or lock. OpenAPI: 77 paths unchanged (operator routes excluded); error-code enum gains the six operator codes (additive, oasdiff-breaking by classification as in v1.1.0). See `docs/account-data-erasure.md`, `tests/operator-erasure-support.test.ts`.
 
-## Perf budget gate — first-load JS per money route (2026-12-15, staged — not live)
+## Perf budget gate — first-load JS per money route (2026-12-15; staged then, live since — see top entry)
 
 **Bundle budget (GAP 3.7):** `scripts/check-bundle-budget.mjs` (`npm run check:bundle`, wired into CI after `npm run build` — workflow file lands by browser upload) measures first-load JS (gzip, page chunks + root-layout entry chunk from the build manifest, matching the `next build` First Load column within ~1 kB) for `/`, `/invite/[token]`, `/door` and `/templates/sample/[key]` against recorded budgets in `scripts/bundle-budgets.json` (baselines 130/173/134/135 kB, ~10% headroom) and fails CI on regression or a renamed route. Fixture tests prove the gate bites on a lowered budget (`tests/bundle-budget.test.ts`). CSS reported, not gated; images/fonts/lazy 3D chunks out of scope; real mid-phone feel still Shady's phone pass. See `docs/perf-budget.md`.
 
@@ -32,11 +64,11 @@ each round — root causes, evidence, files changed — lives in
 
 **Platform framing:** Seat Invitation is an Event Management & Operations Platform (organizer + guest + venue + operations team), serving individuals with personal occasions beside companies, organizers and venues; identity layers (account / organizer identity / occasion / ownership+permissions) separated in `docs/account-model.md`. **Operator overview:** aggregate-only platform-admin counts (demo excluded, no guest data, view audit-logged). **Self-serve journey:** publish entry, register intent preserved, create-error recovery, confirmation-only occasion calm. **Ops reliability:** door/walk-in/general-link cap and offline-sync hardening. **Occasions ×10:** annual dinner, wedding, engagement, katb kitab, henna, birthday, graduation, baby shower, standing reception, conference starters; occasion defaults confirmation-only (one link, no hall/meals/QR, all opt-in). **Account-based authority** built behind `ORGANIZER_ACCOUNT_AUTHORITY`, **OFF** shipped — no secret host link as permission mechanism when on; guest links and door credential stay. **Health:** `GET /api/health` liveness + DB boolean (200/503, short commit when well-formed, no-store, rate-limited, documented in OpenAPI; DB-down path tested). **Docs sync:** README/ARCHITECTURE/SECURITY/DEPLOYMENT/leftovers audit describe `c3c0301` reality; launch essentials separated from deferrable. All flags OFF; guest/door see no price or lock; nothing sent automatically.
 
-## Notes Round 2 — chrome, hall identity, settings calm, loading, share sheet, demo honesty, wedding RSVP (2026-12-13, staged — not live)
+## Notes Round 2 — chrome, hall identity, settings calm, loading, share sheet, demo honesty, wedding RSVP (2026-12-13; staged then, live since — see top entry)
 
 **Persona worlds cleaned:** calm chrome tokens with premium light/dark (78 contrast pairs gated); one hall = one name = one colour identity; landing persona doors first with a labelled live-demo artefact and quiet lost-link recovery (`/invite/recover`); settings in calm chrome with four group nav, named Invitation looks (not hall names), guest preview, sticky save bar, danger zone last; creative loading "The night is being set" (tier-0 delay, pending hairline, shape-true skeletons, named progress — door stays operational); one share sheet per link role (host/deputy/guest-private/general/door: who it is for, what it opens, who must never get it, masked secret, copy/QR/WhatsApp — host sends manually, never automatic), `/checkin` 308-redirects to `/door`; demo honesty banner with demo hall/seating locked and reset restoring the venue; wedding default is RSVP-only (one general link, no hall, no meals, QR door — seating/meals/private links remain host choices, AI creation follows the same preset). **Door proven defects fixed:** idempotency payload mismatch now 409s, offline outbox overflow is visible and never silently drops unsynced scans. Suite on the merged tree: 3,070 passed / 5 skipped (3,075 tests, 270 files), i18n 2,256 = 2,256. Access lock and Better Auth flags remain OFF; guest/door see no price or lock; no automatic sending.
 
-## Infra + docs truth round (2026-12-13, staged — not live)
+## Infra + docs truth round (2026-12-13; staged then, live since — see top entry)
 
 **PG race gate in CI:** `scripts/pg-race-booking.ts` (real-Postgres booking races the SQLite suite and pg-mem cannot prove) is wired as the CI `pg-race` job — throwaway PostgreSQL 16 TLS cluster on the runner, verified TLS stays on, no secrets — via `npm run test:pg-race`; the script now refuses any non-localhost `DATABASE_URL` (unset would silently fall back to SQLite). Workflow file lands by browser upload. **Docs synced to repo truth:** migrations `000`–`034` everywhere, suite count 3,075 tests / 270 files (full run on the Notes Round 2 merged tree, 2026-12-13), Wave 4 + Track B marked staged-not-live, `AUTH_BETTER_ENABLED` (off) documented, the stale `prisma.$transaction` comment in the booking engine corrected to the raw `pg` reality (no ORM anywhere). **Boundary checker is AST-based:** `scripts/check-feature-boundaries.mjs` parses with the TypeScript compiler API (existing devDependency, Apache-2.0) instead of regex — comments/strings can neither hide nor fake an import; R0/R7 added, inline type-only imports honoured, dead shim-registry entries fail; 11 legacy shims inventoried with owners/deletion triggers in `docs/feature-boundary-audit.md`. No behaviour change; flags remain off.
 
@@ -44,7 +76,7 @@ each round — root causes, evidence, files changed — lives in
 
 **AI consolidation (row 7):** the AI god modules are split into leaves behind a pure re-export index (every AI file ≤600 lines, pinned by test); the dead `POST /api/ai/write` route and its test are removed (zero callers). Behaviour otherwise unchanged. **OpenAPI contract v1.0.0:** OpenAPI 3.1.2 generated from the Zod schemas (`zod-openapi` 5.1.1 pinned, build-time only), committed as `docs/openapi.json`, served at `GET /api/openapi.json` (ETag + Cache-Control) and rendered read-only at `/docs` (Scalar, black+gold, Try-it OFF — credentials are bearer-equivalent and URL-visible). 75 paths / 101 operations covering every client-facing route including Wave 4 and host-needs routes; excluded with recorded reasons: demo-reset cron, entitlement/operator internals while the access lock is OFF, and the staged Better Auth handler while its flag is OFF. Request-body schemas live in `src/lib/shared/api-schemas/*` (AI chat/create in the AI schema leaf) so the spec schema is the runtime validator — same object, no mixed tree. Guest token is a credential path parameter (apiKey-in-path is invalid OpenAPI). Gate: `tests/openapi.test.ts` in the normal suite + a CI `openapi` job (regenerate+diff, Redocly lint/bundle, oasdiff breaking check; workflow file lands by browser upload). `info.contact` deliberately omitted — no address invented. **Host needs HN1 + HN3 (migration 033):** send queue replaces the flat still-waiting list — only pending guests, honest sent/opened/reminded states, every action a wa.me link the host taps and sends themselves, no automatic sending path exists — plus the night report (arrived/no-show/meals served/busiest hour, copyable summary, manual no-show follow-up). HN5 is owned by Wave 4 host-calm; HN4 was already live. **Better Auth staged (migration 034):** Better Auth 1.7.30 (MIT, exact-pinned, own DB) behind `AUTH_BETTER_ENABLED` (default OFF — zero change while off: handler and status answer 404, no social buttons render, legacy sign-in untouched). Google + Microsoft + email/password when flipped after provider setup; no auto-link by unverified email ever (`trustedProviders: []`, implicit linking disabled, password challenge instead); identity stays `host_accounts.id`; operator passkey gate refuses below 2 enrolled passkeys. Access lock flag remains OFF; guest/door see no price or lock. i18n 2,177 = 2,177.
 
-## Wave 4 — Hall twin, wedding film + hall choice, host calm, door rush, night producer, declutter (2026-12-13, merged union, staged — not live until pushed + CI-green + live-verified)
+## Wave 4 — Hall twin, wedding film + hall choice, host calm, door rush, night producer, declutter (2026-12-13, merged union; staged then, live since — see top entry)
 
 **Hall twin fidelity:** the twin really matches the photo, see-from-your-seat, no invented dance floor. **Wedding film + choice:** the couple's one-link film (photos, royalty-free music, family RSVP) and their guided hall choice — upload their hall photo, build/describe the shape, pick a ready hall, or none — plus optional day program, countdown, and map; nothing forced. **Host calm:** exception inbox, catering freeze, versioned print pack. **Door rush recovery:** walk-ins, offline queue sync, waitlist. **Night producer:** assistant cards only when actionable, host taps only, guest ask-your-night with honest refusals. **Declutter:** each persona door is its own clean world (one gold next step, no cross-persona starters, no demo bleed), the monogram 'M' seal removed everywhere (labelled play control, diamond favicon/OG), the cabaret hall retired from offers (existing events keep working), homepage/home calm with real-count readiness. Migrations 030–032 (additive). Access lock flag remains OFF; guest/door see no price or lock. Suite on the merged tree: 2,873 passed / 5 skipped (259 files), i18n 2,150 = 2,150.
 

@@ -1,11 +1,16 @@
 # Architecture
 
-**Current state:** head `c3c0301` (CI #226 green), live at
+**Current state:** head `2c5c9a6`, CI #255 green (base given in the docs-sync brief;
+this tree is not a git checkout, so the head/CI pair is recorded, not
+re-measured here), live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
-`000`–`036`. Market-readiness round merged: operator platform-admin
-overview, ten occasion starters, confirmation-only occasion defaults.
-All flags ship OFF (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`,
-`TEAM_WORKSPACES`, `ORGANIZER_ACCOUNT_AUTHORITY`).
+`000`–`041`. Seat Invitation is an Event Management & Operations
+Platform (organizer + guest + venue + operations team; individuals
+with personal occasions beside companies, organizers and venues;
+self-serve). All flags ship OFF (`ACCESS_LOCK_MODE`,
+`AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
+`ORGANIZER_ACCOUNT_AUTHORITY`, `LINK_LIFETIME_MODE`; `SENTRY_DSN`
+unset, deferred by Shady until development finishes).
 
 Current reality (live head; flag-off surfaces marked):
 
@@ -37,7 +42,8 @@ Current reality (live head; flag-off surfaces marked):
 - **Feature modules** behind `index.ts` boundaries under `src/features/`
   (access, ai, ai-assistant, auth, checkin, demo-samples, door,
   door-rush, events, guests, halls, host-calm, organizer, seating,
-  team, templates, wedding-film); migrations run `000`–`036`. The boundary gate is
+  team, templates, wedding-film, account-data); migrations run
+  `000`–`041`. The boundary gate is
   AST-based (`scripts/check-feature-boundaries.mjs`, TypeScript
   compiler API; rules R0–R7 in its header) with 11 registered legacy
   re-export shims as recorded exceptions — inventory and deletion
@@ -59,6 +65,32 @@ Current reality (live head; flag-off surfaces marked):
 - **Operator platform admin** — aggregate-only overview
   (`GET /api/operator/overview`, demo excluded, no guest data, view
   audit-logged) beside passes/ledger/activation/search.
+- **Ceremony worlds + identity** — eleven distinct occasion worlds
+  (`src/lib/shared/occasion-worlds.ts`,
+  `src/components/invite/OccasionCeremony.tsx`); wedding seal
+  tap-to-enter (`WeddingCeremony.tsx`, couple initials; the brand
+  monogram seal stays removed). One Arch-in-the-Night identity
+  system (`src/app/identity.css`) across landing/organizer/gallery/
+  editor/invitation/door, Winter Arch as its Christmas edition
+  (`src/components/design/ChristmasEdition.tsx`, design id
+  `winter-arch`); nameless teddy mascot on welcome/empty/success
+  only (`src/components/mascot/SeatMascot.tsx`).
+- **Editor + lifecycle** — numbered section editor beside live
+  preview, tap-to-type edit-in-place, post-event thank-you/keepsake
+  on the same link, storage quota guard
+  (`docs/storage-quota-lifecycle.md`), duplicate carries ceremony.
+- **3D / AI / permissions** — eye-level 3D from door and seat
+  (`src/components/hall3d/`), stylized-faithful not photo-accurate;
+  AI assistant as ask/write/do in the organizer journey
+  (`src/features/ai/`, `src/features/ai-assistant/`), host approves,
+  nothing sent automatically; team permission holes closed and
+  proven (viewer cannot download guest data/entry codes, removed
+  member loses access immediately), team still flag-OFF.
+- **Account data** — owner export + operator-queued erasure +
+  support break-glass (`src/features/account-data/`, migrations
+  038–039, `docs/account-data-erasure.md`); hot-path/FK indexes
+  (migrations 040–041); query load proven down with numbers
+  (approvals 5,318→≤12, invite 149→≤16, ceremony2 record).
 - **Health** — `GET /api/health` (`src/lib/health.ts`): liveness + DB
   reachability boolean, short deployed commit when well-formed,
   200/503, no-store, memory-first rate limit so it answers during a
@@ -113,7 +145,7 @@ for measured First Load JS per round).
 | Logging / audit | `src/lib/logger.ts`, `src/lib/audit.ts` | Structured JSON logs (one line per event); `audit_log` rows for sensitive ops, host-readable at `GET /api/events/[id]/audit`. |
 | Rate limiting | `src/lib/rate-limit.ts`, `src/lib/api.ts` | Postgres atomic counters (`rate_limit_counters`, BIGINT `window_start`, v2.9/004); presets booking / checkin / import / read / auth / authEvent / doorPin (S-8) / resendEvent (S-9). Key format `{preset}:{scope}:{identity}`; the identity is `account:<id>` when a valid session cookie is present, otherwise the client IP (v2.11). Login + password-reset also have a per-email `authEvent` bucket (5/min, SHA-256 keyed). |
 | Backup | `src/lib/backup.ts`, `scripts/backup.ts`, `scripts/restore.ts` | Logical JSON dump + checksum; restore into a scratch DB with verification. Neon free tier has no PITR — this is the procedure instead. |
-| Vision | `src/lib/vision.ts`, `src/lib/vision-gemini.ts` | Pluggable; `GEMINI_API_KEY` IS set on Vercel production (v2.11.3 — Shady's own key, pasted by him; model `gemini-3.5-flash-lite`, live-proven with a real 7-table suggestion). Where no key is set it honestly 503s with `NO_KEY`. Never faked. |
+| Vision | `src/features/seating/vision.ts`, `src/lib/shared/vision-gemini.ts` | Pluggable; `GEMINI_API_KEY` IS set on Vercel production (v2.11.3 — Shady's own key, pasted by him; model `gemini-3.5-flash-lite`, live-proven with a real 7-table suggestion). Where no key is set it honestly 503s with `NO_KEY`. Never faked. |
 
 ## API error codes
 
@@ -126,7 +158,22 @@ tombstones (`EVENT_DELETED`, `GUEST_REMOVED`), generic
 (`VALIDATION_FAILED`, `NOT_FOUND`, `FORBIDDEN`, `RATE_LIMITED`,
 `INTERNAL_ERROR`). Contract tests: `tests/api-contract.test.ts`.
 
-## Auth model (historical v2.11 record — see account-authority bullet above)
+## Auth model (current — account-based organizer; flag OFF shipped)
+
+Current model: organizer access is account-based — one account, all
+their events, team members on independent accounts with per-member
+permissions. **No secret host link is a permission mechanism** in
+this model, and there is no parallel authority or standing back
+door. Enforcement is built behind `ORGANIZER_ACCOUNT_AUTHORITY`
+(`src/lib/shared/account-authority-mode.ts`) and ships **OFF**:
+while off, today's product is unchanged and an unclaimed legacy
+event is still reached by its per-event secret (exchanged once into
+an HttpOnly cookie, see `SECURITY.md`); when on, account + team
+roles are the only organizer authority, no new host
+secret/recovery/deputy secret is issued, and legacy secrets retire
+at claim in one transaction. Guest invitation links and the door
+credential are separate and stay in both models. The v2.11 record
+below is the history this model supersedes.
 
 - Host: per-event secret link (256-bit, hashed) OR an account that
   owns the event. Deputy: one named person, own revocable secret,
@@ -244,10 +291,11 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers first: `000`–`039` are taken in the repo today
-   (the historical list above stops at 015; 038 = account-data
-   erasure, gap 9.10; 039 = erasure execution queue + support
-   break-glass D8); the next free number is `040`.
+   shipped numbers first: `000`–`041` are taken in the repo today
+   (the historical list above stops at 015; 037 = link-lifetime
+   grandfathering, 038 = account-data erasure, 039 = erasure
+   execution queue + support break-glass D8, 040 = hot-path
+   indexes, 041 = FK hot indexes); the next free number is `042`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure
@@ -276,7 +324,10 @@ this system were `audit_log`, `seating_rules`,
 ## Monitoring (decision, recorded)
 
 Built-in structured logging ships (`src/lib/logger.ts`). Sentry
-hook wired 2026-12-15 (market-gaps2 slice A) WITHOUT the
+hook wired 2026-12-15 (market-gaps2 slice A), OFF with no DSN set —
+Shady deferred the Sentry account/DSN, branch protection and the
+uptime monitor himself until development finishes; none is live.
+Wired WITHOUT the
 `@sentry/nextjs` dependency: `src/lib/sentry.ts` posts scrubbed
 server errors to the free Developer plan (5,000 errors/month,
 dropped past quota) only when `SENTRY_DSN` is set in Vercel — OFF by
@@ -288,8 +339,9 @@ honest RTO/RPO in `docs/backup-drill.md`.
 
 ## Backup + restore (procedure)
 
-`npm run db:backup` dumps all 44 product tables (`BACKUP_TABLES` in
-`src/lib/backup.ts` — every table migrations 000–036 create, minus
+`npm run db:backup` dumps all 47 product tables (`BACKUP_TABLES` in
+`src/lib/backup.ts`, counted from the array in this tree — every
+table migrations 000–041 create, minus
 transient rebuild tables and the dropped `rate_limit_hits`) to JSON
 with row counts + a
 SHA-256 checksum; `npm run db:restore` restores into a scratch
@@ -301,14 +353,13 @@ secrets — treat them like a database copy.
 
 ## What is deliberately NOT in the architecture
 
-Automatic sending, payments, rooms (multi-room),
-realtime/websockets, subscriptions, music, post-event value. Each
-is out by Shady's decision; they are recorded as future
-recommendations only, not built quietly inside another feature.
-(Drag-to-move shipped in v2.28 and the template library was
-approved and built in Phase 2 §1, so neither belongs on this list
-anymore; vision photo-reading is live with Shady's key — see the
-Vision row above.)
+Automatic sending (ever), payments/checkout, rooms (multi-room),
+realtime/websockets, subscription billing. Each is out by Shady's
+decision; they are recorded as future recommendations only, not
+built quietly inside another feature. (Drag-to-move, the template
+library, royalty-free music, post-event thank-you/keepsake and
+vision photo-reading have all since shipped, so none of them
+belongs on this list anymore.)
 
 ## Known limitations (honest)
 

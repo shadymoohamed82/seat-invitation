@@ -23,6 +23,7 @@ import {
   MAX_WEDDING_PHOTOS,
   MAX_WEDDING_PHOTO_BYTES,
   WEDDING_TRACKS,
+  galleryPhotoCap,
   type WeddingFilm,
 } from "@/lib/shared/wedding-film";
 import {
@@ -82,6 +83,7 @@ export default function InvitationEditor({
   eventType,
   variant = "wedding",
   onNameSaved,
+  onNameCommit,
   onPhotoFailed,
   undo,
 }: {
@@ -98,6 +100,9 @@ export default function InvitationEditor({
    *  is the name alone (slice A parity, one editor, no fork). */
   variant?: "wedding" | "occasion";
   onNameSaved?: (name: string) => void;
+  /** Name undo parity: shell commits the name into the same
+   *  history as film edits (PATCH + record). False = not saved. */
+  onNameCommit?: (name: string) => Promise<boolean>;
   onPhotoFailed: () => void;
   /** Slice B undo: shell owns history + autosave; buttons here,
    *  keyboard on the shell section. Absent = no buttons. */
@@ -107,6 +112,7 @@ export default function InvitationEditor({
   const [open, setOpen] = useState<EditorSectionId | "cover">("cover");
   const [nameDraft, setNameDraft] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const coverRef = useRef<HTMLInputElement>(null);
   const [photoNote, setPhotoNote] = useState<string | null>(null);
   // Preview tap-to-edit: open the tapped part's section (even a
   // hidden draft) — the shell scrolls/focuses after this lands.
@@ -135,6 +141,7 @@ export default function InvitationEditor({
     const name = (nameDraft ?? "").trim();
     setNameDraft(null);
     if (!name || name === eventName) return;
+    if (onNameCommit) { await onNameCommit(name); return; }
     const res = await hostFetch(`/api/events/${eventId}`, eventId, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -148,7 +155,7 @@ export default function InvitationEditor({
   // silently. One bad file does not lose the good ones.
   async function onPhotos(files: FileList | null) {
     if (!files?.length) return;
-    const plan = planPhotoSelection(film.photos.length, files.length, MAX_WEDDING_PHOTOS);
+    const plan = planPhotoSelection(film.photos.length + (film.coverPhoto ? 1 : 0), files.length, MAX_WEDDING_PHOTOS);
     setPhotoNote(plan.skipped > 0
       ? dict.editorPhotosSkipped.replace("{take}", String(plan.take))
           .replace("{max}", String(MAX_WEDDING_PHOTOS)).replace("{skipped}", String(plan.skipped))
@@ -164,6 +171,18 @@ export default function InvitationEditor({
     }
     if (added.length) set({ photos: [...film.photos, ...added] });
     if (failed) onPhotoFailed();
+  }
+
+  // Distinct cover slot: one opening photo, apart from the
+  // gallery moments; replacing it never touches the gallery.
+  async function onCoverPhoto(file: File | undefined) {
+    if (!file) return;
+    if (validatePhotoFile(file)) { onPhotoFailed(); return; }
+    try {
+      const resized = await resizePhotoToBudget(file, MAX_WEDDING_PHOTO_BYTES);
+      set({ coverPhoto: { dataUrl: await fileToDataUrl(resized),
+        captionEn: film.coverPhoto?.captionEn ?? "", captionAr: film.coverPhoto?.captionAr ?? "" } });
+    } catch { onPhotoFailed(); }
   }
 
   const textField = (
@@ -210,13 +229,19 @@ export default function InvitationEditor({
             <label className="block text-sm font-semibold">
               {dict.editorNames}
               <input
-                id="settings-name"
+                id="editor-name"
                 value={nameDraft ?? eventName}
                 dir="auto"
                 className={inputCls}
                 style={inputStyle}
                 onChange={(e) => setNameDraft(e.target.value)}
                 onBlur={saveName}
+                onKeyDown={(e) => {
+                  // Uncommitted typing keeps the browser's own text
+                  // undo; once committed, the editor history owns it.
+                  if ((e.ctrlKey || e.metaKey) && nameDraft !== null && nameDraft !== eventName)
+                    e.stopPropagation();
+                }}
               />
             </label>
             {!occasion && pair("familiesEn", "familiesAr", dict.filmFamiliesEn, dict.filmFamiliesAr)}
@@ -285,7 +310,7 @@ export default function InvitationEditor({
               </div>
             ))}
             {film.program.length < 6 && (
-              <button type="button"
+              <button id="film-programme-add" type="button"
                 onClick={() => set({ program: [...film.program, { time: "", labelEn: "", labelAr: "" }] })}
                 className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
                 style={{ borderColor: "var(--chrome-line-strong)" }}>
@@ -299,7 +324,7 @@ export default function InvitationEditor({
           <div className="grid gap-4">
             <label className="block text-sm font-semibold">
               {dict.editorMapPlace}
-              <input value={film.mapQuery} dir="auto" className={inputCls} style={inputStyle}
+              <input id="film-map-place" value={film.mapQuery} dir="auto" className={inputCls} style={inputStyle}
                 onChange={(e) => set({ mapQuery: e.target.value })} />
               <span className="mt-1 block text-xs font-normal chrome-ink-3">{dict.editorMapPlaceWhat}</span>
             </label>
@@ -323,13 +348,45 @@ export default function InvitationEditor({
       case "gallery":
         return (
           <div>
-            <span className="block text-xs chrome-ink-3">{dict.filmPhotosWhat}</span>
+            <span className="block text-sm font-bold">{dict.editorCoverPhoto}</span>
+            <span className="mt-1 block text-xs chrome-ink-3">{dict.editorCoverPhotoWhat}</span>
+            <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+              onChange={(e) => { void onCoverPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+            {film.coverPhoto ? (
+              <div className="mt-3 w-36">
+                <PhotoFocalPicker
+                  photo={film.coverPhoto}
+                  badge={dict.photoCoverBadge}
+                  onChange={(focal) => set({ coverPhoto: { ...film.coverPhoto!, ...focal } })}
+                />
+                <input value={film.coverPhoto.captionEn} placeholder={dict.filmCaptionEn} dir="auto"
+                  className={inputCls} style={inputStyle}
+                  onChange={(e) => set({ coverPhoto: { ...film.coverPhoto!, captionEn: e.target.value } })} />
+                <input value={film.coverPhoto.captionAr} placeholder={dict.filmCaptionAr} dir="auto"
+                  className={inputCls} style={inputStyle}
+                  onChange={(e) => set({ coverPhoto: { ...film.coverPhoto!, captionAr: e.target.value } })} />
+                <div className="mt-1 flex flex-wrap gap-3 text-xs font-semibold">
+                  <button type="button" className="min-h-11 underline chrome-ink-2"
+                    onClick={() => coverRef.current?.click()}>{dict.editorCoverPhotoAdd}</button>
+                  <button type="button" className="min-h-11 underline chrome-ink-2"
+                    onClick={() => set({ coverPhoto: null })}>{dict.editorCoverPhotoRemove}</button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" onClick={() => coverRef.current?.click()}
+                className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
+                style={{ borderColor: theme.gold }}>
+                {dict.editorCoverPhotoAdd}
+              </button>
+            )}
+            <span className="mt-5 block text-sm font-bold">{dict.editorGalleryPhotos}</span>
+            <span className="mt-1 block text-xs chrome-ink-3">{dict.filmPhotosWhat}</span>
             <div className="mt-3 flex flex-wrap gap-3">
               {film.photos.map((photo, i) => (
                 <div key={i} className="w-36">
                   <PhotoFocalPicker
                     photo={photo}
-                    badge={i === 0 ? dict.photoCoverBadge : undefined}
+                    badge={i === 0 && !film.coverPhoto ? dict.photoCoverBadge : undefined}
                     onChange={(focal) => set({ photos: film.photos.map((p, j) => j === i ? { ...p, ...focal } : p) })}
                   />
                   <input value={photo.captionEn} placeholder={dict.filmCaptionEn} dir="auto"
@@ -355,7 +412,7 @@ export default function InvitationEditor({
                 </div>
               ))}
             </div>
-            {film.photos.length < MAX_WEDDING_PHOTOS && (
+            {film.photos.length < galleryPhotoCap(film) && (
               <>
                 <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden"
                   onChange={(e) => { void onPhotos(e.target.files); e.target.value = ""; }} />
@@ -363,7 +420,7 @@ export default function InvitationEditor({
                 <button id="film-add-photo" type="button" onClick={() => fileRef.current?.click()}
                   className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
                   style={{ borderColor: "var(--chrome-line-strong)" }}>
-                  {dict.filmAddPhoto} ({film.photos.length}/{MAX_WEDDING_PHOTOS})
+                  {dict.filmAddPhoto} ({film.photos.length + (film.coverPhoto ? 1 : 0)}/{MAX_WEDDING_PHOTOS})
                 </button>
               </>
             )}

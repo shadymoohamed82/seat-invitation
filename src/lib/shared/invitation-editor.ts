@@ -153,7 +153,7 @@ export function sectionStatus(
         ? "filled"
         : "to-fill";
     case "gallery":
-      return film.photos.length > 0 ? "filled" : "to-fill";
+      return film.coverPhoto || film.photos.length > 0 ? "filled" : "to-fill";
     case "music":
       return film.musicTrackId ? "filled" : "to-fill";
     case "details":
@@ -189,9 +189,9 @@ export function guestSections(
  *  names, photo, story or music to edit them" — every part must
  *  land somewhere real even when that section is closed or hidden
  *  (hidden stays hidden for guests; the couple edits the draft). */
-export type PreviewPart = "names" | "photo" | "story" | "music" | "programme";
+export type PreviewPart = "names" | "photo" | "story" | "music" | "programme" | "location" | "countdown";
 export function previewPartSection(part: PreviewPart): EditorSectionId | "cover" {
-  return { names: "cover", photo: "gallery", story: "story", music: "music", programme: "programme" }[part] as EditorSectionId | "cover";
+  return { names: "cover", photo: "gallery", story: "story", music: "music", programme: "programme", location: "location", countdown: "countdown" }[part] as EditorSectionId | "cover";
 }
 /** DOM event the preview shell dispatches; the editor listens and
  *  opens that section. Detail is a PreviewPart. */

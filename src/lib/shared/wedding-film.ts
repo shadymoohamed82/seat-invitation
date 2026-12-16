@@ -87,6 +87,12 @@ export interface WeddingFilm {
   hallNoteEn: string;
   hallNoteAr: string;
   photos: WeddingPhoto[];
+  /** Distinct opening/cover photo slot: the one image the
+   *  invitation opens on, chosen apart from the gallery moments.
+   *  Null = legacy behaviour (first gallery photo opens). Cover +
+   *  gallery share the MAX_WEDDING_PHOTOS cap — the DB budget the
+   *  cap protects does not grow with the new slot. */
+  coverPhoto: WeddingPhoto | null;
   /** Bundled track id, or null for silence. */
   musicTrackId: string | null;
   familiesEn: string;
@@ -159,6 +165,7 @@ export function emptyWeddingFilm(): WeddingFilm {
     hallNoteEn: "",
     hallNoteAr: "",
     photos: [],
+    coverPhoto: null,
     musicTrackId: null,
     familiesEn: "",
     familiesAr: "",
@@ -252,7 +259,15 @@ export function validateWeddingFilm(input: unknown): WeddingFilmValidation {
   else return { ok: false, reason: "design-unknown" };
 
   const photos = Array.isArray(raw.photos) ? raw.photos : [];
-  if (photos.length > MAX_WEDDING_PHOTOS) return { ok: false, reason: "too-many-photos" };
+  if (raw.coverPhoto !== undefined && raw.coverPhoto !== null) {
+    const cp = (raw.coverPhoto ?? {}) as Record<string, unknown>;
+    const dataUrl = typeof cp.dataUrl === "string" ? cp.dataUrl : "";
+    const bytes = weddingPhotoBytes(dataUrl);
+    if (bytes === null) return { ok: false, reason: "cover-photo-not-image" };
+    if (bytes > MAX_WEDDING_PHOTO_BYTES) return { ok: false, reason: "cover-photo-too-large" };
+    film.coverPhoto = { dataUrl, captionEn: text(cp.captionEn, 140), captionAr: text(cp.captionAr, 140), focalX: normalizeFocalAxis(cp.focalX), focalY: normalizeFocalAxis(cp.focalY) };
+  }
+  if (photos.length > galleryPhotoCap(film)) return { ok: false, reason: "too-many-photos" };
   for (const p of photos) {
     const photo = (p ?? {}) as Record<string, unknown>;
     const dataUrl = typeof photo.dataUrl === "string" ? photo.dataUrl : "";
@@ -405,7 +420,7 @@ export function hallChoiceNeedsAsset(
 export function filmHasContent(film: WeddingFilm | null | undefined): boolean {
   if (!film) return false;
   return (
-    film.enabled || film.designId !== null || film.photos.length > 0 ||
+    film.enabled || film.designId !== null || film.coverPhoto !== null || film.photos.length > 0 ||
     film.program.length > 0 || film.musicTrackId !== null ||
     film.hallChoice !== null || film.hallPhoto !== null ||
     film.giftLinks.length > 0 ||
@@ -438,10 +453,27 @@ export function filmForDuplicate(film: WeddingFilm): WeddingFilm {
   return {
     ...film,
     photos: film.photos.map((photo) => ({ ...photo })),
+    coverPhoto: film.coverPhoto ? { ...film.coverPhoto } : null,
     hallPhoto: film.hallPhoto ? { ...film.hallPhoto } : null,
     giftLinks: film.giftLinks.map((link) => ({ ...link })),
     program: film.program.map((row) => ({ ...row })),
     phaseMode: "auto",
     saveTheDateUntil: null,
   };
+}
+
+/** Gallery room left under the shared photo cap. */
+export function galleryPhotoCap(
+  film: Pick<WeddingFilm, "coverPhoto">,
+): number {
+  return MAX_WEDDING_PHOTOS - (film.coverPhoto ? 1 : 0);
+}
+
+/** Photos in guest order: the distinct cover opens, then every
+ *  gallery moment; with no cover slot set, the first gallery
+ *  photo opens exactly as before (legacy rows unchanged). */
+export function effectivePhotos(
+  film: Pick<WeddingFilm, "coverPhoto" | "photos">,
+): WeddingPhoto[] {
+  return film.coverPhoto ? [film.coverPhoto, ...film.photos] : film.photos;
 }

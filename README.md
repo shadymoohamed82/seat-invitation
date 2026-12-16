@@ -1,17 +1,24 @@
 # Seat Invitation
 
-**The invitation that seats itself.**
-
-An Event Management & Operations Platform — cinematic, bilingual
-(English / Arabic) — linking organizer, guest, venue and operations team.
+**Seat Invitation is an Event Management & Operations Platform** —
+cinematic, bilingual (English / Arabic) — linking organizer, guest,
+venue and operations team. It serves individuals with personal
+occasions (wedding, engagement, katb kitab, henna, birthday,
+graduation, baby) beside companies, wedding/conference/recurring
+organizers and venues, and it is self-serve: register, choose, edit
+yourself, publish — never confined to manual done-for-you service.
+(The invitation that seats itself is one module inside it, not the
+whole product.)
 Every guest can pick their own seat in seconds and the host watches the
 hall fill live, but seating is one optional module: a wedding may be
 confirmation-only on one shared link with no hall and no QR, while a
 company dinner runs the full flagship. One engine, every capability an
 independent opt-in, defaults true to each persona.
 
-**Current state:** head `c3c0301`, CI #226 green, live at the demo URL
-below (market-readiness round merged). All feature flags ship OFF (see
+**Current state:** head `2c5c9a6`, CI #255 green (base given in the docs-sync brief;
+this tree is not a git checkout, so the head/CI pair is recorded, not
+re-measured here), live at the demo URL
+below. All feature flags ship OFF (see
 Environment variables); launch essentials vs deferrable work are separated
 in [`docs/leftovers-audit.md`](docs/leftovers-audit.md).
 
@@ -96,6 +103,26 @@ in [`docs/leftovers-audit.md`](docs/leftovers-audit.md).
   (`200 {status:"ok",db:true}` / `503 {status:"degraded",db:false}`,
   short deployed commit when the platform reports one, no other data,
   `Cache-Control: no-store`, rate-limited).
+- **Occasion ceremony worlds** — eleven distinct worlds (wedding,
+  engagement, katb kitab, henna, birthday, graduation, baby shower,
+  annual dinner, conference, standing reception, halls), each its own
+  shape, imagery and ritual — never one template renamed. The wedding
+  opens with a couple-initials envelope seal the guest taps to enter,
+  then hero, countdown, programme, location and music; guest copy
+  never exposes internal feature state.
+- **One identity system** — Arch-in-the-Night across landing,
+  organizer home, templates gallery, editor, invitation and door;
+  the Winter Arch (Christmas) look is an edition of that system, not
+  an isolated invitation piece. A small teddy mascot (deliberately
+  nameless) appears only on welcome/empty/success surfaces — never
+  as the formal wedding face or on door operations.
+- **Editor + lifecycle** — numbered section editor beside a live
+  preview (remove/add/reorder whole sections, autosave), tap-to-type
+  edit-in-place, post-event thank-you/keepsake guest state on the
+  same link, storage quota guard on host photo writes.
+- **Account data rights** — owner export and operator-queued erasure
+  (never automatic), support break-glass as a time-boxed read-only
+  counts grant; see `SECURITY.md`.
 - **Visitor analytics** — privacy-respecting, cookieless, with guest codes
   and host secrets stripped from URLs before anything leaves the browser.
 
@@ -131,6 +158,7 @@ src/
   components/   Shared UI components
   features/
     access/         Access lock (flag OFF), publish pass, activation, operator
+    account-data/   Owner export + operator-queued erasure
     ai/             AI provider and prompts
     ai-assistant/   Floating host assistant
     auth/           Better Auth, staged (flag OFF, migration 034)
@@ -148,7 +176,7 @@ src/
     templates/      Private template library + 10 occasion starters
     wedding-film/   Couple's one-link film and hall choice
   lib/          Shared infrastructure (db, auth, i18n, shared helpers)
-migrations/     Versioned SQL migrations (000–040), applied at deploy time
+migrations/     Versioned SQL migrations (000–041), applied at deploy time
 scripts/        Seed, migrate, backup/restore, concurrency and load proofs
 tests/          Vitest suite
 docs/           Design and decision records
@@ -206,6 +234,7 @@ npm run start
 | `LINK_LIFETIME_MODE` | Link-lifetime stage (`off`/`shadow`/`enforce`). **Off by default and off in production** — guest view/reply/door close dates are stated but not enforced. Existing events are grandfathered (migration 037) and never refused; flip to `shadow` first and read would-block logs before `enforce`. |
 | `ORGANIZER_ACCOUNT_AUTHORITY` | Account-based organizer authority. **Off by default and off in production** — while off, today's secret-link product is byte-for-byte unchanged. When on, account + team roles are the only organizer authority; legacy secrets retire at claim. |
 | `TEAM_WORKSPACES` | Team workspaces (migration 035). **Off by default and off in production** — team routes answer 404 while off. |
+| `SENTRY_DSN` | Optional error reporting (free tier, scrubbed, server-only). **Unset by default and in production** — deferred by Shady's decision until development finishes; no DSN is committed. |
 | `AUTH_BETTER_ENABLED` | Better Auth stage. **Off by default and off in production** — handler/status answer 404, legacy sign-in untouched. Provider names when flipped: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, `MICROSOFT_CLIENT_ID`/`MICROSOFT_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`. |
 
 Never commit real values; `.env.local` is git-ignored.
@@ -229,8 +258,8 @@ npm run access:backfill   # access-lock grandfather backfill plan (dry-run)
 
 ## Testing
 
-- **Full Vitest suite in CI** on every push (head `c3c0301`, CI #226
-  green), covering booking races, door modes, permissions, i18n purity,
+- **Full Vitest suite in CI** on every push (current base `2c5c9a6`,
+  CI #255, as recorded above), covering booking races, door modes, permissions, i18n purity,
   contrast, migrations, feature boundaries, the OpenAPI contract, the
   access route inventory, and `/api/health` (including the DB-down path).
   Suite tallies live in the CI run, not copied here where they go stale.
@@ -257,17 +286,45 @@ Architecture decisions: [`ARCHITECTURE.md`](ARCHITECTURE.md). Security model:
 
 ## Current state & what remains
 
-Live at head `c3c0301` (CI #226): persona front door with separated
-worlds, ten occasion starters, confirmation-only occasion defaults,
-My halls, unified door with mandatory door credential, five-group
-dashboard, guest filter/search/bulk + paste-and-organize, host needs
-HN1–HN5, hall twin 2D/3D, wedding film, host calm, door-rush recovery,
-night producer, OpenAPI contract, operator platform-admin overview,
-and the access lock / Better Auth / team workspaces / account-based
-authority all built behind flags that ship **OFF** (no price, lock or
-registration walls for guests or door team).
+Live at head `2c5c9a6` (CI #255, recorded): persona front door with
+separated worlds, ten occasion starters, eleven occasion ceremony
+worlds with the seal tap-to-enter wedding, confirmation-only occasion
+defaults, organizer front centre (clients/calendar/my halls/team/
+repeat-a-night), numbered section editor + tap-to-type edit-in-place,
+post-event thank-you/keepsake, My halls, unified door with mandatory
+door credential, five-group dashboard, guest filter/search/bulk +
+paste-and-organize, host needs HN1–HN5, hall twin 2D with eye-level
+3D from door and seat (stylized-faithful, not photo-accurate — the
+real-photo side-by-side is still owed), AI assistant as ask/write/do
+in the organizer journey (never automatic sending), wedding film,
+host calm, door-rush recovery, night producer, OpenAPI contract,
+operator platform-admin overview, account export/erasure, one
+Arch-in-the-Night identity with the Winter Arch edition, and the
+access lock / Better Auth / team workspaces / account-based authority
+/ link-lifetime all built behind flags that ship **OFF** (no price,
+lock or registration walls for guests or door team). Design verdict
+is honestly FIX-closer, not PASS, until Shady's phone pass.
 
-What remains is separated in
+## Roadmap (current)
+
+Market-readiness, not feature sprawl: prove commercial readiness of
+what exists, name only real launch gaps, keep the demo stable and
+clean. In order: (1) Shady's phone/visual verdict on the ceremony
+worlds and core surfaces; (2) the flag-flip chain, each step
+live-verified — pricing decision → custom domain → provider console
+setup → operator passkey enrolment → live grandfather backfill →
+staged flips (lock / auth / team / account-authority / link-lifetime),
+never before their operating requirements verify; (3) launch ops
+proof (backup cadence, staging-Postgres proof, stranger-alone
+rehearsal). Sentry DSN, branch protection and the uptime monitor are
+deferred by Shady's own decision until development finishes — they
+are not forgotten, and no doc may present them as live. The
+consolidated owned open list lives in
+[`docs/notes-checklist-20261215.md`](docs/notes-checklist-20261215.md)
+§M; launch essentials vs deferrable are separated in
+[`docs/leftovers-audit.md`](docs/leftovers-audit.md).
+
+What remains is also separated in
 [`docs/leftovers-audit.md`](docs/leftovers-audit.md): **launch
 essentials** (the flag-flip chain and its Shady decisions — pricing
 model, custom domain, operator passkey enrolment, provider console

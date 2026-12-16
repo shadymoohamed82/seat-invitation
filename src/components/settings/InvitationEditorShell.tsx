@@ -24,17 +24,18 @@ import type { Event, Venue, VenueTheme } from "@/lib/types";
 import InvitationEditor from "./InvitationEditor";
 import GuestWeddingFilmSection from "@/components/wedding-film/WeddingFilmSection";
 import OccasionCeremony from "@/components/invite/OccasionCeremony";
-import { EDITOR_OPEN_EVENT, previewPartSection } from "@/lib/shared/invitation-editor";
+import { EDITOR_OPEN_EVENT, previewPartSection, type PreviewPart } from "@/lib/shared/invitation-editor";
 import {
   OCCASION_SETTINGS_KEYS,
   filmForOccasionSave,
 } from "./ceremony-settings-logic";
 import {
-  emptyEditorHistory,
-  recordEdit,
-  redoEdit,
-  undoEdit,
-  type EditorHistory,
+  emptySnapshotHistory,
+  recordSnapshotEdit,
+  redoSnapshot,
+  undoSnapshot,
+  type EditorSnapshot,
+  type SnapshotHistory,
 } from "@/lib/shared/editor-history";
 import { useAiEditorLanding } from "./ai-editor-landing";
 import {
@@ -80,13 +81,24 @@ export default function InvitationEditorShell({
   const latest = useRef(film);
   // Slice B undo: session history (editor-history.ts). Refs hold
   // the truth for handlers; state mirrors it for button states.
-  const historyRef = useRef<EditorHistory>(emptyEditorHistory());
-  const [history, setHistory] = useState<EditorHistory>(historyRef.current);
+  const historyRef = useRef<SnapshotHistory>(emptySnapshotHistory());
+  const [history, setHistory] = useState<SnapshotHistory>(historyRef.current);
+  // Name parity: the shell owns the displayed name so undo/redo
+  // can restore it; the parent prop is the starting truth and a
+  // save elsewhere (details section) re-syncs it.
+  const [displayName, setDisplayName] = useState(eventName);
+  const nameRef = useRef(eventName);
+  useEffect(() => {
+    if (eventName && eventName !== nameRef.current) {
+      nameRef.current = eventName;
+      setDisplayName(eventName);
+    }
+  }, [eventName]);
   // Autosave writes are serialized on this chain: an undo issued
   // while an earlier PUT is still in flight can never be
   // overwritten by that slower write landing after it.
   const saveChain = useRef<Promise<void>>(Promise.resolve());
-  const applyHistory = (next: EditorHistory) => {
+  const applyHistory = (next: SnapshotHistory) => {
     historyRef.current = next;
     setHistory(next);
   };
@@ -133,29 +145,75 @@ export default function InvitationEditorShell({
       });
     }, 900);
   };
+  const snapshot = (): EditorSnapshot => ({ film: latest.current, name: nameRef.current });
   const update = (next: WeddingFilm) => {
     if (loaded) {
-      applyHistory(recordEdit(historyRef.current, latest.current, next, Date.now()));
+      applyHistory(recordSnapshotEdit(historyRef.current, snapshot(),
+        { film: next, name: nameRef.current }, Date.now()));
     }
     latest.current = next;
     setFilm(next);
     scheduleSave();
   };
-  const applyUndo = () => {
-    const step = undoEdit(historyRef.current, latest.current);
-    if (!step) return;
+  // Name commit: PATCH first, record only on success — history
+  // never promises an undo for a name that never saved. Writes
+  // ride the same serialized chain as film autosave, so an undo
+  // PATCH can never be overtaken by an earlier name write.
+  const patchName = (name: string): Promise<boolean> => {
+    const run = saveChain.current.then(async () => {
+      try {
+        const res = await hostFetch(`/api/events/${eventId}`, eventId, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name }),
+        });
+        return res.ok;
+      } catch { return false; }
+    });
+    saveChain.current = run.then(() => undefined);
+    return run;
+  };
+  const commitName = async (name: string): Promise<boolean> => {
+    const prev = snapshot();
+    if (name === prev.name) return true;
+    if (!(await patchName(name))) { setSaveState("failed"); return false; }
+    applyHistory(recordSnapshotEdit(historyRef.current, prev,
+      { film: prev.film, name }, Date.now()));
+    nameRef.current = name;
+    setDisplayName(name);
+    onNameSaved?.(name);
+    return true;
+  };
+  const applySnapshot = (step: { history: SnapshotHistory; snapshot: EditorSnapshot }) => {
+    const before = snapshot();
+    const beforeHistory = historyRef.current;
     applyHistory(step.history);
-    latest.current = step.film;
-    setFilm(step.film);
+    latest.current = step.snapshot.film;
+    setFilm(step.snapshot.film);
     scheduleSave();
+    if (step.snapshot.name !== before.name) {
+      const target = step.snapshot.name;
+      nameRef.current = target;
+      setDisplayName(target);
+      void patchName(target).then((ok) => {
+        if (ok) { onNameSaved?.(target); return; }
+        // The name could not be restored: put history and the
+        // displayed name back rather than claim an undo that
+        // guests do not see. The film part stays as applied.
+        applyHistory(beforeHistory);
+        nameRef.current = before.name;
+        setDisplayName(before.name);
+        setSaveState("failed");
+      });
+    }
+  };
+  const applyUndo = () => {
+    const step = undoSnapshot(historyRef.current, snapshot());
+    if (step) applySnapshot(step);
   };
   const applyRedo = () => {
-    const step = redoEdit(historyRef.current, latest.current);
-    if (!step) return;
-    applyHistory(step.history);
-    latest.current = step.film;
-    setFilm(step.film);
-    scheduleSave();
+    const step = redoSnapshot(historyRef.current, snapshot());
+    if (step) applySnapshot(step);
   };
   // Keyboard undo inside the editor only — never hijacks the
   // rest of Settings. Controlled fields have no native undo to
@@ -182,9 +240,9 @@ export default function InvitationEditorShell({
   // open it first (editor listens), then scroll to the field that
   // now exists and focus it. Before, story/music/photo taps were
   // silent no-ops unless that section was already open.
-  const previewTap = (part: "names" | "photo" | "story" | "music") => {
+  const previewTap = (part: PreviewPart) => {
     window.dispatchEvent(new CustomEvent(EDITOR_OPEN_EVENT, { detail: part }));
-    const fieldId = { names: "settings-name", photo: "film-add-photo", story: "film-story-en", music: "film-music" }[part];
+    const fieldId = { names: "editor-name", photo: "film-add-photo", story: "film-story-en", music: "film-music", programme: "film-programme-add", location: "film-map-place", countdown: "" }[part];
     window.setTimeout(() => {
       const el = document.getElementById(fieldId)
         ?? document.getElementById(`editor-section-${previewPartSection(part)}`);
@@ -223,10 +281,11 @@ export default function InvitationEditorShell({
         theme={theme}
         hasVenue={hasVenue}
         venuePhoto={venuePhoto}
-        eventName={eventName}
+        eventName={displayName}
         eventType={eventType}
         variant={occasion ? "occasion" : "wedding"}
         onNameSaved={onNameSaved}
+        onNameCommit={commitName}
         onPhotoFailed={() => setSaveState("failed")}
         undo={{
           canUndo: history.past.length > 0,
@@ -245,12 +304,13 @@ export default function InvitationEditorShell({
       {occasion && previewEvent && eventDate && (
         <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
           <p className="mt-2 text-center text-xs font-semibold">{dict.editorPreview}</p>
+          <p className="mt-1 text-center text-xs chrome-ink-3">{dict.editorPreviewTapHintOccasion}</p>
           {!film.showInCeremony && (
             <p className="mt-1 text-center text-xs chrome-ink-3" role="status">{dict.editorPreviewPrivate}</p>
           )}
           <div className="mt-4">
             <OccasionCeremony
-              event={{ ...previewEvent, name: eventName || previewEvent.name, date: eventDate }}
+              event={{ ...previewEvent, name: displayName || previewEvent.name, date: eventDate }}
               venue={previewVenue}
               rich={(() => {
                 const feed = ceremonyFeedFromFilm(film, eventType);
@@ -259,17 +319,18 @@ export default function InvitationEditorShell({
                   : undefined;
               })()}
               startOpen
+              onPreviewTap={previewTap}
             />
           </div>
         </div>
       )}
-      {!occasion && film.enabled && eventName && eventDate && (
+      {!occasion && film.enabled && displayName && eventDate && (
         <div className="mt-6 border-t pt-2" style={{ borderColor: "var(--chrome-line)" }}>
           <p className="mt-2 text-center text-xs font-semibold">{dict.editorPreview}</p>
           <p className="mt-1 text-center text-xs chrome-ink-3">{dict.designPreviewTapHint}</p>
           <GuestWeddingFilmSection
             eventId={eventId}
-            eventName={eventName}
+            eventName={displayName}
             eventDate={eventDate}
             venueLine={venueLine}
             theme={theme}

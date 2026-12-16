@@ -17,6 +17,7 @@ import {
   MAX_WEDDING_PHOTO_BYTES,
   WEDDING_TRACKS,
   emptyWeddingFilm,
+  galleryPhotoCap,
   resolveWeddingPhase,
   type WeddingFilm,
 } from "@/lib/shared/wedding-film";
@@ -101,7 +102,7 @@ function HostCeremonySection({
   };
 
   async function onPhoto(file: File | undefined) {
-    if (!file || film.photos.length >= MAX_WEDDING_PHOTOS) return;
+    if (!file || film.photos.length >= galleryPhotoCap(film)) return;
     if (validatePhotoFile(file)) {
       setNotice(dict.filmSaveFailed);
       return;
@@ -237,7 +238,7 @@ function HostCeremonySection({
             <div key={i} className="w-36">
               <PhotoFocalPicker
                 photo={photo}
-                badge={i === 0 ? dict.photoCoverBadge : undefined}
+                badge={i === 0 && !film.coverPhoto ? dict.photoCoverBadge : undefined}
                 onChange={(focal) => set({ photos: film.photos.map((p, j) => (j === i ? { ...p, ...focal } : p)) })}
               />
               <input
@@ -264,7 +265,7 @@ function HostCeremonySection({
             </div>
           ))}
         </div>
-        {film.photos.length < MAX_WEDDING_PHOTOS && (
+        {film.photos.length < galleryPhotoCap(film) && (
           <>
             <input
               ref={fileRef}
@@ -280,7 +281,7 @@ function HostCeremonySection({
               className="mt-3 rounded-full border px-4 py-2 text-sm font-semibold"
               style={{ borderColor: "var(--chrome-line-strong)" }}
             >
-              {dict.filmAddPhoto} ({film.photos.length}/{MAX_WEDDING_PHOTOS})
+              {dict.filmAddPhoto} ({film.photos.length + (film.coverPhoto ? 1 : 0)}/{MAX_WEDDING_PHOTOS})
             </button>
           </>
         )}

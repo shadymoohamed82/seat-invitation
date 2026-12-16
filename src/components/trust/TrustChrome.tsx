@@ -1,0 +1,91 @@
+/**
+ * Trust surfaces (Slice B, check2) — one calm shell for /privacy
+ * and /help. Waheed: emotion before features, one distinct element
+ * (the plain-spoken title), one next step per section, choice diet.
+ * Contact renders ONLY from operator-configured env
+ * (support-contact leaf): unset = no contact line at all, never an
+ * invented address. No price anywhere — pricing is undecided and
+ * these pages must not imply one.
+ */
+import Link from "next/link";
+import type { ReactNode } from "react";
+import type { Dict } from "@/lib/i18n";
+import { hasSupportContact, supportContact } from "@/lib/shared/support-contact";
+
+export function TrustShell({
+  dict,
+  title,
+  what,
+  children,
+}: {
+  dict: Dict;
+  title: string;
+  what: string;
+  children: ReactNode;
+}) {
+  return (
+    <main className="rise core-motion mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8">
+      <p className="eyebrow eyebrow-gold">{dict.brand}</p>
+      <h1 className="chrome-title mt-3 text-4xl leading-tight">{title}</h1>
+      <p className="chrome-ink-2 mt-3 max-w-xl text-base leading-relaxed">{what}</p>
+      <div className="mt-10 space-y-8">{children}</div>
+      <TrustContact dict={dict} />
+      <footer className="hairline-rule mt-16 pt-8">
+        <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <Link href="/privacy" className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
+          <Link href="/help" className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
+          <Link href="/home" className="quiet-link font-semibold">{dict.landingHostSignIn}</Link>
+          <Link href="/" className="quiet-link font-semibold">{dict.notFoundBack}</Link>
+        </nav>
+      </footer>
+    </main>
+  );
+}
+
+export function TrustSection({
+  id,
+  title,
+  what,
+  action,
+}: {
+  id?: string;
+  title: string;
+  what: string;
+  action?: { href: string; label: string };
+}) {
+  return (
+    <section id={id} className="chrome-card scroll-mt-8 p-5 sm:p-6">
+      <h2 className="chrome-title text-2xl">{title}</h2>
+      <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{what}</p>
+      {action && (
+        <Link href={action.href} className="mt-3 inline-block text-sm font-semibold underline">
+          {action.label}
+        </Link>
+      )}
+    </section>
+  );
+}
+
+/** Env-gated contact: absent until the operator configures it. */
+export function TrustContact({ dict }: { dict: Dict }) {
+  const contact = supportContact();
+  if (!hasSupportContact(contact)) return null;
+  return (
+    <section className="chrome-card mt-8 p-5 sm:p-6">
+      <h2 className="chrome-title text-2xl">{dict.trustContactTitle}</h2>
+      <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{dict.trustContactWhat}</p>
+      <div className="mt-4 flex flex-wrap gap-3">
+        {contact.email && (
+          <a href={`mailto:${contact.email}`} className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold tracking-wide">
+            {dict.trustContactEmail}
+          </a>
+        )}
+        {contact.whatsappUrl && (
+          <a href={contact.whatsappUrl} className="chrome-btn-secondary inline-block rounded-full px-5 py-3 text-sm font-semibold">
+            {dict.trustContactWhatsapp}
+          </a>
+        )}
+      </div>
+    </section>
+  );
+}

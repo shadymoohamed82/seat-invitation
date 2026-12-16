@@ -48,6 +48,7 @@ import styles from "./occasion-ceremony.module.css";
 import motion from "./motion/motion.module.css";
 import { useReveal } from "./motion/useReveal";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
+import type { PreviewPart } from "@/lib/shared/invitation-editor";
 
 export interface OccasionCeremonyRich {
   photos?: CeremonyPhoto[];
@@ -108,6 +109,7 @@ export default function OccasionCeremony({
   onOpened,
   alwaysSealed,
   startOpen = false,
+  onPreviewTap,
 }: {
   event: Event;
   venue: Venue | null | undefined;
@@ -120,6 +122,10 @@ export default function OccasionCeremony({
   /** Host editor preview only: show the opened invitation so
    *  edits are visible as they type. Guests always tap to open. */
   startOpen?: boolean;
+  /** Host editor preview only: tapping a part opens its editor
+   *  section (wedding parity). Absent for guests — no editor
+   *  affordance, links and music behave as guests expect. */
+  onPreviewTap?: (part: PreviewPart) => void;
 }) {
   const { dict, lang } = useLang();
   const [state, setState] = useState<"closed" | "opening" | "open">(startOpen ? "open" : "closed");
@@ -342,9 +348,16 @@ export default function OccasionCeremony({
           <p className="eyebrow mt-6" style={{ color: accentText }}>
             {dict[config.eyebrowKey]}
           </p>
-          <h1 dir="auto" className={`${nameClass} mt-4 break-words [overflow-wrap:anywhere]`}>
-            <SansDigits text={event.name} />
-          </h1>
+          {onPreviewTap ? (
+            <button type="button" onClick={() => onPreviewTap("names")} aria-label={dict.designEditNames}
+              dir="auto" className={`${nameClass} mt-4 block w-full cursor-pointer break-words [overflow-wrap:anywhere] ${config.align === "start" ? "text-start" : "text-center"}`}>
+              <SansDigits text={event.name} />
+            </button>
+          ) : (
+            <h1 dir="auto" className={`${nameClass} mt-4 break-words [overflow-wrap:anywhere]`}>
+              <SansDigits text={event.name} />
+            </h1>
+          )}
           {guestName && (
             <p className="mt-5 break-words font-serif text-2xl font-semibold">
               <SansDigits text={guestName} />
@@ -360,7 +373,9 @@ export default function OccasionCeremony({
             </p>
           )}
           {hero && (
-            <figure className="mt-7 overflow-hidden rounded-2xl">
+            <figure className="mt-7 overflow-hidden rounded-2xl"
+              {...(onPreviewTap ? { onClick: () => onPreviewTap("photo"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditPhoto,
+                onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPreviewTap("photo"); } } } : {})}>
               <Image
                 src={hero.src}
                 alt={hero.caption || event.name}
@@ -396,6 +411,8 @@ export default function OccasionCeremony({
 
           {sections.includes("countdown") && parts && (
             <div
+              {...(onPreviewTap ? { onClick: () => onPreviewTap("countdown"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditCountdown,
+                onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPreviewTap("countdown"); } } } : {})}
               className={`mt-8 flex gap-3 ${config.align === "start" ? "justify-start" : "justify-center"}`}
               role="timer"
               aria-label={dict.filmDaysToGo.replace("{days}", String(parts.days))}
@@ -415,7 +432,8 @@ export default function OccasionCeremony({
             </div>
           )}
           {sections.includes("countdown") && quietDays != null && (
-            <p className="mt-7 font-serif text-lg" style={{ color: muted }}>
+            <p className="mt-7 font-serif text-lg" style={{ color: muted }}
+              {...(onPreviewTap ? { onClick: () => onPreviewTap("countdown"), role: "button" as const, tabIndex: 0, "aria-label": dict.designEditCountdown } : {})}>
               {dict.filmDaysToGo.replace(
                 "{days}",
                 quietDays.toLocaleString(locale, { useGrouping: false }),
@@ -428,6 +446,7 @@ export default function OccasionCeremony({
                 href={calendar}
                 target="_blank"
                 rel="noreferrer noopener"
+                onClick={onPreviewTap ? (e) => { e.preventDefault(); onPreviewTap("countdown"); } : undefined}
                 className={`${motion.pressable} inline-block rounded-full border px-5 py-2.5 text-sm font-semibold`}
                 style={{ color: accentText, borderColor: `${world.palette.accent}66` }}
               >
@@ -470,13 +489,14 @@ export default function OccasionCeremony({
         directions={directions}
         placeLabel={rich?.mapQuery || undefined}
         locationNote={rich?.locationNote}
+        onPreviewTap={onPreviewTap}
       />
 
       {rich?.musicSrc && !musicHidden && (
         <button
           type="button"
-          onClick={toggleMusic}
-          aria-label={playing ? dict.filmMusicPause : dict.filmMusicPlay}
+          onClick={onPreviewTap ? () => onPreviewTap("music") : toggleMusic}
+          aria-label={onPreviewTap ? dict.designEditMusic : playing ? dict.filmMusicPause : dict.filmMusicPlay}
           aria-pressed={playing}
           className="fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md"
           style={{

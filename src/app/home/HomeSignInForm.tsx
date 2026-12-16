@@ -172,6 +172,13 @@ export default function HomeSignInForm({
       className="mt-8 rounded-2xl border p-5"
       style={{ borderColor: "#C9A22744" }}
     >
+     <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (mode === "reset") void doReset();
+        else void doAuth(mode === "signin" ? "login" : "register");
+      }}
+     >
       <h2 className="font-serif text-2xl font-semibold">
         {mode === "signin"
           ? dict.homeSignInHeading
@@ -237,6 +244,11 @@ export default function HomeSignInForm({
               className="mt-1 block w-full rounded-xl border px-3 py-3 text-base font-normal"
               style={{ borderColor: "#C9A22788" }}
             />
+            {mode === "create" && (
+              <span className="mt-1 block text-xs font-normal opacity-70">
+                {dict.trustPasswordHint}
+              </span>
+            )}
           </label>
         )}
       </div>
@@ -252,14 +264,13 @@ export default function HomeSignInForm({
         {mode === "reset" ? (
           <>
             <button
-              type="button"
+              type="submit"
               disabled={
                 busy ||
                 !email.trim() ||
                 !resetCodeInput.trim() ||
                 newPassword.length < 12
               }
-              onClick={() => void doReset()}
               className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide disabled:opacity-50"
             >
               {dict.accountReset}
@@ -275,9 +286,8 @@ export default function HomeSignInForm({
         ) : (
           <>
             <button
-              type="button"
-              disabled={busy}
-              onClick={() => void doAuth(mode === "signin" ? "login" : "register")}
+              type="submit"
+              disabled={busy || !email.trim() || (mode === "create" && password.length < 12)}
               className="btn-gold rounded-full px-5 py-3 text-sm font-bold tracking-wide disabled:opacity-50"
             >
               {mode === "signin" ? dict.accountSignIn : dict.accountCreate}
@@ -311,6 +321,18 @@ export default function HomeSignInForm({
         (!email.trim() || !resetCodeInput.trim() || newPassword.length < 12) && (
           <p className="mt-2 text-xs opacity-70">{dict.enterResetDetailsFirst}</p>
         )}
+      {mode === "create" &&
+        !busy &&
+        (!email.trim() || password.length < 12) && (
+          <p className="mt-2 text-xs opacity-70">{dict.trustCreateDisabledWhy}</p>
+        )}
+      <p className="mt-4 text-xs leading-relaxed opacity-70">
+        {dict.trustSignInNote}{" "}
+        <a href="/privacy" className="font-semibold underline">{dict.trustFooterPrivacy}</a>
+        {" · "}
+        <a href="/help" className="font-semibold underline">{dict.trustFooterHelp}</a>
+      </p>
+     </form>
     </section>
   );
 }

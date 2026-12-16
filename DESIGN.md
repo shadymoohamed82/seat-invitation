@@ -1,4 +1,20 @@
-# Design — Arch, Night & the Real Room (design-lead slice, base 71e86ed)
+# Design — Arch, Night & the Real Room
+
+**Current state (docs sync, base `2c5c9a6`, CI #255 recorded):** one
+Arch-in-the-Night identity system across the whole platform —
+landing, organizer home, templates gallery, editor, invitation and
+door (`src/app/identity.css`). The Winter Arch (Christmas) look is
+an edition of that one system, not an isolated invitation piece.
+Eleven distinct occasion ceremony worlds, each its own shape,
+imagery and ritual; the wedding opens with a couple-initials
+envelope seal tapped to enter (the brand monogram seal stays
+removed). The little teddy mascot is deliberately nameless and
+appears only on welcome/empty/success surfaces. Honest verdict:
+FIX-closer, not PASS — Shady's phone pass is the design PASS, and
+green tests alone never close a surface (research → Waheed theory →
+screens → before/after his eyes judge). The design-lead record
+below (base `71e86ed`) is kept as history; where it conflicts with
+this header, the header and the code win.
 
 Study, never copy: Mithaq (live sample before sign-in, Arabic-first luxury,
 one link), Dribbble SaaS class (guardrails §14: quiet chrome, loud data,

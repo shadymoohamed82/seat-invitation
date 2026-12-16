@@ -19,6 +19,7 @@ import {
 import styles from "./occasion-ceremony.module.css";
 import motion from "./motion/motion.module.css";
 import { focalObjectPosition } from "@/lib/shared/photo-focal";
+import type { PreviewPart } from "@/lib/shared/invitation-editor";
 
 export default function OccasionCeremonySections({
   event,
@@ -29,6 +30,7 @@ export default function OccasionCeremonySections({
   directions,
   placeLabel,
   locationNote,
+  onPreviewTap,
 }: {
   event: Event;
   venue: Venue | null | undefined;
@@ -39,7 +41,15 @@ export default function OccasionCeremonySections({
   /** Place exactly as the host typed it (no hall needed). */
   placeLabel?: string;
   locationNote?: string;
+  /** Host editor preview only: section taps open the editor;
+   *  directions links must not navigate the host away. */
+  onPreviewTap?: (part: PreviewPart) => void;
 }) {
+  const tap = (part: PreviewPart) => onPreviewTap
+    ? { onClick: (e: React.MouseEvent) => { e.preventDefault(); onPreviewTap(part); },
+        role: "button" as const, tabIndex: 0,
+        onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPreviewTap(part); } } }
+    : {};
   const { dict, lang } = useLang();
   const occasion = event.eventType as OccasionCeremonyKey;
   const config = occasionCeremonyConfig(occasion);
@@ -48,7 +58,7 @@ export default function OccasionCeremonySections({
   const muted = config.mutedText ?? world.palette.muted;
   const blocks: Partial<Record<OccasionSection, React.ReactNode>> = {
     programme: sections.includes("programme") ? (
-  <section data-reveal className="mt-12" aria-label={dict.worldProgrammeTitle}>
+  <section data-reveal className="mt-12" aria-label={onPreviewTap ? dict.designEditProgramme : dict.worldProgrammeTitle} {...tap("programme")}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldProgrammeTitle}</h2>
     <ol
       className={`mx-auto mt-6 max-w-xs text-start ${
@@ -103,7 +113,7 @@ export default function OccasionCeremonySections({
   </section>
     ) : null,
     location: sections.includes("location") && (venue || placeLabel || locationNote || directions) ? (
-  <section data-reveal className="mt-12" aria-label={dict.worldLocationTitle}>
+  <section data-reveal className="mt-12" aria-label={onPreviewTap ? dict.designEditPlace : dict.worldLocationTitle} {...tap("location")}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.worldLocationTitle}</h2>
     {(venue || placeLabel) && (
       <p className="mt-4 font-serif text-2xl font-semibold">
@@ -153,7 +163,7 @@ export default function OccasionCeremonySections({
   </section>
     ) : null,
     gallery: sections.includes("gallery") ? (
-  <section data-reveal className="mt-12" aria-label={dict.ceremonyMoments}>
+  <section data-reveal className="mt-12" aria-label={onPreviewTap ? dict.designEditPhoto : dict.ceremonyMoments} {...tap("photo")}>
     <h2 className="eyebrow" style={{ color: accentText }}>{dict.ceremonyMoments}</h2>
     <div className="mt-6 flex snap-x gap-4 overflow-x-auto pb-2">
       {photos.slice(1).map((photo, i) => (

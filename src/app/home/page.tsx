@@ -158,6 +158,10 @@ export default async function OrganizerHomePage({
               {dict.doorSeeAllTemplates}
             </Link>
           </p>
+          <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <Link href="/help" className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
+            <Link href="/privacy" className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
+          </p>
         </>
       ) : (
         <SignedInHome accountId={session.account.id} />

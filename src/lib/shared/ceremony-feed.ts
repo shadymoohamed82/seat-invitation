@@ -34,6 +34,7 @@ import {
   filmText,
   weddingPhotoBytes,
   weddingTrack,
+  effectivePhotos,
   MAX_WEDDING_PHOTOS,
   MAX_WEDDING_PHOTO_BYTES,
   type WeddingFilm,
@@ -112,7 +113,7 @@ function httpsOrNull(value: unknown): string | null {
 
 function feedPhotos(film: WeddingFilm): CeremonyFeedPhoto[] {
   const photos: CeremonyFeedPhoto[] = [];
-  for (const photo of film.photos ?? []) {
+  for (const photo of effectivePhotos(film)) {
     if (photos.length >= MAX_WEDDING_PHOTOS) break;
     const bytes = typeof photo?.dataUrl === "string" ? weddingPhotoBytes(photo.dataUrl) : null;
     if (bytes === null || bytes > MAX_WEDDING_PHOTO_BYTES) continue;

@@ -1,8 +1,11 @@
 # Shady notes checklist — every prior note, closed or named open
 
-Date: 2026-12-15. Base tree: visualfeed head `4a9334d` (given in brief;
-this tree is not a git repo, so the head itself was not re-measured here).
-Slice C (notes checklist + core motion). Nothing pushed by this slice.
+Date: 2026-12-15, refreshed 2026-12-16 (docs = reality slice).
+Base tree: head `2c5c9a6`, CI #255 (given in brief; this tree is not
+a git repo, so the head/CI pair is recorded, not re-measured here).
+Nothing pushed by this slice; CLOSED below means evidence in this
+tree or MEMORY.md's live record as stated, provisional until the
+coordinator merges + final-head CI + live check.
 
 ## Sources and method
 
@@ -30,10 +33,15 @@ Status codes:
   and judged at acceptance; it is never "finished" once.
 
 Honest limits: this checklist did not fetch the live site, GitHub, or CI.
-"Live" claims are MEMORY.md's record (market rounds + market-gaps2 live
-at `b40fb3e`, CI #237 + CodeQL #32 green, 2026-12-15; ceremony round live
-at `2770c90` the same day). Tree evidence proves the code exists at this
-base; the coordinator's merge + CI + live check proves it shipped.
+"Live" claims are MEMORY.md's record: market-gaps2 `b40fb3e` (CI #237),
+ceremony `2770c90`, ceremony2/focus `6d77f7d` (CI #239),
+lifecycle+editor `168db9a`, beauty `4a9334d` (CI #241 bundle red at
+that head), identity+Christmas+engineering `df32cab` (CI #249),
+design-depth `e54fbc1` (CI #251), 3D/AI/permissions + identity
+unification `6531c2a` (CI #253), big-checklist/next to base
+`2c5c9a6` (CI #255, brief-given). Tree evidence proves the code
+exists at this base; the coordinator's merge + CI + live check
+proves it shipped.
 
 ---
 
@@ -74,7 +82,7 @@ base; the coordinator's merge + CI + live check proves it shipped.
 | B14 | Work never stops; pipeline always fed; notes scheduled without stopping work | PROCESS | Coordinator-owned |
 | B15 | Learn from mistakes every round; name what went wrong + what changes | PROCESS | Round reports; harness failure taxonomy F1–F10 |
 | B16 | Multi-commit pushes: intermediate CI red is not the verdict; final head is | PROCESS | Recorded 2026-12-11 lesson |
-| B17 | Docs stay unified with live + repo reality | OPEN — named | Audit §6.10 residue (README headline/roadmap, SECURITY.md, ARCHITECTURE auth heading) — owner: docs-engineer; when: next docs pass. Partially closed since: account-model, flag-on, perf-budget, twin-vision, observability, backup-drill docs all current in tree |
+| B17 | Docs stay unified with live + repo reality | CLOSED by this slice (provisional until merge) | README headline = Event Management & Operations Platform (organizer+guest+venue+ops, individuals+companies, self-serve) + current roadmap; SECURITY.md + ARCHITECTURE auth headings current (account-based, no secret host link as permission, flags OFF honest); stale `c3c0301`/CI #226/migrations 000–036 replaced by base `2c5c9a6`/CI #255/000–041 everywhere they claimed current state (historical entries keep their heads, labelled); link/consistency checks scripted in the slice report |
 | B18 | If something is not possible, say which part; never fake it | PROCESS | Twin fidelity + Vision accuracy stated unproven (E4/E5) |
 
 ## C. What we are — market-readiness framing (audit §0)
@@ -82,7 +90,7 @@ base; the coordinator's merge + CI + live check proves it shipped.
 | # | Note | Status | Evidence / owner |
 |---|---|---|---|
 | C1 | Event Management & Operations Platform linking organizer+guest+venue+ops team (audit 0.1) | CLOSED | `docs/account-model.md`; routes `/home /events /halls /door /invite /operator /team` |
-| C2 | Not digital invitations, not just seat booking (0.2) | CLOSED in engine / OPEN in copy | Modular engine proves it; README headline still undersells — owner: docs/copy, Shady approves wording (with B17) |
+| C2 | Not digital invitations, not just seat booking (0.2) | CLOSED | Modular engine + README headline now leads with Event Management & Operations Platform; seating named as one optional module |
 | C3 | Focus: proving commercial readiness, not adding features (0.3) | PROCESS | Round shape since 2026-12-14 |
 | C4 | Review what exists first, never rebuild finished work (0.4) | CLOSED | `docs/leftovers-audit.md` + AUDIT-2251 + this checklist |
 | C5 | Name only real launch gaps; reliability / customer experience / commercial readiness first (0.5) | CLOSED | §M consolidated open list |
@@ -138,10 +146,10 @@ base; the coordinator's merge + CI + live check proves it shipped.
 | F7 | Guest zero friction: no account/app/price (4.10) | CLOSED | Token only (A7) |
 | F8 | Templates must not be one shape renamed; henna/graduation need focus; invitation must not expose internal copy ("no QR") | CLOSED built / verdict OPEN | 11 distinct worlds, guest jargon purged, recorded live; his eyes decide (L3) |
 | F9 | Envelope seal opening ritual wanted (couple initials, tap to enter); brand monogram seal stays removed | CLOSED | `src/components/invite/WeddingCeremony.tsx` seal; verified live per MEMORY |
-| F10 | Exploit our extra features inside each world; more creativity, animation, lovely details | OPEN — in progress | This visualfeed round (slices A–…); slice C adds core-surface motion; ceremony-side owned by slice A |
+| F10 | Exploit our extra features inside each world; more creativity, animation, lovely details | CLOSED built / verdict OPEN | Ceremony fed by couple photos/programme/music/dress/location + hall/3D moment (ceremony2 `6d77f7d`), beauty + design-depth rounds since; his phone judgement remains the PASS (L3) |
 | F11 | Henna countdown mismatched its displayed date (ceremony round) | CLOSED | Fixed in ceremony2 (MEMORY 2026-12-15); `sampleAt` derivation in `occasion-worlds.ts` |
 | F12 | CI #238 failed on 12 stale guest-copy assertions (ceremony round) | CLOSED | Fixed in ceremony2; CI #239 + CodeQL #34 green at `6d77f7d` |
-| F13 | Invitation shape still not real creativity (2026-12-15 afternoon verdict); platform researched/visual-fed as a whole system — editor, motion, animation, correct code — not patched note by note; his notes are compass, Muse researches/creates/organizes beyond them | OPEN — in progress | This visualfeed round is that answer; slice A owns invitation shape, slice C core motion; his phone judgement remains the PASS |
+| F13 | Invitation shape still not real creativity (2026-12-15 afternoon verdict); platform researched/visual-fed as a whole system — editor, motion, animation, correct code — not patched note by note; his notes are compass, Muse researches/creates/organizes beyond them | CLOSED built / verdict OPEN | Beauty `4a9334d`, identity+engineering `df32cab`, design-depth `e54fbc1`, 3D/AI/permissions `6531c2a` since; honest verdict still FIX-closer, not PASS, until his eyes (L3) |
 
 ## G. Operations / door (audit §5)
 
@@ -165,15 +173,15 @@ base; the coordinator's merge + CI + live check proves it shipped.
 | H3 | Permissions/security (6.3), organizer isolation (6.4) | CLOSED | Audit §6.3/§6.4 list; door credential, CAS races, CSRF, upload bounds |
 | H4 | PostgreSQL/concurrency (6.5) | CLOSED built / staging OPEN | Atomic booking proven, pg-race CI; scratch-Neon/staging proof — owner: backend-data, when: before first paid customer |
 | H5 | API contracts (6.6) | CLOSED | OpenAPI 3.1.2 generated, Scalar `/docs`, CI determinism; team routes = D6 |
-| H6 | Monitoring (6.7) | CLOSED built, activation SHADY | `GET /api/health` (`src/app/api/health/route.ts`) live-verified per MEMORY; Sentry wiring `src/lib/sentry.ts` OFF pending his free account + DSN; uptime monitor on `/api/health` owed by Shady (L5) |
+| H6 | Monitoring (6.7) | CLOSED built, activation DEFERRED by Shady | `GET /api/health` live-verified per MEMORY; Sentry wiring `src/lib/sentry.ts` OFF, no DSN; Shady deferred Sentry DSN + branch protection + uptime monitor himself 2026-12-15 until development finishes — do not raise before then (L5) |
 | H7 | Logging (6.8) | CLOSED | Structured logger, redaction test, audit log |
 | H8 | Backup/recovery (6.9) | CLOSED drill / cadence OPEN | `docs/backup-drill.md` measured PASS 2026-12-15; scheduled off-site backup + monthly drill cadence — owner: coordinator, when: before first paying client |
-| H9 | Docs = reality (6.10) | OPEN | See B17 |
+| H9 | Docs = reality (6.10) | CLOSED by this slice (provisional) | See B17 |
 | H10 | No flag flip before requirements (6.11) + flip blockers named (6.12) | CLOSED held | A11 + §L flip chain |
-| H11 | Repo security settings: secret scanning, Dependabot, CodeQL Advanced (6.13) | OPEN — SHADY/coordinator | Files SHA-pinned in tree; repo-side settings unverified; when: before market launch |
-| H12 | PIN-oracle X2/X4/X5 re-judge (6.14) | OPEN — named | Owner: security-engineer; when: with docs sync B17 |
-| H13 | Broken/unrun tests + DB query load are launch risks, prove with numbers (2026-12-15 discussion) | CLOSED with numbers / bundle OPEN | Query explosion fixed: approvals 5,318→≤12, invite 149→≤16 (ceremony2, MEMORY); perf gate E9; CI #241 bundle red at this base (see header) — owner: invite slice. Judge readiness by a month after real people enter |
-| H14 | AI is part of the organizer journey, not decoration | CLOSED built | AI assistant + journey strips on home/dashboard; Stage 2/3 in agreed program order |
+| H11 | Repo security settings: secret scanning, Dependabot, CodeQL Advanced (6.13) | OPEN — DEFERRED by Shady | Branch protection deferred by Shady 2026-12-15 until development finishes; files SHA-pinned in tree; repo-side settings to verify when resumed, before market launch |
+| H12 | PIN-oracle X2/X4/X5 re-judge (6.14) | OPEN — named | Owner: security-engineer; SECURITY.md records the doorPin budget closure; formal X2/X4/X5 re-judge still owed, next security pass |
+| H13 | Broken/unrun tests + DB query load are launch risks, prove with numbers (2026-12-15 discussion) | CLOSED with numbers | Query explosion fixed: approvals 5,318→≤12, invite 149→≤16 (ceremony2); migrations 040–041 hot-path/FK indexes; CI #241 bundle red at `4a9334d` since lightened, base `2c5c9a6` CI #255 recorded green. Judge readiness by a month after real people enter |
+| H14 | AI is part of the organizer journey, not decoration | CLOSED built | AI ask/write/do in the organizer journey (`6531c2a`), no automatic sending; Stage 2/3 in agreed program order |
 
 ## I. Market / commercial (audit §7)
 
@@ -209,7 +217,7 @@ base; the coordinator's merge + CI + live check proves it shipped.
 | K3 | One distinct element + one next step per screen | CLOSED built | Named per surface in slice headers |
 | K4 | Choice diet: few curated choices, more behind a deliberate tap | CLOSED | Gallery families + quiet collapse; core four first |
 | K5 | Visual guides to the one next step | CLOSED built | Composition per world |
-| K6 | Calm, tactile, real imagery; physical motion over generic fades | OPEN — in progress | Slice C press/scroll tactility on core surfaces; real photography = I6 |
+| K6 | Calm, tactile, real imagery; physical motion over generic fades | CLOSED built / verdict OPEN | Core motion + design-depth material/light (`e54fbc1`); real photography = I6; his eyes decide (L3) |
 | K7 | Decisions with named reason, never citation decoration; clothing e-commerce patterns do not transfer | PROCESS | Waheed accounting recorded honestly, applied as checks |
 | K8 | Colours/design fully consistent, global/European premium; light+dark both judged | OPEN — verdict | Honest FIX-closer not PASS until his pass (L3) |
 | K9 | Core-surface motion: scroll reveals, stagger, hover/press, reduced-motion safe | CLOSED by slice C (provisional) | Landing, organizer home, dashboard header/stats, templates gallery; `tests/core-motion-slice-c.test.ts`; invite/ceremony untouched (slice A) |
@@ -222,7 +230,7 @@ base; the coordinator's merge + CI + live check proves it shipped.
 | L2 | Custom domain | SHADY | Flip chain step; ~$10–15/yr at first paying client |
 | L3 | Phone/visual pass on ceremony worlds + core surfaces; D-HT3 3D first frame; real-phone camera/drag/3D | SHADY | The design verdict only he can give |
 | L4 | Operator passkey ceremony (≥2 keys) + provider console setup (Google/Microsoft/Resend) | SHADY | Counting gate built, ceremony never faked |
-| L5 | Free Sentry account + DSN; free uptime monitor on `/api/health` | SHADY | Code wired OFF; `docs/observability-setup.md` is his 10 minutes |
+| L5 | Free Sentry account + DSN; free uptime monitor on `/api/health`; branch protection | DEFERRED by Shady | Deferred by him 2026-12-15 until development finishes — do not raise before then. Code wired OFF; `docs/observability-setup.md` ready for when he resumes it |
 | L6 | Change door PIN in Settings for customer events (old compromised; reply "changed" only, never the PIN) | SHADY | Standing reminder |
 | L7 | Excel BOM test; which camera page tested (`/checkin` vs `/door`); two foreign events question; hall photo for twin side-by-side | SHADY | Small owed answers, gathered not nagged |
 | L8 | DF-87 demo door PIN-less decision | DEFERRED to very end | Do not raise until then |
@@ -230,17 +238,31 @@ base; the coordinator's merge + CI + live check proves it shipped.
 
 ## M. Consolidated OPEN list (nothing forgotten, each owned)
 
-Launch-essential open: L1 pricing, L2 domain, L4 passkey/provider, L9
-flip chain, L3 phone/visual verdict, L5 Sentry+uptime activation, H11
-repo security settings, J3/D8 support decision, H8 backup cadence, H4
-staging-PG proof, I2 stranger-alone rehearsal, CI #241 bundle lightening, B17/H9 docs residue, H13 query-load numbers.
+Launch-essential open: L1 pricing (Shady), L2 domain (Shady), L4
+passkey/provider (Shady), L9 flip chain (gated on L1/L2/L4), L3
+phone/visual verdict (Shady — the design PASS), J3/D8 support
+decision (coordinator+Shady), H8 backup cadence (coordinator,
+before first paying client), H4 staging-PG proof (backend-data,
+before first paid customer), I2 stranger-alone rehearsal
+(coordinator, first real client), E8 twin real-photo side-by-side
+(hall-twin + Shady's hall photo), E10 D-HT3 first frame (Shady).
+Closed since the 2026-12-15 checklist: B17/H9 docs residue (this
+slice, provisional), CI #241 bundle lightening, H13 query-load
+numbers, F10/F13/K6 built (verdict still L3).
 
-Deferrable open (named, not launch-blocking): D6 team flip polish, E5
-music upload, E8 twin photo fidelity (needs his photo), E11 men/women
-halls, I5 payment provider, I6 real photography, I7 trust copy (waits
-L1), J5 operator charts, J6 multi-admin/quotas, 3D Option 2 (waits
-phone pass), D13 thank-you proof, H12 PIN-oracle re-judge, L8 DF-87
-(very end), ShadyReel film (last).
+Deferrable open (named, not launch-blocking): D6 team flip polish
+(backend-data, team flip slice), E5 music upload (frontend, storage
+round), E11 men/women halls (hall-twin, after market readiness),
+I5 payment provider (waits L1), I6 real photography (his visual
+review), I7 trust copy (copy+coordinator, waits L1), J5 operator
+charts (frontend, after launch data), J6 multi-admin/quotas
+(security, before paid launch in a new market), 3D Option 2 (waits
+phone pass), H12 PIN-oracle re-judge (security-engineer), L5/H11
+Sentry DSN + uptime monitor + branch protection (deferred by Shady
+until development finishes), L6 door PIN change + L7 small owed
+answers (Shady, standing reminders, never nagged), L8 DF-87 (very
+end, do not raise), ShadyReel film (last, no new build without his
+direction).
 
 ## N. ShadyReel — separate, never justifies a product choice
 

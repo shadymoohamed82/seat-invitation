@@ -25,7 +25,7 @@ export const EDITOR_COALESCE_MS = 1000;
  *  hiddenSections, designId, musicTrackId, toggles…) never
  *  coalesce: each click is a step the host can take back. */
 const STREAM_KEYS: ReadonlySet<keyof WeddingFilm> = new Set([
-  "photos", "hallPhoto", "program", "giftLinks",
+  "photos", "coverPhoto", "hallPhoto", "program", "giftLinks",
   "familiesEn", "familiesAr", "storyEn", "storyAr", "doorsTime",
   "locationNoteEn", "locationNoteAr", "mapsUrl", "mapQuery",
   "dressEn", "dressAr", "parkingEn", "parkingAr",
@@ -125,6 +125,76 @@ export function redoEdit(
       future: history.future.slice(1),
       lastKey: null,
       lastAt: 0,
+    },
+  };
+}
+
+/** Name-field parity: the event name lives on the event row, not
+ *  in the film, but the host experiences ONE editor — so history
+ *  snapshots carry both. A name commit (blur) is one discrete
+ *  step; film typing bursts still coalesce exactly as above. */
+export interface EditorSnapshot { film: WeddingFilm; name: string }
+export interface SnapshotHistory {
+  past: EditorSnapshot[];
+  future: EditorSnapshot[];
+  lastKey: string | null;
+  lastAt: number;
+}
+export function emptySnapshotHistory(): SnapshotHistory {
+  return { past: [], future: [], lastKey: null, lastAt: 0 };
+}
+export function recordSnapshotEdit(
+  history: SnapshotHistory,
+  prev: EditorSnapshot,
+  next: EditorSnapshot,
+  now: number,
+): SnapshotHistory {
+  if (prev === next) return history;
+  const nameChanged = prev.name !== next.name;
+  const key = nameChanged && prev.film === next.film
+    ? "eventName"
+    : changedFilmKey(prev.film, next.film);
+  if (!nameChanged && key === null &&
+      JSON.stringify(prev.film) === JSON.stringify(next.film)) return history;
+  const stream = key !== null && key !== "eventName" &&
+    STREAM_KEYS.has(key as keyof WeddingFilm);
+  const coalesce = stream && history.lastKey === key &&
+    now - history.lastAt < EDITOR_COALESCE_MS && history.past.length > 0;
+  if (coalesce) return { ...history, future: [], lastAt: now };
+  return {
+    past: [...history.past, prev].slice(-EDITOR_HISTORY_CAP),
+    future: [],
+    lastKey: stream ? key : null,
+    lastAt: now,
+  };
+}
+export function undoSnapshot(
+  history: SnapshotHistory,
+  current: EditorSnapshot,
+): { history: SnapshotHistory; snapshot: EditorSnapshot } | null {
+  const snapshot = history.past[history.past.length - 1];
+  if (!snapshot) return null;
+  return {
+    snapshot,
+    history: {
+      past: history.past.slice(0, -1),
+      future: [current, ...history.future].slice(0, EDITOR_HISTORY_CAP),
+      lastKey: null, lastAt: 0,
+    },
+  };
+}
+export function redoSnapshot(
+  history: SnapshotHistory,
+  current: EditorSnapshot,
+): { history: SnapshotHistory; snapshot: EditorSnapshot } | null {
+  const snapshot = history.future[0];
+  if (!snapshot) return null;
+  return {
+    snapshot,
+    history: {
+      past: [...history.past, current].slice(-EDITOR_HISTORY_CAP),
+      future: history.future.slice(1),
+      lastKey: null, lastAt: 0,
     },
   };
 }

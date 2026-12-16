@@ -1,8 +1,11 @@
 # Security
 
-**Current state:** head `c3c0301` (CI #226 green), migrations
-`000`–`036`; all flags OFF (access lock, Better Auth, team
-workspaces, account-based organizer authority). The control
+**Current state:** head `2c5c9a6`, CI #255 green (base given in the docs-sync brief;
+this tree is not a git checkout, so the head/CI pair is recorded, not
+re-measured here), migrations
+`000`–`041`; all flags OFF (access lock, Better Auth, team
+workspaces, account-based organizer authority, link-lifetime;
+Sentry DSN unset). The control
 table below was written for v2.28 + Phase 2 §1 (2026-12-05) and remains
 the record for those controls; where it names old surfaces (a separate
 check-in page — now only a redirect to the one door at `/door?event=<id>`),
@@ -15,6 +18,24 @@ pass, manual activation, operator step-up) behind `ACCESS_LOCK_MODE`,
 which is **off** in production — no price or lock walls are live.
 Enforcing it is forbidden until the grandfather backfill has run and the
 operator passkey gate verifies (`src/lib/shared/access-mode.ts`).
+
+## Auth model (current — account-based organizer)
+
+Organizer access is account-based by design: one account, all their
+events in one place, team members on their own independent accounts
+with per-member permissions set by the organizer. There is **no
+secret host link as a permission mechanism** in the target model —
+no standing back door, no parallel authority. Enforcement is built
+behind `ORGANIZER_ACCOUNT_AUTHORITY` and ships **OFF** today (see
+the flag-OFF row and the open list below): while off, an unclaimed
+legacy event is still reached by its per-event secret, exchanged
+once into an HttpOnly cookie; at claim under the flag, the legacy
+secret/recovery/deputy retire in one transaction and account + team
+roles are the only organizer authority. Any legacy migration or
+recovery path is explicit, time-bound and audited. Guest invitation
+links and the door-team credential are separate things on their own
+nature and stay in both models. Guests never see price, lock or
+registration; nothing is ever sent automatically.
 
 ## Threat model (who we protect against)
 
@@ -62,6 +83,8 @@ Out of scope for this file: the hosting platform's own security
 | CI supply chain | Workflows declare `permissions: contents: read` (top-level + per job), actions pinned to full commit SHAs (oasdiff included), checkout `persist-credentials: false`; CodeQL + Dependabot files are in the repo. Private-repo CodeQL results need GitHub Advanced Security; secret scanning/push protection are repo settings, checked by the operator. | `.github/workflows/` |
 | Account authority (flag OFF) | `ORGANIZER_ACCOUNT_AUTHORITY` off shipped = today's product unchanged. On: organizer account + team roles are the only organizer authority; no new host secret/recovery/deputy secret issued; legacy secret's one job is proving ownership at claim, then secret + recovery + deputy retire in one transaction; unowned legacy events keep their secret until claimed (nobody locked out mid-migration). Guest links and door credential untouched. | `tests/account-based-entry.test.ts` |
 | Health endpoint | `GET /api/health` is public and data-free: status word, DB boolean, short deployed commit only when the platform reports a well-formed SHA. Probe errors are discarded (never serialised — they can carry connection details); no-store; memory-first rate limit. | `tests/health.test.ts` |
+| Permissions revocation | Team role rank discipline: a viewer cannot download guest data or entry codes; removing a member revokes access immediately (no surviving session path); rank changes are constrained so an admin cannot escalate past their own rank. Team surfaces stay flag-OFF (`TEAM_WORKSPACES`) until the flip chain verifies. | `tests/team-workspaces.test.ts`, `tests/team-wiring.test.ts`, `tests/security-isolation-engb.test.ts` |
+| Cross-account isolation | One account cannot read, resurrect or claim another account's data: a deleted guest of another account cannot be restored to obtain its invite token/entry code/phone (guest-restore IDOR closed); guest tokens are hashed in rate-limit keys so keys never carry a usable credential. | `tests/security-isolation-engb.test.ts`, `tests/event-list-privacy.test.ts` |
 | Structured logging | JSON logs with request id, route, code, latency — no secrets, passwords, tokens or PINs are ever logged. | `tests/api-contract.test.ts` |
 
 ## What is NOT yet protected (open, by decision)
@@ -92,12 +115,16 @@ Out of scope for this file: the hosting platform's own security
   (10/min per event + identity, shared scope with the PIN-gated read
   endpoints), so all PIN oracles share one budget; the door
   credential is additionally mandatory on door APIs for real events.
-- **No alerting vendor yet.** Structured logs + `GET /api/health`
-  (liveness/DB boolean + short commit). Owner named: Shady
-  (operator) receives alerts, devops engineer maintains the setup
-  (`DEPLOYMENT.md` Monitoring). Free-tier uptime monitor on
-  `/api/health` is launch-essential and owed; Sentry is deferred
-  by decision (no paid services; needs Shady's DSN decision).
+- **No alerting vendor yet — deferred by Shady's decision.**
+  Structured logs + `GET /api/health` (liveness/DB boolean + short
+  commit). Sentry wiring exists (`src/lib/sentry.ts`, scrubbed,
+  server-only, no SDK dependency) and is OFF with no DSN set;
+  Shady deferred the Sentry account/DSN, branch protection and the
+  free uptime monitor on `/api/health` himself on 2026-12-15
+  ("after we finish development") — do not raise them before then,
+  and do not present any of them as live. Owner when resumed:
+  Shady (operator) receives alerts, devops engineer maintains the
+  setup (`docs/observability-setup.md`).
 - **Secrets in URLs (residual).** Old `?host=` links still exchange
   once for the HttpOnly host-access cookie and the client scrubs the
   URL; `Referrer-Policy: no-referrer` and log redaction are the
@@ -122,7 +149,7 @@ Out of scope for this file: the hosting platform's own security
 6. SQL stays parameterised. No string-built queries, ever — add an
    injection test if a new query shape appears.
 7. No test data on the live DB. Scratch events are deleted by exact
-   id after verification (see `src/lib/demo.ts`
+   id after verification (see `src/features/events/demo.ts`
    `SCRATCH_CLEANUP_IDS` — never time cutoffs).
 
 ## Reporting a vulnerability

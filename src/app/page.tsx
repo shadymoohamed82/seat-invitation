@@ -253,6 +253,12 @@ export default async function Home() {
           <Link href="/door" className="quiet-link font-semibold">
             {dict.landingDoorTeam}
           </Link>
+          <Link href="/help" className="quiet-link font-semibold">
+            {dict.trustFooterHelp}
+          </Link>
+          <Link href="/privacy" className="quiet-link font-semibold">
+            {dict.trustFooterPrivacy}
+          </Link>
         </nav>
       </footer>
     </main>
