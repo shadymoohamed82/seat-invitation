@@ -83,7 +83,15 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
       }),
     [d.data?.guests, d.seatRequests, d.seating],
   );
-  const groups = useDashboardGroups(groupNeeds);
+  const shareFirst = d.data
+    ? isSimpleConfirmation({
+        eventType: d.data.event.eventType,
+        doorMode: d.data.event.doorMode,
+        hasSeating: d.seating,
+        mealCount: d.data.event.mealOptions.length,
+      })
+    : false;
+  const groups = useDashboardGroups(groupNeeds, { shareFirst });
   const calm = useHostCalm(eventId);
 
   if (d.deleted) return <DeletedView eventName={d.deleted.eventName} />;
@@ -198,9 +206,6 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
 
           <AccessRequests guests={guests} theme={theme} />
 
-          <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount} onInviteSent={(id) => d.guestAction(id, "invite-sent")}
-            resends={d.data.resends ?? []} theme={theme} busy={d.busy}
-            onPatchSettings={d.patchSettings} hasSeating={d.seating} />
         </DashboardGroup>
 
         <DashboardGroup {...groupProps("seating")}>
@@ -243,6 +248,9 @@ export default function Dashboard({ eventId, isDemo = false, publishHref = null 
         </DashboardGroup>
 
         <DashboardGroup {...groupProps("share")}>
+          <LinksPanel event={event} guests={guests} waitingCount={d.waitingApprovalCount} onInviteSent={(id) => d.guestAction(id, "invite-sent")}
+            resends={d.data.resends ?? []} theme={theme} busy={d.busy}
+            onPatchSettings={d.patchSettings} hasSeating={d.seating} />
           <PrintSection event={event} guests={guests} tables={tables} theme={theme} hasSeating={d.seating}
             lastPrint={calm.lastPrint} onPrintPack={() => calm.act("print")} />
 

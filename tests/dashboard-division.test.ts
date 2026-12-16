@@ -149,7 +149,7 @@ describe("dashboard groups — nothing urgent hides", () => {
     expect(groupForHash("#non-responders")).toBe("guests");
     expect(groupForHash("#seat-requests")).toBe("guests");
     expect(groupForHash("#access-requests")).toBe("guests");
-    expect(groupForHash("#links")).toBe("guests");
+    expect(groupForHash("#links")).toBe("share");
     expect(groupForHash("#vip")).toBe("seating");
     expect(groupForHash("#swap")).toBe("seating");
     expect(groupForHash("#meals")).toBe("tonight");

@@ -109,7 +109,7 @@ export default function DoorSetupChecklist({
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-xs leading-relaxed opacity-70">{dict.doorLinkHint}</p>
+      <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--chrome-ink-2)" }}>{dict.doorLinkHint}</p>
     </section>
   );
 }

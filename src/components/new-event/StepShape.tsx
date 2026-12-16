@@ -103,6 +103,13 @@ export default function StepShape({
   const roundTheme = previewTheme(roundDefault.theme);
   const [showAllKinds, setShowAllKinds] = useState(false);
   const [showOtherHalls, setShowOtherHalls] = useState(false);
+  // No-hall creation (open gap): a wedding/occasion preset already
+  // chose no hall, yet Step 1 led with a wall of hall cards the
+  // couple had to scroll past. When no-hall is the live choice the
+  // hall grid collapses behind one deliberate reveal; picking a
+  // hall from there clears no-hall as before.
+  const [hallsRevealed, setHallsRevealed] = useState(false);
+  const showHallGrid = !noHall || hallsRevealed;
   const visibleKinds =
     focused && !showAllKinds
       ? EVENT_TYPE_KEYS.filter((k) => k === eventType)
@@ -178,6 +185,7 @@ export default function StepShape({
           />
         </div>
       </div>
+{showHallGrid ? (
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         {roundDefault && (
           // R2-2: the round card IS the Grand Hall card — one name,
@@ -346,7 +354,26 @@ export default function StepShape({
           </span>
         </button>
       </div>
-      {focused && !showOtherHalls && hallTypeVenues.length > 0 && (
+      ) : (
+        <section
+          className="mt-8 rounded-2xl border p-4 shadow-sm"
+          style={{ borderColor: roundTheme.gold, background: roundTheme.surface, color: roundTheme.ink }}
+          aria-label={dict.noHall}
+        >
+          <span className="block font-serif text-2xl font-semibold">{dict.noHall}</span>
+          <span className="mt-1 block text-sm" style={{ color: deepGold(roundTheme) }}>
+            {dict.noHallChosen}
+          </span>
+          <button
+            type="button"
+            onClick={() => setHallsRevealed(true)}
+            className="mt-3 min-h-11 text-sm font-semibold underline"
+          >
+            {dict.addHallInstead}
+          </button>
+        </section>
+      )}
+      {focused && showHallGrid && !showOtherHalls && hallTypeVenues.length > 0 && (
         <button
           type="button"
           onClick={() => setShowOtherHalls(true)}

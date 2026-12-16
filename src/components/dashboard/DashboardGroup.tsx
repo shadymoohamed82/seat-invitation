@@ -37,8 +37,18 @@ import {
  * menu gets the same behaviour for free by linking to the group
  * anchors.
  */
-export function useDashboardGroups(needs: GroupNeedCounts) {
-  const [open, setOpen] = useState<GroupOpenState>(() => initialOpenGroups(needs));
+export function useDashboardGroups(needs: GroupNeedCounts, opts?: { shareFirst?: boolean }) {
+  const [open, setOpen] = useState<GroupOpenState>(() => initialOpenGroups(needs, opts));
+  const shareFirstSeen = useRef(Boolean(opts?.shareFirst));
+  useEffect(() => {
+    // Data loads after first render: when the event proves to be a
+    // wedding/confirmation shape, open Share once (the one link is
+    // the first job); a later manual collapse is respected.
+    if (opts?.shareFirst && !shareFirstSeen.current) {
+      shareFirstSeen.current = true;
+      setOpen((o) => (o.share ? o : { ...o, share: true }));
+    }
+  }, [opts?.shareFirst]);
   const prevNeeds = useRef(needs);
 
   useEffect(() => {

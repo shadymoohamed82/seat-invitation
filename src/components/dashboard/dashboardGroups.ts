@@ -61,7 +61,7 @@ export const DASHBOARD_GROUPS: readonly DashboardGroupDef[] = [
     anchor: "dashboard-guests",
     titleKey: "dashGroupGuests",
     alwaysOpen: false,
-    sections: ["ApprovalQueue", "SendQueue", "NightReport", "AccessRequests", "LinksPanel"],
+    sections: ["ApprovalQueue", "SendQueue", "NightReport", "AccessRequests"],
   },
   {
     id: "seating",
@@ -75,7 +75,7 @@ export const DASHBOARD_GROUPS: readonly DashboardGroupDef[] = [
     anchor: "dashboard-share",
     titleKey: "dashGroupShare",
     alwaysOpen: false,
-    sections: ["PrintSection", "TemplatesSection"],
+    sections: ["LinksPanel", "PrintSection", "TemplatesSection"],
   },
   {
     id: "access",
@@ -97,7 +97,7 @@ const ANCHOR_GROUP: Record<string, DashboardGroupId> = {
   "non-responders": "guests",
   "night-report": "guests",
   "access-requests": "guests",
-  links: "guests",
+  links: "share",
   vip: "seating",
   swap: "seating",
   "print-plan": "share",
@@ -159,12 +159,17 @@ export function groupNeedCounts(input: GroupNeedInput): GroupNeedCounts {
 export type GroupOpenState = Record<DashboardGroupId, boolean>;
 
 /** Tonight open; needy groups open; calm groups collapsed. */
-export function initialOpenGroups(needs: GroupNeedCounts): GroupOpenState {
+export function initialOpenGroups(
+  needs: GroupNeedCounts,
+  opts?: { shareFirst?: boolean },
+): GroupOpenState {
   return {
     tonight: true,
     guests: needs.guests > 0,
     seating: needs.seating > 0,
-    share: needs.share > 0,
+    // Wedding/confirmation dashboard: sharing the one link is the
+    // couple's first job, so Share starts open (no badge invented).
+    share: needs.share > 0 || Boolean(opts?.shareFirst),
     access: needs.access > 0,
   };
 }

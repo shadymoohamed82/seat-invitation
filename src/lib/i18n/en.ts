@@ -2245,6 +2245,8 @@ export const en = {
   weddingComingSoon: "Coming with the invitation film",
   noHall: "No hall",
   noHallLine: "Invitations and a welcome at the door — no map, no seats to choose.",
+  noHallChosen: "No hall — invitation and replies only. You can add a hall later in Settings.",
+  addHallInstead: "Add a hall instead",
   noHallThemeNote: "No hall — your event uses the default look.",
   confirmAttendance: "Confirm attendance",
   pendingConfirmingAttendance: "Confirming your attendance…",

@@ -2110,6 +2110,8 @@ export const ar: Dict = {
   weddingComingSoon: "قريب مع دعوة الفيلم",
   noHall: "من غير قاعة",
   noHallLine: "دعوات واستقبال عند الباب — من غير خريطة ولا مقاعد للاختيار.",
+  noHallChosen: "من غير قاعة — دعوة وردود بس. تقدر تضيف قاعة بعدين من الإعدادات.",
+  addHallInstead: "ضيف قاعة بدل كده",
   noHallThemeNote: "من غير قاعة — فعاليتك هتظهر بالشكل الافتراضي.",
   confirmAttendance: "أكّد حضورك",
   pendingConfirmingAttendance: "جارٍ تأكيد حضورك…",
