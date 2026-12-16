@@ -1,9 +1,8 @@
 /**
  * Agent task persistence — store contract + in-memory reference
  * implementation with JSON snapshot/restore. The durable adapter
- * needs a migration (docs/agentic-tools.md gives the schema);
- * migrations are outside slice A ownership, so nothing here
- * creates tables behind the migration system's back.
+ * is agent-store-db.ts over migration 044; this in-memory store
+ * remains the reference for tests/evals.
  *
  * Tenant isolation lives in the store, not the caller: every read
  * is tenant-scoped and a cross-tenant id reads as "not found",
@@ -22,6 +21,9 @@ export interface AgentStore {
   getApproval(tenantId: string, id: string): Promise<AgentApproval | undefined>;
   appendAudit(entry: AgentAuditEntry): Promise<void>;
   listAudit(tenantId: string, taskId?: string): Promise<AgentAuditEntry[]>;
+  /** Crash recovery: running -> interrupted, never silently re-run.
+   *  Returns how many tasks this call interrupted. */
+  recoverInterrupted?(nowIso: string): Promise<number>;
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -65,6 +67,26 @@ export class MemoryAgentStore implements AgentStore {
     return this.audit
       .filter((e) => e.tenantId === tenantId && (!taskId || e.taskId === taskId))
       .map(clone);
+  }
+
+  async recoverInterrupted(nowIso: string): Promise<number> {
+    let recovered = 0;
+    for (const task of this.tasks.values()) {
+      if (task.status !== "running") continue;
+      task.status = "interrupted";
+      task.errorCode = "INTERRUPTED";
+      task.updatedAt = nowIso;
+      recovered++;
+      this.audit.push({
+        id: `recovered-${task.id}`, tenantId: task.tenantId,
+        taskId: task.id, toolName: task.toolName,
+        action: "task_interrupted", actorId: "system",
+        actorKind: "system",
+        detail: `hash=${task.inputHash.slice(0, 12)}`,
+        createdAt: nowIso,
+      });
+    }
+    return recovered;
   }
 
   /** Durable snapshot: everything needed to resume after restart. */

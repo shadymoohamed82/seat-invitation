@@ -50,9 +50,9 @@ export function StepperField({
           type="button"
           onClick={() => onChange(Math.max(min, value - 1))}
           disabled={value <= min}
-          className="rounded-full border px-3 py-1.5 text-sm font-bold disabled:opacity-40"
+          className="min-h-11 min-w-11 rounded-full border px-3 py-1.5 text-sm font-bold disabled:opacity-40"
           style={{ borderColor: "#C9A22788" }}
-          aria-label="−"
+          aria-label={`${label} −1`}
         >
           −
         </button>
@@ -61,9 +61,9 @@ export function StepperField({
           type="button"
           onClick={() => onChange(Math.min(max, value + 1))}
           disabled={value >= max}
-          className="rounded-full border px-3 py-1.5 text-sm font-bold disabled:opacity-40"
+          className="min-h-11 min-w-11 rounded-full border px-3 py-1.5 text-sm font-bold disabled:opacity-40"
           style={{ borderColor: "#C9A22788" }}
-          aria-label="+"
+          aria-label={`${label} +1`}
         >
           +
         </button>

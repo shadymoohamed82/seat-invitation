@@ -5,13 +5,14 @@
  * robots with private disallows repeated per group, and a
  * public-only sitemap whose alternates match the head.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { alternatesFor, langUrl, structuredData, PUBLIC_PATHS, PRIVATE_PATHS } from "@/lib/shared/seo";
 import { getDict } from "@/lib/i18n";
+import { siteBase } from "@/lib/shared/site-url";
 
 const read = (p: string) => fs.readFileSync(path.join(process.cwd(), p), "utf8");
 
@@ -89,6 +90,87 @@ describe("robots + sitemap — named search crawlers, private stays private", ()
       expect(langs.ar).toBe(langUrl(PUBLIC_PATHS[i], "ar"));
       expect(langs["x-default"]).toBe(langs.en);
     }
+  });
+});
+
+
+describe("canonical host — production domain, never the deployment host", () => {
+  const CANONICAL = "https://seat-invitation.vercel.app";
+  // Vercel sets VERCEL_URL to the unique per-deployment host
+  // (seat-invitation-<hash>-<scope>.vercel.app) on every deploy,
+  // production included; VERCEL_PROJECT_PRODUCTION_URL is the
+  // stable production domain. Canonical signals must use the latter.
+  const DEPLOYMENT_HOST = "seat-invitation-abc123xyz-scope.vercel.app";
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  function stubVercelProduction() {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_URL", DEPLOYMENT_HOST);
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "seat-invitation.vercel.app");
+  }
+
+  it("siteBase ignores VERCEL_URL and uses the production domain", () => {
+    stubVercelProduction();
+    expect(siteBase()).toBe(CANONICAL);
+  });
+
+  it("robots, sitemap, canonical, hreflang and JSON-LD all emit the canonical host", () => {
+    stubVercelProduction();
+    expect(robots().sitemap).toBe(`${CANONICAL}/sitemap.xml`);
+    for (const entry of sitemap()) {
+      expect(new URL(entry.url).origin).toBe(CANONICAL);
+      const langs = entry.alternates?.languages as Record<string, string>;
+      for (const url of Object.values(langs)) expect(new URL(url).origin).toBe(CANONICAL);
+    }
+    for (const p of PUBLIC_PATHS) {
+      for (const lang of ["en", "ar"] as const) {
+        const alt = alternatesFor(p, lang)!;
+        expect(new URL(alt.canonical as string).origin).toBe(CANONICAL);
+        for (const url of Object.values(alt.languages as Record<string, string>)) {
+          expect(new URL(url).origin).toBe(CANONICAL);
+        }
+      }
+    }
+    const json = JSON.stringify(structuredData("en", getDict("en"), getDict("ar").brand));
+    expect(json).toContain(`${CANONICAL}/#website`);
+    expect(json).toContain(`${CANONICAL}/og-seal.png`);
+    expect(json).not.toContain(DEPLOYMENT_HOST);
+  });
+
+  it("deployment host alone (no production var) still falls back to canonical", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_URL", DEPLOYMENT_HOST);
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
+    expect(siteBase()).toBe(CANONICAL);
+  });
+
+  it("no env at all is the canonical host", () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("VERCEL_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
+    expect(siteBase()).toBe(CANONICAL);
+  });
+
+  it("an explicit NEXT_PUBLIC_SITE_URL (future custom domain) wins, normalised to origin", () => {
+    stubVercelProduction();
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://events.example.com/");
+    expect(siteBase()).toBe("https://events.example.com");
+  });
+
+  it("a loopback or invalid NEXT_PUBLIC_SITE_URL never becomes canonical in production", () => {
+    stubVercelProduction();
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "http://localhost:3000");
+    expect(siteBase()).toBe(CANONICAL);
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "not a url");
+    expect(siteBase()).toBe(CANONICAL);
+  });
+
+  it("site-url source never reads the per-deployment VERCEL_URL", () => {
+    expect(read("src/lib/shared/site-url.ts")).not.toContain("process.env.VERCEL_URL");
   });
 });
 

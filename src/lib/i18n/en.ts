@@ -84,7 +84,7 @@ export const en = {
   reviewTitle: "Review before saving",
   saveGuests: "Save guests",
   name: "Name",
-  partySize: "Seats",
+  partySize: "Seats", stepperFewer: "One fewer", stepperMore: "One more",
   group: "Group",
   groupLabel: "Group",
   warning: "Needs attention",

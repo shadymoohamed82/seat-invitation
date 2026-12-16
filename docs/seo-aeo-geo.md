@@ -49,6 +49,24 @@ and `sitemap.ts`, so the four can never drift apart.
   public page, `<main>` landmarks, skip link, `lang`/`dir` set
   server-side, labelled sections/navs on templates and docs.
 
+## Canonical host
+
+Every absolute URL above is built from `siteBase()`
+(`src/lib/shared/site-url.ts`), whose host is the stable
+production domain — `https://seat-invitation.vercel.app` today.
+Precedence: an explicit `NEXT_PUBLIC_SITE_URL` (set it only when
+a custom domain becomes the canonical; loopback/invalid values
+are ignored in production), else Vercel's
+`VERCEL_PROJECT_PRODUCTION_URL` (the stable production domain,
+also set on previews, so previews canonicalise to production),
+else the known production domain as fallback. The
+per-deployment host variable is never used: it is unique to
+each deployment, production included, so canonical, hreflang,
+JSON-LD, the robots sitemap line and every sitemap entry would
+point at a throwaway `seat-invitation-<hash>-<scope>.vercel.app`
+URL that changes on each push. Pinned by the canonical-host
+tests in `tests/agentic-c-seo.test.ts`.
+
 ## Deliberately not done
 
 - **Training crawlers** (GPTBot and kin) are not decided here:

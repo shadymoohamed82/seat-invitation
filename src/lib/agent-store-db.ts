@@ -1,0 +1,287 @@
+/**
+ * Durable agent store — the AgentStore contract over the product
+ * database (migration 044: agent_tasks / agent_approvals /
+ * agent_audit_log). Same SQL on SQLite and Postgres through the
+ * DbAdapter (`?` placeholders, ON CONFLICT upserts — the rate-limit
+ * precedent); services never see which store is behind it.
+ *
+ * Tenant isolation lives here, not in callers: every read filters
+ * by tenant_id so a cross-tenant id reads as not found, and every
+ * upsert refuses to overwrite another tenant's row (the conflict
+ * UPDATE carries a tenant guard; zero changed rows = refused).
+ * Audit appends additionally require the named task to exist under
+ * the same tenant, so the trail cannot be injected across tenants.
+ *
+ * Server-only: imports the database. Nothing constructs this while
+ * AGENT_TOOLS is off — there is still no route into the runtime.
+ */
+import { randomUUID } from "node:crypto";
+import { getDb, row, rows, type DbAdapter } from "./db";
+import type { AgentStore } from "./agent-store";
+import {
+  AgentError,
+  type AgentApproval,
+  type AgentAuditEntry,
+  type AgentTask,
+} from "./agent-types";
+
+type Row = Record<string, unknown>;
+
+function parseJson(text: unknown, what: string): unknown {
+  if (text === null || text === undefined) return null;
+  try {
+    return JSON.parse(String(text)) as unknown;
+  } catch {
+    // Corrupt stored JSON is a data-integrity failure, named by
+    // row id only — the value itself is never echoed anywhere.
+    throw new Error(`agent store: corrupt ${what} JSON`);
+  }
+}
+
+const taskFromRow = (r: Row): AgentTask => ({
+  id: String(r.id),
+  tenantId: String(r.tenant_id),
+  eventId: r.event_id === null ? null : String(r.event_id),
+  toolName: String(r.tool_name),
+  risk: r.risk as AgentTask["risk"],
+  status: r.status as AgentTask["status"],
+  input: parseJson(r.input_json, `task ${String(r.id)} input`),
+  inputHash: String(r.input_hash),
+  idempotencyKey: String(r.idempotency_key),
+  requestedBy: String(r.requested_by),
+  approvalId: r.approval_id === null ? null : String(r.approval_id),
+  result: parseJson(r.result_json, `task ${String(r.id)} result`),
+  errorCode: r.error_code === null ? null : String(r.error_code),
+  createdAt: String(r.created_at),
+  updatedAt: String(r.updated_at),
+});
+
+const approvalFromRow = (r: Row): AgentApproval => ({
+  id: String(r.id),
+  taskId: String(r.task_id),
+  tenantId: String(r.tenant_id),
+  bindingHash: String(r.binding_hash),
+  requestedAt: String(r.requested_at),
+  expiresAt: String(r.expires_at),
+  decidedBy: r.decided_by === null ? null : String(r.decided_by),
+  decision: r.decision as AgentApproval["decision"],
+  decidedAt: r.decided_at === null ? null : String(r.decided_at),
+  consumedAt: r.consumed_at === null ? null : String(r.consumed_at),
+});
+
+const auditFromRow = (r: Row): AgentAuditEntry => ({
+  id: String(r.id),
+  tenantId: String(r.tenant_id),
+  taskId: String(r.task_id),
+  toolName: String(r.tool_name),
+  action: r.action as AgentAuditEntry["action"],
+  actorId: String(r.actor_id),
+  actorKind: r.actor_kind as AgentAuditEntry["actorKind"],
+  detail: String(r.detail),
+  createdAt: String(r.created_at),
+});
+
+export class DbAgentStore implements AgentStore {
+  /** Explicit adapter for tests; default resolves getDb() per call
+   *  so transaction-bound adapters (AsyncLocalStorage) are honoured. */
+  constructor(private adapter?: DbAdapter) {}
+
+  private db(): Promise<DbAdapter> {
+    return this.adapter ? Promise.resolve(this.adapter) : getDb();
+  }
+
+  async putTask(task: AgentTask): Promise<void> {
+    const db = await this.db();
+    let changes: number;
+    try {
+      ({ changes } = await db.prepare(
+      `INSERT INTO agent_tasks (
+         id, tenant_id, event_id, tool_name, risk, status, input_json,
+         input_hash, idempotency_key, requested_by, approval_id,
+         result_json, error_code, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         event_id = excluded.event_id, status = excluded.status,
+         approval_id = excluded.approval_id,
+         result_json = excluded.result_json,
+         error_code = excluded.error_code,
+         updated_at = excluded.updated_at
+       WHERE agent_tasks.tenant_id = excluded.tenant_id
+         AND agent_tasks.tool_name = excluded.tool_name
+         AND agent_tasks.idempotency_key = excluded.idempotency_key
+         AND agent_tasks.input_hash = excluded.input_hash`,
+    ).run(
+      task.id, task.tenantId, task.eventId, task.toolName, task.risk,
+      task.status, JSON.stringify(task.input ?? null), task.inputHash,
+      task.idempotencyKey, task.requestedBy, task.approvalId,
+      task.result === null || task.result === undefined
+        ? null : JSON.stringify(task.result),
+      task.errorCode, task.createdAt, task.updatedAt,
+      ));
+    } catch (err) {
+      // Two concurrent proposals with one idempotency key: the
+      // UNIQUE(tenant, tool, key) anchor lets exactly one insert;
+      // the loser gets the typed conflict, never a raw DB error
+      // and never a second task.
+      const message = err instanceof Error ? err.message : String(err);
+      if (/unique|duplicate key/i.test(message)
+        && await this.findByIdempotency(
+          task.tenantId, task.toolName, task.idempotencyKey)) {
+        throw new AgentError(
+          "IDEMPOTENCY_CONFLICT",
+          "idempotency key already used for this tool",
+        );
+      }
+      throw err;
+    }
+    if (changes !== 1) {
+      throw new AgentError(
+        "TENANT_MISMATCH",
+        "task id already belongs to another tenant or binding",
+      );
+    }
+  }
+
+  async getTask(tenantId: string, taskId: string) {
+    const db = await this.db();
+    const found = row<Row>(await db.prepare(
+      `SELECT * FROM agent_tasks WHERE tenant_id = ? AND id = ?`,
+    ).get(tenantId, taskId));
+    return found ? taskFromRow(found) : undefined;
+  }
+
+  async listTasks(tenantId: string) {
+    const db = await this.db();
+    return rows<Row>(await db.prepare(
+      `SELECT * FROM agent_tasks WHERE tenant_id = ?
+       ORDER BY created_at, id`,
+    ).all(tenantId)).map(taskFromRow);
+  }
+
+  async findByIdempotency(tenantId: string, toolName: string, key: string) {
+    const db = await this.db();
+    const found = row<Row>(await db.prepare(
+      `SELECT * FROM agent_tasks
+       WHERE tenant_id = ? AND tool_name = ? AND idempotency_key = ?`,
+    ).get(tenantId, toolName, key));
+    return found ? taskFromRow(found) : undefined;
+  }
+
+  async putApproval(approval: AgentApproval): Promise<void> {
+    const db = await this.db();
+    const { changes } = await db.prepare(
+      `INSERT INTO agent_approvals (
+         id, task_id, tenant_id, binding_hash, requested_at, expires_at,
+         decided_by, decision, decided_at, consumed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         decided_by = excluded.decided_by, decision = excluded.decision,
+         decided_at = excluded.decided_at,
+         consumed_at = excluded.consumed_at
+       WHERE agent_approvals.tenant_id = excluded.tenant_id
+         AND agent_approvals.task_id = excluded.task_id
+         AND agent_approvals.binding_hash = excluded.binding_hash`,
+    ).run(
+      approval.id, approval.taskId, approval.tenantId,
+      approval.bindingHash, approval.requestedAt, approval.expiresAt,
+      approval.decidedBy, approval.decision, approval.decidedAt,
+      approval.consumedAt,
+    );
+    if (changes !== 1) {
+      throw new AgentError(
+        "TENANT_MISMATCH",
+        "approval id already belongs to another tenant or binding",
+      );
+    }
+  }
+
+  async getApproval(tenantId: string, id: string) {
+    const db = await this.db();
+    const found = row<Row>(await db.prepare(
+      `SELECT * FROM agent_approvals WHERE tenant_id = ? AND id = ?`,
+    ).get(tenantId, id));
+    return found ? approvalFromRow(found) : undefined;
+  }
+
+  async appendAudit(entry: AgentAuditEntry): Promise<void> {
+    const db = await this.db();
+    // One statement: seq is assigned from the current maximum and
+    // the row lands only if the task exists under this tenant.
+    const { changes } = await db.prepare(
+      `INSERT INTO agent_audit_log (
+         id, tenant_id, task_id, tool_name, action, actor_id,
+         actor_kind, detail, created_at, seq)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?,
+              COALESCE((SELECT MAX(seq) FROM agent_audit_log), 0) + 1
+       WHERE EXISTS (
+         SELECT 1 FROM agent_tasks WHERE id = ? AND tenant_id = ?)`,
+    ).run(
+      entry.id, entry.tenantId, entry.taskId, entry.toolName,
+      entry.action, entry.actorId, entry.actorKind, entry.detail,
+      entry.createdAt, entry.taskId, entry.tenantId,
+    );
+    if (changes !== 1) {
+      throw new AgentError(
+        "TASK_NOT_FOUND",
+        "audit entry names no task of this tenant",
+      );
+    }
+  }
+
+  async listAudit(tenantId: string, taskId?: string) {
+    const db = await this.db();
+    const found = taskId
+      ? await db.prepare(
+          `SELECT * FROM agent_audit_log
+           WHERE tenant_id = ? AND task_id = ?
+           ORDER BY seq, created_at, id`,
+        ).all(tenantId, taskId)
+      : await db.prepare(
+          `SELECT * FROM agent_audit_log WHERE tenant_id = ?
+           ORDER BY seq, created_at, id`,
+        ).all(tenantId);
+    return rows<Row>(found).map(auditFromRow);
+  }
+
+  /**
+   * Crash recovery: every task a dead process left `running`
+   * becomes `interrupted` — its handler may or may not have
+   * committed, so it is never silently re-run; a human decides,
+   * and the idempotency key still guards a deliberate retry.
+   * Each transition is a conditional UPDATE (status re-checked in
+   * the statement), so two recovering instances cannot both claim
+   * one task; the winner writes the audit row. Returns how many
+   * tasks this call interrupted. Call once at startup, before the
+   * runtime accepts work (wiring lands with the approval API).
+   */
+  async recoverInterrupted(nowIso: string): Promise<number> {
+    const db = await this.db();
+    const running = rows<Row>(await db.prepare(
+      `SELECT id, tenant_id, tool_name, input_hash FROM agent_tasks
+       WHERE status = 'running' ORDER BY created_at, id`,
+    ).all());
+    let recovered = 0;
+    for (const task of running) {
+      const { changes } = await db.prepare(
+        `UPDATE agent_tasks
+         SET status = 'interrupted', error_code = 'INTERRUPTED',
+             updated_at = ?
+         WHERE id = ? AND tenant_id = ? AND status = 'running'`,
+      ).run(nowIso, String(task.id), String(task.tenant_id));
+      if (changes !== 1) continue;
+      recovered++;
+      await this.appendAudit({
+        id: randomUUID(),
+        tenantId: String(task.tenant_id),
+        taskId: String(task.id),
+        toolName: String(task.tool_name),
+        action: "task_interrupted",
+        actorId: "system",
+        actorKind: "system",
+        detail: `hash=${String(task.input_hash).slice(0, 12)}`,
+        createdAt: nowIso,
+      });
+    }
+    return recovered;
+  }
+}

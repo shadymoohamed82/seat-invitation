@@ -174,7 +174,7 @@ src/
     templates/      Private template library + 10 occasion starters
     wedding-film/   Couple's one-link film and hall choice
   lib/          Shared infrastructure (db, auth, i18n, shared helpers)
-migrations/     Versioned SQL migrations (000–043), applied at deploy time
+migrations/     Versioned SQL migrations (000–044), applied at deploy time
 scripts/        Seed, migrate, backup/restore, concurrency and load proofs
 tests/          Vitest suite
 docs/           Design and decision records

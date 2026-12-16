@@ -181,6 +181,20 @@ export class AgentRuntime {
     return task;
   }
 
+  /**
+   * Startup crash recovery: tasks a dead process left running
+   * become interrupted (never silently re-run). Flag-gated like
+   * everything else; call once before accepting work.
+   */
+  async recoverInterrupted(): Promise<number> {
+    if (!agentToolsEnabled(this.opts.env)) {
+      throw new AgentError("AGENT_DISABLED", "agent tools are off");
+    }
+    return this.opts.store.recoverInterrupted
+      ? this.opts.store.recoverInterrupted(this.now().toISOString())
+      : 0;
+  }
+
   async getTask(ctx: AgentTenantContext, taskId: string): Promise<AgentTask> {
     this.guard(ctx);
     return this.mustTask(ctx, taskId);

@@ -68,7 +68,7 @@ export const ar: Dict = {
   reviewTitle: "راجع قبل الحفظ",
   saveGuests: "حفظ الضيوف",
   name: "الاسم",
-  partySize: "المقاعد",
+  partySize: "المقاعد", stepperFewer: "واحد أقل", stepperMore: "واحد أكثر",
   group: "المجموعة",
   groupLabel: "المجموعة",
   warning: "يحتاج مراجعة",

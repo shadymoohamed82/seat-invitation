@@ -1,6 +1,8 @@
-/** Agentic slice A barrel — registry, approvals, audit, idempotency, task persistence, evals. Flag AGENT_TOOLS, off by default. */
+/** Agentic barrel — registry, approvals, audit, idempotency, task persistence (memory + durable DB), first real tools, evals. Flag AGENT_TOOLS, off by default. Server-only: the durable store and tools import the database. */
 export * from "./agent-types";
 export * from "./agent-registry";
 export * from "./agent-store";
+export * from "./agent-store-db";
 export * from "./agent-runtime";
+export * from "./agent-tools";
 export * from "./agent-evals";

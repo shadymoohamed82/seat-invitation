@@ -53,14 +53,14 @@ describe("check12-b root docs insider purge + reality 8a16536/CI302", () => {
       expect(s, f).not.toMatch(/until claim|at claim|claim retires|claiming never|unclaimed|claim path|account claim|failed claim|failed-claim|claim mechanism|claims cleanly|can never be claimed|after claim|before claim/i);
     }
   });
-  it("current-state lines match base 8a16536 / CI #302, migrations 000-043", () => {
+  it("current-state lines match base 8a16536 / CI #302, migrations 000-044", () => {
     for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DESIGN.md", "DEPLOYMENT.md"]) {
       expect(read(f), f).toContain("8a16536");
       expect(read(f), f).toContain("CI #302");
       expect(read(f), f).not.toContain("d05fcbe");
     }
     for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DEPLOYMENT.md"])
-      expect(read(f), f).not.toMatch(/000[–-]042/);
-    expect(read("ARCHITECTURE.md")).toContain("next free number is `044`");
+      expect(read(f), f).not.toMatch(/000[–-]043/);
+    expect(read("ARCHITECTURE.md")).toContain("next free number is `045`");
   });
 });

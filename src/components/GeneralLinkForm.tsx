@@ -437,9 +437,9 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             <div className="mt-4">
               <span className="text-sm font-semibold">{dict.filmHowMany}</span>
               <div className="mt-2 flex items-center gap-3">
-                <button type="button" aria-label="-" onClick={() => setPartySize(Math.max(1, partySize - 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>−</button>
+                <button type="button" aria-label={dict.stepperFewer} onClick={() => setPartySize(Math.max(1, partySize - 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>−</button>
                 <span className="min-w-8 text-center text-2xl font-bold">{partySize.toLocaleString(lang === "ar" ? "ar-EG" : "en-US")}</span>
-                <button type="button" aria-label="+" onClick={() => setPartySize(Math.min(20, partySize + 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>+</button>
+                <button type="button" aria-label={dict.stepperMore} onClick={() => setPartySize(Math.min(20, partySize + 1))} className="h-11 w-11 rounded-full border text-lg font-bold" style={{ borderColor: `${theme?.gold ?? "#C9A227"}66` }}>+</button>
               </div>
               <div className="mt-3 flex gap-2">
                 <button type="button" onClick={() => setAttending(true)} aria-pressed={attending} className={attending ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"} style={attending ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>{dict.filmComing}</button>

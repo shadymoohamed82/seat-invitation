@@ -2,7 +2,7 @@
 
 **Current state:** head `8a16536`, CI #302 green, live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
-`000`–`043`. Seat Invitation is an Event Management & Operations
+`000`–`044`. Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals
 with personal occasions beside companies, organizers and venues;
 self-serve). All flags ship OFF (`ACCESS_LOCK_MODE`,
@@ -289,12 +289,13 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers first: `000`–`043` are taken in the repo today
+   shipped numbers first: `000`–`044` are taken in the repo today
    (the historical list above stops at 015; 037 = link-lifetime
    grandfathering, 038 = account-data erasure, 039 = erasure
    execution queue + support break-glass D8, 040 = hot-path
    indexes, 041 = FK hot indexes, 042 = FK cascade indexes,
-   043 = separate halls); the next free number is `044`.
+   043 = separate halls, 044 = agent tasks/approvals/audit);
+   the next free number is `045`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure
@@ -338,9 +339,9 @@ honest RTO/RPO in `docs/backup-drill.md`.
 
 ## Backup + restore (procedure)
 
-`npm run db:backup` dumps all 47 product tables (`BACKUP_TABLES` in
+`npm run db:backup` dumps all 49 product tables (`BACKUP_TABLES` in
 `src/lib/backup.ts`, counted from the array in this tree — every
-table migrations 000–043 create, minus
+table migrations 000–044 create, minus
 transient rebuild tables and the dropped `rate_limit_hits`) to JSON
 with row counts + a
 SHA-256 checksum; `npm run db:restore` restores into a scratch

@@ -16,7 +16,7 @@ Production: **https://seat-invitation.vercel.app** (Vercel + Neon Postgres).
   if [ "$VERCEL_ENV" = "production" ]; then npm run db:migrate; fi && npm run build
   ```
 
-  Migrations are versioned SQL files in `migrations/` (000–043), additive
+  Migrations are versioned SQL files in `migrations/` (000–044), additive
   only, applied with checksums and an advisory lock. A code rollback never
   needs a data rollback.
 

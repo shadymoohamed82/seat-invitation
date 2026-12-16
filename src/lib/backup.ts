@@ -37,7 +37,7 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (46 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (49 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
  *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,
@@ -126,7 +126,7 @@
  *   hand them out.
  *
  * CONSISTENCY (Wave 5, P1-6): dumpDatabase runs inside ONE
- * transaction, so the dump is a single moment, not 46 moments:
+ * transaction, so the dump is a single moment, not 49 moments:
  * - SQLite: withTransaction takes BEGIN IMMEDIATE, which holds the
  *   write lock for the whole dump — writers queue behind it and the
  *   reads see one snapshot. The dump briefly blocks writers (at
@@ -256,6 +256,17 @@ export const BACKUP_TABLES = [
   // Support break-glass (migration 039): grant trail — a backup
   // without it loses proof of who looked at whose night, when.
   "support_access_grants",
+  // Agentic durable store (migration 044): agent tasks + approvals
+  // + audit. Tasks hold canonical tool inputs, so a backup file
+  // carries whatever an agent proposed — treat it like the
+  // database copy it already is. Approvals FK agent_tasks, so
+  // tasks restore first; the audit log has no FK and restores
+  // anywhere. Without these rows a restore loses pending
+  // approvals and the idempotency anchors that stop a replayed
+  // proposal executing twice.
+  "agent_tasks",
+  "agent_approvals",
+  "agent_audit_log",
 ] as const;
 
 export interface BackupFile {

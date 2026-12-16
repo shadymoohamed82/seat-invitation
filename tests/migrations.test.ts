@@ -437,7 +437,17 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_hall_event_keys_owner" ||
         key === "index idx_auth_verifications_expires" ||
         key === "index idx_guests_event_section" ||
-        key === "index idx_tables_event_section"
+        key === "index idx_tables_event_section" ||
+        // 044 adds the agent durable-store tables + indexes.
+        key === "table agent_tasks" ||
+        key === "table agent_approvals" ||
+        key === "table agent_audit_log" ||
+        key === "index idx_agent_tasks_tenant_status" ||
+        key === "index idx_agent_tasks_status" ||
+        key === "index idx_agent_approvals_tenant_task" ||
+        key === "index idx_agent_approvals_pending" ||
+        key === "index idx_agent_audit_tenant_task" ||
+        key === "index idx_agent_audit_tenant_created"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -730,7 +740,17 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           key === "index idx_hall_event_keys_owner" ||
           key === "index idx_auth_verifications_expires" ||
         key === "index idx_guests_event_section" ||
-        key === "index idx_tables_event_section"
+        key === "index idx_tables_event_section" ||
+        // 044 adds the agent durable-store tables + indexes.
+        key === "table agent_tasks" ||
+        key === "table agent_approvals" ||
+        key === "table agent_audit_log" ||
+        key === "index idx_agent_tasks_tenant_status" ||
+        key === "index idx_agent_tasks_status" ||
+        key === "index idx_agent_approvals_tenant_task" ||
+        key === "index idx_agent_approvals_pending" ||
+        key === "index idx_agent_audit_tenant_task" ||
+        key === "index idx_agent_audit_tenant_created"
         ) {
           parsed.objects.delete(key);
         }
@@ -932,7 +952,17 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_hall_event_keys_owner" ||
           name === "idx_auth_verifications_expires" ||
           name === "idx_guests_event_section" ||
-          name === "idx_tables_event_section"
+          name === "idx_tables_event_section" ||
+          // 044's agent durable-store indexes.
+          name.startsWith("sqlite_autoindex_agent_tasks") ||
+          name.startsWith("sqlite_autoindex_agent_approvals") ||
+          name.startsWith("sqlite_autoindex_agent_audit_log") ||
+          name === "idx_agent_tasks_tenant_status" ||
+          name === "idx_agent_tasks_status" ||
+          name === "idx_agent_approvals_tenant_task" ||
+          name === "idx_agent_approvals_pending" ||
+          name === "idx_agent_audit_tenant_task" ||
+          name === "idx_agent_audit_tenant_created"
         ) {
           parsed.indexes.delete(name);
         }
@@ -986,6 +1016,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("erasure_requests");
       // 039 adds support_access_grants (slice B).
       parsed.columns.delete("support_access_grants");
+      // 044 adds the agent durable-store tables.
+      parsed.columns.delete("agent_tasks");
+      parsed.columns.delete("agent_approvals");
+      parsed.columns.delete("agent_audit_log");
       // 001 appends owner_account_id to the events columns line.
       // 013 appends door_mode, 014 deadline_disposition.
       // 016 makes venue_id nullable and appends event_type: both

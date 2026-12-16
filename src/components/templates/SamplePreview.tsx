@@ -287,10 +287,10 @@ export default function SamplePreview({
                 <div className="mt-6">
                   <p className="chrome-ink-2 text-sm">{dict.samplePreviewParty}</p>
                   <div className="mt-2 flex items-center justify-center gap-4">
-                    <button type="button" aria-label="-" className="chrome-btn-secondary h-10 w-10 rounded-full font-bold"
+                    <button type="button" aria-label={dict.stepperFewer} className="chrome-btn-secondary h-11 w-11 rounded-full font-bold"
                       onClick={() => setParty(Math.max(1, party - 1))}>−</button>
                     <span className="text-xl font-bold" dir="ltr">{party}</span>
-                    <button type="button" aria-label="+" className="chrome-btn-secondary h-10 w-10 rounded-full font-bold"
+                    <button type="button" aria-label={dict.stepperMore} className="chrome-btn-secondary h-11 w-11 rounded-full font-bold"
                       onClick={() => setParty(Math.min(10, party + 1))}>+</button>
                   </div>
                 </div>

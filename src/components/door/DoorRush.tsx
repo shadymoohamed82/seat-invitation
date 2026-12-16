@@ -131,10 +131,10 @@ export function WalkInLane({
           <div className="mt-3 flex items-center justify-between">
             <span className="text-sm font-semibold">{dict.rushWalkInParty}</span>
             <span className="flex items-center gap-3">
-              <button type="button" aria-label="-" onClick={() => setParty(Math.max(1, party - 1))}
+              <button type="button" aria-label={dict.stepperFewer} onClick={() => setParty(Math.max(1, party - 1))}
                 className="h-12 w-12 rounded-full border-2 text-xl font-bold">−</button>
               <strong dir="ltr" className="text-xl">{party}</strong>
-              <button type="button" aria-label="+" onClick={() => setParty(Math.min(20, party + 1))}
+              <button type="button" aria-label={dict.stepperMore} onClick={() => setParty(Math.min(20, party + 1))}
                 className="h-12 w-12 rounded-full border-2 text-xl font-bold">+</button>
             </span>
           </div>

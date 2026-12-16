@@ -1,7 +1,7 @@
 # Security
 
 **Current state:** head `8a16536`, CI #302 green, migrations
-`000`–`043`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
+`000`–`044`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
 `tests/csp-nonce.test.ts`: script-src nonce + strict-dynamic, no
 unsafe-inline/eval in production; style-src unsafe-inline is the one
 pinned exception); all flags OFF (access lock, Better Auth, team
