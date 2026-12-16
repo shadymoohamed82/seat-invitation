@@ -11,6 +11,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Dict } from "@/lib/i18n-core";
 import { hasSupportContact, supportContact } from "@/lib/shared/support-contact";
+import HostHeader from "@/components/HostHeader";
 
 export function TrustShell({
   dict,
@@ -25,9 +26,7 @@ export function TrustShell({
 }) {
   return (
     <main className="rise core-motion mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8">
-      <p className="eyebrow eyebrow-gold">{dict.brand}</p>
-      <h1 className="chrome-title mt-3 text-4xl leading-tight">{title}</h1>
-      <p className="chrome-ink-2 mt-3 max-w-xl text-base leading-relaxed">{what}</p>
+      <HostHeader eyebrow={dict.brand} title={title} subline={what} />
       <div className="mt-10 space-y-8">{children}</div>
       <TrustContact dict={dict} />
       <footer className="hairline-rule mt-16 pt-8">

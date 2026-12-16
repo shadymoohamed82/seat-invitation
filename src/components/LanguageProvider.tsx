@@ -139,7 +139,7 @@ export function LanguageToggle() {
     <button
       type="button"
       onClick={() => setLang(lang === "en" ? "ar" : "en")}
-      className="shrink-0 whitespace-nowrap rounded-full border border-current px-3 py-1 text-xs font-semibold tracking-widest opacity-80 transition hover:opacity-100"
+      className="shrink-0 whitespace-nowrap rounded-full border border-current min-h-11 px-4 py-2 text-xs font-semibold tracking-widest opacity-80 transition hover:opacity-100"
       aria-label={dict.switchLanguage}
     >
       {/* L-12(c): the toggle's chrome fades 200 ms on a language

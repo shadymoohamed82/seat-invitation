@@ -477,7 +477,7 @@ export default function GuestManager({ eventId, isDemo = false }: { eventId: str
 
       <p className="mt-4">
         <Link href={`/events/${eventId}`} className="text-sm underline">
-          ← {dict.backToDashboard}
+          <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {dict.backToDashboard}
         </Link>
       </p>
 

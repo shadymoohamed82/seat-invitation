@@ -17,7 +17,6 @@ import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
 import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { sampleHref } from "@/lib/shared/template-sample";
-import { OrganizerNav } from "@/components/OrganizerFrontDoor";
 import Reveal from "@/components/design/Reveal";
 import EditionRibbon from "@/components/design/EditionRibbon";
 import { CORE_PERSONA_IDS } from "@/lib/shared/focus-order";
@@ -147,7 +146,6 @@ export default async function TemplatesGalleryPage({
 
   return (
     <main className={`rise core-motion mx-auto px-5 pb-20 pt-6 ${persona === null ? "max-w-5xl" : "max-w-3xl"}`}>
-      <OrganizerNav dict={dict} />
       <HostHeader
         display
         eyebrow={dict.brand}

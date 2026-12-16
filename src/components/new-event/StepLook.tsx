@@ -73,7 +73,7 @@ export default function StepLook({
           onClick={() => (customActive ? setStep("review") : setStep(1))}
           className="text-sm underline"
         >
-          ← {customActive ? dict.checkMapTitle : dict.backToShape}
+          <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {customActive ? dict.checkMapTitle : dict.backToShape}
         </button>
       </p>
       {/* Step 9 (item 8): the seating-off state, named once at the

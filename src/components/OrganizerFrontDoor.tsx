@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Building2, Heart, Landmark, Presentation } from "lucide-react";
 import type { Dict } from "@/lib/i18n-core";
 
 /**
@@ -23,12 +24,12 @@ import type { Dict } from "@/lib/i18n-core";
  * anchor is the honest door. No price/lock copy.
  */
 
-const NAV_CORE: { href: string; titleKey: keyof Dict }[] = [
-  { href: "/templates?persona=weddings", titleKey: "personaWeddingsTitle" },
-  { href: "/templates?persona=companies", titleKey: "personaCompaniesTitle" },
-  { href: "/templates?persona=conferences", titleKey: "personaConferencesTitle" },
-  { href: "/templates?persona=halls", titleKey: "personaHallsTitle" },
-];
+const NAV_CORE = [
+  { href: "/templates?persona=weddings", titleKey: "personaWeddingsTitle", Icon: Heart },
+  { href: "/templates?persona=companies", titleKey: "personaCompaniesTitle", Icon: Building2 },
+  { href: "/templates?persona=conferences", titleKey: "personaConferencesTitle", Icon: Presentation },
+  { href: "/templates?persona=halls", titleKey: "personaHallsTitle", Icon: Landmark },
+] as const;
 
 export function OrganizerNav({ dict }: { dict: Dict }) {
   return (
@@ -43,9 +44,10 @@ export function OrganizerNav({ dict }: { dict: Dict }) {
       >
         {dict.navOrganizerHome}
       </Link>
-      {NAV_CORE.map((item) => (
-        <Link key={item.href} href={item.href} className="quiet-link text-sm font-semibold">
-          {dict[item.titleKey]}
+      {NAV_CORE.map(({ href, titleKey, Icon }) => (
+        <Link key={href} href={href} className="wayfinding-link text-sm font-semibold">
+          <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+          <span>{dict[titleKey]}</span>
         </Link>
       ))}
     </nav>

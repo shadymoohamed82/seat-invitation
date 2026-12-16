@@ -101,7 +101,7 @@ export default function StepReview({ form }: { form: NewEventFormState }) {
     <section className="mt-8 space-y-4" aria-label={dict.checkMapTitle}>
       <p>
         <button type="button" onClick={() => setStep("describe")} className="text-sm underline">
-          ← {dict.customVenueTitle}
+          <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {dict.customVenueTitle}
         </button>
       </p>
       {parsed && description.trim() && (

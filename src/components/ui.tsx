@@ -51,7 +51,7 @@ export function ThemeToggle() {
   useEffect(() => setMounted(true), []);
   if (!mounted) {
     // Same size as the real button, so the header never jumps.
-    return <span className="h-7 w-7 shrink-0 rounded-full border border-current opacity-0" aria-hidden />;
+    return <span className="h-11 w-11 shrink-0 rounded-full border border-current opacity-0" aria-hidden />;
   }
   const order = ["light", "dark", "system"] as const;
   const current = (order as readonly string[]).includes(theme ?? "")
@@ -70,7 +70,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(next)}
       title={`${dict.themeMode}: ${label}`}
       aria-label={`${dict.themeMode}: ${label}`}
-      className="chrome-ink-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current transition"
+      className="chrome-ink-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-current transition"
     >
       {/* L-12(b): the sun/moon icon cross-fades 200 ms (opacity only,
           the L-12 curve) instead of swapping. All three icons stay

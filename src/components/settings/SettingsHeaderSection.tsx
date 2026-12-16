@@ -7,8 +7,9 @@
  * passes values + the notice setter down. Renders only.
  */
 import Link from "next/link";
-import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, ErrorNotice } from "@/components/ui";
+import { useLang } from "@/components/LanguageProvider";
+import { ErrorNotice } from "@/components/ui";
+import HostHeader from "@/components/HostHeader";
 import { SETTINGS_GROUPS } from "./settingsGroups";
 
 export default function SettingsHeaderSection({
@@ -31,22 +32,11 @@ export default function SettingsHeaderSection({
   const { dict } = useLang();
   return (
     <>
-        <header className="flex items-start justify-between gap-4">
-          <div>
-            <p className="eyebrow eyebrow-gold">
-              {eventName}
-            </p>
-            <h1 className="chrome-title mt-3 text-4xl sm:text-[2.75rem] sm:leading-[1.1]">{dict.eventSettings}</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
-            <LanguageToggle />
-          </div>
-        </header>
+        <HostHeader eyebrow={eventName} title={dict.eventSettings} />
 
         <p className="mt-5">
           <Link href={`/events/${eventId}`} className="quiet-link text-sm font-semibold">
-            ← {dict.backToDashboard}
+            <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {dict.backToDashboard}
           </Link>
         </p>
 

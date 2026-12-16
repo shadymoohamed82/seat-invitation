@@ -19,8 +19,9 @@
  */
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useLang, LanguageToggle } from "@/components/LanguageProvider";
-import { ThemeToggle, CopyButton, ErrorNotice, PendingSpinner, SansDigits, startWaitTimeout, SAVE_TIMEOUT_MS } from "@/components/ui";
+import { useLang } from "@/components/LanguageProvider";
+import HostHeader from "@/components/HostHeader";
+import { CopyButton, ErrorNotice, PendingSpinner, SansDigits, startWaitTimeout, SAVE_TIMEOUT_MS } from "@/components/ui";
 import { getHostSecret, withHost, hostFetch } from "@/lib/host-client"
 import {
   registerAiPanelApproveHandler,
@@ -184,21 +185,7 @@ export default function DuplicateForm({
 
   return (
     <main className="mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow eyebrow-gold">
-            {dict.duplicateEvent}
-          </p>
-          <h1 className="font-serif mt-2 text-4xl font-semibold">
-            {dict.duplicateTitle}
-          </h1>
-          <p className="mt-2 text-sm opacity-70">{dict.duplicateWhat}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
-      </header>
+      <HostHeader eyebrow={dict.duplicateEvent} title={dict.duplicateTitle} subline={dict.duplicateWhat} />
 
       {/* What the copy takes — a read-only summary, so the host reviews
           the setup before the copy exists. */}

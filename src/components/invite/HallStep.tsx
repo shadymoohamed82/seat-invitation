@@ -411,7 +411,7 @@ export default function HallStep({
         onClick={onBack}
         className="mt-4 w-full text-sm underline opacity-70"
       >
-        ← {lookOnly ? dict.backToYourCard : dict.backToInvitation}
+        <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {lookOnly ? dict.backToYourCard : dict.backToInvitation}
       </button>
     </section>
   );

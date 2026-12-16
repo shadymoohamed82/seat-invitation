@@ -116,8 +116,11 @@ describe("gallery: core family first, quiet families collapsed", () => {
     expect(at('"conference"')).toBeLessThan(at('"birthday"'));
     expect(page).toContain("<details");
     expect(page).toContain("galleryQuietTitle");
-    // Organizer entry on the gallery too.
-    expect(page).toContain("<OrganizerNav");
+    // Organizer entry on the gallery too — clarity round: the
+    // shared wayfinding frame inside HostHeader replaced the
+    // duplicate OrganizerNav here (one nav system, not two).
+    expect(page).toContain("<HostHeader");
+    expect(page).not.toContain("<OrganizerNav");
   });
 });
 

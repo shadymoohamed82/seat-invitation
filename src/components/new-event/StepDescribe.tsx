@@ -64,7 +64,7 @@ export default function StepDescribe({ form }: { form: NewEventFormState }) {
     <section aria-label={dict.customVenueTitle} className="mt-8 space-y-4 rounded-2xl border p-5" style={{ borderColor: `${pageTheme.gold}44`, background: pageTheme.surface, color: pageTheme.ink }}>
       <p>
         <button type="button" onClick={backToShape} className="text-sm underline">
-          ← {dict.backToShape}
+          <span aria-hidden="true" className="inline-block rtl:-scale-x-100">←</span> {dict.backToShape}
         </button>
       </p>
       <label className="block">
