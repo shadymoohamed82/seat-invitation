@@ -39,6 +39,7 @@ import HomeCommandPalette from "./HomeCommandPalette";
 import HomeSignedOutAnchors from "./HomeSignedOutAnchors";
 import { redirect } from "next/navigation";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
+import { isOperatorAccount } from "@/lib/shared/operator-flag";
 import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
 import { listUnpublishedDrafts } from "@/features/access";
 
@@ -190,6 +191,7 @@ async function SignedInHome({ accountId }: { accountId: string }) {
   // Phase 4 (O4): the account's own organizer profile — the
   // summary card above the events. Loaded fresh, like the counts.
   const profile = await getOrganizerProfile(accountId);
+  const isOperator = await isOperatorAccount(accountId);
   // Wave 3 Slice 3: the account's own halls for the My halls
   // division (owner-scoped in SQL; another host's halls never ride).
   const halls = await listHalls(accountId);
@@ -300,6 +302,11 @@ async function SignedInHome({ accountId }: { accountId: string }) {
       /></Reveal>
 
       <Reveal><EditionRibbon dict={dict} /></Reveal>
+      {isOperator && (
+        <p className="mt-4 text-sm">
+          <Link href="/operator" className="quiet-link font-semibold">Operator</Link>
+        </p>
+      )}
 
       <AiJourneyStrip scope="home" producerCount={home.needs.length} producerHref="#home-needs" />
       <Reveal><HomeNeedsYou items={needItems} dict={dict} /></Reveal>

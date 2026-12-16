@@ -48,6 +48,7 @@ export function DeletedInviteScreen({ eventName }: { eventName: string }) {
           {dict.eventDeletedWhy.replace("{name}", eventName)}
         </p>
       )}
+      <p className="mt-8"><Link href="/" className="text-sm font-semibold underline underline-offset-4">{dict.brand}</Link></p>
     </main>
   );
 }
@@ -67,6 +68,7 @@ export function ClosedInviteScreen() {
       <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed opacity-80">
         {dict.lifecycleClosedBody}
       </p>
+      <p className="mt-8"><Link href="/" className="text-sm font-semibold underline underline-offset-4">{dict.brand}</Link></p>
     </main>
   );
 }
@@ -124,6 +126,7 @@ export function RemovedInviteScreen({
             .replace("{event}", eventName)}
         </p>
       )}
+    <p className="mt-8"><Link href="/" className="text-sm font-semibold underline underline-offset-4">{dict.brand}</Link></p>
     </main>
   );
 }

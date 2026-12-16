@@ -55,6 +55,7 @@ export default async function TemplateSamplePage({
     <main className="rise mx-auto max-w-3xl px-5 pb-20 pt-6">
       <HostHeader
         display
+        wayfinding
         eyebrow={dict.samplePreviewTitle}
         title={dict[def.nameKey]}
         subline={dict.samplePreviewWhat}

@@ -12,10 +12,10 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/", "/help", "/privacy"],
+      allow: ["/", "/help", "/privacy", "/templates", "/docs"],
       disallow: [
         "/api/", "/invite/", "/door", "/checkin", "/events/",
-        "/home", "/operator", "/team", "/halls", "/templates", "/docs",
+        "/home", "/operator", "/team", "/halls",
       ],
     },
     sitemap: `${siteBase()}/sitemap.xml`,

@@ -5,6 +5,7 @@
  * the deleted-event screen, the load-error screen, and the skeleton
  * shaped like the dashboard. Moved verbatim; no copy change.
  */
+import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { DelayedLoading, LoadingRegion, Skeleton, TableConstellation } from "@/components/shared/loading";
 import { accessRoleBanner } from "@/lib/shared/share-link";
@@ -23,6 +24,7 @@ export function DeletedView({ eventName }: { eventName: string }) {
           {dict.eventDeletedWhy.replace("{name}", eventName)}
         </p>
       )}
+      <p className="mt-8"><Link href="/home" className="btn-gold inline-block rounded-full px-5 py-3 text-sm font-bold">{dict.navOrganizerHome}</Link></p>
     </main>
   );
 }
@@ -58,6 +60,7 @@ export function LoadErrorView({
           {dict.tryAgain}
         </button>
       )}
+      <p className="mt-6"><Link href="/home" className="text-sm font-semibold underline underline-offset-4">{dict.navOrganizerHome}</Link></p>
     </main>
   );
 }

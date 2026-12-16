@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { resolveReportAccess } from "@/lib/report-access";
-import { eventStats, getEvent } from "@/features/events";
+import { DEMO_EVENT_ID, eventStats, getEvent } from "@/features/events";
 import { countsReport } from "@/lib/shared/persona-front-door";
 import HostHeader from "@/components/HostHeader";
 import ReportPrintButton from "./ReportPrintButton";
@@ -97,6 +97,11 @@ export default async function EventReportPage({
         title={dict.reportTitle}
         subline={dict.reportWhat}
       />
+      {id === DEMO_EVENT_ID && (
+        <p className="mt-6 text-sm chrome-ink-2" role="note">
+          {dict.demoSampleCountsNote.replace("{count}", String(report.invited))}
+        </p>
+      )}
       <p className="mt-6 font-serif text-2xl font-semibold">
         <bdi>{event.name}</bdi>
       </p>

@@ -3472,7 +3472,7 @@ export const en = {
   trustHelpPasswordWhat: "When you created your account you were shown a reset code once — that code, with your email, sets a new password on the sign-in page. Keep it somewhere safe; it is the way back in.",
   trustHelpPasswordAction: "Go to sign-in",
   trustRefundTitle: "If something goes wrong with a payment",
-  trustRefundWhat: "Our principle is simple: you should never pay for a night that did not work because of us. If a paid event cannot run due to a fault on our side, tell us and we will make it right — a refund or a replacement, your choice. Exact prices and terms are shown before you ever pay, never after.",
+  trustRefundWhat: "Our principle is simple: you should never pay for a night that did not work because of us. If a paid event cannot run due to a fault on our side, tell us and we will make it right — a refund or a replacement, your choice. Exact prices and terms are shown before you ever pay, never after.", trustHelpApiTitle: "For developers", trustHelpApiWhat: "The public, read-only API reference — no account needed to read it.", trustHelpApiAction: "Read the API reference",
   trustContactTitle: "Talk to a person",
   trustContactWhat: "Reach us directly — a person reads these, and nothing is sent automatically.",
   trustContactEmail: "Email us",

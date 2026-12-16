@@ -337,6 +337,8 @@ describe("robots + sitemap — private surfaces never indexed", () => {
     }
     expect(String(r.sitemap)).toMatch(/\/sitemap\.xml$/);
     const urls = sitemap().map((e) => new URL(e.url).pathname);
-    expect(urls).toEqual(["/", "/help", "/privacy"]);
+    expect(urls).toEqual(["/", "/help", "/privacy", "/templates", "/docs"]);
+    expect(rules.disallow).not.toContain("/templates");
+    expect(rules.disallow).not.toContain("/docs");
   });
 });

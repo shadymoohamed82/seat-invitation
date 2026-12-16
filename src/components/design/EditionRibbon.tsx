@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n-core";
+import { winterEditionInSeason } from "@/lib/shared/edition-season";
 
 /**
  * Christmas Edition, one system everywhere (identity unification).
@@ -48,6 +49,7 @@ export function EditionMark({ dict }: { dict: Dict }) {
  *  landing band's little sister — same ground, same star, one CTA
  *  to the winter invitation sample. */
 export default function EditionRibbon({ dict }: { dict: Dict }) {
+  if (!winterEditionInSeason()) return null;
   return (
     <section className="edition-ribbon" aria-label={dict.christmasEyebrow}>
       <div className="edition-ribbon-copy">

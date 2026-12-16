@@ -65,7 +65,7 @@ function WayfindingFrame({ title }: { title: string }) {
         </div>
       </nav>
       {deep && (
-        <nav aria-label="breadcrumb" className="wayfinding-crumbs">
+        <nav aria-label={dict.navOrganizerHome} className="wayfinding-crumbs">
           <ol>
             <li><Link href="/home">{dict.navOrganizerHome}</Link></li>
             <li aria-hidden="true" className="wayfinding-sep">›</li>

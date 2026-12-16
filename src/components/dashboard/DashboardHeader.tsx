@@ -67,6 +67,9 @@ export default function DashboardHeader({
           <bdi>{formatEventDateTime(new Date(event.date), lang)}</bdi>
         </p>
         <nav className="core-stagger mt-5 flex flex-wrap items-center gap-2" aria-label={dict.dashboard}>
+          <Link href="/home" className="host-action-pill">
+            {dict.navOrganizerHome}
+          </Link>
           <Link href={`/events/${event.id}/guests`} className="host-action-pill">
             {dict.viewGuests}
           </Link>
@@ -75,6 +78,9 @@ export default function DashboardHeader({
           </Link>
           <Link id="settings-link" href={settingsHref} className="host-action-pill">
             {dict.eventSettings}
+          </Link>
+          <Link href={`/events/${event.id}/report`} className="host-action-pill">
+            {dict.reportTitle}
           </Link>
           {isDemo ? (
             <Link href={duplicateHref} className="btn-gold inline-flex min-h-10 items-center rounded-full px-4 py-2 text-sm font-bold">

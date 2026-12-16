@@ -38,6 +38,7 @@ export default async function HelpPage() {
         action={{ href: "/home#signin", label: dict.trustHelpPasswordAction }}
       />
       <TrustSection id="refunds" title={dict.trustRefundTitle} what={dict.trustRefundWhat} />
+      <TrustSection title={dict.trustHelpApiTitle} what={dict.trustHelpApiWhat} action={{ href: "/docs", label: dict.trustHelpApiAction }} />
     </TrustShell>
   );
 }

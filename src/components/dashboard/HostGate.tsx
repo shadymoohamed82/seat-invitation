@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 /**
  * Host gate — the screen a visitor sees when they open a dashboard
@@ -173,6 +174,7 @@ export default function HostGate({
           <p className="mt-2 text-sm chrome-ink-2">
             {eventName} — {dict.hostGateWhy}
           </p>
+          <p className="mt-3"><Link href="/home" className="text-sm font-semibold underline underline-offset-4">{dict.navOrganizerHome}</Link></p>
         </div>
         <div className="flex items-center gap-2">
           <ThemeToggle />

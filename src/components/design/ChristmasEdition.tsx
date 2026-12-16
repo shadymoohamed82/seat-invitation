@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { Dict } from "@/lib/i18n-core";
+import { winterEditionInSeason } from "@/lib/shared/edition-season";
 
 /**
  * Christmas Edition — premium campaign band on the landing,
@@ -269,6 +270,7 @@ function Scene() {
 }
 
 export default function ChristmasEdition({ dict }: { dict: Dict }) {
+  if (!winterEditionInSeason()) return null;
   return (
     <section aria-label={dict.christmasEyebrow} data-christmas-edition className="xmas-band">
       <div className="xmas-snow" aria-hidden="true">
