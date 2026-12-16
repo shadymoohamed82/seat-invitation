@@ -64,6 +64,7 @@ export { getEvent, hashDoorPin, doorPinMatches } from "./event-read";
 export { deleteEvent, getDeletedEvent, getDeletedEventByToken } from "./delete";
 export type { DeletedEvent } from "./delete";
 export { duplicateEvent } from "./duplicate";
+export { assignGuestSection, assignTableSection } from "./sections";
 export type { DuplicateEventInput } from "./duplicate";
 export { DEMO_EVENT_ID, ensureDemoSeeded, resetDemoEvent } from "./demo";
 export type { DemoSeeder } from "./demo";

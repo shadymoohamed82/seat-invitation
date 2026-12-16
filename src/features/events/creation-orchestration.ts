@@ -255,6 +255,7 @@ export async function createEventInTransaction(
       customQuestions: input.customQuestions,
       themeOverride: input.themeOverride,
       numbersDeadline: input.numbersDeadline ?? null,
+      hallSections: input.hallSections ?? null,
   };
   // Slice 6: signed-in creation under account authority issues
   // no secret at all; anonymous/flag-off creation is unchanged.

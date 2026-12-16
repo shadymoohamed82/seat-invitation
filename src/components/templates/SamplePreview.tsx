@@ -235,13 +235,7 @@ export default function SamplePreview({
         <div className="mt-8">
           <p className="world-eyebrow">{dict.worldLocationTitle}</p>
           <p className="mt-2 font-semibold">{dict[world.venueKey]}</p>
-          <a
-            href={`https://maps.google.com/?q=${encodeURIComponent(dict[world.venueKey])}`}
-            target="_blank" rel="noreferrer"
-            className="world-ghost mt-3 inline-block rounded-full px-5 py-2 text-sm font-bold"
-          >
-            {dict.worldMapAction}
-          </a>
+          {/* Sample venue is fictional: no maps link (wrong-place bug). Real invitations link the host's place. */}
         </div>
         <p className="mx-auto mt-7 max-w-[19rem] text-sm leading-relaxed" style={{ color: world.palette.muted }}>
           {dict[world.noteKey]}

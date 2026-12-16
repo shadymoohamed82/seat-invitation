@@ -553,6 +553,7 @@ function f3Guest(id: string, name: string, group: string): GuestView {
     phone: null,
     group,
     accessRequest: null,
+  sectionId: null,
     answers: null,
     seats: [],
     checkinMethod: null,

@@ -1,10 +1,8 @@
 # Architecture
 
-**Current state:** head `a9689b7`, CI #262 green (base given in the slice C brief;
-this tree is not a git checkout, so the head/CI pair is recorded, not
-re-measured here), live at
+**Current state:** head `d05fcbe` (base given in the forgotten-docs brief; this tree is not a git checkout and no CI number was given, so no CI claim is made here), live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
-`000`–`041`. Seat Invitation is an Event Management & Operations
+`000`–`042`. Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals
 with personal occasions beside companies, organizers and venues;
 self-serve). All flags ship OFF (`ACCESS_LOCK_MODE`,
@@ -89,7 +87,7 @@ Current reality (live head; flag-off surfaces marked):
 - **Account data** — owner export + operator-queued erasure +
   support break-glass (`src/features/account-data/`, migrations
   038–039, `docs/account-data-erasure.md`); hot-path/FK indexes
-  (migrations 040–041); query load proven down with numbers
+  (migrations 040–042); query load proven down with numbers
   (approvals 5,318→≤12, invite 149→≤16, ceremony2 record).
 - **Health** — `GET /api/health` (`src/lib/health.ts`): liveness + DB
   reachability boolean, short deployed commit when well-formed,
@@ -341,7 +339,7 @@ honest RTO/RPO in `docs/backup-drill.md`.
 
 `npm run db:backup` dumps all 47 product tables (`BACKUP_TABLES` in
 `src/lib/backup.ts`, counted from the array in this tree — every
-table migrations 000–041 create, minus
+table migrations 000–042 create, minus
 transient rebuild tables and the dropped `rate_limit_hits`) to JSON
 with row counts + a
 SHA-256 checksum; `npm run db:restore` restores into a scratch

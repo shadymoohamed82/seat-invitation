@@ -387,9 +387,13 @@ export const POST_BASELINE_COLUMNS: Record<string, string[]> = {
     "door_credential_hash",
     // 037 adds link_lifetime_grandfathered (market2 slice A).
     "link_lifetime_grandfathered",
+    // 043 adds hall_sections (E11 separated halls; NULL = one hall).
+    "hall_sections",
   ],
+  // 043 adds tables.section_id (which separated hall a table is in).
+  tables: ["section_id"],
   // 007 adds is_vip; 020 adds is_sample (demo sample guests).
-  guests: ["is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count"], // +032 walk-in/waitlist, +033 HN1 chase
+  guests: ["section_id", "is_vip", "is_sample", "is_walkin", "walkin_operation_id", "waitlist_at", "invite_sent_at", "link_opened_at", "link_last_opened_at", "link_open_count", "reminder_count"], // +032 walk-in/waitlist, +033 HN1 chase
   // 010 adds bookings.event_id (nullable, backfilled from the seat).
   bookings: ["event_id"],
   // 013 adds checkin_events.method (how the guest entered).

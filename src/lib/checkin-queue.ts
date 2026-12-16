@@ -166,6 +166,7 @@ export function queueCheckIn(
   pin?: string,
   method?: "qr" | "typed-code",
   doorCredential?: string,
+  sectionId?: "men" | "women",
 ): OutboxEntry {
   return append({
     operationId: newOperationId(),
@@ -184,6 +185,7 @@ export function queueCheckIn(
     ...(pin ? { pin } : {}),
     // Security A: sync is a door API — the credential rides too.
     ...(doorCredential ? { doorCredential } : {}),
+    ...(sectionId ? { sectionId } : {}),
   });
 }
 
@@ -205,6 +207,7 @@ export function queueManualCheckIn(
     pin?: string;
     doorCredential?: string;
     hostConfirmed?: boolean;
+    sectionId?: "men" | "women";
   },
 ): OutboxEntry {
   return append({
@@ -216,6 +219,7 @@ export function queueManualCheckIn(
     ...(opts?.eventId ? { eventId: opts.eventId } : {}),
     ...(opts?.pin ? { pin: opts.pin } : {}),
     ...(opts?.doorCredential ? { doorCredential: opts.doorCredential } : {}),
+    ...(opts?.sectionId ? { sectionId: opts.sectionId } : {}),
   });
 }
 

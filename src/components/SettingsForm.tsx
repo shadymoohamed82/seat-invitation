@@ -37,6 +37,7 @@ import SettingsAccessSection from "@/components/settings/SettingsAccessSection";
 import { createSettingsActions } from "@/components/settings/settings-actions";
 import DeadlineDispositionForm from "@/components/DeadlineDispositionForm";
 import WalkinPolicyForm from "@/components/settings/WalkinPolicyForm";
+import SeparateHallsSection from "@/components/settings/SeparateHallsSection";
 import { getHostSecret, hostFetch } from "@/lib/host-client";
 import {
   registerAiPanelApproveHandler,
@@ -465,6 +466,7 @@ export default function SettingsForm({
             originalDoorMode={originalDoorMode} doorStarted={doorStarted}
             doorModeChanged={doorModeChanged} />
           <WalkinPolicyForm eventId={eventId} initialValue={event.walkinPolicy ?? "host-decides"} />
+          <SeparateHallsSection eventId={eventId} initialValue={event.hallSections ?? null} />
         </SettingsGroup>
 
         <SettingsGroup groupId="access">

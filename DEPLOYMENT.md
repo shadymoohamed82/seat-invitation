@@ -16,7 +16,7 @@ Production: **https://seat-invitation.vercel.app** (Vercel + Neon Postgres).
   if [ "$VERCEL_ENV" = "production" ]; then npm run db:migrate; fi && npm run build
   ```
 
-  Migrations are versioned SQL files in `migrations/` (000–040), additive
+  Migrations are versioned SQL files in `migrations/` (000–042), additive
   only, applied with checksums and an advisory lock. A code rollback never
   needs a data rollback.
 
@@ -82,7 +82,7 @@ the cron secret; unauthenticated calls are rejected.
    `degraded` answer means the database is unreachable — check Neon
    before anything else. Point any uptime monitor here.
 
-Current head `a9689b7` (CI #262) is the slice C base;
+Current base `d05fcbe` (head given in brief; no CI number claimed here);
 migrations apply additively at deploy and every flag
 (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`, `TEAM_WORKSPACES`,
 `ORGANIZER_ACCOUNT_AUTHORITY`) stays off until its readiness chain

@@ -1,13 +1,4 @@
-/**
- * Bilingual UI — English (primary) + Arabic, full RTL.
- *
- * BEST PRACTICE (researched): set `lang` and `dir` on <html> server-side
- * from the active locale (never in a useEffect — that paints LTR then
- * flips), and write spacing/position with Tailwind LOGICAL utilities
- * (ms-/me-/ps-/pe-/text-start), never physical ones (ml-/pl-/text-left).
- * Flex/grid rows flip automatically with dir. Numbers, codes and the QR
- * stay LTR (wrapped in dir="ltr" spans where they sit in Arabic text).
- */
+/** Bilingual UI — English + Arabic, full RTL (lang/dir server-side; logical utilities only). */
 
 export const en = {
   brand: "Seat Invitation",
@@ -2031,6 +2022,13 @@ export const en = {
   // Door mode (full-team round, Phase 2, design-door-mode §1/§7):
   // the host's door rule — exact wording from the design, risk
   // sentence on the name-list option itself.
+  // E11 separate halls (men/women).
+  sepHallsTitle: "Separate halls for men and women", sepHallsHelp: "Two halls, each with its own time, entrance and notes. Every guest sees only their hall, and each door admits only its hall.",
+  sepHallsOff: "One hall for everyone", sepHallsOn: "Two separate halls",
+  sepHallsName: "Hall name", sepHallsTime: "Reception time",
+  sepHallsGate: "Entrance", sepHallsNote: "Note for this hall's guests",
+  sepHallsYourHall: "Your hall", sepHallsChoose: "Please choose your hall",
+  sepHallsDoorLane: "This gate is for", sepHallsUnassigned: "No hall assigned yet — please ask the host.",
   doorModeTitle: "At the door",
   doorModeHelp: "How does the door team let guests in?",
   doorModeQr: "Guests show their card",

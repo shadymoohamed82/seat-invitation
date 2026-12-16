@@ -1,13 +1,4 @@
-/**
- * Bilingual UI — English (primary) + Arabic, full RTL.
- *
- * BEST PRACTICE (researched): set `lang` and `dir` on <html> server-side
- * from the active locale (never in a useEffect — that paints LTR then
- * flips), and write spacing/position with Tailwind LOGICAL utilities
- * (ms-/me-/ps-/pe-/text-start), never physical ones (ml-/pl-/text-left).
- * Flex/grid rows flip automatically with dir. Numbers, codes and the QR
- * stay LTR (wrapped in dir="ltr" spans where they sit in Arabic text).
- */
+/** Bilingual UI — English + Arabic, full RTL (lang/dir server-side; logical utilities only). */
 
 import type { Dict } from "../i18n-core";
 
@@ -1910,6 +1901,13 @@ export const ar: Dict = {
   // وضع الباب (الجولة الكاملة، المرحلة 2، design-door-mode §1/§7):
   // قاعدة الباب اللي المضيف بيختارها — نفس صياغة التصميم بالظبط،
   // وجملة الخطر على اختيار قائمة الأسماء نفسه.
+  // E11 separate halls (men/women).
+  sepHallsTitle: "قاعتان منفصلتان للرجال والنساء", sepHallsHelp: "قاعتان، لكل قاعة وقتها ومدخلها وملاحظاتها. كل ضيف يرى قاعته فقط، وكل باب يستقبل قاعته فقط.",
+  sepHallsOff: "قاعة واحدة للجميع", sepHallsOn: "قاعتان منفصلتان",
+  sepHallsName: "اسم القاعة", sepHallsTime: "وقت الاستقبال",
+  sepHallsGate: "المدخل", sepHallsNote: "ملاحظة لضيوف هذه القاعة",
+  sepHallsYourHall: "قاعتك", sepHallsChoose: "يرجى اختيار قاعتك",
+  sepHallsDoorLane: "هذا الباب مخصص لـ", sepHallsUnassigned: "لم تُحدد قاعتك بعد — يرجى سؤال المضيف.",
   doorModeTitle: "عند الباب",
   doorModeHelp: "فريق الباب هيدخّل الضيوف إزاي؟",
   doorModeQr: "الضيوف يورّوا بطاقتهم",

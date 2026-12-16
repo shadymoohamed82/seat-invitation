@@ -110,6 +110,7 @@ const INVENTORY: Record<string, AccessClass> = {
   "events/[id]/seating": "host-preparation",
   "events/[id]/seating-rules": "host-preparation",
   "events/[id]/seating-toggle": "host-preparation",
+  "events/[id]/sections": "host-preparation", // E11 hall assignment, host manage-gated
   "events/[id]/venue-layout": "host-preparation",
   "events/[id]/version": "open",
   // Guest surfaces.

@@ -41,6 +41,7 @@ export async function POST(
     const guest = await registerGeneralGuest(eventId, body.data.name, {
       partySize: body.data.partySize,
       attending: body.data.attending,
+      sectionId: body.data.sectionId ?? null,
     });
     return json({ guest, token: guest.token }, 201);
   } catch (err) {

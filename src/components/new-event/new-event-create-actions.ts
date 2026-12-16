@@ -33,6 +33,7 @@ export interface NewEventCreateActionsDeps {
   linkMode: "private" | "general";
   pickMode: "instant" | "approval";
   doorMode: "qr" | "name-list";
+  separateHalls: boolean;
   inviteText: string;
   aiApproved: boolean;
   customVenueName: string;
@@ -56,7 +57,7 @@ export interface NewEventCreateActionsDeps {
 export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
   const {
     dict, lang, name, date, meals, customActive, customLayout,
-    specError, setError, setSaving, linkMode, pickMode, doorMode,
+    specError, setError, setSaving, linkMode, pickMode, doorMode, separateHalls,
     inviteText, aiApproved, customVenueName, customSeats, customPhoto,
     customTheme, spec, venueId, signedIn, saveToAccount, noHall,
     eventType, templateCarried, setCreated, seatingOff, designId,
@@ -84,6 +85,7 @@ export function createNewEventCreateActions(deps: NewEventCreateActionsDeps) {
           linkMode,
           pickMode,
           doorMode,
+          separateHalls,
           meals,
           inviteText,
           aiApproved,

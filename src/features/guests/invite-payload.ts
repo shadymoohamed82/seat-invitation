@@ -21,6 +21,7 @@ import {
   type HoldRequest,
 } from "./seat-pick-requests";
 import type { Guest, SeatView, TableWithSeats, Venue } from "@/lib/types";
+import { sectionsForGuestPayload, tablesForGuest } from "@/lib/shared/hall-sections";
 
 /**
  * S-22: the invite payload, built once and shared by the readers and
@@ -128,14 +129,20 @@ export async function loadInvitePayload(
       }
     }
   }
+  // E11: a separated-halls guest sees ONLY their hall — its time,
+  // gate and note, and its tables/seats. The other hall's details
+  // never leave the server in this payload; an unassigned guest
+  // sees neither hall until the host assigns them.
+  const ownTables = tablesForGuest(await listTablesWithSeats(event.id), event.hallSections, guest.sectionId);
+  const ownTableIds = new Set(ownTables.map((t) => t.id));
   return {
     kind: "ok",
     payload: {
       guest,
-      event: publicEvent(event),
+      event: { ...publicEvent(event), hallSections: sectionsForGuestPayload(event.hallSections, guest.sectionId) },
       venue: await getVenue(event.venueId),
-      tables: await listTablesWithSeats(event.id),
-      seats,
+      tables: ownTables,
+      seats: event.hallSections ? seats.filter((s) => ownTableIds.has(s.tableId)) : seats,
       // This guest's own seat requests only — pending + latest
       // decided — never another guest's. The waiting screen and the
       // denial copy read from this; the poller watches the requests

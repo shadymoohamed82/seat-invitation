@@ -55,6 +55,8 @@ export {
   mapEvent,
   publicEvent,
   duplicateEvent,
+  assignGuestSection,
+  assignTableSection,
   DEMO_EVENT_ID,
   ensureDemoSeeded,
   resetDemoEvent,

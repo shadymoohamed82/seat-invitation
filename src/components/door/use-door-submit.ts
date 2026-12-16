@@ -9,7 +9,7 @@ import type { DoorCtx } from "./door-ctx";
 export function useDoorSubmit(ctx: DoorCtx) {
   const { eventId, dict, online, pin, setPin, setUnlocked, setPinError, code, setCode,
     busy, setBusy, result, setResult, setQueuedCode, setNotice, setCameraError,
-    setQueuedGuest, refreshPending, refreshStillOutside, sync } = ctx;
+    setQueuedGuest, refreshPending, refreshStillOutside, sync, doorSection } = ctx;
 async function enrichResult(
   base: { guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; enteredAt: string; alreadyEntered: boolean },
 ): Promise<DoorScanResult> {
@@ -94,6 +94,7 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
         deviceLabel: "door",
         eventId,
         ...(pin ? { pin } : {}),
+        ...(doorSection ? { sectionId: doorSection } : {}),
       }),
     });
     const data = await res.json();
@@ -175,7 +176,7 @@ async function submitCode(rawCode: string, via: "qr" | "typed-code" = "typed-cod
   } catch {
     // Offline or unreachable: queue it, don't lose the scan. The
     // result card says "Queued", never a silent success.
-    queueCheckIn(clean, "door", eventId, pin || undefined, via, storedDoorCredential(eventId) || undefined);
+    queueCheckIn(clean, "door", eventId, pin || undefined, via, storedDoorCredential(eventId) || undefined, doorSection ?? undefined);
     refreshPending();
     setQueuedCode(clean);
     void sync();

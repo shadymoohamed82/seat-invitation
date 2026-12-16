@@ -1,8 +1,7 @@
-/**
- * Domain types. The service layer works with these plain objects; the
- * repository functions in db.ts / services map SQLite rows onto them.
- */
+/** Domain types: plain objects the service layer works with. */
 
+import type { HallSection, HallSectionId } from "@/lib/shared/hall-sections";
+export type { HallSection, HallSectionId };
 export type LinkMode = "private" | "general";
 export type SeatStatus = "FREE" | "HELD" | "BOOKED";
 export type GuestStatus =
@@ -127,15 +126,9 @@ export interface VenueTheme {
 }
 
 /**
- * The product-default theme (Phase 3, M1): the theme an event renders
- * with when it has NO venue and NO theme override — i.e. a no-hall
- * event, where there is no venue to take a theme from. The values are
- * the Grand Hall's theme (venues.ts DEFAULT_VENUES "grand-hall"):
- * the first/default venue, the demo's venue, the flagship's look.
- * A test pins the two equal (tests/migration-016-event-modularity
- * .test.ts) so a drift in either place fails loudly instead of
- * silently re-theming every no-hall event. `as const` would freeze
- * the object; the plain literal keeps the VenueTheme shape.
+ * The product-default theme (Phase 3, M1): a no-hall event's theme
+ * (no venue to take one from) — the Grand Hall's values, pinned
+ * equal by tests/migration-016-event-modularity.test.ts.
  */
 export const DEFAULT_EVENT_THEME: VenueTheme = {
   bg: "#FAF6EF",
@@ -515,6 +508,8 @@ export interface Event {
    * 'host-decides' (door records, host admits). Not sensitive; rides
    * the public payload like doorMode so the door knows its lane. */
   walkinPolicy: "host-decides" | "door-admits" | "closed";
+  /** E11 separated halls (043): null = one hall; else men+women pair. */
+  hallSections: HallSection[] | null;
   /**
    * v2.11 (Phase 3 — host accounts): the account that owns this
    * event, or null. NULL means "secret-link owned", never "public":
@@ -550,6 +545,8 @@ export interface HallTable {
    * Undefined = the label (T-01) is the name.
    */
   displayName?: string;
+  /** E11: which separated hall this table stands in (null = unassigned). */
+  sectionId?: HallSectionId | null;
 }
 
 export interface Seat {
@@ -624,6 +621,8 @@ export interface Guest {
    * in the free-text note.
    */
   accessRequest: "entrance" | "step-free" | null;
+  /** E11: the one separated hall this guest belongs to (null = unassigned). */
+  sectionId: HallSectionId | null;
   /** The guest's answers to the host's custom questions (v2.5, A4),
    * keyed by question text. Null = not answered yet. */
   answers: Record<string, string> | null;

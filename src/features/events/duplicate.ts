@@ -119,6 +119,7 @@ export async function duplicateEvent(
     // like pickMode. Bookings, holds, check-ins, tokens and codes
     // never carry over (existing duplicate rule, unchanged).
     doorMode: source.doorMode,
+    hallSections: source.hallSections,
     // Phase 4 (O3, D6): pickMode carries too — Templates always
     // carried it, Duplicate dropped it and the copy silently got
     // the 'instant' default. insertEventRows writes
@@ -178,6 +179,7 @@ export async function duplicateEvent(
           // v2.12 (Wave 3, Worker C): the VIP flag carries with the
           // guest row — a VIP stays a VIP on the copy.
           isVip: g.isVip,
+          sectionId: g.sectionId,
         })),
       );
     } catch (err) {

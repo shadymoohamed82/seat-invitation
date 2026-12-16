@@ -3,6 +3,7 @@ import { getEvent, getDeletedEvent, publicEvent } from "@/features/events";
 import { gateAccess, gateLinkLifetime } from "@/features/access";
 import { getVenue } from "@/features/seating";
 import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, json } from "@/lib/api";
+import { sectionsForPublic } from "@/lib/shared/hall-sections";
 
 /** Public event info for the general link — no guest data, no seats. */
 export async function GET(
@@ -26,7 +27,7 @@ export async function GET(
     if (accessGate) return accessGate;
     const lifetimeGate = await gateLinkLifetime({ eventId: id, action: "guest_view" });
     if (lifetimeGate) return lifetimeGate;
-    return json({ event: publicEvent(event), venue: await getVenue(event.venueId) });
+    return json({ event: { ...publicEvent(event), hallSections: sectionsForPublic(event.hallSections) }, venue: await getVenue(event.venueId) });
   } catch (err) {
     return handleError(err);
   }

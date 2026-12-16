@@ -1,7 +1,7 @@
 # Activation Runbook — manual activation, end to end
 
 Status: machinery built and scratch-proven, re-verified
-2026-12-14 at base `cf0ad62` (CI #220) — tiers/bands re-checked (flags remain OFF at head `c3c0301`, CI #226; flip order unchanged)
+2026-12-14 at base `cf0ad62` (CI #220) — tiers/bands re-checked (flags remain OFF by default at base `d05fcbe`, head given in brief, no CI number claimed; flip order unchanged)
 against `src/lib/shared/pricing.ts` (120/300/600,
 $49–79/$99–149/$199–299) and the 30-day code life against
 `ACTIVATION_CODE_TTL_MS`; flags ship **OFF**

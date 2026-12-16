@@ -36,6 +36,13 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
   // Wave 4 W4-04 family RSVP + same-link phase.
   const [partySize, setPartySize] = useState(1);
   const [attending, setAttending] = useState(true);
+  // E11: separated halls — the guest's hall, preselected when the
+  // host sent this hall's own link (?section=men|women).
+  const [sectionId, setSectionId] = useState<"men" | "women" | null>(() => {
+    if (typeof window === "undefined") return null;
+    const s = new URLSearchParams(window.location.search).get("section");
+    return s === "men" || s === "women" ? s : null;
+  });
   const [filmPhase, setFilmPhase] = useState<WeddingPhase | null>(null);
   // Close-round (a): no masthead/RSVP flash. A wedding link holds
   // its masthead until the film fetch settles (filmKnown) — the
@@ -142,7 +149,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
       const res = await fetch(`/api/invite/general/${eventId}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: name.trim(), partySize, attending }),
+        body: JSON.stringify({ name: name.trim(), partySize, attending, ...(sectionId ? { sectionId } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -413,6 +420,20 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
                 style={{ background: theme?.surface ?? (dark ? "#241D16" : "#FFFDF8"), borderColor: `${theme?.gold ?? "#C9A227"}66` }}
               />
             </label>
+            {event.hallSections && attending && (
+              <fieldset className="mt-4">
+                <legend className="text-sm font-semibold">{dict.sepHallsChoose}</legend>
+                <div className="mt-2 flex gap-2">
+                  {event.hallSections.map((s) => (
+                    <button key={s.id} type="button" onClick={() => setSectionId(s.id)} aria-pressed={sectionId === s.id}
+                      className={sectionId === s.id ? "btn-gold flex-1 rounded-full px-4 py-2.5 text-sm font-bold" : "flex-1 rounded-full border px-4 py-2.5 text-sm font-semibold"}
+                      style={sectionId === s.id ? undefined : { borderColor: `${theme?.gold ?? "#C9A227"}66` }}>
+                      {lang === "ar" ? s.labelAr : s.labelEn}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             <div className="mt-4">
               <span className="text-sm font-semibold">{dict.filmHowMany}</span>
               <div className="mt-2 flex items-center gap-3">
@@ -436,7 +457,7 @@ export default function GeneralLinkForm({ eventId }: { eventId: string }) {
             <button
               type="button"
               onClick={register}
-              disabled={busy || !name.trim()}
+              disabled={busy || !name.trim() || (!!event.hallSections && attending && !sectionId)}
               className="btn-gold mt-4 w-full rounded-full px-6 py-3.5 text-sm font-bold disabled:opacity-50"
             >
               {busy ? dict.pendingRegistering : filmPhase === "invitation" ? dict.filmReplyButton : dict.registerButton}

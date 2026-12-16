@@ -21,7 +21,8 @@ import { recordAudit, type AuditEntry } from "@/lib/audit";
 import { countDoorCheckins } from "@/lib/shared/door-checkins";
 import { repairMealArabic } from "@/lib/shared/event-row";
 import { getEvent, hashDoorPin } from "./event-read";
-import type { DoorMode, Event, LinkMode, VenueTheme } from "@/lib/types";
+import type { DoorMode, Event, HallSection, LinkMode, VenueTheme } from "@/lib/types";
+import { validateHallSections } from "@/lib/shared/hall-sections";
 
 /** The settings patch — only the fields the caller actually sent
  * are updated; everything else keeps its current value. */
@@ -66,6 +67,8 @@ interface EventSettingsPatch {
   deadlineDisposition?: "decline" | "approve-clean";
   /** Wave 4 Slice 4: walk-in policy (host choice, safe default). */
   walkinPolicy?: "host-decides" | "door-admits" | "closed";
+  /** E11: separated halls on (the pair) / off (null). Assignments stay stored when off. */
+  hallSections?: unknown; // validated by validateHallSections
 }
 
 export async function updateEventSettings(
@@ -124,6 +127,7 @@ async function validateSettingsPatch(
       throw new Error("deadlineDisposition must be decline or approve-clean.");
     }
   }
+  if (patch.hallSections !== undefined) validateHallSections(patch.hallSections);
   if (patch.walkinPolicy !== undefined) {
     if (!["host-decides", "door-admits", "closed"].includes(patch.walkinPolicy)) {
       throw new Error("walkinPolicy must be host-decides, door-admits or closed.");
@@ -221,6 +225,11 @@ function buildSettingsUpdate(
   if (patch.walkinPolicy !== undefined) {
     sets.push("walkin_policy = ?");
     values.push(patch.walkinPolicy);
+  }
+  if (patch.hallSections !== undefined) {
+    sets.push("hall_sections = ?");
+    const sections = validateHallSections(patch.hallSections);
+    values.push(sections ? JSON.stringify(sections) : null);
   }
   return { sets, values };
 }

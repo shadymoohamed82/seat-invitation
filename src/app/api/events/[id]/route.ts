@@ -30,6 +30,7 @@ import { enforceRateLimit, errorResponse, eventDeletedResponse, handleError, jso
 import { sweepExpiredHolds } from "@/features/seating";
 import { gateRedate } from "@/features/access";
 import { isSameEventInstant, settingsDateMovedToPast } from "@/lib/shared/settings-date";
+import { sectionsForPublic } from "@/lib/shared/hall-sections";
 
 
 
@@ -67,7 +68,7 @@ export async function GET(
     const viewerOnly = isTeamViewer(caller.role, caller.teamRole);
     const guests = host ? await listGuests(id) : [];
     return json({
-      event: publicEvent(event),
+      event: host ? publicEvent(event) : { ...publicEvent(event), hallSections: sectionsForPublic(event.hallSections) },
       venue,
       tables: await listTablesWithSeats(id),
       seats: await listSeats(id),

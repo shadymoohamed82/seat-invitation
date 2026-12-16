@@ -88,6 +88,7 @@ export async function POST(req: NextRequest) {
       deviceLabel: data.deviceLabel ?? "door",
       eventId: data.eventId,
       ...(data.pin ? { pin: data.pin } : {}),
+      ...(data.sectionId ? { sectionId: data.sectionId } : {}),
     };
     const result = await checkIn(scan);
     if (!result.ok) {
@@ -98,6 +99,7 @@ export async function POST(req: NextRequest) {
       const status =
         result.error === "NOT_CONFIRMED" ||
         result.error === "NOT_APPROVED" ||
+        result.error === "WRONG_HALL" ||
         result.error === "CONFLICT"
           ? 409
           : 404;

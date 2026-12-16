@@ -39,6 +39,8 @@ export const generalRegisterBodySchema = z.object({
   // the original single-guest registration).
   partySize: z.number().int().min(1).max(20).optional(),
   attending: z.boolean().optional(),
+  // E11: the guest's hall on a separated-halls general link.
+  sectionId: z.enum(["men", "women"]).optional(),
 });
 
 export const inviteResendBodySchema = z

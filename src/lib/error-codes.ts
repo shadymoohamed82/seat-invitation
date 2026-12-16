@@ -37,6 +37,7 @@ export class BookingError extends Error {
       | "NOT_YOUR_SEAT"
       | "FROZEN"
       | "KEEP_APART"
+      | "WRONG_HALL"
       | "RULE_CONFLICT"
       | "ACCESSIBLE_HELD",
     message: string,
@@ -92,6 +93,7 @@ export const ERROR_CODES = {
   NOT_APPROVED: def("NOT_APPROVED", 409, "The host hasn't approved this invitation yet."),
   NOT_YOUR_SEAT: def("NOT_YOUR_SEAT", 409, "That seat isn't yours to change."),
   FROZEN: def("FROZEN", 409, "Meal and seat choices are closed — ask the host."),
+  WRONG_HALL: def("WRONG_HALL", 409, "That seat is in the other hall — please pick a seat in your hall, or ask the host."),
   KEEP_APART: def("KEEP_APART", 409, "That table holds a guest you must not sit with — please pick another table, or ask the host."),
   ACCESSIBLE_HELD: def("ACCESSIBLE_HELD", 409, "That seat is kept free for a guest who asked for step-free access — please pick another seat."),
   // Control dial (v2.7): self-pick in approval mode — the pick waits for the host.

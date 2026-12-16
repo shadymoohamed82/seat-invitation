@@ -1,6 +1,6 @@
 # Design — Arch, Night & the Real Room
 
-**Current state (docs sync, base `2c5c9a6`, CI #255 recorded):** one
+**Current state (docs sync, base `d05fcbe` recorded; no CI number claimed):** clarity wayfinding frame, one gold landing CTA, CmdK accelerator on /home, per-route loading skeletons, worlds-purity halls (no hall repeated under another name/colour), template finder, guided demo try-it, teddy AI support (nameless), 3D aisle breathing room, and one
 Arch-in-the-Night identity system across the whole platform —
 landing, organizer home, templates gallery, editor, invitation and
 door (`src/app/identity.css`). The Winter Arch (Christmas) look is

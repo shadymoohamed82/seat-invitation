@@ -7,7 +7,7 @@ import type { CheckInMethod } from "@/lib/types";
 
 export type CheckInResult =
   | { ok: true; guestId: string; guestName: string; tableLabel: string | null; seatLabel: string | null; enteredAt: string; alreadyEntered: boolean; /** Wave 4 Slice 4: a DIFFERENT operation found the guest already inside (second device/scan) — a named duplicate at sync, earliest entry wins. Absent on replay of the same operation. */ duplicateScan?: boolean; /** Living Demo (migration 020): the guest is one of the demo's labelled samples — the result card badges them. */ isSample: boolean }
-  | { ok: false; error: "NOT_FOUND" | "CONFLICT" | "NOT_CONFIRMED" | "NOT_APPROVED"; message: string };
+  | { ok: false; error: "NOT_FOUND" | "CONFLICT" | "NOT_CONFIRMED" | "NOT_APPROVED" | "WRONG_HALL"; message: string };
 
 /** Entry-code shape: two letters, four alphanumerics, two alphanumerics
  * ("QW-XR95-PP"). Client AND server use it: a code that cannot match
@@ -52,4 +52,8 @@ export interface CheckInEvent {
   /** Wave 4 Slice 4: an offline walk-in — name + party size recorded
    * at the door; sync creates the guest under the host's policy. */
   walkin?: { name: string; partySize: number };
+  /** E11: which separated hall's gate this scan is at. Required
+   * (server-enforced) when the event has separated halls; a pass
+   * for the other hall is refused WRONG_HALL at this gate. */
+  sectionId?: "men" | "women";
 }

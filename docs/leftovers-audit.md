@@ -7,6 +7,20 @@ where not superseded here. Classification: **DONE**, **OPEN**,
 **DEFERRED** (parked by a recorded decision, with its trigger),
 **SHADY** (only Shady can do/decide it).
 
+## Follow-up 2026-12-16 — forgotten-docs (base `d05fcbe`)
+
+Supersedes every "current" head/CI claim below: base is `d05fcbe`
+(head given in brief; this tree is not a git checkout and no CI
+number was given, so none is claimed). Since slice C: clarity
+(wayfinding/one gold CTA/CmdK/skeletons/draft), full nonce CSP,
+hardening 1–2 + migration 042, R2 adapter (flag OFF, pre-flip
+blockers in `docs/object-storage-r2.md`), team lifecycle + role UI
+(flag OFF; OpenAPI team routes still absent), trust pages
+(/privacy, /help), stranger-alone rehearsal, worlds-purity halls,
+template finder, guided demo, teddy AI, 3D aisles. Consolidated
+open list: `docs/notes-checklist-20261215.md` §M. Historical
+sections below keep their basis commits, labelled as history.
+
 ## Follow-up 2026-12-16 — slice C (base a9689b7, CI #262)
 
 Supersedes the launch-essential framing above where it conflicts;

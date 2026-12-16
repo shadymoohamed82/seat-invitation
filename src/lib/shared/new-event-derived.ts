@@ -12,6 +12,7 @@
  * React. No behaviour change: same checks, same payload.
  */
 import { formatSeatCount, type Dict } from "@/lib/i18n-client";
+import { defaultHallSections } from "@/lib/shared/hall-sections";
 import type { HallFeature, TableSpec, Venue, VenueTheme } from "@/lib/types";
 import { LAYOUTS, LEGACY_CINEMA_LAYOUT } from "@/lib/shared/demo-layout";
 import type { TemplateSnapshot } from "@/lib/shared/template-types";
@@ -184,6 +185,8 @@ export function buildCreateBody(
      *  occasion type (hand-picked, else the suggestion). Null /
      *  absent (non-occasion) sends nothing — creation is unchanged. */
     designId?: WeddingDesignId | null;
+    /** E11: opt into men/women separated halls (defaults pair). */
+    separateHalls?: boolean;
   },
   dict: Dict,
 ): Record<string, unknown> {
@@ -213,6 +216,7 @@ export function buildCreateBody(
   if (input.seatingOff) body.seatingOff = true;
   if (input.designId) body.designId = input.designId;
   if (input.aiApproved) body.aiApproved = true;
+  if (input.separateHalls) body.hallSections = defaultHallSections();
   if (input.customActive) {
     const hallName =
       input.customVenueName.trim() ||

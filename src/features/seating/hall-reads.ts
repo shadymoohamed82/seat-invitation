@@ -40,6 +40,7 @@ export async function listTables(eventId: string): Promise<HallTable[]> {
     orient: r.orient ? (r.orient as "v" | "h") : undefined,
     accessible: (r.accessible as number | null) === 1,
     displayName: (r.display_name as string | null) ?? undefined,
+    sectionId: r.section_id === "men" || r.section_id === "women" ? r.section_id : null,
   }));
 }
 

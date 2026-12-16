@@ -33,6 +33,8 @@ export const manualCheckinBodySchema = z.object({
    * booking + finished-event guards apply either way.
    */
   hostConfirmed: z.boolean().optional(),
+  // E11: which separated hall's gate this is.
+  sectionId: z.enum(["men", "women"]).optional(),
 });
 
 export const checkinBodySchema = z.object({
@@ -55,6 +57,7 @@ export const checkinBodySchema = z.object({
   // 'typed-code'; the server records it on checkin_events.method.
   // Absent (old door devices) reads as the historic 'qr'.
   method: z.enum(["qr", "typed-code"]).optional(),
+  sectionId: z.enum(["men", "women"]).optional(),
 });
 
 export const checkinSyncBodySchema = z.object({
@@ -88,6 +91,7 @@ export const checkinSyncBodySchema = z.object({
           // entry too — sync is a door API, credential mandatory.
           doorCredential: z.string().max(200).optional(),
           // Wave 4 Slice 4: offline walk-in entry (name + party).
+          sectionId: z.enum(["men", "women"]).optional(),
           walkin: z.object({
             name: z.string().trim().min(1).max(120),
             partySize: z.number().int().min(1).max(20),

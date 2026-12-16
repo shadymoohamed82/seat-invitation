@@ -6,6 +6,7 @@ import {
   approvalBulkBodySchema,
   approvalDecideBodySchema,
   assignSeatBodySchema,
+  sectionAssignBodySchema,
   cancelEventBodySchema,
   claimEventBodySchema,
   clientLabelBodySchema,
@@ -212,6 +213,15 @@ export const eventPaths: ZodOpenApiPathsObject = {
       description: "Seating requires a hall; turning it off unseats guests and names them in the response.",
       body: seatingToggleBodySchema,
       response: payload({ event, seating: bool(), changed: bool(), unseated: arr() }),
+    }),
+  },
+  [`${E}/sections`]: {
+    post: op(`${E}/sections`, {
+      id: "assignHallSection", tag: "Seating", security: "event", stub405: true,
+      summary: "Place a guest or table in a separated hall (E11)",
+      description: "Men/women separated halls: exactly one of guestId/tableId, sectionId men, women or null (unassign). Moving a guest releases their seats in the other hall.",
+      body: sectionAssignBodySchema,
+      response: payload({ assigned: bool(), sectionId: str() }),
     }),
   },
   [`${E}/venue-layout`]: {

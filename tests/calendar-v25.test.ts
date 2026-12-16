@@ -37,7 +37,7 @@ const event = (date: string): Event => ({
   ownerAccountId: null,
   // Phase 3 (M1): the preset label — null, this fixture is an
   // unspecified (pre-modularity) event.
-  eventType: null, walkinPolicy: "host-decides" as const,
+  eventType: null, walkinPolicy: "host-decides" as const, hallSections: null,
 });
 
 const guest: Guest = {
@@ -63,6 +63,7 @@ const guest: Guest = {
   group: null,
   answers: null,
   accessRequest: null,
+  sectionId: null,
 };
 
 describe("wallTimeToUtcIso", () => {

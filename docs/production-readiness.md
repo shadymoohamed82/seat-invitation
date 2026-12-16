@@ -3,7 +3,7 @@
 One page that says what is actually wired, what is OFF, and what
 only Shady can switch on. Names only for env vars — values live
 in Vercel, never in this repo or chat. Last verified against
-head `a9689b7` (CI #262, 2026-12-16, slice C).
+base `d05fcbe` (2026-12-16, forgotten-docs slice; head given in brief, no CI number claimed).
 
 ## Checklist
 
@@ -15,7 +15,7 @@ head `a9689b7` (CI #262, 2026-12-16, slice C).
 | Uptime monitor | ⏸ OFF, Shady action | `GET /api/health` exists (below); free monitor steps in `docs/observability-setup.md` §2 |
 | Health endpoint | ✅ live | `200 {status:"ok",db:true,commit}` / `503` degraded, no counts/secrets, `no-store`, memory-first rate limit; `tests/health.test.ts` |
 | Security headers | ✅ live | `next.config.ts`: `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, CSP `frame-ancestors 'none'; base-uri 'self'`, `Permissions-Policy` (camera self only — door QR scan), HSTS on Vercel only (no preload until the custom domain exists); pinned by `tests/security-headers.test.ts` |
-| Full CSP (script-src) | ⚠️ named gap | Needs a nonce round (inline theme script, `data:` venue photos, 3D workers). Deliberately not faked with `'unsafe-inline'`; frame/base-uri directives above are real today |
+| Full CSP (script-src) | ✅ live | Nonce round landed: `src/lib/shared/csp.ts` + `src/middleware.ts`, script-src `'self' 'nonce-…' 'strict-dynamic'` (no unsafe-inline/eval in prod), pinned by `tests/csp-nonce.test.ts`; style-src `'unsafe-inline'` is the one pinned exception (React style attrs + print/Scalar) |
 | Rate limits | ✅ live | `src/lib/rate-limit.ts` — shared-store fixed-window counters, fail-closed presets for auth/booking/check-in/door PIN, memory-first `read` preset; boundary-burst trade documented in the file header |
 | Backup / restore | ✅ drilled | `docs/backup-drill.md` — scratch drill PASS, restore refuses non-empty target, checksum verified. Cadence: before schema deploys + weekly once paying events exist. No PITR claim; Neon history window not yet drilled |
 | Bundle budget | ✅ gated | `npm run check:bundle` in CI; invite 178.0/190 kB gzip at `cba5e38` (`docs/perf-budget.md`) |

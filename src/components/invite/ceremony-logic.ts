@@ -95,7 +95,7 @@ export function ceremonyDirectionsUrl(input: {
   if (own && own.startsWith("https://")) return own;
   const place = input.mapQuery?.trim();
   if (place) {
-    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`;
   }
   if (input.venueId && hallRecord(input.venueId)) return null;
   const query = [input.venueName, input.venueCity]
@@ -103,7 +103,7 @@ export function ceremonyDirectionsUrl(input: {
     .filter(Boolean)
     .join(", ");
   if (!query) return null;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(query)}`;
 }
 
 /** Add-to-calendar (Google template) from the event's own facts —

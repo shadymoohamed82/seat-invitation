@@ -99,6 +99,10 @@ const [mealOptionsAr, setMealOptionsAr] = useState<string[]>([]);
 const [doorMode, setDoorMode] = useState<"qr" | "name-list">("qr");
 // Wave 4 Slice 4: walk-in policy + rush mode + sync reconciliation.
 const [walkinPolicy, setWalkinPolicy] = useState<WalkinPolicy>("host-decides");
+const [hallSections, setHallSections] = useState<{ id: "men" | "women"; labelEn: string; labelAr: string }[] | null>(null);
+const [doorSection, setDoorSection] = useState<"men" | "women" | null>(() => {
+  try { const s = window.sessionStorage.getItem(`door-section:${eventId}`); return s === "men" || s === "women" ? s : null; } catch { return null; }
+});
 const [rush, setRush] = useState(false);
 const [online, setOnline] = useState(true);
 const [syncReport, setSyncReport] = useState<SyncReport | null>(null);
@@ -193,7 +197,8 @@ const lastScanRef = useRef<{ code: string; at: number }>({
     eventId, dict, lang, eventName, setEventName, eventDate, setEventDate,
     eventVenueId, setEventVenueId, hasSeating, pinSet, setPinSet, doorLocked, setDoorLocked,
     mealOptions, setMealOptions, mealOptionsAr, setMealOptionsAr,
-    doorMode, setDoorMode, walkinPolicy, setWalkinPolicy, rush, setRush,
+    doorMode, setDoorMode, walkinPolicy, setWalkinPolicy, hallSections, setHallSections,
+    doorSection, setDoorSection, rush, setRush,
     online, setOnline, syncReport, setSyncReport, isNameList, scanOpen,
     setScanOpen, metaError, setMetaError, metaLoading, setMetaLoading,
     pin, setPin, pinInput, setPinInput, unlocked, setUnlocked, pinError,
@@ -370,5 +375,19 @@ useEffect(() => {
 
 
   const blocks = { ...doorScanSections(ctx), ...doorGuestSections(ctx) };
-  return doorShell(ctx, blocks);
+  // E11: two gates, two teams — this device declares its hall
+  // before scanning; the server refuses the other hall's passes.
+  const lanePicker = hallSections && unlocked ? (
+    <div className="mx-auto mt-4 flex max-w-xl items-center gap-2 px-5" role="radiogroup" aria-label={dict.sepHallsDoorLane}>
+      <span className="text-sm font-semibold">{dict.sepHallsDoorLane}</span>
+      {hallSections.map((s) => (
+        <button key={s.id} type="button" role="radio" aria-checked={doorSection === s.id}
+          className={doorSection === s.id ? "btn-gold rounded-full px-4 py-2 text-sm font-bold" : "rounded-full border px-4 py-2 text-sm font-semibold"}
+          onClick={() => { setDoorSection(s.id); try { window.sessionStorage.setItem(`door-section:${eventId}`, s.id); } catch { /* lane just won't survive refresh */ } }}>
+          {lang === "ar" ? s.labelAr : s.labelEn}
+        </button>
+      ))}
+    </div>
+  ) : null;
+  return (<>{lanePicker}{doorShell(ctx, blocks)}</>);
 }

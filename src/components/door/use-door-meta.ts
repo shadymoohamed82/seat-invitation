@@ -9,7 +9,7 @@ import type { DoorCtx } from "./door-ctx";
 export function useDoorMeta(ctx: DoorCtx) {
   const { eventId, dict, setEventName, setEventDate, setEventVenueId, setPinSet,
     mealOptions, setMealOptions, mealOptionsAr, setMealOptionsAr, doorMode,
-    setDoorMode, walkinPolicy, setWalkinPolicy, setSyncReport, setScanOpen,
+    setDoorMode, walkinPolicy, setWalkinPolicy, setHallSections, setSyncReport, setScanOpen,
     setMetaError, setMetaLoading, pin, setPin, unlocked, setUnlocked, setPinError,
     setPinBusy, setProgress, setShowStillOutside, setNotice, setOutbox, expected, setDoorLocked } = ctx;
 const refreshPending = useCallback(() => {
@@ -147,6 +147,7 @@ const loadMeta = useCallback(async () => {
       data.event.walkinPolicy === "door-admits" || data.event.walkinPolicy === "closed"
         ? data.event.walkinPolicy : "host-decides",
     );
+    setHallSections(Array.isArray(data.event.hallSections) ? data.event.hallSections : null);
     setScanOpen(mode !== "name-list");
     setShowStillOutside(mode === "name-list");
     const needsPin = data.doorPinSet === true;

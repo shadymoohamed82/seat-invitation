@@ -15,9 +15,7 @@ confirmation-only on one shared link with no hall and no QR, while a
 company dinner runs the full flagship. One engine, every capability an
 independent opt-in, defaults true to each persona.
 
-**Current state:** head `a9689b7`, CI #262 green (base given in the slice C brief;
-this tree is not a git checkout, so the head/CI pair is recorded, not
-re-measured here), live at the demo URL
+**Current state:** head `d05fcbe` (base given in the forgotten-docs brief; this tree is not a git checkout and no CI number was given, so no CI claim is made here), live at the demo URL
 below. All feature flags ship OFF (see
 Environment variables); launch essentials vs deferrable work are separated
 in [`docs/leftovers-audit.md`](docs/leftovers-audit.md).
@@ -258,8 +256,8 @@ npm run access:backfill   # access-lock grandfather backfill plan (dry-run)
 
 ## Testing
 
-- **Full Vitest suite in CI** on every push (current base `a9689b7`,
-  CI #262, as recorded above), covering booking races, door modes, permissions, i18n purity,
+- **Full Vitest suite in CI** on every push (current base `d05fcbe`,
+  as recorded above), covering booking races, door modes, permissions, i18n purity,
   contrast, migrations, feature boundaries, the OpenAPI contract, the
   access route inventory, and `/api/health` (including the DB-down path).
   Suite tallies live in the CI run, not copied here where they go stale.
@@ -286,7 +284,7 @@ Architecture decisions: [`ARCHITECTURE.md`](ARCHITECTURE.md). Security model:
 
 ## Current state & what remains
 
-Live at head `a9689b7` (CI #262, recorded): persona front door with
+At base `d05fcbe` (recorded; live/CI proof is the coordinator's merge check): clarity wayfinding + one gold landing CTA + CmdK on /home + loading skeletons + on-device draft persistence, full nonce CSP, hardening rounds 1–2, R2 photo adapter behind its OFF flag, team lifecycle + role UI (flag OFF), /privacy + /help trust pages, stranger-alone rehearsal, worlds-purity halls, template finder, guided demo try-it, teddy AI support, 3D aisle breathing room, plus persona front door with
 separated worlds, ten occasion starters, eleven occasion ceremony
 worlds with the seal tap-to-enter wedding, confirmation-only occasion
 defaults, organizer front centre (clients/calendar/my halls/team/
@@ -315,8 +313,8 @@ live-verified — pricing decision → custom domain → provider console
 setup → operator passkey enrolment → live grandfather backfill →
 staged flips (lock / auth / team / account-authority / link-lifetime),
 never before their operating requirements verify; (3) launch ops
-proof (backup cadence, staging-Postgres proof, stranger-alone
-rehearsal). Sentry DSN, branch protection and the uptime monitor are
+proof (backup cadence, staging-Postgres proof; stranger-alone
+rehearsal is automated in-tree, real first-client run still owed). Sentry DSN, branch protection and the uptime monitor are
 deferred by Shady's own decision until development finishes — they
 are not forgotten, and no doc may present them as live. The
 consolidated owned open list lives in

@@ -1,0 +1,162 @@
+"use client";
+
+/**
+ * E11 — separated halls in Settings: one hall (default) or two
+ * halls for men and women, each with its own name, reception time,
+ * entrance and note. Fields edit the CURRENT language only; the
+ * other language's text is preserved untouched (language purity —
+ * an Arabic hall name is never overwritten from the English UI).
+ * Turning it on starts from the persona-true defaults (women's
+ * privacy note prefilled); guests/tables are then assigned from
+ * the dashboard. Nothing is sent to guests automatically.
+ */
+import { useEffect, useState } from "react";
+import { useLang } from "@/components/LanguageProvider";
+import { hostFetch } from "@/lib/host-client";
+import { defaultHallSections, sectionCounts, type HallSection, type HallSectionId } from "@/lib/shared/hall-sections";
+
+/** Self-contained like WalkinPolicyForm: own state + PATCH save. */
+export default function SeparateHallsSection({
+  eventId,
+  initialValue,
+}: {
+  eventId: string;
+  initialValue: HallSection[] | null;
+}) {
+  const { dict, lang } = useLang();
+  const [value, setValue] = useState<HallSection[] | null>(initialValue);
+  const [savedValue, setSavedValue] = useState<string>(JSON.stringify(initialValue));
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState(false);
+  const onChange = (next: HallSection[] | null) => { setValue(next); setSaved(false); setError(false); };
+  const changed = JSON.stringify(value) !== savedValue;
+  async function save() {
+    if (!changed || saving) return;
+    setSaving(true); setSaved(false); setError(false);
+    try {
+      const res = await hostFetch(`/api/events/${eventId}`, eventId, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ hallSections: value }),
+      });
+      if (!res.ok) throw new Error(`save failed: ${res.status}`);
+      setSavedValue(JSON.stringify(value)); setSaved(true);
+    } catch { setError(true); } finally { setSaving(false); }
+  }
+  const ar = lang === "ar";
+  // Assignment lists (guests + tables) once halls are saved on.
+  const [guests, setGuests] = useState<{ id: string; name: string; sectionId: HallSectionId | null; status: string; partySize: number }[]>([]);
+  const [tables, setTables] = useState<{ id: string; label: string; sectionId: HallSectionId | null }[]>([]);
+  const savedOn = savedValue !== "null";
+  useEffect(() => {
+    if (!savedOn) return;
+    let cancelled = false;
+    hostFetch(`/api/events/${eventId}`, eventId, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setGuests(Array.isArray(data.guests) ? data.guests : []);
+        setTables(Array.isArray(data.tables) ? data.tables : []);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [eventId, savedOn, saved]);
+  async function assign(kind: "guestId" | "tableId", id: string, sectionId: HallSectionId | null) {
+    const res = await hostFetch(`/api/events/${eventId}/sections`, eventId, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ [kind]: id, sectionId }),
+    });
+    if (!res.ok) { setError(true); return; }
+    if (kind === "guestId") setGuests((gs) => gs.map((g) => (g.id === id ? { ...g, sectionId } : g)));
+    else setTables((ts) => ts.map((tb) => (tb.id === id ? { ...tb, sectionId } : tb)));
+  }
+  const counts = sectionCounts(guests);
+  const assignRow = (kind: "guestId" | "tableId", id: string, name: string, current: HallSectionId | null) => (
+    <li key={id} className="flex items-center justify-between gap-2 py-1 text-sm">
+      <span className="min-w-0 truncate"><bdi>{name}</bdi></span>
+      <select aria-label={name} value={current ?? ""} className="rounded-lg border p-1"
+        style={{ borderColor: "var(--chrome-line)" }}
+        onChange={(e) => void assign(kind, id, (e.target.value || null) as HallSectionId | null)}>
+        <option value="">{dict.sepHallsUnassigned}</option>
+        {value?.map((s) => <option key={s.id} value={s.id}>{ar ? s.labelAr : s.labelEn}</option>)}
+      </select>
+    </li>
+  );
+  const field = (
+    section: HallSection,
+    key: "label" | "gate" | "note",
+    label: string,
+  ) => {
+    const prop = `${key}${ar ? "Ar" : "En"}` as keyof HallSection;
+    return (
+      <label className="block text-sm">
+        <span className="chrome-ink-2">{label}</span>
+        <input
+          className="mt-1 w-full rounded-xl border p-2"
+          style={{ borderColor: "var(--chrome-line)" }}
+          value={String(section[prop] ?? "")}
+          onChange={(e) =>
+            onChange(value!.map((s) => (s.id === section.id ? { ...s, [prop]: e.target.value } : s)))
+          }
+        />
+      </label>
+    );
+  };
+  return (
+    <section className="chrome-card mt-4 p-5" aria-label={dict.sepHallsTitle}>
+      <span className="eyebrow chrome-ink-2">{dict.sepHallsTitle}</span>
+      <span className="mt-1 block text-xs chrome-ink-3">{dict.sepHallsHelp}</span>
+      <div className="mt-2 space-y-2">
+        {([null, "on"] as const).map((choice) => (
+          <label key={choice ?? "off"} className="flex items-start gap-2 rounded-xl border p-3" style={{ borderColor: "var(--chrome-line)" }}>
+            <input
+              type="radio"
+              name="separate-halls"
+              checked={choice === null ? value === null : value !== null}
+              onChange={() => onChange(choice === null ? null : (value ?? defaultHallSections()))}
+              className="mt-1"
+            />
+            <span className="font-semibold">{choice === null ? dict.sepHallsOff : dict.sepHallsOn}</span>
+          </label>
+        ))}
+      </div>
+      {value?.map((section) => (
+        <fieldset key={section.id} className="mt-3 space-y-2 rounded-xl border p-3" style={{ borderColor: "var(--chrome-line)" }}>
+          <legend className="px-1 font-semibold">{ar ? section.labelAr : section.labelEn}</legend>
+          {field(section, "label", dict.sepHallsName)}
+          <label className="block text-sm">
+            <span className="chrome-ink-2">{dict.sepHallsTime}</span>
+            <input
+              type="datetime-local"
+              className="mt-1 w-full rounded-xl border p-2"
+              style={{ borderColor: "var(--chrome-line)" }}
+              value={section.startsAt ? section.startsAt.slice(0, 16) : ""}
+              onChange={(e) =>
+                onChange(value.map((s) => (s.id === section.id ? { ...s, startsAt: e.target.value || null } : s)))
+              }
+            />
+          </label>
+          {field(section, "gate", dict.sepHallsGate)}
+          {field(section, "note", dict.sepHallsNote)}
+        </fieldset>
+      ))}
+      {savedOn && value && (
+        <div className="mt-4 space-y-3">
+          <p className="text-sm chrome-ink-2">
+            {value.map((s) => `${ar ? s.labelAr : s.labelEn}: ${counts[s.id].arrivedSeats}/${counts[s.id].confirmedSeats}`).join(" · ")}
+          </p>
+          <ul>{guests.map((g) => assignRow("guestId", g.id, g.name, g.sectionId))}</ul>
+          <ul>{tables.map((tb) => assignRow("tableId", tb.id, tb.label, tb.sectionId))}</ul>
+        </div>
+      )}
+      <button type="button" onClick={save} disabled={!changed || saving} aria-busy={saving}
+        className="chrome-accent-solid mt-4 min-h-11 rounded-full px-4 py-2.5 text-sm font-bold disabled:opacity-50">
+        {dict.deadlineDispositionSave}
+      </button>
+      {saved && <span className="ms-3 text-sm chrome-ink-2">{dict.rushSaved}</span>}
+      {error && <span className="ms-3 text-sm">{dict.errorTitle}</span>}
+    </section>
+  );
+}

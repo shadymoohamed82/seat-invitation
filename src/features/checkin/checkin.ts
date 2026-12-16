@@ -22,6 +22,7 @@ import { newId } from "@/lib/tokens";
 import { getGuestByEntryCode, getGuestById } from "@/lib/guests";
 import type { CheckInMethod } from "@/lib/types";
 import type { CheckInEvent, CheckInResult } from "@/lib/shared/checkin-types";
+import { doorSectionDecision, parseHallSections } from "@/lib/shared/hall-sections";
 
 const CONFLICT_RESULT: CheckInResult = {
   ok: false,
@@ -197,6 +198,29 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
       };
     }
 
+    // E11: two gates, two teams — this gate admits only its hall.
+    // Tolerant read: a pre-043 database has no column (one hall).
+    let sections = null;
+    try {
+      const evRow = row<{ hall_sections: string | null }>(
+        await tx.prepare(`SELECT hall_sections FROM events WHERE id = ?`).get(guest.eventId),
+      );
+      sections = parseHallSections(evRow?.hall_sections ?? null);
+    } catch { sections = null; }
+    const decision = doorSectionDecision(sections, guest.sectionId, event.sectionId ?? null);
+    if (decision !== "admit") {
+      return {
+        ok: false,
+        error: "WRONG_HALL",
+        message:
+          decision === "wrong-hall"
+            ? "This invitation is for the other hall — please use that hall's entrance"
+            : decision === "unassigned"
+              ? "This guest has no hall assigned yet — please ask the host"
+              : "Choose which hall this gate is for, then scan again",
+      };
+    }
+
     // v2.5 (A6): only a guest WITH a booking may enter. An
     // invited-but-unconfirmed guest with no booking used to be let in
     // and counted confirmed while their table stayed empty — the door
@@ -364,6 +388,7 @@ export async function syncCheckIns(events: CheckInEvent[]): Promise<{
             result.error === "NOT_FOUND" ||
             result.error === "NOT_CONFIRMED" ||
             result.error === "NOT_APPROVED" ||
+            result.error === "WRONG_HALL" ||
             result.error === "CONFLICT",
         });
     } catch (err) {

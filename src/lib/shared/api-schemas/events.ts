@@ -10,6 +10,20 @@
 import { z } from "@/lib/zod";
 import { customQuestionsSchema, eventDateSchema, hostSecretSchema, idSchema, inviteTextSchema, mealOptionEnSchema, mealOptionsArSchema, nameSchema } from "@/lib/sanitize";
 
+/** E11 separated halls: exactly the men/women pair, each hall's own
+ * name/time/gate/note. Service validation (hall-sections.ts) is the
+ * authority; this bounds the wire shape. Null = one hall. */
+export const hallSectionsSchema = z.array(z.object({
+  id: z.enum(["men", "women"]),
+  labelEn: z.string().trim().min(1).max(60),
+  labelAr: z.string().trim().min(1).max(60),
+  startsAt: z.string().max(40).nullable().optional(),
+  gateEn: z.string().max(80).optional(),
+  gateAr: z.string().max(80).optional(),
+  noteEn: z.string().max(240).optional(),
+  noteAr: z.string().max(240).optional(),
+})).length(2).nullable();
+
 export const approvalDecideBodySchema = z.object({
   requestId: idSchema,
   approve: z.boolean(),
@@ -20,6 +34,12 @@ export const approvalBulkBodySchema = z.object({
   bulk: z.enum(["approve-clean", "approve-all", "decline-all"]),
   reason: z.string().max(200).optional().nullable(),
 });
+
+export const sectionAssignBodySchema = z.object({
+  guestId: idSchema.optional(),
+  tableId: idSchema.optional(),
+  sectionId: z.enum(["men", "women"]).nullable(),
+}).refine((v) => !!v.guestId !== !!v.tableId, { message: "Name exactly one guest or table" });
 
 export const assignSeatBodySchema = z.object({
   guestId: idSchema,
@@ -144,6 +164,7 @@ export const eventSettingsBodySchema = z.object({
   // "approve-clean". Anything else is a 400, never stored.
   deadlineDisposition: z.enum(["decline", "approve-clean"]).optional(),
   walkinPolicy: z.enum(["host-decides", "door-admits", "closed"]).optional(),
+  hallSections: hallSectionsSchema.optional(),
   // v2.5 (A9): the host's explicit "yes, delete it anyway" for a meal
   // option guests already chose.
   confirmMealRemoval: z.boolean().optional(),

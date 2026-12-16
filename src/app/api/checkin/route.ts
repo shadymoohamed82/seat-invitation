@@ -75,6 +75,7 @@ export async function POST(req: NextRequest) {
       const status =
         result.error === "NOT_CONFIRMED" ||
         result.error === "NOT_APPROVED" ||
+        result.error === "WRONG_HALL" ||
         result.error === "CONFLICT"
           ? 409
           : 404;

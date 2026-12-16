@@ -35,7 +35,8 @@ import { HALL_TYPE_DEFAULTS } from "@/lib/shared/layout-generation";
 import { mapEvent, repairMealArabic } from "@/lib/shared/event-row";
 import { resolveVenueLayout } from "@/lib/shared/venue-layout";
 import { getTableColumns } from "@/lib/migrations";
-import type { DoorMode, Event, LinkMode, TableSpec, VenueTheme } from "@/lib/types";
+import type { DoorMode, Event, HallSection, LinkMode, TableSpec, VenueTheme } from "@/lib/types";
+import { validateHallSections } from "@/lib/shared/hall-sections";
 
 export interface CreateEventInput {
   /** v2.6 (P1-4): the venue-numbers deadline (ISO date-time). */
@@ -97,6 +98,8 @@ export interface CreateEventInput {
   inviteText?: string;
   customQuestions?: string[];
   themeOverride?: VenueTheme | null;
+  /** E11: opt into men/women separated halls at creation (null/absent = one hall). */
+  hallSections?: unknown; // validated by validateHallSections
 }
 
 /**
@@ -247,6 +250,16 @@ async function applyMigrationTolerantColumns(
     if (cols.includes("link_lifetime_grandfathered")) {
       await tx.prepare(`UPDATE events SET link_lifetime_grandfathered = 0 WHERE id = ?`).run(eventId);
     }
+  }
+  // E11 separated halls (migration 043), same tolerant pattern:
+  // validated here so a direct caller cannot store a bad pair.
+  if (input.hallSections) {
+    const sections = validateHallSections(input.hallSections);
+    const cols = await getTableColumns(tx, "events");
+    if (!cols.includes("hall_sections")) {
+      throw new Error("hallSections needs migration 043 — run the migrations first.");
+    }
+    await tx.prepare(`UPDATE events SET hall_sections = ? WHERE id = ?`).run(JSON.stringify(sections), eventId);
   }
   if (input.eventType !== undefined && input.eventType !== null) {
     const cols = await getTableColumns(tx, "events");

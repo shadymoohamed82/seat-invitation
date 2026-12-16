@@ -1,0 +1,79 @@
+/**
+ * E11 — assigning guests and tables to a separated hall.
+ *
+ * The host places each guest and each table in exactly one hall
+ * (men / women); unassigned is a real, named state (the guest sees
+ * neither hall, the table is hidden from guests) — never a guess.
+ * Assignment requires the event to have separated halls on, and a
+ * guest/table from another event answers "not found" (no leak).
+ * Moving a guest who already holds/books a seat in the other hall
+ * releases those seats in the same transaction: a booking must
+ * never strand a guest in a hall they no longer belong to.
+ * Server-only: imports the database.
+ */
+import { getDb, row, withTransaction } from "@/lib/db";
+import { recordAudit } from "@/lib/audit";
+import { isHallSectionId, type HallSectionId } from "@/lib/shared/hall-sections";
+import { getEvent } from "./event-read";
+
+async function requireSections(eventId: string) {
+  const event = await getEvent(eventId);
+  if (!event) throw new Error("Event not found");
+  if (!event.hallSections) {
+    throw new Error("This event has no separated halls — turn them on in Settings first.");
+  }
+  return event;
+}
+
+export async function assignGuestSection(
+  eventId: string,
+  guestId: string,
+  sectionId: HallSectionId | null,
+): Promise<void> {
+  await requireSections(eventId);
+  if (sectionId !== null && !isHallSectionId(sectionId)) {
+    throw new Error("A guest's hall must be men or women.");
+  }
+  await withTransaction(async (tx) => {
+    const guest = row<{ id: string }>(
+      await tx.prepare(`SELECT id FROM guests WHERE id = ? AND event_id = ?`).get(guestId, eventId),
+    );
+    if (!guest) throw new Error("Guest not found");
+    await tx.prepare(`UPDATE guests SET section_id = ? WHERE id = ?`).run(sectionId, guestId);
+    // Release holds/bookings at tables outside the new hall.
+    const stray = sectionId === null
+      ? `SELECT s.id FROM seats s JOIN tables t ON t.id = s.table_id
+         WHERE s.event_id = ? AND (s.held_by_guest_id = ? OR s.booked_by_guest_id = ?)`
+      : `SELECT s.id FROM seats s JOIN tables t ON t.id = s.table_id
+         WHERE s.event_id = ? AND (s.held_by_guest_id = ? OR s.booked_by_guest_id = ?)
+           AND (t.section_id IS NULL OR t.section_id != ?)`;
+    const params = sectionId === null ? [eventId, guestId, guestId] : [eventId, guestId, guestId, sectionId];
+    const seats = (await tx.prepare(stray).all(...params)) as { id: string }[];
+    for (const seat of seats) {
+      await tx.prepare(`DELETE FROM bookings WHERE seat_id = ? AND guest_id = ?`).run(seat.id, guestId);
+      await tx.prepare(
+        `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL,
+           hold_expires_at = NULL, booked_by_guest_id = NULL WHERE id = ?`,
+      ).run(seat.id);
+    }
+  });
+  await recordAudit(eventId, "settings_changed", "host", `Guest hall: ${sectionId ?? "unassigned"}`);
+}
+
+export async function assignTableSection(
+  eventId: string,
+  tableId: string,
+  sectionId: HallSectionId | null,
+): Promise<void> {
+  await requireSections(eventId);
+  if (sectionId !== null && !isHallSectionId(sectionId)) {
+    throw new Error("A table's hall must be men or women.");
+  }
+  const db = await getDb();
+  const table = row<{ id: string }>(
+    await db.prepare(`SELECT id FROM tables WHERE id = ? AND event_id = ?`).get(tableId, eventId),
+  );
+  if (!table) throw new Error("Table not found");
+  await db.prepare(`UPDATE tables SET section_id = ? WHERE id = ?`).run(sectionId, tableId);
+  await recordAudit(eventId, "settings_changed", "host", `Table hall: ${sectionId ?? "unassigned"}`);
+}

@@ -15,6 +15,7 @@
  * shared callers import this leaf directly.
  */
 import type { Event, LinkMode, VenueTheme } from "@/lib/types";
+import { parseHallSections } from "@/lib/shared/hall-sections";
 
 /**
  * The built-in meals carry their Arabic name (v1.3.1). Used at creation
@@ -119,6 +120,8 @@ export function mapEvent(r: Record<string, unknown>): Event {
     // migrated with only 000 (migration tests) has no such column —
     // SELECT * simply omits it, so null is the honest read there.
     ownerAccountId: (r.owner_account_id as string | null) ?? null,
+    // E11 (043): absent column / corrupt JSON reads null = one hall.
+    hallSections: parseHallSections(r.hall_sections ?? null),
   };
 }
 

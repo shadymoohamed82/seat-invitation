@@ -41,6 +41,18 @@ export async function holdSeat(
   const seatRow = row<{ table_id: string }>(
     await (await getDb()).prepare(`SELECT table_id FROM seats WHERE id = ?`).get(seatId),
   );
+  // E11: a guest may only hold a seat in their own separated hall.
+  if (event.hallSections && seatRow) {
+    const table = row<{ section_id: string | null }>(
+      await (await getDb()).prepare(`SELECT section_id FROM tables WHERE id = ?`).get(seatRow.table_id),
+    );
+    if (!guest.sectionId || table?.section_id !== guest.sectionId) {
+      throw new BookingError(
+        "WRONG_HALL",
+        "That seat is in the other hall — please pick a seat in your hall, or ask the host",
+      );
+    }
+  }
   if (seatRow && await tableViolatesKeepApart(guest.eventId, seatRow.table_id, guestId)) {
     throw new BookingError(
       "KEEP_APART",

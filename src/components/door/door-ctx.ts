@@ -31,6 +31,10 @@ export interface DoorCtx {
   mealOptionsAr: string[]; setMealOptionsAr: Setter<string[]>;
   doorMode: "qr" | "name-list"; setDoorMode: Setter<"qr" | "name-list">;
   walkinPolicy: WalkinPolicy; setWalkinPolicy: Setter<WalkinPolicy>;
+  // E11: separated-hall labels (names only) + this gate's lane.
+  hallSections: { id: "men" | "women"; labelEn: string; labelAr: string }[] | null;
+  setHallSections: Setter<{ id: "men" | "women"; labelEn: string; labelAr: string }[] | null>;
+  doorSection: "men" | "women" | null; setDoorSection: Setter<"men" | "women" | null>;
   rush: boolean; setRush: Setter<boolean>;
   online: boolean; setOnline: Setter<boolean>;
   syncReport: SyncReport | null; setSyncReport: Setter<SyncReport | null>;

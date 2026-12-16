@@ -291,6 +291,37 @@ export default function InviteScreen({
           )}
         </span>
       </div>
+      {/* E11: the guest's own separated hall — name, its reception
+          time, its entrance and its note. The payload carries only
+          this hall; [] means the host has not assigned one yet. */}
+      {event.hallSections && (
+        <div className="mx-auto mt-6 max-w-sm rounded-2xl border p-4" style={{ borderColor: `${theme.gold}66` }}>
+          {event.hallSections[0] ? (
+            <>
+              <p className="font-semibold">
+                {dict.sepHallsYourHall}: <bdi>{lang === "ar" ? event.hallSections[0].labelAr : event.hallSections[0].labelEn}</bdi>
+              </p>
+              {event.hallSections[0].startsAt && (
+                <p className="mt-1 text-sm opacity-80">
+                  {dict.sepHallsTime}: <span dir="ltr">{formatEventTime(new Date(event.hallSections[0].startsAt), lang)}</span>
+                </p>
+              )}
+              {(lang === "ar" ? event.hallSections[0].gateAr : event.hallSections[0].gateEn) && (
+                <p className="mt-1 text-sm opacity-80">
+                  {dict.sepHallsGate}: <bdi>{lang === "ar" ? event.hallSections[0].gateAr : event.hallSections[0].gateEn}</bdi>
+                </p>
+              )}
+              {(lang === "ar" ? event.hallSections[0].noteAr : event.hallSections[0].noteEn) && (
+                <p className="mt-1 text-sm opacity-80">
+                  <bdi>{lang === "ar" ? event.hallSections[0].noteAr : event.hallSections[0].noteEn}</bdi>
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="text-sm font-semibold">{dict.sepHallsUnassigned}</p>
+          )}
+        </div>
+      )}
       {/* O5 (D3 / I-2) + amendment (decision (b), 2026-12-08):
           the discreet host line — one small letterspaced line under
           the date/venue, in the accent (gold, or the organizer's

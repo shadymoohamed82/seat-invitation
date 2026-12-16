@@ -4,6 +4,31 @@ All notable changes to the Seat Invitation System. The full story of
 each round — root causes, evidence, files changed — lives in
 `REPORT.md`. This file is the short version: what changed, in order.
 
+## Clarity → CSP → hardening 1–2 → R2/team/trust/worlds (2026-12-16, base `d05fcbe` recorded)
+
+Rounds since the entry below, evidenced in-tree (no CI number is
+claimed for this base here; coordinator merge + final-head CI +
+live check remain the shipped proof): **Clarity** — wayfinding
+frame, one gold landing CTA, CmdK on /home, per-route loading
+skeletons, on-device draft persistence, door-link dead-end fix,
+robots/sitemap. **CSP** — full nonce policy, script-src
+strict-dynamic, no unsafe-inline/eval in production
+(`tests/csp-nonce.test.ts`). **Hardening 1–2** — 110-route audit
+fixes (login timing/scrypt tamper/fail-closed expiry/login-CSRF/
+unbounded bodies/rate limits), pg tx release-exactly-once, pool
+error handler, operation-id advisory lock, ARRIVED regressions,
+offline outbox silent loss, migration checksums + migration 042,
+SQLite/PG parity + xlsx bounds, backup freshness/flag readiness.
+**R2** — zero-dependency SigV4 adapter behind `PHOTO_OBJECT_STORAGE`
+(OFF, data-URL fallback; `docs/object-storage-r2.md` pre-flip
+blockers; payment method on file is Shady's call). **Team** —
+rename/transfer/delete lifecycle + per-member role UI, flag OFF
+(OpenAPI team routes still absent). **Trust** — /privacy + /help,
+refund principle, no invented price/contact. **Proofs** —
+stranger-alone rehearsal, worlds-purity halls, template finder,
+guided demo try-it, teddy AI support, 3D aisle breathing room.
+All flags OFF throughout.
+
 ## Ceremony → identity → engineering → 3D/AI/permissions → big-checklist (2026-12-15/16, live at `2c5c9a6`, CI #255 recorded)
 
 Rounds since the entries below, each live-verified at its head

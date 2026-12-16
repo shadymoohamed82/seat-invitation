@@ -1,9 +1,10 @@
 # Security
 
-**Current state:** head `a9689b7`, CI #262 green (base given in the slice C brief;
-this tree is not a git checkout, so the head/CI pair is recorded, not
-re-measured here), migrations
-`000`–`041`; all flags OFF (access lock, Better Auth, team
+**Current state:** head `d05fcbe` (base given in the forgotten-docs brief; this tree is not a git checkout and no CI number was given, so no CI claim is made here), migrations
+`000`–`042`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
+`tests/csp-nonce.test.ts`: script-src nonce + strict-dynamic, no
+unsafe-inline/eval in production; style-src unsafe-inline is the one
+pinned exception); all flags OFF (access lock, Better Auth, team
 workspaces, account-based organizer authority, link-lifetime;
 Sentry DSN unset). The control
 table below was written for v2.28 + Phase 2 §1 (2026-12-05) and remains

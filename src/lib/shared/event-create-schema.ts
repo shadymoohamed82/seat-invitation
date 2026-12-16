@@ -10,6 +10,7 @@
  */
 import { z } from "@/lib/zod";
 import { RETIRED_VENUE_IDS } from "@/lib/shared/retired-venues";
+import { hallSectionsSchema } from "@/lib/shared/api-schemas/events";
 import {
   customQuestionsSchema,
   futureEventDateSchema,
@@ -112,6 +113,8 @@ export const createSchema = z.object({
   // Full-team round, Phase 2, door mode — design §1: how the door
   // team lets guests in. 'qr' (default) or 'name-list'.
   doorMode: z.enum(["qr", "name-list"]).optional(),
+  // E11: opt into men/women separated halls at creation.
+  hallSections: hallSectionsSchema.optional(),
   // Full-team round, Phase 2 (template apply through the picker):
   // four OPTIONAL fields a template carries, applied post-creation
   // like the template apply path does (templates.ts), so a template

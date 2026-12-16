@@ -63,6 +63,8 @@ export default function StepShape({
     setPickMode,
     doorMode,
     setDoorMode,
+    separateHalls,
+    setSeparateHalls,
     seatingOff,
     setSeatingOff,
   } = form;
@@ -184,6 +186,12 @@ export default function StepShape({
             }}
           />
         </div>
+        <label className="mt-3 flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={separateHalls} className="mt-1"
+            onChange={(e) => setSeparateHalls(e.target.checked)} />
+          <span><span className="block font-semibold">{dict.sepHallsTitle}</span>
+          <span className="block opacity-70">{dict.sepHallsHelp}</span></span>
+        </label>
       </div>
 {showHallGrid ? (
       <div className="mt-8 grid gap-4 sm:grid-cols-2">

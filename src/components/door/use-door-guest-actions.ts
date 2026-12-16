@@ -10,7 +10,7 @@ export function useDoorGuestActions(ctx: DoorCtx) {
     setResult, notice, setNotice, query, setSearching, searched, setSearched,
     searchResults, setSearchResults, setSelected, manualBusy, setManualBusy,
     setManualArm, outbox, setQueuedGuest, arrivedList, finished, refreshPending,
-    refreshStillOutside, sync, outsideParty, expected } = ctx;
+    refreshStillOutside, sync, outsideParty, expected, doorSection } = ctx;
 function doorGuestFromRow(row: StillOutsideRow): DoorGuest {
   return {
     guestId: row.guestId,
@@ -174,6 +174,7 @@ async function manualCheckIn(
         scannedAt: new Date().toISOString(),
         deviceLabel: "door",
         ...(hostConfirmed ? { hostConfirmed: true } : {}),
+        ...(doorSection ? { sectionId: doorSection } : {}),
         ...(pin ? { pin } : {}),
       }),
     });
@@ -264,6 +265,7 @@ async function manualCheckIn(
       pin: pin || undefined,
       doorCredential: storedDoorCredential(eventId) || undefined,
       hostConfirmed,
+      sectionId: doorSection ?? undefined,
     });
     refreshPending();
     setQueuedGuest({

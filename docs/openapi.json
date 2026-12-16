@@ -27,6 +27,7 @@
               "NOT_APPROVED",
               "NOT_YOUR_SEAT",
               "FROZEN",
+              "WRONG_HALL",
               "KEEP_APART",
               "ACCESSIBLE_HELD",
               "HOLD_PENDING",
@@ -2003,6 +2004,13 @@
                   },
                   "scannedAt": {
                     "type": "string"
+                  },
+                  "sectionId": {
+                    "enum": [
+                      "men",
+                      "women"
+                    ],
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -2391,6 +2399,13 @@
                   },
                   "scannedAt": {
                     "type": "string"
+                  },
+                  "sectionId": {
+                    "enum": [
+                      "men",
+                      "women"
+                    ],
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -2688,6 +2703,13 @@
                           "type": "string"
                         },
                         "scannedAt": {
+                          "type": "string"
+                        },
+                        "sectionId": {
+                          "enum": [
+                            "men",
+                            "women"
+                          ],
                           "type": "string"
                         },
                         "walkin": {
@@ -3325,6 +3347,72 @@
                   "generalOpen": {
                     "type": "boolean"
                   },
+                  "hallSections": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "properties": {
+                            "gateAr": {
+                              "maxLength": 80,
+                              "type": "string"
+                            },
+                            "gateEn": {
+                              "maxLength": 80,
+                              "type": "string"
+                            },
+                            "id": {
+                              "enum": [
+                                "men",
+                                "women"
+                              ],
+                              "type": "string"
+                            },
+                            "labelAr": {
+                              "maxLength": 60,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "labelEn": {
+                              "maxLength": 60,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "noteAr": {
+                              "maxLength": 240,
+                              "type": "string"
+                            },
+                            "noteEn": {
+                              "maxLength": 240,
+                              "type": "string"
+                            },
+                            "startsAt": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 40,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "labelEn",
+                            "labelAr"
+                          ],
+                          "type": "object"
+                        },
+                        "maxItems": 2,
+                        "minItems": 2,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "inviteText": {
                     "type": "string"
                   },
@@ -3838,6 +3926,72 @@
                   },
                   "generalOpen": {
                     "type": "boolean"
+                  },
+                  "hallSections": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "properties": {
+                            "gateAr": {
+                              "maxLength": 80,
+                              "type": "string"
+                            },
+                            "gateEn": {
+                              "maxLength": 80,
+                              "type": "string"
+                            },
+                            "id": {
+                              "enum": [
+                                "men",
+                                "women"
+                              ],
+                              "type": "string"
+                            },
+                            "labelAr": {
+                              "maxLength": 60,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "labelEn": {
+                              "maxLength": 60,
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "noteAr": {
+                              "maxLength": 240,
+                              "type": "string"
+                            },
+                            "noteEn": {
+                              "maxLength": 240,
+                              "type": "string"
+                            },
+                            "startsAt": {
+                              "anyOf": [
+                                {
+                                  "maxLength": 40,
+                                  "type": "string"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "labelEn",
+                            "labelAr"
+                          ],
+                          "type": "object"
+                        },
+                        "maxItems": 2,
+                        "minItems": 2,
+                        "type": "array"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "inviteText": {
                     "type": [
@@ -9187,6 +9341,178 @@
         ]
       }
     },
+    "/api/events/{id}/sections": {
+      "post": {
+        "description": "Men/women separated halls: exactly one of guestId/tableId, sectionId men, women or null (unassign). Moving a guest releases their seats in the other hall. Event host or deputy: per-event secret in ?host= (host secret grants host role, deputy secret grants deputy role), or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode. A caller with no role for this event gets 403; owning other events grants nothing here.",
+        "operationId": "assignHallSection",
+        "parameters": [
+          {
+            "description": "Resource id (event, hall, template or session, per path).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource id (event, hall, template or session, per path).",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "guestId": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "sectionId": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "men",
+                          "women"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tableId": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "sectionId"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "assigned": {
+                      "type": "boolean"
+                    },
+                    "sectionId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "assigned",
+                    "sectionId"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed (VALIDATION_FAILED / INVALID_JSON) or a refused domain rule — see `code`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed for this resource/role (FORBIDDEN or a specific code)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found — or not visible to this caller (existence is private)."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Wrong method for this path (METHOD_NOT_ALLOWED, unified envelope)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limited (RATE_LIMITED); honour the Retry-After header.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSecretQuery": []
+          },
+          {
+            "AccountSession": []
+          }
+        ],
+        "summary": "Place a guest or table in a separated hall (E11)",
+        "tags": [
+          "Seating"
+        ]
+      }
+    },
     "/api/events/{id}/venue-layout": {
       "patch": {
         "description": "Editing a map that already has bookings needs confirmLocked: true (the host saw the warning); booked guests keep seats where the new hall still has them. Event host or deputy: per-event secret in ?host= (host secret grants host role, deputy secret grants deputy role), or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode. A caller with no role for this event gets 403; owning other events grants nothing here.",
@@ -12560,6 +12886,13 @@
                     "maximum": 20,
                     "minimum": 1,
                     "type": "integer"
+                  },
+                  "sectionId": {
+                    "enum": [
+                      "men",
+                      "women"
+                    ],
+                    "type": "string"
                   }
                 },
                 "required": [

@@ -1,15 +1,9 @@
 /**
- * Guests — import, review, dashboard views (feature boundaries
- * row 4 (4B): moved verbatim from src/lib/guests.ts into the guests
- * feature; only the import paths below changed. The old path stays
- * as a registered legacy re-export shim. Server-only: this module
- * imports the database — client components must never import the
- * feature index that re-exports it (1d lesson).
- *
- * A guest is created in status INVITED with a private token and a unique
- * entry code. Guests who arrive through the general link are created with
- * source 'general' and approved = 0; the host approves them (or removes
- * them, which releases their seats) from the dashboard.
+ * Guests — import, review, dashboard views (row 4 (4B), moved from
+ * src/lib/guests.ts; the old path is a legacy re-export shim).
+ * Server-only: imports the database. A guest starts INVITED with a
+ * private token + unique entry code; general-link guests start
+ * source 'general', approved = 0, for the host to approve/remove.
  */
 import { getDb, row, rows, withTransaction, nowIso } from "@/lib/db";
 import { newEntryCode, newId, newToken } from "@/lib/tokens";
@@ -18,6 +12,7 @@ import type { Guest, GuestView } from "@/lib/types";
 import { getEvent } from "@/lib/events";
 import { recordAudit, type AuditEntry } from "@/lib/audit";
 import { assertGuestCapInTransaction } from "@/lib/shared/guest-cap";
+import { isHallSectionId, type HallSectionId } from "@/lib/shared/hall-sections";
 
 export interface GuestRowInput {
   name: string;
@@ -30,6 +25,8 @@ export interface GuestRowInput {
   /** W2-08: meal hint from the paste, already validated against the
    * event's options by the import route. */
   meal?: string | null;
+  /** E11: the separated hall this guest belongs to (host-assigned). */
+  sectionId?: HallSectionId | null;
 }
 
 export async function saveGuests(
@@ -94,6 +91,11 @@ export async function saveGuests(
       if (r.meal) {
         await tx.prepare(`UPDATE guests SET meal = ? WHERE id = ?`).run(sanitizeText(r.meal, 60), id);
       }
+      if (r.sectionId) {
+        if (!event.hallSections) throw new Error("This event has no separated halls — turn them on in Settings first.");
+        if (!isHallSectionId(r.sectionId)) throw new Error("A guest's hall must be men or women.");
+        await tx.prepare(`UPDATE guests SET section_id = ? WHERE id = ?`).run(r.sectionId, id);
+      }
       const guest = await getGuestById(id);
       if (guest) created.push(guest);
     }
@@ -104,7 +106,7 @@ export async function saveGuests(
 export async function registerGeneralGuest(
   eventId: string,
   rawName: string,
-  family?: { partySize?: number; attending?: boolean },
+  family?: { partySize?: number; attending?: boolean; sectionId?: HallSectionId | null },
 ): Promise<Guest> {
   // Wave 4 W4-04 family RSVP: on the ONE wedding link a household
   // replies together — how many are coming, or a kind "can't make
@@ -140,6 +142,13 @@ export async function registerGeneralGuest(
     if (ev.link_mode !== "general" || ev.general_open !== 1) {
       throw new Error("General link is closed for this event");
     }
+    // E11: separated halls — the guest chooses their hall on the
+    // general link (the couple sends each hall its own link, but a
+    // shared link must still land each guest in exactly one hall).
+    const event = await getEvent(eventId);
+    if (event?.hallSections && attending && !isHallSectionId(family?.sectionId)) {
+      throw new Error("Please choose your hall — men's hall or women's hall.");
+    }
     // Seat cap counts SEATS: party sizes of everyone not declined.
     // A declining household consumes none and is never refused by
     // a full hall — the couple still hears the "can't make it".
@@ -174,6 +183,9 @@ export async function registerGeneralGuest(
       `INSERT INTO guests (id, event_id, name, party_size, token, entry_code, status, mode, source, approved, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'choose', 'general', 0, ?)`,
     ).run(id, eventId, name, partySize, token, entryCode, attending ? "INVITED" : "DECLINED", nowIso());
+    if (isHallSectionId(family?.sectionId)) {
+      await tx.prepare(`UPDATE guests SET section_id = ? WHERE id = ?`).run(family.sectionId, id);
+    }
   });
   const guest = await getGuestById(id);
   if (!guest) throw new Error("Registration failed");
@@ -520,23 +532,11 @@ export async function recordLinkOpened(guestId: string): Promise<void> {
 }
 
 /**
- * ATLAS W2-11 — revoke a forwarded guest link from the Guests row.
- *
- * One transaction rotates BOTH credentials the forwarded copy
- * carries: the invitation token (the link itself) and the entry
- * code (the QR a stranger could screenshot). The old link then
- * answers the calm invalid-link state with no event data — every
- * invite route gates on getGuestByToken — and the old code is
- * unknown at the door and to resend-my-link. The guest keeps their
- * status, meal, party size and booked seats; only an unconfirmed
- * seat HOLD is released, because whoever placed it can no longer
- * confirm it. The returned guest carries the fresh link/code: the
- * host copies and sends it themselves — nothing is ever sent
- * automatically. The audit row is written inside the same
- * transaction (getDb() returns the tx adapter there), so a revoke
- * can never land unaudited; its detail names the guest, never a
- * credential. A demo sample guest has no link to revoke and is
- * refused by the route before this is called.
+ * ATLAS W2-11 — revoke a forwarded guest link: one transaction
+ * rotates BOTH credentials (token + entry code), releases only an
+ * unconfirmed hold, keeps status/meal/seats, audits in-transaction
+ * (detail names the guest, never a credential). The host sends the
+ * fresh link themselves — nothing is ever sent automatically.
  */
 export async function revokeGuestLink(
   guestId: string,
@@ -640,21 +640,13 @@ export function mapGuest(r: Record<string, unknown>): Guest {
     group: (r.group_name as string | null) ?? null,
     answers,
     accessRequest: (r.access_request as "entrance" | "step-free" | null) ?? null,
+    sectionId: isHallSectionId(r.section_id) ? r.section_id : null,
   };
 }
 
-/* ==================================================================
- * v2.6 (P0-3) — "resend my link".
- *
- * A guest who lost their link recovers it themselves, without the
- * host: by name + entry code (the code is the credential — it is
- * printed on nothing else and is unique per guest), or by name +
- * phone within one event. The link is returned to the guest who
- * proved the code; every resend is recorded (guest_link_resends) so
- * the host can see it on the dashboard. This is guest-initiated
- * recovery, NOT a background sender — nothing is ever sent
- * automatically; the guest reads their own link on screen.
- * ================================================================== */
+/* v2.6 (P0-3) — "resend my link": the guest recovers their own
+ * link by name + entry code (or phone); every resend is recorded
+ * for the host. Guest-initiated recovery, never automatic sending. */
 
 export interface ResendRequest {
   /** Look the guest up by entry code (globally unique) + name. */
