@@ -247,6 +247,14 @@ describe("access route inventory", () => {
     expect(guests).toContain("assertGuestCapInTransaction");
     expect(guests).toContain('"general_link"');
     expect(guests).toContain('"guest_import"');
-    expect(guests).toContain('"restore"');
+    // Check10 slice B extracted removal/restore into guest-removal.ts
+    // (re-exported from guests.ts) — the restore cap assert lives
+    // there now; pin it in its real home, not the old file.
+    expect(guests).toContain('from "./guest-removal"');
+    const removal = fs.readFileSync(
+      path.join(process.cwd(), "src/features/guests/guest-removal.ts"), "utf8",
+    );
+    expect(removal).toContain("assertGuestCapInTransaction");
+    expect(removal).toContain('"restore"');
   });
 });
