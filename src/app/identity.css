@@ -1257,3 +1257,25 @@ p { text-wrap: pretty; }
 [dir="rtl"] .wayfinding-sep{transform:scaleX(-1)}
 @media (max-width:640px){.wayfinding-bar{border-radius:20px}.wayfinding-brand span{display:none}.wayfinding-links{margin-inline-start:0}.wayfinding-link{padding:.55rem .65rem}}
 @media (prefers-reduced-motion:reduce){.wayfinding-link{transition:none}}
+
+/* Visual feeding 2 — modern wayfinding: unmistakable active state,
+   focus rings, mobile bottom bar (labelled icons, safe-area),
+   loading skeleton family. Tokens only. */
+.wayfinding-link{position:relative}
+.wayfinding-link.is-active{background:var(--chrome-bg);box-shadow:inset 0 0 0 1px var(--chrome-line-strong);font-weight:800}
+.wayfinding-link.is-active::after{content:"";position:absolute;inset-inline-start:50%;bottom:4px;width:4px;height:4px;border-radius:999px;background:var(--chrome-accent-strong);transform:translateX(-50%)}
+[dir="rtl"] .wayfinding-link.is-active::after{transform:translateX(50%)}
+.wayfinding-link:focus-visible,.wayfinding-brand:focus-visible{outline:2px solid var(--chrome-accent-strong);outline-offset:2px}
+@media (max-width:640px){
+ .wayfinding-links{position:fixed;inset-inline:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;justify-content:space-around;gap:2px;padding:6px;border:1px solid var(--chrome-line);border-radius:20px;background:var(--chrome-surface);box-shadow:var(--identity-card-shadow)}
+ .wayfinding-link{flex-direction:column;gap:2px;min-height:52px;padding:.45rem .5rem;font-size:.72rem;border-radius:14px}
+ body:has(.wayfinding){padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+ main:has(.wayfinding){animation:none;transform:none}
+}
+.loading-arch{display:grid;place-items:center;min-height:60vh}
+.loading-arch-card{width:min(420px,90vw);padding:2rem;border:1px solid var(--chrome-line);border-radius:24px;background:var(--chrome-surface);text-align:center}
+.loading-arch-mark{margin-inline:auto;color:var(--chrome-accent-strong);animation:loading-arch-pulse 1.6s ease-in-out infinite}
+.loading-skel{height:12px;border-radius:999px;background:var(--chrome-bg);margin-top:1rem}
+.loading-skel.short{width:55%;margin-inline:auto}
+@keyframes loading-arch-pulse{0%,100%{opacity:.45}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.loading-arch-mark{animation:none}}

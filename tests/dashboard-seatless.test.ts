@@ -122,7 +122,7 @@ describe("StatsSection — attendance card without seating", () => {
     expect(html).toContain("The hall is filling up");
   });
 
-  it("seatless at zero arrivals still says nobody has checked in yet", () => {
+  it("seatless at zero arrivals still says nobody has arrived yet", () => {
     const html = render(
       createElement(StatsSection, {
         stats: { ...BASE_STATS, arrived: 0, attendancePct: 0 },

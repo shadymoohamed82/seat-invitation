@@ -52,7 +52,7 @@ function WayfindingFrame({ title }: { title: string }) {
                   aria-current={active ? "page" : undefined}
                   className={`wayfinding-link${active ? " is-active" : ""}${href === "/events/new" ? " is-next" : ""}`}
                 >
-                  <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
                   <span>{label}</span>
                 </Link>
               </li>

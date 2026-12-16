@@ -31,7 +31,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/events/new" }));
 import { renderToString } from "react-dom/server";
 import React from "react";
 // Vitest/esbuild compiles the components' JSX with the classic
