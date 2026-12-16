@@ -63,6 +63,43 @@ export const SEAT_HEIGHT = 0.7;
 export const ROUND_TABLE_TOP_Y = 0.56;
 
 /**
+ * Aisle breathing room (Shady 2026-12-16: "الطرابيزات لازقة في
+ * بعض" — the tables look stuck together). The plan positions are
+ * the truth and never move; what shrinks is only the RENDERED
+ * cloth and chair bulk inside each table's own box, so a real
+ * aisle of floor shows between neighbours:
+ * - cloth renders at 86% of the plan box (a dressed table's top
+ *   is smaller than the space its chairs claim);
+ * - chairs slim from r 0.17/0.21 to 0.15/0.18 and their backs
+ *   tuck from 0.17 to 0.14 behind the seat.
+ * Measured on the standard 4-column hall (centres 2.5 world
+ * units apart, table box 1.5): cloth-to-cloth gap grows
+ * 1.00 → 1.21 (+21%) and chair-back to chair-back 0.39 → 0.46.
+ * Seat CENTRES are untouched, so 2D/3D seat identity (the pin
+ * in tests/hall3d.test.ts) still holds exactly.
+ */
+export const TABLE_CLOTH_INSET = 0.86;
+export const SEAT_RADIUS_TOP = 0.15;
+export const SEAT_RADIUS_BOTTOM = 0.18;
+export const CHAIR_BACK_OFFSET = 0.14;
+export const CHAIR_BACK_WIDTH = 0.26;
+
+/** A table's rendered cloth size — plan box × the inset above.
+ * Row bands keep their full span (they ARE the seating); only
+ * their depth insets, so rows stop touching front-to-back. */
+export function tableRenderSize(table: TableWithSeats): { w: number; d: number } {
+  const size = tableWorldSize(table);
+  if (table.kind === "row") return { w: size.w, d: size.d * TABLE_CLOTH_INSET };
+  return { w: size.w * TABLE_CLOTH_INSET, d: size.d * TABLE_CLOTH_INSET };
+}
+
+/** Floor gap between two neighbouring tables' cloth edges, in
+ * world units, given their centre distance along one axis. */
+export function clothGapWorld(centreDistance: number, table: TableWithSeats): number {
+  return centreDistance - tableRenderSize(table).w;
+}
+
+/**
  * The orthographic zoom that fits the whole hall in a canvas of the
  * given CSS size — derived from the camera, not guessed.
  *

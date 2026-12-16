@@ -1076,6 +1076,28 @@ html[dir="rtl"] .chrome-title { font-family: "Cairo", system-ui, sans-serif; let
   outline: 2px solid var(--brand-gold-light);
   outline-offset: 3px;
 }
+/* First-visit words beside the teddy disc — quiet, one line,
+ * gone forever after the first open (icon.tsx). Sits inline-
+ * start of the disc so it never covers the bottom bar. */
+.ai-icon-hint {
+  position: fixed;
+  z-index: 60;
+  inset-inline-end: calc(16px + var(--ai-icon-size) + 10px);
+  bottom: calc(var(--ai-icon-offset) + 14px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--brand-ink);
+  border: 1px solid var(--brand-gold);
+  color: var(--brand-gold);
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.35);
+}
+.ai-icon-hint[data-bottom-bar="true"] {
+  bottom: calc(var(--ai-icon-offset) + var(--ai-icon-size) + 14px);
+}
 .ai-icon-dot {
   position: absolute;
   top: -3px;

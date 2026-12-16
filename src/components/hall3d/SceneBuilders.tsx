@@ -8,7 +8,7 @@
  */
 import type { RefObject } from "react";
 import type * as THREE from "three";
-import { WORLD_D, WORLD_W, planToWorld, tableWorldSize } from "./geometry";
+import { WORLD_D, WORLD_W, planToWorld, tableRenderSize } from "./geometry";
 import type { TableWithSeats, VenueTheme } from "@/lib/types";
 import type { FlatSeat, SceneGeometries } from "./scene-shared";
 
@@ -234,7 +234,7 @@ export function TablesAndSeats(props: {
 
       {/* Long tables and row bands — few enough for plain meshes. */}
       {otherTables.map((t) => {
-        const size = tableWorldSize(t);
+        const size = tableRenderSize(t);
         const w = planToWorld(t.x, t.y);
         const isRow = t.kind === "row";
         return (

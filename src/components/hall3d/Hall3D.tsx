@@ -42,12 +42,17 @@ import {
 } from "three-mesh-bvh";
 import { resolveTwinFeatures } from "@/lib/shared/twin-features";
 import {
+  CHAIR_BACK_OFFSET,
+  CHAIR_BACK_WIDTH,
   HALL3D_FOV,
   SEAT_HEIGHT,
+  SEAT_RADIUS_BOTTOM,
+  SEAT_RADIUS_TOP,
   WORLD_D,
   WORLD_W,
   planToWorld,
   seatWorldPositions,
+  tableRenderSize,
   tableWorldSize,
 } from "./geometry";
 import type { TableWithSeats } from "@/lib/types";
@@ -149,9 +154,9 @@ function Scene({
     buildBVH(box);
     const floor = new THREE.BoxGeometry(1, 1, 1);
     buildBVH(floor);
-    const seat = new THREE.CylinderGeometry(0.17, 0.21, SEAT_HEIGHT, 14);
+    const seat = new THREE.CylinderGeometry(SEAT_RADIUS_TOP, SEAT_RADIUS_BOTTOM, SEAT_HEIGHT, 14);
     const crown = new THREE.ConeGeometry(0.16, 0.32, 4);
-    const chairBack = new THREE.BoxGeometry(0.3, 0.38, 0.05);
+    const chairBack = new THREE.BoxGeometry(CHAIR_BACK_WIDTH, 0.38, 0.04);
     // Floral mound, not a gold can: a low sphere catches the
     // accent light like a centrepiece arrangement.
     const centrepiece = new THREE.SphereGeometry(0.16, 12, 10);
@@ -181,7 +186,7 @@ function Scene({
     const p = new THREE.Vector3();
     const c = new THREE.Color();
     cylinderTables.forEach((t, i) => {
-      const size = tableWorldSize(t);
+      const size = tableRenderSize(t);
       const w = planToWorld(t.x, t.y);
       p.set(w.x, 0.28, w.z);
       s.set(size.w / 2, 0.56, size.d / 2);
@@ -220,9 +225,9 @@ function Scene({
       const len = Math.hypot(dx, dz) || 1;
       const nx = dx / len;
       const nz = dz / len;
-      // 0.17 out from the seat centre: the back stands behind the
-      // chair, not under it.
-      p.set(fs.x + nx * 0.17, 0.42, fs.z + nz * 0.17);
+      // Just out from the seat centre: the back stands behind the
+      // chair, not under it (tucked in for aisle room, geometry.ts).
+      p.set(fs.x + nx * CHAIR_BACK_OFFSET, 0.42, fs.z + nz * CHAIR_BACK_OFFSET);
       e.set(0, Math.atan2(nx, nz), 0);
       q.setFromEuler(e);
       m.compose(p, q, s);

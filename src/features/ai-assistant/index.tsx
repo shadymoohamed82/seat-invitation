@@ -107,6 +107,7 @@ export function AiAssistantShell() {
           hidden={ai.keyboardOpen}
           tooltip={tooltip}
           label={dict.aiPanelIconLabel}
+          hint={dict.aiPanelHint}
           hasBottomBar={registration?.hasBottomBar ?? false}
           iconRef={ai.iconRef}
           onClick={ai.togglePanel}

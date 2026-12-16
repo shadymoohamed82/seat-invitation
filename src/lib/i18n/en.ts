@@ -2606,7 +2606,7 @@ export const en = {
   aiWriteNoKeyBody: "Writing help isn't available right now. Your invitation is still yours to write.",
   aiWriteOpenWhatsApp: "Open in WhatsApp",
   // Assistant panel (aiPanel.*, AR-COPY.md — final under delegation D-AS5).
-  aiPanelIconLabel: "Assistant",
+  aiPanelIconLabel: "Assistant", aiPanelHint: "Lost? Ask me",
   aiPanelIconTipHome: "Ask about your events",
   aiPanelIconTipEvent: "Ask about this event",
   aiPanelIconTipGuests: "Ask about your guests",

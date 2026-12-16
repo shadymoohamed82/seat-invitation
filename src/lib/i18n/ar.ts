@@ -2461,7 +2461,7 @@ export const ar: Dict = {
   aiWriteNoKeyBody: "مساعد الكتابة مش متاح دلوقتي. دعوتك لسه بتاعتك وتقدر تكتبها بنفسك.",
   aiWriteOpenWhatsApp: "افتح في واتساب",
   // Assistant panel (aiPanel.*, AR-COPY.md — final under delegation D-AS5).
-  aiPanelIconLabel: "المساعد",
+  aiPanelIconLabel: "المساعد", aiPanelHint: "تايه؟ اسألني",
   aiPanelIconTipHome: "اسأل عن فعالياتك",
   aiPanelIconTipEvent: "اسأل عن الفعالية دي",
   aiPanelIconTipGuests: "اسأل عن ضيوفك",
