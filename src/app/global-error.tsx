@@ -1,0 +1,128 @@
+"use client";
+
+/**
+ * Root-layout error boundary — the last resort. It replaces the
+ * whole document, so it carries its own html/body and inline styles
+ * (no stylesheet can be trusted at this point) and reads the language
+ * cookie directly, rendering ONE language only. Same arch, same
+ * evergreen night, same two ways out as error.tsx.
+ */
+import { useEffect, useState } from "react";
+
+const COPY = {
+  en: {
+    brand: "Seat Invitation",
+    title: "Something went wrong",
+    body: "We couldn't complete that. Try again — if it keeps happening, refresh the page.",
+    retry: "Try again",
+    home: "Back to the home page",
+  },
+  ar: {
+    brand: "دعوة المقعد",
+    title: "حصلت مشكلة",
+    body: "مقدرناش نكمّل اللي طلبته. حاول تاني — ولو اتكررت، حدّث الصفحة.",
+    retry: "حاول تاني",
+    home: "ارجع للصفحة الرئيسية",
+  },
+} as const;
+
+export default function GlobalError({
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  const [lang, setLang] = useState<"en" | "ar">("en");
+  useEffect(() => {
+    if (document.cookie.includes("seat-invitation-lang=ar")) setLang("ar");
+  }, []);
+  const copy = COPY[lang];
+  return (
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
+      <body
+        style={{
+          margin: 0,
+          minHeight: "100dvh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#faf6ef",
+          fontFamily: "system-ui, sans-serif",
+          padding: "1rem",
+          boxSizing: "border-box",
+        }}
+      >
+        <main
+          role="alert"
+          style={{
+            maxWidth: "36rem",
+            width: "100%",
+            textAlign: "center",
+            padding: "3rem 1.5rem",
+            background: "linear-gradient(160deg, #153222, #0d231a)",
+            color: "#f7efdc",
+            border: "1px solid rgb(201 162 39 / 0.55)",
+            borderRadius: "999px 999px 24px 24px",
+            boxSizing: "border-box",
+          }}
+        >
+          <p
+            style={{
+              margin: 0,
+              fontSize: "0.6875rem",
+              fontWeight: 600,
+              letterSpacing: lang === "ar" ? 0 : "0.28em",
+              textTransform: "uppercase",
+              color: "#e7c873",
+            }}
+          >
+            {copy.brand}
+          </p>
+          <h1 style={{ margin: "1rem 0 0", fontSize: "2.25rem", lineHeight: 1.15 }}>
+            {copy.title}
+          </h1>
+          <p style={{ margin: "1rem auto 0", maxWidth: "24rem", fontSize: "0.875rem", lineHeight: 1.7, opacity: 0.85 }}>
+            {copy.body}
+          </p>
+          <div style={{ marginTop: "2rem", display: "flex", gap: "0.75rem", justifyContent: "center", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={reset}
+              style={{
+                minHeight: "2.75rem",
+                padding: "0.75rem 1.5rem",
+                borderRadius: "999px",
+                border: "1px solid #c9a227",
+                background: "#2a1d13",
+                color: "#f5eedd",
+                fontSize: "0.875rem",
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              {copy.retry}
+            </button>
+            <a
+              href="/"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                minHeight: "2.75rem",
+                padding: "0.75rem 1.5rem",
+                borderRadius: "999px",
+                border: "1px solid rgb(201 162 39 / 0.55)",
+                color: "#f7efdc",
+                fontSize: "0.875rem",
+                fontWeight: 700,
+                textDecoration: "none",
+                boxSizing: "border-box",
+              }}
+            >
+              {copy.home}
+            </a>
+          </div>
+        </main>
+      </body>
+    </html>
+  );
+}

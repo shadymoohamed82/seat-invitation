@@ -502,7 +502,7 @@ export default function ProfileEditor({
             <span
               aria-hidden="true"
               className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border font-serif text-3xl font-semibold"
-              style={{ borderColor: "#C9A22788", color: "#C9A227" }}
+              style={{ borderColor: "#C9A22788", color: "var(--chrome-accent-strong)" }}
             >
               {monogram ?? "·"}
             </span>

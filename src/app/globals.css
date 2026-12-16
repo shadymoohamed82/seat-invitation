@@ -176,9 +176,9 @@
   --font-sans: "Montserrat", system-ui, sans-serif;
   --font-arabic: "Amiri", "Cairo", serif;
   /* Chrome roles (R2-1): calm constant host chrome; see design-tokens CHROME_*. */
-  --chrome-bg: #faf9f7; --chrome-surface: #ffffff; --chrome-raised: #ffffff; --chrome-overlay: #ffffff;
-  --chrome-ink: #1c1917; --chrome-ink-2: #57534e; --chrome-ink-3: #78716c;
-  --chrome-line: #e7e2da; --chrome-line-strong: #d6cfc2;
+  --chrome-bg: #faf6ef; --chrome-surface: #fffdf8; --chrome-raised: #fffdf8; --chrome-overlay: #fffdf8;
+  --chrome-ink: #2a1d13; --chrome-ink-2: #6b543f; --chrome-ink-3: #7a6748;
+  --chrome-line: #e7dcc8; --chrome-line-strong: #d8cbb2;
   --chrome-accent: #8a6d1b; --chrome-accent-strong: #6e5613; --chrome-accent-solid: #c9a227;
   --chrome-on-accent: #2a1d13; --chrome-focus: #6e5613;
   --chrome-danger: #b3261e; --chrome-danger-bg: #fdf0f0; --chrome-on-danger: #fff8ec;
@@ -237,9 +237,9 @@ html.dark {
   --danger: #fca5a5;
   --danger-bg: rgb(239 68 68 / 0.12);
   --amber-text: #fcd34d;
-  --chrome-bg: #141210; --chrome-surface: #1d1a17; --chrome-raised: #26221e; --chrome-overlay: #2e2924;
-  --chrome-ink: #f5f0e8; --chrome-ink-2: #c9bfa9; --chrome-ink-3: #a89c86;
-  --chrome-line: #2e2924; --chrome-line-strong: #453d33;
+  --chrome-bg: #171310; --chrome-surface: #241d16; --chrome-raised: #2e251b; --chrome-overlay: #372c1c;
+  --chrome-ink: #f5eedd; --chrome-ink-2: #c9bfa9; --chrome-ink-3: #a89c86;
+  --chrome-line: #372c1c; --chrome-line-strong: #4a3d2c;
   --chrome-accent: #d9b84a; --chrome-accent-strong: #e7c873; --chrome-accent-solid: #c9a227;
   --chrome-on-accent: #2a1d13; --chrome-focus: #d9b84a;
   --chrome-danger: #fca5a5; --chrome-danger-bg: #2a1715; --chrome-on-danger: #2a1d13;

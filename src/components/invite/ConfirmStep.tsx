@@ -16,7 +16,7 @@ import { mealDisplayName } from "@/lib/i18n-client";
 import { hasWebGL } from "@/lib/shared/webgl";
 import { isSimpleConfirmation } from "@/lib/shared/persona-defaults";
 import { PlateIcon } from "@/components/icons";
-import type { Event, Guest, HallFeature, TableWithSeats, VenueTheme } from "@/lib/types";
+import { eyebrowGold, type Event, type Guest, type HallFeature, type TableWithSeats, type VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 
 export default function ConfirmStep({
@@ -162,7 +162,7 @@ export default function ConfirmStep({
 
   return (
     <section className="rise mt-4">
-      <p className="eyebrow text-center" style={{ color: theme.gold }}>
+      <p className="eyebrow text-center" style={{ color: eyebrowGold(theme) }}>
         {dict.almostThere}
       </p>
       <h2 className="font-serif mt-2 text-center text-3xl font-semibold">

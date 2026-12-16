@@ -78,7 +78,7 @@ export default function HomeProfile({
               <span
                 aria-hidden="true"
                 className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border font-serif text-2xl font-semibold"
-                style={{ borderColor: "#C9A22788", color: "#C9A227" }}
+                style={{ borderColor: "#C9A22788", color: "var(--chrome-accent-strong)" }}
               >
                 {monogram ?? "·"}
               </span>

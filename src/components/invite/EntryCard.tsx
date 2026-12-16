@@ -240,7 +240,7 @@ export default function EntryCard({
       <div className="mb-2 flex justify-center">
         <SeatMascot state="success" size={84} />
       </div>
-      <p className="eyebrow" style={{ color: theme.gold }}>
+      <p className="eyebrow" style={{ color: "#6e5613" }}>
         {dict.youAreIn}
       </p>
       <h2 className="font-script mt-2 text-6xl leading-tight">{dict.seeYouThere}</h2>

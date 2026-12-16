@@ -16,7 +16,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { hostFetch } from "@/lib/host-client";
-import type { VenueTheme } from "@/lib/types";
+import { eyebrowGold, type VenueTheme } from "@/lib/types";
 import {
   undoPatch, validateInlineField,
   type InlineError, type InlineFieldId,
@@ -191,7 +191,7 @@ export default function SettingsGuestPreview(props: Props) {
               onClick={() => document.querySelector("#settings-venue")
                 ?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" })}
               className={`${tappable} mt-3 text-xs font-semibold tracking-wide`}
-              style={{ color: props.theme.goldDeep }}>
+              style={{ color: eyebrowGold(props.theme) }}>
               <bdi>{props.hallName}</bdi>
             </button>
           )}

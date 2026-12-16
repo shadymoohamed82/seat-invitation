@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { dirOf, getDict, LANG_COOKIE, parseLang } from "@/lib/i18n";
 import { LanguageProvider } from "@/components/LanguageProvider";
@@ -22,6 +22,20 @@ export async function generateMetadata(): Promise<Metadata> {
     icons: { icon: "/favicon.svg" },
   };
 }
+
+// Browser chrome joins the identity: ivory paper in light, the
+// evergreen night in dark (Arch-in-the-Night tokens, identity.css).
+// viewportFit cover lets the door/invitation use the full phone
+// screen; safe-area padding is already handled per surface.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#faf6ef" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d231a" },
+  ],
+};
 
 export default async function RootLayout({
   children,

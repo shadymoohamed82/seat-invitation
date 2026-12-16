@@ -198,3 +198,34 @@ Owned: identity.css (appended layer), page.tsx (hero strip),
 DESIGN.md. Dashboard/editor components NOT edited — depth targets
 their existing classes (listed in the identity.css header).
 The little teddy stays nameless, at the hero edge, never centre.
+
+## Figma-polish round (base `7bf413d`) — token map + consistency
+
+Code ↔ Figma variables are 1:1 through the `--figma-*` aliases in
+`src/app/identity.css` (they resolve through the identity tokens, so
+light/dark/RTL follow automatically — never hard-code the hex in a
+component):
+
+| Figma variable | Code alias | Light | Dark |
+|---|---|---|---|
+| Ivory / paper | `--figma-ivory` | `#faf6ef` | `#171310` (night) |
+| Ivory / card | `--figma-ivory-card` | `#fffdf8` | `#241d16` |
+| Evergreen / night | `--figma-evergreen` | `#0d231a` | `#0d231a` |
+| Evergreen / lift | `--figma-evergreen-lift` | `#153222` | `#153222` |
+| Champagne foil | `--figma-foil` | `#c9a227` (fills/borders) | `#c9a227` |
+| Foil text | `--figma-foil-text` | `#6e5613` | `#e7c873` |
+| Ink | `--figma-ink` | `#2a1d13` | `#f5eedd` |
+| Radius / card | `--figma-radius-card` | `16px` | `16px` |
+| Radius / arch | `--figma-radius-arch` | `999px 999px 24px 24px` | same |
+| Radius / pill | `--figma-radius-pill` | `999px` | `999px` |
+
+Consistency fixes in this round: chrome warmed from grey/white to
+ivory/night (`CHROME_LIGHT`/`CHROME_DARK` in design-tokens.ts +
+globals.css parity, contrast-gated); gold-as-text migrated off
+`#c9a227`-on-light at door/organizer/monogram/checklist/invite
+eyebrows (venue surfaces derive via `eyebrowGold(theme)`, the entry
+ticket keeps fixed dark gold on its paper-white); one card radius;
+44px primary targets; 16px phone fields (no iOS focus zoom);
+browser theme-color ivory/evergreen; bilingual arch error
+boundaries (`error.tsx` + `global-error.tsx`) so no guest/door
+phone ever lands on a default English error page.

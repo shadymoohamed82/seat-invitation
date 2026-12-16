@@ -13,7 +13,7 @@
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice } from "@/components/ui";
 import { mealDisplayName } from "@/lib/i18n-client";
-import type { Event, SeatView, VenueTheme } from "@/lib/types";
+import { eyebrowGold, type Event, type SeatView, type VenueTheme } from "@/lib/types";
 import type { MapNotice } from "./HallStep";
 
 export default function ChangeStep({
@@ -47,7 +47,7 @@ export default function ChangeStep({
   const { dict, lang } = useLang();
   return (
     <section className="rise mt-4">
-      <p className="eyebrow text-center" style={{ color: theme.gold }}>
+      <p className="eyebrow text-center" style={{ color: eyebrowGold(theme) }}>
         {step === "change-meal" ? dict.changeMealTitle : dict.changeTitle}
       </p>
       {notice && (

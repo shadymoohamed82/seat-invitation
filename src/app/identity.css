@@ -1172,7 +1172,7 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
 .edition-mark {
   margin-top: 1rem; display: flex; align-items: center; gap: 0.6rem;
   font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em;
-  text-transform: uppercase; color: var(--foil-2);
+  text-transform: uppercase; color: var(--chrome-accent-strong);
 }
 [dir="rtl"] .edition-mark { letter-spacing: 0; }
 .edition-mark-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--foil-hairline), transparent); }
@@ -1181,3 +1181,57 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
   .edition-ribbon-cta:hover { transform: none; }
 }
 @media print { .edition-ribbon, .edition-mark { display: none; } }
+
+/* ============================================================
+   Figma-polish layer (final polish round, base 7bf413d)
+   One hand across landing / organizer / dashboard / editor /
+   invitation / door, compatible with the Figma system being
+   built from these same tokens. Consistency only — no surface
+   is redesigned here. Waheed: emotion first (arch + foil),
+   one next step (44px primary targets), choice diet (one
+   card radius), calm real surfaces (ivory, never grey).
+   ============================================================ */
+:root {
+  /* Figma variable aliases — 1:1 names for the design file.
+     Values resolve through the existing identity tokens, so
+     light/dark/RTL follow automatically. */
+  --figma-ivory: var(--chrome-bg);
+  --figma-ivory-card: var(--chrome-surface);
+  --figma-evergreen: var(--evergreen-12);
+  --figma-evergreen-lift: var(--evergreen-10);
+  --figma-foil: var(--foil-2);
+  --figma-foil-text: var(--chrome-accent-strong);
+  --figma-ink: var(--chrome-ink);
+  --figma-radius-card: 16px;
+  --figma-radius-arch: var(--arch-radius);
+  --figma-radius-pill: 999px;
+}
+
+/* One card radius everywhere (was 14px admin/live vs 16px
+   chrome-card vs rounded-2xl in components). */
+.card-admin, .card-live { border-radius: var(--figma-radius-card); }
+
+/* Primary actions are a real touch target on every surface. */
+.btn-gold { min-height: 2.75rem; }
+
+/* iOS Safari zooms the page when a focused field is under
+   16px — the editor/door/sign-in fields are text-sm (14px).
+   At phone widths fields render at 16px; layout is unchanged
+   because padding, not font size, sets the field height. */
+@media (max-width: 640px) {
+  input, select, textarea { font-size: 16px; }
+}
+
+/* No grey tap flash on the night/ivory surfaces; the press
+   states already answer the finger. */
+html { -webkit-tap-highlight-color: transparent; }
+
+/* Headings balance, body copy avoids orphans — EN and AR. */
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+/* Windows forced-colors: keep the focus ring visible when
+   the palette is replaced by the system. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 2px solid Highlight; outline-offset: 3px; }
+}

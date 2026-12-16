@@ -107,7 +107,7 @@ export default function EventCard({
       <div className="mt-3 flex items-center gap-3">
         <span
           className="text-4xl font-bold leading-none"
-          style={{ color: "#C9A227" }}
+          style={{ color: "var(--chrome-accent-strong)" }}
         >
           {dayNumeral}
         </span>

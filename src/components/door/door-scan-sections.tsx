@@ -237,7 +237,7 @@ const resultBlock = (
             {result.vip && (
               <p
                 className="mt-2 flex items-center justify-center gap-1.5 text-sm font-bold"
-                style={{ color: "#C9A227" }}
+                style={{ color: "var(--gold-eyebrow)" }}
               >
                 <CrownIcon className="h-5 w-5" />
                 {dict.vip}
@@ -299,7 +299,7 @@ const resultBlock = (
             )}
             <p
               className="mt-3 text-lg font-bold"
-              style={{ color: "#C9A227" }}
+              style={{ color: "var(--gold-eyebrow)" }}
             >
               {result.alreadyEntered
                 ? dict.doorAlreadyIn.replace(

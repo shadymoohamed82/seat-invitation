@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { useLang } from "@/components/LanguageProvider";
 import { guestChipsFor, type GuestChip } from "@/lib/shared/guest-qa";
-import type { VenueTheme } from "@/lib/types";
+import { eyebrowGold, type VenueTheme } from "@/lib/types";
 
 const CHIP_LABEL: Record<GuestChip, string> = {
   where: "askChipWhere", when: "askChipWhen", seat: "askChipSeat",
@@ -69,7 +69,7 @@ export default function GuestAsk({
       <p className="mt-6 text-center">
         <button type="button" onClick={() => setOpen(true)}
           className="text-sm font-semibold underline"
-          style={{ color: theme.gold }}>
+          style={{ color: eyebrowGold(theme) }}>
           {d.askTitle}
         </button>
       </p>
@@ -118,7 +118,7 @@ export default function GuestAsk({
           {result.link && (
             <p className="mt-2">
               <a href={result.link} target="_blank" rel="noreferrer"
-                className="font-semibold underline" style={{ color: theme.gold }}>
+                className="font-semibold underline" style={{ color: eyebrowGold(theme) }}>
                 {d.askDirections}
               </a>
             </p>

@@ -425,8 +425,8 @@ export const KNOWN_CONTRAST_GAPS: readonly KnownContrastGap[] = [
     bg: "#FAF6EF",
     measuredRatio: 2.25,
     where:
-      "Gold #C9A227 used as TEXT on a light background (2.25:1, fails even the 3:1 large-text bar). Audit sites: not-found.tsx:16, HostGate.tsx:160, DuplicateForm.tsx:158, CheckInPage.tsx:478 + 817, DoorView.tsx:1222/1237/1292/1673/1959, EventCard.tsx:105 (day numeral), ProfileEditor.tsx:504 + HomeProfile.tsx:81 (monogram letter). All pass in dark mode (gold on #171310 is 7.63:1) — this is a light-mode-only failure.",
-    fix: "Migrate each site to the gold-text-on-light pair (step 11 #8A6D1B, 4.55:1 — or step 12 #6E5613, 6.49:1, for small text) via the .text-gold-contrast class in globals.css. Component migration round; not this round's files.",
+      "Gold #C9A227 as TEXT on light (2.25:1). Figma-polish round migrated the product-chrome sites (door VIP/already-in, EventCard day numeral, monograms, door-setup steps, invite eyebrows, edition mark) to --gold-eyebrow / --chrome-accent-strong. Remaining: venue-theme gold used as text where the venue surface is light (SeatMap/Hall3D chips sit on ink tints and pass; any new theme.gold text on a light card reopens this).",
+    fix: "Keep migrating: gold text on light = step 12 #6E5613 (6.49:1) via --gold-eyebrow; theme.gold stays fills/borders/night text only.",
   },
   {
     id: "gold-deep-as-text-on-light",
@@ -443,8 +443,8 @@ export const KNOWN_CONTRAST_GAPS: readonly KnownContrastGap[] = [
     bg: "#C9A227",
     measuredRatio: 2.42,
     where:
-      "White #fff on a gold solid fill (2.42:1). Audit site: DoorSetupChecklist.tsx:68 — the done-step ✓ is white on theme.gold. The correct pair is ink-on-gold (#2A1D13 on #C9A227, 6.76:1), which every other gold-fill button already uses.",
-    fix: "Change the done-step glyph to the ink-on-gold pair (dark ✓ on gold). One-line component change; coordinator's migration round.",
+      "White #fff on a gold solid fill (2.42:1). The DoorSetupChecklist done-step ✓ was migrated to ink-on-gold in the Figma-polish round; this entry stays as the measured warning for any future white glyph on gold.",
+    fix: "Ink-on-gold (#2A1D13 on #C9A227, 6.76:1) for every glyph/label on a gold fill — never white.",
   },
 ];
 
@@ -469,9 +469,13 @@ export interface ChromeTokens {
   warning: string; warningBg: string;
 }
 export const CHROME_LIGHT: ChromeTokens = {
-  bg: "#FAF9F7", surface: "#FFFFFF", raised: "#FFFFFF", overlay: "#FFFFFF",
-  ink: "#1C1917", ink2: "#57534E", ink3: "#78716C",
-  line: "#E7E2DA", lineStrong: "#D6CFC2",
+  // Figma-polish round: chrome joins the Arch-in-the-Night identity —
+  // ivory paper (neutral-1) + ivory card (neutral-3), warm walnut ink,
+  // never grey/white. ink3 is the warm taupe that still passes 4.5:1
+  // on ivory (the old stone #78716C fell to 4.45:1 there).
+  bg: "#FAF6EF", surface: "#FFFDF8", raised: "#FFFDF8", overlay: "#FFFDF8",
+  ink: "#2A1D13", ink2: "#6B543F", ink3: "#7A6748",
+  line: "#E7DCC8", lineStrong: "#D8CBB2",
   accent: "#8A6D1B", accentStrong: "#6E5613", accentSolid: "#C9A227",
   onAccent: "#2A1D13", focus: "#6E5613",
   danger: "#B3261E", dangerBg: "#FDF0F0", onDanger: "#FFF8EC",
@@ -479,9 +483,11 @@ export const CHROME_LIGHT: ChromeTokens = {
   warning: "#92400E", warningBg: "#FFF7E6",
 };
 export const CHROME_DARK: ChromeTokens = {
-  bg: "#141210", surface: "#1D1A17", raised: "#26221E", overlay: "#2E2924",
-  ink: "#F5F0E8", ink2: "#C9BFA9", ink3: "#A89C86",
-  line: "#2E2924", lineStrong: "#453D33",
+  // Night side of the same identity: warm night ground + lifted walnut
+  // surfaces (the neutral dark scale), ivory ink — not grey-black.
+  bg: "#171310", surface: "#241D16", raised: "#2E251B", overlay: "#372C1C",
+  ink: "#F5EEDD", ink2: "#C9BFA9", ink3: "#A89C86",
+  line: "#372C1C", lineStrong: "#4A3D2C",
   accent: "#D9B84A", accentStrong: "#E7C873", accentSolid: "#C9A227",
   onAccent: "#2A1D13", focus: "#D9B84A",
   danger: "#FCA5A5", dangerBg: "#2A1715", onDanger: "#2A1D13",
