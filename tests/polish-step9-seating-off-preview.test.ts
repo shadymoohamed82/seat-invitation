@@ -53,7 +53,6 @@ vi.mock("next/navigation", () => ({
 
 const GRAND_HALL = DEFAULT_VENUES.find((v) => v.id === "grand-hall")!;
 const GALA_HALL = DEFAULT_VENUES.find((v) => v.id === "gala-hall")!;
-const METROPOLITAN = DEFAULT_VENUES.find((v) => v.id === "metropolitan-ballroom")!;
 
 const SPEC = {
   roundTables: 8,
@@ -96,7 +95,7 @@ function lookForm(overrides: Record<string, unknown> = {}) {
   const form = {
     dict: dicts.en,
     lang: "en",
-    venues: [GRAND_HALL, METROPOLITAN, GALA_HALL],
+    venues: [GRAND_HALL, GALA_HALL],
     setStep: vi.fn(),
     customActive: false,
     selected: GRAND_HALL,
@@ -199,12 +198,10 @@ describe("Step 9 item 8 — seating-off hides the table map on Step 2", () => {
     );
     expect(html).not.toContain("T-01");
     expect(html).toContain(dicts.en.seatingOffWhat.replace(/'/g, "&#x27;")); // React-escaped apostrophe
-    // The choice survives: the generic halls are still named and
-    // pickable. Worlds purity: Charity Gala is a hall-type hall
-    // with its own branch (covered above) — it must NOT leak into
-    // the generic grid beside the round halls.
+    // The choice survives: the halls are still named and pickable.
     expect(html).toContain("The Grand Hall");
-    expect(html).toContain("Metropolitan Ballroom");
+    // Persona purity: hall-type halls never leak into the generic
+    // grid (Charity Gala is hall-type — its own branch above).
     expect(html).not.toContain("Charity Gala");
   });
 

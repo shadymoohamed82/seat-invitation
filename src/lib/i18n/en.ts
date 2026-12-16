@@ -2087,7 +2087,7 @@ export const en = {
   landingHostSignIn: "Sign in",
   landingDoorTeam: "Door team",
   landingLiveDemo: "Live sample",
-  landingLiveDemoWhat: "Take a look — a sample invitation, exactly as your guests would see it.",
+  landingLiveDemoWhat: "Take a look — a sample invitation, exactly as your guests would see it.", landingProofNoAccount: "No account needed to look around", landingProofSampleLabelled: "Sample guests are labelled as samples", landingProofResets: "Anything you try resets every day",
   recoverTitle: "Find your invitation",
   recoverWhatHave: "What do you still have?",
   recoverWhatHaveWhy: "Pick what you have — we will take it from there. Nothing is sent automatically.",

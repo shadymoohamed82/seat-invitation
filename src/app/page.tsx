@@ -13,7 +13,7 @@ import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
 import ChristmasEdition from "@/components/design/ChristmasEdition";
 import { SeatMascot } from "@/components/mascot";
-import { CircleHelp, Eye, Home as HomeIcon, LayoutDashboard, Link2, ScanLine, ShieldCheck } from "lucide-react";
+import { BadgeCheck, CircleHelp, Eye, Home as HomeIcon, LayoutDashboard, Link2, RotateCcw, ScanLine, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -98,8 +98,13 @@ export default async function Home() {
             <p className="eyebrow eyebrow-gold">{dict.landingLiveDemo}</p>
             <p className="chrome-ink-2 mt-2 text-sm leading-relaxed">{dict.landingLiveDemoWhat}</p>
           </div>
+          {/* Studied marketing lesson, our identity: real work framed like
+              artwork sells in seconds — here the frame is our
+              arch + foil, and the artefact inside is the real
+              live sample, never a staged screenshot. */}
+          <div data-proof-frame className="proof-frame mt-6">
           <div
-            className="invitation-paper mt-6 border px-5 py-10 text-center sm:px-12 sm:py-12"
+            className="invitation-paper border px-5 py-10 text-center sm:px-12 sm:py-12"
             style={{
               background: demoVenue.theme.bg,
               color: demoVenue.theme.ink,
@@ -131,6 +136,7 @@ export default async function Home() {
               {dict.heroDemoWhat}
             </p>
           </div>
+          </div>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link href={`/invite/general/${demo.id}`} data-demo-guest-cta className="landing-secondary-cta">
               <Eye className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
@@ -141,6 +147,14 @@ export default async function Home() {
               <span>{dict.demoTryOrganizer}</span>
             </Link>
           </div>
+          {/* Trust, honestly: three verifiable facts about this
+              sample — no invented clients, praise, counts
+              or scarcity. Proof we can show beats proof we claim. */}
+          <ul data-proof-trust className="proof-trust">
+            <li><ShieldCheck aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofNoAccount}</span></li>
+            <li><BadgeCheck aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofSampleLabelled}</span></li>
+            <li><RotateCcw aria-hidden="true" strokeWidth={1.8} /><span>{dict.landingProofResets}</span></li>
+          </ul>
         </section>
       )}
 

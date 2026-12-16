@@ -1960,7 +1960,7 @@ export const ar: Dict = {
   landingHostSignIn: "تسجيل الدخول",
   landingDoorTeam: "فريق الباب",
   landingLiveDemo: "نموذج حي",
-  landingLiveDemoWhat: "اتفرّج براحتك — دعوة نموذجية، زي ما ضيوفك هيشوفوها بالظبط.",
+  landingLiveDemoWhat: "اتفرّج براحتك — دعوة نموذجية، زي ما ضيوفك هيشوفوها بالظبط.", landingProofNoAccount: "مش محتاج حساب عشان تتفرّج", landingProofSampleLabelled: "الضيوف التجريبيين مكتوب عليهم إنهم تجريبيين", landingProofResets: "أي حاجة تجربها بتتصفّر كل يوم",
   recoverTitle: "لاقي دعوتك",
   recoverWhatHave: "إيه اللي لسه معاك؟",
   recoverWhatHaveWhy: "اختار اللي معاك — وإحنا نكمّل من هناك. مفيش حاجة بتتبعت تلقائياً.",

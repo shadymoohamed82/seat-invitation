@@ -88,13 +88,13 @@ const GUEST = {
   accessRequest: null,
 } as unknown as Guest;
 
-function renderInvite(venue: Venue) {
+function renderInvite(venue: Venue, eventOverride?: Partial<Event>) {
   return renderToString(
     React.createElement(LanguageProvider, {
       initialLang: "en",
       initialDict: getDict("en"),
       children: React.createElement(InviteScreen, {
-        event: EVENT,
+        event: { ...EVENT, ...eventOverride } as Event,
         venue: venue as Venue,
         guest: GUEST,
         seatsSummary: "",
@@ -184,18 +184,28 @@ describe("B-INVITE — invitation story chrome", () => {
   });
 
   it("shows the real hall photo as the backdrop when the venue has one", () => {
-    // InviteScreen lazy-loads the hall moment (ssr:false, bundle
-    // slice A), so render the moment itself: photo + scrim live there.
     const withPhoto = { ...GRAND, photo: "data:image/jpeg;base64,AAAA" } as unknown as Venue;
-    const html = renderToString(
+    // With a hall, the photo lives inside the hall moment — a lazy
+    // ssr:false chunk (bundle slice A), so renderToString of the
+    // invitation can never contain it. Render the moment itself:
+    // the real photo + scrim must be there, never a staged stand-in.
+    const moment = renderToString(
       React.createElement(LanguageProvider, {
         initialLang: "en",
         initialDict: getDict("en"),
         children: React.createElement(HallInviteMoment, {
-          venue: withPhoto, theme: THEME, tables: [], mode: "view",
+          venue: withPhoto,
+          theme: THEME,
+          tables: [],
+          mode: "view",
         }),
       }),
     );
+    expect(moment).toContain("data:image/jpeg;base64,AAAA");
+    expect(moment).toContain("photo-scrim");
+    // Without a hall moment (venue shown, no hall on the event) the
+    // invitation itself carries the same photo + scrim backdrop.
+    const html = renderInvite(withPhoto, { venueId: null });
     expect(html).toContain("data:image/jpeg;base64,AAAA");
     expect(html).toContain("photo-scrim");
   });

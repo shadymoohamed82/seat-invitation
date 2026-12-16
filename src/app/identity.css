@@ -1164,3 +1164,13 @@ html[dir="rtl"] .landing-secondary-cta .door-arrow{transform:scaleX(-1)}
 [dir="rtl"] .anchor-nav-link.is-active::after{transform:translateX(50%)}
 .anchor-nav-link:focus-visible{outline:2px solid var(--chrome-accent-strong);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.anchor-nav-link{transition:none}}
+
+/* Studied marketing lesson applied in Arch identity: the live sample is
+   framed like artwork (arch top, foil hairline, deep shadow) so
+   real work sells visually in seconds; trust row states only
+   verifiable facts. Tokens only, light+dark, RTL logical. */
+.proof-frame{padding:.65rem;border:1px solid var(--foil-2);border-radius:999px 999px 20px 20px;background:var(--chrome-surface);box-shadow:var(--identity-card-shadow)}
+.proof-frame .invitation-paper{border-radius:999px 999px 14px 14px}
+.proof-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1.4rem;margin:1.4rem auto 0;padding:0;list-style:none}
+.proof-trust li{display:inline-flex;align-items:center;gap:.45rem;font-size:.82rem;font-weight:600;color:var(--chrome-ink-2)}
+.proof-trust svg{width:17px;height:17px;flex-shrink:0;color:var(--chrome-accent-strong)}
