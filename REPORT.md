@@ -236,7 +236,7 @@ The Meridian Labs demo event (round tables) is unchanged.
 **Was:** anyone who knew an event id could open the dashboard, the
 guests page and all management actions.
 **Now:** each event gets an unguessable 256-bit host secret (32 random
-bytes, base64url); only its SHA-256 hash is stored. The host link is
+bytes, base64url); only its SHA-256 hash is stored. The management link is
 `/events/<id>?host=<secret>`, shown once at creation; the dashboard,
 guests page and settings render a Host Gate without it, and every
 management API (settings, guest import/approve/remove/remind,
@@ -486,7 +486,7 @@ groups together."; empty states say what will appear ("Everyone has
 replied — nothing to chase.", "No one has a seat yet — seats appear
 here once guests book.", "Everyone has a seat."); the check-in button
 says "Type the entry code to continue." when disabled, the host-gate
-button "Paste your host link to continue."; meal/question limits are
+button "Paste your management link to continue."; meal/question limits are
 stated ("Up to 6 meal options.", "Up to 4 extra questions."); the
 camera stop button is labelled "Stop camera" (was a bare ✕). The
 "Create event" and "Save settings" buttons now say why they are
@@ -712,7 +712,7 @@ with a past date would be "finished" the moment it is created, which
 would defeat the review; the past-date refusal is enforced
 server-side, not just in the browser. The endpoint
 (`POST /api/events/[id]/duplicate`) is host-gated (403 without the
-host secret). After saving, the new host link is shown once, like
+host secret). After saving, the new management link is shown once, like
 creation, then the host lands on the new dashboard.
 **Visible state:** events now show **Upcoming / Finished** on the
 home card and (via the same helper, `eventState()` in
@@ -769,13 +769,13 @@ Gating it with a host secret would break the event-day flow in two
 places that cannot be worked around on the night:
 - The **offline outbox**: a scan queued while the venue Wi-Fi is down
   carries no host secret and must sync from a device that may never
-  have seen the host link. A secret requirement would strand queued
+  have seen the management link. A secret requirement would strand queued
   scans — the exact failure the outbox exists to prevent.
 - The **door device**: check-in often runs on a second phone at the
-  door, not the host's own phone. That phone has no host link, and
+  door, not the host's own phone. That phone has no management link, and
   there is no login on the door page to give it one.
 The entry code IS the credential here — the same capability pattern
-as the host link: unguessable, unique per guest, rate-limited, and
+as the management link: unguessable, unique per guest, rate-limited, and
 the code is what the guest shows at the door. An attacker who knows
 a code can only check in that one guest, which is what the door
 does anyway.
@@ -1631,8 +1631,8 @@ not tell what a host is supposed to do. Two root causes, both
 verified in the code before fixing:
 1. The demo dashboard was LOCKED. The demo event has a host secret
    created at seed time, and the seed discards it — nobody has it.
-   The Host Gate only offers "create a host link" when an event has
-   NO secret, so for the demo it showed only "paste your host link"
+   The Host Gate only offers "create a management link" when an event has
+   NO secret, so for the demo it showed only "paste your management link"
    — a dead end. The one page a buyer explores first was closed.
 2. The home page listed three events (demo + two "Live
    Verification Dinner" scratch events from the v2.1 live check)
@@ -1674,9 +1674,9 @@ verified in the code before fixing:
   visitor deleting the demo in explore mode does not leave the home
   page without its demo; the next cold start (or reset call)
   re-creates it. It never touches any other event.
-- **Demo host-link claim.** The demo dashboard's Host access panel
-  shows "You are exploring the demo — no host link needed" and a
-  "Get a host link for this demo" button: PUT
+- **Demo management-link save.** The demo dashboard's Host access panel
+  shows "You are exploring the demo — no management link needed" and a
+  "Get a management link for this demo" button: PUT
   `/api/events/[id]/host-secret` regenerates the demo secret with
   no current secret (explore mode already grants everything, so
   the link grants nothing new — it only puts a real secret in the
@@ -1687,7 +1687,7 @@ verified in the code before fixing:
   import guests → send links → watch the hall fill → check in at
   the door), and an "Explore the demo as host" entry that opens the
   demo dashboard (shown only when the demo event exists).
-- **P1 — Host gate copy.** When a host link exists but the visitor
+- **P1 — Host gate copy.** When a management link exists but the visitor
   doesn't have it, the gate now says where it comes from: "The host
   link was shown once when the event was created — ask the person
   who created the event for it."
@@ -1698,12 +1698,12 @@ verified in the code before fixing:
   401 until `CRON_SECRET` is set on the project and the site is
   redeployed. No tool lists cron jobs, so whether the cron is even
   registered is still unconfirmed. The manual "Reset demo" button
-  (host-secret path, now reachable in explore mode via the claim
+  (host-secret path, now reachable in explore mode via the save
   button) works today.
 
 ### Verification (local, before deploy)
 - `npm test` **190/190** (was 172/172; +4 host-auth incl. demo
-  gate + claim, +8 delete-event incl. route-level 403/404/200 and
+  gate + save, +8 delete-event incl. route-level 403/404/200 and
   demo explore, +6 demo seed/cleanup), `npx tsc --noEmit` clean,
   `npm run build` green (30 routes), `npm run test:concurrency`
   24 attempts → exactly 1 winner, 1 booking.
@@ -1714,7 +1714,7 @@ verified in the code before fixing:
   numbered steps + "Explore the demo as host" and a single demo
   event card; the demo dashboard renders WITHOUT a host secret
   (full stats, map, links, VIP, Host access with the explore note
-  + claim button); settings opens in explore mode with the delete
+  + save button); settings opens in explore mode with the delete
   zone. First loads @1280: home 219 KB, dashboard 102 KB, guests
   89 KB, settings 89 KB, check-in 10 KB (AR heavier: dashboard-ar
   489 KB — locally bundled Arabic fonts, noted, not a bug).
@@ -1730,10 +1730,10 @@ verified in the code before fixing:
 - Scratch lifecycle: create 201 → dashboard API without secret
   `host: false`, guests `[]`, stats null → PATCH without secret
   403 → DELETE non-existent 404 → DELETE with secret 200, gone.
-- Guest flow on the demo (then reset clean): claim 200 → import
+- Guest flow on the demo (then reset clean): save 200 → import
   201 → invite 200 → hold 200 (5-min) → confirm + Meat 200 →
   check-in 1st scan 200 (`alreadyEntered: false`) → 2nd scan 200
-  (same entry time, no double count) → reset with claimed secret
+  (same entry time, no double count) → reset with saved secret
   200, demo back to 0 guests.
 - `/api/demo/reset` without credentials: 401 (POST and GET).
 - First loads (HTML + referenced chunks, gzip): home ~181 KB,
@@ -1836,12 +1836,12 @@ demo branch, regenerateDemoHostSecret), `src/lib/demo.ts`
 (self-healing seed, cleanupLiveVerificationEvents),
 `src/lib/events.ts` (deleteEvent), `src/instrumentation.ts`
 (startup cleanup), `src/app/api/events/[id]/route.ts` (DELETE),
-`src/app/api/events/[id]/host-secret/route.ts` (demo claim branch),
+`src/app/api/events/[id]/host-secret/route.ts` (demo save branch),
 `src/app/api/demo/reset/route.ts` (comment only — CRON_SECRET is
 set on the project, not auto-provisioned), `src/app/page.tsx`
 (home guidance strip), `src/components/dashboard/HostGate.tsx`
 (where-from line), `src/components/SettingsForm.tsx` (delete
-zone), `src/components/dashboard/HostAccessPanel.tsx` (demo claim
+zone), `src/components/dashboard/HostAccessPanel.tsx` (demo save
 UI), `src/lib/i18n.ts` (new keys EN+AR), `tests/host-auth.test.ts`
 (+4), `tests/delete-event.test.ts` (new, +8),
 `tests/demo-explore.test.ts` (new, +6), `README.md`, `REPORT.md`
@@ -1974,7 +1974,7 @@ both languages. `npm run build` green; `npm run test:concurrency`
 EN+AR light+dark **PASS** on the final build (map/geometry checks,
 no overlap, no overflow, no console errors); a Playwright walk of
 the new flow (card → describe → review 10 tables → theme → create →
-host link) passes on the scratch server, and the review screenshot
+management link) passes on the scratch server, and the review screenshot
 shows the understood/assumed list and the "No dance floor fits with
 this many tables" note exactly as designed.
 
@@ -2179,13 +2179,13 @@ the empty list, meal counts 0, and "Hall is empty" on the home card.
 No other line needed changing; the audit is recorded in a comment in
 `StatsSection.tsx`.
 
-### 3. Host link below the fold on the creation page (P1)
+### 3. Management link below the fold on the creation page (P1)
 
-The created-host-link block rendered at the BOTTOM of the long form,
+The created-management-link block rendered at the BOTTOM of the long form,
 where the Create button had been — below the fold on mobile, with no
 notice. After creation the form now returns a success screen whose
-host-link panel is at the TOP of the page
-(`data-testid="created-host-link"`): heading "Host link", the bold
+management-link panel is at the TOP of the page
+(`data-testid="created-host-link"`): heading "Management link", the bold
 warning "Save this link now — it is shown once and cannot be shown
 again." / "احفظ هذا الرابط الآن — يُعرض مرة واحدة فقط ولا يمكن عرضه
 مرة أخرى." (new `hostLinkSaveWarning` key), the link, Copy, and
@@ -2309,7 +2309,7 @@ evidence proves it is sufficient.** A host-set door PIN was
 considered and rejected — it would be a shared secret (door team,
 several phones, typed on a shared screen) and it would break the
 event-day flow: the offline outbox must sync scans that carry no
-secret, and the door device often has no host link. The v1.4
+secret, and the door device often has no management link. The v1.4
 reasoning stands.
 
 Evidence (measured on the scratch server running the production
@@ -2418,7 +2418,7 @@ Run 2026-12-02 on deployment `dpl_B2fgrJn23faTZkvKJjRiD59h4LBy`
   decoder): decodes to exactly `VL-XR95-PP`. A physical phone
   camera remains the only true test and is NOT claimed.
 - **Items 2, 3, 7** rely on the harness screenshots of the same
-  build (already read): zero-arrivals line, host link above the fold
+  build (already read): zero-arrivals line, management link above the fold
   at 390 px, no serif-rendered digits on any screen — they render
   client-side and are not provable by curl.
 - **Finish clean:** demo untouched (0 guests, 120 seats). One
@@ -2455,7 +2455,7 @@ confirmed = CONFIRMED + ARRIVED, `attendancePct` = arrived/invited,
 `src/components/GuestManager.tsx`,
 `src/components/SettingsForm.tsx`, `src/components/CheckInPage.tsx`,
 `src/components/DuplicateForm.tsx`, `src/components/GeneralLinkForm.tsx`,
-`src/components/NewEventForm.tsx` (host link at top, saved halls
+`src/components/NewEventForm.tsx` (management link at top, saved halls
 removed), `src/components/SeatMap.tsx` (`tabular-nums`),
 `tests/party-size.test.ts` (new, 5), `tests/event-stats.test.ts`
 (new, 3), `tests/tombstone.test.ts` (new, 9),
@@ -2790,7 +2790,7 @@ is gone). Files: `src/components/dashboard/LinksPanel.tsx`,
 `src/components/dashboard/NonResponders.tsx`.
 
 ### A15 — "Shown once" sentence removed
-**Previous round live.** The host-link success screen said
+**Previous round live.** The management-link success screen said
 "shown once" while the "Host access" panel showed the link again.
 The sentence is gone: the link is retrievable, not shown once
 (`HostAccessPanel`, `HostGate`, `NewEventForm` comments + copy).
@@ -2799,8 +2799,8 @@ Files: `src/components/dashboard/HostAccessPanel.tsx`,
 `src/components/NewEventForm.tsx`.
 
 ### B — Medium items (all previous round live, except where noted)
-- **Wrong invite / host links + bilingual 404.** Wrong invite
-  link, wrong host link and nonexistent event all said "Something
+- **Wrong invite / management links + bilingual 404.** Wrong invite
+  link, wrong management link and nonexistent event all said "Something
   went wrong" (404 page default English). Now each has its own
   message in the page language, and the 404 page itself is
   bilingual (`src/app/not-found.tsx`, new).
@@ -3236,24 +3236,24 @@ UI-UX agents. Evidence levels, stated plainly: **Tests** — `npm test`
 build). **Live** — verified against https://seat-invitation.vercel.app
 in this round, fresh deployment after the push (see §Live verification).
 
-### P0-1 Host recovery + named deputy — DONE
+### P0-1 Host recovery + named helper — DONE
 
 - Every new event now provisions a **recovery code** (12 chars,
   `XXXX-XXXX-XXXX`, unambiguous alphabet, no 0/O/1/I), shown once at
-  creation alongside the host link and returned by Duplicate too.
+  creation alongside the management link and returned by Duplicate too.
   Stored as a sha256 hash only — the code itself never touches the DB.
 - `POST /api/events/[id]/recover` `{recoveryCode}` → a **fresh host
-  secret** + host link; the old link dies immediately. The code survives
+  secret** + management link; the old link dies immediately. The code survives
   for reuse (it is not the secret). Wrong/empty/garbage codes → 403
   with no hint which half was wrong. Rate-limited.
-- **Deputy:** one named deputy per event, their own revocable secret.
+- **Helper:** one named helper per event, their own revocable secret.
   `GET/POST/DELETE /api/events/[id]/deputy` (host secret only — never
-  the deputy's own). POST `{name}` returns the deputy secret once (201);
-  naming a new deputy replaces the old one. A deputy passes
+  the helper's own). POST `{name}` returns the helper secret once (201);
+  naming a new helper replaces the old one. A helper passes
   `isHostRequest`, so they can run the dashboard, guests, settings and
-  door — but they cannot create/revoke another deputy and cannot change
-  the host secret. DELETE revokes the deputy only; the host link is
-  untouched. Revoking the deputy kills only the deputy's access —
+  door — but they cannot create/revoke another helper and cannot change
+  the host secret. DELETE revokes the helper only; the management link is
+  untouched. Revoking the helper kills only the helper's access —
   verified by test.
 - New: `src/lib/host-recovery.ts`, `src/lib/events.ts`
   (`createEventWithHostSecret` now returns `{event, hostSecret,
@@ -3261,8 +3261,8 @@ in this round, fresh deployment after the push (see §Live verification).
   `src/app/api/events/[id]/deputy/route.ts`.
 - Tests: `tests/host-recovery.test.ts` (12) — creation provisions a
   code, code recovers a fresh secret, old link dies, code reusable,
-  wrong codes refused, re-provision replaces the code, deputy runs the
-  dashboard, revoking kills only the deputy.
+  wrong codes refused, re-provision replaces the code, helper runs the
+  dashboard, revoking kills only the helper.
 
 ### P0-2 Door readiness (API side) — DONE (page guard is frontend's)
 
@@ -3488,7 +3488,7 @@ segment-correct defaults:
   `banquet-hall` in `DEFAULT_VENUES`. Duplicate/template reuse follows
   the existing venue-row pattern (a custom venue is a real venues row,
   reusable as a Saved hall; Duplicate carries it free; recovery code,
-  deputy and numbers deadline explicitly do NOT carry over — fresh
+  helper and numbers deadline explicitly do NOT carry over — fresh
   recovery code on the duplicate).
 
 ### Test results (this round)
@@ -3573,7 +3573,7 @@ raw row to assert a corruption stuck.)
 Two "failures" in the same live run were script bugs, not product
 bugs: the verify script treated the GET status as the host signal,
 but `GET /api/events/[id]` is public 200 — the `host` flag is the
-signal. Re-checked live with the flag: a revoked deputy reads
+signal. Re-checked live with the flag: a revoked helper reads
 `host: false`, the host secret reads `host: true`, a garbage secret
 reads `host: false`. The script now checks the flag.
 
@@ -3599,11 +3599,11 @@ Annual Dinner) at the end.
   Garden 201, 80 seats, private; Banquet 201, 76 seats, private
   (after the two fixes — it 400'd twice before them).
 - **P0-1 recovery:** wrong code → 403 with a clear reason; correct
-  code → 200 + fresh secret; old host link reads `host: false`;
+  code → 200 + fresh secret; old management link reads `host: false`;
   new link reads `host: true`.
-- **P0-1 deputy:** provision 201; deputy opens the dashboard
+- **P0-1 helper:** provision 201; helper opens the dashboard
   (`host: true`); revoke 200; revoked secret reads `host: false`;
-  host link untouched (`host: true`); garbage secret `host: false`.
+  management link untouched (`host: true`); garbage secret `host: false`.
 - **P0-2 door:** `GET /api/checkin/still-outside` 200 — lists the
   confirmed guest with table T-01 + status; `GET
   /api/checkin/events` 200 — demo only.
@@ -3660,15 +3660,15 @@ before trusting any claim here.
 
 - **P0-1 Handover checklist (create success).** The create-success
   screen is now a 4-step checklist the host ticks off on the spot:
-  1 save the host link (labelled "link you can re-open"),
+  1 save the management link (labelled "link you can re-open"),
   2 save the recovery code (shown once, `data-testid="created-recovery-code"`),
-  3 name a deputy (form → deputy link shown once, revocation in
+  3 name a helper (form → helper link shown once, revocation in
   Host Access), 4 send yourself a test guest link (opens the guests
   page). Host Access now distinguishes the two secrets in one
-  glance: the host link is re-openable, the host secret must not be
+  glance: the management link is re-openable, the host secret must not be
   forwarded (P2-5). Recovery works from the host gate: paste the
-  12-char code → fresh host link; a wrong code is refused with no
-  hint. Fixed in-round: the host-link panel was measured at
+  12-char code → fresh management link; a wrong code is refused with no
+  hint. Fixed in-round: the management-link panel was measured at
   y=-152.5 (scrollY 361) by the harness even after a
   `useLayoutEffect` scroll — root cause was
   `scroll-behavior: smooth` in `globals.css`: the plain
@@ -3819,11 +3819,11 @@ All checks below ran against the live site with one scratch event
 
 - **Baseline / cleanup:** `/api/events` = demo only before the run
   and after deleting the scratch event (delete 200).
-- **P0-1 create + recovery + deputy:** create returned the event
-  with `recoveryCode` (`7X32-U7SK-XEMN`, 12 chars) and host link.
-  Recovery with the correct code → 200 + fresh host link; wrong
-  code → 403 with a clear reason. Deputy created → 201, name
-  "Live Deputy" visible in the host view.
+- **P0-1 create + recovery + helper:** create returned the event
+  with `recoveryCode` (`7X32-U7SK-XEMN`, 12 chars) and management link.
+  Recovery with the correct code → 200 + fresh management link; wrong
+  code → 403 with a clear reason. Helper created → 201, name
+  "Live Helper" visible in the host view.
 - **P0-3 guest change + resend:** 2 seats held (200 each),
   confirmed with Vegetarian + step-free (200, T-02/1–2); seat+meal
   change → 200 (moved to T-03/1–2, meal Meat); meal-only change →
@@ -3889,7 +3889,7 @@ Senior FRONTEND agent. Scope: `src/components/hall3d/**` (new), `src/components/
 - `npm test -- --maxWorkers=1`: **537/537 passed, 52 files** (506 v2.6 baseline + 11 UI/UX `tests/ui-v26.test.ts` + 20 `tests/hall3d.test.ts`: 16 geometry/zoom/font + 4 fit-zoom/sightline). One earlier run showed a vitest-worker "Timeout calling onTaskUpdate" with all tests still passing; the final run is clean.
 - `npm run build`: green. First Load JS as above.
 - `npm run test:concurrency`: **24 attempts → exactly 1 winner, 1 booking** (PASS).
-- `verify:screens -- --guest` (light): **PASS, exit 0** — "MAP + LAYOUT CHECKS: PASS — no overlapping tables, no overflow, no console errors." Dark run: 1 failure only — create flow @390, host-link panel y=-152.5 (the created screen inherits the long form's scroll position; `NewEventForm.tsx` belongs to UI/UX, one-line fix is `scrollTo(0,0)` when the created screen mounts). The check is timing-dependent: it passed in the light run on the identical tree, and the UI/UX agent's own run passed it in both modes before pushing a34c742. Not a frontend-scope failure, but it is the reason the dark run is not clean.
+- `verify:screens -- --guest` (light): **PASS, exit 0** — "MAP + LAYOUT CHECKS: PASS — no overlapping tables, no overflow, no console errors." Dark run: 1 failure only — create flow @390, management-link panel y=-152.5 (the created screen inherits the long form's scroll position; `NewEventForm.tsx` belongs to UI/UX, one-line fix is `scrollTo(0,0)` when the created screen mounts). The check is timing-dependent: it passed in the light run on the identical tree, and the UI/UX agent's own run passed it in both modes before pushing a34c742. Not a frontend-scope failure, but it is the reason the dark run is not clean.
 - Screenshots read by eye (light + dark): `guest-3d-390`, `guest-3d-ar-390`, `guest-3d-held-390`, `guest-3d-entry-card-390`, `guest-zoom-390`, `checkin-picker-390`, `checkin-picked-390`, `dashboard-ar-390` (+ dark variants). No visual defects remain in the frontend scope.
 
 ### NOT DONE (explicit)
@@ -3983,12 +3983,12 @@ mitigations", risks, data impact, implementation + test plan):
 2. **`host-accounts-auth.md`** — host accounts: email + password
    (scrypt via `node:crypto`, no native hasher), opaque DB session
    tokens, httpOnly/Secure/SameSite=Lax cookie, double-submit CSRF,
-   RBAC (host / deputy / door / guest) as a permission matrix in code.
+   RBAC (host / helper / door / guest) as a permission matrix in code.
    Recommendation: hand-rolled sessions, not Better Auth, not Auth.js
    (maintenance mode since early 2026), not Clerk (paid — excluded by
-   the cost rule). Hard constraint: claim flow (secret link or recovery
+   the cost rule). Hard constraint: save-into-account flow (secret link or recovery
    code → `owner_account_id`) so existing events never break;
-   secret-link + recovery + deputy keep working; demo explore stays open.
+   secret-link + recovery + helper keep working; demo explore stays open.
 3. **`rate-limiting.md`** — distributed rate limiting via Postgres
    atomic counters. Audit first (see below); recommendation: single-
    statement upsert on `rate_limit_counters`, an `auth` preset
@@ -4587,13 +4587,13 @@ verified live (not in this wave).
   `.github/workflows/ci.yml` is NOT in the repo push — Shady adds it
   from his laptop (the GitHub App has no Workflows permission).
 - Pre-existing, still present (not Wave 2 scope): the "e.g. Layla,
-  office manager" deputy placeholder clips at 390 px.
+  office manager" helper placeholder clips at 390 px.
 
 ### Decisions needing Shady / next steps
 
 - **Backend wave (approved, next):** async data layer rewrite +
-  host accounts (optional, additive, claim does not retire the secret
-  link, no-email password-reset bridge, one deputy, auto-approve-clean
+  host accounts (optional, additive, saving into an account does not retire the secret
+  link, no-email password-reset bridge, one helper, auto-approve-clean
   OFF) as a dedicated backend wave after Wave 2 is verified live.
   Rate-limiting (Postgres atomic counters) + formal migrations
   execution queued after Wave 2 as well. Pricing/business decisions
@@ -4685,7 +4685,7 @@ never create workflow files; this wave does not touch
   keying NOT built (Phase 3) — key format
   `{preset}:{scope}:{identity}` is extensible.
 - Route/preset map (all 39 handlers now limited): `authEvent` 5/min
-  — host-secret POST+PUT, recover POST; `auth` 10/min — deputy
+  — host-secret POST+PUT, recover POST; `auth` 10/min — helper
   POST+DELETE; `booking` 20/min — invite hold/confirm/decline/
   change/rejoin/resend, assign; `checkin` 60/min — checkin,
   checkin/manual, checkin/sync; `import` 10/min — events POST/
@@ -5085,8 +5085,8 @@ Host accounts, hand-rolled DB sessions per proposal 2 (option A),
 plus the per-account rate-limit keying deferred from the
 rate-limiting proposal. Accounts are OPTIONAL — nobody must
 register to run a dinner — and ADDITIVE: secret links, recovery
-codes and the deputy keep working after a claim; claiming never
-retires them. One deputy per event. Auto-approve-clean OFF.
+codes and the helper keep working after saving into an account; saving into an account never
+retires them. One helper per event. Auto-approve-clean OFF.
 Password reset is the no-email bridge (documented as weaker —
 email verification/reset is impossible without automatic sending).
 
@@ -5117,23 +5117,23 @@ email verification/reset is impossible without automatic sending).
   the unambiguous alphabet (`XXXX-XXXX-XXXX`), shown ONCE at
   registration, hash stored, single-use, using it revokes every
   session; a signed-in host can mint a fresh code (old code dies
-  at once). Claim: proof first (secret OR recovery code, checked
+  at once). Save into account: proof first (secret OR recovery code, checked
   by the route), then the atomic conditional UPDATE (`WHERE id=?
   AND owner_account_id IS NULL`) is the race guard; demo can
-  never be claimed.
+  never be saved into an account.
 - **RBAC matrix** (`src/lib/auth-middleware.ts`, new):
-  `resolveEventCaller` (demo → account owner → secret → deputy
+  `resolveEventCaller` (demo → account owner → secret → helper
   → nobody), `EVENT_PERMISSIONS` (view/manage/settings: host +
-  deputy; deleteEvent/manageDeputy/regenerateSecret/viewAudit:
+  helper; deleteEvent/manageDeputy/regenerateSecret/viewAudit:
   host only), `authorizeEvent` (403 FORBIDDEN / 403
   CSRF_FAILED), `requireAccount` (401 / CSRF). CSRF is enforced
   ONLY when the caller's sole credential is the session cookie
-  (`via === "account"` + mutating) — secret/deputy/demo callers
+  (`via === "account"` + mutating) — secret/helper/demo callers
   never need it, so every existing secret-link dashboard flow
   works untouched. Two deliberate tightenings vs the old
-  `isHostRequest` behaviour: a deputy could previously delete
+  `isHostRequest` behaviour: a helper could previously delete
   events and read the audit trail — now host-only. Door PIN
-  change inside settings PATCH is host-only even for deputies.
+  change inside settings PATCH is host-only even for helpers.
 - **Per-account rate-limit keying** (`src/lib/api.ts`):
   `checkRateLimit` resolves `accountIdFromCookie` (one indexed
   SELECT, no writes, best-effort, falls back to IP on any
@@ -5154,9 +5154,9 @@ email verification/reset is impossible without automatic sending).
   `POST /api/events/[id]/claim` (CSRF, proof secret or recovery
   code, 409 ALREADY_CLAIMED, demo 403). `POST /api/events`
   accepts optional `saveToAccount: boolean` (account check runs
-  BEFORE creating anything; a claim failure after creation
+  BEFORE creating anything; a save failure after creation
   returns 500 with a message saying the event still belongs to
-  the host via the host link).
+  the host via the management link).
 - **Route migration to `authorizeEvent`** (19 gates across 11
   files; messages preserved): guests POST, guests/[guestId]
   PATCH, assign POST/DELETE, seating GET(view)/POST,
@@ -5165,8 +5165,8 @@ email verification/reset is impossible without automatic sending).
   GET(view)/POST/DELETE, approvals GET(view)/POST, duplicate
   POST — all "manage" (mutating) except GETs ("view"). Plus by
   hand: events/[id] GET (host flag via `resolveEventCaller`),
-  PATCH (settings + deputy doorPin ban + `auditActor`), DELETE
-  (deleteEvent, host-only); deputy GET/POST/DELETE
+  PATCH (settings + helper doorPin ban + `auditActor`), DELETE
+  (deleteEvent, host-only); helper GET/POST/DELETE
   (manageDeputy); audit GET (viewAudit, host-only);
   host-secret PUT (secret path via `verifyHostSecret` on
   body-or-query current secret, else `authorizeEvent`
@@ -5177,9 +5177,9 @@ email verification/reset is impossible without automatic sending).
   `x-csrf-token` header from the `si_csrf` cookie when present;
   all 35 host-fetch sites converted (31 + 4 multi-line).
   `AccountPanel.tsx` (new): sign-in/create/forgot forms, reset
-  code shown once with Copy + saved checkbox, claim block
+  code shown once with Copy + saved checkbox, save block
   (host secret from the tab or typed recovery code; hides on
-  demo; shows claimed / owned-by-other states), signed-in
+  demo; shows saved / owned-by-other states), signed-in
   devices list with per-device revoke, new-reset-code button.
   Wired into `Dashboard.tsx` right after `HostAccessPanel`.
   `NewEventForm.tsx`: fetches `/api/auth/me` on mount, shows
@@ -5214,16 +5214,16 @@ email verification/reset is impossible without automatic sending).
   refusal, duplicate email case-insensitive, login same-null,
   session hash-only storage / verify / expire-deletes-row /
   sliding extension / revoke-all, reset-code single-use +
-  session revocation, claim outcomes + nothing retired),
+  session revocation, save outcomes + nothing retired),
   `tests/auth-matrix.test.ts` 17 (route-level, real
   `NextRequest` handlers: host-data visibility per caller,
-  PATCH settings incl. CSRF 403s + deputy doorPin 403, DELETE
-  deputy 403 / owner 200, audit deputy 403 / owner 200,
-  deputy POST 403-for-deputy / 201-for-owner, guests +
+  PATCH settings incl. CSRF 403s + helper doorPin 403, DELETE
+  helper 403 / owner 200, audit helper 403 / owner 200,
+  helper POST 403-for-helper / 201-for-owner, guests +
   seating-rules tenant isolation, host-secret regenerate owner
-  +CSRF 200 / no-CSRF 403 / deputy 403, secret + recovery still
-  work after claim, claim 409/403s + demo 403 + recovery-code
-  claim 200, register duplicate 409, login 401s, per-email
+  +CSRF 200 / no-CSRF 403 / helper 403, secret + recovery still
+  work after saving into an account, save 409/403s + demo 403 + recovery-code
+  save 200, register duplicate 409, login 401s, per-email
   bucket 5×401 then 429 with another email unaffected, me,
   logout CSRF, sessions list + cross-account revoke 404, reset
   wrong-code 403 / right-code 200 + old password dead + sessions
@@ -5246,12 +5246,12 @@ email verification/reset is impossible without automatic sending).
   columns exact in information_schema,
   events.owner_account_id exists with a REAL FK constraint,
   account create / case-insensitive duplicate / login /
-  session verify / claim, per-account rate limiting: A fills
+  session verify / save, per-account rate limiting: A fills
   the auth bucket 10× from one shared IP, 11th 429, B's first
   call from the same IP 200) and **8/8 checks** on an upgrade
   database (000-only first, legacy event + secret + recovery
   code, then 001 lands: owner NULL, secret + code still verify,
-  claim works, secret + code still verify after claim).
+  save works, secret + code still verify after saving into an account).
 - `npm run verify:screens -- --guest` (light): **PASS** — MAP +
   LAYOUT CHECKS: no overlapping tables, no overflow, no console
   errors (EN + AR, 1280 + 390). Dark run (`DARK=1`): **PASS**
@@ -5266,11 +5266,11 @@ email verification/reset is impossible without automatic sending).
   dashboard shows the "Your account" panel (sign-in / create /
   forgot forms, pure English); the signed-in dashboard shows
   "Signed in as …", "Get a new reset code", the "Save this event
-  to my account" claim block, and "Signed-in devices" with a
+  to my account" save block, and "Signed-in devices" with a
   per-device sign-out; the Arabic dashboard is fully RTL with
   pure Arabic copy; `/events/new` shows the checked-by-default
   "Save this event to my account" checkbox when signed in. A
-  real browser claim click (fresh account + fresh event) shows
+  real browser save click (fresh account + fresh event) shows
   "This event is saved to your account" and `/api/auth/me`
   lists the event as owned — zero console errors.
 - Two test corrections worth recording (both were MY test's
@@ -5296,7 +5296,7 @@ email verification/reset is impossible without automatic sending).
   claimed: the proof above is local Postgres 16 + the local
   production build. The coordinator's live verification after
   this push (read-only checks + the demo flow + one live
-  register/claim round on a scratch event, deleted afterwards)
+  register/save round on a scratch event, deleted afterwards)
   is the remaining live evidence; a Neon staging environment
   still does not exist.
 
@@ -5310,18 +5310,18 @@ email verification/reset is impossible without automatic sending).
   untouched).
 - **Live auth proof, rounds 1–3 (all on live Neon, probe account
   `v211-probe-1796305765034@example.com`):** round 1 FAILED on a
-  probe bug — claim sent `{hostSecret}` but the route expects
+  probe bug — save sent `{hostSecret}` but the route expects
   `{secret}` (or `recoveryCode`); zod strips the unknown key, so
-  the claim 403'd and the event was never owned. Round 2 ALL PASS
+  the save 403'd and the event was never owned. Round 2 ALL PASS
   with `{secret}`: register 201 (reset code shown once), wrong
-  password 401, login 200 (cookies set), create 201, claim 200
+  password 401, login 200 (cookies set), create 201, save 200
   `claimed:true`, `alreadyOwned:false`, me lists the event,
-  **the secret link still works after claim (200 — additive
-  proven live)**, deputy named 201, deputy DELETE -> 403, deputy
-  audit -> 403 (both with a VALID deputy secret), revoke 200,
+  **the secret link still works after saving into an account (200 — additive
+  proven live)**, helper named 201, helper DELETE -> 403, helper
+  audit -> 403 (both with a VALID helper secret), revoke 200,
   owner DELETE 200, tombstone 410, logout 200. Round 3 ALL PASS:
   anonymous GET event -> `stats: null`, `guests: []`; the SAME
-  request with a valid deputy secret -> `stats` present, guests
+  request with a valid helper secret -> `stats` present, guests
   list (1), `deputy` named — the 403s are role denials, not
   anonymous fall-through. (The one round-2 FAIL was a probe
   artifact: GET `/api/events/[id]/guests` does not exist — 405 for
@@ -5330,7 +5330,7 @@ email verification/reset is impossible without automatic sending).
   live — event `15f84e25-74a2-45b8-a4f9-9f12524316ff` ("V211 Live
   Proof 1796305765034", 0 guests). Its host secret was returned
   once at creation and never stored, so it was unrecoverable via
-  the API (no owner, no secret, no deputy, not demo). Cleaned up
+  the API (no owner, no secret, no helper, not demo). Cleaned up
   by migration `005-orphan-v211-live-proof.sql` (commit
   `35c5c226`, deployment `dpl_C5yxKVzxfVfeQp777a2574cy3d1j` READY):
   exact id only, tombstone-first, the 003 pattern, demo untouched.
@@ -5339,8 +5339,8 @@ email verification/reset is impossible without automatic sending).
   migration 005 ran on live. Suite with 005: **685/685** (2 new
   005 tests: exact-id delete + tombstone on pg-mem and on
   SQLite), tsc clean. The probe account remains on live owning
-  nothing (no delete-account endpoint; harmless). The deputy
-  secret printed in round 2's probe output is dead (deputy revoked
+  nothing (no delete-account endpoint; harmless). The helper
+  secret printed in round 2's probe output is dead (helper revoked
   + event deleted) and is NOT repeated here.
 - **CI runs #8 (commit `10cc662f`) and #9 (commit `7938d31c`):**
   NOT verifiable from the coordinator side — the GitHub connector
@@ -5368,7 +5368,7 @@ only, cleaned up afterwards by exact id.
   full account flow, per-account rate limiting — A 10× allowed,
   11th 429, B's first call from the same IP 200); upgrade **8/8**
   (000-only legacy event + secret + recovery code survive the
-  upgrade; claim works; secret/code still verify after claim);
+  upgrade; save works; secret/code still verify after saving into an account);
   **multi-process race PASS twice** (10 separate processes racing
   one seat on real PG → exactly 1 winner, 1 booking row each
   run); task-4 extras **4/4** (`window_start` is BIGINT in
@@ -5402,13 +5402,13 @@ only, cleaned up afterwards by exact id.
   PASS after fixing one stale assertion; 11 extra screenshots
   of queue/rules/dial/door/3D read by eye, 0 console errors.
 - **RBAC over HTTP (Worker C, 57/57 PASS, 0 defects):**
-  owner/secret/deputy/nobody × GET/PATCH/DELETE/audit/claim/
+  owner/secret/helper/nobody × GET/PATCH/DELETE/audit/save/
   sessions — all matched, including the v2.11 tightenings
-  (deputy DELETE → 403, deputy audit → 403, deputy door-PIN
+  (helper DELETE → 403, helper audit → 403, helper door-PIN
   change → 403, owner door-PIN set/clear → 200) and all CSRF
   cases (account without CSRF → 403 `CSRF_FAILED`, with CSRF →
-  200; secret/deputy never need CSRF). Secret link still works
-  after claim (additive proven live). Sessions: cross-account
+  200; secret/helper never need CSRF). Secret link still works
+  after saving into an account (additive proven live). Sessions: cross-account
   revoke → 404, owner revoke with CSRF → 200 and the revoked
   session's `/me` → signedIn false.
 - **v2.9.1 BIGINT hotfix re-proven live (Worker C):** create
@@ -5489,7 +5489,7 @@ only, cleaned up afterwards by exact id.
   existing `capacitySeatOne` pattern; "1 rule — 1 hard, 0
   soft" / "قاعدة واحدة — …", while 0 and 2+ keep the plural.
   Pinned by a language-purity test.
-- **D5 — deputy placeholder clipping at 390px:** pre-existing,
+- **D5 — helper placeholder clipping at 390px:** pre-existing,
   already noted in v2.8 — left as-is.
 
 ### What was NOT done (recorded, not silently dropped)
@@ -5662,8 +5662,8 @@ since v1.2, split with identical behavior:**
   the `booking.ts` ↔ `seating-rules.ts` circular import untouched
   (function-body use only, still as proven).
 
-**(a) Deputy placeholder clips at 390px (Worker C):**
-`dashboard/HostAccessPanel.tsx` — the deputy row is now `flex-col` on
+**(a) Helper placeholder clips at 390px (Worker C):**
+`dashboard/HostAccessPanel.tsx` — the helper row is now `flex-col` on
 phones (`w-full` input, button below on its own line), `sm:flex-row`
 from small screens up. Coordinator-verified on the 390px dashboard
 screenshot: "e.g. Layla, office manager" shows in full.
@@ -5761,8 +5761,8 @@ DB has no `is_vip`. `tests/settings.test.ts` +
 
 **Migration 008 orphan cleanup (parent follow-up, Worker C):**
 Worker D's auth probe left one orphan on live — event
-`11d815be-cf8a-4ab5-89a8-b87a47168cac` ("W4D Deputy Re-probe",
-0 guests, no owner; claim step missed, host secret never persisted,
+`11d815be-cf8a-4ab5-89a8-b87a47168cac` ("W4D Helper Re-probe",
+0 guests, no owner; save step missed, host secret never persisted,
 unrecoverable via the API). `migrations/008-orphan-w4d-deputy-reprobe.sql`
 mirrors 005 exactly (tombstones first, then check-ins → bookings →
 guests → seats → tables → rules → hold requests → resends → event,
@@ -5781,9 +5781,9 @@ it copies a code — now "Copy code" / "نسخ الرمز" (new `copyCode` /
 `accountLastSeen` keys in `src/lib/i18n.ts`). New
 `tests/account-panel-copy.test.ts` (2 tests). The full auth flow was
 verified LIVE end to end (register → login → claim → secret link
-still 200 after claim → sessions 2→3 → revoke → revoked session
-`/me` signedIn:false → reset code single-use → deputy named →
-deputy revoked and re-proven on the response body). No API changes.
+still 200 after saving into an account → sessions 2→3 → revoke → revoked session
+`/me` signedIn:false → reset code single-use → helper named →
+helper revoked and re-proven on the response body). No API changes.
 
 ### What was improved (measured, not claimed)
 
@@ -5805,7 +5805,7 @@ on tap, zero page errors). Fonts are all `font-display: swap`,
 unicode-range subsets, nothing render-blocking; the AR-vs-EN gap
 is almost entirely fonts (Amiri arabic 700 alone is 98 kB). Growth
 vs v1.3 is feature-driven (rules engine, control dial, door tool,
-AccountPanel, deputy, audit) — no accidental heavy import found,
+AccountPanel, helper, audit) — no accidental heavy import found,
 so **no bundle changes were made**. Live cold-start curl samples
 (not a benchmark): home TTFB 1.70 s, then 3.70 / 1.16 / 1.30 s;
 dashboard demo 0.81 s; check-in 1.06 s. Coordinator's own harness
@@ -5823,7 +5823,7 @@ guest-card-ar 211 kB; dashboard-ar 512 kB @1280 / 594 kB @390.
 - `verify:screens -- --guest` light AND dark **PASS** (production
   build, scratch DB, EN+AR, 1280+390) — no overlapping tables, no
   overflow, no console errors. Screenshots read by eye by the
-  coordinator: dashboard @390 (deputy placeholder in full, hall map
+  coordinator: dashboard @390 (helper placeholder in full, hall map
   clean), guest-3d @390 dark (isometric hall renders clean).
 
 ### Coordinator verification (live, after push 654e1367)
@@ -6214,8 +6214,8 @@ absent (only the safe `doorPinSet: boolean`); reset 401. Commit
 ## v2.16 — P1-8: event creation atomic (3 December 2026)
 
 Worker E. `POST /api/events` created custom venue → event → host
-secret + recovery code → optional account claim as separate steps; a
-later failure could orphan a venue/event — and the claim-failure path
+secret + recovery code → optional account save as separate steps; a
+later failure could orphan a venue/event — and the save-failure path
 returned 500 WITHOUT the host secret/link, so the event would exist
 with a secret nobody holds. Fix (`src/app/api/events/route.ts` POST
 only + `src/lib/events.ts` creation path): all deterministic
@@ -6230,13 +6230,13 @@ opening a nested transaction — the data layer forbids nesting;
 that same tx, refusing loudly instead of silently splitting
 atomicity; without `{tx}` it opens its own transaction exactly as
 before — demo seed, duplicate, and all existing callers work
-unchanged). The account claim runs AFTER commit, deliberately: it is
-optional (the host link is the real access), and folding it in would
-roll back a good event on a claim failure. Any claim failure —
+unchanged). The account save runs AFTER commit, deliberately: it is
+optional (the management link is the real access), and folding it in would
+roll back a good event on a save failure. Any save failure —
 `owned_by_other`/`no_event` outcome OR a throw — now answers **201
 with the event, hostSecret, recoveryCode, hostLink, `claimed:false`,
-and a `warning`**, never a bare 500; on a thrown claim error the
-route reconciles via `getEventOwnerAccountId` first (a claim whose
+and a `warning`**, never a bare 500; on a thrown save error the
+route reconciles via `getEventOwnerAccountId` first (a save whose
 UPDATE landed but whose audit write failed is correctly reported as
 claimed). No change to `claimEvent` itself — its conditional UPDATE
 was already atomic; the stranding bug was the route's 500. Tests:
@@ -6246,7 +6246,7 @@ labelled pg-mem emulation, NOT real Postgres; per-stage failure
 injections are SQLite-only via triggers), 14/14 pass; fail-before
 verified by restoring the original `route.ts` + `events.ts` — **6
 failed, 8 passed** (the 6 are exactly the regressions: event-stage,
-secret-stage, recovery-stage, claim-stage at route level, plus
+secret-stage, recovery-stage, save-stage at route level, plus
 secret- and recovery-stage at service level). Full suite at
 coordinator verification: 844 passed, 4 skipped (848); tsc clean.
 **Live:** deployment `173dc6f0` READY; home 200; header present;
@@ -6255,14 +6255,14 @@ coordinator verification: 844 passed, 4 skipped (848); tsc clean.
 still owed before promoting, same caveat as the other pg-mem files.
 Commit `173dc6f0`.
 
-## v2.16.1 — P1-8 follow-up: creation panel surfaces the failed-claim warning (3 December 2026)
+## v2.16.1 — P1-8 follow-up: creation panel surfaces the failed-save warning (3 December 2026)
 
 Coordinator. E's fix returns `claimed:false` + `warning`, but
 `NewEventForm.tsx` ignored both — the host would get the link and
 never see that the event was not saved to their account. Fix
 (`src/components/NewEventForm.tsx` + `src/lib/i18n.ts`): the `created`
 state gains `claimFailed: boolean`, set from `Boolean(data.warning)`
-(the route returns `warning` only when a signed-in account's claim
+(the route returns `warning` only when a signed-in account's save
 failed, so signed-out hosts see no notice); the handover panel
 renders a burgundy notice under the title when `claimFailed`, using a
 new localized dict string `claimNotSavedWarning` (EN + AR) — the
@@ -6600,7 +6600,7 @@ WhatsApp brand, and numbers/dates per the standing exceptions); F6 —
 the false "One import round is included per event" claim is REMOVED
 (no such limit exists in the code); F7 — why-lines under disabled
 buttons, so a greyed-out button now says what it needs
-("Pick at least two guests for this rule.", "Enter the deputy's name
+("Pick at least two guests for this rule.", "Enter the helper's name
 to continue.", "Enter your email and a password of at least 12
 characters to continue."); F8 — real WHAT/WHY/NEXT errors plus
 HostGate actions; F12 — dial zero-guest wording; F13–F16; F26 —
@@ -6657,9 +6657,9 @@ and F12 dial why-lines are provided as keys here
 in v2.24. GuestManager's silent load failure (load returns on
 `!res.ok` without ever setting its `error` state, so the ErrorNotice
 is dead in practice) was observed, out of scope, not fixed. The
-create-flow host-link panel lands above the fold only sometimes
+create-flow management-link panel lands above the fold only sometimes
 (scroll race, cold cache — `useNewEventForm.ts`); the host can miss
-"save your host link" until they scroll up. Fixed in v2.24 (see §v2.24).
+"save your management link" until they scroll up. Fixed in v2.24 (see §v2.24).
 
 **Files (20):** `src/lib/i18n.ts`, `src/app/page.tsx`,
 `src/components/GuestManager.tsx`,
@@ -6718,7 +6718,7 @@ picker order Round, Gala, Cabaret, Garden, Banquet, My own hall, with
 `src/lib/host-accounts.ts` already 12). Why-lines wired
 (`dialWorkloadZero`, `venueChangePickFirst`).
 
-**Root causes fixed:** the host-link scroll race — root cause:
+**Root causes fixed:** the management-link scroll race — root cause:
 `behavior: "instant"` is not honoured under `scroll-behavior: smooth`;
 the fix sets `scrollBehavior` auto inline and scrolls the card itself;
 the harness is tightened to y < 200. SeatMap label clipping
@@ -6873,7 +6873,7 @@ remain (same gold/ink values everywhere — no drift, cleanup for later).
 `changeSeatAndMeal` does — backend follow-up, flagged for the owner).
 AUCTION label crowds the STAGE chip at 390. "Vegetarian dish"
 truncates to "Vegetarian d…" in the narrow EN meal input at 390 (value
-intact, field scrolls). `nextFreeSlot` 1%-off corner. Deputy/vision
+intact, field scrolls). `nextFreeSlot` 1%-off corner. Helper/vision
 error chip states are code-verified only, not screenshot-triggered.
 The refusal notice renders twice on the create page (StepDescribe +
 EventDetails — pre-existing). A 10-table hall legitimately drops the
@@ -6893,13 +6893,13 @@ door-picker demo-vs-blank.
 `tests/new-event-split.test.ts`, `tests/parse-venue.test.ts`,
 `tests/route-events-features.test.ts`, `tests/theme-hydration.test.ts`.
 
-## v2.27 — Host-link scroll race, fixed for real + favicon.ico (5 December 2026)
+## v2.27 — Management-link scroll race, fixed for real + favicon.ico (5 December 2026)
 
 CI run #61 (manual screens on head c8348486) failed on exactly ONE
 check: `create flow @390: host-link card not at the top (y=-122.5,
 viewport=844)`. The test job passed; runs #56–#60 were green. The
 run #61 screenshot showed the success panel correctly placed — the
-measurement had caught the page mid-shift. The v2.24 fix ("host-link
+measurement had caught the page mid-shift. The v2.24 fix ("management-link
 scroll race fixed — root cause: behavior: 'instant' not honoured
 under scroll-behavior: smooth") did NOT hold in CI.
 
@@ -6974,8 +6974,8 @@ new favicon tests); `npm run build` green; concurrency 24→1
 re-proven; verify:screens -- --guest exit 0 on 3 consecutive full
 runs (light, EN+AR, 390+1280) — run #61's create-flow check green
 in all three, and the favicon 404 gone in all three. Screenshots
-read: created-host-link-390.png from the proof runs shows the
-handover panel at the top (host link card first, recovery code
+read: created-management-link-390.png from the proof runs shows the
+handover panel at the top (management link card first, recovery code
 second). No test data left on the live DB (all proof runs used a
 local scratch DB; the scratch events were never pushed live).
 
