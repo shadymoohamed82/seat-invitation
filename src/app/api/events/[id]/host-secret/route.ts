@@ -18,6 +18,7 @@ import { authorizeEvent } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { extractHostSecret } from "@/lib/sanitize";
 import { accountAuthorityEnabled } from "@/lib/shared/account-authority-mode";
+import { readLimitedBody } from "@/lib/upload-body";
 
 /**
  * Host secret — provision and regenerate (v1.2, secret-link auth).
@@ -47,7 +48,12 @@ export async function POST(
   if (limited) return limited;
   // Body is optional (owner-session callers send {} or nothing);
   // when present it must match the schema.
-  const raw = await req.json().catch(() => ({}));
+  // Hard-A: bounded read (was unbounded req.json()).
+  const bounded = await readLimitedBody(req, 4 * 1024);
+  if (!bounded.ok) return errorResponse("That request is too big.", 413);
+  const raw = bounded.bytes.length === 0
+    ? {}
+    : (() => { try { return JSON.parse(new TextDecoder().decode(bounded.bytes)); } catch { return {}; } })();
   const body = provisionSchema.safeParse(raw ?? {});
   if (!body.success) {
     return errorResponse("The request was not valid.", 400, "VALIDATION_FAILED");

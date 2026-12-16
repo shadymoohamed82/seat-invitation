@@ -17,7 +17,7 @@
  *   drains automatically when connectivity returns; each result is
  *   reported per event, never all-or-nothing.
  */
-import { getDb, row, rows, withTransaction, nowIso, type DbAdapter } from "@/lib/db";
+import { getDb, lockOperationId, row, rows, withTransaction, nowIso, type DbAdapter } from "@/lib/db";
 import { newId } from "@/lib/tokens";
 import { getGuestByEntryCode, getGuestById } from "@/lib/guests";
 import type { CheckInMethod } from "@/lib/types";
@@ -117,6 +117,14 @@ export async function checkIn(event: CheckInEvent): Promise<CheckInResult> {
     // own method (manual-name / manual-host-confirmed), never the
     // default.
     const method: CheckInMethod = event.method ?? "qr";
+    // Operation-id lock FIRST (hardening slice B, see
+    // lockOperationId): the guest-row lock below serialises
+    // same-guest scans, but one operation id raced for two
+    // different guests took two different guest locks and the
+    // loser hit the operation_id UNIQUE constraint as a 500
+    // instead of CONFLICT/replay. One global lock order:
+    // operation id, then guest row.
+    await lockOperationId(tx, event.operationId);
     // Resolve WHO this is first (identity only), then lock that
     // guest's row before judging anything (market-ops slice C):
     // on Postgres READ COMMITTED two door devices scanning the same

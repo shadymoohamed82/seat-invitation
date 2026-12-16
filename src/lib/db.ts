@@ -97,17 +97,11 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
-// Static import on purpose: it forces webpack AND the file tracer
-// (nft) to include the `pg` package in the serverless bundle.
-// Without a static reference the driver would be absent from the
-// lambda entirely (the first live deploy, 2026-12-02, died this way
+// Static import on purpose: it forces webpack AND the file tracer (nft) to include the `pg` package in the serverless bundle. Without a static reference the driver would be absent from the lambda entirely (the first live deploy, 2026-12-02, died this way
 // on the bridge worker). The import is genuinely used below.
 import pg from "pg";
 import type { TableSpec } from "./types";
-// Circular by design: db.ts needs applyMigrations for the test-only
-// adapter injection below, and migrations.ts needs openDb /
-// withTransaction. Both modules use each other only inside functions,
-// never at top-level evaluation, so the cycle is safe.
+// Circular by design: db.ts needs applyMigrations for the test-only adapter injection below, and migrations.ts needs openDb / withTransaction. Both modules use each other only inside functions, never at top-level evaluation, so the cycle is safe.
 import { applyMigrations } from "./migrations";
 
 /**
@@ -138,7 +132,8 @@ export interface PgQueryResult {
 }
 export interface PgClientLike {
   query(sql: string, params?: unknown[]): Promise<PgQueryResult>;
-  release(): void;
+  /** Passing an error destroys the client instead of pooling it. */
+  release(error?: Error): void;
 }
 export interface PgPoolLike {
   query(sql: string, params?: unknown[]): Promise<PgQueryResult>;
@@ -175,9 +170,7 @@ class SqliteAdapter implements DbAdapter {
       ...p: unknown[]
     ) => unknown[];
     return {
-      // Each call executes synchronously (DatabaseSync) and the
-      // promise resolves with the result — the async shape changes
-      // nothing about local statement atomicity.
+      // Each call executes synchronously (DatabaseSync) and the promise resolves with the result — the async shape changes nothing about local statement atomicity.
       run: async (...params: unknown[]) => ({
         changes: run(...params).changes,
       }),
@@ -197,89 +190,25 @@ class SqliteAdapter implements DbAdapter {
   }
 }
 
-/**
- * Translate one SQLite-dialect statement to Postgres dialect.
- * Verified assumption: no `?` occurs inside a string literal in the
- * codebase's SQL (checked by grep), but the scanner skips single-quoted
- * literals anyway ('' is an escaped quote), so a literal 'what?' would
- * survive untouched.
- */
-export function translateSqliteToPg(sql: string): string {
-  let out = sql;
-  const ignore = /^\s*INSERT\s+OR\s+IGNORE\s+INTO\b/i.test(out);
-  if (ignore) out = out.replace(/INSERT\s+OR\s+IGNORE\s+INTO/i, "INSERT INTO");
-  // Scanner: `?` is a placeholder only outside single-quoted
-  // literals, double-quoted identifiers, and -- / /* */ comments.
-  // (DB slice C: the old scanner only skipped single quotes, so a
-  // `?` in a comment or identifier shifted every later $n and the
-  // query bound the wrong params on Postgres while SQLite was fine.)
-  let result = "";
-  let n = 0;
-  let i = 0;
-  while (i < out.length) {
-    const ch = out[i];
-    const next = out[i + 1];
-    if (ch === "'" || ch === '"') {
-      result += ch;
-      i++;
-      while (i < out.length) {
-        result += out[i];
-        if (out[i] === ch) {
-          if (out[i + 1] === ch) {
-            result += ch;
-            i += 2;
-            continue;
-          }
-          i++;
-          break;
-        }
-        i++;
-      }
-      continue;
-    }
-    if (ch === "-" && next === "-") {
-      while (i < out.length && out[i] !== "\n") result += out[i++];
-      continue;
-    }
-    if (ch === "/" && next === "*") {
-      result += "/*";
-      i += 2;
-      while (i < out.length && !(out[i] === "*" && out[i + 1] === "/")) {
-        result += out[i++];
-      }
-      if (i < out.length) {
-        result += "*/";
-        i += 2;
-      }
-      continue;
-    }
-    if (ch === "?") {
-      n++;
-      result += `$${n}`;
-      i++;
-      continue;
-    }
-    result += ch;
-    i++;
-  }
-  if (ignore) {
-    // ON CONFLICT belongs before RETURNING (and before a trailing
-    // semicolon); appending it at the very end produced invalid
-    // Postgres for INSERT OR IGNORE ... RETURNING.
-    const semi = /;\s*$/.test(result);
-    let body = semi ? result.replace(/;\s*$/, "") : result;
-    const returning = /\bRETURNING\b/i.exec(body);
-    body = returning
-      ? `${body.slice(0, returning.index)}ON CONFLICT DO NOTHING ${body.slice(returning.index)}`
-      : `${body.trimEnd()} ON CONFLICT DO NOTHING`;
-    result = semi ? `${body};` : body;
-  }
-  return result;
-}
-
+export { translateSqliteToPg } from "./db-sql-translate";
+import { translateSqliteToPg } from "./db-sql-translate";
 /** Postgres adapter: translates SQL, runs it on the pool (or one tx client). */
 class PgAdapter implements DbAdapter {
   readonly kind = "pg" as const;
+  /**
+   * Hardening slice B: a checked-out client is released EXACTLY
+   * once. Before this, a COMMIT that threw released the client in
+   * commit()'s finally and withTransaction's catch then issued
+   * ROLLBACK on the already-released client — node-postgres may
+   * have handed that client to another request by then, so the
+   * stray ROLLBACK could roll back SOMEONE ELSE'S transaction,
+   * and the second release() threw on top. `released` makes
+   * commit/rollback idempotent, and a failed COMMIT/ROLLBACK
+   * releases WITH the error so the pool destroys a connection
+   * whose transaction state is unknown instead of reusing it.
+   */
+  private released = false;
+  private committed = false;
   constructor(
     private pool: PgPoolLike,
     private client: PgClientLike | null = null,
@@ -287,10 +216,19 @@ class PgAdapter implements DbAdapter {
     private txSnapshot: unknown = null,
   ) {}
 
+  private releaseOnce(error?: Error): void {
+    if (!this.client || this.released) return;
+    this.released = true;
+    this.client.release(error);
+  }
+
   private async runQuery(
     sql: string,
     params: unknown[],
   ): Promise<{ rows: Record<string, unknown>[]; rowCount: number }> {
+    if (this.client && this.released) {
+      throw new Error("Transaction adapter used after commit/rollback");
+    }
     const translated = translateSqliteToPg(sql);
     const res = this.client
       ? await this.client.query(translated, params)
@@ -329,34 +267,44 @@ class PgAdapter implements DbAdapter {
     const client = await this.pool.connect();
     try {
       await client.query("BEGIN", []);
+      // Snapshot INSIDE the try: if backup() threw after BEGIN the checked-out client used to leak — with pool max 2, two leaks wedge every later request behind connect timeouts.
+      const snapshot = this.txHooks ? this.txHooks.backup() : null;
+      return new PgAdapter(this.pool, client, this.txHooks, snapshot);
     } catch (err) {
-      client.release();
+      // Destroy, don't pool: the connection may sit inside an open transaction whose state we no longer own.
+      client.release(err instanceof Error ? err : new Error(String(err)));
       throw err;
     }
-    const snapshot = this.txHooks ? this.txHooks.backup() : null;
-    return new PgAdapter(this.pool, client, this.txHooks, snapshot);
   }
 
   async commit(): Promise<void> {
     if (!this.client) throw new Error("commit() called outside a transaction");
+    if (this.released) return;
     try {
       await this.client.query("COMMIT", []);
-    } finally {
-      this.client.release();
+      this.committed = true;
+      this.releaseOnce();
+    } catch (err) {
+      // COMMIT outcome unknown (connection may have died mid-commit): destroy the client. withTransaction's catch will call rollback(), which is now a no-op on the released client — never a ROLLBACK issued on a connection another request
+      // may already own.
+      this.releaseOnce(err instanceof Error ? err : new Error(String(err)));
+      throw err;
     }
   }
 
   async rollback(): Promise<void> {
     if (!this.client) throw new Error("rollback() called outside a transaction");
-    try {
-      await this.client.query("ROLLBACK", []);
-    } catch {
-      /* the client may already be gone; the restore below still runs */
-    } finally {
-      this.client.release();
+    if (!this.released) {
+      try {
+        await this.client.query("ROLLBACK", []);
+        this.releaseOnce();
+      } catch (err) {
+        /* the client may already be gone; destroy it, restore below */
+        this.releaseOnce(err instanceof Error ? err : new Error(String(err)));
+      }
     }
-    // pg-mem ignores ROLLBACK: restore the snapshot taken at begin.
-    if (this.txHooks && this.txSnapshot !== null) {
+    // pg-mem ignores ROLLBACK: restore the snapshot taken at begin. Never after a successful COMMIT (rollback-after-commit is a no-op, not an undo of committed work).
+    if (!this.committed && this.txHooks && this.txSnapshot !== null) {
       this.txHooks.restore(this.txSnapshot);
     }
   }
@@ -383,6 +331,53 @@ export function createPgAdapter(
   opts?: { txHooks?: PgTxHooks },
 ): DbAdapter {
   return new PgAdapter(pool, null, opts?.txHooks ?? null);
+}
+
+/**
+ * Serialise one client operation id across transactions (hardening
+ * slice B). Check-in / walk-in idempotency is check-then-insert on
+ * operation_id: the guest/event row locks serialise SAME-guest /
+ * SAME-event replays, but the same operation id raced for two
+ * DIFFERENT guests (or two events) took different row locks, both
+ * passed the replay check, and the loser died on the UNIQUE
+ * constraint as a raw 500 instead of answering replay/CONFLICT.
+ * A transaction-scoped advisory lock keyed by the operation id
+ * closes that window: the second transaction waits, then re-reads
+ * the committed row and answers honestly. Callers take this lock
+ * FIRST inside their transaction (before guest/event rows) so the
+ * lock order is one global order and cannot deadlock.
+ *
+ * The hash is computed here (FNV-1a, signed 32-bit) because pg-mem
+ * has no hashtext(); a hash collision only serialises two unrelated
+ * operations for one transaction — never a correctness issue.
+ * Namespace 727272 keeps these keys clear of the migration lock
+ * (727271). SQLite needs nothing: BEGIN IMMEDIATE already
+ * serialises writers. pg-mem has no advisory locks and no
+ * concurrent deployer/door to serialise — only the exact
+ * "function does not exist" error is swallowed there (the
+ * acquireMigrationLock precedent); real Postgres always has it.
+ */
+export async function lockOperationId(
+  tx: DbAdapter,
+  operationId: string,
+): Promise<void> {
+  if (tx.kind !== "pg") return;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < operationId.length; i++) {
+    hash ^= operationId.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  try {
+    await tx
+      .prepare(`SELECT pg_advisory_xact_lock(727272, ?)`)
+      .get(hash | 0);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (/function pg_advisory_xact_lock\(integer, integer\) does not exist/i.test(message)) {
+      return;
+    }
+    throw err;
+  }
 }
 
 /**
@@ -490,13 +485,24 @@ export function createPgPool(
       : typeof opts.ssl === "object" && opts.ssl !== null
         ? { ...defaultSsl, ...opts.ssl }
         : opts.ssl;
-  return new pg.Pool({
+  const pool = new pg.Pool({
     connectionString: stripPgTlsUrlParams(connectionString),
     ssl,
     max: 2,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
+    // Hardening slice B: keepAlive so a silently-dropped idle connection (NAT/pooler) is detected before a door scan pays for it; query_timeout is node-postgres' CLIENT-side timer (no server startup parameter, so the Neon pooler never sees
+    // it) bounding a hung query instead of holding one of only 2 pooled clients forever. 120s is far above any hot-path query and still allows a migration table-rebuild INSERT…SELECT. Deliberately NOT statement_timeout / lock_timeout /
+    // idle_in_transaction_session_timeout: those ride the startup packet and their acceptance by Neon's pooler is unproven from here — probe on preview before adding them.
+    keepAlive: true,
+    query_timeout: 120000,
   });
+  // An idle pooled client that errors (Neon restart, network drop) makes the Pool emit 'error'; with no listener Node treats it as an unhandled exception and kills the process — one dropped idle connection must never take the door down with it. The
+  // pool has already evicted the client when this fires.
+  pool.on("error", (err) => {
+    console.error("[db] idle Postgres client error (evicted from pool):", err.message);
+  });
+  return pool;
 }
 
 let sqliteAdapter: SqliteAdapter | null = null;
@@ -529,10 +535,8 @@ export async function __setDbForTests(
 ): Promise<void> {
   testAdapter = adapter;
   if (adapter) {
-    // A fresh adapter needs its schema: run the pending migrations
-    // now. This is TEST setup, not the request path — production
-    // never calls this function. A failing migration throws here,
-    // loudly, instead of surfacing as a confusing error later.
+    // A fresh adapter needs its schema: run the pending migrations now. This is TEST setup, not the request path — production
+    // never calls this function. A failing migration throws here, loudly, instead of surfacing as a confusing error later.
     await applyMigrations(adapter);
   }
 }
@@ -596,10 +600,8 @@ async function assertMigrated(adapter: DbAdapter): Promise<void> {
  * getDb(), which adds the migrated check below.
  */
 export async function openDb(): Promise<DbAdapter> {
-  // Inside withTransaction, every nested service call must use the
-  // transaction's connection — not the pool — or the atomicity is lost.
-  // AsyncLocalStorage scopes that to the transaction's async context:
-  // a concurrent request in its own context never sees this tx.
+  // Inside withTransaction, every nested service call must use the transaction's connection — not the pool — or the atomicity is lost.
+  // AsyncLocalStorage scopes that to the transaction's async context: a concurrent request in its own context never sees this tx.
   const inTx = txStore.getStore();
   if (inTx) return inTx;
   if (testAdapter) return testAdapter;
@@ -612,14 +614,10 @@ export async function openDb(): Promise<DbAdapter> {
   if (!sqliteAdapter) {
     const file = resolvePath();
     const instance = new DatabaseSync(file);
-    // busy_timeout FIRST: PRAGMA journal_mode = WAL needs an exclusive
-    // lock, and with several processes opening the same file at once
-    // (rate-limit hammer test, parallel CLIs) one of them loses the
-    // race instantly when no busy handler is active yet — the probe in
-    // getDb() then throws "database is locked" and the caller falls
-    // back to its in-memory limiter. With the timeout set first, the
-    // mode change waits up to 5s for the lock instead.
-    // WAL lets readers proceed while one writer holds the lock.
+    // busy_timeout FIRST: PRAGMA journal_mode = WAL needs an exclusive lock, and with several processes opening the same file at once
+    // (rate-limit hammer test, parallel CLIs) one of them loses the race instantly when no busy handler is active yet — the probe in
+    // getDb() then throws "database is locked" and the caller falls back to its in-memory limiter. With the timeout set first, the
+    // mode change waits up to 5s for the lock instead. WAL lets readers proceed while one writer holds the lock.
     instance.exec("PRAGMA busy_timeout = 5000;");
     instance.exec("PRAGMA journal_mode = WAL;");
     instance.exec("PRAGMA foreign_keys = ON;");
@@ -782,8 +780,7 @@ export async function withTransaction<T>(
   }
   const adapter = await openDb();
   if (adapter.kind === "sqlite") {
-    // Serialise on the shared connection; the queued run executes
-    // only after the previous transaction has committed/rolled back.
+    // Serialise on the shared connection; the queued run executes only after the previous transaction has committed/rolled back.
     const run = sqliteTxQueue.then(async () => {
       await adapter.exec("BEGIN IMMEDIATE");
       try {

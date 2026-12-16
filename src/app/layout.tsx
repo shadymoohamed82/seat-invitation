@@ -5,6 +5,7 @@ import { LanguageProvider } from "@/components/LanguageProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { AiAssistant } from "@/features/ai-assistant";
 import { SiteAnalytics } from "@/components/SiteAnalytics";
+import { siteBase } from "@/lib/shared/site-url";
 import "./globals.css";
 import "./night-unfolds.css";
 import "./design-system.css";
@@ -16,10 +17,28 @@ export async function generateMetadata(): Promise<Metadata> {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
+  // Check8-C: every platform link a host forwards — landing,
+  // help, a persona door — now previews in chat with the seal
+  // and the tagline, the same first impression the invitation
+  // itself already makes. Pages with their own preview (the
+  // invitation, the gallery) override it; nothing here names
+  // a guest, a price or a lock.
   return {
+    metadataBase: new URL(siteBase()),
     title: `${dict.brand} — ${dict.tagline}`,
     description: dict.metaDescription,
     icons: { icon: "/favicon.svg" },
+    openGraph: {
+      title: `${dict.brand} — ${dict.tagline}`,
+      description: dict.metaDescription,
+      images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${dict.brand} — ${dict.tagline}`,
+      description: dict.metaDescription,
+      images: ["/og-seal.png"],
+    },
   };
 }
 

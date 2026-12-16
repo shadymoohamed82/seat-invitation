@@ -8,7 +8,6 @@
  */
 import { formatEventDate, formatEventTime } from "@/lib/i18n-core";
 import {
-  applyCreateChipValue,
   applyTemplateBase,
   assembleCreateProposal,
   buildCreatePrompt,
@@ -19,11 +18,8 @@ import {
   detectForbiddenFieldRequest,
   detectPastLookupRequest,
   detectWantsProposal,
-  loadCreateContext,
-  loadOwnedTemplate,
   recordMintedCreateKey,
   resolveCreateDate,
-  resolveOwnTemplateByName,
   runCreateProposalStream,
   saturdaysOfMonth,
   seatingForVenue,
@@ -32,6 +28,12 @@ import {
   type AiScope,
   type ChatFrame,
 } from "@/features/ai";
+import {
+  applyCreateChipValue,
+  loadCreateContext,
+  loadOwnedTemplate,
+  resolveOwnTemplateByName,
+} from "../create-composition";
 import {
   createQuestionChips,
   createQuestionText,

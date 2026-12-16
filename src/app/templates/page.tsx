@@ -14,6 +14,8 @@ import HostHeader from "@/components/HostHeader";
 import PersonaWorld from "./PersonaWorld";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
 import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
+import TemplateFinder from "@/components/templates/TemplateFinder";
+import { siteBase } from "@/lib/shared/site-url";
 import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { sampleHref } from "@/lib/shared/template-sample";
@@ -27,7 +29,26 @@ export async function generateMetadata(): Promise<Metadata> {
   const cookieStore = await cookies();
   const lang = parseLang(cookieStore.get(LANG_COOKIE)?.value);
   const dict = getDict(lang);
-  return { title: `${dict.galleryTitle} — ${dict.brand}` };
+  // Check8-C: the gallery is the link a host forwards to a
+  // friend ("pick one for our night") — its chat preview now
+  // carries the seal and the gallery's own promise instead of
+  // bare text. Persona doors keep the same honest preview.
+  return {
+    metadataBase: new URL(siteBase()),
+    title: `${dict.galleryTitle} — ${dict.brand}`,
+    description: dict.galleryWhat,
+    openGraph: {
+      title: `${dict.galleryTitle} — ${dict.brand}`,
+      description: dict.galleryWhat,
+      images: [{ url: "/og-seal.png", alt: dict.brand, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${dict.galleryTitle} — ${dict.brand}`,
+      description: dict.galleryWhat,
+      images: ["/og-seal.png"],
+    },
+  };
 }
 
 const STARTER_NAME_KEYS: Record<string, keyof Dict> = {
@@ -184,6 +205,13 @@ export default async function TemplatesGalleryPage({
           ))}
         </nav>
       )}
+
+      {/* Check8-C: two taps to one template, for the stranger
+          who does not want to judge ten invitations at once.
+          All-gallery only — a persona door already knows whose
+          night it is, and its world stays pure and undisturbed.
+          Browsing below is untouched; the finder only points. */}
+      {persona === null && <Reveal><TemplateFinder dict={dict} /></Reveal>}
 
       {(persona === "halls" || persona === "conferences") && (
         <PersonaWorld persona={persona} dict={dict} />

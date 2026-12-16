@@ -3,10 +3,11 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { getStoredVenuePhoto, getVenue, photoVersionHash, SERVABLE_PHOTO_DATA_URL, setVenuePhoto } from "@/features/seating";
 import { isLocalFilePhoto, photoDataUrl, sanitizeVenuePhotoBytes } from "@/lib/photo-storage";
-import { authorizeVenuePhotoWrite } from "@/lib/venue-access";
+import { authorizeVenuePhotoWrite } from "../../venue-access";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
 import { readLimitedBody } from "@/lib/upload-body";
 import { checkPhotoQuota } from "@/lib/storage-quota";
+import { getPhotoObject, isObjectPhoto, putPhotoObject } from "@/lib/object-storage";
 import { ERROR_CODES } from "@/lib/error-codes";
 
 /**
@@ -22,7 +23,7 @@ import { ERROR_CODES } from "@/lib/error-codes";
  * next/image (unoptimized for data URLs, lazy).
  *
  * Ownership (ATLAS W2-05, D-OA2): upload/delete are host-gated
- * (src/lib/venue-access.ts) — anonymous/demo/other-host callers get
+ * (src/app/api/venues/venue-access.ts) — anonymous/demo/other-host callers get
  * 403 VENUE_PHOTO_HOST_REQUIRED, and a shared/built-in hall is
  * copy-on-write cloned for the caller's event so no host's photo
  * ever lands on a row other events (or the demo) read. The
@@ -79,10 +80,17 @@ export async function POST(
     // bytes already stored on this venue row.
     const dataUrl = photoDataUrl(clean, f.type);
     const stored = await getStoredVenuePhoto(gate.venue.id);
+    // Object storage (slice C): flag OFF by default — putPhotoObject
+    // returns null and today's data-URL path runs byte-identically.
+    // When enabled, a failed PUT also falls back to the data URL, so
+    // an R2 outage never loses an upload. Quota charges the bytes
+    // actually stored (real length for an object, data-URL length
+    // otherwise); see object-storage.ts pre-flip blockers.
+    const objectRef = await putPhotoObject(clean, f.type);
     const quota = await checkPhotoQuota({
       accountId: gate.accountId,
       eventId: gate.eventId,
-      incomingBytes: dataUrl.length,
+      incomingBytes: objectRef ? clean.length : dataUrl.length,
       replacingBytes: stored?.startsWith("data:") ? stored.length : 0,
     });
     if (!quota.ok) {
@@ -90,7 +98,7 @@ export async function POST(
         ERROR_CODES.STORAGE_QUOTA_EXCEEDED.message, 413, "STORAGE_QUOTA_EXCEEDED",
       );
     }
-    const updated = await setVenuePhoto(gate.venue.id, dataUrl);
+    const updated = await setVenuePhoto(gate.venue.id, objectRef ?? dataUrl);
     return json({ photo: updated?.photo ?? null, venueId: gate.venue.id }, 201);
   } catch (err) {
     return handleError(err);
@@ -108,6 +116,9 @@ export async function DELETE(
     const gate = await authorizeVenuePhotoWrite(req, id);
     if (!gate.ok) return gate.response;
     const venue = gate.venue;
+    // Object-stored photos: the object is deliberately NOT deleted
+    // here — keys are content-addressed and a duplicated event may
+    // share it; orphan cleanup is a sweep (object-storage.ts).
     // Legacy file photos (pre-v2.3) still live under /public/venues/ —
     // remove the file. Database photos die with the column value.
     if (venue.photo && isLocalFilePhoto(venue.photo)) {
@@ -166,6 +177,15 @@ export async function GET(
     };
     if (req.headers.get("if-none-match") === etag) {
       return new Response(null, { status: 304, headers });
+    }
+    if (isObjectPhoto(stored)) {
+      // Object-stored photo: proxy the bytes under the same cache
+      // headers; bucket stays private, CSP/guest URL unchanged.
+      const obj = await getPhotoObject(stored);
+      if (!obj) return errorResponse("Venue not found", 404);
+      return new Response(obj.bytes as unknown as BodyInit, {
+        headers: { ...headers, "Content-Type": obj.mime },
+      });
     }
     if (stored.startsWith("data:")) {
       // One gate, shared with venuePhotoUrl (src/lib/venues.ts):

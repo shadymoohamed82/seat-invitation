@@ -108,17 +108,50 @@ export function buildSentryEnvelope(
 type FetchFn = typeof fetch;
 
 /**
+ * Free-tier quota guard (slice C): 5,000 errors/month dies in one
+ * bad night if a hot loop logs the same error per request. Cap
+ * sends at 10/minute per instance and suppress an identical
+ * event+route+code signature for 5 minutes after a successful
+ * send. Suppressed errors still land in the structured log — only
+ * the Sentry forward is throttled. In-memory only (per lambda
+ * instance); that is enough to turn a flood into a trickle.
+ */
+export const SENTRY_MAX_SENDS_PER_MINUTE = 10;
+export const SENTRY_DEDUPE_WINDOW_MS = 5 * 60_000;
+let sentryWindowStart = 0;
+let sentryWindowCount = 0;
+const sentryLastSent = new Map<string, number>();
+/** Test seam: clear the quota-guard state. */
+export function __resetSentryQuotaGuard(): void {
+  sentryWindowStart = 0;
+  sentryWindowCount = 0;
+  sentryLastSent.clear();
+}
+function sentryQuotaAllows(signature: string, now: number): boolean {
+  if (now - sentryWindowStart >= 60_000) {
+    sentryWindowStart = now;
+    sentryWindowCount = 0;
+  }
+  if (sentryWindowCount >= SENTRY_MAX_SENDS_PER_MINUTE) return false;
+  const last = sentryLastSent.get(signature);
+  return last === undefined || now - last >= SENTRY_DEDUPE_WINDOW_MS;
+}
+
+/**
  * Forward one error to Sentry when configured. Returns whether a
  * send was attempted-and-accepted; false when OFF or on any failure.
  * Never throws.
  */
 export async function reportToSentry(
   report: SentryReport,
-  deps: { env?: Record<string, string | undefined>; fetchFn?: FetchFn } = {},
+  deps: { env?: Record<string, string | undefined>; fetchFn?: FetchFn; now?: number } = {},
 ): Promise<boolean> {
   const env = deps.env ?? process.env;
   const parsed = parseSentryDsn(env.SENTRY_DSN);
   if (!parsed) return false;
+  const now = deps.now ?? Date.now();
+  const signature = `${report.event}|${report.route ?? ""}|${report.code ?? ""}`;
+  if (!sentryQuotaAllows(signature, now)) return false;
   const sha = env.VERCEL_GIT_COMMIT_SHA?.trim().toLowerCase();
   const body = buildSentryEnvelope(report, {
     environment: env.SENTRY_ENVIRONMENT || env.VERCEL_ENV || "production",
@@ -136,6 +169,17 @@ export async function reportToSentry(
       body,
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
+    if (res.ok) {
+      sentryWindowCount += 1;
+      sentryLastSent.set(signature, now);
+      // Bound the map: signatures are event/route/code triples, but
+      // a long-lived instance must not accumulate them forever.
+      if (sentryLastSent.size > 200) {
+        for (const [k, t] of sentryLastSent) {
+          if (now - t >= SENTRY_DEDUPE_WINDOW_MS) sentryLastSent.delete(k);
+        }
+      }
+    }
     return res.ok;
   } catch {
     return false;

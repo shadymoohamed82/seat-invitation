@@ -70,12 +70,37 @@ let persistFailed = false;
 
 function normalize(raw: unknown): OutboxEntry[] {
   if (!Array.isArray(raw)) return [];
-  return (raw as Partial<OutboxEntry>[]).map((e) => ({
-    ...(e as CheckInEvent),
-    state: e.state === "failed" || e.state === "rejected" ? e.state : "pending",
-    attempts: typeof e.attempts === "number" ? e.attempts : 0,
-    ...(e.lastError ? { lastError: e.lastError } : {}),
-  }));
+  // Hardening slice B: one corrupt entry must not nuke the whole
+  // outbox. Before this, a null/primitive entry threw inside
+  // loadOutbox's try, the queue read as EMPTY, and the next append
+  // overwrote storage with just the new scan — every unsynced
+  // scan silently gone. Entries without a usable operation id
+  // can never be acked or deduped, so they are dropped here;
+  // duplicate operation ids keep the FIRST (FIFO truth — the
+  // later copy is the same operation, and ack/removal by id
+  // would otherwise delete both).
+  const seen = new Set<string>();
+  const entries: OutboxEntry[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const e = item as Partial<OutboxEntry>;
+    if (typeof e.operationId !== "string" || e.operationId === "") continue;
+    if (seen.has(e.operationId)) continue;
+    seen.add(e.operationId);
+    const { state: _state, attempts: _attempts, lastError: _lastError, ...event } = e;
+    entries.push({
+      ...(event as CheckInEvent),
+      state: e.state === "failed" || e.state === "rejected" ? e.state : "pending",
+      attempts:
+        typeof e.attempts === "number" && Number.isFinite(e.attempts) && e.attempts > 0
+          ? Math.floor(e.attempts)
+          : 0,
+      ...(typeof e.lastError === "string" && e.lastError
+        ? { lastError: e.lastError }
+        : {}),
+    });
+  }
+  return entries;
 }
 
 export function loadOutbox(): OutboxEntry[] {
@@ -256,7 +281,26 @@ export interface DrainResult {
  * failure after marking the attempted batch `failed`, so callers
  * keep their existing "still offline" handling.
  */
-export async function drainOutbox(): Promise<DrainResult> {
+/**
+ * Single-flight drain (hardening slice B): `online`, the interval
+ * and page focus can all fire together, and two concurrent drains
+ * sent the same FIFO batch twice (server idempotency kept counts
+ * honest, but attempts/rejected bookkeeping raced). Concurrent
+ * callers share the in-flight drain; its loop re-reads the outbox
+ * per batch, so scans queued mid-drain are still picked up, and
+ * the next trigger drains anything queued after the final read.
+ */
+let drainInFlight: Promise<DrainResult> | null = null;
+
+export function drainOutbox(): Promise<DrainResult> {
+  if (drainInFlight) return drainInFlight;
+  drainInFlight = drainOutboxOnce().finally(() => {
+    drainInFlight = null;
+  });
+  return drainInFlight;
+}
+
+async function drainOutboxOnce(): Promise<DrainResult> {
   const result: DrainResult = {
     accepted: 0, rejected: 0, invalidRejected: 0, invalidDropped: 0,
     failed: 0, duplicates: 0, conflicts: [],

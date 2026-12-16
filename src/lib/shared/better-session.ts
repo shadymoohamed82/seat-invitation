@@ -63,7 +63,8 @@ export async function resolveBetterSession(
   );
   if (!found) return null;
   const expiresAt = String(found.expires_at);
-  if (new Date(expiresAt).getTime() <= Date.now()) return null;
+  const expiresMs = new Date(expiresAt).getTime();
+  if (!Number.isFinite(expiresMs) || expiresMs <= Date.now()) return null;
   return {
     account: {
       id: found.account_id as string,

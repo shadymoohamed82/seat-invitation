@@ -344,32 +344,50 @@ describe("step 2 (2f): src/features/templates — full API", () => {
     expect(typeof mod.homeTemplateUseHref).toBe("function");
   });
 
-  it("the legacy shim re-exports exactly the same symbols", async () => {
-    const feature = await import("@/features/templates");
-    const shim = await import("@/lib/templates");
-    // Same references: the shim is a pass-through, not a copy.
-    expect(shim.templateSnapshotSchema).toBe(feature.templateSnapshotSchema);
-    expect(shim.templateSummary).toBe(feature.templateSummary);
-    expect(shim.attachSourceEventNames).toBe(feature.attachSourceEventNames);
-    expect(shim.BUILTIN_TEMPLATE_KEYS).toBe(feature.BUILTIN_TEMPLATE_KEYS);
-    expect(shim.builtinTemplateId).toBe(feature.builtinTemplateId);
-    expect(shim.isBuiltinTemplateId).toBe(feature.isBuiltinTemplateId);
-    expect(shim.builtinTemplateKey).toBe(feature.builtinTemplateKey);
-    expect(shim.listBuiltinTemplates).toBe(feature.listBuiltinTemplates);
-    expect(shim.getBuiltinTemplate).toBe(feature.getBuiltinTemplate);
-    expect(shim.getTemplate).toBe(feature.getTemplate);
-    expect(shim.listTemplates).toBe(feature.listTemplates);
-    expect(shim.createTemplateFromEvent).toBe(feature.createTemplateFromEvent);
-    expect(shim.renameTemplate).toBe(feature.renameTemplate);
-    expect(shim.deleteTemplate).toBe(feature.deleteTemplate);
-    expect(shim.TEMPLATE_DEMO_MESSAGE).toBe(feature.TEMPLATE_DEMO_MESSAGE);
+  it("check8: the templates + wedding-film-store shims are deleted — composition imports the indexes", () => {
+    // Check8 slice B: the AI creation loaders/chip wiring moved to
+    // app composition (src/app/api/ai/create-composition.ts) and
+    // duplicate's film copy to duplicate-composition.ts, so no
+    // caller needs either shim. The files are gone and nothing in
+    // src/tests/scripts may import the old paths (this file
+    // excluded: it names them in this assertion only).
+    for (const rel of ["src/lib/templates.ts", "src/lib/wedding-film-store.ts"]) {
+      expect(fs.existsSync(path.join(REPO_ROOT, rel)), rel).toBe(false);
+    }
+    const deadSpecifiers = ['"@/lib/templates"', '"@/lib/wedding-film-store"'];
+    const scan = (dir: string): string[] =>
+      fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) return e.name === "node_modules" ? [] : scan(p);
+        return /\.(ts|tsx|mjs)$/.test(e.name) ? [p] : [];
+      });
+    for (const root of ["src", "tests", "scripts"]) {
+      for (const file of scan(path.join(REPO_ROOT, root))) {
+        if (file.endsWith("feature-boundaries.test.ts")) continue;
+        const text = fs.readFileSync(file, "utf8");
+        for (const spec of deadSpecifiers) {
+          expect(text.includes(spec), `${file} imports ${spec}`).toBe(false);
+        }
+      }
+    }
+    // The composition wiring imports the feature indexes directly.
+    const composition = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/api/ai/create-composition.ts"), "utf8");
+    expect(composition).toContain('"@/features/templates"');
+    expect(composition).toContain('"@/features/seating"');
+    expect(composition).toContain('"@/features/organizer"');
+    const dupComposition = fs.readFileSync(
+      path.join(REPO_ROOT, "src/app/api/events/[id]/duplicate/duplicate-composition.ts"), "utf8");
+    expect(dupComposition).toContain('"@/features/wedding-film"');
+    expect(dupComposition).toContain('"@/features/events"');
   });
 
-  it("shared type callers use shared/template-types; only value callers stay on the shim (R5/R3 pin)", () => {
+  it("shared type callers use shared/template-types; value wiring is app composition (R5/R3 pin)", () => {
     // Check7: template types + snapshot schema live in shared, so
     // shared lib/components import TYPES from there directly — no
-    // shim, no feature import. Only VALUE callers remain on the
-    // shim: the AI feature (R3) and shared ai-create-merge (R5).
+    // shim, no feature import. Check8: the VALUE callers (AI
+    // feature R3, shared ai-create-merge R5) drained to app
+    // composition; neither file imports templates at all now.
     const typeCallers = [
       "src/components/TemplatePicker.tsx",
       "src/components/TemplatePreview.tsx",
@@ -389,8 +407,11 @@ describe("step 2 (2f): src/features/templates — full API", () => {
     }
     for (const rel of ["src/features/ai/create.ts", "src/lib/ai-create-merge.ts"]) {
       const text = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
-      expect(text, rel).toContain('"@/lib/templates"');
+      expect(text, rel).not.toContain('"@/lib/templates"');
       expect(text, rel).not.toContain('"@/features/templates"');
+      // The other drained shims stay drained in these two files.
+      expect(text, rel).not.toContain('"@/lib/venues"');
+      expect(text, rel).not.toContain('"@/lib/organizer-profiles"');
     }
   });
 });

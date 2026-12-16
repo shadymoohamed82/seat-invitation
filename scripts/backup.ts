@@ -14,9 +14,21 @@ import fs from "node:fs";
 import { dumpDatabase, writeBackup } from "../src/lib/backup";
 
 async function main(): Promise<void> {
+  const force = process.argv.includes("--force");
   const out =
-    process.argv[2] ??
-    path.join(process.cwd(), "backups", `${new Date().toISOString().slice(0, 10)}.json`);
+    process.argv[2] && process.argv[2] !== "--force"
+      ? process.argv[2]
+      : path.join(
+          process.cwd(), "backups",
+          // Timestamped (slice C): the old date-only default made a
+          // second backup on the same day silently overwrite the
+          // first — exactly the copy an operator may need most.
+          `${new Date().toISOString().replace(/[:.]/g, "-")}.json`,
+        );
+  if (fs.existsSync(out) && !force) {
+    console.error(`Refusing to overwrite existing backup: ${out} (pass --force to replace it)`);
+    process.exit(1);
+  }
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const file = await dumpDatabase();
   writeBackup(file, out);

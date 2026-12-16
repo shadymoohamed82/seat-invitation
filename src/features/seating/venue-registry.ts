@@ -300,6 +300,11 @@ export function venuePhotoUrl(venueId: string, photo: string | null): string | n
     if (!SERVABLE_PHOTO_DATA_URL.test(photo)) return null;
     return `/api/venues/${venueId}/photo?v=${photoVersionHash(photo)}`;
   }
+  // Object-stored photo (slice C, flag-off pilot): same cacheable
+  // photo-route URL; the route proxies the bytes from R2.
+  if (/^r2:photos\/[0-9a-f]{64}\.(jpg|png|webp)$/.test(photo)) {
+    return `/api/venues/${venueId}/photo?v=${photoVersionHash(photo)}`;
+  }
   // Legacy /venues/ file photos and absolute URLs pass through —
   // anything else (a bare garbage string) is not a photo at all.
   if (photo.startsWith("/") || photo.startsWith("http://") || photo.startsWith("https://")) {

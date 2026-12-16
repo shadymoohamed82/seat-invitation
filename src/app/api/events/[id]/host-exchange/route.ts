@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { enforceRateLimit, errorResponse, handleError, json } from "@/lib/api";
+import { readLimitedBody } from "@/lib/upload-body";
 import { isDemoEvent } from "@/lib/host-auth";
 import {
   clearHostAccessCookies,
@@ -31,8 +32,16 @@ export async function POST(
     if (isDemoEvent(id)) {
       return errorResponse("The demo needs no host link.", 400);
     }
-    const body = (await req.json().catch(() => ({}))) as { secret?: unknown };
-    const secret = typeof body.secret === "string" ? body.secret : null;
+    // Hard-A: bounded read (was unbounded req.json()); a real
+    // host/deputy secret is a short token, never kilobytes.
+    const bounded = await readLimitedBody(req, 4 * 1024);
+    if (!bounded.ok) return errorResponse("That request is too big.", 413);
+    const body = (bounded.bytes.length === 0
+      ? {}
+      : (() => { try { return JSON.parse(new TextDecoder().decode(bounded.bytes)); } catch { return {}; } })()
+    ) as { secret?: unknown };
+    const secret = typeof body.secret === "string" && body.secret.length <= 512
+      ? body.secret : null;
     if (secret) {
       const exchanged = await exchangeHostSecret(id, secret);
       if (!exchanged) {

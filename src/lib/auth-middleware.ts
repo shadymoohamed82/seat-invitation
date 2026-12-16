@@ -223,6 +223,23 @@ export type NotAuthorized = { ok: false; response: NextResponse };
  * cookie-authenticated (nothing ambient to forge) — the caller
  * decides that, this only checks the cookie case.
  */
+/**
+ * Hard-A login-CSRF defence for pre-auth credential POSTs
+ * (login/register/reset): browsers always send Origin on a POST,
+ * so a present-but-foreign Origin is a cross-site form/fetch and
+ * refuses. Absent Origin (non-browser clients, tests) is allowed —
+ * those callers hold no ambient cookie a forgery could ride.
+ */
+export function crossSiteOrigin(req: NextRequest): boolean {
+  const origin = req.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).host !== req.headers.get("host");
+  } catch {
+    return true;
+  }
+}
+
 export async function checkCsrf(req: NextRequest, caller: EventCaller): Promise<boolean> {
   if (caller.via === "host-cookie") {
     return caller.hostAccess ? hostAccessCsrfOk(req, caller.hostAccess) : false;

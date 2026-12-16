@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { errorResponse, handleError } from "@/lib/api";
+import { enforceRateLimit, errorResponse, handleError } from "@/lib/api";
 import { requireAccount } from "@/lib/auth-middleware";
 import { getHallPhoto, hallPhotoHash } from "@/features/halls";
 import { hallNotFound } from "@/lib/shared/api-schemas/halls";
@@ -16,6 +16,8 @@ const SERVABLE = /^data:(image\/jpeg|image\/png|image\/webp);base64,(.+)$/;
 export async function GET(
   req: NextRequest, { params }: { params: Promise<{ id: string }> },
 ) {
+  const limited = await enforceRateLimit(req, "read", "halls:photo");
+  if (limited) return limited;
   const auth = await requireAccount(req);
   if (!auth.ok) return auth.response;
   try {

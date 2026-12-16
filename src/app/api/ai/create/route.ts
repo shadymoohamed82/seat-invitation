@@ -59,13 +59,13 @@ import {
 } from "@/features/events";
 import {
   createProposalSchema,
-  loadOwnedTemplate,
   proposalToCreateInput,
   scopeHashFor,
   templateCreateFields,
   validateCreateProposal,
   writeAiTelemetry,
 } from "@/features/ai";
+import { isBuiltInVenueId, loadOwnedTemplate } from "../create-composition";
 
 
 export async function POST(req: NextRequest) {
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
     if (!body.ok) return body.response;
     const { proposal, idempotencyKey } = body.data;
 
-    const validated = await validateCreateProposal(proposal);
+    const validated = await validateCreateProposal(proposal, isBuiltInVenueId);
     if (!validated.ok) {
       return errorResponse(
         "That proposal is missing something — fix the row and try again.",

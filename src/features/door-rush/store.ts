@@ -11,7 +11,7 @@
  * night's record says how they entered and a second scan shows the
  * original entry time. Nothing here sends anything to anyone.
  */
-import { getDb, nowIso, row, withTransaction, type DbAdapter } from "@/lib/db";
+import { getDb, lockOperationId, nowIso, row, withTransaction, type DbAdapter } from "@/lib/db";
 import { newEntryCode, newId, newToken } from "@/lib/tokens";
 import { recordAudit } from "@/lib/audit";
 import {
@@ -55,6 +55,13 @@ export async function recordWalkIn(
   const name = input.name.trim().slice(0, 120);
   const partySize = Math.max(1, Math.min(20, Math.floor(input.partySize) || 1));
   return withTransaction(async (tx) => {
+    // Operation-id lock FIRST (hardening slice B, see
+    // lockOperationId): the event-row lock serialises same-event
+    // walk-ins, but one operation id raced across two events (or
+    // against a scan) took different locks and the loser died on
+    // the walkin_operation_id UNIQUE index as a 500 instead of
+    // CONFLICT. One global lock order: operation id, then rows.
+    await lockOperationId(tx, input.operationId);
     // Lock the event row first (market-ops slice C): walk-ins for
     // one event serialise on Postgres, so the operation-id replay
     // check and the capacity count below cannot both pass twice
@@ -187,6 +194,11 @@ async function loadWalkInLocked(
 export async function admitWalkIn(eventId: string, guestId: string): Promise<WalkInResult> {
   const enteredAt = nowIso();
   const result = await withTransaction(async (tx) => {
+    // Same operation-id lock + namespace as recordWalkIn/checkIn:
+    // the deterministic admit id below must not collide with a
+    // scan/walk-in that claimed it first (that insert used to die
+    // on the UNIQUE constraint and every admit retry with it).
+    await lockOperationId(tx, `walkin-admit-${guestId}`);
     const g = await loadWalkInLocked(tx, eventId, guestId);
     if (g.status === "ARRIVED") {
       return { g, outcome: "admitted" as const, enteredAt: g.checked_in_at, replayed: true, changed: false };
@@ -200,10 +212,18 @@ export async function admitWalkIn(eventId: string, guestId: string): Promise<Wal
        WHERE id = ? AND status != 'ARRIVED' AND status != 'DECLINED'`,
     ).run(enteredAt, guestId);
     if (upd.changes === 1) {
-      await tx.prepare(
-        `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label, method)
-         VALUES (?, ?, ?, ?, ?, 'host', 'walk-in')`,
-      ).run(newId(), guestId, `walkin-admit-${guestId}`, enteredAt, enteredAt);
+      const claimed = row<{ guest_id: string }>(await tx.prepare(
+        `SELECT guest_id FROM checkin_events WHERE operation_id = ?`,
+      ).get(`walkin-admit-${guestId}`));
+      if (claimed && claimed.guest_id !== guestId) {
+        throw new OperationConflictError();
+      }
+      if (!claimed) {
+        await tx.prepare(
+          `INSERT INTO checkin_events (id, guest_id, operation_id, scanned_at, received_at, device_label, method)
+           VALUES (?, ?, ?, ?, ?, 'host', 'walk-in')`,
+        ).run(newId(), guestId, `walkin-admit-${guestId}`, enteredAt, enteredAt);
+      }
     }
     return { g, outcome: "admitted" as const, enteredAt, replayed: upd.changes !== 1, changed: upd.changes === 1 };
   });

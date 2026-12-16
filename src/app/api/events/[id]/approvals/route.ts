@@ -11,6 +11,7 @@ import {
 } from "@/features/guests";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody } from "@/lib/api";
 import { authorizeEvent } from "@/lib/auth-middleware";
+import { readLimitedBody } from "@/lib/upload-body";
 import { isTeamViewer, redactGuestForViewer } from "@/lib/shared/viewer-guest";
 import { gateGuestCap } from "@/features/access";
 
@@ -76,9 +77,12 @@ export async function POST(
   const { id } = await params;
   const limited = await enforceRateLimit(req, "import", `approvals:${id}`);
   if (limited) return limited;
+  // Hard-A: bounded read (was unbounded req.json() before auth).
+  const bounded = await readLimitedBody(req, 16 * 1024);
+  if (!bounded.ok) return errorResponse("That request is too big.", 413);
   let raw: unknown;
   try {
-    raw = await req.json();
+    raw = JSON.parse(new TextDecoder().decode(bounded.bytes));
   } catch {
     return errorResponse("Invalid JSON body", 400, "INVALID_JSON");
   }

@@ -21,9 +21,11 @@
  *   (client-safe, imported by VALUE from client components) and are
  *   re-exported here so server callers have one public surface.
  *
- * The legacy shim at src/lib/templates.ts serves only the VALUE
- * callers that cannot import this index: the AI feature (R3) and
- * shared ai-create-merge (R5). Delete it once those re-point.
+ * Check8 slice B: the legacy shim at src/lib/templates.ts is
+ * DELETED — its only VALUE callers (the AI feature, R3, and
+ * shared ai-create-merge, R5) were composition wiring and moved
+ * to src/app/api/ai/create-composition.ts, which imports this
+ * index directly.
  */
 export {
   BUILTIN_TEMPLATE_KEYS,

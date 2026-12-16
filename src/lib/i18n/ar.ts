@@ -3313,5 +3313,5 @@ export const ar: Dict = {
   trustFooterHelp: "المساعدة",
   trustSignInNote: "مناسباتك تظل لك وحدك. اقرأ كيف نتعامل مع بياناتك، أو احصل على مساعدة.",
   trustPasswordHint: "استخدم ١٢ حرفاً على الأقل — جملة قصيرة تتذكّرها تفي بالغرض.",
-  trustCreateDisabledWhy: "أضف بريدك وكلمة سر من ١٢ حرفاً على الأقل للمتابعة.",
+  trustCreateDisabledWhy: "أضف بريدك وكلمة سر من ١٢ حرفاً على الأقل للمتابعة.", finderTitle: "محتار تبدأ منين؟", finderWhat: "ضغطتين بس وهنشاورلك على القالب اللي يناسب ليلتك. مفيش حاجة ثابتة — غيّر أي حاجة قبل ما ضيوفك يشوفوها.", finderQ1: "الليلة دي بتاعة مين؟", finderCouple: "عروسين", finderFamily: "العيلة والأصحاب", finderWork: "شغل", finderHall: "قاعتي أو مكاني", finderQ2Couple: "أي لحظة؟", finderQ2Family: "بنحتفل بإيه؟", finderQ2Work: "الليلة ماشية إزاي؟", finderWorkDinner: "عشا على ترابيزات", finderWorkTalks: "كلمات وجلسات", finderWorkStanding: "وقوف واختلاط", finderResultTitle: "ابدأ من هنا", finderBack: "رجوع", finderRestart: "ابدأ من الأول",
 } as const;

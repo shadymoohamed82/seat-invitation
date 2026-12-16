@@ -21,13 +21,13 @@ import {
   detectForbiddenFieldRequest,
   detectPastLookupRequest,
   detectWantsProposal,
-  isBuiltInVenueId,
   mergeCreateSlots,
   missingCreateSlots,
   resolveCreateDate,
   resolveCreateTime,
   saturdaysOfMonth,
 } from "@/features/ai";
+import { isBuiltInVenueId } from "@/app/api/ai/create-composition";
 import type { Venue } from "@/lib/types";
 import { getDb } from "@/lib/db";
 

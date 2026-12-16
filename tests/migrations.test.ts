@@ -421,7 +421,21 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_bookings_event" ||
         key === "index idx_events_venue" ||
         key === "index idx_resends_guest" ||
-        key === "index idx_hold_requests_seat"
+        key === "index idx_hold_requests_seat" ||
+        key === "index idx_keep_apart_guest_a" ||
+        key === "index idx_keep_apart_guest_b" ||
+        key === "index idx_seating_rules_guest_a" ||
+        key === "index idx_seating_rules_guest_b" ||
+        key === "index idx_activation_requests_account" ||
+        key === "index idx_activation_codes_request" ||
+        key === "index idx_activation_codes_redeemed_pass" ||
+        key === "index idx_workspace_invites_invited_by" ||
+        key === "index idx_workspace_invites_accepted_by" ||
+        key === "index idx_workspaces_created_by" ||
+        key === "index idx_halls_photo_hash" ||
+        key === "index idx_support_grants_target" ||
+        key === "index idx_hall_event_keys_owner" ||
+        key === "index idx_auth_verifications_expires"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -693,7 +707,21 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           key === "index idx_bookings_event" ||
           key === "index idx_events_venue" ||
           key === "index idx_resends_guest" ||
-          key === "index idx_hold_requests_seat"
+          key === "index idx_hold_requests_seat" ||
+          key === "index idx_keep_apart_guest_a" ||
+          key === "index idx_keep_apart_guest_b" ||
+          key === "index idx_seating_rules_guest_a" ||
+          key === "index idx_seating_rules_guest_b" ||
+          key === "index idx_activation_requests_account" ||
+          key === "index idx_activation_codes_request" ||
+          key === "index idx_activation_codes_redeemed_pass" ||
+          key === "index idx_workspace_invites_invited_by" ||
+          key === "index idx_workspace_invites_accepted_by" ||
+          key === "index idx_workspaces_created_by" ||
+          key === "index idx_halls_photo_hash" ||
+          key === "index idx_support_grants_target" ||
+          key === "index idx_hall_event_keys_owner" ||
+          key === "index idx_auth_verifications_expires"
         ) {
           parsed.objects.delete(key);
         }
@@ -877,7 +905,21 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_bookings_event" ||
           name === "idx_events_venue" ||
           name === "idx_resends_guest" ||
-          name === "idx_hold_requests_seat"
+          name === "idx_hold_requests_seat" ||
+          name === "idx_keep_apart_guest_a" ||
+          name === "idx_keep_apart_guest_b" ||
+          name === "idx_seating_rules_guest_a" ||
+          name === "idx_seating_rules_guest_b" ||
+          name === "idx_activation_requests_account" ||
+          name === "idx_activation_codes_request" ||
+          name === "idx_activation_codes_redeemed_pass" ||
+          name === "idx_workspace_invites_invited_by" ||
+          name === "idx_workspace_invites_accepted_by" ||
+          name === "idx_workspaces_created_by" ||
+          name === "idx_halls_photo_hash" ||
+          name === "idx_support_grants_target" ||
+          name === "idx_hall_event_keys_owner" ||
+          name === "idx_auth_verifications_expires"
         ) {
           parsed.indexes.delete(name);
         }

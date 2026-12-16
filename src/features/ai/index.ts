@@ -152,21 +152,20 @@ export {
   saturdaysOfMonth,
   seatingForVenue,
 } from "@/lib/ai-create-resolve";
+// Check8 slice B: applyCreateChipValue / isBuiltInVenueId /
+// loadCreateContext / loadOwnedTemplate / resolveOwnTemplateByName
+// moved to app composition (src/app/api/ai/create-composition.ts)
+// — they read seating + organizer + templates together, which no
+// feature or shared module may import. Not re-exported here.
 export {
-  applyCreateChipValue,
   applyTemplateBase,
   buildCreatePrompt,
   createExtractionSchema,
-  isBuiltInVenueId,
   mergeCreateSlots,
   templateCreateFields,
   type AiCreateExtraction,
   type CreateMergeResult,
   type CreatePromptContext,
-  loadCreateContext,
-  loadOwnedTemplate,
-  resolveOwnTemplateByName,
-  type CreateContext,
 } from "@/lib/ai-create-merge";
 export {
   assembleCreateProposal,

@@ -155,8 +155,13 @@ export async function confirmBooking(
         guestId,
       );
     }
+    // Never regress ARRIVED → CONFIRMED (hardening slice B, the
+    // assignSeatToGuest precedent): a guest already through the
+    // door who re-confirms (assigned seats / meal change) keeps
+    // ARRIVED — checked_in_at is set, and door/stats read status.
     await tx.prepare(
-      `UPDATE guests SET status = 'CONFIRMED', meal = ?, note = ? WHERE id = ?`,
+      `UPDATE guests SET status = CASE WHEN status = 'ARRIVED' THEN 'ARRIVED' ELSE 'CONFIRMED' END,
+         meal = ?, note = ? WHERE id = ?`,
     ).run(meal, note, guestId);
     // v2.6 (P0-4): a structured access request rides in the same
     // transaction as the booking — never half-saved. It is a flag the
@@ -191,7 +196,14 @@ export async function declineInvitation(guestId: string): Promise<void> {
     // behind this lock (then it re-reads DECLINED under the lock and
     // is rejected with GUEST_DECLINED). Either way the decline wins
     // and no seat stays held or booked.
-    await lockGuestRow(tx, guestId);
+    const locked = await lockGuestRow(tx, guestId);
+    // Hardening slice B: an ARRIVED guest cannot decline — they
+    // are already in the building (the declineWalkIn precedent).
+    // Flipping them to DECLINED freed their seat while
+    // checked_in_at + checkin_events still said they entered, so
+    // counts and the night record disagreed. No-op success, like
+    // declining twice.
+    if (locked.status === "ARRIVED") return;
     await tx.prepare(
       `UPDATE seats SET status = 'FREE', held_by_guest_id = NULL, hold_expires_at = NULL, booked_by_guest_id = NULL
        WHERE held_by_guest_id = ? OR booked_by_guest_id = ?`,

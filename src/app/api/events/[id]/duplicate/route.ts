@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { duplicateEventBodySchema as duplicateSchema } from "@/lib/shared/api-schemas/events";
-import { duplicateEvent } from "@/features/events";
+import { duplicateEventWithFilm } from "./duplicate-composition";
 import { publicEvent } from "@/features/events";
 import { hostLink } from "@/lib/host-auth";
 import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
@@ -69,8 +69,8 @@ export async function POST(
       inviteText: body.data.inviteText,
     };
     const { event, hostSecret, recoveryCode } = secretlessCopy
-      ? await duplicateEvent(id, dupInput, { issueHostSecret: false })
-      : await duplicateEvent(id, dupInput);
+      ? await duplicateEventWithFilm(id, dupInput, { issueHostSecret: false })
+      : await duplicateEventWithFilm(id, dupInput);
     // Slice D journey fix: an account organizer repeating their
     // night must find the copy in their own account list — flag-off
     // the copy was born unowned and stranded behind the returned

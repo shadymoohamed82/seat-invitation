@@ -127,10 +127,13 @@ export async function verifyPassword(password: string, stored: string): Promise<
   const n = Number(parts[2]);
   const r = Number(parts[3]);
   const p = Number(parts[4]);
-  if (!Number.isInteger(n) || !Number.isInteger(r) || !Number.isInteger(p)) return false;
+  // Hard-A: only the parameter shape hashPassword mints is honoured. A malformed/tampered stored row (tiny key, huge N) must neither
+  // weaken the compare nor turn login into a CPU/memory DoS.
+  if (n !== SCRYPT_N || r !== SCRYPT_R || p !== SCRYPT_P) return false;
   try {
     const salt = Buffer.from(parts[5], "hex");
     const expected = Buffer.from(parts[6], "hex");
+    if (salt.length !== 16 || expected.length !== SCRYPT_KEYLEN) return false;
     const hash = (await scryptAsync(password, salt, expected.length, {
       N: n,
       r,
@@ -246,10 +249,8 @@ export async function createAccount(
     }
     throw err;
   }
-  // Better Auth staged (migration 034): the credential identity row
-  // mirrors the migration backfill so a later flag flip finds every
-  // password account. Additive + invisible while the flag is off;
-  // host_accounts.password_hash stays the source of truth.
+  // Better Auth staged (migration 034): the credential identity row mirrors the migration backfill so a later flag flip finds every
+  // password account. Additive + invisible while the flag is off; host_accounts.password_hash stays the source of truth.
   try {
     await (await getDb())
       .prepare(
@@ -257,8 +258,7 @@ export async function createAccount(
       )
       .run(`cred-${account.id}`, account.id, account.id, passwordHash, account.createdAt, account.createdAt);
   } catch (err) {
-    // Pre-034 database (deploy overlap / upgrade tests): the table
-    // does not exist yet and the migration backfill will add the row
+    // Pre-034 database (deploy overlap / upgrade tests): the table does not exist yet and the migration backfill will add the row
     // when 034 applies. Registration must never break over it.
     if (!/no such table|relation .* does not exist/i.test(err instanceof Error ? err.message : "")) {
       throw err;
@@ -273,12 +273,21 @@ export async function createAccount(
  * "wrong password", so the route's generic 401 cannot be used to
  * enumerate registered emails.
  */
+/** Well-formed hash of no real password — timing equaliser only. */
+const DUMMY_PASSWORD_HASH =
+  `scrypt$v1$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${"00".repeat(16)}$${"00".repeat(SCRYPT_KEYLEN)}`;
+
 export async function authenticateAccount(
   email: string,
   password: string,
 ): Promise<HostAccount | null> {
   const found = await getAccountByEmail(email);
-  if (!found) return null;
+  if (!found) {
+    // Hard-A timing: unknown email pays the same scrypt cost as a wrong password, so response time cannot enumerate accounts
+    // (the generic 401 already hides it in the body).
+    await verifyPassword(password, DUMMY_PASSWORD_HASH);
+    return null;
+  }
   if (!(await verifyPassword(password, found.passwordHash))) return null;
   return { id: found.id, email: found.email, createdAt: found.createdAt };
 }
@@ -311,12 +320,9 @@ export async function resetPasswordWithCode(
   const found = await getAccountByEmail(email);
   if (!found || !verifyResetCode(code, found.resetCodeHash)) return false;
   const passwordHash = await hashPassword(newPassword);
-  // Single-use under concurrency: the UPDATE is conditional on the
-  // exact reset_code_hash we verified. Two concurrent resets with
-  // the same code both pass the read above, but only one's UPDATE
-  // matches (the winner NULLs the hash); the loser changes 0 rows,
-  // must NOT overwrite the winner's password, and must NOT revoke
-  // sessions (a session the winner creates afterwards stays alive).
+  // Single-use under concurrency: the UPDATE is conditional on the exact reset_code_hash we verified. Two concurrent resets with
+  // the same code both pass the read above, but only one's UPDATE matches (the winner NULLs the hash); the loser changes 0 rows,
+  // must NOT overwrite the winner's password, and must NOT revoke sessions (a session the winner creates afterwards stays alive).
   let won = false;
   await withTransaction(async (tx) => {
     const res = await tx
@@ -420,15 +426,16 @@ export async function verifySessionToken(
   );
   if (!found) return null;
   const session = mapSession(found);
-  if (new Date(session.expiresAt).getTime() <= Date.now()) {
-    // Expired sessions are dead weight — delete the row so the
-    // table does not grow with corpses.
+  const expiresMs = new Date(session.expiresAt).getTime();
+  // Hard-A fail-closed: an unparseable expiry is expired, never immortal (NaN comparisons are all false).
+  if (!Number.isFinite(expiresMs) || expiresMs <= Date.now()) {
+    // Expired sessions are dead weight — delete the row so the table does not grow with corpses.
     await (await getDb()).prepare(`DELETE FROM host_sessions WHERE id = ?`).run(session.id);
     return null;
   }
   const account = await getAccountById(session.accountId);
   if (!account) return null;
-  if (new Date(session.expiresAt).getTime() - Date.now() < SLIDING_REMAINING_MS) {
+  if (expiresMs - Date.now() < SLIDING_REMAINING_MS) {
     const extended = new Date(Date.now() + SESSION_TTL_MS).toISOString();
     await (await getDb())
       .prepare(`UPDATE host_sessions SET expires_at = ?, last_seen_at = ? WHERE id = ?`)
@@ -482,7 +489,8 @@ export async function accountIdFromCookie(req: {
   try {
     const session = await getSessionByToken(token);
     if (!session) return null;
-    if (new Date(session.expiresAt).getTime() <= Date.now()) return null;
+    const expiresMs = new Date(session.expiresAt).getTime();
+    if (!Number.isFinite(expiresMs) || expiresMs <= Date.now()) return null;
     return session.accountId;
   } catch {
     return null;
@@ -556,10 +564,8 @@ export type ClaimResult =
  * Claiming never touches the secret hash, recovery hash or deputy.
  */
 export async function claimEvent(eventId: string, accountId: string): Promise<ClaimResult> {
-  // Slice 6 (account-based entry): CAS + template adoption + audit
-  // are ONE transaction — a claimed event with no audit row (or an
-  // audit row for a claim that rolled back) must be impossible.
-  // recordAudit rides the AsyncLocalStorage-bound tx adapter.
+  // Slice 6 (account-based entry): CAS + template adoption + audit are ONE transaction — a claimed event with no audit row (or an
+  // audit row for a claim that rolled back) must be impossible. recordAudit rides the AsyncLocalStorage-bound tx adapter.
   const run = async (db: Awaited<ReturnType<typeof getDb>>): Promise<ClaimResult> => {
   const changed = (
     await db
@@ -569,12 +575,9 @@ export async function claimEvent(eventId: string, accountId: string): Promise<Cl
       .run(accountId, eventId)
   ).changes;
   if (changed > 0) {
-    // Step 3 (integration round, C#1): claiming adopts the templates
-    // the host saved from this event through the secret link. Those
-    // rows are owner-NULL, so /home — listTemplates(accountId, null)
-    // — never showed them. Only NULL-owner rows of THIS event are
-    // re-keyed; rows another account owns, and rows of other events,
-    // are never touched.
+    // Step 3 (integration round, C#1): claiming adopts the templates the host saved from this event through the secret link. Those
+    // rows are owner-NULL, so /home — listTemplates(accountId, null) — never showed them. Only NULL-owner rows of THIS event are
+    // re-keyed; rows another account owns, and rows of other events, are never touched.
     await db
       .prepare(
         `UPDATE event_templates SET owner_account_id = ? WHERE source_event_id = ? AND owner_account_id IS NULL`,
@@ -582,10 +585,8 @@ export async function claimEvent(eventId: string, accountId: string): Promise<Cl
       .run(accountId, eventId);
     await recordAudit(eventId, "event_claimed", "host", `Claimed by account ${accountId}`);
     if (accountAuthorityEnabled()) {
-      // Claim-then-retire (slice 6): the legacy secret proved
-      // ownership once; from here the account + team roles are the
-      // only organizer authority. Nulling the hashes kills the
-      // secret link, recovery code, deputy secret and every
+      // Claim-then-retire (slice 6): the legacy secret proved ownership once; from here the account + team roles are the
+      // only organizer authority. Nulling the hashes kills the secret link, recovery code, deputy secret and every
       // host-access cookie (MAC key gone) in this same transaction.
       await db.prepare(
         `UPDATE events SET host_secret_hash = NULL, recovery_hash = NULL,
@@ -599,16 +600,14 @@ export async function claimEvent(eventId: string, accountId: string): Promise<Cl
   }
   const owner = await getEventOwnerAccountId(eventId);
   if (owner === null) {
-    // No row matched AND no owner: the event does not exist (an
-    // existing unowned event would have matched the UPDATE).
+    // No row matched AND no owner: the event does not exist (an existing unowned event would have matched the UPDATE).
     const exists = row<{ id: string }>(
       await db.prepare(`SELECT id FROM events WHERE id = ?`).get(eventId),
     );
     return exists ? { outcome: "owned_by_other" } : { outcome: "no_event" };
   }
   if (owner === accountId && accountAuthorityEnabled()) {
-    // Claimed before the flag flipped: the owner's next claim tap
-    // retires the legacy secret (idempotent — only when a hash
+    // Claimed before the flag flipped: the owner's next claim tap retires the legacy secret (idempotent — only when a hash
     // still exists, so the audit row is written once).
     const res = await db.prepare(
       `UPDATE events SET host_secret_hash = NULL, recovery_hash = NULL,
@@ -624,8 +623,7 @@ export async function claimEvent(eventId: string, accountId: string): Promise<Cl
   }
   return owner === accountId ? { outcome: "already_mine" } : { outcome: "owned_by_other" };
   };
-  // Inside creation's transaction the ambient tx IS the atomicity;
-  // standalone, open our own. Never nest (refused by design).
+  // Inside creation's transaction the ambient tx IS the atomicity; standalone, open our own. Never nest (refused by design).
   return hasAmbientTransaction() ? run(await getDb()) : withTransaction(run);
 }
 

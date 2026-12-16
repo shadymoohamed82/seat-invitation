@@ -11,7 +11,8 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { useTempDb } from "./setup";
-import { createEvent, duplicateEvent, getEvent } from "@/features/events";
+import { createEvent, getEvent } from "@/features/events";
+import { duplicateEventWithFilm as duplicateEvent } from "@/app/api/events/[id]/duplicate/duplicate-composition";
 import { getWeddingFilm, saveWeddingFilm } from "@/features/wedding-film";
 import {
   emptyWeddingFilm,
@@ -82,7 +83,7 @@ describe("D1 filmForDuplicate: deep copy, date-bound phase resets", () => {
   });
 });
 
-describe("D1 duplicateEvent carries the ceremony, scoped to the new event", () => {
+describe("D1 duplicateEventWithFilm carries the ceremony, scoped to the new event", () => {
   it("copy gets its own film row; editing it never touches the source", async () => {
     const source = await createEvent({
       name: `Henna ${Date.now()}`, date: "2025-06-01T19:00:00",

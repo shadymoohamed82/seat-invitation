@@ -6,7 +6,15 @@ const nextConfig: NextConfig = {
   // filesystem does not persist on Vercel). No remote images, no
   // external link to any real venue. Organizer photos are served
   // through next/image (unoptimized for data URLs, lazy).
+  // No X-Powered-By fingerprint (slice C); compression is Next's
+  // default and stays explicit so a future edit cannot drop it.
+  poweredByHeader: false,
+  compress: true,
   images: {
+    // Optimised persona imagery is static per deploy; the 60 s
+    // default re-optimises constantly. A week is safe because the
+    // source filenames change rarely and a stale week is bounded.
+    minimumCacheTTL: 604800,
     formats: ["image/avif", "image/webp"],
     deviceSizes: [360, 640, 768, 1080],
     imageSizes: [128, 256, 384],
@@ -20,6 +28,9 @@ const nextConfig: NextConfig = {
     // builder capacity. Lint and type checking stay ON in build —
     // no gate-weakening ignore flags.
     webpackMemoryOptimizations: true,
+    // lucide-react is imported by name across the app; without this
+    // Next can pull the whole icon barrel into client chunks.
+    optimizePackageImports: ["lucide-react"],
   },
   /**
    * Referrer-Policy: no-referrer (P2-12, Wave 5 hardening).
@@ -39,6 +50,22 @@ const nextConfig: NextConfig = {
    */
   async headers() {
     return [
+      {
+        // Static persona imagery + wedding music (slice C): Next
+        // serves public/ with max-age=0, so every guest revalidates
+        // ~150 KB images. Filenames are unversioned, so a week +
+        // stale-while-revalidate — never immutable.
+        source: "/imagery/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" },
+        ],
+      },
+      {
+        source: "/music/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" },
+        ],
+      },
       {
         source: "/:path*",
         headers: [

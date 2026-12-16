@@ -7,6 +7,7 @@ import {
   normalizeEmail,
   setAuthCookies,
 } from "@/lib/host-accounts";
+import { crossSiteOrigin } from "@/lib/auth-middleware";
 import { enforceRateLimit, errorResponse, handleError, json, parseBody, rateLimitResponse } from "@/lib/api";
 import { isRateLimited } from "@/lib/rate-limit";
 
@@ -25,6 +26,9 @@ import { isRateLimited } from "@/lib/rate-limit";
 export async function POST(req: NextRequest) {
   const limited = await enforceRateLimit(req, "auth", "login");
   if (limited) return limited;
+  if (crossSiteOrigin(req)) {
+    return errorResponse("That change could not be verified as coming from this page — reload and try again.", 403, "CSRF_FAILED");
+  }
   const body = await parseBody(req, loginSchema);
   if (!body.ok) return body.response;
   try {

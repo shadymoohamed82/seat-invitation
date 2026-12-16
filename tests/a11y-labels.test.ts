@@ -36,7 +36,7 @@ const DASHBOARD_SELECT_FILES = [
   "src/components/dashboard/ApprovalQueue.tsx",
   "src/components/dashboard/BulkSeating.tsx",
   "src/components/dashboard/PrintSection.tsx",
-  "src/components/dashboard/SeatingRulesPanel.tsx",
+  "src/components/dashboard/SeatingRuleAddForm.tsx",
   "src/components/dashboard/SwapSection.tsx",
   "src/components/dashboard/VipAssign.tsx",
 ];

@@ -1,56 +1,30 @@
 /**
- * Formal migration system (proposal 4, option A — v2.8 baseline).
- *
- * Versioned migration files + a `schema_migrations` table. Migrations
- * run EXPLICITLY (`npm run db:migrate`, CI, or a deploy step) — NEVER
- * at request time and never on first database open. `getDb()` fails
- * fast on an unmigrated database instead (see src/lib/db.ts).
- *
- * Rules (Shady's binding clarifications, 2026-12-03):
- * - Numbered files: `migrations/NNN-name.sql`, SQLite dialect, applied
- *   in numeric order, one transaction each. 001 is reserved for host
- *   accounts (Phase 3), 002 for rate-limit counters (parallel agent).
- * - A migration file is immutable once shipped: the runner records a
- *   SHA-256 checksum with each applied version and refuses to run when
- *   a file's checksum drifts.
- * - 000-baseline is special: on a database that already has the full
- *   v2.8 schema (every pre-migration database), the runner verifies
- *   the schema matches and records 000 as applied WITHOUT executing
- *   any DDL. On a fresh database it executes the file, then adds the
- *   post-v1.1 columns (the old migrateColumns list) exactly as the
- *   old first-open code did — so the resulting schema is
- *   byte-identical to a fresh database created by the old getDb().
- *   See tests/fixtures/v28-schema-sqlite.txt.
- * - A failed migration stops the run at that version; its transaction
- *   rolls back and `schema_migrations` is unchanged for it, so the
- *   database keeps serving reads.
- * - TWO CONCURRENT RUNS (Wave 5, P1-10): the runner holds a
- *   database-level lock while applying each migration, so two
- *   deploy/migrate processes racing the same database can never
- *   apply one migration twice. Postgres takes a transaction-scoped
- *   advisory lock (pg_advisory_xact_lock) at the start of each
- *   migration's transaction and re-reads `schema_migrations` INSIDE
- *   that transaction — the second runner blocks on the lock, then
- *   sees the version already recorded and skips it. SQLite needs no
- *   advisory call: withTransaction takes BEGIN IMMEDIATE (and the
- *   process-wide queue serialises in-process runs), so the same
- *   re-read inside the transaction closes the race there; a second
- *   PROCESS on the same SQLite file waits on the file lock (busy
- *   timeout) and then skips. pg-mem (tests) has no advisory-lock
- *   functions at all — the acquire is skipped there and only there
- *   (see acquireMigrationLock); pg-mem is a single in-memory
- *   database with no concurrent deployer, so there is nothing to
- *   serialise.
- *
- * This module is the single implementation: `scripts/db-migrate.ts`
- * is a thin CLI over it, and the test setup (tests/setup.ts,
- * tests/vitest.setup.ts) calls it so every test database is migrated
- * before any service touches it.
- *
- * Precondition: the adapter passed in must be the adapter
- * openDb()/getDb() currently returns (the process singleton, or the
- * test adapter installed by __setDbForTests). Transactions go through
- * withTransaction(), which resolves the adapter the same way.
+ * Formal migration system (proposal 4, option A — v2.8 baseline). 
+ * Versioned migration files + a `schema_migrations` table. Migrations run EXPLICITLY (`npm run db:migrate`, CI, or a deploy step) — NEVER
+ * at request time and never on first database open. `getDb()` fails fast on an unmigrated database instead (see src/lib/db.ts).
+ *  Rules (Shady's binding clarifications, 2026-12-03):
+ * - Numbered files: `migrations/NNN-name.sql`, SQLite dialect, applied in numeric order, one transaction each. 001 is reserved for host
+ * accounts (Phase 3), 002 for rate-limit counters (parallel agent). - A migration file is immutable once shipped: the runner records a
+ * SHA-256 checksum with each applied version and refuses to run when a file's checksum drifts.
+ * - 000-baseline is special: on a database that already has the full v2.8 schema (every pre-migration database), the runner verifies
+ * the schema matches and records 000 as applied WITHOUT executing any DDL. On a fresh database it executes the file, then adds the
+ * post-v1.1 columns (the old migrateColumns list) exactly as the old first-open code did — so the resulting schema is
+ * byte-identical to a fresh database created by the old getDb(). See tests/fixtures/v28-schema-sqlite.txt.
+ * - A failed migration stops the run at that version; its transaction rolls back and `schema_migrations` is unchanged for it, so the
+ * database keeps serving reads. - TWO CONCURRENT RUNS (Wave 5, P1-10): the runner holds a
+ * database-level lock while applying each migration, so two deploy/migrate processes racing the same database can never
+ * apply one migration twice. Postgres takes a transaction-scoped advisory lock (pg_advisory_xact_lock) at the start of each
+ * migration's transaction and re-reads `schema_migrations` INSIDE that transaction — the second runner blocks on the lock, then
+ * sees the version already recorded and skips it. SQLite needs no advisory call: withTransaction takes BEGIN IMMEDIATE (and the
+ * process-wide queue serialises in-process runs), so the same re-read inside the transaction closes the race there; a second
+ * PROCESS on the same SQLite file waits on the file lock (busy timeout) and then skips. pg-mem (tests) has no advisory-lock
+ * functions at all — the acquire is skipped there and only there (see acquireMigrationLock); pg-mem is a single in-memory
+ * database with no concurrent deployer, so there is nothing to serialise.
+ *  This module is the single implementation: `scripts/db-migrate.ts`
+ * is a thin CLI over it, and the test setup (tests/setup.ts, tests/vitest.setup.ts) calls it so every test database is migrated
+ * before any service touches it. 
+ * Precondition: the adapter passed in must be the adapter openDb()/getDb() currently returns (the process singleton, or the
+ * test adapter installed by __setDbForTests). Transactions go through withTransaction(), which resolves the adapter the same way.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -328,9 +302,17 @@ export const BASELINE_COLUMNS: Array<{ table: string; column: string; ddl: strin
 ];
 
 export async function ensureBaselineColumns(adapter: DbAdapter): Promise<void> {
+  // One column-list read per table, not per column (hard-b).
+  const known = new Map<string, Set<string>>();
   for (const { table, column, ddl } of BASELINE_COLUMNS) {
-    if (!(await getTableColumns(adapter, table)).includes(column)) {
+    let cols = known.get(table);
+    if (!cols) {
+      cols = new Set(await getTableColumns(adapter, table));
+      known.set(table, cols);
+    }
+    if (!cols.has(column)) {
       await adapter.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+      cols.add(column);
     }
   }
 }
@@ -518,7 +500,25 @@ export async function applyMigrations(
   const files = listMigrationFiles(dir);
   await ensureMigrationsTable(adapter);
   const report: MigrationReport = { applied: [], skipped: [], alreadyApplied: [] };
+  // Hard-b: snapshot first — verify all checksums before any pending DDL;
+  // applied versions skip without a locked tx; pending keep exactly-once path.
+  const snapshot = await readAppliedVersions(adapter);
+  const checksumError = (file: MigrationFile, recorded: string) =>
+    new MigrationError(
+      file.version,
+      `checksum mismatch — ${file.name} changed after it was applied (recorded ${recorded.slice(0, 12)}…, now ${file.checksum.slice(0, 12)}…). A shipped migration is immutable; write a new numbered migration instead.`,
+    );
   for (const file of files) {
+    const recorded = snapshot.get(file.version);
+    if (recorded !== undefined && recorded !== file.checksum) {
+      throw checksumError(file, recorded);
+    }
+  }
+  for (const file of files) {
+    if (snapshot.has(file.version)) {
+      report.alreadyApplied.push(file.version);
+      continue;
+    }
     // The outcome is the transaction callback's RETURN value, not a
     // variable assigned inside it: TypeScript cannot track an
     // assignment made inside a callback, so a `let outcome` read
@@ -533,13 +533,7 @@ export async function applyMigrations(
         await acquireMigrationLock(tx, file.version);
         const previous = (await readAppliedVersions(tx)).get(file.version);
         if (previous !== undefined) {
-          if (previous !== file.checksum) {
-            throw new MigrationError(
-              file.version,
-              `checksum mismatch — ${file.name} changed after it was applied (recorded ${previous.slice(0, 12)}…, now ${file.checksum.slice(0, 12)}…). A shipped migration is immutable; write a new numbered migration instead.`,
-            );
-          }
-          outcome = "alreadyApplied";
+          if (previous !== file.checksum) throw checksumError(file, previous);
           return "alreadyApplied";
         }
         if (file.version === "000") {

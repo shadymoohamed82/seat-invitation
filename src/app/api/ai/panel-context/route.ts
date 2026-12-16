@@ -38,7 +38,7 @@ import { NextRequest } from "next/server";
 import { authorizeEvent, resolveAccountSession } from "@/lib/auth-middleware";
 import { eventStats } from "@/features/events";
 import { getEvent } from "@/features/events";
-import { json } from "@/lib/api";
+import { enforceRateLimit, json } from "@/lib/api";
 import { daysToGo } from "@/lib/shared/days-to-go";
 import { buildProducerCards } from "@/lib/shared/night-producer";
 import {
@@ -54,6 +54,10 @@ import { getDb, rows } from "@/lib/db";
 const NO_CAPABILITIES = { writing: false, query: false, create: false, producer: false };
 
 export async function GET(req: NextRequest) {
+  // Hard-A: this read scans the guest table for producer counts;
+  // it was the one host read with no rate limit.
+  const limited = await enforceRateLimit(req, "read", "ai-panel-context");
+  if (limited) return json({ visible: false, capabilities: NO_CAPABILITIES });
   const eventId = req.nextUrl.searchParams.get("eventId");
   if (eventId) {
     const auth = await authorizeEvent(req, eventId, "ai");

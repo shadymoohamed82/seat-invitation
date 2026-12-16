@@ -86,10 +86,20 @@ import ts from "typescript";
 // Inventory + owners/next step: docs/feature-boundary-audit.md is the
 // historical audit; the live inventory is this registry plus the
 // per-shim comments below (each names why it is retained and what
-// deletes it). Count at this revision: 10 shims — organizer x2
+// deletes it). Count at this revision: 8 shims — organizer x2
 // (event-identity-overrides, organizer-profiles),
-// templates x1, seating x4 (keep-apart, seating-rules, venues,
-// booking), guests x1, events x1, wedding-film x1. Check7 slice B
+// seating x4 (keep-apart, seating-rules, venues,
+// booking), guests x1, events x1. Check8 slice B (composition
+// drain): the templates + wedding-film-store shims are DELETED —
+// the AI creation loaders/chip wiring that read seating +
+// organizer + templates together moved to app composition
+// (src/app/api/ai/create-composition.ts, importing the feature
+// indexes directly), assembly reads venues from its loaded
+// context, the confirm gate takes the live venue predicate
+// injected, venue-access moved beside its routes, and duplicate's
+// film copy moved to app composition
+// (duplicate-composition.ts). No checker rule was weakened.
+// Check7 slice B
 // (shared type surfaces): the event-identity shim is DELETED — its
 // only importer took the EffectiveOrganizerIdentity TYPE, which
 // already lives in shared/organizer-identity-resolution; template
@@ -122,12 +132,6 @@ const LEGACY_SHIMS = {
   // (profiles.ts) now imports the gates from shared, and the tests
   // import them from the feature index.
   "src/lib/organizer-profiles.ts": "organizer",
-  // Step 2 (feature boundaries): the templates move lands behind the
-  // feature index. Check7: template types/schema moved to shared, so
-  // the shared type-only callers drained; the shim serves only the
-  // VALUE callers that cannot import the feature — the AI feature
-  // (R3) and shared ai-create-merge (R5).
-  "src/lib/templates.ts": "templates",
   // Step 3 (feature boundaries, row 3): the seating moves land behind
   // the feature index. At step (l) the webgl, place-cards, vision,
   // retired-venues, demo-layout, custom-venue and parse-venue shims
@@ -166,10 +170,6 @@ const LEGACY_SHIMS = {
   "src/lib/events.ts": "events",
   // Market-gaps2 slice B account-data-erasure shim: DELETED at
   // check6 — erasure-execution imports ./erasure directly.
-  // Slice D1: events duplicate copies ceremony/film settings via
-  // the wedding-film store — R3 forbids the feature->feature index
-  // import, so it comes through this shim (row-3 mechanism).
-  "src/lib/wedding-film-store.ts": "wedding-film",
 };
 
 const SHARED_DIRS = ["src/lib", "src/components", "src/hooks"];

@@ -46,7 +46,7 @@ describe("figma polish — gold is never failing text on light", () => {
     for (const p of [
       "src/app/home/EventCard.tsx",
       "src/app/home/HomeProfile.tsx",
-      "src/app/home/profile/ProfileEditor.tsx",
+      "src/app/home/profile/ProfileIdentitySections.tsx",
     ]) {
       expect(read(p), p).not.toContain('color: "#C9A227"');
       expect(read(p), p).toContain("var(--chrome-accent-strong)");

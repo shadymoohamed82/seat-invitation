@@ -88,7 +88,10 @@ export async function hasFreshStepUp(sessionId: string): Promise<boolean> {
       .get(sessionId),
   );
   if (!found?.step_up_at || !found.step_up_method) return false;
-  if (Date.now() - new Date(found.step_up_at).getTime() > STEP_UP_TTL_MS) return false;
+  const ageMs = Date.now() - new Date(found.step_up_at).getTime();
+  // Hard-A fail-closed: invalid or future-dated stamps (beyond a
+  // small clock-skew allowance) never satisfy step-up.
+  if (!Number.isFinite(ageMs) || ageMs < -60_000 || ageMs > STEP_UP_TTL_MS) return false;
   const method = found.step_up_method === "passkey" ? "passkey" : "password";
   return operatorStepUpGate({ mode: accessLockMode(), method }).allowed;
 }

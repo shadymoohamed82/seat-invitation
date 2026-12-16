@@ -35,12 +35,9 @@ import { streamObject, type LanguageModel } from "ai";
 import { getDb, nowIso } from "@/lib/db";
 import { DEFAULT_MEAL_AR } from "@/lib/shared/event-row";
 import { EVENT_TYPE_PRESETS } from "@/lib/shared/new-event-presets";
-import { getVenue, listBuiltInVenues } from "@/lib/venues";
 import type { Venue } from "@/lib/types";
-import { getOrganizerProfile } from "@/lib/organizer-profiles";
-import { getTemplate, listTemplates } from "@/lib/templates";
 import type { TemplateSnapshot } from "@/lib/shared/template-types";
-import type { CreateEventBody } from "@/lib/shared/event-create-schema";
+import { isRetiredVenueId, type CreateEventBody } from "@/lib/shared/event-create-schema";
 import {
   futureEventDateSchema,
   mealOptionEnSchema,
@@ -64,11 +61,7 @@ import {
   seatingForVenue,
 } from "@/lib/ai-create-resolve";
 import {
-  applyTemplateBase,
   buildCreatePrompt,
-  isBuiltInVenueId,
-  loadCreateContext,
-  loadOwnedTemplate,
   createExtractionSchema,
   mergeCreateSlots,
   templateCreateFields,
@@ -84,6 +77,17 @@ import {
 
 export interface AssembleContext {
   venues: Venue[];
+}
+
+/** Check8 slice B: assembly reads the venue from the context the
+ * app composition already loaded (built-in halls only) instead of
+ * re-fetching through the venues shim (R3). Same gate as the
+ * composition's isBuiltInVenueId: present, not custom, not
+ * retired. The confirm gate still re-checks live via the injected
+ * predicate (validateCreateProposal). */
+function builtInVenueFromContext(ctx: AssembleContext, venueId: string): Venue | null {
+  const venue = ctx.venues.find((v) => v.id === venueId) ?? null;
+  return venue && !venue.isCustom && !isRetiredVenueId(venueId) ? venue : null;
 }
 
 /**
@@ -163,8 +167,8 @@ export async function assembleCreateProposal(
   if (venueId === undefined) return { ok: false, field: "place" };
   let venue: Venue | null = null;
   if (venueId !== null) {
-    if (!(await isBuiltInVenueId(venueId))) return { ok: false, field: "place" };
-    venue = (await getVenue(venueId)) ?? null;
+    venue = builtInVenueFromContext(ctx, venueId);
+    if (!venue) return { ok: false, field: "place" };
   }
   if (slots.guestCount === undefined) return { ok: false, field: "count" };
   const meals: AiCreateMeals = slots.meals ?? (preset.meals === false ? "none" : "two");
@@ -243,12 +247,10 @@ export async function assemblePartialProposal(
     partial.venueId = slots.venueId;
     partial.venueAssumed = slots.venueAssumed ?? false;
     if (slots.venueId !== null) {
-      if (await isBuiltInVenueId(slots.venueId)) {
-        const venue = (await getVenue(slots.venueId)) ?? null;
-        if (venue) {
-          partial.venueName = venue.name;
-          partial.seating = slots.seatingOff ? null : seatingForVenue(venue);
-        }
+      const venue = builtInVenueFromContext(ctx, slots.venueId);
+      if (venue) {
+        partial.venueName = venue.name;
+        partial.seating = slots.seatingOff ? null : seatingForVenue(venue);
       }
     } else {
       partial.venueName = null;
@@ -518,6 +520,11 @@ export function proposalToCreateInput(
  */
 export async function validateCreateProposal(
   raw: unknown,
+  // Live built-in-venue gate, injected by the app composition
+  // (create-composition.ts) — this feature cannot import the
+  // seating index (R3), and the confirm gate must re-check the
+  // venue against the DB, never a stale context list.
+  isBuiltInVenue: (venueId: string) => Promise<boolean>,
 ): Promise<
   | { ok: true; proposal: AiCreateProposal; input: CreateEventBody }
   | { ok: false; field: "name" | "date" | "place" | "count" | "meals" | "proposal" }
@@ -531,7 +538,7 @@ export async function validateCreateProposal(
     return { ok: false, field: "date" };
   }
   if (proposal.venueId !== null) {
-    if (!(await isBuiltInVenueId(proposal.venueId))) return { ok: false, field: "place" };
+    if (!(await isBuiltInVenue(proposal.venueId))) return { ok: false, field: "place" };
   }
   if (proposal.guestCount < 1 || proposal.guestCount > 1000) {
     return { ok: false, field: "count" };
