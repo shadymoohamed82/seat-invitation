@@ -390,6 +390,7 @@ describe("step 2 (2f): src/features/templates — full API", () => {
     // composition; neither file imports templates at all now.
     const typeCallers = [
       "src/components/TemplatePicker.tsx",
+      "src/components/template-picker-helpers.ts",
       "src/components/TemplatePreview.tsx",
       "src/components/TemplateRow.tsx",
       "src/components/TemplateManageActions.tsx",

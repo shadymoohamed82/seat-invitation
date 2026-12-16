@@ -24,19 +24,48 @@ const B = ({ className = "" }: { className?: string }) => (
 );
 const rows = (n: number) => Array.from({ length: n }, (_, i) => i);
 
-/** HostHeader shape: eyebrow + title, toggles at the inline end. */
-function Header() {
+/**
+ * HostHeader shape (check11-c): the wayfinding pill bar first —
+ * arch + brand, four labelled destinations, toggles — then crumbs
+ * on deep routes, then eyebrow + title. The old skeleton skipped
+ * the bar, so the real header landed with a jump and the loading
+ * screen answered nothing about where you are. Copy-free blocks
+ * only; widths mirror .wayfinding-bar (identity.css).
+ */
+function Header({ deep = false, bar = true }: { deep?: boolean; bar?: boolean }) {
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="min-w-0 flex-1">
+    <>
+      {bar && (
+      <div data-skeleton-wayfinding className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-full border border-[var(--chrome-line)] bg-[var(--chrome-surface)] px-3 py-2">
+        <div className="flex items-center gap-2 ps-2">
+          <B className="h-6 w-6 rounded-lg" />
+          <B className="hidden h-4 w-24 rounded-full sm:block" />
+        </div>
+        <div className="ms-auto flex gap-1 overflow-hidden">
+          {rows(4).map((i) => (
+            <B key={i} className="h-11 w-20 shrink-0 rounded-full sm:w-28" />
+          ))}
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <B className="h-11 w-11 rounded-full" />
+          <B className="h-11 w-20 rounded-full" />
+        </div>
+      </div>
+      )}
+      {deep && (
+        <div data-skeleton-crumbs className="mt-4 flex items-center gap-2">
+          <B className="h-3 w-20 rounded-full" />
+          <B className="h-3 w-3 rounded-full" />
+          <B className="h-3 w-32 rounded-full" />
+          <B className="h-3 w-3 rounded-full" />
+          <B className="h-3 w-16 rounded-full" />
+        </div>
+      )}
+      <div className="mt-8">
         <B className="h-3 w-28 rounded-full" />
         <B className="mt-3 h-10 w-3/5 max-w-sm rounded-2xl" />
       </div>
-      <div className="flex shrink-0 gap-2">
-        <B className="h-11 w-11 rounded-full" />
-        <B className="h-11 w-20 rounded-full" />
-      </div>
-    </div>
+    </>
   );
 }
 
@@ -140,7 +169,7 @@ export default function RouteSkeleton({
             className="host-interior chrome-bg min-h-screen px-4 pt-5 sm:px-6 lg:ps-72 lg:pt-8"
             aria-busy="true"
           >
-            <Header />
+            <Header bar={false} />
             <Stats />
             <ListCard className="mt-6" />
             <ListCard className="mt-6" n={2} />
@@ -150,7 +179,7 @@ export default function RouteSkeleton({
     case "guests":
       return (
         <main className="mx-auto max-w-3xl px-4 pt-8" aria-busy="true">
-          <Header />
+          <Header deep />
           <B className="mt-6 h-12 w-full rounded-full" />
           <div className="mt-4 flex gap-2 overflow-hidden">
             {rows(4).map((i) => (
@@ -167,7 +196,7 @@ export default function RouteSkeleton({
           aria-busy="true"
         >
           <div className="mx-auto max-w-6xl">
-            <Header />
+            <Header deep />
             <Pills n={4} />
             <div className="mt-6 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
               <FormCard fields={4} />
@@ -184,7 +213,7 @@ export default function RouteSkeleton({
     case "hall-new":
       return (
         <main className="mx-auto max-w-3xl px-4 pt-8" aria-busy="true">
-          <Header />
+          <Header deep />
           {variant === "hall-new" && <B className="mt-8 h-44 w-full rounded-3xl" />}
           <FormCard className="mt-8" fields={variant === "hall-new" ? 2 : 3} />
         </main>
@@ -192,7 +221,7 @@ export default function RouteSkeleton({
     case "report":
       return (
         <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
-          <Header />
+          <Header deep />
           <Stats />
           <ListCard className="mt-6" n={4} />
         </main>
@@ -218,7 +247,7 @@ export default function RouteSkeleton({
     case "event-new":
       return (
         <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
-          <Header />
+          <Header deep />
           <Pills n={4} />
           <FormCard className="mt-8" fields={4} />
         </main>
@@ -227,7 +256,7 @@ export default function RouteSkeleton({
     case "team":
       return (
         <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
-          <Header />
+          <Header deep />
           <FormCard className="mt-8" fields={2} />
           <ListCard className="mt-6" />
         </main>

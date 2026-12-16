@@ -4,7 +4,11 @@
  * return value). Context is the host's own event data only
  * (named columns) or typed preview facts — AI minimisation:
  * names/event facts only, never phones or entry codes; stripPII
- * runs on host text before any prompt.
+ * runs on host text before any prompt. Check11 slice B: this app
+ * composition layer also injects the organizer identity resolvers
+ * into buildWritingContext, draining the ai feature's last two
+ * legacy-shim importers (organizer-profiles, event-identity-
+ * overrides).
  */
 import type { z } from "zod";
 import { formatEventDate, formatEventTime } from "@/lib/i18n-core";
@@ -29,6 +33,10 @@ import {
   type aiChatBodySchema,
   type DraftFacts,
 } from "@/features/ai";
+import {
+  resolveEffectiveIdentityForEvent,
+  resolveOrganizerProfileForEvent,
+} from "@/features/organizer";
 import type { ChatDict, ChatTelemetry } from "./chat-types";
 
 export async function runWritingBranch(args: {
@@ -99,7 +107,10 @@ if (scope.kind === "preview") {
 } else {
   let ctx;
   try {
-    ctx = await buildWritingContext(scope, language);
+    ctx = await buildWritingContext(scope, language, {
+      resolveEffectiveIdentityForEvent,
+      resolveOrganizerProfileForEvent,
+    });
   } catch (err) {
     if (err instanceof AiError) {
       // Event row gone between scope and context: R-MODEL,

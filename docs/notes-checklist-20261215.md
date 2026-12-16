@@ -1,9 +1,8 @@
 # Shady notes checklist — every prior note, closed or named open
 
-Date: 2026-12-15, refreshed 2026-12-16 (forgotten-docs slice).
-Base tree: `~/tmp-verify/hard2-merged/tree`, head `d05fcbe` (given
-in brief; this tree is not a git repo and no CI number was given,
-so the head is recorded and NO CI claim is made for it here).
+Date: 2026-12-15, refreshed 2026-12-16 (check11 slice B).
+Base head: `1d1f307`, CI #301 green (given in brief; this tree is
+not a git repo, so the head/CI pair is recorded as brief-given).
 Previous refresh base was `2c5c9a6` (CI #255); rounds since —
 clarity, CSP, hardening 1–2, R2, team lifecycle/UI, trust pages,
 stranger rehearsal, worlds purity, template finder/search, guided
@@ -46,15 +45,12 @@ design-depth `e54fbc1` (CI #251), 3D/AI/permissions + identity
 unification `6531c2a` (CI #253), big-checklist/next to base
 `2c5c9a6` (CI #255, brief-given), clarity/product-ready to check8 +
 first hardening merge `5ffa17e` (CI #286 + CodeQL #81, MEMORY
-2026-12-16), then hardening-2 merged tree at `d05fcbe` (brief-given,
-CI not given). Tree evidence proves the code exists at this base;
-targeted run in this slice: 10 test files / 50 tests green
-(clarity-wayfinding, csp-nonce, team-workspace-lifecycle,
-trust-surfaces, stranger-alone-journey, worlds-purity-halls,
-check8-c-template-finder, demo-guided-try, ease-teddy-aisle,
-hard-c-object-storage). The coordinator's merge + final-head CI +
-live check proves it shipped. Migrations now 000–042; 107 API
-route files; 375 Vitest test files (counted in tree).
+2026-12-16), hardening-2, then check9/check10 rounds to base
+`1d1f307` (CI #301 green, brief-given). Tree evidence proves the
+code exists at this base. The coordinator's merge + final-head CI +
+live check proves it shipped. Migrations now 000–043; 108 API
+route files; 402 Vitest test files (counted in tree, check11
+slice B; its own new test file makes 403 in the packaged tree).
 
 ---
 
@@ -95,7 +91,7 @@ route files; 375 Vitest test files (counted in tree).
 | B14 | Work never stops; pipeline always fed; notes scheduled without stopping work | PROCESS | Coordinator-owned |
 | B15 | Learn from mistakes every round; name what went wrong + what changes | PROCESS | Round reports; harness failure taxonomy F1–F10 |
 | B16 | Multi-commit pushes: intermediate CI red is not the verdict; final head is | PROCESS | Recorded 2026-12-11 lesson |
-| B17 | Docs stay unified with live + repo reality | CLOSED by this slice (provisional until merge) | Stale current-state claims replaced by base `d05fcbe` (no CI number claimed) + migrations 000–042 in README/ARCHITECTURE/SECURITY/DEPLOYMENT/DESIGN/docs/production-readiness (+ its CSP row, now landed) /leftovers-audit follow-up; flag docs' stale `c3c0301`/CI #226 parenthetical updated; CHANGELOG gains the clarity→hardening-2 entry. Historical entries keep their heads, labelled history (CHANGELOG, leftovers body, team-workspaces-design, editor audit, backup-drill basis) — not current claims |
+| B17 | Docs stay unified with live + repo reality | CLOSED by this slice (provisional until merge) | Stale current-state claims replaced by base `1d1f307` (CI #301) + migrations 000–043 in README/ARCHITECTURE/SECURITY/DEPLOYMENT/DESIGN/docs/production-readiness (+ its CSP row, now landed) /leftovers-audit follow-up; flag docs' stale `c3c0301`/CI #226 parenthetical updated; CHANGELOG gains the clarity→hardening-2 entry. Historical entries keep their heads, labelled history (CHANGELOG, leftovers body, team-workspaces-design, editor audit, backup-drill basis) — not current claims |
 | B18 | If something is not possible, say which part; never fake it | PROCESS | Twin fidelity + Vision accuracy stated unproven (E4/E5) |
 
 ## C. What we are — market-readiness framing (audit §0)
@@ -121,7 +117,7 @@ route files; 375 Vitest test files (counted in tree).
 | D4 | Many events from one place (1.7) | CLOSED | `/home` upcoming/past, needs-you aggregation |
 | D5 | Team/permissions foundation (1.8) | CLOSED built, flip OPEN | Workspaces/members/role matrix + lifecycle/UI (D6) built, `TEAM_WORKSPACES` OFF by default (`src/lib/shared/team-mode.ts`); flip gated on domain/provider — owner: coordinator+Shady, own flip slice |
 | D6 | Team flip completeness: rename/delete/transfer, role-change, OpenAPI team routes (1.9) | CLOSED built except OpenAPI — OPEN (named) | Rename/transfer/delete owner-only, events survive deletion as personal, transfer never zero/two owners (`src/features/team/workspaces.ts`, `src/app/api/team/workspaces/[id]/route.ts`, `tests/team-workspace-lifecycle.test.ts` 4/4 in this slice); per-member role-change route + TeamPanel role/rename/transfer/delete UI (`src/app/team/TeamPanel.tsx`, members/[accountId] route). Still absent: OpenAPI team routes — `grep -c /team docs/openapi.json` = 0. Owner: backend-data; when: team flip slice (correct while flag off) |
-| D7 | Account-based organizer, NO secret host link as permission, ever (1.10) | CLOSED built, enforcement OPEN | `authorizeEvent` owner>team; legacy secret accepted only while `ORGANIZER_ACCOUNT_AUTHORITY` off; flip order now in `docs/flag-on-final-checklist.md` (audit gap closed on paper); enforcement waits flip chain §L |
+| D7 | Account-based organizer, NO secret management link as permission, ever (1.10) | CLOSED built, enforcement OPEN | `authorizeEvent` owner>team; legacy secret accepted only while `ORGANIZER_ACCOUNT_AUTHORITY` off; flip order now in `docs/flag-on-final-checklist.md` (audit gap closed on paper); enforcement waits flip chain §L |
 | D8 | Client label vs workspace (1.11) | CLOSED label / OPEN workspace | Private client labels live; workspace = D5; pricing unit waits L1 |
 | D9 | Four layers separate: account / organizer identity / occasion identity / ownership+permissions (8.3) | CLOSED | `docs/account-model.md`; identity rows grant nothing, only ownership authorizes |
 | D10 | Everyone who creates has an account and returns to their occasions (8.2) | CLOSED built, enforce OPEN | Account home exists; registration-required enforcement = flip chain |
@@ -193,7 +189,7 @@ route files; 375 Vitest test files (counted in tree).
 | H10 | No flag flip before requirements (6.11) + flip blockers named (6.12) | CLOSED held | A11 + §L flip chain |
 | H11 | Repo security settings: secret scanning, Dependabot, CodeQL Advanced (6.13) | OPEN — DEFERRED by Shady | Branch protection deferred by Shady 2026-12-15 until development finishes; files SHA-pinned in tree; repo-side settings to verify when resumed, before market launch |
 | H12 | PIN-oracle X2/X4/X5 re-judge (6.14) | OPEN — named | Owner: security-engineer; SECURITY.md records the doorPin budget closure; formal X2/X4/X5 re-judge still owed, next security pass |
-| H13 | Broken/unrun tests + DB query load are launch risks, prove with numbers (2026-12-15 discussion) | CLOSED with numbers | Query explosion fixed: approvals 5,318→≤12, invite 149→≤16 (ceremony2); migrations 040–042 hot-path/FK/cascade indexes; CI #241 bundle red at `4a9334d` since lightened; check8+hardening `5ffa17e` CI #286 recorded green (MEMORY); base `d05fcbe` CI not given, not claimed. Judge readiness by a month after real people enter |
+| H13 | Broken/unrun tests + DB query load are launch risks, prove with numbers (2026-12-15 discussion) | CLOSED with numbers | Query explosion fixed: approvals 5,318→≤12, invite 149→≤16 (ceremony2); migrations 040–042 hot-path/FK/cascade indexes; CI #241 bundle red at `4a9334d` since lightened; check8+hardening `5ffa17e` CI #286 recorded green (MEMORY); base `1d1f307` CI #301 green (brief-given). Judge readiness by a month after real people enter |
 | H14 | AI is part of the organizer journey, not decoration | CLOSED built | AI ask/write/do in the organizer journey (`6531c2a`), no automatic sending; teddy AI support: nameless teddy face replaces robot mark, first-visit "Lost? Ask me" hint (Arabic equivalent in ar dict) (`src/features/ai-assistant/icon.tsx`, `tests/ease-teddy-aisle.test.ts`); Stage 2/3 in agreed program order |
 | H15 | CSP + object storage (hardening rounds) | CLOSED built, R2 flip OPEN | Full nonce CSP: script-src nonce+strict-dynamic, no unsafe-inline/eval prod, style-src unsafe-inline the one pinned exception (`src/lib/shared/csp.ts`, `src/middleware.ts`, `tests/csp-nonce.test.ts` 6/6). R2: zero-dependency SigV4 adapter behind `PHOTO_OBJECT_STORAGE=1` OFF default, data-URL fallback, venue-photo pilot (`src/lib/object-storage.ts`, `docs/object-storage-r2.md`, `tests/hard-c-object-storage.test.ts` 12/12). Flip OPEN: Shady's Cloudflare account + payment method on file even for free tier, quota accounting for `r2:` rows, backup/erasure/orphan semantics, hall/film/logo pilot extension, pricing re-verify — owner: coordinator+Shady, when: storage flip slice; no live R2 round-trip claimed |
 

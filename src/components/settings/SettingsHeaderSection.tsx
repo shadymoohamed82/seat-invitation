@@ -38,7 +38,7 @@ export default function SettingsHeaderSection({
   const [activeGroup, setActiveGroup] = useScrollSpy(GROUP_ANCHORS);
   return (
     <>
-        <HostHeader eyebrow={eventName} title={dict.eventSettings} />
+        <HostHeader eyebrow={eventName} title={dict.eventSettings} parent={{ href: `/events/${eventId}`, label: eventName }} />
 
         <p className="mt-5">
           <Link href={`/events/${eventId}`} className="quiet-link text-sm font-semibold">

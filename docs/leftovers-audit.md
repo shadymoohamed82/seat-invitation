@@ -7,6 +7,17 @@ where not superseded here. Classification: **DONE**, **OPEN**,
 **DEFERRED** (parked by a recorded decision, with its trigger),
 **SHADY** (only Shady can do/decide it).
 
+## Follow-up 2026-12-16 — check11 slice B (base `1d1f307`, CI #301)
+
+Supersedes the forgotten-docs base below: base is `1d1f307`
+(CI #301 green, brief-given). Check11 slice B: ai scope-context
+drained from both organizer legacy shims to app composition
+(shim importers 38 → 36, 8 shims remain — inventory in
+`docs/feature-boundary-audit.md`); insider terms purged from
+docs prose (management link / helper / save into your account;
+internal identifiers unchanged). Historical sections below keep
+their basis commits, labelled as history.
+
 ## Follow-up 2026-12-16 — forgotten-docs (base `d05fcbe`)
 
 Supersedes every "current" head/CI claim below: base is `d05fcbe`
@@ -247,7 +258,7 @@ numbers cited). Night-producer cards (`ProducerCards.tsx`,
 Standing constraints (not leftovers to "fix"): free-tier Gemini limits
 (RPM 15 / TPM 250K / RPD 500, no billing), minimisation (names/event
 details only, never phones/codes), rate limits + 90% budget-guard
-shedding, 90-day ai_requests retention, no AI for deputies v1, demo
+shedding, 90-day ai_requests retention, no AI for helpers v1, demo
 organizer-query off. Killed ideas stay killed (generic chat/personality,
 predictions, RAG, image generation, AI on door, voice agent).
 DEFERRED by design: pgvector/RAG (only if a later stage needs it, RLS
@@ -377,7 +388,7 @@ bug is claimed.
 ## 10. DF-87 / DF-88
 
 DF-88: DONE in code — migration 026 deletes the one orphaned scratch
-event by exact id, tombstone-first, owner-claimed guard; fresh DB =
+event by exact id, tombstone-first, owner-saved guard; fresh DB =
 zero rows. Live execution rides the normal migrate-at-deploy path
 (migrations 030–036 recorded applied in DEPLOYMENT.md; 026 predates
 them). No action.

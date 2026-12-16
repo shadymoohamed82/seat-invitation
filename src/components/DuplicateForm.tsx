@@ -185,7 +185,7 @@ export default function DuplicateForm({
 
   return (
     <main className="mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
-      <HostHeader eyebrow={dict.duplicateEvent} title={dict.duplicateTitle} subline={dict.duplicateWhat} />
+      <HostHeader eyebrow={dict.duplicateEvent} title={dict.duplicateTitle} subline={dict.duplicateWhat} parent={{ href: `/events/${event.id}`, label: event.name }} />
 
       {/* What the copy takes — a read-only summary, so the host reviews
           the setup before the copy exists. */}

@@ -15,17 +15,9 @@ import { usePathname } from "next/navigation";
 import { CircleHelp, Home, LayoutTemplate, Plus } from "lucide-react";
 import { LanguageToggle, useLang } from "@/components/LanguageProvider";
 import { ThemeToggle } from "@/components/ui";
+import ArchMark from "@/components/design/ArchMark";
 
-function ArchMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" fill="none" aria-hidden="true">
-      <path d="M5 21V11a7 7 0 0 1 14 0v10" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-      <path d="M12 3.5l1.1 2.6L15.7 7l-2.6 1.1L12 10.7l-1.1-2.6L8.3 7l2.6-.9L12 3.5z" fill="currentColor" />
-    </svg>
-  );
-}
-
-function WayfindingFrame({ title, homeLabel }: { title: string; homeLabel?: string }) {
+function WayfindingFrame({ title, homeLabel, parent }: { title: string; homeLabel?: string; parent?: { href: string; label: string } }) {
   const { dict } = useLang();
   const pathname = usePathname() ?? "/";
   // Persona-true /home: the couple/family home names its own door
@@ -38,6 +30,10 @@ function WayfindingFrame({ title, homeLabel }: { title: string; homeLabel?: stri
     { href: "/help", label: dict.trustFooterHelp, Icon: CircleHelp, match: (p: string) => p === "/help" || p === "/privacy" },
   ];
   const deep = pathname.split("/").filter(Boolean).length > 1;
+  // Single-gold (Waheed 60-30-10, one distinct element): the gold
+  // next-step ring on New event yields whenever a destination is
+  // already lit — two gold cues read as two next steps.
+  const anyActive = destinations.some((d) => d.match(pathname));
   return (
     <div className="wayfinding">
       <nav aria-label={home} className="wayfinding-bar">
@@ -53,7 +49,7 @@ function WayfindingFrame({ title, homeLabel }: { title: string; homeLabel?: stri
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={`wayfinding-link${active ? " is-active" : ""}${href === "/events/new" ? " is-next" : ""}`}
+                  className={`wayfinding-link${active ? " is-active" : ""}${href === "/events/new" && !anyActive ? " is-next" : ""}`}
                 >
                   <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
                   <span>{label}</span>
@@ -71,6 +67,12 @@ function WayfindingFrame({ title, homeLabel }: { title: string; homeLabel?: stri
         <nav aria-label={home} className="wayfinding-crumbs">
           <ol>
             <li><Link href="/home">{home}</Link></li>
+            {parent && (
+              <>
+                <li aria-hidden="true" className="wayfinding-sep">›</li>
+                <li className="wayfinding-crumb-parent"><Link href={parent.href}><bdi>{parent.label}</bdi></Link></li>
+              </>
+            )}
             <li aria-hidden="true" className="wayfinding-sep">›</li>
             <li aria-current="page">{title}</li>
           </ol>
@@ -87,6 +89,7 @@ export default function HostHeader({
   display = false,
   wayfinding = false,
   homeLabel,
+  parent,
 }: {
   eyebrow: string;
   title: string;
@@ -98,6 +101,9 @@ export default function HostHeader({
    *  a persona world stays pure below, but the visitor is never
    *  stranded without labelled exits. Frame owns the toggles. */
   wayfinding?: boolean;
+  /** Event parent for deep event pages (guests/settings/duplicate):
+   *  crumbs read home › event › page, the event name host-typed. */
+  parent?: { href: string; label: string };
 }) {
   if (display) {
     return (
@@ -118,7 +124,7 @@ export default function HostHeader({
   }
   return (
     <header>
-      <WayfindingFrame title={title} homeLabel={homeLabel} />
+      <WayfindingFrame title={title} homeLabel={homeLabel} parent={parent} />
       <div className="mt-8">
         <p className="eyebrow eyebrow-gold">{eyebrow}</p>
         <h1 className="chrome-title chrome-ink mt-2 text-4xl leading-tight">{title}</h1>

@@ -20,10 +20,10 @@ Precedence when rendering identity: event override > organizer
 profile > venue theme > built-in. Precedence when authorizing
 (`authorizeEvent`): demo explore (named exception) > owner
 account > team role (flag `TEAM_WORKSPACES`) — with the legacy
-host/deputy secret still accepted ONLY while
-`ORGANIZER_ACCOUNT_AUTHORITY` is off, and only until claim
-once it is on (account-based organizer, Shady 2026-12-14: no
-secret host link as a permission mechanism; guest links and
+management/helper secret still accepted ONLY while
+`ORGANIZER_ACCOUNT_AUTHORITY` is off, and only until the event is saved
+into an account once it is on (account-based organizer, Shady 2026-12-14: no
+secret management link as a permission mechanism; guest links and
 door credentials are separate and stay).
 
 Entitlement attaches to the EVENT, not the person

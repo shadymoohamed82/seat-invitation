@@ -84,6 +84,7 @@ export {
   type EventContextRow,
   type ScopeResult,
   type WritingContext,
+  type WritingIdentityResolvers,
 } from "./scope-context";
 export {
   budgetCounterKey,

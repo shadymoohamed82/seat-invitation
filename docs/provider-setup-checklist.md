@@ -1,6 +1,6 @@
 # Provider Setup Checklist — for Shady (Google / Microsoft / Resend)
 
-Status verified 2026-12-14 at base `cf0ad62` (CI #220): (flags remain OFF by default at base `d05fcbe`, head given in brief, no CI number claimed; flip order unchanged)
+Status verified 2026-12-14 at base `cf0ad62` (CI #220): (flags remain OFF by default at base `1d1f307`, CI #301 green, head given in brief; flip order unchanged)
 `AUTH_BETTER_ENABLED` is **OFF** in shipped code, no provider is
 configured live, and nothing sends email. This checklist is the
 exact console work only Shady can do, in order (the one-page gate
@@ -122,7 +122,7 @@ the account now so the domain can warm up; do not expect any mail.
    reminder ≥2 weeks before expiry. Rotation is console → Vercel
    → redeploy → verify sign-in, flag untouched; rotating
    `BETTER_AUTH_SECRET` signs out Better Auth sessions only,
-   legacy password/secret/deputy/PIN flows are unaffected.
+   legacy password/secret/helper/PIN flows are unaffected.
 
 ## NOT done by this checklist
 

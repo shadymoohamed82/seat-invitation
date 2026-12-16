@@ -1,6 +1,6 @@
 # Flag-On Final Checklist — the whole gate list on one page
 
-Status verified 2026-12-14 at base `cf0ad62` (CI #220): all three (flags remain OFF by default at base `d05fcbe`, head given in brief, no CI number claimed; flip order unchanged)
+Status verified 2026-12-14 at base `cf0ad62` (CI #220): all three (flags remain OFF by default at base `1d1f307`, CI #301 green, head given in brief; flip order unchanged)
 flags ship **OFF** (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`,
 `TEAM_WORKSPACES`, `ORGANIZER_ACCOUNT_AUTHORITY`), nothing is
 configured live, and this document
@@ -87,14 +87,14 @@ expiry shown"). Full click-by-click: `docs/provider-setup-checklist.md`.
 - [ ] 6. `AUTH_BETTER_ENABLED=on` as its own independent step:
       verify Google + Microsoft sign-in, the email-match password
       challenge (no auto-link by unverified email, ever), and
-      legacy password/secret/deputy/PIN flows unchanged.
+      legacy password/secret/helper/PIN flows unchanged.
 - [ ] 7. `TEAM_WORKSPACES=on` as its own step (manual gate):
       role matrix, cross-account IDOR denials, invite single-use,
       demo/personal isolation; team OpenAPI lands with the flip.
 - [ ] 8. `ORGANIZER_ACCOUNT_AUTHORITY=on` as its own step, AFTER
       auth (item 6) and team (item 7): legacy-unowned count known
       first, scratch rehearsal (born-owned secretless creation,
-      claim retires secret/recovery/deputy, guest + door
+      saving into an account retires secret/recovery/helper, guest + door
       unchanged), then live-verify. Rollback = `off`; retired
       secrets stay retired. Detail:
       `docs/flag-on-readiness.md` account-authority section.

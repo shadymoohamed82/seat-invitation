@@ -1,16 +1,16 @@
 /**
  * AI scope + writing-context leaf (feature-boundaries row 7; was
- * section 5 of the ai index god module). Organizer identity is read
- * through the registered legacy shims (R3: a feature never imports
- * another feature, even via its index — the shims are the recorded
- * permanent wiring for cross-feature reads).
+ * section 5 of the ai index god module). Check11 slice B: organizer
+ * identity no longer arrives through the legacy shims — the app
+ * composition layer (writing-branch) injects the organizer feature's
+ * resolvers, so this feature imports no other feature at all (R3).
  */
 import type { NextRequest } from "next/server";
 import { authorizeEvent } from "@/lib/auth-middleware";
 import { getDb, row } from "@/lib/db";
 import { formatEventDate, formatEventTime } from "@/lib/i18n-core";
-import { resolveOrganizerProfileForEvent } from "@/lib/organizer-profiles";
-import { resolveEffectiveIdentityForEvent } from "@/lib/event-identity-overrides";
+import type { EffectiveOrganizerIdentity } from "@/lib/shared/organizer-identity-resolution";
+import type { PublicOrganizerProfile } from "@/lib/shared/organizer-profile";
 import {
   AiError,
   scopeHashFor,
@@ -146,9 +146,25 @@ export interface WritingContext {
  * the query below is the exact allow-list (brief §9c). The preview
  * scope never reaches here — its facts come from the request body.
  */
+/**
+ * The organizer-identity reads buildWritingContext needs, injected
+ * by app composition (the one layer allowed to import the organizer
+ * and ai feature indexes together). Types are the shared contracts;
+ * the values are the organizer feature's own resolvers.
+ */
+export interface WritingIdentityResolvers {
+  resolveEffectiveIdentityForEvent: (
+    eventId: string,
+  ) => Promise<EffectiveOrganizerIdentity | null>;
+  resolveOrganizerProfileForEvent: (
+    eventId: string,
+  ) => Promise<PublicOrganizerProfile | null>;
+}
+
 export async function buildWritingContext(
   scope: AiScope,
   language: AiLanguage,
+  identity: WritingIdentityResolvers,
 ): Promise<WritingContext> {
   if (scope.kind === "preview" || !scope.eventId) {
     throw new AiError("BAD_RESPONSE", "Preview drafting has no event context — write it yourself.");
@@ -203,15 +219,15 @@ export async function buildWritingContext(
   let organizerName: string | null = null;
   let accent: string | null = null;
   try {
-    const identity = await resolveEffectiveIdentityForEvent(scope.eventId);
-    if (identity) {
+    const identityForEvent = await identity.resolveEffectiveIdentityForEvent(scope.eventId);
+    if (identityForEvent) {
       organizerName =
         (language === "ar"
-          ? (identity.displayNameAr ?? identity.organizationNameAr)
-          : (identity.displayName ?? identity.organizationName)) ?? null;
-      accent = identity.accent ?? null;
+          ? (identityForEvent.displayNameAr ?? identityForEvent.organizationNameAr)
+          : (identityForEvent.displayName ?? identityForEvent.organizationName)) ?? null;
+      accent = identityForEvent.accent ?? null;
     } else {
-      const profile = await resolveOrganizerProfileForEvent(scope.eventId);
+      const profile = await identity.resolveOrganizerProfileForEvent(scope.eventId);
       if (profile) {
         organizerName =
           (language === "ar"

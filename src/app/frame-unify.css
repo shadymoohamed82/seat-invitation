@@ -114,3 +114,23 @@
     transition: none;
   }
 }
+
+/* Check11-c — single-gold belt: even if a stale is-next rides an
+   active pill, the active ring (chrome) wins, never two golds. */
+.wayfinding-link.is-active.is-next {
+  box-shadow: inset 0 0 0 1px var(--chrome-line-strong);
+}
+.wayfinding-link.is-active.is-next svg {
+  color: inherit;
+}
+/* Event-parent crumb: host-typed names truncate, never wrap the
+   trail into two lines or push the current page off a phone. */
+.wayfinding-crumb-parent {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Icon+label pills breathe (dashboard header, check11-c). */
+.host-action-pill { gap: 0.45rem; }

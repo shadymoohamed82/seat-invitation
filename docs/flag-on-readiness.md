@@ -1,6 +1,6 @@
 # Flag-On Readiness — lock / auth / team / account authority
 
-Status re-verified 2026-12-14 at base `cf0ad62` (CI #220), (flags remain OFF by default at base `d05fcbe`, head given in brief, no CI number claimed; flip order unchanged)
+Status re-verified 2026-12-14 at base `cf0ad62` (CI #220), (flags remain OFF by default at base `1d1f307`, CI #301 green, head given in brief; flip order unchanged)
 design3 slice 3: scratch backfill dry-run → execute → idempotent
 re-run and the honest `--check-flip=enforce-publish` refusal
 re-proven; flag-on scratch guest/door screenshots (EN+AR, zero
@@ -21,9 +21,9 @@ this slice (EN+AR) and re-proven at every flip.
 | Flag | Off (today) | On | Rollback |
 |---|---|---|---|
 | `ACCESS_LOCK_MODE` | unset/`off` = today's product, no gate DB reads | `shadow` → `enforce-publish` → `enforce`, one stage at a time | set `off` (any stage, instant) |
-| `AUTH_BETTER_ENABLED` | existing email+password/secret/deputy/PIN only | Google/Microsoft + Better Auth sessions | set `off` |
+| `AUTH_BETTER_ENABLED` | existing email+password/secret/helper/PIN only | Google/Microsoft + Better Auth sessions | set `off` |
 | `TEAM_WORKSPACES` | team routes + `/team` 404, no home entry | workspace roles wired, deny-by-default | set `off` |
-| `ORGANIZER_ACCOUNT_AUTHORITY` | today's product byte-for-byte: secret issued at creation, claim additive | account + team roles are the ONLY organizer authority; no new host secret/recovery/deputy secret; legacy secret retires at claim | set `off` (retired secrets stay retired — rollback never resurrects a credential) |
+| `ORGANIZER_ACCOUNT_AUTHORITY` | today's product byte-for-byte: secret issued at creation, saving into an account is additive | account + team roles are the ONLY organizer authority; no new host secret/recovery/helper secret; legacy secret retires when saved into an account | set `off` (retired secrets stay retired — rollback never resurrects a credential) |
 
 Three further staged flags are verdicted by the same report
 (hardening round 2 slice B): `LINK_LIFETIME_MODE`
@@ -124,7 +124,7 @@ Provider setup by Shady (`docs/provider-setup-checklist.md`) →
 redeploy → scratch verify → `AUTH_BETTER_ENABLED=on` → verify
 Google/Microsoft sign-in, email-match password challenge (no
 auto-link by unverified email, ever), existing password/secret/
-deputy/PIN flows unchanged → rollback = flag off. Magic link +
+helper/PIN flows unchanged → rollback = flag off. Magic link +
 passkeys wait for the custom domain.
 
 ## Team flip (independent)
@@ -147,13 +147,13 @@ account-only management.
 
 1. Inventory first: count legacy unowned events (operator overview
    owned vs legacy-unowned). Unowned events keep their secret
-   until claimed — nobody is locked out — but the count is the
+   until saved into an account — nobody is locked out — but the count is the
    migration tail and must be known before flipping.
 2. Scratch rehearsal: signed-in creation is born owned with NO
-   secret/recovery/deputy issued; legacy claim retires secret +
-   recovery + deputy in one transaction and the old link then
+   secret/recovery/helper issued; saving into an account retires secret +
+   recovery + helper in one transaction and the old link then
    refuses; guest invite links and door credential work unchanged;
-   demo explore unchanged; deputy/host-secret/recover routes
+   demo explore unchanged; helper/management-secret/recovery routes
    refuse new issuance.
 3. `ORGANIZER_ACCOUNT_AUTHORITY=on` → live-verify the same five
    behaviours on the demo + one real owned night, EN+AR, zero

@@ -117,6 +117,11 @@ import ts from "typescript";
 // shim below survives ONLY for boundary-blocked importers: another
 // feature (R3) or shared code (R5) — neither may import a feature
 // index, and no checker rule was weakened to delete them.
+// Check11 slice B: ai scope-context drained from both organizer
+// shims to app-composition injection (writing-branch passes the
+// organizer resolvers into buildWritingContext); shim importers
+// 38 -> 36, 8 shims remain, each retained for core cross-feature
+// wiring named in docs/feature-boundary-audit.md.
 // ---------------------------------------------------------------------------
 const LEGACY_SHIMS = {
   // Step 1 (feature boundaries): the organizer-rest moves below land

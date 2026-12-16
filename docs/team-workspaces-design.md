@@ -2,12 +2,12 @@
 
 Base: live head f6d5436 (tree c01499e), CI #201 green. Migrations 000–034 gapless; this slice adds 035.
 Status: DESIGN + THIN SLICE + WIRING (premium slice 3), feature-flagged OFF (`TEAM_WORKSPACES=on` engages; anything else = off).
-Flag off = zero behaviour change, proven by tests/team-wiring.test.ts: team routes and /team answer 404, no home entry, `authorizeEvent` never resolves a team caller. Flag on: routes/UI wired, team caller last in precedence behind owner/secret/deputy, deny-by-default matrix, cookie-auth CSRF, door-PIN stays owner-only inside settings.
+Flag off = zero behaviour change, proven by tests/team-wiring.test.ts: team routes and /team answer 404, no home entry, `authorizeEvent` never resolves a team caller. Flag on: routes/UI wired, team caller last in precedence behind owner/secret/helper, deny-by-default matrix, cookie-auth CSRF, door-PIN stays owner-only inside settings.
 
 ## 1. What exists today (verified in tree)
 - Identity: `host_accounts` (email+password, per-device sessions); Better Auth staged, flag OFF, mapped onto our tables (034). `host_accounts.id` is identity forever.
-- Per-event authority (`src/lib/auth-middleware.ts`, EVENT_PERMISSIONS): host (owner account / 256-bit secret link / demo explore) = everything; deputy (one per event, secret) = view/manage/settings, CANNOT delete event, name deputy, regenerate secret, use recovery, read audit, change door PIN (route-enforced), or use AI. Door = PIN, event-scoped, read-only check-in. Guest = token, own record only.
-- Isolation: `events.owner_account_id`; a signed-in non-owner falls through to secret/deputy checks and is otherwise nobody. Client label (029) = private tag, grants nothing, deliberately NOT a company entity.
+- Per-event authority (`src/lib/auth-middleware.ts`, EVENT_PERMISSIONS): host (owner account / 256-bit secret link / demo explore) = everything; helper (one per event, secret) = view/manage/settings, CANNOT delete event, name a helper, regenerate secret, use recovery, read audit, change door PIN (route-enforced), or use AI. Door = PIN, event-scoped, read-only check-in. Guest = token, own record only.
+- Isolation: `events.owner_account_id`; a signed-in non-owner falls through to secret/helper checks and is otherwise nobody. Client label (029) = private tag, grants nothing, deliberately NOT a company entity.
 - Operator (D8 partial): `is_operator` DB-only flag (Shady alone), step-up stamp (025), grant/revoke/refund with reason+audit, counts-only reads. Passkey mandatory before lock enforces; lock flag OFF.
 
 ## 2. Proven-pattern search (study, never copy)
@@ -22,11 +22,11 @@ Flag off = zero behaviour change, proven by tests/team-wiring.test.ts: team rout
 - Entitlement unchanged: pass attaches to the EVENT, not the workspace/person (access design). Team membership never proves paid; secret link never proves paid; guest/door never see price/lock/team.
 
 ## 4. Roles & permissions matrix (deny-by-default)
-Workspace roles: `owner` > `admin` > `member` > `viewer`. Existing deputy/door/guest/operator are NOT workspace roles and are unchanged.
+Workspace roles: `owner` > `admin` > `member` > `viewer`. Existing helper/door/guest/operator are NOT workspace roles and are unchanged.
 
 Event actions (existing EventAction set + doorPin/recovery named explicitly):
 
-| Action | WS owner | WS admin | WS member | WS viewer | Deputy (today) | Event owner acct |
+| Action | WS owner | WS admin | WS member | WS viewer | Helper (today) | Event owner acct |
 |---|---|---|---|---|---|---|
 | view | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | manage (guests/seating/duplicate) | ✓ | ✓ | ✓ | — | ✓ | ✓ |
@@ -40,9 +40,9 @@ Event actions (existing EventAction set + doorPin/recovery named explicitly):
 | door PIN change | ✓ | — | — | — | — | ✓ |
 | recovery | ✓ | — | — | — | — | ✓ |
 
-Rationale: member ≈ deputy-minus-settings (a colleague helping on the night, not reconfiguring it); admin runs the event day-to-day incl. AI budget, but credential/destructive/audit actions stay owner-only — same tightening precedent as deputy in v2.11. Viewer = read-only (finance/HR observer). Unknown role/action = denied.
+Rationale: member ≈ helper-minus-settings (a colleague helping on the night, not reconfiguring it); admin runs the event day-to-day incl. AI budget, but credential/destructive/audit actions stay owner-only — same tightening precedent as helper in v2.11. Viewer = read-only (finance/HR observer). Unknown role/action = denied.
 
-RoundPerm hardening (handler-proven in tests/roundperm-matrix.test.ts): export is its own action, never view — a viewer observes and never takes phones/entry codes home; the dashboard payload redacts guest token/entry code/phone/note/answers (and deputy/resends) for a team viewer. A helper (team member or deputy) duplicating an owned event, saving a template, or saving a hall does the organizer's work into the ORGANIZER's ownership — no host secret/recovery code is handed over and nothing survives their removal in their own account; template/hall curation is settings-level (member manage cannot snapshot or delete the library). Revocation is complete: removing or downgrading a member revokes, in the same transaction, the pending invites they minted that they could no longer create; an admin cannot revoke an admin-role invite they did not create; a non-owner member may leave (owner self-removal refuses — transfer is its own unbuilt ceremony).
+RoundPerm hardening (handler-proven in tests/roundperm-matrix.test.ts): export is its own action, never view — a viewer observes and never takes phones/entry codes home; the dashboard payload redacts guest token/entry code/phone/note/answers (and helper/resends) for a team viewer. A helper (team member or helper-link holder) duplicating an owned event, saving a template, or saving a hall does the organizer's work into the ORGANIZER's ownership — no host secret/recovery code is handed over and nothing survives their removal in their own account; template/hall curation is settings-level (member manage cannot snapshot or delete the library). Revocation is complete: removing or downgrading a member revokes, in the same transaction, the pending invites they minted that they could no longer create; an admin cannot revoke an admin-role invite they did not create; a non-owner member may leave (owner self-removal refuses — transfer is its own unbuilt ceremony).
 
 Workspace actions: create (any signed-in account), rename/delete/transfer (owner only; delete refused while events assigned — unassign first, never cascade-delete events), invite (owner/admin, invited role strictly below inviter's; admin cannot invite admin/owner), revoke invite (owner/admin), remove member / change role (owner; admin may remove member/viewer only), assign/unassign own event (event owner + WS owner, §3), list members (any member), list workspace events (any member — only events assigned to THIS workspace).
 

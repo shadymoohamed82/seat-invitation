@@ -322,7 +322,7 @@ R6 gates only cycles inside `src/features/`).
 > to migrate if the rule is followed from the start.
 
 
-## Current checker + legacy-shim inventory (2026-12-13, supersedes the parser notes above)
+## Current checker + legacy-shim inventory (2026-12-13, refreshed 2026-12-16; supersedes the parser notes above)
 
 The checker is no longer regex-based. `scripts/check-feature-boundaries.mjs`
 parses every `.ts`/`.tsx` file with the TypeScript compiler API
@@ -340,25 +340,36 @@ imports in `tests/`/`scripts/` are exempt from R7; what a feature index
 chooses to expose is a review decision. Behaviour fixtures live in
 `tests/feature-boundaries.test.ts` ("AST checker" block).
 
-Eleven legacy shims remain registered. Each is a pure re-export of one
-feature's public index, enforced by the checker. Owner for every row is
-the feature-boundaries program (coordinator); the deletion trigger is
-the next step that removes its last blocked caller class:
+Eight legacy shims remain registered at base `1d1f307` (CI #301),
+refreshed check11 slice B (2026-12-16): 36 production importers, every
+one a value importer in another feature (R3) that cannot import the
+owning feature's index. Check11 slice B drained ai scope-context from
+both organizer shims to app-composition injection (writing-branch
+passes the organizer resolvers into `buildWritingContext`), taking
+importers 38 → 36; no shim was deleted, because each remaining
+importer is core cross-feature wiring (guest payload assembly,
+seat-pick approval, template snapshot, event creation, booking) whose
+composition move would churn dozens of public callers for no
+behaviour gain. Each shim is a pure re-export of one feature's public
+index, enforced by the checker. Owner for every row is the
+feature-boundaries program (coordinator); the deletion trigger is the
+next step that removes its last blocked caller class:
 
-| Shim (`src/lib/…`) | Feature | Why it is retained | Deletes when |
-|---|---|---|---|
-| `event-identity.ts` | organizer | Shared/other-feature callers cannot import the organizer index (R5/R3) | Those callers move to shared leaves or app composition |
-| `event-identity-overrides.ts` | organizer | Same as above | Same as above |
-| `organizer-profiles.ts` | organizer | Same as above | Same as above |
-| `templates.ts` | templates | Shared components (type-only) + AI feature (values) | Rows owning those callers land / shared leaf split |
-| `keep-apart.ts` | seating | Permanent intra-feature wiring (row-3 ruling): sibling value import is R2, index import is an R6 cycle | Checker gains an internal-module concept |
-| `seating-rules.ts` | seating | Permanent intra-feature wiring (row-3 ruling) | Checker gains an internal-module concept |
-| `venues.ts` | seating | Feature callers (events/templates/ai/organizer/guests) cannot import the seating index (R3) | Remaining caller rows land or internal-module concept exists |
-| `booking.ts` | seating | Same as `venues.ts` | Same as `venues.ts` |
-| `guests.ts` | guests | Seating callers (R3), shared checkin/events-duplicate, own siblings (R2) | Caller rows land or internal-module concept exists |
-| `seat-pick-requests.ts` | guests | Sibling `invite-payload` only (R2) | Internal-module concept exists |
-| `events.ts` | events | Permanent wiring (D-5-3): feature callers (R3), own siblings (R2), client type import (R5) | Internal-module concept exists |
-| `account-data-erasure.ts` | account-data | Permanent intra-feature wiring (slice B): erasure-execution sibling preview import is R2, index is R6 | Checker gains an internal-module concept |
+| Shim (`src/lib/…`) | Feature | Importers | Why it is retained | Deletes when |
+|---|---|---|---|---|
+| `event-identity-overrides.ts` | organizer | 1 (guests invite-payload) | Guest payload resolves effective identity live (R3) | Invite payload assembly moves to app composition |
+| `organizer-profiles.ts` | organizer | 1 (events creation-orchestration) | Creation reads organizer defaults (R3) | Creation orchestration moves to app composition |
+| `keep-apart.ts` | seating | 2 (guests seat-pick, templates) | Seat-pick hard rule + template rule counts (R3) | Those callers move to app composition |
+| `seating-rules.ts` | seating | 2 (guests seat-pick, templates) | Seat-pick flags + template rule counts (R3) | Those callers move to app composition |
+| `venues.ts` | seating | 9 (events x3, guests x2, halls, organizer, templates x2) | Hall reads/writes across features (R3) | Caller rows land in app composition |
+| `booking.ts` | seating | 2 (guests invite-payload, seat-pick) | Hold sweep + approval hold (R3) | Guest assembly moves to app composition |
+| `guests.ts` | guests | 7 (checkin, events duplicate, seating x5) | Guest reads inside booking/check-in (R3) | Caller rows land in app composition |
+| `events.ts` | events | 12 (ai, guests x5, halls, seating x4, templates) | `getEvent`/`eventStats` hub reads (R3) | Caller rows land in app composition |
+
+Deleted since the 2026-12-13 inventory above: `event-identity.ts`,
+`templates.ts`, `seat-pick-requests.ts`, `account-data-erasure.ts`
+(check6/check7/check8 drains; the checker registry comments carry
+each deletion's provenance).
 
 No shim may gain code: the checker fails R5 on any statement beyond
 re-exports of its one feature index, and on a registry entry whose file

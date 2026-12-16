@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useLang, LanguageToggle } from "@/components/LanguageProvider";
 import { ThemeToggle, SansDigits } from "@/components/ui";
 import PersonaPhoto from "@/components/design/PersonaPhoto";
+import { Copy, FileText, Home, ScanLine, Settings, Users } from "lucide-react";
 import type { AtmospherePersona } from "@/components/design/Atmosphere";
 import { demoEventName, formatEventDateTime, venueLine } from "@/lib/i18n-client";
 import type { Event, Venue, VenueTheme } from "@/lib/types";
@@ -47,6 +48,10 @@ export default function DashboardHeader({
 }) {
   const { dict, lang } = useLang();
   const persona = PHOTO_BY_TYPE[event.eventType ?? ""] ?? "halls";
+  // Check11-c depth: every pill icon+label (same language as the
+  // wayfinding bar), still one gold only — demo setup. Choice
+  // diet unchanged: same six destinations, scannable at a glance.
+  const pillIcon = "h-4 w-4 shrink-0";
   return (
     <header className="host-masthead core-motion core-enter">
       <div className="host-masthead-body">
@@ -68,19 +73,19 @@ export default function DashboardHeader({
         </p>
         <nav className="core-stagger mt-5 flex flex-wrap items-center gap-2" aria-label={dict.dashboard}>
           <Link href="/home" className="host-action-pill">
-            {dict.navOrganizerHome}
+            <Home className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.navOrganizerHome}
           </Link>
           <Link href={`/events/${event.id}/guests`} className="host-action-pill">
-            {dict.viewGuests}
+            <Users className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.viewGuests}
           </Link>
           <Link href={`/door?event=${event.id}`} className="host-action-pill">
-            {dict.doorCheckIn}
+            <ScanLine className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.doorCheckIn}
           </Link>
           <Link id="settings-link" href={settingsHref} className="host-action-pill">
-            {dict.eventSettings}
+            <Settings className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.eventSettings}
           </Link>
           <Link href={`/events/${event.id}/report`} className="host-action-pill">
-            {dict.reportTitle}
+            <FileText className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.reportTitle}
           </Link>
           {isDemo ? (
             <Link href={duplicateHref} className="btn-gold inline-flex min-h-10 items-center rounded-full px-4 py-2 text-sm font-bold">
@@ -88,7 +93,7 @@ export default function DashboardHeader({
             </Link>
           ) : (
             <Link href={duplicateHref} className="host-action-pill">
-              {dict.duplicateEvent}
+              <Copy className={pillIcon} strokeWidth={1.8} aria-hidden="true" /> {dict.duplicateEvent}
             </Link>
           )}
         </nav>

@@ -7,8 +7,10 @@
  * "@/lib/event-identity-overrides" keeps working while callers move
  * to "@/features/organizer". It re-exports the exact previous
  * public surface from the feature's public index — nothing more.
- * Registered in scripts/check-feature-boundaries.mjs (LEGACY_SHIMS);
- * delete this file once no caller imports it.
+ * Registered in scripts/check-feature-boundaries.mjs (LEGACY_SHIMS).
+ * Check11 slice B drained the ai scope-context caller to app
+ * composition; the one remaining importer is guests invite-payload
+ * (R3). Delete this file once that caller re-points.
  */
 export {
   eventIdentityOverrideInputSchema,

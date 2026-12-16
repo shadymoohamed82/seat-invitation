@@ -3,7 +3,7 @@
 One page that says what is actually wired, what is OFF, and what
 only Shady can switch on. Names only for env vars — values live
 in Vercel, never in this repo or chat. Last verified against
-base `d05fcbe` (2026-12-16, forgotten-docs slice; head given in brief, no CI number claimed).
+base `1d1f307` (2026-12-16, check11 slice B refresh of the base line only; CI #301 green, head given in brief).
 
 ## Checklist
 
