@@ -1,0 +1,235 @@
+/**
+ * Route loading skeletons (clarity slice C, audit F7) — one
+ * content-shaped placeholder per organizer/trust route, so a cold
+ * navigation answers "where am I" before data lands instead of
+ * falling back to the generic arch card.
+ *
+ * Server-safe leaf: no hooks, no dictionary, no copy at all — the
+ * shell language may not be known yet, so there is nothing to
+ * translate and EN/AR purity cannot break. Every block is
+ * decorative (aria-hidden); the <main> owns aria-busy. Wrapper
+ * widths/padding copy the real page shells (home max-w-3xl,
+ * dashboard rail offset lg:ps-72, settings max-w-6xl, templates
+ * max-w-5xl, trust max-w-3xl) so the swap shifts nothing.
+ * The .skeleton sweep (globals.css) is static under
+ * prefers-reduced-motion. Guest/door routes never mount this.
+ */
+export type RouteSkeletonVariant =
+  | "home" | "dashboard" | "guests" | "settings" | "duplicate"
+  | "report" | "templates" | "hall-new" | "trust";
+
+const B = ({ className = "" }: { className?: string }) => (
+  <div aria-hidden="true" className={`skeleton ${className}`} />
+);
+const rows = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+/** HostHeader shape: eyebrow + title, toggles at the inline end. */
+function Header() {
+  return (
+    <div className="flex items-start justify-between gap-4">
+      <div className="min-w-0 flex-1">
+        <B className="h-3 w-28 rounded-full" />
+        <B className="mt-3 h-10 w-3/5 max-w-sm rounded-2xl" />
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <B className="h-11 w-11 rounded-full" />
+        <B className="h-11 w-20 rounded-full" />
+      </div>
+    </div>
+  );
+}
+
+/** Pill nav row (home business nav / settings group nav). */
+function Pills({ n }: { n: number }) {
+  return (
+    <div className="mt-6 flex gap-2 overflow-hidden">
+      {rows(n).map((i) => (
+        <B key={i} className="h-11 w-28 shrink-0 rounded-full" />
+      ))}
+    </div>
+  );
+}
+
+/** Card with a title, a what-line and list rows (circle + 2 lines). */
+function ListCard({ n = 3, className = "" }: { n?: number; className?: string }) {
+  return (
+    <section className={`chrome-card p-5 ${className}`}>
+      <B className="h-7 w-44 rounded-xl" />
+      <B className="mt-2 h-4 w-4/5 rounded-full" />
+      <ul className="mt-4 space-y-4">
+        {rows(n).map((i) => (
+          <li key={i} className="flex items-center gap-4">
+            <B className="h-11 w-11 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <B className="h-4 w-2/5 rounded-full" />
+              <B className="mt-2 h-3 w-3/5 rounded-full" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Form card: label + field pairs, one primary pill at the foot. */
+function FormCard({ fields = 3, className = "" }: { fields?: number; className?: string }) {
+  return (
+    <section className={`chrome-card p-5 ${className}`}>
+      {rows(fields).map((i) => (
+        <div key={i} className={i ? "mt-5" : ""}>
+          <B className="h-3 w-32 rounded-full" />
+          <B className="mt-2 h-12 w-full rounded-2xl" />
+        </div>
+      ))}
+      <B className="mt-6 h-12 w-44 rounded-full" />
+    </section>
+  );
+}
+
+/** Stat tiles row (dashboard tonight / report totals). */
+function Stats({ n = 4 }: { n?: number }) {
+  return (
+    <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {rows(n).map((i) => (
+        <section key={i} className="chrome-card p-5">
+          <B className="h-9 w-16 rounded-xl" />
+          <B className="mt-2 h-3 w-24 rounded-full" />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export default function RouteSkeleton({
+  variant,
+  sections = 4,
+}: {
+  variant: RouteSkeletonVariant;
+  /** Trust pages only: help has 4 sections, privacy 5. */
+  sections?: number;
+}) {
+  switch (variant) {
+    case "home":
+      return (
+        <main className="mx-auto max-w-3xl px-4 pt-8" aria-busy="true">
+          <Header />
+          <Pills n={6} />
+          <ListCard className="mt-8" />
+          <ListCard className="mt-6" n={2} />
+          <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <ListCard n={1} />
+            <ListCard n={1} />
+          </div>
+        </main>
+      );
+    case "dashboard":
+      return (
+        <>
+          {/* Rail placeholder (lg): same night column HostMenu fills. */}
+          <div
+            aria-hidden="true"
+            className="fixed inset-y-0 start-0 z-50 hidden w-64 border-e border-[var(--gold-hairline-strong)] bg-[var(--night)] px-3 py-5 lg:block"
+          >
+            <B className="h-6 w-40 rounded-lg" />
+            {rows(6).map((i) => (
+              <B key={i} className="mt-4 h-11 w-full rounded-xl" />
+            ))}
+          </div>
+          <main
+            className="host-interior chrome-bg min-h-screen px-4 pt-5 sm:px-6 lg:ps-72 lg:pt-8"
+            aria-busy="true"
+          >
+            <Header />
+            <Stats />
+            <ListCard className="mt-6" />
+            <ListCard className="mt-6" n={2} />
+          </main>
+        </>
+      );
+    case "guests":
+      return (
+        <main className="mx-auto max-w-3xl px-4 pt-8" aria-busy="true">
+          <Header />
+          <B className="mt-6 h-12 w-full rounded-full" />
+          <div className="mt-4 flex gap-2 overflow-hidden">
+            {rows(4).map((i) => (
+              <B key={i} className="h-11 w-24 shrink-0 rounded-full" />
+            ))}
+          </div>
+          <ListCard className="mt-6" n={5} />
+        </main>
+      );
+    case "settings":
+      return (
+        <main
+          className="host-interior chrome-bg min-h-screen px-5 pb-10 pt-10 sm:px-8 lg:pt-14"
+          aria-busy="true"
+        >
+          <div className="mx-auto max-w-6xl">
+            <Header />
+            <Pills n={4} />
+            <div className="mt-6 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
+              <FormCard fields={4} />
+              <section className="chrome-card hidden p-5 lg:block">
+                <B className="h-64 w-full rounded-2xl" />
+                <B className="mx-auto mt-4 h-4 w-3/5 rounded-full" />
+                <B className="mx-auto mt-2 h-3 w-2/5 rounded-full" />
+              </section>
+            </div>
+          </div>
+        </main>
+      );
+    case "duplicate":
+    case "hall-new":
+      return (
+        <main className="mx-auto max-w-3xl px-4 pt-8" aria-busy="true">
+          <Header />
+          {variant === "hall-new" && <B className="mt-8 h-44 w-full rounded-3xl" />}
+          <FormCard className="mt-8" fields={variant === "hall-new" ? 2 : 3} />
+        </main>
+      );
+    case "report":
+      return (
+        <main className="mx-auto max-w-3xl px-4 pb-16 pt-8" aria-busy="true">
+          <Header />
+          <Stats />
+          <ListCard className="mt-6" n={4} />
+        </main>
+      );
+    case "templates":
+      return (
+        <main className="mx-auto max-w-5xl px-5 pb-20 pt-6" aria-busy="true">
+          <Header />
+          <Pills n={5} />
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {rows(6).map((i) => (
+              <section key={i} className="chrome-card overflow-hidden">
+                <B className="h-44 w-full" />
+                <div className="p-5">
+                  <B className="h-5 w-3/5 rounded-full" />
+                  <B className="mt-2 h-3 w-4/5 rounded-full" />
+                </div>
+              </section>
+            ))}
+          </div>
+        </main>
+      );
+    case "trust":
+      return (
+        <main className="mx-auto max-w-3xl px-5 pb-24 pt-10 sm:px-8" aria-busy="true">
+          <B className="h-3 w-28 rounded-full" />
+          <B className="mt-3 h-11 w-2/3 max-w-md rounded-2xl" />
+          <B className="mt-3 h-4 w-4/5 rounded-full" />
+          <div className="mt-10 space-y-8">
+            {rows(sections).map((i) => (
+              <section key={i} className="chrome-card p-5 sm:p-6">
+                <B className="h-7 w-48 rounded-xl" />
+                <B className="mt-3 h-4 w-full max-w-xl rounded-full" />
+                <B className="mt-2 h-4 w-3/5 max-w-xl rounded-full" />
+              </section>
+            ))}
+          </div>
+        </main>
+      );
+  }
+}

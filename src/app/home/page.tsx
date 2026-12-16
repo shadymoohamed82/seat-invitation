@@ -35,7 +35,8 @@ import SelfServeJourney from "@/components/SelfServeJourney";
 import Reveal from "@/components/design/Reveal";
 import EditionRibbon from "@/components/design/EditionRibbon";
 import HomeBusiness from "./HomeBusiness";
-import { OrganizerBand } from "@/components/OrganizerFrontDoor";
+import HomeCommandPalette from "./HomeCommandPalette";
+import HomeSignedOutAnchors from "./HomeSignedOutAnchors";
 import { redirect } from "next/navigation";
 import { accessFunnelEnabled } from "@/lib/shared/access-mode";
 import { publishHrefFor, safeNextPath } from "@/lib/shared/self-serve-journey";
@@ -120,12 +121,17 @@ export default async function OrganizerHomePage({
             >
               {dict.exploreDemo}
             </Link>
+            {/* Clarity B: CmdK accelerator beside the actions —
+                signed-out items are public places only. */}
+            <HomeCommandPalette signedIn={false} />
           </div>
           <HomeSignInForm nextPath={nextPath} />
-          {/* Slice I: what the account home holds, named before a
-              visitor commits — clients, calendar, halls, team,
-              repeat nights. */}
-          <Reveal><OrganizerBand dict={dict} /></Reveal>
+          {/* Slice I + clarity B: what the account home holds,
+              named before a visitor commits — and each name is
+              its anchor, so /home#clients (etc.) from the
+              landing band lands on the named row signed-out,
+              with sign-in as the one next step. */}
+          <Reveal><HomeSignedOutAnchors dict={dict} /></Reveal>
           {/* Slice 6 (account-based entry): the host link is
               legacy/recovery — sign in, bring the event in once,
               then the account is the only door. */}
@@ -142,7 +148,7 @@ export default async function OrganizerHomePage({
           {/* Declutter: this duplicated the sign-in form above as a
               whole card. One quiet line now; the gallery itself is
               the deliberate all-templates view. */}
-          <section id="my-halls" className="mt-10 scroll-mt-8">
+          <section id="my-halls" className="home-anchor mt-10 scroll-mt-8">
             <h2 className="chrome-title text-2xl">{dict.homeHallsTitle}</h2>
             <p className="mt-1 max-w-xl text-sm leading-relaxed chrome-ink-2">
               {dict.homeHallsSignedOut}
@@ -264,6 +270,15 @@ async function SignedInHome({ accountId }: { accountId: string }) {
         >
           {dict.newEvent}
         </Link>
+        {/* Clarity B: CmdK accelerator — own events + places.
+            The wayfinding frame above stays the nav. */}
+        <HomeCommandPalette
+          signedIn
+          events={[...home.upcoming, ...home.past].map((e) => ({
+            id: e.id,
+            name: e.name,
+          }))}
+        />
         {teamWorkspacesEnabled() && (
           <Link
             href="/team"

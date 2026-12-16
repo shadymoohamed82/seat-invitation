@@ -14,6 +14,7 @@ import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
 import ChristmasEdition from "@/components/design/ChristmasEdition";
 import { SeatMascot } from "@/components/mascot";
+import { CircleHelp, Eye, Home as HomeIcon, Link2, ScanLine, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -60,8 +61,11 @@ export default async function Home() {
       {/* Slice I: organizer entry prominent in the nav — the gold
           action is the organizer home, core four beside it. It was
           a quiet footer link under the demo. */}
-      <OrganizerNav dict={dict} />
+      {/* Clarity3 slice A hierarchy: masthead first (where am I,
+          emotion), then ONE organized nav bar whose single gold
+          CTA is organizer home; persona doors quiet beside it. */}
       <HostHeader display eyebrow={dict.brand} title={dict.tagline} subline={dict.taglineSub} />
+      <OrganizerNav dict={dict} />
       <div className="relative">
         <div className="ds-hero-panel ds-grain core-hero-in" aria-hidden="true"><PersonaPhoto persona="hero" priority sizes="(max-width: 1024px) 100vw, 1024px" /></div>
         {/* Slice F: the little teddy welcomes from the hero's edge — companion,
@@ -124,8 +128,11 @@ export default async function Home() {
             </div>
           </div>
           <div className="hero-working-cta">
-            <Link href={`/events/${demo.id}`} className="btn-gold inline-block rounded-full px-7 py-3.5 text-sm font-bold tracking-wide">
-              {dict.heroTryDemo}
+            {/* Demoted: proof, not a rival primary — quiet labelled
+                secondary; the nav gold stays the one next step. */}
+            <Link href={`/events/${demo.id}`} className="landing-secondary-cta">
+              <Eye className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              <span>{dict.heroTryDemo}</span>
             </Link>
           </div>
         </section>
@@ -141,7 +148,7 @@ export default async function Home() {
           home. Then how starting works, then the quiet
           occasions collapsed: henna and friends stay available,
           they no longer compete with the core four. */}
-      <Reveal><OrganizerBand dict={dict} /></Reveal>
+      <Reveal><OrganizerBand dict={dict} cta="quiet" /></Reveal>
 
       {/* Christmas Edition campaign band — after the organizer
           world, before self-serve: the season invites, the
@@ -243,21 +250,26 @@ export default async function Home() {
           and the door team each get one calm door. No public
           events list, no price/lock copy. */}
       <footer className="hairline-rule mx-auto mt-16 max-w-3xl pt-8">
-        <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-          <Link href="/invite/recover" className="quiet-link font-semibold">
-            {dict.landingLostLink}
+        <nav className="flex flex-wrap gap-x-2 gap-y-1 text-sm">
+          <Link href="/invite/recover" className="landing-footer-link">
+            <Link2 className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span>{dict.landingLostLink}</span>
           </Link>
-          <Link href="/home" className="quiet-link font-semibold">
-            {dict.landingHostSignIn}
+          <Link href="/home" className="landing-footer-link">
+            <HomeIcon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span>{dict.landingHostSignIn}</span>
           </Link>
-          <Link href="/door" className="quiet-link font-semibold">
-            {dict.landingDoorTeam}
+          <Link href="/door" className="landing-footer-link">
+            <ScanLine className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span>{dict.landingDoorTeam}</span>
           </Link>
-          <Link href="/help" className="quiet-link font-semibold">
-            {dict.trustFooterHelp}
+          <Link href="/help" className="landing-footer-link">
+            <CircleHelp className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span>{dict.trustFooterHelp}</span>
           </Link>
-          <Link href="/privacy" className="quiet-link font-semibold">
-            {dict.trustFooterPrivacy}
+          <Link href="/privacy" className="landing-footer-link">
+            <ShieldCheck className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span>{dict.trustFooterPrivacy}</span>
           </Link>
         </nav>
       </footer>

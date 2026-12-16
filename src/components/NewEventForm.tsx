@@ -35,6 +35,7 @@ import type { TableWithSeats, Venue } from "@/lib/types";
 import CreatedPanel from "./new-event/CreatedPanel";
 import CreationStepper from "./new-event/CreationStepper";
 import DemoStartCard from "./new-event/DemoStartCard";
+import ExitCreation from "./new-event/ExitCreation";
 import EventDetails from "./new-event/EventDetails";
 import StepDescribe from "./new-event/StepDescribe";
 import StepLook from "./new-event/StepLook";
@@ -99,9 +100,9 @@ export default function NewEventForm({
     <main className="rise mx-auto max-w-3xl px-4 ai-icon-safe-area pt-8">
       <HostHeader eyebrow={stepEyebrow} title={stepTitle} subline={dict.venueNote} />
 
-      {/* Step 7 (integration round, F P5): the visual stepper —
-          its own file (CreationStepper), so the composer stays
-          thin (see the line cap in tests/new-event-split.test.ts). */}
+      <ExitCreation dict={dict} signedIn={signedIn} />
+
+      {/* Visual stepper — own file (composer line cap). */}
       <CreationStepper step={step} stepTitle={stepTitle} dict={dict} customActive={customActive} />
 
       {/* Template library (Variant 2): start from a saved setup —

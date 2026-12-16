@@ -6,6 +6,7 @@ import {
   repeatCandidates,
   type BusinessEvent,
 } from "@/lib/shared/focus-order";
+import HomeBusinessNav from "./HomeBusinessNav";
 
 /**
  * Slice I — the account home as the organizer's business home
@@ -69,21 +70,7 @@ export default function HomeBusiness({
 
   return (
     <div data-home-business>
-      <nav
-        aria-label={dict.homeBusinessNavLabel}
-        className="mt-6 flex flex-wrap gap-2"
-      >
-        {nav.map((item) => (
-          <a
-            key={item.href}
-            href={item.href}
-            className="min-h-11 rounded-full border px-4 py-2 text-sm font-bold"
-            style={{ borderColor: "var(--chrome-line-strong)" }}
-          >
-            {item.label}
-          </a>
-        ))}
-      </nav>
+      <HomeBusinessNav label={dict.homeBusinessNavLabel} items={nav} />
 
       <section id="calendar" className="chrome-card mt-8 scroll-mt-8 p-5" aria-label={dict.homeCalendarTitle}>
         <h2 className="chrome-title text-2xl">{dict.homeCalendarTitle}</h2>

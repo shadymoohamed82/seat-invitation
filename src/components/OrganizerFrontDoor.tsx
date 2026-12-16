@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Building2, Heart, Landmark, Presentation } from "lucide-react";
+import { Building2, Heart, Home, Landmark, Presentation } from "lucide-react";
 import type { Dict } from "@/lib/i18n-core";
 
 /**
@@ -36,17 +36,21 @@ export function OrganizerNav({ dict }: { dict: Dict }) {
     <nav
       aria-label={dict.navOrganizerHome}
       data-organizer-nav
-      className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3"
+      className="landing-nav"
     >
+      {/* The landing's ONE gold primary CTA (clarity3 slice A):
+          organizer home, icon + label; persona doors stay quiet. */}
       <Link
         href="/home"
-        className="btn-gold rounded-full px-5 py-2.5 text-sm font-bold tracking-wide"
+        data-landing-primary
+        className="btn-gold inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold tracking-wide"
       >
-        {dict.navOrganizerHome}
+        <Home className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+        <span>{dict.navOrganizerHome}</span>
       </Link>
       {NAV_CORE.map(({ href, titleKey, Icon }) => (
         <Link key={href} href={href} className="wayfinding-link text-sm font-semibold">
-          <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+          <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
           <span>{dict[titleKey]}</span>
         </Link>
       ))}
@@ -62,7 +66,7 @@ const TILES: { href: string; titleKey: keyof Dict; whatKey: keyof Dict }[] = [
   { href: "/home#repeat", titleKey: "organizerTileRepeat", whatKey: "organizerTileRepeatWhat" },
 ];
 
-export function OrganizerBand({ dict }: { dict: Dict }) {
+export function OrganizerBand({ dict, cta = "gold" }: { dict: Dict; cta?: "gold" | "quiet" }) {
   return (
     <section aria-label={dict.organizerBandTitle} data-organizer-band className="mt-24 sm:mt-32">
       <div className="text-center">
@@ -95,9 +99,12 @@ export function OrganizerBand({ dict }: { dict: Dict }) {
       <p className="mt-8 text-center">
         <Link
           href="/home"
-          className="btn-gold inline-block rounded-full px-7 py-3.5 text-sm font-bold tracking-wide"
+          className={cta === "gold"
+            ? "btn-gold inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold tracking-wide"
+            : "landing-secondary-cta"}
         >
-          {dict.organizerBandCta}
+          <Home className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+          <span>{dict.organizerBandCta}</span>
         </Link>
       </p>
     </section>

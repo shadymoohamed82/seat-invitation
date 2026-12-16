@@ -1279,3 +1279,41 @@ p { text-wrap: pretty; }
 .loading-skel.short{width:55%;margin-inline:auto}
 @keyframes loading-arch-pulse{0%,100%{opacity:.45}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.loading-arch-mark{animation:none}}
+
+/* Clarity3 slice A — landing hierarchy. Masthead first, then one
+   organized nav bar: the single gold CTA (organizer home) + quiet
+   labelled persona doors. Every competing action demotes to the
+   same quiet secondary. Tokens only, light+dark, RTL logical,
+   icons always labelled at stroke 1.8 (HostHeader language). */
+.landing-nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.35rem .5rem;width:fit-content;max-width:100%;margin:2rem auto 0;padding:.45rem .6rem;border:1px solid var(--chrome-line);border-radius:999px;background:var(--chrome-surface);box-shadow:var(--identity-card-shadow)}
+.landing-nav .wayfinding-link{flex-direction:row;min-height:44px}
+.landing-secondary-cta{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:.7rem 1.5rem;border:1px solid var(--chrome-line-strong);border-radius:999px;background:var(--chrome-surface);color:var(--chrome-ink);font-size:.875rem;font-weight:700;letter-spacing:.02em;text-decoration:none;transition:background .18s ease,border-color .18s ease}
+.landing-secondary-cta svg{color:var(--chrome-accent-strong)}
+.landing-secondary-cta:hover{background:var(--chrome-bg);border-color:var(--foil-2)}
+.landing-footer-link{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.55rem .8rem;border-radius:999px;color:var(--chrome-ink-2);font-weight:600;text-decoration:none;transition:background .18s ease,color .18s ease}
+.landing-footer-link svg{color:var(--chrome-accent-strong)}
+.landing-footer-link:hover{color:var(--chrome-ink);background:var(--chrome-surface)}
+.landing-nav a:focus-visible,.landing-secondary-cta:focus-visible,.landing-footer-link:focus-visible{outline:2px solid var(--chrome-accent-strong);outline-offset:2px}
+@media (max-width:640px){.landing-nav{border-radius:24px;padding:.6rem}.landing-nav .wayfinding-link{padding:.55rem .6rem;font-size:.82rem}}
+@media (prefers-reduced-motion:reduce){.landing-secondary-cta,.landing-footer-link{transition:none}}
+/* clarity3-b — signed-out anchor landing cue: the row a
+   /home#clients-style link lands on reads as chosen, tokens
+   only, light+dark. Minimal append, named per brief. */
+.home-anchor:target{outline:2px solid var(--chrome-accent-strong);outline-offset:3px;border-radius:16px}
+/* Clarity slice C — anchor-nav active state (home business nav +
+   settings group nav, audit F10/P1-7). Same pill language as the
+   wayfinding bar: filled + inset ring + weight + gold dot, more
+   than one cue; hover is quieter than active. The box never
+   changes size between states (border reserved, dot absolute),
+   so lighting a pill shifts nothing. One scrollable row with a
+   fade at the inline end instead of wrapped rows. Tokens only. */
+.anchor-nav-row{scrollbar-width:none;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 2rem),transparent)}
+.anchor-nav-row::-webkit-scrollbar{display:none}
+[dir="rtl"] .anchor-nav-row{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 2rem),transparent)}
+.anchor-nav-link{position:relative;border-color:var(--chrome-line-strong);color:var(--chrome-ink);text-decoration:none;transition:background .18s ease,color .18s ease}
+.anchor-nav-link:hover{background:var(--chrome-bg)}
+.anchor-nav-link.is-active{background:var(--chrome-bg);box-shadow:inset 0 0 0 1px var(--chrome-line-strong);font-weight:800}
+.anchor-nav-link.is-active::after{content:"";position:absolute;inset-inline-start:50%;bottom:4px;width:4px;height:4px;border-radius:999px;background:var(--chrome-accent-strong);transform:translateX(-50%)}
+[dir="rtl"] .anchor-nav-link.is-active::after{transform:translateX(50%)}
+.anchor-nav-link:focus-visible{outline:2px solid var(--chrome-accent-strong);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.anchor-nav-link{transition:none}}

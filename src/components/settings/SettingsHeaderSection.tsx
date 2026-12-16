@@ -10,7 +10,10 @@ import Link from "next/link";
 import { useLang } from "@/components/LanguageProvider";
 import { ErrorNotice } from "@/components/ui";
 import HostHeader from "@/components/HostHeader";
+import { useScrollSpy } from "@/components/shared/useScrollSpy";
 import { SETTINGS_GROUPS } from "./settingsGroups";
+
+const GROUP_ANCHORS = SETTINGS_GROUPS.map((g) => g.anchor);
 
 export default function SettingsHeaderSection({
   eventId,
@@ -30,6 +33,9 @@ export default function SettingsHeaderSection({
   movedGuests: string[];
 }) {
   const { dict } = useLang();
+  // Clarity slice C (audit P1-7): the sticky group nav lights the
+  // group being read — same scroll-spy band as the dashboard.
+  const [activeGroup, setActiveGroup] = useScrollSpy(GROUP_ANCHORS);
   return (
     <>
         <HostHeader eyebrow={eventName} title={dict.eventSettings} />
@@ -49,10 +55,21 @@ export default function SettingsHeaderSection({
             Seventeen field pills were clutter; groups are the
             host's mental model and each is one tap away. */}
         <nav className="chrome-bg chrome-border sticky top-0 z-10 -mx-5 mt-8 overflow-x-auto border-b px-5 py-2 sm:-mx-8 sm:px-8" aria-label={dict.eventSettings}>
-          <div className="host-actions flex gap-x-6 whitespace-nowrap">
-            {SETTINGS_GROUPS.map((g)=>(
-              <a key={g.id} href={`#${g.anchor}`} className="quiet-link text-sm font-semibold">{dict[g.titleKey]}</a>
-            ))}
+          <div className="anchor-nav-row host-actions flex gap-x-2 whitespace-nowrap">
+            {SETTINGS_GROUPS.map((g)=>{
+              const active = activeGroup === g.anchor;
+              return (
+                <a
+                  key={g.id}
+                  href={`#${g.anchor}`}
+                  aria-current={active ? "true" : undefined}
+                  onClick={() => setActiveGroup(g.anchor)}
+                  className={`anchor-nav-link inline-flex min-h-11 items-center rounded-full border border-transparent px-4 py-2 text-sm font-semibold${active ? " is-active" : ""}`}
+                >
+                  {dict[g.titleKey]}
+                </a>
+              );
+            })}
           </div>
         </nav>
 

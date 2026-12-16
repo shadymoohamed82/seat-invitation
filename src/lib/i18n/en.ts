@@ -1796,6 +1796,9 @@ export const en = {
   commandPaletteTitle: "Go to",
   commandPalettePlaceholder: "Type to find a place…",
   commandPaletteEmpty: "Nothing matches. Try another word.",
+  homeCommandOpen: "Search your organizer page",
+  newEventExit: "Leave creation",
+  newEventExitWhat: "Nothing is created until you finish. Leaving discards the choices on this page.",
   nightVizTitle: "The night in numbers",
   nightVizMeals: "Meals chosen",
   // v2.6 UI — home hero + links panel + import.

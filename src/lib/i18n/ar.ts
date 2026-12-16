@@ -1688,6 +1688,9 @@ export const ar: Dict = {
   commandPaletteTitle: "روح على",
   commandPalettePlaceholder: "اكتب عشان تلاقي المكان…",
   commandPaletteEmpty: "مفيش حاجة مطابقة. جرّب كلمة تانية.",
+  homeCommandOpen: "دوّر في صفحة المنظّم",
+  newEventExit: "سيب الإنشاء",
+  newEventExitWhat: "مفيش حاجة بتتعمل غير لما تخلّص. لو مشيت، الاختيارات اللي في الصفحة دي هتضيع.",
   nightVizTitle: "الليلة بالأرقام",
   nightVizMeals: "الوجبات المختارة",
   // v2.6 UI — home hero + links panel + import.

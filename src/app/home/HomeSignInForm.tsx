@@ -140,7 +140,7 @@ export default function HomeSignInForm({
     return (
       <section
         id="signin"
-        className="mt-8 rounded-2xl border p-5"
+        className="home-anchor mt-8 scroll-mt-8 rounded-2xl border p-5"
         style={{ borderColor: "#C9A22744" }}
       >
         <h2 className="font-serif text-2xl font-semibold">
@@ -169,7 +169,7 @@ export default function HomeSignInForm({
   return (
     <section
       id="signin"
-      className="mt-8 rounded-2xl border p-5"
+      className="home-anchor mt-8 scroll-mt-8 rounded-2xl border p-5"
       style={{ borderColor: "#C9A22744" }}
     >
      <form
