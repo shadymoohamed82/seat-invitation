@@ -11,12 +11,9 @@ export const ar: Dict = {
     "دعوة جميلة لكل ضيف. بيردّ في ثواني — وبيختار مقعده لو حابب تقدّم له الاختيار — وانت شايف كل حاجة بتكتمل قدامك.",
   // عدد الضيوف على بطاقات الرئيسية (v1.5 P1-7) — العربية لها صيغ جمع
   // مختلفة حسب العدد: واحد، اثنان، ٣–١٠، ١١ فأكثر.
-  guestCountZero: "0 ضيوف",
-  guestCountOne: "ضيف واحد",
-  guestCountTwo: "ضيفان",
-  guestCountFew: "{count} ضيوف",
-  guestCountMany: "{count} ضيفاً",
-  events: "الفعاليات",
+  guestCountZero: "0 ضيوف", guestCountOne: "ضيف واحد",
+  guestCountTwo: "ضيفان", guestCountFew: "{count} ضيوف",
+  guestCountMany: "{count} ضيفاً", events: "الفعاليات",
   newEvent: "فعالية جديدة",
   // Home guidance (v2.2): a first-time host must see what to do first.
   homeGuideTitle: "بيشتغل إزاي؟",
@@ -24,41 +21,28 @@ export const ar: Dict = {
     "ابعت لضيوفك دعوة جميلة. بيردّوا في ثواني، وانت شايف مين جاي أول بأول.",
   // Step 7 (integration round, F P1): the guest journey as 4
   // frames — invitation → hall → confirm → entry card.
-  homeJourneyInvite: "الدعوة",
-  homeJourneyHall: "القاعة",
-  homeJourneyConfirm: "التأكيد",
-  homeJourneyCard: "بطاقتك",
-  exploreDemo: "شوف نموذج لليلة حقيقية",
-  createEvent: "اعمل الفعالية",
-  eventName: "اسم الفعالية",
-  eventDate: "التاريخ والوقت",
-  continue: "كمّل",
-  venueNote: "الدعوة وخريطة المقاعد هياخدوا شكل المكان ده.",
+  homeJourneyInvite: "الدعوة", homeJourneyHall: "القاعة",
+  homeJourneyConfirm: "التأكيد", homeJourneyCard: "بطاقتك",
+  exploreDemo: "شوف نموذج لليلة حقيقية", createEvent: "اعمل الفعالية",
+  eventName: "اسم الفعالية", eventDate: "التاريخ والوقت",
+  continue: "كمّل", venueNote: "الدعوة وخريطة المقاعد هياخدوا شكل المكان ده.",
   venuePhotoHint:
     "اختياري — صورة واحدة لمكانك، عشان الضيوف يعرفوا المكان قبل ما يوصلوا. بتظهر في دعوتهم.",
   addVenuePhoto: "ضيف صورة للمكان (اختياري)",
   // v1.5 (P2-1): كانت "لوحة المتابعة الحيّة" — والعنوان يضيف "· مباشر"
   // فتتكرر كلمة "حيّ". الكلمة الآن في مكان واحد.
-  dashboard: "لوحة التحكم",
-  hallFillingUp: "القاعة بتمتلئ",
+  dashboard: "لوحة التحكم", hallFillingUp: "القاعة بتمتلئ",
   // الخطوة ٨ (F P2، D7 — الخيار ١، العناوين حسب الحالة).
-  nightHeadlineEveryone: "الكل جوه",
-  nightHeadlineArriving: "الضيوف بيوصلوا",
-  nightBeginsIn: "الليلة بتبدأ بعد {days} يوم",
-  nightBeginsTomorrow: "الليلة بتبدأ بكرة",
+  nightHeadlineEveryone: "الكل جوه", nightHeadlineArriving: "الضيوف بيوصلوا",
+  nightBeginsIn: "الليلة بتبدأ بعد {days} يوم", nightBeginsTomorrow: "الليلة بتبدأ بكرة",
   nightBeginsTonight: "الليلة بتبدأ النهاردة",
   // v2.4 (item 2): عند عدم تسجيل دخول أحد، جملة "القاعة تمتلئ" كذب —
   // اللوحة تقول ذلك بوضوح بدلاً منها.
-  noCheckInsYet: "لم يصل أحد بعد",
-  live: "مباشر",
-  invited: "مدعو",
-  confirmed: "مؤكّد",
-  declined: "معتذر",
-  pending: "بانتظار الرد",
-  attendance: "نسبة الحضور",
-  statShareOfInvited: "من المدعوين",
-  hallMap: "خريطة القاعة",
-  free: "متاح",
+  noCheckInsYet: "لم يصل أحد بعد", live: "مباشر",
+  invited: "مدعو", confirmed: "مؤكّد",
+  declined: "معتذر", pending: "بانتظار الرد",
+  attendance: "نسبة الحضور", statShareOfInvited: "من المدعوين",
+  hallMap: "خريطة القاعة", free: "متاح",
   booked: "محجوز",
   vipReserved: "محجوز لكبار الضيوف",
   // Living Demo (D-LD2): the sample label + the two alive touches.

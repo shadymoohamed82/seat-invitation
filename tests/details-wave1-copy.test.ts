@@ -299,8 +299,11 @@ describe("busy buttons say their verb (audit S3)", () => {
 
 describe("step numerals + guest-row wrap (audit S4 / Wave 0 §4)", () => {
   it("homepage journey numeral badge is decorative for screen readers", () => {
-    const src = read("src/app/page.tsx");
-    expect(src).toMatch(/aria-hidden="true"[^>]*>\s*\{i \+ 1\}/);
+    // Journey lives in SelfServeJourney (landing dedupe); badge stays decorative there.
+    const page = read("src/app/page.tsx");
+    expect(page).toContain("<SelfServeJourney");
+    const src = read("src/components/SelfServeJourney.tsx");
+    expect(src).toMatch(/aria-hidden="true"[\s\S]*?>\s*\{i \+ 1\}/);
   });
 
   it("guest-row seat phrase cannot wrap mid-phrase", () => {

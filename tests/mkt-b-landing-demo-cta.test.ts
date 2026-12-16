@@ -44,9 +44,9 @@ describe("landing demo CTAs land where their labels say", () => {
   it("new label is pure EN / pure AR with no invented claim", () => {
     const en = getDict("en");
     const ar = getDict("ar");
-    expect(en.demoTryOrganizer).toBe("See the organizer view");
+    expect(en.demoTryOrganizer).toBe("See the event dashboard");
     expect(en.demoTryOrganizer).not.toMatch(/[\u0600-\u06FF]/);
-    expect(ar.demoTryOrganizer).toContain("المنظّم");
+    expect(ar.demoTryOrganizer).toBe("شوف لوحة الفعالية");
     expect(ar.demoTryOrganizer).not.toMatch(/[A-Za-z]/);
     for (const copy of [en.demoTryOrganizer, ar.demoTryOrganizer]) {
       expect(copy).not.toMatch(/\$|%|price|free|testimonial/i);

@@ -8,12 +8,9 @@ export const en = {
   taglineSub:
     "A beautiful invitation for every guest. They reply in seconds — and choose their seat, if you offer one — while you watch it all come together.",
   // Guest counts on the home cards (v1.5 P1-7) — English has one plural.
-  guestCountZero: "0 guests",
-  guestCountOne: "1 guest",
-  guestCountTwo: "2 guests",
-  guestCountFew: "{count} guests",
-  guestCountMany: "{count} guests",
-  events: "Events",
+  guestCountZero: "0 guests", guestCountOne: "1 guest",
+  guestCountTwo: "2 guests", guestCountFew: "{count} guests",
+  guestCountMany: "{count} guests", events: "Events",
   newEvent: "New event",
   // Home guidance (v2.2): a first-time host must see what to do first.
   homeGuideTitle: "How it works",
@@ -24,16 +21,11 @@ export const en = {
   // the night-progress 4-segment motif. The old host steps
   // (homeGuideStep1..5) were deleted in the Step 9 polish: the
   // journey frames replaced the list, and nothing read them.
-  homeJourneyInvite: "Invitation",
-  homeJourneyHall: "The hall",
-  homeJourneyConfirm: "Confirm",
-  homeJourneyCard: "Your card",
-  exploreDemo: "See a sample evening",
-  createEvent: "Create event",
-  eventName: "Event name",
-  eventDate: "Date & time",
-  continue: "Continue",
-  venueNote: "The invitation and seat map will take this venue's look.",
+  homeJourneyInvite: "Invitation", homeJourneyHall: "The hall",
+  homeJourneyConfirm: "Confirm", homeJourneyCard: "Your card",
+  exploreDemo: "See a sample evening", createEvent: "Create event",
+  eventName: "Event name", eventDate: "Date & time",
+  continue: "Continue", venueNote: "The invitation and seat map will take this venue's look.",
   // Details Wave 1 (audit H12): benefit copy — what the guest
   // gets, not how the upload is processed.
   venuePhotoHint:
@@ -41,24 +33,19 @@ export const en = {
   addVenuePhoto: "Add a photo of the venue (optional)",
   // v1.5 (P2-1): was "Live dashboard" — the eyebrow already adds "· Live",
   // so it read "LIVE DASHBOARD · LIVE". The word now lives in one place.
-  dashboard: "Dashboard",
-  hallFillingUp: "The hall is filling up",
+  dashboard: "Dashboard", hallFillingUp: "The hall is filling up",
   // Step 8 (F P2, D7 decided: option 1, the state-aware set) — the
   // dashboard night headline. "Everyone is inside" at 100% of the
   // expected guests; "Guests are arriving" is the seatless twin of
   // the filling line (a seatless event has no hall to fill);
   // the "begins" set runs before doors, while nobody has arrived.
-  nightHeadlineEveryone: "Everyone is inside",
-  nightHeadlineArriving: "Guests are arriving",
-  nightBeginsIn: "The night begins in {days} days",
-  nightBeginsTomorrow: "The night begins tomorrow",
+  nightHeadlineEveryone: "Everyone is inside", nightHeadlineArriving: "Guests are arriving",
+  nightBeginsIn: "The night begins in {days} days", nightBeginsTomorrow: "The night begins tomorrow",
   nightBeginsTonight: "The night begins tonight",
   // v2.4 (item 2): at zero check-ins "The hall is filling up" is a
   // lie — the dashboard says so plainly instead.
-  noCheckInsYet: "No one has arrived yet",
-  live: "Live",
-  invited: "Invited",
-  confirmed: "Confirmed",
+  noCheckInsYet: "No one has arrived yet", live: "Live",
+  invited: "Invited", confirmed: "Confirmed",
   declined: "Declined",
   // R13b (Step 9 polish): "Waiting for a reply" (20 letterspaced
   // caps ≈ 194px) broke mid-phrase in the 2-column stat grid
@@ -66,12 +53,9 @@ export const en = {
   // 135px) fits one line. The AR label was already the short
   // "بانتظار الرد" — it stays. Regression: the 390px dashboard
   // screenshots (browser pass) + the pin below.
-  pending: "Awaiting reply",
-  attendance: "Attendance",
-  statShareOfInvited: "of invited",
-  hallMap: "Hall map",
-  free: "Available",
-  booked: "Booked",
+  pending: "Awaiting reply", attendance: "Attendance",
+  statShareOfInvited: "of invited", hallMap: "Hall map",
+  free: "Available", booked: "Booked",
   vipReserved: "VIP reserved",
   // Living Demo (D-LD2): the sample label + the two alive touches.
   // The badge rides on every sample guest row; the counts note sits
