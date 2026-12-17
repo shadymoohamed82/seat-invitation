@@ -289,3 +289,30 @@ export const weddingFilmBodySchema = z.object({
     .optional(),
   mapQuery: z.string().max(200).optional(),
 });
+
+/**
+ * InvitationDesign append (S3 persistence). The document itself is
+ * validated totally by the pure core (validateInvitationDesignDoc:
+ * allowlisted pattern, exact shape/theme, capped film) — the schema
+ * here bounds the envelope only, so the two validators can never
+ * drift into disagreeing about what a document is. A direction
+ * write names a pattern id + the hash-bound confirm; the proposal
+ * is rebuilt server-side, never accepted from the client.
+ */
+export const designAppendBodySchema = z.object({
+  kind: z.enum(["human", "direction"]),
+  idempotencyKey: z.string().min(1).max(200),
+  doc: z.record(z.string(), z.unknown()).optional(),
+  patternId: z.string().min(1).max(80).optional(),
+  confirmHash: z.string().min(1).max(200).optional(),
+}).superRefine((body, ctx) => {
+  if (body.kind === "human" && !body.doc) {
+    ctx.addIssue({ code: "custom", path: ["doc"], message: "doc is required" });
+  }
+  if (body.kind === "direction" && (!body.patternId || !body.confirmHash)) {
+    ctx.addIssue({
+      code: "custom", path: ["patternId"],
+      message: "patternId and confirmHash are required",
+    });
+  }
+});

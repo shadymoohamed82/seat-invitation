@@ -3,7 +3,7 @@
 One page that says what is actually wired, what is OFF, and what
 only Shady can switch on. Names only for env vars — values live
 in Vercel, never in this repo or chat. Last verified against
-base `36d19ca` (2026-12-17, agentic8 slice C docs refresh; CI #319 green, head given in brief). Migrations `000`–`047` (next free `048`).
+base `36d19ca` (2026-12-17, agentic8 slice C docs refresh; CI #319 green, head given in brief). Migrations `000`–`048` (next free `049`).
 
 ## Checklist
 

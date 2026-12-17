@@ -20,15 +20,15 @@ describe("visible gaps: root docs tell the current truth", () => {
     }
   });
 
-  it("ARCHITECTURE/SECURITY state migrations 000-047 and default-ON core flags", () => {
+  it("ARCHITECTURE/SECURITY state migrations 000-048 and default-ON core flags", () => {
     for (const f of ["ARCHITECTURE.md", "SECURITY.md"]) {
-      expect(read(f), f).toContain("000`–`047");
-      expect(read(f), f).not.toContain("000`–`045");
+      expect(read(f), f).toContain("000`–`048");
+      expect(read(f), f).not.toContain("000`–`047");
       expect(read(f), f).not.toMatch(/all flags OFF|team still flag-OFF/);
     }
     const arch = read("ARCHITECTURE.md");
-    expect(arch).toContain("046 tables.straight venue geometry, 047 scale indexes");
-    expect(arch).toContain("047 = scale indexes");
+    expect(arch).toContain("047 scale indexes, 048 event design revisions");
+    expect(arch).toContain("048 = event design revisions");
     expect(arch).toContain("deterministic core default-ON");
     expect(read("SECURITY.md")).toContain("until saved into an account");
   });

@@ -115,7 +115,9 @@ seeds a secret across all of these and scans every table after):
 Already covered before slice B and re-verified: guests,
 bookings/check-ins (explicit + cascade), seats, halls/setups/
 versions/photos, templates, organizer profile + logo, wedding
-film, identity overrides, catering/print, sessions/identities/
+film, invitation design revisions (048: deleted with the event;
+a team author's actor id anonymised on surviving events),
+identity overrides, catering/print, sessions/identities/
 passkeys/verifications, AI create keys, custom venues.
 
 ## Not done / owners

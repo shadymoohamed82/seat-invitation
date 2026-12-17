@@ -87,6 +87,7 @@ const INVENTORY: Record<string, AccessClass> = {
   "team/invites/accept": "account",
   "team/events/[eventId]/workspace": "account",
   "events/[id]/wedding-film": "host-preparation", // Wave 4 Slice 2: guest read, host PUT
+  "events/[id]/design": "host-preparation", // S3 persistence: manage-gated read, account-based append
   "events/[id]/host-calm": "host-preparation", // Wave 4 Slice 3: freeze/print, manage-gated
   "events/[id]/walkins": "host-preparation", // Wave 4 Slice 4: host walk-in decisions, manage-gated
   "events/[id]/deputy": "host-preparation",

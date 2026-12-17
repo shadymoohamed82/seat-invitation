@@ -154,6 +154,15 @@ async function exportEvent(db: DbAdapter, event: Row): Promise<Row> {
   const film = row<Row>(await db.prepare(
     `SELECT film_json, updated_at FROM event_wedding_film WHERE event_id = ?`,
   ).get(id));
+  // InvitationDesign history (migration 048): the owner's own
+  // design versions, documents scrubbed like every JSON blob.
+  const designRevisions = await all(
+    db,
+    `SELECT revision, parent_hash, hash, source, actor_account_id,
+            idempotency_key, doc_json, created_at
+       FROM event_design_revisions WHERE event_id = ? ORDER BY revision`,
+    id,
+  );
   const catering = row<Row>(await db.prepare(
     `SELECT frozen_at, snapshot_json FROM event_catering_freeze WHERE event_id = ?`,
   ).get(id));
@@ -179,6 +188,13 @@ async function exportEvent(db: DbAdapter, event: Row): Promise<Row> {
     weddingFilm: film
       ? { film: exportJsonColumn(film.film_json), updatedAt: film.updated_at }
       : null,
+    designRevisions: designRevisions.map((r) => ({
+      ...pick(r, [
+        "revision", "parent_hash", "hash", "source",
+        "actor_account_id", "idempotency_key", "created_at",
+      ]),
+      doc: exportJsonColumn(r.doc_json),
+    })),
     cateringFreeze: catering
       ? { frozenAt: catering.frozen_at, snapshot: exportJsonColumn(catering.snapshot_json) }
       : null,

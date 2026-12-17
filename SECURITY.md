@@ -1,7 +1,7 @@
 # Security
 
 **Current state:** release `3.0.0-beta.1` (final-head CI + live health are the proof, recorded at push), migrations
-`000`–`047`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
+`000`–`048`; full nonce CSP (`src/lib/shared/csp.ts` + `src/middleware.ts`,
 `tests/csp-nonce.test.ts`: script-src nonce + strict-dynamic, no
 unsafe-inline/eval in production; style-src unsafe-inline is the one
 pinned exception); account authority, team workspaces, link-lifetime

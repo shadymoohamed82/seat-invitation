@@ -63,6 +63,7 @@ export interface ErasurePreview {
     agentTasks: number;
     automationRows: number;
     deletedGuestTombstones: number;
+    designRevisions: number;
   };
   blockers: ErasureBlocker[];
   /** What execution deletes outright. */
@@ -82,7 +83,7 @@ export interface ErasureRequest {
 const DELETES = [
   "Your sign-in identities, passkeys and sessions; your account becomes an anonymised record with no personal data.",
   "Your organizer profile, halls, setups and saved templates.",
-  "Your events with their guests, seats, bookings and check-ins, including removed-guest records kept for undo.",
+  "Your events with their guests, seats, bookings and check-ins, including removed-guest records kept for undo and every saved invitation design version.",
   "Your client labels, activation codes and requests, and workspace memberships and invites (including invites bound to your email).",
   "Agent task and automation records for your account and events, including anything they quoted from your events.",
   "Venue photos stored as objects, once no surviving venue still uses the same photo.",
@@ -181,6 +182,11 @@ export async function erasurePreview(accountId: string): Promise<ErasurePreview>
      WHERE event_id IN (SELECT id FROM events WHERE owner_account_id = ?)`,
     accountId,
   );
+  const designRevisions = await count(
+    `SELECT COUNT(*) AS n FROM event_design_revisions
+     WHERE event_id IN (SELECT id FROM events WHERE owner_account_id = ?)`,
+    accountId,
+  );
   const ownedWorkspacesWithMembers = await count(
     `SELECT COUNT(*) AS n FROM workspaces w
      WHERE w.created_by_account_id = ?
@@ -206,7 +212,7 @@ export async function erasurePreview(accountId: string): Promise<ErasurePreview>
     counts: {
       events, upcomingEvents, guests, halls, templates, passes,
       sessions, workspaceMemberships, agentTasks, automationRows,
-      deletedGuestTombstones,
+      deletedGuestTombstones, designRevisions,
     },
     blockers,
     deletes: DELETES,

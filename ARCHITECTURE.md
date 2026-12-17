@@ -2,7 +2,7 @@
 
 **Current state:** release `3.0.0-beta.1` (final-head CI + live health are the proof, recorded at push), live at
 https://seat-invitation.vercel.app (git auto-deploy ON); migrations
-`000`–`047`. Seat Invitation is an Event Management & Operations
+`000`–`048`. Seat Invitation is an Event Management & Operations
 Platform (organizer + guest + venue + operations team; individuals
 with personal occasions beside companies, organizers and venues;
 self-serve). Account authority + team workspaces ship default-ON
@@ -46,9 +46,10 @@ Current reality (live head; flag-off surfaces marked):
 - **Feature modules** behind `index.ts` boundaries under `src/features/`
   (access, ai, ai-assistant, auth, checkin, demo-samples, door,
   door-rush, events, guests, halls, host-calm, organizer, seating,
-  team, templates, wedding-film, account-data); migrations run
-  `000`–`047` (043 separate halls, 044 agent tasks, 045 automation
-  outbox, 046 tables.straight venue geometry, 047 scale indexes). The boundary gate is
+  team, templates, wedding-film, account-data, invitation-design);
+  migrations run `000`–`048` (043 separate halls, 044 agent tasks,
+  045 automation outbox, 046 tables.straight venue geometry,
+  047 scale indexes, 048 event design revisions). The boundary gate is
   AST-based (`scripts/check-feature-boundaries.mjs`, TypeScript
   compiler API; rules R0–R7 in its header) with 11 registered legacy
   re-export shims as recorded exceptions — inventory and deletion
@@ -325,15 +326,15 @@ trips a checksum mismatch and stops the run.
    needs a backup first (see Backup + restore) and a named
    down-migration.
 2. **Number:** `migrations/NNN-descriptive-name.sql`. Check the
-   shipped numbers first: `000`–`047` are taken in the repo today
+   shipped numbers first: `000`–`048` are taken in the repo today
    (the historical list above stops at 015; 037 = link-lifetime
    grandfathering, 038 = account-data erasure, 039 = erasure
    execution queue + support break-glass D8, 040 = hot-path
    indexes, 041 = FK hot indexes, 042 = FK cascade indexes,
    043 = separate halls, 044 = agent tasks/approvals/audit,
    045 = automation outbox, 046 = tables.straight venue
-   geometry, 047 = scale indexes);
-   the next free number is `048`.
+   geometry, 047 = scale indexes, 048 = event design revisions);
+   the next free number is `049`.
 3. **Test:** `tests/migrations.test.ts` — fresh-install
    dump-diff (SQLite + pg-mem), upgrade from a pre-migration
    database (000 recorded, zero DDL, data intact), failure
@@ -377,9 +378,9 @@ honest RTO/RPO in `docs/backup-drill.md`.
 
 ## Backup + restore (procedure)
 
-`npm run db:backup` dumps all 53 product tables (`BACKUP_TABLES` in
+`npm run db:backup` dumps all 54 product tables (`BACKUP_TABLES` in
 `src/lib/backup.ts`, counted from the array in this tree — every
-table migrations 000–047 create, minus
+table migrations 000–048 create, minus
 transient rebuild tables and the dropped `rate_limit_hits`) to JSON
 with row counts + a
 SHA-256 checksum; `npm run db:restore` restores into a scratch

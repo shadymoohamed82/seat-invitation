@@ -37,7 +37,7 @@
  * BACKUP POLICY (Wave 5, P1-5 — full inventory, 2026-12-03):
  * Every table the migrations create, and what happens to it:
  *
- *   BACKED UP (53 tables, BACKUP_TABLES, parents first so a restore
+ *   BACKED UP (54 tables, BACKUP_TABLES, parents first so a restore
  *   inserts in FK order and deletes in reverse):
  *   - venues, events, tables, guests, seats, bookings,
  *     checkin_events, keep_apart, seating_rules, guest_link_resends,
@@ -89,7 +89,8 @@
  *     erasure_requests (038), support_access_grants (039),
  *     agent_tasks/agent_approvals/agent_audit_log (044),
  *     automation_rules/automation_outbox/automation_runs/
- *     automation_audit_log (045) —
+ *     automation_audit_log (045),
+ *     event_design_revisions (048) —
  *     added since the Wave 5 inventory; each carries its reason
  *     inline at BACKUP_TABLES below. The count is pinned by
  *     tests/ready-c-route-isolation.test.ts (header == list ==

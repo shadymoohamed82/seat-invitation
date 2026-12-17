@@ -246,7 +246,8 @@ async function eraseOwnedEvents(
     await tx.prepare(`DELETE FROM guests WHERE event_id = ?`).run(ev.id);
     for (const table of [
       "event_identity_overrides", "event_client_labels",
-      "event_wedding_film", "event_catering_freeze", "event_print_runs",
+      "event_wedding_film", "event_design_revisions",
+      "event_catering_freeze", "event_print_runs",
       "activation_codes", "activation_requests",
     ]) {
       await tx.prepare(`DELETE FROM ${table} WHERE event_id = ?`).run(ev.id);
@@ -346,6 +347,15 @@ async function eraseAccountData(
       WHERE tenant_id = ?`).run(ERASED_ACTOR_ID, accountId);
   await tx.prepare(
     `UPDATE automation_audit_log SET actor_id = ? WHERE actor_id = ?`,
+  ).run(ERASED_ACTOR_ID, accountId);
+  // Design revisions this account authored as a team member on
+  // someone else's surviving event: the history is the event
+  // owner's, the author link is the erased account's — anonymise
+  // the actor, keep the revision (its hash chain is untouched:
+  // the actor is not part of the revision hash).
+  await tx.prepare(
+    `UPDATE event_design_revisions SET actor_account_id = ?
+      WHERE actor_account_id = ?`,
   ).run(ERASED_ACTOR_ID, accountId);
   // Activation rows at account scope (per-event rows already
   // went with their events): code hashes are credentials and

@@ -309,6 +309,26 @@ function score(p: Pattern, t: DesignTaste): number {
 }
 
 /**
+ * Rebuild one allowlisted pattern's proposal server-side, by id
+ * only. The design API accepts a pattern id + confirm hash and
+ * reconstructs the exact proposal here — a client-supplied
+ * proposal object (theme, copy, shape) is never trusted, so the
+ * hash the host confirmed can only ever bind to a pattern this
+ * catalogue actually ships. Null for an unknown id.
+ */
+export function proposalForPattern(
+  patternId: string,
+  currentDesignId?: string | null,
+): DesignProposal | null {
+  const pattern = DESIGN_PATTERNS.find((p) => p.id === patternId);
+  if (!pattern) return null;
+  const current = DESIGN_PATTERNS.find(
+    (p) => p.id === currentDesignId || p.catalogueId === currentDesignId,
+  ) ?? null;
+  return toProposal(pattern, current);
+}
+
+/**
  * 2–3 distinct alternatives to the disliked design, ranked by the
  * couple's stated taste. Deterministic: score, then pattern order.
  * A pick must differ from the current design and from every other

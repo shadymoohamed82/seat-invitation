@@ -7,7 +7,7 @@ import { BACKUP_TABLES as fromTables } from "../src/lib/backup-tables";
 describe("backup god-file extraction", () => {
   it("re-export is the identical list (public surface unchanged)", () => {
     expect(fromBackup).toBe(fromTables);
-    expect(fromTables).toHaveLength(53);
+    expect(fromTables).toHaveLength(54);
     expect(fromTables[0]).toBe("venues");
     expect(fromTables.at(-1)).toBe("automation_audit_log");
     expect(new Set(fromTables).size).toBe(fromTables.length);

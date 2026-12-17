@@ -16,6 +16,7 @@ import {
   hostCalmBodySchema,
   walkinDecisionBodySchema,
   weddingFilmBodySchema,
+  designAppendBodySchema,
   keepApartBodySchema,
   recoverEventBodySchema,
   provisionHostSecretBodySchema,
@@ -388,6 +389,21 @@ export const eventPaths: ZodOpenApiPathsObject = {
       description: "Manage-gated and idempotent. Admit counts the walk-in arrived and expected; decline keeps the honest record, counted nowhere.",
       body: walkinDecisionBodySchema,
       response: payload({ outcome: str(), guestId: str(), guestName: str(), partySize: num() }),
+    }),
+  },
+  [`${E}/design`]: {
+    get: op(`${E}/design`, {
+      id: "getEventDesign", tag: "Events", security: "event",
+      summary: "Invitation design revision history (manage-gated)",
+      description: "Metadata for every append-only design revision plus the head revision's document. An event with no revisions answers an empty history and keeps reading its film as today.",
+      response: payload({ revisions: arr(obj()), head: obj().nullable() }),
+    }),
+    post: op(`${E}/design`, {
+      id: "appendEventDesign", tag: "Events", security: "event", stub405: true,
+      summary: "Append an invitation design revision",
+      description: "Account-based: the owning account or a team role that may manage. A human document, or a design direction by pattern id behind its hash-bound confirm (proposal rebuilt server-side). Idempotency keys replay; reuse with different content conflicts.",
+      body: designAppendBodySchema,
+      response: payload({ revision: obj(), replayed: bool() }),
     }),
   },
   [`${E}/wedding-film`]: {

@@ -53,7 +53,7 @@ describe("check12-b root docs insider purge + release reality", () => {
       expect(s, f).not.toMatch(/until claim|at claim|claim retires|claiming never|unclaimed|claim path|account claim|failed claim|failed-claim|claim mechanism|claims cleanly|can never be claimed|after claim|before claim/i);
     }
   });
-  it("current-state lines match package version, migrations 000-047", () => {
+  it("current-state lines match package version, migrations 000-048", () => {
     const version = JSON.parse(read("package.json")).version as string;
     for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DESIGN.md", "DEPLOYMENT.md"]) {
       expect(read(f), f).toContain(version);
@@ -62,14 +62,14 @@ describe("check12-b root docs insider purge + release reality", () => {
     }
     for (const f of ["README.md", "ARCHITECTURE.md", "SECURITY.md", "DEPLOYMENT.md"])
       expect(read(f), f).not.toMatch(/000[–-]043/);
-    expect(read("ARCHITECTURE.md")).toContain("next free number is `048`");
+    expect(read("ARCHITECTURE.md")).toContain("next free number is `049`");
     // Migrations ceiling is tree truth, not a copied claim: the
-    // highest shipped number is 047 and every current-state doc
+    // highest shipped number is 048 and every current-state doc
     // that states a range states that ceiling.
     const shipped = readdirSync("migrations")
       .map((f) => Number(f.slice(0, 3)))
       .filter((n) => Number.isInteger(n));
-    expect(Math.max(...shipped)).toBe(47);
+    expect(Math.max(...shipped)).toBe(48);
     expect(read("ARCHITECTURE.md")).not.toMatch(/000[`–-]041/);
     // The agentic flags are part of current reality everywhere
     // flags are inventoried with their activated/staged state. AGENT_AUTOMATION

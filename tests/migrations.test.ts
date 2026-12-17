@@ -467,7 +467,10 @@ describe("migrations: fresh install (SQLite)", () => {
         key === "index idx_event_passes_granted" ||
         key === "index idx_events_workspace_date" ||
         key === "index idx_host_sessions_account_expiry" ||
-        key === "index idx_event_templates_owner_created"
+        key === "index idx_event_templates_owner_created" ||
+        // 048 adds the InvitationDesign revision history.
+        key === "table event_design_revisions" ||
+        key === "index idx_event_design_revisions_actor"
       )
         continue;
       expect(expected.objects.has(key), `unexpected table/index ${key}`).toBe(true);
@@ -789,7 +792,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
         key === "index idx_event_passes_granted" ||
         key === "index idx_events_workspace_date" ||
         key === "index idx_host_sessions_account_expiry" ||
-        key === "index idx_event_templates_owner_created"
+        key === "index idx_event_templates_owner_created" ||
+        // 048 adds the InvitationDesign revision history.
+        key === "table event_design_revisions" ||
+        key === "index idx_event_design_revisions_actor"
         ) {
           parsed.objects.delete(key);
         }
@@ -1019,7 +1025,10 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
           name === "idx_event_passes_granted" ||
           name === "idx_events_workspace_date" ||
           name === "idx_host_sessions_account_expiry" ||
-          name === "idx_event_templates_owner_created"
+          name === "idx_event_templates_owner_created" ||
+          // 048's design-revision indexes.
+          name.startsWith("sqlite_autoindex_event_design_revisions") ||
+          name === "idx_event_design_revisions_actor"
         ) {
           parsed.indexes.delete(name);
         }
@@ -1077,6 +1086,8 @@ describe("migrations: upgrade from a pre-migration v2.8 database", () => {
       parsed.columns.delete("agent_tasks");
       parsed.columns.delete("agent_approvals");
       parsed.columns.delete("agent_audit_log");
+      // 048 adds event_design_revisions (S3 persistence).
+      parsed.columns.delete("event_design_revisions");
       // 045 adds the automation outbox tables.
       parsed.columns.delete("automation_rules");
       parsed.columns.delete("automation_outbox");

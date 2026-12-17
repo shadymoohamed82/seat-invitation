@@ -120,6 +120,7 @@ export const ERASURE_COVERAGE = {
   hall_event_keys: "deleted",
   event_client_labels: "deleted (per event and per owner)",
   event_wedding_film: "deleted (couple photos/story)",
+  event_design_revisions: "deleted with event (design history incl. film photos); actor anonymised on surviving events",
   event_catering_freeze: "deleted",
   event_print_runs: "deleted",
   account_identities: "deleted",

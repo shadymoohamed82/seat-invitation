@@ -9,7 +9,7 @@
  * bundled track id only; no audio bytes ever enter the DB.
  */
 import { getDb, nowIso, row } from "@/lib/db";
-import { photoDataUrl, sanitizeVenuePhotoBytes } from "@/lib/photo-storage";
+import { sanitizeFilmPhotos } from "@/lib/film-photos";
 import { checkPhotoQuota } from "@/lib/storage-quota";
 import {
   validateWeddingFilm,
@@ -36,15 +36,6 @@ export type SaveWeddingFilmResult =
   | { ok: true; film: WeddingFilm }
   | { ok: false; reason: string };
 
-function cleanPhoto(dataUrl: string): string | null {
-  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
-  if (!m) return null;
-  const bytes = new Uint8Array(Buffer.from(m[2], "base64"));
-  const cleaned = sanitizeVenuePhotoBytes(bytes, m[1]);
-  if (!cleaned) return null;
-  return photoDataUrl(cleaned, m[1]);
-}
-
 export async function saveWeddingFilm(
   eventId: string,
   input: unknown,
@@ -52,16 +43,8 @@ export async function saveWeddingFilm(
   const validated = validateWeddingFilm(input);
   if (!validated.ok) return validated;
   const film = validated.film;
-  for (const photo of film.photos) {
-    const cleaned = cleanPhoto(photo.dataUrl);
-    if (!cleaned) return { ok: false, reason: "photo-not-image" };
-    photo.dataUrl = cleaned;
-  }
-  if (film.hallPhoto) {
-    const cleaned = cleanPhoto(film.hallPhoto.dataUrl);
-    if (!cleaned) return { ok: false, reason: "hall-photo-not-image" };
-    film.hallPhoto.dataUrl = cleaned;
-  }
+  const sanitized = sanitizeFilmPhotos(film);
+  if (!sanitized.ok) return sanitized;
   const db = await getDb();
   // Storage quota guard (L5): the film JSON (photos inside) is
   // charged to the event + owning account caps, crediting the

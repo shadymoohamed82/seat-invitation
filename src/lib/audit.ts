@@ -99,7 +99,11 @@ export type AuditAction =
   | "account_erasure_executed"
   | "support_access_granted"
   | "support_access_used"
-  | "support_access_revoked";
+  | "support_access_revoked"
+  // S3 InvitationDesign persistence: a design revision was
+  // appended. Detail is designAuditEvent JSON — revision, hashes,
+  // source, actor account id only; never names, text or photos.
+  | "invitation_design_revision";
 
 export interface AuditEntry {
   id: string;

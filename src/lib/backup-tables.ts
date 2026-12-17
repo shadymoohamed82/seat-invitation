@@ -91,6 +91,12 @@ export const BACKUP_TABLES = [
   // of events, restore after parents. A backup without it loses
   // the couple's photos/story on the one link.
   "event_wedding_film",
+  // S3 InvitationDesign persistence (migration 048): append-only
+  // design history — child of events (FK CASCADE), restore after
+  // its parent. A backup without it loses every design version
+  // (and the idempotency anchors that stop a replayed save
+  // writing twice after a restore).
+  "event_design_revisions",
   // Wave 4 Slice 3 (migration 031): catering freeze + print-pack
   // runs — children of events, restore after parents.
   "event_catering_freeze",

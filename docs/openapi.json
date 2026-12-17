@@ -5797,6 +5797,303 @@
         ]
       }
     },
+    "/api/events/{id}/design": {
+      "get": {
+        "description": "Metadata for every append-only design revision plus the head revision's document. An event with no revisions answers an empty history and keeps reading its film as today. Event host or deputy: per-event secret in ?host= (host secret grants host role, deputy secret grants deputy role), or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode. A caller with no role for this event gets 403; owning other events grants nothing here.",
+        "operationId": "getEventDesign",
+        "parameters": [
+          {
+            "description": "Resource id (event, hall, template or session, per path).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource id (event, hall, template or session, per path).",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "head": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": {},
+                          "properties": {},
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "revisions": {
+                      "items": {
+                        "additionalProperties": {},
+                        "properties": {},
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "revisions",
+                    "head"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed for this resource/role (FORBIDDEN or a specific code)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found — or not visible to this caller (existence is private)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limited (RATE_LIMITED); honour the Retry-After header.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSecretQuery": []
+          },
+          {
+            "AccountSession": []
+          }
+        ],
+        "summary": "Invitation design revision history (manage-gated)",
+        "tags": [
+          "Events"
+        ]
+      },
+      "post": {
+        "description": "Account-based: the owning account or a team role that may manage. A human document, or a design direction by pattern id behind its hash-bound confirm (proposal rebuilt server-side). Idempotency keys replay; reuse with different content conflicts. Event host or deputy: per-event secret in ?host= (host secret grants host role, deputy secret grants deputy role), or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode. A caller with no role for this event gets 403; owning other events grants nothing here.",
+        "operationId": "appendEventDesign",
+        "parameters": [
+          {
+            "description": "Resource id (event, hall, template or session, per path).",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Resource id (event, hall, template or session, per path).",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "confirmHash": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "doc": {
+                    "additionalProperties": {},
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "idempotencyKey": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "human",
+                      "direction"
+                    ],
+                    "type": "string"
+                  },
+                  "patternId": {
+                    "maxLength": 80,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "idempotencyKey"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {},
+                  "properties": {
+                    "replayed": {
+                      "type": "boolean"
+                    },
+                    "revision": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "replayed"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Success."
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation failed (VALIDATION_FAILED / INVALID_JSON) or a refused domain rule — see `code`."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Authenticated but not allowed for this resource/role (FORBIDDEN or a specific code)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not found — or not visible to this caller (existence is private)."
+          },
+          "405": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Wrong method for this path (METHOD_NOT_ALLOWED, unified envelope)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "code": "VALIDATION_FAILED",
+                  "error": "Validation failed"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limited (RATE_LIMITED); honour the Retry-After header.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HostSecretQuery": []
+          },
+          {
+            "AccountSession": []
+          }
+        ],
+        "summary": "Append an invitation design revision",
+        "tags": [
+          "Events"
+        ]
+      }
+    },
     "/api/events/{id}/door-credential": {
       "delete": {
         "description": "Host only. After revoke, every door API refuses the old credential until a new door link is created. Event HOST only (a deputy is refused): per-event host secret in ?host=, or the owning account's si_session cookie (cookie-auth mutations also need x-csrf-token). The demo event is open in explore mode.",
