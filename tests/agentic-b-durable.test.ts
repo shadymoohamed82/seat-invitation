@@ -91,9 +91,10 @@ describe("migration 044", () => {
 });
 
 describe("first real tools", () => {
-  it("registers exactly four tools with honest risks", () => {
+  it("registers exactly five tools with honest risks", () => {
     const registry = createDefaultAgentRegistry();
     expect(registry.list()).toEqual([
+      expect.objectContaining({ name: "events.analyze", risk: "read" }),
       expect.objectContaining({ name: "events.list", risk: "read" }),
       expect.objectContaining({ name: "events.rename", risk: "write" }),
       expect.objectContaining({ name: "events.stats", risk: "read" }),

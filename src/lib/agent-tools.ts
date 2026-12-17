@@ -1,8 +1,8 @@
 /**
  * First real agent tools — read-only / low-risk wrappers over
  * existing domain functions. Registration alone exposes nothing:
- * the AGENT_TOOLS flag is off by default, the only route into
- * the runtime is the owner approval surface (404 while off),
+ * the AGENT_TOOLS flag is off by default, the only routes into
+ * the runtime are the proposer + owner approval surfaces (404 while off),
  * and every call still passes flag -> tenant ->
  * validate -> idempotency -> approval -> handler -> audit.
  *
@@ -14,7 +14,8 @@
  * (validation, lifecycle, audit) remain final.
  *
  * Deliberately NOT registered (named, not forgotten): guest lists
- * or any guest PII (seating.analyze returns ids + counts only), exports, sending, door/check-in, credentials,
+ * or any guest PII (seating.analyze returns ids + counts only,
+ * events.analyze counts only), exports, sending, door/check-in, credentials,
  * permissions, deletion, bulk anything. Each needs its own risk
  * review and, for sensitive capabilities, the approval UI first.
  *
@@ -29,6 +30,7 @@ import { listKeepApart } from "./keep-apart";
 import { listSeatingRules } from "./seating-rules";
 import { listTablesWithSeats } from "./venues";
 import { analyzeSeating } from "./shared/seating-intelligence";
+import { analyzeEvent } from "./shared/analytics-intelligence";
 import { getEventOwnerAccountId, listOwnedEvents } from "./host-accounts";
 import { AgentToolRegistry } from "./agent-registry";
 import { AgentError, type AgentTenantContext } from "./agent-types";
@@ -205,6 +207,67 @@ export function registerDefaultAgentTools(
         })),
         rules: rules.map((r) => ({
           kind: r.kind, guestAId: r.guestAId, guestBId: r.guestBId,
+        })),
+      });
+      return { eventId: input.eventId, ...analysis };
+    },
+  });
+
+  registry.register({
+    name: "events.analyze",
+    description:
+      "Deterministic analytics for one owned event: invitation " +
+      "funnel, response and arrival rates, capacity use and " +
+      "projection, meal-choice coverage, seating utilization, " +
+      "plus explainable risks with human-applied suggestions. " +
+      "Read-only: it never sends, approves or changes anything. " +
+      "Counts and percentages only — no guest names, phones, " +
+      "codes or host-typed meal labels.",
+    risk: "read",
+    capabilities: [],
+    validate: (input: unknown) => {
+      const obj = exactKeys(input, ["eventId"]);
+      if (typeof obj === "string") return obj;
+      return validId(obj.eventId) ? null : "eventId is required";
+    },
+    handler: async (ctx: AgentTenantContext, input: { eventId: string }) => {
+      await mustOwnEvent(ctx, input.eventId);
+      const [event, guests, tables] = await Promise.all([
+        getEvent(input.eventId),
+        listGuests(input.eventId),
+        listTablesWithSeats(input.eventId),
+      ]);
+      if (!event) throw new AgentError("TENANT_MISMATCH", "event not found");
+      // Minimisation at the mapping: names/phones/codes/tokens/
+      // notes/answers never enter the analysis shape. Host-typed
+      // meal labels become opaque "Meal N" keys in organizer
+      // order; a stored choice outside the options is "Meal
+      // other", so its label cannot ride out either.
+      const mealKeyOf = (meal: string | null): string | null => {
+        if (!meal) return null;
+        const index = event.mealOptions.indexOf(meal);
+        return index >= 0 ? `Meal ${index + 1}` : "Meal other";
+      };
+      const analysis = analyzeEvent({
+        asOf: new Date().toISOString(),
+        eventDate: event.date,
+        numbersDeadline: event.numbersDeadline,
+        separatedHalls: event.hallSections != null,
+        seatCap: event.seatCap,
+        generalLinkOpens: event.generalLinkOpens,
+        mealOptionKeys: event.mealOptions.map((_, i) => `Meal ${i + 1}`),
+        guests: guests.map((g) => ({
+          status: g.status, partySize: g.partySize,
+          approved: g.approved, mealKey: mealKeyOf(g.meal),
+          sectionId: g.sectionId, source: g.source,
+          bookedSeats: g.seats.length,
+          inviteSent: g.inviteSentAt != null,
+          linkOpened: g.linkOpenedAt != null,
+          reminderCount: g.reminderCount,
+        })),
+        tables: tables.map((t) => ({
+          sectionId: t.sectionId,
+          seatStatuses: t.seats.map((seat) => seat.status),
         })),
       });
       return { eventId: input.eventId, ...analysis };

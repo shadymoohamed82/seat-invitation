@@ -9,20 +9,33 @@
  *
  * The rule is an allowlist, not a denylist (ATLAS W2-12): the
  * reported path is one of the app's route templates below, or the
- * single "/[other]" bucket. Query string and hash are dropped
- * entirely, and no input segment survives verbatim unless it is a
- * known static route word in its exact position — so encoded
- * prefixes (/%69nvite/<token>), case tricks, matrix parameters
- * (/door;pin=…), extra segments and unknown routes all collapse
- * to "/[other]" instead of carrying a credential along. Reports
- * aggregate per route template. Unparseable or non-http(s) input
- * returns null — the caller drops the event (fail closed, never
- * send the raw value).
+ * single "/[other]" bucket. Query string and hash are dropped,
+ * with one growth-measurement exception (agentic4-c): on growth
+ * entry routes only, UTM parameters survive as fixed-vocabulary
+ * buckets built by growth-funnel (source/medium alias buckets, a
+ * coarse campaign theme, never a raw value; utm_term/content
+ * dropped unread) and a persona door word survives on the two
+ * routes that read it. Guest/door/organizer/operator routes
+ * carry no query at all. No input segment survives verbatim
+ * unless it is a known static route word in its exact position
+ * — so encoded prefixes (/%69nvite/<token>), case tricks, matrix
+ * parameters (/door;pin=…), extra segments and unknown routes
+ * all collapse to "/[other]" instead of carrying a credential
+ * along. Reports aggregate per route template. Unparseable or
+ * non-http(s) input returns null — the caller drops the event
+ * (fail closed, never send the raw value).
  *
  * Adding a page route? Add its template here too — the drift-guard
  * test in tests/analytics-url.test.ts enumerates src/app page
  * routes and fails until the template exists.
  */
+
+import {
+  growthAttributionAllowed,
+  growthAttributionQuery,
+  growthPersonaQuery,
+  sanitizeGrowthAttribution,
+} from "./growth-funnel";
 
 /** Route templates: static words match exactly; "[…]" matches one segment. */
 const ROUTE_TEMPLATES: readonly (readonly string[])[] = [
@@ -77,5 +90,23 @@ export function redactAnalyticsUrl(rawUrl: string): string | null {
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return null;
   const segments = url.pathname.split("/").filter(Boolean);
-  return `${url.origin}${matchTemplate(segments) ?? "/[other]"}`;
+  const template = matchTemplate(segments) ?? "/[other]";
+  const query = growthQuery(template, url.searchParams);
+  return `${url.origin}${template}${query ? `?${query}` : ""}`;
+}
+
+/** Bucketed growth query for entry routes; "" everywhere else.
+ *  Built only from growth-funnel's fixed vocabularies, so no raw
+ *  query value can reach the reported URL through this path. */
+function growthQuery(template: string, params: URLSearchParams): string {
+  const parts: string[] = [];
+  const persona = growthPersonaQuery(template, params.get("persona"));
+  if (persona) parts.push(persona);
+  if (growthAttributionAllowed(template)) {
+    const attribution = growthAttributionQuery(
+      sanitizeGrowthAttribution(params),
+    );
+    if (attribution) parts.push(attribution);
+  }
+  return parts.join("&");
 }

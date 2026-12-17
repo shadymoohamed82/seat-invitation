@@ -153,6 +153,9 @@ const INVENTORY: Record<string, AccessClass> = {
   // CSRF; tenant = session account, cross-tenant reads not found.
   "agent/approvals": "account",
   "agent/approvals/[taskId]": "account",
+  // Agent proposer (AGENT_TOOLS flag OFF = 404): owner session +
+  // CSRF; creates pending approvals only, never executes.
+  "agent/propose": "account",
   // Organizer + templates: registered, free (slice A §1.2).
   "organizer/profile": "account",
   "templates": "host-preparation",

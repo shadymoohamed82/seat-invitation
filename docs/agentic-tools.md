@@ -2,9 +2,9 @@
 
 Status: implemented behind `AGENT_TOOLS`, **off by default**. Only the exact
 string `on` engages it (unset/typo/wrong case = off, the team-mode
-precedent). The approval API/UI below is the only route into the runtime
-and answers 404 while off; flipping the flag before the operating
-requirements below are verified is not allowed.
+precedent). The proposer and approval API/UI below are the only routes
+into the runtime and answer 404 while off; flipping the flag before
+the operating requirements below are verified is not allowed.
 
 ## What exists
 
@@ -84,6 +84,28 @@ requirements below are verified is not allowed.
   from OpenAPI while the flag is off (documented at flip, team
   precedent). Proposer identity must differ from the owner account —
   an agent proposing as the owner id can never be self-approved.
+- `src/lib/agent-proposer.ts` + `src/app/api/agent/propose/` — the
+  deterministic organizer-assistant proposer (agentic4 slice A). No
+  model runs: the signed-in owner posts a structured proposal
+  (`toolName`, `input`, `idempotencyKey`; strict shape, session +
+  CSRF, strict rate-limit preset) and gets back a pending approval
+  with the same plain structured summary and binding hash the
+  approval surface shows, plus its expiry. Flag off: 404, nothing
+  created. The proposer identity is the fixed `organizer-assistant`
+  actor, distinct from the owner, so the owner can decide without
+  self-approval. Only allowlisted write tools that require human
+  approval may be proposed (today: `events.rename`); reads,
+  sensitive tools, auto-approved writes and unknown tools are all
+  refused with one 400, so proposing can only ever create a pending
+  approval — it never executes and never sends. The event named in
+  the input must belong to the session account before anything is
+  created; a foreign or missing event answers 404 and leaves no
+  task. Same key + same input replays the original task (200,
+  `replayed: true`); same key + different input is a 409. Declared
+  `account` in the access inventory and excluded from OpenAPI while
+  the flag is off, like the approval routes. No page is added, so
+  no copy/i18n or analytics route template is owed; an organizer UI
+  that asks the assistant is still future work (below).
 
 ## Safety properties (proven in `tests/agentic-a-tools.test.ts` +
 `tests/agentic-b-durable.test.ts`, SQLite and pg-mem, and the approval
@@ -91,7 +113,12 @@ surface in `tests/agentic3-a-approval.test.ts`: flag-off 404s,
 owner-only + CSRF, cross-tenant not-found, self-approve refused,
 expired/tampered/single-use, approve executes the rename through the
 handler, reject executes nothing, no blind approval, crash recovery
-on first list)
+on first list; and the proposer in `tests/agentic4-a-proposer.test.ts`:
+flag-off 404 creates nothing, owner session + CSRF + strict rate
+limit, assistant identity distinct from the owner, allowlisted
+approval-gated writes only, foreign/missing event 404 with no task,
+idempotent replay vs conflict, summary identical to the approval
+surface, and the event untouched until the owner approves there)
 
 - **Human approval for sensitive**: agents cannot approve, the requester
   cannot approve their own task, approvals expire (15 min default), are
@@ -125,10 +152,12 @@ on first list)
    approve. Letting team members approve (which roles, which tools)
    is still a product decision for the team-workspaces flag; until
    then a team member's session sees only their own tenant. Also
-   still owed at flip time: documenting the two approval routes in
-   OpenAPI (excluded while off) and a proposer surface (nothing
-   proposes tasks in product yet — approvals can only be exercised
-   by tests until an agent surface lands).
+   still owed at flip time: documenting the approval and proposer
+   routes in OpenAPI (excluded while off), and an organizer UI that
+   asks the assistant to propose (the proposer API exists; no page
+   calls it yet, so no copy/i18n or analytics template exists for
+   it). A model-driven proposer, if one ever lands, must propose
+   through this same allowlist — never around it.
 2. **Retention/erasure**: agent tasks hold canonical inputs; they must
    join the account export/erasure paths (and a retention window)
    before real data flows. Audit rows survive erasure by design

@@ -1,0 +1,298 @@
+/* ============================================================
+   Screens depth — agentic4 slice D (base 5cb92b6, CI 311).
+   Imported LAST in layout.tsx: hierarchy/material/motion for
+   landing + dashboard + editor by cascade over existing hooks
+   only. No component, copy or i18n change; no new hex (tokens
+   from identity.css / globals.css only), logical properties
+   throughout so RTL mirrors, light+dark ride the same tokens.
+
+   Research/theory gate (study, never copy — Mithaq live-sample
+   proof, Paperless Post ceremony calm, Linear/Stripe one
+   accent + quiet chrome, Dribbble SaaS loud numbers):
+   Waheed applied per screen, not recorded —
+   - Emotion before features: landing arch grows at desktop,
+     doors are equal-height worlds with the open-row pinned
+     like a title page's foot; dashboard masthead title leads,
+     numbers are the loud element; editor is a calm well.
+   - 60-30-10 measured: ~60 paper/night ground, ~30 ink +
+     surface, ~10 foil — foil is a thread, index chip and the
+     ONE gold CTA, never a card fill.
+   - One distinct element + one next step: landing keeps its
+     single gold organizer action reachable (sticky pill);
+     dashboard group index is the wayfinding mark; editor
+     focus thread shows exactly where you are.
+   - Choice diet unchanged: nothing added, removed or renamed;
+     persona worlds stay pure (door accent = its own --w-*),
+     guest surfaces untouched, the bear stays nameless/absent
+     here, no price/lock/jargon anywhere in this sheet.
+   Motion: transform/opacity/shadow only, hover-capable
+   pointers, fully still under prefers-reduced-motion.
+   Touch: every target this sheet touches clears 44px.
+   ============================================================ */
+:root {
+  --screen-touch: 44px;
+  --screen-focus: 2px solid var(--chrome-accent-strong);
+  --screen-lift: 0 28px 56px -24px rgb(59 42 30 / 0.34);
+}
+html.dark {
+  --screen-lift: 0 28px 56px -24px rgb(0 0 0 / 0.78);
+}
+
+/* ---- Landing: one next step, always within reach ----------
+   The organizer pill is the landing's only gold; it now stays
+   with the stranger past the arch and doors instead of being
+   scrolled away, frosted so the night shows through it.
+   z-index sits under the mobile wayfinding bar (40). */
+.landing-nav {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 30;
+  background: color-mix(in srgb, var(--chrome-surface) 88%, transparent);
+  backdrop-filter: blur(10px) saturate(1.1);
+  -webkit-backdrop-filter: blur(10px) saturate(1.1);
+}
+.landing-nav .btn-gold { min-height: var(--screen-touch); }
+
+/* The arch is the emotion: taller at desktop where the canvas
+   can carry it, same silhouette, foil echo kept. Phones keep
+   the existing height so doors arrive sooner (choice diet). */
+@media (min-width: 1024px) {
+  .ds-hero-panel { height: 26rem; }
+}
+.ds-hero-panel:focus-within {
+  outline-color: var(--foil-hairline);
+}
+
+/* Persona doors: equal-height worlds. The reveal wrapper and
+   the door fill their grid cell, the body is a column and the
+   open-row pins to the foot — four title pages standing in a
+   row, however long each world's one line runs in EN or AR.
+   door-num / door-what / door-open finally get the ds-door
+   styling the legacy .persona-door rules never gave them. */
+.ds-reveal:has(> .ds-door) { height: 100%; }
+.ds-door {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.ds-door-art { flex: none; }
+.ds-door-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.ds-door .door-num {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+}
+html[dir="rtl"] .ds-door .door-num { letter-spacing: 0; }
+.ds-door .door-what {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--chrome-ink-2);
+}
+.ds-door .door-open {
+  margin-top: auto;
+  padding-top: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--screen-touch);
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--chrome-accent-strong);
+}
+.ds-door:focus-visible {
+  outline: var(--screen-focus);
+  outline-offset: 3px;
+  box-shadow: var(--screen-lift);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .ds-door:hover { box-shadow: var(--screen-lift); }
+  .ds-door:active { transform: translateY(-2px) scale(0.997); }
+}
+
+/* Live-sample proof: the artefact breathes at desktop, trust
+   facts sit on one quiet thread instead of floating. */
+@media (min-width: 640px) {
+  .proof-frame { padding: 0.9rem; }
+}
+.proof-trust {
+  padding-top: 1rem;
+  background: var(--depth-hairline) top / 100% 1px no-repeat;
+}
+.landing-secondary-cta:focus-visible,
+.landing-footer-link:focus-visible {
+  outline: var(--screen-focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .landing-secondary-cta { transition: background 180ms ease, border-color 180ms ease, transform 180ms var(--ds-ease, ease); }
+  .landing-secondary-cta:hover { transform: translateY(-1px); }
+  .landing-secondary-cta:active { transform: translateY(0) scale(0.985); }
+}
+
+/* ---- Dashboard: chapters you can read at a glance ----------
+   Group headings become real wayfinding: an arch-topped index
+   chip (the brand silhouette at chip scale), a hover surface
+   and a visible focus ring on the toggle — the heading was a
+   bare row whose only affordance was a chevron. Tonight (the
+   always-open chapter) keeps the same mark, no toggle. */
+.host-shell > section > h2 > button,
+.host-shell > section > h2 > span {
+  padding-inline: 0.75rem;
+  margin-inline: -0.75rem;
+  border-radius: 14px;
+}
+.host-shell > section > h2 > button {
+  min-height: var(--screen-touch);
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .host-shell > section > h2 > button:hover {
+    background: color-mix(in srgb, var(--chrome-surface) 72%, transparent);
+  }
+}
+.host-shell > section > h2 > button:focus-visible {
+  outline: var(--screen-focus);
+  outline-offset: 2px;
+}
+.host-shell .host-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.1rem;
+  min-height: 1.9rem;
+  padding-inline: 0.45rem;
+  border: 1px solid var(--foil-hairline);
+  border-radius: 999px 999px 8px 8px;
+  background: color-mix(in srgb, var(--chrome-surface) 80%, transparent);
+}
+.host-shell > section > h2 > button > svg {
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0.42rem;
+  border: 1px solid var(--chrome-line);
+  border-radius: 999px;
+  background: var(--chrome-surface);
+}
+
+/* Masthead hierarchy: the event name is the distinct element,
+   meta quiets down, pills clear the touch floor in CSS (the
+   inline floor in FrameNavItem stays as belt and braces). */
+.host-masthead-body h1 {
+  font-size: clamp(1.9rem, 4.2vw, 2.75rem);
+  line-height: 1.1;
+  font-optical-sizing: auto;
+}
+html[dir="rtl"] .host-masthead-body h1 { line-height: 1.3; }
+.host-action-pill { min-height: var(--screen-touch); }
+.host-action-pill:focus-visible {
+  outline: var(--screen-focus);
+  outline-offset: 2px;
+}
+
+/* KPI cards: a foil thread across the top of each card and a
+   louder tabular number — quiet chrome, loud data. The thread
+   is the 10%; the card ground stays surface. */
+.stat-ledger > div {
+  position: relative;
+  overflow: hidden;
+}
+.stat-ledger > div::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 1.1rem;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--depth-hairline);
+}
+.stat-ledger .tabular-nums {
+  font-size: clamp(2rem, 5vw, 2.6rem);
+  letter-spacing: -0.01em;
+}
+html[dir="rtl"] .stat-ledger .tabular-nums { letter-spacing: 0; }
+
+/* Cards answer the finger/keyboard the same way doors do. */
+.host-interior .card-admin:focus-within,
+.host-interior .chrome-card:not(.host-keep-card):focus-within {
+  border-color: var(--foil-hairline);
+}
+
+/* ---- Editor: calm wells, honest touch ----------------------
+   Fields were ~38px (py-2 text-sm): every text field, select
+   and pill action in the host interior now clears 44px, and
+   checkbox/radio labels are full-height rows so the whole
+   line is the target, not just the 20px box. Seat-map seat
+   buttons are deliberately NOT matched (no rounded-full),
+   so the hall twin keeps its geometry. */
+.host-interior input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
+.host-interior select {
+  min-height: var(--screen-touch);
+}
+.host-interior textarea { min-height: 7rem; }
+.host-interior button.rounded-full,
+.host-interior a.rounded-full {
+  min-height: var(--screen-touch);
+}
+.host-interior label:has(> input[type="checkbox"]),
+.host-interior label:has(> input[type="radio"]) {
+  min-height: var(--screen-touch);
+  cursor: pointer;
+}
+.host-interior input[type="checkbox"],
+.host-interior input[type="radio"] {
+  accent-color: var(--chrome-accent-solid);
+  flex: none;
+}
+.host-interior details > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--screen-touch);
+  border-radius: 10px;
+}
+.host-interior details > summary:focus-visible {
+  outline: var(--screen-focus);
+  outline-offset: 2px;
+}
+/* A field being edited lifts its label with it: the label of
+   the focused field takes the accent, so a long editor form
+   always shows where you are (one distinct element). */
+.host-interior label:focus-within {
+  color: var(--chrome-accent-strong);
+}
+.host-interior label:focus-within input,
+.host-interior label:focus-within select,
+.host-interior label:focus-within textarea {
+  color: var(--chrome-ink);
+}
+.host-interior label:focus-within .chrome-ink-3 {
+  color: var(--chrome-ink-3);
+}
+
+/* ---- Stillness, forced colours, print ---------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .landing-secondary-cta,
+  .ds-door { transition: none; }
+  .landing-secondary-cta:hover,
+  .landing-secondary-cta:active,
+  .ds-door:active { transform: none; }
+}
+@media (forced-colors: active) {
+  .landing-nav,
+  .host-shell .host-index,
+  .host-shell > section > h2 > button > svg {
+    border: 1px solid CanvasText;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .stat-ledger > div::before { background: CanvasText; }
+  .proof-trust { background: none; border-top: 1px solid CanvasText; }
+}
+@media print {
+  .landing-nav { position: static; backdrop-filter: none; }
+  .ds-door, .stat-ledger > div { box-shadow: none; }
+}
