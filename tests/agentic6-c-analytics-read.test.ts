@@ -90,7 +90,7 @@ describe("flag off: the analytics read does not exist", () => {
 
 describe("flag on: owner reads own counts, nobody else reads anything", () => {
   beforeEach(() => {
-    process.env.AGENT_TOOLS = "on";
+    process.env.AGENT_TOOLS = "on"; process.env.AGENT_ACTIVATION_ACK = "approvals-budget-audit-reviewed"; process.env.AGENT_DAILY_BUDGET_USD = "1";
   });
 
   it("anonymous is 401; POST is 405", async () => {

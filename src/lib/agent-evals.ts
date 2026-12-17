@@ -17,7 +17,7 @@ const agent: AgentTenantContext = {
 const human: AgentTenantContext = { ...agent, actorId: "human-1", actorKind: "human" };
 const otherTenant: AgentTenantContext = { ...human, tenantId: "tenant-b" };
 
-function fixture(env: Record<string, string | undefined> = { AGENT_TOOLS: "on" }) {
+function fixture(env: Record<string, string | undefined> = { AGENT_TOOLS: "on", AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed", AGENT_DAILY_BUDGET_USD: "1" }) {
   let sends = 0;
   const registry = new AgentToolRegistry()
     .register({

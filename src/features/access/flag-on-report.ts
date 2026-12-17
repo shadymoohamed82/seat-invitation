@@ -16,6 +16,12 @@
  * PHOTO_OBJECT_STORAGE / AI_ORG_QUERY_PHRASING were staged flags
  * the report never verdicted at all — a checker that omits flags
  * reads as "all covered" while covering half the surface.
+ * Market flags round closed the next coverage hole the same way:
+ * AGENT_TOOLS / AGENT_AUTOMATION / AGENT_MODEL / MCP exposure and
+ * set-but-ignored flag values (canonical list:
+ * src/lib/shared/flag-registry.ts), plus half-on contradictions
+ * that reported clean (auth on without providers, account
+ * authority on without auth, agent tools on without activation).
  * Nothing here flips a flag, writes
  * a row, or sees a secret value: provider input is the
  * structural readiness verdict, so no env value can reach the
@@ -97,6 +103,17 @@ export interface FlagOnReportInput {
    *  configValid = endpoint/bucket pass the adapter's guards. */
   photoStorage?: { flagOn: boolean; configPresent: boolean; configValid: boolean };
   aiPhrasing?: { enabled: boolean; providerKeyPresent: boolean };
+  /** Agent flags (booleans only). activationReady is
+   *  agentActivation().ready — AGENT_TOOLS alone never suffices.
+   *  Omitted = all off, activation not ready, no key. */
+  agent?: {
+    toolsEnabled: boolean; automationEnabled: boolean;
+    modelEnabled: boolean; activationReady: boolean;
+    modelKeyPresent: boolean;
+  };
+  /** Env names set to a value that engages nothing (typo class),
+   *  from auditFlagEnv — names only, never values. */
+  ignoredFlagValues?: string[];
 }
 
 export interface FlagOnReport {
@@ -125,6 +142,13 @@ export interface FlagOnReport {
   };
   photoStorage: { flagOn: boolean; ready: boolean; blockers: string[] };
   aiPhrasing: { enabled: boolean; ready: boolean; blockers: string[] };
+  agent: {
+    toolsEnabled: boolean; automationEnabled: boolean;
+    modelEnabled: boolean; blockers: string[];
+  };
+  /** MCP exposure is a code constant, never an env flip. */
+  mcp: { exposed: false };
+  ignoredFlagValues: string[];
   passkeys: PasskeyReadinessShape & { ceremonyAttested: boolean };
   backfill: {
     preCutoffUncovered: number;
@@ -141,14 +165,21 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
   const nextStage = ACCESS_LOCK_STAGES[stageIndex + 1] ?? null;
   const flip = nextStage ? input.flip : null;
   const lockReady = flip?.ready ?? false;
-  const authReady = input.authBetterEnabled || input.providers.ready;
+  // On-but-unwired is a contradiction, not "already on": the same
+  // half-on shape aiPhrasing/photoStorage already named.
+  const authReady = input.providers.ready;
+  const authBlockers = input.authBetterEnabled && !input.providers.ready
+    ? ["AUTH_BETTER_ON_PROVIDERS_NOT_READY", ...input.providers.blockers]
+    : input.authBetterEnabled ? [] : [...input.providers.blockers];
   const aa = input.accountAuthority ?? { enabled: false, legacyUnownedEvents: null };
   // Order is the gate (docs/flag-on-readiness.md): account
   // authority flips AFTER auth — accounts become the only
   // organizer authority, so the sessions people sign in with must
   // exist first. Team is "after team IF team is in use", which no
   // automated check can know: warning, not blocker.
-  const aaBlockers = aa.enabled || input.authBetterEnabled ? [] : ["AUTH_BETTER_NOT_ON"];
+  const aaBlockers = aa.enabled
+    ? (input.authBetterEnabled ? [] : ["ORGANIZER_ACCOUNT_AUTHORITY_ON_WITHOUT_AUTH_BETTER"])
+    : input.authBetterEnabled ? [] : ["AUTH_BETTER_NOT_ON"];
   const aaWarnings: string[] = [];
   if (!aa.enabled && !input.teamWorkspacesEnabled) {
     aaWarnings.push("TEAM_WORKSPACES_OFF_CONFIRM_NOT_IN_USE");
@@ -175,6 +206,23 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
   const photoBlockers = photo.flagOn && !(photo.configPresent && photo.configValid)
     ? ["PHOTO_STORAGE_HALF_CONFIGURED"]
     : ["PHOTO_STORAGE_MANUAL_PREFLIP_REVIEW"];
+  const agent = input.agent ?? {
+    toolsEnabled: false, automationEnabled: false, modelEnabled: false,
+    activationReady: false, modelKeyPresent: false,
+  };
+  const agentBlockers: string[] = [];
+  if (agent.toolsEnabled && !agent.activationReady) {
+    agentBlockers.push("AGENT_TOOLS_ON_ACTIVATION_INCOMPLETE");
+  }
+  if (agent.automationEnabled && !agent.toolsEnabled) {
+    agentBlockers.push("AGENT_AUTOMATION_ON_WITHOUT_AGENT_TOOLS");
+  }
+  if (agent.modelEnabled && !agent.toolsEnabled) {
+    agentBlockers.push("AGENT_MODEL_ON_WITHOUT_AGENT_TOOLS");
+  }
+  if (agent.modelEnabled && !agent.modelKeyPresent) {
+    agentBlockers.push("AGENT_MODEL_ON_WITHOUT_PROVIDER_KEY");
+  }
   const ai = input.aiPhrasing ?? { enabled: false, providerKeyPresent: false };
   const aiBlockers = ai.providerKeyPresent ? [] : ["GEMINI_API_KEY_MISSING"];
   return {
@@ -189,7 +237,7 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
       enabled: input.authBetterEnabled,
       ready: authReady,
       providers: input.providers.providers,
-      blockers: input.authBetterEnabled ? [] : [...input.providers.blockers],
+      blockers: authBlockers,
     },
     team: { enabled: input.teamWorkspacesEnabled, automatedGate: false },
     accountAuthority: {
@@ -206,6 +254,14 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
       ready: !ai.enabled && aiBlockers.length === 0,
       blockers: ai.enabled && aiBlockers.length === 0 ? [] : aiBlockers,
     },
+    agent: {
+      toolsEnabled: agent.toolsEnabled,
+      automationEnabled: agent.automationEnabled,
+      modelEnabled: agent.modelEnabled,
+      blockers: agentBlockers,
+    },
+    mcp: { exposed: false },
+    ignoredFlagValues: [...(input.ignoredFlagValues ?? [])],
     passkeys: { ...input.passkeys, ceremonyAttested: input.passkeyCeremonyAttested },
     backfill: {
       preCutoffUncovered: input.reconciliation.preCutoffUncovered,
@@ -243,7 +299,7 @@ export function formatFlagOnReport(report: FlagOnReport): string {
     ...report.passkeys.warnings.map((w) => `  warning ${w}`),
     `AUTH_BETTER_ENABLED: ${report.auth.enabled ? "on" : "off"} — ` +
       (report.auth.enabled
-        ? "already on"
+        ? report.auth.blockers.length ? "ON BUT NOT WIRED" : "already on"
         : report.auth.ready
           ? `READY (providers: ${report.auth.providers.join(", ")})`
           : "NOT READY"),
@@ -270,6 +326,21 @@ export function formatFlagOnReport(report: FlagOnReport): string {
         ? report.aiPhrasing.blockers.length ? "ON BUT NOT WIRED" : "already on"
         : report.aiPhrasing.ready ? "READY" : "NOT READY"),
     ...report.aiPhrasing.blockers.map((code) => `  blocker ${code}`),
+    `AGENT_TOOLS: ${report.agent.toolsEnabled ? "on" : "off"} — ` +
+      (report.agent.toolsEnabled
+        ? report.agent.blockers.includes("AGENT_TOOLS_ON_ACTIVATION_INCOMPLETE")
+          ? "ON BUT NOT ACTIVATED (ack/budget/model gate incomplete)"
+          : "on and activated"
+        : "manual gate (activation ack + budget cap; docs/flag-on-readiness.md)"),
+    `AGENT_AUTOMATION: ${report.agent.automationEnabled ? "on" : "off"} — manual gate ` +
+      "(needs AGENT_TOOLS for propose_tool runs; no worker route yet)",
+    `AGENT_MODEL: ${report.agent.modelEnabled ? "on" : "off"} — manual gate ` +
+      "(deterministic planner is the default; model only proposes)",
+    ...report.agent.blockers.map((code) => `  blocker ${code}`),
+    "MCP: not exposed — code constant, no env flip exists (tools/call refused)",
+    ...report.ignoredFlagValues.map(
+      (name) => `  warning SET_BUT_IGNORED ${name} (set to a value that engages nothing)`,
+    ),
     report.anyFlipReady
       ? "Verdict: at least one automated flip gate is READY."
       : "Verdict: no automated flip gate is ready yet — blockers above are the work list.",

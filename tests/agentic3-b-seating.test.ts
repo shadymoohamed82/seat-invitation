@@ -214,7 +214,7 @@ describe("seating.analyze agent tool", () => {
   const ctx = (tenantId: string): AgentTenantContext => ({
     tenantId, eventId: null, actorId: "agent-1", actorKind: "agent",
   });
-  const runtime = (env: Record<string, string | undefined> = { AGENT_TOOLS: "on" }) =>
+  const runtime = (env: Record<string, string | undefined> = { AGENT_TOOLS: "on", AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed", AGENT_DAILY_BUDGET_USD: "1" }) =>
     new AgentRuntime({
       registry: createDefaultAgentRegistry(),
       store: new MemoryAgentStore(), env,

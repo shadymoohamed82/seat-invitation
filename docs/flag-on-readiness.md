@@ -25,12 +25,26 @@ this slice (EN+AR) and re-proven at every flip.
 | `TEAM_WORKSPACES` | team routes + `/team` 404, no home entry | workspace roles wired, deny-by-default | set `off` |
 | `ORGANIZER_ACCOUNT_AUTHORITY` | today's product byte-for-byte: secret issued at creation, saving into an account is additive | account + team roles are the ONLY organizer authority; no new host secret/recovery/helper secret; legacy secret retires when saved into an account | set `off` (retired secrets stay retired — rollback never resurrects a credential) |
 
-Two agentic flags sit outside this flip order and stay OFF:
+Three agentic flags sit outside this flip order and stay OFF:
 `AGENT_TOOLS` (proposer/approval/analytics routes 404 while off;
-`docs/agentic-tools.md`) and `AGENT_AUTOMATION` (automation core +
+`docs/agentic-tools.md`), `AGENT_AUTOMATION` (automation core +
 durable outbox, migration 045; domain emit wired flag-off, no worker or route;
-`docs/agent-automation-events.md`). Neither flips on this page's
-chain; each has its own operating requirements.
+`docs/agent-automation-events.md`) and `AGENT_MODEL` (deterministic
+planner is the default; the model only proposes, inside a daily
+budget cap). MCP is not a flag at all: exposure is a code constant
+(`MCP_OAUTH_EXPOSURE_ENABLED = false`), `tools/call` refused, no
+env flip exists. None flips on this page's chain; each has its own
+operating requirements. Since the market flags round the readiness
+report verdicts all of them anyway — half-on contradictions are
+named blockers (`AGENT_TOOLS_ON_ACTIVATION_INCOMPLETE`,
+`AGENT_AUTOMATION_ON_WITHOUT_AGENT_TOOLS`,
+`AGENT_MODEL_ON_WITHOUT_AGENT_TOOLS` / `_WITHOUT_PROVIDER_KEY`),
+because a flag nobody verdicts is how half-on states ship. The
+canonical list of every staged flag, its engaging values, gate
+class and rollback is `src/lib/shared/flag-registry.ts`; a value
+set to something that engages nothing (e.g.
+`PHOTO_OBJECT_STORAGE=on`, where only `1` engages) is reported as
+`SET_BUT_IGNORED`, never silently read as off.
 
 Three further staged flags are verdicted by the same report
 (hardening round 2 slice B): `LINK_LIFETIME_MODE`
@@ -176,8 +190,11 @@ account-only management.
    (shadow→enforce needs `--link-lifetime-shadow-reviewed`),
    `PHOTO_OBJECT_STORAGE` (half-configured named; flip stays a
    manual pre-flip review) and `AI_ORG_QUERY_PHRASING`
-   (provider-key presence) — all seven staged flags, codes/
-   counts only. The manual checklist above still gates the flip.
+   (provider-key presence) — and, since the market flags round,
+   `AGENT_TOOLS` / `AGENT_AUTOMATION` / `AGENT_MODEL` / MCP plus
+   set-but-ignored values: every staged flag in the registry,
+   codes/counts only. The manual checklist above still gates
+   each flip.
 
 ## Flag-off zero-change proof
 

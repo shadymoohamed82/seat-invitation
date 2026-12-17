@@ -4,7 +4,8 @@ Status verified 2026-12-14 at base `cf0ad62` (CI #220): all three (flags remain 
 flags ship **OFF** (`ACCESS_LOCK_MODE`, `AUTH_BETTER_ENABLED`,
 `TEAM_WORKSPACES`, `ORGANIZER_ACCOUNT_AUTHORITY`,
 `LINK_LIFETIME_MODE`, `AGENT_TOOLS`, `AGENT_AUTOMATION`,
-`PHOTO_OBJECT_STORAGE`, `AI_ORG_QUERY_PHRASING`), nothing is
+`AGENT_MODEL`, `PHOTO_OBJECT_STORAGE`, `AI_ORG_QUERY_PHRASING`;
+MCP exposure is a code constant, not a flag), nothing is
 configured live, and this document
 flips nothing. It is the ordered final gate list; the detail lives
 in `docs/provider-setup-checklist.md` (Shady's console work),
@@ -22,7 +23,8 @@ npm run flag-on:readiness -- --check # exit 1 while no gate is ready
 
 Today it honestly reads: lock `off -> shadow` READY (shadow blocks
 nothing), auth NOT READY (no provider configured), operator
-passkeys 0/2, team = manual gate. Enforcing stages and the auth
+passkeys 0/2, team/agent flags = manual gates, MCP not exposed,
+no set-but-ignored values. Enforcing stages and the auth
 flip stay NOT READY until the gates below pass, in order.
 
 ## Shady's actions (only Shady can do these)

@@ -1,3 +1,4 @@
+import { agentToolsEnabled } from "@/lib/agent-registry";
 import { describe, expect, it } from "vitest";
 import {
   agentActivation, estimateCostUsd, planDeterministic,
@@ -41,5 +42,13 @@ describe("own agent brain", () => {
       AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed",
       AGENT_DAILY_BUDGET_USD: "99",
     }).ready).toBe(false);
+  });
+  it("half-on AGENT_TOOLS alone exposes nothing", () => {
+    expect(agentToolsEnabled({ AGENT_TOOLS: "on" })).toBe(false);
+    expect(agentToolsEnabled({
+      AGENT_TOOLS: "on",
+      AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed",
+      AGENT_DAILY_BUDGET_USD: "1",
+    })).toBe(true);
   });
 });

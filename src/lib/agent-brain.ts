@@ -104,26 +104,4 @@ export function estimateCostUsd(
   return (inputTokens * m.input + outputTokens * m.output) / 1_000_000;
 }
 
-export interface AgentActivation {
-  ready: boolean;
-  blockers: string[];
-}
-/** Activation conditions, checked in code not memory. The flag
- *  alone never suffices: budget cap + model gate + ack required. */
-export function agentActivation(
-  env: Record<string, string | undefined> = process.env,
-): AgentActivation {
-  const blockers: string[] = [];
-  if (env.AGENT_TOOLS !== "on") blockers.push("AGENT_TOOLS is not on");
-  if (env.AGENT_ACTIVATION_ACK !== "approvals-budget-audit-reviewed") {
-    blockers.push("activation acknowledgement missing");
-  }
-  const cap = Number(env.AGENT_DAILY_BUDGET_USD ?? "");
-  if (!Number.isFinite(cap) || cap <= 0 || cap > 5) {
-    blockers.push("AGENT_DAILY_BUDGET_USD must be >0 and <=5");
-  }
-  if (env.AGENT_MODEL === "on" && !env.GEMINI_API_KEY?.trim()) {
-    blockers.push("AGENT_MODEL on without GEMINI_API_KEY");
-  }
-  return { ready: blockers.length === 0, blockers };
-}
+export { agentActivation, type AgentActivation } from "./agent-registry";

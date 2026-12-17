@@ -18,7 +18,7 @@ import { getEvent } from "@/lib/events";
 import { makeEvent, useTempDb } from "./setup";
 import { createPgMemAdapter } from "./pgmem";
 
-const ON = { AGENT_TOOLS: "on" };
+const ON = { AGENT_TOOLS: "on", AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed", AGENT_DAILY_BUDGET_USD: "1" };
 let accountA = "";
 let accountB = "";
 let eventA = "";

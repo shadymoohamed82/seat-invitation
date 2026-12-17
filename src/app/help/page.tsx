@@ -33,6 +33,18 @@ export default async function HelpPage() {
         what={dict.trustHelpStartWhat}
         action={{ href: "/templates", label: dict.trustHelpStartAction }}
       />
+      {/* Market weirdness (2026-12-17): the buyer's first
+          question — what does starting cost — had no answer on
+          this page; the refund principle below implied paid
+          events out of nowhere. Existing words only: preparing
+          costs nothing, and exact prices/terms are shown before
+          any payment (the refund section). No price is promised
+          here while the pricing model is undecided. */}
+      <TrustSection
+        title={dict.pricePreviewTitle}
+        what={dict.journeyStepStartWhat}
+        action={{ href: "#refunds", label: dict.trustRefundTitle }}
+      />
       <TrustSection
         title={dict.trustHelpGuestTitle}
         what={dict.trustHelpGuestWhat}

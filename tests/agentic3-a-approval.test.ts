@@ -87,7 +87,7 @@ async function proposeRename(
   const runtime = new AgentRuntime({
     registry: createDefaultAgentRegistry(),
     store: new DbAgentStore(),
-    env: { AGENT_TOOLS: "on" },
+    env: { AGENT_TOOLS: "on", AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed", AGENT_DAILY_BUDGET_USD: "1" },
     now: opts.now,
   });
   const ctx: AgentTenantContext = {
@@ -142,7 +142,7 @@ describe("flag off: the surface does not exist", () => {
 
 describe("flag on: owner-only list and decide", () => {
   beforeEach(() => {
-    process.env.AGENT_TOOLS = "on";
+    process.env.AGENT_TOOLS = "on"; process.env.AGENT_ACTIVATION_ACK = "approvals-budget-audit-reviewed"; process.env.AGENT_DAILY_BUDGET_USD = "1";
   });
 
   it("anonymous is 401; cookie-auth decide without CSRF is 403", async () => {
@@ -326,7 +326,7 @@ describe("service: no blind approval", () => {
       validate: () => null,
       handler: async () => { ran++; return {}; },
     });
-    const deps = { store, registry, env: { AGENT_TOOLS: "on" } };
+    const deps = { store, registry, env: { AGENT_TOOLS: "on", AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed", AGENT_DAILY_BUDGET_USD: "1" } };
     const runtime = new AgentRuntime(deps);
     const task = await runtime.propose(
       { tenantId: "acct-1", eventId: null, actorId: "agent-1", actorKind: "agent" },

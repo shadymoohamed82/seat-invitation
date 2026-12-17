@@ -1,7 +1,6 @@
 {
   "dependencies": {
     "@ai-sdk/google": "4.0.138",
-    "@ai-sdk/react": "4.0.200",
     "@fontsource/amiri": "^5.2.5",
     "@fontsource/cairo": "^5.2.5",
     "@fontsource/cormorant-garamond": "^5.2.5",
@@ -40,6 +39,7 @@
     "autoprefixer": "^10.4.20",
     "cross-env": "^10.1.0",
     "jsdom": "^26.1.0",
+    "knip": "6.56.2",
     "pg-mem": "^3.0.14",
     "playwright-core": "^1.49.1",
     "postcss": "^8.5.3",
@@ -82,7 +82,25 @@
     "openapi:check": "tsx scripts/generate-openapi.ts && git diff --exit-code docs/openapi.json",
     "test:pg-race-door": "tsx scripts/pg-race-door.ts all",
     "db:backup-drill": "tsx scripts/backup-drill.ts",
-    "db:backup-check": "tsx scripts/backup-check.ts"
+    "db:backup-check": "tsx scripts/backup-check.ts",
+    "check:deadcode": "knip --include files,dependencies,unlisted,binaries,unresolved --reporter compact",
+    "check:deadcode:report": "knip --reporter compact --no-exit-code"
   },
-  "version": "1.0.1"
+  "version": "1.0.1",
+  "knip": {
+    "entry": [
+      "scripts/**/*.{ts,mjs,js}"
+    ],
+    "ignoreFiles": [
+      "src/lib/shared/index.ts"
+    ],
+    "ignoreDependencies": [
+      "sharp",
+      "postcss-load-config",
+      "k6"
+    ],
+    "ignoreBinaries": [
+      "openssl"
+    ]
+  }
 }

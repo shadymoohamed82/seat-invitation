@@ -82,6 +82,15 @@ export default async function TemplateSamplePage({
           {dict.galleryTitle}
         </Link>
       </p>
+      {/* Market weirdness (2026-12-17): a sample is a buying
+          decision surface — help and privacy stay one quiet tap
+          away, as on the gallery. */}
+      <footer className="mt-6 text-center text-sm">
+        <nav aria-label={dict.menuMore} className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+          <Link href="/help" className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
+          <Link href="/privacy" className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
+        </nav>
+      </footer>
     </main>
   );
 }

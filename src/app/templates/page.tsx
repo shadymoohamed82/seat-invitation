@@ -314,6 +314,16 @@ export default async function TemplatesGalleryPage({
           </Link>
         </nav>
       )}
+
+      {/* Market weirdness (2026-12-17): the gallery is where a
+          stranger decides — help and privacy belong here too,
+          quiet, as on the landing and solution pages. */}
+      <footer className="mt-10 text-center text-sm">
+        <nav aria-label={dict.menuMore} className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+          <Link href="/help" className="quiet-link font-semibold">{dict.trustFooterHelp}</Link>
+          <Link href="/privacy" className="quiet-link font-semibold">{dict.trustFooterPrivacy}</Link>
+        </nav>
+      </footer>
     </main>
   );
 }

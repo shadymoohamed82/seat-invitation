@@ -113,7 +113,7 @@ describe("flag off: the proposer does not exist", () => {
 
 describe("flag on: owner asks, assistant proposes, nothing runs", () => {
   beforeEach(() => {
-    process.env.AGENT_TOOLS = "on";
+    process.env.AGENT_TOOLS = "on"; process.env.AGENT_ACTIVATION_ACK = "approvals-budget-audit-reviewed"; process.env.AGENT_DAILY_BUDGET_USD = "1";
   });
 
   it("anonymous is 401; cookie-auth propose without CSRF is 403", async () => {
@@ -273,7 +273,7 @@ describe("service: allowlist gates run before the runtime", () => {
         toolName: "events.rename",
         input: { eventId, name: "Never Applied" },
         idempotencyKey: "k-1",
-      }, { store, registry, env: { AGENT_TOOLS: "on" } }))
+      }, { store, registry, env: { AGENT_TOOLS: "on", AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed", AGENT_DAILY_BUDGET_USD: "1" } }))
         .rejects.toMatchObject({ code: "INPUT_INVALID" });
       expect(ran).toBe(0);
       expect(await store.listTasks(h.accountId)).toHaveLength(0);

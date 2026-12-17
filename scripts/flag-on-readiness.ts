@@ -1,7 +1,10 @@
 /**
  * npm run flag-on:readiness — one read-only verdict over EVERY
  * staged flag (design3 slice 3; hardening round 2 slice B added
- * account authority, link lifetime, photo storage, AI phrasing).
+ * account authority, link lifetime, photo storage, AI phrasing;
+ * market flags round added AGENT_TOOLS / AGENT_AUTOMATION /
+ * AGENT_MODEL / MCP and set-but-ignored values, from the canonical
+ * registry src/lib/shared/flag-registry.ts).
  *
  * Reads DATABASE_URL (Postgres / Neon) or DATABASE_PATH (local
  * SQLite), exactly like the server, plus the flag/provider env
@@ -44,6 +47,8 @@ import {
   type AccessLockMode,
 } from "../src/features/access";
 import { providerReadiness } from "../src/features/auth";
+import { auditFlagEnv, flagState } from "../src/lib/shared/flag-registry";
+import { agentActivation } from "../src/lib/agent-brain";
 
 async function main(): Promise<number> {
   try {
@@ -111,6 +116,14 @@ async function main(): Promise<number> {
         enabled: process.env.AI_ORG_QUERY_PHRASING === "on",
         providerKeyPresent: present("GEMINI_API_KEY"),
       },
+      agent: {
+        toolsEnabled: flagState("AGENT_TOOLS") === "engaged",
+        automationEnabled: flagState("AGENT_AUTOMATION") === "engaged",
+        modelEnabled: flagState("AGENT_MODEL") === "engaged",
+        activationReady: agentActivation().ready,
+        modelKeyPresent: present("GEMINI_API_KEY"),
+      },
+      ignoredFlagValues: auditFlagEnv().ignored,
     });
     console.log(formatFlagOnReport(report));
     if (process.argv.includes("--check") && !report.anyFlipReady) return 1;

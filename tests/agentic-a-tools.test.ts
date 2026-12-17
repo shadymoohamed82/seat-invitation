@@ -16,7 +16,7 @@ const agent: AgentTenantContext = {
 const human: AgentTenantContext = { ...agent, actorId: "human-1", actorKind: "human" };
 const stranger: AgentTenantContext = { ...human, tenantId: "tenant-b" };
 
-function fixture(env: Record<string, string | undefined> = { AGENT_TOOLS: "on" }, now?: () => Date) {
+function fixture(env: Record<string, string | undefined> = { AGENT_TOOLS: "on", AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed", AGENT_DAILY_BUDGET_USD: "1" }, now?: () => Date) {
   const calls: string[] = [];
   const registry = new AgentToolRegistry()
     .register({
@@ -44,7 +44,7 @@ function fixture(env: Record<string, string | undefined> = { AGENT_TOOLS: "on" }
 
 describe("flag safety", () => {
   it("only exact 'on' engages", () => {
-    expect(agentToolsEnabled({ AGENT_TOOLS: "on" })).toBe(true);
+    expect(agentToolsEnabled({ AGENT_TOOLS: "on", AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed", AGENT_DAILY_BUDGET_USD: "1" })).toBe(true);
     for (const v of [undefined, "", "ON", "true", "1", " on"]) {
       expect(agentToolsEnabled({ AGENT_TOOLS: v })).toBe(false);
     }
@@ -124,7 +124,7 @@ describe("propose / approve / execute", () => {
   });
   it("expired approval executes nothing and marks the task expired", async () => {
     let clock = new Date("2026-12-17T00:00:00Z");
-    const { runtime, calls } = fixture({ AGENT_TOOLS: "on" }, () => clock);
+    const { runtime, calls } = fixture({ AGENT_TOOLS: "on", AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed", AGENT_DAILY_BUDGET_USD: "1" }, () => clock);
     const held = await runtime.propose(agent, "guests.send", { phone: "x" }, "x");
     clock = new Date(clock.getTime() + 16 * 60 * 1000);
     await expect(runtime.decide(human, held.id, true))
@@ -190,7 +190,7 @@ describe("idempotency + audit + persistence", () => {
     const running = { ...(await runtime.propose(agent, "guests.list", {}, "run")), status: "running" as const };
     await store.putTask(running);
     const restored = MemoryAgentStore.restore(store.snapshot());
-    const runtime2 = new AgentRuntime({ registry, store: restored, env: { AGENT_TOOLS: "on" } });
+    const runtime2 = new AgentRuntime({ registry, store: restored, env: { AGENT_TOOLS: "on", AGENT_ACTIVATION_ACK: "approvals-budget-audit-reviewed", AGENT_DAILY_BUDGET_USD: "1" } });
     expect((await runtime2.decide(human, held.id, true)).status).toBe("succeeded");
     expect((await restored.getTask("tenant-a", running.id))?.status).toBe("interrupted");
   });
