@@ -71,19 +71,19 @@ const BUCKET_RE = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/;
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const TIMEOUT_MS = 5_000;
 
-/** Config from env, or null when disabled/incomplete/malformed. */
-export function objectStorageConfig(
-  env: Record<string, string | undefined> = process.env,
-): ObjectStorageConfig | null {
-  if (env.PHOTO_OBJECT_STORAGE !== "1") return null;
-  const endpoint = env.R2_ENDPOINT?.trim().replace(/\/+$/, "");
-  const bucket = env.R2_BUCKET?.trim();
-  const accessKeyId = env.R2_ACCESS_KEY_ID?.trim();
-  const secretAccessKey = env.R2_SECRET_ACCESS_KEY?.trim();
-  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) return null;
+const REGION_RE = /^[a-z][a-z0-9-]{1,15}$/;
+const REQUIRED_VARS = [
+  "R2_ENDPOINT", "R2_BUCKET", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY",
+] as const;
+
+/** Endpoint host when the value is exactly an R2 S3 endpoint, else
+ *  null. Port/query/fragment are refused, never silently dropped:
+ *  a rewritten endpoint is a different endpoint than the operator
+ *  configured (Cloudflare decision slice, docs/cloudflare-decision.md). */
+function endpointHost(raw: string): string | null {
   let url: URL;
   try {
-    url = new URL(endpoint);
+    url = new URL(raw.trim().replace(/\/+$/, ""));
   } catch {
     return null;
   }
@@ -91,19 +91,87 @@ export function objectStorageConfig(
     url.protocol !== "https:" ||
     !url.hostname.endsWith(".r2.cloudflarestorage.com") ||
     url.pathname !== "/" ||
-    url.username ||
-    url.password ||
-    !BUCKET_RE.test(bucket)
+    url.username || url.password || url.port || url.search || url.hash
   ) {
     return null;
   }
-  return {
-    endpoint: `https://${url.hostname}`,
-    bucket,
-    accessKeyId,
-    secretAccessKey,
-    region: env.R2_REGION?.trim() || "auto",
-  };
+  return url.hostname;
+}
+
+/** Config from env, or null when disabled/incomplete/malformed. */
+export function objectStorageConfig(
+  env: Record<string, string | undefined> = process.env,
+): ObjectStorageConfig | null {
+  if (env.PHOTO_OBJECT_STORAGE !== "1") return null;
+  const endpoint = env.R2_ENDPOINT?.trim();
+  const bucket = env.R2_BUCKET?.trim();
+  const accessKeyId = env.R2_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = env.R2_SECRET_ACCESS_KEY?.trim();
+  const region = env.R2_REGION?.trim() || "auto";
+  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) return null;
+  const host = endpointHost(endpoint);
+  if (!host || !BUCKET_RE.test(bucket) || !REGION_RE.test(region)) return null;
+  return { endpoint: `https://${host}`, bucket, accessKeyId, secretAccessKey, region };
+}
+
+export type ObjectStorageEnvState =
+  /** Flag off, nothing staged — today's production shape. */
+  | "off-clean"
+  /** Flag off, complete valid config staged — ready to review, not live. */
+  | "off-staged"
+  /** Flag off, partial/malformed leftovers — harmless, named. */
+  | "off-partial"
+  /** Flag set to a value that engages nothing (typo, e.g. "on"). */
+  | "flag-ignored"
+  /** Flag ON but vars missing: uploads silently stay data URLs. */
+  | "on-incomplete"
+  /** Flag ON, vars present but malformed: same silent fallback. */
+  | "on-malformed"
+  /** Flag ON and config engages. NOT a flip verdict: the manual
+   *  pre-flip blockers (quota/backup/erasure) still gate it. */
+  | "on-configured";
+
+/**
+ * Per-variable env diagnosis for the operator readiness report.
+ * Codes and state ONLY — a value (secret, endpoint, bucket) never
+ * leaves through here, so the output is safe to paste in a report.
+ * Shares its validators with objectStorageConfig, so the diagnosis
+ * and the adapter can never disagree about what engages.
+ */
+export function diagnoseObjectStorageEnv(
+  env: Record<string, string | undefined> = process.env,
+): { state: ObjectStorageEnvState; issues: string[] } {
+  const issues: string[] = [];
+  const present = (name: string) => Boolean(env[name]?.trim());
+  for (const name of REQUIRED_VARS) {
+    if (!present(name)) issues.push(`MISSING_${name}`);
+  }
+  if (present("R2_ENDPOINT") && !endpointHost(env.R2_ENDPOINT!)) {
+    issues.push("MALFORMED_R2_ENDPOINT");
+  }
+  if (present("R2_BUCKET") && !BUCKET_RE.test(env.R2_BUCKET!.trim())) {
+    issues.push("MALFORMED_R2_BUCKET");
+  }
+  if (present("R2_REGION") && !REGION_RE.test(env.R2_REGION!.trim())) {
+    issues.push("MALFORMED_R2_REGION");
+  }
+  const flag = env.PHOTO_OBJECT_STORAGE;
+  const anyStaged = REQUIRED_VARS.some(present) || present("R2_REGION");
+  if (flag === "1") {
+    if (issues.some((i) => i.startsWith("MISSING_"))) {
+      return { state: "on-incomplete", issues };
+    }
+    return issues.length
+      ? { state: "on-malformed", issues }
+      : { state: "on-configured", issues };
+  }
+  if (flag !== undefined && !["", "off", "0", "false"].includes(flag)) {
+    return { state: "flag-ignored", issues: ["FLAG_VALUE_IGNORED", ...issues] };
+  }
+  if (!anyStaged) return { state: "off-clean", issues: [] };
+  return issues.length
+    ? { state: "off-partial", issues }
+    : { state: "off-staged", issues };
 }
 
 /** True for a venue-photo column value stored in object storage. */

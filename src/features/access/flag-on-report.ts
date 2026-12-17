@@ -71,6 +71,9 @@ export interface ProviderReadinessShape {
   providers: string[];
   halfConfigured: string[];
   blockers: string[];
+  /** Domain-mismatch warning codes (auth-decision slice).
+   *  Optional so older structural callers stay valid. */
+  warnings?: string[];
 }
 
 export interface FlagOnReportInput {
@@ -129,6 +132,7 @@ export interface FlagOnReport {
     ready: boolean;
     providers: string[];
     blockers: string[];
+    warnings: string[];
   };
   team: { enabled: boolean; automatedGate: false };
   accountAuthority: {
@@ -238,6 +242,7 @@ export function buildFlagOnReport(input: FlagOnReportInput): FlagOnReport {
       ready: authReady,
       providers: input.providers.providers,
       blockers: authBlockers,
+      warnings: [...(input.providers.warnings ?? [])],
     },
     team: { enabled: input.teamWorkspacesEnabled, automatedGate: false },
     accountAuthority: {
@@ -304,6 +309,7 @@ export function formatFlagOnReport(report: FlagOnReport): string {
           ? `READY (providers: ${report.auth.providers.join(", ")})`
           : "NOT READY"),
     ...report.auth.blockers.map((code) => `  blocker ${code}`),
+    ...report.auth.warnings.map((code) => `  warning ${code}`),
     `TEAM_WORKSPACES: ${report.team.enabled ? "on" : "off"} — manual gate ` +
       "(docs/flag-on-readiness.md team flip; no automated verdict)",
     `ORGANIZER_ACCOUNT_AUTHORITY: ${report.accountAuthority.enabled ? "on" : "off"} — ` +

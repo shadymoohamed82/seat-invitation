@@ -142,6 +142,7 @@ export function stripProviderTokens<T extends Record<string, unknown>>(account: 
  * No automatic sending: nothing here sends email.
  */
 import { hashPassword, verifyPassword } from "@/lib/host-accounts";
+import { CANONICAL_SITE_BASE } from "@/lib/shared/site-url";
 
 export type AuthEnv = Record<string, string | undefined>;
 
@@ -159,8 +160,25 @@ export function configuredProviders(env: AuthEnv = process.env): AuthProvider[] 
 export type ProviderBlockerCode =
   | "BETTER_AUTH_SECRET_MISSING_OR_SHORT"
   | "BETTER_AUTH_URL_MISSING_OR_INVALID"
+  | "BETTER_AUTH_URL_NOT_ORIGIN"
+  | "BETTER_AUTH_URL_LOOPBACK_IN_PRODUCTION"
   | "PROVIDER_HALF_CONFIGURED"
   | "NO_PROVIDER_CONFIGURED";
+
+/**
+ * Non-blocking domain warnings (auth-decision slice). A warning
+ * never hides a button by itself — the custom-domain move is a
+ * legitimate in-between state — but it names the exact mismatch
+ * that makes OAuth fail with redirect_uri_mismatch (the callback
+ * is built from BETTER_AUTH_URL, so it must be the origin
+ * registered in the Google/Microsoft consoles) and that would
+ * orphan passkeys (bound to the domain / RP ID) if enrolment
+ * started on the wrong host. Codes only, never env values.
+ */
+export type ProviderWarningCode =
+  | "BETTER_AUTH_URL_DOMAIN_MISMATCH_CANONICAL"
+  | "BETTER_AUTH_URL_PREVIEW_HOST"
+  | "BETTER_AUTH_URL_NON_STANDARD_PORT";
 
 export interface ProviderReadiness {
   /** Core env sound AND at least one full provider pair present. */
@@ -172,6 +190,43 @@ export interface ProviderReadiness {
   /** Providers with exactly one of their two vars set (names only). */
   halfConfigured: AuthProvider[];
   blockers: ProviderBlockerCode[];
+  /** Domain-mismatch warnings; readiness is unaffected. */
+  warnings: ProviderWarningCode[];
+}
+
+const LOOPBACK_HOSTS: ReadonlySet<string> = new Set([
+  "localhost", "127.0.0.1", "::1", "0.0.0.0",
+]);
+const isLoopbackHost = (hostname: string) =>
+  LOOPBACK_HOSTS.has(hostname) || hostname.endsWith(".localhost");
+
+/**
+ * The origin BETTER_AUTH_URL is expected to equal, derived from
+ * the SAME env the caller passed (pure — siteBase() reads
+ * process.env, which would lie in tests/scratch): explicit
+ * NEXT_PUBLIC_SITE_URL, else Vercel's stable production host,
+ * else the known canonical base. Mirrors site-url.ts host rules.
+ */
+function expectedAuthOrigin(env: AuthEnv): string {
+  const explicit = env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) {
+    try {
+      const url = new URL(explicit);
+      if (url.protocol === "https:" && !isLoopbackHost(url.hostname)) {
+        return url.origin;
+      }
+    } catch { /* fall through to the stable hosts below */ }
+  }
+  const productionHost = env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+    .replace(/^https?:\/\//, "").split("/")[0].toLowerCase();
+  if (
+    productionHost &&
+    /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(productionHost) &&
+    !isLoopbackHost(productionHost)
+  ) {
+    return `https://${productionHost}`;
+  }
+  return CANONICAL_SITE_BASE;
 }
 
 /**
@@ -184,19 +239,52 @@ export interface ProviderReadiness {
  * setup hides buttons instead of breaking sign-in. Pure, env
  * names/codes only; no secret value ever leaves this function.
  * HTTPS is required, except http on localhost for scratch runs.
+ * BETTER_AUTH_URL must be a bare origin (no path/query/credentials)
+ * and never loopback in production; a domain that differs from
+ * the canonical site origin is a named WARNING (custom-domain
+ * move in progress), not a blocker. Decision + plain-language
+ * explanation: docs/auth-passkeys-providers.md.
  */
 export function providerReadiness(env: AuthEnv = process.env): ProviderReadiness {
   const blockers: ProviderBlockerCode[] = [];
+  const warnings: ProviderWarningCode[] = [];
   const secretOk = (env.BETTER_AUTH_SECRET?.trim().length ?? 0) >= 32;
   if (!secretOk) blockers.push("BETTER_AUTH_SECRET_MISSING_OR_SHORT");
-  let urlOk = false;
-  try {
-    const url = new URL(env.BETTER_AUTH_URL?.trim() ?? "");
-    urlOk = url.protocol === "https:" ||
-      (url.protocol === "http:" &&
-        ["localhost", "127.0.0.1"].includes(url.hostname));
-  } catch { urlOk = false; }
+  let url: URL | null = null;
+  try { url = new URL(env.BETTER_AUTH_URL?.trim() ?? ""); } catch { url = null; }
+  const loopback = url !== null && isLoopbackHost(url.hostname);
+  let urlOk = url !== null &&
+    (url.protocol === "https:" || (url.protocol === "http:" && loopback));
   if (!urlOk) blockers.push("BETTER_AUTH_URL_MISSING_OR_INVALID");
+  if (url && urlOk) {
+    // BETTER_AUTH_URL is an ORIGIN: a path/query/fragment or
+    // embedded credentials corrupt the OAuth callback Better
+    // Auth builds from it (…/api/auth/better/callback/<provider>)
+    // and the passkey origin — refuse, do not warn-and-break.
+    if (url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+      blockers.push("BETTER_AUTH_URL_NOT_ORIGIN");
+      urlOk = false;
+    }
+    // A copied local .env must never pass production readiness:
+    // loopback is scratch-only, whatever the scheme.
+    if (loopback && env.VERCEL_ENV === "production") {
+      blockers.push("BETTER_AUTH_URL_LOOPBACK_IN_PRODUCTION");
+      urlOk = false;
+    }
+    if (urlOk && !loopback) {
+      const expected = expectedAuthOrigin(env);
+      if (url.origin !== expected) {
+        warnings.push("BETTER_AUTH_URL_DOMAIN_MISMATCH_CANONICAL");
+        // Per-deployment/preview vercel.app hosts change every
+        // push: never the registered redirect origin, and a
+        // passkey enrolled there is orphaned on the real domain.
+        if (url.hostname.endsWith(".vercel.app")) {
+          warnings.push("BETTER_AUTH_URL_PREVIEW_HOST");
+        }
+      }
+      if (url.port) warnings.push("BETTER_AUTH_URL_NON_STANDARD_PORT");
+    }
+  }
   const halfConfigured = (Object.keys(PROVIDER_ENV) as AuthProvider[]).filter((p) => {
     const [id, secret] = PROVIDER_ENV[p];
     return Boolean(env[id]?.trim()) !== Boolean(env[secret]?.trim());
@@ -211,6 +299,7 @@ export function providerReadiness(env: AuthEnv = process.env): ProviderReadiness
     providers: coreReady ? configured : [],
     halfConfigured,
     blockers,
+    warnings,
   };
 }
 

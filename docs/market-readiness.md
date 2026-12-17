@@ -18,9 +18,11 @@ scarcity, prices or addresses anywhere on the market face.
   the daily demo reset cron is real).
 - Pricing honesty today: "start free / preparing costs nothing"
   is the whole promise; no price, model or "free forever" is
-  promised while pricing is undecided. Exact prices and terms
-  are stated to appear before any payment (help → refunds), and
-  help now answers what starting costs before the refund section.
+  promised while pricing is parked (next section). Exact prices
+  and terms are stated to appear before any payment (help →
+  refunds), and help now answers what starting costs before the
+  refund section. Nothing on the market face implies a pricing
+  decision is needed now.
 - Help + privacy are linked where a stranger decides: landing,
   signed-out home, sign-in, solutions, template gallery and live
   samples.
@@ -37,11 +39,42 @@ scarcity, prices or addresses anywhere on the market face.
   public face; structured data carries no offers, ratings or
   contact claims.
 
+## Pricing and domain — parked until the launch decision
+
+Shady's word (2026-12-17): pricing and domain details are not
+for now; we research, decide what we can, and bring him the
+whole picture at the end in plain words. The plain-Arabic map
+is `docs/decisions-plain.md`. Until the commercial launch
+decision:
+
+- The platform works fully without either: it lives on its
+  current Vercel address, preparing an event costs nothing, and
+  no development or demo step waits on a price or a domain.
+- No lock blocks anyone: the access-lock / paid-opening funnel
+  is built but its flag stays OFF (the funnel page does not
+  exist while off), so no customer meets a lock and no price
+  is shown. Guest and door surfaces never show price, lock or
+  registration in any stage.
+- No price is invented or promised: internal tier bands in code
+  are not a customer promise and are not announced; they get
+  re-checked in the launch research before anything is shown.
+  The billing shape (subscription vs per-event) is ours to
+  research and propose — the entitlement design already allows
+  either without a rebuild.
+- Domain mechanics (pointing, certificate, redirects so no old
+  link breaks) are engineering, never a question for Shady.
+- Exactly two things return to Shady, at launch only, presented
+  ready to choose: the final amounts a customer pays (our
+  researched proposal with its reasons; he approves or adjusts)
+  and the domain name (a short list of actually-available names
+  with their prices at that time). Nothing is bought, announced
+  or switched on before that.
+
 ## We finish (no decision needed from Shady)
 
 - Terms page: privacy and help exist, terms do not. Write it in
-  EN + AR from real behaviour once pricing wording settles; do
-  not invent terms before then.
+  EN + AR from real behaviour once the parked pricing decision
+  lands at launch; do not invent terms before then.
 - Before any flag flips, re-check the market claims that depend
   on it (team permissions, link lifetime, paid opening): copy
   must never sell a capability that is still switched off.
@@ -56,19 +89,20 @@ scarcity, prices or addresses anywhere on the market face.
 
 ## Only Shady (decisions and inputs, nothing engineering)
 
-1. **Pricing model** — subscription vs per-event (and the exact
-   amounts/bands to show before payment). Until then the site
-   promises only that preparing costs nothing.
-2. **Domain** — buy/point the custom domain when ready; the
-   site currently lives on the Vercel address.
-3. **Operator passkey + provider setup** — the sign-in/provider
+Pricing amounts and the domain name are deliberately NOT on
+this active list — they are parked until the launch decision
+(section above; plain map in `docs/decisions-plain.md`), and
+nothing waits on them. What remains his, each asked plainly,
+one at a time, when its moment comes:
+
+1. **Operator passkey + provider setup** — the sign-in/provider
    choices only the account owner can approve.
-4. **R2 payment method** — object storage's free tier still
+2. **R2 payment method** — object storage's free tier still
    needs a payment method on file; adding it is Shady's call.
-5. **Support contact** — the email and/or WhatsApp number to
+3. **Support contact** — the email and/or WhatsApp number to
    publish (set as env); the pages already render it the moment
    it exists, and hide it cleanly until then.
-6. **RSVP approval choice** — wedding replies: approval queue
+4. **RSVP approval choice** — wedding replies: approval queue
    or instant confirmation as the default.
-7. **Eyes / phone** — the final visual pass on his phone is the
+5. **Eyes / phone** — the final visual pass on his phone is the
    design verdict; nothing is called market-ready before it.

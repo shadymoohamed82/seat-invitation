@@ -7,7 +7,9 @@ reads 0/2 with no operator account, and
 `npm run flag-on:readiness` surfaces the count + ceremony
 attestation beside every other flip gate. Flags stay OFF; nothing
 here fakes a passkey. Final gate list:
-`docs/flag-on-final-checklist.md`.
+`docs/flag-on-final-checklist.md`. Plain-language decision
+(AR+EN, providers vs passkey vs magic link/Facebook):
+`docs/auth-passkeys-providers.md`.
 
 ## Why, and the locked rule
 

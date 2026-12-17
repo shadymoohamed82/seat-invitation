@@ -36,7 +36,10 @@ import { authBetterEnabled } from "../src/lib/shared/auth-better-mode";
 import { teamWorkspacesEnabled } from "../src/lib/shared/team-mode";
 import { accountAuthorityEnabled } from "../src/lib/shared/account-authority-mode";
 import { linkLifetimeMode } from "../src/lib/shared/link-lifetime-mode";
-import { objectStorageConfig } from "../src/lib/object-storage";
+import {
+  diagnoseObjectStorageEnv,
+  objectStorageConfig,
+} from "../src/lib/object-storage";
 import {
   buildFlagOnReport,
   evaluateFlipReadiness,
@@ -126,6 +129,15 @@ async function main(): Promise<number> {
       ignoredFlagValues: auditFlagEnv().ignored,
     });
     console.log(formatFlagOnReport(report));
+    // Per-variable R2 env diagnosis (codes only, never values):
+    // names exactly which var is missing/malformed in the half-on
+    // shape instead of one collapsed HALF_CONFIGURED blocker.
+    const r2 = diagnoseObjectStorageEnv();
+    console.log(
+      `  r2 env diagnosis: state=${r2.state}` +
+        (r2.issues.length ? ` issues=${r2.issues.join(",")}` : "") +
+        " (docs/cloudflare-decision.md)",
+    );
     if (process.argv.includes("--check") && !report.anyFlipReady) return 1;
     return 0;
   } finally {

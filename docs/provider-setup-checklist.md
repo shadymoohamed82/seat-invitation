@@ -8,7 +8,8 @@ list is `docs/flag-on-final-checklist.md`). It changes no code and
 flips no flag — the coordinator flips flags only after the
 readiness gates in `docs/flag-on-readiness.md` pass, and
 `npm run flag-on:readiness` prints the provider verdict (codes
-only) at any moment.
+only) at any moment. Why these providers, why passkeys wait for
+the custom domain, plain AR+EN: `docs/auth-passkeys-providers.md`.
 
 ## The one rule for every secret below
 
@@ -33,7 +34,14 @@ set) hides every affected button instead of breaking sign-in
 mid-round-trip; blockers are named by code
 (`BETTER_AUTH_SECRET_MISSING_OR_SHORT`,
 `BETTER_AUTH_URL_MISSING_OR_INVALID`, `PROVIDER_HALF_CONFIGURED`,
-`NO_PROVIDER_CONFIGURED`), never by value. `RESEND_API_KEY` is named here
+`NO_PROVIDER_CONFIGURED`, `BETTER_AUTH_URL_NOT_ORIGIN`,
+`BETTER_AUTH_URL_LOOPBACK_IN_PRODUCTION`), never by value. A
+`BETTER_AUTH_URL` origin that differs from the canonical site
+origin warns by name (`BETTER_AUTH_URL_DOMAIN_MISMATCH_CANONICAL`,
+plus `BETTER_AUTH_URL_PREVIEW_HOST` for per-deployment
+`*.vercel.app` hosts) without blocking — during the custom-domain
+move, move `BETTER_AUTH_URL`, `NEXT_PUBLIC_SITE_URL` and the
+console redirect URIs together and the warning clears. `RESEND_API_KEY` is named here
 for the future email step (§4) — no code reads it yet.
 
 ## 1. BETTER_AUTH_SECRET + BETTER_AUTH_URL (do first, 2 minutes)
