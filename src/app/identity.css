@@ -1056,8 +1056,20 @@ html[dir="rtl"] .xmas-title { letter-spacing: 0; }
    chrome-card vs rounded-2xl in components). */
 .card-admin, .card-live { border-radius: var(--figma-radius-card); }
 
-/* Primary actions are a real touch target on every surface. */
+/* Every action is a real touch target on every surface — the gold
+   primary, its chrome secondary and the plain border pill share
+   ONE 44px floor, so a primary/secondary pair stands at one calm
+   height instead of a tall gold beside a short outline. Waheed:
+   calm/tactile (the finger never hunts), choice diet unchanged —
+   the secondary stays quiet, it just stops being small. */
 .btn-gold { min-height: 2.75rem; }
+.chrome-btn-secondary, .pill-action { min-height: 2.75rem; }
+/* The secondary is a pill wherever it is used; globals.css sets an
+   unlayered 12px radius that beat the layered rounded-full utility,
+   so secondaries rendered squarer than the pill primary beside
+   them. One radius for the pair. */
+.chrome-btn-secondary { border-radius: 999px; }
+.pill-action { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
 
 /* iOS Safari zooms the page when a focused field is under
    16px — the editor/door/sign-in fields are text-sm (14px).

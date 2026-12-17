@@ -17,6 +17,7 @@ import TemplateLiveCard from "@/components/templates/TemplateLiveCard";
 import TemplateFinder from "@/components/templates/TemplateFinder";
 import { siteBase } from "@/lib/shared/site-url";
 import { alternatesFor, ogLocale } from "@/lib/shared/seo";
+import { SOLUTIONS_CHROME } from "@/lib/shared/solutions";
 import WorldMotif from "@/components/templates/WorldMotif";
 import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
 import { sampleHref } from "@/lib/shared/template-sample";
@@ -294,7 +295,23 @@ export default async function TemplatesGalleryPage({
             <Link href="/templates" className="quiet-link font-semibold">
               {dict.doorSeeAllTemplates}
             </Link>
+            {/* Agentic3-c: the solution worlds, one quiet tap
+                from the switch — never inside a persona world. */}
+            <Link href="/solutions" className="quiet-link font-semibold">
+              {SOLUTIONS_CHROME[lang].solutions}
+            </Link>
           </p>
+        </nav>
+      )}
+
+      {persona === null && (
+        <nav
+          aria-label={SOLUTIONS_CHROME[lang].solutions}
+          className="hairline-rule mt-14 pt-6 text-center text-sm"
+        >
+          <Link href="/solutions" className="quiet-link font-semibold">
+            {SOLUTIONS_CHROME[lang].solutions}
+          </Link>
         </nav>
       )}
     </main>

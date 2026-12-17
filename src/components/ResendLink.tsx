@@ -236,7 +236,7 @@ function PhoneNoEvent({ onAskHost, onCode }: { onAskHost: () => void; onCode: ()
       <button type="button" onClick={onAskHost} className="btn-gold mt-4 w-full rounded-full px-5 py-3 text-sm font-bold">
         {dict.recoverHaveNothing}
       </button>
-      <button type="button" onClick={onCode} className="mt-3 w-full rounded-full border px-5 py-3 text-sm font-semibold" style={{ borderColor: "#C9A22788" }}>
+      <button type="button" onClick={onCode} className="pill-action mt-3 w-full rounded-full border px-5 py-3 text-sm font-semibold" style={{ borderColor: "#C9A22788" }}>
         {dict.recoverHaveCode}
       </button>
     </>

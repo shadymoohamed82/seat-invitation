@@ -322,7 +322,7 @@ export default function IdentityOverridesSection({
           <p className="mt-1 text-sm chrome-ink-2">{dict.identityUnclaimedWhat}</p>
           <a
             href={`/events/${eventId}`}
-            className="mt-3 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
+            className="pill-action mt-3 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: "var(--chrome-line-strong)" }}
           >
             {dict.identityUnclaimedOpen}

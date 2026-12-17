@@ -85,7 +85,7 @@ export default function GuestAsk({
       <div className="mt-3 flex flex-wrap gap-2">
         {chips.map((chip) => (
           <button key={chip} type="button" disabled={busy}
-            className="rounded-full border px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
+            className="pill-action rounded-full border px-3 py-1.5 text-sm font-semibold disabled:opacity-50"
             onClick={() => void ask({ chip })}>
             {d[CHIP_LABEL[chip]]}
           </button>
@@ -103,7 +103,7 @@ export default function GuestAsk({
               }
             }} />
           <button type="button" disabled={busy || !question.trim()}
-            className="shrink-0 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+            className="pill-action shrink-0 rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
             onClick={() => {
               void ask({ question: question.trim() });
               setQuestion("");
@@ -125,7 +125,7 @@ export default function GuestAsk({
           )}
           {!result.known && lastQuestion && (
             <button type="button"
-              className="mt-2 rounded-full border px-3 py-1 font-semibold"
+              className="pill-action mt-2 rounded-full border px-3 py-1 font-semibold"
               onClick={() => {
                 void navigator.clipboard?.writeText(lastQuestion);
                 setCopied(true);

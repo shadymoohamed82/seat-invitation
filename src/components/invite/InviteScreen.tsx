@@ -474,7 +474,7 @@ export default function InviteScreen({
         type="button"
         onClick={scrollToCta}
         aria-label={dict.nightScrollHint}
-        className="night-chevron mx-auto mt-2 flex h-10 w-10 items-center justify-center text-xl"
+        className="night-chevron mx-auto mt-2 flex h-11 w-11 items-center justify-center text-xl"
         style={{ color: theme.gold }}
       >
         <span aria-hidden>⌄</span>
@@ -503,7 +503,7 @@ export default function InviteScreen({
               type="button"
               onClick={onDecline}
               disabled={busy}
-              className="flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"
+              className="pill-action flex-1 rounded-full border px-4 py-2.5 text-sm font-bold"
               style={{ borderColor: theme.burgundy, color: theme.burgundy }}
             >
               {dict.declineConfirmYes}

@@ -464,7 +464,7 @@ export default function OccasionCeremony({
           {replyHref && lifecycle.repliesOpen && (
             <a
               href={replyHref}
-              className={`${motion.pressable} mt-8 inline-block rounded-full border px-6 py-3 text-sm font-bold tracking-wide`}
+              className={`${motion.pressable} pill-action mt-8 rounded-full border px-6 py-3 text-sm font-bold tracking-wide`}
               style={{ borderColor: `${world.palette.accent}99`, color: accentText }}
             >
               {dict.invitationReplyVerb}

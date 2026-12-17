@@ -138,7 +138,7 @@ export default function HallChoicePicker({
           <div className="flex flex-wrap gap-2 sm:col-span-2">
             <a href="/halls/new" className="btn-gold rounded-full px-4 py-2 text-sm font-bold">{dict.choiceBuildHall}</a>
             <button type="button" onClick={scrollToHall}
-              className="rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>
+              className="pill-action rounded-full border px-4 py-2 text-sm font-semibold" style={{ borderColor: "var(--chrome-line-strong)" }}>
               {dict.choicePickReady}
             </button>
           </div>

@@ -205,7 +205,8 @@ return (
           <button
             type="button"
             onClick={sync}
-            className="shrink-0 rounded-full border border-amber-500 px-4 py-2 text-sm font-bold"
+            className="pill-action shrink-0 rounded-full border px-4 py-2 text-sm font-bold"
+            style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)" }}
           >
             {dict.syncNow}
           </button>
@@ -247,7 +248,8 @@ return (
                 dismissRejected();
                 refreshPending();
               }}
-              className="mt-3 rounded-full border border-amber-500 px-4 py-2 text-sm font-bold"
+              className="pill-action mt-3 rounded-full border px-4 py-2 text-sm font-bold"
+              style={{ borderColor: "var(--chrome-warning)", color: "var(--chrome-warning)" }}
             >
               {dict.doorSyncDismissRejected}
             </button>

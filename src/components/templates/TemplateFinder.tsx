@@ -57,7 +57,7 @@ function Chip({ label, onPick }: { label: string; onPick: () => void }) {
     <button
       type="button"
       onClick={onPick}
-      className="chrome-ink-2 min-h-[44px] rounded-full border px-5 py-2.5 text-sm font-bold transition-colors hover:border-[var(--chrome-accent-solid)]"
+      className="pill-action chrome-ink-2 min-h-[44px] rounded-full border px-5 py-2.5 text-sm font-bold transition-colors hover:border-[var(--chrome-accent-solid)]"
       style={{ borderColor: "var(--chrome-line-strong)" }}
     >
       {label}

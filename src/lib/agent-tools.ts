@@ -1,8 +1,9 @@
 /**
  * First real agent tools — read-only / low-risk wrappers over
  * existing domain functions. Registration alone exposes nothing:
- * the AGENT_TOOLS flag is off by default, no route calls the
- * runtime yet, and every call still passes flag -> tenant ->
+ * the AGENT_TOOLS flag is off by default, the only route into
+ * the runtime is the owner approval surface (404 while off),
+ * and every call still passes flag -> tenant ->
  * validate -> idempotency -> approval -> handler -> audit.
  *
  * Tenant = the owning account id. Every handler re-checks event
@@ -13,7 +14,7 @@
  * (validation, lifecycle, audit) remain final.
  *
  * Deliberately NOT registered (named, not forgotten): guest lists
- * or any guest PII, exports, sending, door/check-in, credentials,
+ * or any guest PII (seating.analyze returns ids + counts only), exports, sending, door/check-in, credentials,
  * permissions, deletion, bulk anything. Each needs its own risk
  * review and, for sensitive capabilities, the approval UI first.
  *
@@ -22,7 +23,12 @@
  * feature index (feature-boundary rule), and the shim exists for
  * exactly the callers that cannot.
  */
-import { eventStats, updateEventSettings } from "./events";
+import { eventStats, getEvent, updateEventSettings } from "./events";
+import { listGuests } from "./guests";
+import { listKeepApart } from "./keep-apart";
+import { listSeatingRules } from "./seating-rules";
+import { listTablesWithSeats } from "./venues";
+import { analyzeSeating } from "./shared/seating-intelligence";
 import { getEventOwnerAccountId, listOwnedEvents } from "./host-accounts";
 import { AgentToolRegistry } from "./agent-registry";
 import { AgentError, type AgentTenantContext } from "./agent-types";
@@ -143,6 +149,65 @@ export function registerDefaultAgentTools(
         name: input.name.trim(),
       });
       return { eventId: updated.id, name: updated.name };
+    },
+  });
+
+  registry.register({
+    name: "seating.analyze",
+    description:
+      "Deterministic seating analysis for one owned event: " +
+      "keep-apart and rule breaches, group fragmentation, " +
+      "unassigned confirmed guests vs free seats per hall, " +
+      "capacity shortfall, wrong-hall seats, stranded single " +
+      "seats — each with an explainable, human-applied " +
+      "suggestion. Read-only: it never moves a guest. Counts, " +
+      "table labels and guest ids only — no names, phones or codes.",
+    risk: "read",
+    capabilities: [],
+    validate: (input: unknown) => {
+      const obj = exactKeys(input, ["eventId"]);
+      if (typeof obj === "string") return obj;
+      return validId(obj.eventId) ? null : "eventId is required";
+    },
+    handler: async (ctx: AgentTenantContext, input: { eventId: string }) => {
+      await mustOwnEvent(ctx, input.eventId);
+      const [event, guests, tables, keepApart, rules] = await Promise.all([
+        getEvent(input.eventId),
+        listGuests(input.eventId),
+        listTablesWithSeats(input.eventId),
+        listKeepApart(input.eventId),
+        listSeatingRules(input.eventId),
+      ]);
+      // Minimisation at the mapping: names/phones/codes/tokens
+      // never enter the analysis shape, so they cannot ride out
+      // in a message. Host-typed group labels become opaque
+      // "Group N" keys (sorted, deterministic) — fragmentation is
+      // still detected, the label itself stays with the host.
+      const groupKeys = [...new Set(guests
+        .map((g) => g.group?.trim()).filter(Boolean) as string[])].sort();
+      const analysis = analyzeSeating({
+        separatedHalls: event?.hallSections != null,
+        guests: guests.map((g) => ({
+          id: g.id, partySize: g.partySize, status: g.status,
+          sectionId: g.sectionId,
+          group: g.group?.trim()
+            ? `Group ${groupKeys.indexOf(g.group.trim()) + 1}` : null,
+        })),
+        tables: tables.map((t) => ({
+          id: t.id, label: t.label, sectionId: t.sectionId,
+          seats: t.seats.map((seat) => ({
+            id: seat.id, status: seat.status,
+            bookedByGuestId: seat.bookedByGuestId,
+          })),
+        })),
+        keepApart: keepApart.map((r) => ({
+          guestAId: r.guestAId, guestBId: r.guestBId,
+        })),
+        rules: rules.map((r) => ({
+          kind: r.kind, guestAId: r.guestAId, guestBId: r.guestBId,
+        })),
+      });
+      return { eventId: input.eventId, ...analysis };
     },
   });
 

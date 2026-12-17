@@ -3127,7 +3127,7 @@ export const ar: Dict = {
   teamAssignWhat: "مناسباتك انت بس هي اللي تقدر تنضم لفريق انت مالكه. المناسبات المخصصة بتفتح للفريق حسب دور كل عضو.",
   teamAssignNone: "مش في فريق",
   teamSave: "احفظ",
-  teamError: "محصلش. راجع البيانات وحاول تاني.",
+  teamError: "محصلش. راجع البيانات وحاول تاني.", agentApprovalsTitle: "طلبات مستنية قرارك", agentApprovalsWhat: "المساعد جهز التغييرات دي. مفيش حاجة هتحصل غير لما توافق على التغيير المعروض بالظبط.", agentApprovalsSignIn: "سجل دخولك عشان تراجع الطلبات دي.", agentApprovalsEmpty: "مفيش حاجة مستنية قرارك.", agentApprovalsApprove: "وافق", agentApprovalsReject: "ارفض", agentApprovalsRename: "تغيير اسم {event} إلى {name}", agentApprovalsRenamePlain: "تغيير اسم مناسبة إلى {name}", agentApprovalsUnknown: "تغيير مينفعش توافق عليه من هنا. تقدر ترفضه.", agentApprovalsExpired: "الطلب ده انتهى.", agentApprovalsExpires: "مستني لحد {time}", agentApprovalsError: "محصلش. حدث الصفحة وراجع الطلب تاني.", agentApprovalsDone: "تم. التغيير اتعمل.", agentApprovalsRejected: "اترفض. مفيش حاجة اتغيرت.",
   teamManageTitle: "إدارة الفريق ده",
   teamRenameWhat: "غيّر اسم الفريق. الأعضاء والمناسبات يفضلوا زي ما هما.",
   teamTransferWhat: "سلّم الملكية لعضو. هتفضل مدير، وهو اللي يقرر من بعدها.",

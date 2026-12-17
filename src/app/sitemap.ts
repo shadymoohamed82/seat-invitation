@@ -8,6 +8,11 @@ import { PUBLIC_PATHS, langUrl } from "@/lib/shared/seo";
  */
 const PRIORITY: Record<string, number> = {
   "/": 1, "/templates": 0.8, "/help": 0.5, "/privacy": 0.5, "/docs": 0.3,
+  // Solution worlds (agentic3-c): the converting landing pages
+  // for each persona, just under the gallery they lead into.
+  "/solutions": 0.7,
+  "/solutions/weddings": 0.8, "/solutions/companies": 0.8,
+  "/solutions/conferences": 0.8, "/solutions/venues": 0.8,
 };
 
 export default function sitemap(): MetadataRoute.Sitemap {

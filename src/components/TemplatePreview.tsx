@@ -182,7 +182,7 @@ export default function TemplatePreview({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border px-4 py-2 text-sm font-bold"
+            className="pill-action rounded-full border px-4 py-2 text-sm font-bold"
           >
             {dict.templatesPreviewClose}
           </button>

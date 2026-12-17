@@ -277,3 +277,8 @@ export {
 } from "./seating-engine";
 export { previewVenueLayout, restoreVenueLayout } from "./layout-edit";
 export type { BookedSeatFact, LayoutConsequences } from "./layout-edit";
+export { analyzeSeating } from "@/lib/shared/seating-intelligence";
+export type {
+  SeatingAnalysis, SeatingBucket, SeatingConflict, SeatingSnapshot,
+  SeatingSuggestion,
+} from "@/lib/shared/seating-intelligence";

@@ -1,0 +1,197 @@
+/**
+ * One solution world, rendered (agentic3-c). Waheed checks:
+ * emotion before features (the h1 is the night, not a feature
+ * list), one distinct element (this world's own photo band),
+ * one next step (the single gold CTA into that persona's own
+ * template door; the sample is a quiet link beside it), choice
+ * diet (three sections, three steps, the questions people
+ * actually ask), calm real imagery (the persona's own photo,
+ * never another world's room). Persona purity: nothing from
+ * another world appears above the quiet switch in the footer,
+ * the same deliberate exit the template doors use.
+ *
+ * Semantics: one <main>, one h1 (HostHeader display), h2 per
+ * section, h3 per question, labelled breadcrumb + footer navs,
+ * ordered steps. The FAQ rendered here is the FAQ the page's
+ * JSON-LD declares — same strings, one source (solutions.ts).
+ */
+import type { CSSProperties } from "react";
+import Link from "next/link";
+import type { Dict, Lang } from "@/lib/i18n";
+import HostHeader from "@/components/HostHeader";
+import PersonaPhoto from "@/components/design/PersonaPhoto";
+import Reveal from "@/components/design/Reveal";
+import { occasionWorld, worldVars } from "@/lib/shared/occasion-worlds";
+import { sampleHref } from "@/lib/shared/template-sample";
+import {
+  SOLUTIONS,
+  SOLUTIONS_CHROME,
+  SOLUTION_SLUGS,
+  type Solution,
+} from "@/lib/shared/solutions";
+
+export function SolutionBreadcrumb({
+  dict,
+  lang,
+  current,
+}: {
+  dict: Dict;
+  lang: Lang;
+  current?: string;
+}) {
+  const labels = SOLUTIONS_CHROME[lang];
+  return (
+    <nav aria-label={labels.solutions} className="text-sm">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <li>
+          <Link href="/" className="quiet-link font-semibold">
+            {dict.brand}
+          </Link>
+        </li>
+        <li aria-hidden="true">›</li>
+        <li>
+          {current ? (
+            <Link href="/solutions" className="quiet-link font-semibold">
+              {labels.solutions}
+            </Link>
+          ) : (
+            <span aria-current="page" className="font-semibold">
+              {labels.solutions}
+            </span>
+          )}
+        </li>
+        {current && (
+          <>
+            <li aria-hidden="true">›</li>
+            <li aria-current="page" className="font-semibold">
+              {current}
+            </li>
+          </>
+        )}
+      </ol>
+    </nav>
+  );
+}
+
+export function SolutionFooter({
+  dict,
+  lang,
+  current,
+}: {
+  dict: Dict;
+  lang: Lang;
+  current?: Solution["slug"];
+}) {
+  const labels = SOLUTIONS_CHROME[lang];
+  return (
+    <footer className="hairline-rule mt-16 pt-8">
+      <nav aria-label={labels.otherWorlds} className="text-sm">
+        <p className="chrome-ink-2">{labels.otherWorlds}</p>
+        <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+          {SOLUTION_SLUGS.filter((slug) => slug !== current).map((slug) => (
+            <Link
+              key={slug}
+              href={SOLUTIONS[slug].path}
+              className="quiet-link font-semibold"
+            >
+              {SOLUTIONS[slug].copy[lang].eyebrow}
+            </Link>
+          ))}
+          <Link href="/templates" className="quiet-link font-semibold">
+            {dict.galleryTitle}
+          </Link>
+          <Link href="/help" className="quiet-link font-semibold">
+            {dict.trustFooterHelp}
+          </Link>
+          <Link href="/privacy" className="quiet-link font-semibold">
+            {dict.trustFooterPrivacy}
+          </Link>
+        </p>
+      </nav>
+    </footer>
+  );
+}
+
+export default function SolutionView({
+  solution,
+  dict,
+  lang,
+}: {
+  solution: Solution;
+  dict: Dict;
+  lang: Lang;
+}) {
+  const copy = solution.copy[lang];
+  const labels = SOLUTIONS_CHROME[lang];
+  const world = occasionWorld(solution.world)!;
+  return (
+    <main className="rise core-motion mx-auto max-w-3xl px-5 pb-20 pt-6 sm:px-8">
+      <SolutionBreadcrumb dict={dict} lang={lang} current={copy.eyebrow} />
+      <HostHeader display eyebrow={copy.eyebrow} title={copy.title} subline={copy.intro} />
+
+      <div
+        className={`ds-band ds-band-${solution.persona} ds-grain mt-10`}
+        aria-hidden="true"
+        style={worldVars(world) as CSSProperties}
+      >
+        <PersonaPhoto persona={solution.persona} priority sizes="(max-width: 768px) 100vw, 768px" />
+      </div>
+
+      {/* The one next step: gold into this world's own door,
+          the live sample quiet beside it. Nothing else on the
+          page competes with it. */}
+      <p className="mt-8 flex flex-wrap items-center justify-center gap-4">
+        <Link
+          href={solution.ctaHref}
+          className="btn-gold inline-block rounded-full px-6 py-3 text-sm font-bold tracking-wide"
+        >
+          {copy.cta}
+        </Link>
+        <Link href={sampleHref(solution.sample)} className="quiet-link text-sm font-semibold">
+          {labels.sample}
+        </Link>
+      </p>
+
+      {copy.sections.map((section) => (
+        <Reveal key={section.heading}>
+          <section className="chrome-card mt-8 p-5 sm:p-7" aria-label={section.heading}>
+            <h2 className="chrome-title text-2xl">{section.heading}</h2>
+            <p className="chrome-ink-2 mt-2 leading-relaxed">{section.body}</p>
+          </section>
+        </Reveal>
+      ))}
+
+      <section className="mt-12" aria-label={copy.stepsTitle}>
+        <h2 className="eyebrow eyebrow-gold text-center">{copy.stepsTitle}</h2>
+        <ol className="mt-6 space-y-4">
+          {copy.steps.map((step, i) => (
+            <li key={step} className="chrome-card flex gap-4 p-5">
+              <span aria-hidden="true" className="chrome-title text-2xl leading-none">
+                {i + 1}
+              </span>
+              <p className="chrome-ink-2 leading-relaxed">{step}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="mt-12" aria-label={copy.faqTitle}>
+        <h2 className="eyebrow eyebrow-gold text-center">{copy.faqTitle}</h2>
+        <div className="mt-6 space-y-6">
+          {copy.faq.map(({ q, a }) => (
+            <div key={q}>
+              <h3 className="chrome-title text-xl">{q}</h3>
+              <p className="chrome-ink-2 mt-1 leading-relaxed">{a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <p className="chrome-ink-2 mx-auto mt-12 max-w-xl text-center leading-relaxed">
+        {copy.localNote}
+      </p>
+
+      <SolutionFooter dict={dict} lang={lang} current={solution.slug} />
+    </main>
+  );
+}

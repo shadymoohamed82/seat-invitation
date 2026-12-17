@@ -141,7 +141,7 @@ export function GuestBulkPreview({
             type="button"
             disabled={working || preview.count === 0}
             onClick={onConfirm}
-            className="min-h-11 rounded-full border px-5 py-2 font-bold disabled:opacity-40"
+            className="pill-action min-h-11 rounded-full border px-5 py-2 font-bold disabled:opacity-40"
             style={{
               borderColor: change.action === "remove" ? "var(--chrome-danger-hairline)" : "var(--gold-hairline-solid)",
               color: change.action === "remove" ? "var(--chrome-danger)" : undefined,
@@ -153,7 +153,7 @@ export function GuestBulkPreview({
             type="button"
             disabled={working}
             onClick={onCancel}
-            className="min-h-11 rounded-full border px-5 py-2 font-semibold disabled:opacity-40"
+            className="pill-action min-h-11 rounded-full border px-5 py-2 font-semibold disabled:opacity-40"
             style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {dict.cancel}

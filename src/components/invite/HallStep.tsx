@@ -307,7 +307,7 @@ export default function HallStep({
             ))}
             {full && (
               <button type="button" onClick={recovery.onCheckAgain}
-                className="mt-2 min-h-11 w-full rounded-full border px-6 py-2.5 text-sm font-bold">
+                className="pill-action mt-2 min-h-11 w-full rounded-full border px-6 py-2.5 text-sm font-bold">
                 {dict.rushCheckAgain}
               </button>
             )}

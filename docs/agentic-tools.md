@@ -2,8 +2,9 @@
 
 Status: implemented behind `AGENT_TOOLS`, **off by default**. Only the exact
 string `on` engages it (unset/typo/wrong case = off, the team-mode
-precedent). No route calls the runtime yet; flipping the flag before the
-operating requirements below are verified is not allowed.
+precedent). The approval API/UI below is the only route into the runtime
+and answers 404 while off; flipping the flag before the operating
+requirements below are verified is not allowed.
 
 ## What exists
 
@@ -43,9 +44,54 @@ operating requirements below are verified is not allowed.
 - `src/lib/agent-evals.ts` — golden scenarios (flag off, sensitive held,
   no self-approval, cross-tenant invisibility, business rules stand,
   idempotent replay). Any failure blocks enabling the flag.
+  - `seating.analyze` (read) — deterministic seating intelligence
+    for one owned event (`src/lib/shared/seating-intelligence.ts`,
+    pure: no database, model, clock or random; same snapshot, same
+    answer, same order). Findings: keep-apart / must-together /
+    prefer-near / VIP-near-stage breaches (booked seats only,
+    matching `evaluateSeatingRules`), wrong-hall seats and
+    unassigned hall sections, per-hall capacity shortfall
+    (confirmed/arrived guests only; free seats in one separated
+    hall never cover the other), unassigned confirmed guests vs
+    free seats, partial/split parties, group fragmentation (only
+    when one table could have held the group), declined guests
+    still seated, extra booked seats, stranded single seats and
+    empty tables while guests wait. Every finding carries counts,
+    table labels and guest ids plus a suggestion marked
+    `requiresHumanAction: true, autoApply: false` — the tool never
+    moves a guest; applying a suggestion stays with the existing
+    assign/swap/bulk paths and their rules. No names, phones or
+    codes: the input shape has nowhere to put them, and host-typed
+    group labels are replaced with opaque `Group N` keys before
+    analysis. The pure library is also exported from the seating
+    feature index for a future organizer-facing panel (not built
+    in this slice; no copy/i18n added).
+- `src/lib/agent-approvals.ts` + `src/app/api/agent/approvals/` +
+  `src/app/agent/approvals/` — the human approval surface (agentic3
+  slice A). Flag off: both routes and the organizer page answer 404,
+  exactly today's product. Flag on: only the signed-in account owner
+  of the tenant (tenant = session account id, no account-id parameter)
+  may list/decide; decide needs session + CSRF and is rate-limited on
+  the strict preset. The list carries a plain-words summary of the
+  exact input plus its binding hash, and decide must send that hash
+  back (what-you-see-is-what-you-approve); a tool with no readable
+  summary cannot be approved here, only rejected. Cross-tenant task
+  ids read as not found; the requester can never approve their own
+  task; expiry/single-use/stored-binding checks stay in the runtime.
+  First list/decide per process runs `recoverInterrupted()` before
+  accepting work, with `DbAgentStore` + `createDefaultAgentRegistry()`.
+  Routes are declared `account` in the access inventory and excluded
+  from OpenAPI while the flag is off (documented at flip, team
+  precedent). Proposer identity must differ from the owner account —
+  an agent proposing as the owner id can never be self-approved.
 
 ## Safety properties (proven in `tests/agentic-a-tools.test.ts` +
-`tests/agentic-b-durable.test.ts`, SQLite and pg-mem)
+`tests/agentic-b-durable.test.ts`, SQLite and pg-mem, and the approval
+surface in `tests/agentic3-a-approval.test.ts`: flag-off 404s,
+owner-only + CSRF, cross-tenant not-found, self-approve refused,
+expired/tampered/single-use, approve executes the rename through the
+handler, reject executes nothing, no blind approval, crash recovery
+on first list)
 
 - **Human approval for sensitive**: agents cannot approve, the requester
   cannot approve their own task, approvals expire (15 min default), are
@@ -75,11 +121,14 @@ operating requirements below are verified is not allowed.
 
 ## Not done — required before any flag flip
 
-1. **Approval UI + API routes** with account/team permission checks
-   (who may approve is a product decision), rate limits, and CSRF.
-   The route slice must also call `recoverInterrupted()` at startup
-   before accepting work, and construct the runtime with
-   `DbAgentStore` + `createDefaultAgentRegistry()`.
+1. **Team-member approvers**: today only the account owner may
+   approve. Letting team members approve (which roles, which tools)
+   is still a product decision for the team-workspaces flag; until
+   then a team member's session sees only their own tenant. Also
+   still owed at flip time: documenting the two approval routes in
+   OpenAPI (excluded while off) and a proposer surface (nothing
+   proposes tasks in product yet — approvals can only be exercised
+   by tests until an agent surface lands).
 2. **Retention/erasure**: agent tasks hold canonical inputs; they must
    join the account export/erasure paths (and a retention window)
    before real data flows. Audit rows survive erasure by design

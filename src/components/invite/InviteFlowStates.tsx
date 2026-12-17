@@ -157,7 +157,7 @@ export function InviteErrorScreen({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-6 rounded-full border px-5 py-2.5 text-sm font-bold"
+          className="pill-action mt-6 rounded-full border px-5 py-2.5 text-sm font-bold"
         >
           {dict.tryAgain}
         </button>

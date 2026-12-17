@@ -82,18 +82,18 @@ export default function ExceptionInbox({
                       <span className="truncate">{item.guestNames[i]}</span>
                       {item.kind === "walkin" && onWalkin && (
                         <span className="flex shrink-0 gap-2">
-                          <button type="button" className="rounded-full border px-3 py-1 font-semibold"
+                          <button type="button" className="pill-action rounded-full border px-3 py-1 font-semibold"
                             onClick={() => onWalkin(id, "admit")}>{dict.rushAdmit}</button>
-                          <button type="button" className="rounded-full border px-3 py-1 font-semibold"
+                          <button type="button" className="pill-action rounded-full border px-3 py-1 font-semibold"
                             onClick={() => onWalkin(id, "decline")}>{dict.rushDecline}</button>
                         </span>
                       )}
                       {item.kind === "unapproved" && (
-                        <button type="button" className="shrink-0 rounded-full border px-3 py-1 font-semibold"
+                        <button type="button" className="pill-action shrink-0 rounded-full border px-3 py-1 font-semibold"
                           onClick={() => onApprove(id)}>{dict.calmApprove}</button>
                       )}
                       {item.kind === "non-responder" && (
-                        <button type="button" className="shrink-0 rounded-full border px-3 py-1 font-semibold"
+                        <button type="button" className="pill-action shrink-0 rounded-full border px-3 py-1 font-semibold"
                           onClick={() => onRemind(id)}>{dict.calmRemind}</button>
                       )}
                     </li>

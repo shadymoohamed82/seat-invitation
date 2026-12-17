@@ -116,7 +116,7 @@ export default function GuestListSection({
             type="button"
             onClick={onDownloadCsv}
             disabled={totalGuests === 0}
-            className="rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40"
+            className="pill-action rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40"
             style={{ borderColor: "var(--gold-hairline-solid)" }}
           >
             {dict.csvExport}
@@ -197,7 +197,7 @@ export default function GuestListSection({
             <button
               type="button"
               onClick={onUndoRemove}
-              className="rounded-full border px-3 py-1 text-xs font-bold"
+              className="pill-action rounded-full border px-3 py-1 text-xs font-bold"
             >
               {dict.guestRemovedUndo}
             </button>

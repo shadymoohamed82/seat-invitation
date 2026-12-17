@@ -126,7 +126,7 @@ export default function ProducerCards({
         <p className="min-w-0 flex-1 text-sm font-semibold">{line(card)}</p>
         {card.kind === "chase" && (
           <button type="button"
-            className="shrink-0 rounded-full border px-3 py-1 text-sm font-semibold"
+            className="pill-action shrink-0 rounded-full border px-3 py-1 text-sm font-semibold"
             onClick={() => {
               void navigator.clipboard?.writeText(
                 d.producerDraft.replace("{event}", eventName));
@@ -137,12 +137,12 @@ export default function ProducerCards({
         )}
         {card.kind !== "chase" && (
           <a href={card.href}
-            className="shrink-0 rounded-full border px-3 py-1 text-sm font-semibold">
+            className="pill-action shrink-0 rounded-full border px-3 py-1 text-sm font-semibold">
             {d[VERB[card.kind]]}
           </a>
         )}
         <button type="button" aria-label={d.producerSnooze} title={d.producerSnooze}
-          className="shrink-0 rounded-full border px-2 py-1 text-sm chrome-ink-2"
+          className="pill-action shrink-0 rounded-full border px-2 py-1 text-sm chrome-ink-2"
           onClick={() => snooze(card.kind)}>
           ×
         </button>

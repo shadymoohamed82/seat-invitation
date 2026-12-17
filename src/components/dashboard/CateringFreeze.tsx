@@ -73,18 +73,18 @@ export default function CateringFreeze({
               </ul>
               <p className="mt-3 chrome-ink-2">{dict.calmDraft}</p>
               <pre className="mt-1 whitespace-pre-wrap rounded-xl bg-[color-mix(in_srgb,var(--chrome-ink)_5%,transparent)] p-3" dir="auto">{draft}</pre>
-              <button type="button" className="mt-2 rounded-full border px-4 py-2 font-semibold"
+              <button type="button" className="pill-action mt-2 rounded-full border px-4 py-2 font-semibold"
                 onClick={() => { void navigator.clipboard?.writeText(draft); setCopied(true); }}>
                 {copied ? dict.calmCopied : dict.calmCopyDraft}
               </button>
             </>
           )}
           <button type="button" disabled={busy} onClick={onUnfreeze}
-            className="ms-2 mt-2 rounded-full border px-4 py-2 font-semibold">
+            className="pill-action ms-2 mt-2 rounded-full border px-4 py-2 font-semibold">
             {dict.calmUnfreeze}
           </button>
           <button type="button" disabled={busy} onClick={onFreeze}
-            className="ms-2 mt-2 rounded-full border px-4 py-2 font-semibold">
+            className="pill-action ms-2 mt-2 rounded-full border px-4 py-2 font-semibold">
             {dict.calmFreezeNow}
           </button>
         </div>

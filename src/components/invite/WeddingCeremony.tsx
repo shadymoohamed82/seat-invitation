@@ -390,7 +390,7 @@ export default function WeddingCeremony({
                   href={calendar}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className={`${motion.pressable} inline-block rounded-full border px-5 py-2.5 text-sm font-semibold`}
+                  className={`${motion.pressable} pill-action rounded-full border px-5 py-2.5 text-sm font-semibold`}
                   style={{ color: gold, borderColor: `${theme.gold}66` }}
                 >
                   {dict.addToCalendarGoogle}
@@ -476,7 +476,7 @@ export default function WeddingCeremony({
                 href={directions}
                 target="_blank"
                 rel="noreferrer noopener"
-                className={`${motion.pressable} inline-block rounded-full border px-6 py-3 text-sm font-bold`}
+                className={`${motion.pressable} pill-action rounded-full border px-6 py-3 text-sm font-bold`}
                 style={{ borderColor: `${theme.gold}99`, color: gold }}
               >
                 {dict.filmDirections}
@@ -532,7 +532,7 @@ export default function WeddingCeremony({
           onClick={toggleMusic}
           aria-label={playing ? dict.filmMusicPause : dict.filmMusicPlay}
           aria-pressed={playing}
-          className={`${motion.pressable} fixed bottom-4 end-4 z-40 flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md`}
+          className={`${motion.pressable} pill-action fixed bottom-4 end-4 z-40 rounded-full border px-3.5 py-2 text-sm font-semibold shadow-md`}
           style={{
             borderColor: `${theme.gold}66`,
             color: theme.ink,

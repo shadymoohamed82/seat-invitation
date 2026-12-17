@@ -61,7 +61,7 @@ const scanBlock = (
               <button
                 type="button"
                 onClick={stopCamera}
-                className="mt-3 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
+                className="pill-action mt-3 w-full rounded-full border px-6 py-2.5 text-sm font-semibold"
                 style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {dict.stopCamera}

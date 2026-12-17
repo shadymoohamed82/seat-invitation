@@ -40,7 +40,7 @@ export default function WeddingExtras({
         <button
           type="button"
           onClick={onUseFamilyWording}
-          className="mt-2 rounded-full border px-4 py-2 text-sm font-semibold"
+          className="pill-action mt-2 rounded-full border px-4 py-2 text-sm font-semibold"
           style={{ borderColor: `${gold}88` }}
         >
           {dict.weddingFamilyUse}

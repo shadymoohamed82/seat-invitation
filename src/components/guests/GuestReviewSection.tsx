@@ -81,7 +81,7 @@ export default function GuestReviewSection({
                 onClick={onTidy}
                 disabled={tidyWorking}
                 aria-busy={tidyWorking}
-                className="rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
+                className="pill-action rounded-full border px-4 py-2 text-sm font-semibold disabled:opacity-50"
                 style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {tidyWorking

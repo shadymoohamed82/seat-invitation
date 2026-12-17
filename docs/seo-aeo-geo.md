@@ -1,6 +1,7 @@
 # SEO / AEO / GEO — how search and AI answers find Seat Invitation
 
-Base 22b9b94, slice agentic-c. One leaf builds every public signal:
+Base 22b9b94, slice agentic-c; solution pages added agentic3-c
+(base 38a8436). One leaf builds every public signal:
 `src/lib/shared/seo.ts` (canonical, hreflang, structured data),
 consumed by the root layout, public-page metadata, `robots.ts`
 and `sitemap.ts`, so the four can never drift apart.
@@ -18,7 +19,7 @@ and `sitemap.ts`, so the four can never drift apart.
   self-canonical in the served language plus the reciprocal
   EN/AR/x-default set, in both the head and the sitemap.
   Persona doors (`/templates?persona=…`) canonicalise to the one
-  gallery.
+  gallery. The solution pages (below) follow the same rule.
 - **Structured data (JSON-LD).** The root layout emits one
   `@graph`: `WebSite` + `Organization` + `WebApplication`, with
   both brand names (served name + `alternateName`), the existing
@@ -49,6 +50,56 @@ and `sitemap.ts`, so the four can never drift apart.
   public page, `<main>` landmarks, skip link, `lang`/`dir` set
   server-side, labelled sections/navs on templates and docs.
 
+## Solution pages (agentic3-c)
+
+One discoverable page per persona world, so a searcher or an AI
+answer lands in their own world instead of the generic landing:
+`/solutions/weddings`, `/solutions/companies`,
+`/solutions/conferences`, `/solutions/venues`, plus the quiet
+`/solutions` index (the deliberate all-worlds door, like the
+all-templates gallery). Copy is page-local in
+`src/lib/shared/solutions.ts` — the i18n dictionaries sit at
+their shrink-only line caps, so new copy lives beside the pages
+and is held to the same EN/AR purity rule by
+`tests/agentic3-c-solutions.test.ts` (EN no Arabic; AR no Latin
+beyond the QR code format).
+
+- **Each world its own page.** Own photo band, own vocabulary,
+  one gold next step into that persona's own template door
+  (venues into my-halls), the live sample as a quiet link.
+  Other worlds appear only in the quiet footer switch, the
+  template-door precedent. The index carries no gold CTA:
+  choosing a world is its one next step.
+- **Metadata.** Per-world title/description in the served
+  language, self-canonical, reciprocal EN/AR/x-default
+  hreflang, OG/Twitter with `ar_EG`/`en_US` locales — the same
+  `alternatesFor`/`ogLocale` leaf as every public page.
+- **Structured data.** `WebPage` + `Service` + `FAQPage` +
+  `BreadcrumbList` per world (`solutionStructuredData` in
+  seo.ts), `WebPage` + `ItemList` + `BreadcrumbList` on the
+  index. Built only from visible copy: the FAQ schema is the
+  rendered FAQ verbatim, `Service.areaServed` is Egypt (the
+  country each page names, in both languages), provider and
+  website reference the root graph `@id`s. Still no
+  offers/price, rating/review, address, phone or `sameAs` —
+  none exist to claim. Egyptian local relevance is who the
+  product serves and its two languages, never a fake office
+  or review.
+- **Persona truth in copy.** Wedding default stated as
+  confirmation-only with one link; hall/seating/meals/QR named
+  as independent choices everywhere; sending always the
+  organizer's own tap, never automatic; guests never need an
+  account. No price, testimonial, client or count claims.
+- **Internal linking.** Quiet footer link from the landing
+  (no second gold CTA) and from the templates switch/gallery;
+  breadcrumbs and the footer switch link the worlds together;
+  sitemap priority 0.8 per world, 0.7 for the index; robots
+  allows them via `PUBLIC_PATHS` for every named crawler,
+  private disallows unchanged.
+- **Semantics/a11y.** One `<main>`, one `<h1>`, h2 sections,
+  h3 questions, ordered steps, labelled breadcrumb/footer
+  navs, `aria-current` on the breadcrumb leaf.
+
 ## Canonical host
 
 Every absolute URL above is built from `siteBase()`
@@ -74,8 +125,11 @@ tests in `tests/agentic-c-seo.test.ts`.
   training policy. Allowing OAI-SearchBot for ChatGPT search and
   disallowing GPTBot for training is a supported combination if
   he wants it — it is his call, not a default.
-- **No FAQ/HowTo markup**: no visible FAQ content exists to mark
-  up, and markup must represent visible content.
+- **No HowTo markup**: the solution steps are visible, but
+  HowTo rich results are retired for most sites; the steps stay
+  plain semantic HTML an answer engine can read. FAQ markup
+  exists only where a visible FAQ exists (the solution pages),
+  verbatim.
 - **No `llms.txt` / MCP changes**: disjoint agent/MCP slice owns
   those surfaces.
 - **No price, rating, testimonial or profile claims** anywhere in
@@ -84,8 +138,10 @@ tests in `tests/agentic-c-seo.test.ts`.
 
 ## Verify after push
 
-Fetch `/robots.txt` and `/sitemap.xml` live; view source on `/`
-and `/?lang=ar` for canonical/hreflang/JSON-LD and Arabic
+Fetch `/robots.txt` and `/sitemap.xml` live; view source on `/`,
+`/solutions/weddings` and `/solutions/weddings?lang=ar` for
+canonical/hreflang/JSON-LD and Arabic
 `<html lang="ar" dir="rtl">`; run Google's Rich Results Test
-(expect WebSite/Organization detected, no software rich result —
-that absence is the honest state until real reviews exist).
+(expect WebSite/Organization and the solution FAQ/Breadcrumb
+detected, no software rich result — that absence is the honest
+state until real reviews exist).

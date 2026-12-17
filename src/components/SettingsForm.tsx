@@ -480,7 +480,7 @@ export default function SettingsForm({
           <h2 className="chrome-title mt-1 text-xl">{dict.deleteEvent}</h2>
           <p className="chrome-ink-2 mt-2 max-w-xl text-sm leading-relaxed">{dict.deleteEventWhat}</p>
           <button type="button" onClick={deleteThisEvent} disabled={deleting} aria-busy={deleting}
-            className={`mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold ${deleting ? "btn-shimmer" : "disabled:opacity-50"} ${deleteArming ? "btn-danger-armed" : ""}`}
+            className={`pill-action mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold ${deleting ? "btn-shimmer" : "disabled:opacity-50"} ${deleteArming ? "btn-danger-armed" : ""}`}
             style={deleteArming ? undefined : { borderColor: "var(--chrome-danger)", color: "var(--chrome-danger)" }}>
             {deleting ? (
               <span className="inline-flex items-center gap-2"><PendingSpinner />{dict.pendingDeletingEvent}</span>

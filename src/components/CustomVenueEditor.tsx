@@ -298,7 +298,7 @@ export default function CustomVenueEditor({
             <button
               type="button"
               onClick={toggleVip}
-              className="mt-3 rounded-full border px-4 py-2 text-xs font-semibold"
+              className="pill-action mt-3 rounded-full border px-4 py-2 text-xs font-semibold"
               style={{ borderColor: selected.vip ? "#C9A227" : "#C9A22788", background: selected.vip ? "#C9A22722" : undefined }}
             >
               {dict.vip} {selected.vip ? "✓" : ""}
@@ -325,7 +325,7 @@ export default function CustomVenueEditor({
             type="button"
             onClick={deleteSelected}
             disabled={tables.length <= 1}
-            className="mt-4 rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40"
+            className="pill-action mt-4 rounded-full border px-4 py-2 text-xs font-semibold disabled:opacity-40"
             style={{ borderColor: "#8E2438" }}
           >
             {deleteArming
@@ -365,16 +365,16 @@ export default function CustomVenueEditor({
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={addTable} className="rounded-full border px-4 py-2 text-xs font-semibold" style={{ borderColor: "#C9A22788" }}>
+        <button type="button" onClick={addTable} className="pill-action rounded-full border px-4 py-2 text-xs font-semibold" style={{ borderColor: "#C9A22788" }}>
           + {dict.editorAddTable}
         </button>
-        <button type="button" onClick={reset} className="rounded-full border px-4 py-2 text-xs font-semibold" style={{ borderColor: "#C9A22788" }}>
+        <button type="button" onClick={reset} className="pill-action rounded-full border px-4 py-2 text-xs font-semibold" style={{ borderColor: "#C9A22788" }}>
           {dict.editorReset}
         </button>
         <button type="button" onClick={() => onDone(tables)} className="btn-gold rounded-full px-5 py-2 text-xs font-bold">
           {dict.done}
         </button>
-        <button type="button" onClick={onCancel} className="rounded-full border px-4 py-2 text-xs font-semibold" style={{ borderColor: "#C9A22788" }}>
+        <button type="button" onClick={onCancel} className="pill-action rounded-full border px-4 py-2 text-xs font-semibold" style={{ borderColor: "#C9A22788" }}>
           {dict.dismiss}
         </button>
       </div>

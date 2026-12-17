@@ -320,7 +320,7 @@ export function ErrorNotice({
             type="button"
             onClick={onRetry}
             disabled={retryBusy}
-            className="chrome-danger mt-3 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-50"
+            className="pill-action chrome-danger mt-3 rounded-full border px-4 py-2 text-sm font-bold disabled:opacity-50"
           >
             {dict.tryAgain}
           </button>
@@ -331,7 +331,7 @@ export function ErrorNotice({
           type="button"
           onClick={onDismiss}
           aria-label={dict.dismiss}
-          className="shrink-0 rounded-full px-2 py-1 text-sm font-bold"
+          className="pill-action min-w-11 shrink-0 rounded-full px-2 py-1 text-sm font-bold"
         >
           ✕
         </button>

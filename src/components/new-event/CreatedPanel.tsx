@@ -184,7 +184,7 @@ export default function CreatedPanel({
                 type="button"
                 onClick={nameDeputy}
                 disabled={deputyBusy || !deputyName.trim()}
-                className="rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
+                className="pill-action rounded-full border px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
                 style={{ borderColor: `${pageTheme.gold}88` }}
               >
                 {deputyBusy ? dict.pendingNamingDeputy : dict.deputySave}
@@ -207,7 +207,7 @@ export default function CreatedPanel({
           <button
             type="button"
             onClick={openGuests}
-            className="mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold"
+            className="pill-action mt-3 rounded-full border px-4 py-2.5 text-sm font-semibold"
             style={{ borderColor: `${pageTheme.gold}88` }}
           >
             {dict.handoverGoGuests}

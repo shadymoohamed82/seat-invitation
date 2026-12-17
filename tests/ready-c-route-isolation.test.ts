@@ -337,7 +337,13 @@ describe("robots + sitemap — private surfaces never indexed", () => {
     }
     expect(String(r.sitemap)).toMatch(/\/sitemap\.xml$/);
     const urls = sitemap().map((e) => new URL(e.url).pathname);
-    expect(urls).toEqual(["/", "/help", "/privacy", "/templates", "/docs"]);
+    // Agentic3-c: the five solution pages join the public face;
+    // every private surface above stays disallowed and unlisted.
+    expect(urls).toEqual([
+      "/", "/help", "/privacy", "/templates", "/docs",
+      "/solutions", "/solutions/weddings", "/solutions/companies",
+      "/solutions/conferences", "/solutions/venues",
+    ]);
     expect(rules.disallow).not.toContain("/templates");
     expect(rules.disallow).not.toContain("/docs");
   });

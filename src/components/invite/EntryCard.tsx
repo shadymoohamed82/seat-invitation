@@ -358,7 +358,7 @@ export default function EntryCard({
               <button
                 type="button"
                 onClick={onFindMyTable}
-                className="mt-3 rounded-full border px-4 py-2 text-sm font-bold"
+                className="pill-action mt-3 rounded-full border px-4 py-2 text-sm font-bold"
                 style={{ borderColor: `${theme.gold}88`, color: "#2A1D13" }}
               >
                 {dict.findMyTable}
@@ -431,7 +431,7 @@ export default function EntryCard({
           <button
             type="button"
             onClick={onSeeHallAgain}
-            className="rounded-full border px-4 py-2 text-sm font-semibold"
+            className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
             style={{ borderColor: `${theme.gold}88` }}
           >
             {dict.seeHallAgain}
@@ -444,7 +444,7 @@ export default function EntryCard({
             <button
               type="button"
               onClick={onChangeSeat}
-              className="rounded-full border px-4 py-2 text-sm font-semibold"
+              className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
               style={{ borderColor: `${theme.gold}88` }}
             >
               {dict.changeMySeat}
@@ -454,7 +454,7 @@ export default function EntryCard({
             <button
               type="button"
               onClick={onChangeMeal}
-              className="rounded-full border px-4 py-2 text-sm font-semibold"
+              className="pill-action rounded-full border px-4 py-2 text-sm font-semibold"
               style={{ borderColor: `${theme.gold}88` }}
             >
               {dict.changeMyMeal}
@@ -474,7 +474,7 @@ export default function EntryCard({
         <a
           href={`/api/invite/${token}/ics`}
           download
-          className="block rounded-full border px-6 py-3.5 text-sm font-semibold"
+          className="pill-action w-full rounded-full border px-6 py-3.5 text-sm font-semibold"
           style={{ borderColor: `${theme.gold}88` }}
         >
           {/* v2.5 (B): ".ics" rides in its own LTR span — at the end

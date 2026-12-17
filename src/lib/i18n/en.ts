@@ -3287,7 +3287,7 @@ export const en = {
   teamAssignWhat: "Only your own events can join a team you own. Assigned events open for the team with each member's role.",
   teamAssignNone: "Not in a team",
   teamSave: "Save",
-  teamError: "That did not work. Check the details and try again.",
+  teamError: "That did not work. Check the details and try again.", agentApprovalsTitle: "Requests waiting for you", agentApprovalsWhat: "Your assistant prepared these changes. Nothing happens until you approve the exact change shown.", agentApprovalsSignIn: "Sign in to review these requests.", agentApprovalsEmpty: "Nothing is waiting for your decision.", agentApprovalsApprove: "Approve", agentApprovalsReject: "Reject", agentApprovalsRename: "Rename {event} to {name}", agentApprovalsRenamePlain: "Rename an event to {name}", agentApprovalsUnknown: "A change that cannot be approved here. You can reject it.", agentApprovalsExpired: "This request has expired.", agentApprovalsExpires: "Waiting until {time}", agentApprovalsError: "That did not work. Reload and review the request again.", agentApprovalsDone: "Done. The change was made.", agentApprovalsRejected: "Rejected. Nothing was changed.",
   teamManageTitle: "Manage this team",
   teamRenameWhat: "Rename the team. Members and events stay as they are.",
   teamTransferWhat: "Hand ownership to a member. You stay on as an admin, and they decide from then on.",

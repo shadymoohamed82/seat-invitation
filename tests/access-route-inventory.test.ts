@@ -149,6 +149,10 @@ const INVENTORY: Record<string, AccessClass> = {
   // publish/entitlement; classing it account keeps that honest.
   "account/data-export": "account",
   "account/erasure": "account",
+  // Agent approvals (AGENT_TOOLS flag OFF = 404): owner session +
+  // CSRF; tenant = session account, cross-tenant reads not found.
+  "agent/approvals": "account",
+  "agent/approvals/[taskId]": "account",
   // Organizer + templates: registered, free (slice A §1.2).
   "organizer/profile": "account",
   "templates": "host-preparation",

@@ -293,7 +293,7 @@ export default function HostGate({
                   onClick={recover}
                   disabled={busy || !recoveryCode.trim()}
                   aria-busy={busyAction === "recover"}
-                  className={`rounded-full border px-4 py-3 text-sm font-semibold ${busyAction === "recover" ? "btn-shimmer" : "disabled:opacity-50"}`}
+                  className={`pill-action rounded-full border px-4 py-3 text-sm font-semibold ${busyAction === "recover" ? "btn-shimmer" : "disabled:opacity-50"}`}
                   style={{ borderColor: "var(--gold-hairline-solid)" }}
                 >
                   {busyAction === "recover" ? (
@@ -316,7 +316,7 @@ export default function HostGate({
                 onClick={createLink}
                 disabled={busy}
                 aria-busy={busyAction === "create"}
-                className={`mt-2 rounded-full border px-5 py-2.5 text-sm font-semibold ${busyAction === "create" ? "btn-shimmer" : "disabled:opacity-50"}`}
+                className={`pill-action mt-2 rounded-full border px-5 py-2.5 text-sm font-semibold ${busyAction === "create" ? "btn-shimmer" : "disabled:opacity-50"}`}
                 style={{ borderColor: "var(--gold-hairline-solid)" }}
               >
                 {busyAction === "create" ? (

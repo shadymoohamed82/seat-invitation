@@ -312,7 +312,7 @@ export default function SamplePreview({
                           <button key={id} type="button" disabled={taken} dir="ltr"
                             aria-pressed={seat === id} aria-label={id}
                             onClick={() => setSeat(id)}
-                            className="h-8 w-8 rounded-full text-xs font-bold disabled:opacity-40"
+                            className="h-11 w-11 rounded-full text-sm font-bold disabled:opacity-40"
                             style={{
                               background: seat === id ? "var(--chrome-accent-solid)" : "var(--chrome-surface)",
                               color: seat === id ? "var(--chrome-on-accent)" : "var(--chrome-ink)",

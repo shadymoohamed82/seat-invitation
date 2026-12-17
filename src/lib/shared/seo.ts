@@ -19,8 +19,26 @@ import type { Metadata } from "next";
 import type { Dict, Lang } from "@/lib/i18n-core";
 import { siteBase } from "./site-url";
 
-/** The public, indexable face — sitemap and robots share this. */
-export const PUBLIC_PATHS = ["/", "/help", "/privacy", "/templates", "/docs"] as const;
+/**
+ * The public, indexable face — sitemap and robots share this.
+ * Agentic3-c adds the solution pages: one per persona world
+ * (weddings / companies / conferences / venues) plus their
+ * quiet index, so search and AI answers land in the right
+ * world. Paths are spelled here (not imported from
+ * solutions.ts) so this leaf stays dependency-light; a test
+ * pins the two lists equal.
+ */
+export const SOLUTION_PATHS = [
+  "/solutions",
+  "/solutions/weddings",
+  "/solutions/companies",
+  "/solutions/conferences",
+  "/solutions/venues",
+] as const;
+
+export const PUBLIC_PATHS = [
+  "/", "/help", "/privacy", "/templates", "/docs", ...SOLUTION_PATHS,
+] as const;
 
 /** Private surfaces: never indexed, for every crawler group. */
 export const PRIVATE_PATHS = [
@@ -93,6 +111,133 @@ export function structuredData(lang: Lang, dict: Dict, otherBrand: string) {
         inLanguage: ["en", "ar"],
         image: `${base}/og-seal.png`,
         publisher: { "@id": id("organization") },
+      },
+    ],
+  };
+}
+
+/** Visible copy a solution page renders — the schema mirrors it. */
+export interface SolutionSchemaCopy {
+  title: string;
+  metaDescription: string;
+  eyebrow: string;
+  faq: { q: string; a: string }[];
+}
+
+/**
+ * Per-solution structured data (agentic3-c): WebPage + Service
+ * + FAQPage + BreadcrumbList, built only from copy visible on
+ * the page. Service names the persona world and the country
+ * the page itself names (Egypt — who it serves, in both
+ * languages); it carries no offers/price, no rating/review,
+ * no address/contact, because none of those exist to claim.
+ * FAQ answers are the rendered answers verbatim, so AEO/GEO
+ * citation and the human page can never disagree. Provider
+ * and website reference the root graph's @ids.
+ */
+export function solutionStructuredData(
+  path: string,
+  lang: Lang,
+  copy: SolutionSchemaCopy,
+  labels: { home: string; solutions: string },
+) {
+  const base = siteBase();
+  const url = langUrl(path, lang);
+  const crumb = (position: number, name: string, item: string) => ({
+    "@type": "ListItem", position, name, item,
+  });
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: copy.title,
+        description: copy.metaDescription,
+        inLanguage: lang,
+        isPartOf: { "@id": `${base}/#website` },
+        breadcrumb: { "@id": `${url}#breadcrumb` },
+      },
+      {
+        "@type": "Service",
+        "@id": `${url}#service`,
+        name: copy.title,
+        serviceType: copy.eyebrow,
+        description: copy.metaDescription,
+        url,
+        inLanguage: ["en", "ar"],
+        provider: { "@id": `${base}/#organization` },
+        areaServed: {
+          "@type": "Country",
+          name: lang === "ar" ? "مصر" : "Egypt",
+        },
+      },
+      {
+        "@type": "FAQPage",
+        "@id": `${url}#faq`,
+        inLanguage: lang,
+        mainEntity: copy.faq.map(({ q, a }) => ({
+          "@type": "Question",
+          name: q,
+          acceptedAnswer: { "@type": "Answer", text: a },
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${url}#breadcrumb`,
+        itemListElement: [
+          crumb(1, labels.home, langUrl("/", lang)),
+          crumb(2, labels.solutions, langUrl("/solutions", lang)),
+          crumb(3, copy.eyebrow, url),
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * Solutions index structured data: WebPage + BreadcrumbList +
+ * an ItemList of the four worlds, in the served language.
+ * Nothing beyond the links the index itself renders.
+ */
+export function solutionsIndexStructuredData(
+  lang: Lang,
+  copy: { title: string; metaDescription: string },
+  labels: { home: string; solutions: string },
+  items: { name: string; path: string }[],
+) {
+  const base = siteBase();
+  const url = langUrl("/solutions", lang);
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: copy.title,
+        description: copy.metaDescription,
+        inLanguage: lang,
+        isPartOf: { "@id": `${base}/#website` },
+      },
+      {
+        "@type": "ItemList",
+        "@id": `${url}#worlds`,
+        itemListElement: items.map((item, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: item.name,
+          url: langUrl(item.path, lang),
+        })),
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${url}#breadcrumb`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: labels.home, item: langUrl("/", lang) },
+          { "@type": "ListItem", position: 2, name: labels.solutions, item: url },
+        ],
       },
     ],
   };

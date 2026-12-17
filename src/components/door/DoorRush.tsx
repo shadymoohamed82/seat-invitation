@@ -44,7 +44,7 @@ export function RushHeader({
         </div>
       </div>
       <button type="button" onClick={onToggleRush} aria-pressed={rush}
-        className="mt-3 min-h-12 w-full rounded-full border-2 px-6 py-3 text-base font-bold">
+        className="pill-action mt-3 min-h-12 w-full rounded-full border-2 px-6 py-3 text-base font-bold">
         {dict.rushMode}{rush ? " ✓" : ""}
       </button>
     </section>

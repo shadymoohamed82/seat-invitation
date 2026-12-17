@@ -153,7 +153,7 @@ export default function OccasionCeremonySections({
           href={directions}
           target="_blank"
           rel="noreferrer noopener"
-          className={`${motion.pressable} inline-block rounded-full border px-6 py-3 text-sm font-bold`}
+          className={`${motion.pressable} pill-action rounded-full border px-6 py-3 text-sm font-bold`}
           style={{ borderColor: `${world.palette.accent}99`, color: accentText }}
         >
           {dict.filmDirections}

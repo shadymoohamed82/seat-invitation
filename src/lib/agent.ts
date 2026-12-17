@@ -6,3 +6,4 @@ export * from "./agent-store-db";
 export * from "./agent-runtime";
 export * from "./agent-tools";
 export * from "./agent-evals";
+export * from "./agent-approvals";

@@ -94,12 +94,12 @@ export default function SettingsAccessSection({
             <span className="mt-1 block text-xs chrome-ink-3">{dict.doorLinkHint}</span>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <button type="button" onClick={createDoorLink} disabled={doorBusy}
-                className="rounded-full border px-3 py-2 text-xs font-semibold"
+                className="pill-action rounded-full border px-3 py-2 text-xs font-semibold"
                 style={{ borderColor: "var(--chrome-line-strong)" }}>
                 {dict.doorLinkCreate}
               </button>
               <button type="button" onClick={revokeDoorLink} disabled={doorBusy}
-                className="rounded-full border px-3 py-2 text-xs font-semibold"
+                className="pill-action rounded-full border px-3 py-2 text-xs font-semibold"
                 style={{ borderColor: "var(--chrome-line-strong)" }}>
                 {dict.doorLinkRevoke}
               </button>

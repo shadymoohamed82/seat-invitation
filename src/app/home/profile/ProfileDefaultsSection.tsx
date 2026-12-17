@@ -165,7 +165,7 @@ export default function ProfileDefaultsSection({
               <button
                 type="button"
                 onClick={clearMealsDefault}
-                className="mt-3 ms-2 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
+                className="pill-action mt-3 ms-2 inline-block rounded-full border px-4 py-2 text-sm font-semibold"
                 style={{ borderColor: "#C9A22788" }}
               >
                 {dict.profileDefaultMealsClear}

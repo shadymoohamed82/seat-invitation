@@ -98,7 +98,7 @@ export default function InvitationMasthead({
           the reply — no competing choices in between. */}
       <a
         href="#rsvp"
-        className="mt-9 inline-block rounded-full border px-6 py-3 text-sm font-bold tracking-wide"
+        className="pill-action mt-9 inline-block rounded-full border px-6 py-3 text-sm font-bold tracking-wide"
         style={{ borderColor: `${theme.gold}99`, color: gold }}
       >
         {dict.invitationReplyVerb}

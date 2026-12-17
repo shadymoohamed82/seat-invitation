@@ -13,7 +13,7 @@
  * the same tenant, so the trail cannot be injected across tenants.
  *
  * Server-only: imports the database. Nothing constructs this while
- * AGENT_TOOLS is off — there is still no route into the runtime.
+ * AGENT_TOOLS is off — the approval routes 404 before touching it.
  */
 import { randomUUID } from "node:crypto";
 import { getDb, row, rows, type DbAdapter } from "./db";

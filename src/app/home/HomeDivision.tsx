@@ -157,7 +157,7 @@ export default function HomeDivision({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={labels.searchPlaceholder}
           aria-label={labels.searchLabel}
-          className="min-h-11 w-full rounded-full border px-4 py-2 pe-11 text-sm"
+          className="min-h-11 w-full rounded-full border px-4 py-2 pe-12 text-sm"
           style={{ borderColor: "#C9A22766" }}
         />
         {searching && (
@@ -165,7 +165,7 @@ export default function HomeDivision({
             type="button"
             onClick={() => setQuery("")}
             aria-label={labels.clear}
-            className="absolute end-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-base opacity-70"
+            className="absolute end-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-base opacity-70"
           >
             ×
           </button>

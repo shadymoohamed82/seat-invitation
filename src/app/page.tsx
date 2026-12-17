@@ -7,6 +7,7 @@ import { cookies } from "next/headers";
 import { demoEventName, formatEventTime, getDict, LANG_COOKIE, parseLang, venueName } from "@/lib/i18n";
 import PersonaCards from "@/components/PersonaCards";
 import { alternatesFor } from "@/lib/shared/seo";
+import { SOLUTIONS_CHROME } from "@/lib/shared/solutions";
 import OccasionsDoor from "@/components/OccasionsDoor";
 import SelfServeJourney from "@/components/SelfServeJourney";
 import { OrganizerBand, OrganizerNav } from "@/components/OrganizerFrontDoor";
@@ -14,7 +15,7 @@ import PersonaPhoto from "@/components/design/PersonaPhoto";
 import Reveal from "@/components/design/Reveal";
 import ChristmasEdition from "@/components/design/ChristmasEdition";
 import { SeatMascot } from "@/components/mascot";
-import { BadgeCheck, CircleHelp, Eye, Home as HomeIcon, LayoutDashboard, Link2, RotateCcw, ScanLine, ShieldCheck } from "lucide-react";
+import { BadgeCheck, CircleHelp, Eye, Home as HomeIcon, Layers, LayoutDashboard, Link2, RotateCcw, ScanLine, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -218,6 +219,13 @@ export default async function Home() {
           <Link href="/privacy" className="landing-footer-link">
             <ShieldCheck className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
             <span>{dict.trustFooterPrivacy}</span>
+          </Link>
+          {/* Agentic3-c: quiet footer door to the solution
+              worlds — discoverable for people and crawlers,
+              never a second gold CTA on the landing. */}
+          <Link href="/solutions" className="landing-footer-link">
+            <Layers className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <span>{SOLUTIONS_CHROME[lang].solutions}</span>
           </Link>
         </nav>
       </footer>
